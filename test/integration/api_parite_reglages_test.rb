@@ -177,49 +177,49 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
   end
 
   test "rôle et retrait d'une personne ; le dernier admin ne part pas" do
-    membre = memberships(:two_wallonie)
+    member = memberships(:two_wallonie)
 
-    patch "/api/v1/hub_settings/people/#{membre.id}/role", headers: @auth, params: { role: "admin" }, as: :json
+    patch "/api/v1/hub_settings/people/#{member.id}/role", headers: @auth, params: { role: "admin" }, as: :json
     assert_response :success
-    assert_equal "admin", membre.reload.role
+    assert_equal "admin", member.reload.role
 
-    patch "/api/v1/hub_settings/people/#{membre.id}/role", headers: @auth, params: { role: "chef" }, as: :json
+    patch "/api/v1/hub_settings/people/#{member.id}/role", headers: @auth, params: { role: "chef" }, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_role", error_code
-    assert_equal "admin", membre.reload.role
+    assert_equal "admin", member.reload.role
 
-    membre.update_column(:role, "member")
-    delete "/api/v1/hub_settings/people/#{membre.id}", headers: @auth
+    member.update_column(:role, "member")
+    delete "/api/v1/hub_settings/people/#{member.id}", headers: @auth
     assert_response :no_content
-    assert_not @hub.memberships.exists?(id: membre.id)
+    assert_not @hub.memberships.exists?(id: member.id)
 
-    seul_admin = memberships(:one_wallonie)
-    delete "/api/v1/hub_settings/people/#{seul_admin.id}", headers: @auth
+    single_admin = memberships(:one_wallonie)
+    delete "/api/v1/hub_settings/people/#{single_admin.id}", headers: @auth
     assert_response :unprocessable_content
     assert_equal "last_admin", error_code
-    assert @hub.memberships.exists?(id: seul_admin.id)
+    assert @hub.memberships.exists?(id: single_admin.id)
   end
 
   test "une adhésion d'un autre hub est un 404" do
-    ailleurs = memberships(:one_catalunya)
-    patch "/api/v1/hub_settings/people/#{ailleurs.id}/role", headers: @auth, params: { role: "member" }, as: :json
+    elsewhere = memberships(:one_catalunya)
+    patch "/api/v1/hub_settings/people/#{elsewhere.id}/role", headers: @auth, params: { role: "member" }, as: :json
     assert_response :not_found
-    assert_equal "admin", ailleurs.reload.role
+    assert_equal "admin", elsewhere.reload.role
   end
 
   test "affecter des membres à des projets actifs du hub, et seulement à eux" do
-    projet = Project.create!(hub: @hub, name: "Chantier sud", kind: "circle", creator: @admin)
-    etranger = Project.create!(hub: @autre_hub, name: "Fuera", kind: "circle", creator: @admin)
+    project = Project.create!(hub: @hub, name: "Chantier sud", kind: "circle", creator: @admin)
+    foreign = Project.create!(hub: @autre_hub, name: "Fuera", kind: "circle", creator: @admin)
 
     post "/api/v1/hub_settings/invitation_assignments", headers: @auth, as: :json,
-         params: { user_ids: [ @membre.id ], project_ids: [ projet.id, etranger.id ] }
+         params: { user_ids: [ @membre.id ], project_ids: [ project.id, foreign.id ] }
     assert_response :created
-    assert projet.project_memberships.exists?(user: @membre)
-    assert_not etranger.project_memberships.exists?(user: @membre)
-    assert_equal [ projet.id ], json["project_ids"]
+    assert project.project_memberships.exists?(user: @membre)
+    assert_not foreign.project_memberships.exists?(user: @membre)
+    assert_equal [ project.id ], json["project_ids"]
 
     post "/api/v1/hub_settings/invitation_assignments", headers: @auth_membre, as: :json,
-         params: { user_ids: [ @membre.id ], project_ids: [ projet.id ] }
+         params: { user_ids: [ @membre.id ], project_ids: [ project.id ] }
     assert_response :forbidden
   end
 
@@ -248,32 +248,32 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
   test "groupes : créer, renommer, ajouter un lot, retirer, supprimer" do
     post "/api/v1/hub_settings/groups", headers: @auth, params: { name: "Cercle Design" }, as: :json
     assert_response :created
-    groupe = @hub.groups.find_by!(name: "Cercle Design")
+    group = @hub.groups.find_by!(name: "Cercle Design")
 
-    patch "/api/v1/hub_settings/groups/#{groupe.id}", headers: @auth, params: { name: "Cercle Conception" }, as: :json
+    patch "/api/v1/hub_settings/groups/#{group.id}", headers: @auth, params: { name: "Cercle Conception" }, as: :json
     assert_response :success
-    assert_equal "Cercle Conception", groupe.reload.name
+    assert_equal "Cercle Conception", group.reload.name
 
-    post "/api/v1/hub_settings/groups/#{groupe.id}/members", headers: @auth, as: :json,
+    post "/api/v1/hub_settings/groups/#{group.id}/members", headers: @auth, as: :json,
          params: { user_ids: [ @membre.id, 999_999 ] }
     assert_response :success
-    assert_equal [ @membre.id ], groupe.reload.user_ids
+    assert_equal [ @membre.id ], group.reload.user_ids
     assert_equal [ "999999" ], json["unknown"], "pas de tout-ou-rien : l'inconnu est NOMMÉ"
 
-    delete "/api/v1/hub_settings/groups/#{groupe.id}/members/#{@membre.id}", headers: @auth
+    delete "/api/v1/hub_settings/groups/#{group.id}/members/#{@membre.id}", headers: @auth
     assert_response :no_content
-    assert_empty groupe.reload.user_ids
+    assert_empty group.reload.user_ids
 
-    delete "/api/v1/hub_settings/groups/#{groupe.id}", headers: @auth
+    delete "/api/v1/hub_settings/groups/#{group.id}", headers: @auth
     assert_response :no_content
-    assert_not Group.exists?(groupe.id)
+    assert_not Group.exists?(group.id)
   end
 
   test "groupes : un groupe d'un autre hub est un 404, un membre est refusé" do
-    etranger = @autre_hub.groups.create!(name: "Grupo")
-    patch "/api/v1/hub_settings/groups/#{etranger.id}", headers: @auth, params: { name: "Pris" }, as: :json
+    foreign = @autre_hub.groups.create!(name: "Grupo")
+    patch "/api/v1/hub_settings/groups/#{foreign.id}", headers: @auth, params: { name: "Pris" }, as: :json
     assert_response :not_found
-    assert_equal "Grupo", etranger.reload.name
+    assert_equal "Grupo", foreign.reload.name
 
     post "/api/v1/hub_settings/groups", headers: @auth_membre, params: { name: "Pirate" }, as: :json
     assert_response :forbidden
@@ -301,14 +301,14 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
   test "catégories de saisie : ajout (both par défaut), modification, lecture" do
     post "/api/v1/hub_settings/finance_categories", headers: @auth, params: { label: "Matériel" }, as: :json
     assert_response :created
-    categorie = @hub.finance_categories.find(json.dig("finance_category", "id"))
-    assert_equal "both", categorie.kind
+    category = @hub.finance_categories.find(json.dig("finance_category", "id"))
+    assert_equal "both", category.kind
 
-    patch "/api/v1/hub_settings/finance_categories/#{categorie.id}", headers: @auth,
+    patch "/api/v1/hub_settings/finance_categories/#{category.id}", headers: @auth,
           params: { kind: "expense", enabled: false }, as: :json
     assert_response :success
-    assert_equal "expense", categorie.reload.kind
-    assert_not categorie.enabled
+    assert_equal "expense", category.reload.kind
+    assert_not category.enabled
 
     get "/api/v1/hub_settings/finance_categories", headers: @auth
     assert_includes json["finance_categories"].map { |c| c["label"] }, "Matériel"
@@ -322,68 +322,68 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
   test "modèles de projet : créer, renommer, dupliquer, archiver, restaurer" do
     post "/api/v1/hub_settings/templates", headers: @auth, params: { name: "Plantation" }, as: :json
     assert_response :created
-    modele = @hub.projects.find(json.dig("template", "id"))
-    assert modele.is_template
-    assert modele.project_memberships.exists?(user: @admin)
+    template = @hub.projects.find(json.dig("template", "id"))
+    assert template.is_template
+    assert template.project_memberships.exists?(user: @admin)
 
-    patch "/api/v1/hub_settings/templates/#{modele.id}", headers: @auth, params: { name: "Plantation d'automne" }, as: :json
-    assert_equal "Plantation d'automne", modele.reload.name
+    patch "/api/v1/hub_settings/templates/#{template.id}", headers: @auth, params: { name: "Plantation d'automne" }, as: :json
+    assert_equal "Plantation d'automne", template.reload.name
 
     assert_difference -> { @hub.projects.where(is_template: true).count }, 1 do
-      post "/api/v1/hub_settings/templates/#{modele.id}/duplicate", headers: @auth
+      post "/api/v1/hub_settings/templates/#{template.id}/duplicate", headers: @auth
     end
     assert_response :created
 
-    post "/api/v1/hub_settings/templates/#{modele.id}/archive", headers: @auth
-    assert_equal "archived", modele.reload.status
-    post "/api/v1/hub_settings/templates/#{modele.id}/restore", headers: @auth
-    assert_equal "active", modele.reload.status
+    post "/api/v1/hub_settings/templates/#{template.id}/archive", headers: @auth
+    assert_equal "archived", template.reload.status
+    post "/api/v1/hub_settings/templates/#{template.id}/restore", headers: @auth
+    assert_equal "active", template.reload.status
 
-    projet = Project.create!(hub: @hub, name: "Pas un modèle", kind: "circle", creator: @admin)
-    post "/api/v1/hub_settings/templates/#{projet.id}/archive", headers: @auth
+    project = Project.create!(hub: @hub, name: "Pas un modèle", kind: "circle", creator: @admin)
+    post "/api/v1/hub_settings/templates/#{project.id}/archive", headers: @auth
     assert_response :not_found
-    assert_equal "active", projet.reload.status
+    assert_equal "active", project.reload.status
   end
 
   test "modèles de liste : les tâches s'écrivent en bloc, avec leurs décalages" do
     post "/api/v1/hub_settings/todolist_templates", headers: @auth, as: :json,
          params: { name: "Plantation", items: "Commander les plants | J-7\nPlanter | J\nArroser" }
     assert_response :created
-    modele = @hub.todolist_templates.find(json.dig("todolist_template", "id"))
+    template = @hub.todolist_templates.find(json.dig("todolist_template", "id"))
     assert_equal [ [ "Commander les plants", -7 ], [ "Planter", 0 ], [ "Arroser", nil ] ],
-                 modele.items.map { |i| [ i.title, i.due_offset_days ] }
+                 template.items.map { |i| [ i.title, i.due_offset_days ] }
 
-    patch "/api/v1/hub_settings/todolist_templates/#{modele.id}", headers: @auth, as: :json,
+    patch "/api/v1/hub_settings/todolist_templates/#{template.id}", headers: @auth, as: :json,
           params: { name: "Plantation v2", items: "Planter | J+1" }
     assert_response :success
-    assert_equal "Plantation v2", modele.reload.name
-    assert_equal [ "Planter" ], modele.items.map(&:title)
+    assert_equal "Plantation v2", template.reload.name
+    assert_equal [ "Planter" ], template.items.map(&:title)
 
-    delete "/api/v1/hub_settings/todolist_templates/#{modele.id}", headers: @auth_membre
+    delete "/api/v1/hub_settings/todolist_templates/#{template.id}", headers: @auth_membre
     assert_response :forbidden
-    delete "/api/v1/hub_settings/todolist_templates/#{modele.id}", headers: @auth
+    delete "/api/v1/hub_settings/todolist_templates/#{template.id}", headers: @auth
     assert_response :no_content
-    assert_not TodolistTemplate.exists?(modele.id)
+    assert_not TodolistTemplate.exists?(template.id)
   end
 
   # ── Corbeille ───────────────────────────────────────────────────────────────
 
   test "corbeille : un projet jeté se relit et se restaure" do
-    projet = Project.create!(hub: @hub, name: "Jeté", kind: "circle", creator: @admin)
-    projet.trash!
+    project = Project.create!(hub: @hub, name: "Jeté", kind: "circle", creator: @admin)
+    project.trash!
 
     get "/api/v1/hub_settings/trash/projects", headers: @auth
     assert_response :success
-    assert_includes json["projects"].map { |p| p["id"] }, projet.id
+    assert_includes json["projects"].map { |p| p["id"] }, project.id
 
-    post "/api/v1/hub_settings/trash/projects/#{projet.id}/restore", headers: @auth_membre
+    post "/api/v1/hub_settings/trash/projects/#{project.id}/restore", headers: @auth_membre
     assert_response :forbidden
-    assert_equal "trashed", projet.reload.status
+    assert_equal "trashed", project.reload.status
 
-    post "/api/v1/hub_settings/trash/projects/#{projet.id}/restore", headers: @auth
+    post "/api/v1/hub_settings/trash/projects/#{project.id}/restore", headers: @auth
     assert_response :success
-    assert_equal "active", projet.reload.status
-    assert_nil projet.trashed_at
+    assert_equal "active", project.reload.status
+    assert_nil project.trashed_at
   end
 
   # ── Nova ────────────────────────────────────────────────────────────────────
@@ -405,23 +405,23 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
     post "/api/v1/hub_settings/nova_skills", headers: @auth, as: :json,
          params: { title: "Tarifs pépinière", body: "Un arbre : 25 €." }
     assert_response :created
-    savoir = @hub.nova_skills.find(json.dig("nova_skill", "id"))
-    assert_equal "Un arbre : 25 €.", savoir.corps
+    know = @hub.nova_skills.find(json.dig("nova_skill", "id"))
+    assert_equal "Un arbre : 25 €.", know.corps
 
-    patch "/api/v1/hub_settings/nova_skills/#{savoir.id}", headers: @auth, params: { title: "Tarifs 2026" }, as: :json
-    assert_equal "Tarifs 2026", savoir.reload.title
+    patch "/api/v1/hub_settings/nova_skills/#{know.id}", headers: @auth, params: { title: "Tarifs 2026" }, as: :json
+    assert_equal "Tarifs 2026", know.reload.title
 
-    patch "/api/v1/hub_settings/nova_skills/#{savoir.id}/toggle", headers: @auth
-    assert_not savoir.reload.enabled
+    patch "/api/v1/hub_settings/nova_skills/#{know.id}/toggle", headers: @auth
+    assert_not know.reload.enabled
 
     global = NovaSkill.create!(hub: nil, title: "Savoir du réseau", body: "Commun.")
     delete "/api/v1/hub_settings/nova_skills/#{global.id}", headers: @auth
     assert_response :not_found
     assert NovaSkill.exists?(global.id)
 
-    delete "/api/v1/hub_settings/nova_skills/#{savoir.id}", headers: @auth
+    delete "/api/v1/hub_settings/nova_skills/#{know.id}", headers: @auth
     assert_response :no_content
-    assert_not NovaSkill.exists?(savoir.id)
+    assert_not NovaSkill.exists?(know.id)
   end
 
   test "dépôts de skills : le jeton GitHub s'écrit et ne se relit jamais" do
@@ -429,15 +429,15 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
          params: { repo_url: "https://github.com/semisto/skills", access_token: "ghp_secret" }
     assert_response :created
     assert_not_includes response.body, "ghp_secret"
-    depot = @hub.nova_skill_repos.find(json.dig("nova_skill_repo", "id"))
-    assert_equal "ghp_secret", depot.access_token
+    upload = @hub.nova_skill_repos.find(json.dig("nova_skill_repo", "id"))
+    assert_equal "ghp_secret", upload.access_token
     assert json.dig("nova_skill_repo", "has_access_token")
 
-    delete "/api/v1/hub_settings/nova_skill_repos/#{depot.id}", headers: @auth_membre
+    delete "/api/v1/hub_settings/nova_skill_repos/#{upload.id}", headers: @auth_membre
     assert_response :forbidden
-    delete "/api/v1/hub_settings/nova_skill_repos/#{depot.id}", headers: @auth
+    delete "/api/v1/hub_settings/nova_skill_repos/#{upload.id}", headers: @auth
     assert_response :no_content
-    assert_not NovaSkillRepo.exists?(depot.id)
+    assert_not NovaSkillRepo.exists?(upload.id)
   end
 
   # ── Mon compte ──────────────────────────────────────────────────────────────
@@ -514,57 +514,57 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
     lever_le_gel_des_plantes! # la base est gelée (étape 8) ; rendue au teardown
     grant!(@admin, :planto, hub: @hub)
     planto = { "Authorization" => "Bearer #{ApiToken.create!(user: @admin, hub: nil, name: 'planto', scopes: %w[planto]).raw_token}" }
-    genre = Plant::Genus.create!(latin_name: "Prunus")
-    espece = Plant::Species.create!(genus: genre, latin_name: "Prunus mahaleb")
-    proposition = Plant::Suggestion.create!(target: espece, field: "plant_type", value: "tree", confidence: 0.98,
+    kind = Plant::Genus.create!(latin_name: "Prunus")
+    species = Plant::Species.create!(genus: kind, latin_name: "Prunus mahaleb")
+    proposal = Plant::Suggestion.create!(target: species, field: "plant_type", value: "tree", confidence: 0.98,
                                             source: "PFAF", source_url: "https://pfaf.org/x")
-    autre = Plant::Suggestion.create!(target: espece, field: "foliage_type", value: "deciduous", confidence: 0.4)
+    other = Plant::Suggestion.create!(target: species, field: "foliage_type", value: "deciduous", confidence: 0.4)
 
     get "/api/v1/plant/suggestions", headers: @auth_membre
     assert_response :success
-    assert_equal [ proposition.id, autre.id ], json["suggestions"].map { |s| s["id"] }
+    assert_equal [ proposal.id, other.id ], json["suggestions"].map { |s| s["id"] }
 
-    post "/api/v1/plant/suggestions/#{proposition.id}/accept", headers: @auth
+    post "/api/v1/plant/suggestions/#{proposal.id}/accept", headers: @auth
     assert_response :forbidden
     assert_equal "insufficient_scope", error_code
-    assert proposition.reload.pending?
+    assert proposal.reload.pending?
 
-    post "/api/v1/plant/suggestions/#{proposition.id}/accept", headers: planto
+    post "/api/v1/plant/suggestions/#{proposal.id}/accept", headers: planto
     assert_response :success
-    assert_equal "tree", espece.reload.plant_type
-    assert_equal "accepted", proposition.reload.status
-    assert_equal @admin, proposition.reviewed_by
+    assert_equal "tree", species.reload.plant_type
+    assert_equal "accepted", proposal.reload.status
+    assert_equal @admin, proposal.reviewed_by
 
-    post "/api/v1/plant/suggestions/#{proposition.id}/accept", headers: planto
+    post "/api/v1/plant/suggestions/#{proposal.id}/accept", headers: planto
     assert_response :not_found, "déjà revue : plus en attente"
 
-    post "/api/v1/plant/suggestions/#{autre.id}/reject", headers: planto
+    post "/api/v1/plant/suggestions/#{other.id}/reject", headers: planto
     assert_response :success
-    assert_equal "rejected", autre.reload.status
+    assert_equal "rejected", other.reload.status
   end
 
   test "Planto : tout accepter au-dessus du seuil, et demander à Nova" do
     lever_le_gel_des_plantes! # la base est gelée (étape 8) ; rendue au teardown
     grant!(@admin, :planto, hub: @hub)
     planto = { "Authorization" => "Bearer #{ApiToken.create!(user: @admin, hub: nil, name: 'planto', scopes: %w[planto]).raw_token}" }
-    genre = Plant::Genus.create!(latin_name: "Malus")
-    espece = Plant::Species.create!(genus: genre, latin_name: "Malus sylvestris")
-    sure = Plant::Suggestion.create!(target: espece, field: "plant_type", value: "tree", confidence: 0.95)
-    douteuse = Plant::Suggestion.create!(target: espece, field: "foliage_type", value: "deciduous", confidence: 0.5)
+    kind = Plant::Genus.create!(latin_name: "Malus")
+    species = Plant::Species.create!(genus: kind, latin_name: "Malus sylvestris")
+    sure = Plant::Suggestion.create!(target: species, field: "plant_type", value: "tree", confidence: 0.95)
+    doubtful = Plant::Suggestion.create!(target: species, field: "foliage_type", value: "deciduous", confidence: 0.5)
 
     post "/api/v1/plant/suggestions/accept_confident", headers: planto
     assert_response :success
     assert_equal 1, json["accepted"]
     assert_equal "accepted", sure.reload.status
-    assert douteuse.reload.pending?
+    assert doubtful.reload.pending?
 
     assert_enqueued_with(job: Planto::DocumentJob) do
-      post "/api/v1/plant/documentations", headers: planto, params: { species_id: espece.id }, as: :json
+      post "/api/v1/plant/documentations", headers: planto, params: { species_id: species.id }, as: :json
     end
     assert_response :created
-    assert Plant::Documentation.where(species: espece).in_flight.exists?
+    assert Plant::Documentation.where(species: species).in_flight.exists?
 
-    post "/api/v1/plant/documentations", headers: @auth, params: { species_id: espece.id }, as: :json
+    post "/api/v1/plant/documentations", headers: @auth, params: { species_id: species.id }, as: :json
     assert_response :forbidden
   end
 
@@ -572,12 +572,12 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
     lever_le_gel_des_plantes! # la base est gelée (étape 8) ; rendue au teardown
     grant!(@admin, :planto, hub: @hub)
     planto = { "Authorization" => "Bearer #{ApiToken.create!(user: @admin, hub: nil, name: 'planto', scopes: %w[planto]).raw_token}" }
-    genre = Plant::Genus.create!(latin_name: "Sorbus")
-    Plant::Species.create!(genus: genre, latin_name: "Sorbus domestica")
+    kind = Plant::Genus.create!(latin_name: "Sorbus")
+    Plant::Species.create!(genus: kind, latin_name: "Sorbus domestica")
 
     assert_difference -> { Plant::DocumentationBatch.count }, 1 do
       post "/api/v1/plant/documentation_batches", headers: planto, as: :json,
-           params: { scope_kind: "genus", genus_id: genre.id }
+           params: { scope_kind: "genus", genus_id: kind.id }
     end
     assert_response :created
     assert json["launched"]
@@ -588,17 +588,17 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_perimeter", error_code
 
     post "/api/v1/plant/documentation_batches", headers: @auth, as: :json,
-         params: { scope_kind: "genus", genus_id: genre.id }
+         params: { scope_kind: "genus", genus_id: kind.id }
     assert_response :forbidden
   end
 
   # ── Relance d'une transcription ─────────────────────────────────────────────
 
   test "relancer une transcription échouée : la même repart, un job est enfilé" do
-    projet = Project.create!(hub: @hub, name: "Chantier nord", kind: "circle", creator: @admin)
-    projet.project_memberships.create!(user: @admin)
-    coffre = projet.install_tool!(kind: "vault", name: "Docs & Files", creator: @admin).root_recording
-    audio = Recording.compose!(bucket: projet, creator: @admin, parent: coffre, recordable: Upload.new, title: "voice-note.webm")
+    project = Project.create!(hub: @hub, name: "Chantier nord", kind: "circle", creator: @admin)
+    project.project_memberships.create!(user: @admin)
+    vault = project.install_tool!(kind: "vault", name: "Docs & Files", creator: @admin).root_recording
+    audio = Recording.compose!(bucket: project, creator: @admin, parent: vault, recordable: Upload.new, title: "voice-note.webm")
     audio.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files/voice-note.webm")),
                                  filename: "voice-note.webm")
 
@@ -626,11 +626,11 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
   test "l'OpenAPI servi documente les chemins du domaine" do
     get "/api/v1/openapi", headers: @auth
     assert_response :success
-    chemins = json["paths"]
+    paths = json["paths"]
     %w[/hub_settings /hub_settings/people /hub_settings/groups/{id}/members /hub_settings/tools/{kind}/toggle
        /hub_settings/trash/projects/{id}/restore /account /account/notifications /plant/suggestions/{id}/accept
-       /plant/documentation_batches /uploads/{upload_id}/transcript/retry].each do |chemin|
-      assert chemins.key?(chemin), "#{chemin} absent de l'OpenAPI servi"
+       /plant/documentation_batches /uploads/{upload_id}/transcript/retry].each do |path|
+      assert paths.key?(path), "#{path} absent de l'OpenAPI servi"
     end
   end
 end

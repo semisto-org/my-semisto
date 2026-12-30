@@ -22,9 +22,9 @@ class AcademyIdeesResource
     { nouvelle: Academio::LiensReact.idee_neuve, activite: Academio::LiensReact.type_sessions("{id}") }
   end
   attribute :idees do |p|
-    p.idees.map do |idee|
-      { id: idee.id, titre: idee.title, categorie: idee.category.presence, tags: idee.tags, apercu: idee.notes_text.presence,
-        modifier: Academio::LiensReact.idee(idee.id) }
+    p.idees.map do |idea|
+      { id: idea.id, titre: idea.title, categorie: idea.category.presence, tags: idea.tags, apercu: idea.notes_text.presence,
+        modifier: Academio::LiensReact.idee(idea.id) }
     end
   end
 end

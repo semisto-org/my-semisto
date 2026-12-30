@@ -28,17 +28,17 @@ class Administratio::TvaPiecesController < Administratio::BaseController
   def piece_en_ligne = @piece
   def champs_en_ligne = CHAMPS.fetch(@kind)
 
-  def partial_en_ligne(piece) = piece.is_a?(Expense) ? "administratio/tva/rangee_depense" : "administratio/tva/rangee_recette"
-  def cible_en_ligne(piece) = helpers.dom_id(piece, :tva)
+  def partial_en_ligne(record) = record.is_a?(Expense) ? "administratio/tva/rangee_depense" : "administratio/tva/rangee_recette"
+  def cible_en_ligne(record) = helpers.dom_id(record, :tva)
 
-  def rangee_locals(piece)
+  def rangee_locals(record)
     vat = vat_return
     locals = { vat: vat, poles: current_hub.poles.where(enabled: true).order(:position), contexte: contexte }
-    piece.is_a?(Expense) ? locals.merge(ex: piece) : locals.merge(rev: piece, shop: vat.shop_revenue?(piece))
+    record.is_a?(Expense) ? locals.merge(ex: record) : locals.merge(rev: record, shop: vat.shop_revenue?(record))
   end
 
   # Les chiffres bougent avec la pièce : synthèse, grilles et compteurs des onglets.
-  def flux_en_ligne(_piece)
+  def flux_en_ligne(_record)
     @vat = nil
     locals = { vat: vat_return, quarter: @quarter, structure: @structure }
     [ turbo_stream.replace("tva-synthese", partial: "administratio/tva/synthese", locals: locals),

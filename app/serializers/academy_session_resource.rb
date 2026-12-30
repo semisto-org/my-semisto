@@ -26,22 +26,22 @@ class AcademySessionResource
   attribute(:reglages) { |p| params[:lecture] || !p.activity.academy? ? nil : "/app/academy/sessions/#{p.list.id}/settings" }
 
   attribute :places do |p|
-    capacite = p.capacite
+    capacity = p.capacite
     {
       prises: p.places.taken,
-      capacite: capacite,
-      libres: capacite && [ capacite - p.places.occupied, 0 ].max,
+      capacite: capacity,
+      libres: capacity && [ capacity - p.places.occupied, 0 ].max,
       en_attente_acompte: p.places.awaiting
     }
   end
 
   attribute :prix do |p|
     base = p.categories.first&.recordable
-    tva = p.activity.vat_rate.to_d
+    vat = p.activity.vat_rate.to_d
     {
       base_cents: base&.price_cents,
       acompte_cents: base&.deposit_cents.to_i.positive? ? base.deposit_cents : nil,
-      tva: tva.positive? ? tva.to_f : nil,
+      tva: vat.positive? ? vat.to_f : nil,
       autres_tarifs: [ p.categories.size - 1, 0 ].max,
       packs: p.packs,
       modifier: params[:lecture] || !p.activity.academy? ? nil : "/app/academy/sessions/#{p.list.id}/pricing"
@@ -91,20 +91,20 @@ class AcademySessionResource
     # (`liste_inscription` pose son jeton à la demande).
     next { mode: "", mode_libelle: "", lien: nil, apercu: nil } unless p.activity.academy?
 
-    liste = p.liste_inscription
-    ouverte = liste.registration_open?
+    list = p.liste_inscription
+    open = list.registration_open?
     # The setting can stay « open » after the sessions are over, or after a
     # cancellation. The badge and the link follow what the public form accepts.
     mode = p.activity.registration_mode.to_s
-    if mode == "open" && !ouverte
+    if mode == "open" && !open
       mode = p.activity.academy_sessions_past? ? "past" : "closed"
     end
-    jeton = ouverte ? liste.registration_token.presence : nil
+    token = open ? list.registration_token.presence : nil
     {
       mode: mode,
       mode_libelle: mode == "past" ? I18n.t("academio.registration.past_status") : I18n.t("academio.registration_mode.#{mode}", default: mode),
-      lien: jeton && "#{params[:base_url]}#{CHEMINS.public_inscription_path(jeton)}",
-      apercu: jeton && CHEMINS.public_inscription_path(jeton)
+      lien: token && "#{params[:base_url]}#{CHEMINS.public_inscription_path(token)}",
+      apercu: token && CHEMINS.public_inscription_path(token)
     }
   end
 
@@ -157,18 +157,18 @@ class AcademySessionResource
   # Le salon de discussion de la session (demande de la coordination Academy) :
   # ses canaux de la Messagerie, seulement si je peux lire le projet (sinon le
   # canal refuserait) et si le hub offre le Chat.
-  def self.salons(projet)
-    return [] unless Current.user && Tool.hub_offers?("campfire", projet.hub)
-    return [] unless Project.accessible_to(Current.user, projet.hub).exists?(projet.id)
+  def self.salons(project)
+    return [] unless Current.user && Tool.hub_offers?("campfire", project.hub)
+    return [] unless Project.accessible_to(Current.user, project.hub).exists?(project.id)
 
-    projet.salons.select(&:enabled).map do |t|
+    project.salons.select(&:enabled).map do |t|
       { nom: t.root_recording.title.presence || t.display_name, url: "/app/messaging/channel/#{t.root_recording.id}" }
     end
   end
 
   # Les onglets de l'en-tête v1 (`_session_header`), dans son ordre.
   # « Aperçu », « Inscrit·es », « Workflow », « Présences », « Documents » et « E-mails » sont en React ; les autres ouvrent l'écran v1.
-  def self.onglets(page, _lecture)
+  def self.onglets(page, _reading)
     l = page.list
     h = page.header
     o = [
@@ -189,8 +189,8 @@ class AcademySessionResource
     o
   end
 
-  def self.onglet(cle, libelle, url, compte: nil, solde_cents: nil)
-    { cle: cle.to_s, libelle: libelle, url: url, compte: compte, solde_cents: solde_cents }
+  def self.onglet(key, label, url, compte: nil, solde_cents: nil)
+    { cle: key.to_s, libelle: label, url: url, compte: compte, solde_cents: solde_cents }
   end
 
   def self.lignes(page, recs)
@@ -201,10 +201,10 @@ class AcademySessionResource
 
   # Une ligne du bureau des inscriptions v1 (`_participant_row`) : qui, où en est
   # l'inscription, où en est l'argent.
-  def self.ligne(rec, tarif_visible, academy: true)
+  def self.ligne(rec, visible_rate, academy: true)
     pa = rec.recordable
     contact = pa.contact
-    etat = etat_paiement(pa)
+    state = etat_paiement(pa)
     {
       id: rec.id,
       participant_id: pa.id,
@@ -218,13 +218,13 @@ class AcademySessionResource
       photos: pa.photo_consent ? true : false,
       # Refused on the public form. Someone registered by hand was never asked.
       photo_refused: pa.source == "form" && !pa.photo_consent,
-      tarif: tarif_visible ? pa.participant_category&.label.presence : nil,
+      tarif: visible_rate ? pa.participant_category&.label.presence : nil,
       promo: pa.promo_code && { code: pa.promo_code.code, remise_cents: pa.discount_cents.to_i, avant_cents: pa.gross_expected_cents },
       question: pa.registration_answer.present? ? pa.registration_question : nil,
       reponse: pa.registration_answer.presence,
       paiement: {
-        etat: etat.to_s,
-        libelle: etat == :free ? nil : libelle_paiement(pa, etat),
+        etat: state.to_s,
+        libelle: state == :free ? nil : libelle_paiement(pa, state),
         attente_jours: pa.awaiting_deposit? ? pa.awaiting_deposit_days : nil,
         place_liberee: pa.awaiting_deposit? && !pa.seat_held?,
         echeance_en_retard: pa.payment_plan&.overdue? ? true : false,
@@ -234,7 +234,7 @@ class AcademySessionResource
         # How the last payment came in, or the method chosen on the public form
         # while nothing has been received (`received_on` is then null).
         method: payment_method(pa),
-        trop_percu_cents: trop_percu_cents(pa, etat)
+        trop_percu_cents: trop_percu_cents(pa, state)
       },
       echeancier: echeancier(pa.payment_plan)
     }
@@ -251,8 +251,8 @@ class AcademySessionResource
   # retire) : un encaissement saisi à la main pendant qu'il est ouvert ferait
   # payer deux fois si la personne le règle aussi. Les échéances gardent les leurs.
   def self.lien_ouvert(pa)
-    des_echeances = pa.payment_plan ? pa.payment_plan.payment_installments.filter_map(&:payment_id) : []
-    pay = pa.payments.select { |p| p.payable? && !des_echeances.include?(p.id) }.max_by(&:created_at)
+    due_dates = pa.payment_plan ? pa.payment_plan.payment_installments.filter_map(&:payment_id) : []
+    pay = pa.payments.select { |p| p.payable? && !due_dates.include?(p.id) }.max_by(&:created_at)
     pay && { id: pay.id, montant_cents: pay.amount_cents }
   end
 
@@ -260,8 +260,8 @@ class AcademySessionResource
   # annulé que la personne a payé quand même (le webhook l'encaisse, l'argent
   # reçu ne se perd jamais). Nul quand rien ne dépasse ; une inscription
   # annulée a déjà son état « à rembourser » (`refund_due`).
-  def self.trop_percu_cents(pa, etat)
-    return 0 unless etat == :settled
+  def self.trop_percu_cents(pa, state)
+    return 0 unless state == :settled
 
     [ pa.paid_cents - pa.expected_cents, 0 ].max
   end
@@ -291,11 +291,11 @@ class AcademySessionResource
     end
   end
 
-  def self.libelle_paiement(pa, etat)
-    return I18n.t("academio.plist.payment_state.#{etat}") unless etat == :covered
+  def self.libelle_paiement(pa, state)
+    return I18n.t("academio.plist.payment_state.#{state}") unless state == :covered
 
-    nom = pa.pack_payer_name
-    nom.blank? ? I18n.t("academio.plist.payment_state.covered_unnamed") : I18n.t("academio.plist.payment_state.covered", name: nom)
+    name = pa.pack_payer_name
+    name.blank? ? I18n.t("academio.plist.payment_state.covered_unnamed") : I18n.t("academio.plist.payment_state.covered", name: name)
   end
 
   def self.echeancier(plan)
@@ -303,15 +303,15 @@ class AcademySessionResource
 
     {
       echeances: plan.payment_installments.map do |inst|
-        etat = inst.state
+        state = inst.state
         {
           id: inst.id,
           libelle: inst.label.presence,
           montant_cents: inst.amount_cents,
           echeance: inst.due_on&.iso8601,
           payee: inst.paid?,
-          etat: etat.to_s,
-          etat_libelle: etat == :partial ? I18n.t("echeancier.state.partial", amount: ActiveSupport::NumberHelper.number_to_currency(inst.remaining_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) : I18n.t("echeancier.state.#{etat}"),
+          etat: state.to_s,
+          etat_libelle: state == :partial ? I18n.t("echeancier.state.partial", amount: ActiveSupport::NumberHelper.number_to_currency(inst.remaining_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) : I18n.t("echeancier.state.#{state}"),
           # A paid installment that was ticked by hand (not paid through Stripe)
           # can be unticked (`PaymentInstallment#unmarkable?`).
           unmarkable: inst.unmarkable?,

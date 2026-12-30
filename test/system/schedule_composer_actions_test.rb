@@ -49,22 +49,22 @@ class ScheduleComposerActionsTest < ApplicationSystemTestCase
   end
 
   test "un organisateur choisi rejoint les participants, d'où l'on peut le retirer" do
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    @project.project_memberships.find_or_create_by!(user: autre)
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
+    @project.project_memberships.find_or_create_by!(user: other)
     sign_in_as @user
     visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_selector "[data-testid=organizers-input]", wait: ATTENTE_SERVEUR
 
-    find("[data-testid=organizers-input]").fill_in with: autre.display_name.first(4)
-    find("[data-testid=organizers-field] [role=option]", text: autre.display_name).click
+    find("[data-testid=organizers-input]").fill_in with: other.display_name.first(4)
+    find("[data-testid=organizers-field] [role=option]", text: other.display_name).click
     within "[data-testid=participants-field]" do
-      assert_selector "[data-token]", text: autre.display_name
-      find("[data-token]", text: autre.display_name).find("button").click
-      assert_no_selector "[data-token]", text: autre.display_name
+      assert_selector "[data-token]", text: other.display_name
+      find("[data-token]", text: other.display_name).find("button").click
+      assert_no_selector "[data-token]", text: other.display_name
     end
     # Retiré des participants, il reste organisateur.
-    within("[data-testid=organizers-field]") { assert_selector "[data-token]", text: autre.display_name }
+    within("[data-testid=organizers-field]") { assert_selector "[data-token]", text: other.display_name }
   end
 
   test "le composer général expose un dropdown de calendrier cible groupé" do

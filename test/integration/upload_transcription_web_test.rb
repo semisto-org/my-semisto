@@ -138,7 +138,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
   end
 
   test "retranscrire crée une SECONDE transcription, et le fichier les liste" do
-    premiere = prete!
+    first = prete!
 
     assert_difference -> { UploadTranscription.count }, 1 do
       post upload_transcript_path(@audio)
@@ -146,15 +146,15 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
     # `reload` : l'association porte encore l'état d'avant la requête, et la
     # seconde transcription est née DANS la requête — sans ça, on marquerait
     # « prête » celle qui l'était déjà, et la liste n'aurait qu'une entrée.
-    seconde = @audio.recordable.transcriptions.reload.first
-    assert_not_equal premiere.id, seconde.id
-    seconde.mark_ready!(lines: [ { "speaker" => "s0", "text" => "Seconde passe." } ])
+    second = @audio.recordable.transcriptions.reload.first
+    assert_not_equal first.id, second.id
+    second.mark_ready!(lines: [ { "speaker" => "s0", "text" => "Seconde passe." } ])
 
     get upload_path(@audio, ancienne: 1)
     assert_select "[data-testid=upload-transcript-list] [data-testid=upload-transcript-list-item]", 2
-    liens = css_select("[data-testid=upload-transcript-list-item]").map { |a| a["href"] }
-    assert_equal [ document_path(seconde.reload.document.recording),
-                   document_path(premiere.document.recording) ], liens,
+    links = css_select("[data-testid=upload-transcript-list-item]").map { |a| a["href"] }
+    assert_equal [ document_path(second.reload.document.recording),
+                   document_path(first.document.recording) ], links,
                  "la plus récente en premier"
   end
 
@@ -190,22 +190,22 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame[id=?]",
                   ActionView::RecordIdentifier.dom_id(@audio.recordable, :upload_transcription_actions), 1
 
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @user)
-    coffre = ailleurs.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    etranger = Recording.compose!(bucket: ailleurs, creator: @user, parent: coffre,
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @user)
+    vault = elsewhere.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    foreign = Recording.compose!(bucket: elsewhere, creator: @user, parent: vault,
                                   recordable: Upload.new, title: "ailleurs.webm")
-    get actions_upload_transcript_path(etranger)
+    get actions_upload_transcript_path(foreign)
     assert_response :not_found
   end
 
   # ── ISC-1294 — LA GARDE D'ÉCRITURE, AU MODÈLE ────────────────────────────
 
   test "un membre du hub qui n'est pas du projet ne lance rien : 403" do
-    etranger = User.create!(first_name: "Yann", last_name: "Dupuis",
+    foreign = User.create!(first_name: "Yann", last_name: "Dupuis",
                             email_address: "yann-#{SecureRandom.hex(4)}@example.com",
                             password: "motdepasse", kind: "human")
-    @hub.memberships.create!(user: etranger, role: "member")
-    sign_in_as etranger
+    @hub.memberships.create!(user: foreign, role: "member")
+    sign_in_as foreign
     post switch_hub_path(@hub)
 
     assert_no_difference -> { UploadTranscription.count } do

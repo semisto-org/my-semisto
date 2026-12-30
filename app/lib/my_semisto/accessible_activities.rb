@@ -122,11 +122,11 @@ module MySemisto
 
       # Durcissement : un contact n'ouvre que les activités de SON hub, même si
       # une ligne ancienne portait l'id d'un contact d'un autre hub.
-      paires = Contact.where(id: cids).pluck(:id, :hub_id)
-      clauses = paires.map { "(projects.hub_id = ? AND projects.access_contact_ids @> ?::jsonb)" }.join(" OR ")
+      pairs = Contact.where(id: cids).pluck(:id, :hub_id)
+      clauses = pairs.map { "(projects.hub_id = ? AND projects.access_contact_ids @> ?::jsonb)" }.join(" OR ")
       Project.where(kind: "academy", is_template: false)
              .where.not(status: "trashed")
-             .where(clauses, *paires.flat_map { |id, hub_id| [ hub_id, id.to_s ] })
+             .where(clauses, *pairs.flat_map { |id, hub_id| [ hub_id, id.to_s ] })
              .pluck(:id)
     end
 

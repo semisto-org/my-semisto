@@ -21,10 +21,10 @@ class MeetingFinitionsWebTest < ActionDispatch::IntegrationTest
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
   end
 
-  def editer!(titre, debut, fin = nil, type: nil)
+  def editer!(title, start, finish = nil, type: nil)
     recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
-                                   recordable: ScheduleEntry.new(starts_at: debut, ends_at: fin, meeting_type: type),
-                                   title: titre)
+                                   recordable: ScheduleEntry.new(starts_at: start, ends_at: finish, meeting_type: type),
+                                   title: title)
     entry = recording.recordable
     entry.designate_organizers!([ @orga.id ])
     entry.designate_participants!([ @orga.id, @lecteur.id ])

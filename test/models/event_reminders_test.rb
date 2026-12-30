@@ -72,24 +72,24 @@ class EventRemindersTest < ActiveSupport::TestCase
 
   test "un rappel d'événement terminé passe en lu, pas celui d'un événement à venir ou en cours" do
     now = Time.current
-    fini = make_event(starts_at: now - 3.hours, ends_at: now - 2.hours)
-    sans_fin = make_event(starts_at: now - 2.hours)
-    en_cours = make_event(starts_at: now - 30.minutes, ends_at: now + 30.minutes)
-    a_venir = make_event(starts_at: now + 1.day)
-    jour_entier_hier = make_event(starts_at: (now - 1.day).beginning_of_day, all_day: true)
-    jour_entier_aujourdhui = make_event(starts_at: now.beginning_of_day, all_day: true)
-    [ fini, sans_fin, en_cours, a_venir, jour_entier_hier, jour_entier_aujourdhui ].each do |r|
+    finished = make_event(starts_at: now - 3.hours, ends_at: now - 2.hours)
+    without_end = make_event(starts_at: now - 2.hours)
+    in_progress = make_event(starts_at: now - 30.minutes, ends_at: now + 30.minutes)
+    upcoming = make_event(starts_at: now + 1.day)
+    yesterday_integer_day = make_event(starts_at: (now - 1.day).beginning_of_day, all_day: true)
+    today_integer_day = make_event(starts_at: now.beginning_of_day, all_day: true)
+    [ finished, without_end, in_progress, upcoming, yesterday_integer_day, today_integer_day ].each do |r|
       Notification.create!(recipient: @guest, recording: r, kind: "reminder", actor: @creator)
     end
 
     assert_equal 3, EventReminders.expire_past!(now)
 
-    assert reminders_for(fini).sole.read?
-    assert reminders_for(sans_fin).sole.read?
-    assert reminders_for(jour_entier_hier).sole.read?
-    assert reminders_for(en_cours).sole.unread?
-    assert reminders_for(a_venir).sole.unread?
-    assert reminders_for(jour_entier_aujourdhui).sole.unread?
+    assert reminders_for(finished).sole.read?
+    assert reminders_for(without_end).sole.read?
+    assert reminders_for(yesterday_integer_day).sole.read?
+    assert reminders_for(in_progress).sole.unread?
+    assert reminders_for(upcoming).sole.unread?
+    assert reminders_for(today_integer_day).sole.unread?
   end
 
   test "une réunion close fait passer son rappel en lu" do

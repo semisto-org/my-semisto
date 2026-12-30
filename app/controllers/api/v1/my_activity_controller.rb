@@ -16,14 +16,14 @@ module Api
 
       def show
         q = params[:q].to_s.strip
-        evenements = after_event_cursor(MonActivite.evenements(Current.user, Current.hub, q: q)).limit(MonActivite::PAGE_LIMIT).to_a
+        events = after_event_cursor(MonActivite.evenements(Current.user, Current.hub, q: q)).limit(MonActivite::PAGE_LIMIT).to_a
         # Le curseur se prend sur la tranche ENTIÈRE ; la corbeille ne se retire qu'ensuite.
-        suite = next_event_cursor(evenements, MonActivite::PAGE_LIMIT)
-        jetes = ActiviteDuProjet.jetes(evenements)
-        montres = evenements.reject { |e| e.target_type == "Recording" && jetes.include?(e.target_id) }
-        jours = build_days(montres, fold_creations: true)
-        vue = MonActivite.new(jours: jours, suite: suite, continuation: continuation_of?(jours))
-        render json: { my_activity: vue.as_json }
+        rest = next_event_cursor(events, MonActivite::PAGE_LIMIT)
+        discarded = ActiviteDuProjet.jetes(events)
+        shown = events.reject { |e| e.target_type == "Recording" && discarded.include?(e.target_id) }
+        days = build_days(shown, fold_creations: true)
+        view = MonActivite.new(jours: days, suite: rest, continuation: continuation_of?(days))
+        render json: { my_activity: view.as_json }
       end
     end
   end

@@ -30,12 +30,12 @@ class ContactsFusion
     {
       total: groupes.size,
       groupes: groupes.map do |g|
-        proposee = g.a_garder.contact.id
+        proposed = g.a_garder.contact.id
         {
           cle: "groupe-#{g.fiches.map { |f| f.contact.id }.min}",
           type: g.kind,
           raisons: g.raisons.map { |r| { cle: r.to_s, libelle: I18n.t("contacto_doublons.raisons.#{r}") } },
-          proposee_id: proposee,
+          proposee_id: proposed,
           fiches: g.fiches.map { |f| fiche(f.contact, f.liens) }
         }
       end
@@ -48,28 +48,28 @@ class ContactsFusion
   # autres fiches du même type (recherche, 60 premières).
   def comparaison_json(contact_id:, q:)
     q = q.to_s.strip
-    groupes_doublons = groupes.size
-    return choix_json(q).merge(groupes_doublons: groupes_doublons) if contact_id.blank?
+    duplicate_groups = groupes.size
+    return choix_json(q).merge(groupes_doublons: duplicate_groups) if contact_id.blank?
 
-    perdant = @hub.contacts.find(contact_id)
-    groupe = groupes.find { |g| g.fiches.any? { |f| f.contact.id == perdant.id } }
-    suggestions = groupe ? groupe.fiches.map(&:contact).reject { |c| c.id == perdant.id } : []
-    scope = @hub.contacts.hors_demo.where(kind: perdant.kind).where.not(id: [ perdant.id, *suggestions.map(&:id) ])
+    losing = @hub.contacts.find(contact_id)
+    group = groupes.find { |g| g.fiches.any? { |f| f.contact.id == losing.id } }
+    suggestions = group ? group.fiches.map(&:contact).reject { |c| c.id == losing.id } : []
+    scope = @hub.contacts.hors_demo.where(kind: losing.kind).where.not(id: [ losing.id, *suggestions.map(&:id) ])
     scope = scope.recherche_complete(q) if q.present?
     total = scope.count
-    candidats = scope.tries_par_nom_affiche.limit(PAR_PAGE).to_a
-    liens = ContactDoublons.liens_par_contact([ perdant.id, *suggestions.map(&:id), *candidats.map(&:id) ])
+    candidates = scope.tries_par_nom_affiche.limit(PAR_PAGE).to_a
+    links = ContactDoublons.liens_par_contact([ losing.id, *suggestions.map(&:id), *candidates.map(&:id) ])
     {
-      groupes_doublons: groupes_doublons, q: q,
-      perdant: fiche(perdant, liens[perdant.id]).merge(
+      groupes_doublons: duplicate_groups, q: q,
+      perdant: fiche(losing, links[losing.id]).merge(
         transfert: {
-          inscriptions: perdant.participants_count_for_merge,
-          etiquettes: perdant.tags.count,
-          liens: perdant.links_count_for_merge
+          inscriptions: losing.participants_count_for_merge,
+          etiquettes: losing.tags.count,
+          liens: losing.links_count_for_merge
         }
       ),
-      suggestions: suggestions.map { |c| fiche(c, liens[c.id]) },
-      candidats: candidats.map { |c| fiche(c, liens[c.id]) },
+      suggestions: suggestions.map { |c| fiche(c, links[c.id]) },
+      candidats: candidates.map { |c| fiche(c, links[c.id]) },
       total: total
     }
   end
@@ -77,19 +77,19 @@ class ContactsFusion
   # POST /my/contacts/merge : la fiche gardée absorbe les fiches cochées.
   # Rend la fiche gardée relue.
   def fusionner!(garder_id:, absorber_ids:, actor:)
-    gardee = @hub.contacts.find(garder_id)
-    ids = Array(absorber_ids).map(&:to_s).grep(/\A\d+\z/).map(&:to_i).uniq - [ gardee.id ]
+    kept = @hub.contacts.find(garder_id)
+    ids = Array(absorber_ids).map(&:to_s).grep(/\A\d+\z/).map(&:to_i).uniq - [ kept.id ]
     raise RienACocher if ids.empty?
 
-    absorbees = ids.map { |id| @hub.contacts.find(id) } # 404 dès qu'une fiche manque au hub
-    noms = absorbees.map(&:display_name)
-    Contact.transaction_rejouable { absorbees.each { |c| gardee.reload.merge_into!(c.reload, actor: actor) } }
-    [ gardee.reload, noms ]
+    absorbed = ids.map { |id| @hub.contacts.find(id) } # 404 dès qu'une fiche manque au hub
+    names = absorbed.map(&:display_name)
+    Contact.transaction_rejouable { absorbed.each { |c| kept.reload.merge_into!(c.reload, actor: actor) } }
+    [ kept.reload, names ]
   end
 
-  def fiche(contact, liens)
-    liens ||= {}
-    portes = liens.select { |_, n| n.positive? }
+  def fiche(contact, links)
+    links ||= {}
+    gates = links.select { |_, n| n.positive? }
     {
       id: contact.id,
       nom: contact.display_name,
@@ -100,8 +100,8 @@ class ContactsFusion
       tva: contact.vat_number.presence,
       cree_le: contact.created_at.to_date.iso8601,
       url: "/contacto/contacts/#{contact.id}",
-      porte: portes.map { |cle, n| I18n.t("contacto_doublons.liens.#{cle}", count: n) },
-      poids: liens.values.sum
+      porte: gates.map { |key, n| I18n.t("contacto_doublons.liens.#{key}", count: n) },
+      poids: links.values.sum
     }
   end
 
@@ -112,8 +112,8 @@ class ContactsFusion
     scope = scope.recherche_complete(q) if q.present?
     total = scope.count
     contacts = scope.tries_par_nom_affiche.limit(PAR_PAGE).to_a
-    liens = ContactDoublons.liens_par_contact(contacts.map(&:id))
-    { q: q, perdant: nil, suggestions: [], candidats: contacts.map { |c| fiche(c, liens[c.id]) }, total: total }
+    links = ContactDoublons.liens_par_contact(contacts.map(&:id))
+    { q: q, perdant: nil, suggestions: [], candidats: contacts.map { |c| fiche(c, links[c.id]) }, total: total }
   end
 
   # `ContactsHelper#contact_initials`.

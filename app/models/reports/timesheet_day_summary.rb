@@ -48,22 +48,22 @@ module Reports
     # journées d'événements.
     def by_date
       @by_date ||= begin
-        lignes_par_jour = Hash.new { |h, k| h[k] = [] }
-        gens = User.where(id: agregat.map { |(_jour, user_id, _heures)| user_id }.uniq).index_by(&:id)
+        rows_by_day = Hash.new { |h, k| h[k] = [] }
+        people = User.where(id: agregat.map { |(_day, user_id, _hours)| user_id }.uniq).index_by(&:id)
 
-        agregat.each do |jour, user_id, heures|
-          personne = gens[user_id]
-          next if personne.nil?
+        agregat.each do |day, user_id, hours|
+          person = people[user_id]
+          next if person.nil?
 
-          lignes_par_jour[jour] << Ligne.new(user: personne, hours: heures.to_f)
+          rows_by_day[day] << Ligne.new(user: person, hours: hours.to_f)
         end
 
-        lignes_par_jour.transform_values! do |lignes|
-          lignes.sort_by! { |l| [ -l.hours, l.user.display_name.to_s.downcase ] }
-          lignes
+        rows_by_day.transform_values! do |rows|
+          rows.sort_by! { |l| [ -l.hours, l.user.display_name.to_s.downcase ] }
+          rows
         end
-        lignes_par_jour.each_with_object({}) do |(jour, lignes), acc|
-          acc[jour] = Jour.new(date: jour, lignes: lignes, total: lignes.sum(&:hours))
+        rows_by_day.each_with_object({}) do |(day, rows), acc|
+          acc[day] = Jour.new(date: day, lignes: rows, total: rows.sum(&:hours))
         end
       end
     end

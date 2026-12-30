@@ -19,14 +19,14 @@ module Api
         return render_error("not_found", :not_found) unless WelcomeScreen.enabled?(Current.hub)
 
         user = Current.user
-        projets = Project.accessible_to(user, Current.hub).active.where(is_template: false).includes(:pole, :tools).order(:name).to_a
-        vitrine = projets.max_by { |p| p.tools.count { |t| t.shown?(Current.hub) } } || Current.hub.hq_project
+        projects = Project.accessible_to(user, Current.hub).active.where(is_template: false).includes(:pole, :tools).order(:name).to_a
+        showcase = projects.max_by { |p| p.tools.count { |t| t.shown?(Current.hub) } } || Current.hub.hq_project
 
         render json: { my_welcome: {
           person: { id: user.id, name: user.full_name, first_name: user.display_name.to_s.split(/[\s@]+/).first.presence },
-          projects: projets.map { |p| projet(p) },
-          nova: nova(projets.size),
-          tools: outils(vitrine),
+          projects: projects.map { |p| projet(p) },
+          nova: nova(projects.size),
+          tools: outils(showcase),
           meeting_types: Current.hub.meeting_types.order(:name).limit(6).map { |t| { id: t.id, name: t.name } }
         } }
       end
@@ -41,9 +41,9 @@ module Api
 
       # Ce que Nova sait DANS CE HUB : les savoirs écrits par l'équipe, pas une
       # liste de promesses.
-      def nova(nb_projets)
+      def nova(projects_count)
         skills = NovaSkill.savoirs.enabled.where(hub_id: [ Current.hub.id, nil ]).order(:title).limit(6).pluck(:title)
-        { name: User.nova&.display_name, projects_count: nb_projets, skills: skills }
+        { name: User.nova&.display_name, projects_count: projects_count, skills: skills }
       end
 
       # Le dock d'un VRAI projet de la personne, avec les noms que le hub a

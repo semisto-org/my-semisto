@@ -167,9 +167,9 @@ class PublicInscriptionTest < ActionDispatch::IntegrationTest
     travel_to Time.zone.local(2026, 9, 1, 8, 0) do
       Recording.compose!(bucket: @activity, creator: @user,
         recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 12, 9, 0)))
-      annulee = Recording.compose!(bucket: @activity, creator: @user,
+      cancelled = Recording.compose!(bucket: @activity, creator: @user,
         recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 3, 9, 0)))
-      annulee.recordable.cancel!(@user)
+      cancelled.recordable.cancel!(@user)
 
       get public_inscription_path(@token)
       assert_response :success
@@ -593,8 +593,8 @@ class PublicInscriptionTest < ActionDispatch::IntegrationTest
     assert_redirected_to public_inscription_confirmation_path(@token)
   end
 
-  def seance!(debut, fin = debut)
+  def seance!(start, finish = start)
     Recording.compose!(bucket: @activity, creator: @user,
-      recordable: ScheduleEntry.new(starts_at: debut.in_time_zone.change(hour: 9), ends_at: fin.in_time_zone.change(hour: 17)))
+      recordable: ScheduleEntry.new(starts_at: start.in_time_zone.change(hour: 9), ends_at: finish.in_time_zone.change(hour: 17)))
   end
 end

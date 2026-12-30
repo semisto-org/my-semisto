@@ -28,8 +28,8 @@ class ApiPariteReunionsTest < ActionDispatch::IntegrationTest
   end
 
   def entetes(user, **opts)
-    jeton = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}", **opts)
-    { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}", **opts)
+    { "Authorization" => "Bearer #{token.raw_token}" }
   end
 
   def base = "/api/v1/recordings/#{@recording.id}"
@@ -68,10 +68,10 @@ class ApiPariteReunionsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "insufficient_scope", code
 
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Barcelona", kind: "circle", creator: @orga)
-    calendrier = ailleurs.install_tool!(kind: "schedule", name: "Calendari", creator: @orga).root_recording
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Barcelona", kind: "circle", creator: @orga)
+    calendar = elsewhere.install_tool!(kind: "schedule", name: "Calendari", creator: @orga).root_recording
     assert_no_difference -> { ScheduleEntry.count } do
-      post "/api/v1/recordings/#{calendrier.id}/schedule_entries", headers: @auth_orga, as: :json,
+      post "/api/v1/recordings/#{calendar.id}/schedule_entries", headers: @auth_orga, as: :json,
            params: { schedule_entry: { title: "Fuite", starts_at: "2026-11-07T09:00" } }
     end
     assert_response :not_found
@@ -89,14 +89,14 @@ class ApiPariteReunionsTest < ActionDispatch::IntegrationTest
 
   test "PATCH schedule_entry est PARTIEL : un seul champ envoyé, les autres restent" do
     @entry.update!(location: "Serre nord", all_day: false)
-    avant = [ @entry.starts_at, @entry.ends_at ]
+    before = [ @entry.starts_at, @entry.ends_at ]
 
     patch "#{base}/schedule_entry", headers: @auth_orga, as: :json,
           params: { schedule_entry: { location: "Grange" } }
     assert_response :success
     @entry.reload
     assert_equal "Grange", @entry.location
-    assert_equal avant, [ @entry.starts_at, @entry.ends_at ]
+    assert_equal before, [ @entry.starts_at, @entry.ends_at ]
     assert_not @entry.all_day
     assert_equal "Semisto Day — automne", @recording.reload.title
   end
@@ -137,8 +137,8 @@ class ApiPariteReunionsTest < ActionDispatch::IntegrationTest
   end
 
   test "DELETE schedule_entry d'un autre hub : 404" do
-    jeton_ailleurs = ApiToken.create!(user: @orga, hub: hubs(:catalunya), name: "cli-bcn")
-    delete "#{base}/schedule_entry", headers: { "Authorization" => "Bearer #{jeton_ailleurs.raw_token}" }
+    token_elsewhere = ApiToken.create!(user: @orga, hub: hubs(:catalunya), name: "cli-bcn")
+    delete "#{base}/schedule_entry", headers: { "Authorization" => "Bearer #{token_elsewhere.raw_token}" }
     assert_response :not_found
     assert_equal "active", @recording.reload.status
   end
@@ -206,17 +206,17 @@ class ApiPariteReunionsTest < ActionDispatch::IntegrationTest
     action = action_avec_tache!
     post "#{base}/meeting_actions/#{action.id}/subtasks", headers: @auth_lecteur, params: { title: "Appeler Mohammad" }
     assert_response :created
-    sous_id = JSON.parse(response.body).dig("subtask", "recording_id")
-    sous = Recording.find(sous_id)
-    assert_equal action.todo_recording_id, sous.parent_id
-    assert_equal "Appeler Mohammad", sous.title
+    under_id = JSON.parse(response.body).dig("subtask", "recording_id")
+    under = Recording.find(under_id)
+    assert_equal action.todo_recording_id, under.parent_id
+    assert_equal "Appeler Mohammad", under.title
 
-    patch "#{base}/meeting_actions/#{action.id}/subtasks/#{sous_id}", headers: @auth_lecteur
+    patch "#{base}/meeting_actions/#{action.id}/subtasks/#{under_id}", headers: @auth_lecteur
     assert_response :success
-    assert sous.recordable.reload.completed?
+    assert under.recordable.reload.completed?
 
-    patch "#{base}/meeting_actions/#{action.id}/subtasks/#{sous_id}", headers: @auth_lecteur
-    assert_not sous.recordable.reload.completed?
+    patch "#{base}/meeting_actions/#{action.id}/subtasks/#{under_id}", headers: @auth_lecteur
+    assert_not under.recordable.reload.completed?
   end
 
   test "subtasks : titre vide 422, sous-tâche étrangère 404" do
@@ -235,26 +235,26 @@ class ApiPariteReunionsTest < ActionDispatch::IntegrationTest
 
   test "POST new_todolist fait naître la liste dans le projet choisi et y range la tâche" do
     action = action_avec_tache!
-    cible = Project.create!(hub: @hub, name: "Pépinière-école", kind: "circle", creator: @orga)
-    cible.project_memberships.create!(user: @lecteur)
-    cible.install_tool!(kind: "todoset", name: "To-dos", creator: @orga)
+    target = Project.create!(hub: @hub, name: "Pépinière-école", kind: "circle", creator: @orga)
+    target.project_memberships.create!(user: @lecteur)
+    target.install_tool!(kind: "todoset", name: "To-dos", creator: @orga)
 
     post "#{base}/meeting_actions/#{action.id}/new_todolist", headers: @auth_lecteur,
-         params: { project_id: cible.id, name: "Aménagements" }
+         params: { project_id: target.id, name: "Aménagements" }
     assert_response :created
-    liste = Recording.find(JSON.parse(response.body)["todolist_recording_id"])
-    assert_equal "Aménagements", liste.title
-    assert_equal cible.id, liste.bucket_id
-    assert_equal liste.id, action.reload.todo_recording.parent_id
+    list = Recording.find(JSON.parse(response.body)["todolist_recording_id"])
+    assert_equal "Aménagements", list.title
+    assert_equal target.id, list.bucket_id
+    assert_equal list.id, action.reload.todo_recording.parent_id
   end
 
   test "POST new_todolist vers un projet fermé : 403 project_off_limits, aucune liste" do
     action = action_avec_tache!
-    ferme = projet_ferme
-    ferme.install_tool!(kind: "todoset", name: "To-dos", creator: @orga)
+    closed = projet_ferme
+    closed.install_tool!(kind: "todoset", name: "To-dos", creator: @orga)
     assert_no_difference -> { Todolist.count } do
       post "#{base}/meeting_actions/#{action.id}/new_todolist", headers: @auth_lecteur,
-           params: { project_id: ferme.id, name: "Intrusion" }
+           params: { project_id: closed.id, name: "Intrusion" }
     end
     assert_response :forbidden
     assert_equal "project_off_limits", code
@@ -264,22 +264,22 @@ class ApiPariteReunionsTest < ActionDispatch::IntegrationTest
 
   def editions_recurrentes!
     type = @hub.meeting_types.create!(name: "Semisto Day")
-    juin = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    june = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
                               recordable: ScheduleEntry.new(starts_at: 90.days.ago, meeting_type: type),
                               title: "Semisto Day — été").recordable
     @entry.update!(meeting_type: type)
-    juin
+    june
   end
 
   test "POST last_time/carry_all reprend toutes les actions ouvertes, idempotent" do
-    juin = editions_recurrentes!
-    ouvertes = 2.times.map { |i| juin.meeting_actions.create!(body: "Ouverte #{i}", created_by: @orga) }
-    juin.meeting_actions.create!(body: "Soldée", created_by: @orga).settle!
+    june = editions_recurrentes!
+    open = 2.times.map { |i| june.meeting_actions.create!(body: "Ouverte #{i}", created_by: @orga) }
+    june.meeting_actions.create!(body: "Soldée", created_by: @orga).settle!
 
     post "#{base}/last_time/carry_all", headers: @auth_lecteur
     assert_response :created
     assert_equal 2, JSON.parse(response.body)["meeting_actions"].size
-    assert_equal ouvertes.map(&:id).sort, @entry.meeting_actions.reload.map(&:carried_from_id).compact.sort
+    assert_equal open.map(&:id).sort, @entry.meeting_actions.reload.map(&:carried_from_id).compact.sort
 
     post "#{base}/last_time/carry_all", headers: @auth_lecteur
     assert_response :created
@@ -331,9 +331,9 @@ class ApiPariteReunionsTest < ActionDispatch::IntegrationTest
   end
 
   test "POST page d'un événement hors du hub du jeton : 404" do
-    jeton_ailleurs = ApiToken.create!(user: @orga, hub: hubs(:catalunya), name: "cli-bcn")
+    token_elsewhere = ApiToken.create!(user: @orga, hub: hubs(:catalunya), name: "cli-bcn")
     assert_no_difference -> { Document.count } do
-      post "#{base}/page", headers: { "Authorization" => "Bearer #{jeton_ailleurs.raw_token}" }
+      post "#{base}/page", headers: { "Authorization" => "Bearer #{token_elsewhere.raw_token}" }
     end
     assert_response :not_found
   end
@@ -372,21 +372,21 @@ class ApiPariteReunionsTest < ActionDispatch::IntegrationTest
   end
 
   test "POST transcript/contact crée la personne extérieure et lui attribue la voix" do
-    voix = transcript_json!.speakers.second
+    voice = transcript_json!.speakers.second
     assert_difference -> { @hub.contacts.people.count }, 1 do
       post "#{base}/transcript/contact", headers: @auth_lecteur,
-           params: { speaker_id: voix.id, full_name: "Coralie Haddadi" }
+           params: { speaker_id: voice.id, full_name: "Coralie Haddadi" }
     end
     assert_response :success
     contact = @hub.contacts.people.find_by(first_name: "Coralie")
-    assert_equal contact.id, voix.reload.contact_id
+    assert_equal contact.id, voice.reload.contact_id
     assert_equal contact.id, JSON.parse(response.body).dig("contact", "id")
   end
 
   test "POST transcript/contact : nom vide 422, voix inconnue 404" do
-    voix = transcript_json!.speakers.first
+    voice = transcript_json!.speakers.first
     assert_no_difference -> { Contact.count } do
-      post "#{base}/transcript/contact", headers: @auth_lecteur, params: { speaker_id: voix.id, full_name: " " }
+      post "#{base}/transcript/contact", headers: @auth_lecteur, params: { speaker_id: voice.id, full_name: " " }
     end
     assert_response :unprocessable_content
     assert_equal "name_missing", code

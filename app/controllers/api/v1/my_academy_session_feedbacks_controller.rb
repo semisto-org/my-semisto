@@ -23,15 +23,15 @@ module Api
         list = liste!
         activity = list.bucket
         ensure_writable!(activity)
-        seance = AcademySessionRetoursResource.seances(activity, openable_recordings).find(params.require(:seance_id)).recordable
-        retour = SessionFeedback.new(schedule_entry: seance, rating: Integer(params[:rating].to_s.strip, 10, exception: false), comment: params[:comment].to_s.strip,
+        class_session = AcademySessionRetoursResource.seances(activity, openable_recordings).find(params.require(:seance_id)).recordable
+        back = SessionFeedback.new(schedule_entry: class_session, rating: Integer(params[:rating].to_s.strip, 10, exception: false), comment: params[:comment].to_s.strip,
                                      would_recommend: recommandation(params[:would_recommend]))
         # Validé AVANT la composition, comme en v1 : une note hors barème se dit
         # ici, nommée, sans traverser l'autosave de `compose!`.
-        return render_error("invalid", :unprocessable_content, field: "rating", messages: retour.errors.full_messages) unless retour.valid?
+        return render_error("invalid", :unprocessable_content, field: "rating", messages: back.errors.full_messages) unless back.valid?
 
-        rec = Recording.compose!(bucket: activity, creator: Current.user, parent: seance.recording, recordable: retour,
-                                 title: I18n.t("training.feedbacks.record_title", session: seance.recording.title))
+        rec = Recording.compose!(bucket: activity, creator: Current.user, parent: class_session.recording, recordable: back,
+                                 title: I18n.t("training.feedbacks.record_title", session: class_session.recording.title))
         render json: { retour: { id: rec.id } }, status: :created
       end
 
@@ -50,10 +50,10 @@ module Api
       def lecture? = !liste!.bucket.writable_by?(Current.user)
 
       # Non renseignée : nil (la case v1 envoie "" quand elle n'est pas cochée).
-      def recommandation(brut)
-        return nil if brut.nil? || brut == ""
+      def recommandation(raw)
+        return nil if raw.nil? || raw == ""
 
-        ActiveModel::Type::Boolean.new.cast(brut)
+        ActiveModel::Type::Boolean.new.cast(raw)
       end
     end
   end

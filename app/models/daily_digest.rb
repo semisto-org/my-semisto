@@ -102,7 +102,7 @@ class DailyDigest
   # Combien de nouveautés dans MES projets, tous hubs confondus — le chiffre du
   # sujet. Une nouveauté = une ligne : trois commentaires sur le même document
   # en font une (la règle de `wrap_up`), 94 espèces de palette aussi.
-  def touched_count = blocks.sum { |bloc| bloc[:projects].sum { |projet| projet[:total] } }
+  def touched_count = blocks.sum { |block| block[:projects].sum { |project| project[:total] } }
 
   # Les notifications non lues restent une SECTION du mail (AC 4 de #803, tranché
   # ici et documenté) : elles répondent à une autre question — « ce qui m'attend »,
@@ -130,9 +130,9 @@ class DailyDigest
 
   def unread_notifications
     @unread_notifications ||= begin
-      recentes = non_lues.where("notifications.created_at >= ?", FRAICHEUR.ago)
+      recent = non_lues.where("notifications.created_at >= ?", FRAICHEUR.ago)
                          .includes(:actor, :mail_conversation, :mail_review, recording: :bucket).recent.limit(100).to_a
-      recentes.reject { |n| n.kind == "chat" || rappel_perime?(n) || (n.actor_id == @user.id && n.kind != "reminder") }
+      recent.reject { |n| n.kind == "chat" || rappel_perime?(n) || (n.actor_id == @user.id && n.kind != "reminder") }
               .uniq { |n| [ n.kind, n.recording_id || n.mail_conversation_id || n.mail_review_id || n.id ] }
     end
   end
@@ -148,57 +148,57 @@ class DailyDigest
   end
 
   def bloc_pour(hub)
-    jour = @day || (fuseau_du(hub).now.to_date - 1)
+    day = @day || (fuseau_du(hub).now.to_date - 1)
 
     # Mes gestes ne sont pas LUS : filtrés en SQL, pas après coup — un objet que
     # j'ai été seul à toucher n'a alors aucun événement, et ne naît pas.
-    evenements = Event.visible_to(@user, hub)
-                      .where(created_at: plage_du_jour(hub, jour))
+    events = Event.visible_to(@user, hub)
+                      .where(created_at: plage_du_jour(hub, day))
                       .where.not(actor_id: @user.id)
                       .includes(:actor, :bucket, :target).recent.to_a
-    return nil if evenements.empty?
+    return nil if events.empty?
 
-    etoiles = etoiles_dans(hub)
-    mes_projets = ProjectMembership.where(user_id: @user.id, project_id: hub.projects.select(:id)).pluck(:project_id).to_set
-    par_objet = evenements.group_by { |e| [ e.target_type, e.target_id ] }
+    stars = etoiles_dans(hub)
+    my_projects = ProjectMembership.where(user_id: @user.id, project_id: hub.projects.select(:id)).pluck(:project_id).to_set
+    by_object = events.group_by { |e| [ e.target_type, e.target_id ] }
 
     # `fold_ancestors: true` : le plan replie ses marqueurs, patches et calques,
     # comme l'écran d'activité le fait déjà (ISC-940/941).
-    entrees = wrap_up(evenements, starred_ids: etoiles, fold_ancestors: true)
-                .map { |projet| entree_pour(projet, par_objet) }
-                .select { |entree| entree[:total].positive? }
-    miens, autres = entrees.partition { |e| e[:starred] || mes_projets.include?(e[:project]&.id) }
-    return nil if miens.empty? && autres.empty?
+    entries = wrap_up(events, starred_ids: stars, fold_ancestors: true)
+                .map { |project| entree_pour(project, by_object) }
+                .select { |entry| entry[:total].positive? }
+    mine, other = entries.partition { |e| e[:starred] || my_projects.include?(e[:project]&.id) }
+    return nil if mine.empty? && other.empty?
 
-    { hub: hub, date: jour, projects: miens, others: autres }
+    { hub: hub, date: day, projects: mine, others: other }
   end
 
-  def entree_pour(projet, par_objet)
-    fournees, objets = projet[:targets].partition { |t| EN_FOURNEE.include?(t.recordable_type) }
+  def entree_pour(project, by_object)
+    batches, objects = project[:targets].partition { |t| EN_FOURNEE.include?(t.recordable_type) }
 
-    lignes = objets.map do |cible|
-      evs = par_objet[[ "Recording", cible.id ]] || []
-      Ligne.new(recording: cible, actors: acteurs(evs), action: action_dominante(evs), count: 1)
+    rows = objects.map do |target|
+      evs = by_object[[ "Recording", target.id ]] || []
+      Ligne.new(recording: target, actors: acteurs(evs), action: action_dominante(evs), count: 1)
     end
-    fournees.group_by(&:recordable_type).each do |type, cibles|
-      evs = cibles.flat_map { |c| par_objet[[ "Recording", c.id ]] || [] }
-      lignes << Ligne.new(recording: cibles.first.parent || cibles.first, actors: acteurs(evs),
+    batches.group_by(&:recordable_type).each do |type, targets|
+      evs = targets.flat_map { |c| by_object[[ "Recording", c.id ]] || [] }
+      rows << Ligne.new(recording: targets.first.parent || targets.first, actors: acteurs(evs),
                           action: evs.all? { |e| e.action == "created" } ? "#{type.underscore}_added" : "#{type.underscore}_changed",
-                          count: cibles.size)
+                          count: targets.size)
     end
-    projet[:folds].each do |repli|
-      lignes << Ligne.new(recording: repli[:recording], actors: acteurs(repli[:events]),
-                          action: "#{repli[:kind]}_changed", count: repli[:events].map(&:target_id).uniq.size)
+    project[:folds].each do |fallback|
+      rows << Ligne.new(recording: fallback[:recording], actors: acteurs(fallback[:events]),
+                          action: "#{fallback[:kind]}_changed", count: fallback[:events].map(&:target_id).uniq.size)
     end
 
-    { project: projet[:project], starred: projet[:starred], lines: lignes.first(LIGNES_PAR_PROJET),
-      extra: [ lignes.size - LIGNES_PAR_PROJET, 0 ].max, total: lignes.size }
+    { project: project[:project], starred: project[:starred], lines: rows.first(LIGNES_PAR_PROJET),
+      extra: [ rows.size - LIGNES_PAR_PROJET, 0 ].max, total: rows.size }
   end
 
-  def acteurs(evenements) = evenements.map(&:actor).compact.uniq
+  def acteurs(events) = events.map(&:actor).compact.uniq
 
-  def action_dominante(evenements)
-    actions = evenements.map(&:action)
+  def action_dominante(events)
+    actions = events.map(&:action)
     ACTIONS_NOMMEES.find { |a| actions.include?(a) } || "updated"
   end
 
@@ -208,7 +208,7 @@ class DailyDigest
     notification.kind == "reminder" && notification.created_at < VIE_D_UN_RAPPEL.ago
   end
 
-  def plage_du_jour(hub, jour) = fuseau_du(hub).local(jour.year, jour.month, jour.day).all_day
+  def plage_du_jour(hub, day) = fuseau_du(hub).local(day.year, day.month, day.day).all_day
 
   def fuseau_du(hub) = ActiveSupport::TimeZone[hub.timezone.to_s] || Time.zone
 

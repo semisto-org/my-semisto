@@ -21,12 +21,12 @@ module TodoRegrouping
     raise Refused, "only active lists" unless list.status == "active" && into.status == "active"
     raise Refused, "both lists must belong to the same To-dos tool" unless list.parent_id == into.parent_id
 
-    ancien = list.recordable
+    former = list.recordable
     Recording.transaction do
-      groupes = list.children.where(recordable_type: "TodoGroup").where.not(status: "trashed").order(:position, :created_at).to_a
+      groups = list.children.where(recordable_type: "TodoGroup").where.not(status: "trashed").order(:position, :created_at).to_a
       list.update!(recordable: TodoGroup.new, parent: into, position: into.landing_position_for("TodoGroup"))
-      groupes.each { |g| g.update!(parent: into, position: into.landing_position_for("TodoGroup")) }
-      Todolist.find_by(id: ancien.id)&.destroy!
+      groups.each { |g| g.update!(parent: into, position: into.landing_position_for("TodoGroup")) }
+      Todolist.find_by(id: former.id)&.destroy!
       list.record_event!(actor: actor, action: "moved", details: { "to" => "group", "todolist_id" => into.id })
     end
     list
@@ -41,12 +41,12 @@ module TodoRegrouping
     todoset = group.ancestor_todoset
     raise Refused, "the group is not in a To-dos tool" if todoset.nil?
 
-    ancien = group.recordable
-    depart = group.parent_id
+    former = group.recordable
+    departure = group.parent_id
     Recording.transaction do
       group.update!(recordable: Todolist.new, parent: todoset, position: todoset.landing_position_for("Todolist"))
-      TodoGroup.find_by(id: ancien.id)&.destroy!
-      group.record_event!(actor: actor, action: "moved", details: { "to" => "list", "from_todolist_id" => depart })
+      TodoGroup.find_by(id: former.id)&.destroy!
+      group.record_event!(actor: actor, action: "moved", details: { "to" => "list", "from_todolist_id" => departure })
     end
     group
   end

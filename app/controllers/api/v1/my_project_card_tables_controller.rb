@@ -24,9 +24,9 @@ module Api
 
       def card
         dans_le_projet do |page|
-          resultat = page.carte(params[:id])
-          noter_la_visite(resultat[:carte][:id])
-          render json: { project_card: resultat }
+          result = page.carte(params[:id])
+          noter_la_visite(result[:carte][:id])
+          render json: { project_card: result }
         end
       end
 
@@ -53,15 +53,15 @@ module Api
       end
 
       def dans_le_projet
-        projet = Project.find(params[:project_id])
-        hub = Current.user.memberships.find_by(hub_id: projet.hub_id)&.hub
+        project = Project.find(params[:project_id])
+        hub = Current.user.memberships.find_by(hub_id: project.hub_id)&.hub
         raise ActiveRecord::RecordNotFound unless hub
 
         Current.set(hub: hub) do
           next render_error("insufficient_scope", :forbidden, required: "projecto") unless @current_api_token.scope?(:projecto, hub)
 
-          ouvert = Project.openable_by(Current.user, hub).where(is_template: false).find(projet.id)
-          yield TableauDeCartesDuProjet.new(Current.user, ouvert, hub)
+          open = Project.openable_by(Current.user, hub).where(is_template: false).find(project.id)
+          yield TableauDeCartesDuProjet.new(Current.user, open, hub)
         end
       end
     end

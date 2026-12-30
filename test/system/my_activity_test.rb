@@ -46,14 +46,14 @@ class MyActivityTest < ApplicationSystemTestCase
     assert_selector "[data-testid=my-activity-silence]"      # le trou de 12 jours
     # Le filet vertical de la ligne de temps : présent entre deux puces du même
     # jour, absent sous la dernière. Deux entrées aujourd'hui, donc un filet.
-    filets = page.evaluate_script(<<~JS)
+    rules = page.evaluate_script(<<~JS)
       Array.from(document.querySelectorAll('[data-testid=my-activity-entry]'))
         .map(li => {
           const rule = li.querySelector('span > span.absolute')
           return rule ? getComputedStyle(rule).display !== 'none' : false
         })
     JS
-    assert_includes filets, true, "aucun filet de ligne de temps rendu"
+    assert_includes rules, true, "aucun filet de ligne de temps rendu"
     screenshot_fullpage("742-tray-mon-activite")
   end
 
@@ -62,8 +62,8 @@ class MyActivityTest < ApplicationSystemTestCase
     ouvrir_le_panneau
     # Portée à la FRISE : l'accueil porte aussi son propre widget « Activité du
     # compte », où « Trier les graines » figure légitimement.
-    frise = find("[data-testid=my-activity-timeline]")
-    assert frise.has_text?("Trier les graines")
+    timeline = find("[data-testid=my-activity-timeline]")
+    assert timeline.has_text?("Trier les graines")
     fill_in_filter "Semis"
     assert_no_selector "[data-testid=my-activity-timeline]", text: "Trier les graines"
     assert_selector "[data-testid=my-activity-timeline]", text: "Semis de printemps"
@@ -84,11 +84,11 @@ class MyActivityTest < ApplicationSystemTestCase
 
   # #1350 — la capture vit sous la reprise partagée : la frise se re-rend à chaque
   # `input`, donc le champ trouvé à la ligne d'avant peut mourir à la ligne d'après.
-  def fill_in_filter(terme)
+  def fill_in_filter(term)
     sur_le_noeud_vivant!("filtre de mon activité") do
       page.execute_script(
         "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input', {bubbles: true}))",
-        find("[data-testid=my-activity-filter]"), terme
+        find("[data-testid=my-activity-filter]"), term
       )
     end
   end

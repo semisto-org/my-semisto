@@ -8,9 +8,9 @@ class LoginCodesMailerTest < ActionMailer::TestCase
 
     mail = ActionMailer::Base.deliveries.last
     assert_equal [ user.email_address ], mail.to
-    texte = mail.text_part.body.decoded
-    code = texte[/^(\d{6})$/, 1]
-    token = texte[/token=([\w-]{40,})/, 1]
+    text = mail.text_part.body.decoded
+    code = text[/^(\d{6})$/, 1]
+    token = text[/token=([\w-]{40,})/, 1]
 
     assert_equal user.login_codes.last.token_digest, LoginCode.digest_token(token)
     assert_equal user, LoginCode.redeem_code(user.email_address, code), "le code de l'email est bien celui de la ligne"

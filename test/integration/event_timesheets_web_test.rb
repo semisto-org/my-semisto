@@ -27,15 +27,15 @@ class EventTimesheetsWebTest < ActionDispatch::IntegrationTest
     @entry.designate_participants!([ @orga.id, @invite.id ])
   end
 
-  def evenement!(titre, debut: 7.days.ago.change(hour: 9, min: 30))
+  def evenement!(title, debut: 7.days.ago.change(hour: 9, min: 30))
     Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
                        recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 150.minutes),
-                       title: titre)
+                       title: title)
   end
 
-  def ligne!(personne, entry: nil, jour: nil, hours: 2.5, note: nil, km: 0)
-    Timesheet.compose_for!(project: @project, creator: personne,
-                           sheet: Timesheet.new(user: personne, worked_on: jour || @entry.group_timesheet_day,
+  def ligne!(person, entry: nil, jour: nil, hours: 2.5, note: nil, km: 0)
+    Timesheet.compose_for!(project: @project, creator: person,
+                           sheet: Timesheet.new(user: person, worked_on: jour || @entry.group_timesheet_day,
                                                 hours: hours, description: note, kilometers: km,
                                                 schedule_entry: entry))
   end
@@ -77,17 +77,17 @@ class EventTimesheetsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1460 — le retour ne peut pas désigner un événement d'un autre hub" do
-    autre_hub = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @orga, hub: autre_hub) { |m| m.role = "admin" }
-    autre_projet = Project.create!(hub: autre_hub, name: "Là-bas", kind: "circle", creator: @orga)
-    autre_cal = autre_projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    loin = Recording.compose!(bucket: autre_projet, creator: @orga, parent: autre_cal,
+    other_hub = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @orga, hub: other_hub) { |m| m.role = "admin" }
+    other_project = Project.create!(hub: other_hub, name: "Là-bas", kind: "circle", creator: @orga)
+    other_cal = other_project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
+    far = Recording.compose!(bucket: other_project, creator: @orga, parent: other_cal,
                               recordable: ScheduleEntry.new(starts_at: 3.days.ago), title: "Hors hub")
 
     rec = ligne!(@orga, entry: @entry)
     connecter @orga # hub courant : @hub
 
-    patch timesheet_path(rec), params: { retour: loin.id,
+    patch timesheet_path(rec), params: { retour: far.id,
                                          timesheet: { worked_on: @entry.group_timesheet_day.to_s, hours: "3",
                                                       billable: "1" } }
     assert_redirected_to my_timesheets_path

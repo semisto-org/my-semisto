@@ -13,13 +13,13 @@ class AdministratioJustificatifsTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
   end
 
-  def recette(nom, status: "confirmed", **attrs)
-    @hub.revenues.create!(name: nom, amount_excl_vat_euros: "10", vat_rate: "0", status: status,
+  def recette(name, status: "confirmed", **attrs)
+    @hub.revenues.create!(name: name, amount_excl_vat_euros: "10", vat_rate: "0", status: status,
                           payment_method: "bank_transfer", date: Date.current, **attrs)
   end
 
-  def depense(nom, status: "processing")
-    @hub.expenses.create!(name: nom, amount_excl_vat_euros: "10", vat_rate: "0", status: status,
+  def depense(name, status: "processing")
+    @hub.expenses.create!(name: name, amount_excl_vat_euros: "10", vat_rate: "0", status: status,
                           payment_type: "bank_transfer", invoice_date: Date.current)
   end
 
@@ -27,10 +27,10 @@ class AdministratioJustificatifsTest < ActionDispatch::IntegrationTest
     depense("Facture A")
     recette("Facture client")
     recette("Cotisation 2026", origine_interne: "cotisation")
-    lignes = AdministratioAccueil.new(hub: @hub, user: @user).a_traiter.index_by(&:key)
-    assert_equal 1, lignes[:depenses_sans_justificatif].count
-    assert_equal 1, lignes[:recettes_sans_justificatif].count
-    assert_equal [ :revenues, { justificatif: "manquant" } ], lignes[:recettes_sans_justificatif].path_params
+    rows = AdministratioAccueil.new(hub: @hub, user: @user).a_traiter.index_by(&:key)
+    assert_equal 1, rows[:depenses_sans_justificatif].count
+    assert_equal 1, rows[:recettes_sans_justificatif].count
+    assert_equal [ :revenues, { justificatif: "manquant" } ], rows[:recettes_sans_justificatif].path_params
   end
 
   test "les encaissements d'inscription et les ventes du comptoir posent leur origine" do

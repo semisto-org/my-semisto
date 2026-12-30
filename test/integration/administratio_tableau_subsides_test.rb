@@ -16,8 +16,8 @@ class AdministratioTableauSubsidesTest < ActionDispatch::IntegrationTest
     @structure = Structure.default_for(@hub)
   end
 
-  def subside(titre = "Haies 2026", granted: 5_000_00, status: "granted")
-    @hub.subsidies.create!(structure: @structure, title: titre, funder_name: "SPW", status: status, granted_cents: granted)
+  def subside(title = "Haies 2026", granted: 5_000_00, status: "granted")
+    @hub.subsidies.create!(structure: @structure, title: title, funder_name: "SPW", status: status, granted_cents: granted)
   end
 
   # Les totaux en pied (accordé 7 000, reste à recevoir 5 000) sont prouvés par

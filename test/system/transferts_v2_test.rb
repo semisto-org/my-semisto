@@ -31,8 +31,8 @@ class TransfertsV2Test < ApplicationSystemTestCase
   # Le composeur est l'éditeur riche (contenteditable) : insertText émet l'input
   # que React lit. Une plage posée par l'API Selection, pas un clic, pour que la
   # frappe arrive même quand le document n'a pas le focus.
-  def ecrire_dans_react(selecteur, texte)
-    page.execute_script(<<~JS, find(selecteur), texte)
+  def ecrire_dans_react(selector, text)
+    page.execute_script(<<~JS, find(selector), text)
       const zone = arguments[0]
       zone.focus()
       const plage = document.createRange()
@@ -73,16 +73,16 @@ class TransfertsV2Test < ApplicationSystemTestCase
   test "ni la boîte ni le lecteur ne débordent à 1280, 390 et 320 px" do
     sign_in_as @moi
     bascule_sur_le_hub!
-    [ 1280, 390, 320 ].each do |largeur|
-      en_mobile(largeur: largeur, hauteur: 900) do
+    [ 1280, 390, 320 ].each do |width|
+      en_mobile(largeur: width, hauteur: 900) do
         visit "/app/projects/#{@projet.id}/inboxes/#{@inbox.id}"
         assert_selector "h1", text: "Transferts d'e-mails", wait: ATTENTE_SERVEUR
-        assert_not deborde?, "la boîte déborde à #{largeur} px"
-        screenshot_fullpage "transferts-boite-#{largeur}"
+        assert_not deborde?, "la boîte déborde à #{width} px"
+        screenshot_fullpage "transferts-boite-#{width}"
         visit "/app/projects/#{@projet.id}/forwards/#{@forward.id}"
         assert_selector "h1", text: "Devis de la haie fruitière", wait: ATTENTE_SERVEUR
-        assert_not deborde?, "le lecteur déborde à #{largeur} px"
-        screenshot_fullpage "transferts-lecteur-#{largeur}"
+        assert_not deborde?, "le lecteur déborde à #{width} px"
+        screenshot_fullpage "transferts-lecteur-#{width}"
       end
     end
   end

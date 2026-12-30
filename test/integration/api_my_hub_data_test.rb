@@ -111,10 +111,10 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
   test "télécharger : un lien signé de 5 minutes, à cette personne, pour cet export ; l'archive est un zip" do
     export = ready_export!
     get "#{BASE}/exports"
-    prete = body_json.dig("hub_settings_exports", "exports").find { |e| e["id"] == export.id }
-    assert_operator prete["recordings"], :>, 0
-    assert_equal export.recordings_count, prete["recordings"]
-    assert_kind_of Integer, prete["files"]
+    ready = body_json.dig("hub_settings_exports", "exports").find { |e| e["id"] == export.id }
+    assert_operator ready["recordings"], :>, 0
+    assert_equal export.recordings_count, ready["recordings"]
+    assert_kind_of Integer, ready["files"]
     url = download_link(export)
     assert_equal 300, body_json["expires_in"]
     assert_match %r{\Ahttp://www\.example\.com/api/v1/my/hub/settings/exports/#{export.id}/archive\?token=}, url
@@ -230,11 +230,11 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
   end
 
   test "corbeille : un admin voit l'élément jeté par un membre dans un projet sur invitation dont il n'est pas membre" do
-    ferme = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", access: "invite_only", creator: @membre)
-    ferme.project_memberships.find_or_create_by!(user: @membre)
+    closed = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", access: "invite_only", creator: @membre)
+    closed.project_memberships.find_or_create_by!(user: @membre)
     secret = ecrire_en_tant_que(@membre) do
-      board = ferme.install_tool!(kind: "message_board", name: "Annonces", creator: @membre).root_recording
-      Recording.compose!(bucket: ferme, creator: @membre, parent: board,
+      board = closed.install_tool!(kind: "message_board", name: "Annonces", creator: @membre).root_recording
+      Recording.compose!(bucket: closed, creator: @membre, parent: board,
                          recordable: Message.new, title: "Secret du cercle fermé")
     end
     ecrire_en_tant_que(@membre) { secret.trash! }
@@ -251,10 +251,10 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
   end
 
   test "corbeille : la liste est bornée aux plus récents et dit qu'elle est tronquée" do
-    projet, = project!(@hub, "Haie Exemple", "Premier")
-    board = projet.tools.find_by(kind: "message_board").root_recording
+    project, = project!(@hub, "Haie Exemple", "Premier")
+    board = project.tools.find_by(kind: "message_board").root_recording
     HubDataView::TRASH_LIMIT.times do |i|
-      Recording.compose!(bucket: projet, creator: @admin, parent: board,
+      Recording.compose!(bucket: project, creator: @admin, parent: board,
                          recordable: Message.new, title: "Jeté #{i}").trash!
     end
 

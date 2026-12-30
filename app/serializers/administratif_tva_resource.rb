@@ -60,7 +60,7 @@ class AdministratifTvaResource
   def quarter = @vat.quarter
   def structure = @vat.structure
   def h = ApplicationController.helpers
-  def tr(cle, **opts) = I18n.t(cle, **opts)
+  def tr(key, **opts) = I18n.t(key, **opts)
 
   def filtres_json
     f = @filtres
@@ -82,24 +82,24 @@ class AdministratifTvaResource
   # L'exercice clôturé qui couvre le trimestre : ses pièces ne se corrigent plus.
   def verrou_json
     return nil unless structure
-    annee = [ quarter.range.first, quarter.range.last ].filter_map { |d| FiscalYear.closed_covering(structure.id, d) }.first
-    return nil unless annee
-    message = Expense.new.tap { |e| e.errors.add(:base, :fiscal_year_closed, label: annee.label, structure: structure.name) }.errors.full_messages.first
-    { exercice: annee.label, message: message }
+    year = [ quarter.range.first, quarter.range.last ].filter_map { |d| FiscalYear.closed_covering(structure.id, d) }.first
+    return nil unless year
+    message = Expense.new.tap { |e| e.errors.add(:base, :fiscal_year_closed, label: year.label, structure: structure.name) }.errors.full_messages.first
+    { exercice: year.label, message: message }
   end
 
   def synthese_json
-    solde = @vat.balance
+    balance = @vat.balance
     {
       recettes_ht: @vat.revenues_ht_total, recettes_ttc: @vat.revenues_ttc_total,
       depenses_ht: @vat.expenses_ht_total, depenses_ttc: @vat.expenses_ttc_total,
       resultat_ht: @vat.revenues_ht_total - @vat.expenses_ht_total,
-      solde: solde, sens: solde.positive? ? "a_payer" : "a_recuperer",
-      solde_libelle: tr(solde.positive? ? "administratio.tva.kpi_balance_due" : "administratio.tva.kpi_balance_credit"),
+      solde: balance, sens: balance.positive? ? "a_payer" : "a_recuperer",
+      solde_libelle: tr(balance.positive? ? "administratio.tva.kpi_balance_due" : "administratio.tva.kpi_balance_credit"),
       verdict: (unless @vat.franchise?
-                  montant = h.eur_cents(solde.abs)
-                  { texte: tr(solde.positive? ? "administratio.tva.callout_pay" : "administratio.tva.callout_refund", amount: montant, quarter: quarter.label),
-                    compte: (tr("administratio.tva.callout_pay_account") if solde.positive?) }
+                  amount = h.eur_cents(balance.abs)
+                  { texte: tr(balance.positive? ? "administratio.tva.callout_pay" : "administratio.tva.callout_refund", amount: amount, quarter: quarter.label),
+                    compte: (tr("administratio.tva.callout_pay_account") if balance.positive?) }
                 end)
     }
   end
@@ -134,16 +134,16 @@ class AdministratifTvaResource
   # Les grilles dans l'ordre et avec les mêmes conditions d'affichage que la v1 :
   # les grilles de notes de crédit et de régularisation n'y sont que non nulles.
   def grilles_json
-    grille = ->(code, total: false) { { code: code, libelle: tr("administratio.tva.grids.g#{code}"), montant: @vat.public_send(:"grid_#{code}"), total: total } }
+    grid = ->(code, total: false) { { code: code, libelle: tr("administratio.tva.grids.g#{code}"), montant: @vat.public_send(:"grid_#{code}"), total: total } }
     nonnul = ->(code) { @vat.public_send(:"grid_#{code}").nonzero? }
-    sorties = (%w[00 01 02 03 44] + (nonnul.("49") ? %w[49] : [])).map { |c| grille.(c) } +
-              (%w[54] + (nonnul.("61") ? %w[61] : []) + (nonnul.("64") ? %w[64] : [])).map { |c| grille.(c, total: true) }
-    entrees = (%w[81 82] + (nonnul.("85") ? %w[85] : []) + %w[86 88 87]).map { |c| grille.(c) } +
-              (%w[55 56] + (nonnul.("63") ? %w[63] : []) + %w[59] + (nonnul.("62") ? %w[62] : [])).map { |c| grille.(c, total: true) }
+    outputs = (%w[00 01 02 03 44] + (nonnul.("49") ? %w[49] : [])).map { |c| grid.(c) } +
+              (%w[54] + (nonnul.("61") ? %w[61] : []) + (nonnul.("64") ? %w[64] : [])).map { |c| grid.(c, total: true) }
+    entries = (%w[81 82] + (nonnul.("85") ? %w[85] : []) + %w[86 88 87]).map { |c| grid.(c) } +
+              (%w[55 56] + (nonnul.("63") ? %w[63] : []) + %w[59] + (nonnul.("62") ? %w[62] : [])).map { |c| grid.(c, total: true) }
     {
-      sorties: sorties, entrees: entrees,
+      sorties: outputs, entrees: entries,
       hors_champ: { libelle: tr("administratio.tva.out_of_scope"), montant: @vat.out_of_scope_total },
-      soldes: %w[71 72].map { |c| grille.(c, total: true) },
+      soldes: %w[71 72].map { |c| grid.(c, total: true) },
       note: tr("administratio.tva.intracom_note")
     }
   end
@@ -173,7 +173,7 @@ class AdministratifTvaResource
       declaration: (if declaration
                       VatDeclarationResource.new(declaration).serializable_hash.merge(
                         "en_retard" => declaration.late?, "a_payer" => declaration.to_pay?, "payee" => declaration.paid?,
-                        "ecarts" => declaration.drift(@vat).map { |g, (avant, apres)| { code: g, libelle: tr("administratio.tva.grids.g#{g}"), depose: avant, calcule: apres } }
+                        "ecarts" => declaration.drift(@vat).map { |g, (before, after)| { code: g, libelle: tr("administratio.tva.grids.g#{g}"), depose: before, calcule: after } }
                       )
                     end),
       intervat: { pret: export.ready?,
@@ -197,16 +197,16 @@ class AdministratifTvaResource
   end
 
   def pieces_json
-    listes = { "expenses" => @vat.pieces_expenses, "revenues" => @vat.pieces_revenues, "shop" => @vat.pieces_shop }
-    lignes = listes.fetch(@onglet)
-    lignes = lignes.select { |p| @vat.piece_issue?(p) } if @a_corriger
+    lists = { "expenses" => @vat.pieces_expenses, "revenues" => @vat.pieces_revenues, "shop" => @vat.pieces_shop }
+    rows = lists.fetch(@onglet)
+    rows = rows.select { |p| @vat.piece_issue?(p) } if @a_corriger
     {
       onglet: @onglet, a_corriger: @a_corriger, colonnes: @colonnes,
-      onglets: listes.map do |cle, liste|
-        { cle: cle, libelle: tr("administratio.tva.pieces.onglets.#{LABEL_KEYS.fetch(cle)}"), nombre: liste.size, a_corriger: liste.count { |p| @vat.piece_issue?(p) } }
+      onglets: lists.map do |key, list|
+        { cle: key, libelle: tr("administratio.tva.pieces.onglets.#{LABEL_KEYS.fetch(key)}"), nombre: list.size, a_corriger: list.count { |p| @vat.piece_issue?(p) } }
       end,
-      lignes: lignes.map { |p| piece(p) },
-      vide: (@a_corriger ? tr("administratio.tva.pieces.vide_a_corriger") : tr("administratio.tva.pieces.vide.#{LABEL_KEYS.fetch(@onglet)}") if lignes.empty?)
+      lignes: rows.map { |p| piece(p) },
+      vide: (@a_corriger ? tr("administratio.tva.pieces.vide_a_corriger") : tr("administratio.tva.pieces.vide.#{LABEL_KEYS.fetch(@onglet)}") if rows.empty?)
     }
   end
 
@@ -223,21 +223,21 @@ class AdministratifTvaResource
   # Dans un exercice clôturé, seuls restent ceux que le verrou laisse libres
   # (`FiscalYearGuarded`) : le statut, l'affectation analytique (pôles) et le
   # n° TVA, qui s'écrit sur le contact et non sur la pièce.
-  def champs(p, sorte)
-    liste = Administratio::TvaPiecesEcriture::CHAMPS.fetch(sorte)
-    liste &= p.fiscal_free_attributes + %w[pole_ids vat_number] if p.fiscal_locked?
-    liste -= %w[vat_rate] if p.multi_rate?
-    liste -= %w[supply_nature] if sorte == "expense" && p.billing_zone == "belgium"
-    liste
+  def champs(p, kind)
+    list = Administratio::TvaPiecesEcriture::CHAMPS.fetch(kind)
+    list &= p.fiscal_free_attributes + %w[pole_ids vat_number] if p.fiscal_locked?
+    list -= %w[vat_rate] if p.multi_rate?
+    list -= %w[supply_nature] if kind == "expense" && p.billing_zone == "belgium"
+    list
   end
 
   def taux(p) = { valeur: p.vat_rate, libelle: h.vat_rate_cell(p), multi: p.multi_rate? }
 
   def depense_json(e)
-    numero = e.supplier_contact&.vat_number
+    number = e.supplier_contact&.vat_number
     {
       sorte: "depense", id: e.id, date: e.invoice_date&.iso8601, libelle: e.name.to_s,
-      contrepartie: e.supplier.presence || e.supplier_contact&.display_name, numero_tva: numero.presence,
+      contrepartie: e.supplier.presence || e.supplier_contact&.display_name, numero_tva: number.presence,
       taux: taux(e), zone: e.billing_zone, zone_libelle: tr("administratio.expenses.zone_label.#{e.billing_zone}"),
       nature: (e.supply_nature if e.billing_zone != "belgium"),
       nature_libelle: (tr("administratio.expenses.supply_nature_label.#{e.supply_nature}") if e.billing_zone != "belgium" && e.supply_nature.present?),
@@ -273,14 +273,14 @@ class AdministratifTvaResource
   # faut un, et l'origine interne (comptoir, inscription, cotisation) qui fait le
   # badge « Interne » : l'app est elle-même la pièce.
   def justificatif(p)
-    origine = p.try(:origine_interne).presence
+    origin = p.try(:origine_interne).presence
     {
       documents: p.documents.attachments.map do |a|
         { id: a.id, nom: a.filename.to_s, url: CHEMINS.rails_blob_path(a, disposition: "inline", only_path: true) }
       end,
       justificatif_requis: p.justificatif_requis?,
-      origine_interne: origine,
-      origine_interne_libelle: (tr("administratio.liste.justificatif.interne_titre.#{origine}") if origine)
+      origine_interne: origin,
+      origine_interne_libelle: (tr("administratio.liste.justificatif.interne_titre.#{origin}") if origin)
     }
   end
 
@@ -289,7 +289,7 @@ class AdministratifTvaResource
   # Les choix des cellules, comme les listes de la v1.
   def options_json
     hub = @vat.hub
-    option = ->(valeur, libelle) { { valeur: valeur, libelle: libelle } }
+    option = ->(value, label) { { valeur: value, libelle: label } }
     {
       taux_depense: hub.expense_vat_rate_options.map { |r| option.(r, h.vat_rate_label(r)) },
       taux_recette: hub.vat_rate_options.map { |r| option.(r, h.vat_rate_label(r)) },

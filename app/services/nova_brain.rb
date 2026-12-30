@@ -210,7 +210,7 @@ class NovaBrain
                    extra_system: nil, task: nil)
     key = api_key
     return PLACEHOLDER if key.blank?
-    modele = model_for(model)
+    template = model_for(model)
     # ISC-1171 — `triggered_by` EST la personne qui parle : c'est à son nom
     # qu'un savoir est proposé.
     tools ||= hub ? NovaTools.new(hub: hub, project: project, actor: actor || User.nova,
@@ -232,7 +232,7 @@ class NovaBrain
       # Cost accounting (ISC-105→107) — best-effort, never breaks the reply (ISC-116).
       # Dans un `ensure` depuis ISC-1166 : un tour REFUSÉ a coûté des tokens, et
       # une dépense qui n'apparaît nulle part est une dépense qu'on ne corrige pas.
-      record_usage(usage, hub: hub, project: project, model: modele, task: task,
+      record_usage(usage, hub: hub, project: project, model: template, task: task,
                    ping_conversation: ping_conversation, triggered_by: triggered_by)
       tools.close if tools.respond_to?(:close)
     end
@@ -277,19 +277,19 @@ class NovaBrain
     key = api_key
     raise Unconfigured, "clé API Anthropic absente" if key.blank?
 
-    modele = model_for(model)
+    template = model_for(model)
     usage = new_usage
     # Sonnet 5.5 (2026-09-28) REFUSE l'outil forcé (`tool_choice` `tool`/`any`
     # → 400), comme Fable : l'outil reste en `auto` et c'est l'invite qui dit
     # de l'appeler. S'il répond quand même en texte, `NoStructuredAnswer` lève
     # plus bas — l'appelant sait déjà la traiter.
-    consigne = "#{prompt}\n\nRéponds uniquement en appelant l'outil #{tool[:name]}, une seule fois, sans texte autour."
-    contenu = Array(blocks).any? ? [ { type: "text", text: consigne }, *blocks ] : consigne
+    instruction = "#{prompt}\n\nRéponds uniquement en appelant l'outil #{tool[:name]}, une seule fois, sans texte autour."
+    content = Array(blocks).any? ? [ { type: "text", text: instruction }, *blocks ] : instruction
     body = {
-      model: modele,
+      model: template,
       max_tokens: tokens_plafond(max_tokens),
       system: system_blocks(system.presence || SYSTEM),
-      messages: [ { role: "user", content: contenu } ],
+      messages: [ { role: "user", content: content } ],
       tools: [ tool ],
       # Une extraction n'a rien à penser d'avance. Sur Sonnet 5.5, `disabled`
       # est refusé (400) : `between_tools` est le réglage le plus bas, et il
@@ -301,12 +301,12 @@ class NovaBrain
     begin
       data = post(key, body, read_timeout: read_timeout)
       accumulate_usage(usage, data["usage"])
-      appel = Array(data["content"]).find { |b| b["type"] == "tool_use" && b["name"] == tool[:name] }
-      raise NoStructuredAnswer, "aucun appel à #{tool[:name]} dans la réponse" if appel.nil?
+      call = Array(data["content"]).find { |b| b["type"] == "tool_use" && b["name"] == tool[:name] }
+      raise NoStructuredAnswer, "aucun appel à #{tool[:name]} dans la réponse" if call.nil?
 
-      Structured.new(input: appel["input"] || {}, model: modele, usage: usage)
+      Structured.new(input: call["input"] || {}, model: template, usage: usage)
     ensure
-      record_usage(usage, hub: hub, project: project, model: modele, task: task,
+      record_usage(usage, hub: hub, project: project, model: template, task: task,
                    ping_conversation: nil, triggered_by: triggered_by)
     end
   end
@@ -331,9 +331,9 @@ class NovaBrain
   # poster telles quelles ; un appelant qui ÉCRIT un livrable (le compte rendu
   # d'une réunion) ne doit jamais les prendre pour son contenu.
   def self.non_answer?(text)
-    texte = text.to_s.strip
-    texte.blank? || texte == EMPTY_REPLY || texte == OUT_OF_TURNS || texte == PLACEHOLDER ||
-      %w[timeout generic].any? { |cle| texte == I18n.t("nova.failure.#{cle}") }
+    the_text = text.to_s.strip
+    the_text.blank? || the_text == EMPTY_REPLY || the_text == OUT_OF_TURNS || the_text == PLACEHOLDER ||
+      %w[timeout generic].any? { |key| the_text == I18n.t("nova.failure.#{key}") }
   end
 
   def self.failure_message(error)
@@ -364,9 +364,9 @@ class NovaBrain
 
   def self.run(key, prompt, context, tools, system, files = [], usage = nil, addressed: true,
                model: nil, max_tokens: nil, effort: nil, read_timeout: nil)
-    modele = model_for(model)
-    plafond = tokens_plafond(max_tokens)
-    delai = read_timeout&.to_i || READ_TIMEOUT
+    template = model_for(model)
+    cap = tokens_plafond(max_tokens)
+    delay = read_timeout&.to_i || READ_TIMEOUT
     intro = if addressed
       "Conversation récente :\n#{context}\n\nRéponds au dernier message qui te mentionne : #{prompt}"
     else
@@ -385,8 +385,8 @@ class NovaBrain
     messages = [ { role: "user", content: user_content } ]
 
     MAX_TURNS.times do |tour|
-      dernier_tour = tour == MAX_TURNS - 1
-      body = { model: modele, max_tokens: plafond, system: system_blocks(system), messages: messages }
+      last_tour = tour == MAX_TURNS - 1
+      body = { model: template, max_tokens: cap, system: system_blocks(system), messages: messages }
       # ISC-1166 — l'effort de raisonnement, et RIEN d'autre : ni `thinking`, ni
       # `budget_tokens` (400 sur Fable), ni `tool_choice` forcé (400 sur Fable).
       body[:output_config] = { effort: effort.to_s } if effort.present?
@@ -394,10 +394,10 @@ class NovaBrain
       # données du hub. `tools` (les outils internes) peut être nil ; les
       # server tools web, eux, sont inconditionnels.
       body[:tools] = (tools ? tools.definitions : []) + WEB_TOOLS
-      data = post(key, body, read_timeout: delai)
+      data = post(key, body, read_timeout: delay)
       # ISC-1166 — LE REFUS. Il arrive AVANT l'accumulation normale : le tour
       # refusé a bien coûté, et c'est `rejouer_apres_refus` qui le compte.
-      data = rejouer_apres_refus(key, body, data, usage, delai) if data["stop_reason"] == "refusal"
+      data = rejouer_apres_refus(key, body, data, usage, delay) if data["stop_reason"] == "refusal"
       accumulate_usage(usage, data["usage"]) if usage
       content = data["content"] || []
 
@@ -423,13 +423,13 @@ class NovaBrain
       if tool_uses.empty? || data["stop_reason"] != "tool_use"
         if text.blank?
           Rails.logger.warn("[NovaBrain] réponse vide (stop_reason=#{data['stop_reason']}, " \
-                            "output=#{data.dig('usage', 'output_tokens')}/#{plafond})")
+                            "output=#{data.dig('usage', 'output_tokens')}/#{cap})")
         end
         return text.presence || EMPTY_REPLY
       end
       # Prévenue, elle a quand même redemandé un outil : ce qu'elle a écrit à
       # côté vaut mieux que la phrase d'échec.
-      return text.presence || OUT_OF_TURNS if dernier_tour
+      return text.presence || OUT_OF_TURNS if last_tour
 
       messages << { role: "assistant", content: content }
       # `tool_result.content` accepts only text/image blocks — a `document` (PDF)
@@ -437,13 +437,13 @@ class NovaBrain
       # lift any document block out into the SAME user turn, after the results, where
       # document blocks are valid input.
       extra = []
-      results = tool_uses.map do |tu|
-        result = tools.execute(tu["name"], tu["input"])
-        next { type: "tool_result", tool_use_id: tu["id"], content: result.to_s } unless result.is_a?(Array)
+      results = tool_uses.map do |you|
+        result = tools.execute(you["name"], you["input"])
+        next { type: "tool_result", tool_use_id: you["id"], content: result.to_s } unless result.is_a?(Array)
 
         inline, docs = result.partition { |b| b[:type] != "document" }
         extra.concat(docs)
-        { type: "tool_result", tool_use_id: tu["id"],
+        { type: "tool_result", tool_use_id: you["id"],
           content: inline.presence || [ { type: "text", text: "Document(s) joint(s) ci-dessous." } ] }
       end
       # Le tour qui vient sera le dernier : on le dit, dans le même message que
@@ -479,15 +479,15 @@ class NovaBrain
   # c'est la demande qui pose problème, et l'appelant doit l'apprendre.
   def self.rejouer_apres_refus(key, body, data, usage, read_timeout)
     accumulate_usage(usage, data["usage"]) if usage
-    modele = body[:model]
-    Rails.logger.warn("[NovaBrain] refus du modèle #{modele} — on rejoue avec #{MODELS[:default]}")
-    raise Refused, "refus de #{modele} (aucun repli possible)" if modele == MODELS[:default]
+    template = body[:model]
+    Rails.logger.warn("[NovaBrain] refus du modèle #{template} — on rejoue avec #{MODELS[:default]}")
+    raise Refused, "refus de #{template} (aucun repli possible)" if template == MODELS[:default]
 
-    seconde = post(key, body.merge(model: MODELS[:default]), read_timeout: read_timeout)
-    return seconde unless seconde["stop_reason"] == "refusal"
+    second = post(key, body.merge(model: MODELS[:default]), read_timeout: read_timeout)
+    return second unless second["stop_reason"] == "refusal"
 
-    accumulate_usage(usage, seconde["usage"]) if usage
-    raise Refused, "refus de #{modele} puis de #{MODELS[:default]}"
+    accumulate_usage(usage, second["usage"]) if usage
+    raise Refused, "refus de #{template} puis de #{MODELS[:default]}"
   end
 
   # ISC-622 — le préfixe de la requête (outils → système) ne bouge pas d'un tour

@@ -139,14 +139,14 @@ class ConceptioWorksitePlacementTest < ActionDispatch::IntegrationTest
   test "une photo relue au « Rafraîchir » RETROUVE la position qu'on lui a donnée" do
     patch project_worksite_photos_path(@design),
           params: { place_asset_id: "sans-1", x: "0.25", y: "0.75" }
-    fraicheur_avant = @scene.reload.album_synced_at
+    freshness_before = @scene.reload.album_synced_at
 
     # « Rafraîchir » : le PATCH nu, celui du menu ··· . Il relit l'album — les
     # objets `Media` de tout à l'heure n'existent plus, ceux d'après sont neufs.
     travel 1.minute do
       patch project_worksite_photos_path(@design)
     end
-    assert_operator @scene.reload.album_synced_at, :>, fraicheur_avant,
+    assert_operator @scene.reload.album_synced_at, :>, freshness_before,
                     "le décor doit vraiment avoir relu l'album, sinon la probe ne prouve rien"
 
     voir(medias: [ media("sans-1"), media("sans-2") ])
@@ -176,11 +176,11 @@ class ConceptioWorksitePlacementTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=pin-sans-1] polygon", 1
     assert_select "[data-testid=pin-sans-1] circle", 0
 
-    manuelle = css_select("[data-testid=pin-sans-1] polygon").first
+    manual = css_select("[data-testid=pin-sans-1] polygon").first
     gps = css_select("[data-testid=pin-gps-1] circle").first
-    assert_equal "var(--color-humus-400)", manuelle["fill"]
-    assert_not_equal gps["fill"], manuelle["fill"], "la couleur non plus ne doit pas être la même"
-    assert_equal "4 3", manuelle["stroke-dasharray"], "le trait pointillé dit « affirmé », pas « mesuré »"
+    assert_equal "var(--color-humus-400)", manual["fill"]
+    assert_not_equal gps["fill"], manual["fill"], "la couleur non plus ne doit pas être la même"
+    assert_equal "4 3", manual["stroke-dasharray"], "le trait pointillé dit « affirmé », pas « mesuré »"
     assert_nil gps["stroke-dasharray"]
 
     # Et la légende NOMME la différence : une distinction qu'il faut deviner
@@ -237,10 +237,10 @@ class ConceptioWorksitePlacementTest < ActionDispatch::IntegrationTest
       "app/controllers/projects/worksite_photos_controller.rb" => %w[place_asset_id],
       "app/javascript/controllers/worksite_placement_controller.js" => %w[place]
     }
-    sources.each do |chemin, temoins|
-      source = File.read(Rails.root.join(chemin))
-      temoins.each { |t| assert_includes source, t, "#{chemin} doit bien porter le geste de placement" }
-      assert_no_match(/ImmichClient\.new[^\n]*\.(post|put|patch|delete)/, source, chemin)
+    sources.each do |path, witnesses|
+      source = File.read(Rails.root.join(path))
+      witnesses.each { |t| assert_includes source, t, "#{path} doit bien porter le geste de placement" }
+      assert_no_match(/ImmichClient\.new[^\n]*\.(post|put|patch|delete)/, source, path)
     end
 
     # Le contrôleur de placement ne connaît même pas Immich : il remplit un

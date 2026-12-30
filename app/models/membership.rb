@@ -43,7 +43,7 @@ class Membership < ApplicationRecord
 
   # Rend false sans rien écrire quand la garde refuse ; `dernier_admin_refuse?`
   # dit alors pourquoi.
-  def changer_role!(nouveau) = update(role: nouveau)
+  def changer_role!(new) = update(role: new)
 
   def dernier_admin_refuse? = errors.details[:base].any? { |d| d[:error] == :dernier_admin }
 
@@ -63,8 +63,8 @@ class Membership < ApplicationRecord
   private
 
   def pas_le_dernier_admin
-    autres = hub.memberships.where(role: "admin").where.not(id: id)
-    errors.add(:base, :dernier_admin, message: I18n.t("flash.people.last_admin_role")) unless autres.exists?
+    other = hub.memberships.where(role: "admin").where.not(id: id)
+    errors.add(:base, :dernier_admin, message: I18n.t("flash.people.last_admin_role")) unless other.exists?
   end
 
   def ensure_not_last_admin

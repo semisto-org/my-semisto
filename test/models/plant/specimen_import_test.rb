@@ -70,8 +70,8 @@ class Plant::SpecimenImportTest < ActiveSupport::TestCase
   end
 
   test "une espèce sans spécimen ne raconte rien" do
-    autre = Plant::Species.create!(latin_name: "Quercus robur")
+    other = Plant::Species.create!(latin_name: "Quercus robur")
 
-    assert_not Plant::FieldRecord.new(autre).any?
+    assert_not Plant::FieldRecord.new(other).any?
   end
 end

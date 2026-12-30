@@ -54,13 +54,13 @@ class NotifSidebarSansRechargementTest < ApplicationSystemTestCase
     JS
   end
 
-  def marqueur_intact!(quoi)
+  def marqueur_intact!(what)
     assert_equal 1, page.evaluate_script("window.__marque"),
-      "#{quoi} : le marqueur a disparu — la page a été rechargée"
+      "#{what} : le marqueur a disparu — la page a été rechargée"
     assert_equal 0, page.evaluate_script("window.__turboLoads"),
-      "#{quoi} : un `turbo:load` a été émis — Turbo a rejoué la page"
+      "#{what} : un `turbo:load` a été émis — Turbo a rejoué la page"
     assert page.has_selector?("[data-testid=notifications-sidebar]:not([hidden])", wait: 0),
-      "#{quoi} : la sidebar s'est refermée"
+      "#{what} : la sidebar s'est refermée"
   end
 
   # Le ✕ et le ••• sont à `opacity: 0` au repos sur desktop, et Selenium juge
@@ -72,10 +72,10 @@ class NotifSidebarSansRechargementTest < ApplicationSystemTestCase
     attendre_opacite!("#{id} [data-testid=notif-actions]", 1.0, "le focus révèle le •••")
   end
 
-  def opacite(selecteur)
+  def opacite(selector)
     page.evaluate_script(<<~JS)
       (() => {
-        const noeud = document.querySelector("#{selecteur}")
+        const noeud = document.querySelector("#{selector}")
         return noeud ? parseFloat(getComputedStyle(noeud).opacity) : null
       })()
     JS
@@ -87,17 +87,17 @@ class NotifSidebarSansRechargementTest < ApplicationSystemTestCase
   # banc lisait une fois et comparait à 1,0 : elle mesurait la vitesse de
   # l'animation, pas la règle CSS. On attend donc la valeur, avec le seuil
   # d'abandon partagé du projet.
-  def attendre_opacite!(selecteur, cible, quoi)
-    fin = Time.current + ATTENTE_SERVEUR
-    valeur = nil
+  def attendre_opacite!(selector, target, what)
+    finish = Time.current + ATTENTE_SERVEUR
+    value = nil
     loop do
-      valeur = opacite(selecteur)
-      break if valeur && (valeur - cible).abs < 0.01
-      break if Time.current > fin
+      value = opacite(selector)
+      break if value && (value - target).abs < 0.01
+      break if Time.current > finish
 
       sleep 0.05
     end
-    assert_in_delta cible, valeur.to_f, 0.01, "#{quoi} — opacité mesurée : #{valeur.inspect}"
+    assert_in_delta target, value.to_f, 0.01, "#{what} — opacité mesurée : #{value.inspect}"
   end
 
   # ── ISC-1350 / ISC-1354 — marquer lue depuis la ligne ─────────────────────
@@ -109,7 +109,7 @@ class NotifSidebarSansRechargementTest < ApplicationSystemTestCase
 
     id = "##{ActionView::RecordIdentifier.dom_id(n)}"
     assert_selector "[data-testid=notif-section-new-for-you] #{id}"
-    url_avant = page.current_url
+    url_before = page.current_url
     poser_le_marqueur!
 
     # Le ✕ est RÉVÉLÉ par le survol : sous `sm:` il est à `opacity: 0` et le
@@ -130,7 +130,7 @@ class NotifSidebarSansRechargementTest < ApplicationSystemTestCase
     assert n.reload.read?
 
     marqueur_intact!("marquer lue")
-    assert_equal url_avant, page.current_url, "l'URL n'a pas bougé"
+    assert_equal url_before, page.current_url, "l'URL n'a pas bougé"
 
     # ISC-1350 — PAS DE DOUBLON avec la diffusion : l'onglet reçoit et sa réponse
     # et son propre broadcast, et Turbo dédoublonne par `id` en insérant.
@@ -184,10 +184,10 @@ class NotifSidebarSansRechargementTest < ApplicationSystemTestCase
     ouvrir_la_sidebar
 
     assert_selector "[data-testid=notif-section-new-for-you] [data-testid=notif-tile]", count: 6
-    familles = page.all("[data-testid=notif-section-new-for-you] [data-testid=notif-tile]")
+    families = page.all("[data-testid=notif-section-new-for-you] [data-testid=notif-tile]")
                    .map { |t| t["data-famille"] }
-    assert_equal 6, familles.uniq.size,
-      "six familles côte à côte : #{familles.inspect} — c'est le critère de Michael, " \
+    assert_equal 6, families.uniq.size,
+      "six familles côte à côte : #{families.inspect} — c'est le critère de Michael, " \
       "distinguer sans lire le verbe"
 
     screenshot_responsive("1274-familles")
@@ -214,7 +214,7 @@ class NotifSidebarSansRechargementTest < ApplicationSystemTestCase
 
       # ISC-1349 — le conteneur `overflow-y-auto` de la sidebar ROGNE les menus
       # près du bord : on mesure au point, on ne relit pas le CSS.
-      dessus = page.evaluate_script(<<~JS)
+      above = page.evaluate_script(<<~JS)
         (() => {
           const bouton = document.querySelector("#{id} [data-testid=notif-mark-read]")
           const r = bouton.getBoundingClientRect()
@@ -222,7 +222,7 @@ class NotifSidebarSansRechargementTest < ApplicationSystemTestCase
           return sous && bouton.contains(sous) ? "ok" : (sous ? sous.outerHTML.slice(0, 120) : "rien")
         })()
       JS
-      assert_equal "ok", dessus, "le ✕ est recouvert ou rogné : #{dessus}"
+      assert_equal "ok", above, "le ✕ est recouvert ou rogné : #{above}"
 
       capturer_cadre!(Rails.root.join("tmp/screenshots/1274-mobile.png").to_s,
                       { "x" => 0, "y" => 0, "width" => 390, "height" => 844 })

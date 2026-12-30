@@ -33,12 +33,12 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
   def advances
     except = current_hub.sales_invoices.find_by(id: params[:invoice_id])&.revenue_id
     incl = ActiveModel::Type::Boolean.new.cast(params[:prices_include_vat])
-    candidats = SalesInvoice.advance_candidates(current_hub, params[:contact_id], except_revenue_id: except)
-    restes = SalesInvoice.advance_remaining(candidats)
-    list = candidats.map do |revenue|
+    candidates = SalesInvoice.advance_candidates(current_hub, params[:contact_id], except_revenue_id: except)
+    leftovers = SalesInvoice.advance_remaining(candidates)
+    list = candidates.map do |revenue|
       { id: revenue.id, name: revenue.name, date: (l(revenue.date) if revenue.date),
         total: helpers.eur_cents(revenue.total_incl_vat_cents),
-        lines: SalesInvoice.advance_lines_for(revenue, prices_include_vat: incl, restes: restes).map { _1.merge(unit_price: format("%.2f", _1[:unit_price_cents] / 100.0).tr(".", ",")) } }
+        lines: SalesInvoice.advance_lines_for(revenue, prices_include_vat: incl, restes: leftovers).map { _1.merge(unit_price: format("%.2f", _1[:unit_price_cents] / 100.0).tr(".", ",")) } }
     end
     render json: { advances: list }
   end
@@ -48,22 +48,22 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
   def champ
     field = params[:field].to_s
     return head :unprocessable_entity unless CHAMPS_EN_LIGNE.include?(field)
-    erreur = nil
+    error = nil
     if !@invoice.draft?
-      erreur = { field: field, message: t("administratio.sales_invoices.tableau.figee"), valeur: params[:value] }
+      error = { field: field, message: t("administratio.sales_invoices.tableau.figee"), valeur: params[:value] }
     else
-      valeur = params[:value].to_s.strip
-      valeur = (valeur.presence && Date.iso8601(valeur) rescue :invalide) if field == "due_date"
-      if valeur == :invalide || !@invoice.update(field => valeur)
-        message = valeur == :invalide ? t("errors.messages.invalid") : @invoice.errors.messages_for(field.to_sym).to_sentence.presence || @invoice.errors.full_messages.to_sentence
-        erreur = { field: field, message: "#{t("administratio.sales_invoices.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] }
+      value = params[:value].to_s.strip
+      value = (value.presence && Date.iso8601(value) rescue :invalide) if field == "due_date"
+      if value == :invalide || !@invoice.update(field => value)
+        message = value == :invalide ? t("errors.messages.invalid") : @invoice.errors.messages_for(field.to_sym).to_sentence.presence || @invoice.errors.full_messages.to_sentence
+        error = { field: field, message: "#{t("administratio.sales_invoices.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] }
         @invoice.reload
       end
     end
-    flux = [ turbo_stream.replace(helpers.dom_id(@invoice, :rangee), partial: "rangee",
-                                  locals: { invoice: @invoice, courante: params[:courante].present?, enregistre: (field unless erreur), erreur: erreur }) ]
-    flux << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless erreur
-    render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
+    stream = [ turbo_stream.replace(helpers.dom_id(@invoice, :rangee), partial: "rangee",
+                                  locals: { invoice: @invoice, courante: params[:courante].present?, enregistre: (field unless error), erreur: error }) ]
+    stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
+    render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end
 
   # La fiche d'une facture est le tiroir React (`?piece=<id>`) ; le panneau (Turbo Frame) reste servi. Son PDF,

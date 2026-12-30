@@ -38,17 +38,17 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
     @evt_dimanche = evenement(@design, "Chantier du dimanche", @dimanche.in_time_zone.change(hour: 14))
   end
 
-  def projet(nom, kind, pole: nil)
-    p = Project.create!(hub: @hub, name: nom, kind: kind, access: "all_access", creator: @patron, pole: pole)
+  def projet(name, kind, pole: nil)
+    p = Project.create!(hub: @hub, name: name, kind: kind, access: "all_access", creator: @patron, pole: pole)
     p.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
     p
   end
 
-  def evenement(projet, titre, debut, participants: [], organisateurs: [])
-    rec = Recording.compose!(bucket: projet, creator: @patron,
-                             parent: projet.tools.find_by(kind: "schedule").root_recording,
-                             recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 1.hour),
-                             title: titre)
+  def evenement(project, title, start, participants: [], organisateurs: [])
+    rec = Recording.compose!(bucket: project, creator: @patron,
+                             parent: project.tools.find_by(kind: "schedule").root_recording,
+                             recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour),
+                             title: title)
     participants.each  { |u| rec.recordable.participants << u }
     organisateurs.each { |u| rec.recordable.organizers << u }
     rec
@@ -60,7 +60,7 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
     wait_for_stimulus("calendar-bubble")
   end
 
-  def puce(titre) = "[data-testid=calendar-grid] [data-testid=cal-event][title*='#{titre}']"
+  def puce(title) = "[data-testid=calendar-grid] [data-testid=cal-event][title*='#{title}']"
 
   # La boîte PEINTE de la bulle, et la fenêtre.
   def boite_de_la_bulle
@@ -75,30 +75,30 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
     JS
   end
 
-  def assert_dans_le_viewport(b, contexte)
-    assert_operator b["left"], :>=, 0, "#{contexte} — la bulle sort à gauche (#{b.inspect})"
-    assert_operator b["right"], :<=, b["vw"] + 0.5, "#{contexte} — la bulle sort à droite (#{b.inspect})"
-    assert_operator b["top"], :>=, 0, "#{contexte} — la bulle sort en haut (#{b.inspect})"
-    assert_operator b["bottom"], :<=, b["vh"] + 0.5, "#{contexte} — la bulle sort en bas (#{b.inspect})"
+  def assert_dans_le_viewport(b, context)
+    assert_operator b["left"], :>=, 0, "#{context} — la bulle sort à gauche (#{b.inspect})"
+    assert_operator b["right"], :<=, b["vw"] + 0.5, "#{context} — la bulle sort à droite (#{b.inspect})"
+    assert_operator b["top"], :>=, 0, "#{context} — la bulle sort en haut (#{b.inspect})"
+    assert_operator b["bottom"], :<=, b["vh"] + 0.5, "#{context} — la bulle sort en bas (#{b.inspect})"
   end
 
   # ── ISC-1465 — la bulle ─────────────────────────────────────────────────────
 
   test "ISC-1465 la bulle s'ouvre sans changer d'URL, dans le viewport, pour le lundi comme pour le dimanche" do
     ouvrir_le_calendrier
-    avant = current_url
+    before = current_url
 
-    [ [ "Weekly Academy du lundi", "lundi" ], [ "Chantier du dimanche", "dimanche" ] ].each do |titre, jour|
-      js_click(puce(titre))
-      assert_selector "[data-testid=cal-bubble]:not([hidden]) [data-testid=bubble-title]", text: titre, wait: ATTENTE_SERVEUR
-      assert_equal avant, current_url, "ouvrir la bulle ne navigue pas"
+    [ [ "Weekly Academy du lundi", "lundi" ], [ "Chantier du dimanche", "dimanche" ] ].each do |title, day|
+      js_click(puce(title))
+      assert_selector "[data-testid=cal-bubble]:not([hidden]) [data-testid=bubble-title]", text: title, wait: ATTENTE_SERVEUR
+      assert_equal before, current_url, "ouvrir la bulle ne navigue pas"
       b = boite_de_la_bulle
-      assert_dans_le_viewport(b, jour)
+      assert_dans_le_viewport(b, day)
       assert_not b["sheet"], "à 1440 px, c'est une bulle, pas un panneau du bas"
       # À côté de la puce, pas par-dessus.
-      p = page.evaluate_script("document.querySelector(#{puce(titre).to_json}).getBoundingClientRect().toJSON()")
+      p = page.evaluate_script("document.querySelector(#{puce(title).to_json}).getBoundingClientRect().toJSON()")
       assert(b["left"] >= p["right"] - 1 || b["right"] <= p["left"] + 1 || b["top"] >= p["bottom"] - 1,
-             "#{jour} — la bulle se pose à droite, à gauche ou dessous (#{b.inspect} / #{p.inspect})")
+             "#{day} — la bulle se pose à droite, à gauche ou dessous (#{b.inspect} / #{p.inspect})")
     end
   end
 
@@ -143,22 +143,22 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
 
   test "ISC-1477 cliquer la pastille d'un pôle éteint ses événements et la passe en pointillé ; la recliquer rallume tout" do
     ouvrir_le_calendrier
-    pastille = "[data-testid=calendar-pole-pill][data-pole='#{@pole_design.id}']"
-    assert_selector "#{pastille}[data-on=true]", text: "Design Lab"
+    badge = "[data-testid=calendar-pole-pill][data-pole='#{@pole_design.id}']"
+    assert_selector "#{badge}[data-on=true]", text: "Design Lab"
     assert_selector puce("Chantier du dimanche")
-    assert_equal "solid", page.evaluate_script("getComputedStyle(document.querySelector(#{pastille.to_json})).borderTopStyle")
+    assert_equal "solid", page.evaluate_script("getComputedStyle(document.querySelector(#{badge.to_json})).borderTopStyle")
 
-    js_click(pastille)
-    assert_selector "#{pastille}[data-on=false]", wait: ATTENTE_SERVEUR
+    js_click(badge)
+    assert_selector "#{badge}[data-on=false]", wait: ATTENTE_SERVEUR
     assert_no_selector puce("Chantier du dimanche")
     # Le pôle Academy reste allumé.
     assert_selector puce("Weekly Academy du lundi")
-    assert_equal "dashed", page.evaluate_script("getComputedStyle(document.querySelector(#{pastille.to_json})).borderTopStyle"),
+    assert_equal "dashed", page.evaluate_script("getComputedStyle(document.querySelector(#{badge.to_json})).borderTopStyle"),
       "une pastille éteinte est en pointillé"
     assert_includes CGI.unescape(current_url), "poles[]="
 
-    js_click(pastille)
-    assert_selector "#{pastille}[data-on=true]", wait: ATTENTE_SERVEUR
+    js_click(badge)
+    assert_selector "#{badge}[data-on=true]", wait: ATTENTE_SERVEUR
     assert_selector puce("Chantier du dimanche")
     assert_not_includes CGI.unescape(current_url), "poles[]=", "tout rallumé = plus de paramètre"
   end
@@ -167,12 +167,12 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
 
   test "ISC-1467 les 7 colonnes ont la même largeur à ±1 px, week-end compris" do
     ouvrir_le_calendrier
-    largeurs = page.evaluate_script(<<~JS)
+    widths = page.evaluate_script(<<~JS)
       [...document.querySelectorAll("[data-testid=calendar-grid] [data-testid^=day-cell-]")]
         .slice(7, 14).map((c) => c.getBoundingClientRect().width)
     JS
-    assert_equal 7, largeurs.size
-    assert_operator largeurs.max - largeurs.min, :<=, 1, "colonnes inégales : #{largeurs.inspect}"
+    assert_equal 7, widths.size
+    assert_operator widths.max - widths.min, :<=, 1, "colonnes inégales : #{widths.inspect}"
   end
 
   # ── ISC-1466 — « À venir » ──────────────────────────────────────────────────
@@ -213,8 +213,8 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
 
   test "ISC-1469 à 390 px : mini-mois, agenda, défilement au jour, aucun débordement, bulle en panneau du bas" do
     ouvrir_le_calendrier
-    en_mobile(hauteur: 844) do |largeur|
-      assert_equal 390, largeur
+    en_mobile(hauteur: 844) do |width|
+      assert_equal 390, width
       assert_selector "[data-testid=calendar-minimonth]", wait: ATTENTE_SERVEUR
       assert_no_selector "[data-testid=calendar-grid]"
       assert_no_selector "[data-testid=calendar-view-toggle]"

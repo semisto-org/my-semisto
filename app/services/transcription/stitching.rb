@@ -28,66 +28,66 @@ module Transcription
     # threshold : cosinus minimal pour tenir deux voix pour une seule.
     # → { "turns" => [tours aux étiquettes globales], "embeddings" => { "speaker_N" => vecteur } }
     def call(slices:, threshold:)
-      voix = []
+      voice = []
       tours = []
 
       Array(slices).each_with_index do |slice, k|
         index = slice["index"] || k
-        durees = Hash.new(0.0)
-        Array(slice["turns"]).each { |t| durees[t["speaker"]] += t["end"].to_f - t["start"].to_f }
+        durations = Hash.new(0.0)
+        Array(slice["turns"]).each { |t| durations[t["speaker"]] += t["end"].to_f - t["start"].to_f }
 
         # La voix locale la plus bavarde d'abord : c'est elle qui ancre le
         # mieux une voix globale, et les suivantes se comparent à un état déjà
         # enrichi.
-        correspondance = {}
-        Hash(slice["embeddings"]).sort_by { |label, _| -durees[label] }.each do |label, vecteur|
-          globale, score = plus_proche(voix, vecteur)
-          if globale && score >= threshold
-            affiner(globale, vecteur, durees[label])
+        match = {}
+        Hash(slice["embeddings"]).sort_by { |label, _| -durations[label] }.each do |label, vector|
+          global, score = plus_proche(voice, vector)
+          if global && score >= threshold
+            affiner(global, vector, durations[label])
           else
-            globale = { "label" => "speaker_#{voix.size}", "vector" => normaliser(vecteur), "weight" => durees[label] }
-            voix << globale
+            global = { "label" => "speaker_#{voice.size}", "vector" => normaliser(vector), "weight" => durations[label] }
+            voice << global
           end
-          correspondance[label] = globale["label"]
+          match[label] = global["label"]
         end
 
         Array(slice["turns"]).each do |t|
-          tours << t.merge("speaker" => correspondance.fetch(t["speaker"]) { orphan_label(t["speaker"], index) })
+          tours << t.merge("speaker" => match.fetch(t["speaker"]) { orphan_label(t["speaker"], index) })
         end
       end
 
       { "turns" => tours.sort_by { |t| [ t["start"].to_f, t["end"].to_f ] },
-        "embeddings" => voix.to_h { |v| [ v["label"], v["vector"] ] } }
+        "embeddings" => voice.to_h { |v| [ v["label"], v["vector"] ] } }
     end
 
     # L'étiquette d'une voix locale sans empreinte : la sienne, suffixée de sa
     # tranche — unique dans tout le fichier, et lisible dans un relevé.
     def orphan_label(label, index) = "#{label}_t#{index}"
 
-    def plus_proche(voix, vecteur)
-      return [ nil, -1.0 ] if voix.empty?
+    def plus_proche(voice, vector)
+      return [ nil, -1.0 ] if voice.empty?
 
-      meilleur = voix.max_by { |v| VoicePrint.cosine(v["vector"], vecteur) }
-      [ meilleur, VoicePrint.cosine(meilleur["vector"], vecteur) ]
+      best = voice.max_by { |v| VoicePrint.cosine(v["vector"], vector) }
+      [ best, VoicePrint.cosine(best["vector"], vector) ]
     end
 
     # Moyenne pondérée par la durée, renormalisée. Un poids nul (voix sans
     # tour, ce que le script ne produit pas) compte pour une seconde plutôt
     # que de faire disparaître son apport.
-    def affiner(globale, vecteur, poids)
-      poids = poids.positive? ? poids : 1.0
-      vecteur = normaliser(vecteur)
-      ancien = globale["vector"]
-      total = globale["weight"] + poids
-      mixte = ancien.each_with_index.map { |x, i| (x * globale["weight"] + vecteur[i].to_f * poids) / total }
-      globale["vector"] = normaliser(mixte)
-      globale["weight"] = total
+    def affiner(global, vector, weight)
+      weight = weight.positive? ? weight : 1.0
+      vector = normaliser(vector)
+      former = global["vector"]
+      total = global["weight"] + weight
+      mixed = former.each_with_index.map { |x, i| (x * global["weight"] + vector[i].to_f * weight) / total }
+      global["vector"] = normaliser(mixed)
+      global["weight"] = total
     end
 
-    def normaliser(vecteur)
-      v = Array(vecteur).map(&:to_f)
-      norme = Math.sqrt(v.sum { |x| x * x })
-      norme.zero? ? v : v.map { |x| x / norme }
+    def normaliser(vector)
+      v = Array(vector).map(&:to_f)
+      standard = Math.sqrt(v.sum { |x| x * x })
+      standard.zero? ? v : v.map { |x| x / standard }
     end
   end
 end

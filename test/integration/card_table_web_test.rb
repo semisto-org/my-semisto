@@ -199,13 +199,13 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     # La surface d'archivés du projet — celle qui existait déjà — les montre tous.
     get "/api/v1/my/projects/#{@project.id}/archived"
     assert_response :success
-    elements = JSON.parse(response.body)["project_archived"]["elements"]
-    assert_includes elements.map { _1["title"] }, work.title
+    items = JSON.parse(response.body)["project_archived"]["elements"]
+    assert_includes items.map { _1["title"] }, work.title
     # Les cartes y sont lisibles, décalées sous leur colonne (`avec_parent`, sans bouton propre).
-    enfants = elements.select { _1["avec_parent"] }
-    assert_equal [ "Carte A", "Carte B" ], enfants.map { _1["title"] }.sort
-    assert_equal [ work.title ], enfants.map { _1["avec_parent"] }.uniq
-    assert_nil elements.find { _1["title"] == work.title }["avec_parent"]
+    children = items.select { _1["avec_parent"] }
+    assert_equal [ "Carte A", "Carte B" ], children.map { _1["title"] }.sort
+    assert_equal [ work.title ], children.map { _1["avec_parent"] }.uniq
+    assert_nil items.find { _1["title"] == work.title }["avec_parent"]
   end
 
   test "the board links to the archive only when a column is archived (ISC-363)" do
@@ -379,9 +379,9 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
 
     patch reorder_card_table_card_columns_path(@table), params: { order: [ { id: work[2].id, position: 0 } ] }, as: :json
     assert_response :no_content
-    ordre = @table.children.where(recordable_type: "CardColumn").active.includes(:recordable)
+    order = @table.children.where(recordable_type: "CardColumn").active.includes(:recordable)
                   .sort_by { |c| [ c.position, c.created_at ] }.select { |c| c.recordable.normal? }.map(&:id)
-    assert_equal [ work[2].id, work[0].id, work[1].id ], ordre
+    assert_equal [ work[2].id, work[0].id, work[1].id ], order
   end
 
   test "reorder cannot move Triage, Not now or Done (ISC-362/121)" do

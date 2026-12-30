@@ -45,15 +45,15 @@ class TaskMove
   # `grouped_options_for_select`. `exclude` retire l'endroit où la tâche est
   # déjà : un déplacement sur place n'est pas un geste.
   def destinations(exclude: nil)
-    listes_par_projet = listes_rangees
-    projects.map do |projet|
-      entrees = [ [ I18n.t("ui.taches_libres"), "project:#{projet.id}" ] ]
-      listes_par_projet.fetch(projet.id, []).each do |liste, groupes|
-        entrees << [ liste.title, "list:#{liste.id}" ]
-        groupes.each { |g| entrees << [ "#{liste.title} › #{g.title}", "list:#{g.id}" ] }
+    lists_by_project = listes_rangees
+    projects.map do |project|
+      entries = [ [ I18n.t("ui.taches_libres"), "project:#{project.id}" ] ]
+      lists_by_project.fetch(project.id, []).each do |list, groups|
+        entries << [ list.title, "list:#{list.id}" ]
+        groups.each { |g| entries << [ "#{list.title} › #{g.title}", "list:#{g.id}" ] }
       end
-      entrees = entrees.reject { |(_, valeur)| valeur == exclude } if exclude
-      [ projet.name, entrees ]
+      entries = entries.reject { |(_, value)| value == exclude } if exclude
+      [ project.name, entries ]
     end
   end
 
@@ -69,22 +69,22 @@ class TaskMove
     raise Refused unless self.class.movable?(recording)
     raise Refused unless ecrivable?(recording.bucket)
 
-    liste = resoudre!(destination)
-    return liste if liste.id == recording.parent_id
+    list = resoudre!(destination)
+    return list if list.id == recording.parent_id
 
-    recording.move_to_list!(liste, actor: user)
-    liste
+    recording.move_to_list!(list, actor: user)
+    list
   end
 
   # Range le rappel : la to-do naît, le rappel s'efface. Rend la to-do.
   def file_reminder!(reminder, destination)
     raise Refused if reminder.completed?
 
-    liste = resoudre!(destination)
+    list = resoudre!(destination)
     ActiveRecord::Base.transaction do
       # Les détails du rappel deviennent les notes de la tâche, fichiers compris.
       notes = reminder.notes? ? reminder.notes.body.to_html : nil
-      todo = TodoComposer.add!(liste, creator: user,
+      todo = TodoComposer.add!(list, creator: user,
                                       attrs: { title: reminder.title, due_on: reminder.due_on, notes: notes,
                                                assignee_ids: [ user.id ] })
       reminder.destroy!
@@ -93,10 +93,10 @@ class TaskMove
   end
 
   # Le libellé de l'arrivée, pour le compte rendu : « Projet › Liste ».
-  def self.label_for(liste)
-    lieu = liste.recordable.try(:loose?) ? I18n.t("ui.taches_libres") : liste.title
-    lieu = "#{liste.parent.title} › #{lieu}" if liste.recordable_type == "TodoGroup"
-    "#{liste.bucket.name} › #{lieu}"
+  def self.label_for(list)
+    venue = list.recordable.try(:loose?) ? I18n.t("ui.taches_libres") : list.title
+    venue = "#{list.parent.title} › #{venue}" if list.recordable_type == "TodoGroup"
+    "#{list.bucket.name} › #{venue}"
   end
 
   private
@@ -104,33 +104,33 @@ class TaskMove
   # Toujours résolue DANS la table offerte : un id forgé (autre hub, projet en
   # lecture seule, projet design) ne désigne rien et le geste est refusé.
   def resoudre!(destination)
-    genre, id = destination.to_s.split(":", 2)
-    case genre
+    kind, id = destination.to_s.split(":", 2)
+    case kind
     when "project"
-      projet = projects.find { |p| p.id == id.to_i } or raise Refused
-      projet.tools.enabled.find_by(kind: "todoset").root_recording.loose_todolist!(creator: user)
+      project = projects.find { |p| p.id == id.to_i } or raise Refused
+      project.tools.enabled.find_by(kind: "todoset").root_recording.loose_todolist!(creator: user)
     when "list"
-      liste = Recording.active.where(recordable_type: Recording::TODO_CONTAINER_TYPES,
+      list = Recording.active.where(recordable_type: Recording::TODO_CONTAINER_TYPES,
                                      bucket_id: projects.map(&:id)).find_by(id: id) or raise Refused
-      raise Refused if liste.recordable_type == "Todolist" && liste.recordable.loose?
-      liste
+      raise Refused if list.recordable_type == "Todolist" && list.recordable.loose?
+      list
     else
       raise Refused
     end
   end
 
-  def ecrivable?(projet) = projet.writable_by?(user)
+  def ecrivable?(project) = project.writable_by?(user)
 
   # Toutes les listes (et leurs groupes) des projets offerts, en DEUX requêtes —
   # le menu s'ouvre sur une ligne, il ne doit pas en coûter une par projet.
   def listes_rangees
     sets = Tool.enabled.where(kind: "todoset", project_id: projects.map(&:id)).pluck(:root_recording_id)
-    listes = Recording.active.where(recordable_type: "Todolist", parent_id: sets)
+    lists = Recording.active.where(recordable_type: "Todolist", parent_id: sets)
                       .without_loose_todolist.order(:position, :created_at).to_a
-    groupes = Recording.active.where(recordable_type: "TodoGroup", parent_id: listes.map(&:id))
+    groups = Recording.active.where(recordable_type: "TodoGroup", parent_id: lists.map(&:id))
                        .order(:position, :created_at).group_by(&:parent_id)
-    listes.group_by(&:bucket_id).transform_values do |ls|
-      ls.map { |l| [ l, groupes.fetch(l.id, []) ] }
+    lists.group_by(&:bucket_id).transform_values do |ls|
+      ls.map { |l| [ l, groups.fetch(l.id, []) ] }
     end
   end
 end

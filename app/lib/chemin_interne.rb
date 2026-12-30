@@ -11,13 +11,13 @@ module CheminInterne
   module_function
 
   # Le chemin s'il est sûr, sinon nil (l'appelant retombe sur sa liste).
-  def sur(valeur)
-    chemin = valeur.to_s
-    return unless chemin.start_with?("/") && !chemin.start_with?("//")
-    return if chemin.match?(INTERDITS)
+  def sur(value)
+    path = value.to_s
+    return unless path.start_with?("/") && !path.start_with?("//")
+    return if path.match?(INTERDITS)
 
-    uri = URI.parse(chemin)
-    chemin if uri.scheme.nil? && uri.host.nil?
+    uri = URI.parse(path)
+    path if uri.scheme.nil? && uri.host.nil?
   rescue URI::InvalidURIError
     nil
   end

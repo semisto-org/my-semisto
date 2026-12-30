@@ -31,21 +31,21 @@ class BarreEditeurCollanteTest < ApplicationSystemTestCase
     editeur_pret!(CHAMP)
     remplir_longuement!
 
-    VUES_CAPTURE.each do |label, (largeur, hauteur), dpr, mobile|
-      emuler_viewport!(largeur, hauteur, dpr: dpr, mobile: mobile)
+    VUES_CAPTURE.each do |label, (width, height), dpr, mobile|
+      emuler_viewport!(width, height, dpr: dpr, mobile: mobile)
 
       # Au milieu du texte : le haut du cadre est loin au-dessus de l'écran.
-      mesure = defiler_et_mesurer!(800)
-      assert mesure["cadreHaut"] < mesure["enteteBas"] - 200,
-        "#{label} : le haut du cadre devait être sorti de l'écran — #{mesure}"
-      assert_in_delta mesure["enteteBas"], mesure["barreHaut"], 1.5,
-        "#{label} : la barre doit coller juste sous l'en-tête — #{mesure}"
+      measure = defiler_et_mesurer!(800)
+      assert measure["cadreHaut"] < measure["enteteBas"] - 200,
+        "#{label} : le haut du cadre devait être sorti de l'écran — #{measure}"
+      assert_in_delta measure["enteteBas"], measure["barreHaut"], 1.5,
+        "#{label} : la barre doit coller juste sous l'en-tête — #{measure}"
 
       capturer_lecran!("barre-editeur-collante-#{label}")
 
       # Le cadre dépassé : la barre repart avec lui, elle ne flotte pas sur la
       # suite du formulaire.
-      fin = page.evaluate_script(<<~JS)
+      finish = page.evaluate_script(<<~JS)
         (() => {
           const cadre = document.querySelector(".tn-editor")
           window.scrollTo(0, cadre.getBoundingClientRect().bottom + window.scrollY - 20)
@@ -54,8 +54,8 @@ class BarreEditeurCollanteTest < ApplicationSystemTestCase
                    cadreBas: cadre.getBoundingClientRect().bottom }
         })()
       JS
-      assert fin["barreBas"] <= fin["cadreBas"] + 0.5,
-        "#{label} : la barre ne doit pas déborder sous son cadre — #{fin}"
+      assert finish["barreBas"] <= finish["cadreBas"] + 0.5,
+        "#{label} : la barre ne doit pas déborder sous son cadre — #{finish}"
     end
   ensure
     rendre_la_fenetre_au_desktop!
@@ -66,9 +66,9 @@ class BarreEditeurCollanteTest < ApplicationSystemTestCase
     visit new_message_board_message_path(@board)
     editeur_pret!(CHAMP)
 
-    mesure = defiler_et_mesurer!(nil)
-    assert_in_delta mesure["cadreHaut"] + 1, mesure["barreHaut"], 1.5,
-      "sans défilement, rien ne bouge — #{mesure}"
+    measure = defiler_et_mesurer!(nil)
+    assert_in_delta measure["cadreHaut"] + 1, measure["barreHaut"], 1.5,
+      "sans défilement, rien ne bouge — #{measure}"
   end
 
   private
@@ -76,11 +76,11 @@ class BarreEditeurCollanteTest < ApplicationSystemTestCase
   # L'écran tel qu'il est, défilé : pas `capturer_cadre!`, dont la capture
   # au-delà du viewport recompose la page sur toute sa hauteur — et un élément
   # `sticky` n'y colle plus à rien.
-  def capturer_lecran!(nom)
+  def capturer_lecran!(name)
     dir = Rails.root.join("tmp", "screenshots")
     FileUtils.mkdir_p(dir)
     image = page.driver.browser.execute_cdp("Page.captureScreenshot", format: "png")
-    File.binwrite(dir.join("#{nom}.png"), Base64.decode64(image["data"]))
+    File.binwrite(dir.join("#{name}.png"), Base64.decode64(image["data"]))
   end
 
   # Trente paragraphes : plusieurs écrans, desktop comme mobile.
@@ -94,8 +94,8 @@ class BarreEditeurCollanteTest < ApplicationSystemTestCase
   end
 
   # `decalage` : distance défilée sous le haut du cadre (nil = pas de défilement).
-  def defiler_et_mesurer!(decalage)
-    page.evaluate_script(<<~JS, decalage)
+  def defiler_et_mesurer!(offset)
+    page.evaluate_script(<<~JS, offset)
       (() => {
         const cadre = document.querySelector(".tn-editor")
         const decalage = arguments[0]

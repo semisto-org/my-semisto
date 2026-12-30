@@ -14,9 +14,9 @@ module Api
 
       def create
         entry = visible_recordings.where(recordable_type: "ScheduleEntry").find(params[:recording_id]).recordable
-        existait = entry.page?
+        existed = entry.page?
         page = entry.create_page!(by: Current.user, title: params[:title], body: params[:body])
-        render json: RecordingResource.new(page).serialize, status: existait ? :ok : :created
+        render json: RecordingResource.new(page).serialize, status: existed ? :ok : :created
       end
     end
   end

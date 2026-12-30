@@ -20,9 +20,9 @@ class Administratio::TransactionsController < Administratio::BaseController
   # propositions notées (pièces, notes km, paiements en attente), créer la pièce,
   # écarter — sans quitter l'écran appelant.
   def reconcile_panel
-    moteur = Transaction::Propositions.new(current_hub, [ @transaction ])
-    @propositions = moteur.pour(@transaction)
-    @evidente = moteur.evidente(@transaction)
+    engine = Transaction::Propositions.new(current_hub, [ @transaction ])
+    @propositions = engine.pour(@transaction)
+    @evidente = engine.evidente(@transaction)
     render layout: false
   end
 
@@ -94,17 +94,17 @@ class Administratio::TransactionsController < Administratio::BaseController
   end
 
   def update
-    attributs = transaction_params
+    attributes = transaction_params
     if params[:tiroir].present?
       # Le panneau : un mouvement figé (banque, caisse) garde date, sens et montant ;
       # les autres peuvent changer de compte (résolu dans le hub).
       if helpers.mouvement_fige(@transaction)
-        attributs = attributs.except(:amount_euros, :direction, :date)
-      elsif (compte = params.dig(:transaction, :cash_account_id)).present?
-        @transaction.cash_account = current_hub.cash_accounts.find(compte)
+        attributes = attributes.except(:amount_euros, :direction, :date)
+      elsif (account = params.dig(:transaction, :cash_account_id)).present?
+        @transaction.cash_account = current_hub.cash_accounts.find(account)
       end
     end
-    @transaction.update!(attributs)
+    @transaction.update!(attributes)
     return rendre_tiroir(enregistre: true) if params[:tiroir].present?
     redirect_to administratio_transactions_path, notice: t("flash.administratio_transactions.updated")
   rescue ActiveRecord::RecordInvalid => e
@@ -161,12 +161,12 @@ class Administratio::TransactionsController < Administratio::BaseController
   # se redessine (enregistré, ou les erreurs à leur place).
   def rendre_tiroir(status: :ok, enregistre: false)
     @accounts = current_hub.cash_accounts.ordered
-    flux = [ turbo_stream.replace("document_modal", template: "administratio/transactions/show", locals: { enregistre: enregistre }) ]
+    stream = [ turbo_stream.replace("document_modal", template: "administratio/transactions/show", locals: { enregistre: enregistre }) ]
     if enregistre
-      flux << turbo_stream.replace(helpers.dom_id(@transaction, :rangee), partial: "rangee", locals: rangee_locals(@transaction.reload).merge(courante: true))
-      flux << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre"))
+      stream << turbo_stream.replace(helpers.dom_id(@transaction, :rangee), partial: "rangee", locals: rangee_locals(@transaction.reload).merge(courante: true))
+      stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre"))
     end
-    render turbo_stream: flux, status: status
+    render turbo_stream: stream, status: status
   end
 
   # ── Édition en ligne (Administratio::EditionEnLigne) ──────────────────────
@@ -179,29 +179,29 @@ class Administratio::TransactionsController < Administratio::BaseController
   def champs_en_ligne = %w[date cash_account_id counterpart memo category credit debit]
   def rangee_locals(transaction) = { tx: transaction, accounts: current_hub.cash_accounts.ordered }
 
-  def appliquer_en_ligne(transaction, field, brut)
+  def appliquer_en_ligne(transaction, field, raw)
     if CHAMPS_FIGES.include?(field) && helpers.mouvement_fige(transaction)
       transaction.errors.add(field.to_sym, helpers.mouvement_fige(transaction))
       raise ActiveRecord::RecordInvalid, transaction
     end
     case field
-    when "credit", "debit" then appliquer_montant_mouvement(transaction, field, brut)
-    when "cash_account_id" then transaction.update!(cash_account: current_hub.cash_accounts.find(brut))
-    when "memo" then transaction.update!(memo: brut.to_s.strip.presence)
-    when "counterpart", "category" then transaction.update!(field => brut.to_s.strip) # NOT NULL, vide = ""
+    when "credit", "debit" then appliquer_montant_mouvement(transaction, field, raw)
+    when "cash_account_id" then transaction.update!(cash_account: current_hub.cash_accounts.find(raw))
+    when "memo" then transaction.update!(memo: raw.to_s.strip.presence)
+    when "counterpart", "category" then transaction.update!(field => raw.to_s.strip) # NOT NULL, vide = ""
     else super
     end
   end
 
   # L'entrée ou la sortie : le montant saisi (positif) et la colonne disent le
   # sens. Saisir dans la colonne vide retourne le sens du mouvement.
-  def appliquer_montant_mouvement(transaction, field, brut)
-    texte = brut.to_s.gsub(/[[:space:]€]/, "").delete_prefix("-").delete_prefix("−")
-    unless texte.match?(/\A\d+([.,]\d{1,2})?\z/)
+  def appliquer_montant_mouvement(transaction, field, raw)
+    text = raw.to_s.gsub(/[[:space:]€]/, "").delete_prefix("-").delete_prefix("−")
+    unless text.match?(/\A\d+([.,]\d{1,2})?\z/)
       transaction.errors.add(field.to_sym, t("administratio.liste.en_ligne.montant_invalide"))
       raise ActiveRecord::RecordInvalid, transaction
     end
-    transaction.update!(direction: (field == "credit" ? "in" : "out"), amount_euros: texte)
+    transaction.update!(direction: (field == "credit" ? "in" : "out"), amount_euros: text)
   end
 
   # Résout la pièce à rapprocher via current_hub → aucune fuite inter-hubs.

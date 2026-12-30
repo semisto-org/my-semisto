@@ -13,8 +13,8 @@ module Api
         render json: {
           my_boosts: {
             notify: Current.user.boost_notifications?,
-            days: MesBoosts.jours(Current.user, Current.hub).map do |date, cartes|
-              { date: date, label: I18n.l(date, format: :long), cards: cartes.map { |boosts| carte(boosts) } }
+            days: MesBoosts.jours(Current.user, Current.hub).map do |date, cards|
+              { date: date, label: I18n.l(date, format: :long), cards: cards.map { |boosts| carte(boosts) } }
             end
           }
         }
@@ -36,13 +36,13 @@ module Api
       def chemins = (@chemins ||= MesBoosts::Chemins.new)
 
       def carte(boosts)
-        cible = boosts.first.boostable
+        target = boosts.first.boostable
         {
           key: "#{boosts.first.boostable_type}-#{boosts.first.boostable_id}",
-          type_label: aides.boostable_type_label(cible),
-          title: aides.boostable_title(cible),
-          excerpt: aides.boostable_excerpt(cible),
-          lien: lien(cible),
+          type_label: aides.boostable_type_label(target),
+          title: aides.boostable_title(target),
+          excerpt: aides.boostable_excerpt(target),
+          lien: lien(target),
           boosts: boosts.map do |b|
             { id: b.id, content: b.content, booster: { id: b.booster_id, name: b.booster&.full_name }, created_at: b.created_at }
           end
@@ -52,12 +52,12 @@ module Api
       # Un message, un document, un fichier, un lien cloud ou une tâche s'ouvrent
       # dans leur page React ; le reste au chemin de l'écran v1 (le hub de la
       # session est celui des boosts). Un élément à la corbeille n'a pas de lien.
-      def lien(cible)
-        chemin = chemins.boostable_path(cible)
-        return nil unless chemin
+      def lien(target)
+        path = chemins.boostable_path(target)
+        return nil unless path
 
-        app = cible.is_a?(Recording) ? LienV2.app_path(cible) : nil
-        app ? { app: app } : { v1: chemin }
+        app = target.is_a?(Recording) ? LienV2.app_path(target) : nil
+        app ? { app: app } : { v1: path }
       end
     end
   end

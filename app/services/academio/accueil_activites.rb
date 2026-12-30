@@ -46,7 +46,7 @@ module Academio
     # Les prochaines séances des sessions de la liste, celles que la personne
     # peut voir, qui ne sont pas finies (v1 `upcoming_sessions`) : hors
     # sessions annulées, par date de début.
-    def prochaines_seances(limite = 5)
+    def prochaines_seances(limit = 5)
       ids = sessions.map(&:id)
       return [] if ids.empty?
 
@@ -57,7 +57,7 @@ module Academio
                .where("se.starts_at IS NOT NULL")
                .where("COALESCE(se.ends_at, se.starts_at) >= ?", Time.current.beginning_of_day)
                .order(Arel.sql("se.starts_at ASC"))
-               .limit(limite)
+               .limit(limit)
                .preload(:recordable, bucket: { tools: :root_recording })
                .to_a
     end
@@ -111,22 +111,22 @@ module Academio
     end
 
     def capacite(session, quota = quotas[session.id])
-      places = session.max_participants.to_i
-      return places if places.positive?
+      seats = session.max_participants.to_i
+      return seats if seats.positive?
 
       quota.to_i.positive? ? quota.to_i : nil
     end
 
     def frise
       @frise ||= begin
-        fin = (debut >> (FRISE_MOIS - 1)).end_of_month
-        seances = seances_entre(debut, fin)
-        conges = hub.training_holidays.where(date: debut..fin).to_a
-        conflits = SeasonConflicts.for(seances, hub: hub)
-        lignes = seances.group_by { |rec| rec.bucket.training_type || rec.bucket }
+        finish = (debut >> (FRISE_MOIS - 1)).end_of_month
+        class_sessions = seances_entre(debut, finish)
+        holidays = hub.training_holidays.where(date: debut..finish).to_a
+        conflicts = SeasonConflicts.for(class_sessions, hub: hub)
+        rows = class_sessions.group_by { |rec| rec.bucket.training_type || rec.bucket }
                         .sort_by { |prop, recs| [ recs.map { |r| r.recordable.starts_at }.min, prop.name ] }
-                        .map { |prop, recs| Ligne.new(prop, recs.map { |r| [ r, conflits[r.id] ] }) }
-        Frise.new(debut, fin, (0...FRISE_MOIS).map { |i| debut >> i }, lignes, TrainingHoliday.ranges(conges))
+                        .map { |prop, recs| Ligne.new(prop, recs.map { |r| [ r, conflicts[r.id] ] }) }
+        Frise.new(debut, finish, (0...FRISE_MOIS).map { |i| debut >> i }, rows, TrainingHoliday.ranges(holidays))
       end
     end
 
@@ -153,9 +153,9 @@ module Academio
 
     def zones
       @zones ||= begin
-        par_date = ->(s) { [ s.academy_first_day || Date.new(9999), s.name ] }
-        venir, passe = sessions.partition { |s| !passee?(s) }
-        [ venir.sort_by(&par_date), passe.sort_by(&par_date).reverse ]
+        by_date = ->(s) { [ s.academy_first_day || Date.new(9999), s.name ] }
+        come, past = sessions.partition { |s| !passee?(s) }
+        [ come.sort_by(&by_date), past.sort_by(&by_date).reverse ]
       end
     end
 
@@ -177,7 +177,7 @@ module Academio
                .sum(Arel.sql("COALESCE(pc.quota, 0)"))
     end
 
-    def seances_entre(premier, dernier)
+    def seances_entre(first, last)
       ids = hub.projects.active.where(kind: "academy", is_template: false).pluck(:id)
       return [] if ids.empty?
 
@@ -187,7 +187,7 @@ module Academio
                .where(recordable_type: "ScheduleEntry", bucket_id: ids)
                .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
                .where("se.starts_at IS NOT NULL")
-               .where("se.starts_at <= ? AND COALESCE(se.ends_at, se.starts_at) >= ?", dernier.end_of_day, premier.beginning_of_day)
+               .where("se.starts_at <= ? AND COALESCE(se.ends_at, se.starts_at) >= ?", last.end_of_day, first.beginning_of_day)
                .order(Arel.sql("se.starts_at ASC"))
                .preload(:recordable, bucket: [ :training_type, :training_location, { tools: :root_recording } ])
                .to_a

@@ -77,10 +77,10 @@ class RecordingResource
   # deux requêtes de plus par ligne pour une information qu'on ne lit qu'à
   # l'ouverture.
   attribute :readers, if: proc { |recording| params[:detail] && recording.recordable_type == "Message" } do |recording|
-    lecteurs = RecordingReaders.new(recording)
+    readers = RecordingReaders.new(recording)
     {
-      seen: lecteurs.vus.map { |l| PERSONNE.call(l.user).merge(first_seen_at: l.first_seen_at, last_seen_at: l.last_seen_at) },
-      not_seen: lecteurs.pas_vus.map { |user| PERSONNE.call(user) }
+      seen: readers.vus.map { |l| PERSONNE.call(l.user).merge(first_seen_at: l.first_seen_at, last_seen_at: l.last_seen_at) },
+      not_seen: readers.pas_vus.map { |user| PERSONNE.call(user) }
     }
   end
 
@@ -116,9 +116,9 @@ class RecordingResource
 
   # 2026-10-24 — un chapitre du Playbook : sa position et ses co-auteurs.
   attribute :playbook_chapter, if: proc { |recording| recording.recordable_type == "PlaybookChapter" } do |recording|
-    chapitre = recording.recordable
-    { position: chapitre.position, description: chapitre.description.to_s,
-      coauthors: chapitre.coauthors.map { |u| { id: u.id, name: u.display_name } } }
+    chapter = recording.recordable
+    { position: chapter.position, description: chapter.description.to_s,
+      coauthors: chapter.coauthors.map { |u| { id: u.id, name: u.display_name } } }
   end
 
   # 2026-10-27 — une rétrospective : tous les champs de la trame, ses post-its
@@ -150,12 +150,12 @@ class RecordingResource
   # `subject_recording_id` seul obligerait tout appelant à faire un second appel
   # pour savoir de quel pommier on parle.
   attribute :worksite_photo_link, if: proc { |recording| recording.recordable_type == "WorksitePhotoLink" } do |recording|
-    lien = recording.recordable
-    { asset_id: lien.asset_id,
-      subject_recording_id: lien.subject_recording_id,
-      subject_type: lien.subject_recording&.recordable_type,
-      subject_label: lien.subject_label,
-      subject_active: lien.subject_recording&.status == "active" }
+    link = recording.recordable
+    { asset_id: link.asset_id,
+      subject_recording_id: link.subject_recording_id,
+      subject_type: link.subject_recording&.recordable_type,
+      subject_label: link.subject_label,
+      subject_active: link.subject_recording&.status == "active" }
   end
 
   # #1325 (ISC-1377) — LES FONDS DE PLAN D'UNE SCÈNE, EN LECTURE.

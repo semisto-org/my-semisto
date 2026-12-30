@@ -77,12 +77,12 @@ module Api
           return { fichier: { genre: "upload", peut_ecrire: peut_ecrire?(recording), legende: recordable.caption.presence } } unless file.attached?
 
           type = file.content_type.to_s
-          apercu = type.start_with?("image/") ? "image" : (type == "application/pdf" ? "pdf" : nil)
+          preview = type.start_with?("image/") ? "image" : (type == "application/pdf" ? "pdf" : nil)
           helpers = Rails.application.routes.url_helpers
           { fichier: { genre: "upload", peut_ecrire: peut_ecrire?(recording), legende: recordable.caption.presence,
-                       nom: file.filename.to_s, type: type, taille: file.byte_size, apercu: apercu,
+                       nom: file.filename.to_s, type: type, taille: file.byte_size, apercu: preview,
                        vignette: ApplicationController.helpers.vault_thumbnail_path(file),
-                       url_apercu: (helpers.rails_blob_path(file, disposition: "inline", only_path: true) if apercu),
+                       url_apercu: (helpers.rails_blob_path(file, disposition: "inline", only_path: true) if preview),
                        url_telechargement: helpers.rails_blob_path(file, disposition: "attachment", only_path: true) } }
         when "Document"
           { fichier: { genre: "document", peut_ecrire: peut_ecrire?(recording) } }
@@ -136,9 +136,9 @@ module Api
 
       # Un commentaire mène à ce qu'il commente.
       def lien(recording)
-        cible = recording.recordable_type.in?(%w[Comment Answer]) && recording.parent ? recording.parent : recording
-        app = LienV2.app_path(cible)
-        app ? { app: app } : { v1: "/open/recording/#{cible.id}" }
+        target = recording.recordable_type.in?(%w[Comment Answer]) && recording.parent ? recording.parent : recording
+        app = LienV2.app_path(target)
+        app ? { app: app } : { v1: "/open/recording/#{target.id}" }
       end
 
       def type_label(recording)
@@ -148,11 +148,11 @@ module Api
       # Les assignés d'une tâche ou d'une carte, la catégorie d'un message : un
       # lot par classe.
       def precharger_les_assignes(items)
-        items.map(&:recordable).compact.group_by(&:class).each do |klass, lot|
-          assocs = %i[assignees message_category].select { |nom| klass.reflect_on_association(nom) }
+        items.map(&:recordable).compact.group_by(&:class).each do |klass, batch|
+          assocs = %i[assignees message_category].select { |name| klass.reflect_on_association(name) }
           next if assocs.empty?
 
-          ActiveRecord::Associations::Preloader.new(records: lot, associations: assocs).call
+          ActiveRecord::Associations::Preloader.new(records: batch, associations: assocs).call
         end
       end
 
@@ -161,10 +161,10 @@ module Api
       def precharger_les_corps(items)
         uploads = items.map(&:recordable).select { |r| r.is_a?(Upload) }
         ActiveRecord::Associations::Preloader.new(records: uploads, associations: { file_attachment: :blob }).call if uploads.any?
-        items.map(&:recordable).compact.group_by(&:class).each do |klass, lot|
+        items.map(&:recordable).compact.group_by(&:class).each do |klass, batch|
           next unless klass.reflect_on_association(:rich_text_body)
 
-          ActiveRecord::Associations::Preloader.new(records: lot, associations: :rich_text_body).call
+          ActiveRecord::Associations::Preloader.new(records: batch, associations: :rich_text_body).call
         end
       end
     end

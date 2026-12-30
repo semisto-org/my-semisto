@@ -16,9 +16,9 @@ class NotesTabsTest < ApplicationSystemTestCase
     assert_selector "[data-testid=notes-tab-active]", text: "Mes notes", wait: ATTENTE_SERVEUR
 
     find("[data-testid=notes-tab-new]").click
-    champ = find("[data-testid=notes-tab-input]", wait: ATTENTE_SERVEUR)
-    assert_equal "Nouvelle note", champ.value
-    champ.send_keys([ :control, "a" ], "Pépinière", :enter)
+    field = find("[data-testid=notes-tab-input]", wait: ATTENTE_SERVEUR)
+    assert_equal "Nouvelle note", field.value
+    field.send_keys([ :control, "a" ], "Pépinière", :enter)
     assert_selector "[data-testid=notes-tab-active]", text: "Pépinière", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=notes-tab-link]", text: "Mes notes"
     second = Note.where(user: @user).find_by!(title: "Pépinière")

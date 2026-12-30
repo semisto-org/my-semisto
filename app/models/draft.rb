@@ -74,27 +74,27 @@ class Draft < ApplicationRecord
   # Renvoie le Recording créé, et détruit le brouillon — un brouillon publié n'a
   # plus de raison d'exister.
   def publish!
-    cible = destination
-    raise ArgumentError, "brouillon sans destination" unless cible
+    target = destination
+    raise ArgumentError, "brouillon sans destination" unless target
 
     # ISC-47 — l'accès se vérifie AU MOMENT de la publication, pas de la
     # programmation : un auteur retiré du projet entre les deux ne publie pas
     # en son nom dans un projet devenu fermé. Le brouillon est DÉSARMÉ, pas
     # détruit — le contenu appartient à son auteur. La règle est celle de
     # `Project.accessible_to`, écrite une fois (admin / all_access / membre).
-    unless Project.accessible_to(user, cible.bucket.hub).exists?(id: cible.bucket_id)
+    unless Project.accessible_to(user, target.bucket.hub).exists?(id: target.bucket_id)
       update!(publish_at: nil)
       return nil
     end
 
-    recording = Recording.compose!(bucket: cible.bucket, creator: user, parent: cible,
+    recording = Recording.compose!(bucket: target.bucket, creator: user, parent: target,
                                    recordable: (document? ? Document.new : Message.new),
                                    title: title.presence || I18n.t("ui.sans_titre"))
     recording.recordable.update!(body: body&.to_trix_html)
     # #788 — la catégorie retenue au brouillon est celle du message publié. On la
     # revalide contre le projet de destination : un brouillon peut avoir changé de
     # tableau entre-temps, et une catégorie d'un AUTRE projet n'a rien à y faire.
-    recording.recordable.categorize!(category_for(cible)) if message?
+    recording.recordable.categorize!(category_for(target)) if message?
     # Un message publié à l'échéance passe par les MÊMES gestes qu'à la main :
     # ses références sont synchronisées, il est signé, et il prévient.
     recording.sync_references! if message?
@@ -125,9 +125,9 @@ class Draft < ApplicationRecord
   # notification inconnu est ignoré plutôt que refusé, comme au formulaire.
   def self.compose!(user:, hub:, kind:, destination:, title:, body:, publish_at: nil,
                     notify: nil, notify_user_ids: nil)
-    attribut = kind.to_s == "document" ? :vault_recording : :message_board_recording
+    attribute = kind.to_s == "document" ? :vault_recording : :message_board_recording
     user.drafts.create!(
-      hub: hub, kind: kind, attribut => destination,
+      hub: hub, kind: kind, attribute => destination,
       title: title, body: body.to_s, publish_at: publish_at,
       notify_mode: (notify if NOTIFY_MODES.include?(notify.to_s)),
       notify_user_ids: Array(notify_user_ids).map(&:to_i)
@@ -142,9 +142,9 @@ class Draft < ApplicationRecord
     board = message_board_recording
     self.message_category =
       if board && category_id.present?
-        choisie = MessageCategory.where(bucket: board.bucket, id: category_id).first
+        chosen = MessageCategory.where(bucket: board.bucket, id: category_id).first
         # « Nouvelles du mois » : réservée aux admins (l'écran ne la propose pas).
-        choisie unless MySemisto::NouvellesDuMois.reservee_pour?(choisie, user)
+        chosen unless MySemisto::NouvellesDuMois.reservee_pour?(chosen, user)
       end
     return if notify.blank?
 
@@ -157,10 +157,10 @@ class Draft < ApplicationRecord
   # La catégorie du brouillon, mais seulement si elle appartient au projet où l'on
   # publie. `nil` sinon — mieux vaut un message sans catégorie qu'un message rangé
   # dans le référentiel d'un autre projet.
-  def category_for(cible)
+  def category_for(target)
     return nil if message_category_id.nil?
 
-    return nil unless message_category && [ message_category.bucket_type, message_category.bucket_id ] == [ cible.bucket_type, cible.bucket_id ]
+    return nil unless message_category && [ message_category.bucket_type, message_category.bucket_id ] == [ target.bucket_type, target.bucket_id ]
     # Revérifiée à l'échéance : qui n'est plus admin ne publie plus de nouvelle.
     return nil if MySemisto::NouvellesDuMois.reservee_pour?(message_category, user)
 

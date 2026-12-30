@@ -20,9 +20,9 @@ class ApiAcademySessionFeedbacksTest < ActionDispatch::IntegrationTest
     @un = seance!("Week-end 1", Time.zone.local(2026, 10, 3, 9))
   end
 
-  def seance!(titre, debut)
-    Recording.compose!(bucket: @activity, creator: @user, title: titre,
-                       recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 8.hours))
+  def seance!(title, start)
+    Recording.compose!(bucket: @activity, creator: @user, title: title,
+                       recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 8.hours))
   end
 
   def lire
@@ -43,10 +43,10 @@ class ApiAcademySessionFeedbacksTest < ActionDispatch::IntegrationTest
     assert_equal [ 1, 2, 3, 4, 5 ], f["notes"].map { |n| n["value"] }
     assert_equal [ @un.id, @deux.id ], f["seances"].map { |s| s["id"] }
     assert_equal "Week-end 1 · 3 oct. 2026", f["seances"].first["label"]
-    un = f["seances"].first
-    assert_equal "2 retours", un["count_label"]
+    one = f["seances"].first
+    assert_equal "2 retours", one["count_label"]
     assert_equal [ [ 2, false, "Ne recommande pas", nil ], [ 4, true, "Recommande", "Très concret." ] ],
-                 un["retours"].map { |r| r.values_at("rating", "recommend", "recommend_label", "comment") }
+                 one["retours"].map { |r| r.values_at("rating", "recommend", "recommend_label", "comment") }
     assert_equal "Aucun retour", f["seances"].second["count_label"]
     assert_equal "/app/academy/sessions/#{@list.id}/feedback", f.dig("entete", "onglets").find { |o| o["cle"] == "feedbacks" }["url"]
 
@@ -69,12 +69,12 @@ class ApiAcademySessionFeedbacksTest < ActionDispatch::IntegrationTest
   end
 
   test "a seance of another session is not found" do
-    autre = Project.create!(hub: @hub, name: "Autre", kind: "academy", creator: @user, access: "invite_only")
-    autre.project_memberships.create!(user: @user)
-    ailleurs = Recording.compose!(bucket: autre, creator: @user, title: "Ailleurs",
+    other = Project.create!(hub: @hub, name: "Autre", kind: "academy", creator: @user, access: "invite_only")
+    other.project_memberships.create!(user: @user)
+    elsewhere = Recording.compose!(bucket: other, creator: @user, title: "Ailleurs",
                                   recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 3, 9), ends_at: Time.zone.local(2026, 10, 3, 17)))
     assert_no_difference -> { SessionFeedback.count } do
-      noter(seance_id: ailleurs.id, rating: 3)
+      noter(seance_id: elsewhere.id, rating: 3)
     end
     assert_response :not_found
   end

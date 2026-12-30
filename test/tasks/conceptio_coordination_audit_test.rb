@@ -40,20 +40,20 @@ class ConceptioCoordinationAuditTest < ActiveSupport::TestCase
   end
 
   test "la tâche nomme chaque porteur, sa date, son statut et ce que le grant lui AJOUTE" do
-    sortie = audit("HUB" => @hub.slug)
+    output = audit("HUB" => @hub.slug)
 
-    assert_match @hub.name, sortie
-    assert_match "2 chantier(s) design actif(s) ouverts par le grant", sortie
-    assert_match "2 porteur(s) du droit de coordination", sortie
-    assert_match @coordinatrice.email_address, sortie
-    assert_match @designer.email_address, sortie
-    assert_match "admin hub", sortie
+    assert_match @hub.name, output
+    assert_match "2 chantier(s) design actif(s) ouverts par le grant", output
+    assert_match "2 porteur(s) du droit de coordination", output
+    assert_match @coordinatrice.email_address, output
+    assert_match @designer.email_address, output
+    assert_match "admin hub", output
     # La mesure qui compte : ce que le grant AJOUTE à cette personne. Zéro sur
     # deux, c'est quelqu'un que la coordination fait entrer partout sans qu'il
     # soit nulle part.
-    assert_match "membre de 0/2 chantier(s)", sortie
-    assert_match "membre de 1/2 chantier(s)", sortie
-    assert_match Date.current.to_s, sortie
+    assert_match "membre de 0/2 chantier(s)", output
+    assert_match "membre de 1/2 chantier(s)", output
+    assert_match Date.current.to_s, output
   end
 
   test "un chantier à la corbeille ne compte pas — il n'est ouvert à personne" do
@@ -62,9 +62,9 @@ class ConceptioCoordinationAuditTest < ActiveSupport::TestCase
   end
 
   test "LECTURE SEULE — la tâche ne révoque rien, ne crée rien" do
-    avant = [ InterfaceGrant.count, ProjectMembership.count, Project.count, Membership.count ]
+    before = [ InterfaceGrant.count, ProjectMembership.count, Project.count, Membership.count ]
     audit
-    assert_equal avant, [ InterfaceGrant.count, ProjectMembership.count, Project.count, Membership.count ]
+    assert_equal before, [ InterfaceGrant.count, ProjectMembership.count, Project.count, Membership.count ]
   end
 
   test "un hub sans porteur le dit plutôt que de se taire" do

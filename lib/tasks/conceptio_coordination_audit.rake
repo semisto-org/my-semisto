@@ -21,11 +21,11 @@ namespace :conceptio do
     hubs.each do |hub|
       grants = InterfaceGrant.where(hub: hub, interface: "conceptio")
                              .includes(:user, :granted_by).order(:created_at, :id).to_a
-      chantiers = Project.in_hub(hub).active.where(kind: "design", is_template: false)
+      worksites = Project.in_hub(hub).active.where(kind: "design", is_template: false)
       admins = Membership.where(hub: hub, role: "admin").pluck(:user_id).to_set
 
       puts ""
-      puts "── #{hub.name} (#{hub.slug}) ─ #{chantiers.count} chantier(s) design actif(s) ouverts par le grant"
+      puts "── #{hub.name} (#{hub.slug}) ─ #{worksites.count} chantier(s) design actif(s) ouverts par le grant"
       puts "   #{grants.size} porteur(s) du droit de coordination"
 
       if grants.empty?
@@ -38,12 +38,12 @@ namespace :conceptio do
         # « Membre de combien de chantiers » : la mesure de ce que le grant AJOUTE
         # réellement à cette personne. Zéro sur trente-sept, c'est quelqu'un que la
         # coordination fait entrer partout sans qu'il soit nulle part.
-        membre_de = ProjectMembership.where(user_id: user.id, project_id: chantiers.select(:id)).count
+        member_of = ProjectMembership.where(user_id: user.id, project_id: worksites.select(:id)).count
         # « Contact-porteur du CRM » : la personne est-elle, sous son identité CRM,
         # le porteur désigné d'un chantier ? Un porteur de projet client n'est pas
         # un coordinateur — c'est justement le genre de grant à regarder deux fois.
         contacts = Contact.where(hub: hub, member_id: user.member_id).select(:id)
-        porteur = user.member_id.present? && ProjectHolder.where(contact_id: contacts).exists?
+        bearer = user.member_id.present? && ProjectHolder.where(contact_id: contacts).exists?
 
         # `full_name`, jamais `display_name` : depuis #1063 ce dernier rend le
         # PRÉNOM seul, et un audit de droits qui listerait « Julie » et « Colette »
@@ -52,8 +52,8 @@ namespace :conceptio do
                     "#{user.full_name} <#{user.email_address}>",
                     grant.created_at.to_date.to_s,
                     admins.include?(user.id) ? "admin hub" : "membre",
-                    "membre de #{membre_de}/#{chantiers.count} chantier(s)",
-                    porteur ? " · contact-porteur CRM" : "")
+                    "membre de #{member_of}/#{worksites.count} chantier(s)",
+                    bearer ? " · contact-porteur CRM" : "")
       end
     end
     puts ""

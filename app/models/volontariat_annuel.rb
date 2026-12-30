@@ -29,9 +29,9 @@ class VolontariatAnnuel
     # Forfaits au-delà du plafond annuel (le majoré dès qu'un forfait relève
     # d'une catégorie spéciale).
     def over_forfait_year?
-      bareme = BaremeVolontariat.forfait(year) or return false
+      rate_scale = BaremeVolontariat.forfait(year) or return false
       special = payments.any? { |p| p.forfait? && p.allowance&.special_category }
-      forfait_cents > ((special ? bareme[:an_majore] : bareme[:an]) * 100).to_i
+      forfait_cents > ((special ? rate_scale[:an_majore] : rate_scale[:an]) * 100).to_i
     end
 
     def alert? = over_rate? || cumul_violation? || over_forfait_year?

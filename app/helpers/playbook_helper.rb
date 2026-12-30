@@ -8,21 +8,21 @@ module PlaybookHelper
     return html unless html.match?(/youtu\.?be|vimeo\.com/)
 
     fragment = Nokogiri::HTML::DocumentFragment.parse(html)
-    fragment.css("a[href]").each do |lien|
-      src = playbook_video_src(lien["href"]) or next
-      bloc = lien.ancestors.find { |n| %w[p div].include?(n.name) }
-      next unless bloc && bloc.text.strip == lien.text.strip
+    fragment.css("a[href]").each do |link|
+      src = playbook_video_src(link["href"]) or next
+      block = link.ancestors.find { |n| %w[p div].include?(n.name) }
+      next unless block && block.text.strip == link.text.strip
 
-      cadre = Nokogiri::XML::Node.new("iframe", fragment.document)
-      cadre["src"] = src
-      cadre["title"] = lien.text.strip.presence || t("playbook.video")
-      cadre["loading"] = "lazy"
-      cadre["allow"] = "fullscreen; picture-in-picture"
-      cadre["allowfullscreen"] = ""
-      enveloppe = Nokogiri::XML::Node.new("div", fragment.document)
-      enveloppe["class"] = "playbook-video"
-      enveloppe.add_child(cadre)
-      bloc.replace(enveloppe)
+      frame = Nokogiri::XML::Node.new("iframe", fragment.document)
+      frame["src"] = src
+      frame["title"] = link.text.strip.presence || t("playbook.video")
+      frame["loading"] = "lazy"
+      frame["allow"] = "fullscreen; picture-in-picture"
+      frame["allowfullscreen"] = ""
+      envelope = Nokogiri::XML::Node.new("div", fragment.document)
+      envelope["class"] = "playbook-video"
+      envelope.add_child(frame)
+      block.replace(envelope)
     end
     fragment.to_html.html_safe # rubocop:disable Rails/OutputSafety -- corps déjà assaini par ActionText ; seuls des <iframe> à adresse reconstruite sont ajoutés
   end
@@ -31,15 +31,15 @@ module PlaybookHelper
     uri = URI.parse(url.to_s.strip)
     return unless uri.is_a?(URI::HTTP)
 
-    hote = uri.host.to_s.downcase.delete_prefix("www.").delete_prefix("m.")
-    id = case hote
+    host = uri.host.to_s.downcase.delete_prefix("www.").delete_prefix("m.")
+    id = case host
     when "youtube.com" then Rack::Utils.parse_query(uri.query.to_s)["v"] || uri.path[%r{\A/(?:shorts|embed|live)/([\w-]{6,})}, 1]
     when "youtu.be" then uri.path.delete_prefix("/")
     when "vimeo.com", "player.vimeo.com" then uri.path[%r{(\d{5,})}, 1]
     end
     return unless id.to_s.match?(/\A[\w-]{5,}\z/)
 
-    hote.include?("vimeo") ? "https://player.vimeo.com/video/#{id}" : "https://www.youtube-nocookie.com/embed/#{id}"
+    host.include?("vimeo") ? "https://player.vimeo.com/video/#{id}" : "https://www.youtube-nocookie.com/embed/#{id}"
   rescue URI::InvalidURIError
     nil
   end

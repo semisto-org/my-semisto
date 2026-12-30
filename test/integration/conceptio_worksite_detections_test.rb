@@ -33,8 +33,8 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
 
     private
 
-    def note(nom)
-      @appels << nom
+    def note(name)
+      @appels << name
       yield
     end
   end
@@ -60,9 +60,9 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
 
   # ── Le décor ──────────────────────────────────────────────────────────────
 
-  def palette(latin, commun, strate, projet: @design)
+  def palette(latin, shared, layer, projet: @design)
     Recording.compose!(bucket: projet, creator: @user,
-                       recordable: PaletteItem.new(name: latin, common_name: commun, strata: strate),
+                       recordable: PaletteItem.new(name: latin, common_name: shared, strata: layer),
                        title: latin).recordable
   end
 
@@ -73,9 +73,9 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
 
   def geolocalisee(id) = media(id, lat: 50.3281, lng: 4.8801)
 
-  def avec_immich(medias:, &bloc)
+  def avec_immich(medias:, &block)
     client = ClientDeSonde.new(medias: medias)
-    stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) { bloc.call(client) }
+    stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) { block.call(client) }
   end
 
   # La réponse d'outil qu'aurait rendue l'API, sans l'API.
@@ -85,16 +85,16 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
                        "input" => { "plants" => plants } } ] }
   end
 
-  def avec_nova(reponses, &bloc)
-    file = Array(reponses).dup
+  def avec_nova(answers, &block)
+    file = Array(answers).dup
     stub_singleton(NovaBrain, :api_key, -> { "cle-de-test" }) do
       stub_singleton(NovaBrain, :pause_before_retry, ->(_a) { nil }) do
         stub_singleton(NovaBrain, :request, ->(_k, _b, **_kw) {
-          suivante = file.shift
-          raise suivante if suivante.is_a?(Exception)
+          following = file.shift
+          raise following if following.is_a?(Exception)
 
-          suivante
-        }, &bloc)
+          following
+        }, &block)
       end
     end
   end
@@ -193,13 +193,13 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
   end
 
   test "un chantier d'un AUTRE hub reste en 404, même avec une clé" do
-    autre = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @user, hub: autre).update!(role: "admin")
-    ailleurs = Project.create!(hub: autre, name: "Ailleurs", kind: "design", creator: @user, access: "all_access")
-    concept_ailleurs = ailleurs.install_tool!(kind: "plan", creator: @user).root_recording
+    other = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @user, hub: other).update!(role: "admin")
+    elsewhere = Project.create!(hub: other, name: "Ailleurs", kind: "design", creator: @user, access: "all_access")
+    concept_elsewhere = elsewhere.install_tool!(kind: "plan", creator: @user).root_recording
 
     avec_immich(medias: [ geolocalisee("photo-1") ]) do
-      post conception_detections_path, params: { concept_id: concept_ailleurs.id, asset_id: "photo-1" },
+      post conception_detections_path, params: { concept_id: concept_elsewhere.id, asset_id: "photo-1" },
            as: :turbo_stream
     end
     assert_response :not_found
@@ -212,13 +212,13 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
   # refuse ce qui n'est pas de cette palette-ci — sans quoi le nom de l'item
   # entrerait dans ce chantier par le `species_name` du marqueur.
   test "un identifiant de palette d'un AUTRE hub ne place rien" do
-    autre = hubs(:catalunya)
-    ailleurs = Project.create!(hub: autre, name: "Ailleurs", kind: "design", creator: @user, access: "all_access")
-    etranger = palette("Secretum hortense", "Plante d'ailleurs", "shrub", projet: ailleurs)
+    other = hubs(:catalunya)
+    elsewhere = Project.create!(hub: other, name: "Ailleurs", kind: "design", creator: @user, access: "all_access")
+    foreign = palette("Secretum hortense", "Plante d'ailleurs", "shrub", projet: elsewhere)
 
     detecter("photo-1")
     detection = @scene.reload.album_detection_for("photo-1")
-    detection["plants"][0]["palette_item_id"] = etranger.id
+    detection["plants"][0]["palette_item_id"] = foreign.id
     @scene.remember_detection!(asset_id: "photo-1", payload: detection)
 
     assert_no_difference -> { PlantMarker.count } do
@@ -226,7 +226,7 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
     end
     assert_response :see_other
     assert_nil @scene.reload.album_detection_for("photo-1")["plants"][0]["placed_marker_id"]
-    assert_not PlantMarker.exists?(species_name: etranger.display_name),
+    assert_not PlantMarker.exists?(species_name: foreign.display_name),
                "le nom d'une palette d'un autre hub n'entre jamais dans ce chantier"
   end
 
@@ -240,19 +240,19 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
     end
     assert_response :see_other
 
-    marqueur = PlantMarker.order(:id).last
-    assert_equal @cassis.id, marqueur.palette_item_id
-    assert_equal 1, marqueur.number, "le numéro est automatique, comme pour tout plant posé"
-    recording = marqueur.recording
+    marker = PlantMarker.order(:id).last
+    assert_equal @cassis.id, marker.palette_item_id
+    assert_equal 1, marker.number, "le numéro est automatique, comme pour tout plant posé"
+    recording = marker.recording
     assert_equal @design.id, recording.bucket_id
     assert_equal @concept.id, recording.parent_id, "un sujet isolé est enfant de la SCÈNE"
     assert_equal @user.id, recording.creator_id, "Nova a proposé ; c'est l'humain qui a posé"
     assert Event.exists?(target: recording, action: "placed_from_photo"),
            "l'activité dit d'où vient ce plant"
 
-    lien = WorksitePhotoLink.order(:id).last
-    assert_equal "photo-1", lien.asset_id
-    assert_equal recording.id, lien.subject_recording_id
+    link = WorksitePhotoLink.order(:id).last
+    assert_equal "photo-1", link.asset_id
+    assert_equal recording.id, link.subject_recording_id
 
     plant = @scene.reload.album_detection_for("photo-1")["plants"].first
     assert_equal recording.id, plant["placed_marker_id"], "rejouer la page ne propose pas de replacer"
@@ -263,9 +263,9 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
     detecter("photo-1")
     placer("photo-1")
 
-    marqueur = PlantMarker.order(:id).last
-    assert_in_delta 0.25, marqueur.x.to_f, 0.0001
-    assert_in_delta 0.75, marqueur.y.to_f, 0.0001
+    marker = PlantMarker.order(:id).last
+    assert_in_delta 0.25, marker.x.to_f, 0.0001
+    assert_in_delta 0.75, marker.y.to_f, 0.0001
   end
 
   test "sans position manuelle, le plant tombe au point GPS de la photo" do
@@ -274,27 +274,27 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
 
     # Une seule photo géolocalisée : elle EST le centre de l'album, donc le
     # milieu de la scène.
-    marqueur = PlantMarker.order(:id).last
-    assert_in_delta 0.5, marqueur.x.to_f, 0.0001
-    assert_in_delta 0.5, marqueur.y.to_f, 0.0001
+    marker = PlantMarker.order(:id).last
+    assert_in_delta 0.5, marker.x.to_f, 0.0001
+    assert_in_delta 0.5, marker.y.to_f, 0.0001
   end
 
   test "deux plants d'une même photo s'écartent de 0,5 m au lieu de se superposer" do
-    deux = CASSIS_VU.call(@cassis.id) +
+    two = CASSIS_VU.call(@cassis.id) +
            [ { "latin_name" => "Ribes nigrum", "common_name_fr" => "Cassissier", "confidence" => "medium",
                "palette_item_ref" => @cassis.id } ]
     # La position AVANT la détection : `place_media!` écrit tout le JSON
     # `album`, donc le faire depuis une instance chargée avant la détection
     # écraserait celle-ci — c'est le test qui serait faux, pas le produit.
     @scene.place_media!(asset_id: "photo-1", x: 0.5, y: 0.5)
-    detecter("photo-1", plants: deux)
+    detecter("photo-1", plants: two)
 
     placer("photo-1", index: 0)
     placer("photo-1", index: 1)
 
-    premier, second = PlantMarker.order(:id).last(2)
-    dx_m = (second.x.to_f - premier.x.to_f) * @scene.width_m.to_f
-    dy_m = (second.y.to_f - premier.y.to_f) * @scene.height_m.to_f
+    first, second = PlantMarker.order(:id).last(2)
+    dx_m = (second.x.to_f - first.x.to_f) * @scene.width_m.to_f
+    dy_m = (second.y.to_f - first.y.to_f) * @scene.height_m.to_f
     assert_in_delta 0.5, Math.hypot(dx_m, dy_m), 0.01, "l'éventail écarte d'un demi-mètre, pas plus"
   end
 
@@ -381,12 +381,12 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
   end
 
   test "le job est borné à 50, saute ce qui est déjà analysé, et un échec n'arrête pas le lot" do
-    medias = Array.new(PlantDetectionBatchJob::LIMIT + 3) { |i| geolocalisee("p#{i}") }
+    media = Array.new(PlantDetectionBatchJob::LIMIT + 3) { |i| geolocalisee("p#{i}") }
     @scene.remember_detection!(asset_id: "p0", payload: { "at" => Time.current.iso8601, "plants" => [] })
 
-    reponses = Array.new(PlantDetectionBatchJob::LIMIT) { |i| i == 1 ? NovaBrain::ApiError.new(400, "nope") : reponse_outil([]) }
-    avec_immich(medias: medias) do
-      avec_nova(reponses) do
+    answers = Array.new(PlantDetectionBatchJob::LIMIT) { |i| i == 1 ? NovaBrain::ApiError.new(400, "nope") : reponse_outil([]) }
+    avec_immich(medias: media) do
+      avec_nova(answers) do
         PlantDetectionBatchJob.perform_now(concept_recording_id: @concept.id, actor_id: @user.id)
       end
     end
@@ -395,15 +395,15 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
     assert_equal PlantDetectionBatchJob::LIMIT + 1, @scene.album_detections.size,
                  "50 par lancement, plus celle qui était déjà là"
     assert_nil @scene.album_detection_for("p52"), "au-delà de la borne, on relance"
-    en_echec = @scene.album_detections.values.select { |d| d["error"].present? }
-    assert_equal 1, en_echec.size, "l'échec est NOTÉ, et les 49 autres sont allées au bout"
+    in_failure = @scene.album_detections.values.select { |d| d["error"].present? }
+    assert_equal 1, in_failure.size, "l'échec est NOTÉ, et les 49 autres sont allées au bout"
     assert_not @scene.detections_batch_running?, "le verrou se rend, même après un échec"
   end
 
   test "un lot sur un album illisible ne laisse pas de verrou éternel" do
     @scene.start_detections_batch!(job_id: "x")
-    muet = ImmichClient.new(url: nil, api_key: nil) # construit AVANT le bouchon, sinon il s'appelle lui-même
-    stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { muet }) do
+    muted = ImmichClient.new(url: nil, api_key: nil) # construit AVANT le bouchon, sinon il s'appelle lui-même
+    stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { muted }) do
       PlantDetectionBatchJob.perform_now(concept_recording_id: @concept.id, actor_id: @user.id)
     end
     assert_not @scene.reload.detections_batch_running?
@@ -416,16 +416,16 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/hub/settings/nova_usage"
     assert_response :success
-    taches = JSON.parse(response.body).dig("hub_nova_usage", "by_task").map { |t| t["label"] }
-    assert_includes taches, "Détection d'espèces sur photo"
+    tasks = JSON.parse(response.body).dig("hub_nova_usage", "by_task").map { |t| t["label"] }
+    assert_includes tasks, "Détection d'espèces sur photo"
   end
 
   # ══ 5. Rien ne part vers Immich (ISC-1400) ═══════════════════════════════
 
   test "le journal du client Immich ne contient que des lectures" do
     client = nil
-    avec_immich(medias: [ geolocalisee("photo-1") ]) do |sonde|
-      client = sonde
+    avec_immich(medias: [ geolocalisee("photo-1") ]) do |probe|
+      client = probe
       avec_nova([ reponse_outil(CASSIS_VU.call(@cassis.id)) ]) do
         post conception_detections_path, params: { concept_id: @concept.id, asset_id: "photo-1" },
              as: :turbo_stream

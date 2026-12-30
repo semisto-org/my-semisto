@@ -41,8 +41,8 @@ class SchedulesController < ApplicationController
     # calendrier « événements seuls » recrachait les tâches datées dès qu'on
     # s'abonnait avec `show=events_tasks` — l'URL est publique et devinable, le
     # réglage aurait été contournable par le paramètre.
-    outil = schedule.tool_instance
-    show = "events" if outil && !outil.show_dated_todos?
+    tool = schedule.tool_instance
+    show = "events" if tool && !tool.show_dated_todos?
 
     recordings = event_feed_recordings(schedule).to_a
     if show == "events_tasks"

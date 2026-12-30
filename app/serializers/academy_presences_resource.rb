@@ -17,7 +17,7 @@ class AcademyPresencesResource
       {
         id: rec.id,
         nom: rec.recordable.contact.display_name,
-        cases: page.seances.map { |seance| page.etat(seance, rec) }
+        cases: page.seances.map { |class_session| page.etat(class_session, rec) }
       }
     end
   end

@@ -26,7 +26,7 @@ class Administratio::DepenseFormulaire
     {
       structures: hub.structures.ordered.map { |s| { cle: s.id.to_s, libelle: s.name } },
       statuts: Expense::STATUSES.map { |s| { cle: s, libelle: I18n.t("administratio.expenses.status_label.#{s}") } },
-      taux: H.vat_rate_options_for(expense).map { |libelle, cle| { cle: cle.to_s, libelle: libelle } },
+      taux: H.vat_rate_options_for(expense).map { |label, key| { cle: key.to_s, libelle: label } },
       zones: Expense::BILLING_ZONES.map { |z| { cle: z, libelle: I18n.t("administratio.expenses.zone_label.#{z}") } },
       taux_autoliquidation: [ { cle: "", libelle: I18n.t("administratio.expenses.none") } ] + hub.vat_rates.map { |r| { cle: r.to_s, libelle: "#{r} %" } },
       natures: Expense::SUPPLY_NATURES.map { |n| { cle: n, libelle: I18n.t("administratio.expenses.supply_nature_label.#{n}") } },

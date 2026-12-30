@@ -111,12 +111,12 @@ class WalOnMapLayers
   # En SQL plutôt qu'en Ruby : c'est un `UPDATE` sur une colonne jsonb, il est
   # atomique et il ne réveille aucune validation de `Hub`.
   def self.backfill_stored!(keys)
-    retenues = Array(keys).map(&:to_s) & BY_KEY.keys
-    return 0 if retenues.empty?
+    retained = Array(keys).map(&:to_s) & BY_KEY.keys
+    return 0 if retained.empty?
 
     # `jsonb_exists(...)` et non l'opérateur `?` : `sanitize_sql_array` prend un
     # `?` pour un paramètre lié et la requête se briserait à la première clé.
-    sql = ActiveRecord::Base.sanitize_sql_array([ <<~SQL.squish, { cle: SETTINGS_KEY, ajout: retenues.index_with { 0 }.to_json } ])
+    sql = ActiveRecord::Base.sanitize_sql_array([ <<~SQL.squish, { cle: SETTINGS_KEY, ajout: retained.index_with { 0 }.to_json } ])
       UPDATE hubs
          SET settings = jsonb_set(settings, ARRAY[:cle], :ajout::jsonb || (settings -> :cle))
        WHERE jsonb_exists(settings, :cle)

@@ -52,10 +52,10 @@ module MySemisto
       now = Time.current
       # ISC-1038 (#1161) — une séance ANNULÉE n'est jamais « la prochaine » : la
       # mettre en vedette enverrait tout le monde à une date qui n'existe plus.
-      non_past = @dated_sessions.reject do |r|
+      not_past = @dated_sessions.reject do |r|
         %i[past cancelled].include?(helpers.my_semisto_session_state(r.recordable, now))
       end
-      return non_past.min_by { |r| r.recordable.starts_at } if non_past.any?
+      return not_past.min_by { |r| r.recordable.starts_at } if not_past.any?
 
       @dated_sessions.max_by { |r| r.recordable.starts_at } || @sessions.first
     end

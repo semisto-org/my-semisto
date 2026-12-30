@@ -92,22 +92,22 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
   end
 
   test "les cinq sous-pages portent la barre permanente et le fil du projet" do
-    ecrans.each do |chemin, maillon_intermediaire|
-      get chemin
-      assert_response :success, chemin
+    ecrans.each do |path, intermediate_link|
+      get path
+      assert_response :success, path
 
       assert_select "[data-testid=perma-toolbar]", 1,
-                    "#{chemin} n'a pas la barre permanente : on y arrive sans savoir de quel projet il s'agit"
+                    "#{path} n'a pas la barre permanente : on y arrive sans savoir de quel projet il s'agit"
 
-      liens = css_select("[data-testid=perma-crumbs] a")
-      libelles = liens.map { |a| a.text.strip }
-      attendus = [ "Terranova", @concept.title, maillon_intermediaire ].compact
-      assert_equal attendus, libelles,
-                   "#{chemin} : le fil doit nommer le projet, puis l'outil Conception#{" puis #{maillon_intermediaire}" if maillon_intermediaire}"
+      links = css_select("[data-testid=perma-crumbs] a")
+      labels = links.map { |a| a.text.strip }
+      expected = [ "Terranova", @concept.title, intermediate_link ].compact
+      assert_equal expected, labels,
+                   "#{path} : le fil doit nommer le projet, puis l'outil Conception#{" puis #{intermediate_link}" if intermediate_link}"
 
       # Le PARENT de chaque sous-page est la page de l'OUTIL, pas la lentille.
-      assert_equal project_path(@design), liens.first["href"], "#{chemin} : le 1er maillon est le projet"
-      assert_equal concept_path(@concept), liens[1]["href"], "#{chemin} : le 2e maillon est la page de l'outil"
+      assert_equal project_path(@design), links.first["href"], "#{path} : le 1er maillon est le projet"
+      assert_equal concept_path(@concept), links[1]["href"], "#{path} : le 2e maillon est la page de l'outil"
     end
   end
 
@@ -115,41 +115,41 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
   # libellé. Un fil correct qui pointe à côté se lit comme un fil correct.
   test "chaque maillon du fil mène vraiment où il annonce" do
     get project_worksite_photos_path(@design)
-    liens = css_select("[data-testid=perma-crumbs] a").map { |a| a["href"] }
+    links = css_select("[data-testid=perma-crumbs] a").map { |a| a["href"] }
 
     # Le premier maillon est le projet : sa page ordinaire est l'accueil React, la v1 reste servie en `?ancienne=1`.
-    assert_equal project_path(@design), liens.first
-    get liens.first
+    assert_equal project_path(@design), links.first
+    get links.first
     assert_redirected_to "/app/projects/#{@design.id}"
-    get liens.first, params: { ancienne: 1 }
+    get links.first, params: { ancienne: 1 }
     assert_response :success
     assert_select "h1", text: /Terranova/
 
-    get liens[1]
+    get links[1]
     assert_response :success
     assert_select "h1", text: @concept.title
   end
 
   test "le petit lien retour a disparu des cinq écrans" do
-    ecrans.each_key do |chemin|
-      get chemin
+    ecrans.each_key do |path|
+      get path
       assert_select "a", text: I18n.t("conceptio.worksite.title"), count: 0
       assert_no_match(/← Conception/, response.body,
-                      "#{chemin} garde son lien « retour » : le fil le dit mieux et survit au défilement")
+                      "#{path} garde son lien « retour » : le fil le dit mieux et survit au défilement")
     end
   end
 
   # Un design SANS outil `plan` (import ancien, projet reclassé) ne doit pas
   # tomber : le fil s'arrête au projet plutôt que d'annoncer un maillon mort.
   test "sans outil Conception posé, le fil s'arrête au projet au lieu de casser" do
-    nu = Project.create!(hub: @hub, name: "Design sans plan", kind: "design",
+    bare = Project.create!(hub: @hub, name: "Design sans plan", kind: "design",
                          creator: @user, access: "all_access")
 
-    get project_analysis_path(nu)
+    get project_analysis_path(bare)
     assert_response :success
-    liens = css_select("[data-testid=perma-crumbs] a")
-    assert_equal [ "Design sans plan" ], liens.map { |a| a.text.strip }
-    assert_equal project_path(nu), liens.first["href"]
+    links = css_select("[data-testid=perma-crumbs] a")
+    assert_equal [ "Design sans plan" ], links.map { |a| a.text.strip }
+    assert_equal project_path(bare), links.first["href"]
   end
 
   # ── ISC-926 — les gestes d'album passent dans le ··· ───────────────────────
@@ -162,11 +162,11 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
 
-    panneau = css_select("[data-testid=overflow-panel]").first
-    assert panneau, "la page n'a pas de menu ···"
-    ordre = panneau.css("[data-testid]").map { |n| n["data-testid"] }
+    panel = css_select("[data-testid=overflow-panel]").first
+    assert panel, "la page n'a pas de menu ···"
+    order = panel.css("[data-testid]").map { |n| n["data-testid"] }
                    .select { |id| %w[refresh-album open-immich detach-album].include?(id) }
-    assert_equal %w[refresh-album open-immich detach-album], ordre,
+    assert_equal %w[refresh-album open-immich detach-album], order,
                  "les trois gestes doivent être dans le ··· , dans cet ordre"
 
     # Et NULLE PART ailleurs : un geste laissé dans l'en-tête ferait deux vérités.
@@ -183,32 +183,32 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
     @scene.link_album!(id: "album-123", name: "Chantier 2026")
     avec_immich(medias: [ media("a") ]) { get project_worksite_photos_path(@design) }
 
-    rafraichir = css_select("[data-testid=refresh-album]").first
-    assert_equal "button", rafraichir.name, "« Rafraîchir » reste un PATCH, pas un lien"
-    formulaire = css_select("form:has([data-testid=refresh-album])").first
-    assert_equal project_worksite_photos_path(@design), formulaire["action"]
-    assert_equal "patch", formulaire.css("input[name=_method]").first["value"]
+    refresh = css_select("[data-testid=refresh-album]").first
+    assert_equal "button", refresh.name, "« Rafraîchir » reste un PATCH, pas un lien"
+    form = css_select("form:has([data-testid=refresh-album])").first
+    assert_equal project_worksite_photos_path(@design), form["action"]
+    assert_equal "patch", form.css("input[name=_method]").first["value"]
 
     immich = css_select("[data-testid=open-immich]").first
     assert_equal "https://photos.test/albums/album-123", immich["href"]
     assert_equal "_blank", immich["target"]
     assert_equal "noopener", immich["rel"]
 
-    detacher = css_select("form:has([data-testid=detach-album])").first
-    assert_equal I18n.t("conceptio.worksite.confirm_detach"), detacher["data-turbo-confirm"],
+    detach = css_select("form:has([data-testid=detach-album])").first
+    assert_equal I18n.t("conceptio.worksite.confirm_detach"), detach["data-turbo-confirm"],
                  "un détachement silencieux depuis un menu serait pire qu'aujourd'hui"
-    assert_equal "1", detacher.css("input[name=detach]").first["value"]
+    assert_equal "1", detach.css("input[name=detach]").first["value"]
   end
 
   # Le geste n'est pas seulement RENDU dans le menu : il fait toujours ce qu'il
   # dit. On l'exerce depuis la cible que le menu porte.
   test "les gestes exercés depuis le menu font toujours ce qu'ils disent" do
     @scene.link_album!(id: "album-123", name: "Chantier 2026")
-    avant = @scene.reload.album_synced_at
+    before = @scene.reload.album_synced_at
     travel 1.minute do
       patch project_worksite_photos_path(@design)
     end
-    assert_operator @scene.reload.album_synced_at, :>, avant, "« Rafraîchir » relit"
+    assert_operator @scene.reload.album_synced_at, :>, before, "« Rafraîchir » relit"
 
     patch project_worksite_photos_path(@design), params: { detach: "1" }
     assert_nil @scene.reload.album_id, "« Détacher » détache"
@@ -231,10 +231,10 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=media-kind-vid-1]", text: /1:23/
 
     charge = JSON.parse(css_select("#worksite-media").first["data-medias"])
-    entree = charge.find { |m| m["id"] == "vid-1" }
-    assert entree["video"], "le média doit se déclarer vidéo"
-    assert_equal "1:23", entree["duration"]
-    assert_equal video_project_worksite_photos_path(@design, asset_id: "vid-1"), entree["source"],
+    entry = charge.find { |m| m["id"] == "vid-1" }
+    assert entry["video"], "le média doit se déclarer vidéo"
+    assert_equal "1:23", entry["duration"]
+    assert_equal video_project_worksite_photos_path(@design, asset_id: "vid-1"), entry["source"],
                  "sans source, le lecteur s'ouvrirait vide"
   end
 
@@ -267,12 +267,12 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
 
   test "le relais de vidéo reste dans le hub et dans le projet" do
     @scene.link_album!(id: "album-123", name: "Chantier 2026")
-    autre_hub = hubs(:catalunya)
-    etranger = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "design",
+    other_hub = hubs(:catalunya)
+    foreign = Project.create!(hub: other_hub, name: "Ailleurs", kind: "design",
                                creator: users(:two), access: "all_access")
 
     avec_immich(chunk: nil) do
-      get video_project_worksite_photos_path(etranger, asset_id: "vid-1")
+      get video_project_worksite_photos_path(foreign, asset_id: "vid-1")
     end
     assert_response :not_found
   end
@@ -287,9 +287,9 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
 
-    lien = css_select("[data-testid=viewer-immich-link]").first
-    assert lien, "sans ce lien, la légende se lit sans qu'on sache où la changer"
-    assert_equal I18n.t("conceptio.worksite.viewer_edit_caption"), lien.text.strip
+    link = css_select("[data-testid=viewer-immich-link]").first
+    assert link, "sans ce lien, la légende se lit sans qu'on sache où la changer"
+    assert_equal I18n.t("conceptio.worksite.viewer_edit_caption"), link.text.strip
 
     charge = JSON.parse(css_select("#worksite-media").first["data-medias"])
     assert_equal "https://photos.test/photos/asset-9", charge.first["immich"],
@@ -311,15 +311,15 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
     # Ce qui est protégé, et qui ne bouge pas : la LÉGENDE ne s'édite pas ici,
     # et RIEN ne part vers Immich. Deux affirmations vérifiables, au lieu d'une
     # approximation qui rougit sur un geste légitime.
-    champs = css_select("[data-testid=worksite-viewer] input, [data-testid=worksite-viewer] textarea")
-    editeurs_de_legende = champs.select { |c| c["name"].to_s.match?(/caption|legende|description/i) }
-    assert_empty editeurs_de_legende,
+    fields = css_select("[data-testid=worksite-viewer] input, [data-testid=worksite-viewer] textarea")
+    caption_editors = fields.select { |c| c["name"].to_s.match?(/caption|legende|description/i) }
+    assert_empty caption_editors,
                  "la légende reste en lecture seule : elle se change dans Immich, pas ici"
     assert_select "[data-testid=worksite-viewer] [contenteditable]", 0,
                   "ni champ nommé, ni bloc rendu éditable en douce"
 
-    cibles = css_select("[data-testid=worksite-viewer] form").map { |f| f["action"].to_s }
-    assert cibles.none? { |action| action.include?("photos.test") },
+    targets = css_select("[data-testid=worksite-viewer] form").map { |f| f["action"].to_s }
+    assert targets.none? { |action| action.include?("photos.test") },
            "aucun formulaire de la visionneuse ne part vers Immich — on n'y écrit jamais"
   end
 

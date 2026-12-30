@@ -50,7 +50,7 @@ class TodoAjouteeParAlignementTest < ApplicationSystemTestCase
     visit todo_path(@todo, ancienne: 1)
     assert_selector "[data-testid=todo-title]", text: "Réserver un lieu", wait: ATTENTE_SERVEUR
 
-    mesures = page.evaluate_script(<<~JS)
+    measures = page.evaluate_script(<<~JS)
       (() => {
         // La ligne : le span qui contient le nom du créateur, et ses voisins de texte.
         const nom = Array.from(document.querySelectorAll("span.font-semibold"))
@@ -85,18 +85,18 @@ class TodoAjouteeParAlignementTest < ApplicationSystemTestCase
       })()
     JS
 
-    assert_nil mesures["erreur"], "la sonde n'a pas trouvé ce qu'elle mesure : #{mesures["erreur"]}"
+    assert_nil measures["erreur"], "la sonde n'a pas trouvé ce qu'elle mesure : #{measures["erreur"]}"
 
-    ecart_libelle = (mesures["nom"] - mesures["libelle"]).abs
-    ecart_date = (mesures["nom"] - mesures["date"]).abs
+    label_gap = (measures["nom"] - measures["libelle"]).abs
+    date_gap = (measures["nom"] - measures["date"]).abs
 
     puts format("  axe de la ligne — nom %.1f · « Ajoutée par » %.1f (écart %.1f) · date %.1f (écart %.1f)",
-                mesures["nom"], mesures["libelle"], ecart_libelle, mesures["date"], ecart_date)
+                measures["nom"], measures["libelle"], label_gap, measures["date"], date_gap)
 
-    assert_operator ecart_libelle, :<=, TOLERANCE,
-      "le nom est décalé de #{ecart_libelle.round(1)} px par rapport à « Ajoutée par » — " \
+    assert_operator label_gap, :<=, TOLERANCE,
+      "le nom est décalé de #{label_gap.round(1)} px par rapport à « Ajoutée par » — " \
       "la ligne n'est pas droite (c'est le défaut signalé le 2026-09-20)"
-    assert_operator ecart_date, :<=, TOLERANCE,
-      "le nom est décalé de #{ecart_date.round(1)} px par rapport à la date"
+    assert_operator date_gap, :<=, TOLERANCE,
+      "le nom est décalé de #{date_gap.round(1)} px par rapport à la date"
   end
 end

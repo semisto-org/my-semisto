@@ -21,10 +21,10 @@ class BibliothequeDuHub
   def dossier!(id = nil)
     return library.root_recording if id.blank?
 
-    dossier = Recording.where(bucket: library, recordable_type: "Vault").where.not(status: "trashed").find(id)
-    raise ActiveRecord::RecordNotFound unless Bibliotheque.peut_voir_dossier?(user, dossier)
+    folder = Recording.where(bucket: library, recordable_type: "Vault").where.not(status: "trashed").find(id)
+    raise ActiveRecord::RecordNotFound unless Bibliotheque.peut_voir_dossier?(user, folder)
 
-    dossier
+    folder
   end
 
   def element!(id, types:)
@@ -45,82 +45,82 @@ class BibliothequeDuHub
              .select { |r| Bibliotheque.dans_les_dossiers?(r) && Bibliotheque.peut_ecrire?(user, r) }
   end
 
-  def enfants(dossier)
-    VaultOrdering.apply(dossier.children.active.includes(:creator)).select { |r| Bibliotheque.peut_voir?(user, r) }
+  def enfants(folder)
+    VaultOrdering.apply(folder.children.active.includes(:creator)).select { |r| Bibliotheque.peut_voir?(user, r) }
   end
 
   # Ce que contient chaque sous-dossier, pour sa tuile (« 3 dossiers · 12 fichiers »,
   # « Vide ») : les sous-dossiers que la personne voit, et tout le reste. Une requête.
-  def contenus(dossiers)
-    ids = dossiers.map(&:id)
+  def contenus(folders)
+    ids = folders.map(&:id)
     return {} if ids.empty?
 
-    visibles = Recording.where(parent_id: ids, recordable_type: "Vault").active.to_a
+    visible = Recording.where(parent_id: ids, recordable_type: "Vault").active.to_a
                         .select { |r| Bibliotheque.peut_voir_dossier?(user, r) }
                         .group_by(&:parent_id).transform_values(&:size)
-    fichiers = Recording.where(parent_id: ids).where.not(recordable_type: "Vault").active.group(:parent_id).count
-    ids.index_with { |id| { folders: visibles[id] || 0, files: fichiers[id] || 0 } }
+    files = Recording.where(parent_id: ids).where.not(recordable_type: "Vault").active.group(:parent_id).count
+    ids.index_with { |id| { folders: visible[id] || 0, files: files[id] || 0 } }
   end
 
   RECHERCHE_MAX = 100
 
   # Chercher par nom dans un dossier et tous ses sous-dossiers que la personne
   # voit. Hors des dossiers (Tâches, Discussions du collectif), rien n'est trouvé.
-  def recherche(terme, dossier)
-    terme = terme.to_s.strip
-    return [] if terme.length < 2
+  def recherche(term, folder)
+    term = term.to_s.strip
+    return [] if term.length < 2
 
-    arbre = arbre_des_dossiers
-    titres = arbre.to_h { |d| [ d[:id], d[:title] ] }
-    sous = sous_arbre(arbre, dossier.id)
-    motif = "%#{ActiveRecord::Base.sanitize_sql_like(terme)}%"
-    trouves = Recording.where(bucket: library, parent_id: sous).active
-                       .where("recordings.title ILIKE ?", motif)
+    tree = arbre_des_dossiers
+    titles = tree.to_h { |d| [ d[:id], d[:title] ] }
+    under = sous_arbre(tree, folder.id)
+    reason = "%#{ActiveRecord::Base.sanitize_sql_like(term)}%"
+    found = Recording.where(bucket: library, parent_id: under).active
+                       .where("recordings.title ILIKE ?", reason)
                        .includes(:creator).order(updated_at: :desc).limit(RECHERCHE_MAX).to_a
-    comptes = contenus(trouves.select { |r| r.recordable_type == "Vault" })
-    parents = arbre.to_h { |d| [ d[:id], d ] }
-    trouves.map do |r|
-      chez = parents[r.parent_id]
-      as_json_item(r, contenu: comptes[r.id]).merge(
-        folder: { id: r.parent_id, title: titres[r.parent_id], path: chez ? chez[:path] : [] }
+    accounts = contenus(found.select { |r| r.recordable_type == "Vault" })
+    parents = tree.to_h { |d| [ d[:id], d ] }
+    found.map do |r|
+      at = parents[r.parent_id]
+      as_json_item(r, contenu: accounts[r.id]).merge(
+        folder: { id: r.parent_id, title: titles[r.parent_id], path: at ? at[:path] : [] }
       )
     end
   end
 
-  def as_json_dossier(dossier)
+  def as_json_dossier(folder)
     {
-      id: dossier.id,
-      title: dossier.title,
-      root: dossier.id == library.root_recording_id,
-      writable: Bibliotheque.peut_ecrire?(user, dossier),
-      groups: VaultGroupGrant.where(recording_id: dossier.id).includes(:group).map { |g|
+      id: folder.id,
+      title: folder.title,
+      root: folder.id == library.root_recording_id,
+      writable: Bibliotheque.peut_ecrire?(user, folder),
+      groups: VaultGroupGrant.where(recording_id: folder.id).includes(:group).map { |g|
         { id: g.group_id, name: g.group.name }
       },
       # La restriction d'un ancêtre vaut aussi ici : le dossier ne peut pas rouvrir
       # ce qu'un parent a fermé. Le plus proche des ancêtres restreints suffit à le dire.
-      inherited_restriction: restriction_heritee(dossier),
-      breadcrumb: fil_dariane(dossier),
-      archive: archive_json(dossier),
-      items: items_du_dossier(dossier)
+      inherited_restriction: restriction_heritee(folder),
+      breadcrumb: fil_dariane(folder),
+      archive: archive_json(folder),
+      items: items_du_dossier(folder)
     }
   end
 
   # Le zip demandé sur ce dossier (« Télécharger » une sélection) : en préparation, puis prêt.
-  def archive_json(dossier)
-    vue = dossier.recordable
-    if vue.archive.attached?
-      blob = vue.archive.blob
+  def archive_json(folder)
+    view = folder.recordable
+    if view.archive.attached?
+      blob = view.archive.blob
       { state: "ready", filename: blob.filename.to_s, byte_size: blob.byte_size, created_at: blob.created_at.iso8601,
         url: Rails.application.routes.url_helpers.rails_blob_path(blob, disposition: "attachment", only_path: true) }
-    elsif vue.archive_requested_at && vue.archive_requested_at > 1.hour.ago
+    elsif view.archive_requested_at && view.archive_requested_at > 1.hour.ago
       { state: "preparing" }
     end
   end
 
-  def items_du_dossier(dossier)
-    liste = enfants(dossier)
-    comptes = contenus(liste.select { |r| r.recordable_type == "Vault" })
-    liste.map { |r| as_json_item(r, contenu: comptes[r.id]) }
+  def items_du_dossier(folder)
+    list = enfants(folder)
+    accounts = contenus(list.select { |r| r.recordable_type == "Vault" })
+    list.map { |r| as_json_item(r, contenu: accounts[r.id]) }
   end
 
   def as_json_item(recording, contenu: nil)
@@ -203,23 +203,23 @@ class BibliothequeDuHub
   # l'a ajouté, qui le voit, et ses voisins dans le dossier pour passer de l'un
   # à l'autre (dans l'ordre par nom de la liste).
   def fiche(recording)
-    dossier = recording.parent
-    chemin = fil_dariane(dossier)
-    groupes = VaultGroupGrant.where(recording_id: dossier.id).includes(:group).map { |g| { id: g.group_id, name: g.group.name } }
-    acces = groupes.any? ? { folder: { id: dossier.id, title: dossier.title }, groups: groupes } : restriction_heritee(dossier)
-    voisins = enfants(dossier).reject { |r| r.recordable_type == "Vault" }
+    folder = recording.parent
+    path = fil_dariane(folder)
+    groups = VaultGroupGrant.where(recording_id: folder.id).includes(:group).map { |g| { id: g.group_id, name: g.group.name } }
+    access = groups.any? ? { folder: { id: folder.id, title: folder.title }, groups: groups } : restriction_heritee(folder)
+    neighbours = enfants(folder).reject { |r| r.recordable_type == "Vault" }
                               .sort_by { |r| [ I18n.transliterate(r.title.to_s).downcase, r.id ] }
-    rang = voisins.index { |r| r.id == recording.id }
-    voisin = ->(r) { r && { id: r.id, title: r.title, type: r.recordable_type.underscore } }
+    rank = neighbours.index { |r| r.id == recording.id }
+    neighbour = ->(r) { r && { id: r.id, title: r.title, type: r.recordable_type.underscore } }
     {
       created_at: recording.created_at.iso8601,
       creator: recording.creator && { id: recording.creator.id, name: recording.creator.display_name },
-      folder: { id: dossier.id, title: dossier.title, path: chemin[0..-2].map { _1[:title] } },
-      breadcrumb: chemin,
-      access: acces,
-      previous: voisin.call(rang && rang.positive? ? voisins[rang - 1] : nil),
-      next: voisin.call(rang ? voisins[rang + 1] : nil),
-      position: rang && { index: rang + 1, total: voisins.size }
+      folder: { id: folder.id, title: folder.title, path: path[0..-2].map { _1[:title] } },
+      breadcrumb: path,
+      access: access,
+      previous: neighbour.call(rank && rank.positive? ? neighbours[rank - 1] : nil),
+      next: neighbour.call(rank ? neighbours[rank + 1] : nil),
+      position: rank && { index: rank + 1, total: neighbours.size }
     }
   end
 
@@ -227,10 +227,10 @@ class BibliothequeDuHub
   # personne voit. Un élément jeté AVEC son dossier ne se liste pas à part : il
   # revient avec lui.
   def corbeille
-    jetes = Recording.where(bucket: library, recordable_type: TYPES_RANGES, status: "trashed")
+    discarded = Recording.where(bucket: library, recordable_type: TYPES_RANGES, status: "trashed")
                      .includes(:creator, :parent).order(trashed_at: :desc).limit(500).to_a
-    ids = jetes.to_set(&:id)
-    jetes.reject { |r| ids.include?(r.parent_id) || r.parent&.status == "trashed" }
+    ids = discarded.to_set(&:id)
+    discarded.reject { |r| ids.include?(r.parent_id) || r.parent&.status == "trashed" }
          .select { |r| Bibliotheque.dans_les_dossiers?(r) && Bibliotheque.peut_voir?(user, r) }
          .map do |r|
            as_json_item(r).merge(trashed_at: r.trashed_at&.iso8601,
@@ -242,76 +242,76 @@ class BibliothequeDuHub
   # l'ordre de l'arbre : la racine, puis chaque dossier suivi de ses enfants.
   # `path` nomme les dossiers au-dessus, pour un choix lisible dans une liste.
   def arbre_des_dossiers
-    racine = library.root_recording
-    actifs = Recording.where(bucket: library, recordable_type: "Vault").where.not(status: "trashed")
+    root = library.root_recording
+    active = Recording.where(bucket: library, recordable_type: "Vault").where.not(status: "trashed")
                       .select(:id, :parent_id, :title, :position, :recordable_id, :recordable_type).to_a
-    par_parent = actifs.group_by(&:parent_id)
-    mes_groupes = GroupMembership.where(user_id: user.id).pluck(:group_id).to_set
-    grants = VaultGroupGrant.where(recording_id: actifs.map(&:id)).pluck(:recording_id, :group_id)
+    by_parent = active.group_by(&:parent_id)
+    my_groups = GroupMembership.where(user_id: user.id).pluck(:group_id).to_set
+    grants = VaultGroupGrant.where(recording_id: active.map(&:id)).pluck(:recording_id, :group_id)
                             .group_by(&:first).transform_values { |l| l.map(&:last) }
-    fichiers = Recording.where(parent_id: actifs.map(&:id)).where.not(recordable_type: "Vault").active
+    files = Recording.where(parent_id: active.map(&:id)).where.not(recordable_type: "Vault").active
                         .group(:parent_id).count
 
-    liste = []
-    visiter = lambda do |noeud, chemin|
-      groupes = grants[noeud.id]
-      return if groupes.present? && groupes.none? { |g| mes_groupes.include?(g) }
+    list = []
+    visit = lambda do |node, path|
+      groups = grants[node.id]
+      return if groups.present? && groups.none? { |g| my_groups.include?(g) }
 
-      liste << { id: noeud.id, title: noeud.title, path: chemin, root: noeud.id == racine.id,
-                 restricted: grants.key?(noeud.id), parent_id: noeud.id == racine.id ? nil : noeud.parent_id,
-                 files_count: fichiers[noeud.id] || 0 }
-      enfants = (par_parent[noeud.id] || []).sort_by { |r| [ r.position || Float::INFINITY, r.title.to_s.downcase, r.id ] }
-      enfants.each { |e| visiter.call(e, chemin + [ noeud.title ]) }
+      list << { id: node.id, title: node.title, path: path, root: node.id == root.id,
+                 restricted: grants.key?(node.id), parent_id: node.id == root.id ? nil : node.parent_id,
+                 files_count: files[node.id] || 0 }
+      children = (by_parent[node.id] || []).sort_by { |r| [ r.position || Float::INFINITY, r.title.to_s.downcase, r.id ] }
+      children.each { |e| visit.call(e, path + [ node.title ]) }
     end
-    visiter.call(racine, [])
-    liste
+    visit.call(root, [])
+    list
   end
 
   # Les groupes du hub, pour restreindre un dossier ; `member` dit si la
   # personne en fait partie (elle ne peut pas se fermer la porte à elle-même).
   def groupes_du_hub
-    mes_groupes = GroupMembership.where(user_id: user.id).pluck(:group_id).to_set
-    comptes = GroupMembership.joins(:group).where(groups: { hub_id: hub.id }).group(:group_id).count
+    my_groups = GroupMembership.where(user_id: user.id).pluck(:group_id).to_set
+    accounts = GroupMembership.joins(:group).where(groups: { hub_id: hub.id }).group(:group_id).count
     hub.groups.order(:name).map do |g|
-      { id: g.id, name: g.name, members_count: comptes[g.id] || 0, member: mes_groupes.include?(g.id) }
+      { id: g.id, name: g.name, members_count: accounts[g.id] || 0, member: my_groups.include?(g.id) }
     end
   end
 
   private
 
   # Le dossier et tous ses descendants visibles, d'après l'arbre déjà filtré.
-  def sous_arbre(arbre, id)
-    par_parent = arbre.group_by { |d| d[:parent_id] }
-    connus = arbre.to_set { |d| d[:id] }
+  def sous_arbre(tree, id)
+    by_parent = tree.group_by { |d| d[:parent_id] }
+    known = tree.to_set { |d| d[:id] }
     ids = []
-    pile = [ id ]
-    while (courant = pile.pop)
-      next unless connus.include?(courant)
+    stack = [ id ]
+    while (current = stack.pop)
+      next unless known.include?(current)
 
-      ids << courant
-      pile.concat((par_parent[courant] || []).map { |d| d[:id] })
+      ids << current
+      stack.concat((by_parent[current] || []).map { |d| d[:id] })
     end
     ids
   end
 
-  def restriction_heritee(dossier)
-    courant = dossier.parent
-    while courant&.recordable_type == "Vault"
-      groupes = VaultGroupGrant.where(recording_id: courant.id).includes(:group).map { |g| { id: g.group_id, name: g.group.name } }
-      return { folder: { id: courant.id, title: courant.title }, groups: groupes } if groupes.any?
+  def restriction_heritee(folder)
+    current = folder.parent
+    while current&.recordable_type == "Vault"
+      groups = VaultGroupGrant.where(recording_id: current.id).includes(:group).map { |g| { id: g.group_id, name: g.group.name } }
+      return { folder: { id: current.id, title: current.title }, groups: groups } if groups.any?
 
-      courant = courant.parent
+      current = current.parent
     end
     nil
   end
 
-  def fil_dariane(dossier)
+  def fil_dariane(folder)
     chain = []
-    courant = dossier
-    while courant
-      chain.unshift({ id: courant.id, title: courant.title })
-      break if courant.id == library.root_recording_id
-      courant = courant.parent
+    current = folder
+    while current
+      chain.unshift({ id: current.id, title: current.title })
+      break if current.id == library.root_recording_id
+      current = current.parent
     end
     chain
   end

@@ -73,21 +73,21 @@ class ConceptioPanneauxFermablesTest < ApplicationSystemTestCase
     visit project_conception_editor_path(@design)
     assert_selector "[data-testid=canvas-tools]"
 
-    tiroirs = page.evaluate_script(<<~JS)
+    drawers = page.evaluate_script(<<~JS)
       [ ...document.querySelectorAll("details:has([data-canvas-panel])") ]
         .map((d) => d.dataset.testid)
         .filter(Boolean)
     JS
-    assert_operator tiroirs.size, :>=, 3, "les tiroirs de la bande basse ont disparu de la page"
+    assert_operator drawers.size, :>=, 3, "les tiroirs de la bande basse ont disparu de la page"
 
-    tiroirs.each do |testid|
-      tiroir = "[data-testid=#{testid}]"
-      ouvrir_le_tiroir! tiroir
-      croix = "#{tiroir} [data-panel-close]"
-      assert_selector croix, visible: true, wait: ATTENTE_SERVEUR
+    drawers.each do |testid|
+      drawer = "[data-testid=#{testid}]"
+      ouvrir_le_tiroir! drawer
+      cross = "#{drawer} [data-panel-close]"
+      assert_selector cross, visible: true, wait: ATTENTE_SERVEUR
 
-      js_click croix
-      assert has_no_selector?("#{tiroir}[open]", visible: :all, wait: ATTENTE_SERVEUR),
+      js_click cross
+      assert has_no_selector?("#{drawer}[open]", visible: :all, wait: ATTENTE_SERVEUR),
              "la croix du tiroir #{testid} ne l'a pas refermé (#1193, ISC-1218)"
     end
   end
@@ -123,9 +123,9 @@ class ConceptioPanneauxFermablesTest < ApplicationSystemTestCase
     visit project_conception_editor_path(@design, selected: @patch.id)
     assert_selector "[data-testid=patch-name-input]"
 
-    champ = find("[data-testid=patch-name-input]")
-    champ.click
-    champ.send_keys(:escape)
+    field = find("[data-testid=patch-name-input]")
+    field.click
+    field.send_keys(:escape)
 
     assert page.has_selector?("[data-testid=patch-panel]"),
            "Échap dans un champ de saisie ne doit PAS fermer le panneau"
@@ -198,9 +198,9 @@ class ConceptioPanneauxFermablesTest < ApplicationSystemTestCase
     # situation de l'ISC — une saisie non encore enregistrée au moment où l'on
     # ferme. `js_fill` ne conviendrait pas ici, son `change` synthétique
     # enregistrerait AVANT la fermeture et le banc ne prouverait plus rien.
-    champ = find("[data-testid=patch-name-input]")
-    champ.set("Verger des poires tapées")
-    assert_equal "Verger des poires tapées", champ.value,
+    field = find("[data-testid=patch-name-input]")
+    field.set("Verger des poires tapées")
+    assert_equal "Verger des poires tapées", field.value,
                  "la frappe s'est perdue avant même la fermeture : le banc ne prouverait rien"
     assert_equal "Verger nourricier", @patch.reload.recordable.name,
                  "rien ne doit être enregistré tant qu'on est dans le champ"
@@ -220,11 +220,11 @@ class ConceptioPanneauxFermablesTest < ApplicationSystemTestCase
     sign_in_as @user
     visit project_conception_editor_path(@design, selected: @patch.id)
 
-    croix = find("[data-testid=close-selection]", visible: :all)
-    libelle = I18n.t("conceptio.editor.panels.close")
-    assert_equal libelle, croix["aria-label"]
-    assert_equal libelle, croix["title"]
-    assert_match(/Échap/, libelle, "le libellé doit DIRE le raccourci — un geste qu'on ne devine pas n'existe pas")
+    cross = find("[data-testid=close-selection]", visible: :all)
+    label = I18n.t("conceptio.editor.panels.close")
+    assert_equal label, cross["aria-label"]
+    assert_equal label, cross["title"]
+    assert_match(/Échap/, label, "le libellé doit DIRE le raccourci — un geste qu'on ne devine pas n'existe pas")
   end
 
   private
@@ -247,8 +247,8 @@ class ConceptioPanneauxFermablesTest < ApplicationSystemTestCase
     # pas. La frappe RÉELLE reste couverte là où elle porte : le banc « Échap
     # dans un champ » ci-dessus tape dans un `<input>`, élément éditable auquel
     # Chrome livre bien les touches.
-    def frapper_au_document!(touche)
-      page.execute_script(<<~JS, touche)
+    def frapper_au_document!(key)
+      page.execute_script(<<~JS, key)
         document.body.dispatchEvent(new KeyboardEvent("keydown", { key: arguments[0], bubbles: true }))
       JS
     end
@@ -260,7 +260,7 @@ class ConceptioPanneauxFermablesTest < ApplicationSystemTestCase
     # un vrai clic, et le banc refuse de jouer si le point tombe sur un patch,
     # un élément de calque ou un panneau : la preuve serait fausse.
     def cliquer_le_plan_a_cote!
-      resultat = page.evaluate_script(<<~JS)
+      result = page.evaluate_script(<<~JS)
         (() => {
           const svg = document.querySelector("[data-concept-canvas-target=svg]")
           const r = svg.getBoundingClientRect()
@@ -279,7 +279,7 @@ class ConceptioPanneauxFermablesTest < ApplicationSystemTestCase
           return "aucun point libre du plan"
         })()
       JS
-      assert_match(/\Aok /, resultat,
-                   "le banc n'a pas trouvé de point du plan à cliquer : #{resultat}")
+      assert_match(/\Aok /, result,
+                   "le banc n'a pas trouvé de point du plan à cliquer : #{result}")
     end
 end

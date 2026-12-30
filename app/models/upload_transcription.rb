@@ -108,16 +108,16 @@ class UploadTranscription < ApplicationRecord
     # pour y poser `document_id`. Sans ce relevé pris AVANT, la seule
     # notification qui compte se faisait avaler : mesuré, la ligne « prête » ne
     # partait pas.
-    changement = saved_change_to_status?
+    change = saved_change_to_status?
     # Le document AVANT la notification, jamais après : la ligne « prête » est un
     # lien vers lui, et elle n'aurait rien à pointer.
     creer_le_document!
-    notifier_la_fin!(kind_de_notification("ready"), changement: changement)
+    notifier_la_fin!(kind_de_notification("ready"), changement: change)
   end
 
   # Les VOIX, numérotées dans leur ordre d'apparition. La diarisation rend des
   # étiquettes opaques (`SPEAKER_00`) ; ce qu'on montre, c'est « Voix 1 ».
-  def voix_ordonnees = lines.filter_map { |ligne| ligne["speaker"].presence }.uniq
+  def voix_ordonnees = lines.filter_map { |row| row["speaker"].presence }.uniq
 
   # D1 — les tours de parole ne sont préfixés QUE s'il y a plus d'une voix. Une
   # seule voix (le cas d'un mémo vocal), c'est du texte suivi : « Voix 1 : » sur
@@ -137,35 +137,35 @@ class UploadTranscription < ApplicationRecord
   # qui a fait naître la règle « `_stream` est user-agnostique ». Tout ce qui
   # vient du fichier est échappé — un nom de fichier est une donnée.
   def corps_du_document
-    entete = I18n.t("upload_transcription.document_entete", lien: lien_vers_le_fichier)
-    ([ "<p>#{entete}</p>" ] + paragraphes).join("\n")
+    header = I18n.t("upload_transcription.document_entete", lien: lien_vers_le_fichier)
+    ([ "<p>#{header}</p>" ] + paragraphes).join("\n")
   end
 
   private
 
   def lien_vers_le_fichier
-    chemin = Rails.application.routes.url_helpers.upload_path(upload.recording)
-    nom = ERB::Util.html_escape(upload.title.to_s.presence || upload.file.filename.to_s)
-    %(<a href="#{ERB::Util.html_escape(chemin)}">#{nom}</a>)
+    path = Rails.application.routes.url_helpers.upload_path(upload.recording)
+    name = ERB::Util.html_escape(upload.title.to_s.presence || upload.file.filename.to_s)
+    %(<a href="#{ERB::Util.html_escape(path)}">#{name}</a>)
   end
 
   # Un paragraphe par tour de parole. Les répliques successives d'une même voix
   # ne sont pas recollées : le pipeline les a déjà fusionnées par tour (`Merge`),
   # et une seconde fusion ici inventerait des découpes.
   def paragraphes
-    numeros = voix_ordonnees.each_with_index.to_h { |etiquette, rang| [ etiquette, rang + 1 ] }
+    numbers = voix_ordonnees.each_with_index.to_h { |label, rank| [ label, rank + 1 ] }
     prefixer = plusieurs_voix?
 
-    lines.filter_map do |ligne|
-      texte = ligne["text"].to_s.strip
-      next if texte.blank?
+    lines.filter_map do |row|
+      text = row["text"].to_s.strip
+      next if text.blank?
 
-      corps = ERB::Util.html_escape(texte)
+      body = ERB::Util.html_escape(text)
       if prefixer
-        voix = I18n.t("upload_transcription.voix", numero: numeros[ligne["speaker"]] || 1)
-        corps = "<strong>#{ERB::Util.html_escape(voix)}</strong> #{corps}"
+        voice = I18n.t("upload_transcription.voix", numero: numbers[row["speaker"]] || 1)
+        body = "<strong>#{ERB::Util.html_escape(voice)}</strong> #{body}"
       end
-      "<p>#{corps}</p>"
+      "<p>#{body}</p>"
     end
   end
 
@@ -174,11 +174,11 @@ class UploadTranscription < ApplicationRecord
   # `Recording.compose!` est la seule porte — c'est elle qui donne au document
   # toute la spine, sans qu'une ligne soit écrite pour ça ici.
   def creer_le_document!
-    recording_du_fichier = upload.recording or return
+    file_recording = upload.recording or return
 
     recording = Recording.compose!(
-      bucket: recording_du_fichier.bucket, creator: created_by,
-      parent: recording_du_fichier.parent, recordable: Document.new,
+      bucket: file_recording.bucket, creator: created_by,
+      parent: file_recording.parent, recordable: Document.new,
       title: titre_du_document
     )
     recording.recordable.update!(body: corps_du_document)

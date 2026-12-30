@@ -38,8 +38,8 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   test "la barre appartient au panneau, pas au fond de page" do
     get tool_screen_path("todoset")
 
-    barre = css_select("[data-panel] [data-testid=perma-toolbar]")
-    assert_equal 1, barre.size,
+    bar = css_select("[data-panel] [data-testid=perma-toolbar]")
+    assert_equal 1, bar.size,
       "hors du panneau, la barre est un second en-tête : deux bandes de même hauteur avant le contenu"
   end
 
@@ -85,13 +85,13 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # --- La complétude : aucun écran d'outil ne l'oublie -----------------------
 
   test "chaque outil porte sa barre, dans son panneau" do
-    manquants = TOOLS_WITH_SCREEN.reject do |kind|
+    missing = TOOLS_WITH_SCREEN.reject do |kind|
       get tool_screen_path(kind)
       response.successful? && css_select("[data-panel] [data-testid=perma-toolbar]").size == 1
     end
 
-    assert_empty manquants,
-      "Écrans d'outil sans barre permanente dans le panneau : #{manquants.join(', ')}. " \
+    assert_empty missing,
+      "Écrans d'outil sans barre permanente dans le panneau : #{missing.join(', ')}. " \
       "Remède : `perma_toolbar crumbs: recording_crumbs(@recording), …` en tête de la vue."
   end
 
@@ -99,12 +99,12 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # barre : elle disparaîtrait sans bruit. Le jour où l'une d'elles en déclare
   # une, ce test le dit — au lieu de la laisser s'évaporer.
   test "aucune page pleine toile ne déclare de barre" do
-    sans_panneau = Dir[Rails.root.join("app/views/**/*.html.erb")].select do |f|
+    without_panel = Dir[Rails.root.join("app/views/**/*.html.erb")].select do |f|
       source = File.read(f)
       source.include?("content_for :no_panel") && source.match?(/^\s*<%\s*perma_toolbar/)
     end
 
-    assert_empty sans_panneau.map { |f| f.sub("#{Rails.root}/", "") },
+    assert_empty without_panel.map { |f| f.sub("#{Rails.root}/", "") },
       "ces pages n'ont pas de panneau : leur barre ne serait rendue nulle part"
   end
 
@@ -124,16 +124,16 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # Le CHAT est la seule exception relevée : son écran n'a aucun H1, parce que
   # le salon prend toute la hauteur et qu'un titre la lui mangerait.
   test "tous les écrans d'outil partagent une seule échelle de titre" do
-    hors_regle = TOOLS_WITH_SCREEN.filter_map do |kind|
+    outside_rule = TOOLS_WITH_SCREEN.filter_map do |kind|
       get tool_screen_path(kind)
-      titre = css_select("h1").first
-      next if titre.nil? # le chat n'en a pas, et c'est mesuré
-      classes = titre["class"].to_s
+      title = css_select("h1").first
+      next if title.nil? # le chat n'en a pas, et c'est mesuré
+      classes = title["class"].to_s
       [ kind, classes[0, 60] ] unless classes.include?("text-2xl") && classes.include?("lg:text-4xl") && classes.include?("font-extrabold")
     end
 
-    assert_empty hors_regle,
-      "Écrans qui inventent leur propre échelle de titre : #{hors_regle.map(&:first).join(', ')}. " \
+    assert_empty outside_rule,
+      "Écrans qui inventent leur propre échelle de titre : #{outside_rule.map(&:first).join(', ')}. " \
       "Remède : `<h1 class=\"<%= screen_title_class %>\">` — la règle vit dans ApplicationHelper."
   end
 
@@ -151,14 +151,14 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   test "chaque lentille porte sa barre, dans son panneau" do
     ouvrir_toutes_les_lentilles
 
-    manquantes = (LENTILLES - COQUILLES_PROPRES).reject do |key|
+    missing = (LENTILLES - COQUILLES_PROPRES).reject do |key|
       atteindre ecran_v1(key)
       response.successful? && css_select("[data-panel] [data-testid=perma-toolbar]").size == 1
     end
 
-    assert_empty manquantes,
+    assert_empty missing,
       "Lentilles dont l'écran racine n'a pas de barre permanente dans le panneau : " \
-      "#{manquantes.join(', ')}. Remède : `shared/_interface_header` la déclare pour " \
+      "#{missing.join(', ')}. Remède : `shared/_interface_header` la déclare pour " \
       "toute lentille (garde `Current.interface`) ; un écran à l'en-tête sur mesure " \
       "(Réseau) la déclare lui-même avec `perma_toolbar crumbs: […]`."
   end
@@ -191,13 +191,13 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   test "le fil de chaque lentille nomme la lentille" do
     ouvrir_toutes_les_lentilles
 
-    muettes = (LENTILLES - COQUILLES_PROPRES).reject do |key|
+    muted = (LENTILLES - COQUILLES_PROPRES).reject do |key|
       atteindre ecran_v1(key)
       css_select("[data-testid=perma-crumbs]").text.include?(I18n.t("interface.#{key}"))
     end
 
-    assert_empty muettes,
-      "Lentilles dont le fil ne porte pas leur nom : #{muettes.join(', ')}. " \
+    assert_empty muted,
+      "Lentilles dont le fil ne porte pas leur nom : #{muted.join(', ')}. " \
       "La barre sert à dire d'où l'on vient ; sans le nom de la lentille elle ne dit rien."
   end
 

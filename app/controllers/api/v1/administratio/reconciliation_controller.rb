@@ -20,33 +20,33 @@ module Api
         # GET /administratio/reconciliation
         def show
           view = params[:view].presence_in(VIEWS) || "to_process"
-          mouvements = current_hub.transactions
-          mouvements = mouvements.where(date: Date.new(annee).all_year) if annee
-          base = mouvements.to_reconcile
+          transactions = current_hub.transactions
+          transactions = transactions.where(date: Date.new(annee).all_year) if annee
+          base = transactions.to_reconcile
           months = base.distinct.pluck(Arel.sql("date_trunc('month', date)::date")).compact.sort.reverse
           @clotures = exercices_clotures
 
-          corps = {
+          body = {
             view: view, year: annee,
-            counts: { to_process: base.count, ignored: mouvements.ignored_manual.count,
-                      reconciled: mouvements.where.not(reconciled_document_id: nil).count },
+            counts: { to_process: base.count, ignored: transactions.ignored_manual.count,
+                      reconciled: transactions.where.not(reconciled_document_id: nil).count },
             total_open_cents: base.sum("ABS(amount_cents)").to_i,
             months: months.map { _1.strftime("%Y-%m") },
             # Les comptes du hub, comme #76 : le filtre de compte de l'écran.
             accounts: current_hub.cash_accounts.ordered.map { |a| { id: a.id, name: a.name, kind: a.kind } },
             filtered: filtre_actif?(months)
           }
-          corps.merge!(
+          body.merge!(
             case view
             when "to_process" then file(filtrer(base, months))
             when "ignored"
-              page_de(filtrer(mouvements.ignored_manual, months).recent.includes(:cash_account)) { ligne(_1) }
+              page_de(filtrer(transactions.ignored_manual, months).recent.includes(:cash_account)) { ligne(_1) }
             when "reconciled"
-              page_de(filtrer(mouvements.where.not(reconciled_document_id: nil), months).recent
+              page_de(filtrer(transactions.where.not(reconciled_document_id: nil), months).recent
                         .includes(:cash_account, :reconciled_document)) { ligne(_1).merge(reconciled_document: piece(_1)) }
             end
           )
-          render json: corps
+          render json: body
         end
 
         # GET /administratio/reconciliation/search?transaction_id=&q= : « Chercher
@@ -55,13 +55,13 @@ module Api
         def search
           tx = current_hub.transactions.find(params.require(:transaction_id))
           q = params[:q].to_s.strip
-          resultats = q.present? ? ::Transaction::RecherchePieces.new(current_hub, tx, q).resultats : []
+          results = q.present? ? ::Transaction::RecherchePieces.new(current_hub, tx, q).resultats : []
           # Une pièce négative (note de crédit) attend le sens contraire : son
           # bouton répondrait 422 direction_mismatch, on ne la propose pas.
-          resultats = resultats.reject { _1.record.total_incl_vat_cents.to_i.negative? }
+          results = results.reject { _1.record.total_incl_vat_cents.to_i.negative? }
           render json: {
             transaction_id: tx.id, q: q,
-            results: resultats.map do |r|
+            results: results.map do |r|
               {
                 kind: r.kind, id: r.record.id, title: r.titre, date: r.date&.iso8601, days_apart: r.ecart_jours,
                 counterparty: r.tiers, status: r.statut, amount_cents: r.montant_cents, amount_gap_cents: r.ecart_cents,
@@ -115,15 +115,15 @@ module Api
         # La file : tous les mouvements filtrés, notés en une passe, les
         # évidents d'abord puis par date, paginée en mémoire comme l'écran.
         def file(scope)
-          tous = scope.recent.includes(:cash_account).to_a
-          moteur = ::Transaction::Propositions.new(current_hub, tous)
-          prets, reste = tous.partition { moteur.evidente(_1) }
-          file = prets + reste
+          all = scope.recent.includes(:cash_account).to_a
+          engine = ::Transaction::Propositions.new(current_hub, all)
+          ready, remainder = all.partition { engine.evidente(_1) }
+          file = ready + remainder
           pages = [ (file.size.to_f / PER_PAGE).ceil, 1 ].max
           page = params[:page].to_i.clamp(1, pages)
           {
-            ready_count: prets.size, total_count: file.size, page: page, pages: pages, per_page: PER_PAGE,
-            movements: (file.slice((page - 1) * PER_PAGE, PER_PAGE) || []).map { |tx| ligne_a_traiter(tx, moteur) }
+            ready_count: ready.size, total_count: file.size, page: page, pages: pages, per_page: PER_PAGE,
+            movements: (file.slice((page - 1) * PER_PAGE, PER_PAGE) || []).map { |tx| ligne_a_traiter(tx, engine) }
           }
         end
 
@@ -145,24 +145,24 @@ module Api
 
         # L'indice de la file v1 (`rapprochement_indice`) : sûr, N pistes,
         # seulement des faibles, aucune.
-        def ligne_a_traiter(tx, moteur)
-          propositions = moteur.pour(tx)
-          evidente = moteur.evidente(tx)
-          pistes = propositions.reject(&:faible?).size
-          niveau = if evidente&.sur? then "sur"
-          elsif pistes.positive? then "piste"
-          elsif propositions.any? then "faible"
+        def ligne_a_traiter(tx, engine)
+          proposals = engine.pour(tx)
+          obvious = engine.evidente(tx)
+          tracks = proposals.reject(&:faible?).size
+          level = if obvious&.sur? then "sur"
+          elsif tracks.positive? then "piste"
+          elsif proposals.any? then "faible"
           else "aucune"
           end
           ligne(tx).merge(
-            ready: evidente.present?, hint: { level: niveau, leads: pistes },
+            ready: obvious.present?, hint: { level: level, leads: tracks },
             create_document: tx.debit? ? "expense" : "revenue",
-            propositions: propositions.map { |p| proposition_json(tx, p, evidente) }
+            propositions: proposals.map { |p| proposition_json(tx, p, obvious) }
           )
         end
 
-        def proposition_json(tx, p, evidente)
-          parametres = case p.kind
+        def proposition_json(tx, p, obvious)
+          parameters = case p.kind
           when :km then { claim_id: p.record.id }
           when :payment then { payment_id: p.record.id }
           when :inscription then { participant_id: p.record.id }
@@ -173,8 +173,8 @@ module Api
             counterparty: p.tiers, reference: p.reference, status: p.statut,
             amount_cents: p.montant_cents, amount_gap_cents: p.ecart_cents,
             level: p.niveau, score: p.score, reasons: p.raisons, warnings: p.alertes,
-            obvious: evidente&.cle == p.cle, url: (p.kind == :inscription ? ::Administratio::LiensReact.inscription(p.record) : (lien_piece(p.record) if p.document?)),
-            action: { method: "POST", path: "/administratio/transactions/#{tx.id}/#{GESTES.fetch(p.kind)}", params: parametres }
+            obvious: obvious&.cle == p.cle, url: (p.kind == :inscription ? ::Administratio::LiensReact.inscription(p.record) : (lien_piece(p.record) if p.document?)),
+            action: { method: "POST", path: "/administratio/transactions/#{tx.id}/#{GESTES.fetch(p.kind)}", params: parameters }
           }
         end
 
@@ -191,7 +191,7 @@ module Api
         # Les exercices clôturés du hub, par structure, lus une fois par requête.
         def exercices_clotures
           current_hub.fiscal_years.closed.pluck(:structure_id, :starts_on, :ends_on)
-                     .group_by(&:first).transform_values { |l| l.map { |_, du, au| du..au } }
+                     .group_by(&:first).transform_values { |l| l.map { |_, du, to| du..to } }
         end
       end
     end

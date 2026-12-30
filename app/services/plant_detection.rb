@@ -132,9 +132,9 @@ class PlantDetection
   end
 
   def run
-    bloc = image_block
-    reponse = appeler(bloc)
-    detection = normaliser(reponse)
+    block = image_block
+    answer = appeler(block)
+    detection = normaliser(answer)
     @concept.remember_detection!(asset_id: @media.id, payload: detection)
     detection
   end
@@ -155,16 +155,16 @@ class PlantDetection
     image = client.preview_or_thumbnail(@media.id)
     raise PreviewUnavailable, "aperçu introuvable pour #{@media.id}" if image.nil?
 
-    bloc = NovaFiles.image_block_from_bytes(image[:body], media_type: image[:content_type])
-    raise PreviewUnavailable, "aperçu illisible pour #{@media.id}" unless bloc[:type] == "image"
+    block = NovaFiles.image_block_from_bytes(image[:body], media_type: image[:content_type])
+    raise PreviewUnavailable, "aperçu illisible pour #{@media.id}" unless block[:type] == "image"
 
-    bloc
+    block
   rescue ImmichClient::Error => e
     raise PreviewUnavailable, e.message
   end
 
-  def appeler(bloc)
-    NovaBrain.structured(prompt: invite, tool: TOOL, blocks: [ bloc ], system: SYSTEM,
+  def appeler(block)
+    NovaBrain.structured(prompt: invite, tool: TOOL, blocks: [ block ], system: SYSTEM,
                          hub: hub, project: design, triggered_by: @actor,
                          task: TASK, max_tokens: MAX_TOKENS)
   rescue NovaBrain::Unconfigured, NovaBrain::NoStructuredAnswer, NovaBrain::Refused,
@@ -175,22 +175,22 @@ class PlantDetection
 
   # ── L'INVITE. Ce qu'elle contient, et RIEN de plus (ISC-1400) ─────────────
   def invite
-    lignes = palette_lines
-    consigne = +"Regarde cette photo et déclare les plantes que tu reconnais.\n\n"
-    if lignes.any?
-      consigne << "Voici les plantes prévues au plan. Chaque ligne commence par son identifiant.\n"
-      consigne << "Quand la plante que tu vois correspond à l'une d'elles, mets son identifiant dans " \
+    rows = palette_lines
+    instruction = +"Regarde cette photo et déclare les plantes que tu reconnais.\n\n"
+    if rows.any?
+      instruction << "Voici les plantes prévues au plan. Chaque ligne commence par son identifiant.\n"
+      instruction << "Quand la plante que tu vois correspond à l'une d'elles, mets son identifiant dans " \
                   "palette_item_ref. Sinon, laisse palette_item_ref à null et donne le nom latin libre.\n\n"
-      consigne << lignes.join("\n")
-      consigne << "\n\n"
+      instruction << rows.join("\n")
+      instruction << "\n\n"
     else
-      consigne << "Aucune plante n'est encore inscrite au plan : donne les noms latins librement, " \
+      instruction << "Aucune plante n'est encore inscrite au plan : donne les noms latins librement, " \
                   "et laisse palette_item_ref à null.\n\n"
     end
-    consigne << "Pour chaque plante, donne aussi sa boîte englobante dans l'image (bbox), " \
+    instruction << "Pour chaque plante, donne aussi sa boîte englobante dans l'image (bbox), " \
                 "en fractions de 0 à 1 : x et y sont le coin supérieur gauche, w et h la largeur " \
                 "et la hauteur. Au maximum #{MAX_PLANTS} plantes."
-    consigne
+    instruction
   end
 
   # Le vocabulaire : identifiant, nom commun, nom latin, strate. Aucun de ces
@@ -198,9 +198,9 @@ class PlantDetection
   def palette_lines
     palette_items.map do |item|
       latin = item.name.to_s
-      commun = item.common_name.to_s
-      titre = commun.present? && commun != latin ? "#{commun} (#{latin})" : latin
-      "##{item.id} — #{titre} · #{item.strata_label}"
+      shared = item.common_name.to_s
+      title = shared.present? && shared != latin ? "#{shared} (#{latin})" : latin
+      "##{item.id} — #{title} · #{item.strata_label}"
     end
   end
 
@@ -220,33 +220,33 @@ class PlantDetection
   # entrées : tout ça arrive, et rien de tout ça ne doit atteindre l'écran ni le
   # plan. Ce qui est douteux est ramené dans ses bornes ou écarté, jamais
   # propagé.
-  def normaliser(reponse)
-    entrees = Array(reponse.input["plants"]).first(MAX_PLANTS)
-    entrees = [] if reponse.input["none"] == true
+  def normaliser(answer)
+    entries = Array(answer.input["plants"]).first(MAX_PLANTS)
+    entries = [] if answer.input["none"] == true
 
     {
       "at" => Time.current.iso8601,
       "by" => @actor&.id,
-      "model" => reponse.model,
-      "plants" => entrees.filter_map { |entree| normaliser_plante(entree) }
+      "model" => answer.model,
+      "plants" => entries.filter_map { |entry| normaliser_plante(entry) }
     }
   end
 
-  def normaliser_plante(entree)
-    return nil unless entree.is_a?(Hash)
+  def normaliser_plante(entry)
+    return nil unless entry.is_a?(Hash)
 
-    latin = entree["latin_name"].to_s.strip
-    commun = entree["common_name_fr"].to_s.strip
-    return nil if latin.blank? && commun.blank?
+    latin = entry["latin_name"].to_s.strip
+    shared = entry["common_name_fr"].to_s.strip
+    return nil if latin.blank? && shared.blank?
 
-    item_id = entree["palette_item_ref"].presence&.to_i
+    item_id = entry["palette_item_ref"].presence&.to_i
     item = item_id && palette_by_id[item_id]
     item_id = nil if item.nil?
 
     {
       "latin_name" => latin.presence,
-      "common_name_fr" => commun.presence,
-      "confidence" => CONFIDENCES.include?(entree["confidence"].to_s) ? entree["confidence"].to_s : "low",
+      "common_name_fr" => shared.presence,
+      "confidence" => CONFIDENCES.include?(entry["confidence"].to_s) ? entry["confidence"].to_s : "low",
       "palette_item_id" => item_id,
       # La STRATE et le NOM de la ligne de palette sont recopiés dans la
       # détection, et c'est délibéré : la page des photos rend jusqu'à cinquante
@@ -261,21 +261,21 @@ class PlantDetection
       # deux cents au chargement. C'est aussi ce qui rend « Ajouter à la
       # palette » possible d'un clic, sans re-chercher.
       "species_id" => item_id ? nil : espece_du_catalogue(latin)&.id,
-      "bbox" => normaliser_bbox(entree["bbox"]),
-      "note" => entree["note"].to_s.strip.presence&.slice(0, MAX_NOTE_CHARS),
+      "bbox" => normaliser_bbox(entry["bbox"]),
+      "note" => entry["note"].to_s.strip.presence&.slice(0, MAX_NOTE_CHARS),
       # La proposition n'a encore rien posé. C'est ce champ qui fait que rejouer
       # la page ne propose pas de replacer un plant déjà là.
       "placed_marker_id" => nil
     }
   end
 
-  def normaliser_bbox(brute)
-    return nil unless brute.is_a?(Hash)
+  def normaliser_bbox(raw)
+    return nil unless raw.is_a?(Hash)
 
-    x = borne(brute["x"])
-    y = borne(brute["y"])
-    w = borne(brute["w"])
-    h = borne(brute["h"])
+    x = borne(raw["x"])
+    y = borne(raw["y"])
+    w = borne(raw["w"])
+    h = borne(raw["h"])
     return nil if w.nil? || h.nil? || x.nil? || y.nil?
     return nil unless w.positive? && h.positive?
 
@@ -284,10 +284,10 @@ class PlantDetection
     { "x" => x, "y" => y, "w" => [ w, 1.0 - x ].min.round(4), "h" => [ h, 1.0 - y ].min.round(4) }
   end
 
-  def borne(valeur)
-    return nil unless valeur.is_a?(Numeric) || valeur.to_s.match?(/\A-?\d+(\.\d+)?\z/)
+  def borne(value)
+    return nil unless value.is_a?(Numeric) || value.to_s.match?(/\A-?\d+(\.\d+)?\z/)
 
-    valeur.to_f.clamp(0.0, 1.0).round(4)
+    value.to_f.clamp(0.0, 1.0).round(4)
   end
 
   # Le nom latin rendu par le modèle, cherché au catalogue botanique. Sert au
@@ -298,7 +298,7 @@ class PlantDetection
 
     # Le binôme d'abord : le modèle rend souvent « Ribes nigrum 'Andega' », et
     # c'est l'espèce qu'on cherche au catalogue, pas le cultivar.
-    binome = latin.to_s[/\A[A-Z][a-zé-]+\s+[a-z×-]+/] || latin
-    Plant::Species.matching(binome).order(:latin_name).first
+    pair = latin.to_s[/\A[A-Z][a-zé-]+\s+[a-z×-]+/] || latin
+    Plant::Species.matching(pair).order(:latin_name).first
   end
 end

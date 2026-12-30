@@ -50,8 +50,8 @@ class MessagesDuCollectif
   end
 
   def self.groupes_du_hub(hub, user)
-    mes_groupes = GroupMembership.where(user_id: user.id).pluck(:group_id).to_set
-    Group.where(hub_id: hub.id).order(Arel.sql("LOWER(name)")).map { |g| { id: g.id, name: g.name, mien: mes_groupes.include?(g.id) } }
+    my_groups = GroupMembership.where(user_id: user.id).pluck(:group_id).to_set
+    Group.where(hub_id: hub.id).order(Arel.sql("LOWER(name)")).map { |g| { id: g.id, name: g.name, mien: my_groups.include?(g.id) } }
   end
 
   def as_json(*)
@@ -72,30 +72,30 @@ class MessagesDuCollectif
     base = Recording.visible_to(user, hub).where(parent_id: tableau.id, recordable_type: "Message")
                     .where(status: @archives ? "archived" : "active")
     base = base.where(id: Recording.search(@q).select(:id)) if @q
-    lignes = MessageBoardTri.trier(base, "newest").includes(:creator, recordable: [ :message_category, :rich_text_body ]).to_a
-    ids = lignes.map(&:id)
-    commentaires = Recording.where(parent_id: ids, recordable_type: "Comment").active.group(:parent_id).count
-    lus = Read.where(user: user, recording_id: ids).pluck(:recording_id).to_set
-    groupes = MessageGroupGrant.where(recording_id: ids).includes(:group).group_by(&:recording_id)
-    epingles, autres = lignes.partition { |r| r.recordable.pinned? }
-    (epingles.sort_by { |r| r.recordable.pinned_at } + autres).map do |r|
-      ligne(r, commentaires[r.id].to_i, lus.include?(r.id), Array(groupes[r.id]))
+    rows = MessageBoardTri.trier(base, "newest").includes(:creator, recordable: [ :message_category, :rich_text_body ]).to_a
+    ids = rows.map(&:id)
+    comments = Recording.where(parent_id: ids, recordable_type: "Comment").active.group(:parent_id).count
+    read = Read.where(user: user, recording_id: ids).pluck(:recording_id).to_set
+    groups = MessageGroupGrant.where(recording_id: ids).includes(:group).group_by(&:recording_id)
+    pinned, other = rows.partition { |r| r.recordable.pinned? }
+    (pinned.sort_by { |r| r.recordable.pinned_at } + other).map do |r|
+      ligne(r, comments[r.id].to_i, read.include?(r.id), Array(groups[r.id]))
     end
   end
 
-  def ligne(recording, commentaires, lu, grants)
+  def ligne(recording, comments, read, grants)
     message = recording.recordable
-    libelle = message.category_label.presence
+    label = message.category_label.presence
     {
       id: recording.id,
       title: recording.title,
-      category: libelle && { id: message.message_category&.id, label: libelle },
+      category: label && { id: message.message_category&.id, label: label },
       auteur: recording.creator && { id: recording.creator.id, name: recording.creator.display_name },
       created_at: recording.created_at.iso8601,
       extrait: message.body.to_plain_text.to_s.squish.truncate(EXTRAIT_MAX).presence,
-      commentaires: commentaires,
+      commentaires: comments,
       epingle: message.pinned?,
-      lu: lu,
+      lu: read,
       groupes: grants.map { |g| { id: g.group_id, name: g.group.name } }.sort_by { |g| g[:name].to_s.downcase }
     }
   end

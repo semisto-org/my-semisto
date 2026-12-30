@@ -24,8 +24,8 @@ class NotesWebTest < ActionDispatch::IntegrationTest
       # surligneur, lien, blocs, listes (dont les tâches), tableau, filet,
       # annuler/refaire.
       %w[image attach bold italic strike heading highlight link quote code
-         bullet-list number-list check-list table divider undo redo].each do |bouton|
-        assert_select "[data-testid=pad-format-#{bouton}]", 1, "le bouton « #{bouton} » manque à la barre"
+         bullet-list number-list check-list table divider undo redo].each do |button|
+        assert_select "[data-testid=pad-format-#{button}]", 1, "le bouton « #{button} » manque à la barre"
       end
       # Pas de « Voir tout » : le pad EST la chose, il n'y a rien d'autre à voir.
       assert_select "[data-testid=tray-see-all]", 0
@@ -54,15 +54,15 @@ class NotesWebTest < ActionDispatch::IntegrationTest
   test "le pad est privé : à chacun le sien, hub par hub" do
     patch my_notes_path, params: { note: { body: "<p>Mes semis</p>" } }
 
-    autre = users(:two)
-    sign_in_as autre
+    other = users(:two)
+    sign_in_as other
     post switch_hub_path(@hub)
     get my_notes_tray_path
     assert_response :success
     assert_no_match "Mes semis", response.body
 
     patch my_notes_path, params: { note: { body: "<p>Les siens</p>" } }
-    assert_not_equal Note.pad_for(@user, @hub).id, Note.pad_for(autre, @hub).id
+    assert_not_equal Note.pad_for(@user, @hub).id, Note.pad_for(other, @hub).id
     assert_includes Note.pad_for(@user, @hub).body.to_s, "semis"
   end
 
@@ -81,11 +81,11 @@ class NotesWebTest < ActionDispatch::IntegrationTest
     # Le HTML que Lexical sérialise pour une liste de tâches : le marqueur
     # `__lexicallisttype` sur le ul, `role`/`aria-checked` sur chaque li — c'est
     # dans CES attributs que vit l'état coché.
-    corps = %(<ul __lexicallisttype="check">) +
+    body = %(<ul __lexicallisttype="check">) +
             %(<li role="checkbox" tabindex="-1" aria-checked="true">Semer les fèves</li>) +
             %(<li role="checkbox" tabindex="-1" aria-checked="false">Pailler les planches</li></ul>)
 
-    patch my_notes_path, params: { note: { body: corps } }
+    patch my_notes_path, params: { note: { body: body } }
     assert_response :no_content
 
     # À la réouverture, l'éditeur relit la valeur brute : l'état coché doit y
@@ -97,16 +97,16 @@ class NotesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le sanitizer ActionText laisse passer les attributs des cases au rendu" do
-    corps = %(<ul __lexicallisttype="check">) +
+    body = %(<ul __lexicallisttype="check">) +
             %(<li role="checkbox" tabindex="-1" aria-checked="true">Bouturer le cassis</li></ul>)
-    patch my_notes_path, params: { note: { body: corps } }
+    patch my_notes_path, params: { note: { body: body } }
 
     # `to_s` traverse le VRAI pipeline de rendu ActionText (layout + sanitize) :
     # si la liste blanche ne connaît pas ces attributs, ils tombent ici.
-    rendu = Note.pad_for(@user, @hub).body.to_s
-    assert_includes rendu, %(role="checkbox")
-    assert_includes rendu, %(aria-checked="true")
-    assert_includes rendu, %(__lexicallisttype="check")
+    render = Note.pad_for(@user, @hub).body.to_s
+    assert_includes render, %(role="checkbox")
+    assert_includes render, %(aria-checked="true")
+    assert_includes render, %(__lexicallisttype="check")
   end
 
   test "la page pleine /my/notes vit en React ; ?ancienne=1 garde la page v1" do

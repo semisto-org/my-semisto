@@ -53,23 +53,23 @@ test "les couleurs du registre sont CELLES du thème, pas une copie qui a dériv
   {
     canvas: "canvas", encre: "loam-900", texte: "loam-700", doux: "loam-500",
     filet: "loam-200", marque: "brand-600", alerte: "danger-700", feuille: "feuille-600"
-  }.each do |cle, variable|
-    attendu = theme[/^\s*--color-#{Regexp.escape(variable)}:\s*(#[0-9a-fA-F]{3,8})/, 1]
-    assert attendu, "le thème ne définit pas --color-#{variable} — la table de correspondance est périmée"
-    assert_equal attendu.downcase, MailerStylesHelper::COULEURS.fetch(cle).downcase,
-      "#{cle} a dérivé de --color-#{variable} : l'e-mail ne rendrait pas la couleur de l'app"
+  }.each do |key, variable|
+    expected = theme[/^\s*--color-#{Regexp.escape(variable)}:\s*(#[0-9a-fA-F]{3,8})/, 1]
+    assert expected, "le thème ne définit pas --color-#{variable} — la table de correspondance est périmée"
+    assert_equal expected.downcase, MailerStylesHelper::COULEURS.fetch(key).downcase,
+      "#{key} a dérivé de --color-#{variable} : l'e-mail ne rendrait pas la couleur de l'app"
   end
 end
 
   test "aucune vue d'e-mail ne recopie une couleur d'identité" do
-    identite = MailerStylesHelper::COULEURS.values_at(:canvas, :carte, :marque, :filet, :encre)
+    identity = MailerStylesHelper::COULEURS.values_at(:canvas, :carte, :marque, :filet, :encre)
 
-    coupables = vues_dans_le_perimetre.select do |f|
+    offenders = vues_dans_le_perimetre.select do |f|
       src = File.read(f)
-      identite.any? { |hex| src.include?(hex) }
+      identity.any? { |hex| src.include?(hex) }
     end
 
-    assert_empty coupables.map { |f| f.sub("#{Rails.root}/", "") },
+    assert_empty offenders.map { |f| f.sub("#{Rails.root}/", "") },
       "l'identité se prend au registre (`tn_mail`, `tn_mail_couleur`) — un hex recopié " \
       "dans une vue est la divergence qui commence"
   end
@@ -79,11 +79,11 @@ end
     # qui laisserait le prochain sans.
     assert_includes ApplicationMailer._helpers.instance_methods, :tn_mail
     Dir.glob(Rails.root.join("app/mailers/*_mailer.rb")).each do |f|
-      nom = File.basename(f, ".rb").camelize
-      next if nom == "ApplicationMailer"
+      name = File.basename(f, ".rb").camelize
+      next if name == "ApplicationMailer"
 
-      classe = nom.constantize
-      assert_operator classe, :<, ApplicationMailer, "#{nom} doit hériter du gabarit partagé"
+      klass = name.constantize
+      assert_operator klass, :<, ApplicationMailer, "#{name} doit hériter du gabarit partagé"
     end
   end
 
@@ -97,41 +97,41 @@ end
   end
 
   test "le gabarit reste lisible quand les images ne se chargent pas" do
-    courriel = PasswordsMailer.reset(users(:one))
-    corps = courriel.html_part&.body&.to_s || courriel.body.to_s
+    email = PasswordsMailer.reset(users(:one))
+    body = email.html_part&.body&.to_s || email.body.to_s
 
     # Le nom de la marque est du TEXTE, pas un pixel dans le logo : images
     # bloquées (le défaut chez beaucoup), le courrier dit encore d'où il vient.
-    assert_includes corps, I18n.t("mailers.marque")
-    assert_match(/<img[^>]+alt="/, corps, "l'image porte un `alt` explicite")
+    assert_includes body, I18n.t("mailers.marque")
+    assert_match(/<img[^>]+alt="/, body, "l'image porte un `alt` explicite")
   end
 
   test "le gabarit pose des couleurs EXPLICITES — c'est ce qui tient en client sombre" do
-    courriel = PasswordsMailer.reset(users(:one))
-    corps = courriel.html_part&.body&.to_s || courriel.body.to_s
+    email = PasswordsMailer.reset(users(:one))
+    body = email.html_part&.body&.to_s || email.body.to_s
 
     # Un client sombre inverse le défaut, pas l'explicite. Le fond ET le texte
     # doivent donc être posés — l'un sans l'autre donne du blanc sur blanc.
-    assert_includes corps, "background-color:#{MailerStylesHelper::COULEURS[:carte]}"
-    assert_includes corps, "color:#{MailerStylesHelper::COULEURS[:texte]}"
+    assert_includes body, "background-color:#{MailerStylesHelper::COULEURS[:carte]}"
+    assert_includes body, "color:#{MailerStylesHelper::COULEURS[:texte]}"
   end
 
   test "la carte est bornée en largeur — au-delà, aucun mobile ne suit" do
-    courriel = PasswordsMailer.reset(users(:one))
-    corps = courriel.html_part&.body&.to_s || courriel.body.to_s
-    assert_includes corps, "max-width:600px"
+    email = PasswordsMailer.reset(users(:one))
+    body = email.html_part&.body&.to_s || email.body.to_s
+    assert_includes body, "max-width:600px"
     # Boucle « emails utiles » (2026-09-27) : fluide SOUS la borne — sans
     # `width:100%`, l'attribut `width="600"` du layout faisait déborder la carte
     # de 234 px sur un téléphone de 390.
-    assert_includes corps, "width:100%;max-width:600px"
-    assert_match(/name="viewport"/, corps)
+    assert_includes body, "width:100%;max-width:600px"
+    assert_match(/name="viewport"/, body)
   end
 
   # ── Chaque e-mail a ses deux parts ─────────────────────────────────────────
 
   test "chaque vue HTML d'e-mail a sa jumelle TEXTE" do
-    sans_texte = VUES_HTML.reject { |f| File.exist?(f.sub(".html.erb", ".text.erb")) }
-    assert_empty sans_texte.map { |f| f.sub("#{Rails.root}/", "") },
+    without_text = VUES_HTML.reject { |f| File.exist?(f.sub(".html.erb", ".text.erb")) }
+    assert_empty without_text.map { |f| f.sub("#{Rails.root}/", "") },
       "un e-mail sans part texte tombe en spam et se lit mal en client sobre"
   end
 end

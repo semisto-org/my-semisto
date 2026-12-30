@@ -36,9 +36,9 @@ class MeetingTranscriptSpeakerTest < ActiveSupport::TestCase
   end
 
   test "une personne hors du hub — ou Nova — est refusée nommément, quelle que soit la porte" do
-    intrus = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
+    intruder = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
 
-    assert_raises(MeetingTranscriptSpeaker::NotAParticipant) { @voix.attribuer!(intrus.id) }
+    assert_raises(MeetingTranscriptSpeaker::NotAParticipant) { @voix.attribuer!(intruder.id) }
     assert_nil @voix.reload.user_id
   end
 

@@ -213,8 +213,8 @@ class PublicLinksWebTest < ActionDispatch::IntegrationTest
   test "un type que le visiteur ne sait pas lire ne propose pas de lien public" do
     session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
     session.project_memberships.create!(user: @user)
-    coffre = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
-    rec = Recording.compose!(bucket: session, creator: @user, parent: coffre,
+    vault = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    rec = Recording.compose!(bucket: session, creator: @user, parent: vault,
                              recordable: CloudLink.new(url: "https://drive.example/x"),
                              title: "Le tableur")
 

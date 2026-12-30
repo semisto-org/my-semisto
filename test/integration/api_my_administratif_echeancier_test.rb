@@ -30,10 +30,10 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
   end
 
   def echeances(e) = e["mois"].flat_map { |m| m["echeances"] }
-  def ligne(e, cle, periode = "") = echeances(e).find { |x| x["cle"] == cle && x["periode"] == periode }
+  def ligne(e, key, period = "") = echeances(e).find { |x| x["cle"] == key && x["periode"] == period }
 
-  def ecrire(verbe, chemin, corps)
-    send(verbe, "/api/v1/my/administration/deadlines#{chemin}", params: corps, as: :json, headers: ORIGINE)
+  def ecrire(verb, path, body)
+    send(verb, "/api/v1/my/administration/deadlines#{path}", params: body, as: :json, headers: ORIGINE)
     JSON.parse(response.body) if response.body.present?
   end
 
@@ -51,9 +51,9 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
   test "les obligations sont celles de la v1, mois par mois, la TVA seulement là où elle s'applique" do
     connecter(@membre)
     e = lire
-    calendrier = AdministrativeCalendar.new(@semisto, @annee)
-    assert_equal calendrier.items.map(&:id), echeances(e).map { |x| x["id"] }
-    assert_equal calendrier.items.map { |i| i.state.to_s }, echeances(e).map { |x| x["etat"] }
+    calendar = AdministrativeCalendar.new(@semisto, @annee)
+    assert_equal calendar.items.map(&:id), echeances(e).map { |x| x["id"] }
+    assert_equal calendar.items.map { |i| i.state.to_s }, echeances(e).map { |x| x["etat"] }
     assert_equal 4, echeances(e).count { |x| x["cle"] == "vat_return" }
     assert_equal 1, echeances(e).count { |x| x["cle"] == "client_listing" }
     assert_equal 1, echeances(e).count { |x| x["cle"] == "general_assembly" }
@@ -62,8 +62,8 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
     assert_equal @semisto.id, e.dig("contexte", "structure", "id")
     assert_equal @annee, e.dig("contexte", "exercice")
     assert_nil e["franchise"]
-    c = calendrier.counts
-    assert_equal [ c[:done], c[:open], c[:late], c[:not_applicable], calendrier.progress ],
+    c = calendar.counts
+    assert_equal [ c[:done], c[:open], c[:late], c[:not_applicable], calendar.progress ],
                  e["compteurs"].values_at("faites", "a_faire", "en_retard", "sans_objet", "progression")
     t3 = ligne(e, "vat_return", "T3")
     assert_equal "Déclaration TVA #{VatReturn::Quarter.new(@annee, 3).label}", t3["titre"]
@@ -80,19 +80,19 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
   end
 
   test "une structure d'un autre hub ne sélectionne rien ; une écriture vers elle, ou vers sa ligne, est un 404" do
-    autre = structures(:catalunya_default)
-    ligne_autre = AdministrativeDeadline.create!(hub: hubs(:catalunya), structure: autre, key: "custom", year: @annee, title: "Ailleurs", due_on: Date.new(@annee, 5, 1), status: "todo")
+    other = structures(:catalunya_default)
+    other_row = AdministrativeDeadline.create!(hub: hubs(:catalunya), structure: other, key: "custom", year: @annee, title: "Ailleurs", due_on: Date.new(@annee, 5, 1), status: "todo")
     connecter(@admin)
-    e = lire(structure_id: autre.id)
+    e = lire(structure_id: other.id)
     assert_equal @semisto.id, e["structure"]["id"], "la structure par défaut du hub"
 
-    ecrire(:post, "", { structure_id: autre.id, key: "client_listing", year: @annee, status: "done" })
+    ecrire(:post, "", { structure_id: other.id, key: "client_listing", year: @annee, status: "done" })
     assert_response :not_found
-    ecrire(:patch, "/#{ligne_autre.id}", { status: "done" })
+    ecrire(:patch, "/#{other_row.id}", { status: "done" })
     assert_response :not_found
-    ecrire(:delete, "/#{ligne_autre.id}", {})
+    ecrire(:delete, "/#{other_row.id}", {})
     assert_response :not_found
-    assert_equal "todo", ligne_autre.reload.status
+    assert_equal "todo", other_row.reload.status
   end
 
   test "fait, sans objet, remettre à faire : la même ligne, l'échéancier recalculé et le message de la v1" do
@@ -148,26 +148,26 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
     r = ecrire(:post, "", { structure_id: @semisto.id, key: "custom", year: @annee, title: "Déposer les statuts modifiés", due_on: "#{@annee}-05-15", notes: "Au greffe" })
     assert_response :created
     assert_equal "Échéance ajoutée.", r["message"]
-    propre = AdministrativeDeadline.find_by!(structure: @semisto, key: "custom")
-    l = echeances(r["echeancier"]).find { |x| x["id"] == "custom-#{propre.id}" }
+    own = AdministrativeDeadline.find_by!(structure: @semisto, key: "custom")
+    l = echeances(r["echeancier"]).find { |x| x["id"] == "custom-#{own.id}" }
     assert_equal [ "Déposer les statuts modifiés", "Au greffe", true, "#{@annee}-05-15" ], l.values_at("titre", "detail", "propre", "echeance")
     assert l["gestes"].values_at("fait", "modifier", "supprimer").all?
 
-    r = ecrire(:patch, "/#{propre.id}", { status: "done", done_on: "#{@annee}-05-10" })
+    r = ecrire(:patch, "/#{own.id}", { status: "done", done_on: "#{@annee}-05-10" })
     assert_response :success
-    assert_equal [ "done", @membre ], [ propre.reload.status, propre.done_by ]
-    assert echeances(r["echeancier"]).find { |x| x["id"] == "custom-#{propre.id}" }["gestes"]["rouvrir"]
+    assert_equal [ "done", @membre ], [ own.reload.status, own.done_by ]
+    assert echeances(r["echeancier"]).find { |x| x["id"] == "custom-#{own.id}" }["gestes"]["rouvrir"]
 
-    ecrire(:patch, "/#{propre.id}", { status: "todo" })
-    assert_equal [ "todo", nil ], [ propre.reload.status, propre.done_on ]
+    ecrire(:patch, "/#{own.id}", { status: "todo" })
+    assert_equal [ "todo", nil ], [ own.reload.status, own.done_on ]
 
-    ecrire(:patch, "/#{propre.id}", { title: "Statuts au greffe", due_on: "#{@annee}-06-01", key: "vat_return", year: 1999 })
-    propre.reload
-    assert_equal [ "Statuts au greffe", Date.new(@annee, 6, 1), "custom", @annee ], [ propre.title, propre.due_on, propre.key, propre.year ]
+    ecrire(:patch, "/#{own.id}", { title: "Statuts au greffe", due_on: "#{@annee}-06-01", key: "vat_return", year: 1999 })
+    own.reload
+    assert_equal [ "Statuts au greffe", Date.new(@annee, 6, 1), "custom", @annee ], [ own.title, own.due_on, own.key, own.year ]
 
-    r = ecrire(:delete, "/#{propre.id}", {})
+    r = ecrire(:delete, "/#{own.id}", {})
     assert_equal "Échéance supprimée.", r["message"]
-    assert_not AdministrativeDeadline.exists?(propre.id)
+    assert_not AdministrativeDeadline.exists?(own.id)
   end
 
   test "un état refusé par le modèle se dit en 422, rien n'est écrit" do
@@ -182,8 +182,8 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
 
   test "l'échéancier figure dans la barre, en v2" do
     connecter(@admin)
-    entree = lire["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |x| x["cle"] == "deadlines" }
-    assert_match %r{\A/app/administration/deadlines\?}, entree["url"]
+    entry = lire["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |x| x["cle"] == "deadlines" }
+    assert_match %r{\A/app/administration/deadlines\?}, entry["url"]
   end
 
   test "un exercice, un subside et le listing TVA s'ouvrent dans leur écran React" do
@@ -194,11 +194,11 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
     connecter(@membre)
     e = lire
 
-    exercice = Rack::Utils.parse_query(URI(ligne(e, "close_fiscal_year")["lien"]).query)
+    fiscal_year = Rack::Utils.parse_query(URI(ligne(e, "close_fiscal_year")["lien"]).query)
     assert_match %r{\A/app/administration/fiscal-years\?}, ligne(e, "close_fiscal_year")["lien"]
-    assert_equal({ "record" => fy.id.to_s, "structure_id" => @semisto.id.to_s, "fiscal_year" => @annee.to_s }, exercice)
-    %w[general_assembly accounts_filing].each do |cle|
-      assert_equal ligne(e, "close_fiscal_year")["lien"], ligne(e, cle)["lien"], "#{cle} ouvre la fiche v2 de l'exercice"
+    assert_equal({ "record" => fy.id.to_s, "structure_id" => @semisto.id.to_s, "fiscal_year" => @annee.to_s }, fiscal_year)
+    %w[general_assembly accounts_filing].each do |key|
+      assert_equal ligne(e, "close_fiscal_year")["lien"], ligne(e, key)["lien"], "#{key} ouvre la fiche v2 de l'exercice"
     end
 
     s = ligne(e, "subsidy_report", "subsidy-#{subsidy.id}")

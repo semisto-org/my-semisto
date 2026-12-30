@@ -25,17 +25,17 @@ class GardeSchemaTest < ActiveSupport::TestCase
   test "un dump depuis la base partagée perd les quatre objets google_* et la garde les nomme" do
     dump = dump_depuis_la_base_divergente(@schema_main)
 
-    perdus = GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: "")
+    lost = GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: "")
 
-    assert_equal 4, perdus.size, "attendu 4 objets perdus, obtenu :\n#{perdus.map(&:to_s).join("\n")}"
+    assert_equal 4, lost.size, "attendu 4 objets perdus, obtenu :\n#{lost.map(&:to_s).join("\n")}"
     assert_equal COLONNES_GOOGLE.sort,
-                 perdus.select { |o| o.sorte == :colonne }.map(&:nom).sort
-    assert_equal [ INDEX_GOOGLE ], perdus.select { |o| o.sorte == :index }.map(&:nom)
-    assert perdus.all? { |o| o.table == "schedule_entries" }
+                 lost.select { |o| o.sorte == :colonne }.map(&:nom).sort
+    assert_equal [ INDEX_GOOGLE ], lost.select { |o| o.sorte == :index }.map(&:nom)
+    assert lost.all? { |o| o.table == "schedule_entries" }
 
-    message = GardeSchema.message(perdus, ref_base: "abc123def456")
-    (COLONNES_GOOGLE + [ INDEX_GOOGLE ]).each do |objet|
-      assert_includes message, objet, "le message doit NOMMER #{objet}"
+    message = GardeSchema.message(lost, ref_base: "abc123def456")
+    (COLONNES_GOOGLE + [ INDEX_GOOGLE ]).each do |object|
+      assert_includes message, object, "le message doit NOMMER #{object}"
     end
   end
 
@@ -46,8 +46,8 @@ class GardeSchemaTest < ActiveSupport::TestCase
     dump = dump_depuis_la_base_divergente(@schema_main)
 
     assert_includes dump, "beyond_package", "le décor doit bien porter la colonne en vol"
-    perdus = GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: "")
-    assert_empty perdus.select { |o| o.nom == "beyond_package" }
+    lost = GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: "")
+    assert_empty lost.select { |o| o.nom == "beyond_package" }
   end
 
   # ── Le vert : une suppression que la branche assume ───────────────────────
@@ -64,9 +64,9 @@ class GardeSchemaTest < ActiveSupport::TestCase
       end
     RUBY
 
-    perdus = GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: migration)
+    lost = GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: migration)
 
-    assert_empty perdus.map(&:to_s),
+    assert_empty lost.map(&:to_s),
                  "l'index tombe AVEC sa colonne : aucune migration ne le nomme jamais"
   end
 
@@ -74,8 +74,8 @@ class GardeSchemaTest < ActiveSupport::TestCase
     dump = @schema_main.sub(/^  create_table "active_storage_variant_records".*?^  end\n/m, "")
     assert_not_includes dump, %(create_table "active_storage_variant_records")
 
-    portee = "drop_table :active_storage_variant_records"
-    assert_empty GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: portee)
+    reach = "drop_table :active_storage_variant_records"
+    assert_empty GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: reach)
     assert_not_empty GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: "")
   end
 
@@ -83,9 +83,9 @@ class GardeSchemaTest < ActiveSupport::TestCase
     dump = sans_colonnes_google(@schema_main)
     migration = "add_column :schedule_entries, :meeting_room, :string"
 
-    perdus = GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: migration)
+    lost = GardeSchema.inexpliques(avant: @schema_main, apres: dump, migrations: migration)
 
-    assert_equal 4, perdus.size
+    assert_equal 4, lost.size
   end
 
   test "un préfixe de nom ne vaut pas mention" do
@@ -99,17 +99,17 @@ class GardeSchemaTest < ActiveSupport::TestCase
   # ── L'analyseur ───────────────────────────────────────────────────────────
 
   test "le schéma du dépôt se lit entièrement" do
-    objets = GardeSchema.objets(@schema_main)
+    objects = GardeSchema.objets(@schema_main)
 
-    tables = objets.values.select { |o| o.sorte == :table }
-    colonnes = objets.values.select { |o| o.sorte == :colonne }
-    index = objets.values.select { |o| o.sorte == :index }
+    tables = objects.values.select { |o| o.sorte == :table }
+    columns = objects.values.select { |o| o.sorte == :colonne }
+    index = objects.values.select { |o| o.sorte == :index }
 
     assert_equal @schema_main.scan(/^  create_table "/).size, tables.size
     assert_equal @schema_main.scan(/^    t\.index \[/).size, index.size
-    assert_operator colonnes.size, :>, 1_000, "le schéma est illisible — la garde mesurerait le vide"
+    assert_operator columns.size, :>, 1_000, "le schéma est illisible — la garde mesurerait le vide"
 
-    google = objets.values.select { |o| o.table == "schedule_entries" && o.nom.include?("google") }
+    google = objects.values.select { |o| o.table == "schedule_entries" && o.nom.include?("google") }
     assert_equal %w[colonne colonne colonne index], google.map { |o| o.sorte.to_s }.sort,
                  "les 3 colonnes google_* et leur index partiel doivent être vus"
   end
@@ -124,10 +124,10 @@ class GardeSchemaTest < ActiveSupport::TestCase
       end
     RUBY
 
-    objets = GardeSchema.objets(source)
+    objects = GardeSchema.objets(source)
 
-    assert_equal %w[colonne index table].sort, objets.values.map { |o| o.sorte.to_s }.sort
-    assert_equal [ "hub_id" ], objets.values.select { |o| o.sorte == :index }.first.colonnes
+    assert_equal %w[colonne index table].sort, objects.values.map { |o| o.sorte.to_s }.sort
+    assert_equal [ "hub_id" ], objects.values.select { |o| o.sorte == :index }.first.colonnes
   end
 
   # ── L'accès à git, sur le dépôt réel ──────────────────────────────────────
@@ -156,11 +156,11 @@ class GardeSchemaTest < ActiveSupport::TestCase
   end
 
   def sans_colonnes_google(schema)
-    lignes = schema.lines.reject do |ligne|
-      COLONNES_GOOGLE.any? { |c| ligne.include?(%("#{c}")) } && ligne.match?(/^    t\./)
+    rows = schema.lines.reject do |row|
+      COLONNES_GOOGLE.any? { |c| row.include?(%("#{c}")) } && row.match?(/^    t\./)
     end
-    assert_equal schema.lines.size - 4, lignes.size, "le décor doit retirer exactement 4 lignes"
-    lignes.join
+    assert_equal schema.lines.size - 4, rows.size, "le décor doit retirer exactement 4 lignes"
+    rows.join
   end
 
   def avec_colonne_en_vol(schema)
@@ -169,11 +169,11 @@ class GardeSchemaTest < ActiveSupport::TestCase
     end
   end
 
-  def with_env(valeurs)
-    anciennes = valeurs.keys.to_h { |cle| [ cle, ENV[cle] ] }
-    valeurs.each { |cle, valeur| ENV[cle] = valeur }
+  def with_env(values)
+    former = values.keys.to_h { |key| [ key, ENV[key] ] }
+    values.each { |key, value| ENV[key] = value }
     yield
   ensure
-    anciennes.each { |cle, valeur| ENV[cle] = valeur }
+    former.each { |key, value| ENV[key] = value }
   end
 end

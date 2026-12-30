@@ -19,8 +19,8 @@ class ApiRecapSummariesTest < ActionDispatch::IntegrationTest
   end
 
   def entetes(user)
-    jeton = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
-    { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
+    { "Authorization" => "Bearer #{token.raw_token}" }
   end
 
   def base = "/api/v1/recordings/#{@recording.id}"
@@ -35,10 +35,10 @@ class ApiRecapSummariesTest < ActionDispatch::IntegrationTest
     get "/api/v1/recap_summaries", headers: @auth
     assert_response :success
     assert_equal [ @recording.id ], ids
-    ligne = body["recap_summaries"].first
-    assert_equal "On plante la haie en mars.", ligne["minutes_text"]
-    assert_equal "OA Semisto", ligne["title"]
-    assert_nil ligne["current_summary"]
+    row = body["recap_summaries"].first
+    assert_equal "On plante la haie en mars.", row["minutes_text"]
+    assert_equal "OA Semisto", row["title"]
+    assert_nil row["current_summary"]
   end
 
   test "GET recap_summaries écarte l'ancien, le résumé à jour et le résumé corrigé à la main" do

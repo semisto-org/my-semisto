@@ -36,10 +36,10 @@ class ForwardReplyMailer < ApplicationMailer
   # Le domaine est celui de l'adresse d'entrée, la seule que le correspondant
   # verra ; à défaut, l'hôte du mailer.
   def remember_message_id(forward_recording, inbox)
-    domaine = (inbox.inbound_address.split("@").last if inbox.is_a?(Inbox)) ||
+    domain = (inbox.inbound_address.split("@").last if inbox.is_a?(Inbox)) ||
               ActionMailer::Base.default_url_options[:host].presence || "terranova.local"
-    identifiant = "terranova-#{@comment.id}-#{SecureRandom.hex(8)}@#{domaine}"
-    ForwardMessageId.remember(forward_recording, identifiant)
-    identifiant
+    identifier = "terranova-#{@comment.id}-#{SecureRandom.hex(8)}@#{domain}"
+    ForwardMessageId.remember(forward_recording, identifier)
+    identifier
   end
 end

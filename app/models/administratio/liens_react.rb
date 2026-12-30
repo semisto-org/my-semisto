@@ -5,9 +5,9 @@
 module Administratio::LiensReact
   BASE = "/app/administration".freeze
 
-  def self.vers(ecran, **params)
+  def self.vers(screen, **params)
     q = params.compact.to_query
-    "#{BASE}/#{ecran}#{q.empty? ? "" : "?#{q}"}"
+    "#{BASE}/#{screen}#{q.empty? ? "" : "?#{q}"}"
   end
 
   def self.depense(id, **p) = vers("expenses", record: id, **p)

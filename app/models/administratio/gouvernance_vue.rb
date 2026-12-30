@@ -22,24 +22,24 @@ class Administratio::GouvernanceVue
   end
 
   def as_json(*)
-    mandats = structure.board_mandates.includes(:appointed_by_assembly, :member).ordered.to_a
-    en_fonction = mandats.select { |m| m.current?(today) }
+    mandates = structure.board_mandates.includes(:appointed_by_assembly, :member).ordered.to_a
+    in_office = mandates.select { |m| m.current?(today) }
     FiscalYear.ensure_for(structure)
-    exercices = structure.fiscal_years.includes(:approved_by_assembly).recent_first.reject { |y| y.approval_stage(today) == :running }
-    registre = MembersRegister.new(structure)
+    fiscal_years = structure.fiscal_years.includes(:approved_by_assembly).recent_first.reject { |y| y.approval_stage(today) == :running }
+    register = MembersRegister.new(structure)
     {
       structure: { id: structure.id, nom: structure.name },
       admin: admin,
       conseil: {
-        en_fonction: en_fonction.map { |m| mandat(m) },
-        termines: (mandats - en_fonction).map { |m| mandat(m) }
+        en_fonction: in_office.map { |m| mandat(m) },
+        termines: (mandates - in_office).map { |m| mandat(m) }
       },
-      comptes: exercices.map { |y| exercice(y) },
+      comptes: fiscal_years.map { |y| exercice(y) },
       ubo: ubo,
       registre: {
-        effectifs: registre.current_rows.size,
+        effectifs: register.current_rows.size,
         pdf: CHEMINS.registre_administratio_governance_path(structure_id: structure.id),
-        sans_domicile: registre.missing_address.map do |row|
+        sans_domicile: register.missing_address.map do |row|
           { id: row.enrollment.id, nom: row.name,
             url: Administratio::LiensReact.membre(row.enrollment.id, structure_id: structure.id) }
         end
@@ -48,7 +48,7 @@ class Administratio::GouvernanceVue
     }
   end
 
-  def self.t(cle, **args) = I18n.t("administratio.governance.#{cle}", **args)
+  def self.t(key, **args) = I18n.t("administratio.governance.#{key}", **args)
   def t(...) = self.class.t(...)
 
   def mandat(m)
@@ -70,20 +70,20 @@ class Administratio::GouvernanceVue
 
   def exercice(y)
     stage = y.approval_stage(today)
-    texte = I18n.t("administratio.fiscal_years.approval_stage.#{stage}",
+    text = I18n.t("administratio.fiscal_years.approval_stage.#{stage}",
                    due: I18n.l(y.approval_due_on, format: :long),
                    filing_due: (I18n.l(y.filing_due_on, format: :long) if y.filing_due_on),
                    assembly: (I18n.l(y.approved_by_assembly.held_on, format: :long) if y.approved_by_assembly),
                    filed: (I18n.l(y.filed_on, format: :long) if y.filed_on))
-    { id: y.id, titre: I18n.t("administratio.fiscal_years.year_title", label: y.label), etape: stage.to_s, texte: texte,
+    { id: y.id, titre: I18n.t("administratio.fiscal_years.year_title", label: y.label), etape: stage.to_s, texte: text,
       en_retard: y.approval_late?(today), url: Administratio::LiensReact.exercice(y.id, structure_id: y.structure_id) }
   end
 
   def ubo
-    statut = structure.ubo_status(today)
+    status = structure.ubo_status(today)
     {
-      statut: statut.to_s,
-      texte: t("ubo.#{statut}", date: (I18n.l(structure.ubo_confirmed_on, format: :long) if structure.ubo_confirmed_on),
+      statut: status.to_s,
+      texte: t("ubo.#{status}", date: (I18n.l(structure.ubo_confirmed_on, format: :long) if structure.ubo_confirmed_on),
                                 due: (I18n.l(structure.ubo_due_on, format: :long) if structure.ubo_due_on)),
       confirme_le: structure.ubo_confirmed_on&.iso8601,
       echeance: structure.ubo_due_on&.iso8601

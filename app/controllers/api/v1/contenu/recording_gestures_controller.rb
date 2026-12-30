@@ -61,21 +61,21 @@ module Api
         # rejoué ne doit pas défaire ce qu'il vient de poser).
         def add_subscriber
           recording = openable_recordings.find(params[:id])
-          cible = subscriber_target(recording)
-          return render_error("not_a_viewer", :forbidden, user_id: params[:user_id]) unless cible
+          target = subscriber_target(recording)
+          return render_error("not_a_viewer", :forbidden, user_id: params[:user_id]) unless target
 
-          recording.subscribe!(cible)
-          render json: { subscribed: true, id: recording.id, user_id: cible.id }, status: :created
+          recording.subscribe!(target)
+          render json: { subscribed: true, id: recording.id, user_id: target.id }, status: :created
         end
 
         def remove_subscriber
           recording = openable_recordings.find(params[:id])
-          cible = subscriber_target(recording)
-          return render_error("not_a_viewer", :forbidden, user_id: params[:user_id]) unless cible
-          return render_error("always_notified", :forbidden, user_id: cible.id) if recording.always_notified?(cible)
+          target = subscriber_target(recording)
+          return render_error("not_a_viewer", :forbidden, user_id: params[:user_id]) unless target
+          return render_error("always_notified", :forbidden, user_id: target.id) if recording.always_notified?(target)
 
-          recording.subscriptions.where(user: cible).destroy_all
-          render json: { subscribed: false, id: recording.id, user_id: cible.id }
+          recording.subscriptions.where(user: target).destroy_all
+          render json: { subscribed: false, id: recording.id, user_id: target.id }
         end
 
         # Basecamp art. 1098 — « Obtenir un lien public » (créé ou repris, activé,

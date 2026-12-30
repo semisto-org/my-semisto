@@ -61,7 +61,7 @@ class ApiMeetingMinutesTest < ActionDispatch::IntegrationTest
 
   test "une demande déjà en file n'en enfile pas une seconde, un job en échec ne bloque pas" do
     terminer!
-    adaptateur = ActiveJob::Base.queue_adapter
+    adapter = ActiveJob::Base.queue_adapter
     ActiveJob::Base.queue_adapter = :solid_queue
     post "#{base}/minutes", headers: @auth_orga
     assert_response :accepted
@@ -75,7 +75,7 @@ class ApiMeetingMinutesTest < ActionDispatch::IntegrationTest
     post "#{base}/minutes", headers: @auth_orga
     assert_equal 2, jobs.count
   ensure
-    ActiveJob::Base.queue_adapter = adaptateur
+    ActiveJob::Base.queue_adapter = adapter
   end
 
   test "au-delà de 5 demandes en 10 minutes : 429 nommé" do
@@ -161,38 +161,38 @@ class ApiMeetingMinutesTest < ActionDispatch::IntegrationTest
   test "les suggestions se lisent, s'acceptent et s'écartent par jeton" do
     terminer!
     suggestion = @entry.meeting_action_suggestions.create!(body: "Relancer Ciney", quote: "on rappelle lundi")
-    autre = @entry.meeting_action_suggestions.create!(body: "Prévenir les stagiaires")
+    other = @entry.meeting_action_suggestions.create!(body: "Prévenir les stagiaires")
 
     get "#{base}/meeting_action_suggestions", headers: @auth_lecteur
-    liste = JSON.parse(response.body)["meeting_action_suggestions"]
-    assert_equal 2, liste.size
-    assert_equal "on rappelle lundi", liste.first["quote"]
+    list = JSON.parse(response.body)["meeting_action_suggestions"]
+    assert_equal 2, list.size
+    assert_equal "on rappelle lundi", list.first["quote"]
 
     assert_difference -> { @entry.meeting_actions.count }, 1 do
       post "#{base}/meeting_action_suggestions/#{suggestion.id}/accept", headers: @auth_lecteur
     end
-    corps = JSON.parse(response.body)
-    assert_equal "accepted", corps.dig("meeting_action_suggestion", "status")
-    assert_equal @entry.meeting_actions.last.id, corps["meeting_action_id"]
+    body = JSON.parse(response.body)
+    assert_equal "accepted", body.dig("meeting_action_suggestion", "status")
+    assert_equal @entry.meeting_actions.last.id, body["meeting_action_id"]
     assert_equal User.nova, @entry.meeting_actions.last.created_by
 
     post "#{base}/meeting_action_suggestions/#{suggestion.id}/accept", headers: @auth_lecteur
     assert_response :conflict
     assert_equal "already_resolved", JSON.parse(response.body).dig("error", "code")
 
-    delete "#{base}/meeting_action_suggestions/#{autre.id}", headers: @auth_lecteur
+    delete "#{base}/meeting_action_suggestions/#{other.id}", headers: @auth_lecteur
     assert_response :no_content
-    assert autre.reload.dismissed?
+    assert other.reload.dismissed?
   end
 
   test "un événement d'un autre hub reste hors de portée du jeton" do
-    autre_hub = hubs(:catalunya)
-    autre_projet = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "circle", creator: @orga)
-    autre_schedule = autre_projet.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    autre_rec = Recording.compose!(bucket: autre_projet, creator: @orga, parent: autre_schedule,
+    other_hub = hubs(:catalunya)
+    other_project = Project.create!(hub: other_hub, name: "Ailleurs", kind: "circle", creator: @orga)
+    other_schedule = other_project.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    other_rec = Recording.compose!(bucket: other_project, creator: @orga, parent: other_schedule,
                                    recordable: ScheduleEntry.new(starts_at: 1.day.ago), title: "Voisine")
 
-    post "/api/v1/recordings/#{autre_rec.id}/minutes", headers: @auth_orga
+    post "/api/v1/recordings/#{other_rec.id}/minutes", headers: @auth_orga
     assert_response :not_found
   end
 end

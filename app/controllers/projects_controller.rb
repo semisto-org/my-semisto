@@ -68,11 +68,11 @@ class ProjectsController < ApplicationController
     # personne : il attend son contenu. La règle est donc « le dossier a des
     # projets, et aucun ne t'est visible ». Un mot à changer si Michael veut la
     # version stricte.
-    dossiers_habites = @projects.filter_map(&:folder_id).to_set
+    inhabited_folders = @projects.filter_map(&:folder_id).to_set
     peuplés = current_hub.projects.active.where(is_template: false)
                          .where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
     @folders = current_hub.folders.ordered.reject { |f| # #824 — l'ordre posé à la main
-      peuplés.include?(f.id) && !dossiers_habites.include?(f.id)
+      peuplés.include?(f.id) && !inhabited_folders.include?(f.id)
     }
 
     # Tableau de bord (design « Projet et homepage »).
@@ -129,8 +129,8 @@ class ProjectsController < ApplicationController
     # #1262 (ISC-1325) — les lignes de salon non lues de TOUS les projets de
     # l'accueil, en UNE requête (`{ tool_id => n }`). La carte et le bandeau du
     # QG lisent cette table ; aucun des deux ne compte pour son compte.
-    cartes = precharger_les_cartes([ @hq, *@featured, *@favorites, *@recents ].compact.uniq)
-    @chat_unread = Campfire.unread_counts_by_tool_for(Current.user, cartes.flat_map(&:tools))
+    cards = precharger_les_cartes([ @hq, *@featured, *@favorites, *@recents ].compact.uniq)
+    @chat_unread = Campfire.unread_counts_by_tool_for(Current.user, cards.flat_map(&:tools))
 
     # La porte discrète vers les projets rangés — comptés selon la MÊME règle
     # de visibilité que la page (un compte qui promet plus qu'on ne verra ment).
@@ -336,9 +336,9 @@ class ProjectsController < ApplicationController
     # « je me suis trompé de fin de projet » n'a aucune sortie, et le jalon
     # « Fin du projet » reste planté dans le calendrier pour toujours. Un `""`
     # arrivé du formulaire devient donc `nil`, et non la date d'aujourd'hui.
-    %i[starts_on ends_on].each { |cle| permitted[cle] = nil if permitted.key?(cle) && permitted[cle].blank? }
-    ancien_nom = project.name
-    archive_demande = permitted[:status] == "archived" && !project.archived?
+    %i[starts_on ends_on].each { |key| permitted[key] = nil if permitted.key?(key) && permitted[key].blank? }
+    former_name = project.name
+    archive_request = permitted[:status] == "archived" && !project.archived?
     # #807 — la mise à la corbeille NE PASSE PAS par cette porte. `update`
     # acceptait `status` en vrac : n'importe quel membre du projet pouvait le
     # faire disparaître par un PATCH forgé, sans confirmation, sans être admin,
@@ -353,24 +353,24 @@ class ProjectsController < ApplicationController
     # Les onglets arrivent indexés par id (`tabs[ID][name|enabled|position]`) :
     # une case à cocher et son champ caché partagent un nom, ce qu'un tableau
     # `tabs[][…]` ne sait pas regrouper. L'ordre est celui de `position`.
-    onglets = params[:tabs].respond_to?(:each_pair) ? params[:tabs].to_unsafe_h.map { |id, e| e.to_h.slice("name", "enabled", "position").merge("id" => id) }.sort_by { |e| e["position"].to_i } : nil
-    retirer_image = params.dig(:project, :remove_icon) == "1" && permitted[:icon].blank?
-    enregistre = Project.transaction do
+    tabs = params[:tabs].respond_to?(:each_pair) ? params[:tabs].to_unsafe_h.map { |id, e| e.to_h.slice("name", "enabled", "position").merge("id" => id) }.sort_by { |e| e["position"].to_i } : nil
+    remove_image = params.dig(:project, :remove_icon) == "1" && permitted[:icon].blank?
+    saved = Project.transaction do
       next false unless project.update(permitted)
 
-      project.apply_tabs!(onglets) if onglets
-      project.icon.purge if retirer_image && project.icon.attached?
+      project.apply_tabs!(tabs) if tabs
+      project.icon.purge if remove_image && project.icon.attached?
       true
     rescue ActiveRecord::RecordInvalid => e
       project.errors.add(:base, e.record.errors.full_messages.to_sentence)
       raise ActiveRecord::Rollback
     end
-    if enregistre
-      record_rename_event(project, ancien_nom)
+    if saved
+      record_rename_event(project, former_name)
       # 2026-10-28 (Michael) — « quand on met un projet à jour, on s'attend à y
       # revenir ». Archiver compris (comme Basecamp) : la page du projet dit
       # « Projet archivé » et offre « Désarchiver » en un clic.
-      notice = archive_demande && project.archived? ? t("flash.projects.archived") : t("flash.projects.updated")
+      notice = archive_request && project.archived? ? t("flash.projects.archived") : t("flash.projects.updated")
       redirect_to(canal_a_rouvrir(project) || project, notice: notice)
     else
       redirect_back fallback_location: project_path(project),
@@ -405,11 +405,11 @@ class ProjectsController < ApplicationController
     # récoltait une 500 en un clic.
     return refuser_hq if @project.hq?
 
-    modele = Project.create_from_template(@project, hub: current_hub,
+    template = Project.create_from_template(@project, hub: current_hub,
                                           name: t("ui.template_copy_name", name: @project.name),
                                           creator: Current.user)
-    modele.update!(is_template: true)
-    redirect_to hub_settings_templates_path, notice: t("flash.projects.saved_as_template", name: modele.name)
+    template.update!(is_template: true)
+    redirect_to hub_settings_templates_path, notice: t("flash.projects.saved_as_template", name: template.name)
   end
 
   # ISC-596 — retirer l'image du projet : l'affichage retombe sur la pastille
@@ -424,8 +424,8 @@ class ProjectsController < ApplicationController
   # (`/app/projects/archives`). `folder_id` est résolu dans le hub courant avant la
   # redirection : un id étranger reste un 404, pas une fuite.
   def archives
-    dossier = current_hub.folders.find(params[:folder_id]) if params[:folder_id].present?
-    redirect_to dossier ? "/app/projects/archives?folder=#{dossier.id}" : "/app/projects/archives"
+    folder = current_hub.folders.find(params[:folder_id]) if params[:folder_id].present?
+    redirect_to folder ? "/app/projects/archives?folder=#{folder.id}" : "/app/projects/archives"
   end
 
   # #904 — le refus se VOIT : on revient d'où l'on vient avec une alerte, jamais
@@ -441,8 +441,8 @@ class ProjectsController < ApplicationController
   # d'ailleurs ne mène nulle part, et aucun chemin n'est recopié du client.
   def canal_a_rouvrir(project)
     id = params[:canal].presence
-    salon = id && Recording.where(bucket_id: project.id, recordable_type: "Campfire").find_by(id: id)
-    salon && Messagerie::Liens.salon(salon)
+    channel = id && Recording.where(bucket_id: project.id, recordable_type: "Campfire").find_by(id: id)
+    channel && Messagerie::Liens.salon(channel)
   end
 
   # La lentille d'origine reprend la main si le projet créé est bien de son
@@ -465,8 +465,8 @@ class ProjectsController < ApplicationController
   # Rien n'est écrit quand le nom n'a pas bougé — une sauvegarde de description
   # n'est pas un renommage.
   # La trace vit au MODÈLE (`Project#record_rename!`) : l'API renomme aussi.
-  def record_rename_event(project, ancien_nom)
-    project.record_rename!(from: ancien_nom, actor: Current.user)
+  def record_rename_event(project, former_name)
+    project.record_rename!(from: former_name, actor: Current.user)
   end
 
   def require_manageable_project
@@ -511,9 +511,9 @@ class ProjectsController < ApplicationController
   # Vitesse (2026-10-19) — les seules cartes rendues reçoivent ce que la carte
   # lit : ses membres (les visages) et ses outils avec leur racine (les icônes
   # et le point « nouveau » du Chat, #1262).
-  def precharger_les_cartes(projets)
-    ActiveRecord::Associations::Preloader.new(records: projets, associations: [ :members, { tools: :root_recording } ]).call
-    projets
+  def precharger_les_cartes(projects)
+    ActiveRecord::Associations::Preloader.new(records: projects, associations: [ :members, { tools: :root_recording } ]).call
+    projects
   end
 
   def visible?(project)

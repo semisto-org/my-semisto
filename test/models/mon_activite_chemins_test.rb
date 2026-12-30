@@ -5,9 +5,9 @@ require "test_helper"
 # `ActionView::RecordIdentifier`, la requête tombait en 500.
 class MonActiviteCheminsTest < ActiveSupport::TestCase
   test "dom_id est disponible, comme dans une vue" do
-    chemins = MonActivite::Chemins.new
-    projet = Project.new(id: 42)
-    assert_equal "project_42", chemins.dom_id(projet)
-    assert_equal "ligne_project_42", chemins.dom_id(projet, :ligne)
+    paths = MonActivite::Chemins.new
+    project = Project.new(id: 42)
+    assert_equal "project_42", paths.dom_id(project)
+    assert_equal "ligne_project_42", paths.dom_id(project, :ligne)
   end
 end

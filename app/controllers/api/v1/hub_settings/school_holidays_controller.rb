@@ -10,17 +10,17 @@ module Api
         def index
           holidays = Current.hub.training_holidays.order(:date).to_a
           id_by_date = holidays.index_by(&:date).transform_values(&:id)
-          periodes = TrainingHoliday.ranges(holidays).map do |first, last, label|
-            jours = (last - first).to_i + 1
-            { id: id_by_date[first], du: first.iso8601, au: last.iso8601, libelle: label, jours: jours,
-              jours_libelle: I18n.t("school_holidays.day_count", count: jours) }
+          periods = TrainingHoliday.ranges(holidays).map do |first, last, label|
+            days = (last - first).to_i + 1
+            { id: id_by_date[first], du: first.iso8601, au: last.iso8601, libelle: label, jours: days,
+              jours_libelle: I18n.t("school_holidays.day_count", count: days) }
           end
           # À venir : la plus proche d'abord ; passées : la plus récente d'abord (comme l'écran v1).
-          a_venir, passees = periodes.partition { |p| p[:au] >= Date.current.iso8601 }
+          upcoming, past = periods.partition { |p| p[:au] >= Date.current.iso8601 }
           render json: {
             conges_scolaires: {
-              a_venir: a_venir, passees: passees.reverse,
-              resume: periodes.any? ? I18n.t("school_holidays.summary", periods: I18n.t("school_holidays.period_count", count: periodes.size),
+              a_venir: upcoming, passees: past.reverse,
+              resume: periods.any? ? I18n.t("school_holidays.summary", periods: I18n.t("school_holidays.period_count", count: periods.size),
                                                                         days: I18n.t("school_holidays.day_count", count: holidays.size)) : nil,
               liens: { parametres: "/app/hub/settings" }
             }

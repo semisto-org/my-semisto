@@ -16,9 +16,9 @@ class ApiMyAcademySessionFunnelTest < ActionDispatch::IntegrationTest
   class FauxPlausible
     attr_reader :requetes
 
-    def initialize(&repondre)
+    def initialize(&answer)
       @requetes = []
-      @repondre = repondre
+      @repondre = answer
     end
 
     def post_json(endpoint, body, key)
@@ -64,11 +64,11 @@ class ApiMyAcademySessionFunnelTest < ActionDispatch::IntegrationTest
     )
   end
 
-  def inscrit!(nom, source:, statut: "registered")
-    prenom, famille = nom.split(" ", 2)
-    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: famille, email: "#{nom.parameterize}@exemple.org")
+  def inscrit!(name, source:, statut: "registered")
+    first_name, family = name.split(" ", 2)
+    contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: family, email: "#{name.parameterize}@exemple.org")
     Recording.compose!(bucket: @session, creator: @moi, parent: @liste,
-                       recordable: Participant.new(contact: contact, status: statut, source: source), title: nom)
+                       recordable: Participant.new(contact: contact, status: statut, source: source), title: name)
   end
 
   def lire
@@ -94,19 +94,19 @@ class ApiMyAcademySessionFunnelTest < ActionDispatch::IntegrationTest
     ENV["PLAUSIBLE_API_KEY"] = "cle-test"
     site!
     inscrit!("Ana Exemple", source: "form")
-    faux = FauxPlausible.new do |body|
-      filtres = body["filters"]
-      if filtres.any? { |f| f[1] == "event:goal" }
+    no = FauxPlausible.new do |body|
+      filters = body["filters"]
+      if filters.any? { |f| f[1] == "event:goal" }
         [ { "dimensions" => [ "Google" ], "metrics" => [ 1 ] } ]
       elsif body["dimensions"] == [ "visit:source" ]
         [ { "dimensions" => [ "Google" ], "metrics" => [ 7 ] }, { "dimensions" => [ "Direct / None" ], "metrics" => [ 3 ] } ]
-      elsif filtres.first[0] == "is"
+      elsif filters.first[0] == "is"
         [ { "dimensions" => [], "metrics" => [ 120 ] } ]
       else
         [ { "dimensions" => [], "metrics" => [ 10 ] } ]
       end
     end
-    Plausible.transport = faux
+    Plausible.transport = no
 
     f = lire
     assert f["configured"]
@@ -120,12 +120,12 @@ class ApiMyAcademySessionFunnelTest < ActionDispatch::IntegrationTest
                    { "name" => "Direct / None", "visitors" => 3, "registrations" => 0 } ], f["sources"]
     assert_equal({ "total" => 1, "online" => 1 }, f["registrations"])
 
-    page = faux.requetes.find { |r| r[:body]["filters"].first[0] == "is" && r[:body]["filters"].first[1] == "event:page" }
+    page = no.requetes.find { |r| r[:body]["filters"].first[0] == "is" && r[:body]["filters"].first[1] == "event:page" }
     assert_equal [ "/fr/formations/focus-jardin-foret", "/en/courses/focus-week" ], page[:body]["filters"].first[2]
-    form = faux.requetes.find { |r| r[:body]["filters"] == [ [ "contains", "event:page", [ @jeton ] ] ] && r[:body]["dimensions"].nil? }
+    form = no.requetes.find { |r| r[:body]["filters"] == [ [ "contains", "event:page", [ @jeton ] ] ] && r[:body]["dimensions"].nil? }
     assert form, "the form step reads every page carrying the session token"
-    assert(faux.requetes.all? { |r| r[:key] == "cle-test" && r[:body]["site_id"] == "semisto.org" })
-    assert(faux.requetes.all? { |r| r[:endpoint] == "https://stats.semisto.org/api/v2/query" })
+    assert(no.requetes.all? { |r| r[:key] == "cle-test" && r[:body]["site_id"] == "semisto.org" })
+    assert(no.requetes.all? { |r| r[:endpoint] == "https://stats.semisto.org/api/v2/query" })
   end
 
   test "sans lien sur le site, la page du type d'activité fait foi" do
@@ -148,10 +148,10 @@ class ApiMyAcademySessionFunnelTest < ActionDispatch::IntegrationTest
   end
 
   test "même garde que l'onglet Inscrit·es : la session fermée d'un autre projet sort en 404" do
-    autre = Project.create!(hub: @hub, name: "Autre", kind: "academy", academy_status: "planned", creator: users(:two), access: "invite_only")
-    autre.install_tool!(kind: "participant_list", name: "Formation", creator: users(:two)) if autre.tools.find_by(kind: "participant_list").nil?
+    other = Project.create!(hub: @hub, name: "Autre", kind: "academy", academy_status: "planned", creator: users(:two), access: "invite_only")
+    other.install_tool!(kind: "participant_list", name: "Formation", creator: users(:two)) if other.tools.find_by(kind: "participant_list").nil?
     memberships(:one_wallonie).update_column(:role, "member")
-    get "/api/v1/my/academy/sessions/#{autre.training_root.id}/funnel"
+    get "/api/v1/my/academy/sessions/#{other.training_root.id}/funnel"
     assert_response :not_found
   end
 end

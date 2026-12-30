@@ -19,8 +19,8 @@ class RecordingSpotlightTest < ActiveSupport::TestCase
     @board = Recording.compose!(bucket: @project, creator: @membre, recordable: MessageBoard.new, title: "Annonces")
   end
 
-  def un_message(titre = "Point météo")
-    Recording.compose!(bucket: @project, creator: @membre, parent: @board, recordable: Message.new, title: titre)
+  def un_message(title = "Point météo")
+    Recording.compose!(bucket: @project, creator: @membre, parent: @board, recordable: Message.new, title: title)
   end
 
   # ── L'état, l'ordre, l'auteur ───────────────────────────────────────────────
@@ -49,17 +49,17 @@ class RecordingSpotlightTest < ActiveSupport::TestCase
   end
 
   test "le scope rend les mis en avant du plus ANCIENNEMENT hissé au plus récent" do
-    premier = un_message("Premier")
+    first = un_message("Premier")
     second = un_message("Second")
-    troisieme = un_message("Troisième")
+    third = un_message("Troisième")
 
     # Hissés dans le désordre, avec des horodatages distincts : c'est l'ancienneté
     # de la MISE EN AVANT qui ordonne, pas celle de l'élément.
     second.update!(spotlighted_at: 3.hours.ago, spotlighted_by: @membre)
-    troisieme.update!(spotlighted_at: 2.hours.ago, spotlighted_by: @membre)
-    premier.update!(spotlighted_at: 1.hour.ago, spotlighted_by: @membre)
+    third.update!(spotlighted_at: 2.hours.ago, spotlighted_by: @membre)
+    first.update!(spotlighted_at: 1.hour.ago, spotlighted_by: @membre)
 
-    assert_equal [ second.id, troisieme.id, premier.id ],
+    assert_equal [ second.id, third.id, first.id ],
                  @project.recordings.spotlighted.pluck(:id)
   end
 
@@ -69,54 +69,54 @@ class RecordingSpotlightTest < ActiveSupport::TestCase
     Recording::SPOTLIGHT_CAP.times { |i| un_message("M#{i}").spotlight!(by: @membre) }
     assert_equal Recording::SPOTLIGHT_CAP, @project.recordings.spotlighted.count
 
-    onzieme = un_message("Onzième")
-    assert_raises(ActiveRecord::RecordInvalid) { onzieme.spotlight!(by: @membre) }
-    assert_not onzieme.reload.spotlighted?
+    eleventh = un_message("Onzième")
+    assert_raises(ActiveRecord::RecordInvalid) { eleventh.spotlight!(by: @membre) }
+    assert_not eleventh.reload.spotlighted?
   end
 
   test "le plafond se compte PAR PROJET, pas par hub" do
     Recording::SPOTLIGHT_CAP.times { |i| un_message("M#{i}").spotlight!(by: @membre) }
 
-    voisin = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @admin)
-    voisin.project_memberships.create!(user: @membre)
-    board = Recording.compose!(bucket: voisin, creator: @membre, recordable: MessageBoard.new, title: "Annonces")
-    ailleurs = Recording.compose!(bucket: voisin, creator: @membre, parent: board,
+    neighbour = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @admin)
+    neighbour.project_memberships.create!(user: @membre)
+    board = Recording.compose!(bucket: neighbour, creator: @membre, recordable: MessageBoard.new, title: "Annonces")
+    elsewhere = Recording.compose!(bucket: neighbour, creator: @membre, parent: board,
                                   recordable: Message.new, title: "Chez le voisin")
 
-    ailleurs.spotlight!(by: @membre)
-    assert ailleurs.reload.spotlighted?
+    elsewhere.spotlight!(by: @membre)
+    assert elsewhere.reload.spotlighted?
   end
 
   test "retirer une mise en avant rouvre une place sous le plafond" do
     hisses = Array.new(Recording::SPOTLIGHT_CAP) { |i| un_message("M#{i}").tap { |r| r.spotlight!(by: @membre) } }
     hisses.first.unspotlight!(by: @membre)
 
-    suivant = un_message("Le suivant")
-    suivant.spotlight!(by: @membre)
-    assert suivant.reload.spotlighted?
+    following = un_message("Le suivant")
+    following.spotlight!(by: @membre)
+    assert following.reload.spotlighted?
   end
 
   # ── Le lien ne peut pas mentir ──────────────────────────────────────────────
 
   test "un type sans page à lui ne se met pas en avant" do
-    commentaire = @board.comment!(creator: @membre, body: "<div>Bien reçu</div>")
+    comment = @board.comment!(creator: @membre, body: "<div>Bien reçu</div>")
     assert_not EverythingHelper::DEEP_LINKED_TYPES.key?("Comment"),
                "prémisse du test : Comment est déclaré NON lié en profondeur"
 
-    assert_raises(ActiveRecord::RecordInvalid) { commentaire.spotlight!(by: @membre) }
-    assert_not commentaire.reload.spotlighted?
+    assert_raises(ActiveRecord::RecordInvalid) { comment.spotlight!(by: @membre) }
+    assert_not comment.reload.spotlighted?
   end
 
   # ── Qui a le droit ──────────────────────────────────────────────────────────
 
   test "une personne hors du projet ne met rien en avant, même par un update direct" do
-    hors = User.create!(email_address: "hors@example.com", password: "password-secrete")
-    Membership.create!(user: hors, hub: @hub, role: "member")
+    outside = User.create!(email_address: "hors@example.com", password: "password-secrete")
+    Membership.create!(user: outside, hub: @hub, role: "member")
     recording = un_message
 
-    assert_not recording.spotlightable_by?(hors)
+    assert_not recording.spotlightable_by?(outside)
     assert_raises(ActiveRecord::RecordInvalid) do
-      recording.update!(spotlighted_at: Time.current, spotlighted_by: hors)
+      recording.update!(spotlighted_at: Time.current, spotlighted_by: outside)
     end
   end
 
@@ -151,12 +151,12 @@ class RecordingSpotlightTest < ActiveSupport::TestCase
 
   test "un ENFANT emporté par l'archivage de son parent perd aussi sa mise en avant" do
     todoset = Recording.compose!(bucket: @project, creator: @membre, recordable: Todoset.new, title: "Tâches")
-    liste = Recording.compose!(bucket: @project, creator: @membre, parent: todoset,
+    list = Recording.compose!(bucket: @project, creator: @membre, parent: todoset,
                                recordable: Todolist.new, title: "Semis")
-    liste.spotlight!(by: @membre)
+    list.spotlight!(by: @membre)
 
     todoset.archive_with_children!
-    assert_not liste.reload.spotlighted?, "l'enfant part par un update! direct — la garde doit être sur le save"
+    assert_not list.reload.spotlighted?, "l'enfant part par un update! direct — la garde doit être sur le save"
   end
 
   test "restaurer NE remet PAS en avant : c'est un geste volontaire" do

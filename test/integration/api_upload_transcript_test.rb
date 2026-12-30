@@ -31,9 +31,9 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
     end
     assert_response :created
 
-    corps = JSON.parse(response.body)["transcript"]
-    assert_equal "pending", corps["status"]
-    assert_nil corps["document_id"]
+    body = JSON.parse(response.body)["transcript"]
+    assert_equal "pending", body["status"]
+    assert_nil body["document_id"]
   end
 
   test "un second POST pendant que ça tourne sort en 409 NOMMÉ, jamais un second job" do
@@ -85,36 +85,36 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/uploads/#{@audio.id}/transcript", headers: @auth
     assert_response :success
-    corps = JSON.parse(response.body)["transcript"]
-    assert_equal "processing", corps["status"]
-    assert_equal 1, corps["slices_done"]
-    assert_equal 2, corps["slices_total"]
-    assert_nil corps["document_id"]
+    body = JSON.parse(response.body)["transcript"]
+    assert_equal "processing", body["status"]
+    assert_equal 1, body["slices_done"]
+    assert_equal 2, body["slices_total"]
+    assert_nil body["document_id"]
 
     transcription.mark_ready!(lines: [ { "speaker" => "s0", "text" => "Bonjour." },
                                        { "speaker" => "s1", "text" => "Salut." } ])
 
     get "/api/v1/uploads/#{@audio.id}/transcript", headers: @auth
-    corps = JSON.parse(response.body)["transcript"]
-    assert_equal "ready", corps["status"]
-    assert_equal transcription.reload.document_id, corps["document_id"]
-    assert_equal transcription.document.recording.id, corps["document_recording_id"]
-    assert_equal 2, corps["voices_total"]
-    assert_equal 2, corps["lines"].size
+    body = JSON.parse(response.body)["transcript"]
+    assert_equal "ready", body["status"]
+    assert_equal transcription.reload.document_id, body["document_id"]
+    assert_equal transcription.document.recording.id, body["document_recording_id"]
+    assert_equal 2, body["voices_total"]
+    assert_equal 2, body["lines"].size
   end
 
   test "GET dit la phrase d'un échec, depuis quand ça tourne, et liste les documents des transcriptions prêtes" do
-    premiere = UploadTranscription.lancer!(upload: @audio.recordable, by: @un)
-    premiere.mark_ready!(lines: [ { "speaker" => "s0", "text" => "Bonjour." } ])
-    seconde = UploadTranscription.lancer!(upload: @audio.recordable, by: @un)
-    seconde.mark_failed!(:whisper_failed, "sortie brute")
+    first = UploadTranscription.lancer!(upload: @audio.recordable, by: @un)
+    first.mark_ready!(lines: [ { "speaker" => "s0", "text" => "Bonjour." } ])
+    second = UploadTranscription.lancer!(upload: @audio.recordable, by: @un)
+    second.mark_failed!(:whisper_failed, "sortie brute")
 
     get "/api/v1/uploads/#{@audio.id}/transcript", headers: @auth
-    corps = JSON.parse(response.body)
-    assert_equal "failed", corps["transcript"]["status"]
-    assert_equal I18n.t("upload_transcription.echec.whisper_failed"), corps["transcript"]["failure_message"]
-    assert_nil corps["transcript"]["processing_elapsed_seconds"]
-    assert_equal [ premiere.reload.document.recording.id ], corps["documents"].map { _1["document_recording_id"] }
+    body = JSON.parse(response.body)
+    assert_equal "failed", body["transcript"]["status"]
+    assert_equal I18n.t("upload_transcription.echec.whisper_failed"), body["transcript"]["failure_message"]
+    assert_nil body["transcript"]["processing_elapsed_seconds"]
+    assert_equal [ first.reload.document.recording.id ], body["documents"].map { _1["document_recording_id"] }
   end
 
   test "le DÉTAIL technique d'un échec est réservé aux admins du hub" do
@@ -134,15 +134,15 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
   # ── Isolation hub ────────────────────────────────────────────────────────
 
   test "un fichier d'un autre hub est introuvable, POST comme GET" do
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @un)
-    ailleurs.project_memberships.create!(user: @un)
-    coffre = ailleurs.install_tool!(kind: "vault", name: "Docs", creator: @un).root_recording
-    etranger = Recording.compose!(bucket: ailleurs, creator: @un, parent: coffre,
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @un)
+    elsewhere.project_memberships.create!(user: @un)
+    vault = elsewhere.install_tool!(kind: "vault", name: "Docs", creator: @un).root_recording
+    foreign = Recording.compose!(bucket: elsewhere, creator: @un, parent: vault,
                                   recordable: Upload.new, title: "ailleurs.webm")
 
-    get "/api/v1/uploads/#{etranger.id}/transcript", headers: @auth
+    get "/api/v1/uploads/#{foreign.id}/transcript", headers: @auth
     assert_response :not_found
-    post "/api/v1/uploads/#{etranger.id}/transcript", headers: @auth
+    post "/api/v1/uploads/#{foreign.id}/transcript", headers: @auth
     assert_response :not_found
   end
 
@@ -153,10 +153,10 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
     assert_response :success
     spec = JSON.parse(response.body)
 
-    chemin = spec["paths"]["/uploads/{upload_id}/transcript"]
-    assert chemin.present?, "le chemin doit être dans l'OpenAPI SERVI, pas seulement dans le générateur"
-    assert chemin.key?("get")
-    assert chemin.key?("post")
+    path = spec["paths"]["/uploads/{upload_id}/transcript"]
+    assert path.present?, "le chemin doit être dans l'OpenAPI SERVI, pas seulement dans le générateur"
+    assert path.key?("get")
+    assert path.key?("post")
   end
 
   private

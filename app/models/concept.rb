@@ -301,10 +301,10 @@ class Concept < ApplicationRecord
   def detections_batch = album["detections_batch"].presence
 
   def detections_batch_running?
-    lot = detections_batch
-    return false if lot.blank?
+    batch = detections_batch
+    return false if batch.blank?
 
-    started = Time.zone.parse(lot["started_at"].to_s)
+    started = Time.zone.parse(batch["started_at"].to_s)
     started.present? && started > BATCH_STALE_AFTER.ago
   rescue ArgumentError, TypeError
     false
@@ -317,10 +317,10 @@ class Concept < ApplicationRecord
   end
 
   def advance_detections_batch!(done:, total:)
-    lot = detections_batch
-    return if lot.blank?
+    batch = detections_batch
+    return if batch.blank?
 
-    update!(album: album.merge("detections_batch" => lot.merge("done" => done.to_i, "total" => total.to_i)))
+    update!(album: album.merge("detections_batch" => batch.merge("done" => done.to_i, "total" => total.to_i)))
   end
 
   def finish_detections_batch! = update!(album: album.except("detections_batch"))

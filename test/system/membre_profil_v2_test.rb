@@ -32,8 +32,8 @@ class MembreProfilV2Test < ApplicationSystemTestCase
 
   # Un champ React contrôlé ne lit pas une valeur posée par `value =` : on
   # passe par le setter natif, puis l'événement `input` que React écoute.
-  def ecrire_dans_react(champ, texte)
-    page.execute_script(<<~JS, champ, texte)
+  def ecrire_dans_react(field, text)
+    page.execute_script(<<~JS, field, text)
       const [champ, valeur] = arguments
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(champ), "value").set
       setter.call(champ, valeur)
@@ -90,16 +90,16 @@ class MembreProfilV2Test < ApplicationSystemTestCase
     @membre.update!(name: "Camillevergerhaiesmaresetsentiersdudomaine Essaisansaucuneespacepourcouper")
     sign_in_as @moi
     bascule_sur_le_hub!
-    verifier = lambda do |largeur|
+    check = lambda do |width|
       visit "/app/member/profile"
       assert_selector "[data-testid=profile-form]", wait: ATTENTE_SERVEUR
-      assert_not deborde?, "le profil déborde à #{largeur} px"
+      assert_not deborde?, "le profil déborde à #{width} px"
       visit "/app/member/card"
       assert_selector "[data-testid=carte-recto]", wait: ATTENTE_SERVEUR
-      assert_not deborde?, "la carte déborde à #{largeur} px"
+      assert_not deborde?, "la carte déborde à #{width} px"
     end
     page.current_window.resize_to(1280, 900)
-    verifier.call(1280)
-    [ 390, 320 ].each { |l| en_mobile(largeur: l, hauteur: 700) { verifier.call(l) } }
+    check.call(1280)
+    [ 390, 320 ].each { |l| en_mobile(largeur: l, hauteur: 700) { check.call(l) } }
   end
 end

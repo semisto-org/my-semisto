@@ -176,10 +176,10 @@ class NovaBrainTest < ActiveSupport::TestCase
   # 2026-10-28 — « aucune inscription à notre formation pour les pros ? » : douze
   # tours d'outils, puis la phrase d'échec. Le dernier tour est désormais annoncé.
   test "the last turn is announced, and Nova answers with what she found" do
-    outil = { "stop_reason" => "tool_use", "content" => [
+    tool = { "stop_reason" => "tool_use", "content" => [
       { "type" => "tool_use", "id" => "tu", "name" => "list_projects", "input" => {} }
     ] }
-    finale = { "stop_reason" => "end_turn", "content" => [ { "type" => "text", "text" => "Aucune inscription pour l'instant." } ] }
+    final = { "stop_reason" => "end_turn", "content" => [ { "type" => "text", "text" => "Aucune inscription pour l'instant." } ] }
     captured = []
     calls = 0
     result = nil
@@ -187,7 +187,7 @@ class NovaBrainTest < ActiveSupport::TestCase
       stub_cm(NovaBrain, :post, ->(_k, body, **_kw) {
         captured << Marshal.load(Marshal.dump(body))
         calls += 1
-        calls < NovaBrain::MAX_TURNS ? outil : finale
+        calls < NovaBrain::MAX_TURNS ? tool : final
       }) do
         result = NovaBrain.respond(prompt: "@nova des inscrits ?", context: "", hub: @hub, project: @project)
       end
@@ -195,19 +195,19 @@ class NovaBrainTest < ActiveSupport::TestCase
 
     assert_equal "Aucune inscription pour l'instant.", result
     assert_equal NovaBrain::MAX_TURNS, captured.size
-    avis = ->(body) { Array(body[:messages].last[:content]).any? { |b| b.is_a?(Hash) && b[:text] == NovaBrain::LAST_TURN_NOTICE } }
-    assert avis.call(captured.last), "the last request tells Nova it is her last turn"
-    assert_not captured[0...-1].any?(&avis), "only the last request carries the notice"
+    review = ->(body) { Array(body[:messages].last[:content]).any? { |b| b.is_a?(Hash) && b[:text] == NovaBrain::LAST_TURN_NOTICE } }
+    assert review.call(captured.last), "the last request tells Nova it is her last turn"
+    assert_not captured[0...-1].any?(&review), "only the last request carries the notice"
   end
 
   test "a tool call on the last turn returns its text instead of the failure sentence" do
-    avec_texte = { "stop_reason" => "tool_use", "content" => [
+    with_text = { "stop_reason" => "tool_use", "content" => [
       { "type" => "text", "text" => "Je vois 0 inscrit pour l'instant." },
       { "type" => "tool_use", "id" => "tu", "name" => "list_projects", "input" => {} }
     ] }
     result = nil
     stub_cm(NovaBrain, :api_key, "test-key") do
-      stub_cm(NovaBrain, :post, ->(_k, _b, **_kw) { avec_texte }) do
+      stub_cm(NovaBrain, :post, ->(_k, _b, **_kw) { with_text }) do
         result = NovaBrain.respond(prompt: "@nova des inscrits ?", context: "", hub: @hub, project: @project)
       end
     end
@@ -215,12 +215,12 @@ class NovaBrainTest < ActiveSupport::TestCase
   end
 
   test "without any text, running out of turns still says so" do
-    outil = { "stop_reason" => "tool_use", "content" => [
+    tool = { "stop_reason" => "tool_use", "content" => [
       { "type" => "tool_use", "id" => "tu", "name" => "list_projects", "input" => {} }
     ] }
     result = nil
     stub_cm(NovaBrain, :api_key, "test-key") do
-      stub_cm(NovaBrain, :post, ->(_k, _b, **_kw) { outil }) do
+      stub_cm(NovaBrain, :post, ->(_k, _b, **_kw) { tool }) do
         result = NovaBrain.respond(prompt: "@nova ?", context: "", hub: @hub, project: @project)
       end
     end

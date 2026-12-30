@@ -114,12 +114,12 @@ class ConceptBackground < ApplicationRecord
   # L'écriture passe TOUJOURS par ici : le client n'est pas une source de vérité,
   # et un `scale` nul ferait disparaître le fond sans rien dire.
   def update_pose!(scale: nil, dx: nil, dy: nil, rotation: nil)
-    next_pose = {
+    next_set = {
       "scale" => clamp(scale.nil? ? pose_scale : scale, SCALE_RANGE, pose_scale),
       "dx" => clamp(dx.nil? ? pose_dx : dx, OFFSET_RANGE, pose_dx),
       "dy" => clamp(dy.nil? ? pose_dy : dy, OFFSET_RANGE, pose_dy)
     }
-    attrs = { pose: next_pose }
+    attrs = { pose: next_set }
     attrs[:rotation] = self.class.normalize_rotation(rotation) unless rotation.nil?
     update!(attrs)
   end
@@ -127,7 +127,7 @@ class ConceptBackground < ApplicationRecord
   def reset_pose! = update!(pose: NEUTRAL_POSE.dup, rotation: 0)
 
   # Le nom d'un fond : nettoyé et borné à 120 caractères, par l'écran comme par l'API.
-  def rename!(nom) = update!(name: nom.to_s.strip.first(120))
+  def rename!(name) = update!(name: name.to_s.strip.first(120))
 
   # #1325 — l'ORDRE se change par ÉCHANGE avec le voisin (`"up"` / `"down"`),
   # jamais en écrivant un rang absolu venu du client : deux fonds peuvent porter

@@ -97,9 +97,9 @@ class ConceptioCrownTest < ActionDispatch::IntegrationTest
   # La garde vit au MODÈLE, pas au contrôleur : l'API polymorphe compose des
   # PlantMarker sans jamais passer par `Conception::PlantMarkersController`.
   test "la garde des 50 m tient aussi hors du panneau" do
-    trop_large = PlantMarker.new(x: 0.5, y: 0.5, diameter_cm: 5_001)
-    assert_not trop_large.valid?
-    assert trop_large.errors.include?(:diameter_cm)
+    too_wide = PlantMarker.new(x: 0.5, y: 0.5, diameter_cm: 5_001)
+    assert_not too_wide.valid?
+    assert too_wide.errors.include?(:diameter_cm)
 
     assert_not PlantMarker.new(x: 0.5, y: 0.5, diameter_cm: 0).valid?, "zéro n'est pas un houppier"
     assert PlantMarker.new(x: 0.5, y: 0.5, diameter_cm: nil).valid?, "rien est une réponse"
@@ -108,63 +108,63 @@ class ConceptioCrownTest < ActionDispatch::IntegrationTest
 
   # La proposition ne s'écrit jamais toute seule : elle se LIT, avec sa source.
   test "la proposition vient de l'espèce mesurée, du défaut de strate sinon" do
-    espece = Plant::Species.create!(latin_name: "Tilia cordata", common_names_fr: "Tilleul",
+    species = Plant::Species.create!(latin_name: "Tilia cordata", common_names_fr: "Tilleul",
                                     plant_type: "tree", spread_min_cm: 800, spread_max_cm: 1_200)
-    tilleul = compose(PaletteItem.new(name: "Tilia cordata", common_name: "Tilleul",
-                                      strata: "canopy", plant_species: espece))
-    mesure = place_isolated(tilleul, x: 0.3, y: 0.3).recordable
-    defaut = place_isolated(@cassis, x: 0.6, y: 0.6).recordable
+    linden = compose(PaletteItem.new(name: "Tilia cordata", common_name: "Tilleul",
+                                      strata: "canopy", plant_species: species))
+    measure = place_isolated(linden, x: 0.3, y: 0.3).recordable
+    default = place_isolated(@cassis, x: 0.6, y: 0.6).recordable
 
-    assert_equal 10.0, mesure.proposed_diameter_m, "la moyenne min/max de l'espèce"
-    assert_not mesure.proposed_crown.indicative?
-    assert_equal PlantGrowth::SPREAD_BY_STRATA.fetch("shrub"), defaut.proposed_diameter_m
-    assert defaut.proposed_crown.indicative?, "un défaut de strate se dit comme tel"
+    assert_equal 10.0, measure.proposed_diameter_m, "la moyenne min/max de l'espèce"
+    assert_not measure.proposed_crown.indicative?
+    assert_equal PlantGrowth::SPREAD_BY_STRATA.fetch("shrub"), default.proposed_diameter_m
+    assert default.proposed_crown.indicative?, "un défaut de strate se dit comme tel"
 
     # Sans item de palette, l'espèce est encore du texte libre : rien à proposer.
-    libre = compose(PlantMarker.new(x: 0.1, y: 0.9, species_name: "à identifier"), parent: @scene)
-    assert_nil libre.recordable.proposed_crown
+    free = compose(PlantMarker.new(x: 0.1, y: 0.9, species_name: "à identifier"), parent: @scene)
+    assert_nil free.recordable.proposed_crown
   end
 
   test "le bouton « reprendre la proposition » écrit la valeur proposée" do
     marker = place_isolated(@cassis, x: 0.6, y: 0.6)
-    proposee = marker.recordable.proposed_diameter_m
+    proposed = marker.recordable.proposed_diameter_m
 
-    patch conception_plant_marker_path(marker), params: { plant_marker: { diameter_m: proposee.round(1) } }
+    patch conception_plant_marker_path(marker), params: { plant_marker: { diameter_m: proposed.round(1) } }
 
-    assert_equal (proposee * 100).round, marker.reload.recordable.reload.diameter_cm
+    assert_equal (proposed * 100).round, marker.reload.recordable.reload.diameter_cm
   end
 
   # ── ISC-1380 — le cercle est le houppier, à l'échelle ─────────────────────
 
   test "le plan dessine le houppier à l'échelle, sur les deux familles de plants" do
-    isole = place_isolated
-    isole.recordable.update!(diameter_cm: 600)
-    dans_patch = compose(PlantMarker.new(x: 0.2, y: 0.2, palette_item: @cassis.recordable, diameter_cm: 200),
+    isolated = place_isolated
+    isolated.recordable.update!(diameter_cm: 600)
+    in_patch = compose(PlantMarker.new(x: 0.2, y: 0.2, palette_item: @cassis.recordable, diameter_cm: 200),
                          parent: @patch)
 
     get project_conception_editor_path(@design)
 
     assert_response :success
     # 6 m de diamètre, 3 m de rayon, 40 px/m → 120 px monde.
-    assert_select "[data-marker-id=#{isole.id}] circle[data-testid=marker-crown][r='120']", 1
+    assert_select "[data-marker-id=#{isolated.id}] circle[data-testid=marker-crown][r='120']", 1
     # 2 m de diamètre → 40 px monde : la ciboulette ne fait pas le même rond que le chêne.
-    assert_select "[data-marker-id=#{dans_patch.id}] circle[data-testid=marker-crown][r='40']", 1
+    assert_select "[data-marker-id=#{in_patch.id}] circle[data-testid=marker-crown][r='40']", 1
     # Le disque numéroté ne bouge pas : un houppier de 15 m ne grossit pas le
     # numéro, un houppier de 40 cm ne rend pas le plant incliquable.
-    assert_select "[data-marker-id=#{isole.id}] circle[r='9']", 1
-    assert_select "[data-marker-id=#{isole.id}] circle[r='13.5']", 1, "l'anneau dit « isolé », pas « houppier »"
-    assert_select "[data-marker-id=#{isole.id}] circle[data-testid=marker-crown][pointer-events=none]", 1,
+    assert_select "[data-marker-id=#{isolated.id}] circle[r='9']", 1
+    assert_select "[data-marker-id=#{isolated.id}] circle[r='13.5']", 1, "l'anneau dit « isolé », pas « houppier »"
+    assert_select "[data-marker-id=#{isolated.id}] circle[data-testid=marker-crown][pointer-events=none]", 1,
                   "on attrape le plant, pas sa couronne"
   end
 
   test "le houppier prend la couleur de la strate du plant" do
-    isole = place_isolated
-    isole.recordable.update!(diameter_cm: 600)
+    isolated = place_isolated
+    isolated.recordable.update!(diameter_cm: 600)
 
     get project_conception_editor_path(@design)
 
-    assert_select "[data-marker-id=#{isole.id}] circle[data-testid=marker-crown].fill-strata-canopy", 1
-    assert_select "[data-marker-id=#{isole.id}] circle[data-testid=marker-crown].stroke-strata-canopy", 1
+    assert_select "[data-marker-id=#{isolated.id}] circle[data-testid=marker-crown].fill-strata-canopy", 1
+    assert_select "[data-marker-id=#{isolated.id}] circle[data-testid=marker-crown].stroke-strata-canopy", 1
   end
 
   # On ne dessine pas la proposition : elle se lit dans le panneau, elle ne
@@ -210,33 +210,33 @@ class ConceptioCrownTest < ActionDispatch::IntegrationTest
   # ── ISC-1381 — les versions n'oublient plus le houppier ───────────────────
 
   test "une version capturée puis restaurée rend son houppier au plant" do
-    isole = place_isolated
-    isole.recordable.update!(diameter_cm: 600)
+    isolated = place_isolated
+    isolated.recordable.update!(diameter_cm: 600)
     compose(PlantMarker.new(x: 0.2, y: 0.2, palette_item: @cassis.recordable, diameter_cm: 200), parent: @patch)
 
     dump = DesignVersion.capture(@scene)
     version = DesignVersion.new(kind: "named", note: "avant", snapshot: dump[:snapshot], metrics: dump[:metrics])
     Recording.compose!(bucket: @design, creator: @user, parent: @scene, recordable: version, title: "avant")
 
-    isole.recordable.update!(diameter_cm: 1_200)
+    isolated.recordable.update!(diameter_cm: 1_200)
     version.restore_into!(@scene, actor: @user)
 
-    diametres = @design.recordings.active.where(recordable_type: "PlantMarker")
+    diameters = @design.recordings.active.where(recordable_type: "PlantMarker")
                        .map { |r| r.recordable.diameter_cm }.compact.sort
-    assert_equal [ 200, 600 ], diametres, "le houppier d'origine revient, dans les deux familles"
+    assert_equal [ 200, 600 ], diameters, "le houppier d'origine revient, dans les deux familles"
   end
 
   test "un snapshot ancien, sans la clé, se restaure sans erreur" do
-    ancien = DesignVersion.new(kind: "named", snapshot: {
+    former = DesignVersion.new(kind: "named", snapshot: {
       "concept" => { "width_m" => 40, "height_m" => 22.5, "calibration" => { "px_per_m" => 40 } },
       "patches" => [], "features" => [], "palette" => [],
       "scene_markers" => [ { "x" => 0.5, "y" => 0.5, "number" => 1, "species_name" => "Noyer" } ]
     }, metrics: {})
-    Recording.compose!(bucket: @design, creator: @user, parent: @scene, recordable: ancien, title: "legacy")
+    Recording.compose!(bucket: @design, creator: @user, parent: @scene, recordable: former, title: "legacy")
 
-    assert ancien.restore_into!(@scene, actor: @user)
-    restaure = @design.recordings.active.where(recordable_type: "PlantMarker").first.recordable
-    assert_nil restaure.diameter_cm
+    assert former.restore_into!(@scene, actor: @user)
+    restored = @design.recordings.active.where(recordable_type: "PlantMarker").first.recordable
+    assert_nil restored.diameter_cm
   end
 
   # ── ISC-1382 — le plan imprimé et l'export le portent ─────────────────────
@@ -246,16 +246,16 @@ class ConceptioCrownTest < ActionDispatch::IntegrationTest
 
     get project_plan_pdf_path(@design)
     assert_response :success
-    sans = HexaPDF::Document.new(io: StringIO.new(response.body)).pages.first.contents.to_s
-    assert_no_match(/\n0\.6 w\n/, sans, "sans valeur saisie, aucune couronne sur le papier")
+    without = HexaPDF::Document.new(io: StringIO.new(response.body)).pages.first.contents.to_s
+    assert_no_match(/\n0\.6 w\n/, without, "sans valeur saisie, aucune couronne sur le papier")
 
     marker.recordable.update!(diameter_cm: 600)
     get project_plan_pdf_path(@design)
-    avec = HexaPDF::Document.new(io: StringIO.new(response.body)).pages.first.contents.to_s
+    with = HexaPDF::Document.new(io: StringIO.new(response.body)).pages.first.contents.to_s
     # Le contour de la couronne est le SEUL trait à 0,6 pt du document (le cadre
     # est à 0,5, le patch à 1,2, la barre d'échelle à 1, le cartouche à 0,8).
-    assert_match(/\n0\.6 w\n/, avec, "la couronne est tracée sous le plant")
-    assert_operator avec.length, :>, sans.length, "le houppier ajoute des courbes, il n'en retire pas"
+    assert_match(/\n0\.6 w\n/, with, "la couronne est tracée sous le plant")
+    assert_operator with.length, :>, without.length, "le houppier ajoute des courbes, il n'en retire pas"
   end
 
   test "l'export de plantation porte le houppier attendu" do
@@ -267,12 +267,12 @@ class ConceptioCrownTest < ActionDispatch::IntegrationTest
     get project_planting_export_path(@design, format: :csv)
 
     assert_response :success
-    lignes = CSV.parse(response.body)
-    colonne = lignes.first.index(I18n.t("conceptio.editor.planting_export.crown"))
-    assert colonne, "la colonne « Houppier attendu (m) » existe"
-    valeurs = lignes.drop(1).map { |ligne| ligne[colonne] }
-    assert_includes valeurs, "6.0", "le sujet isolé porte son houppier"
-    assert_includes valeurs, "2.0–4.0", "une ligne aux houppiers inégaux sort en intervalle, pas en moyenne"
+    rows = CSV.parse(response.body)
+    column = rows.first.index(I18n.t("conceptio.editor.planting_export.crown"))
+    assert column, "la colonne « Houppier attendu (m) » existe"
+    values = rows.drop(1).map { |row| row[column] }
+    assert_includes values, "6.0", "le sujet isolé porte son houppier"
+    assert_includes values, "2.0–4.0", "une ligne aux houppiers inégaux sort en intervalle, pas en moyenne"
   end
 
   # ── ISC-1383 — l'API dit la même chose ────────────────────────────────────
@@ -286,8 +286,8 @@ class ConceptioCrownTest < ActionDispatch::IntegrationTest
     get "/api/v1/recordings/#{marker.id}", headers: auth
 
     assert_response :success
-    corps = JSON.parse(response.body)
-    charge = corps["recording"] || corps
+    body = JSON.parse(response.body)
+    charge = body["recording"] || body
     assert_equal 600, charge.dig("plant_marker", "diameter_cm"),
                  "l'écriture acceptait déjà `diameter_cm` ; la lecture le rend enfin"
   end

@@ -28,17 +28,17 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
   # ── ISC-878 — la carte ne rend plus le descriptif ─────────────────────────
 
   test "ISC-878 : la carte de projet ne rend plus le descriptif sur l'accueil" do
-    extrait = "Conception du jardin-forêt pédagogique"
+    excerpt = "Conception du jardin-forêt pédagogique"
 
     get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-card-#{@project.id}]", 1, "la carte est bien rendue sur l'accueil"
-    assert_no_match extrait, carte_html(response.body, @project),
+    assert_no_match excerpt, carte_html(response.body, @project),
       "le descriptif a quitté la carte de l'accueil"
   end
 
   test "ISC-878 : le descriptif n'est ni supprimé, ni vidé, ni rendu inaccessible" do
-    extrait = "Conception du jardin-forêt pédagogique"
+    excerpt = "Conception du jardin-forêt pédagogique"
 
     # 1. Il vit toujours en base.
     assert @project.reload.description.present?, "la donnée est intacte"
@@ -46,19 +46,19 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
     # 2. La page du projet le rend.
     get project_path(@project, ancienne: 1)
     assert_response :success
-    assert_match extrait, response.body, "la page du projet porte toujours son descriptif"
+    assert_match excerpt, response.body, "la page du projet porte toujours son descriptif"
 
     # 3. L'écran d'édition le sert.
     get edit_project_path(@project, ancienne: 1)
     assert_response :success
-    assert_match extrait, response.body, "l'écran « Nom et description » le sert toujours"
+    assert_match excerpt, response.body, "l'écran « Nom et description » le sert toujours"
 
     # 4. Et l'API le renvoie — « ne plus l'afficher là » n'est pas « ne plus l'avoir ».
-    jeton = ApiToken.create!(user: @user, hub: @hub, name: "banc 1031", scopes: [ "projecto" ])
-    get api_v1_project_path(@project), headers: { "Authorization" => "Bearer #{jeton.raw_token}" },
+    token = ApiToken.create!(user: @user, hub: @hub, name: "banc 1031", scopes: [ "projecto" ])
+    get api_v1_project_path(@project), headers: { "Authorization" => "Bearer #{token.raw_token}" },
                                        as: :json
     assert_response :success
-    assert_match extrait, response.body, "l'API rend toujours le descriptif"
+    assert_match excerpt, response.body, "l'API rend toujours le descriptif"
   end
 
   # ── ISC-879 — le titre « Outils » ─────────────────────────────────────────
@@ -116,12 +116,12 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
     assert_response :success
     doc = Nokogiri::HTML(response.body)
 
-    lien = doc.at_css("[data-testid=pt-project-people]")
-    assert lien, "le lien vers « Qui participe à ce projet ? » est là"
-    assert_equal project_people_path(@project), lien["href"], "la destination ne change pas"
+    link = doc.at_css("[data-testid=pt-project-people]")
+    assert link, "le lien vers « Qui participe à ce projet ? » est là"
+    assert_equal project_people_path(@project), link["href"], "la destination ne change pas"
 
-    assert lien.at_css("[data-testid=pt-member-avatar]"), "les avatars sont DANS le lien"
-    badge = lien.at_css("[data-testid=pt-project-access]")
+    assert link.at_css("[data-testid=pt-member-avatar]"), "les avatars sont DANS le lien"
+    badge = link.at_css("[data-testid=pt-project-access]")
     assert badge, "le mode d'accès est DANS le même lien — un bloc, un survol"
     assert_equal @project.access, badge["data-state"]
 
@@ -156,28 +156,28 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
   # ── ISC-909 — les dossiers vides de droits ────────────────────────────────
 
   test "ISC-909 : la liste des dossiers diffère selon qui regarde" do
-    prive = @hub.folders.create!(name: "Dossier réservé")
+    private = @hub.folders.create!(name: "Dossier réservé")
     secret = @hub.projects.create!(name: "Chantier confidentiel", kind: "design",
-                                   creator: @user, folder: prive, access: "invite_only")
+                                   creator: @user, folder: private, access: "invite_only")
     secret.project_memberships.create!(user: @user)
 
     # Michael (membre du projet sur invitation) voit les deux dossiers.
     get root_path(ancienne: 1)
     assert_select "[data-testid=folder-card-#{@dossier.id}]", 1
-    assert_select "[data-testid=folder-card-#{prive.id}]", 1
+    assert_select "[data-testid=folder-card-#{private.id}]", 1
 
     # Une autre personne du hub, non membre du projet sur invitation et non
     # admin, ne voit ni le projet ni le dossier qui ne contient que lui.
-    autre = users(:two)
-    autre_membership = @hub.memberships.find_by(user: autre) || @hub.memberships.create!(user: autre, role: "member")
-    autre_membership.update_column(:role, "member")
+    other = users(:two)
+    other_membership = @hub.memberships.find_by(user: other) || @hub.memberships.create!(user: other, role: "member")
+    other_membership.update_column(:role, "member")
     delete session_path rescue nil
-    sign_in_as autre
+    sign_in_as other
     post switch_hub_path(@hub)
 
     get root_path(ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=folder-card-#{prive.id}]", 0,
+    assert_select "[data-testid=folder-card-#{private.id}]", 0,
       "un dossier dont aucun projet n'est visible ne s'affiche pas"
   end
 
@@ -194,30 +194,30 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
   # aucun projet dans un dossier ») ; un dossier vide ne cache l'accès de
   # personne, il attend son contenu.
   test "ISC-909 : un dossier RÉELLEMENT vide reste visible — c'est la cible du glisser" do
-    vide = @hub.folders.create!(name: "Dossier sans projet")
+    empty = @hub.folders.create!(name: "Dossier sans projet")
 
     get root_path(ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=folder-card-#{vide.id}]", 1,
+    assert_select "[data-testid=folder-card-#{empty.id}]", 1,
       "un dossier qu'on vient de créer doit rester atteignable pour qu'on puisse le remplir"
     assert_select "[data-testid=folder-card-#{@dossier.id}]", 1, "celui qui a du contenu reste aussi"
   end
 
   test "ISC-909 : un dossier PEUPLÉ mais dont rien n'est visible disparaît, lui" do
-    prive = @hub.folders.create!(name: "Dossier réservé")
+    private = @hub.folders.create!(name: "Dossier réservé")
     secret = @hub.projects.create!(name: "Chantier confidentiel", kind: "design",
-                                   creator: @user, folder: prive, access: "invite_only")
+                                   creator: @user, folder: private, access: "invite_only")
     secret.project_memberships.create!(user: @user)
 
-    autre = users(:two)
-    (@hub.memberships.find_by(user: autre) || @hub.memberships.create!(user: autre, role: "member"))
+    other = users(:two)
+    (@hub.memberships.find_by(user: other) || @hub.memberships.create!(user: other, role: "member"))
       .update_column(:role, "member")
-    sign_in_as autre
+    sign_in_as other
     post switch_hub_path(@hub)
 
     get root_path(ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=folder-card-#{prive.id}]", 0,
+    assert_select "[data-testid=folder-card-#{private.id}]", 0,
       "il a du contenu, mais rien qui te concerne : il ne s'affiche pas"
   end
 

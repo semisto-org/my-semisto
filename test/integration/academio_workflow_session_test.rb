@@ -43,11 +43,11 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
 
   test "une séance déplacée recale l'échéance au lieu d'en créer une seconde" do
     email!(step!("Rappel", anchor: "first_day", offset: -2), "Rappel")
-    seance = seance!(Date.new(2027, 3, 6))
+    class_session = seance!(Date.new(2027, 3, 6))
     start!
     run = @activity.workflow_runs.sole
 
-    seance.recordable.update!(starts_at: Time.zone.local(2027, 3, 13, 9), ends_at: Time.zone.local(2027, 3, 13, 17))
+    class_session.recordable.update!(starts_at: Time.zone.local(2027, 3, 13, 9), ends_at: Time.zone.local(2027, 3, 13, 17))
     Academio::WorkflowPlanner.sync!(@activity)
     assert_equal run.id, @activity.workflow_runs.sole.id
     assert_equal Time.zone.local(2027, 3, 11, 9), run.reload.due_at
@@ -79,13 +79,13 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
     @activity.update!(training_location: @location) # le lieu est déjà là
 
     start!
-    lieu, prix = @activity.workflow_runs.order(:id).to_a
-    assert lieu.done?
-    assert_nil lieu.todo_recording, "une tâche déjà faite n'est pas créée"
-    todo = prix.todo
-    assert_equal "Fixer les prix", prix.todo_recording.title
+    venue, price = @activity.workflow_runs.order(:id).to_a
+    assert venue.done?
+    assert_nil venue.todo_recording, "une tâche déjà faite n'est pas créée"
+    todo = price.todo
+    assert_equal "Fixer les prix", price.todo_recording.title
     assert_equal [ other ], todo.assignees.to_a, "les tâches vont à qui tient le rôle"
-    assert_equal I18n.t("academio.workflow.run.todo_list"), prix.todo_recording.parent.title
+    assert_equal I18n.t("academio.workflow.run.todo_list"), price.todo_recording.parent.title
     assert @activity.members.include?(other), "la personne qui tient le rôle entre dans la session"
 
     category = Recording.compose!(bucket: @activity, creator: @user, parent: @list,
@@ -252,8 +252,8 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
     start!
     assert_nil @activity.workflow_runs.sole.due_at
 
-    animatrice = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Formatrice", email: "lea@example.com")
-    @activity.update!(facilitator_ids: [ animatrice.id ], training_location: @location)
+    facilitator = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Formatrice", email: "lea@example.com")
+    @activity.update!(facilitator_ids: [ facilitator.id ], training_location: @location)
     seance!(Date.current + 30)
     Recording.compose!(bucket: @activity, creator: @user, parent: @list,
                        recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 120_00), title: "Plein tarif")
@@ -273,9 +273,9 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
 
   test "une session d'un autre hub reste invisible" do
     foreign = hubs(:catalunya)
-    projet = Project.create!(hub: foreign, name: "Autre", kind: "academy", creator: users(:one), access: "invite_only")
-    liste = Current.set(user: nil, session: nil) { projet.install_tool!(kind: "participant_list", name: "Participants", creator: users(:one)).root_recording }
-    get participant_list_workflow_path(liste)
+    project = Project.create!(hub: foreign, name: "Autre", kind: "academy", creator: users(:one), access: "invite_only")
+    list = Current.set(user: nil, session: nil) { project.install_tool!(kind: "participant_list", name: "Participants", creator: users(:one)).root_recording }
+    get participant_list_workflow_path(list)
     assert_includes [ 403, 404 ], response.status
   end
 
@@ -305,8 +305,8 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
                        title: "Journée")
   end
 
-  def inscrire!(prenom, email)
-    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Martin", email: email)
+  def inscrire!(first_name, email)
+    contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Martin", email: email)
     Recording.compose!(bucket: @activity, creator: @user, parent: @list,
                        recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"), title: contact.display_name)
   end

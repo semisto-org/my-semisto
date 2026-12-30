@@ -17,18 +17,18 @@ module QuandHelper
     tag.time(quand_texte(moment, maintenant), datetime: moment.iso8601, title: quand_long(moment))
   end
 
-  def quand_texte(moment, maintenant = Time.current)
-    ecart = maintenant - moment
-    jour = moment.to_date
-    aujourdhui = maintenant.to_date
+  def quand_texte(moment, now = Time.current)
+    gap = now - moment
+    day = moment.to_date
+    today = now.to_date
 
-    if ecart >= 0 && ecart < 60 then t("quand.instant")
-    elsif ecart >= 0 && ecart < 3600 then t("quand.minutes", n: (ecart / 60).floor)
-    elsif jour == aujourdhui && ecart >= 0 then t("quand.heures", n: (ecart / 3600).floor)
-    elsif jour == aujourdhui - 1 then t("quand.hier", heure: quand_heure(moment))
-    elsif ecart.positive? && jour > aujourdhui - 7 then I18n.l(jour, format: "%A")
-    elsif jour.year == aujourdhui.year then I18n.l(jour, format: "%-d %b")
-    else I18n.l(jour, format: "%-d %b %Y")
+    if gap >= 0 && gap < 60 then t("quand.instant")
+    elsif gap >= 0 && gap < 3600 then t("quand.minutes", n: (gap / 60).floor)
+    elsif day == today && gap >= 0 then t("quand.heures", n: (gap / 3600).floor)
+    elsif day == today - 1 then t("quand.hier", heure: quand_heure(moment))
+    elsif gap.positive? && day > today - 7 then I18n.l(day, format: "%A")
+    elsif day.year == today.year then I18n.l(day, format: "%-d %b")
+    else I18n.l(day, format: "%-d %b %Y")
     end
   end
 
@@ -42,8 +42,8 @@ module QuandHelper
   end
 
   # « 2 h 15 », « 45 min », « 3 h ». Les heures arrivent en décimal (Timesheet#hours).
-  def duree(heures)
-    minutes = (heures.to_d * 60).round
+  def duree(hours)
+    minutes = (hours.to_d * 60).round
     h, m = minutes.divmod(60)
     return "#{m} min" if h.zero?
     m.zero? ? "#{h} h" : format("%d h %02d", h, m)

@@ -37,10 +37,10 @@ class SpeculativeGetTest < ActionDispatch::IntegrationTest
   # ── Une notification ───────────────────────────────────────────────────────
 
   test "précharger une notification ne la marque PAS lue" do
-    [ TURBO, BROWSER ].each do |entetes|
+    [ TURBO, BROWSER ].each do |headers|
       @notif.update!(read_at: nil)
-      get open_notification_path(@notif), headers: entetes
-      assert_not @notif.reload.read?, "préchargée avec #{entetes.keys.first}, elle reste non lue"
+      get open_notification_path(@notif), headers: headers
+      assert_not @notif.reload.read?, "préchargée avec #{headers.keys.first}, elle reste non lue"
     end
   end
 

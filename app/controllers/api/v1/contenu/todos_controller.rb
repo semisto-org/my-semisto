@@ -65,11 +65,11 @@ module Api
           return render_error("empty_selection", :unprocessable_content) if selection.empty?
           return render_error("confirmation_required", :unprocessable_content) if op == "trash" && !bool(params[:confirmed])
 
-          cible = recording_of!(Recording::TODO_CONTAINER_TYPES, params.require(:target_id)) if op == "move"
-          lot = TodoBulk.new(selection: selection, actor: Current.user)
-          count = lot.call(op, assignee_ids: params[:assignee_ids], due_on: params[:due_on],
-                               days: params[:days], target: cible)
-          render json: { bulk_action: op, count: count, absent_assignees: absents_json(lot.absents) }
+          target = recording_of!(Recording::TODO_CONTAINER_TYPES, params.require(:target_id)) if op == "move"
+          batch = TodoBulk.new(selection: selection, actor: Current.user)
+          count = batch.call(op, assignee_ids: params[:assignee_ids], due_on: params[:due_on],
+                               days: params[:days], target: target)
+          render json: { bulk_action: op, count: count, absent_assignees: absents_json(batch.absents) }
         end
 
         # PATCH /todolists/{id}/todos/reorder — ISC-613 : l'ordre COMPLET du
@@ -142,14 +142,14 @@ module Api
 
         # #823 — l'absence INFORME, elle n'interdit pas : la tâche est assignée,
         # et la réponse dit qui est absent (l'écran le dit en flash).
-        def render_with_warning(recording, absents, status: :ok)
+        def render_with_warning(recording, absent, status: :ok)
           payload = JSON.parse(RecordingResource.new(recording).serialize)
-          payload["absent_assignees"] = absents_json(absents) if absents.any?
+          payload["absent_assignees"] = absents_json(absent) if absent.any?
           render json: payload, status: status
         end
 
-        def absents_json(absents)
-          absents.map { |u| { id: u.id, name: u.display_name, back_on: u.away_return_on } }
+        def absents_json(absent)
+          absent.map { |u| { id: u.id, name: u.display_name, back_on: u.away_return_on } }
         end
       end
     end

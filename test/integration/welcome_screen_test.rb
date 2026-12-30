@@ -44,8 +44,8 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre non-admin ne touche pas à l'interrupteur" do
-    membre = creer_membre(@hub, "simple@example.com", "Fred Simple")
-    sign_in_as membre
+    member = creer_membre(@hub, "simple@example.com", "Fred Simple")
+    sign_in_as member
     patch hub_settings_welcome_screen_path, params: { enabled: "1" }
     assert_not WelcomeScreen.enabled?(@hub.reload), "seuls les admins du hub allument"
   end
@@ -59,22 +59,22 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
   # ── ISC-919 — La liste ne montre que qui n'a jamais rejoint ────────────────
   test "une personne déjà connectée ne figure pas dans la liste" do
     allumer!
-    deja = creer_membre(@hub, "deja@example.com", "Bob Déjà")
-    deja.sessions.create!
+    already = creer_membre(@hub, "deja@example.com", "Bob Déjà")
+    already.sessions.create!
 
     get "/welcome"
     assert_response :success
-    assert_no_match deja.display_name, @response.body
+    assert_no_match already.display_name, @response.body
     assert_match @attendue.display_name, @response.body
   end
 
   test "last_seen_at seul suffit à sortir de la liste" do
     allumer!
-    vu = creer_membre(@hub, "vu@example.com", "Carla Vue")
-    vu.update_column(:last_seen_at, Time.current)
+    seen = creer_membre(@hub, "vu@example.com", "Carla Vue")
+    seen.update_column(:last_seen_at, Time.current)
 
     get "/welcome"
-    assert_no_match vu.display_name, @response.body
+    assert_no_match seen.display_name, @response.body
   end
 
   test "Nova et les comptes techniques n'apparaissent jamais" do
@@ -93,10 +93,10 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
 
   test "les membres d'un autre hub n'apparaissent pas" do
     allumer!
-    ailleurs = creer_membre(@autre_hub, "ailleurs@example.com", "Dora Ailleurs")
+    elsewhere = creer_membre(@autre_hub, "ailleurs@example.com", "Dora Ailleurs")
 
     get "/welcome"
-    assert_no_match ailleurs.display_name, @response.body
+    assert_no_match elsewhere.display_name, @response.body
   end
 
   # ── ISC-920 — Un écran de confirmation entre le clic et le mot de passe ────
@@ -167,8 +167,8 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def creer_membre(hub, email, nom)
-    User.create!(email_address: email, full_name: nom, password: SecureRandom.hex(16)).tap do |user|
+  def creer_membre(hub, email, name)
+    User.create!(email_address: email, full_name: name, password: SecureRandom.hex(16)).tap do |user|
       Membership.create!(user: user, hub: hub, role: "member")
     end
   end

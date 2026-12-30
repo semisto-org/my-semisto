@@ -40,31 +40,31 @@ module Calendar
       source = @hub.projects.find_by(name: @source_name)
       return nil if source.nil?
 
-      cible = @hub.ensure_hq!(@actor)
+      target = @hub.ensure_hq!(@actor)
       raise ArgumentError, "aucun acteur pour porter le déplacement" if @actor.nil?
-      raise ArgumentError, "la source et la cible sont le même projet" if source.id == cible.id
+      raise ArgumentError, "la source et la cible sont le même projet" if source.id == target.id
 
-      avant_source = compte(source)
-      avant_cible = compte(cible)
+      before_source = compte(source)
+      before_target = compte(target)
 
-      deplaces = deplacer!(source, cible)
+      moved = deplacer!(source, target)
 
-      restants = compte(source)
-      apres = compte(cible)
+      remaining = compte(source)
+      after = compte(target)
 
       # ── LE DÉCOMPTE À DOUBLE SOURCE ────────────────────────────────────────
       # Un déplacement de données de production ne se prouve PAS par l'absence
       # d'erreur. On compte avant, on compte après, et on refuse le résultat si
       # l'addition ne tombe pas juste. Une exception ici vaut mieux qu'un
       # calendrier amputé qu'on découvrirait trois semaines plus tard.
-      attendu = avant_source + avant_cible
-      raise "décompte faux : #{apres} dans le QG, #{attendu} attendus (#{restants} restants dans la source)" \
-        if apres != attendu || restants != 0
+      expected = before_source + before_target
+      raise "décompte faux : #{after} dans le QG, #{expected} attendus (#{remaining} restants dans la source)" \
+        if after != expected || remaining != 0
 
-      corbeille = @trash_source && deplaces >= 0 ? mettre_a_la_corbeille!(source) : false
+      trash = @trash_source && moved >= 0 ? mettre_a_la_corbeille!(source) : false
 
-      Resultat.new(source: source, cible: cible, avant_source: avant_source, avant_cible: avant_cible,
-                   deplaces: deplaces, restants: restants, apres_cible: apres, corbeille: corbeille)
+      Resultat.new(source: source, cible: target, avant_source: before_source, avant_cible: before_target,
+                   deplaces: moved, restants: remaining, apres_cible: after, corbeille: trash)
     end
 
     private
@@ -73,22 +73,22 @@ module Calendar
     # récurrence — `standalone`, `series` ET `instance`. Compter (ou déplacer)
     # les seuls autonomes laisserait les occurrences d'une série derrière, dans
     # un projet à la corbeille : le cas qui casse en silence.
-    def entrees(projet)
-      projet.recordings.where(recordable_type: "ScheduleEntry")
+    def entrees(project)
+      project.recordings.where(recordable_type: "ScheduleEntry")
     end
 
-    def compte(projet) = entrees(projet).count
+    def compte(project) = entrees(project).count
 
-    def deplacer!(source, cible)
+    def deplacer!(source, target)
       # La SÉRIE d'abord, ses occurrences ensuite : les deux vivent alors dans le
       # même projet à tout instant intermédiaire, et un plantage au milieu ne
       # laisse jamais une occurrence orpheline de sa règle.
-      ordonnees = entrees(source).includes(:recordable).to_a.sort_by do |r|
+      ordered = entrees(source).includes(:recordable).to_a.sort_by do |r|
         [ r.recordable.recurrence_role == "series" ? 0 : 1, r.id ]
       end
 
-      ordonnees.count do |recording|
-        recording.move_to_project!(cible, actor: @actor)
+      ordered.count do |recording|
+        recording.move_to_project!(target, actor: @actor)
         true
       end
     end

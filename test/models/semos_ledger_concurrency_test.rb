@@ -32,11 +32,11 @@ class SemosLedgerConcurrencyTest < ActiveSupport::TestCase
 
   test "ISC-218 — quatre dépenses simultanées de 8 Semos sur un solde de 5 (plancher −5) : une seule passe" do
     gate = Queue.new
-    results = @payees.map do |payee|
+    results = @payees.map do |paid|
       Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
           gate.pop
-          Semos::Ledger.post!(debit: @payer.id, credit: payee.id, amount_cents: 800, kind: "transfer")
+          Semos::Ledger.post!(debit: @payer.id, credit: paid.id, amount_cents: 800, kind: "transfer")
           :ok
         rescue Semos::Ledger::FloorReached
           :refused
@@ -53,10 +53,10 @@ class SemosLedgerConcurrencyTest < ActiveSupport::TestCase
   end
 
   test "des écritures simultanées sur des comptes différents gardent une chaîne sans trou ni doublon" do
-    threads = @payees.map do |payee|
+    threads = @payees.map do |paid|
       Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          3.times { Semos::Ledger.post!(debit: @emission.id, credit: payee.id, amount_cents: 100, kind: "volunteer_grant") }
+          3.times { Semos::Ledger.post!(debit: @emission.id, credit: paid.id, amount_cents: 100, kind: "volunteer_grant") }
         end
       end
     end

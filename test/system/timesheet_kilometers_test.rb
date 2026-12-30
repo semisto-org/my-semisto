@@ -48,9 +48,9 @@ class TimesheetKilometersTest < ApplicationSystemTestCase
     assert_equal "ready_for_payment", note.expense.status
 
     # 5. Le paiement met à jour la dépense LIÉE, sans doublon.
-    avant = Expense.count
+    before = Expense.count
     note.mark_paid!(on: Date.current)
-    assert_equal avant, Expense.count
+    assert_equal before, Expense.count
     assert_equal "paid", note.expense.reload.status
   end
 

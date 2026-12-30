@@ -54,16 +54,16 @@ module Financio
     # Un détail, tel que le dessine `financio/_calcul` : les lignes du panneau
     # (12 au plus, puis « et N autres »), celles de la bulle en sont les 5
     # premières, et chaque montant déjà formaté.
-    def calcul_json(calcul)
-      return nil unless calcul
+    def calcul_json(calculation)
+      return nil unless calculation
 
-      { title: calcul.title, open_label: t("financio.calcul.open", title: calcul.title),
-        lines: calcul.panel_lines.map { line_json(_1) },
-        more: calcul.panel_more, more_text: (t("financio.calcul.more", count: calcul.panel_more) if calcul.panel_more.positive?),
+      { title: calculation.title, open_label: t("financio.calcul.open", title: calculation.title),
+        lines: calculation.panel_lines.map { line_json(_1) },
+        more: calculation.panel_more, more_text: (t("financio.calcul.more", count: calculation.panel_more) if calculation.panel_more.positive?),
         hover_count: Financio::Calcul::HOVER_LINES,
-        hover_more_text: (t("financio.calcul.more", count: calcul.hover_more) if calcul.hover_more.positive?),
-        result: calcul.result && line_json(calcul.result), note: calcul.note.presence,
-        links: calcul.links.map { { label: _1.label, url: v2_url(_1.href) } }, click_hint: t("financio.calcul.click") }
+        hover_more_text: (t("financio.calcul.more", count: calculation.hover_more) if calculation.hover_more.positive?),
+        result: calculation.result && line_json(calculation.result), note: calculation.note.presence,
+        links: calculation.links.map { { label: _1.label, url: v2_url(_1.href) } }, click_hint: t("financio.calcul.click") }
     end
 
     # Le choix de la période (v1 `financio/_period_switcher`) : l'écran en fait

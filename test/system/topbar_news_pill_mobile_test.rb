@@ -25,9 +25,9 @@ class TopbarNewsPillMobileTest < ApplicationSystemTestCase
     @autre = users(:two)
     @hub = @moi.memberships.order(:created_at, :id).first.hub
 
-    projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording
-    rec = Recording.compose!(bucket: projet, creator: @autre, parent: board,
+    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording
+    rec = Recording.compose!(bucket: project, creator: @autre, parent: board,
                              recordable: Message.new, title: "Point météo")
     Notification.create!(recipient: @moi, actor: @autre, recording: rec, kind: "comment")
   end
@@ -59,14 +59,14 @@ class TopbarNewsPillMobileTest < ApplicationSystemTestCase
   test "à 390 px la pastille allumée ne recouvre plus le titre du shell" do
     sign_in_as @moi
 
-    en_mobile do |largeur|
+    en_mobile do |width|
       visit root_path(ancienne: 1)
       assert_selector PASTILLE, wait: 5
       assert page.has_selector?("[data-testid=notif-launcher-dot]"),
         "le point rouge doit rester à toutes les largeurs : c'est lui qui dit qu'il y a du nouveau"
 
       g = geometrie_de_la_barre
-      assert_equal largeur, g["viewport"],
+      assert_equal width, g["viewport"],
         "le banc mesure une autre largeur que celle qu'il a demandée"
 
       assert_equal 0, g["recouvrement"],
@@ -75,7 +75,7 @@ class TopbarNewsPillMobileTest < ApplicationSystemTestCase
 
       # 181 px avant correctif, sur une barre de 390 : la moitié de l'écran pour
       # un lanceur qui a déjà un point rouge pour parler.
-      assert_operator g["pastille"]["largeur"], :<, largeur / 3,
+      assert_operator g["pastille"]["largeur"], :<, width / 3,
         "la pastille prend #{g['pastille']['largeur']} px de large : elle n'a pas pris sa forme compacte"
     end
   end

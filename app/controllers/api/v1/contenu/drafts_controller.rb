@@ -147,8 +147,8 @@ module Api
         end
 
         def destination_json(draft)
-          cible = draft.destination
-          cible && { id: cible.id, title: cible.title, project_id: cible.bucket_id, project: cible.bucket.name }
+          target = draft.destination
+          target && { id: target.id, title: target.title, project_id: target.bucket_id, project: target.bucket.name }
         end
 
         def set_draft
@@ -157,8 +157,8 @@ module Api
 
         def apply_choices(draft)
           # Clé absente = catégorie gardée (le formulaire web renvoie toujours la sienne).
-          categorie = params.key?(:message_category_id) ? params[:message_category_id] : draft.message_category_id
-          draft.apply_composer_choices(category_id: categorie, notify: params[:notify],
+          category = params.key?(:message_category_id) ? params[:message_category_id] : draft.message_category_id
+          draft.apply_composer_choices(category_id: category, notify: params[:notify],
                                        notify_user_ids: params[:notify_user_ids])
         end
       end

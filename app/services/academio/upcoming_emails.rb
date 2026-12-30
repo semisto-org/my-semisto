@@ -33,9 +33,9 @@ module Academio
       return [] unless @activity.academy? && !@activity.academy_cancelled?
 
       found = {}
-      found["reminder"] = next_date { |se| AcademyLifecycleEmailsJob.reminder_date_for(se) } if allows?("reminder") && @participants.any?
-      found["balance"] = next_date { |se| AcademyLifecycleEmailsJob.reminder_date_for(se) } if allows?("balance") && balance_due?
-      found["feedback"] = next_date { |se| AcademyLifecycleEmailsJob.feedback_date_for(se) } if allows?("feedback") && @participants.any?
+      found["reminder"] = next_date { |own| AcademyLifecycleEmailsJob.reminder_date_for(own) } if allows?("reminder") && @participants.any?
+      found["balance"] = next_date { |own| AcademyLifecycleEmailsJob.reminder_date_for(own) } if allows?("balance") && balance_due?
+      found["feedback"] = next_date { |own| AcademyLifecycleEmailsJob.feedback_date_for(own) } if allows?("feedback") && @participants.any?
       found["deposit_reminder"] = next_deposit_reminder if allows?("deposit_reminder")
       found["installments"] = next_installment_reminder if allows?("installments")
       found.compact.map { |kind, date| Item.new(kind:, date:) }.sort_by(&:date)
@@ -46,7 +46,7 @@ module Academio
     def allows?(kind) = AcademyLifecycleEmailsJob.type_allows?(@type, kind)
 
     def next_date
-      @sessions.filter_map { |se| yield(se) }.select { |d| d >= @today }.min
+      @sessions.filter_map { |own| yield(own) }.select { |d| d >= @today }.min
     end
 
     # Une inscription à échéancier n'a pas de relance de solde ni d'acompte : ses

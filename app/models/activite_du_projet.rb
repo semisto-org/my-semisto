@@ -26,19 +26,19 @@ class ActiviteDuProjet
 
   # Le projet `id`, si `user` peut lire son fil ; sinon nil.
   def self.trouver(user, id)
-    projet = AccueilDuProjet.trouver(user, id)
-    return nil unless projet
-    return nil unless Project.accessible_to(user, projet.hub).exists?(id: projet.id)
+    project = AccueilDuProjet.trouver(user, id)
+    return nil unless project
+    return nil unless Project.accessible_to(user, project.hub).exists?(id: project.id)
 
-    projet
+    project
   end
 
   # Les recordings de la journée à la corbeille, ou dont le parent l'est (un
   # commentaire sous un message jeté, une tâche dans une liste jetée). En une
   # requête pour toute la journée. Partagé avec « Mon activité » (`MonActivite`).
-  def self.jetes(evenements)
-    ids = evenements.filter_map { |e| e.target_id if e.target_type == "Recording" }
-    ids |= evenements.filter_map { |e| e.target.id if e.target.is_a?(Recording) }
+  def self.jetes(events)
+    ids = events.filter_map { |e| e.target_id if e.target_type == "Recording" }
+    ids |= events.filter_map { |e| e.target.id if e.target.is_a?(Recording) }
     return Set.new if ids.empty?
 
     Recording.where(id: ids)
@@ -73,29 +73,29 @@ class ActiviteDuProjet
   # Les lignes d'une journée (gestes, replis, objets touchés), à partir des
   # blocs de `ActivityDays#wrap_up`. Partagé avec le fil du hub (`ActiviteDuHub`),
   # qui les rend par projet : une seule mise en forme pour les deux écrans.
-  def self.lignes(evenements, blocs, a_la_corbeille)
-    par_cible = evenements.select { |e| e.target_type == "Recording" }.group_by(&:target_id)
+  def self.lignes(events, blocks, in_trash)
+    by_target = events.select { |e| e.target_type == "Recording" }.group_by(&:target_id)
 
-    blocs.flat_map do |bloc|
-      gestes = Array(bloc[:others]).map do |e|
+    blocks.flat_map do |block|
+      actions = Array(block[:others]).map do |e|
         { genre: "geste", id: "e#{e.id}", acteur: e.actor&.display_name, texte: texte(aides.activity_summary(e)) }
       end
-      replis = Array(bloc[:folds]).reject { |r| a_la_corbeille.include?(r[:recording].id) }.map do |r|
+      fallbacks = Array(block[:folds]).reject { |r| in_trash.include?(r[:recording].id) }.map do |r|
         { genre: "repli", id: "r#{r[:recording].id}", recording_id: r[:recording].id,
           texte: I18n.t("activity.folded.#{r[:kind]}"),
           acteurs: aides.activity_group_actors(r[:events]),
           lien: lien(r[:recording]) }
       end
-      objets = Array(bloc[:targets]).reject { |c| a_la_corbeille.include?(c.id) }.map do |cible|
-        siens = par_cible[cible.id] || []
-        { genre: "objet", id: "o#{cible.id}", recording_id: cible.id,
-          titre: cible.title.presence,
-          type: aides.recordable_label(cible.recordable_type),
-          resume: siens.any? ? aides.activity_group_label(siens) : nil,
-          acteurs: siens.any? ? aides.activity_group_actors(siens) : nil,
-          lien: lien(cible) }
+      objects = Array(block[:targets]).reject { |c| in_trash.include?(c.id) }.map do |target|
+        own = by_target[target.id] || []
+        { genre: "objet", id: "o#{target.id}", recording_id: target.id,
+          titre: target.title.presence,
+          type: aides.recordable_label(target.recordable_type),
+          resume: own.any? ? aides.activity_group_label(own) : nil,
+          acteurs: own.any? ? aides.activity_group_actors(own) : nil,
+          lien: lien(target) }
       end
-      gestes + replis + objets
+      actions + fallbacks + objects
     end
   end
 
@@ -118,10 +118,10 @@ class ActiviteDuProjet
 
   # `jours` : la sortie de `ActivityDays#build_days` ; `suite` : celle de
   # `EventCursor#next_event_cursor` ; `continuation` : `continuation_of?`.
-  def initialize(user, projet, jours:, suite:, continuation:)
+  def initialize(user, project, jours:, suite:, continuation:)
     @user = user
-    @projet = projet
-    @hub = projet.hub
+    @projet = project
+    @hub = project.hub
     @jours = jours
     @suite = suite
     @continuation = continuation
@@ -136,7 +136,7 @@ class ActiviteDuProjet
         archived: projet.status == "archived"
       },
       onglets: onglets,
-      jours: @jours.each_with_index.map { |jour, index| jour(jour, suite: @continuation && index.zero?) },
+      jours: @jours.each_with_index.map { |day, index| jour(day, suite: @continuation && index.zero?) },
       suite: @suite && { cursor_at: @suite[:at], cursor_id: @suite[:id], after_day: @suite[:day] }
     }
   end
@@ -148,38 +148,38 @@ class ActiviteDuProjet
   # Les onglets React voisins à proposer dans la barre (les mêmes conditions
   # que la barre de l'accueil v2 : un outil-onglet à racine active).
   def onglets
-    outils = projet.tab_tools(hub).includes(:root_recording).to_a
-    a = ->(kind) { outils.any? { |t| t.kind == kind && t.root_recording&.status == "active" } }
+    tools = projet.tab_tools(hub).includes(:root_recording).to_a
+    a = ->(kind) { tools.any? { |t| t.kind == kind && t.root_recording&.status == "active" } }
     { messages: a.call("message_board"), taches: a.call("todoset"), documents: a.call("vault") }
   end
 
-  def jour(jour, suite:)
-    evenements = jour[:events]
-    a_la_corbeille = self.class.jetes(evenements)
-    lignes = lignes(evenements, Array(jour[:wrap_up]), a_la_corbeille)
+  def jour(day, suite:)
+    events = day[:events]
+    in_trash = self.class.jetes(events)
+    rows = lignes(events, Array(day[:wrap_up]), in_trash)
     # Les personnes actives se comptent sur ce qui reste visible : une journée
     # dont tout est parti à la corbeille n'annonce personne au-dessus de
     # « Rien d'autre n'a bougé ». Même règle que `build_days` (acteurs uniques
     # des événements de la tranche), appliquée aux événements montrés.
-    visibles = lignes.empty? ? [] : evenements.reject { |e| e.target_type == "Recording" && a_la_corbeille.include?(e.target_id) }
-    gens = visibles.map(&:actor).compact.uniq
+    visible = rows.empty? ? [] : events.reject { |e| e.target_type == "Recording" && in_trash.include?(e.target_id) }
+    people = visible.map(&:actor).compact.uniq
     {
-      date: jour[:date].iso8601,
+      date: day[:date].iso8601,
       # Une journée coupée par la frontière de tranche : ni date, ni compte, ni
       # pointage (ils ont été dits par la tranche précédente), comme `activity/_days`.
       suite: suite,
-      silence: jour[:silence].to_i,
-      actifs: visibles.map(&:actor_id).uniq.size,
-      personnes: gens.first(PERSONNES_MAX).map { |u| { id: u.id, name: u.display_name } },
-      pointage: suite ? nil : pointage(jour[:pointage]),
-      lignes: lignes
+      silence: day[:silence].to_i,
+      actifs: visible.map(&:actor_id).uniq.size,
+      personnes: people.first(PERSONNES_MAX).map { |u| { id: u.id, name: u.display_name } },
+      pointage: suite ? nil : pointage(day[:pointage]),
+      lignes: rows
     }
   end
 
   def pointage(p) = self.class.pointage(p)
 
-  def lignes(evenements, blocs, a_la_corbeille)
-    self.class.lignes(evenements, blocs, a_la_corbeille)
+  def lignes(events, blocks, in_trash)
+    self.class.lignes(events, blocks, in_trash)
   end
 
   def pole(pole) = self.class.pole(pole)

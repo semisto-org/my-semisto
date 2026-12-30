@@ -33,7 +33,7 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
 
   test "une corbeille de plus de 30 jours est détruite — sous-arbre, recordable et annexes compris" do
     message = compose_message
-    commentaire = Recording.compose!(bucket: @project, creator: @user, parent: message,
+    comment = Recording.compose!(bucket: @project, creator: @user, parent: message,
                                      recordable: Comment.new(body: "Vu !"), title: nil)
     Boost.create!(boostable: message, booster: @autre, content: "🎉")
     # La FK sans dependent — le cœur du rouge : une notification pointe le
@@ -48,7 +48,7 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
       TrashPurgeJob.perform_now
     end
     assert_not Recording.exists?(message_id), "le recording jeté est parti"
-    assert_not Recording.exists?(commentaire.id), "son sous-arbre part avec lui"
+    assert_not Recording.exists?(comment.id), "son sous-arbre part avec lui"
     assert_not Message.exists?(message.recordable_id), "le recordable aussi"
     assert_empty Notification.where(recording_id: message_id), "les notifications qui le pointaient aussi"
   end
@@ -68,20 +68,20 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
     archive = compose_message(title: "Vieille archive")
     archive.archive!
     archive.update!(archived_at: 100.days.ago, created_at: 100.days.ago)
-    actif = compose_message(title: "Toujours là")
-    actif.update!(created_at: 100.days.ago)
+    active = compose_message(title: "Toujours là")
+    active.update!(created_at: 100.days.ago)
 
     assert_no_difference -> { Recording.count } do
       TrashPurgeJob.perform_now
     end
     assert Recording.exists?(archive.id)
-    assert Recording.exists?(actif.id)
+    assert Recording.exists?(active.id)
   end
 
   # ── #807 — les PROJETS corbeillés partent au même délai ─────────────────────
   test "un projet à la corbeille depuis plus de 30 jours est détruit avec son contenu" do
     message = compose_message(title: "À emporter")
-    outil_id = @project.tools.first.id
+    tool_id = @project.tools.first.id
     @project.trash!
     @project.update!(trashed_at: 40.days.ago)
 
@@ -90,7 +90,7 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
     end
     assert_not Project.exists?(@project.id)
     assert_not Recording.exists?(message.id), "le contenu part avec son projet"
-    assert_not Tool.exists?(outil_id), "ses outils aussi"
+    assert_not Tool.exists?(tool_id), "ses outils aussi"
   end
 
   test "un projet corbeillé depuis moins de 30 jours reste" do
@@ -149,10 +149,10 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
   end
 
   def projet_purgeable_a_la_corbeille
-    projet = Project.create!(hub: @hub, name: "Cercle dissous", kind: "circle", creator: @user)
-    projet.trash!
-    projet.update!(trashed_at: 40.days.ago)
-    projet
+    project = Project.create!(hub: @hub, name: "Cercle dissous", kind: "circle", creator: @user)
+    project.trash!
+    project.update!(trashed_at: 40.days.ago)
+    project
   end
 
   test "ISC-1471/1472 — un contact inscrit reste à la corbeille, et la purge passe quand même tout le reste" do
@@ -163,7 +163,7 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
     message = compose_message(title: "Jeté après le contact")
     message.trash!
     message.update!(trashed_at: 31.days.ago)
-    projet = projet_purgeable_a_la_corbeille
+    project = projet_purgeable_a_la_corbeille
     assert_operator contact.recording.id, :<, message.id
 
     assert_nothing_raised { TrashPurgeJob.perform_now }
@@ -172,7 +172,7 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
     assert Participant.exists?(participant.id), "son inscription non plus"
     assert_equal "trashed", contact.recording.reload.status, "il reste à la corbeille, restaurable"
     assert_not Recording.exists?(message.id), "le recording suivant est purgé"
-    assert_not Project.exists?(projet.id), "purge_projects est atteint"
+    assert_not Project.exists?(project.id), "purge_projects est atteint"
   end
 
   test "ISC-1471 — Contact#purgeable? suit ses inscriptions, et le contact reste restaurable" do
@@ -198,39 +198,39 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1472 — l'échec d'UN élément est rapporté avec son type et son id, et la purge continue" do
-    fautif = compose_message(title: "Fautif")
-    suivant = compose_message(title: "Suivant")
-    [ fautif, suivant ].each do |r|
+    faulty = compose_message(title: "Fautif")
+    following = compose_message(title: "Suivant")
+    [ faulty, following ].each do |r|
       r.trash!
       r.update!(trashed_at: 31.days.ago)
     end
-    projet = projet_purgeable_a_la_corbeille
+    project = projet_purgeable_a_la_corbeille
 
-    rapports = avec_destroy_qui_leve(fautif.id) do
+    reports = avec_destroy_qui_leve(faulty.id) do
       capture_error_reports(ActiveRecord::InvalidForeignKey) do
         assert_nothing_raised { TrashPurgeJob.perform_now }
       end
     end
 
-    assert_equal 1, rapports.size, "un rapport, un seul"
-    rapport = rapports.first
-    assert rapport.handled
-    assert_equal "Recording", rapport.context[:element_type]
-    assert_equal fautif.id, rapport.context[:element_id]
-    assert_equal "Message", rapport.context[:recordable_type]
-    assert Recording.exists?(fautif.id), "l'élément fautif reste intact, retenté la nuit suivante"
-    assert_not Recording.exists?(suivant.id), "l'élément suivant est purgé"
-    assert_not Project.exists?(projet.id), "les projets aussi"
+    assert_equal 1, reports.size, "un rapport, un seul"
+    report = reports.first
+    assert report.handled
+    assert_equal "Recording", report.context[:element_type]
+    assert_equal faulty.id, report.context[:element_id]
+    assert_equal "Message", report.context[:recordable_type]
+    assert Recording.exists?(faulty.id), "l'élément fautif reste intact, retenté la nuit suivante"
+    assert_not Recording.exists?(following.id), "l'élément suivant est purgé"
+    assert_not Project.exists?(project.id), "les projets aussi"
   end
 
   test "ISC-1472 — un PROJET qui échoue n'empêche pas les autres projets de partir" do
-    fautif = projet_purgeable_a_la_corbeille
-    suivant = projet_purgeable_a_la_corbeille
+    faulty = projet_purgeable_a_la_corbeille
+    following = projet_purgeable_a_la_corbeille
     original = Project.instance_method(:destroy)
     assert_not Project.instance_methods(false).include?(:destroy), "Project ne redéfinit pas destroy"
 
     Project.define_method(:destroy) do
-      id == fautif.id ? raise(ActiveRecord::InvalidForeignKey, "FK simulée") : original.bind_call(self)
+      id == faulty.id ? raise(ActiveRecord::InvalidForeignKey, "FK simulée") : original.bind_call(self)
     end
     begin
       assert_error_reported(ActiveRecord::InvalidForeignKey) { TrashPurgeJob.perform_now }
@@ -238,8 +238,8 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
       Project.send(:remove_method, :destroy)
     end
 
-    assert Project.exists?(fautif.id)
-    assert_not Project.exists?(suivant.id)
+    assert Project.exists?(faulty.id)
+    assert_not Project.exists?(following.id)
   end
 
   # Un rapport `Rails.error` n'atteint Sentry que si sentry-rails s'abonne au
@@ -247,8 +247,8 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
   # vaut false dans sentry-rails 7). Sans cette ligne, l'échec rattrapé par la
   # purge serait un échec silencieux en prod.
   test "ISC-1472 — ce que Rails.error rapporte part bien à Sentry" do
-    initialiseur = Rails.root.join("config/initializers/sentry.rb").read
-    assert_match(/^\s*config\.rails\.register_error_subscriber = true$/, initialiseur)
+    initializer = Rails.root.join("config/initializers/sentry.rb").read
+    assert_match(/^\s*config\.rails\.register_error_subscriber = true$/, initializer)
   end
 
   # Fait lever `destroy` pour UN recording — celui dont l'id est donné — et
@@ -266,8 +266,8 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1473 — la corbeille du hub dit qu'un contact inscrit est conservé, et pourquoi" do
-    inscrit = contact_a_la_corbeille(jours: 3, inscriptions: 2, prenom: "Inès")
-    libre = contact_a_la_corbeille(jours: 3, prenom: "Luc")
+    registered = contact_a_la_corbeille(jours: 3, inscriptions: 2, prenom: "Inès")
+    free = contact_a_la_corbeille(jours: 3, prenom: "Luc")
 
     # L'écran React lit cette corbeille sur l'API ; la page v1 n'est plus qu'une porte vers lui.
     get hub_settings_trash_path
@@ -278,11 +278,11 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
     items = JSON.parse(response.body).dig("hub_settings_trash", "items")
     assert_equal "Conservé : lié à 2 inscriptions Academy", I18n.t("ui.hub_trash_contact_kept", count: 2)
     assert_equal "Conservé : lié à 1 inscription Academy", I18n.t("ui.hub_trash_contact_kept", count: 1)
-    ids = { inscrit.recording.id => I18n.t("ui.hub_trash_contact_kept", count: 2), libre.recording.id => nil }
-    ids.each do |id, attendu|
-      ligne = items.find { |e| e["id"] == id }
-      assert ligne, "le contact ##{id} est à la corbeille du hub"
-      attendu.nil? ? assert_nil(ligne["kept"], "contact ##{id}") : assert_equal(attendu, ligne["kept"], "contact ##{id}")
+    ids = { registered.recording.id => I18n.t("ui.hub_trash_contact_kept", count: 2), free.recording.id => nil }
+    ids.each do |id, expected|
+      row = items.find { |e| e["id"] == id }
+      assert row, "le contact ##{id} est à la corbeille du hub"
+      expected.nil? ? assert_nil(row["kept"], "contact ##{id}") : assert_equal(expected, row["kept"], "contact ##{id}")
     end
   end
 
@@ -317,46 +317,46 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
 
   test "une inscription jamais payée part avec son journal d'emails, sans emporter la cotisation" do
     r = inscription(prenom: "Ana")
-    seance_tenue = seance
+    outfit_class_session = seance
     AcademyEmailDelivery.create!(participant: r.recordable, kind: "confirmation", sent_at: Time.current)
     Payment.create!(participant: r.recordable, amount_cents: 100_00, status: "pending", kind: "deposit")
-    Attendance.create!(schedule_entry: seance_tenue.recordable, participant: r.recordable, present: false)
-    adhesion = MemberEnrollment.create!(member: Member.create!(email: "ana@exemple.org", name: "Ana Exemple", locale: "fr"),
+    Attendance.create!(schedule_entry: outfit_class_session.recordable, participant: r.recordable, present: false)
+    membership = MemberEnrollment.create!(member: Member.create!(email: "ana@exemple.org", name: "Ana Exemple", locale: "fr"),
                                         hub: @hub, status: "active", joined_on: Date.current)
-    cotisation = adhesion.membership_fees.create!(hub: @hub, participant: r.recordable, source: "offered_activity", status: "paid",
+    membership_fee = membership.membership_fees.create!(hub: @hub, participant: r.recordable, source: "offered_activity", status: "paid",
                                                   starts_on: Date.current, ends_on: 1.year.from_now, amount_cents: 0)
     jeter!(r)
 
     purger_sans_erreur!
 
-    assert_nil cotisation.reload.participant_id
+    assert_nil membership_fee.reload.participant_id
     assert_not Recording.exists?(r.id)
     assert_not Participant.exists?(r.recordable_id)
     assert_empty AcademyEmailDelivery.where(participant_id: r.recordable_id)
   end
 
   test "une inscription payée, remboursée, connue de Stripe ou présente n'est jamais purgée" do
-    payee, remboursee, stripe, presente = %w[Bea Cléo Dan Eve].map { inscription(prenom: _1) }
-    Payment.create!(participant: payee.recordable, amount_cents: 100_00, status: "paid", kind: "deposit", paid_at: Time.current)
-    Payment.create!(participant: remboursee.recordable, amount_cents: 100_00, status: "refunded", kind: "deposit")
+    paid, refunded, stripe, present = %w[Bea Cléo Dan Eve].map { inscription(prenom: _1) }
+    Payment.create!(participant: paid.recordable, amount_cents: 100_00, status: "paid", kind: "deposit", paid_at: Time.current)
+    Payment.create!(participant: refunded.recordable, amount_cents: 100_00, status: "refunded", kind: "deposit")
     Payment.create!(participant: stripe.recordable, amount_cents: 100_00, status: "pending", kind: "deposit",
                     stripe_payment_intent_id: "pi_exemple")
-    Attendance.create!(schedule_entry: seance.recordable, participant: presente.recordable, present: true)
-    gardees = [ payee, remboursee, stripe, presente ]
-    gardees.each { jeter!(_1) }
+    Attendance.create!(schedule_entry: seance.recordable, participant: present.recordable, present: true)
+    kept = [ paid, refunded, stripe, present ]
+    kept.each { jeter!(_1) }
 
     assert_no_difference [ -> { Payment.count }, -> { Attendance.count } ] do
       purger_sans_erreur!
     end
-    gardees.each do |r|
+    kept.each do |r|
       assert_equal "trashed", r.reload.status
       assert_equal I18n.t("ui.trash_registration_kept"), r.purge_kept_reason
     end
   end
 
   test "la liste ou le projet jetés ne purgent pas une inscription payée par cascade" do
-    payee = inscription(prenom: "Bea")
-    Payment.create!(participant: payee.recordable, amount_cents: 100_00, status: "paid", kind: "deposit", paid_at: Time.current)
+    paid = inscription(prenom: "Bea")
+    Payment.create!(participant: paid.recordable, amount_cents: 100_00, status: "paid", kind: "deposit", paid_at: Time.current)
     jeter!(@liste)
     purger_sans_erreur!
     assert Recording.exists?(@liste.id)
@@ -367,23 +367,23 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
     @project.update!(trashed_at: 40.days.ago)
     purger_sans_erreur!
     assert Project.exists?(@project.id)
-    assert Participant.exists?(payee.recordable_id)
+    assert Participant.exists?(paid.recordable_id)
   end
 
   test "une séance tenue reste, une séance sans présence part" do
-    tenue = seance
-    vide = seance
-    personne = inscription(prenom: "Ana").recordable
-    Attendance.create!(schedule_entry: tenue.recordable, participant: personne, present: true)
-    Attendance.create!(schedule_entry: vide.recordable, participant: personne, present: false)
-    mail = AcademyEmailDelivery.create!(participant: personne, schedule_entry: vide.recordable, kind: "confirmation", sent_at: Time.current)
-    [ tenue, vide ].each { jeter!(_1) }
+    outfit = seance
+    empty = seance
+    person = inscription(prenom: "Ana").recordable
+    Attendance.create!(schedule_entry: outfit.recordable, participant: person, present: true)
+    Attendance.create!(schedule_entry: empty.recordable, participant: person, present: false)
+    mail = AcademyEmailDelivery.create!(participant: person, schedule_entry: empty.recordable, kind: "confirmation", sent_at: Time.current)
+    [ outfit, empty ].each { jeter!(_1) }
 
     purger_sans_erreur!
 
-    assert Recording.exists?(tenue.id)
-    assert_equal I18n.t("ui.trash_session_kept"), tenue.reload.purge_kept_reason
-    assert_not Recording.exists?(vide.id)
+    assert Recording.exists?(outfit.id)
+    assert_equal I18n.t("ui.trash_session_kept"), outfit.reload.purge_kept_reason
+    assert_not Recording.exists?(empty.id)
     assert_nil mail.reload.schedule_entry_id
 
     jeter!(@calendrier)
@@ -392,23 +392,23 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
   end
 
   test "la corbeille du projet dit ce qui est conservé, et pourquoi" do
-    payee = inscription(prenom: "Bea")
-    libre = inscription(prenom: "Ana")
-    Payment.create!(participant: payee.recordable, amount_cents: 100_00, status: "paid", kind: "deposit", paid_at: Time.current)
-    [ payee, libre ].each { jeter!(_1) }
+    paid = inscription(prenom: "Bea")
+    free = inscription(prenom: "Ana")
+    Payment.create!(participant: paid.recordable, amount_cents: 100_00, status: "paid", kind: "deposit", paid_at: Time.current)
+    [ paid, free ].each { jeter!(_1) }
 
     get "/api/v1/my/projects/#{@project.id}/trash"
     assert_response :success
-    gardes = JSON.parse(response.body).dig("project_trash", "elements").to_h { [ _1["id"], _1["kept"] ] }
-    assert_equal({ payee.id => I18n.t("ui.trash_registration_kept"), libre.id => nil }, gardes)
+    guards = JSON.parse(response.body).dig("project_trash", "elements").to_h { [ _1["id"], _1["kept"] ] }
+    assert_equal({ paid.id => I18n.t("ui.trash_registration_kept"), free.id => nil }, guards)
   end
 
   test "le job est au battement quotidien" do
     recurring = YAML.load_file(Rails.root.join("config/recurring.yml"))
     %w[production development].each do |env|
-      entree = recurring.dig(env, "trash_purge")
-      assert entree, "config/recurring.yml déclare trash_purge en #{env}"
-      assert_equal "TrashPurgeJob", entree["class"]
+      entry = recurring.dig(env, "trash_purge")
+      assert entry, "config/recurring.yml déclare trash_purge en #{env}"
+      assert_equal "TrashPurgeJob", entry["class"]
     end
   end
 

@@ -69,9 +69,9 @@ class ProjectGroupsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un groupe d'un AUTRE hub ne se lie pas (404 — la requête part du hub)" do
-    etranger = hubs(:catalunya).groups.create!(name: "Cercle Barcelone")
+    foreign = hubs(:catalunya).groups.create!(name: "Cercle Barcelone")
     connecte @admin
-    post project_project_groups_path(@projet), params: { group_id: etranger.id }
+    post project_project_groups_path(@projet), params: { group_id: foreign.id }
     assert_response :not_found
     assert_equal 0, ProjectGroup.count
   end
@@ -81,13 +81,13 @@ class ProjectGroupsWebTest < ActionDispatch::IntegrationTest
   test "les liaisons survivent à une bascule d'accès dans les deux sens" do
     connecte @admin
     post project_project_groups_path(@projet), params: { group_id: @groupe.id }
-    acces_avant = @projet.reload.member_ids.sort
+    access_before = @projet.reload.member_ids.sort
 
     @projet.update!(access: "all_access")
     @projet.update!(access: "invite_only")
 
     assert_equal 1, @projet.project_groups.count
-    assert_equal acces_avant, @projet.reload.member_ids.sort
+    assert_equal access_before, @projet.reload.member_ids.sort
     assert_not @projet.project_memberships.find_by(user: @groupie).direct
   end
 
@@ -95,10 +95,10 @@ class ProjectGroupsWebTest < ActionDispatch::IntegrationTest
 
   test "lier envoie UNE invitation par nouvelle arrivée, et zéro pour un membre déjà là" do
     travel_to Date.new(2026, 9, 10) do # hors période calme (ISC-614)
-      deja_la = User.create!(email_address: "dejala@example.com", full_name: "Déjà Là", password: "secret123")
-      @hub.memberships.create!(user: deja_la, role: "member")
-      @projet.project_memberships.create!(user: deja_la)
-      @groupe.group_memberships.create!(user: deja_la)
+      already = User.create!(email_address: "dejala@example.com", full_name: "Déjà Là", password: "secret123")
+      @hub.memberships.create!(user: already, role: "member")
+      @projet.project_memberships.create!(user: already)
+      @groupe.group_memberships.create!(user: already)
 
       connecte @admin
       assert_emails 1 do # @groupie entre ; `deja_la` était déjà là

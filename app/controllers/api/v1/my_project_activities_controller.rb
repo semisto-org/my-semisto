@@ -23,18 +23,18 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        projet = ActiviteDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
-        Current.hub = projet.hub
+        project = ActiviteDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
 
-        evenements = activity_slice(after_event_cursor(activity_feed_scope(hub: projet.hub, project_id: projet.id)),
+        events = activity_slice(after_event_cursor(activity_feed_scope(hub: project.hub, project_id: project.id)),
                                     limit: PAGE_LIMIT)
-        suite = next_event_cursor(evenements, PAGE_LIMIT)
-        jours = build_days(evenements, fold_ancestors: true,
-                           pointages: activity_pointages(evenements, suite, hub: projet.hub, project: projet.id))
-        vue = ActiviteDuProjet.new(Current.user, projet, jours: jours, suite: suite, continuation: continuation_of?(jours))
-        render json: { project_activity: vue.as_json }
+        rest = next_event_cursor(events, PAGE_LIMIT)
+        days = build_days(events, fold_ancestors: true,
+                           pointages: activity_pointages(events, rest, hub: project.hub, project: project.id))
+        view = ActiviteDuProjet.new(Current.user, project, jours: days, suite: rest, continuation: continuation_of?(days))
+        render json: { project_activity: view.as_json }
       end
     end
   end

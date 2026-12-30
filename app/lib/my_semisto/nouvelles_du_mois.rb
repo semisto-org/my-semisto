@@ -41,9 +41,9 @@ module MySemisto
     def self.envoyer!(recording)
       return false unless nouvelle?(recording)
 
-      verrou = Message.where(id: recording.recordable_id, members_emailed_at: nil)
+      lock = Message.where(id: recording.recordable_id, members_emailed_at: nil)
                       .update_all(members_emailed_at: Time.current)
-      return false if verrou.zero?
+      return false if lock.zero?
 
       NouvelleDuMoisEnvoiJob.perform_later(recording.id)
       true
@@ -94,9 +94,9 @@ module MySemisto
       return false unless message.is_a?(Message) && recording.status == "active"
 
       bucket = recording.bucket
-      seau_actif = bucket.is_a?(Library) || (bucket.is_a?(Project) && bucket.kind == "hq" && bucket.status == "active")
+      active_bucket = bucket.is_a?(Library) || (bucket.is_a?(Project) && bucket.kind == "hq" && bucket.status == "active")
       # Une nouvelle s'adresse à tous : un message restreint à des groupes n'en est pas une.
-      seau_actif && !MessageGroupGrant.exists?(recording_id: recording.id) &&
+      active_bucket && !MessageGroupGrant.exists?(recording_id: recording.id) &&
         message.message_category&.name.to_s.casecmp?(categorie)
     end
 

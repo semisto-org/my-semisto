@@ -16,36 +16,36 @@ class AudienceDuMessage
     ids = Array(group_ids).compact_blank.map(&:to_i).uniq
     return [] if ids.empty?
 
-    groupes = Group.where(hub_id: hub.id, id: ids).to_a
-    raise GroupeInconnu if groupes.size != ids.size
+    groups = Group.where(hub_id: hub.id, id: ids).to_a
+    raise GroupeInconnu if groups.size != ids.size
 
-    groupes
+    groups
   end
 
   # Les personnes que ces groupes touchent (membres actifs), auteur compris.
-  def self.destinataires(hub, groupes, auteur:)
-    actifs = Bibliotheque.membres_actifs(hub)
-    return actifs if groupes.empty?
+  def self.destinataires(hub, groups, auteur:)
+    active = Bibliotheque.membres_actifs(hub)
+    return active if groups.empty?
 
-    actifs.where(id: GroupMembership.where(group_id: groupes.map(&:id)).select(:user_id))
-          .or(actifs.where(id: auteur&.id))
+    active.where(id: GroupMembership.where(group_id: groups.map(&:id)).select(:user_id))
+          .or(active.where(id: auteur&.id))
   end
 
   # Pose l'audience. Renvoie les personnes qui viennent de la gagner.
-  def self.appliquer!(recording, groupes)
-    avant = Bibliotheque.audience_du_message(recording).pluck(:id)
-    ids = groupes.map(&:id)
+  def self.appliquer!(recording, groups)
+    before = Bibliotheque.audience_du_message(recording).pluck(:id)
+    ids = groups.map(&:id)
     MessageGroupGrant.where(recording_id: recording.id).where.not(group_id: ids).delete_all
     ids.each { |gid| MessageGroupGrant.find_or_create_by!(recording_id: recording.id, group_id: gid) }
-    apres = Bibliotheque.audience_du_message(recording).pluck(:id)
+    after = Bibliotheque.audience_du_message(recording).pluck(:id)
 
-    perdus = avant - apres
-    if perdus.any?
-      sous_le_message = Recording.where(id: recording.id).or(Recording.where(parent_id: recording.id)).select(:id)
-      Subscription.where(subscribable_type: "Recording", subscribable_id: sous_le_message, user_id: perdus).delete_all
-      Notification.where(recording_id: sous_le_message, recipient_id: perdus).delete_all
+    lost = before - after
+    if lost.any?
+      under_message = Recording.where(id: recording.id).or(Recording.where(parent_id: recording.id)).select(:id)
+      Subscription.where(subscribable_type: "Recording", subscribable_id: under_message, user_id: lost).delete_all
+      Notification.where(recording_id: under_message, recipient_id: lost).delete_all
     end
-    User.where(id: apres - avant).to_a
+    User.where(id: after - before).to_a
   end
 
   def self.json(recording)

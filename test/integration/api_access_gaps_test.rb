@@ -79,41 +79,41 @@ class ApiAccessGapsTest < ActionDispatch::IntegrationTest
   test "notes kilométriques : un membre ne lit que les siennes, un admin toutes" do
     grant!(@member, :administratio, hub: @hub)
     grant!(@admin, :administratio, hub: @hub)
-    mienne = @hub.mileage_claims.create!(user: @member, kilometers: 40, period: "01/2026")
-    autre = @hub.mileage_claims.create!(user: @admin, kilometers: 80, period: "01/2026")
+    mine = @hub.mileage_claims.create!(user: @member, kilometers: 40, period: "01/2026")
+    other = @hub.mileage_claims.create!(user: @admin, kilometers: 80, period: "01/2026")
 
     member_auth = bearer(@member, %w[administratio])
     get "/api/v1/administratio/mileage_claims", headers: member_auth
     assert_response :success
-    assert_equal [ mienne.id ], JSON.parse(response.body)["mileage_claims"].map { |c| c["id"] }
+    assert_equal [ mine.id ], JSON.parse(response.body)["mileage_claims"].map { |c| c["id"] }
 
-    get "/api/v1/administratio/mileage_claims/#{autre.id}", headers: member_auth
+    get "/api/v1/administratio/mileage_claims/#{other.id}", headers: member_auth
     assert_response :not_found
 
     get "/api/v1/administratio/mileage_claims", headers: bearer(@admin, %w[administratio])
-    assert_equal [ mienne.id, autre.id ].sort, JSON.parse(response.body)["mileage_claims"].map { |c| c["id"] }.sort
+    assert_equal [ mine.id, other.id ].sort, JSON.parse(response.body)["mileage_claims"].map { |c| c["id"] }.sort
   end
 
   # ── DELETE /projects/{id}/people/{user_id} ──────────────────────────────────
 
   test "retirer une personne : soi-même ou admin, et jamais le dernier humain" do
-    projet = Project.create!(hub: @hub, name: "Haie", kind: "circle", creator: @admin, access: "all_access")
-    projet.project_memberships.create!(user: @admin)
-    projet.project_memberships.create!(user: @member)
+    project = Project.create!(hub: @hub, name: "Haie", kind: "circle", creator: @admin, access: "all_access")
+    project.project_memberships.create!(user: @admin)
+    project.project_memberships.create!(user: @member)
     member_auth = bearer(@member, %w[projecto])
 
-    delete "/api/v1/projects/#{projet.id}/people/#{@admin.id}", headers: member_auth
+    delete "/api/v1/projects/#{project.id}/people/#{@admin.id}", headers: member_auth
     assert_response :forbidden
     assert_equal "not_allowed", JSON.parse(response.body).dig("error", "code")
-    assert projet.project_memberships.exists?(user: @admin)
+    assert project.project_memberships.exists?(user: @admin)
 
-    delete "/api/v1/projects/#{projet.id}/people/#{@member.id}", headers: member_auth
+    delete "/api/v1/projects/#{project.id}/people/#{@member.id}", headers: member_auth
     assert_response :no_content
 
-    delete "/api/v1/projects/#{projet.id}/people/#{@admin.id}", headers: bearer(@admin, %w[projecto])
+    delete "/api/v1/projects/#{project.id}/people/#{@admin.id}", headers: bearer(@admin, %w[projecto])
     assert_response :unprocessable_content
     assert_equal "last_member", JSON.parse(response.body).dig("error", "code")
-    assert projet.project_memberships.exists?(user: @admin)
+    assert project.project_memberships.exists?(user: @admin)
   end
 
   private

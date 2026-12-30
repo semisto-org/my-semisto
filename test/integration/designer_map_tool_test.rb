@@ -32,8 +32,8 @@ class DesignerMapToolTest < ActionDispatch::IntegrationTest
       post project_tools_path(@project), params: { kind: "designer_map", url: "https://designer.semisto.org/maps/14" }
     end
 
-    outil = @project.tools.find_by(kind: "designer_map")
-    assert_equal 14, outil.designer_map_id
+    tool = @project.tools.find_by(kind: "designer_map")
+    assert_equal 14, tool.designer_map_id
   end
 
   test "le sélecteur d'outils propose le Semisto Designer" do
@@ -65,48 +65,48 @@ class DesignerMapToolTest < ActionDispatch::IntegrationTest
   # 2026-10-28 — la carte est un ONGLET du projet : il porte le nom lu sur le
   # Designer et ouvre la carte dans un nouvel onglet du navigateur.
   test "l'onglet de la carte porte son nom lu et ouvre le Designer" do
-    outil = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://designer.semisto.org/maps/14")
-    outil.store_designer_card!(CARTE)
+    tool = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://designer.semisto.org/maps/14")
+    tool.store_designer_card!(CARTE)
 
     get project_path(@project, ancienne: 1)
 
     assert_response :success
-    assert_select "a[data-testid=project-tab-#{outil.id}][href=?][target=_blank]", "https://designer.semisto.org/maps/14", text: /Flaya/
+    assert_select "a[data-testid=project-tab-#{tool.id}][href=?][target=_blank]", "https://designer.semisto.org/maps/14", text: /Flaya/
   end
 
   # Tant qu'on n'a rien pu lire, l'onglet reste une porte vers la carte.
   test "sans lecture, l'onglet reste une porte vers la carte" do
-    outil = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://designer.semisto.org/maps/14")
+    tool = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://designer.semisto.org/maps/14")
 
     get project_path(@project, ancienne: 1)
 
     assert_response :success
-    assert_select "a[data-testid=project-tab-#{outil.id}][href=?]", "https://designer.semisto.org/maps/14"
+    assert_select "a[data-testid=project-tab-#{tool.id}][href=?]", "https://designer.semisto.org/maps/14"
   end
 
   # Changer l'URL oublie la carte d'avant : sinon la tuile montrerait un terrain
   # pour un autre.
   test "changer l'URL oublie la lecture précédente" do
-    outil = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://designer.semisto.org/maps/14")
-    outil.store_designer_card!(CARTE)
+    tool = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://designer.semisto.org/maps/14")
+    tool.store_designer_card!(CARTE)
 
-    outil.update_instance({ "url" => "https://designer.semisto.org/maps/15" })
+    tool.update_instance({ "url" => "https://designer.semisto.org/maps/15" })
 
-    assert_nil outil.reload.designer_card
-    assert_equal 15, outil.designer_map_id
+    assert_nil tool.reload.designer_card
+    assert_equal 15, tool.designer_map_id
   end
 
   test "l'API installe une carte du Designer, et en refuse une sans URL" do
-    jeton = ApiToken.create!(user: @user, hub: @hub, name: "test", scopes: %w[projecto])
+    token = ApiToken.create!(user: @user, hub: @hub, name: "test", scopes: %w[projecto])
 
     post "/api/v1/projects/#{@project.id}/tools", params: { kind: "designer_map" },
-         headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+         headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :unprocessable_content
     assert_equal "url_required", response.parsed_body.dig("error", "code")
 
     post "/api/v1/projects/#{@project.id}/tools",
          params: { kind: "designer_map", url: "https://designer.semisto.org/maps/14" },
-         headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+         headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :created
     assert_equal "designer_map", response.parsed_body.dig("tool", "kind")
   end

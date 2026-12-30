@@ -13,8 +13,8 @@ class MySemistoDirectoryMapTest < ActionDispatch::IntegrationTest
     @bob = member("Bob Nguyen", city: "Namur", lat: 50.4674, lng: 4.872)
     @carla = member("Carla Dupont", city: "namur", lat: 50.4674, lng: 4.872)
     # Les points des communes, géocodés sur leur seul nom (hors requête).
-    { "Yvoir" => [ 50.3214, 4.8789 ], "Namur" => [ 50.4628, 4.8682 ] }.each do |nom, (lat, lng)|
-      CommunePosition.create!(key: CommunePosition.key_of(nom), name: nom, latitude: lat, longitude: lng, geocoded_at: Time.current)
+    { "Yvoir" => [ 50.3214, 4.8789 ], "Namur" => [ 50.4628, 4.8682 ] }.each do |name, (lat, lng)|
+      CommunePosition.create!(key: CommunePosition.key_of(name), name: name, latitude: lat, longitude: lng, geocoded_at: Time.current)
     end
   end
 
@@ -58,8 +58,8 @@ class MySemistoDirectoryMapTest < ActionDispatch::IntegrationTest
     sign_in_portal
     get "/my/directory"
     assert_response :success
-    %w[50.327891 4.881234 50.466912 4.867531 50.472345 4.873456 50.3278 4.8812 50.4669 4.8675 50.4723 4.8734].each do |precis|
-      assert_not_includes response.body, precis, "une coordonnée précise sort de l'annuaire v1"
+    %w[50.327891 4.881234 50.466912 4.867531 50.472345 4.873456 50.3278 4.8812 50.4669 4.8675 50.4723 4.8734].each do |precise|
+      assert_not_includes response.body, precise, "une coordonnée précise sort de l'annuaire v1"
     end
     positions = map_data.to_h { [ _1["name"], [ _1["lat"], _1["lng"] ] ] }
     assert_equal [ 50.32, 4.88 ], positions["Alice Martin"], "le point de la commune, pas celui d'Alice"

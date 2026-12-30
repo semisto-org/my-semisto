@@ -134,11 +134,11 @@ module Api
         #
         # Le slug est facultatif — sans lui, il se dérive du nom du projet.
         "PlanPublication" => ->(p) {
-          projet = Project.find_by(id: p[:project_id])
+          project = Project.find_by(id: p[:project_id])
           version = Recording.where(bucket_id: p[:project_id], recordable_type: "DesignVersion")
                              .find_by(id: p[:design_version_id])
           PlanPublication.new(design_version_id: version&.recordable_id, design_project_id: p[:project_id],
-                              slug: p[:slug].presence || PlanPublication.slug_for(projet&.name),
+                              slug: p[:slug].presence || PlanPublication.slug_for(project&.name),
                               settings: p[:settings] || {}, published_at: Time.current)
         },
         # 7b.4-V1.x T1 — l'amont (ISC-512→516). L'analyse et l'entrevue sont des
@@ -296,8 +296,8 @@ module Api
 
           # La même borne que l'assignation d'une tâche (`assign`) : qui ne peut
           # pas voir le projet ne reçoit pas d'action (ni sa notification).
-          intrus = retro.foreign_assignee_ids(params[:assignee_ids])
-          return render_error("not_project_members", :unprocessable_content, user_ids: intrus) if intrus.any?
+          intruder = retro.foreign_assignee_ids(params[:assignee_ids])
+          return render_error("not_project_members", :unprocessable_content, user_ids: intruder) if intruder.any?
 
           begin
             recording = retro.add_action!(title: params[:title], due_on: params[:due_on], assignee_ids: params[:assignee_ids],
@@ -319,8 +319,8 @@ module Api
           recordable: recordable, title: params[:title].presence || uploaded_filename(file)
         )
         if params[:body] && recording.recordable.respond_to?(:body)
-          corps = recording.recordable.is_a?(PlaybookPage) ? PlaybookPage.avec_envois(params[:body]) : params[:body]
-          recording.recordable.update!(body: corps)
+          body = recording.recordable.is_a?(PlaybookPage) ? PlaybookPage.avec_envois(params[:body]) : params[:body]
+          recording.recordable.update!(body: body)
         end
         # #600 — « Quand c'est fait » se pose dès la création par la spine, comme
         # à l'écran. Le bornage aux membres du projet vit sur le modèle.
@@ -375,8 +375,8 @@ module Api
         # #1160 — LE CYCLE DE VIE D'UN DEVIS PASSE PAR SES GESTES, jamais par un
         # champ. Le PATCH ignorait ces quatre clés en silence et rendait 200 : le
         # client croyait avoir daté un envoi ou enregistré une acceptation.
-        if recordable.is_a?(Quote) && (champs = QUOTE_LIFECYCLE_FIELDS & params.keys).any?
-          return render_error("use_quote_transitions", :unprocessable_content, fields: champs)
+        if recordable.is_a?(Quote) && (fields = QUOTE_LIFECYCLE_FIELDS & params.keys).any?
+          return render_error("use_quote_transitions", :unprocessable_content, fields: fields)
         end
 
         # ISC-1045 (#1161) — UNE SEULE PORTE pour l'annulation. Poser
@@ -394,11 +394,11 @@ module Api
           if params[:status].present? && !PlaybookPage::STATUSES.include?(params[:status])
             return render_error("invalid", :unprocessable_content, field: "status")
           end
-          reglages = {}
-          reglages[:status] = params[:status] if params[:status].present?
-          reglages[:key_page] = ActiveModel::Type::Boolean.new.cast(params[:key_page]) if params.key?(:key_page)
-          reglages[:review_on] = params[:review_on].presence if params.key?(:review_on)
-          recordable.revise!(author: Current.user, title: params[:title], body: params[:body], **reglages)
+          settings = {}
+          settings[:status] = params[:status] if params[:status].present?
+          settings[:key_page] = ActiveModel::Type::Boolean.new.cast(params[:key_page]) if params.key?(:key_page)
+          settings[:review_on] = params[:review_on].presence if params.key?(:review_on)
+          recordable.revise!(author: Current.user, title: params[:title], body: params[:body], **settings)
           return render json: RecordingResource.new(recording.reload).serialize
         end
 
@@ -489,8 +489,8 @@ module Api
         # On ne retire QUE le sien : un jeton ne défait pas le boost d'un autre.
         # `boost_id` (facultatif) nomme LEQUEL des siens, comme la Messagerie ;
         # sans lui, le premier, comme avant.
-        mes_boosts = recording.boosts.where(booster: Current.user)
-        boost = params[:boost_id].present? ? mes_boosts.find_by(id: params[:boost_id]) : mes_boosts.order(:created_at).first
+        my_boosts = recording.boosts.where(booster: Current.user)
+        boost = params[:boost_id].present? ? my_boosts.find_by(id: params[:boost_id]) : my_boosts.order(:created_at).first
         return render_error("boost_not_found", :not_found) unless boost
 
         boost.destroy!
@@ -504,20 +504,20 @@ module Api
       # geste écrit sur le projet : un lecteur reçoit `read_only_project`.
       def subscribe
         recording = find_recording
-        cible = subscription_target(recording)
-        return render_error("not_subscribable", :forbidden) unless cible
+        target = subscription_target(recording)
+        return render_error("not_subscribable", :forbidden) unless target
 
-        recording.subscribe!(cible)
+        recording.subscribe!(target)
         head :no_content
       end
 
       def unsubscribe
         recording = find_recording
-        cible = subscription_target(recording)
-        return render_error("not_subscribable", :forbidden) unless cible
-        return render_error("always_notified", :forbidden) if recording.always_notified?(cible)
+        target = subscription_target(recording)
+        return render_error("not_subscribable", :forbidden) unless target
+        return render_error("always_notified", :forbidden) if recording.always_notified?(target)
 
-        recording.subscriptions.where(user: cible).destroy_all
+        recording.subscriptions.where(user: target).destroy_all
         head :no_content
       end
 
@@ -581,20 +581,20 @@ module Api
           return render_error("assignable_only", :unprocessable_content, type: recording.recordable_type)
         end
 
-        demandes = Array(params[:assignee_ids]).map(&:to_i).uniq
+        requests = Array(params[:assignee_ids]).map(&:to_i).uniq
         # Bornage à qui PEUT VOIR le projet (`Project#assignable_users`) :
         # assigner quelqu'un qui n'y a pas accès lui poserait une tâche invisible
         # dans « Mes tâches ». Sur un projet `invite_only`, ce sont ses membres ;
         # sur un projet ouvert à tout le hub, tout le hub (Michael, 2026-10-31).
         # L'interface n'offre que ces personnes ; l'API doit refuser les autres
         # explicitement, sinon la règle ne tient que par l'écran.
-        membres = recording.bucket.assignable_users.pluck(:id)
-        intrus = demandes - membres
-        if intrus.any?
-          return render_error("not_project_members", :unprocessable_content, user_ids: intrus)
+        members = recording.bucket.assignable_users.pluck(:id)
+        intruder = requests - members
+        if intruder.any?
+          return render_error("not_project_members", :unprocessable_content, user_ids: intruder)
         end
 
-        recordable.assignee_ids = demandes
+        recordable.assignee_ids = requests
         recording.record_event!(actor: Current.user, action: "updated")
         render json: RecordingResource.new(recording.reload).serialize
       end
@@ -609,12 +609,12 @@ module Api
           return render_error("card_only", :unprocessable_content, type: recording.recordable_type)
         end
 
-        cible = openable_recordings.find(params.require(:card_column_id))
-        unless cible.recordable.is_a?(CardColumn) && cible.parent_id == recording.parent&.parent_id
+        target = openable_recordings.find(params.require(:card_column_id))
+        unless target.recordable.is_a?(CardColumn) && target.parent_id == recording.parent&.parent_id
           return render_error("column_of_same_table_required", :unprocessable_content)
         end
 
-        recording.recordable.move_to!(cible, actor: Current.user,
+        recording.recordable.move_to!(target, actor: Current.user,
                                       on_hold: ActiveModel::Type::Boolean.new.cast(params[:on_hold]) || false,
                                       position: params[:position])
         render json: RecordingResource.new(recording.reload).serialize
@@ -629,10 +629,10 @@ module Api
         # une LISTE (ou un groupe), du même projet ou d'un autre — le geste de
         # l'écran (`move_to_list!`), destination résolue dans ce qu'on peut ouvrir.
         if params[:destination_parent_id].present?
-          liste = openable_recordings.where(recordable_type: Recording::TODO_CONTAINER_TYPES)
+          list = openable_recordings.where(recordable_type: Recording::TODO_CONTAINER_TYPES)
                                      .find(params[:destination_parent_id])
           begin
-            recording.move_to_list!(liste, actor: Current.user)
+            recording.move_to_list!(list, actor: Current.user)
           rescue ArgumentError => e
             # La garde du modèle (seule une tâche de liste se déplace ainsi).
             return render_error("not_movable", :unprocessable_content, type: recording.recordable_type, reason: e.message)
@@ -642,19 +642,19 @@ module Api
         # Une LIGNE D'HEURES n'a pas d'outil : elle change de projet par son
         # propre geste (`Timesheet#deplacer_vers!`), qui porte ses gardes.
         if recording.recordable_type == "Timesheet"
-          cible = openable_projects.find(params.require(:target_project_id))
+          target = openable_projects.find(params.require(:target_project_id))
           begin
-            recording.recordable.deplacer_vers!(cible, par: Current.user)
+            recording.recordable.deplacer_vers!(target, par: Current.user)
           rescue Timesheet::DeplacementRefuse => e
-            statut = %i[admins_only read_only_project].include?(e.code) ? :forbidden : :unprocessable_content
-            return render_error(e.code.to_s, statut)
+            status = %i[admins_only read_only_project].include?(e.code) ? :forbidden : :unprocessable_content
+            return render_error(e.code.to_s, status)
           end
           return render json: RecordingResource.new(recording.reload).serialize
         end
         return render_error("not_movable", :unprocessable_content, type: recording.recordable_type) unless recording.movable?
 
-        cible = openable_projects.find(params.require(:target_project_id))
-        recording.move_to_project!(cible, actor: Current.user)
+        target = openable_projects.find(params.require(:target_project_id))
+        recording.move_to_project!(target, actor: Current.user)
         render json: RecordingResource.new(recording.reload).serialize
       end
 
@@ -672,15 +672,15 @@ module Api
           return render_error("not_copyable", :unprocessable_content, type: recording.recordable_type) if types.empty?
 
           destination = openable_recordings.where(recordable_type: types).find(params[:destination_parent_id])
-          copie = recording.copy_into!(destination, actor: Current.user,
+          copy = recording.copy_into!(destination, actor: Current.user,
                                                     include_comments: ActiveModel::Type::Boolean.new.cast(params[:include_comments]) || false)
-          return render json: RecordingResource.new(copie).serialize, status: :created
+          return render json: RecordingResource.new(copy).serialize, status: :created
         end
         return render_error("not_copyable", :unprocessable_content, type: recording.recordable_type) unless recording.copyable?
 
-        cible = openable_projects.find(params.require(:target_project_id))
-        copie = recording.copy_to_project!(cible, actor: Current.user)
-        render json: RecordingResource.new(copie).serialize, status: :created
+        target = openable_projects.find(params.require(:target_project_id))
+        copy = recording.copy_to_project!(target, actor: Current.user)
+        render json: RecordingResource.new(copy).serialize, status: :created
       end
 
       # ISC-441 / #549 — fusionner deux fiches Contacts : le {id} SURVIT, la
@@ -689,12 +689,12 @@ module Api
       # (`Contact#merge_into!`) — on ne les réécrit pas ici.
       def merge_contact
         recording = find_recording
-        autre = openable_recordings.find(params.require(:merged_recording_id))
-        unless recording.recordable_type == "Contact" && autre.recordable_type == "Contact"
+        other = openable_recordings.find(params.require(:merged_recording_id))
+        unless recording.recordable_type == "Contact" && other.recordable_type == "Contact"
           return render_error("not_a_contact", :unprocessable_content)
         end
 
-        Contact.transaction_rejouable { recording.recordable.reload.merge_into!(autre.recordable.reload, actor: Current.user) }
+        Contact.transaction_rejouable { recording.recordable.reload.merge_into!(other.recordable.reload, actor: Current.user) }
         render json: RecordingResource.new(recording.reload).serialize
       rescue Contact::MergeError => e
         render_error("merge_refused", :unprocessable_content, message: e.message)
@@ -958,9 +958,9 @@ module Api
             # ses @mentions, comme à l'écran (`CommentPosting.edit!`). Les fichiers
             # joints que l'éditeur de l'app renvoie sont résolus comme pour un
             # message : gardés, neufs (envoi direct) ou retirés.
-            corps = CorpsRicheAvecPieces.resoudre(params[:body], user: Current.user, hub: Current.hub,
+            body = CorpsRicheAvecPieces.resoudre(params[:body], user: Current.user, hub: Current.hub,
                                                                  existants: CorpsRicheAvecPieces.sgids_de(recordable.body))
-            CommentPosting.edit!(recording, actor: Current.user, body: corps, hub: Current.hub)
+            CommentPosting.edit!(recording, actor: Current.user, body: body, hub: Current.hub)
           else
             # Parité interface ↔ API — un document garde sa version d'avant.
             recordable.snapshot_version!(Current.user) if recordable.is_a?(Document)
@@ -975,13 +975,13 @@ module Api
         # 2026-10-27 — les champs d'une rétro (fiche projet, AAR, checklist…),
         # par la même porte que l'écran (`Retrospective#apply_fields!`).
         if recordable.is_a?(Retrospective)
-          champs = params.permit(:kind, :held_on, :facilitator_id, :follow_up_on, *Retrospective::TEXT_FIELDS,
+          fields = params.permit(:kind, :held_on, :facilitator_id, :follow_up_on, *Retrospective::TEXT_FIELDS,
                                  project_sheet: Retrospective::SHEET_ROWS.index_with { Retrospective::SHEET_COLUMNS },
                                  aar: Retrospective::AAR_AXES.index_with { Retrospective::AAR_COLUMNS },
                                  checklist: Retrospective::CHECKLIST_ITEMS,
                                  follow_up_observations: Retrospective::OBSERVATIONS)
-          if champs.to_h.any?
-            recordable.apply_fields!(champs)
+          if fields.to_h.any?
+            recordable.apply_fields!(fields)
             touched = true
           end
         end
@@ -1006,9 +1006,9 @@ module Api
         # cours. On n'appelle que si la valeur CHANGE, pour qu'un PATCH qui
         # renvoie l'état courant reste neutre (et idempotent).
         if params.key?(:meeting_mode) && recordable.is_a?(ScheduleEntry)
-          voulu = ActiveModel::Type::Boolean.new.cast(params[:meeting_mode]) || false
-          if voulu != recordable.meeting_mode?
-            recordable.set_meeting_mode!(voulu, Current.user)
+          wanted = ActiveModel::Type::Boolean.new.cast(params[:meeting_mode]) || false
+          if wanted != recordable.meeting_mode?
+            recordable.set_meeting_mode!(wanted, Current.user)
             touched = true
           end
         end
@@ -1026,9 +1026,9 @@ module Api
         # idempotent. La désignation par l'API abonne aussi, comme par l'écran —
         # le geste ne doit pas dépendre de la porte empruntée.
         if params.key?(:organizer_ids) && recordable.is_a?(ScheduleEntry)
-          nouveaux = recordable.designate_organizers!(params[:organizer_ids])
-          if nouveaux.any?
-            nouveaux.each { |u| recording.subscribe!(u) }
+          new = recordable.designate_organizers!(params[:organizer_ids])
+          if new.any?
+            new.each { |u| recording.subscribe!(u) }
             touched = true
           end
         end
@@ -1138,16 +1138,16 @@ module Api
         return unless recording&.recordable_type&.start_with?("Playbook")
 
         hub = recording.bucket.hub
-        lecture = request.get? || %w[comments subscribe unsubscribe boost unboost bookmark unbookmark read].include?(action_name)
-        permis = if recording.recordable_type == "PlaybookPage"
+        reading = request.get? || %w[comments subscribe unsubscribe boost unboost bookmark unbookmark read].include?(action_name)
+        allowed = if recording.recordable_type == "PlaybookPage"
           if action_name == "restore" then Playbook.gestionnaire?(Current.user, hub)
-          elsif lecture then playbook_lisible?(recording)
+          elsif reading then playbook_lisible?(recording)
           else recording.recordable.editable_by?(Current.user)
           end
         else
-          lecture || Playbook.gestionnaire?(Current.user, hub)
+          reading || Playbook.gestionnaire?(Current.user, hub)
         end
-        render_error("forbidden", :forbidden, type: recording.recordable_type) unless permis
+        render_error("forbidden", :forbidden, type: recording.recordable_type) unless allowed
       end
 
       def playbook_creation_permise?(type, parent)

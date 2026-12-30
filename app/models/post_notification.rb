@@ -26,8 +26,8 @@ class PostNotification
       end
     # #786 — pas de double coup : qui vient d'être @cité dans le corps a déjà
     # reçu sa notification « mention », plus parlante que « a publié ».
-    mentionnes = recording.mentions.map(&:mentioned_user)
-    recipients = recipients - [ actor ] - mentionnes
+    mentioned = recording.mentions.map(&:mentioned_user)
+    recipients = recipients - [ actor ] - mentioned
     # #785 (Basecamp art. 1079) — être prévenu, c'est suivre le fil. L'abonnement
     # se pose même si `notify!` écarte ensuite la notification (Shhh…, kind
     # coupé) : suivre un fil et recevoir une alerte sont deux réglages distincts.

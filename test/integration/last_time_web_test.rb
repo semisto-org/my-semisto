@@ -27,10 +27,10 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
     @septembre = @recording.recordable
   end
 
-  def recording_de(titre, quand, projet: @project, calendrier: @schedule, type: @type)
+  def recording_de(title, at_time, projet: @project, calendrier: @schedule, type: @type)
     recording = Recording.compose!(bucket: projet, creator: @orga, parent: calendrier,
-                                   recordable: ScheduleEntry.new(starts_at: quand, meeting_type: type),
-                                   title: titre)
+                                   recordable: ScheduleEntry.new(starts_at: at_time, meeting_type: type),
+                                   title: title)
     recording.recordable.designate_organizers!([ @orga.id ])
     recording
   end
@@ -86,10 +86,10 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
 
-    reprise = MeetingAction.find_by(schedule_entry_id: @septembre.id, carried_from_id: source.id)
-    assert_equal source.body, reprise.body
-    assert_equal @orga.id, reprise.owner_id
-    assert_equal @lecteur, reprise.created_by
+    resumption = MeetingAction.find_by(schedule_entry_id: @septembre.id, carried_from_id: source.id)
+    assert_equal source.body, resumption.body
+    assert_equal @orga.id, resumption.owner_id
+    assert_equal @lecteur, resumption.created_by
 
     # Les deux cibles rejouées : l'encart (« Reprendre » → « Reprise ») et le
     # relevé d'aujourd'hui, qui porte maintenant la ligne.
@@ -116,16 +116,16 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une action d'une réunion qu'on ne voit pas ne se reprend pas" do
-    ferme = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle", creator: @orga,
+    closed = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle", creator: @orga,
                             access: "invite_only")
-    ferme.project_memberships.create!(user: @orga)
-    calendrier = ferme.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    secrete = editer!("Semisto Day — huis clos", 10.days.ago, projet: ferme, calendrier: calendrier)
-    cachee = action!(secrete, "Ce que le lecteur ne doit pas voir")
+    closed.project_memberships.create!(user: @orga)
+    calendar = closed.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    secret = editer!("Semisto Day — huis clos", 10.days.ago, projet: closed, calendrier: calendar)
+    hidden = action!(secret, "Ce que le lecteur ne doit pas voir")
 
     connecter @lecteur
     assert_no_difference -> { MeetingAction.where(schedule_entry_id: @septembre.id).count } do
-      post carry_schedule_entry_last_time_path(@recording, action_id: cachee.id), as: :turbo_stream
+      post carry_schedule_entry_last_time_path(@recording, action_id: hidden.id), as: :turbo_stream
     end
     assert_redirected_to schedule_entry_path(@recording)
   end

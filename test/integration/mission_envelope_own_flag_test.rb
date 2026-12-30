@@ -62,11 +62,11 @@ class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
   def sign_in_portal(member) = get("/my/auth/verify", params: { token: MySemisto::Token.login_link(member) })
 
   test "le référent agrandit l'enveloppe par l'écran : ses heures restent retenues, un admin les valide" do
-    referent = members(:two_member)
-    @mission.update!(referent: referent)
-    flag = own_flag_for(referent)
+    lead = members(:two_member)
+    @mission.update!(referent: lead)
+    flag = own_flag_for(lead)
 
-    sign_in_portal(referent)
+    sign_in_portal(lead)
     patch "/my/missions/#{@mission.id}/envelope", params: { hours_envelope: "10" }
     assert_equal 10, @mission.reload.hours_envelope
     night!
@@ -175,10 +175,10 @@ class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
   end
 
   test "un agrandissement par quelqu'un d'autre vaut pour tous, y compris le premier qui avait agrandi" do
-    referent = members(:two_member)
-    @mission.update!(referent: referent)
-    flag = own_flag_for(referent)
-    raise_by_screen(referent, 10)
+    lead = members(:two_member)
+    @mission.update!(referent: lead)
+    flag = own_flag_for(lead)
+    raise_by_screen(lead, 10)
     night!
     assert_equal "pending", flag.reload.status
     assert_equal [ users(:two), 4 ], [ @mission.envelope_raised_by, @mission.envelope_before_raise ]
@@ -335,12 +335,12 @@ class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
   def gid(user) = user.to_global_id.to_s
 
   test "les heures du référent au-delà de l'enveloppe vont au groupe de pilotage, pas au référent" do
-    referent = members(:two_member)
-    @mission.update!(referent: referent)
+    lead = members(:two_member)
+    @mission.update!(referent: lead)
     InterfaceGrant.find_or_create_by!(user: users(:one), interface: "financio", hub: @hub)
-    Semos::Wallet.activate!(referent, accepted_version: SemosCharter::VERSION)
-    sheet(referent.user, hours: 3, worked_on: Date.new(2026, 10, 2))
-    sheet(referent.user, hours: 2, worked_on: Date.new(2026, 10, 9))
+    Semos::Wallet.activate!(lead, accepted_version: SemosCharter::VERSION)
+    sheet(lead.user, hours: 3, worked_on: Date.new(2026, 10, 2))
+    sheet(lead.user, hours: 2, worked_on: Date.new(2026, 10, 9))
     clear_enqueued_jobs
     Semos::Control.run!(on: Date.current)
     flag = SemosFlag.sole
@@ -349,11 +349,11 @@ class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
   end
 
   test "sans groupe de pilotage, les heures du référent vont aux admins du hub, sans lui" do
-    referent = members(:two_member)
-    @mission.update!(referent: referent)
-    Semos::Wallet.activate!(referent, accepted_version: SemosCharter::VERSION)
-    sheet(referent.user, hours: 3, worked_on: Date.new(2026, 10, 2))
-    sheet(referent.user, hours: 2, worked_on: Date.new(2026, 10, 9))
+    lead = members(:two_member)
+    @mission.update!(referent: lead)
+    Semos::Wallet.activate!(lead, accepted_version: SemosCharter::VERSION)
+    sheet(lead.user, hours: 3, worked_on: Date.new(2026, 10, 2))
+    sheet(lead.user, hours: 2, worked_on: Date.new(2026, 10, 9))
     clear_enqueued_jobs
     Semos::Control.run!(on: Date.current)
     flag = SemosFlag.sole

@@ -36,9 +36,9 @@ class ProjectMembersBlockTest < ActionDispatch::IntegrationTest
   test "la barre permanente reste LE chemin vers « Qui participe »" do
     get project_path(@project, ancienne: 1)
     assert_response :success
-    lien = css_select("[data-testid=pt-project-people]").sole
-    assert_equal project_people_path(@project), lien["href"]
+    link = css_select("[data-testid=pt-project-people]").sole
+    assert_equal project_people_path(@project), link["href"]
     # Les avatars y sont : c'est ce qui remplace le bloc retiré.
-    assert lien.css("img, span").any?, "la barre doit porter les avatars des membres"
+    assert link.css("img, span").any?, "la barre doit porter les avatars des membres"
   end
 end

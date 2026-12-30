@@ -93,7 +93,7 @@ class TrainingsController < ApplicationController
 
   def activity_params
     permitted = params.require(:project).permit(*Project::TRAINING_SETTINGS, *ParticipantList::BASE_PRICE_FIELDS, *SESSION_FIELDS)
-    %i[starts_on ends_on].each { |cle| permitted[cle] = nil if permitted.key?(cle) && permitted[cle].blank? }
+    %i[starts_on ends_on].each { |key| permitted[key] = nil if permitted.key?(key) && permitted[key].blank? }
     permitted
   end
 end

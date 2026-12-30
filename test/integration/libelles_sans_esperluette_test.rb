@@ -10,31 +10,31 @@ class LibellesSansEsperluetteTest < ActiveSupport::TestCase
   ESPERLUETTE = /\s&(amp;)?\s/
 
   test "aucune valeur de locale FR ne relie deux mots par « & »" do
-    coupables = []
-    Dir.glob(Rails.root.join("config/locales/*.yml")).sort.each do |fichier|
-      next if File.basename(fichier) == "en.yml"
-      arbre = YAML.load_file(fichier, aliases: true)
-      parcourir(arbre, []) do |chemin, valeur|
-        reste = NOMS_PROPRES.reduce(valeur) { |texte, nom| texte.gsub(nom, "") }
-        next unless reste.match?(ESPERLUETTE)
-        coupables << "#{File.basename(fichier)} — #{chemin.join(".")} : « #{valeur[0, 90]} »"
+    offenders = []
+    Dir.glob(Rails.root.join("config/locales/*.yml")).sort.each do |file|
+      next if File.basename(file) == "en.yml"
+      tree = YAML.load_file(file, aliases: true)
+      parcourir(tree, []) do |path, value|
+        remainder = NOMS_PROPRES.reduce(value) { |text, name| text.gsub(name, "") }
+        next unless remainder.match?(ESPERLUETTE)
+        offenders << "#{File.basename(file)} — #{path.join(".")} : « #{value[0, 90]} »"
       end
     end
 
-    assert_empty coupables, <<~MSG
-      #{coupables.size} libellé(s) FR portent un « & » : écrire « et » (ou reformuler).
+    assert_empty offenders, <<~MSG
+      #{offenders.size} libellé(s) FR portent un « & » : écrire « et » (ou reformuler).
       Un nom propre qui le garde s'ajoute à NOMS_PROPRES.
-      #{coupables.join("\n")}
+      #{offenders.join("\n")}
     MSG
   end
 
   private
 
-  def parcourir(noeud, chemin, &bloc)
-    case noeud
-    when Hash  then noeud.each { |k, v| parcourir(v, chemin + [ k.to_s ], &bloc) }
-    when Array then noeud.each_with_index { |v, i| parcourir(v, chemin + [ i.to_s ], &bloc) }
-    when String then bloc.call(chemin, noeud)
+  def parcourir(node, path, &block)
+    case node
+    when Hash  then node.each { |k, v| parcourir(v, path + [ k.to_s ], &block) }
+    when Array then node.each_with_index { |v, i| parcourir(v, path + [ i.to_s ], &block) }
+    when String then block.call(path, node)
     end
   end
 end

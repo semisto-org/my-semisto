@@ -203,9 +203,9 @@ module Public
       # Le champ « Code promo » n'apparaît que si un code actif vise cette activité.
       # Un code réservé à tout le TYPE d'activité (bon Semos « visite », bon-cadeau)
       # l'ouvre aussi (2026-12-09).
-      actifs = PromoCode.where(hub_id: @activity.hub_id, active: true)
-      @promo_offered = actifs.joins(:promo_code_activities).where(promo_code_activities: { project_id: @activity.id }).exists? ||
-                       (@activity.training_type_id.present? && actifs.where(training_type_id: @activity.training_type_id).exists?)
+      active = PromoCode.where(hub_id: @activity.hub_id, active: true)
+      @promo_offered = active.joins(:promo_code_activities).where(promo_code_activities: { project_id: @activity.id }).exists? ||
+                       (@activity.training_type_id.present? && active.where(training_type_id: @activity.training_type_id).exists?)
     end
 
     def use_public_locale(&action)

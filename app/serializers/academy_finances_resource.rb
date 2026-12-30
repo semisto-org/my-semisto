@@ -118,7 +118,7 @@ class AcademyFinancesResource
     end
   end
 
-  def self.activite(projet)
-    { id: projet.id, nom: projet.name, url: AcademyActivitiesResource.lien_session(projet) }
+  def self.activite(project)
+    { id: project.id, nom: project.name, url: AcademyActivitiesResource.lien_session(project) }
   end
 end

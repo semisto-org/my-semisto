@@ -31,12 +31,12 @@ class MeetingLinkV2Test < ApplicationSystemTestCase
   end
 
   teardown do
-    @identifiants_avant&.each { |cle, valeur| valeur.nil? ? ENV.delete(cle) : ENV[cle] = valeur }
+    @identifiants_avant&.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
   end
 
   def poser_les_identifiants!
-    @identifiants_avant = IDENTIFIANTS.keys.index_with { |cle| ENV[cle] }
-    IDENTIFIANTS.each { |cle, valeur| ENV[cle] = valeur }
+    @identifiants_avant = IDENTIFIANTS.keys.index_with { |key| ENV[key] }
+    IDENTIFIANTS.each { |key, value| ENV[key] = value }
   end
 
   def bascule_sur_le_hub!
@@ -66,17 +66,17 @@ class MeetingLinkV2Test < ApplicationSystemTestCase
   end
 
   test "sans Google branché, la raison se lit ; pas de débordement à 1280, 390 et 320 px" do
-    @identifiants_avant = IDENTIFIANTS.keys.index_with { |cle| ENV[cle] }
-    IDENTIFIANTS.each_key { |cle| ENV.delete(cle) }
+    @identifiants_avant = IDENTIFIANTS.keys.index_with { |key| ENV[key] }
+    IDENTIFIANTS.each_key { |key| ENV.delete(key) }
     sign_in_as @moi
     bascule_sur_le_hub!
-    [ 1280, 390, 320 ].each do |largeur|
-      en_mobile(largeur: largeur, hauteur: 900) do
+    [ 1280, 390, 320 ].each do |width|
+      en_mobile(largeur: width, hauteur: 900) do
         visit "/app/meetings/#{@rec.id}"
         assert_selector "[data-testid=meeting-link-unavailable]", text: "Visio Google pas encore branchée", wait: ATTENTE_SERVEUR
         assert_no_selector "[data-testid=meeting-link-create]"
-        assert_not deborde?, "la page déborde à #{largeur} px"
-        screenshot_fullpage "reunion-visio-indisponible-#{largeur}"
+        assert_not deborde?, "la page déborde à #{width} px"
+        screenshot_fullpage "reunion-visio-indisponible-#{width}"
       end
     end
   end

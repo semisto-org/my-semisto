@@ -20,7 +20,7 @@ class TrainerActivityScreen
 
   def as_json(*)
     entries = sessions.map(&:recordable)
-    places = trainer_activity_places(activity, entries)
+    seats_list = trainer_activity_places(activity, entries)
     tools = sheet.trainer_tools
     {
       id: activity.id,
@@ -40,7 +40,7 @@ class TrainerActivityScreen
           album_input: tools && !entry.cancelled? ? entry.photo_album_url.to_s : nil
         }
       end,
-      places: places,
+      places: seats_list,
       program: AcademySessionProgramResource.for_member(activity),
       seats: {
         confirmed: t("my_semisto.trainer.confirmed", count: seats.taken),

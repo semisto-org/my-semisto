@@ -40,10 +40,10 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
 
   # Inventer une échéance à une tâche qui n'en a pas serait décider à sa place.
   test "une tâche sans échéance n'est pas touchée par un décalage" do
-    sans = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    without = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
                               recordable: Todo.new, title: "Sans date")
-    post bulk_todoset_todos_path(@todoset), params: { bulk_action: "shift", days: 7, ids: [ sans.id ] }
-    assert_nil sans.recordable.reload.due_on
+    post bulk_todoset_todos_path(@todoset), params: { bulk_action: "shift", days: 7, ids: [ without.id ] }
+    assert_nil without.recordable.reload.due_on
     # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
     get response.location, params: { ancienne: 1 }
     assert_match "Aucune tâche décalée", response.body
@@ -55,10 +55,10 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
   end
 
   test "assigner tout le lot" do
-    autre = users(:two)
-    @project.project_memberships.find_or_create_by!(user: autre)
-    bulk("assign", assignee_ids: [ autre.id ])
-    assert_equal [ [ autre.id ] ] * 3, @taches.map { |t| t.recordable.reload.assignee_ids }
+    other = users(:two)
+    @project.project_memberships.find_or_create_by!(user: other)
+    bulk("assign", assignee_ids: [ other.id ])
+    assert_equal [ [ other.id ] ] * 3, @taches.map { |t| t.recordable.reload.assignee_ids }
   end
 
   test "déplacer le lot vers une autre liste" do
@@ -67,10 +67,10 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
   end
 
   test "déplacer vers un GROUPE, comme le geste unitaire sait le faire" do
-    groupe = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    group = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
                                 recordable: TodoGroup.new, title: "Verger")
-    bulk("move", target_id: groupe.id)
-    assert_equal [ groupe.id ] * 3, @taches.map { |t| t.reload.parent_id }
+    bulk("move", target_id: group.id)
+    assert_equal [ group.id ] * 3, @taches.map { |t| t.reload.parent_id }
   end
 
   test "archiver le lot" do
@@ -111,17 +111,17 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
   # La sélection est relue par la VISIBILITÉ, jamais prise du client : un id
   # d'un autre projet ne doit pas entrer dans le lot.
   test "une tâche d'un autre todoset ne peut pas être emportée" do
-    ailleurs = Project.create!(hub: @hub, name: "Ailleurs", kind: "circle", creator: @user)
-    ailleurs.project_memberships.find_or_create_by!(user: @user)
-    autre_set = ailleurs.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    autre_liste = Recording.compose!(bucket: ailleurs, creator: @user, parent: autre_set,
+    elsewhere = Project.create!(hub: @hub, name: "Ailleurs", kind: "circle", creator: @user)
+    elsewhere.project_memberships.find_or_create_by!(user: @user)
+    other_set = elsewhere.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    other_list = Recording.compose!(bucket: elsewhere, creator: @user, parent: other_set,
                                      recordable: Todolist.new, title: "Là-bas")
-    etrangere = Recording.compose!(bucket: ailleurs, creator: @user, parent: autre_liste,
+    foreign = Recording.compose!(bucket: elsewhere, creator: @user, parent: other_list,
                                    recordable: Todo.new(due_on: Date.new(2026, 9, 1)), title: "Pas à toi")
 
     post bulk_todoset_todos_path(@todoset),
-         params: { bulk_action: "shift", days: 7, ids: @taches.map(&:id) + [ etrangere.id ] }
-    assert_equal Date.new(2026, 9, 1), etrangere.recordable.reload.due_on, "elle n'appartient pas à ce todoset"
+         params: { bulk_action: "shift", days: 7, ids: @taches.map(&:id) + [ foreign.id ] }
+    assert_equal Date.new(2026, 9, 1), foreign.recordable.reload.due_on, "elle n'appartient pas à ce todoset"
   end
 
   test "la page porte les cases et la barre" do
@@ -142,11 +142,11 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
 
   # 3e relecture #292 : l'assignation en masse tient la borne AVANT d'écrire.
   test "assigner en masse un utilisateur d'un autre hub : alerte, aucune assignation, aucune notification" do
-    etranger = User.create!(email_address: "etrangere@exemple.org", first_name: "Etrangere", last_name: "Exemple",
+    foreign = User.create!(email_address: "etrangere@exemple.org", first_name: "Etrangere", last_name: "Exemple",
                             password: "secret-secret-1")
-    hubs(:catalunya).memberships.create!(user: etranger, role: "member")
-    assert_no_difference -> { Notification.where(recipient: etranger).count } do
-      bulk("assign", assignee_ids: [ @user.id, etranger.id ])
+    hubs(:catalunya).memberships.create!(user: foreign, role: "member")
+    assert_no_difference -> { Notification.where(recipient: foreign).count } do
+      bulk("assign", assignee_ids: [ @user.id, foreign.id ])
     end
     assert_response :redirect
     assert_equal I18n.t("flash.todos.assignees_not_members"), flash[:alert]

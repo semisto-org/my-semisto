@@ -193,8 +193,8 @@ class ConceptTilesTest < ActionDispatch::IntegrationTest
       get project_conception_editor_path(@design)
       assert_response :success
 
-      assert_select '[data-testid="tile-layer"]' do |elements|
-        layer = elements.first
+      assert_select '[data-testid="tile-layer"]' do |items|
+        layer = items.first
         image = css_select('[data-testid="background-image"]').first
         assert_equal image["transform"], layer["transform"],
                      "la couche de tuiles porte EXACTEMENT la pose de l'image de fond"

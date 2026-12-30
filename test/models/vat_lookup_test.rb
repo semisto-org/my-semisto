@@ -18,8 +18,8 @@ class VatLookupTest < ActiveSupport::TestCase
               "address" => "Fonds d' Ahinvaux 1\n5530 Yvoir" }.freeze
 
   test "VIES rend le nom et l'adresse du siège, découpée en rue, code postal et ville" do
-    vies, calls = vies_returning(SEMISTO)
-    result = vies.lookup("be 0790.631.657")
+    lives, calls = vies_returning(SEMISTO)
+    result = lives.lookup("be 0790.631.657")
 
     assert_equal [ "/taxation_customs/vies/rest-api/ms/BE/vat/0790631657" ], calls
     assert result.valid
@@ -40,28 +40,28 @@ class VatLookupTest < ActiveSupport::TestCase
 
   test "un État membre saturé : on réessaie une fois, puis on rend nil (rien n'est inventé)" do
     busy = { "isValid" => false, "userError" => "MS_MAX_CONCURRENT_REQ", "name" => "---", "address" => "---" }
-    vies, calls = vies_returning([ busy, SEMISTO ])
-    assert_equal "ASBL Semisto", vies.lookup("BE0790631657").name
+    lives, calls = vies_returning([ busy, SEMISTO ])
+    assert_equal "ASBL Semisto", lives.lookup("BE0790631657").name
     assert_equal 2, calls.size
 
-    vies, calls = vies_returning(busy)
-    assert_nil vies.lookup("BE0790631657")
+    lives, calls = vies_returning(busy)
+    assert_nil lives.lookup("BE0790631657")
     assert_equal 2, calls.size
 
     assert_nil ViesClient.new(http: ->(_uri) { [ 503, "" ] }, pause: 0).lookup("BE0790631657")
   end
 
   test "un numéro inexistant dans VIES ou mal formé" do
-    vies, = vies_returning({ "isValid" => false, "userError" => "INVALID", "name" => "---", "address" => "---" })
-    assert_equal false, vies.lookup("BE0790631657").valid
+    lives, = vies_returning({ "isValid" => false, "userError" => "INVALID", "name" => "---", "address" => "---" })
+    assert_equal false, lives.lookup("BE0790631657").valid
 
-    vies, calls = vies_returning(SEMISTO)
-    assert_nil vies.lookup("BE0790631658") # clé modulo 97 fausse : on ne demande même pas
+    lives, calls = vies_returning(SEMISTO)
+    assert_nil lives.lookup("BE0790631658") # clé modulo 97 fausse : on ne demande même pas
     assert_empty calls
   end
 
   test "la recherche dit si l'entreprise est sur Peppol, 0208 puis 9925, et rien quand Recommand manque" do
-    vies, = vies_returning(SEMISTO)
+    lives, = vies_returning(SEMISTO)
     verified = []
     recommand = Object.new
     recommand.define_singleton_method(:verify_recipient) do |address|
@@ -69,7 +69,7 @@ class VatLookupTest < ActiveSupport::TestCase
       { "isValid" => address.start_with?("9925:") }
     end
 
-    data = VatLookup.call("BE0790631657", vies: vies, recommand: recommand)
+    data = VatLookup.call("BE0790631657", vies: lives, recommand: recommand)
     assert_equal true, data[:found]
     assert_equal "Fonds d' Ahinvaux 1", data[:street]
     assert_equal true, data[:peppol]
@@ -77,12 +77,12 @@ class VatLookupTest < ActiveSupport::TestCase
     assert_equal [ "0208:0790631657", "9925:BE0790631657" ], verified
 
     recommand.define_singleton_method(:verify_recipient) { |_address| { "isValid" => false } }
-    assert_equal false, VatLookup.call("BE0790631657", vies: vies, recommand: recommand)[:peppol]
+    assert_equal false, VatLookup.call("BE0790631657", vies: lives, recommand: recommand)[:peppol]
 
     recommand.define_singleton_method(:verify_recipient) { |_address| raise RecommandClient::Error, "Recommand a répondu 500" }
-    assert_nil VatLookup.call("BE0790631657", vies: vies, recommand: recommand)[:peppol]
+    assert_nil VatLookup.call("BE0790631657", vies: lives, recommand: recommand)[:peppol]
 
-    assert_nil VatLookup.call("BE0790631657", vies: vies)[:peppol] # clés absentes sous test
-    assert_nil VatLookup.call("12", vies: vies)
+    assert_nil VatLookup.call("BE0790631657", vies: lives)[:peppol] # clés absentes sous test
+    assert_nil VatLookup.call("12", vies: lives)
   end
 end

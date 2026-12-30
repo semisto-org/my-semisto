@@ -47,12 +47,12 @@ class HerbierMembre
 
   def as_json(*)
     herbarium = MySemisto::Herbarium.new(member, today: @today)
-    tampon = ->(s) { self.class.tampon(s, today: @today) }
+    buffer = ->(s) { self.class.tampon(s, today: @today) }
     {
       vide: herbarium.empty?,
       compteurs: { cueillis: herbarium.collected.size, depuis: herbarium.since_year, a_cueillir: herbarium.to_collect.size },
-      a_cueillir: herbarium.to_collect.map(&tampon),
-      annees: herbarium.by_year.map { |annee, stamps| { annee: annee, tampons: stamps.map(&tampon) } },
+      a_cueillir: herbarium.to_collect.map(&buffer),
+      annees: herbarium.by_year.map { |year, stamps| { annee: year, tampons: stamps.map(&buffer) } },
       # « Voir mes activités » de l'herbier vide : pas pour qui n'est que formateur (`my_semisto_trainings_entry?`).
       activites: !MySemisto::TrainerActivities.for(member).any? || MySemisto::AccessibleActivities.for(member).beyond_training_any?
     }

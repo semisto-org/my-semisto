@@ -26,8 +26,8 @@ class DesignTimeTrackingTest < ActiveSupport::TestCase
   end
 
   test "un GABARIT de chantier ne naît PAS pointable" do
-    gabarit = chantier!(name: "Gabarit design", is_template: true)
-    assert_not gabarit.time_tracking_enabled?, "on ne pointe pas des heures sur un modèle de chantier"
+    template = chantier!(name: "Gabarit design", is_template: true)
+    assert_not template.time_tracking_enabled?, "on ne pointe pas des heures sur un modèle de chantier"
   end
 
   # La borne qui distingue cette règle d'un défaut de colonne : l'API (#1138) laisse un
@@ -45,46 +45,46 @@ class DesignTimeTrackingTest < ActiveSupport::TestCase
   # un admin qui coupe le suivi du temps garde sa décision, y compris après un
   # archivage/restauration du chantier.
   test "un chantier existant n'est jamais repointé par la règle de naissance" do
-    projet = chantier!
-    projet.update!(time_tracking_enabled: false)
-    projet.update!(name: "Chantier renommé")
+    project = chantier!
+    project.update!(time_tracking_enabled: false)
+    project.update!(name: "Chantier renommé")
 
-    assert_not projet.reload.time_tracking_enabled?, "la décision de l'admin survit à toute mise à jour"
+    assert_not project.reload.time_tracking_enabled?, "la décision de l'admin survit à toute mise à jour"
   end
 
   # La règle est bornée au design : elle ne déplace pas le défaut des autres kinds,
   # explicitement hors périmètre de #1138 comme de celle-ci.
   test "les autres types de projet gardent le défaut false" do
     %w[circle academy].each do |kind|
-      projet = Project.create!(hub: @hub, name: "Projet #{kind}", kind: kind, creator: @user)
-      assert_not projet.time_tracking_enabled?, "#{kind} garde le défaut false"
+      project = Project.create!(hub: @hub, name: "Projet #{kind}", kind: kind, creator: @user)
+      assert_not project.time_tracking_enabled?, "#{kind} garde le défaut false"
     end
   end
 
   # ── Le rattrapage des chantiers déjà nés ───────────────────────────────────
 
   test "la passe active les chantiers éteints, et rien d'autre" do
-    eteint   = chantier!(name: "Chantier éteint", time_tracking_enabled: false)
-    allume   = chantier!(name: "Chantier allumé", time_tracking_enabled: true)
-    gabarit  = chantier!(name: "Gabarit", is_template: true, time_tracking_enabled: false)
-    ordinaire = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user,
+    off   = chantier!(name: "Chantier éteint", time_tracking_enabled: false)
+    on   = chantier!(name: "Chantier allumé", time_tracking_enabled: true)
+    template  = chantier!(name: "Gabarit", is_template: true, time_tracking_enabled: false)
+    ordinary = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user,
                                 time_tracking_enabled: false)
 
     EnableTimeTrackingOnDesignProjects.backfill!
 
-    assert eteint.reload.time_tracking_enabled?, "le chantier qui ne l'avait pas devient pointable"
-    assert allume.reload.time_tracking_enabled?, "celui qui l'avait le garde"
-    assert_not gabarit.reload.time_tracking_enabled?, "un gabarit reste hors du pointage"
-    assert_not ordinaire.reload.time_tracking_enabled?, "le défaut false reste le bon pour un projet ordinaire"
+    assert off.reload.time_tracking_enabled?, "le chantier qui ne l'avait pas devient pointable"
+    assert on.reload.time_tracking_enabled?, "celui qui l'avait le garde"
+    assert_not template.reload.time_tracking_enabled?, "un gabarit reste hors du pointage"
+    assert_not ordinary.reload.time_tracking_enabled?, "le défaut false reste le bon pour un projet ordinaire"
   end
 
   test "la passe est rejouable — la repasser ne change rien" do
-    eteint = chantier!(name: "Chantier éteint", time_tracking_enabled: false)
-    gabarit = chantier!(name: "Gabarit", is_template: true, time_tracking_enabled: false)
+    off = chantier!(name: "Chantier éteint", time_tracking_enabled: false)
+    template = chantier!(name: "Gabarit", is_template: true, time_tracking_enabled: false)
 
     3.times { EnableTimeTrackingOnDesignProjects.backfill! }
 
-    assert eteint.reload.time_tracking_enabled?
-    assert_not gabarit.reload.time_tracking_enabled?
+    assert off.reload.time_tracking_enabled?
+    assert_not template.reload.time_tracking_enabled?
   end
 end

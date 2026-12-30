@@ -39,17 +39,17 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/administratio/suppliers", headers: @auth
     assert_response :success
-    corps = response.parsed_body["suppliers"]
-    assert_equal 2, corps["total_count"]
-    assert_equal false, corps["capped"]
-    assert_equal({ "expenses_excl_vat_cents" => 11_500, "revenues_excl_vat_cents" => 0, "to_pay_cents" => 12_100 }, corps["totals"])
+    body = response.parsed_body["suppliers"]
+    assert_equal 2, body["total_count"]
+    assert_equal false, body["capped"]
+    assert_equal({ "expenses_excl_vat_cents" => 11_500, "revenues_excl_vat_cents" => 0, "to_pay_cents" => 12_100 }, body["totals"])
 
     brico = lignes.find { |l| l["contact_id"] == @brico.id }
     assert_equal [ "Brico Exemple", "supplier", 2, 10_500, 12_705, 12_100, "compta@brico.exemple.org" ],
                  brico.values_at("name", "role", "expenses_count", "expenses_excl_vat_cents", "expenses_incl_vat_cents", "to_pay_cents", "email")
-    papeterie = lignes.find { |l| l["name"] == "Papeterie Exemple" }
-    assert_nil papeterie["contact_id"]
-    assert_equal "2026-03-10", papeterie["last_piece_on"]
+    stationery = lignes.find { |l| l["name"] == "Papeterie Exemple" }
+    assert_nil stationery["contact_id"]
+    assert_equal "2026-03-10", stationery["last_piece_on"]
   end
 
   test "filtres : année, structure, recherche, rôle et tri" do
@@ -74,8 +74,8 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
     get "/api/v1/administratio/suppliers", params: { structure_id: structure.id }, headers: @auth
     assert_equal [ "Atelier Exemple" ], lignes.map { _1["name"] }
 
-    etrangere = @other_hub.structures.create!(name: "Structure d'ailleurs")
-    get "/api/v1/administratio/suppliers", params: { structure_id: etrangere.id }, headers: @auth
+    foreign = @other_hub.structures.create!(name: "Structure d'ailleurs")
+    get "/api/v1/administratio/suppliers", params: { structure_id: foreign.id }, headers: @auth
     assert_response :not_found
   end
 
@@ -83,9 +83,9 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
     3.times { |i| depense(supplier: "Fournisseur #{i}", euros: 1) }
     Api::V1::Administratio::SuppliersController.plafond = 2
     get "/api/v1/administratio/suppliers", headers: @auth
-    corps = response.parsed_body["suppliers"]
-    assert_equal [ 3, 2, true, 2 ], [ corps["total_count"], corps["cap"], corps["capped"], corps["rows"].size ]
-    assert_equal 300, corps.dig("totals", "expenses_excl_vat_cents")
+    body = response.parsed_body["suppliers"]
+    assert_equal [ 3, 2, true, 2 ], [ body["total_count"], body["cap"], body["capped"], body["rows"].size ]
+    assert_equal 300, body.dig("totals", "expenses_excl_vat_cents")
   ensure
     Api::V1::Administratio::SuppliersController.plafond = Api::V1::Administratio::SuppliersController::CAP
   end
@@ -104,8 +104,8 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
     assert_equal [ "revenue", "expense" ], f["recent_pieces"].map { _1["type"] }
     assert_equal [ 2026 ], f["years"]
 
-    autre = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
-    get "/api/v1/administratio/suppliers/#{autre.id}", headers: @auth
+    other = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
+    get "/api/v1/administratio/suppliers/#{other.id}", headers: @auth
     assert_response :not_found
   end
 
@@ -141,9 +141,9 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/administratio/suppliers/#{@brico.id}/field", params: { field: "vat_number", value: "BE123" }, headers: @auth, as: :json
     assert_response :unprocessable_content
-    erreur = response.parsed_body["error"]
-    assert_equal [ "invalid", "vat_number", "BE123" ], erreur.values_at("code", "field", "value")
-    assert erreur["messages"].any?
+    error = response.parsed_body["error"]
+    assert_equal [ "invalid", "vat_number", "BE123" ], error.values_at("code", "field", "value")
+    assert error["messages"].any?
     assert_equal "BE0790631657", @brico.reload.vat_number
 
     # Ce que la cellule n'édite pas, l'API ne l'édite pas.
@@ -169,14 +169,14 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
   end
 
   test "édition en ligne : jamais un contact d'un autre hub, jamais sans le scope" do
-    autre = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
-    patch "/api/v1/administratio/suppliers/#{autre.id}/field", params: { field: "email", value: "x@exemple.org" }, headers: @auth, as: :json
+    other = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
+    patch "/api/v1/administratio/suppliers/#{other.id}/field", params: { field: "email", value: "x@exemple.org" }, headers: @auth, as: :json
     assert_response :not_found
-    assert_nil autre.reload.email
+    assert_nil other.reload.email
 
-    lecture = ApiToken.create!(user: @user, hub: @hub, name: "p", scopes: %w[projecto])
+    reading = ApiToken.create!(user: @user, hub: @hub, name: "p", scopes: %w[projecto])
     patch "/api/v1/administratio/suppliers/#{@brico.id}/field", params: { field: "email", value: "x@exemple.org" },
-                                                                 headers: { "Authorization" => "Bearer #{lecture.raw_token}" }, as: :json
+                                                                 headers: { "Authorization" => "Bearer #{reading.raw_token}" }, as: :json
     assert_response :forbidden
   end
 

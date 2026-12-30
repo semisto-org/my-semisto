@@ -100,8 +100,8 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
     Membership.find_by(user: @user, hub: @hub).update!(role: "admin")
 
     get hub_settings_root_path(ancienne: 1)
-    assert_select "[data-testid=hub-settings-trash-link]", 1 do |noeuds|
-      assert_equal "/app/hub/settings/trash", noeuds.first["href"],
+    assert_select "[data-testid=hub-settings-trash-link]", 1 do |nodes|
+      assert_equal "/app/hub/settings/trash", nodes.first["href"],
         "un écran qu'aucun lien ne désigne n'existe que pour qui connaît son URL"
     end
   end

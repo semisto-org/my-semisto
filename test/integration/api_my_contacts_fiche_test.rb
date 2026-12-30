@@ -86,11 +86,11 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
   end
 
   test "l'historique Academy n'apparaît qu'à qui a aussi la lentille Academy" do
-    projet = Project.create!(hub: @hub, name: "Concevoir sa forêt comestible", kind: "academy", creator: @moi,
+    project = Project.create!(hub: @hub, name: "Concevoir sa forêt comestible", kind: "academy", creator: @moi,
                              starts_on: 20.days.from_now.to_date, ends_on: 20.days.from_now.to_date, access: "invite_only")
-    projet.project_memberships.create!(user: @moi)
-    projet.participant_list_root(creator: @moi)
-    Recording.compose!(bucket: projet, creator: @moi, parent: projet.training_root,
+    project.project_memberships.create!(user: @moi)
+    project.participant_list_root(creator: @moi)
+    Recording.compose!(bucket: project, creator: @moi, parent: project.training_root,
                        recordable: Participant.new(contact: @lea, status: "registered", source: "manual"), title: @lea.display_name)
 
     assert_nil fiche(@lea)["academy"]
@@ -111,9 +111,9 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
                                   as: :json, headers: MEME_ORIGINE
     end
     assert_response :created
-    corps = JSON.parse(response.body)
-    zoe = @hub.contacts.find(corps.dig("contact", "id"))
-    assert_equal "/app/contacts/#{zoe.id}", corps.dig("contact", "url")
+    body = JSON.parse(response.body)
+    zoe = @hub.contacts.find(body.dig("contact", "id"))
+    assert_equal "/app/contacts/#{zoe.id}", body.dig("contact", "url")
     assert_equal %w[Bénévole Nouveau], zoe.tags.map(&:name).sort
     assert_equal 1, @hub.tags.where("LOWER(name) = ?", "bénévole").count
     assert_includes zoe.notes.to_s, "Rencontrée au marché"
@@ -180,30 +180,30 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
   end
   # Epic #355 (P4) : l'opt-out d'adhésion (inscription Academy) est visible et daté.
   test "la fiche dit le déclin d'adhésion, sauf encodage admin, opt-in plus récent ou adhésion entre-temps" do
-    declinee = @hub.contacts.create!(kind: "person", first_name: "Non", last_name: "Merci", email: "nonmerci@exemple.org")
-    Participant.create!(contact: declinee, status: "registered", source: "form", membership_opt_in: false)
-    assert fiche(declinee)["contact"]["adhesion_declinee"].present?
+    declined = @hub.contacts.create!(kind: "person", first_name: "Non", last_name: "Merci", email: "nonmerci@exemple.org")
+    Participant.create!(contact: declined, status: "registered", source: "form", membership_opt_in: false)
+    assert fiche(declined)["contact"]["adhesion_declinee"].present?
 
-    jamais_vue = @hub.contacts.create!(kind: "person", first_name: "Oui", last_name: "Merci", email: "ouimerci@exemple.org")
-    assert_nil fiche(jamais_vue)["contact"]["adhesion_declinee"]
+    never_view = @hub.contacts.create!(kind: "person", first_name: "Oui", last_name: "Merci", email: "ouimerci@exemple.org")
+    assert_nil fiche(never_view)["contact"]["adhesion_declinee"]
 
     # Un encodage admin ou import (source manual) n'est pas un déclin : la personne n'a jamais vu la case.
-    encodee = @hub.contacts.create!(kind: "person", first_name: "Enco", last_name: "Dée", email: "encodee@exemple.org")
-    Participant.create!(contact: encodee, status: "registered", source: "manual")
-    assert_nil fiche(encodee)["contact"]["adhesion_declinee"]
+    encoded = @hub.contacts.create!(kind: "person", first_name: "Enco", last_name: "Dée", email: "encodee@exemple.org")
+    Participant.create!(contact: encoded, status: "registered", source: "manual")
+    assert_nil fiche(encoded)["contact"]["adhesion_declinee"]
 
     # Une inscription plus récente avec opt-in efface la mention.
-    revenu = @hub.contacts.create!(kind: "person", first_name: "Revenu", last_name: "Membre", email: "revenu@exemple.org")
-    Participant.create!(contact: revenu, status: "registered", source: "form", membership_opt_in: false, created_at: 1.year.ago)
-    Participant.create!(contact: revenu, status: "registered", source: "form", membership_opt_in: true)
-    assert_nil fiche(revenu)["contact"]["adhesion_declinee"]
+    income = @hub.contacts.create!(kind: "person", first_name: "Revenu", last_name: "Membre", email: "revenu@exemple.org")
+    Participant.create!(contact: income, status: "registered", source: "form", membership_opt_in: false, created_at: 1.year.ago)
+    Participant.create!(contact: income, status: "registered", source: "form", membership_opt_in: true)
+    assert_nil fiche(income)["contact"]["adhesion_declinee"]
 
     # Devenu membre du hub entre-temps : la mention disparaît.
-    liee = @hub.contacts.create!(kind: "person", first_name: "Ral", last_name: "Liée", email: "ralliee@exemple.org")
-    Participant.create!(contact: liee, status: "registered", source: "form", membership_opt_in: false)
-    membre = Member.for_email!(liee.email, name: liee.display_name)
-    MemberEnrollment.create!(member: membre, hub: @hub, status: "active", joined_on: Date.current)
-    liee.update!(member: membre)
-    assert_nil fiche(liee)["contact"]["adhesion_declinee"]
+    linked = @hub.contacts.create!(kind: "person", first_name: "Ral", last_name: "Liée", email: "ralliee@exemple.org")
+    Participant.create!(contact: linked, status: "registered", source: "form", membership_opt_in: false)
+    member = Member.for_email!(linked.email, name: linked.display_name)
+    MemberEnrollment.create!(member: member, hub: @hub, status: "active", joined_on: Date.current)
+    linked.update!(member: member)
+    assert_nil fiche(linked)["contact"]["adhesion_declinee"]
   end
 end

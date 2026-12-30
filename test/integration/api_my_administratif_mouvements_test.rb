@@ -36,18 +36,18 @@ class ApiMyAdministratifMouvementsTest < ActionDispatch::IntegrationTest
   test "la coquille : barre (Mouvements vers la v2), exercice, colonnes de la personne" do
     get URL, params: { fiscal_year: "2026" }
     assert_response :success
-    corps = response.parsed_body["administratif_mouvements"]
-    assert_equal 2026, corps.dig("contexte", "exercice")
-    entree = corps.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "transactions" }
-    assert_match %r{\A/app/administration/transactions\?}, entree["url"]
-    assert_equal "transactions", corps.dig("colonnes", "table")
-    assert_includes corps.dig("colonnes", "ordre"), "credit"
-    assert_includes corps.dig("colonnes", "requises"), "counterpart"
+    body = response.parsed_body["administratif_mouvements"]
+    assert_equal 2026, body.dig("contexte", "exercice")
+    entry = body.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "transactions" }
+    assert_match %r{\A/app/administration/transactions\?}, entry["url"]
+    assert_equal "transactions", body.dig("colonnes", "table")
+    assert_includes body.dig("colonnes", "ordre"), "credit"
+    assert_includes body.dig("colonnes", "requises"), "counterpart"
   end
 
   test "les colonnes : retenues par personne, la contrepartie ne se masque pas, retour au défaut" do
-    ordre = %w[counterpart date] + (Administratio::TableColumns::TABLES["transactions"][:columns] - %w[counterpart date])
-    patch "/api/v1/my/administration/columns/transactions", params: { order: ordre, hidden: %w[memo counterpart] }, as: :json, headers: MEME_ORIGINE
+    order = %w[counterpart date] + (Administratio::TableColumns::TABLES["transactions"][:columns] - %w[counterpart date])
+    patch "/api/v1/my/administration/columns/transactions", params: { order: order, hidden: %w[memo counterpart] }, as: :json, headers: MEME_ORIGINE
     assert_response :success
     assert_equal %w[memo], @user.reload.view_preference("administratio:columns:transactions")["hidden"], "la contrepartie ne se masque pas"
     get URL
@@ -67,9 +67,9 @@ class ApiMyAdministratifMouvementsTest < ActionDispatch::IntegrationTest
     assert_equal "created", m["journal"].first["action"]
     assert_nil m["exercice_cloture"]
 
-    depense = @hub.expenses.create!(name: "Plants", supplier: "Pépinière Exemple", amount_excl_vat_euros: "12", vat_rate: "exempt",
+    expense = @hub.expenses.create!(name: "Plants", supplier: "Pépinière Exemple", amount_excl_vat_euros: "12", vat_rate: "exempt",
                                     status: "planned", payment_type: "bank_transfer", invoice_date: Date.new(2026, 3, 10), structure: @structure)
-    tx.reconcile_with!(depense)
+    tx.reconcile_with!(expense)
     get "#{URL}/#{tx.id}"
     assert_equal({ "possible" => false, "motif_requis" => true, "refus" => "rapprochee" }, response.parsed_body.dig("mouvement", "suppression"))
   end
@@ -84,8 +84,8 @@ class ApiMyAdministratifMouvementsTest < ActionDispatch::IntegrationTest
   end
 
   test "un mouvement d'un autre hub : 404" do
-    autre = CashAccount.caisse_for(hubs(:catalunya), structure: Structure.default_for(hubs(:catalunya)))
-    tx = autre.transactions.create!(date: Date.new(2026, 3, 10), amount_euros: "5", direction: "in", counterpart: "Ailleurs")
+    other = CashAccount.caisse_for(hubs(:catalunya), structure: Structure.default_for(hubs(:catalunya)))
+    tx = other.transactions.create!(date: Date.new(2026, 3, 10), amount_euros: "5", direction: "in", counterpart: "Ailleurs")
     get "#{URL}/#{tx.id}"
     assert_response :not_found
   end
@@ -94,10 +94,10 @@ class ApiMyAdministratifMouvementsTest < ActionDispatch::IntegrationTest
     tx = Transaction.new(cash_account: @caisse, date: Date.current, direction: "out", counterpart: "X")
     tx.amount_euros = "12.345,67"
     assert_equal(-1_234_567, (tx.valid? && tx.amount_cents))
-    [ "1.234", "abc", "12,345" ].each do |saisie|
-      tx.amount_euros = saisie
-      assert_not tx.valid?, saisie
-      assert tx.errors.of_kind?(:amount_euros, :montant_illisible), saisie
+    [ "1.234", "abc", "12,345" ].each do |input|
+      tx.amount_euros = input
+      assert_not tx.valid?, input
+      assert tx.errors.of_kind?(:amount_euros, :montant_illisible), input
     end
     tx.amount_euros = "1 234,56"
     assert tx.valid?

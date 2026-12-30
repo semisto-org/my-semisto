@@ -66,14 +66,14 @@ class EventMinutesTest < ActionDispatch::IntegrationTest
     nova = User.nova
     @project.project_memberships.find_or_create_by!(user: nova)
 
-    avec = ScheduleEntry.new(starts_at: @day.in_time_zone.change(hour: 14))
+    with = ScheduleEntry.new(starts_at: @day.in_time_zone.change(hour: 14))
     r = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
-                           recordable: avec, title: "Assemblée du cercle")
-    avec.update!(minutes: "<div>Décision : on ouvre la pépinière le samedi.</div>")
+                           recordable: with, title: "Assemblée du cercle")
+    with.update!(minutes: "<div>Décision : on ouvre la pépinière le samedi.</div>")
 
-    sans = ScheduleEntry.new(starts_at: @day.in_time_zone.change(hour: 16))
+    without = ScheduleEntry.new(starts_at: @day.in_time_zone.change(hour: 16))
     Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
-                       recordable: sans, title: "Point rapide sans notes")
+                       recordable: without, title: "Point rapide sans notes")
 
     tools = NovaTools.new(hub: @hub, project: @project, actor: nova)
 
@@ -82,21 +82,21 @@ class EventMinutesTest < ActionDispatch::IntegrationTest
     assert_no_match(/Point rapide sans notes/, listing,
       "un événement sans compte-rendu n'a rien à faire dans cette liste")
 
-    lecture = tools.execute("read_event_minutes", { recording_id: r.id })
-    assert_match "on ouvre la pépinière le samedi", lecture
-    assert_match "Assemblée du cercle", lecture
+    reading = tools.execute("read_event_minutes", { recording_id: r.id })
+    assert_match "on ouvre la pépinière le samedi", reading
+    assert_match "Assemblée du cercle", reading
   end
 
   test "Nova ne lit pas le compte-rendu d'un projet auquel elle n'a pas accès" do
     nova = User.nova
-    autre = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
+    other = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                             creator: @user, access: "invite_only")
-    sched = autre.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    sched = other.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     entry = ScheduleEntry.new(starts_at: @day.in_time_zone.change(hour: 11))
-    r = Recording.compose!(bucket: autre, creator: @user, parent: sched,
+    r = Recording.compose!(bucket: other, creator: @user, parent: sched,
                            recordable: entry, title: "Réunion confidentielle")
     entry.update!(minutes: "<div>Salaires 2026.</div>")
-    autre.project_memberships.where(user: nova).destroy_all
+    other.project_memberships.where(user: nova).destroy_all
 
     tools = NovaTools.new(hub: @hub, project: @project, actor: nova)
 

@@ -65,22 +65,22 @@ module Academio
     # voit que les projets qui nous sont ouverts.
     def projects
       @all_projects ||= begin
-        maison = current_hub.poles.find_by(canonical_key: "academy")&.projet_maison
+        house = current_hub.poles.find_by(canonical_key: "academy")&.projet_maison
         sessions = accessible_projects.active.where(kind: "academy", is_template: false).to_a
         # Les dates viennent des séances (2026-11-27), repli sur la fiche.
         Project.preload_academy_session_bounds(sessions)
         sessions = sessions.sort_by { |s| [ s.academy_first_day || Date.new(9999), s.name ] }
-        [ (accessible_projects.find_by(id: maison.id) if maison), *sessions ].compact.uniq
+        [ (accessible_projects.find_by(id: house.id) if house), *sessions ].compact.uniq
       end
     end
 
     def todo_params
-      permis = params.require(:todo).permit(:title, :due_on, assignee_ids: [])
+      allowed = params.require(:todo).permit(:title, :due_on, assignee_ids: [])
       # `borner: false` (la lentille confie à tout humain du hub) : le hub reste
       # la borne. Un id d'un autre hub, d'une IA ou inconnu est écarté ici, comme
       # `@people` (index) et `attributs_de_la_tache` côté API.
-      demandes = Array(permis[:assignee_ids]).reject(&:blank?).map(&:to_i)
-      permis.merge(assignee_ids: current_hub.users.where(kind: "human", id: demandes).pluck(:id))
+      requests = Array(allowed[:assignee_ids]).reject(&:blank?).map(&:to_i)
+      allowed.merge(assignee_ids: current_hub.users.where(kind: "human", id: requests).pluck(:id))
     end
   end
 end

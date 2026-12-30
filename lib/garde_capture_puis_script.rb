@@ -69,8 +69,8 @@ module GardeCapturePuisScript
   class << self
     # Tous les sites À RISQUE du répertoire, exceptions comprises.
     def sites(racine: Dir.pwd, motif: "test/system/*.rb")
-      Dir.glob(File.join(racine, motif)).sort.flat_map do |chemin|
-        analyser(chemin, relatif: chemin.delete_prefix("#{racine}/"))
+      Dir.glob(File.join(racine, motif)).sort.flat_map do |path|
+        analyser(path, relatif: path.delete_prefix("#{racine}/"))
       end
     end
 
@@ -82,17 +82,17 @@ module GardeCapturePuisScript
     # `nil` si tout va bien ; sinon un message qui dit QUOI FAIRE, pas seulement
     # combien. Un compte sans geste laisse chercher.
     def verdict(racine: Dir.pwd, motif: "test/system/*.rb", exceptions: EXCEPTIONS)
-      restants = fautifs(racine: racine, motif: motif, exceptions: exceptions)
-      return nil if restants.empty?
+      remaining = fautifs(racine: racine, motif: motif, exceptions: exceptions)
+      return nil if remaining.empty?
 
-      lignes = restants.map do |site|
+      rows = remaining.map do |site|
         "  #{site.cle} — `#{site.variable}` est capturé ligne #{site.capture_ligne}, " \
           "puis passé à un script ligne #{site.ligne}."
       end
       <<~MESSAGE
-        #{restants.size} capture(s) de nœud passée(s) à execute_script/evaluate_script hors reprise (#1350) :
+        #{remaining.size} capture(s) de nœud passée(s) à execute_script/evaluate_script hors reprise (#1350) :
 
-        #{lignes.join("\n")}
+        #{rows.join("\n")}
 
         QUOI FAIRE, dans cet ordre :
           1. Le geste se réduit-il à un helper du socle ? Alors employez-le : il porte déjà la reprise.
@@ -107,14 +107,14 @@ module GardeCapturePuisScript
              deux gestes sous une même enveloppe repartiraient tous les deux à la reprise.
           4. Le rejeu est-il réellement impossible (l'identité du nœud EST l'oracle, ou le
              banc éprouve la reprise elle-même) ? Alors ajouter une entrée dans
-             GardeCapturePuisScript::EXCEPTIONS — clé "#{restants.first.cle}" — avec la
+             GardeCapturePuisScript::EXCEPTIONS — clé "#{remaining.first.cle}" — avec la
              raison écrite en toutes lettres.
       MESSAGE
     end
 
-    def analyser(chemin, relatif: chemin)
+    def analyser(path, relatif: path)
       sites = []
-      visiter(RubyVM::AbstractSyntaxTree.parse_file(chemin), {}, [], relatif, sites)
+      visiter(RubyVM::AbstractSyntaxTree.parse_file(path), {}, [], relatif, sites)
       sites.sort_by(&:ligne)
     end
 
@@ -125,68 +125,68 @@ module GardeCapturePuisScript
     # locales de l'extérieur n'y entrent pas, et un paramètre qui porte le même
     # nom qu'une capture d'ailleurs ne doit surtout pas être accusé. Un bloc, lui,
     # hérite : c'est la règle de Ruby, et c'est ce que fait un `test "…" do`.
-    def visiter(noeud, captures, reprises, fichier, sites)
-      return unless noeud.is_a?(RubyVM::AbstractSyntaxTree::Node)
+    def visiter(node, captures, resumptions, file, sites)
+      return unless node.is_a?(RubyVM::AbstractSyntaxTree::Node)
 
-      case noeud.type
+      case node.type
       when :DEFN, :DEFS, :CLASS, :MODULE, :SCLASS
         captures = {}
       when :LASGN, :DASGN, :DASGN_CURR
-        nom, valeur = noeud.children
-        (captures[nom] ||= []) << noeud.first_lineno if capture?(valeur)
+        name, value = node.children
+        (captures[name] ||= []) << node.first_lineno if capture?(value)
       when :ITER
-        appel, = noeud.children
-        reprises += [ noeud.first_lineno..noeud.last_lineno ] if appel && mid(appel) == REPRISE
+        call, = node.children
+        resumptions += [ node.first_lineno..node.last_lineno ] if call && mid(call) == REPRISE
       when :CALL, :FCALL
-        if SCRIPTS.include?(mid(noeud))
-          noeuds_passes_au_script(noeud).each do |nom, ligne|
-            capture = (captures[nom] || []).select { |candidate| candidate <= ligne }.max
+        if SCRIPTS.include?(mid(node))
+          noeuds_passes_au_script(node).each do |the_name, row|
+            capture = (captures[the_name] || []).select { |candidate| candidate <= row }.max
             next if capture.nil?
-            next if reprises.any? { |plage| plage.cover?(capture) && plage.cover?(ligne) }
+            next if resumptions.any? { |range| range.cover?(capture) && range.cover?(row) }
 
-            sites << Site.new(fichier: fichier, ligne: ligne, variable: nom, capture_ligne: capture)
+            sites << Site.new(fichier: file, ligne: row, variable: the_name, capture_ligne: capture)
           end
         end
       end
 
-      noeud.children.each { |enfant| visiter(enfant, captures, reprises, fichier, sites) }
+      node.children.each { |child| visiter(child, captures, resumptions, file, sites) }
     end
 
-    def mid(noeud)
-      case noeud.type
-      when :CALL, :OPCALL then noeud.children[1]
-      when :FCALL, :VCALL then noeud.children[0]
+    def mid(node)
+      case node.type
+      when :CALL, :OPCALL then node.children[1]
+      when :FCALL, :VCALL then node.children[0]
       end
     end
 
     # `find(…)`, `first(…)`, `zone.find(…)` — et rien d'autre : `find_by` d'Active
     # Record n'est pas dans la liste, et ne rend d'ailleurs pas de nœud DOM.
-    def capture?(noeud)
-      return false unless noeud.is_a?(RubyVM::AbstractSyntaxTree::Node)
-      return false unless %i[CALL FCALL].include?(noeud.type)
+    def capture?(node)
+      return false unless node.is_a?(RubyVM::AbstractSyntaxTree::Node)
+      return false unless %i[CALL FCALL].include?(node.type)
 
-      CAPTURES.include?(mid(noeud))
+      CAPTURES.include?(mid(node))
     end
 
     # Les arguments d'un script, LE PREMIER MIS À PART (c'est le code JS). On rend
     # le nom de la variable locale dès qu'un argument est cette variable, ou son
     # `.native`, ou un élément qu'on en tire (`lignes[0]`).
-    def noeuds_passes_au_script(appel)
-      args = appel.type == :CALL ? appel.children[2] : appel.children[1]
+    def noeuds_passes_au_script(call)
+      args = call.type == :CALL ? call.children[2] : call.children[1]
       return [] unless args.is_a?(RubyVM::AbstractSyntaxTree::Node) && args.type == :LIST
 
       args.children.compact.drop(1).filter_map do |arg|
-        nom = variable_locale(arg)
-        [ nom, appel.first_lineno ] if nom
+        name = variable_locale(arg)
+        [ name, call.first_lineno ] if name
       end
     end
 
-    def variable_locale(noeud)
-      return nil unless noeud.is_a?(RubyVM::AbstractSyntaxTree::Node)
+    def variable_locale(node)
+      return nil unless node.is_a?(RubyVM::AbstractSyntaxTree::Node)
 
-      case noeud.type
-      when :LVAR, :DVAR then noeud.children[0]
-      when :CALL, :OPCALL then variable_locale(noeud.children[0]) # el.native, lignes[0]
+      case node.type
+      when :LVAR, :DVAR then node.children[0]
+      when :CALL, :OPCALL then variable_locale(node.children[0]) # el.native, lignes[0]
       end
     end
   end

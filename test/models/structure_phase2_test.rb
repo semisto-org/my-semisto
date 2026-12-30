@@ -32,16 +32,16 @@ class StructurePhase2Test < ActiveSupport::TestCase
 
   # ── Une caisse PAR structure ─────────────────────────────────────────────
   test "chaque structure a sa propre caisse, distincte et créée à la demande" do
-    default_caisse = CashAccount.caisse_for(@hub)
-    ygg_caisse = CashAccount.caisse_for(@hub, structure: @yggdrasil)
+    default_cash_register = CashAccount.caisse_for(@hub)
+    ygg_cash_register = CashAccount.caisse_for(@hub, structure: @yggdrasil)
 
-    assert_not_equal default_caisse.id, ygg_caisse.id
-    assert_equal @default, default_caisse.structure
-    assert_equal @yggdrasil, ygg_caisse.structure
+    assert_not_equal default_cash_register.id, ygg_cash_register.id
+    assert_equal @default, default_cash_register.structure
+    assert_equal @yggdrasil, ygg_cash_register.structure
     # Idempotent : re-demander la caisse ne la recrée pas.
-    assert_equal ygg_caisse.id, CashAccount.caisse_for(@hub, structure: @yggdrasil).id
+    assert_equal ygg_cash_register.id, CashAccount.caisse_for(@hub, structure: @yggdrasil).id
     # `structure:` omis = structure par défaut (compat des appels de phase 1).
-    assert_equal default_caisse.id, CashAccount.caisse_for(@hub).id
+    assert_equal default_cash_register.id, CashAccount.caisse_for(@hub).id
   end
 
   test "deux caisses pour la même structure sont refusées" do

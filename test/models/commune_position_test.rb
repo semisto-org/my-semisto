@@ -20,8 +20,8 @@ class CommunePositionTest < ActiveSupport::TestCase
       "Luxembourg" => "Luxembourg",
       "L-1234 Luxembourg, Luxembourg" => "Luxembourg",
       "Lille, France" => "Lille"
-    }.each do |ville, commune|
-      assert_equal commune, CommunePosition.commune_of(ville), ville.inspect
+    }.each do |city, municipality|
+      assert_equal municipality, CommunePosition.commune_of(city), city.inspect
     end
     assert_nil CommunePosition.commune_of("")
     assert_equal CommunePosition.key_for_city("Namur"), CommunePosition.key_for_city("namur, Belgique")
@@ -41,15 +41,15 @@ class CommunePositionTest < ActiveSupport::TestCase
 
   # Un faux Nominatim : `lieux` donne, par requête, [lat, lng, type, adresse].
   # Parmi les lieux habités (`featureType=settlement`), seuls ceux-là sortent.
-  def faux_nominatim(lieux)
-    requetes = []
+  def faux_nominatim(venues)
+    queries = []
     transport = Object.new
-    transport.define_singleton_method(:requetes) { requetes }
+    transport.define_singleton_method(:requetes) { queries }
     transport.define_singleton_method(:get_json) do |params|
-      requetes << [ params[:q], params[:featureType] ]
-      lat, lng, type, adresse = lieux[params[:q]]
+      queries << [ params[:q], params[:featureType] ]
+      lat, lng, type, address = venues[params[:q]]
       next [] if lat.nil? || (params[:featureType] && !%w[city town village municipality hamlet].include?(type))
-      [ { "lat" => lat.to_s, "lon" => lng.to_s, "addresstype" => type, "address" => adresse || {} } ]
+      [ { "lat" => lat.to_s, "lon" => lng.to_s, "addresstype" => type, "address" => address || {} } ]
     end
     CityGeocoder.transport = transport
   end
@@ -79,8 +79,8 @@ class CommunePositionTest < ActiveSupport::TestCase
     transport = Object.new
     transport.define_singleton_method(:get_json) { |params| queries << params[:q] if params[:featureType]; [] }
     CityGeocoder.transport = transport
-    [ "Namur", "namur", "Rue X 1, Namur", "Namur, Belgique", "Yvoir" ].each_with_index do |ville, i|
-      Member.create!(name: "Membre #{i}", email: "membre-#{i}@exemple.org", city: ville)
+    [ "Namur", "namur", "Rue X 1, Namur", "Namur, Belgique", "Yvoir" ].each_with_index do |city, i|
+      Member.create!(name: "Membre #{i}", email: "membre-#{i}@exemple.org", city: city)
     end
     CommunePosition.geocode_pending!
     # Une passe par clé : une seule recherche parmi les lieux habités (la recherche libre qui suit ne se compte pas).
@@ -92,10 +92,10 @@ class CommunePositionTest < ActiveSupport::TestCase
 
   test "la migration de déploiement enfile la passe des communes en production seulement, sans appel réseau" do
     CityGeocoder.transport = Object.new.tap { |t| def t.get_json(_) = raise("appel réseau pendant la migration") }
-    migrer = -> { ActiveRecord::Migration.suppress_messages { EnqueueCommuneGeocode.new.migrate(:up) } }
-    assert_no_enqueued_jobs(only: CommuneGeocodeJob, &migrer)
+    migrate = -> { ActiveRecord::Migration.suppress_messages { EnqueueCommuneGeocode.new.migrate(:up) } }
+    assert_no_enqueued_jobs(only: CommuneGeocodeJob, &migrate)
     stub_singleton(Rails, :env, -> { ActiveSupport::EnvironmentInquirer.new("production") }) do
-      assert_enqueued_with(job: CommuneGeocodeJob, &migrer)
+      assert_enqueued_with(job: CommuneGeocodeJob, &migrate)
     end
   ensure
     CityGeocoder.transport = nil

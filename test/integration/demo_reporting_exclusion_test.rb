@@ -44,17 +44,17 @@ class DemoReportingExclusionTest < ActionDispatch::IntegrationTest
     assert_equal "4 h", css_select("[data-testid=volunteer-hours]").first.text.strip
 
     # Et le projet de démonstration ne figure même pas dans la ventilation.
-    lignes = css_select("[data-testid=timesheet-row]").map(&:text)
-    assert lignes.none? { |l| l.include?(@demo.name) },
+    rows = css_select("[data-testid=timesheet-row]").map(&:text)
+    assert rows.none? { |l| l.include?(@demo.name) },
       "le projet de démonstration apparaît dans la ventilation des heures"
   end
 
   private
 
-  def poser_heures(projet, nombre)
-    projet.project_memberships.find_or_create_by!(user: @user)
-    Recording.compose!(bucket: projet, creator: @user, title: "Pointage",
-                       recordable: Timesheet.new(user: @user, hours: nombre,
+  def poser_heures(project, number)
+    project.project_memberships.find_or_create_by!(user: @user)
+    Recording.compose!(bucket: project, creator: @user, title: "Pointage",
+                       recordable: Timesheet.new(user: @user, hours: number,
                                                  worked_on: Date.current - 1, billable: false))
   end
 end

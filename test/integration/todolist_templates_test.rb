@@ -26,98 +26,98 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   test "un admin crée un modèle et y écrit ses tâches" do
     post hub_settings_todolist_templates_path,
          params: { todolist_template: { name: "Plantation d'un jardin-forêt", description: "Les étapes types." } }
-    modele = TodolistTemplate.last
-    assert_redirected_to hub_settings_todolist_template_path(modele)
+    template = TodolistTemplate.last
+    assert_redirected_to hub_settings_todolist_template_path(template)
 
-    patch hub_settings_todolist_template_path(modele),
-          params: { todolist_template: { name: modele.name, description: modele.description },
+    patch hub_settings_todolist_template_path(template),
+          params: { todolist_template: { name: template.name, description: template.description },
                     items: "Commander les plants\nPréparer le sol\n\nPailler\n" }
 
     assert_equal [ "Commander les plants", "Préparer le sol", "Pailler" ],
-                 modele.items.reload.map(&:title),
+                 template.items.reload.map(&:title),
                  "une ligne vide n'est pas une tâche, et l'ordre saisi est l'ordre gardé"
   end
 
   test "déposer un modèle crée la liste et ses tâches, dans l'ordre" do
-    modele = modele_avec("Commander les plants", "Préparer le sol", "Pailler")
+    template = modele_avec("Commander les plants", "Préparer le sol", "Pailler")
 
     assert_difference -> { Recording.where(recordable_type: "Todolist").count }, 1 do
       assert_difference -> { Recording.where(recordable_type: "Todo").count }, 3 do
-        post todoset_template_copy_path(@todoset), params: { template_id: modele.id }
+        post todoset_template_copy_path(@todoset), params: { template_id: template.id }
       end
     end
     assert_redirected_to todoset_path(@todoset)
 
-    liste = @todoset.children.where(recordable_type: "Todolist").last
-    assert_equal modele.name, liste.title
+    list = @todoset.children.where(recordable_type: "Todolist").last
+    assert_equal template.name, list.title
     assert_equal [ "Commander les plants", "Préparer le sol", "Pailler" ],
-                 liste.children.where(recordable_type: "Todo").order(:created_at).map(&:title)
+                 list.children.where(recordable_type: "Todo").order(:created_at).map(&:title)
   end
 
   # La liste créée est un vrai enregistrement de la spine : sans ça, elle
   # n'aurait ni fil d'activité, ni abonnements, ni corbeille.
   test "la liste déposée est un enregistrement de la spine, avec sa trace" do
-    modele = modele_avec("Une étape")
-    post todoset_template_copy_path(@todoset), params: { template_id: modele.id }
+    template = modele_avec("Une étape")
+    post todoset_template_copy_path(@todoset), params: { template_id: template.id }
 
-    liste = @todoset.children.where(recordable_type: "Todolist").last
-    assert_equal @projet.id, liste.bucket_id
-    assert_equal @todoset.id, liste.parent_id
-    assert Event.exists?(target: liste), "la création doit laisser une trace au fil"
+    list = @todoset.children.where(recordable_type: "Todolist").last
+    assert_equal @projet.id, list.bucket_id
+    assert_equal @todoset.id, list.parent_id
+    assert Event.exists?(target: list), "la création doit laisser une trace au fil"
   end
 
   test "la description du modèle devient celle de la liste" do
-    modele = modele_avec("Une étape")
-    modele.update!(description: "Le protocole de plantation.")
+    template = modele_avec("Une étape")
+    template.update!(description: "Le protocole de plantation.")
 
-    post todoset_template_copy_path(@todoset), params: { template_id: modele.id }
-    liste = @todoset.children.where(recordable_type: "Todolist").last
-    assert_match "Le protocole de plantation.", liste.recordable.description.to_s
+    post todoset_template_copy_path(@todoset), params: { template_id: template.id }
+    list = @todoset.children.where(recordable_type: "Todolist").last
+    assert_match "Le protocole de plantation.", list.recordable.description.to_s
   end
 
   # Le modèle ne porte PAS d'assignés, et c'est écrit : une personne inscrite
   # dans un modèle et absente du projet cible recevrait une tâche invisible dans
   # « Mes tâches » — la règle posée sur l'API des assignations (ISC-440).
   test "aucune tâche déposée n'arrive avec un assigné" do
-    modele = modele_avec("Une étape")
-    post todoset_template_copy_path(@todoset), params: { template_id: modele.id }
+    template = modele_avec("Une étape")
+    post todoset_template_copy_path(@todoset), params: { template_id: template.id }
 
-    liste = @todoset.children.where(recordable_type: "Todolist").last
-    liste.children.where(recordable_type: "Todo").each do |tache|
-      assert_empty tache.recordable.assignees
+    list = @todoset.children.where(recordable_type: "Todolist").last
+    list.children.where(recordable_type: "Todo").each do |task|
+      assert_empty task.recordable.assignees
     end
   end
 
   test "on ne dépose pas le modèle d'un autre hub" do
-    autre = TodolistTemplate.create!(hub: hubs(:catalunya), name: "Plantilla", creator: @user)
+    other = TodolistTemplate.create!(hub: hubs(:catalunya), name: "Plantilla", creator: @user)
 
     # `show_exceptions :rescuable` en test : l'app REND un 404, elle ne lève pas.
-    post todoset_template_copy_path(@todoset), params: { template_id: autre.id }
+    post todoset_template_copy_path(@todoset), params: { template_id: other.id }
     assert_response :not_found
     assert_equal 0, @todoset.children.where(recordable_type: "Todolist").count
   end
 
   test "on ne dépose pas dans un todoset qu'on ne voit pas" do
-    ferme = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
+    closed = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                             access: "invite_only", creator: users(:two))
-    ferme.project_memberships.find_or_create_by!(user: users(:two))
+    closed.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est écrit par son membre ; déposer un modèle dans un
     # todoset qu'on ne fait que lire est refusé au modèle : 403.
-    ailleurs = ecrire_en_tant_que(users(:two)) do
-      ferme.install_tool!(kind: "todoset", name: "À faire", creator: users(:two)).root_recording
+    elsewhere = ecrire_en_tant_que(users(:two)) do
+      closed.install_tool!(kind: "todoset", name: "À faire", creator: users(:two)).root_recording
     end
     Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
-    modele = modele_avec("Une étape")
+    template = modele_avec("Une étape")
 
-    post todoset_template_copy_path(ailleurs), params: { template_id: modele.id }
+    post todoset_template_copy_path(elsewhere), params: { template_id: template.id }
     assert_response :forbidden
-    assert_equal 0, ailleurs.children.where(recordable_type: "Todolist").count
+    assert_equal 0, elsewhere.children.where(recordable_type: "Todolist").count
   end
 
   test "l'écran des tâches propose d'utiliser un modèle" do
     get todoset_path(@todoset, ancienne: 1)
-    assert_select "[data-testid=todoset-use-template]", 1 do |noeuds|
-      assert_equal new_todoset_template_copy_path(@todoset), noeuds.first["href"]
+    assert_select "[data-testid=todoset-use-template]", 1 do |nodes|
+      assert_equal new_todoset_template_copy_path(@todoset), nodes.first["href"]
     end
   end
 
@@ -174,10 +174,10 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
 
   private
 
-  def modele_avec(*titres)
-    modele = TodolistTemplate.create!(hub: @hub, name: "Plantation", creator: @user)
-    titres.each_with_index { |titre, i| modele.items.create!(title: titre, position: i) }
-    modele
+  def modele_avec(*titles)
+    template = TodolistTemplate.create!(hub: @hub, name: "Plantation", creator: @user)
+    titles.each_with_index { |title, i| template.items.create!(title: title, position: i) }
+    template
   end
 
   # ── #811 — les dates RELATIVES ──────────────────────────────────────────────
@@ -186,13 +186,13 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   # échéances d'une plantation à la main à chaque usage — exactement le travail
   # que le modèle existe pour supprimer.
   test "un décalage s'écrit dans la ligne et se relit tel quel" do
-    modele = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
+    template = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
 
-    patch hub_settings_todolist_template_path(modele),
-          params: { todolist_template: { name: modele.name },
+    patch hub_settings_todolist_template_path(template),
+          params: { todolist_template: { name: template.name },
                     items: "Commander les plants | J-7\nPlanter | J\nArroser | J+30\nRanger le matériel\n" }
 
-    items = modele.items.reload
+    items = template.items.reload
     assert_equal [ "Commander les plants", "Planter", "Arroser", "Ranger le matériel" ], items.map(&:title)
     assert_equal [ -7, 0, 30, nil ], items.map(&:due_offset_days)
 
@@ -203,44 +203,44 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   end
 
   test "déposer un modèle daté pose les échéances à ancrage + décalage" do
-    modele = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
-    modele.items.create!(title: "Commander les plants", due_offset_days: -7, position: 0)
-    modele.items.create!(title: "Planter", due_offset_days: 0, position: 1)
-    modele.items.create!(title: "Ranger le matériel", position: 2)
+    template = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
+    template.items.create!(title: "Commander les plants", due_offset_days: -7, position: 0)
+    template.items.create!(title: "Planter", due_offset_days: 0, position: 1)
+    template.items.create!(title: "Ranger le matériel", position: 2)
 
-    post todoset_template_copy_path(@todoset), params: { template_id: modele.id, anchor: "2027-03-01" }
-    liste = @todoset.children.where(recordable_type: "Todolist").last
+    post todoset_template_copy_path(@todoset), params: { template_id: template.id, anchor: "2027-03-01" }
+    list = @todoset.children.where(recordable_type: "Todolist").last
 
-    taches = liste.children.where(recordable_type: "Todo").order(:position, :id)
-    assert_equal [ Date.new(2027, 2, 22), Date.new(2027, 3, 1), nil ], taches.map { |t| t.recordable.due_on },
+    tasks = list.children.where(recordable_type: "Todo").order(:position, :id)
+    assert_equal [ Date.new(2027, 2, 22), Date.new(2027, 3, 1), nil ], tasks.map { |t| t.recordable.due_on },
       "J-7, J, et rien du tout pour l'item sans décalage"
   end
 
   test "sans date choisie, l'échéancier se cale sur aujourd'hui" do
-    modele = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
-    modele.items.create!(title: "Planter", due_offset_days: 3, position: 0)
+    template = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
+    template.items.create!(title: "Planter", due_offset_days: 3, position: 0)
 
-    post todoset_template_copy_path(@todoset), params: { template_id: modele.id }
-    tache = @todoset.children.where(recordable_type: "Todolist").last.children.sole
+    post todoset_template_copy_path(@todoset), params: { template_id: template.id }
+    task = @todoset.children.where(recordable_type: "Todolist").last.children.sole
 
-    assert_equal Date.current + 3, tache.recordable.due_on
+    assert_equal Date.current + 3, task.recordable.due_on
   end
 
   # Une date illisible ne doit pas empêcher de déposer le modèle : il reste utile
   # même mal daté.
   test "une date d'ancrage illisible retombe sur aujourd'hui" do
-    modele = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
-    modele.items.create!(title: "Planter", due_offset_days: 0, position: 0)
+    template = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
+    template.items.create!(title: "Planter", due_offset_days: 0, position: 0)
 
-    post todoset_template_copy_path(@todoset), params: { template_id: modele.id, anchor: "pas une date" }
-    tache = @todoset.children.where(recordable_type: "Todolist").last.children.sole
+    post todoset_template_copy_path(@todoset), params: { template_id: template.id, anchor: "pas une date" }
+    task = @todoset.children.where(recordable_type: "Todolist").last.children.sole
 
-    assert_equal Date.current, tache.recordable.due_on
+    assert_equal Date.current, task.recordable.due_on
   end
 
   test "l'écran de dépose offre la date d'ancrage et montre les décalages" do
-    modele = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
-    modele.items.create!(title: "Commander les plants", due_offset_days: -7, position: 0)
+    template = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
+    template.items.create!(title: "Commander les plants", due_offset_days: -7, position: 0)
     _session, todoset = todoset_de_session_academy
 
     get new_todoset_template_copy_path(todoset)
@@ -253,12 +253,12 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   # Le titre qui contient une barre verticale ne doit pas être coupé : on ne
   # découpe que si ce qui suit la DERNIÈRE barre est un décalage valide.
   test "un titre qui contient une barre verticale reste entier" do
-    modele = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
+    template = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
 
-    patch hub_settings_todolist_template_path(modele),
-          params: { todolist_template: { name: modele.name }, items: "Semer | repiquer\nTailler | J+10\n" }
+    patch hub_settings_todolist_template_path(template),
+          params: { todolist_template: { name: template.name }, items: "Semer | repiquer\nTailler | J+10\n" }
 
-    items = modele.items.reload
+    items = template.items.reload
     assert_equal [ "Semer | repiquer", "Tailler" ], items.map(&:title)
     assert_equal [ nil, 10 ], items.map(&:due_offset_days)
   end

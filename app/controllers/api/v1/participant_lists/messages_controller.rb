@@ -71,8 +71,8 @@ module Api
           message = list.bucket.training_messages.find(params[:id])
           # Passer d'« échec » à « en cours » en une seule écriture conditionnelle :
           # deux relances simultanées n'en mettent qu'une en file.
-          relance = TrainingMessage.where(id: message.id, status: "failed").update_all(status: "sending", error: nil, updated_at: Time.current)
-          return render_error("not_failed", :unprocessable_content) unless relance == 1
+          follow_up = TrainingMessage.where(id: message.id, status: "failed").update_all(status: "sending", error: nil, updated_at: Time.current)
+          return render_error("not_failed", :unprocessable_content) unless follow_up == 1
 
           message.reload
           TrainingMessageDeliveryJob.perform_later(message.id)

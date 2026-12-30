@@ -30,8 +30,8 @@ class MissionsMembreV2Test < ApplicationSystemTestCase
   # La frappe headless se perd par moments (voir `js_fill`) ; un champ React
   # contrôlé ne lit pas une valeur posée par `value =` : on passe par le
   # setter natif, puis l'événement `input` que React écoute.
-  def ecrire_dans_react(libelle, texte)
-    page.execute_script(<<~JS, find_field(libelle), texte)
+  def ecrire_dans_react(label, text)
+    page.execute_script(<<~JS, find_field(label), text)
       const [champ, valeur] = arguments
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(champ), "value").set
       setter.call(champ, valeur)
@@ -68,8 +68,8 @@ class MissionsMembreV2Test < ApplicationSystemTestCase
       # `document.activeElement` plutôt que `:focus`, qui exige que la fenêtre
       # headless ait elle-même le focus.
       focus = -> { page.evaluate_script("document.activeElement && document.activeElement.dataset.testid") }
-      limite = Time.now + ATTENTE_SERVEUR
-      sleep 0.05 until focus.call == "mission-interest-withdraw" || Time.now > limite
+      limit = Time.now + ATTENTE_SERVEUR
+      sleep 0.05 until focus.call == "mission-interest-withdraw" || Time.now > limit
       assert_equal "mission-interest-withdraw", focus.call, "« Annuler » n'a pas rendu le focus au bouton"
 
       js_click("[data-testid=mission-interest-withdraw]")
@@ -82,16 +82,16 @@ class MissionsMembreV2Test < ApplicationSystemTestCase
   test "ni la liste ni une mission ne débordent, à 1280, 390 et 320 px" do
     sign_in_as @moi
     bascule_sur_le_hub!
-    verifier = lambda do |largeur|
+    check = lambda do |width|
       visit "/app/member/missions"
       assert_selector "[data-testid=mission-card]", minimum: 2, wait: ATTENTE_SERVEUR
-      assert_not deborde?, "la liste des missions déborde à #{largeur} px"
+      assert_not deborde?, "la liste des missions déborde à #{width} px"
       visit "/app/member/missions/#{@mission.id}"
       assert_selector "[data-testid=mission-interest]", wait: ATTENTE_SERVEUR
-      assert_not deborde?, "la mission déborde à #{largeur} px"
+      assert_not deborde?, "la mission déborde à #{width} px"
     end
     page.current_window.resize_to(1280, 900)
-    verifier.call(1280)
-    [ 390, 320 ].each { |l| en_mobile(largeur: l, hauteur: 700) { verifier.call(l) } }
+    check.call(1280)
+    [ 390, 320 ].each { |l| en_mobile(largeur: l, hauteur: 700) { check.call(l) } }
   end
 end

@@ -12,8 +12,8 @@ class ContactPourUneVoixTest < ActiveSupport::TestCase
     @ailleurs = hubs(:catalunya)
   end
 
-  def creer(nom, email: nil, hub: @hub)
-    Contact.trouver_ou_creer_personne!(hub: hub, nom: nom, email: email)
+  def creer(name, email: nil, hub: @hub)
+    Contact.trouver_ou_creer_personne!(hub: hub, nom: name, email: email)
   end
 
   test "un nom seul suffit — l'e-mail d'un invité de visio, on ne l'a presque jamais" do
@@ -36,18 +36,18 @@ class ContactPourUneVoixTest < ActiveSupport::TestCase
   end
 
   test "le même nom ne crée pas un doublon par réunion" do
-    premiere = creer("Coralie Haddadi")
+    first = creer("Coralie Haddadi")
 
     assert_no_difference -> { @hub.contacts.count } do
-      assert_equal premiere, creer("coralie   haddadi")
+      assert_equal first, creer("coralie   haddadi")
     end
   end
 
   test "l'e-mail prime sur le nom : une personne qui s'est mariée reste la même" do
-    existant = @hub.contacts.create!(kind: "person", first_name: "Coralie", last_name: "Haddadi",
+    existing = @hub.contacts.create!(kind: "person", first_name: "Coralie", last_name: "Haddadi",
                                      email: "coralie@example.org")
 
-    assert_equal existant, creer("Coralie Dupont", email: "CORALIE@example.org")
+    assert_equal existing, creer("Coralie Dupont", email: "CORALIE@example.org")
   end
 
   test "un nom composé garde tout ce qui suit le premier espace" do
@@ -58,11 +58,11 @@ class ContactPourUneVoixTest < ActiveSupport::TestCase
   end
 
   test "un contact du même nom dans un AUTRE hub n'est jamais réutilisé" do
-    ailleurs = creer("Coralie Haddadi", hub: @ailleurs)
+    elsewhere = creer("Coralie Haddadi", hub: @ailleurs)
 
-    ici = creer("Coralie Haddadi")
-    assert_not_equal ailleurs.id, ici.id
-    assert_equal @hub.id, ici.hub_id
+    here = creer("Coralie Haddadi")
+    assert_not_equal elsewhere.id, here.id
+    assert_equal @hub.id, here.hub_id
   end
 
   test "une ORGANISATION du même nom n'est pas confondue avec une personne" do

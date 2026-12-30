@@ -103,23 +103,23 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
   # d'abord — c'est la question à laquelle le rognage répondait mal, et son
   # échec NOMME le coupable (le fil du salon) —, puis « où est le panneau », qui
   # attrape le débordement de fenêtre que le même geste produit.
-  def exiger_entier_a_lecran!(r, largeur)
-    perdus = r["recu"].reject { |_, point| point["dedans"] }
-    assert perdus.empty?,
-      "à #{largeur} px, #{perdus.size} des #{r['recu'].size} points sondés du panneau ne reçoivent " \
-      "pas le clic : #{perdus.map { |nom, p| "#{nom} (#{p['x']}, #{p['y']}) → « #{p['quoi']} »" }.join(' · ')} " \
+  def exiger_entier_a_lecran!(r, width)
+    lost = r["recu"].reject { |_, point| point["dedans"] }
+    assert lost.empty?,
+      "à #{width} px, #{lost.size} des #{r['recu'].size} points sondés du panneau ne reçoivent " \
+      "pas le clic : #{lost.map { |name, p| "#{name} (#{p['x']}, #{p['y']}) → « #{p['quoi']} »" }.join(' · ')} " \
       "— panneau #{r['haut']}→#{r['bas']} (#{r['hauteur']} px), conteneur à défilement " \
       "#{r['coupeHaut']}→#{r['coupeBas']}"
 
     assert r["haut"] >= 0,
-      "à #{largeur} px, le panneau sort de l'écran par le haut : haut = #{r['haut']} px (hauteur #{r['hauteur']})"
+      "à #{width} px, le panneau sort de l'écran par le haut : haut = #{r['haut']} px (hauteur #{r['hauteur']})"
     assert r["bas"] <= r["vue"]["hauteur"],
-      "à #{largeur} px, le panneau sort de l'écran par le bas : bas à #{r['bas']} px " \
+      "à #{width} px, le panneau sort de l'écran par le bas : bas à #{r['bas']} px " \
       "pour une fenêtre de #{r['vue']['hauteur']} px (hauteur du panneau #{r['hauteur']})"
     assert r["gauche"] >= 0,
-      "à #{largeur} px, le panneau sort de l'écran par la gauche : gauche = #{r['gauche']} px"
+      "à #{width} px, le panneau sort de l'écran par la gauche : gauche = #{r['gauche']} px"
     assert r["droite"] <= r["vue"]["largeur"],
-      "à #{largeur} px, le panneau sort de l'écran par la droite : bord droit à #{r['droite']} px " \
+      "à #{width} px, le panneau sort de l'écran par la droite : bord droit à #{r['droite']} px " \
       "pour un viewport de #{r['vue']['largeur']} px"
   end
 
@@ -147,7 +147,7 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
     assert_selector ABONNES
 
     ouvrir_le_tiroir! ABONNES
-    pose = page.evaluate_script(<<~JS, ABONNES)
+    set = page.evaluate_script(<<~JS, ABONNES)
       ((selecteur) => {
         const details = document.querySelector(selecteur)
         const panneau = Array.prototype.find.call(details.children, function (e) {
@@ -158,9 +158,9 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
         return { enLigne: panneau.getAttribute('style') || '', position: getComputedStyle(panneau).position }
       })(arguments[0])
     JS
-    assert_equal "", pose["enLigne"],
-      "le contrôleur a posé des styles en ligne sur un panneau qui tenait déjà : #{pose['enLigne']}"
-    assert_equal "absolute", pose["position"],
+    assert_equal "", set["enLigne"],
+      "le contrôleur a posé des styles en ligne sur un panneau qui tenait déjà : #{set['enLigne']}"
+    assert_equal "absolute", set["position"],
       "le panneau a quitté son ancrage CSS alors qu'il avait la place"
   end
 
@@ -194,29 +194,29 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
   # sur ce projet (#1073), et un banc qui rougirait pour un clic avalé
   # n'apprendrait rien. `js_click` vérifie en plus le hit-testing réel, donc il
   # refuse de cliquer un nœud qu'une personne ne pourrait pas atteindre.
-  def exiger_fermeture_au_clic_dehors!(panneau, ailleurs, **ou)
-    assert_selector panneau, visible: :all, wait: ATTENTE_SERVEUR
-    js_click "#{panneau} > summary", visible: :all
-    assert has_selector?("#{panneau}[open]", visible: :all, wait: ATTENTE_SERVEUR),
-           "le panneau #{panneau} ne s'est pas ouvert : le clic sur son <summary> n'a pas porté"
+  def exiger_fermeture_au_clic_dehors!(panel, elsewhere, **either)
+    assert_selector panel, visible: :all, wait: ATTENTE_SERVEUR
+    js_click "#{panel} > summary", visible: :all
+    assert has_selector?("#{panel}[open]", visible: :all, wait: ATTENTE_SERVEUR),
+           "le panneau #{panel} ne s'est pas ouvert : le clic sur son <summary> n'a pas porté"
 
-    js_click ailleurs, **ou
-    assert has_no_selector?("#{panneau}[open]", visible: :all, wait: ATTENTE_SERVEUR),
-           "le panneau #{panneau} est resté ouvert après un clic sur #{ailleurs} — " \
+    js_click elsewhere, **either
+    assert has_no_selector?("#{panel}[open]", visible: :all, wait: ATTENTE_SERVEUR),
+           "le panneau #{panel} est resté ouvert après un clic sur #{elsewhere} — " \
            "le contrôleur `popover` manque sur son `<details>` (#1314)"
   end
 
   # Et l'autre moitié du geste : Échap. Le critère la nomme au même titre que le
   # clic, et c'est la seule sortie au clavier — sans elle, un panneau ouvert
   # piège la navigation au Tab.
-  def exiger_fermeture_a_echap!(panneau)
-    js_click "#{panneau} > summary", visible: :all
-    assert has_selector?("#{panneau}[open]", visible: :all, wait: ATTENTE_SERVEUR),
-           "le panneau #{panneau} ne s'est pas ouvert : le clic sur son <summary> n'a pas porté"
+  def exiger_fermeture_a_echap!(panel)
+    js_click "#{panel} > summary", visible: :all
+    assert has_selector?("#{panel}[open]", visible: :all, wait: ATTENTE_SERVEUR),
+           "le panneau #{panel} ne s'est pas ouvert : le clic sur son <summary> n'a pas porté"
 
     find("body").send_keys(:escape)
-    assert has_no_selector?("#{panneau}[open]", visible: :all, wait: ATTENTE_SERVEUR),
-           "le panneau #{panneau} est resté ouvert après Échap (#1314)"
+    assert has_no_selector?("#{panel}[open]", visible: :all, wait: ATTENTE_SERVEUR),
+           "le panneau #{panel} est resté ouvert après Échap (#1314)"
   end
 
   test "#1314 — le menu « + Nouveau » d'un dossier se referme au clic ailleurs et à Échap" do
@@ -265,7 +265,7 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
     assert has_selector?("[data-testid=search-author-menu][open]", visible: :all, wait: ATTENTE_SERVEUR),
            "le menu Auteur ne s'est pas ouvert : le clic sur son <summary> n'a pas porté"
 
-    pose = page.evaluate_script(<<~JS, "[data-testid=search-author-menu]")
+    set = page.evaluate_script(<<~JS, "[data-testid=search-author-menu]")
       ((selecteur) => {
         const details = document.querySelector(selecteur)
         const panneau = Array.prototype.find.call(details.children, function (e) {
@@ -282,12 +282,12 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
         }
       })(arguments[0])
     JS
-    assert pose["bas"] <= pose["vue"],
-      "le menu Auteur déborde de la fenêtre (#{pose['haut']}→#{pose['bas']} pour #{pose['vue']} px) : " \
+    assert set["bas"] <= set["vue"],
+      "le menu Auteur déborde de la fenêtre (#{set['haut']}→#{set['bas']} pour #{set['vue']} px) : " \
       "ce banc ne mesure plus le cas « il a la place »"
-    assert_equal "", pose["enLigne"],
-      "le contrôleur a posé des styles en ligne sur un panneau qui tenait déjà : #{pose['enLigne']}"
-    assert_equal "absolute", pose["position"],
+    assert_equal "", set["enLigne"],
+      "le contrôleur a posé des styles en ligne sur un panneau qui tenait déjà : #{set['enLigne']}"
+    assert_equal "absolute", set["position"],
       "le panneau a quitté son ancrage CSS alors qu'il avait la place"
   end
 end

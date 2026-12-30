@@ -70,30 +70,30 @@ class ApiMySemosOutletsTest < ActionDispatch::IntegrationTest
       buy(@day)
     end
     assert_response :created
-    bon = SemosRedemption.last
-    assert_equal I18n.t("my_semisto.semos_outlets.bought", code: bon.code, pole: "Academy"), body.dig("purchase", "message")
-    assert_equal bon.code, body.dig("purchase", "code")
+    the_voucher = SemosRedemption.last
+    assert_equal I18n.t("my_semisto.semos_outlets.bought", code: the_voucher.code, pole: "Academy"), body.dig("purchase", "message")
+    assert_equal the_voucher.code, body.dig("purchase", "code")
     assert_equal 200, wallet.reload.balance_cents
     assert_equal 2, @day.reload.stock
     voucher = page["vouchers"].sole
-    assert_equal [ bon.code, 1, "Journée de module", "Academy", 300, "pending", "À retirer", [] ],
+    assert_equal [ the_voucher.code, 1, "Journée de module", "Academy", 300, "pending", "À retirer", [] ],
                  voucher.values_at("code", "quantity", "title", "pole", "amount_cents", "status", "status_label", "promo_codes")
     assert_equal 2, page.dig("purchase", "max_quantity")
   end
 
   test "a visit voucher gives its promo code, as v1" do
-    visite = @hub.training_types.create!(name: "Visite de jardin-forêt")
-    outlet = @hub.semos_outlets.create!(pole: @academy, title: "Bon visite", price_cents: 200, training_type: visite, promo_amount_cents: 2_000)
+    visit = @hub.training_types.create!(name: "Visite de jardin-forêt")
+    outlet = @hub.semos_outlets.create!(pole: @academy, title: "Bon visite", price_cents: 200, training_type: visit, promo_amount_cents: 2_000)
     activate!
     sign_in_as @me
     get "/api/v1/my/semos/outlets/#{outlet.id}"
     assert_match(/code promo de 20,00 €, à usage unique, pour t'inscrire à Visite de jardin-forêt/, page["promo_offer"])
     buy(outlet)
     assert_response :created
-    bon = SemosRedemption.last
-    assert_equal "C'est fait. Ton code promo SEMOS-#{bon.code} t'attend ci-dessous : saisis-le en t'inscrivant à Visite de jardin-forêt.", body.dig("purchase", "message")
+    voucher = SemosRedemption.last
+    assert_equal "C'est fait. Ton code promo SEMOS-#{voucher.code} t'attend ci-dessous : saisis-le en t'inscrivant à Visite de jardin-forêt.", body.dig("purchase", "message")
     promo = page["vouchers"].sole["promo_codes"].sole
-    assert_equal [ "SEMOS-#{bon.code}", false ], promo.values_at("code", "used")
+    assert_equal [ "SEMOS-#{voucher.code}", false ], promo.values_at("code", "used")
     assert_match(/20,00 € de réduction/, promo["label"])
   end
 
@@ -218,8 +218,8 @@ class ApiMySemosOutletsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/semos/outlets/#{@plant.id}"
     assert_response :unauthorized
     # Un compte d'un hub, sans adhésion à l'ASBL.
-    autre = Hub.create!(name: "Hub d\'essai", slug: "hub-essai").tap(&:ensure_default_structure!)
-    outsider = person("ali.produit@exemple.org", "Ali Produit", autre)
+    other = Hub.create!(name: "Hub d\'essai", slug: "hub-essai").tap(&:ensure_default_structure!)
+    outsider = person("ali.produit@exemple.org", "Ali Produit", other)
     outsider.member.member_enrollments.destroy_all
     sign_in_as outsider
     get "/api/v1/my/semos/outlets/#{@plant.id}"

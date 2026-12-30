@@ -26,11 +26,11 @@ class RepresentationCacheTest < ActionDispatch::IntegrationTest
   end
 
   test "la vignette du coffre passe par le proxy, pas par le redirect" do
-    chemin = ApplicationController.helpers.vault_thumbnail_path(@upload.recordable.file)
+    path = ApplicationController.helpers.vault_thumbnail_path(@upload.recordable.file)
 
-    assert_match %r{\A/rails/active_storage/representations/proxy/}, chemin,
+    assert_match %r{\A/rails/active_storage/representations/proxy/}, path,
       "la vignette doit être servie par le proxy — le redirect coûte un aller-retour de plus et ne se cache pas"
-    assert_no_match %r{/redirect/}, chemin
+    assert_no_match %r{/redirect/}, path
   end
 
   test "le proxy sert la vignette avec un cache public et durable" do
@@ -48,7 +48,7 @@ class RepresentationCacheTest < ActionDispatch::IntegrationTest
   test "un téléchargement, LUI, ne devient pas cachable pour un siècle" do
     # Le fichier destiné au disque de quelqu'un garde la route blob : on ne veut
     # pas qu'un intermédiaire en conserve une copie pendant un an.
-    chemin = Rails.application.routes.url_helpers.rails_blob_path(@upload.recordable.file, disposition: "attachment", only_path: true)
-    assert_no_match %r{/proxy/}, chemin
+    path = Rails.application.routes.url_helpers.rails_blob_path(@upload.recordable.file, disposition: "attachment", only_path: true)
+    assert_no_match %r{/proxy/}, path
   end
 end

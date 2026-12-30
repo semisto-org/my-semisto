@@ -56,10 +56,10 @@ class Lambert72
     # Datum shift par les coordonnées cartésiennes géocentriques.
     def to_bd72(lat, lon)
       e2 = 2 * WGS84_F - WGS84_F**2
-      nu = WGS84_A / Math.sqrt(1 - e2 * Math.sin(lat)**2)
-      x = nu * Math.cos(lat) * Math.cos(lon)
-      y = nu * Math.cos(lat) * Math.sin(lon)
-      z = nu * (1 - e2) * Math.sin(lat)
+      bare = WGS84_A / Math.sqrt(1 - e2 * Math.sin(lat)**2)
+      x = bare * Math.cos(lat) * Math.cos(lon)
+      y = bare * Math.cos(lat) * Math.sin(lon)
+      z = bare * (1 - e2) * Math.sin(lat)
 
       s = 1 - DS
       xb = -TX + s * (x - RZ * y + RY * z)
@@ -76,8 +76,8 @@ class Lambert72
       p = Math.hypot(x, y)
       lat = Math.atan2(z, p * (1 - e2))
       12.times do
-        nu = INTL_A / Math.sqrt(1 - e2 * Math.sin(lat)**2)
-        lat = Math.atan2(z + e2 * nu * Math.sin(lat), p)
+        bare = INTL_A / Math.sqrt(1 - e2 * Math.sin(lat)**2)
+        lat = Math.atan2(z + e2 * bare * Math.sin(lat), p)
       end
       [ lat, Math.atan2(y, x) ]
     end

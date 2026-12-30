@@ -53,9 +53,9 @@ class CanonicalHostRedirectTest < ActiveSupport::TestCase
 
   test "machines plugged on an old address are served in place: API, MCP, OAuth, webhooks" do
     with_env("CANONICAL_HOST" => "my.semisto.org", "MY_SEMISTO_HOST" => "my.semisto.org") do
-      %w[/api/v1/plant/species /mcp /oauth/token /.well-known/oauth-authorization-server /rails/action_mailbox/postmark/inbound_emails].each do |chemin|
-        status, = build_app.call(Rack::MockRequest.env_for("https://app.semisto.org#{chemin}"))
-        assert_equal 200, status, chemin
+      %w[/api/v1/plant/species /mcp /oauth/token /.well-known/oauth-authorization-server /rails/action_mailbox/postmark/inbound_emails].each do |path|
+        status, = build_app.call(Rack::MockRequest.env_for("https://app.semisto.org#{path}"))
+        assert_equal 200, status, path
       end
       status, = build_app.call(Rack::MockRequest.env_for("https://app.semisto.org/stripe/webhook", method: "POST"))
       assert_equal 200, status, "a POST is never redirected: it would be lost"

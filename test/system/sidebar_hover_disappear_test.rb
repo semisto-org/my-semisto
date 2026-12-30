@@ -56,8 +56,8 @@ class SidebarHoverDisappearTest < ApplicationSystemTestCase
     sign_in_as @moi
     ouvre_la_barre
 
-    cible = @notifs.first
-    id = "##{ActionView::RecordIdentifier.dom_id(cible)}"
+    target = @notifs.first
+    id = "##{ActionView::RecordIdentifier.dom_id(target)}"
     assert_selector id, visible: :all
 
     survole "#{id} a"
@@ -67,6 +67,6 @@ class SidebarHoverDisappearTest < ApplicationSystemTestCase
 
     assert page.has_selector?(id, visible: :all, wait: 0),
            "la notification a disparu sous le curseur — c'est le défaut de #872"
-    assert_not cible.reload.read?, "survoler n'est pas lire : la notification reste non lue"
+    assert_not target.reload.read?, "survoler n'est pas lire : la notification reste non lue"
   end
 end

@@ -24,16 +24,16 @@ class EverythingCoverageTest < ActionDispatch::IntegrationTest
 
   test "les tâches et les cartes du hub apparaissent dans La totale" do
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Préparer le verger")
-    Recording.compose!(bucket: @project, creator: @user, parent: liste,
+    Recording.compose!(bucket: @project, creator: @user, parent: list,
                        recordable: Todo.new, title: "Commander les greffons")
 
     table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
     # Un tableau frais arrive avec ses colonnes : on prend la première plutôt que
     # d'en inventer une (c'est le test qui doit s'aligner sur l'app).
-    colonne = table.children.where(recordable_type: "CardColumn").first
-    Recording.compose!(bucket: @project, creator: @user, parent: colonne,
+    column = table.children.where(recordable_type: "CardColumn").first
+    Recording.compose!(bucket: @project, creator: @user, parent: column,
                        recordable: Card.new, title: "Réparer la serre")
 
     # #772 — le contenu vit derrière le lanceur : l'écran des tâches.
@@ -48,10 +48,10 @@ class EverythingCoverageTest < ActionDispatch::IntegrationTest
     # Et chaque tâche dit DANS QUOI elle est : deux « Commander les greffons »
     # dans deux listes s'afficheraient sinon avec le même titre, le même projet,
     # le même auteur et la même date. La recherche avait déjà réglé ça.
-    assert_select "[data-testid=everything-holder]" do |noeuds|
-      libelles = noeuds.map { |n| n.text.strip }
-      assert_includes libelles, "Préparer le verger", "la liste d'une tâche manque"
-      assert_includes libelles, colonne.title, "la colonne d'une carte manque"
+    assert_select "[data-testid=everything-holder]" do |nodes|
+      labels = nodes.map { |n| n.text.strip }
+      assert_includes labels, "Préparer le verger", "la liste d'une tâche manque"
+      assert_includes labels, column.title, "la colonne d'une carte manque"
     end
   end
 
@@ -100,13 +100,13 @@ class EverythingCoverageTest < ActionDispatch::IntegrationTest
   # Complétude : chaque type de la spine est soit agrégé, soit exempté AVEC sa
   # raison. Une page qui s'appelle « La totale » ne peut pas omettre en silence.
   test "chaque type de la spine est agrégé, ou exempté avec sa raison" do
-    non_classes = Recording.recordable_types.reject do |type|
+    not_classes = Recording.recordable_types.reject do |type|
       EverythingController::AGGREGATED_TYPES.include?(type) ||
         EverythingController::NOT_AGGREGATED.key?(type)
     end
 
-    assert_empty non_classes,
-      "types absents de « La totale » sans raison écrite : #{non_classes.join(', ')}"
+    assert_empty not_classes,
+      "types absents de « La totale » sans raison écrite : #{not_classes.join(', ')}"
   end
 
   # Le filet inverse : une exception posée sur un type qui EST agrégé est une
@@ -120,19 +120,19 @@ class EverythingCoverageTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque exception nomme un type réel et dit pourquoi" do
-    EverythingController::NOT_AGGREGATED.each do |type, raison|
+    EverythingController::NOT_AGGREGATED.each do |type, reason|
       assert_includes Recording.recordable_types, type,
         "#{type} : exception pour un type qui n'existe plus"
-      assert raison.length > 20, "#{type} : « #{raison} » n'explique rien"
+      assert reason.length > 20, "#{type} : « #{reason} » n'explique rien"
     end
   end
 
   # L'isolation reste vraie section par section, maintenant qu'il y a une requête
   # par section : c'est exactement le genre de règle qu'une réécriture perd.
   test "aucune fuite entre hubs, section par section" do
-    autre = Project.create!(hub: hubs(:catalunya), name: "Cercle Cat", kind: "circle", creator: @user)
-    board = autre.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    Recording.compose!(bucket: autre, creator: @user, parent: board,
+    other = Project.create!(hub: hubs(:catalunya), name: "Cercle Cat", kind: "circle", creator: @user)
+    board = other.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    Recording.compose!(bucket: other, creator: @user, parent: board,
                        recordable: Message.new, title: "Missatge catala")
 
     get everything_path(ancienne: 1)

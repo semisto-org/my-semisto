@@ -36,13 +36,13 @@ class SubtasksWebTest < ActionDispatch::IntegrationTest
 
     section = css_select("[data-testid=todo-subtasks-section]").first
     assert section.css("[data-testid=subtask-list]").first, "le partial partagé, pas une liste statique"
-    porteur = section.css("[data-controller~=subtask-reorder]").first
-    assert porteur, "le réordonnancement au glisser est branché"
-    assert_equal reorder_todo_subtasks_path(@todo), porteur["data-subtask-reorder-url-value"]
-    ajout = section.css("[data-testid=subtask-add-form]").first
-    assert ajout, "l'ajout replié derrière son invite"
-    assert ajout.css("input[name='todo[due_on]']").first, "l'échéance se pose À l'ajout"
-    assert ajout.css("select[name='todo[assignee_ids][]']").first, "les assigné·e·s aussi"
+    bearer = section.css("[data-controller~=subtask-reorder]").first
+    assert bearer, "le réordonnancement au glisser est branché"
+    assert_equal reorder_todo_subtasks_path(@todo), bearer["data-subtask-reorder-url-value"]
+    addition = section.css("[data-testid=subtask-add-form]").first
+    assert addition, "l'ajout replié derrière son invite"
+    assert addition.css("input[name='todo[due_on]']").first, "l'échéance se pose À l'ajout"
+    assert addition.css("select[name='todo[assignee_ids][]']").first, "les assigné·e·s aussi"
   end
 
   test "l'ajout depuis la page tâche porte échéance et assigné·e·s" do
@@ -60,12 +60,12 @@ class SubtasksWebTest < ActionDispatch::IntegrationTest
     get todo_path(@todo, ancienne: 1)
 
     section = css_select("[data-testid=todo-subtasks-section]").first
-    formulaire = section.css("form[data-testid=subtask-add-form]").first
-    assert formulaire, "le formulaire d'ajout est là, dépliant ou non"
-    champ = formulaire.css("[data-testid=subtask-add-title]").first
-    assert champ, "son champ de titre est VISIBLE d'emblée — pas derrière une invite"
-    assert_nil champ.ancestors("details").first, "il ne vit dans aucun <details>"
-    details = formulaire.css("details[data-testid=subtask-add]").first
+    form = section.css("form[data-testid=subtask-add-form]").first
+    assert form, "le formulaire d'ajout est là, dépliant ou non"
+    field = form.css("[data-testid=subtask-add-title]").first
+    assert field, "son champ de titre est VISIBLE d'emblée — pas derrière une invite"
+    assert_nil field.ancestors("details").first, "il ne vit dans aucun <details>"
+    details = form.css("details[data-testid=subtask-add]").first
     assert details, "l'échéance et les assigné·e·s restent repliées"
     assert details.css("input[name='todo[due_on]']").first
     assert details.css("select[name='todo[assignee_ids][]']").first
@@ -76,9 +76,9 @@ class SubtasksWebTest < ActionDispatch::IntegrationTest
     sub = @todo.children.where(recordable_type: "Todo").first
 
     get todo_path(@todo, ancienne: 1)
-    bouton = css_select("[data-testid=subtask-trash]").first
-    assert bouton, "le panneau d'édition porte la sortie"
-    assert_equal I18n.t("ui.subtask_trash_confirm", title: sub.title), bouton["data-turbo-confirm"],
+    button = css_select("[data-testid=subtask-trash]").first
+    assert button, "le panneau d'édition porte la sortie"
+    assert_equal I18n.t("ui.subtask_trash_confirm", title: sub.title), button["data-turbo-confirm"],
       "toute suppression confirme (règle du 2026-08-05)"
 
     assert_no_difference -> { Recording.count } do
@@ -89,15 +89,15 @@ class SubtasksWebTest < ActionDispatch::IntegrationTest
   end
 
   test "la corbeille d'une sous-tâche est bornée aux enfants du parent visé" do
-    autre = Recording.compose!(bucket: @project, creator: @user, parent: @todo.parent,
+    other = Recording.compose!(bucket: @project, creator: @user, parent: @todo.parent,
                                recordable: Todo.new, title: "Voisine")
-    post todo_subtasks_path(autre), params: { todo: { title: "Pas la tienne" } }
-    etrangere = autre.children.where(recordable_type: "Todo").first
+    post todo_subtasks_path(other), params: { todo: { title: "Pas la tienne" } }
+    foreign = other.children.where(recordable_type: "Todo").first
 
-    delete todo_subtask_path(@todo, etrangere)
+    delete todo_subtask_path(@todo, foreign)
 
     assert_response :not_found
-    assert_equal "active", etrangere.reload.status
+    assert_equal "active", foreign.reload.status
   end
 
   # Le formulaire d'édition d'une tâche n'offrait QUE d'ajouter des sous-tâches :
@@ -130,26 +130,26 @@ class SubtasksWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une sous-tâche étrangère glissée dans le formulaire est ignorée en silence" do
-    autre = Recording.compose!(bucket: @project, creator: @user, parent: @todo.parent,
+    other = Recording.compose!(bucket: @project, creator: @user, parent: @todo.parent,
                                recordable: Todo.new, title: "Voisine")
-    post todo_subtasks_path(autre), params: { todo: { title: "Pas la tienne" } }
-    etrangere = autre.children.where(recordable_type: "Todo").first
+    post todo_subtasks_path(other), params: { todo: { title: "Pas la tienne" } }
+    foreign = other.children.where(recordable_type: "Todo").first
 
     patch todo_path(@todo), params: { todo: {
-      title: @todo.title, subtasks: { etrangere.id.to_s => { title: "Détournée", trash: "1" } } } }
+      title: @todo.title, subtasks: { foreign.id.to_s => { title: "Détournée", trash: "1" } } } }
 
     assert_response :redirect
-    assert_equal "Pas la tienne", etrangere.reload.title
-    assert_equal "active", etrangere.status
+    assert_equal "Pas la tienne", foreign.reload.title
+    assert_equal "active", foreign.status
   end
 
   test "le réordonnancement des sous-tâches d'une tâche persiste" do
     post todo_subtasks_path(@todo), params: { todo: { title: "Une" } }
     post todo_subtasks_path(@todo), params: { todo: { title: "Deux" } }
-    une, deux = @todo.children.where(recordable_type: "Todo").order(:position).to_a
+    one, two = @todo.children.where(recordable_type: "Todo").order(:position).to_a
 
     patch reorder_todo_subtasks_path(@todo),
-          params: { order: [ { id: deux.id, position: 0 }, { id: une.id, position: 1 } ] },
+          params: { order: [ { id: two.id, position: 0 }, { id: one.id, position: 1 } ] },
           as: :json
 
     assert_response :no_content

@@ -14,20 +14,20 @@ module Messagerie::Liens
   module_function
 
   # `message` ramène le message au milieu de la conversation (`?message=`).
-  def salon(recording_ou_id, message: nil, hub: nil)
-    chemin("channel", recording_ou_id, message: message, hub: hub)
+  def salon(recording_or_id, message: nil, hub: nil)
+    chemin("channel", recording_or_id, message: message, hub: hub)
   end
 
-  def direct(conversation_ou_id, message: nil, hub: nil)
-    chemin("direct", conversation_ou_id, message: message, hub: hub)
+  def direct(conversation_or_id, message: nil, hub: nil)
+    chemin("direct", conversation_or_id, message: message, hub: hub)
   end
 
   # Une ancienne adresse (`/campfires/:id`, `/pings/:id`) : on garde le hub
   # demandé et le message visé (`?around=` de la Messagerie v1 ou `?message=`).
   # Le reste de la query (`reply_to`, `edit`, `window`) n'a plus de sens.
-  def depuis_ancienne_adresse(lieu, id, query)
+  def depuis_ancienne_adresse(venue, id, query)
     message, hub = message_et_hub(query)
-    lieu == :salon ? salon(id, message: message, hub: hub) : direct(id, message: message, hub: hub)
+    venue == :salon ? salon(id, message: message, hub: hub) : direct(id, message: message, hub: hub)
   end
 
   # L'accueil de la Messagerie, hub demandé gardé (`/messaging`).
@@ -37,11 +37,11 @@ module Messagerie::Liens
   end
 
   # Le panneau d'un fil ouvert à droite de sa conversation.
-  def fil(lieu, cible, racine, hub: nil)
-    id = cible.respond_to?(:id) ? cible.id : cible
-    racine_id = racine.respond_to?(:id) ? racine.id : racine
+  def fil(venue, target, root, hub: nil)
+    id = target.respond_to?(:id) ? target.id : target
+    root_id = root.respond_to?(:id) ? root.id : root
     query = { hub: hub }.compact.to_query
-    "#{RACINE}/#{lieu}/#{id}/thread/#{racine_id}#{"?#{query}" if query.present?}"
+    "#{RACINE}/#{venue}/#{id}/thread/#{root_id}#{"?#{query}" if query.present?}"
   end
 
   # The discussion of a map of Terranova, on one of its sides, or one of its threads.
@@ -72,10 +72,10 @@ module Messagerie::Liens
     elsif lieu.nil?
       accueil(hub: hub)
     else
-      lieu_react = lieu == :salon ? "channel" : "direct"
-      return fil(lieu_react, id, fil, hub: hub) if fil.to_s.match?(/\A\d+\z/)
+      react_venue = lieu == :salon ? "channel" : "direct"
+      return fil(react_venue, id, fil, hub: hub) if fil.to_s.match?(/\A\d+\z/)
 
-      chemin(lieu_react, id, message: message, hub: hub)
+      chemin(react_venue, id, message: message, hub: hub)
     end
   end
 
@@ -87,16 +87,16 @@ module Messagerie::Liens
     [ message, hub ]
   end
 
-  def vue_react(nom, hub:, statut: nil)
+  def vue_react(name, hub:, statut: nil)
     query = { hub: hub, status: statut }.compact.to_query
-    "#{RACINE}/#{nom}#{"?#{query}" if query.present?}"
+    "#{RACINE}/#{name}#{"?#{query}" if query.present?}"
   end
   private_class_method :vue_react
 
-  def chemin(lieu, cible, message:, hub:)
-    id = cible.respond_to?(:id) ? cible.id : cible
+  def chemin(venue, target, message:, hub:)
+    id = target.respond_to?(:id) ? target.id : target
     query = { hub: hub, message: message }.compact.to_query
-    "#{RACINE}/#{lieu}/#{id}#{"?#{query}" if query.present?}"
+    "#{RACINE}/#{venue}/#{id}#{"?#{query}" if query.present?}"
   end
   private_class_method :chemin
 end

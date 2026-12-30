@@ -41,8 +41,8 @@ class TodolistsController < ApplicationController
     list = visible_recording!("Todolist", params[:id])
     list.recordable.rename!(params.require(:todolist).permit(:title, :description))
     # Renommée depuis SA page (`?retour=todolist`), on y reste.
-    retour = params[:retour] == "todolist" ? todolist_path(list) : todoset_return_path(list.parent)
-    redirect_to retour, notice: t("flash.todolists.updated")
+    back = params[:retour] == "todolist" ? todolist_path(list) : todoset_return_path(list.parent)
+    redirect_to back, notice: t("flash.todolists.updated")
   end
 
   def update

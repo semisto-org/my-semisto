@@ -42,16 +42,16 @@ class ApiMyAcademyVenuesTest < ActionDispatch::IntegrationTest
     blob.signed_id
   end
 
-  def write(venue = @venue, **params) = patch("#{WRITE}/#{venue.id}", params: params, headers: ORIGIN, as: :json)
+  def write(come = @venue, **params) = patch("#{WRITE}/#{come.id}", params: params, headers: ORIGIN, as: :json)
   def error_code = response.parsed_body.dig("error", "code")
 
   test "the list gives each venue with its facts, an unknown fact staying null, and its sessions" do
     session!("À venir", on: Date.current + 20, training_location: @venue)
     session!("Passée", on: Date.current - 20, training_location: @venue)
-    venue = read["venues"].sole
-    assert_equal [ "Ferme Exemple", "Yvoir", [ 50.33, 4.88 ], 20, true, nil ], venue.values_at("name", "town", "point", "capacity", "has_room", "has_kitchen")
-    assert_equal [ 1, 1, "À venir" ], [ venue["upcoming_count"], venue["past_count"], venue["next_session"]["name"] ]
-    assert_nil venue["cover_url"]
+    come = read["venues"].sole
+    assert_equal [ "Ferme Exemple", "Yvoir", [ 50.33, 4.88 ], 20, true, nil ], come.values_at("name", "town", "point", "capacity", "has_room", "has_kitchen")
+    assert_equal [ 1, 1, "À venir" ], [ come["upcoming_count"], come["past_count"], come["next_session"]["name"] ]
+    assert_nil come["cover_url"]
   end
 
   test "the sessions to place are upcoming, still on, and open to me" do

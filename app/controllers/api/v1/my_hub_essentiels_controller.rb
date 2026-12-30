@@ -12,17 +12,17 @@ module Api
 
       def show
         hub = Current.hub
-        projets = ActiviteDuHub.projets_filtrables(Current.user, hub)
-        personnes = hub.users.par_nom.to_a
-        projet = projets.detect { |p| p.id.to_s == scalaire(:project_id) }
-        personne = personnes.detect { |u| u.id.to_s == scalaire(:person_id) }
+        projects = ActiviteDuHub.projets_filtrables(Current.user, hub)
+        people = hub.users.par_nom.to_a
+        project = projects.detect { |p| p.id.to_s == scalaire(:project_id) }
+        person = people.detect { |u| u.id.to_s == scalaire(:person_id) }
         digest = Reports::ActivityDigest.new(user: Current.user, hub: hub, period: scalaire(:period),
-                                             project: projet&.id, person: personne&.id)
+                                             project: project&.id, person: person&.id)
         render json: {
           hub_essentiel: EssentielDeLaPeriode.new(digest).as_json.merge(
-            filtres: { project_id: projet&.id, person_id: personne&.id },
-            projets: projets.map { |p| { id: p.id, name: p.name, pole: ActiviteDuProjet.pole(p.pole) } },
-            personnes: personnes.map { |u| { id: u.id, name: u.display_name } }
+            filtres: { project_id: project&.id, person_id: person&.id },
+            projets: projects.map { |p| { id: p.id, name: p.name, pole: ActiviteDuProjet.pole(p.pole) } },
+            personnes: people.map { |u| { id: u.id, name: u.display_name } }
           )
         }
       end
@@ -30,9 +30,9 @@ module Api
       private
 
       # Un filtre n'est pris que s'il est scalaire : `period[]=7` serait un tableau.
-      def scalaire(cle)
-        valeur = params[cle]
-        valeur.is_a?(String) || valeur.is_a?(Integer) ? valeur.to_s.presence : nil
+      def scalaire(key)
+        value = params[key]
+        value.is_a?(String) || value.is_a?(Integer) ? value.to_s.presence : nil
       end
     end
   end

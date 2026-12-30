@@ -44,14 +44,14 @@ class MyActivityTest < ActionDispatch::IntegrationTest
     # et `users(:one)` en est un. La règle qu'on éprouve ici est celle d'un
     # MEMBRE ordinaire : c'est lui qui ne doit rien voir du projet fermé.
     Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
-    ferme = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @autre, access: "invite_only")
-    ferme.project_memberships.find_or_create_by!(user: @autre)
+    closed = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @autre, access: "invite_only")
+    closed.project_memberships.find_or_create_by!(user: @autre)
     # #1170 — le décor est posé par @autre, qui est membre du projet fermé : la
     # garde du modèle refuserait cette écriture à l'utilisateur connecté, qui ne
     # l'est pas (c'est tout le sujet du test).
     set, secret = ecrire_en_tant_que(@autre) do
-      s = ferme.install_tool!(kind: "todoset", name: "Feina", creator: @autre).root_recording
-      [ s, Recording.compose!(bucket: ferme, creator: @autre, parent: s,
+      s = closed.install_tool!(kind: "todoset", name: "Feina", creator: @autre).root_recording
+      [ s, Recording.compose!(bucket: closed, creator: @autre, parent: s,
                               recordable: Todolist.new, title: "Secret défense") ]
     end
     # Un événement dont JE suis l'acteur, dans un projet que je ne peux plus voir
@@ -64,23 +64,23 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   end
 
   test "rien d'un AUTRE hub" do
-    autre_hub = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @user, hub: autre_hub) { |m| m.role = "member" }
-    projet_cat = Project.create!(hub: autre_hub, name: "Cat", kind: "circle", creator: @user, access: "all_access")
-    set = projet_cat.install_tool!(kind: "todoset", name: "Feina", creator: @user).root_recording
-    ailleurs = Recording.compose!(bucket: projet_cat, creator: @user, parent: set,
+    other_hub = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @user, hub: other_hub) { |m| m.role = "member" }
+    cat_project = Project.create!(hub: other_hub, name: "Cat", kind: "circle", creator: @user, access: "all_access")
+    set = cat_project.install_tool!(kind: "todoset", name: "Feina", creator: @user).root_recording
+    elsewhere = Recording.compose!(bucket: cat_project, creator: @user, parent: set,
                                   recordable: Todolist.new, title: "Llista catalana")
-    evenement(actor: @user, target: ailleurs)
+    evenement(actor: @user, target: elsewhere)
     get my_activity_path(ancienne: 1)
     assert_no_match(/Llista catalana/, response.body)
   end
 
   # ── Le filtre texte ────────────────────────────────────────────────────
   test "« Filtrer… » réduit le fil sur le titre de l'objet et le nom du projet" do
-    autre_liste = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+    other_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                      recordable: Todolist.new, title: "Plantation")
     evenement(actor: @user, target: @todo)
-    evenement(actor: @user, target: autre_liste)
+    evenement(actor: @user, target: other_list)
 
     get my_activity_path(ancienne: 1, q: "Plantation")
     assert_match "Plantation", response.body
@@ -116,8 +116,8 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   test "une tâche créée avec des notes riches donne un extrait, pas un 500" do
     @todo.recordable.update!(notes: "<div>Semer <strong>avant</strong> la lune montante</div>")
     evenement(actor: @user, target: @todo)
-    [ my_activity_path(ancienne: 1), my_activity_tray_path ].each do |chemin|
-      get chemin
+    [ my_activity_path(ancienne: 1), my_activity_tray_path ].each do |path|
+      get path
       assert_response :success
       assert_select "[data-testid=my-activity-excerpt]", text: "Semer avant la lune montante"
     end
@@ -139,14 +139,14 @@ class MyActivityTest < ActionDispatch::IntegrationTest
 
   test "des créations consécutives se replient en une fournée qui liste ses éléments" do
     en_plein_jour
-    trois = 3.times.map do |i|
+    three = 3.times.map do |i|
       r = Recording.compose!(bucket: @project, creator: @user, parent: @list,
                              recordable: Todo.new, title: "Tâche #{i}")
       Event.delete_all
       r
     end
     Event.delete_all
-    trois.each_with_index { |r, i| evenement(actor: @user, target: r, at: (10 - i).minutes.ago) }
+    three.each_with_index { |r, i| evenement(actor: @user, target: r, at: (10 - i).minutes.ago) }
 
     get my_activity_path(ancienne: 1)
     assert_response :success
@@ -162,11 +162,11 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   # groupe par projet, pas par geste.
   test "l'écran Activité du HUB ne replie pas les fournées — il rend le résumé" do
     en_plein_jour
-    trois = 3.times.map do |i|
+    three = 3.times.map do |i|
       Recording.compose!(bucket: @project, creator: @user, parent: @list, recordable: Todo.new, title: "T#{i}")
     end
     Event.delete_all
-    trois.each_with_index { |r, i| evenement(actor: @user, target: r, at: (10 - i).minutes.ago) }
+    three.each_with_index { |r, i| evenement(actor: @user, target: r, at: (10 - i).minutes.ago) }
     get activity_feed_path
     assert_response :success
     assert_select "[data-testid=my-activity-batch]", 0
@@ -199,11 +199,11 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   end
 
   test "le tray filtre lui aussi, sans réécrire la barre d'adresse" do
-    autre = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+    other = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                recordable: Todolist.new, title: "Plantation")
     Event.delete_all
     evenement(actor: @user, target: @todo)
-    evenement(actor: @user, target: autre)
+    evenement(actor: @user, target: other)
     get my_activity_tray_path(q: "Plantation")
     assert_response :success
     assert_match "Plantation", response.body
@@ -226,8 +226,8 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   test "« Mon activité » du menu avatar et « Voir tout » mènent à la MÊME page" do
     get root_path(ancienne: 1)
     assert_response :success
-    liens = css_select("footer a").map { |a| a["href"] }
-    assert_includes liens, my_activity_path
+    links = css_select("footer a").map { |a| a["href"] }
+    assert_includes links, my_activity_path
     # Le tray est bien dans la barre, à sa place.
     assert_select "[data-testid=tray-toggle-my-activity]"
     # Et l'écran Activité du hub existe toujours, inchangé.

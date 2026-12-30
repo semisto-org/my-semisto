@@ -20,30 +20,30 @@ module Api
 
       def show
         hub = Current.hub
-        projets = ActiviteDuHub.projets_filtrables(Current.user, hub)
-        personnes = hub.users.par_nom.to_a
+        projects = ActiviteDuHub.projets_filtrables(Current.user, hub)
+        people = hub.users.par_nom.to_a
         # Un filtre n'est pris que s'il est scalaire : `project_id[]=1` serait un tableau.
         project_id = scalaire(:project_id)
         person_id = scalaire(:person_id)
-        person_id = nil unless person_id && personnes.any? { |u| u.id.to_s == person_id.to_s }
+        person_id = nil unless person_id && people.any? { |u| u.id.to_s == person_id.to_s }
         q = params[:q].to_s.strip
 
         scope = after_event_cursor(activity_feed_scope(hub: hub, project_id: project_id, person_id: person_id, q: q))
-        evenements = activity_slice(scope, limit: PAGE_LIMIT)
-        suite = next_event_cursor(evenements, PAGE_LIMIT)
-        jours = build_days(evenements, fold_ancestors: true,
-                           pointages: activity_pointages(evenements, suite, hub: hub, person: person_id, project: project_id, q: q))
-        vue = ActiviteDuHub.new(hub, jours: jours, suite: suite, continuation: continuation_of?(jours),
-                                projets: projets, personnes: personnes,
+        events = activity_slice(scope, limit: PAGE_LIMIT)
+        rest = next_event_cursor(events, PAGE_LIMIT)
+        days = build_days(events, fold_ancestors: true,
+                           pointages: activity_pointages(events, rest, hub: hub, person: person_id, project: project_id, q: q))
+        view = ActiviteDuHub.new(hub, jours: days, suite: rest, continuation: continuation_of?(days),
+                                projets: projects, personnes: people,
                                 filtres: { project_id: project_id&.to_i, person_id: person_id&.to_i, q: q })
-        render json: { hub_activity: vue.as_json }
+        render json: { hub_activity: view.as_json }
       end
 
       private
 
-      def scalaire(cle)
-        valeur = params[cle]
-        valeur.is_a?(String) || valeur.is_a?(Integer) ? valeur.to_s.presence : nil
+      def scalaire(key)
+        value = params[key]
+        value.is_a?(String) || value.is_a?(Integer) ? value.to_s.presence : nil
       end
     end
   end

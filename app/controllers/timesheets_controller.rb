@@ -13,11 +13,11 @@ class TimesheetsController < ApplicationController
     # ou sans suivi, alors qu'on gardait tout pour des heures à zéro. Rien n'est
     # écrit ici : `new`, pas `create`.
     p = timesheet_params
-    facturable = p[:billable] != "0"
+    billable = p[:billable] != "0"
     @timesheet = Timesheet.new(user: Current.user, worked_on: p[:worked_on], hours: p[:hours],
-                               billable: facturable, description: p[:description], phase: p[:phase],
+                               billable: billable, description: p[:description], phase: p[:phase],
                                kilometers: p[:kilometers].presence || 0,
-                               beyond_package: hors_forfait?(p, facturable))
+                               beyond_package: hors_forfait?(p, billable))
 
     # Pas de projet présélectionné dans le panneau (Michael, 2026-09-06) : l'invite
     # soumet une valeur VIDE, et `find("")` ferait un 404 là où l'on attend un
@@ -35,8 +35,8 @@ class TimesheetsController < ApplicationController
     # propose plus depuis 2026-08-21 — mais un `<select>` n'est pas une garde.
     # Les deux refus vivent au modèle (`Timesheet.refus_de_pointage`), lus aussi
     # par l'API.
-    if (refus = Timesheet.refus_de_pointage(project))
-      return refuser(project, t("flash.timesheets.#{refus}"))
+    if (refusal = Timesheet.refus_de_pointage(project))
+      return refuser(project, t("flash.timesheets.#{refusal}"))
     end
 
     # La validation AVANT la compose : `Recording.compose!` lève sur un
@@ -74,10 +74,10 @@ class TimesheetsController < ApplicationController
     @timesheet = @recording.recordable
     p = timesheet_params
 
-    facturable = p[:billable] != "0"
-    attributs = { worked_on: p[:worked_on], hours: p[:hours], billable: facturable,
+    billable = p[:billable] != "0"
+    attributes = { worked_on: p[:worked_on], hours: p[:hours], billable: billable,
                   description: p[:description], phase: p[:phase],
-                  beyond_package: hors_forfait?(p, facturable),
+                  beyond_package: hors_forfait?(p, billable),
                   # #749 — le verrou des kilomètres d'une ligne déjà remboursée
                   # vit au modèle (`Timesheet#corriger`).
                   kilometers: p[:kilometers].presence || 0 }
@@ -87,7 +87,7 @@ class TimesheetsController < ApplicationController
     # redirection au mauvais endroit.
     @retour = retour_evenement
 
-    if @timesheet.corriger(attributs)
+    if @timesheet.corriger(attributes)
       # ISC-1460 — on rend la main À L'ÉCRAN D'OÙ L'ON VIENT. Corriger une ligne
       # depuis la fiche d'un événement et atterrir dans « Mes heures », c'est
       # perdre le fil du ménage en cours : on revenait sur la fiche à la main, à
@@ -141,7 +141,7 @@ class TimesheetsController < ApplicationController
   # l'invariant — un 422 là où l'utilisateur a simplement changé d'avis. On ne
   # LIT la case que si « Facturable » est retenu ; le refus du modèle reste pour
   # les chemins qui, eux, se contredisent vraiment (l'API).
-  def hors_forfait?(p, facturable) = facturable && ActiveModel::Type::Boolean.new.cast(p[:beyond_package]).present?
+  def hors_forfait?(p, billable) = billable && ActiveModel::Type::Boolean.new.cast(p[:beyond_package]).present?
 
   # Le panneau se reconnaît à son frame Turbo : la requête vient de
   # `tray-timesheets`, donc la réponse doit le remplacer. Aucun paramètre à

@@ -40,11 +40,11 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
     "speaker_10" => [ "speaker_2", 0.49, 5.0 ]
   }.freeze
 
-  def empreinte_de_miette(vers, cosinus)
-    autres = 0.1
-    composantes = REELLES.keys.map { |r| r == vers ? cosinus : autres }
-    reste = Math.sqrt(1.0 - composantes.sum { |x| x * x })
-    composantes + [ reste ]
+  def empreinte_de_miette(to, cosine)
+    other = 0.1
+    components = REELLES.keys.map { |r| r == to ? cosine : other }
+    remainder = Math.sqrt(1.0 - components.sum { |x| x * x })
+    components + [ remainder ]
   end
 
   # Le relevé, rejoué : 300 tours réels en cycles 0/1/2, une miette après les
@@ -55,24 +55,24 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
   def releve
     tours = []
     fragments = []
-    curseur = 1.0
+    cursor = 1.0
     fragments << { "start" => 0.1, "end" => 0.9, "speaker" => "speaker_9_t0" }
     (CYCLES * 3).times do |i|
       label = "speaker_#{i % 3}"
-      tours << { "start" => curseur, "end" => curseur + DUREES[label], "speaker" => label }
-      fin = curseur + DUREES[label]
+      tours << { "start" => cursor, "end" => cursor + DUREES[label], "speaker" => label }
+      finish = cursor + DUREES[label]
       if (i % 3).zero?
         k = i / 3
-        debut = fin + (k.even? ? 0.4 : 0.9)
-        fragments << { "start" => debut, "end" => debut + 0.8, "speaker" => "speaker_#{4 + (k % 5)}_t#{(fin / 900).floor}" }
+        start = finish + (k.even? ? 0.4 : 0.9)
+        fragments << { "start" => start, "end" => start + 0.8, "speaker" => "speaker_#{4 + (k % 5)}_t#{(finish / 900).floor}" }
       end
       if i % 12 == 1 && (i / 12) < MIETTES.size
-        miette, (_, _, duree) = MIETTES.to_a[i / 12]
-        tours << { "start" => fin + 0.6, "end" => fin + 0.6 + duree, "speaker" => miette }
+        breadcrumb, (_, _, duration) = MIETTES.to_a[i / 12]
+        tours << { "start" => finish + 0.6, "end" => finish + 0.6 + duration, "speaker" => breadcrumb }
       end
-      curseur = fin + PAUSE
+      cursor = finish + PAUSE
     end
-    embeddings = REELLES.merge(MIETTES.to_h { |m, (vers, cos, _)| [ m, empreinte_de_miette(vers, cos) ] })
+    embeddings = REELLES.merge(MIETTES.to_h { |m, (to, cos, _)| [ m, empreinte_de_miette(to, cos) ] })
     [ tours + fragments, embeddings, fragments ]
   end
 
@@ -88,46 +88,46 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
   test "le relevé du 03/09 : onze voix rendent TROIS voix, chaque miette allant à celle que le relevé nomme" do
     tours, embeddings, _ = releve
     assert_equal 11, embeddings.size, "onze empreintes en entrée, comme dans le relevé"
-    MIETTES.each { |m, (vers, cos, _)| assert_in_delta cos, VoicePrint.cosine(embeddings[m], embeddings[vers]), 1e-9 }
+    MIETTES.each { |m, (to, cos, _)| assert_in_delta cos, VoicePrint.cosine(embeddings[m], embeddings[to]), 1e-9 }
 
-    resultat = consolider(tours, embeddings)
+    result = consolider(tours, embeddings)
 
-    assert_equal %w[speaker_0 speaker_1 speaker_2], resultat["embeddings"].keys.sort_by { |l| l[/\d+/].to_i }
-    assert_equal MIETTES.transform_values(&:first), resultat["folded"]
-    assert_equal 3, resultat["turns"].map { |t| t["speaker"] }.uniq.size
+    assert_equal %w[speaker_0 speaker_1 speaker_2], result["embeddings"].keys.sort_by { |l| l[/\d+/].to_i }
+    assert_equal MIETTES.transform_values(&:first), result["folded"]
+    assert_equal 3, result["turns"].map { |t| t["speaker"] }.uniq.size
   end
 
   test "les parts de parole après repli sont celles du relevé : 46 / 31 / 22" do
     tours, embeddings, _ = releve
-    apres = parts(consolider(tours, embeddings)["turns"])
+    after = parts(consolider(tours, embeddings)["turns"])
 
-    assert_in_delta 0.465, apres["speaker_0"], 0.01
-    assert_in_delta 0.31, apres["speaker_1"], 0.01
-    assert_in_delta 0.225, apres["speaker_2"], 0.01
+    assert_in_delta 0.465, after["speaker_0"], 0.01
+    assert_in_delta 0.31, after["speaker_1"], 0.01
+    assert_in_delta 0.225, after["speaker_2"], 0.01
   end
 
   test "les 101 fragments sans empreinte rejoignent leur voisin, et aucun ne fonde une voix" do
     tours, embeddings, fragments = releve
     assert_equal 101, fragments.size
 
-    resultat = consolider(tours, embeddings)
+    result = consolider(tours, embeddings)
 
-    assert_equal 101, resultat["attached"]
-    assert_empty resultat["turns"].select { |t| t["speaker"].include?("_t") }, "plus aucune étiquette de tranche"
-    assert_equal 3, resultat["turns"].map { |t| t["speaker"] }.uniq.size
+    assert_equal 101, result["attached"]
+    assert_empty result["turns"].select { |t| t["speaker"].include?("_t") }, "plus aucune étiquette de tranche"
+    assert_equal 3, result["turns"].map { |t| t["speaker"] }.uniq.size
   end
 
   test "un fragment va au tour réel le plus PROCHE dans le temps — avant, après, ou le seul disponible" do
     tours, embeddings, fragments = releve
-    resultat = consolider(tours, embeddings)
-    par_debut = resultat["turns"].index_by { |t| t["start"] }
+    result = consolider(tours, embeddings)
+    by_start = result["turns"].index_by { |t| t["start"] }
 
     # Avant le tout premier tour : un seul voisin, le tour 0 (speaker_0).
-    assert_equal "speaker_0", par_debut[0.1]["speaker"]
+    assert_equal "speaker_0", by_start[0.1]["speaker"]
     # Après le tour 0 (k = 0, pair) : collé à 0,4 s du tour d'avant (speaker_0), à 0,8 s du suivant.
-    assert_equal "speaker_0", par_debut[fragments[1]["start"]]["speaker"]
+    assert_equal "speaker_0", by_start[fragments[1]["start"]]["speaker"]
     # Après le tour 3 (k = 1, impair) : à 0,9 s du tour d'avant, à 0,3 s du tour 4 (speaker_1) → speaker_1.
-    assert_equal "speaker_1", par_debut[fragments[2]["start"]]["speaker"]
+    assert_equal "speaker_1", by_start[fragments[2]["start"]]["speaker"]
   end
 
   test "une voix sous la part nommée est une miette ; au-dessus, une vraie voix — et la part se surcharge" do
@@ -140,10 +140,10 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
 
   test "sans aucune empreinte, rien n'est replié ni rattaché — on rend tel quel" do
     tours = [ { "start" => 0.0, "end" => 0.5, "speaker" => "speaker_0_t0" } ]
-    resultat = consolider(tours, {})
+    result = consolider(tours, {})
 
-    assert_equal tours, resultat["turns"]
-    assert_equal 0, resultat["attached"]
+    assert_equal tours, result["turns"]
+    assert_equal 0, result["attached"]
   end
 
   test "un fichier où toute voix est sous la part nommée garde au moins la plus bavarde" do
@@ -151,19 +151,19 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
     embeddings = 200.times.to_h { |i| [ "speaker_#{i}", [ Math.cos(i), Math.sin(i), 0.0, 0.0 ] ] }
     tours.first["end"] = 3.0
 
-    resultat = consolider(tours, embeddings)
-    assert_equal 1, resultat["embeddings"].size
-    assert_equal [ "speaker_0" ], resultat["turns"].map { |t| t["speaker"] }.uniq
+    result = consolider(tours, embeddings)
+    assert_equal 1, result["embeddings"].size
+    assert_equal [ "speaker_0" ], result["turns"].map { |t| t["speaker"] }.uniq
   end
 
   test "la renumérotation suit l'ordre de première prise de parole" do
-    resultat = { "turns" => [ { "start" => 0.0, "end" => 1.0, "speaker" => "speaker_7" },
+    result = { "turns" => [ { "start" => 0.0, "end" => 1.0, "speaker" => "speaker_7" },
                               { "start" => 2.0, "end" => 3.0, "speaker" => "speaker_2" },
                               { "start" => 4.0, "end" => 5.0, "speaker" => "speaker_7" } ],
                  "embeddings" => { "speaker_2" => [ 0, 1 ], "speaker_7" => [ 1, 0 ] } }
 
-    renumerote = Transcription::Consolidation.renumber(resultat)
-    assert_equal %w[speaker_0 speaker_1 speaker_0], renumerote["turns"].map { |t| t["speaker"] }
-    assert_equal({ "speaker_0" => [ 1, 0 ], "speaker_1" => [ 0, 1 ] }, renumerote["embeddings"])
+    renumbered = Transcription::Consolidation.renumber(result)
+    assert_equal %w[speaker_0 speaker_1 speaker_0], renumbered["turns"].map { |t| t["speaker"] }
+    assert_equal({ "speaker_0" => [ 1, 0 ], "speaker_1" => [ 0, 1 ] }, renumbered["embeddings"])
   end
 end

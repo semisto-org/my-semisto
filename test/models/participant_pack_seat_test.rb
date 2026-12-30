@@ -63,8 +63,8 @@ class ParticipantPackSeatTest < ActiveSupport::TestCase
   test "doublon annulé : ni son dû, ni sa sélection de pack ne comptent" do
     patricia = register("Patricia", "Fischbach", pack_seat: true)
     patricia.registration_packs.create!(training_pack: @pack.recordable, quantity: 1)
-    doublon = register("Patricia", "Fischbach", pack_seat: true, status: "cancelled")
-    doublon.registration_packs.create!(training_pack: @pack.recordable, quantity: 1)
+    duplicate = register("Patricia", "Fischbach", pack_seat: true, status: "cancelled")
+    duplicate.registration_packs.create!(training_pack: @pack.recordable, quantity: 1)
 
     assert_equal 1, @pack.recordable.sales_count, "une seule vente vivante"
     assert_equal 170_000, @pack.recordable.revenue_cents
@@ -74,9 +74,9 @@ class ParticipantPackSeatTest < ActiveSupport::TestCase
   test "une sélection dont le recording est à la corbeille ne compte pas non plus" do
     patricia = register("Patricia", "Fischbach", pack_seat: true)
     patricia.registration_packs.create!(training_pack: @pack.recordable, quantity: 1)
-    corbeille = register("Patricia", "Fischbach", pack_seat: true)
-    corbeille.registration_packs.create!(training_pack: @pack.recordable, quantity: 1)
-    corbeille.recording.update!(status: "trashed")
+    trash = register("Patricia", "Fischbach", pack_seat: true)
+    trash.registration_packs.create!(training_pack: @pack.recordable, quantity: 1)
+    trash.recording.update!(status: "trashed")
 
     assert_equal 1, @pack.recordable.sales_count
     assert_equal 170_000, @pack.recordable.revenue_cents
@@ -93,11 +93,11 @@ class ParticipantPackSeatTest < ActiveSupport::TestCase
   end
 
   test "l'accompagnant·e d'une AUTRE activité est refusé·e" do
-    ailleurs = Project.create!(hub: @hub, name: "Autre formation", kind: "academy", creator: @user)
-    autre_list = ailleurs.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    elsewhere = Project.create!(hub: @hub, name: "Autre formation", kind: "academy", creator: @user)
+    other_list = elsewhere.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
     contact = @hub.contacts.create!(kind: "person", first_name: "Zoé", last_name: "Ailleurs")
     zoe = Participant.new(contact: contact, status: "registered", source: "manual")
-    Recording.compose!(bucket: ailleurs, creator: @user, parent: autre_list, recordable: zoe, title: "Zoé Ailleurs")
+    Recording.compose!(bucket: elsewhere, creator: @user, parent: other_list, recordable: zoe, title: "Zoé Ailleurs")
 
     patricia = register("Patricia", "Fischbach")
     olivier = register("Octave", "Maesens")

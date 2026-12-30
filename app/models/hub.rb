@@ -46,13 +46,13 @@ class Hub < ApplicationRecord
   # Remplace la liste EN BLOC : elle s'édite comme un tout, et un remplacement
   # atomique évite les états intermédiaires où l'ordre ne veut plus rien dire.
   def replace_message_categories!(entries)
-    nettoyees = Array(entries).filter_map do |entry|
-      nom = entry[:name].to_s.strip
-      next if nom.blank?
+    cleaned = Array(entries).filter_map do |entry|
+      name = entry[:name].to_s.strip
+      next if name.blank?
 
-      { "emoji" => entry[:emoji].to_s.strip.presence, "name" => nom }
+      { "emoji" => entry[:emoji].to_s.strip.presence, "name" => name }
     end
-    update!(default_message_categories: nettoyees)
+    update!(default_message_categories: cleaned)
   end
 
   # Une case vidée EFFACE la personnalisation au lieu d'enregistrer une chaîne
@@ -60,9 +60,9 @@ class Hub < ApplicationRecord
   def rename_tool!(kind, name)
     raise ArgumentError, "type d'outil inconnu" unless Tool::KINDS.include?(kind.to_s)
 
-    noms = custom_tool_names.dup
-    name.to_s.strip.presence ? noms[kind.to_s] = name.strip : noms.delete(kind.to_s)
-    update!(custom_tool_names: noms)
+    names = custom_tool_names.dup
+    name.to_s.strip.presence ? names[kind.to_s] = name.strip : names.delete(kind.to_s)
+    update!(custom_tool_names: names)
   end
 
   # ── #1025 — CE HUB éteint un type d'outil ────────────────────────────────────
@@ -270,11 +270,11 @@ class Hub < ApplicationRecord
   # Les personnes qui retiennent la suppression : l'équipe humaine au-delà d'une
   # seule personne, et les adhésions de membres qui ne sont pas cette personne.
   def membres_retenant_la_suppression?
-    humains = memberships.joins(:user).where(users: { kind: "human" })
-    return true if humains.count > 1
+    humans = memberships.joins(:user).where(users: { kind: "human" })
+    return true if humans.count > 1
 
-    seul_membre_equipe = humains.first&.user&.member_id
-    member_enrollments.where.not(member_id: seul_membre_equipe).exists?
+    single_member_team = humans.first&.user&.member_id
+    member_enrollments.where.not(member_id: single_member_team).exists?
   end
 
   def self.provision!(name:, admin_email:, slug: nil, locale: "fr", country: nil, currency: "EUR", admin_name: nil)
@@ -363,8 +363,8 @@ class Hub < ApplicationRecord
   # NAISSANCE seulement — un QG retrouvé ou restauré n'est pas retouché, l'admin qui a
   # coupé le suivi du temps garde sa décision.
   def ensure_hq!(creator)
-    existant = projects.find_by(kind: "hq")
-    return existant.tap { |p| p.restore! unless p.status == "active" } if existant
+    existing = projects.find_by(kind: "hq")
+    return existing.tap { |p| p.restore! unless p.status == "active" } if existing
 
     projects.create!(kind: "hq", name: "HQ", creator: creator, access: "all_access",
                      time_tracking_enabled: true)

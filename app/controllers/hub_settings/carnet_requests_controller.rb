@@ -13,10 +13,10 @@ module HubSettings
     end
 
     def fulfill
-      carnet = current_hub.carnets.published.find_by(id: params[:carnet_id])
-      return redirect_to(hub_settings_carnet_requests_path, alert: t("carnets.admin.requests.flash.choose_carnet")) unless carnet
+      notebook = current_hub.carnets.published.find_by(id: params[:carnet_id])
+      return redirect_to(hub_settings_carnet_requests_path, alert: t("carnets.admin.requests.flash.choose_carnet")) unless notebook
 
-      @carnet_request.fulfill!(carnet)
+      @carnet_request.fulfill!(notebook)
       redirect_to hub_settings_carnet_requests_path, notice: t("carnets.admin.requests.flash.fulfilled")
     end
 

@@ -21,15 +21,15 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
   def todoset_academy
     session = session_academy!(hub: @hub, user: @user)
     set = session.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    liste = Recording.compose!(bucket: session, creator: @user, parent: set, recordable: Todolist.new, title: "Conception")
-    [ session, set, liste ]
+    list = Recording.compose!(bucket: session, creator: @user, parent: set, recordable: Todolist.new, title: "Conception")
+    [ session, set, list ]
   end
 
   # #8 — chaque entrée d'historique porte un ••• (Discuter + Copier le lien).
   test "l'historique du hill chart expose un ••• par entrée" do
-    session, set, liste = todoset_academy
+    session, set, list = todoset_academy
     snapshot = Recording.compose!(bucket: session, creator: @user, parent: set,
-                                  recordable: HillChartSnapshot.new(positions: { liste.id.to_s => 40 }),
+                                  recordable: HillChartSnapshot.new(positions: { list.id.to_s => 40 }),
                                   title: "Point d'étape")
     get hill_chart_history_path(set)
     assert_response :success
@@ -142,9 +142,9 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
 
   # ISC-142 — the history page groups dated entries with a Discuss link.
   test "the history page lists snapshots with a Discuss link" do
-    _session, set, liste = todoset_academy
-    post track_on_hill_todolist_path(liste)
-    post hill_chart_updates_path(set), params: { positions: { liste.id.to_s => "40" }, note: "Étape", notify: "none" }
+    _session, set, list = todoset_academy
+    post track_on_hill_todolist_path(list)
+    post hill_chart_updates_path(set), params: { positions: { list.id.to_s => "40" }, note: "Étape", notify: "none" }
     get hill_chart_history_path(set)
     assert_response :success
     assert_match "Historique du Hill Chart", response.body

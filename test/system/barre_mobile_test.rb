@@ -43,28 +43,28 @@ class BarreMobileTest < ApplicationSystemTestCase
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
 
-    [ 320, 390 ].each do |largeur|
-      en_mobile(largeur: largeur, hauteur: 700) do
-        %w[/app /app/finances /app/finances/treasury /app/administration /app/administration/expenses /app/administration/revenues /app/academy /app/contacts /app/projects /app/account].each do |chemin|
-          visit chemin
+    [ 320, 390 ].each do |width|
+      en_mobile(largeur: width, hauteur: 700) do
+        %w[/app /app/finances /app/finances/treasury /app/administration /app/administration/expenses /app/administration/revenues /app/academy /app/contacts /app/projects /app/account].each do |path|
+          visit path
           assert_selector "h1", wait: ATTENTE_SERVEUR
           # Le tableau lu (pas seulement le titre) : c'est lui qui pourrait élargir la page.
-          assert_selector "[data-testid=tableau] tr[data-testid=rangee]", minimum: 1, wait: ATTENTE_SERVEUR if chemin.start_with?("/app/administration/")
-          assert_selector "[data-testid=finances-projection] td > span[aria-hidden=true]", text: "–", minimum: 1, wait: ATTENTE_SERVEUR if chemin == "/app/finances/treasury"
+          assert_selector "[data-testid=tableau] tr[data-testid=rangee]", minimum: 1, wait: ATTENTE_SERVEUR if path.start_with?("/app/administration/")
+          assert_selector "[data-testid=finances-projection] td > span[aria-hidden=true]", text: "–", minimum: 1, wait: ATTENTE_SERVEUR if path == "/app/finances/treasury"
           m = page.evaluate_script(MESURE)
-          assert_equal [ largeur, largeur, largeur ], m.values_at("client", "scroll", "inner"), "#{chemin} à #{largeur} px : #{m.inspect}"
-          assert_operator m["barre"], :<=, largeur - 12, "barre trop large à #{largeur} px sur #{chemin} : #{m.inspect}"
-          assert_operator m["droite"], :<=, largeur, "barre hors écran à #{largeur} px sur #{chemin} : #{m.inspect}"
+          assert_equal [ width, width, width ], m.values_at("client", "scroll", "inner"), "#{path} à #{width} px : #{m.inspect}"
+          assert_operator m["barre"], :<=, width - 12, "barre trop large à #{width} px sur #{path} : #{m.inspect}"
+          assert_operator m["droite"], :<=, width, "barre hors écran à #{width} px sur #{path} : #{m.inspect}"
         end
 
         find("button[aria-label^='Plus']").click
-        feuille = find("[role=dialog][aria-label='Plus de destinations']")
+        sheet = find("[role=dialog][aria-label='Plus de destinations']")
         m = page.evaluate_script(MESURE)
-        assert_equal [ largeur, largeur ], m.values_at("client", "scroll"), "feuille ouverte à #{largeur} px : #{m.inspect}"
-        hauteurs = feuille.all("a, button", minimum: 3).map { |el| el.evaluate_script("this.getBoundingClientRect().height") }
-        assert(hauteurs.all? { |h| h >= 44 }, "une cible de la feuille fait moins de 44 px : #{hauteurs.inspect}")
-        larg = feuille.evaluate_script("this.getBoundingClientRect().right")
-        assert_operator larg, :<=, largeur
+        assert_equal [ width, width ], m.values_at("client", "scroll"), "feuille ouverte à #{width} px : #{m.inspect}"
+        heights = sheet.all("a, button", minimum: 3).map { |el| el.evaluate_script("this.getBoundingClientRect().height") }
+        assert(heights.all? { |h| h >= 44 }, "une cible de la feuille fait moins de 44 px : #{heights.inspect}")
+        larg = sheet.evaluate_script("this.getBoundingClientRect().right")
+        assert_operator larg, :<=, width
       end
     end
   end

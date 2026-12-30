@@ -14,19 +14,19 @@ class LienCloudDuProjet
 
   attr_reader :user, :projet, :hub, :lien
 
-  def initialize(user, projet, hub, lien_id)
+  def initialize(user, project, hub, link_id)
     @user = user
-    @projet = projet
+    @projet = project
     @hub = hub
-    @lien = Recording.where(bucket: projet, recordable_type: "CloudLink").where.not(status: "trashed")
-                     .includes(:creator, recordable: :rich_text_notes).find(lien_id)
-    raise ActiveRecord::RecordNotFound unless CoffresDuProjet.new(projet, hub).rattache?(@lien)
+    @lien = Recording.where(bucket: project, recordable_type: "CloudLink").where.not(status: "trashed")
+                     .includes(:creator, recordable: :rich_text_notes).find(link_id)
+    raise ActiveRecord::RecordNotFound unless CoffresDuProjet.new(project, hub).rattache?(@lien)
   end
 
   # Les services proposés au formulaire (création et modification), dans
   # l'ordre de la v1. « Déduit de l'adresse » est l'absence de choix.
   def self.services
-    CloudLink::SERVICES.map { |cle, config| { cle: cle, libelle: config[:label] || I18n.t("ui.cloud_service_other") } }
+    CloudLink::SERVICES.map { |key, config| { cle: key, libelle: config[:label] || I18n.t("ui.cloud_service_other") } }
   end
 
   def as_json(*)

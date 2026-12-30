@@ -14,16 +14,16 @@ module RedesignHelper
   }.freeze
 
   def pole_badge_style(pole)
-    aplat, encre, teinte = POLES[pole&.to_sym]
+    aplat, ink, tint = POLES[pole&.to_sym]
     return unless aplat
 
-    { badge: "color: var(#{encre}); background-color: var(#{teinte})", carre: "background-color: var(#{aplat})" }
+    { badge: "color: var(#{ink}); background-color: var(#{tint})", carre: "background-color: var(#{aplat})" }
   end
 
   # La couleur du soulignement d'un onglet courant : l'encre du pôle, prune sinon.
   def section_tabs_couleur(pole)
-    encre = POLES[pole&.to_sym]&.second
-    encre ? "var(#{encre})" : "var(--color-brand-600)"
+    ink = POLES[pole&.to_sym]&.second
+    ink ? "var(#{ink})" : "var(--color-brand-600)"
   end
 
   STATUTS = {
@@ -48,18 +48,18 @@ module RedesignHelper
     calendrier: %(<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>)
   }.freeze
 
-  def status_pill_icone(nom)
-    chemin = STATUT_ICONES.fetch(nom.to_sym, STATUT_ICONES[:neutre])
-    tag.svg(chemin.html_safe, class: "h-3.5 w-3.5 flex-none", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+  def status_pill_icone(name)
+    path = STATUT_ICONES.fetch(name.to_sym, STATUT_ICONES[:neutre])
+    tag.svg(path.html_safe, class: "h-3.5 w-3.5 flex-none", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
             "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true")
   end
 
   # « Margot, Patrick, Camille, Michael et 2 autres »
   def avatar_group_label(users, max = 4)
-    noms = users.first(max).map { |u| u.respond_to?(:first_name) && u.first_name.present? ? u.first_name : u.display_name }
-    reste = users.size - max
-    return noms.to_sentence(locale: :fr) unless reste.positive?
+    names = users.first(max).map { |u| u.respond_to?(:first_name) && u.first_name.present? ? u.first_name : u.display_name }
+    remainder = users.size - max
+    return names.to_sentence(locale: :fr) unless remainder.positive?
 
-    "#{noms.join(", ")} #{t("redesign.avatar_group.et_autres", count: reste)}"
+    "#{names.join(", ")} #{t("redesign.avatar_group.et_autres", count: remainder)}"
   end
 end

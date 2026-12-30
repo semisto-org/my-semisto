@@ -47,15 +47,15 @@ class ScheduleEntryOrganizersTest < ActionDispatch::IntegrationTest
   test "sauver la fiche SANS toucher aux organisateurs ne re-notifie personne" do
     recording = creer_evenement(organizer_ids: [ @autre.id ])
     entry = recording.recordable
-    avant = Notification.where(recipient: @autre, recording: recording, kind: "assignment").count
-    assert_equal 1, avant
+    before = Notification.where(recipient: @autre, recording: recording, kind: "assignment").count
+    assert_equal 1, before
 
     patch schedule_entry_path(recording), params: {
       schedule_entry: { title: "Chantier participatif (14 h)",
                         starts_at: entry.starts_at.strftime("%Y-%m-%dT%H:%M"),
                         organizer_ids: [ @autre.id ] }
     }
-    assert_equal avant, Notification.where(recipient: @autre, recording: recording, kind: "assignment").count,
+    assert_equal before, Notification.where(recipient: @autre, recording: recording, kind: "assignment").count,
       "corriger l'heure ne doit pas repartir en notification — c'est tout l'intérêt du diff"
   end
 
@@ -115,22 +115,22 @@ class ScheduleEntryOrganizersTest < ActionDispatch::IntegrationTest
     # Le token en clair n'existe que sur l'instance qui vient de le créer
     # (`attr_reader :raw_token`) — c'est le sens même du stockage haché.
     token = ApiToken.create!(user: @user, hub: @hub, name: "test", scopes: %w[projecto])
-    entetes = { "Authorization" => "Bearer #{token.raw_token}" }
+    headers = { "Authorization" => "Bearer #{token.raw_token}" }
 
-    patch "/api/v1/recordings/#{recording.id}", params: { organizer_ids: [ @autre.id ] }, headers: entetes, as: :json
+    patch "/api/v1/recordings/#{recording.id}", params: { organizer_ids: [ @autre.id ] }, headers: headers, as: :json
     assert_response :success
     assert_equal [ @autre ], recording.recordable.reload.organizers.to_a
     assert recording.subscribed?(@autre), "l'API abonne comme l'écran — le geste ne dépend pas de la porte"
 
-    get "/api/v1/recordings/#{recording.id}", headers: entetes
+    get "/api/v1/recordings/#{recording.id}", headers: headers
     assert_response :success
-    organisateurs = JSON.parse(response.body).dig("recording", "event", "organizers") ||
+    organizers = JSON.parse(response.body).dig("recording", "event", "organizers") ||
                     JSON.parse(response.body).dig("event", "organizers")
-    assert_equal [ @autre.id ], organisateurs.map { |o| o["id"] }
-    assert_equal [ @autre.display_name ], organisateurs.map { |o| o["name"] }
+    assert_equal [ @autre.id ], organizers.map { |o| o["id"] }
+    assert_equal [ @autre.display_name ], organizers.map { |o| o["name"] }
 
     # Liste vide = on retire tout le monde (sémantique PATCH).
-    patch "/api/v1/recordings/#{recording.id}", params: { organizer_ids: [] }, headers: entetes, as: :json
+    patch "/api/v1/recordings/#{recording.id}", params: { organizer_ids: [] }, headers: headers, as: :json
     assert_response :success
     assert_empty recording.recordable.reload.organizers
   end

@@ -25,8 +25,8 @@ module ScheduleEntries
 
     def create
       # 2026-11-11 — le projet choisi (facultatif) : la tâche y naît sans liste.
-      cible = params.dig(:meeting_action, :target_project_id).presence
-      action = @entry.meeting_actions.new(action_params.merge(created_by: Current.user, target_project_id: cible))
+      target = params.dig(:meeting_action, :target_project_id).presence
+      action = @entry.meeting_actions.new(action_params.merge(created_by: Current.user, target_project_id: target))
       action.position = (@entry.meeting_actions.maximum(:position) || -1) + 1
       if action.save
         rejouer_liste(formulaire: MeetingAction.new)
@@ -50,12 +50,12 @@ module ScheduleEntries
       # porte qui tient la tâche née ET le porteur. Le champ caché vide du
       # formulaire rend la clé PRÉSENTE même quand on retire tout le monde.
       # Une seule transaction : le texte et les assignés font UNE diffusion.
-      enregistree = MeetingAction.transaction do
+      saved = MeetingAction.transaction do
         action.update(action_params.except(:assignee_ids)).tap do |ok|
           action.assign!(action_params[:assignee_ids]) if ok && action_params.key?(:assignee_ids)
         end
       end
-      if enregistree
+      if saved
         rejouer_liste
       else
         @action = action
@@ -105,11 +105,11 @@ module ScheduleEntries
     # l'écran) ; la ligne revient par la diffusion.
     def promote
       action = @entry.meeting_actions.find(params[:id])
-      liste_neuve = liste_neuve_params
-      if liste_neuve[:name].present?
+      new_list = liste_neuve_params
+      if new_list[:name].present?
         action.promote_into_new_list!(by: Current.user,
-                                      project_id: liste_neuve[:project_id],
-                                      name: liste_neuve[:name],
+                                      project_id: new_list[:project_id],
+                                      name: new_list[:name],
                                       assignee_id: params[:assignee_id],
                                       due_on: params[:due_on])
       elsif action.promoted?
@@ -187,10 +187,10 @@ module ScheduleEntries
     # envoie. Un `new_todolist` absent, ou forgé en chaîne, vaut « pas de liste
     # neuve » : le geste retombe sur le select, jamais sur une erreur 500.
     def liste_neuve_params
-      brut = params[:new_todolist]
-      return {} unless brut.is_a?(ActionController::Parameters)
+      raw = params[:new_todolist]
+      return {} unless raw.is_a?(ActionController::Parameters)
 
-      p = brut.permit(:project_id, :name)
+      p = raw.permit(:project_id, :name)
       { project_id: p[:project_id], name: p[:name].to_s.squish }
     end
 

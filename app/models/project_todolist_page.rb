@@ -14,41 +14,41 @@ class ProjectTodolistPage < TachesDuProjet
 
   attr_reader :liste_recording
 
-  def initialize(user, projet, liste_id)
-    super(user, projet)
+  def initialize(user, project, list_id)
+    super(user, project)
     raise ActiveRecord::RecordNotFound unless todoset
 
     @liste_recording = todoset.children.where(recordable_type: "Todolist", status: %w[active archived])
                               .without_loose_todolist.includes(:creator, recordable: :rich_text_description)
-                              .find(liste_id)
+                              .find(list_id)
   end
 
   def as_json(*)
-    lecture_seule = projet.read_only_for?(user)
+    single_reading = projet.read_only_for?(user)
     l = liste_recording
     description = l.recordable.description
-    contenu = lignes
+    content = lignes
     {
       date: Date.current.iso8601,
       projet: {
         id: projet.id, name: (collectif? ? todoset.title : projet.name), hub_id: projet.hub_id,
-        archived: projet.status == "archived", read_only: lecture_seule, collectif: collectif?,
+        archived: projet.status == "archived", read_only: single_reading, collectif: collectif?,
         # `writable` : ce que lisent les blocs partagés du fil (suivre, commenter).
-        writable: !lecture_seule
+        writable: !single_reading
       },
       # For whoever writes: the people a task of the list can be assigned to, and
       # the other lists of the tool this list can become a group of.
       todoset: { id: todoset.id, title: todoset.title, personnes: personnes,
-                 autres_listes: (lecture_seule ? [] : autres_listes) },
-      liste: contenu.merge(
+                 autres_listes: (single_reading ? [] : autres_listes) },
+      liste: content.merge(
         status: l.status,
         auteur: personne(l.creator),
         created_at: l.created_at.iso8601,
         description_html: html(description, "h1" => "h2")
       ),
-      fraction: { done: contenu[:terminees].size, total: @total },
+      fraction: { done: content[:terminees].size, total: @total },
       **fil(l, user),
-      edit: (lecture_seule ? nil : { description_editable: description_relisible?(description), description_source_html: (source_html_avec_pieces(description) if description_relisible?(description)) })
+      edit: (single_reading ? nil : { description_editable: description_relisible?(description), description_source_html: (source_html_avec_pieces(description) if description_relisible?(description)) })
     }
   end
 
@@ -65,14 +65,14 @@ class ProjectTodolistPage < TachesDuProjet
 
   # La liste, ses groupes et leurs tâches, au format de l'onglet Tâches.
   def lignes
-    groupes = Recording.where(recordable_type: "TodoGroup", parent_id: liste_recording.id).active.order(:position, :created_at).to_a
-    conteneurs = [ liste_recording.id ] + groupes.map(&:id)
-    taches = Recording.where(recordable_type: "Todo", parent_id: conteneurs).active
+    groups = Recording.where(recordable_type: "TodoGroup", parent_id: liste_recording.id).active.order(:position, :created_at).to_a
+    containers = [ liste_recording.id ] + groups.map(&:id)
+    tasks = Recording.where(recordable_type: "Todo", parent_id: containers).active
                       .order(:position, :created_at).includes(recordable: PRECHARGE).to_a
-    ids = taches.map(&:id)
+    ids = tasks.map(&:id)
     @sous_taches = Recording.subtask_counts_for(ids)
     @commentaires = Recording.comment_counts_for(ids)
-    @total = taches.size
-    liste(liste_recording, groupes, taches.group_by(&:parent_id), false)
+    @total = tasks.size
+    liste(liste_recording, groups, tasks.group_by(&:parent_id), false)
   end
 end

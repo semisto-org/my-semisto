@@ -82,7 +82,7 @@ class ConceptionEditorWalkthroughTest < ApplicationSystemTestCase
       assert_selector "[data-patch-id]", wait: ATTENTE_SERVEUR
     end
     armer_la_console!
-    patch_pose = Recording.where(recordable_type: "Patch", bucket_id: @design.id).order(:id).last
+    patch_set = Recording.where(recordable_type: "Patch", bucket_id: @design.id).order(:id).last
     # Le tracé revient sur l'éditeur AVEC le patch sélectionné : c'est le panneau
     # du patch qui sert de réponse canonique à toute mutation de composition.
     assert_selector "turbo-frame#cn-selection [data-testid=patch-panel]", wait: ATTENTE_SERVEUR
@@ -92,8 +92,8 @@ class ConceptionEditorWalkthroughTest < ApplicationSystemTestCase
       js_click "[data-testid=rail-add-#{@specimen.recordable.id}]"
       assert_selector "turbo-frame#cn-selection", text: "Cassissier", wait: ATTENTE_SERVEUR
     end
-    ligne = PatchItem.order(:id).last
-    assert_equal patch_pose.id, Recording.find_by(recordable: ligne).parent_id,
+    row = PatchItem.order(:id).last
+    assert_equal patch_set.id, Recording.find_by(recordable: row).parent_id,
       "la ligne de composition rejoint le patch qu'on vient de tracer"
     capturer("conception-editeur-compose")
 
@@ -171,16 +171,16 @@ class ConceptionEditorWalkthroughTest < ApplicationSystemTestCase
   # #1350 — LA MÊME ENVELOPPE QUE `js_fill`, puisque c'est le même geste : la
   # capture, le script et la relecture forment un tout que `sur_le_noeud_vivant!`
   # rejoue entier si le nœud meurt entre deux.
-  def remplir(selecteur, valeur)
-    sur_le_noeud_vivant!("remplir #{selecteur}") do
-      el = find(selecteur)
+  def remplir(selector, value)
+    sur_le_noeud_vivant!("remplir #{selector}") do
+      el = find(selector)
       page.execute_script(
         "arguments[0].value = arguments[1]; " \
         "arguments[0].dispatchEvent(new Event('input', {bubbles: true})); " \
         "arguments[0].dispatchEvent(new Event('change', {bubbles: true}))",
-        el, valeur.to_s
+        el, value.to_s
       )
-      assert_equal valeur.to_s, el.value
+      assert_equal value.to_s, el.value
     end
   end
 
@@ -241,15 +241,15 @@ class ConceptionEditorWalkthroughTest < ApplicationSystemTestCase
   # La capture, aux deux largeurs, par ÉMULATION et non par redimensionnement —
   # et le banc ÉCHOUE si le moteur n'a pas honoré la largeur demandée : une
   # capture qui ment sur sa largeur est pire que pas de capture (#1215).
-  def capturer(nom)
-    dossier = Rails.root.join("tmp", "screenshots")
-    FileUtils.mkdir_p(dossier)
-    LARGEURS.each do |etiquette, (largeur, hauteur)|
+  def capturer(name)
+    folder = Rails.root.join("tmp", "screenshots")
+    FileUtils.mkdir_p(folder)
+    LARGEURS.each do |label, (width, height)|
       # `emuler_viewport!` POSE, ATTEND le `resize`, puis ROUGIT si le moteur
       # n'a pas honoré la largeur demandée — le garde que ce banc écrivait à la
       # main vit dans le socle depuis #1215, avec sa barrière depuis #1347.
-      emuler_viewport!(largeur, hauteur, dpr: 1, mobile: etiquette == :mobile)
-      page.save_screenshot(dossier.join("#{nom}-#{etiquette}.png").to_s)
+      emuler_viewport!(width, height, dpr: 1, mobile: label == :mobile)
+      page.save_screenshot(folder.join("#{name}-#{label}.png").to_s)
     end
   ensure
     rendre_la_fenetre_au_desktop!

@@ -9,8 +9,8 @@ class NovaMemoireEquipeTest < ActiveSupport::TestCase
     @tools = NovaTools.new(hub: @hub, actor: User.nova, human: @humain)
   end
 
-  def proposer(titre = "Tarif régie 2026", corps = "80 € TVAC de l'heure.\n\nDécidé en AG.")
-    @tools.execute("propose_knowledge", { "title" => titre, "body" => corps })
+  def proposer(title = "Tarif régie 2026", body = "80 € TVAC de l'heure.\n\nDécidé en AG.")
+    @tools.execute("propose_knowledge", { "title" => title, "body" => body })
   end
 
   test "l'outil est offert" do

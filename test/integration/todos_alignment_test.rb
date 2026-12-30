@@ -40,9 +40,9 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
     get project_path(@projet, ancienne: 1)
     assert_response :success
 
-    anneaux = css_select("[data-testid=pt-member-avatar]")
-    assert_operator anneaux.size, :>=, 1, "l'en-tête doit porter au moins un avatar"
-    anneaux.each do |a|
+    rings = css_select("[data-testid=pt-member-avatar]")
+    assert_operator rings.size, :>=, 1, "l'en-tête doit porter au moins un avatar"
+    rings.each do |a|
       classes = a["class"].to_s
       assert_includes classes, "ring-2", "l'anneau reste — ce n'est pas lui le défaut"
       assert_includes classes, "rounded-full",
@@ -84,10 +84,10 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=loose-todo-hint]", 0
     assert_select "details[data-testid=loose-todo-add]:not([open])", 1,
       "le champ est REPLIÉ tant qu'on n'a pas cliqué"
-    declencheur = css_select("[data-testid=loose-todo-trigger]").first
-    assert declencheur, "le déclencheur est une case vide suivie d'un lien"
-    assert_equal 1, declencheur.css("[data-testid=loose-todo-box]").size, "la case à cocher vide"
-    assert_includes declencheur.text, I18n.t("ui.ajouter_une_tache")
+    trigger = css_select("[data-testid=loose-todo-trigger]").first
+    assert trigger, "le déclencheur est une case vide suivie d'un lien"
+    assert_equal 1, trigger.css("[data-testid=loose-todo-box]").size, "la case à cocher vide"
+    assert_includes trigger.text, I18n.t("ui.ajouter_une_tache")
     # Le champ reste servi (le repli est natif, donc utilisable sans JavaScript).
     assert_select "[data-testid=loose-todo-form] [data-testid=loose-todo-input]", 1
   end
@@ -107,9 +107,9 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
     assert_difference "Todo.count", 1 do
       post todoset_todos_path(@todoset), params: { todo: { title: "Rappeler la pépinière" } }
     end
-    creee = Recording.find_by(title: "Rappeler la pépinière")
-    assert creee, "la tâche doit exister"
-    assert_equal @projet.id, creee.bucket_id
-    refute_equal @liste.id, creee.parent_id, "une tâche libre n'entre pas dans une liste ordinaire"
+    created = Recording.find_by(title: "Rappeler la pépinière")
+    assert created, "la tâche doit exister"
+    assert_equal @projet.id, created.bucket_id
+    refute_equal @liste.id, created.parent_id, "une tâche libre n'entre pas dans une liste ordinaire"
   end
 end

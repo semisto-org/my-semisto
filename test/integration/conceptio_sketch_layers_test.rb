@@ -129,12 +129,12 @@ class ConceptioSketchLayersTest < ActionDispatch::IntegrationTest
   # appel machine, inchangée depuis ISC-503.
   test "a layer of a coordinated design cannot be drawn on" do
     layer = create_layer
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub)
-    InterfaceGrant.find_or_create_by!(user: autre, hub: @hub, interface: "conceptio")
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub)
+    InterfaceGrant.find_or_create_by!(user: other, hub: @hub, interface: "conceptio")
     @design.update!(access: "invite_only")
 
-    sign_in_as autre
+    sign_in_as other
     post switch_hub_path(@hub)
     patch conception_sketch_layer_path(layer),
           params: { sketch_layer: { strokes: [ STROKE ] } }.to_json,
@@ -159,11 +159,11 @@ class ConceptioSketchLayersTest < ActionDispatch::IntegrationTest
   # `ConceptionEditorRole`.
   test "a layer of another design is a 404 without membership nor grant" do
     layer = create_layer
-    etranger = User.create!(email_address: "etranger.croquis@terranova.test", password: "password", full_name: "Éric Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
+    foreign = User.create!(email_address: "etranger.croquis@terranova.test", password: "password", full_name: "Éric Étranger")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
     @design.update!(access: "invite_only")
 
-    sign_in_as etranger
+    sign_in_as foreign
     post switch_hub_path(@hub)
     patch conception_sketch_layer_path(layer),
           params: { sketch_layer: { strokes: [ STROKE ] } }.to_json,

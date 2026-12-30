@@ -45,22 +45,22 @@ class SemosOutletsSystemTest < ApplicationSystemTestCase
     screenshot_responsive "my-semisto-semos-depenser"
 
     find("#debouche-#{@hub.semos_outlets.find_by(title: "Godet ou jeune plant").id} a").click
-    godet = find("[data-testid=semos-outlet]")
-    within(godet) do
+    pot = find("[data-testid=semos-outlet]")
+    within(pot) do
       find("[data-testid=semos-outlet-quantity]").set("3")
       # Sans la case, le navigateur bloque l'envoi : rien n'est dépensé.
       find("[data-testid=semos-outlet-buy]").click
     end
     assert_equal 0, SemosRedemption.count
-    within(godet) do
+    within(pot) do
       find("[data-testid=semos-outlet-confirm]").check
       find("[data-testid=semos-outlet-buy]").click
     end
 
     assert_selector "[data-testid=semos-redemption]", count: 1, wait: ATTENTE_SERVEUR
-    bon = SemosRedemption.last
-    assert_text "C'est fait. Ton bon #{bon.code}"
-    assert_equal 3, bon.quantity
+    voucher = SemosRedemption.last
+    assert_text "C'est fait. Ton bon #{voucher.code}"
+    assert_equal 3, voucher.quantity
     assert_equal 1_700 - 300, wallet.balance_cents
     freeze_animations
     screenshot_responsive "my-semisto-semos-bon"

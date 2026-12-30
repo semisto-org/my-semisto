@@ -19,15 +19,15 @@ class CalendarPersonTypeFiltersSystemTest < ApplicationSystemTestCase
     [ @user, @autre ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
     schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     set = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: set, recordable: Todolist.new, title: "Sprint")
+    list = Recording.compose!(bucket: @project, creator: @user, parent: set, recordable: Todolist.new, title: "Sprint")
 
-    evenement = Recording.compose!(bucket: @project, creator: @user, parent: schedule,
+    event = Recording.compose!(bucket: @project, creator: @user, parent: schedule,
                                    recordable: ScheduleEntry.new(starts_at: Date.current.noon, all_day: true),
                                    title: "Atelier taille douce")
-    evenement.recordable.participants << @autre
-    tache = Recording.compose!(bucket: @project, creator: @user, parent: liste,
+    event.recordable.participants << @autre
+    task = Recording.compose!(bucket: @project, creator: @user, parent: list,
                                recordable: Todo.new(due_on: Date.current), title: "Commander les greffons")
-    tache.recordable.assignees << @autre
+    task.recordable.assignees << @autre
   end
 
   test "le calendrier se filtre sur une personne nommée" do

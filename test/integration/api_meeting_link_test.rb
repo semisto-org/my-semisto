@@ -73,14 +73,14 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
   end
 
   test "force=true par quelqu'un qui n'organise pas : 403 organizers_only, la salle reste la même" do
-    ancien = "Salle du bas · https://meet.google.com/deja-lax-xxx"
-    @entry.update!(location: ancien)
+    former = "Salle du bas · https://meet.google.com/deja-lax-xxx"
+    @entry.update!(location: former)
     avec_google do
       post "/api/v1/recordings/#{@recording.id}/meeting_link", params: { force: true }, headers: auth(@participant)
     end
     assert_response :forbidden
     assert_equal "organizers_only", JSON.parse(response.body).dig("error", "code")
-    assert_equal ancien, @entry.reload.location
+    assert_equal former, @entry.reload.location
   end
 
   test "force=true par un·e admin du hub qui n'organise pas : la salle est remplacée" do
@@ -105,9 +105,9 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
       @entry.reload.update!(location: "Les 4 Sources")
       post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)
       assert_response :too_many_requests
-      corps = JSON.parse(response.body)
-      assert_equal "rate_limited", corps.dig("error", "code")
-      assert_equal "Trop de liens de visio demandés d'affilée. Réessaie dans quelques minutes.", corps.dig("error", "message")
+      body = JSON.parse(response.body)
+      assert_equal "rate_limited", body.dig("error", "code")
+      assert_equal "Trop de liens de visio demandés d'affilée. Réessaie dans quelques minutes.", body.dig("error", "message")
       post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@participant)
       assert_response :success, "la limite est par personne"
     end
@@ -120,9 +120,9 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
       post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)
     end
     assert_response :service_unavailable
-    corps = JSON.parse(response.body)
-    assert_equal "google_meet_unavailable", corps.dig("error", "code")
-    assert_match(/GOOGLE_MEET_REFRESH_TOKEN/, corps.dig("error", "missing").first)
+    body = JSON.parse(response.body)
+    assert_equal "google_meet_unavailable", body.dig("error", "code")
+    assert_match(/GOOGLE_MEET_REFRESH_TOKEN/, body.dig("error", "missing").first)
     assert_nil @entry.reload.meeting_url
   end
 
@@ -131,9 +131,9 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
       post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)
     end
     assert_response :bad_gateway
-    corps = JSON.parse(response.body)
-    assert_equal "google_meet_error", corps.dig("error", "code")
-    assert_match(/delegation not granted/, corps.dig("error", "reason"))
+    body = JSON.parse(response.body)
+    assert_equal "google_meet_error", body.dig("error", "code")
+    assert_match(/delegation not granted/, body.dig("error", "reason"))
     assert_no_match(/PRIVATE KEY/, response.body)
   end
 
@@ -154,9 +154,9 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
   test "le geste est déclaré dans l'OpenAPI servi" do
     get "/api/v1/openapi", headers: auth(@organisateur)
     assert_response :success
-    chemin = JSON.parse(response.body).dig("paths", "/recordings/{id}/meeting_link", "post")
-    assert chemin.present?, "le lien de visio doit être documenté dans l'OpenAPI"
-    assert_match(/Anyone who can see the event/, chemin["summary"])
+    path = JSON.parse(response.body).dig("paths", "/recordings/{id}/meeting_link", "post")
+    assert path.present?, "le lien de visio doit être documenté dans l'OpenAPI"
+    assert_match(/Anyone who can see the event/, path["summary"])
   end
 
   private

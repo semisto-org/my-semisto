@@ -67,10 +67,10 @@ class RecordingMoveCopyTest < ActionDispatch::IntegrationTest
       patch copy_recording_path(doc), params: { target_project_id: @b.id }
     end
 
-    copie = Recording.where(recordable_type: "Document", bucket_id: @b.id).last
-    assert_equal "La charte", copie.title
-    assert_equal "Vault", copie.parent.recordable_type
-    assert_match "texte", copie.recordable.body.to_s
+    copy = Recording.where(recordable_type: "Document", bucket_id: @b.id).last
+    assert_equal "La charte", copy.title
+    assert_equal "Vault", copy.parent.recordable_type
+    assert_match "texte", copy.recordable.body.to_s
     # L'original ne bouge pas : copier n'est pas déplacer.
     assert_equal @a, doc.reload.bucket
   end
@@ -96,12 +96,12 @@ class RecordingMoveCopyTest < ActionDispatch::IntegrationTest
     board = @a.tools.find_by(kind: "message_board").root_recording
     message = Recording.compose!(bucket: @a, creator: @user, parent: board,
                                  recordable: Message.new, title: "Porteur")
-    commentaire = message.comment!(creator: @user, body: "<div>au fil</div>")
+    comment = message.comment!(creator: @user, body: "<div>au fil</div>")
 
-    patch move_recording_path(commentaire), params: { target_project_id: @b.id }
+    patch move_recording_path(comment), params: { target_project_id: @b.id }
 
     assert_response :unprocessable_entity,
       "un commentaire appartient à son fil : « déplacer vers un projet » mentirait"
-    assert_equal @a, commentaire.reload.bucket
+    assert_equal @a, comment.reload.bucket
   end
 end

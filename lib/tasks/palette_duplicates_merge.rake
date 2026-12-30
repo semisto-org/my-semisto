@@ -42,70 +42,70 @@ namespace :conceptio do
     ].freeze
     blank_value = ->(value) { value.nil? || value == "" || value == 0 || value == [] }
 
-    groupes = Recording.active.where(recordable_type: "PaletteItem").preload(:recordable)
+    groups = Recording.active.where(recordable_type: "PaletteItem").preload(:recordable)
                        .group_by { |r| [ r.bucket_id, r.recordable.name.to_s.strip.downcase ] }
                        .select { |_key, recs| recs.size > 1 }
 
-    fusionnes, conflits, lignes_deplacees = 0, [], 0
+    merged, conflicts, moved_rows = 0, [], 0
 
-    groupes.each do |(bucket_id, nom), recordings|
+    groups.each do |(bucket_id, name), recordings|
       items = recordings.map(&:recordable)
 
       if items.map(&:strata).uniq.size > 1
-        conflits << "« #{nom} » (projet #{bucket_id}) : #{items.map(&:strata).uniq.join(' / ')} — strates différentes"
+        conflicts << "« #{name} » (projet #{bucket_id}) : #{items.map(&:strata).uniq.join(' / ')} — strates différentes"
         next
       end
       if items.map { |i| i.status == "discarded" }.uniq.size > 1
-        conflits << "« #{nom} » (projet #{bucket_id}) : une ligne écartée, l'autre non"
+        conflicts << "« #{name} » (projet #{bucket_id}) : une ligne écartée, l'autre non"
         next
       end
 
-      survivant_recording = recordings.min_by do |r|
+      recording_survivor = recordings.min_by do |r|
         item = r.recordable
         [ item.variety_id || item.species_id ? 0 : 1,
           -FILLABLE.count { |f| !blank_value.call(item.public_send(f)) },
           r.id ]
       end
-      survivant = survivant_recording.recordable
-      perdants = recordings - [ survivant_recording ]
+      survivor = recording_survivor.recordable
+      losing = recordings - [ recording_survivor ]
 
       total = items.sum { |i| i.quantity.to_i }
-      remplissages = {}
-      FILLABLE.each do |champ|
-        next unless blank_value.call(survivant.public_send(champ))
-        donneur = perdants.map(&:recordable).find { |i| !blank_value.call(i.public_send(champ)) }
-        remplissages[champ] = donneur.public_send(champ) if donneur
+      fillings = {}
+      FILLABLE.each do |field|
+        next unless blank_value.call(survivor.public_send(field))
+        donor = losing.map(&:recordable).find { |i| !blank_value.call(i.public_send(field)) }
+        fillings[field] = donor.public_send(field) if donor
       end
 
-      perdus_ids = perdants.map { |r| r.recordable_id }
-      compositions = PatchItem.where(palette_item_id: perdus_ids).count
-      marqueurs = PlantMarker.where(palette_item_id: perdus_ids).count
-      plantes = PlantRecord.where(palette_item_id: perdus_ids).count
-      lignes_deplacees += compositions + marqueurs + plantes
+      lost_ids = losing.map { |r| r.recordable_id }
+      compositions = PatchItem.where(palette_item_id: lost_ids).count
+      markers = PlantMarker.where(palette_item_id: lost_ids).count
+      plants = PlantRecord.where(palette_item_id: lost_ids).count
+      moved_rows += compositions + markers + plants
 
-      puts "« #{survivant.name} » (projet #{bucket_id}) : #{recordings.size} lignes → 1"
+      puts "« #{survivor.name} » (projet #{bucket_id}) : #{recordings.size} lignes → 1"
       puts "    quantité #{items.map { |i| i.quantity.to_i }.join(' + ')} = #{total}"
-      puts "    champs repris des doublons : #{remplissages.keys.join(', ')}" if remplissages.any?
-      puts "    ré-attribution : #{compositions} composition(s), #{marqueurs} marqueur(s), #{plantes} plante(s) suivie(s)" if (compositions + marqueurs + plantes).positive?
+      puts "    champs repris des doublons : #{fillings.keys.join(', ')}" if fillings.any?
+      puts "    ré-attribution : #{compositions} composition(s), #{markers} marqueur(s), #{plants} plante(s) suivie(s)" if (compositions + markers + plants).positive?
 
       if apply
         ActiveRecord::Base.transaction do
-          survivant.update!(remplissages.merge(quantity: total))
-          PatchItem.where(palette_item_id: perdus_ids).update_all(palette_item_id: survivant.id)
-          PlantMarker.where(palette_item_id: perdus_ids).update_all(palette_item_id: survivant.id)
-          PlantRecord.where(palette_item_id: perdus_ids).update_all(palette_item_id: survivant.id)
-          perdants.each(&:trash!)
+          survivor.update!(fillings.merge(quantity: total))
+          PatchItem.where(palette_item_id: lost_ids).update_all(palette_item_id: survivor.id)
+          PlantMarker.where(palette_item_id: lost_ids).update_all(palette_item_id: survivor.id)
+          PlantRecord.where(palette_item_id: lost_ids).update_all(palette_item_id: survivor.id)
+          losing.each(&:trash!)
         end
       end
-      fusionnes += 1
+      merged += 1
     end
 
     puts ""
-    puts "Groupes de doublons : #{groupes.size}"
-    puts "  fusionnés : #{fusionnes}#{apply ? ' (ÉCRITS)' : ' (simulation — relancer avec APPLY=1)'}"
-    puts "  lignes ré-attribuées : #{lignes_deplacees}"
-    puts "  refusés (à regarder à la main) : #{conflits.size}"
-    conflits.first(10).each { |c| puts "    #{c}" }
+    puts "Groupes de doublons : #{groups.size}"
+    puts "  fusionnés : #{merged}#{apply ? ' (ÉCRITS)' : ' (simulation — relancer avec APPLY=1)'}"
+    puts "  lignes ré-attribuées : #{moved_rows}"
+    puts "  refusés (à regarder à la main) : #{conflicts.size}"
+    conflicts.first(10).each { |c| puts "    #{c}" }
     puts "  (les doublons partent à la corbeille du projet — restaurables.)"
   end
 end

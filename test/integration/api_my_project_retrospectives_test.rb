@@ -239,15 +239,15 @@ class ApiMyProjectRetrospectivesTest < ActionDispatch::IntegrationTest
     write :post, "/api/v1/recordings", { type: "Retrospective", kind: "follow_up", project_id: @project.id, parent_id: @board.id,
                                          held_on: "2027-11-15", facilitator_id: @other.id }
     assert_response :created
-    suivi = Recording.find(JSON.parse(response.body).dig("recording", "id"))
-    s = read_retro(suivi)["retrospective"]
+    followed = Recording.find(JSON.parse(response.body).dig("recording", "id"))
+    s = read_retro(followed)["retrospective"]
     assert_equal [ "follow_up", "2027-11-15", @other.id ], [ s["kind"], s["held_on"], s.dig("facilitator", "id") ]
     assert_equal I18n.t("retrospectives.default_title.follow_up"), s["title"]
     assert_includes s["steps"], "observations"
 
-    write :patch, "/api/v1/recordings/#{suivi.id}", { follow_up_observations: { survival: "Huit plants sur dix ont repris" } }
+    write :patch, "/api/v1/recordings/#{followed.id}", { follow_up_observations: { survival: "Huit plants sur dix ont repris" } }
     assert_response :success
-    assert_equal "Huit plants sur dix ont repris", read_retro(suivi)["retrospective"].dig("follow_up_observations", "survival")
+    assert_equal "Huit plants sur dix ont repris", read_retro(followed)["retrospective"].dig("follow_up_observations", "survival")
   end
 
   test "the thread under the retro: comments, boosts and who is notified, through the spine's doors" do

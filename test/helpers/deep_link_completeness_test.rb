@@ -56,40 +56,40 @@ class DeepLinkCompletenessTest < ActionDispatch::IntegrationTest
   end
 
   test "tout recordable qui a une page dédiée est lié en profondeur" do
-    manquants = types_with_own_page - EverythingHelper::DEEP_LINKED_TYPES.keys
+    missing = types_with_own_page - EverythingHelper::DEEP_LINKED_TYPES.keys
 
-    assert_empty manquants,
+    assert_empty missing,
       "ces types ont une page GET dédiée mais l'activité, Everything et Hey! renvoient " \
-      "vers leur projet : #{manquants.join(', ')}. Ajoute-les à DEEP_LINKED_TYPES."
+      "vers leur projet : #{missing.join(', ')}. Ajoute-les à DEEP_LINKED_TYPES."
   end
 
   test "aucun lien profond ne pointe vers une page qui n'existe pas" do
-    fantomes = EverythingHelper::DEEP_LINKED_TYPES.reject { |_type, helper| page_dediee?(helper) }.keys
+    ghosts = EverythingHelper::DEEP_LINKED_TYPES.reject { |_type, helper| page_dediee?(helper) }.keys
 
-    assert_empty fantomes,
+    assert_empty ghosts,
       "ces types sont déclarés liés en profondeur mais n'ont pas de `GET /…/:id` : " \
-      "#{fantomes.join(', ')}. Une route PATCH suffit à créer le helper `<type>_path` — " \
+      "#{ghosts.join(', ')}. Une route PATCH suffit à créer le helper `<type>_path` — " \
       "l'existence du helper ne prouve pas qu'il y ait une page."
   end
 
   test "tout recordable est classé : lié en profondeur, ou déclaré ne pas l'être" do
     classes = EverythingHelper::DEEP_LINKED_TYPES.keys + EverythingHelper::NOT_DEEP_LINKED.keys
-    orphelins = Recording.recordable_types - classes
+    orphaned = Recording.recordable_types - classes
 
-    assert_empty orphelins,
-      "recordables non classés : #{orphelins.join(', ')} — livrer un outil oblige à dire " \
+    assert_empty orphaned,
+      "recordables non classés : #{orphaned.join(', ')} — livrer un outil oblige à dire " \
       "s'il a une page, et à écrire pourquoi quand il n'en a pas."
 
-    fantomes = classes - Recording.recordable_types
-    assert_empty fantomes, "types listés mais inexistants : #{fantomes.join(', ')}"
+    ghosts = classes - Recording.recordable_types
+    assert_empty ghosts, "types listés mais inexistants : #{ghosts.join(', ')}"
   end
 
   test "chaque lien profond pointe sur un helper de route qui existe" do
-    manquants = EverythingHelper::DEEP_LINKED_TYPES.reject do |_type, helper|
+    missing = EverythingHelper::DEEP_LINKED_TYPES.reject do |_type, helper|
       Rails.application.routes.url_helpers.respond_to?(helper)
     end
 
-    assert_empty manquants.keys,
-      "helpers de route absents : #{manquants.map { |t, h| "#{t}→#{h}" }.join(', ')}"
+    assert_empty missing.keys,
+      "helpers de route absents : #{missing.map { |t, h| "#{t}→#{h}" }.join(', ')}"
   end
 end

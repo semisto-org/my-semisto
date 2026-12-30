@@ -29,8 +29,8 @@ class ApiPariteAdministratioTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "insufficient_scope", error_code
 
-    sans_grant = bearer(@member, %w[administratio]) # le membre n'a PAS le grant ici
-    post "/api/v1/administratio/products", headers: sans_grant, params: { name: "X", price_cents: 100, vat_rate: "6" }, as: :json
+    without_grant = bearer(@member, %w[administratio]) # le membre n'a PAS le grant ici
+    post "/api/v1/administratio/products", headers: without_grant, params: { name: "X", price_cents: 100, vat_rate: "6" }, as: :json
     assert_response :forbidden
     assert_equal "insufficient_scope", error_code
   end
@@ -143,15 +143,15 @@ class ApiPariteAdministratioTest < ActionDispatch::IntegrationTest
     tx = @caisse.transactions.create!(date: Date.current, amount_euros: "450", direction: "out", counterpart: "Fiduciaire Namur")
     get "/api/v1/administratio/transactions/#{tx.id}/proposals", headers: @auth
     assert_response :success
-    proposition = response.parsed_body["propositions"].sole
-    assert_equal "sur", proposition["level"]
-    assert proposition["obvious"]
-    assert_equal 2, proposition["days_apart"]
-    assert_includes proposition["reasons"], "même contrepartie"
-    assert_equal "/administratio/transactions/#{tx.id}/reconcile", proposition["action"]["path"]
+    proposal = response.parsed_body["propositions"].sole
+    assert_equal "sur", proposal["level"]
+    assert proposal["obvious"]
+    assert_equal 2, proposal["days_apart"]
+    assert_includes proposal["reasons"], "même contrepartie"
+    assert_equal "/administratio/transactions/#{tx.id}/reconcile", proposal["action"]["path"]
 
-    ailleurs = CashAccount.caisse_for(@other_hub).transactions.create!(date: Date.current, amount_euros: "1", direction: "out")
-    get "/api/v1/administratio/transactions/#{ailleurs.id}/proposals", headers: @auth
+    elsewhere = CashAccount.caisse_for(@other_hub).transactions.create!(date: Date.current, amount_euros: "1", direction: "out")
+    get "/api/v1/administratio/transactions/#{elsewhere.id}/proposals", headers: @auth
     assert_response :not_found
   end
 
@@ -576,19 +576,19 @@ class ApiPariteAdministratioTest < ActionDispatch::IntegrationTest
   # La règle d'interface : l'AG se crée dans la structure choisie dans le
   # sélecteur, pas dans celle par défaut. Un hub à deux structures.
   test "general assemblies: created in the second structure of the hub when it is chosen" do
-    seconde = structures(:yggdrasil)
+    second = structures(:yggdrasil)
     post "/api/v1/administratio/general_assemblies", headers: @auth, as: :json,
-         params: { held_on: "2026-09-12", title: "AG Yggdrasil", structure_id: seconde.id }
+         params: { held_on: "2026-09-12", title: "AG Yggdrasil", structure_id: second.id }
     assert_response :created
-    assert_equal seconde.id, JSON.parse(response.body).dig("assembly", "structure_id")
+    assert_equal second.id, JSON.parse(response.body).dig("assembly", "structure_id")
     assembly = @hub.general_assemblies.find(JSON.parse(response.body).dig("assembly", "id"))
-    assert_equal seconde, assembly.structure
+    assert_equal second, assembly.structure
     assert_not_equal structures(:semisto_asbl), assembly.structure
 
     get "/api/v1/my/administration/assemblies", headers: @auth
     assert_response :success
-    ligne = JSON.parse(response.body).dig("administratif_assemblees", "lignes").find { |l| l["id"] == assembly.id }
-    assert_equal seconde.id, ligne.dig("structure", "id")
+    row = JSON.parse(response.body).dig("administratif_assemblees", "lignes").find { |l| l["id"] == assembly.id }
+    assert_equal second.id, row.dig("structure", "id")
   end
 
   # ── Demandes « devenir effectif » ────────────────────────────────────────────

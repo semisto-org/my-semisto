@@ -43,10 +43,10 @@ class ApiAcademioTest < ActionDispatch::IntegrationTest
   # même rapport que les deux écrans. Sans cet objet, le CLI et les agents
   # devraient rejouer le calcul — c'est-à-dire en inventer une version de plus.
   test "activité : le détail porte le bilan, au centime près, du même rapport que les écrans" do
-    categorie = Recording.compose!(bucket: @activity, creator: @user,
+    category = Recording.compose!(bucket: @activity, creator: @user,
       recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 30_000),
       title: "Plein tarif").recordable
-    @participant.update!(participant_category: categorie)
+    @participant.update!(participant_category: category)
     @participant.payments.create!(amount_cents: 10_000, status: "paid", kind: "deposit")
     @participant.payments.create!(amount_cents: 5_000, status: "pending", kind: "balance")
     @hub.revenues.create!(name: "Subside", amount_excl_vat_euros: "200", vat_rate: "0",
@@ -58,8 +58,8 @@ class ApiAcademioTest < ActionDispatch::IntegrationTest
     assert_response :success
     finances = JSON.parse(response.body).dig("activity", "finances")
 
-    rapport = Academio::ActivityFinancialReport.for(@activity)
-    assert_equal rapport.to_h.transform_keys(&:to_s), finances,
+    report = Academio::ActivityFinancialReport.for(@activity)
+    assert_equal report.to_h.transform_keys(&:to_s), finances,
       "l'API doit servir EXACTEMENT le rapport — pas un second calcul"
     assert_equal({ "inscriptions_cents" => 10_000, "pending_cents" => 5_000,
                    "other_revenue_cents" => 20_000, "expenses_cents" => 5_000,
@@ -106,9 +106,9 @@ class ApiAcademioTest < ActionDispatch::IntegrationTest
   end
 
   test "sans grant academio : 403 même si le jeton PORTE le scope (ISC-372)" do
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    token = ApiToken.create!(user: autre, hub: @hub, name: "nu", scopes: %w[projecto academio])
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
+    token = ApiToken.create!(user: other, hub: @hub, name: "nu", scopes: %w[projecto academio])
     get "/api/v1/academio/activities", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end

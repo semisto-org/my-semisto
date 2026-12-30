@@ -75,12 +75,12 @@ class ApiAccountSecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "password: changing it closes my other sessions, never the current one" do
-    autre = @user.sessions.create!(user_agent: "autre appareil", ip_address: "192.0.2.1")
-    current_ids = @user.sessions.pluck(:id) - [ autre.id ]
+    other = @user.sessions.create!(user_agent: "autre appareil", ip_address: "192.0.2.1")
+    current_ids = @user.sessions.pluck(:id) - [ other.id ]
     patch "#{BASE}/password", params: { current_password: "password", password: "nouveau-mot-de-passe", password_confirmation: "nouveau-mot-de-passe" },
                               headers: ORIGIN, as: :json
     assert_response :success
-    assert_not Session.exists?(autre.id), "l'autre session est fermée"
+    assert_not Session.exists?(other.id), "l'autre session est fermée"
     assert_equal current_ids, @user.sessions.reload.pluck(:id), "la session courante reste"
     get "#{BASE}/api_tokens"
     assert_response :success
@@ -200,9 +200,9 @@ class ApiAccountSecurityTest < ActionDispatch::IntegrationTest
       [ :patch, "email", { email_address: "vol@exemple.org", current_password: "password" } ],
       [ :post, "emails", { email: "vol@exemple.org" } ],
       [ :post, "api_tokens", { name: "x", scopes: %w[projecto] } ]
-    ].each do |verb, chemin, params|
-      send(verb, "#{BASE}/#{chemin}", params: params, headers: ORIGIN, as: :json)
-      assert_equal [ 403, "impersonation_refused" ], [ response.status, error_code ], chemin
+    ].each do |verb, path, params|
+      send(verb, "#{BASE}/#{path}", params: params, headers: ORIGIN, as: :json)
+      assert_equal [ 403, "impersonation_refused" ], [ response.status, error_code ], path
     end
     assert target.reload.authenticate("password")
     assert_equal "two@example.com", target.email_address

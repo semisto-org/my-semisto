@@ -29,10 +29,10 @@ class AcademySessionPrixResource
 
   attribute :autres_tarifs do |r|
     r[:page_session].categories.drop(1).map do |rec|
-      raison, nombre = rec.recordable.removal_blocker
+      reason, number = rec.recordable.removal_blocker
       tarif(rec).merge(
         quota: rec.recordable.quota,
-        suppression: raison ? I18n.t("training.price.delete_blocked.#{raison}", count: nombre) : nil
+        suppression: reason ? I18n.t("training.price.delete_blocked.#{reason}", count: number) : nil
       )
     end
   end

@@ -33,7 +33,7 @@ class AcademySessionReponsesResource
 
     def ligne(rec, list, question)
       pa = rec.recordable
-      posee = pa.registration_question.presence
+      set = pa.registration_question.presence
       {
         id: rec.id,
         nom: pa.contact.display_name,
@@ -43,7 +43,7 @@ class AcademySessionReponsesResource
         # null = question pas posée ; [] = posée, sans réponse.
         referral: pa.referral_labels,
         # La question a changé depuis cette inscription : on dit ce qui a été demandé.
-        question_posee: (posee if posee && posee != question)
+        question_posee: (set if set && set != question)
       }
     end
   end

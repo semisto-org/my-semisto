@@ -51,8 +51,8 @@ class CardColumnTest < ActiveSupport::TestCase
 
     test "un tableau refuse une SECONDE colonne système, quel que soit le genre" do
       %w[triage not_now done].each do |kind|
-        erreur = assert_raises(ActiveRecord::RecordInvalid, "#{kind} en double aurait dû être refusé") { compose(kind) }
-        assert_includes erreur.record.errors.details[:base].map { |d| d[:error] }, :card_column_system_kind_taken
+        error = assert_raises(ActiveRecord::RecordInvalid, "#{kind} en double aurait dû être refusé") { compose(kind) }
+        assert_includes error.record.errors.details[:base].map { |d| d[:error] }, :card_column_system_kind_taken
       end
       # Le tableau garde exactement les quatre colonnes posées à l'installation.
       assert_equal 4, @table.children.where(recordable_type: "CardColumn").active.count
@@ -66,10 +66,10 @@ class CardColumnTest < ActiveSupport::TestCase
     end
 
     test "déplacer une colonne système vers un tableau qui en a déjà une est refusé" do
-      autre = @project.install_tool!(kind: "card_table", name: "Second tableau", creator: @user).root_recording
+      other = @project.install_tool!(kind: "card_table", name: "Second tableau", creator: @user).root_recording
       done = @table.children.where(recordable_type: "CardColumn").includes(:recordable).detect { |c| c.recordable.done? }
 
-      assert_raises(ActiveRecord::RecordInvalid) { done.update!(parent: autre) }
+      assert_raises(ActiveRecord::RecordInvalid) { done.update!(parent: other) }
       assert_equal @table.id, done.reload.parent_id
     end
 
@@ -78,9 +78,9 @@ class CardColumnTest < ActiveSupport::TestCase
     # sinon réparer le tableau devient impossible depuis le tableau lui-même.
     test "une colonne système existante reste modifiable même si son tableau est pollué" do
       done = @table.children.where(recordable_type: "CardColumn").includes(:recordable).detect { |c| c.recordable.done? }
-      doublon = Recording.new(bucket: @project, creator: @user, parent: @table,
+      duplicate = Recording.new(bucket: @project, creator: @user, parent: @table,
                               recordable: CardColumn.new(kind: "done"), title: "Terminé bis")
-      doublon.save!(validate: false) # simule la donnée écrite avant la garde
+      duplicate.save!(validate: false) # simule la donnée écrite avant la garde
 
       assert done.update(position: 9), done.errors.full_messages.join(" / ")
     end

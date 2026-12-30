@@ -37,9 +37,9 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
     # `shared/_avatar` est LE point de propagation : son `title` est le nom que
     # tout écran porteur d'avatars affiche au survol. Il suit `display_name`
     # sans qu'aucun de ces écrans ait été touché.
-    titres = doc.css("[title]").map { |n| n["title"] }
-    assert_includes titres, "Marie-Claire", "le prénom est le défaut de l'interface"
-    assert_not_includes titres, "Marie-Claire Van den Berg",
+    titles = doc.css("[title]").map { |n| n["title"] }
+    assert_includes titles, "Marie-Claire", "le prénom est le défaut de l'interface"
+    assert_not_includes titles, "Marie-Claire Van den Berg",
                         "le nom complet est réservé aux trois exceptions"
 
     # Et le nom rendu EN TEXTE dans le shell (menu du compte) suit la même règle.
@@ -50,8 +50,8 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
   test "une @mention propose le PRÉNOM" do
     get mentions_path(format: :json), params: { q: "marie" }
     assert_response :success
-    personne = JSON.parse(response.body).find { |i| i["type"] == "person" }
-    assert_equal "Marie-Claire", personne["name"]
+    person = JSON.parse(response.body).find { |i| i["type"] == "person" }
+    assert_equal "Marie-Claire", person["name"]
   end
 
   # ── ISC-968 (a) — les trois écrans d'identité ─────────────────────────────
@@ -74,8 +74,8 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
       post hub_settings_people_path,
            params: { invitees: [ { first_name: "Anne", last_name: "Lemercier", email_address: "anne-1063@terranova.test" } ], role: "member" }
     end
-    invitee = User.find_by(email_address: "anne-1063@terranova.test")
-    assert_equal [ "Anne", "Lemercier" ], [ invitee.first_name, invitee.last_name ]
+    invited = User.find_by(email_address: "anne-1063@terranova.test")
+    assert_equal [ "Anne", "Lemercier" ], [ invited.first_name, invited.last_name ]
   end
 
   test "une ligne qui ne fournit qu'un nom complet continue de fonctionner" do
@@ -83,47 +83,47 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
       post hub_settings_people_path,
            params: { invitees: [ { name: "Mohammad Weberling", email_address: "mohammad-1063@terranova.test" } ], role: "member" }
     end
-    invitee = User.find_by(email_address: "mohammad-1063@terranova.test")
-    assert_equal [ "Mohammad", "Weberling" ], [ invitee.first_name, invitee.last_name ],
+    invited = User.find_by(email_address: "mohammad-1063@terranova.test")
+    assert_equal [ "Mohammad", "Weberling" ], [ invited.first_name, invited.last_name ],
                  "le découpage est celui de la reprise — au premier espace"
   end
 
   test "l'ancienne forme `user[name]` d'un seul invité marche encore" do
     post hub_settings_people_path,
          params: { user: { name: "Louis Berger", email_address: "louis-1063@terranova.test" }, role: "member" }
-    invitee = User.find_by(email_address: "louis-1063@terranova.test")
-    assert_equal [ "Louis", "Berger" ], [ invitee.first_name, invitee.last_name ]
+    invited = User.find_by(email_address: "louis-1063@terranova.test")
+    assert_equal [ "Louis", "Berger" ], [ invited.first_name, invited.last_name ]
   end
 
   # ── ISC-968 (b) — ce qui SORT de l'application ────────────────────────────
 
   test "un e-mail d'invitation nomme l'invité et l'invitant en entier" do
-    courriel = InvitationMailer.invite(@coequipiere, @hub, @moi, "Bienvenue !")
+    email = InvitationMailer.invite(@coequipiere, @hub, @moi, "Bienvenue !")
 
     # Les DEUX parties du multipart, pas seulement celle qu'on regarde : un
     # gabarit texte oublié est un e-mail sortant qui dit « Bonjour Michael ».
-    courriel.parts.each do |partie|
-      corps = partie.body.decoded
-      assert_includes corps, "Marie-Claire Van den Berg", "partie #{partie.content_type}"
-      assert_includes corps, "Michael Brasseur", "partie #{partie.content_type}"
+    email.parts.each do |part|
+      body = part.body.decoded
+      assert_includes body, "Marie-Claire Van den Berg", "partie #{part.content_type}"
+      assert_includes body, "Michael Brasseur", "partie #{part.content_type}"
     end
   end
 
   test "un e-mail d'invitation à un projet nomme l'invitant en entier" do
-    courriel = ProjectInvitationMailer.invite(@coequipiere, @projet, @moi)
-    courriel.parts.each do |partie|
-      assert_includes partie.body.decoded, "Michael Brasseur", "partie #{partie.content_type}"
+    email = ProjectInvitationMailer.invite(@coequipiere, @projet, @moi)
+    email.parts.each do |part|
+      assert_includes part.body.decoded, "Michael Brasseur", "partie #{part.content_type}"
     end
   end
 
   test "le digest quotidien et le récap hebdo saluent par le nom complet" do
     # Ces deux gabarits ne partent qu'à l'issue d'un calcul de digest non vide ;
     # c'est leur SOURCE qu'on gèle — la ligne que #1063 fait basculer.
-    %w[digest_mailer/daily my_tasks_mailer/weekly].each do |gabarit|
+    %w[digest_mailer/daily my_tasks_mailer/weekly].each do |template|
       %w[text html].each do |format|
-        source = Rails.root.join("app/views/#{gabarit}.#{format}.erb").read
-        assert_includes source, "@user.full_name", "#{gabarit}.#{format}.erb"
-        assert_not_includes source, "@user.display_name", "#{gabarit}.#{format}.erb"
+        source = Rails.root.join("app/views/#{template}.#{format}.erb").read
+        assert_includes source, "@user.full_name", "#{template}.#{format}.erb"
+        assert_not_includes source, "@user.display_name", "#{template}.#{format}.erb"
       end
     end
   end
@@ -131,8 +131,8 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
   test "le portail client My Semisto affiche l'équipe en nom complet" do
     # Le portail est un autre sujet (Member) et une autre session : on lit ici la
     # SOURCE de l'écran, celle que #1063 fait basculer.
-    gabarit = Rails.root.join("app/views/my_semisto/designs/show.html.erb").read
-    assert_includes gabarit, "user.full_name"
-    assert_not_includes gabarit, "user.display_name"
+    template = Rails.root.join("app/views/my_semisto/designs/show.html.erb").read
+    assert_includes template, "user.full_name"
+    assert_not_includes template, "user.display_name"
   end
 end

@@ -7,18 +7,18 @@ namespace :membership do
     on = ENV["ON"].present? ? Date.parse(ENV["ON"]) : Date.current
     job = MembershipRenewalsJob.new
     due = []
-    retenues = Hash.new(0)
+    retained = Hash.new(0)
     MemberEnrollment.includes(:membership_fees, :member, :hub).find_each do |enrollment|
       if job.send(:due_for_renewal?, enrollment, on)
         due << enrollment
       else
         through = enrollment.paid_through
-        raison = if through.nil? then "jamais cotisé"
+        reason = if through.nil? then "jamais cotisé"
         elsif through > on + MembershipRenewalsJob::RENEWAL_WINDOW then "couverture longue"
         elsif !enrollment.coverage_paid? then "couverture OFFERTE (garde #413)"
         else "cotisation pending en attente"
         end
-        retenues[raison] += 1
+        retained[reason] += 1
       end
     end
     puts "Simulation au #{on} (fenêtre #{MembershipRenewalsJob::RENEWAL_WINDOW.inspect}) — RIEN n'est écrit"
@@ -26,7 +26,7 @@ namespace :membership do
     due.group_by { |e| e.membership_type }.each { |type, list| puts "  #{type} : #{list.size}" }
     due.first(10).each { |e| puts "  → #{e.member&.name} (#{e.hub&.name}, couvert jusqu'au #{e.paid_through})" }
     puts "Retenues :"
-    retenues.each { |raison, n| puts "  #{raison} : #{n}" }
+    retained.each { |reason, n| puts "  #{reason} : #{n}" }
   end
 
   # #413 — la campagne de conversion des adhésions offertes, vue d'avance : par hub,

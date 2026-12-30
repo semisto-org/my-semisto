@@ -62,8 +62,8 @@ class QuestionTest < ActiveSupport::TestCase
   # durées (`<= now - 1.day`) sauterait un jour sur deux ; comparée en DATES,
   # « posée hier » suffit.
   test "daily question asked yesterday is due at today's tick even seconds early" do
-    hier = at_hour(9, date: Date.current - 1) + 30.seconds
-    question = build_question(frequency: "daily", last_asked_at: hier)
+    yesterday = at_hour(9, date: Date.current - 1) + 30.seconds
+    question = build_question(frequency: "daily", last_asked_at: yesterday)
     assert question.due?(at_hour(9) + 10.seconds)
   end
 

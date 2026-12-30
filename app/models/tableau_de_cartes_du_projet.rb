@@ -20,37 +20,37 @@ class TableauDeCartesDuProjet
 
   attr_reader :user, :projet, :hub
 
-  def initialize(user, projet, hub)
+  def initialize(user, project, hub)
     @user = user
-    @projet = projet
+    @projet = project
     @hub = hub
   end
 
   # ── Le tableau ──────────────────────────────────────────────────────────────
   def tableau(id)
     table = racine(id)
-    colonnes = table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at)
+    columns = table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at)
                     .includes(:recordable).to_a
-    cartes = Recording.where(recordable_type: "Card", parent_id: colonnes.map(&:id)).active
+    cards = Recording.where(recordable_type: "Card", parent_id: columns.map(&:id)).active
                       .order(:position, :created_at).includes(recordable: :assignees).to_a
-    sous_taches = Recording.subtask_counts_for(cartes.map(&:id))
-    archivees = table.children.where(recordable_type: "CardColumn", status: "archived").order(:archived_at, :id).includes(:recordable).to_a
-    cartes_rouvertes = cartes_que_rouvrir_ramene(archivees)
-    repliees = ColumnCollapse.where(user_id: user.id, recording_id: colonnes.map(&:id)).pluck(:recording_id).to_set
-    guetteurs = Subscription.where(subscribable_type: "Recording", subscribable_id: colonnes.map(&:id)).includes(:user).group_by(&:subscribable_id)
-    par_colonne = cartes.group_by(&:parent_id)
+    subtasks = Recording.subtask_counts_for(cards.map(&:id))
+    archived = table.children.where(recordable_type: "CardColumn", status: "archived").order(:archived_at, :id).includes(:recordable).to_a
+    reopened_cards = cartes_que_rouvrir_ramene(archived)
+    folded = ColumnCollapse.where(user_id: user.id, recording_id: columns.map(&:id)).pluck(:recording_id).to_set
+    watchers = Subscription.where(subscribable_type: "Recording", subscribable_id: columns.map(&:id)).includes(:user).group_by(&:subscribable_id)
+    by_column = cards.group_by(&:parent_id)
 
     {
       date: Date.current.iso8601,
       projet: projet_json,
       tableau: { id: table.id, title: table.title },
-      colonnes: colonnes.map do |c|
-        colonne_json(c, repliees: repliees, guetteurs: guetteurs).merge(
-          cartes: (par_colonne[c.id] || []).map { |r| carte_resume(r, sous_taches) }
+      colonnes: columns.map do |c|
+        colonne_json(c, repliees: folded, guetteurs: watchers).merge(
+          cartes: (by_column[c.id] || []).map { |r| carte_resume(r, subtasks) }
         )
       end,
-      archivees: archivees.size,
-      colonnes_archivees: archivees.map { colonne_archivee_json(_1, cartes_rouvertes[_1.id] || 0) },
+      archivees: archived.size,
+      colonnes_archivees: archived.map { colonne_archivee_json(_1, reopened_cards[_1.id] || 0) },
       couleurs: CardColumn::COLORS,
       personnes: personnes
     }
@@ -60,17 +60,17 @@ class TableauDeCartesDuProjet
   def colonne(id)
     col = Recording.where(bucket_id: projet.id, recordable_type: "CardColumn").active.find(id)
     table = racine(col.parent_id)
-    cartes = col.children.where(recordable_type: "Card").active.order(:position, :created_at)
+    cards = col.children.where(recordable_type: "Card").active.order(:position, :created_at)
                 .includes(:creator, recordable: :assignees).to_a
-    sous_taches = Recording.subtask_counts_for(cartes.map(&:id))
-    guetteurs = Subscription.where(subscribable_type: "Recording", subscribable_id: col.id).includes(:user).group_by(&:subscribable_id)
+    subtasks = Recording.subtask_counts_for(cards.map(&:id))
+    watchers = Subscription.where(subscribable_type: "Recording", subscribable_id: col.id).includes(:user).group_by(&:subscribable_id)
     {
       date: Date.current.iso8601,
       projet: projet_json,
       tableau: { id: table.id, title: table.title },
-      colonne: colonne_json(col, repliees: Set.new, guetteurs: guetteurs).merge(
-        cartes: cartes.map do |r|
-          carte_resume(r, sous_taches).merge(
+      colonne: colonne_json(col, repliees: Set.new, guetteurs: watchers).merge(
+        cartes: cards.map do |r|
+          carte_resume(r, subtasks).merge(
             auteur: personne(r.creator),
             # Le jour d'achèvement : une carte sans completed_at retombe sur sa dernière mise à jour.
             termine_le: (r.recordable.completed_at || r.updated_at).iso8601
@@ -85,17 +85,17 @@ class TableauDeCartesDuProjet
   def carte(id)
     rec = Recording.where(bucket_id: projet.id, recordable_type: "Card").where.not(status: "trashed")
                    .includes(:creator, recordable: [ :assignees, :rich_text_content ]).find(id)
-    colonne = rec.parent
-    raise ActiveRecord::RecordNotFound unless colonne&.recordable_type == "CardColumn" && colonne.status != "trashed"
+    column = rec.parent
+    raise ActiveRecord::RecordNotFound unless column&.recordable_type == "CardColumn" && column.status != "trashed"
 
-    table = racine(colonne.parent_id)
+    table = racine(column.parent_id)
     c = rec.recordable
-    colonnes = table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).includes(:recordable)
+    columns = table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).includes(:recordable)
     {
       date: Date.current.iso8601,
       projet: projet_json,
       tableau: { id: table.id, title: table.title },
-      colonne: { id: colonne.id, name: colonne.recordable.display_name },
+      colonne: { id: column.id, name: column.recordable.display_name },
       carte: {
         id: rec.id, title: rec.title, status: rec.status, due_on: c.due_on&.iso8601,
         on_hold: c.on_hold?, done: c.done?, completed_at: c.completed_at&.iso8601,
@@ -105,7 +105,7 @@ class TableauDeCartesDuProjet
         content_editable: source_editable_avec_pieces?(c.content),
         content_source_html: (source_html_avec_pieces(c.content) if source_editable_avec_pieces?(c.content))
       },
-      destinations: colonnes.flat_map do |col|
+      destinations: columns.flat_map do |col|
         k = col.recordable
         base = [ { value: col.id.to_s, label: k.display_name } ]
         base << { value: "#{col.id}:hold", label: "#{k.display_name} : en attente" } if k.on_hold_enabled
@@ -132,11 +132,11 @@ class TableauDeCartesDuProjet
 
   # Le tableau, racine d'un outil « card_table » actif et offert par le hub.
   def racine(id)
-    racines = projet.tools.enabled.where(kind: "card_table").includes(:root_recording).filter_map do |t|
+    roots = projet.tools.enabled.where(kind: "card_table").includes(:root_recording).filter_map do |t|
       t.root_recording if Tool.hub_offers?("card_table", projet.hub)
     end
     table = Recording.where(bucket_id: projet.id, recordable_type: "CardTable").where.not(status: "trashed").find(id)
-    raise ActiveRecord::RecordNotFound unless racines.any? { _1.id == table.id }
+    raise ActiveRecord::RecordNotFound unless roots.any? { _1.id == table.id }
 
     table
   end
@@ -155,33 +155,33 @@ class TableauDeCartesDuProjet
   # Les cartes que « Rouvrir » ramène avec chaque colonne rangée : celles archivées
   # AU MÊME instant qu'elle (`restore_with_children!`), pas une carte rangée seule
   # avant. Une seule requête pour toutes les colonnes.
-  def cartes_que_rouvrir_ramene(colonnes)
-    return {} if colonnes.empty?
+  def cartes_que_rouvrir_ramene(columns)
+    return {} if columns.empty?
 
-    quand = colonnes.to_h { [ _1.id, _1.archived_at ] }
-    compte = Hash.new(0)
-    Recording.where(parent_id: quand.keys, recordable_type: "Card", status: "archived").pluck(:parent_id, :archived_at).each do |parent_id, a|
-      compte[parent_id] += 1 if a.present? && a == quand[parent_id]
+    at_time = columns.to_h { [ _1.id, _1.archived_at ] }
+    account = Hash.new(0)
+    Recording.where(parent_id: at_time.keys, recordable_type: "Card", status: "archived").pluck(:parent_id, :archived_at).each do |parent_id, a|
+      account[parent_id] += 1 if a.present? && a == at_time[parent_id]
     end
-    compte
+    account
   end
 
   # Une colonne rangée : de quoi la reconnaître et la rouvrir (`POST
   # /recordings/:id/restore` la ramène avec ses cartes, d'un même rangement).
-  def colonne_archivee_json(c, cartes)
+  def colonne_archivee_json(c, cards)
     {
       id: c.id, name: c.recordable.display_name, color: c.recordable.color,
       archived_at: c.archived_at&.iso8601,
-      cartes: cartes
+      cartes: cards
     }
   end
 
-  def carte_resume(r, sous_taches)
+  def carte_resume(r, subtasks)
     c = r.recordable
     {
       id: r.id, title: r.title, due_on: c.due_on&.iso8601, on_hold: c.on_hold?,
       completed_at: c.completed_at&.iso8601,
-      sous_taches: sous_taches[r.id],
+      sous_taches: subtasks[r.id],
       assignees: c.assignees.map { personne(_1) }
     }
   end
@@ -205,7 +205,7 @@ class TableauDeCartesDuProjet
   def personnes
     return [] unless writable?
 
-    permises = projet.assignable_users.pluck(:id).to_set
-    projet.people_candidates.select { permises.include?(_1.id) }.map { personne(_1) }
+    allowed = projet.assignable_users.pluck(:id).to_set
+    projet.people_candidates.select { allowed.include?(_1.id) }.map { personne(_1) }
   end
 end

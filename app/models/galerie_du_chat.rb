@@ -13,7 +13,7 @@ class GalerieDuChat
   LIMITE = 200
 
   def self.pour(chat, limite: LIMITE)
-    portee =
+    reach =
       case chat
       when Campfire
         ActiveStorage::Attachment.where(record_type: "CampfireLine", name: "attachment", record_id: chat.lines.select(:id))
@@ -23,7 +23,7 @@ class GalerieDuChat
         return []
       end
 
-    portee.joins(:blob)
+    reach.joins(:blob)
           .where("active_storage_blobs.content_type LIKE ?", "image/%")
           .includes(:blob)
           .order(created_at: :desc, id: :desc)

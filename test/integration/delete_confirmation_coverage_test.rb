@@ -109,11 +109,11 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
   ].freeze
 
   test "aucune suppression muette : chaque DELETE confirme, ou se justifie" do
-    muettes = deletes_sans_confirmation.reject { |cle, _| GESTES_D_ETAT.key?(cle) }
+    muted = deletes_sans_confirmation.reject { |key, _| GESTES_D_ETAT.key?(key) }
 
-    assert_empty muettes.keys,
+    assert_empty muted.keys,
       "Suppressions sans confirmation (règle Michael 2026-08-05) :\n  " +
-      muettes.map { |cle, ligne| "#{cle}  (ligne #{ligne})" }.join("\n  ") +
+      muted.map { |key, row| "#{key}  (ligne #{row})" }.join("\n  ") +
       "\nRemède : `data: { turbo_confirm: … }` sur le formulaire (texte qui ANNONCE le prix ou " \
       "la destination — jamais « es-tu sûr ? »), la modale `shared/_confirm_delete` quand un " \
       "DÉCOMPTE serveur donne le prix, ou une carte en place. Si c'est un geste d'ÉTAT " \
@@ -123,17 +123,17 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
   # Le filet inverse : une justification qui ne correspond plus à rien ferait
   # croire qu'un geste est qualifié alors qu'il a changé de forme — ou disparu.
   test "aucune justification fantôme" do
-    presentes = deletes_sans_confirmation.keys + deletes_avec_confirmation
-    orphelines = GESTES_D_ETAT.keys - presentes
+    present = deletes_sans_confirmation.keys + deletes_avec_confirmation
+    orphaned = GESTES_D_ETAT.keys - present
 
-    assert_empty orphelines,
-      "Ces gestes d'état ne se retrouvent plus dans les vues : #{orphelines.join(', ')}. " \
+    assert_empty orphaned,
+      "Ces gestes d'état ne se retrouvent plus dans les vues : #{orphaned.join(', ')}. " \
       "Retirer l'entrée, ou corriger la clé si le geste a déménagé."
   end
 
   test "chaque justification dit POURQUOI, pas seulement que c'est permis" do
-    maigres = GESTES_D_ETAT.select { |_, raison| raison.to_s.strip.length < 15 }.keys
-    assert_empty maigres, "justifications trop maigres : #{maigres.join(', ')}"
+    thin = GESTES_D_ETAT.select { |_, reason| reason.to_s.strip.length < 15 }.keys
+    assert_empty thin, "justifications trop maigres : #{thin.join(', ')}"
   end
 
   # Et la preuve à l'écran, sur les suppressions remises en conformité par #656 :
@@ -142,42 +142,42 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
     {
       "app/views/drafts/index.html.erb" => "ui.draft_delete_confirm",
       "app/views/my_semisto/palettes/show.html.erb" => "my_semisto.database.entry_remove_confirm"
-    }.each do |vue, cle|
-      src = Rails.root.join(vue).read
+    }.each do |view, key|
+      src = Rails.root.join(view).read
       # `assert` et non `assert_includes` : ce dernier recracherait la VUE ENTIÈRE
       # dans le message, et l'échec deviendrait illisible.
-      assert src.include?("turbo_confirm: t(\"#{cle}\""),
-        "#{vue} : la confirmation doit passer par #{cle}"
-      texte = I18n.t(cle, name: "X", group: "G", default: nil)
-      assert texte.present?, "#{cle} : clé i18n absente — la confirmation s'afficherait vide"
-      assert_not texte.match?(/\A(Es-tu sûr|Êtes-vous sûr|Sûr)/i),
-        "#{cle} : « es-tu sûr ? » est précisément ce que la doctrine interdit — annoncer le PRIX"
+      assert src.include?("turbo_confirm: t(\"#{key}\""),
+        "#{view} : la confirmation doit passer par #{key}"
+      text = I18n.t(key, name: "X", group: "G", default: nil)
+      assert text.present?, "#{key} : clé i18n absente — la confirmation s'afficherait vide"
+      assert_not text.match?(/\A(Es-tu sûr|Êtes-vous sûr|Sûr)/i),
+        "#{key} : « es-tu sûr ? » est précisément ce que la doctrine interdit — annoncer le PRIX"
     end
   end
 
   private
 
   def scan_deletes
-    Dir.glob(Rails.root.join("app/views/**/*.erb")).sort.each_with_object([]) do |chemin, acc|
-      relatif = Pathname(chemin).relative_path_from(Rails.root).to_s
-      next if PORTEURS_DE_LA_CONFIRMATION.include?(relatif)
-      src = File.read(chemin)
+    Dir.glob(Rails.root.join("app/views/**/*.erb")).sort.each_with_object([]) do |path, acc|
+      relative = Pathname(path).relative_path_from(Rails.root).to_s
+      next if PORTEURS_DE_LA_CONFIRMATION.include?(relative)
+      src = File.read(path)
       src.enum_for(:scan, DELETE_CALL).each do
         position = Regexp.last_match.begin(0)
-        debut = src.rindex("<%", position) || 0
-        fin = src.index("%>", position) || src.length
-        bloc = src[debut..fin]
-        helper = bloc[/([a-z_]+_path)\b/, 1] || "?"
-        acc << [ "#{relatif} → #{helper}", src[0...position].count("\n") + 1, bloc.include?("turbo_confirm") ]
+        start = src.rindex("<%", position) || 0
+        finish = src.index("%>", position) || src.length
+        block = src[start..finish]
+        helper = block[/([a-z_]+_path)\b/, 1] || "?"
+        acc << [ "#{relative} → #{helper}", src[0...position].count("\n") + 1, block.include?("turbo_confirm") ]
       end
     end
   end
 
   def deletes_sans_confirmation
-    scan_deletes.reject { |(_, _, confirme)| confirme }.to_h { |(cle, ligne, _)| [ cle, ligne ] }
+    scan_deletes.reject { |(_, _, confirmed)| confirmed }.to_h { |(key, row, _)| [ key, row ] }
   end
 
   def deletes_avec_confirmation
-    scan_deletes.select { |(_, _, confirme)| confirme }.map(&:first)
+    scan_deletes.select { |(_, _, confirmed)| confirmed }.map(&:first)
   end
 end

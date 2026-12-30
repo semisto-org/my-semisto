@@ -24,8 +24,8 @@ class ApiSpotlightsTest < ActionDispatch::IntegrationTest
                                   recordable: Message.new, title: "Point météo")
   end
 
-  def un_message(titre)
-    Recording.compose!(bucket: @project, creator: @membre, parent: @board, recordable: Message.new, title: titre)
+  def un_message(title)
+    Recording.compose!(bucket: @project, creator: @membre, parent: @board, recordable: Message.new, title: title)
   end
 
   # ── Les deux verbes ────────────────────────────────────────────────────────
@@ -72,10 +72,10 @@ class ApiSpotlightsTest < ActionDispatch::IntegrationTest
   # ── « Membres du projet », par CETTE porte aussi ───────────────────────────
 
   test "un porteur de jeton hors du projet est refusé, même s'il VOIT le projet" do
-    hors = User.create!(email_address: "hors-api@example.com", password: "password-secrete")
-    Membership.create!(user: hors, hub: @hub, role: "member")
-    jeton = ApiToken.create!(user: hors, hub: @hub, name: "hors", scopes: %w[projecto])
-    auth = { "Authorization" => "Bearer #{jeton.raw_token}" }
+    outside = User.create!(email_address: "hors-api@example.com", password: "password-secrete")
+    Membership.create!(user: outside, hub: @hub, role: "member")
+    token = ApiToken.create!(user: outside, hub: @hub, name: "hors", scopes: %w[projecto])
+    auth = { "Authorization" => "Bearer #{token.raw_token}" }
 
     # Il lit bien le recording (le projet est all_access) …
     get "/api/v1/recordings/#{@message.id}", headers: auth, as: :json
@@ -89,22 +89,22 @@ class ApiSpotlightsTest < ActionDispatch::IntegrationTest
   end
 
   test "un type sans page à lui est refusé par l'API" do
-    commentaire = @message.comment!(creator: @membre, body: "<div>Bien reçu</div>")
-    post "/api/v1/recordings/#{commentaire.id}/spotlight", headers: @auth, as: :json
+    comment = @message.comment!(creator: @membre, body: "<div>Bien reçu</div>")
+    post "/api/v1/recordings/#{comment.id}/spotlight", headers: @auth, as: :json
     assert_response :forbidden
-    assert_not commentaire.reload.spotlighted?
+    assert_not comment.reload.spotlighted?
   end
 
   test "un recording d'un autre hub reste introuvable" do
-    autre_hub = hubs(:catalunya)
-    autre_projet = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "circle", creator: @admin)
-    board = Recording.compose!(bucket: autre_projet, creator: @admin, recordable: MessageBoard.new, title: "B")
-    ailleurs = Recording.compose!(bucket: autre_projet, creator: @admin, parent: board,
+    other_hub = hubs(:catalunya)
+    other_project = Project.create!(hub: other_hub, name: "Ailleurs", kind: "circle", creator: @admin)
+    board = Recording.compose!(bucket: other_project, creator: @admin, recordable: MessageBoard.new, title: "B")
+    elsewhere = Recording.compose!(bucket: other_project, creator: @admin, parent: board,
                                   recordable: Message.new, title: "Hors hub")
 
-    post "/api/v1/recordings/#{ailleurs.id}/spotlight", headers: @auth, as: :json
+    post "/api/v1/recordings/#{elsewhere.id}/spotlight", headers: @auth, as: :json
     assert_response :not_found
-    assert_not ailleurs.reload.spotlighted?
+    assert_not elsewhere.reload.spotlighted?
   end
 
   # ── Le champ sérialisé, et l'OpenAPI ───────────────────────────────────────
@@ -112,15 +112,15 @@ class ApiSpotlightsTest < ActionDispatch::IntegrationTest
   test "le recording sérialisé porte l'état de mise en avant" do
     get "/api/v1/recordings/#{@message.id}", headers: @auth, as: :json
     assert_response :success
-    corps = JSON.parse(response.body)["recording"]
-    assert corps.key?("spotlighted_at"), "le champ existe même quand il est nul"
-    assert_nil corps["spotlighted_at"]
+    body = JSON.parse(response.body)["recording"]
+    assert body.key?("spotlighted_at"), "le champ existe même quand il est nul"
+    assert_nil body["spotlighted_at"]
 
     @message.spotlight!(by: @membre)
     get "/api/v1/recordings/#{@message.id}", headers: @auth, as: :json
-    corps = JSON.parse(response.body)["recording"]
-    assert_not_nil corps["spotlighted_at"]
-    assert_equal @membre.id, corps["spotlighted_by_id"]
+    body = JSON.parse(response.body)["recording"]
+    assert_not_nil body["spotlighted_at"]
+    assert_equal @membre.id, body["spotlighted_by_id"]
   end
 
   test "l'OpenAPI SERVI décrit les deux verbes et le champ" do
@@ -128,14 +128,14 @@ class ApiSpotlightsTest < ActionDispatch::IntegrationTest
     assert_response :success
     spec = JSON.parse(response.body)
 
-    chemin = spec.dig("paths", "/recordings/{id}/spotlight")
-    assert chemin, "le geste doit figurer dans l'OpenAPI servi, pas seulement dans les routes"
-    assert chemin["post"], "POST /recordings/{id}/spotlight"
-    assert chemin["delete"], "DELETE /recordings/{id}/spotlight"
+    path = spec.dig("paths", "/recordings/{id}/spotlight")
+    assert path, "le geste doit figurer dans l'OpenAPI servi, pas seulement dans les routes"
+    assert path["post"], "POST /recordings/{id}/spotlight"
+    assert path["delete"], "DELETE /recordings/{id}/spotlight"
 
-    proprietes = spec.dig("components", "schemas", "Recording", "properties")
-    assert proprietes.key?("spotlighted_at")
-    assert proprietes.key?("spotlighted_by_id")
+    properties = spec.dig("components", "schemas", "Recording", "properties")
+    assert properties.key?("spotlighted_at")
+    assert properties.key?("spotlighted_by_id")
   end
 
   test "les routes des deux verbes existent réellement" do

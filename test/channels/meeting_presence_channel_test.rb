@@ -73,10 +73,10 @@ class MeetingPresenceChannelTest < ActionCable::Channel::TestCase
   end
 
   test "un recording invisible (projet fermé) est rejeté — et n'apprend rien" do
-    prive = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
+    private = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
                             creator: @orga, access: "invite_only")
-    agenda_prive = prive.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    cache = Recording.compose!(bucket: prive, creator: @orga, parent: agenda_prive,
+    agenda_private = private.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    cache = Recording.compose!(bucket: private, creator: @orga, parent: agenda_private,
                                recordable: ScheduleEntry.new(starts_at: 1.day.from_now),
                                title: "Réunion du comité")
 

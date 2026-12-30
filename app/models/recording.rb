@@ -61,14 +61,14 @@ class Recording < ApplicationRecord
     # Library buckets use the same write guard via Library#writable_by?.
     return bucket unless persisted? && bucket_id_changed? && bucket_id_was
 
-    ancien =
+    former =
       if bucket_type_was == "Library"
         Library.find_by(id: bucket_id_was)
       else
         Project.find_by(id: bucket_id_was)
       end
-    acteur = Current.user
-    return ancien if ancien && acteur && !ProjectWriteGuarded.writable?(ancien, acteur)
+    actor = Current.user
+    return former if former && actor && !ProjectWriteGuarded.writable?(former, actor)
 
     bucket
   end
@@ -487,12 +487,12 @@ class Recording < ApplicationRecord
   # Ruby — so no other-hub row can ever leak (ISC-4/40/180).
   # `user` nul (visiteur non connecté, jeton sans porteur) n'ouvre rien.
   scope :visible_to, ->(user, hub) {
-    dans_projets = where(bucket_type: "Project", bucket_id: Project.accessible_to(user, hub).select(:id))
+    in_projects = where(bucket_type: "Project", bucket_id: Project.accessible_to(user, hub).select(:id))
     # Bibliothèque : seaux du hub pour un membre actif, en SOUS-REQUÊTE (pas de
     # EXISTS Ruby — ISC-884 compte les allers-retours du résumé de pointage).
     # Les dossiers restreints se filtrent ensuite (`Bibliotheque.peut_voir?`).
-    dans_bibliotheque = Bibliotheque.sans_messages_fermes(where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id)), user)
-    dans_projets.or(dans_bibliotheque)
+    in_library = Bibliotheque.sans_messages_fermes(where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id)), user)
+    in_projects.or(in_library)
   }
 
   # #1059 (ISC-948/949) — LA LECTURE DES ÉCRANS DU DESIGN.
@@ -523,9 +523,9 @@ class Recording < ApplicationRecord
   #
   # L'écriture, elle, ne passe pas par ici : elle bute sur `ProjectWriteGuarded`.
   scope :openable_by, ->(user, hub) {
-    dans_projets = where(bucket_type: "Project", bucket_id: Project.openable_by(user, hub).select(:id))
-    dans_bibliotheque = Bibliotheque.sans_messages_fermes(where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id)), user)
-    dans_projets.or(dans_bibliotheque)
+    in_projects = where(bucket_type: "Project", bucket_id: Project.openable_by(user, hub).select(:id))
+    in_library = Bibliotheque.sans_messages_fermes(where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id)), user)
+    in_projects.or(in_library)
   }
 
   # Le CALENDRIER GLOBAL lit ce qu'on peut ouvrir, PLUS la vitrine Academy
@@ -587,11 +587,11 @@ class Recording < ApplicationRecord
   end
 
   def self.subtask_counts_for(ids)
-    enfants = active.where(recordable_type: "Todo", parent_id: ids)
-    totaux = enfants.group(:parent_id).count
-    faits = enfants.joins("INNER JOIN todos ON todos.id = recordings.recordable_id")
+    children = active.where(recordable_type: "Todo", parent_id: ids)
+    totals = children.group(:parent_id).count
+    done = children.joins("INNER JOIN todos ON todos.id = recordings.recordable_id")
                    .where(todos: { completed: true }).group(:parent_id).count
-    totaux.to_h { |id, total| [ id, { total: total, done: faits.fetch(id, 0) } ] }
+    totals.to_h { |id, total| [ id, { total: total, done: done.fetch(id, 0) } ] }
   end
 
   # Create a recording wrapping a freshly-built recordable.
@@ -634,8 +634,8 @@ class Recording < ApplicationRecord
     kind = CONTAINER_NOTIFICATIONS[recordable_type]
     return unless kind && parent && Current.user
 
-    conteneurs = [ parent ]
-    conteneurs << parent.parent if parent.recordable_type == "TodoGroup" && parent.parent
+    containers = [ parent ]
+    containers << parent.parent if parent.recordable_type == "TodoGroup" && parent.parent
     # ISC-890 — et les abonnés de L'OUTIL. « Me notifier quand des tâches sont
     # ajoutées », au ••• de la page To-dos, est le MÊME mécanisme d'abonnement
     # que la cloche d'une liste — une `Subscription` posée un cran plus haut, sur
@@ -646,13 +646,13 @@ class Recording < ApplicationRecord
     # tâche porteuse (c'est le sens de la ligne ci-dessus), mais elle n'est pas
     # « une tâche ajoutée à l'outil » — sinon suivre l'outil ferait sonner chaque
     # case cochée d'une check-list.
-    conteneurs << ancestor_todoset if TODO_CONTAINER_TYPES.include?(parent.recordable_type)
+    containers << ancestor_todoset if TODO_CONTAINER_TYPES.include?(parent.recordable_type)
 
-    destinataires = conteneurs.compact.flat_map { |c| c.subscriptions.includes(:user).map(&:user) }
+    recipients = containers.compact.flat_map { |c| c.subscriptions.includes(:user).map(&:user) }
                               .compact.uniq.reject(&:ai?) - [ creator ]
-    return if destinataires.empty?
+    return if recipients.empty?
 
-    parent.notify!(kind: kind, actor: creator, recipients: destinataires)
+    parent.notify!(kind: kind, actor: creator, recipients: recipients)
   end
 
   # ── #1062 (ISC-960) — les gardes de la mise en avant ────────────────────────
@@ -663,9 +663,9 @@ class Recording < ApplicationRecord
   def spotlight_being_raised? = spotlighted_at_changed? && spotlighted_at?
 
   def spotlight_cap_per_project
-    deja = Recording.where(bucket_id: bucket_id).where.not(id: id)
+    already = Recording.where(bucket_id: bucket_id).where.not(id: id)
                     .where.not(spotlighted_at: nil).where(status: "active").count
-    return if deja < SPOTLIGHT_CAP
+    return if already < SPOTLIGHT_CAP
 
     errors.add(:spotlighted_at, I18n.t("errors.spotlight.cap", cap: SPOTLIGHT_CAP))
   end
@@ -730,10 +730,10 @@ class Recording < ApplicationRecord
     return unless new_record? || parent_id_changed?
     return unless recordable.system? && parent_id.present?
 
-    jumelle = self.class.where(parent_id: parent_id, recordable_type: "CardColumn")
+    twin = self.class.where(parent_id: parent_id, recordable_type: "CardColumn")
                   .where.not(id: id).active
                   .includes(:recordable).detect { |c| c.recordable&.kind == recordable.kind }
-    return unless jumelle
+    return unless twin
 
     # Code nommé (#704) plutôt que le fourre-tout `invalid` : un client d'API qui
     # reçoit `card_column_system_kind_taken` sait quoi proposer — réutiliser la
@@ -822,20 +822,20 @@ class Recording < ApplicationRecord
   def edit_comment!(body:, actor:, mentioned: [])
     raise ArgumentError, "ce recording n'est pas un commentaire" unless recordable_type == "Comment"
 
-    voulus = Array(mentioned).uniq - [ actor ]
-    nouveaux = []
+    wanted = Array(mentioned).uniq - [ actor ]
+    new = []
     transaction do
       recordable.update!(body: body)
       sync_references!
-      actuels = mentions.pluck(:mentioned_user_id)
-      mentions.where(mentioned_user_id: actuels - voulus.map(&:id)).destroy_all
-      nouveaux = voulus.reject { |u| actuels.include?(u.id) }
-      nouveaux.each do |user|
+      current = mentions.pluck(:mentioned_user_id)
+      mentions.where(mentioned_user_id: current - wanted.map(&:id)).destroy_all
+      new = wanted.reject { |u| current.include?(u.id) }
+      new.each do |user|
         Mention.create!(mentionable: self, mentioned_user: user, mentioner: actor)
         parent&.subscribe!(user)
       end
     end
-    parent&.notify!(kind: "mention", actor: actor, recipients: nouveaux) if nouveaux.any?
+    parent&.notify!(kind: "mention", actor: actor, recipients: new) if new.any?
     self
   end
 
@@ -866,8 +866,8 @@ class Recording < ApplicationRecord
   # Who a comment on THIS recording notifies: voluntary subscribers, plus any
   # recordable-forced circle (meeting participants and organizers).
   def comment_audience
-    abonnes = subscriptions.includes(:user).map(&:user)
-    (abonnes | always_comment_recipients).compact.uniq
+    subscribers = subscriptions.includes(:user).map(&:user)
+    (subscribers | always_comment_recipients).compact.uniq
   end
 
   def always_comment_recipients
@@ -909,14 +909,14 @@ class Recording < ApplicationRecord
     # Cas limite assumé : le chemin regex (`@nova` sans chip) ne l'abonne PAS au
     # moment de la mention ; elle ne le devient qu'en répondant. L'activation
     # vaut donc « elle a réagi une première fois » — la sémantique voulue.
-    suivi = !interpellee &&
+    followed = !interpellee &&
             subscriptions.joins(:user).exists?(users: { kind: "ai" })
-    return unless interpellee || suivi
+    return unless interpellee || followed
 
     # Le flag dit au job que ce commentaire ne lui est pas forcément adressé : sur
     # un follow-up, Nova doit pouvoir SE TAIRE. Sans lui, elle s'incrusterait dans
     # chaque échange entre humains d'un fil qu'elle suit.
-    NovaCommentReplyJob.perform_later(comment.id, follow_up: suivi)
+    NovaCommentReplyJob.perform_later(comment.id, follow_up: followed)
   end
 
   # Calm fan-out (ISC-44). Skips recipients who muted the actor ("Shhh"). When a
@@ -950,14 +950,14 @@ class Recording < ApplicationRecord
       # les commentaires, assignations et citations reçus entre-temps, et rien à
       # l'écran ne disait qu'il avait manqué quelque chose. La notification naît
       # donc toujours ; ce qui se tait, c'est l'ALERTE.
-      silencieux = user.notifications_silenced? # "Shhh…" (ISC-197)
+      silent = user.notifications_silenced? # "Shhh…" (ISC-197)
       Notification.where(recipient: user, recording: self, kind: kind).delete_all if replace
       Notification.create!(recipient: user, actor: actor, recording: self, kind: kind)
       # #108 "Comment"/"Quand" — the in-app notification is always created; the
       # browser push is suspended when the user disabled it or is in quiet hours.
       # #794 — et pendant « Chut… », pour la même raison qu'aux heures calmes :
       # c'est le canal qui interrompt, et lui seul, qu'on coupe.
-      if user.web_push_enabled? && !user.in_quiet_hours? && !silencieux
+      if user.web_push_enabled? && !user.in_quiet_hours? && !silent
         # #1112 — le corps du push se COMPOSE de ce qui existe. Certaines
         # notifications n'ont aucun acteur : quand le serveur a fini de
         # transcrire, personne n'a agi (`Notification#actor` est `optional:`
@@ -965,8 +965,8 @@ class Recording < ApplicationRecord
         # L'interpolation nue levait un `NoMethodError` sur `nil` — la
         # notification en base était bien créée, puis le push la faisait
         # exploser, et l'appelant recevait une panne pour un canal secondaire.
-        corps = push&.dig(:body) || [ actor&.display_name, title ].compact_blank.join(" · ")
-        WebPushService.deliver(user: user, title: I18n.t("app.name"), body: corps, path: push&.dig(:path) || "/notifications")
+        body = push&.dig(:body) || [ actor&.display_name, title ].compact_blank.join(" · ")
+        WebPushService.deliver(user: user, title: I18n.t("app.name"), body: body, path: push&.dig(:path) || "/notifications")
       end
     end
   end
@@ -995,12 +995,12 @@ class Recording < ApplicationRecord
   def parent_is_not_self_or_descendant
     return if id.blank? # un nouveau recording n'a pas encore de descendance
 
-    vus = Set.new
-    noeud = parent_id
-    while noeud && vus.add?(noeud)
-      return errors.add(:parent, :invalid) if noeud == id
+    seen = Set.new
+    node = parent_id
+    while node && seen.add?(node)
+      return errors.add(:parent, :invalid) if node == id
 
-      noeud = Recording.where(id: noeud).pick(:parent_id)
+      node = Recording.where(id: node).pick(:parent_id)
     end
   end
 
@@ -1177,10 +1177,10 @@ class Recording < ApplicationRecord
   # son seau, bornées à l'audience d'un message du collectif restreint à des
   # groupes (le message, ses commentaires). Ailleurs, le seau décide seul.
   def mentionable_users
-    porteur = bucket.is_a?(Library) ? Bibliotheque.message_porteur(self) : nil
-    return bucket.mentionable_users if porteur.nil? || !MessageGroupGrant.exists?(recording_id: porteur.id)
+    bearer = bucket.is_a?(Library) ? Bibliotheque.message_porteur(self) : nil
+    return bucket.mentionable_users if bearer.nil? || !MessageGroupGrant.exists?(recording_id: bearer.id)
 
-    bucket.mentionable_users.where(id: Bibliotheque.audience_du_message(porteur).select(:id))
+    bucket.mentionable_users.where(id: Bibliotheque.audience_du_message(bearer).select(:id))
   end
 
   def subscribe!(user)
@@ -1265,11 +1265,11 @@ class Recording < ApplicationRecord
     ids = text.scan(REFERENCE_PATH).flatten.map(&:to_i).uniq - [ id ]
     # Jamais hors du hub : une référence est une lecture, et l'isolation vaut
     # aussi pour ce qu'on RACONTE d'un recording (ISC-4/40/180).
-    cibles = ids.any? ? Recording.in_hub(bucket.hub).where(id: ids).pluck(:id) : []
+    targets = ids.any? ? Recording.in_hub(bucket.hub).where(id: ids).pluck(:id) : []
 
-    outgoing_references.where.not(target_recording_id: cibles).delete_all
-    (cibles - outgoing_references.pluck(:target_recording_id)).each do |cible|
-      RecordingReference.find_or_create_by!(source_recording_id: id, target_recording_id: cible)
+    outgoing_references.where.not(target_recording_id: targets).delete_all
+    (targets - outgoing_references.pluck(:target_recording_id)).each do |target|
+      RecordingReference.find_or_create_by!(source_recording_id: id, target_recording_id: target)
     end
   end
 
@@ -1308,11 +1308,11 @@ class Recording < ApplicationRecord
       # `requeue_instances` de la règle.
       recordable.detach_from_series! if recordable_type == "ScheduleEntry" && recordable.instance?
       landing = landing_parent_in(target, actor: actor)
-      depart = bucket_id
+      departure = bucket_id
       reassign_bucket_to!(target)
       # Une LISTE qui change de projet perd, comme une tâche seule, les assignés que le projet d'arrivée
       # ne voit pas (sous-tâches comprises, sans notification). Le déplacement de l'outil To-dos passe par ici.
-      retirer_assignes_hors_du_projet!(target) if recordable_type == "Todolist" && depart != target.id
+      retirer_assignes_hors_du_projet!(target) if recordable_type == "Todolist" && departure != target.id
       if recordable_type == "ScheduleEntry" && recordable.series?
         # Une SÉRIE part avec toutes ses occurrences — ce sont des recordings
         # FRÈRES de la règle (même calendrier), pas ses enfants : sans ce pas,
@@ -1358,17 +1358,17 @@ class Recording < ApplicationRecord
   def move_tool_contents_to!(target, actor:)
     raise ArgumentError, "seul un outil To-dos se déplace ainsi" unless recordable_type == "Todoset"
 
-    listes = children.where(recordable_type: "Todolist").active.without_loose_todolist
+    lists = children.where(recordable_type: "Todolist").active.without_loose_todolist
                      .order(:position, :created_at).to_a
-    libres = loose_todolist&.direct_todos&.to_a || []
+    free = loose_todolist&.direct_todos&.to_a || []
 
     transaction do
-      listes.each { |liste| liste.move_to_project!(target, actor: actor) }
-      if libres.any?
-        arrivee = target.tools.find_by(kind: "todoset")&.root_recording ||
+      lists.each { |list| list.move_to_project!(target, actor: actor) }
+      if free.any?
+        arrival = target.tools.find_by(kind: "todoset")&.root_recording ||
                   target.install_tool!(kind: "todoset", creator: actor).root_recording
-        accueil = arrivee.loose_todolist!(creator: actor)
-        libres.each { |tache| tache.move_to_list!(accueil, actor: actor) }
+        home = arrival.loose_todolist!(creator: actor)
+        free.each { |task| task.move_to_list!(home, actor: actor) }
       end
     end
     self
@@ -1425,7 +1425,7 @@ class Recording < ApplicationRecord
     raise Project::ReadOnlyAccess, bucket unless bucket.writable_by?(actor)
 
     todoset = library.ensure_todoset!(actor)
-    depart = bucket
+    departure = bucket
     transaction do
       if recordable_type == "Todolist"
         raise ArgumentError, "the loose to-dos list moves to-do by to-do" if recordable.loose
@@ -1434,14 +1434,14 @@ class Recording < ApplicationRecord
         retirer_assignes_hors_du_projet!(library)
         update!(parent: todoset, position: todoset.landing_position_for("Todolist"))
       else
-        cible = destination || todoset.loose_todolist!(creator: actor)
+        target = destination || todoset.loose_todolist!(creator: actor)
         raise ArgumentError, "destination must be a list or group of the hub tasks" unless
-          cible.bucket == library && TODO_CONTAINER_TYPES.include?(cible.recordable_type) && cible.ancestor_todoset&.id == todoset.id
+          target.bucket == library && TODO_CONTAINER_TYPES.include?(target.recordable_type) && target.ancestor_todoset&.id == todoset.id
 
-        move_to_list!(cible, actor: actor)
+        move_to_list!(target, actor: actor)
       end
       record_event!(actor: actor, action: "moved",
-                    details: { "to" => "hub_tasks", "library_id" => library.id, "from_project_id" => depart.id })
+                    details: { "to" => "hub_tasks", "library_id" => library.id, "from_project_id" => departure.id })
     end
     self
   end
@@ -1460,34 +1460,34 @@ class Recording < ApplicationRecord
     raise Project::ReadOnlyAccess, bucket unless bucket.writable_by?(actor)
 
     board = library.ensure_message_board!(actor)
-    depart = bucket
+    departure = bucket
     transaction do
       message = recordable
-      ancienne = message.message_category
+      former = message.message_category
       reassign_bucket_to!(library)
       update!(parent: board)
-      if ancienne
+      if former
         MessageCategory.seed_defaults!(library)
-        cible = MessageCategory.where(bucket: library).find_by("LOWER(name) = LOWER(?)", ancienne.name) ||
-                MessageCategory.append(library, { name: ancienne.name, emoji: ancienne.emoji }, by: MessageCategory::SYSTEME)
-        message.categorize!(cible.persisted? ? cible : nil)
+        target = MessageCategory.where(bucket: library).find_by("LOWER(name) = LOWER(?)", former.name) ||
+                MessageCategory.append(library, { name: former.name, emoji: former.emoji }, by: MessageCategory::SYSTEME)
+        message.categorize!(target.persisted? ? target : nil)
       end
       # Le plafond de dix épinglés vaut aussi pour le tableau d'arrivée.
       if message.pinned? && Message.joins(:recording).where(recordings: { parent_id: board.id }).where.not(id: message.id).where.not(pinned_at: nil).count >= Message::PIN_CAP
         message.update_columns(pinned_at: nil)
       end
       record_event!(actor: actor, action: "moved",
-                    details: { "to" => "hub_messages", "library_id" => library.id, "from_project_id" => depart.id })
+                    details: { "to" => "hub_messages", "library_id" => library.id, "from_project_id" => departure.id })
     end
     self
   end
 
   # Is `other` somewhere under this recording (for cycle checks on folder moves)?
   def under_self?(other)
-    courant = other.parent
-    while courant
-      return true if courant.id == id
-      courant = courant.parent
+    current = other.parent
+    while current
+      return true if current.id == id
+      current = current.parent
     end
     false
   end
@@ -1511,16 +1511,16 @@ class Recording < ApplicationRecord
   # dupliquer qu'un titre et un corps — une carte est plus que ça.
   def copy_card_into!(column, actor:)
     transaction do
-      copie = Recording.compose!(bucket: column.bucket, creator: actor, parent: column,
+      copy = Recording.compose!(bucket: column.bucket, creator: actor, parent: column,
                                  recordable: Card.new(due_on: recordable.due_on), title: title)
-      copie.recordable.update!(content: recordable.content.body) if recordable.content.present?
+      copy.recordable.update!(content: recordable.content.body) if recordable.content.present?
       children.where(recordable_type: "Todo").active.order(:position, :created_at).each do |sub|
-        Recording.compose!(bucket: column.bucket, creator: actor, parent: copie,
+        Recording.compose!(bucket: column.bucket, creator: actor, parent: copy,
                            recordable: Todo.new(due_on: sub.recordable.due_on), title: sub.title)
       end
-      copie.subscribe!(actor)
-      copie.record_event!(actor: actor, action: "created")
-      copie
+      copy.subscribe!(actor)
+      copy.record_event!(actor: actor, action: "created")
+      copy
     end
   end
 
@@ -1581,12 +1581,12 @@ class Recording < ApplicationRecord
   # prévient, ou garde assignée, une personne qui n'en est pas membre. Elle la perd
   # en silence (aucune notification : un retrait n'en envoie pas), elle et ses
   # sous-tâches. Les membres restent assignés.
-  def retirer_assignes_hors_du_projet!(projet, admis: projet.assignable_users.ids)
+  def retirer_assignes_hors_du_projet!(project, admis: project.assignable_users.ids)
     if recordable_type == "Todo"
-      intrus = recordable.assignee_ids - admis
-      recordable.todo_assignments.where(user_id: intrus).destroy_all if intrus.any?
+      intruder = recordable.assignee_ids - admis
+      recordable.todo_assignments.where(user_id: intruder).destroy_all if intruder.any?
     end
-    children.each { |enfant| enfant.retirer_assignes_hors_du_projet!(projet, admis: admis) }
+    children.each { |child| child.retirer_assignes_hors_du_projet!(project, admis: admis) }
   end
 
   # 2026-08-28 — IMBRIQUER une tâche SOUS une autre : elle en devient une
@@ -1729,27 +1729,27 @@ class Recording < ApplicationRecord
     raise ArgumentError, "la destination doit être un todoset" unless set.recordable_type == "Todoset"
 
     transaction do
-      copie = Recording.compose!(bucket: set.bucket, creator: actor, parent: set,
+      copy = Recording.compose!(bucket: set.bucket, creator: actor, parent: set,
                                  recordable: Todolist.new, title: title)
-      copie.recordable.update!(description: recordable.description.body) if recordable.description.present?
+      copy.recordable.update!(description: recordable.description.body) if recordable.description.present?
       # Fusion #648×#649 (revue de pile) — la copie TRAVERSE les groupes : les
       # tâches libres d'abord, puis chaque GROUPE (l'entité, copiée avec son
       # titre) et ses tâches. Sans ça, une liste groupée se copiait sans ses
       # tâches groupées — qui ne sont plus des enfants directs depuis l'entité.
       children.where(recordable_type: "Todo").active.order(:position, :created_at).each do |todo|
-        todo.copy_to_list!(copie, actor: actor, include_comments: include_comments)
+        todo.copy_to_list!(copy, actor: actor, include_comments: include_comments)
       end
-      todo_groups.each do |groupe|
-        groupe_copie = Recording.compose!(bucket: set.bucket, creator: actor, parent: copie,
-                                          recordable: TodoGroup.new, title: groupe.title)
-        groupe.children.where(recordable_type: "Todo").active.order(:position, :created_at).each do |todo|
-          todo.copy_to_list!(groupe_copie, actor: actor, include_comments: include_comments)
+      todo_groups.each do |group|
+        copy_group = Recording.compose!(bucket: set.bucket, creator: actor, parent: copy,
+                                          recordable: TodoGroup.new, title: group.title)
+        group.children.where(recordable_type: "Todo").active.order(:position, :created_at).each do |todo|
+          todo.copy_to_list!(copy_group, actor: actor, include_comments: include_comments)
         end
       end
-      copie.copy_comments_from!(self, bucket: set.bucket) if include_comments
-      copie.subscribe!(actor)
-      copie.record_event!(actor: actor, action: "created")
-      copie
+      copy.copy_comments_from!(self, bucket: set.bucket) if include_comments
+      copy.subscribe!(actor)
+      copy.record_event!(actor: actor, action: "created")
+      copy
     end
   end
 
@@ -1778,20 +1778,20 @@ class Recording < ApplicationRecord
     transaction do
       list.number_todo_children! if list.children.where(recordable_type: "Todo").active.where(position: nil).exists?
       src = recordable
-      copie = compose_copy(list, actor, src)
-      copie.recordable.update!(notes: src.notes.body) if src.notes.present?
+      copy = compose_copy(list, actor, src)
+      copy.recordable.update!(notes: src.notes.body) if src.notes.present?
       # La copie ne garde que les assignés que le projet d'arrivée voit : vers un projet sur
       # invitation, un non-membre ne serait ni assigné ni prévenu (`Assigning#notify_assignee`).
-      assignes = src.assignee_ids & list.bucket.assignable_users.ids
-      copie.recordable.assignee_ids = assignes if assignes.any?
+      assigned = src.assignee_ids & list.bucket.assignable_users.ids
+      copy.recordable.assignee_ids = assigned if assigned.any?
       children.where(recordable_type: "Todo").active.order(:position, :created_at).each_with_index do |st, i|
-        Recording.compose!(bucket: list.bucket, creator: actor, parent: copie,
+        Recording.compose!(bucket: list.bucket, creator: actor, parent: copy,
                            recordable: Todo.new, title: st.title, position: i)
       end
-      copie.copy_comments_from!(self, bucket: list.bucket) if include_comments
-      copie.subscribe!(actor)
-      copie.record_event!(actor: actor, action: "created")
-      copie
+      copy.copy_comments_from!(self, bucket: list.bucket) if include_comments
+      copy.subscribe!(actor)
+      copy.record_event!(actor: actor, action: "created")
+      copy
     end
   end
 

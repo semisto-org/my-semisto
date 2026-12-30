@@ -27,11 +27,11 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
 
   # ── Filtre par personne ─────────────────────────────────────────────────
   test "le filtre par personne montre les événements dont elle est participante" do
-    autre_evenement = evenement("Réunion Louis", participants: [ @autre ])
+    other_event = evenement("Réunion Louis", participants: [ @autre ])
 
     get calendar_path(view: "calendar", person_id: @autre.id, show: "events", ancienne: 1)
     assert_response :success
-    assert_match autre_evenement.title, response.body
+    assert_match other_event.title, response.body
     assert_no_match(/Atelier taille/, grille)
   end
 
@@ -41,46 +41,46 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
   # change.
   test "le choix de la personne porte de quoi chercher et dessiner l'avatar" do
     @autre.update!(first_name: "Louis", last_name: "Berger")
-    sans_nom = User.create!(email_address: "sans.nom@example.org", password: "secret-123456", first_name: nil, last_name: nil)
-    sans_nom.memberships.create!(hub: @hub, role: "member")
+    without_name = User.create!(email_address: "sans.nom@example.org", password: "secret-123456", first_name: nil, last_name: nil)
+    without_name.memberships.create!(hub: @hub, role: "member")
 
     get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
-    champ = Nokogiri::HTML(response.body).at_css("[data-testid=calendar-person-field]")
-    assert_equal "select-search", champ["data-controller"]
+    field = Nokogiri::HTML(response.body).at_css("[data-testid=calendar-person-field]")
+    assert_equal "select-search", field["data-controller"]
 
-    louis = champ.at_css("option[value='#{@autre.id}']")
+    louis = field.at_css("option[value='#{@autre.id}']")
     assert_equal "Louis", louis.text
     assert_includes louis["data-search"], "Berger"
     assert louis["data-initial"].present?
     assert louis["data-color"].present?
     assert_nil louis["data-muted"]
 
-    mail = champ.at_css("option[value='#{sans_nom.id}']")
+    mail = field.at_css("option[value='#{without_name.id}']")
     assert_equal "sans.nom@example.org", mail.text
     assert_equal "true", mail["data-muted"]
-    assert_nil sans_nom.reload.first_name, "la donnée n'est pas touchée"
+    assert_nil without_name.reload.first_name, "la donnée n'est pas touchée"
 
-    assert champ.at_css("option[value=''][data-placeholder]"), "l'invite n'est pas un choix"
+    assert field.at_css("option[value=''][data-placeholder]"), "l'invite n'est pas un choix"
   end
 
   test "le filtre par personne montre les tâches datées qui lui sont assignées" do
-    mienne = tache("Tailler les fruitiers", assignees: [ @user ])
+    mine = tache("Tailler les fruitiers", assignees: [ @user ])
 
     get calendar_path(view: "calendar", person_id: @autre.id, show: "events_tasks", ancienne: 1)
     assert_match @tache.title, response.body
     assert_no_match(/Tailler les fruitiers/, response.body)
 
     get calendar_path(view: "calendar", person_id: @user.id, show: "events_tasks", ancienne: 1)
-    assert_match mienne.title, response.body
+    assert_match mine.title, response.body
     assert_no_match(/Commander les greffons/, response.body)
   end
 
   test "une personne d'un autre hub est ignorée plutôt qu'honorée" do
-    etranger = User.create!(email_address: "fora@exemple.cat", password: "password", kind: "human")
-    Membership.create!(user: etranger, hub: hubs(:catalunya), role: "member")
+    foreign = User.create!(email_address: "fora@exemple.cat", password: "password", kind: "human")
+    Membership.create!(user: foreign, hub: hubs(:catalunya), role: "member")
 
-    get calendar_path(view: "calendar", person_id: etranger.id, show: "events", ancienne: 1)
+    get calendar_path(view: "calendar", person_id: foreign.id, show: "events", ancienne: 1)
     assert_response :success
     # Filtre ignoré : l'écran reste celui de « tout le monde », il ne se vide pas.
     assert_match @evenement.title, response.body
@@ -103,14 +103,14 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
 
   # ── Les filtres se combinent, et survivent au changement de mois ────────
   test "personne et type se combinent avec le filtre projet" do
-    autre_projet = Project.create!(hub: @hub, name: "Autre projet", kind: "circle", creator: @user)
-    autre_projet.project_memberships.create!(user: @user)
-    autre_projet.project_memberships.create!(user: @autre)
-    sched = autre_projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    ailleurs = Recording.compose!(bucket: autre_projet, creator: @user, parent: sched,
+    other_project = Project.create!(hub: @hub, name: "Autre projet", kind: "circle", creator: @user)
+    other_project.project_memberships.create!(user: @user)
+    other_project.project_memberships.create!(user: @autre)
+    sched = other_project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    elsewhere = Recording.compose!(bucket: other_project, creator: @user, parent: sched,
                                   recordable: ScheduleEntry.new(starts_at: Date.current.noon, all_day: true),
                                   title: "Réunion ailleurs")
-    ailleurs.recordable.participants << @autre
+    elsewhere.recordable.participants << @autre
 
     get calendar_path(view: "calendar", person_id: @autre.id, show: "events", project_ids: [ @project.id ], ancienne: 1)
     assert_no_match(/Réunion ailleurs/, grille, "le filtre projet doit continuer de mordre")
@@ -120,12 +120,12 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
   test "les filtres voyagent dans les liens de navigation de mois" do
     get calendar_path(view: "calendar", person_id: @autre.id, show: "tasks", ancienne: 1)
     assert_response :success
-    suivant = (Date.current.beginning_of_month >> 1).strftime("%Y-%m")
+    following = (Date.current.beginning_of_month >> 1).strftime("%Y-%m")
 
-    liens = css_select("a[href*='month=#{suivant}']").map { |a| a["href"] }
-    assert liens.any?, "le lien du mois suivant doit exister"
-    assert liens.any? { |h| h.include?("person_id=#{@autre.id}") && h.include?("show=tasks") },
-      "changer de mois ne doit pas effacer les filtres : #{liens.inspect}"
+    links = css_select("a[href*='month=#{following}']").map { |a| a["href"] }
+    assert links.any?, "le lien du mois suivant doit exister"
+    assert links.any? { |h| h.include?("person_id=#{@autre.id}") && h.include?("show=tasks") },
+      "changer de mois ne doit pas effacer les filtres : #{links.inspect}"
   end
 
   # ── Les deux commandes ne se disputent pas ──────────────────────────────
@@ -136,8 +136,8 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
     assert_no_match(/Atelier taille/, grille)
 
     # Et le lien « Moi » proposé par la page efface bien la personne.
-    assert_select "a[href*='scope=mine']" do |liens|
-      assert liens.any? { |a| !a["href"].include?("person_id") }, "le lien « Moi » doit effacer person_id"
+    assert_select "a[href*='scope=mine']" do |links|
+      assert links.any? { |a| !a["href"].include?("person_id") }, "le lien « Moi » doit effacer person_id"
     end
   end
 
@@ -174,22 +174,22 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
   # FILTRE du calendrier : l'oracle se pose sur `[data-testid=calendar-grid]`.
   # Les assertions du flux iCal ne changent pas — il n'a pas de layout.
   def grille
-    noeuds = css_select("[data-testid=calendar-grid]")
-    assert noeuds.any?, "la grille du calendrier doit être rendue pour qu'une absence y veuille dire quelque chose"
-    noeuds.map(&:to_s).join
+    nodes = css_select("[data-testid=calendar-grid]")
+    assert nodes.any?, "la grille du calendrier doit être rendue pour qu'une absence y veuille dire quelque chose"
+    nodes.map(&:to_s).join
   end
 
-  def evenement(titre, participants: [])
+  def evenement(title, participants: [])
     rec = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
                              recordable: ScheduleEntry.new(starts_at: Date.current.noon, all_day: true),
-                             title: titre)
+                             title: title)
     participants.each { |u| rec.recordable.participants << u }
     rec
   end
 
-  def tache(titre, assignees: [])
+  def tache(title, assignees: [])
     rec = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
-                             recordable: Todo.new(due_on: Date.current), title: titre)
+                             recordable: Todo.new(due_on: Date.current), title: title)
     assignees.each { |u| rec.recordable.assignees << u }
     rec
   end

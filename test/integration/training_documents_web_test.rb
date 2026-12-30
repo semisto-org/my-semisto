@@ -124,25 +124,25 @@ class TrainingDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une séance d'une AUTRE formation est refusée" do
-    autre = Project.create!(hub: @hub, name: "Autre formation", kind: "academy", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    seance_etrangere = add_session(autre, title: "Ailleurs", starts_at: 1.week.from_now)
+    other = Project.create!(hub: @hub, name: "Autre formation", kind: "academy", creator: @user)
+    other.project_memberships.create!(user: @user)
+    foreign_class_session = add_session(other, title: "Ailleurs", starts_at: 1.week.from_now)
 
     assert_no_difference -> { TrainingDocument.count } do
-      post index_path, params: { files: [ txt ], session_id: seance_etrangere.recordable_id }
+      post index_path, params: { files: [ txt ], session_id: foreign_class_session.recordable_id }
     end
     assert_equal I18n.t("training.documents.invalid_session"), flash[:alert]
   end
 
   test "le modèle refuse aussi une séance étrangère — la garde n'est pas seulement dans l'écran" do
-    autre = Project.create!(hub: @hub, name: "Autre formation", kind: "academy", creator: @user)
-    seance_etrangere = add_session(autre, title: "Ailleurs", starts_at: 1.week.from_now)
+    other = Project.create!(hub: @hub, name: "Autre formation", kind: "academy", creator: @user)
+    foreign_class_session = add_session(other, title: "Ailleurs", starts_at: 1.week.from_now)
     doc = add_document(@activity, name: "Support")
 
     # Le document EXISTE, son recording porte donc son bucket : c'est la
     # situation où `session_belongs_to_activity` a de quoi comparer, et où
     # l'API polymorphe pourrait tenter le rattachement croisé.
-    doc.schedule_entry_id = seance_etrangere.recordable_id
+    doc.schedule_entry_id = foreign_class_session.recordable_id
     assert_not doc.valid?
     assert_includes doc.errors.attribute_names, :schedule_entry
   end
@@ -198,16 +198,16 @@ class TrainingDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un document d'une AUTRE formation est introuvable depuis cette sous-page" do
-    autre = Project.create!(hub: @hub, name: "Autre formation", kind: "academy", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    etranger = add_document(autre, name: "Pas ici")
+    other = Project.create!(hub: @hub, name: "Autre formation", kind: "academy", creator: @user)
+    other.project_memberships.create!(user: @user)
+    foreign = add_document(other, name: "Pas ici")
 
-    patch participant_list_document_path(@list, etranger.recording), params: { training_document: { name: "Volé" } }
+    patch participant_list_document_path(@list, foreign.recording), params: { training_document: { name: "Volé" } }
     assert_response :not_found
 
-    delete participant_list_document_path(@list, etranger.recording)
+    delete participant_list_document_path(@list, foreign.recording)
     assert_response :not_found
-    assert_equal "active", etranger.recording.reload.status
+    assert_equal "active", foreign.recording.reload.status
   end
 
   # ── ISC-850 — l'accès : appartenance au projet, sans grant ─────────────────
@@ -243,24 +243,24 @@ class TrainingDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation de hub : la sous-page d'une formation d'un autre hub est introuvable" do
-    autre_hub = hubs(:catalunya)
-    etrangere = Project.create!(hub: autre_hub, name: "Formation Catalane", kind: "academy", creator: @user)
-    etrangere.project_memberships.create!(user: @user)
-    liste = etrangere.participant_list_root(creator: @user)
+    other_hub = hubs(:catalunya)
+    foreign = Project.create!(hub: other_hub, name: "Formation Catalane", kind: "academy", creator: @user)
+    foreign.project_memberships.create!(user: @user)
+    list = foreign.participant_list_root(creator: @user)
 
-    get participant_list_documents_path(liste)
+    get participant_list_documents_path(list)
     assert_response :not_found
 
-    post participant_list_documents_path(liste), params: { files: [ txt ] }
+    post participant_list_documents_path(list), params: { files: [ txt ] }
     assert_response :not_found
   end
 
   test "un outil Participants posé sur un cercle n'a pas de sous-page Documents" do
-    cercle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @user)
-    cercle.project_memberships.create!(user: @user)
-    liste = cercle.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    circle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @user)
+    circle.project_memberships.create!(user: @user)
+    list = circle.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
 
-    get participant_list_documents_path(liste)
+    get participant_list_documents_path(list)
     assert_response :not_found
   end
 end

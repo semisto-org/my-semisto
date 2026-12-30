@@ -147,20 +147,20 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
       # La page v1 d'un document, d'un fichier et d'un lien cloud redirige vers l'app React
       # (`RedirectionReact`), sauf pour une session Academy, dont les écrans React sont clés par la
       # session : c'est là que la page v1 (fil, abonnés, •••) reste servie, donc là que la probe la mesure.
-      projet = session_academy!(hub: @hub, user: @user, name: "Session de taille")
-      vault = projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+      project = session_academy!(hub: @hub, user: @user, name: "Session de taille")
+      vault = project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
       case type
       when "Document"
-        rec = Recording.compose!(bucket: projet, creator: @user, parent: vault, recordable: Document.new, title: "D")
+        rec = Recording.compose!(bucket: project, creator: @user, parent: vault, recordable: Document.new, title: "D")
         rec.recordable.update!(body: "<div>corps</div>")
         [ rec, document_path(rec) ]
       when "Upload"
         upload = Upload.new
-        rec = Recording.compose!(bucket: projet, creator: @user, parent: vault, recordable: upload, title: "F")
+        rec = Recording.compose!(bucket: project, creator: @user, parent: vault, recordable: upload, title: "F")
         upload.file.attach(io: file_fixture("sample.txt").open, filename: "sample.txt", content_type: "text/plain")
         [ rec, upload_path(rec) ]
       else
-        rec = Recording.compose!(bucket: projet, creator: @user, parent: vault,
+        rec = Recording.compose!(bucket: project, creator: @user, parent: vault,
                                  recordable: CloudLink.new(url: "https://exemple.test/x", service: "other"), title: "L")
         [ rec, cloud_link_path(rec) ]
       end
@@ -219,18 +219,18 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
     recording, path = detail_page_for("Todo")
     # Le LECTEUR doit être un membre ordinaire : un admin de hub voit TOUS les
     # projets, et le test passerait pour une raison qui n'est pas la bonne.
-    lecteur = users(:two)
-    @project.project_memberships.create!(user: lecteur)
-    ferme = Project.create!(hub: @hub, name: "Secret", kind: "circle", creator: @user, access: "invite_only")
-    board = ferme.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    espion = Recording.compose!(bucket: ferme, creator: @user, parent: board,
+    reader = users(:two)
+    @project.project_memberships.create!(user: reader)
+    closed = Project.create!(hub: @hub, name: "Secret", kind: "circle", creator: @user, access: "invite_only")
+    board = closed.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    spy = Recording.compose!(bucket: closed, creator: @user, parent: board,
                                 recordable: Message.new, title: "Fuite potentielle")
-    espion.recordable.update!(body: "<div>cf #{todo_path(recording)}</div>")
+    spy.recordable.update!(body: "<div>cf #{todo_path(recording)}</div>")
 
-    assert RecordingReference.exists?(source_recording: espion, target_recording: recording),
+    assert RecordingReference.exists?(source_recording: spy, target_recording: recording),
       "la référence EXISTE en base — c'est bien l'AFFICHAGE qui doit la taire"
 
-    sign_in_as lecteur
+    sign_in_as reader
     post switch_hub_path(@hub)
     get path, params: { ancienne: 1 }
     assert_response :success
@@ -253,12 +253,12 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
   end
 
   # Un message de CE projet dont le corps pointe le recording visé.
-  def message_liant(cible, titre)
+  def message_liant(target, title)
     board = @project.tools.find_by(kind: "message_board")&.root_recording ||
             @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     source = Recording.compose!(bucket: @project, creator: @user, parent: board,
-                                recordable: Message.new, title: titre)
-    source.recordable.update!(body: "<div>cf <a href=\"#{everything_item_path(cible)}\">là</a></div>")
+                                recordable: Message.new, title: title)
+    source.recordable.update!(body: "<div>cf <a href=\"#{everything_item_path(target)}\">là</a></div>")
     source
   end
 
@@ -316,21 +316,21 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
   # Une raison qui dit « ce type n'a pas de page à lui » doit donc être confrontée
   # au routeur, seul juge de la question.
   test "aucune exception ne prétend l'absence d'une page qui existe" do
-    sans_page = /modale|pas de page|rendue dans l'écran|écran d'outil/i
+    without_page = /modale|pas de page|rendue dans l'écran|écran d'outil/i
     show_controllers = Rails.application.routes.routes.filter_map do |r|
       next unless r.verb == "GET" && r.defaults[:action] == "show"
       next unless r.path.spec.to_s.end_with?("/:id(.:format)")
       r.defaults[:controller]
     end.to_set
 
-    menteuses = EXCEPTIONS.select do |type, reason|
-      reason.match?(sans_page) && show_controllers.include?(type.underscore.pluralize) &&
+    lying = EXCEPTIONS.select do |type, reason|
+      reason.match?(without_page) && show_controllers.include?(type.underscore.pluralize) &&
         !%w[MessageBoard Todoset CardTable Vault Schedule Campfire Questionnaire
             Inbox ParticipantList Palette Plan].include?(type)
     end
 
-    assert_empty menteuses.keys,
+    assert_empty lying.keys,
       "ces types ont bel et bien une page GET dédiée, leur raison est périmée : " \
-      "#{menteuses.map { |t, r| "#{t} (« #{r} »)" }.join(', ')}"
+      "#{lying.map { |t, r| "#{t} (« #{r} »)" }.join(', ')}"
   end
 end

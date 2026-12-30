@@ -18,8 +18,8 @@ class TodoDestinations
   # section carries `collectif: true` (its id is the Library's, not a project's).
   def self.serialize(groups)
     groups.map do |g|
-      collectif = g[:project].is_a?(Library)
-      { project: { id: g[:project].id, name: collectif ? g[:label] : g[:project].name, collectif: collectif },
+      collective = g[:project].is_a?(Library)
+      { project: { id: g[:project].id, name: collective ? g[:label] : g[:project].name, collectif: collective },
         entries: g[:entries].map { |(label, id)| { id: id, label: label } } }
     end
   end

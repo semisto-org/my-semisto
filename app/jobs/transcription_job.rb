@@ -26,8 +26,8 @@ class TranscriptionJob < ApplicationJob
     transcript = MeetingTranscript.find(transcript_id)
     return unless transcript.audio.attached?
 
-    manquants = Transcription::Chain.missing
-    return transcript.mark_unavailable!(detail: manquants.join(", ")) if manquants.any?
+    missing = Transcription::Chain.missing
+    return transcript.mark_unavailable!(detail: missing.join(", ")) if missing.any?
 
     Transcription::Pipeline.new(transcript).call
     pre_attribuer(transcript)
@@ -48,9 +48,9 @@ class TranscriptionJob < ApplicationJob
   # candidats de CETTE réunion (les présents réels) et aux empreintes DU HUB.
   # La confirmation humaine reste le geste final : rien n'est confirmé ici.
   def pre_attribuer(transcript)
-    candidats = transcript.candidates.pluck(:id)
-    return if candidats.empty?
+    candidates = transcript.candidates.pluck(:id)
+    return if candidates.empty?
 
-    transcript.speakers.each { |voix| voix.pre_attribuer!(among: candidats) }
+    transcript.speakers.each { |voice| voice.pre_attribuer!(among: candidates) }
   end
 end

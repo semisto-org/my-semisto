@@ -47,16 +47,16 @@ class Administratio::MileageClaimsController < Administratio::BaseController
     elsif field == "kilometers" && @claim.amount_locked? then t("administratio.mileage_claims.amount_locked_hint")
     elsif field == "journey" && @claim.journey.to_s.include?("\n") then t("administratio.mileage_claims.tableau.trajet_fiche")
     end
-    valeur = field == "kilometers" ? params[:value] : params[:value].to_s.strip
-    if message.nil? && !@claim.update(MileageClaimEdit.attributes(ActionController::Parameters.new(field => valeur), @claim))
+    value = field == "kilometers" ? params[:value] : params[:value].to_s.strip
+    if message.nil? && !@claim.update(MileageClaimEdit.attributes(ActionController::Parameters.new(field => value), @claim))
       message = "#{t("administratio.liste.en_ligne.champs.#{field}")} : #{@claim.errors.messages_for(field.to_sym).to_sentence.presence || @claim.errors.full_messages.to_sentence}"
       @claim.reload
     end
-    erreur = ({ field: field, message: message, valeur: params[:value] } if message)
-    flux = [ turbo_stream.replace(helpers.dom_id(@claim, :rangee), partial: "rangee",
-                                  locals: { claim: @claim, courante: params[:courante].present?, enregistre: (field unless erreur), erreur: erreur }) ]
-    flux << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless erreur
-    render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
+    error = ({ field: field, message: message, valeur: params[:value] } if message)
+    stream = [ turbo_stream.replace(helpers.dom_id(@claim, :rangee), partial: "rangee",
+                                  locals: { claim: @claim, courante: params[:courante].present?, enregistre: (field unless error), erreur: error }) ]
+    stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
+    render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end
 
   # La fiche d'une note est le tiroir React (`?piece=<id>`) ; le panneau (Turbo Frame) reste servi.

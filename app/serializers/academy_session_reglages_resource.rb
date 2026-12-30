@@ -55,18 +55,18 @@ class AcademySessionReglagesResource
 
   attribute(:gabarit) { |r| r[:activity].training_type ? true : false }
   attribute :checklist_progression do |r|
-    faits, total = r[:activity].checklist_progress
-    { faits: faits, total: total }
+    done, total = r[:activity].checklist_progress
+    { faits: done, total: total }
   end
 
   attribute :prix do |r|
     ps = r[:page_session]
     base = ps.categories.first&.recordable
-    tva = r[:activity].vat_rate.to_d
+    vat = r[:activity].vat_rate.to_d
     {
       base_cents: base&.price_cents,
       acompte_cents: base&.deposit_cents.to_i.positive? ? base.deposit_cents : nil,
-      tva: tva.positive? ? tva.to_f : nil,
+      tva: vat.positive? ? vat.to_f : nil,
       autres_tarifs: [ ps.categories.size - 1, 0 ].max,
       packs: ps.packs,
       modifier: "/app/academy/sessions/#{ps.list.id}/pricing"
@@ -76,7 +76,7 @@ class AcademySessionReglagesResource
   attribute(:seances_url) { |r| "/app/academy/sessions/#{r[:page_session].list.id}/overview" }
 
   attribute :suppression do |r|
-    inscrits = r[:activity].academy_participants_count
-    { admin: r[:admin], inscrits: inscrits, possible: r[:admin] && inscrits.zero?, jours: TrashPurgeJob::RETENTION.in_days.to_i }
+    registrants = r[:activity].academy_participants_count
+    { admin: r[:admin], inscrits: registrants, possible: r[:admin] && registrants.zero?, jours: TrashPurgeJob::RETENTION.in_days.to_i }
   end
 end

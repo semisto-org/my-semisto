@@ -78,15 +78,15 @@ class SalesInvoiceDelivery
   # est passé entre-temps, celui-ci est refusé. Un « Renvoyer » voulu (la
   # fiche relue, `sent_at` inchangé) reste permis, comme en v1.
   def deliver!(user)
-    vu = horodatage(@invoice.sent_at)
-    echec = nil
+    seen = horodatage(@invoice.sent_at)
+    failure = nil
     @invoice.with_lock do
-      raise NotSendable, I18n.t("administratio.sales_invoices.delivery.blockers.already_sent") if horodatage(@invoice.sent_at) != vu
+      raise NotSendable, I18n.t("administratio.sales_invoices.delivery.blockers.already_sent") if horodatage(@invoice.sent_at) != seen
       envoyer!(user)
     rescue EmailFailed => e
-      echec = e # `delivery_error` est écrit : la transaction doit le garder, on relève après
+      failure = e # `delivery_error` est écrit : la transaction doit le garder, on relève après
     end
-    raise echec if echec
+    raise failure if failure
     @invoice
   rescue RecommandClient::Error => e
     @invoice.update_columns(delivery_error: error_text(e), updated_at: Time.current)
@@ -173,7 +173,7 @@ class SalesInvoiceDelivery
 
   # Le microseconde près : ce que la base garde, pour comparer avec une valeur
   # posée en mémoire (nanosecondes).
-  def horodatage(temps) = temps && (temps.to_r * 1_000_000).floor
+  def horodatage(time) = time && (time.to_r * 1_000_000).floor
 
   def peppol = @peppol ||= SalesInvoicePeppol.new(@invoice)
 

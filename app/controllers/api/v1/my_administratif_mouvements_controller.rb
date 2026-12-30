@@ -16,26 +16,26 @@ module Api
       TABLE = "transactions".freeze
 
       def index
-        annee = exercice_demande
-        colonnes = ::Administratio::DepensesVue.colonnes_json(::Administratio::TableColumns.for(Current.user, TABLE), TABLE)
-        render json: { administratif_mouvements: cadre(structure_demandee, annee).merge(colonnes: colonnes) }
+        year = exercice_demande
+        columns = ::Administratio::DepensesVue.colonnes_json(::Administratio::TableColumns.for(Current.user, TABLE), TABLE)
+        render json: { administratif_mouvements: cadre(structure_demandee, year).merge(colonnes: columns) }
       end
 
       # Ce que le tiroir montre en plus de la rangée : le journal et la
       # suppression, avec la raison d'un refus (comme `_piece_deletion` v1).
       def show
         tx = current_hub.transactions.find(params[:id])
-        verrou = tx.closed_fiscal_year
-        refus =
-          if verrou then "exercice_cloture"
+        lock = tx.closed_fiscal_year
+        refusal =
+          if lock then "exercice_cloture"
           elsif tx.cash_generated? then "piece_especes"
           elsif tx.reconciled? then "rapprochee"
           end
         render json: { mouvement: {
           id: tx.id,
-          exercice_cloture: verrou&.label,
+          exercice_cloture: lock&.label,
           journal: ::Administratio::JournalDePiece.lignes(tx),
-          suppression: { possible: refus.nil?, motif_requis: tx.deletion_reason_required?, refus: refus }
+          suppression: { possible: refusal.nil?, motif_requis: tx.deletion_reason_required?, refus: refusal }
         } }
       end
     end

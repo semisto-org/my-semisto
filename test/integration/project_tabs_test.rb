@@ -45,9 +45,9 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
   end
 
   test "une page d'élément (pas la racine d'un outil) n'a pas les onglets" do
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: @todos.root_recording,
+    list = Recording.compose!(bucket: @project, creator: @user, parent: @todos.root_recording,
                                recordable: Todolist.new, title: "Plantations")
-    get todolist_path(liste, ancienne: 1)
+    get todolist_path(list, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-tabs]", 0
   end
@@ -81,13 +81,13 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
   end
 
   test "un onglet d'un autre projet ne se règle pas d'ici" do
-    autre = Project.create!(hub: @hub, name: "Autre", kind: "circle", creator: @user)
-    etranger = autre.install_tool!(kind: "vault", creator: @user)
+    other = Project.create!(hub: @hub, name: "Autre", kind: "circle", creator: @user)
+    foreign = other.install_tool!(kind: "vault", creator: @user)
 
-    patch project_path(@project), params: { project: { name: @project.name }, tabs: { etranger.id.to_s => { position: "0", name: "Piraté", enabled: "0" } } }
+    patch project_path(@project), params: { project: { name: @project.name }, tabs: { foreign.id.to_s => { position: "0", name: "Piraté", enabled: "0" } } }
     assert_redirected_to project_path(@project)
-    assert etranger.reload.enabled
-    assert_nil etranger.name
+    assert foreign.reload.enabled
+    assert_nil foreign.name
   end
 
   test "les réglages portent les onglets, le pôle et l'image ; le ··· garde le dossier" do

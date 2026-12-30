@@ -18,9 +18,9 @@ class NovaSkillsBaseTest < ActiveSupport::TestCase
 
   teardown { Rails.cache.clear }
 
-  def savoir(titre, corps, hub: @hub, usage: nil, enabled: true)
-    s = NovaSkill.create!(hub: hub, title: titre, usage: usage, enabled: enabled)
-    s.body = corps
+  def savoir(title, body, hub: @hub, usage: nil, enabled: true)
+    s = NovaSkill.create!(hub: hub, title: title, usage: usage, enabled: enabled)
+    s.body = body
     s.save!
     s
   end
@@ -93,17 +93,17 @@ class NovaSkillsBaseTest < ActiveSupport::TestCase
   # On tronque à un savoir ENTIER, jamais au milieu d'une phrase — un savoir
   # coupé net serait pris pour complet.
   test "le blob est borné, tronqué proprement, et le DIT" do
-    gros = "y" * 19_000
-    5.times { |i| savoir("Savoir #{i}", gros) }
+    big = "y" * 19_000
+    5.times { |i| savoir("Savoir #{i}", big) }
 
     blob = NovaSkills.load(@hub)
 
     assert_operator blob.length, :<=, NovaSkills::MAX_BLOB + 200, "l'en-tête mise à part, le blob tient dans la borne"
     assert_includes blob, NovaSkills::TRONQUE, "un catalogue amputé en silence ferait chercher longtemps"
     # Le dernier savoir retenu est entier : son corps fait bien 19 000 signes.
-    retenus = blob.scan(/^## Savoir \d/).size
-    assert_operator retenus, :>=, 1
-    assert_operator retenus, :<, 5, "tous ne peuvent pas tenir"
+    retained = blob.scan(/^## Savoir \d/).size
+    assert_operator retained, :>=, 1
+    assert_operator retained, :<, 5, "tous ne peuvent pas tenir"
   end
 
   # ── Le cache (ISC-619) ───────────────────────────────────────────────────

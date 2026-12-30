@@ -23,11 +23,11 @@ class AvatarRegistreLintTest < ActiveSupport::TestCase
     .map { |f| Pathname.new(f) }.freeze
 
   test "aucune vue ne fabrique de pastille d'initiales hors du registre" do
-    fautives = VUES.select { |f| f.read.match?(/\b(user_initials|avatar_color)\(/) }
+    faulty = VUES.select { |f| f.read.match?(/\b(user_initials|avatar_color)\(/) }
                    .map { |f| f.relative_path_from(Rails.root).to_s }.sort
 
-    assert_empty fautives,
-      "Ces vues contrefont le registre des avatars : #{fautives.join(', ')}. " \
+    assert_empty faulty,
+      "Ces vues contrefont le registre des avatars : #{faulty.join(', ')}. " \
       'Remède : render "shared/avatar", user: …, size: "…" — ' \
       "l'image uploadée vient avec, le repli initiales aussi."
   end
@@ -36,11 +36,11 @@ class AvatarRegistreLintTest < ActiveSupport::TestCase
   # existe, la prochaine vue pressée le rappellera.
   test "le vocabulaire parallèle des initiales est mort" do
     helpers = Dir[Rails.root.join("app/helpers/**/*.rb")].reject { |f| f.include?("my_semisto") }
-    survivants = helpers.select { |f| File.read(f).match?(/def (user_initials|avatar_color)\b/) }
+    survivors = helpers.select { |f| File.read(f).match?(/def (user_initials|avatar_color)\b/) }
                         .map { |f| Pathname.new(f).relative_path_from(Rails.root).to_s }
 
-    assert_empty survivants,
-      "Le vocabulaire parallèle (user_initials / avatar_color) survit dans : #{survivants.join(', ')}. " \
+    assert_empty survivors,
+      "Le vocabulaire parallèle (user_initials / avatar_color) survit dans : #{survivors.join(', ')}. " \
       "Le registre a le sien (avatar_bg / avatar_initial) — un seul."
   end
 end

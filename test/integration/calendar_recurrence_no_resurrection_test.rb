@@ -25,51 +25,51 @@ class CalendarRecurrenceNoResurrectionTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
-  def occurrence_du(jour)
-    @serie.series_instances.reload.find { |i| i.starts_at.to_date == jour }
+  def occurrence_du(day)
+    @serie.series_instances.reload.find { |i| i.starts_at.to_date == day }
   end
 
-  def actives_du(jour)
+  def actives_du(day)
     ScheduleEntry.joins(:recording).merge(Recording.active)
                  .where(recurrence_role: %w[instance standalone])
-                 .where(starts_at: jour.all_day).count
+                 .where(starts_at: day.all_day).count
   end
 
   test "une occurrence détachée (« cet événement ») n'est pas reposée la nuit suivante" do
-    jour = Date.new(2026, 12, 2)
-    occurrence_du(jour).detach_from_series!
+    day = Date.new(2026, 12, 2)
+    occurrence_du(day).detach_from_series!
 
     ScheduleExpansionJob.perform_now
-    assert_equal 1, actives_du(jour), "une seule réunion le 2 décembre"
-    assert_includes @serie.reload.recurrence_exceptions, jour
+    assert_equal 1, actives_du(day), "une seule réunion le 2 décembre"
+    assert_includes @serie.reload.recurrence_exceptions, day
   end
 
   test "une occurrence purgée de la corbeille n'est pas reposée" do
-    jour = Date.new(2026, 12, 9)
-    occurrence_du(jour).recording.trash!
+    day = Date.new(2026, 12, 9)
+    occurrence_du(day).recording.trash!
 
     travel_to Time.zone.local(2026, 11, 26, 4, 0)
     TrashPurgeJob.perform_now
-    assert_nil occurrence_du(jour), "partie pour de bon"
+    assert_nil occurrence_du(day), "partie pour de bon"
 
     travel_to Time.zone.local(2026, 11, 26, 5, 40)
     ScheduleExpansionJob.perform_now
-    assert_nil occurrence_du(jour), "la date reste vide"
-    assert_equal 0, actives_du(jour)
+    assert_nil occurrence_du(day), "la date reste vide"
+    assert_equal 0, actives_du(day)
   end
 
   test "la passe de nuit ne repose jamais une date passée" do
-    jour = Date.new(2026, 11, 4)
-    occurrence_du(jour).update_columns(series_id: nil, recurrence_role: "standalone") # détachée avant le correctif
+    day = Date.new(2026, 11, 4)
+    occurrence_du(day).update_columns(series_id: nil, recurrence_role: "standalone") # détachée avant le correctif
 
     travel_to Time.zone.local(2026, 11, 26, 5, 40)
     ScheduleExpansionJob.perform_now
-    assert_equal 1, actives_du(jour), "la réunion du 4 novembre reste seule"
+    assert_equal 1, actives_du(day), "la réunion du 4 novembre reste seule"
   end
 
   test "modifier toute la série redéroule l'avenir, sans retenir les dates jetées" do
-    serie_rec = @serie.recording
-    patch schedule_entry_path(serie_rec), params: {
+    rec_series = @serie.recording
+    patch schedule_entry_path(rec_series), params: {
       scope: "all", schedule_entry: { title: TITRE, starts_at: "2026-11-04T10:00", ends_at: "2026-11-04T12:00" }
     }
     assert_empty @serie.reload.recurrence_exceptions

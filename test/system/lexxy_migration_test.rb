@@ -100,12 +100,12 @@ class LexxyMigrationTest < ApplicationSystemTestCase
     session = Project.create!(hub: @hub, name: "Session éditeur", kind: "academy", creator: @user)
     session.project_memberships.create!(user: @user)
     board = session.install_tool!(kind: "card_table", creator: @user).root_recording
-    colonne = board.children.find_by(recordable_type: "CardColumn")
-    carte = Recording.compose!(bucket: session, creator: @user, parent: colonne,
+    column = board.children.find_by(recordable_type: "CardColumn")
+    card = Recording.compose!(bucket: session, creator: @user, parent: column,
                                recordable: Card.new, title: "Carte à noter")
 
     sign_in_as @user
-    visit card_path(carte)
+    visit card_path(card)
     assert_selector "lexxy-editor"
     assert_no_selector "trix-editor"
   end

@@ -96,9 +96,9 @@ class MySemistoAcademyTest < ActionDispatch::IntegrationTest
   # pas lieu. Rétablie, elle retrouve le sien.
   test "une activité annulée à date future n'a pas de billet" do
     enroll(create_activity(name: "À venir", starts_on: 20.days.from_now.to_date, ends_on: 22.days.from_now.to_date), member: @member)
-    annulee = create_activity(name: "Annulée", academy_status: "cancelled",
+    cancelled = create_activity(name: "Annulée", academy_status: "cancelled",
                               starts_on: 10.days.from_now.to_date, ends_on: 11.days.from_now.to_date)
-    enroll(annulee, member: @member)
+    enroll(cancelled, member: @member)
 
     sign_in_portal
     get "/my"
@@ -106,7 +106,7 @@ class MySemistoAcademyTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=accueil-billet]", 1
     assert_select "[data-testid=accueil-billet]", text: /Annulée/, count: 0
 
-    annulee.update!(academy_status: "confirmed")
+    cancelled.update!(academy_status: "confirmed")
     get "/my"
     assert_select "[data-testid=accueil-billet]", 2
     assert_select "[data-testid=accueil-billet]:nth-child(1)", text: /Annulée/
@@ -261,9 +261,9 @@ class MySemistoAcademyTest < ActionDispatch::IntegrationTest
   test "une séance annulée porte la pastille « Annulée » et cède la vedette" do
     activity = create_activity(name: "Cursus annulable")
     enroll(activity, member: @member)
-    premiere = add_session(activity, title: "Séance 1", starts_at: 2.days.from_now.change(hour: 9))
+    first = add_session(activity, title: "Séance 1", starts_at: 2.days.from_now.change(hour: 9))
     add_session(activity, title: "Séance 2", starts_at: 9.days.from_now.change(hour: 9))
-    premiere.recordable.cancel!(@user)
+    first.recordable.cancel!(@user)
 
     sign_in_portal
     get "/my/academy/#{activity.id}"

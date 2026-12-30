@@ -14,12 +14,12 @@ module Api
     # du projet en X-Hub-Id.
     class MyAcademyTasksController < Academio::BaseController
       def index
-        projets = projets_de_la_lentille
-        choisi = projets.find { |p| p.id == params[:session_id].to_i } if params[:session_id].present?
-        miennes = params[:filter] == "mine"
-        blocs = (choisi ? [ choisi ] : projets).filter_map { |p| bloc(p, choisi:, miennes:) }
+        projects = projets_de_la_lentille
+        chosen = projects.find { |p| p.id == params[:session_id].to_i } if params[:session_id].present?
+        mine = params[:filter] == "mine"
+        blocks = (chosen ? [ chosen ] : projects).filter_map { |p| bloc(p, choisi: chosen, miennes: mine) }
         render json: AcademyTachesResource.new(
-          { projets: projets, choisi: choisi, miennes: miennes, blocs: blocs, personnes: personnes }
+          { projets: projects, choisi: chosen, miennes: mine, blocs: blocks, personnes: personnes }
         ).serialize
       end
 
@@ -27,13 +27,13 @@ module Api
       # choisi, par `TodoComposer.add!`, comme en v1. Une session sans outil
       # Tâches le reçoit ici (`SessionTasks.todoset!`).
       def create
-        projet = projets_de_la_lentille.find { |p| p.id == params[:project_id].to_i } or return render_not_found
-        return render_error("read_only_project", :forbidden) unless projet.writable_by?(Current.user)
+        project = projets_de_la_lentille.find { |p| p.id == params[:project_id].to_i } or return render_not_found
+        return render_error("read_only_project", :forbidden) unless project.writable_by?(Current.user)
 
-        racine = ::Academio::SessionTasks.todoset!(projet, creator: Current.user)
-        liste = racine.loose_todolist!(creator: Current.user)
-        tache = TodoComposer.add!(liste, creator: Current.user, attrs: attributs_de_la_tache, borner: false)
-        render json: { tache: { id: tache.id, title: tache.title, project_id: projet.id } }, status: :created
+        root = ::Academio::SessionTasks.todoset!(project, creator: Current.user)
+        list = root.loose_todolist!(creator: Current.user)
+        task = TodoComposer.add!(list, creator: Current.user, attrs: attributs_de_la_tache, borner: false)
+        render json: { tache: { id: task.id, title: task.title, project_id: project.id } }, status: :created
       end
 
       # « Nouvelle liste » : comme `academio/tasks#create_list` en v1. Une session
@@ -42,16 +42,16 @@ module Api
       # porte que l'écran To-dos et l'API. Le projet est l'un de ceux de l'onglet
       # (jamais un id libre) : sinon 404 ; sans droit d'écriture, 403.
       def create_list
-        projet = projets_de_la_lentille.find { |p| p.id == params[:project_id].to_i } or return render_not_found
-        return render_error("read_only_project", :forbidden) unless projet.writable_by?(Current.user)
+        project = projets_de_la_lentille.find { |p| p.id == params[:project_id].to_i } or return render_not_found
+        return render_error("read_only_project", :forbidden) unless project.writable_by?(Current.user)
         return render_error("title_required", :unprocessable_content, field: "title") if params[:title].to_s.squish.empty?
 
         description = params[:description].presence
         description = CorpsRicheAvecPieces.resoudre(description.to_s, user: Current.user, hub: Current.hub) if description
-        todoset = ::Academio::SessionTasks.todoset!(projet, creator: Current.user)
-        liste = Todolist.add_to!(todoset, creator: Current.user, title: params[:title].to_s.strip, description: description,
+        todoset = ::Academio::SessionTasks.todoset!(project, creator: Current.user)
+        list = Todolist.add_to!(todoset, creator: Current.user, title: params[:title].to_s.strip, description: description,
                                           track_on_hill: ActiveModel::Type::Boolean.new.cast(params[:track_on_hill]) || false)
-        render json: { liste: { id: liste.id, title: liste.title, project_id: projet.id, todoset_id: todoset.id } }, status: :created
+        render json: { liste: { id: list.id, title: list.title, project_id: project.id, todoset_id: todoset.id } }, status: :created
       rescue ApiDirectUpload::Refused => e
         render_error(e.code, :unprocessable_content, field: "description")
       end
@@ -62,28 +62,28 @@ module Api
       # actives, de la plus proche à la plus lointaine.
       def projets_de_la_lentille
         @projets_de_la_lentille ||= begin
-          maison = Current.hub.poles.find_by(canonical_key: "academy")&.projet_maison
+          house = Current.hub.poles.find_by(canonical_key: "academy")&.projet_maison
           sessions = hub_academy_projects.includes(:training_type).to_a
           Project.preload_academy_session_bounds(sessions)
           sessions = sessions.sort_by { |s| [ s.academy_first_day || Date.new(9999), s.name ] }
-          [ (accessible_projects.find_by(id: maison.id) if maison), *sessions ].compact.uniq
+          [ (accessible_projects.find_by(id: house.id) if house), *sessions ].compact.uniq
         end
       end
 
       # [projet, tâches] ou nil. Sans session choisie, un projet sans rien à faire
       # (aucune liste, ou aucune tâche à soi sous « Les miennes ») ne prend pas de
       # place ; la session choisie se montre toujours, outil absent compris.
-      def bloc(projet, choisi:, miennes:)
-        taches = TachesDuProjet.new(Current.user, projet, gestes: false).as_json
-        todoset = taches[:todoset]
-        return (choisi ? [ projet, taches ] : nil) unless todoset
+      def bloc(project, choisi:, miennes:)
+        tasks = TachesDuProjet.new(Current.user, project, gestes: false).as_json
+        todoset = tasks[:todoset]
+        return (choisi ? [ project, tasks ] : nil) unless todoset
 
         todoset = a_moi(todoset) if miennes
-        taches = taches.merge(todoset: todoset)
-        return [ projet, taches ] if choisi
+        tasks = tasks.merge(todoset: todoset)
+        return [ project, tasks ] if choisi
         return nil if vide?(todoset)
 
-        [ projet, taches ]
+        [ project, tasks ]
       end
 
       def vide?(todoset)
@@ -93,16 +93,16 @@ module Api
       # « Les miennes » (v1 `only_ids`) : les tâches assignées à la personne ; une
       # liste sans tâche retenue disparaît.
       def a_moi(todoset)
-        mienne = ->(t) { t[:assignees].any? { |a| a[:id] == Current.user.id } }
-        garder = ->(ts) { ts.select(&mienne) }
-        listes = todoset[:listes].filter_map do |l|
-          groupes = l[:groupes].map { |g| g.merge(taches: garder.call(g[:taches])) }.reject { |g| g[:taches].empty? }
-          liste = l.merge(taches: garder.call(l[:taches]), groupes: groupes, terminees: garder.call(l[:terminees]))
-          liste unless liste[:taches].empty? && groupes.empty? && liste[:terminees].empty?
+        mine = ->(t) { t[:assignees].any? { |a| a[:id] == Current.user.id } }
+        keep = ->(ts) { ts.select(&mine) }
+        lists = todoset[:listes].filter_map do |l|
+          groups = l[:groupes].map { |g| g.merge(taches: keep.call(g[:taches])) }.reject { |g| g[:taches].empty? }
+          list = l.merge(taches: keep.call(l[:taches]), groupes: groups, terminees: keep.call(l[:terminees]))
+          list unless list[:taches].empty? && groups.empty? && list[:terminees].empty?
         end
-        libres = todoset[:libres].merge(taches: garder.call(todoset[:libres][:taches]),
-                                        terminees: garder.call(todoset[:libres][:terminees]))
-        todoset.merge(listes: listes, libres: libres)
+        free = todoset[:libres].merge(taches: keep.call(todoset[:libres][:taches]),
+                                        terminees: keep.call(todoset[:libres][:terminees]))
+        todoset.merge(listes: lists, libres: free)
       end
 
       # Les personnes à qui confier une tâche : les humains du hub, comme la v1.

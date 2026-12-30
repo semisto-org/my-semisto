@@ -13,14 +13,14 @@ module Api
     #     le choix retenu par personne et par outil (#792, clé fixée côté serveur).
     class MyProjectTodosetsController < BaseController
       def show
-        projet = TachesDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
-        Current.hub = projet.hub
+        project = TachesDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
 
-        taches = TachesDuProjet.new(Current.user, projet, q: params[:q])
-        noter_la_visite(taches.todoset)
-        render json: { project_todoset: taches.as_json }
+        tasks = TachesDuProjet.new(Current.user, project, q: params[:q])
+        noter_la_visite(tasks.todoset)
+        render json: { project_todoset: tasks.as_json }
       end
 
       # PATCH /my/projects/:project_id/todoset : retient, pour la personne, d'afficher
@@ -28,19 +28,19 @@ module Api
       # de l'écran v1). Un choix d'affichage : un lecteur le fait aussi. Refusé pendant
       # une prise d'identité (il s'écrirait sur la fiche de la personne incarnée).
       def update
-        projet = TachesDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
-        Current.hub = projet.hub
+        project = TachesDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
         return render_error("impersonation_refused", :forbidden, message: I18n.t("missions.impersonation_refused")) if impersonating?
 
-        todoset = TachesDuProjet.new(Current.user, projet).todoset or return render_not_found
-        valeur = params[:listes_terminees_affichees]
-        return render_error("invalid_value", :unprocessable_content, field: "listes_terminees_affichees") unless [ true, false, "true", "false", "1", "0" ].include?(valeur)
+        todoset = TachesDuProjet.new(Current.user, project).todoset or return render_not_found
+        value = params[:listes_terminees_affichees]
+        return render_error("invalid_value", :unprocessable_content, field: "listes_terminees_affichees") unless [ true, false, "true", "false", "1", "0" ].include?(value)
 
-        affichees = [ true, "true", "1" ].include?(valeur)
-        Current.user.remember_view_preference!("todoset:#{todoset.id}:completed_lists", affichees ? "1" : "0")
-        render json: { project_todoset: { id: todoset.id, listes_terminees_affichees: affichees } }
+        shown = [ true, "true", "1" ].include?(value)
+        Current.user.remember_view_preference!("todoset:#{todoset.id}:completed_lists", shown ? "1" : "0")
+        render json: { project_todoset: { id: todoset.id, listes_terminees_affichees: shown } }
       end
 
       private

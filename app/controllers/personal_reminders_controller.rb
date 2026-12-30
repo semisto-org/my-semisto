@@ -18,22 +18,22 @@ class PersonalRemindersController < ApplicationController
   # 2026-10-28 — RANGER un rappel : il devient une to-do de la liste choisie,
   # assignée à soi, et quitte « Mes rappels » (`TaskMove#file_reminder!`).
   def move
-    rappel = PersonalReminder.for_owner(Current.user, current_hub).find(params[:id])
-    todo = TaskMove.new(user: Current.user, hub: current_hub).file_reminder!(rappel, params[:destination])
-    compte_rendu = { "text" => t("my_tasks.move.done_reminder", place: TaskMove.label_for(todo.parent)),
+    reminder = PersonalReminder.for_owner(Current.user, current_hub).find(params[:id])
+    todo = TaskMove.new(user: Current.user, hub: current_hub).file_reminder!(reminder, params[:destination])
+    minutes = { "text" => t("my_tasks.move.done_reminder", place: TaskMove.label_for(todo.parent)),
                      "path" => todo_path(todo) }
-    revenir(compte_rendu)
+    revenir(minutes)
   rescue TaskMove::Refused, Project::ReadOnlyAccess, ActiveRecord::RecordInvalid
     revenir({ "text" => t("my_tasks.move.refused"), "refused" => true })
   end
 
   private
 
-  def revenir(compte_rendu)
-    flash[:task_moved] = compte_rendu
-    retour = { q: params[:q].presence, completed: params[:completed].presence }.compact
-    return redirect_to my_tasks_popup_path(retour) if params[:popup].present?
+  def revenir(minutes)
+    flash[:task_moved] = minutes
+    back = { q: params[:q].presence, completed: params[:completed].presence }.compact
+    return redirect_to my_tasks_popup_path(back) if params[:popup].present?
 
-    redirect_to my_tasks_path(retour)
+    redirect_to my_tasks_path(back)
   end
 end

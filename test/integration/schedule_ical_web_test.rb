@@ -76,18 +76,18 @@ class ScheduleIcalWebTest < ActionDispatch::IntegrationTest
                              title: "Semisto Day — automne")
 
     get ical_schedule_entry_path(rec)
-    avant = response.body
-    assert_match "BEGIN:VALARM", avant
-    uid = avant[/^UID:.*$/]
+    before = response.body
+    assert_match "BEGIN:VALARM", before
+    uid = before[/^UID:.*$/]
 
     rec.recordable.cancel!(@user)
 
     get ical_schedule_entry_path(rec)
-    apres = response.body
-    assert_match "STATUS:CANCELLED", apres
-    assert_match "SUMMARY:Annulé : Semisto Day — automne", apres
-    assert_no_match(/BEGIN:VALARM/, apres)
-    assert_equal uid, apres[/^UID:.*$/], "l'UID doit rester le même, sinon l'agenda crée un doublon"
+    after = response.body
+    assert_match "STATUS:CANCELLED", after
+    assert_match "SUMMARY:Annulé : Semisto Day — automne", after
+    assert_no_match(/BEGIN:VALARM/, after)
+    assert_equal uid, after[/^UID:.*$/], "l'UID doit rester le même, sinon l'agenda crée un doublon"
 
     # Rétabli → lignes normales.
     rec.recordable.reinstate!(@user)
@@ -124,14 +124,14 @@ class ScheduleIcalWebTest < ActionDispatch::IntegrationTest
   # donc de l'isolation entre hubs sans la réécrire. Le prouver ici, c'est vérifier
   # qu'on n'a pas ouvert une porte latérale en ajoutant la route.
   test "l'export d'un événement d'un autre hub est introuvable" do
-    ailleurs = Hub.create!(name: "Autre hub", slug: "autre-hub-ical")
-    autre = Project.create!(hub: ailleurs, name: "Projet d'ailleurs", kind: "circle", creator: @user)
+    elsewhere = Hub.create!(name: "Autre hub", slug: "autre-hub-ical")
+    other = Project.create!(hub: elsewhere, name: "Projet d'ailleurs", kind: "circle", creator: @user)
     # #1170 — la garde d'écriture lit `Current.user` : le décor se pose au nom de
     # quelqu'un qui a le droit d'écrire dans ce projet. Ajouter le créateur aux
     # membres est d'ailleurs l'état que l'application produit toujours.
-    autre.project_memberships.find_or_create_by!(user: @user)
-    sched = autre.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    rec = Recording.compose!(bucket: autre, creator: @user, parent: sched,
+    other.project_memberships.find_or_create_by!(user: @user)
+    sched = other.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    rec = Recording.compose!(bucket: other, creator: @user, parent: sched,
                              recordable: ScheduleEntry.new(starts_at: Time.utc(2026, 8, 3, 9)),
                              title: "Secret")
 

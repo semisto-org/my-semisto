@@ -210,7 +210,7 @@ class TraitUniqueLintTest < ActiveSupport::TestCase
     Dir[Rails.root.join("app/views/**/*.erb")].reject { |f| f.include?("_mailer/") }.sort
   end
 
-  def rendu(chemin) = File.read(chemin).gsub(COMMENTAIRE_ERB) { |c| "\n" * c.count("\n") }
+  def rendu(path) = File.read(path).gsub(COMMENTAIRE_ERB) { |c| "\n" * c.count("\n") }
 
   # Une chaîne cumule-t-elle les trois traits ?
   #
@@ -224,12 +224,12 @@ class TraitUniqueLintTest < ActiveSupport::TestCase
   # — pour l'EXCLUSION des flottants, la variante est ignorée. Un `lg:sticky`
   #   est un objet détaché dès le laptop ; le manquer produirait un faux
   #   positif, ce que ce cliquet ne doit jamais faire.
-  def cumul?(valeur)
-    jetons = valeur.gsub(/<%.*?%>/m, " ").split(/\s+/).reject(&:empty?)
-    return false if jetons.any? { |j| j.split(":").last =~ FLOTTANT }
+  def cumul?(value)
+    tokens = value.gsub(/<%.*?%>/m, " ").split(/\s+/).reject(&:empty?)
+    return false if tokens.any? { |j| j.split(":").last =~ FLOTTANT }
 
-    nus = jetons.reject { |j| j.include?(":") }
-    nus.any? { |j| j =~ OMBRE } && nus.any? { |j| j =~ BORDURE } && nus.any? { |j| j =~ FOND }
+    bare = tokens.reject { |j| j.include?(":") }
+    bare.any? { |j| j =~ OMBRE } && bare.any? { |j| j =~ BORDURE } && bare.any? { |j| j =~ FOND }
   end
 
   def cumuls(source) = source.scan(CHAINE).flatten.count { |v| cumul?(v) }
@@ -238,7 +238,7 @@ class TraitUniqueLintTest < ActiveSupport::TestCase
     # Chaque cas vient d'une vue réelle, relevée le 2026-08-03. Ce test protège
     # la DÉFINITION : si quelqu'un « répare » une des regex ci-dessus pour faire
     # passer un compte, c'est ici que ça casse, pas dans la baseline.
-    cas = {
+    item = {
       # Le Hill Chart (`todosets/show.html.erb` l. 53) — le cumul complet.
       "mt-6 rounded-2xl border border-loam-200/70 bg-white p-5 shadow-xs" => true,
       # `border-2` compte aussi : une largeur explicite fait un cadre.
@@ -265,11 +265,11 @@ class TraitUniqueLintTest < ActiveSupport::TestCase
       "rounded-xl border border-loam-200 bg-transparent p-4 shadow-xs" => false
     }
 
-    cas.each do |classes, attendu|
-      assert_equal attendu, cumul?(classes), <<~MSG
+    item.each do |classes, expected|
+      assert_equal expected, cumul?(classes), <<~MSG
         La définition s'est déplacée sur un cas connu.
         Chaîne : #{classes}
-        Attendu : #{attendu ? 'un cumul' : 'PAS un cumul'} — obtenu l'inverse.
+        Attendu : #{expected ? 'un cumul' : 'PAS un cumul'} — obtenu l'inverse.
       MSG
     end
   end
@@ -291,24 +291,24 @@ class TraitUniqueLintTest < ActiveSupport::TestCase
   end
 
   test "aucun bloc de contenu ne cumule fond + bordure + ombre de plus qu'hier" do
-    par_fichier = self.class.vues.filter_map do |f|
+    by_file = self.class.vues.filter_map do |f|
       n = cumuls(rendu(f))
       [ f.sub("#{Rails.root}/", ""), n ] if n > 0
     end.to_h
-    total = par_fichier.values.sum
+    total = by_file.values.sum
 
-    ecart = ->(sens) {
-      (par_fichier.keys | INVENTAIRE.keys).filter_map do |f|
-        avant, apres = INVENTAIRE.fetch(f, 0), par_fichier.fetch(f, 0)
-        "#{f} (#{avant} → #{apres})" if sens == :monte ? apres > avant : apres < avant
+    gap = ->(direction) {
+      (by_file.keys | INVENTAIRE.keys).filter_map do |f|
+        before, after = INVENTAIRE.fetch(f, 0), by_file.fetch(f, 0)
+        "#{f} (#{before} → #{after})" if direction == :monte ? after > before : after < before
       end
     }
 
     assert_operator total, :<=, PLAFOND_CUMULS, <<~MSG
       #{total} blocs cumulent fond + bordure + ombre contre #{PLAFOND_CUMULS} au plafond,
-      dans #{par_fichier.size} fichiers. Le compte ne monte pas.
+      dans #{by_file.size} fichiers. Le compte ne monte pas.
 
-      Ce qui a monté depuis la base du 2026-08-03 : #{ecart.call(:monte).join(', ')}
+      Ce qui a monté depuis la base du 2026-08-03 : #{gap.call(:monte).join(', ')}
 
       La règle (VISUAL-PARITY.md, « la règle du trait unique ») : un bloc de contenu
       dans le flux porte UN trait de chrome au plus — un filet, OU une hauteur
@@ -322,12 +322,12 @@ class TraitUniqueLintTest < ActiveSupport::TestCase
       droit au cumul — il lui manque alors `absolute`/`fixed`/`sticky`, ce qui est
       probablement un vrai défaut de positionnement.
 
-      Les plus chargés : #{par_fichier.max_by(5, &:last).map { |f, n| "#{f} (#{n})" }.join(', ')}
+      Les plus chargés : #{by_file.max_by(5, &:last).map { |f, n| "#{f} (#{n})" }.join(', ')}
     MSG
 
     assert_equal PLAFOND_CUMULS, total, <<~MSG
       Le compte est descendu à #{total} : mets `INVENTAIRE` à jour d'autant.
-      Ce qui a descendu : #{ecart.call(:descend).join(', ')}
+      Ce qui a descendu : #{gap.call(:descend).join(', ')}
 
       Ce n'est pas une panne — c'est le mécanisme du cliquet, et il a déjà servi :
       c'est ainsi que #581 a fait tomber la tuile du dock de 2 à 1 le 2026-08-03.

@@ -60,13 +60,13 @@ class InscriptionIdempotenceTest < ActionDispatch::IntegrationTest
   end
 
   test "inscription sans montant dû : la seconde soumission explique, sans page de remerciement trompeuse" do
-    gratuit = Recording.compose!(bucket: @activity, creator: @user, parent: @list_rec,
+    free = Recording.compose!(bucket: @activity, creator: @user, parent: @list_rec,
       recordable: ParticipantCategory.new(label: "Gratuit", price_cents: 0, deposit_cents: 0)).recordable
-    submit(participant_category_id: gratuit.id)
+    submit(participant_category_id: free.id)
     assert_equal 0, Payment.count
 
     assert_no_difference "Participant.count" do
-      submit(participant_category_id: gratuit.id)
+      submit(participant_category_id: free.id)
     end
     assert_response :unprocessable_entity
     assert_select "[data-testid=flash]", text: I18n.t("public.inscription.already_registered")

@@ -19,9 +19,9 @@ class Everything891SystemTest < ApplicationSystemTestCase
                        recordable: Comment.new(body: "Bien noté, je m'en occupe"), title: "Comment")
 
     todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @projet, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: @projet, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Chantier d'automne")
-    t = Recording.compose!(bucket: @projet, creator: @user, parent: liste,
+    t = Recording.compose!(bucket: @projet, creator: @user, parent: list,
                            recordable: Todo.new(due_on: Date.current + 3),
                            title: "Tailler les pommiers de la parcelle nord avant les gelées")
     TodoAssignment.create!(todo: t.recordable, user: @user, assigner: @user)
@@ -31,10 +31,10 @@ class Everything891SystemTest < ApplicationSystemTestCase
                        recordable: Document.new, title: "Compte-rendu du chantier participatif")
   end
 
-  def capture(nom)
+  def capture(name)
     dir = Rails.root.join("tmp", "screenshots")
     FileUtils.mkdir_p(dir)
-    page.save_screenshot(dir.join("#{nom}.png").to_s)
+    page.save_screenshot(dir.join("#{name}.png").to_s)
   end
 
   ECRANS = %w[messages files tasks comments].freeze
@@ -42,22 +42,22 @@ class Everything891SystemTest < ApplicationSystemTestCase
   test "les quatre vues rendent leurs éléments, et aucune ne déborde à 390 px" do
     sign_in_as @user
 
-    ECRANS.each do |ecran|
-      visit send("everything_#{ecran}_path", ancienne: 1)
-      assert_selector "[data-testid=everything-screen][data-screen=#{ecran}]", wait: ATTENTE_SERVEUR
+    ECRANS.each do |screen|
+      visit send("everything_#{screen}_path", ancienne: 1)
+      assert_selector "[data-testid=everything-screen][data-screen=#{screen}]", wait: ATTENTE_SERVEUR
       assert_selector "[data-testid=everything-row], [data-testid=everything-list] li", minimum: 1,
                       wait: ATTENTE_SERVEUR
-      capture("891-#{ecran}-desktop")
+      capture("891-#{screen}-desktop")
 
       # 900 px de haut, pas les 844 du socle : hauteur propre à ce banc,
       # conservée telle quelle au passage au `en_mobile` du socle (#1225).
-      en_mobile(hauteur: 900) do |largeur|
-        assert_equal 390, largeur, "l'émulation CDP a bien pris (#{ecran})"
+      en_mobile(hauteur: 900) do |width|
+        assert_equal 390, width, "l'émulation CDP a bien pris (#{screen})"
         assert page.evaluate_script(
           "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
-        ), "#{ecran} : la vue déborde horizontalement à 390 px"
-        assert_equal 0, page.evaluate_script("window.scrollX"), ecran
-        capture("891-#{ecran}-mobile")
+        ), "#{screen} : la vue déborde horizontalement à 390 px"
+        assert_equal 0, page.evaluate_script("window.scrollX"), screen
+        capture("891-#{screen}-mobile")
       end
     end
   end

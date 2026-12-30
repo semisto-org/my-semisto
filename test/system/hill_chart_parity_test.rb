@@ -125,8 +125,8 @@ class HillChartParityTest < ApplicationSystemTestCase
       # sur `data-position`, sa couleur dans son style.
       dots = all("[data-hill-pager-target='dot']")
       assert_equal 2, dots.size
-      teintes = dots.map { |d| d[:style].to_s[/background-color:[^;]+/] }.uniq
-      assert_equal 2, teintes.size, "chaque liste suivie a sa propre couleur"
+      tints = dots.map { |d| d[:style].to_s[/background-color:[^;]+/] }.uniq
+      assert_equal 2, tints.size, "chaque liste suivie a sa propre couleur"
       assert_text "Conception"
       assert_text "Mise en œuvre"
     end

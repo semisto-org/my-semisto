@@ -76,8 +76,8 @@ class ApiMyAcademyTypeCoutsTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation : un type d'un autre hub n'existe pas (404)" do
-    ailleurs = hubs(:catalunya).training_types.create!(name: "Taille ailleurs", color: "#3B82F6")
-    get "/api/v1/my/academy/types/#{ailleurs.id}/costs"
+    elsewhere = hubs(:catalunya).training_types.create!(name: "Taille ailleurs", color: "#3B82F6")
+    get "/api/v1/my/academy/types/#{elsewhere.id}/costs"
     assert_response :not_found
   end
 end

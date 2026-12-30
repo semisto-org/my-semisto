@@ -45,10 +45,10 @@ class PriceEstimateTest < ActiveSupport::TestCase
   end
 
   test "le seuil se lit au prix conseillé, qui baisse quand on vise plus d'inscrit·es (2026-11-11)" do
-    small, large = exemple(participants: 12), exemple(participants: 20)
-    assert_operator large.price_excl_vat_cents, :<, small.price_excl_vat_cents
-    assert_operator large.break_even_participants, :>, small.break_even_participants
-    assert_equal (large.fixed_cents.to_d / (large.price_excl_vat_cents - large.variable_cents)).ceil, large.break_even_participants
+    small, wide = exemple(participants: 12), exemple(participants: 20)
+    assert_operator wide.price_excl_vat_cents, :<, small.price_excl_vat_cents
+    assert_operator wide.break_even_participants, :>, small.break_even_participants
+    assert_equal (wide.fixed_cents.to_d / (wide.price_excl_vat_cents - wide.variable_cents)).ceil, wide.break_even_participants
   end
 
   test "le prix pratiqué garde le prix conseillé et déplace le seuil (2026-11-11)" do

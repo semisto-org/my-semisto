@@ -209,13 +209,13 @@ class GiftVoucher < ApplicationRecord
   def upcoming_sessions(limit: 6)
     Project.where(hub_id: hub_id, kind: "academy", is_template: false, training_type_id: kind.training_type_id)
            .reject(&:academy_cancelled?)
-           .filter_map do |projet|
-             jour = projet.academy_first_day
-             next unless jour && jour >= Date.current
+           .filter_map do |project|
+             day = project.academy_first_day
+             next unless day && day >= Date.current
 
-             liste = projet.training_root&.recordable
-             url = Rails.application.routes.url_helpers.public_inscription_url(liste.registration_token, **ActionMailer::Base.default_url_options) if liste.is_a?(ParticipantList) && liste.registration_token.present? && liste.registration_open?
-             UpcomingSession.new(name: projet.name, first_day: jour, url: url)
+             list = project.training_root&.recordable
+             url = Rails.application.routes.url_helpers.public_inscription_url(list.registration_token, **ActionMailer::Base.default_url_options) if list.is_a?(ParticipantList) && list.registration_token.present? && list.registration_open?
+             UpcomingSession.new(name: project.name, first_day: day, url: url)
            end
            .sort_by(&:first_day)
            .first(limit)

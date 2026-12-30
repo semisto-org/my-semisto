@@ -32,8 +32,8 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
                        recordable: Todo.new, title: "Commander le paillage")
   end
 
-  def suivre!(liste, position:, couleur: 0)
-    liste.recordable.update!(tracked_on_hill: true, hill_position: position,
+  def suivre!(list, position:, couleur: 0)
+    list.recordable.update!(tracked_on_hill: true, hill_position: position,
                              hill_color: Todolist::HILL_COLORS[couleur])
   end
 
@@ -69,27 +69,27 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
     visit todoset_path(@set, ancienne: 1)
     assert_selector "[data-testid=hill-chart]", wait: ATTENTE_SERVEUR
 
-    bureau = mesurer_la_courbe
-    puts "\n[ISC-891] desktop 1440 — bloc #{bureau['bloc'].round(1)} px · " \
-         "voie #{bureau['voie'].round(1)} px · courbe #{bureau['courbe'].round(1)} px · " \
-         "courbe/voie #{(bureau['sur_voie'] * 100).round(1)} % · " \
-         "courbe/bloc #{(bureau['sur_bloc'] * 100).round(1)} %"
-    assert_operator bureau["sur_voie"], :>, 0.99,
+    desktop = mesurer_la_courbe
+    puts "\n[ISC-891] desktop 1440 — bloc #{desktop['bloc'].round(1)} px · " \
+         "voie #{desktop['voie'].round(1)} px · courbe #{desktop['courbe'].round(1)} px · " \
+         "courbe/voie #{(desktop['sur_voie'] * 100).round(1)} % · " \
+         "courbe/bloc #{(desktop['sur_bloc'] * 100).round(1)} %"
+    assert_operator desktop["sur_voie"], :>, 0.99,
       "la courbe doit remplir sa voie de dessin — c'est le défaut relevé par Michael"
-    assert_operator bureau["sur_bloc"], :>, 0.9,
+    assert_operator desktop["sur_bloc"], :>, 0.9,
       "et le bloc n'a que ses 20 px de padding de chaque côté"
 
-    telephone = nil
+    phone = nil
     en_mobile do
       assert_selector "[data-testid=hill-chart]", wait: ATTENTE_SERVEUR
-      telephone = mesurer_la_courbe
-      puts "[ISC-891] mobile 390 — bloc #{telephone['bloc'].round(1)} px · " \
-           "voie #{telephone['voie'].round(1)} px · courbe #{telephone['courbe'].round(1)} px · " \
-           "courbe/voie #{(telephone['sur_voie'] * 100).round(1)} % · " \
-           "courbe/bloc #{(telephone['sur_bloc'] * 100).round(1)} %"
+      phone = mesurer_la_courbe
+      puts "[ISC-891] mobile 390 — bloc #{phone['bloc'].round(1)} px · " \
+           "voie #{phone['voie'].round(1)} px · courbe #{phone['courbe'].round(1)} px · " \
+           "courbe/voie #{(phone['sur_voie'] * 100).round(1)} % · " \
+           "courbe/bloc #{(phone['sur_bloc'] * 100).round(1)} %"
     end
-    assert_operator telephone["sur_voie"], :>, 0.99
-    assert_equal 0, telephone["debordement"].to_i,
+    assert_operator phone["sur_voie"], :>, 0.99
+    assert_equal 0, phone["debordement"].to_i,
       "à 390 px, l'écran ne déborde pas horizontalement"
 
     # Les étiquettes des deux points restent DANS le cadre, aux deux bouts de la
@@ -176,12 +176,12 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid=loose-todo-input]", visible: true
 
     deplier!("[data-testid=loose-todo-trigger]", "[data-testid=loose-todo-input]")
-    champ = find("[data-testid=loose-todo-input]", visible: true, wait: ATTENTE_SERVEUR)
+    field = find("[data-testid=loose-todo-input]", visible: true, wait: ATTENTE_SERVEUR)
 
     # `elementFromPoint` plutôt qu'`assert_selector` : un conteneur en
     # `overflow-x: auto` force `overflow-y: auto` et ROGNE ce qu'il déborde —
     # le nœud serait « présent et visible » tout en étant hors d'atteinte.
-    dessus = page.evaluate_script(<<~JS)
+    above = page.evaluate_script(<<~JS)
       (() => {
         const el = document.querySelector('[data-testid="loose-todo-input"]')
         const r = el.getBoundingClientRect()
@@ -189,10 +189,10 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
         return cible === el || el.contains(cible)
       })()
     JS
-    assert dessus, "le champ doit être cliquable là où il s'affiche, pas seulement présent"
+    assert above, "le champ doit être cliquable là où il s'affiche, pas seulement présent"
 
-    champ.set("Rappeler la pépinière")
-    champ.native.send_keys(:return)
+    field.set("Rappeler la pépinière")
+    field.native.send_keys(:return)
     # Le geste ramène à la racine des Tâches, que la v1 ne sert plus que sous `?ancienne=1` : on attend l'écriture,
     # puis on relit la page v1.
     attendre_en_base!("la tâche libre n'est pas créée") { Recording.exists?(title: "Rappeler la pépinière") }
@@ -216,9 +216,9 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
 
     # Le geste ramène à la racine des Tâches, que la v1 ne sert plus que sous `?ancienne=1` : on attend l'écriture.
     attendre_en_base!("la tâche n'est pas créée") { Recording.exists?(title: "Semaine de chantier") }
-    creee = Recording.find_by(title: "Semaine de chantier")
-    assert creee
-    assert_equal Date.new(2026, 9, 18), creee.recordable.due_on
+    created = Recording.find_by(title: "Semaine de chantier")
+    assert created
+    assert_equal Date.new(2026, 9, 18), created.recordable.due_on
   end
 
   # ══ ISC-896 — NOTES ET SOUS-TÂCHES ══════════════════════════════════════════
@@ -337,32 +337,32 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
   # Déplier un `<details>` et le PROUVER par la visibilité de ce qu'il contient.
   # On rejoue le clic tant que le repli n'est pas ouvert : c'est une CONDITION
   # qu'on attend, pas une durée qu'on parie.
-  def deplier!(declencheur, attendu)
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_SERVEUR
+  def deplier!(trigger, expected)
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_SERVEUR
     loop do
       begin
-        find(declencheur, visible: true, wait: 1).click
+        find(trigger, visible: true, wait: 1).click
       rescue *VOLATILES, Capybara::ElementNotFound
         nil
       end
-      return if has_selector?(attendu, visible: true, wait: 1)
-      next if Process.clock_gettime(Process::CLOCK_MONOTONIC) <= limite
+      return if has_selector?(expected, visible: true, wait: 1)
+      next if Process.clock_gettime(Process::CLOCK_MONOTONIC) <= limit
 
-      flunk("le repli #{declencheur} ne s'ouvre pas — #{diagnostic(declencheur)}")
+      flunk("le repli #{trigger} ne s'ouvre pas — #{diagnostic(trigger)}")
     end
   end
 
   def ouvrir_le_menu_de_page
-    barre = find("h1", text: @set.title).find(:xpath, "..")
-    barre.all("[data-testid=overflow-trigger]").last.click
+    bar = find("h1", text: @set.title).find(:xpath, "..")
+    bar.all("[data-testid=overflow-trigger]").last.click
   end
 
   # Ce qui recouvre (ou rogne) un élément, dit en clair — un `false` nu ne
   # permettrait pas de distinguer « hors du cadre » de « sous un autre nœud ».
-  def diagnostic(selecteur)
+  def diagnostic(selector)
     page.evaluate_script(<<~JS)
       (() => {
-        const el = document.querySelector('#{selecteur}')
+        const el = document.querySelector('#{selector}')
         if (!el) return "absent du DOM"
         const r = el.getBoundingClientRect()
         const x = r.left + r.width / 2, y = r.top + r.height / 2
@@ -377,10 +377,10 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
     JS
   end
 
-  def atteignable?(selecteur)
+  def atteignable?(selector)
     page.evaluate_script(<<~JS)
       (() => {
-        const el = document.querySelector('#{selecteur}')
+        const el = document.querySelector('#{selector}')
         if (!el) return false
         const r = el.getBoundingClientRect()
         if (r.width === 0 || r.height === 0) return false

@@ -76,9 +76,9 @@ class ApiMyAdministratifTvaListingTest < ActionDispatch::IntegrationTest
   end
 
   test "une structure d'un autre hub ne fuit pas : la structure par défaut du hub la remplace" do
-    ailleurs = hubs(:catalunya).structures.create!(name: "Ailleurs ASBL")
-    l = lire(structure_id: ailleurs.id, annee: 2025)
-    assert_not_equal ailleurs.id, l.dig("structure", "id")
+    elsewhere = hubs(:catalunya).structures.create!(name: "Ailleurs ASBL")
+    l = lire(structure_id: elsewhere.id, annee: 2025)
+    assert_not_equal elsewhere.id, l.dig("structure", "id")
     assert_not_includes response.body, "Ailleurs ASBL"
   end
 

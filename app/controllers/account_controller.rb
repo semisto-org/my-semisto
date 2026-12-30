@@ -103,9 +103,9 @@ class AccountController < ApplicationController
   # `""` remet la teinte à `nil` : c'est le retour au fond par défaut, et c'est
   # le même chemin — un bouton « aucune » plutôt qu'une seconde route à écrire.
   def update_background_tint
-    teinte = params[:background_tint].presence
+    tint = params[:background_tint].presence
 
-    if @user.update(background_tint: teinte)
+    if @user.update(background_tint: tint)
       # `:see_other` et pas le 302 par défaut : Turbo REJOUE un 302 reçu après un
       # envoi de formulaire avec la MÊME méthode, donc en PATCH sur l'accueil —
       # la page ne se rafraîchissait pas et le fond ne changeait pas sous les
@@ -187,8 +187,8 @@ class AccountController < ApplicationController
     # Turbo remet dans sa frame. `redirect_back` y renverrait sur un écran qui
     # ne porte pas cette frame, et la popup se viderait sous les doigts.
     if params[:popup].present?
-      etat = { tab: params[:tab].presence, q: params[:q].presence, completed: params[:completed].presence }.compact
-      return redirect_to my_tasks_popup_path(etat)
+      state = { tab: params[:tab].presence, q: params[:q].presence, completed: params[:completed].presence }.compact
+      return redirect_to my_tasks_popup_path(state)
     end
 
     redirect_back fallback_location: my_tasks_path,

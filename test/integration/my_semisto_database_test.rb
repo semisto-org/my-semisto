@@ -398,14 +398,14 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
 
   test "sharing takes several addresses at once and reports the unknown ones" do
     palette = @member.plant_palettes.create!(name: "Lisière nord")
-    troisieme = Member.create!(email: "chloe@example.com", name: "Chloé Martin", locale: "fr")
-    troisieme.member_enrollments.create!(hub: @hub)
+    third = Member.create!(email: "chloe@example.com", name: "Chloé Martin", locale: "fr")
+    third.member_enrollments.create!(hub: @hub)
 
     sign_in_portal
     post my_semisto_palette_shares_path(palette),
-         params: { emails: "#{@autre.email}, inconnu@example.com\n#{troisieme.email.upcase}" }
+         params: { emails: "#{@autre.email}, inconnu@example.com\n#{third.email.upcase}" }
 
-    assert_equal [ @autre, troisieme ].map(&:id).sort, palette.reload.collaborators.map(&:id).sort
+    assert_equal [ @autre, third ].map(&:id).sort, palette.reload.collaborators.map(&:id).sort
     # Ce qui n'a pas marché est dit : un partage perdu se découvre sinon des
     # semaines plus tard, quand la palette manque à l'autre.
     assert_match "inconnu@example.com", flash[:notice].to_s
@@ -415,12 +415,12 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
     palette = @member.plant_palettes.create!(name: "Lisière nord")
     # Aucune adhésion : le portail lui est fermé, lui « partager » une palette
     # qu'il ne pourra jamais ouvrir serait un faux succès.
-    sans_acces = Member.create!(email: "dehors@example.com", name: "Dora Dehors", locale: "fr")
+    without_access = Member.create!(email: "dehors@example.com", name: "Dora Dehors", locale: "fr")
 
     sign_in_portal
-    post my_semisto_palette_shares_path(palette), params: { emails: sans_acces.email }
+    post my_semisto_palette_shares_path(palette), params: { emails: without_access.email }
     assert_equal 0, palette.shares.count
-    assert_match sans_acces.email, flash[:alert].to_s
+    assert_match without_access.email, flash[:alert].to_s
   end
 
   test "the share form never exposes the member list" do
@@ -450,10 +450,10 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
     comment = Plant::Comment.sole
     assert_equal @member, comment.member
 
-    autre_comment = Plant::Comment.create!(target: @amelanchier, member: @autre, rich_body: "Oiseaux gourmands.")
-    delete my_semisto_plant_comment_path(autre_comment)
+    other_comment = Plant::Comment.create!(target: @amelanchier, member: @autre, rich_body: "Oiseaux gourmands.")
+    delete my_semisto_plant_comment_path(other_comment)
     assert_response :forbidden
-    assert Plant::Comment.exists?(autre_comment.id)
+    assert Plant::Comment.exists?(other_comment.id)
 
     delete my_semisto_plant_comment_path(comment)
     assert_not Plant::Comment.exists?(comment.id)
@@ -484,10 +484,10 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
   # --- Savoir et ignorance (ISC-352→354) -----------------------------------
 
   test "a sheet that was never documented says so instead of asserting defaults" do
-    coquille = Plant::Species.create!(latin_name: "Lonicera implexa", common_names_fr: "Chèvrefeuille des Baléares")
+    shell = Plant::Species.create!(latin_name: "Lonicera implexa", common_names_fr: "Chèvrefeuille des Baléares")
     sign_in_portal
 
-    get my_semisto_database_species_path(coquille)
+    get my_semisto_database_species_path(shell)
     assert_response :success
     # Les critères restent visibles — le lecteur doit savoir qu'ils existent et
     # qu'on ne les connaît pas — mais aucun ne prétend « Frais » ou « Caduc ».
@@ -620,9 +620,9 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
   end
 
   test "a self-sterile species alone in the palette is flagged" do
-    pommier = Plant::Species.create!(latin_name: "Malus domestica", fertility: "self-sterile", height_max_cm: 600)
+    apple_tree = Plant::Species.create!(latin_name: "Malus domestica", fertility: "self-sterile", height_max_cm: 600)
     palette = @member.plant_palettes.create!(name: "Verger")
-    palette.add_species(pommier, added_by: @member)
+    palette.add_species(apple_tree, added_by: @member)
     sign_in_portal
 
     get my_semisto_palette_path(palette)

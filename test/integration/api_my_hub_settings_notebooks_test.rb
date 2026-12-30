@@ -107,10 +107,10 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
   end
 
   test "Sujets demandés: open ones by votes with their labels, resolved ones with their state" do
-    carnet = carnet!("La greffe", publish: true)
+    notebook = carnet!("La greffe", publish: true)
     asked = @hub.carnet_requests.create!(member: @one, title: "Les champignons")
     done = @hub.carnet_requests.create!(member: nil, title: "La greffe")
-    done.fulfill!(carnet)
+    done.fulfill!(notebook)
     get "#{BASE}/notebook-requests"
     r = json["hub_reglages_notebook_requests"]
     o = r["open"].sole
@@ -118,18 +118,18 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
     assert_equal "#{asked.votes_count} #{I18n.t("carnets.admin.requests.votes", count: asked.votes_count)}", o["votes_label"]
     assert_match(/\ADemandé par One le /, o["asked_label"])
     assert_equal [ { "id" => done.id, "title" => "La greffe", "state_label" => I18n.t("carnets.admin.requests.state_fulfilled", title: "La greffe") } ], r["resolved"]
-    assert_equal [ { "id" => carnet.id, "title" => "La greffe" } ], r["published_carnets"]
+    assert_equal [ { "id" => notebook.id, "title" => "La greffe" } ], r["published_carnets"]
   end
 
   test "a carnet's PDF comes only from a direct upload reserved by me for this hub, also at publish_design" do
-    carnet = carnet!("Les mares", publish: false)
+    notebook = carnet!("Les mares", publish: false)
     stray = ActiveStorage::Blob.create_and_upload!(io: file_fixture("document.pdf").open, filename: "ailleurs.pdf", content_type: "application/pdf")
-    patch "/api/v1/hub_settings/notebooks/#{carnet.id}/step", headers: SAME_ORIGIN, params: { step: "publish_design", pdf: stray.signed_id }, as: :json
+    patch "/api/v1/hub_settings/notebooks/#{notebook.id}/step", headers: SAME_ORIGIN, params: { step: "publish_design", pdf: stray.signed_id }, as: :json
     assert_response :unprocessable_content
     assert_equal({ "code" => "invalid_signed_id", "field" => "pdf" }, json["error"])
-    patch "/api/v1/hub_settings/notebooks/#{carnet.id}", headers: SAME_ORIGIN, params: { carnet: { pdf: stray.signed_id } }, as: :json
+    patch "/api/v1/hub_settings/notebooks/#{notebook.id}", headers: SAME_ORIGIN, params: { carnet: { pdf: stray.signed_id } }, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", json.dig("error", "code")
-    assert_equal "document.pdf", carnet.reload.pdf.filename.to_s, "the PDF in place did not move"
+    assert_equal "document.pdf", notebook.reload.pdf.filename.to_s, "the PDF in place did not move"
   end
 end

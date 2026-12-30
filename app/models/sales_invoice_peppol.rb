@@ -155,7 +155,7 @@ class SalesInvoicePeppol
 
   def money(cents) = format("%.2f", cents.to_i / 100r)
 
-  def decimal(value, places) = format("%.#{places}f", value.to_d)
+  def decimal(value, seats) = format("%.#{seats}f", value.to_d)
 
   # Un prix unitaire : deux décimales au moins, jusqu'à six quand il vient d'un
   # TTC (49 € TVAC ×3 → HT 121,49 → 40.496667), pour que quantité × prix

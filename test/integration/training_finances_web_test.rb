@@ -65,22 +65,22 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
   # ── 1. UNE SEULE VÉRITÉ ─────────────────────────────────────────────────────
 
   test "le rapport par activité dit exactement ce que dit la ligne de la lentille" do
-    lentille = Academio::FinancialReport.new(@hub)
+    lens = Academio::FinancialReport.new(@hub)
 
     [ @activity, @autre ].each do |activity|
-      ligne   = lentille.rows.find { |r| r[:activity] == activity }
-      rapport = Academio::ActivityFinancialReport.for(activity)
-      assert_not_nil ligne, "la lentille ne liste pas #{activity.name}"
+      row   = lens.rows.find { |r| r[:activity] == activity }
+      report = Academio::ActivityFinancialReport.for(activity)
+      assert_not_nil row, "la lentille ne liste pas #{activity.name}"
 
-      assert_equal ligne[:inscriptions_cents],  rapport.inscriptions_cents,  "encaissé — #{activity.name}"
-      assert_equal ligne[:pending_cents],       rapport.pending_cents,       "en attente — #{activity.name}"
-      assert_equal ligne[:other_revenue_cents], rapport.other_revenue_cents, "autres recettes — #{activity.name}"
-      assert_equal ligne[:expenses_cents],      rapport.expenses_cents,      "dépenses — #{activity.name}"
-      assert_equal ligne[:net_cents],           rapport.net_cents,           "solde net — #{activity.name}"
+      assert_equal row[:inscriptions_cents],  report.inscriptions_cents,  "encaissé — #{activity.name}"
+      assert_equal row[:pending_cents],       report.pending_cents,       "en attente — #{activity.name}"
+      assert_equal row[:other_revenue_cents], report.other_revenue_cents, "autres recettes — #{activity.name}"
+      assert_equal row[:expenses_cents],      report.expenses_cents,      "dépenses — #{activity.name}"
+      assert_equal row[:net_cents],           report.net_cents,           "solde net — #{activity.name}"
 
-      du = lentille.outstanding_rows.find { |r| r[:activity] == activity }
-      assert_equal du ? du[:outstanding_cents] : 0, rapport.outstanding_cents, "reste à encaisser — #{activity.name}"
-      assert_equal du ? du[:expected_cents] : rapport.expected_cents, rapport.expected_cents, "attendu — #{activity.name}"
+      du = lens.outstanding_rows.find { |r| r[:activity] == activity }
+      assert_equal du ? du[:outstanding_cents] : 0, report.outstanding_cents, "reste à encaisser — #{activity.name}"
+      assert_equal du ? du[:expected_cents] : report.expected_cents, report.expected_cents, "attendu — #{activity.name}"
     end
   end
 
@@ -127,47 +127,47 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
   test "un non-membre d'un projet invite_only ne le lit pas" do
     sign_in_as users(:one)
     post switch_hub_path(@hub)
-    fermee = Project.create!(hub: @hub, name: "Formation fermée", kind: "academy",
+    closed = Project.create!(hub: @hub, name: "Formation fermée", kind: "academy",
                              creator: users(:one), access: "invite_only")
-    fermee.project_memberships.create!(user: users(:one))
-    liste = fermee.install_tool!(kind: "participant_list", name: "Participants", creator: users(:one)).root_recording
+    closed.project_memberships.create!(user: users(:one))
+    list = closed.install_tool!(kind: "participant_list", name: "Participants", creator: users(:one)).root_recording
 
     sign_in_as @user # membre du hub, PAS de ce projet
     post switch_hub_path(@hub)
-    get participant_list_finances_path(liste)
+    get participant_list_finances_path(list)
     assert_response :not_found
-    assert_not fermee.writable_by?(@user)
+    assert_not closed.writable_by?(@user)
   end
 
   test "une formation d'un autre hub tombe en 404" do
-    autre_hub = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @user, hub: autre_hub) { |m| m.role = "member" }
-    projet = Project.create!(hub: autre_hub, name: "Formació", kind: "academy", creator: @user, access: "all_access")
-    liste = projet.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    other_hub = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @user, hub: other_hub) { |m| m.role = "member" }
+    project = Project.create!(hub: other_hub, name: "Formació", kind: "academy", creator: @user, access: "all_access")
+    list = project.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
 
     # Session restée sur Wallonie : l'id catalan ne résout pas.
-    get participant_list_finances_path(liste)
+    get participant_list_finances_path(list)
     assert_response :not_found
   end
 
   test "un projet NON-academy n'a pas de bilan de formation" do
-    cercle = Project.create!(hub: @hub, name: "Cercle des jardiniers", kind: "circle",
+    circle = Project.create!(hub: @hub, name: "Cercle des jardiniers", kind: "circle",
                              creator: @user, access: "all_access")
-    cercle.project_memberships.create!(user: @user)
-    liste = cercle.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    circle.project_memberships.create!(user: @user)
+    list = circle.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
 
-    get participant_list_finances_path(liste)
+    get participant_list_finances_path(list)
     assert_response :not_found
     # …et sa page d'outil ne porte pas la porte non plus.
-    get participant_list_path(liste, ancienne: 1)
+    get participant_list_path(list, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=open-finances]", 0
   end
 
   private
 
-  def inscrire!(prenom, email, paid_cents:, pending_cents: 0)
-    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Martin", email: email)
+  def inscrire!(first_name, email, paid_cents:, pending_cents: 0)
+    contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Martin", email: email)
     rec = Recording.compose!(bucket: @activity, creator: @user, parent: @list,
       recordable: Participant.new(contact: contact, status: "confirmed", source: "manual",
                                   participant_category: @tarif),
@@ -182,10 +182,10 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
   # Une formation SANS le moindre mouvement : ni inscription payante, ni recette,
   # ni dépense. C'est le jeu de données de l'état vide.
   def formation_vide!
-    projet = Project.create!(hub: @hub, name: "Atelier greffe", kind: "academy",
+    project = Project.create!(hub: @hub, name: "Atelier greffe", kind: "academy",
                              academy_status: "planned", registration_mode: "closed",
                              creator: @user, access: "all_access")
-    projet.project_memberships.create!(user: @user)
-    projet.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    project.project_memberships.create!(user: @user)
+    project.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
   end
 end

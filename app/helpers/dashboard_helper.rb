@@ -71,14 +71,14 @@ module DashboardHelper
 
   # L'encre lisible d'une teinte sur SON PROPRE fond doux posé sur du blanc.
   def readable_ink(hex, alpha = PILL_ALPHA)
-    fond = flatten_on_white(hex, alpha)
-    encre = hex
+    background = flatten_on_white(hex, alpha)
+    ink = hex
     12.times do
-      break if contrast_ratio(encre, fond) >= PILL_MIN_CONTRAST
+      break if contrast_ratio(ink, background) >= PILL_MIN_CONTRAST
 
-      encre = darken(encre, 0.12)
+      ink = darken(ink, 0.12)
     end
-    encre
+    ink
   end
 
   # La couleur qu'un œil voit VRAIMENT derrière le texte : `rgba(r,g,b,alpha)`

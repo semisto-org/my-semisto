@@ -51,10 +51,10 @@ module Adminland
     # comptes ne doivent appartenir qu'à ce hub ; sinon, superadmin uniquement.
     # La règle vit au modèle (`User.merge_out_of_reach`, partagée avec l'API).
     def blocked_reason
-      ailleurs = User.merge_out_of_reach(actor: Current.user, hub: current_hub, people: [ @survivor, @absorbed ])
-      return nil if ailleurs.empty?
+      elsewhere = User.merge_out_of_reach(actor: Current.user, hub: current_hub, people: [ @survivor, @absorbed ])
+      return nil if elsewhere.empty?
 
-      t("ui.merge_people_needs_superadmin", people: ailleurs.map(&:display_name).join(", "))
+      t("ui.merge_people_needs_superadmin", people: elsewhere.map(&:display_name).join(", "))
     end
   end
 end

@@ -9,8 +9,8 @@ class PaymentsController < ApplicationController
     # sous le verrou du participant (deux envois simultanés se suivent).
     blocker = participant.with_lock do
       participant.payments.reset
-      bloque = status == "pending" && participant.balance_payment_blocker
-      next bloque if bloque
+      blocked = status == "pending" && participant.balance_payment_blocker
+      next blocked if blocked
 
       participant.payments.create!(
         amount_cents: (p[:amount_euros].to_f * 100).round,

@@ -31,18 +31,18 @@ class PasswordScreensTest < ApplicationSystemTestCase
     })()
   JS
 
-  def assert_tient_a_390(ecran)
+  def assert_tient_a_390(screen)
     en_mobile do
       assert_selector "[data-testid=ecran-compte]", wait: ATTENTE_SERVEUR
       m = page.evaluate_script(MESURE)
 
       assert_equal 390, m["viewport"], "l'émulation CDP n'a pas pris"
       assert_operator m["scroll"], :<=, m["client"],
-        "#{ecran} déborde à 390 px : scrollWidth=#{m["scroll"]} > clientWidth=#{m["client"]}"
+        "#{screen} déborde à 390 px : scrollWidth=#{m["scroll"]} > clientWidth=#{m["client"]}"
       assert_operator m["carte_scroll"], :<=, m["carte_client"],
-        "#{ecran} : la carte elle-même déborde (#{m["carte_scroll"]} > #{m["carte_client"]})"
-      assert_operator m["carte_gauche"], :>=, 0, "#{ecran} : la carte sort par la gauche"
-      assert_operator m["carte_droite"], :<=, m["client"], "#{ecran} : la carte sort par la droite"
+        "#{screen} : la carte elle-même déborde (#{m["carte_scroll"]} > #{m["carte_client"]})"
+      assert_operator m["carte_gauche"], :>=, 0, "#{screen} : la carte sort par la gauche"
+      assert_operator m["carte_droite"], :<=, m["client"], "#{screen} : la carte sort par la droite"
     end
   end
 
@@ -70,15 +70,15 @@ class PasswordScreensTest < ApplicationSystemTestCase
 
     en_mobile do
       assert_selector "[data-testid=ecran-compte]", wait: ATTENTE_SERVEUR
-      avant = page.evaluate_script(MESURE)
-      assert_operator avant["scroll"], :<=, avant["client"], "l'écran livré tient — c'est le point de départ"
+      before = page.evaluate_script(MESURE)
+      assert_operator before["scroll"], :<=, before["client"], "l'écran livré tient — c'est le point de départ"
 
       page.execute_script("document.querySelector('[data-testid=ecran-compte]').style.minWidth = '600px'")
-      apres = page.evaluate_script(MESURE)
+      after = page.evaluate_script(MESURE)
 
-      assert_operator apres["scroll"], :>, apres["client"],
+      assert_operator after["scroll"], :>, after["client"],
         "une carte de 600 px dans un écran de 390 DOIT faire déborder la page — sinon la mesure " \
-        "d'ISC-1232 ne mesure rien (scrollWidth=#{apres["scroll"]}, clientWidth=#{apres["client"]})"
+        "d'ISC-1232 ne mesure rien (scrollWidth=#{after["scroll"]}, clientWidth=#{after["client"]})"
     end
   end
 
@@ -88,12 +88,12 @@ class PasswordScreensTest < ApplicationSystemTestCase
   end
 
   test "« ce lien a expiré » tient à 390 px" do
-    jeton = @user.invitation_token
+    token = @user.invitation_token
     # Dans le fuseau du hub, comme le modèle : `travel` ajoute 10 jours de
     # 24 h, si bien qu'à moins de 10 jours du passage à l'heure d'hiver le
     # lien restait valide une heure de plus et le test rougissait.
     travel_to Time.zone.now + User::INVITATION_TOKEN_EXPIRES_IN + 1.minute do
-      visit edit_password_path(jeton)
+      visit edit_password_path(token)
       assert_text I18n.t("ui.invitation_expired_title"), wait: ATTENTE_SERVEUR
       assert_tient_a_390 "passwords/expired"
     end

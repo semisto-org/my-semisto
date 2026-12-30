@@ -125,7 +125,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   # champ n'aurait cherché que dans les 100 dernières lignes et se serait tu sur
   # tout le reste — et la première page aurait eu l'air juste.
   test "les filtres portent sur TOUT le fil, pas sur les cent dernières lignes" do
-    ancien = evenement(@cursus, "Aiguille dans la botte", quand: 3.days.ago)
+    former = evenement(@cursus, "Aiguille dans la botte", quand: 3.days.ago)
     board = @sans_pole.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     Event.insert_all(
       Array.new(ActivityController::PAGE_LIMIT + 20) do |i|
@@ -147,7 +147,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
     # Filtré par texte : idem.
     get activity_feed_path(q: "Aiguille")
     assert_match "Aiguille dans la botte", response.body
-    assert_equal ancien.bucket_id, @cursus.id
+    assert_equal former.bucket_id, @cursus.id
   end
 
   # ── ISC-873 — LA DATE PREND LA FORME D'UNE DATE D'ÉVÉNEMENT ────────────────
@@ -215,9 +215,9 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
     design.project_memberships.find_or_create_by!(user: @user)
     plan = Recording.compose!(bucket: design, creator: @user, recordable: Concept.new, title: "Plan")
     15.times do |i|
-      marqueur = Recording.compose!(bucket: design, creator: @user, parent: plan,
+      marker = Recording.compose!(bucket: design, creator: @user, parent: plan,
                                     recordable: PlantMarker.new(x: 0.3, y: 0.4, number: i + 1), title: nil)
-      marqueur.record_event!(actor: @user, action: "created")
+      marker.record_event!(actor: @user, action: "created")
     end
 
     get activity_feed_path
@@ -233,9 +233,9 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   test "trois actualisations du hill chart font UNE ligne, nommée" do
     todoset = @cursus.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
     3.times do
-      instantane = Recording.compose!(bucket: @cursus, creator: @user, parent: todoset,
+      snapshot = Recording.compose!(bucket: @cursus, creator: @user, parent: todoset,
                                       recordable: HillChartSnapshot.new(positions: {}), title: nil)
-      instantane.record_event!(actor: @user, action: "hill_charted")
+      snapshot.record_event!(actor: @user, action: "hill_charted")
     end
 
     get activity_feed_path
@@ -249,19 +249,19 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
 
   private
 
-  def projet(nom, pole: nil)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user, pole: pole)
+  def projet(name, pole: nil)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user, pole: pole)
     p.project_memberships.find_or_create_by!(user: @user)
     p
   end
 
-  def evenement(projet, titre, acteur: @user, quand: nil, recordable: nil)
-    board = (@boards ||= {})[projet.id] ||=
-      projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    recording = Recording.compose!(bucket: projet, creator: acteur, parent: board,
-                                   recordable: recordable || Message.new, title: titre)
-    evenement = recording.record_event!(actor: acteur, action: "created")
-    Event.where(id: evenement.id).update_all(created_at: quand) if quand
-    evenement.reload
+  def evenement(project, title, acteur: @user, quand: nil, recordable: nil)
+    board = (@boards ||= {})[project.id] ||=
+      project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    recording = Recording.compose!(bucket: project, creator: acteur, parent: board,
+                                   recordable: recordable || Message.new, title: title)
+    event = recording.record_event!(actor: acteur, action: "created")
+    Event.where(id: event.id).update_all(created_at: quand) if quand
+    event.reload
   end
 end

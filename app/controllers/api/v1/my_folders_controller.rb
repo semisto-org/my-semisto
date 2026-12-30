@@ -14,17 +14,17 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def index
-        dossiers = Current.user.memberships.includes(:hub).order(:created_at, :id).map(&:hub).flat_map do |hub|
+        folders = Current.user.memberships.includes(:hub).order(:created_at, :id).map(&:hub).flat_map do |hub|
           next [] unless @current_api_token.scope?(:projecto, hub)
 
           DossiersDesProjets.new(Current.user, hub).rangee
         end
-        render json: { my_folders: { dossiers: dossiers } }
+        render json: { my_folders: { dossiers: folders } }
       end
 
       def show
-        dossier = Current.hub.folders.find(params[:id])
-        render json: { my_folder: DossiersDesProjets.new(Current.user, Current.hub).page(dossier) }
+        folder = Current.hub.folders.find(params[:id])
+        render json: { my_folder: DossiersDesProjets.new(Current.user, Current.hub).page(folder) }
       end
     end
   end

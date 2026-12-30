@@ -75,8 +75,8 @@ class DocsWebTest < ActionDispatch::IntegrationTest
   test "la page d'un lien cloud expose l'URL et un bouton vers le service" do
     session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
     session.project_memberships.create!(user: @user)
-    coffre = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
-    cl = Recording.compose!(bucket: session, creator: @user, parent: coffre,
+    vault = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    cl = Recording.compose!(bucket: session, creator: @user, parent: vault,
       recordable: CloudLink.new(url: "https://drive.google.com/file/d/abc", service: "google_drive", notes: "Devis"),
       title: "Doc partagé")
 
@@ -230,11 +230,11 @@ class DocsWebTest < ActionDispatch::IntegrationTest
 
   test "le bulk ne touche pas un recording hors du coffre visé (scope)" do
     other_vault = @project.install_tool!(kind: "vault", name: "Autre", creator: @user).root_recording
-    intrus = Recording.compose!(bucket: @project, creator: @user, parent: other_vault, recordable: Document.new, title: "Intrus")
+    intruder = Recording.compose!(bucket: @project, creator: @user, parent: other_vault, recordable: Document.new, title: "Intrus")
 
-    post bulk_vault_items_path, params: { vault_id: @vault.id, bulk_action: "trash", ids: [ intrus.id ] }
+    post bulk_vault_items_path, params: { vault_id: @vault.id, bulk_action: "trash", ids: [ intruder.id ] }
     assert_response :redirect
-    assert_equal "active", intrus.reload.status # hors du coffre visé → épargné
+    assert_equal "active", intruder.reload.status # hors du coffre visé → épargné
   end
 
   test "le tri par nom ordonne les documents alphabétiquement" do

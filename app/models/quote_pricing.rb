@@ -37,12 +37,12 @@ class QuotePricing
     return Price.new(cents: item.unit_price_cents.to_i, origin: "manual",
                      source_cents: nil, coefficient: nil) if item.unit_price_cents.to_i.positive?
 
-    lot_cents = @availability[item.id]&.price_cents
-    return UNKNOWN if lot_cents.nil? || lot_cents.to_i <= 0
+    batch_cents = @availability[item.id]&.price_cents
+    return UNKNOWN if batch_cents.nil? || batch_cents.to_i <= 0
 
     # Arrondi au centime : un prix de vente s'affiche, il ne traîne pas de
     # décimales invisibles qui feraient diverger le total de la somme des lignes.
-    Price.new(cents: (lot_cents.to_i * @coefficient).round, origin: "nursery",
-              source_cents: lot_cents.to_i, coefficient: @coefficient)
+    Price.new(cents: (batch_cents.to_i * @coefficient).round, origin: "nursery",
+              source_cents: batch_cents.to_i, coefficient: @coefficient)
   end
 end

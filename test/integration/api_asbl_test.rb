@@ -42,10 +42,10 @@ class ApiAsblTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre non-admin reste dehors (403)" do
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    Membership.find_by(user: autre, hub: @hub).update_column(:role, "member")
-    token = ApiToken.create!(user: autre, hub: @hub, name: "nu")
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
+    Membership.find_by(user: other, hub: @hub).update_column(:role, "member")
+    token = ApiToken.create!(user: other, hub: @hub, name: "nu")
     get "/api/v1/asbl/fees", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end

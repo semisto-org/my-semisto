@@ -147,10 +147,10 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     assert_response :no_content
     assert_nil @activity.reload.training_location_id
 
-    ailleurs = TrainingLocation.create!(hub: hubs(:catalunya), name: "Barcelona")
-    patch "/api/v1/academio/locations/#{ailleurs.id}", params: { name: "Volé" }, headers: @auth
+    elsewhere = TrainingLocation.create!(hub: hubs(:catalunya), name: "Barcelona")
+    patch "/api/v1/academio/locations/#{elsewhere.id}", params: { name: "Volé" }, headers: @auth
     assert_response :not_found
-    assert_equal "Barcelona", ailleurs.reload.name
+    assert_equal "Barcelona", elsewhere.reload.name
   end
 
   test "congés : une PÉRIODE se pose et se retire entière ; une plage à l'envers est refusée" do
@@ -163,8 +163,8 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     period = JSON.parse(response.body)["periods"].sole
     assert_equal [ "2026-12-24", "2026-12-26", "Noël" ], period.values_at("starts_on", "ends_on", "label")
 
-    milieu = @hub.training_holidays.find_by!(date: Date.new(2026, 12, 25))
-    delete "/api/v1/academio/holidays/#{milieu.id}", headers: @auth
+    middle = @hub.training_holidays.find_by!(date: Date.new(2026, 12, 25))
+    delete "/api/v1/academio/holidays/#{middle.id}", headers: @auth
     assert_response :success
     assert_equal 3, JSON.parse(response.body)["deleted_count"]
     assert_equal 0, @hub.training_holidays.count
@@ -354,15 +354,15 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     assert_equal [ "Taille en vert", @hub.id ], [ activity.name, activity.hub_id ]
     assert_not IdeaNote.exists?(idea.id)
 
-    doublon = @hub.idea_notes.create!(title: "Taille en vert")
-    post "/api/v1/academio/ideas/#{doublon.id}/promote", headers: @auth
+    duplicate = @hub.idea_notes.create!(title: "Taille en vert")
+    post "/api/v1/academio/ideas/#{duplicate.id}/promote", headers: @auth
     assert_response :unprocessable_entity
-    assert IdeaNote.exists?(doublon.id)
+    assert IdeaNote.exists?(duplicate.id)
 
-    autre = @hub.idea_notes.create!(title: "Sans grant")
-    post "/api/v1/academio/ideas/#{autre.id}/promote", headers: @member_auth
+    other = @hub.idea_notes.create!(title: "Sans grant")
+    post "/api/v1/academio/ideas/#{other.id}/promote", headers: @member_auth
     assert_response :forbidden
-    assert IdeaNote.exists?(autre.id)
+    assert IdeaNote.exists?(other.id)
   end
 
   # ── L'outil Formation (scope projecto, appartenance au projet) ───────────
@@ -450,12 +450,12 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "0470 00 00 00", @participant.contact.reload.phone
 
-    jumeau = @hub.contacts.create!(kind: "person", first_name: "Zoé", email: "zoe@example.com")
+    twin = @hub.contacts.create!(kind: "person", first_name: "Zoé", email: "zoe@example.com")
     patch "/api/v1/participants/#{@participant_rec.id}/contact", params: { email: "ZOE@example.com" }, headers: @auth
     assert_response :unprocessable_content
     body = JSON.parse(response.body)
     assert_equal "invalid", body.dig("error", "code")
-    assert_equal jumeau.id, body.dig("error", "duplicate_contact_id")
+    assert_equal twin.id, body.dig("error", "duplicate_contact_id")
     assert_equal "alice@example.com", @participant.contact.reload.email
 
     patch "/api/v1/participants/#{@participant_rec.id}/contact", params: { first_name: "Pirate" }, headers: @member_auth
@@ -507,18 +507,18 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
   end
 
   test "annuler un lien ouvert : il ne se paie plus, ne se marque plus payé à la main ; refus nommés" do
-    lien = @participant.payments.create!(amount_cents: 12_000, status: "pending", kind: "balance")
-    post "/api/v1/payments/#{lien.id}/cancel", headers: @auth
+    link = @participant.payments.create!(amount_cents: 12_000, status: "pending", kind: "balance")
+    post "/api/v1/payments/#{link.id}/cancel", headers: @auth
     assert_response :success
-    assert_equal "cancelled", lien.reload.status
-    assert_not lien.payable?
+    assert_equal "cancelled", link.reload.status
+    assert_not link.payable?
 
-    post "/api/v1/payments/#{lien.id}/mark_paid", headers: @auth
+    post "/api/v1/payments/#{link.id}/mark_paid", headers: @auth
     assert_response :unprocessable_content
     assert_equal "cancelled_payment", JSON.parse(response.body).dig("error", "code")
-    assert_equal "cancelled", lien.reload.status
+    assert_equal "cancelled", link.reload.status
 
-    post "/api/v1/payments/#{lien.id}/cancel", headers: @auth
+    post "/api/v1/payments/#{link.id}/cancel", headers: @auth
     assert_response :unprocessable_content
     assert_equal "not_pending", JSON.parse(response.body).dig("error", "code")
 
@@ -615,11 +615,11 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     assert_equal "screen_only", JSON.parse(response.body).dig("error", "code")
     assert_equal 0, @activity.training_messages.count
 
-    ecran = { "Origin" => "http://www.example.com" }
+    screen = { "Origin" => "http://www.example.com" }
     sign_in_as @user
     post switch_hub_path(@hub)
     post "/api/v1/participant_lists/#{@list.id}/messages",
-         params: { subject: "Infos pratiques", body: "<p>Bottes et gants.</p>", recipients_mode: "visible" }, headers: ecran
+         params: { subject: "Infos pratiques", body: "<p>Bottes et gants.</p>", recipients_mode: "visible" }, headers: screen
     assert_response :created
     body = JSON.parse(response.body)["message"]
     assert_equal "visible", body["recipients_mode"]
@@ -641,7 +641,7 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     post "/api/v1/participants/#{bob.id}/catch_up_messages", headers: @auth
     assert_response :forbidden
     assert_equal "screen_only", JSON.parse(response.body).dig("error", "code")
-    post "/api/v1/participants/#{bob.id}/catch_up_messages", headers: ecran
+    post "/api/v1/participants/#{bob.id}/catch_up_messages", headers: screen
     assert_response :success
     assert_equal 1, JSON.parse(response.body)["sent_count"]
 
@@ -651,7 +651,7 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
 
     sign_in_as @member
     post switch_hub_path(@hub)
-    post "/api/v1/participant_lists/#{@list.id}/messages", params: { subject: "Non", body: "<p>Non</p>" }, headers: ecran
+    post "/api/v1/participant_lists/#{@list.id}/messages", params: { subject: "Non", body: "<p>Non</p>" }, headers: screen
     assert_includes [ 403, 404 ], response.status
     assert_equal 1, @activity.training_messages.count
   end
@@ -748,13 +748,13 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     post "/api/v1/participant_lists/#{@list.id}/attendance/toggle", params: params, headers: @auth
     assert_equal false, Attendance.sole.reload.present
 
-    autre = Project.create!(hub: @hub, name: "Autre", kind: "academy", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    autre_agenda = Recording.compose!(bucket: autre, creator: @user, recordable: Schedule.new, title: "Agenda")
-    etrangere = Recording.compose!(bucket: autre, creator: @user, parent: autre_agenda,
+    other = Project.create!(hub: @hub, name: "Autre", kind: "academy", creator: @user)
+    other.project_memberships.create!(user: @user)
+    other_agenda = Recording.compose!(bucket: other, creator: @user, recordable: Schedule.new, title: "Agenda")
+    foreign = Recording.compose!(bucket: other, creator: @user, parent: other_agenda,
                                    recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 8, 9)), title: "Ailleurs")
     post "/api/v1/participant_lists/#{@list.id}/attendance/toggle",
-         params: { schedule_entry_recording_id: etrangere.id, participant_recording_id: @participant_rec.id }, headers: @auth
+         params: { schedule_entry_recording_id: foreign.id, participant_recording_id: @participant_rec.id }, headers: @auth
     assert_response :not_found
     assert_equal 1, Attendance.count
   end
@@ -809,22 +809,22 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
 
   test "chaque route de config/routes/api_academy.rb a son entrée OpenAPI, verbe compris" do
     spec = OpenapiGenerator.call["paths"]
-    controleurs = %w[api/v1/academio/types api/v1/academio/locations api/v1/academio/holidays api/v1/academio/ideas api/v1/academio/promo_codes
+    controllers = %w[api/v1/academio/types api/v1/academio/locations api/v1/academio/holidays api/v1/academio/ideas api/v1/academio/promo_codes
                      api/v1/participant_lists/participant_categories api/v1/participant_lists/participants
                      api/v1/participant_lists/training_packs api/v1/participant_lists/documents
                      api/v1/participant_lists/attendances api/v1/participant_categories api/v1/participants
                      api/v1/participants/contact api/v1/participants/payment_plans
                      api/v1/participants/payment_installments api/v1/projects/trainings]
-    manquantes = Rails.application.routes.routes.filter_map do |route|
-      next unless controleurs.include?(route.defaults[:controller])
+    missing = Rails.application.routes.routes.filter_map do |route|
+      next unless controllers.include?(route.defaults[:controller])
 
-      verbe = route.verb.to_s.downcase
-      next if verbe == "put" # alias de patch, décrit sous patch
+      verb = route.verb.to_s.downcase
+      next if verb == "put" # alias de patch, décrit sous patch
 
-      chemin = route.path.spec.to_s.delete_prefix("/api/v1").sub("(.:format)", "").gsub(/:(\w+)/, '{\1}')
-      "#{verbe.upcase} #{chemin}" unless spec.dig(chemin, verbe)
+      path = route.path.spec.to_s.delete_prefix("/api/v1").sub("(.:format)", "").gsub(/:(\w+)/, '{\1}')
+      "#{verb.upcase} #{path}" unless spec.dig(path, verb)
     end
-    assert_empty manquantes, "routes sans entrée OpenAPI"
+    assert_empty missing, "routes sans entrée OpenAPI"
   end
 
   private
@@ -846,16 +846,16 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     assert_match %r{/poll/#{poll.token}\z}, body["public_url"]
     assert_equal [ { "member_id" => members(:two_member).id, "name" => "Two", "answered" => false } ], body["invited"]
 
-    samedi = poll.items.first
-    poll.responses.new(member: members(:two_member)).record!(name: "Two", values: { samedi.id => "yes" })
+    saturday = poll.items.first
+    poll.responses.new(member: members(:two_member)).record!(name: "Two", values: { saturday.id => "yes" })
     get "/api/v1/academio/polls/#{poll.id}", headers: @auth
     body = JSON.parse(response.body)["poll"]
-    assert_equal 1, body.dig("tally", samedi.id.to_s, "yes")
-    assert_equal [ samedi.id ], body["best_item_ids"]
+    assert_equal 1, body.dig("tally", saturday.id.to_s, "yes")
+    assert_equal [ saturday.id ], body["best_item_ids"]
     assert_equal "yes", body.dig("responses", 0, "answers", 0, "choice")
     assert body.dig("invited", 0, "answered")
 
-    patch "/api/v1/academio/polls/#{poll.id}", params: { title: "Greffe", items: [ { id: samedi.id, date: "2026-11-14" } ] }, headers: @auth, as: :json
+    patch "/api/v1/academio/polls/#{poll.id}", params: { title: "Greffe", items: [ { id: saturday.id, date: "2026-11-14" } ] }, headers: @auth, as: :json
     assert_response :success
     assert_equal [ "Greffe", 1 ], [ poll.reload.title, poll.items.count ]
 

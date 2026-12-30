@@ -9,8 +9,8 @@ class NetworkNovaSkillsSystemTest < ApplicationSystemTestCase
   # La frappe headless se perd par moments ; un champ React contrôlé ne lit pas
   # une valeur posée par `value =` : on passe par le setter natif, puis
   # l'événement `input` que React écoute.
-  def ecrire_dans_react(selecteur, texte)
-    page.execute_script(<<~JS, find(selecteur), texte)
+  def ecrire_dans_react(selector, text)
+    page.execute_script(<<~JS, find(selector), text)
       const [champ, valeur] = arguments
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(champ), "value").set
       setter.call(champ, valeur)

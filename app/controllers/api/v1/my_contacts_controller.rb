@@ -109,8 +109,8 @@ module Api
         recording = contact.recording || contact.send(:ensure_recording) || contact.reload.recording
         mentioned = MentionParser.new(hub: current_hub, text: body,
                                       audience: recording.mentionable_users).users - [ Current.user ]
-        commentaire = recording.comment!(creator: Current.user, body: body, mentioned: mentioned)
-        render json: { commentaire: AcademyContactResource.commentaire(commentaire), message: I18n.t("flash.comments.added") },
+        comment = recording.comment!(creator: Current.user, body: body, mentioned: mentioned)
+        render json: { commentaire: AcademyContactResource.commentaire(comment), message: I18n.t("flash.comments.added") },
                status: :created
       end
 
@@ -133,11 +133,11 @@ module Api
       # Définitif, et tout ou rien : la confirmation se demande à l'écran, avant
       # l'appel. Même garde que la v1 : la lentille Contacto du hub, rien de plus.
       def fusionner
-        gardee, noms = fusion.fusionner!(garder_id: params.require(:garder_id), absorber_ids: params[:absorber_ids], actor: Current.user)
+        kept, names = fusion.fusionner!(garder_id: params.require(:garder_id), absorber_ids: params[:absorber_ids], actor: Current.user)
         render json: {
-          message: I18n.t("contacto_doublons.fusionnes", count: noms.size, nom: gardee.display_name),
-          absorbees: noms,
-          gardee: fusion.fiche(gardee, ContactDoublons.liens_par_contact([ gardee.id ])[gardee.id])
+          message: I18n.t("contacto_doublons.fusionnes", count: names.size, nom: kept.display_name),
+          absorbees: names,
+          gardee: fusion.fiche(kept, ContactDoublons.liens_par_contact([ kept.id ])[kept.id])
         }
       rescue ContactsFusion::RienACocher
         render_error("nothing_to_merge", :unprocessable_content, message: I18n.t("contacts_fusion.rien_coche"))
@@ -196,13 +196,13 @@ module Api
       def render_logo(contact) = render(json: { logo_url: OrganisationLogo.url(contact.reload) })
 
       def contact_params
-        attributs = super
-        exiger_corps_relisible!("notes_not_editable", "notes", attributs.key?(:notes), @contact.notes) if @contact&.persisted?
-        if attributs[:notes].present?
-          attributs[:notes] = CorpsRicheAvecPieces.resoudre(attributs[:notes].to_s, user: Current.user, hub: current_hub,
+        attributes = super
+        exiger_corps_relisible!("notes_not_editable", "notes", attributes.key?(:notes), @contact.notes) if @contact&.persisted?
+        if attributes[:notes].present?
+          attributes[:notes] = CorpsRicheAvecPieces.resoudre(attributes[:notes].to_s, user: Current.user, hub: current_hub,
                                                             existants: CorpsRicheAvecPieces.sgids_de(@contact&.notes))
         end
-        attributs
+        attributes
       end
 
       def fusion
@@ -216,7 +216,7 @@ module Api
       def etiquettes_du_hub = current_hub.tags.order(:name).pluck(:name)
 
       # La fiche, ses étiquettes et ses organisations : tout ou rien.
-      def enregistrer(message, statut)
+      def enregistrer(message, status)
         aligner_les_etiquettes!
         ok = Contact.transaction do
           raise ActiveRecord::Rollback unless @contact.save
@@ -231,7 +231,7 @@ module Api
         end
 
         render json: { contact: { id: @contact.id, nom: @contact.display_name, url: "/app/contacts/#{@contact.id}" },
-                       message: I18n.t("flash.contacts.#{message}") }, status: statut
+                       message: I18n.t("flash.contacts.#{message}") }, status: status
       end
 
       # Une étiquette nommée dans une autre casse (« academy » pour « Academy »)
@@ -239,9 +239,9 @@ module Api
       def aligner_les_etiquettes!
         return unless params[:contact].respond_to?(:key?) && params[:contact].key?(:tag_list)
 
-        noms = params[:contact][:tag_list].to_s.split(",").map(&:strip).reject(&:blank?)
-        existants = current_hub.tags.where("LOWER(name) IN (?)", noms.map(&:downcase)).pluck(:name).index_by(&:downcase)
-        params[:contact][:tag_list] = noms.map { |n| existants[n.downcase] || n }.uniq.join(", ")
+        names = params[:contact][:tag_list].to_s.split(",").map(&:strip).reject(&:blank?)
+        existing = current_hub.tags.where("LOWER(name) IN (?)", names.map(&:downcase)).pluck(:name).index_by(&:downcase)
+        params[:contact][:tag_list] = names.map { |n| existing[n.downcase] || n }.uniq.join(", ")
       end
 
       # L'historique Academy de la personne (sessions suivies et animées), pour
@@ -249,9 +249,9 @@ module Api
       def historique_academy(contact)
         return nil unless @current_api_token.scope?(:academio, Current.hub)
 
-        histoire = ::Academio::PeopleHistory.new(accessible_projects.where(kind: "academy", is_template: false, status: %w[active archived]))
-        { participations: histoire.participations([ contact.id ])[contact.id] || [],
-          facilitations: histoire.facilitations([ contact.id ])[contact.id] || [] }
+        story = ::Academio::PeopleHistory.new(accessible_projects.where(kind: "academy", is_template: false, status: %w[active archived]))
+        { participations: story.participations([ contact.id ])[contact.id] || [],
+          facilitations: story.facilitations([ contact.id ])[contact.id] || [] }
       end
     end
   end

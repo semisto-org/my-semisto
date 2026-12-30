@@ -84,19 +84,19 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
   end
 
   test "création d'un événement avec logistique complète" do
-    animatrice = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
+    facilitator = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
     post schedule_schedule_entries_path(@schedule), params: { schedule_entry: {
       title: "Sortie forêt-jardin", starts_at: "2026-07-10T09:00",
       meeting_point: "8h30 au parking", accommodation_info: "Gîte des 4 Sources",
       meals_info: "Repas partagé le midi", packing_list: "Bottes\nGourde\nSécateur",
-      facilitator_ids: [ animatrice.id ]
+      facilitator_ids: [ facilitator.id ]
     } }
     entry = ScheduleEntry.order(:created_at).last
     assert_equal "8h30 au parking", entry.meeting_point
     assert_equal "Gîte des 4 Sources", entry.accommodation_info.to_plain_text
     assert_equal [ "Bottes", "Gourde", "Sécateur" ], entry.packing_list
-    assert_equal [ animatrice.id ], entry.facilitator_ids
-    assert_equal [ animatrice ], entry.facilitators.to_a
+    assert_equal [ facilitator.id ], entry.facilitator_ids
+    assert_equal [ facilitator ], entry.facilitators.to_a
     assert entry.logistics?
   end
 

@@ -18,8 +18,8 @@ class ContactFicheResource
     # academy : nil (pas de lentille Academy), sinon { participations:, facilitations: }.
     # admin : le lecteur est admin du hub (l'onglet Accès, C4, n'est que pour lui).
     def fiche(contact, academy:, admin: false)
-      personne = contact.person?
-      liees = personne ? contact.linked_organisations.with_attached_logo.order(:organisation_name).to_a : contact.linked_people.order(:last_name, :first_name).to_a
+      person = contact.person?
+      linked = person ? contact.linked_organisations.with_attached_logo.order(:organisation_name).to_a : contact.linked_people.order(:last_name, :first_name).to_a
       recording = contact.recording
       a = AcademyContactResource
 
@@ -34,19 +34,19 @@ class ContactFicheResource
             autres_emails: contact.other_emails.order(:id).map { |e| { id: e.id, email: e.email } },
             telephone: contact.phone.presence,
             tva: contact.vat_number.presence,
-            linkedin: personne ? UrlWeb.sure(contact.linkedin_url) : nil,
-            site: personne ? nil : UrlWeb.sure(contact.website_url),
+            linkedin: person ? UrlWeb.sure(contact.linkedin_url) : nil,
+            site: person ? nil : UrlWeb.sure(contact.website_url),
             # The logo, and whether there is a place to look for one.
             logo_url: OrganisationLogo.url(contact),
             logo_cherchable: OrganisationLogo.site_for(contact).present?,
-            region: personne ? contact.region.presence : nil,
-            derniere_visite: personne ? a.derniere_visite(contact) : nil,
+            region: person ? contact.region.presence : nil,
+            derniere_visite: person ? a.derniere_visite(contact) : nil,
             stage: a.stage(contact),
             adhesion_declinee: a.adhesion_declinee(contact),
             etiquettes: contact.tags.map(&:name).sort_by(&:downcase),
             liees: {
-              titre: I18n.t(personne ? "ui.organisations_liees" : "ui.personnes_liees"),
-              contacts: liees.map { |c| { id: c.id, nom: c.display_name, url: "/app/contacts/#{c.id}", logo_url: OrganisationLogo.url(c) } }
+              titre: I18n.t(person ? "ui.organisations_liees" : "ui.personnes_liees"),
+              contacts: linked.map { |c| { id: c.id, nom: c.display_name, url: "/app/contacts/#{c.id}", logo_url: OrganisationLogo.url(c) } }
             },
             notes_html: a.html(contact.notes, "h1" => "h3", "h2" => "h3")
           },
@@ -55,7 +55,7 @@ class ContactFicheResource
             fusion: "/app/contacts/merge?contact_id=#{contact.id}"
           },
           # L'onglet Accès (C4) : admins du hub, personnes seulement, comme en v1.
-          onglet_acces: personne && admin,
+          onglet_acces: person && admin,
           academy: academy && historique(academy),
           bookmarked: recording ? recording.bookmarked?(Current.user) : false,
           commentable: recording.present?,
@@ -70,8 +70,8 @@ class ContactFicheResource
     # seulement, comme en v1.
     def formulaire(contact, organisations:, etiquettes_du_hub:)
       edition = contact.persisted?
-      personne = contact.person?
-      valeurs = {
+      person = contact.person?
+      values = {
         kind: contact.kind,
         organisation_name: contact.organisation_name.to_s,
         first_name: contact.first_name.to_s,
@@ -81,18 +81,18 @@ class ContactFicheResource
         tag_list: contact.tags.map(&:name).join(", ")
       }
       if edition
-        valeurs.merge!(vat_number: contact.vat_number.to_s, street: contact.street.to_s, postal_code: contact.postal_code.to_s,
+        values.merge!(vat_number: contact.vat_number.to_s, street: contact.street.to_s, postal_code: contact.postal_code.to_s,
                        city: contact.city.to_s, country: contact.country.to_s, linkedin_url: contact.linkedin_url.to_s,
                        website_url: contact.website_url.to_s,
                        region: contact.region.to_s, internship_invited: contact.internship_invited?, send_internship_invitation: false)
       end
-      formulaire = {
+      form = {
         onglets: [],
         titre: I18n.t(edition ? "ui.modifier_le_contact" : "ui.nouveau_contact"),
         role: nil,
         aide: "",
         retour: edition ? { libelle: contact.display_name, url: "/app/contacts/#{contact.id}" } : { libelle: "Contacts", url: "/app/contacts" },
-        valeurs: valeurs,
+        valeurs: values,
         etiquettes_du_hub: etiquettes_du_hub,
         notes_html: edition ? contact.notes&.body&.to_html.to_s : "",
         # L'éditeur garde les fichiers joints (voir `AcademyContactResource`).
@@ -100,26 +100,26 @@ class ContactFicheResource
         notes_source_html: (edition && EditeurRiche.relisible_avec_pieces?(contact.notes) ? CorpsRicheAvecPieces.source_html(contact.notes) : "")
       }
       if edition
-        formulaire.merge!(contact_id: contact.id,
-                          organisations: personne ? organisations.map { |o| { id: o.id, nom: o.display_name } } : [],
-                          organisations_liees: personne ? contact.linked_organisations.pluck(:id) : [],
+        form.merge!(contact_id: contact.id,
+                          organisations: person ? organisations.map { |o| { id: o.id, nom: o.display_name } } : [],
+                          organisations_liees: person ? contact.linked_organisations.pluck(:id) : [],
                           edition_v1: CHEMINS.edit_contacto_contact_path(contact))
       end
-      { contacts_formulaire: formulaire }
+      { contacts_formulaire: form }
     end
 
     private
 
     def historique(academy)
       a = AcademyContactResource
-      suivies = academy[:participations].map { |pa| a.participation(pa) }
-      animees = academy[:facilitations].map do |projet|
-        { id: projet.id, nom: projet.name, url: AcademyActivitiesResource.lien_session(projet),
-          du: projet.academy_first_day&.iso8601, au: projet.academy_last_day&.iso8601 }
+      followed = academy[:participations].map { |pa| a.participation(pa) }
+      led = academy[:facilitations].map do |project|
+        { id: project.id, nom: project.name, url: AcademyActivitiesResource.lien_session(project),
+          du: project.academy_first_day&.iso8601, au: project.academy_last_day&.iso8601 }
       end
-      return nil if suivies.empty? && animees.empty?
+      return nil if followed.empty? && led.empty?
 
-      { suivies: suivies, animees: animees }
+      { suivies: followed, animees: led }
     end
   end
 end

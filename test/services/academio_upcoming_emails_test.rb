@@ -45,13 +45,13 @@ class AcademioUpcomingEmailsTest < ActiveSupport::TestCase
   end
 
   test "une date déjà passée ne s'annonce pas, et le réglage du type est respecté" do
-    proche = ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 18, 9))
-    got = items([ participant ], sessions: [ proche ])
+    near = ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 18, 9))
+    got = items([ participant ], sessions: [ near ])
     assert_nil got["reminder"], "J-7 d'une séance dans deux jours est déjà passé"
     assert_equal Date.new(2026, 10, 19), got["feedback"]
 
     @type.update!(email_settings: { "feedback" => false })
-    assert_nil items([ participant ], sessions: [ proche ])["feedback"]
+    assert_nil items([ participant ], sessions: [ near ])["feedback"]
   end
 
   test "une session annulée n'annonce rien" do

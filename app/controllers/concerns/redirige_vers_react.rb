@@ -9,14 +9,14 @@ module RedirigeVersReact
 
   private
 
-  def redirige_vers_react(id: nil, **retenus)
+  def redirige_vers_react(id: nil, **retained)
     return false unless redirection_react_possible?
 
     # Un formulaire v1 gardé finit par `redirect_to index/show` avec un message
     # (flash) : cette page-ci redirige à son tour, et sans `keep` le message serait
     # jeté avant d'atteindre l'écran React (qui le lit dans la page de l'app).
     flash.keep
-    redirect_to RedirectionReact.chemin("#{controller_path}##{action_name}", params, id: id, **retenus)
+    redirect_to RedirectionReact.chemin("#{controller_path}##{action_name}", params, id: id, **retained)
     true
   end
 
@@ -25,7 +25,7 @@ module RedirigeVersReact
   # allumé et offert par le hub), et jamais pour une session Academy, dont les écrans
   # React sont clés par la session. Sinon la page v1 reste servie (le lien React
   # répondrait 404). Le projet est celui du recording, jamais celui de la requête.
-  def redirige_recording_vers_react(recording, **retenus)
+  def redirige_recording_vers_react(recording, **retained)
     return redirige_element_du_collectif(recording) if recording.bucket.is_a?(Library)
 
     return false if recording.bucket&.kind == "academy" || LienV2.app_path(recording).nil?
@@ -33,17 +33,17 @@ module RedirigeVersReact
     # éteint (ou masqué par le hub) : la page v1 reste alors servie.
     return false unless LienV2.outil_affiche?(recording)
 
-    redirige_vers_react(id: recording.id, project: recording.bucket_id, **retenus)
+    redirige_vers_react(id: recording.id, project: recording.bucket_id, **retained)
   end
 
   # Un élément hors projet (messages, tâches et dossiers du collectif, seau `Library`) : ni outil ni
   # session Academy, et la table `RedirectionReact` ne connaît que des chemins de projet. `LienV2` dit l'écran.
   def redirige_element_du_collectif(recording)
-    chemin = LienV2.app_url_path(recording)
-    return false unless chemin && redirection_react_possible?
+    path = LienV2.app_url_path(recording)
+    return false unless path && redirection_react_possible?
 
     flash.keep
-    redirect_to chemin
+    redirect_to path
     true
   end
 
@@ -51,28 +51,28 @@ module RedirigeVersReact
   # `redirige_recording_vers_react`, avec les exceptions de la page d'un projet (`projects#show`) : `?ancienne=1` (que lisent les
   # sondes des lentilles et les bancs de la barre permanente) et un cadre Turbo (la modale d'un composeur v1 :
   # une redirection y chargerait l'app React dans le cadre).
-  def redirige_outil_vers_react(recording, **retenus)
+  def redirige_outil_vers_react(recording, **retained)
     return false if params[:ancienne].present? || turbo_frame_request?
 
-    redirige_recording_vers_react(recording, **retenus)
+    redirige_recording_vers_react(recording, **retained)
   end
 
   # La page v1 d'un coffre (sa racine ou un dossier) : les exceptions de `redirige_outil_vers_react` ET la garde du
   # coffre (`recording_du_coffre_lisible_en_react?`). `?ancienne=1` la garde servie (sondes, bancs).
-  def redirige_coffre_vers_react(recording, **retenus)
+  def redirige_coffre_vers_react(recording, **retained)
     return false if params[:ancienne].present? || turbo_frame_request?
 
-    redirige_recording_du_coffre_vers_react(recording, **retenus)
+    redirige_recording_du_coffre_vers_react(recording, **retained)
   end
 
   # Un élément du coffre « Docs & fichiers » (document, dossier) : l'écran React ne lit que ce qui
   # remonte, hors corbeille, jusqu'à la racine d'un coffre visible du projet (`CoffresDuProjet`) ;
   # le reste y répondrait 404, d'où la page v1 gardée. Même garde de session Academy et d'outil que
   # `redirige_recording_vers_react`.
-  def redirige_recording_du_coffre_vers_react(recording, **retenus)
+  def redirige_recording_du_coffre_vers_react(recording, **retained)
     return false unless recording_du_coffre_lisible_en_react?(recording)
 
-    redirige_recording_vers_react(recording, **retenus)
+    redirige_recording_vers_react(recording, **retained)
   end
 
   # Le prédicat de la règle ci-dessus, partagé avec « Modifier » (`DocumentsController#edit`) : hors
@@ -93,10 +93,10 @@ module RedirigeVersReact
   # s'ouvre donc bien au nom de la cible, avec son bandeau (`BandeauPriseIdentite`). Seul le portail, où l'admin garde
   # SA session, reste en v1 (`MySemisto::BaseController#redirection_react_possible?`). À appeler
   # APRÈS la garde du hub et la lecture des paramètres bornés (`retenus`).
-  def redirige_ecran_du_hub_vers_react(id: nil, **retenus)
+  def redirige_ecran_du_hub_vers_react(id: nil, **retained)
     return false if params[:ancienne].present?
 
-    redirige_vers_react(id: id, **retenus)
+    redirige_vers_react(id: id, **retained)
   end
 
   # Par défaut, toute page v1 peut renvoyer vers l'app. Un contrôleur dont l'hôte

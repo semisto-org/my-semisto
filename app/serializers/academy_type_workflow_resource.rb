@@ -52,14 +52,14 @@ class AcademyTypeWorkflowResource
   end
 
   attribute :phases do |t|
-    etapes = t.workflow_steps.includes(actions: :rich_text_body).group_by(&:phase)
-    remplace = Academio::LifecycleEmails.type_replaces_reminder?(t)
+    steps = t.workflow_steps.includes(actions: :rich_text_body).group_by(&:phase)
+    replaced = Academio::LifecycleEmails.type_replaces_reminder?(t)
     WorkflowStep::PHASES.map do |phase|
       {
         cle: phase,
         libelle: WorkflowStep.phase_label(phase),
         indice: I18n.t("academio.workflow.phase_hints.#{phase}"),
-        etapes: Array(etapes[phase]).map { |s| AcademyTypeWorkflowResource.etape(s) },
+        etapes: Array(steps[phase]).map { |s| AcademyTypeWorkflowResource.etape(s) },
         deja_en_place: Academio::LifecycleEmails.for_phase(phase).map do |kind|
           {
             cle: kind,
@@ -67,7 +67,7 @@ class AcademyTypeWorkflowResource
             moment: I18n.t("academio.workflow.built_in.moments.#{kind}"),
             texte: I18n.t("academio.workflow.built_in.bodies.#{kind}"),
             actif: t.email_enabled?(kind),
-            remplace: kind == "reminder" && remplace
+            remplace: kind == "reminder" && replaced
           }
         end
       }

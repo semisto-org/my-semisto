@@ -34,9 +34,9 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
 
   teardown { GmailAcademy.reset_token! }
 
-  def inscrire!(prenom)
-    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
-    Recording.compose!(bucket: @activity, creator: @user, parent: @list, title: prenom,
+  def inscrire!(first_name)
+    contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
+    Recording.compose!(bucket: @activity, creator: @user, parent: @list, title: first_name,
                        recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"))
   end
 
@@ -142,15 +142,15 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
 
   test "the compose form: live registrations checked, no address not checkable, documents, modes and who is copied" do
     @activity.update!(facilitator_ids: [ @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Formatrice", email: "fanny@exemple.org").id ])
-    sans = inscrire!("Sans")
-    sans.recordable.contact.update!(email: nil)
+    without = inscrire!("Sans")
+    without.recordable.contact.update!(email: nil)
     inscrire!("Attente").recordable.update!(status: "waitlist")
     doc = Recording.compose!(bucket: @activity, creator: @user, title: "plan.pdf",
                              recordable: TrainingDocument.new(name: "Plan d'accès", uploaded_by: "team", uploaded_at: Time.current))
     doc.recordable.file.attach(io: StringIO.new("%PDF"), filename: "plan.pdf", content_type: "application/pdf")
 
     f = lire("/api/v1/my/academy/sessions/#{@list.id}/messages/new")["academy_session_message_form"]
-    assert_equal [ [ @ada.id, true ], [ @bruno.id, true ], [ sans.id, false ] ], f["candidates"].map { |c| c.values_at("registration_id", "checked") }
+    assert_equal [ [ @ada.id, true ], [ @bruno.id, true ], [ without.id, false ] ], f["candidates"].map { |c| c.values_at("registration_id", "checked") }
     assert_nil f["candidates"].last["email"]
     assert_equal %w[bcc visible], f["modes"].map { |m| m["value"] }
     assert_equal [ "fanny@exemple.org" ], f["facilitators"].map { |c| c["email"] }
@@ -160,17 +160,17 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
   end
 
   test "starting from an email of another session: prefilled, and only its own files travel" do
-    autre = Project.create!(hub: @hub, name: "Session de printemps", kind: "academy", creator: @user, access: "invite_only", training_type: @type)
-    autre.project_memberships.create!(user: @user)
-    autre.install_tool!(kind: "participant_list", name: "Participants", creator: @user)
+    other = Project.create!(hub: @hub, name: "Session de printemps", kind: "academy", creator: @user, access: "invite_only", training_type: @type)
+    other.project_memberships.create!(user: @user)
+    other.install_tool!(kind: "participant_list", name: "Participants", creator: @user)
     contact = @hub.contacts.create!(kind: "person", first_name: "Dora", last_name: "Exemple", email: "dora@exemple.org")
-    dora = Recording.compose!(bucket: autre, creator: @user, title: "Dora", recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"))
+    dora = Recording.compose!(bucket: other, creator: @user, title: "Dora", recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"))
     source = perform_enqueued_jobs do
-      Academio::TrainingMessages.compose!(project: autre, author: @user, attributes: { subject: "Infos de l'an passé", body: "<p>Rendez-vous à la ferme.</p>", recipients_mode: "visible" },
+      Academio::TrainingMessages.compose!(project: other, author: @user, attributes: { subject: "Infos de l'an passé", body: "<p>Rendez-vous à la ferme.</p>", recipients_mode: "visible" },
                                           participant_ids: [ dora.recordable_id ], cc_facilitators: false,
                                           files: [ { io: StringIO.new("%PDF"), filename: "carte.pdf", content_type: "application/pdf" } ])
     end
-    etranger = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "ailleurs.pdf")
+    foreign = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "ailleurs.pdf")
 
     f = lire("/api/v1/my/academy/sessions/#{@list.id}/messages/new")["academy_session_message_form"]
     assert_equal [ source.id ], f["reusable"].map { |r| r["id"] }
@@ -184,7 +184,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     assert_enqueued_jobs 1, only: TrainingMessageDeliveryJob do
       post "/api/v1/participant_lists/#{@list.id}/messages", headers: ORIGIN, as: :json,
            params: { subject: "Infos pratiques", body: "<p>Rendez-vous à la ferme.</p>", participant_ids: [ @ada.id ],
-                     source_message_id: source.id, carried_file_ids: [ blob_id, etranger.id ] }
+                     source_message_id: source.id, carried_file_ids: [ blob_id, foreign.id ] }
     end
     assert_response :created
     message = TrainingMessage.find(JSON.parse(response.body).dig("message", "id"))
@@ -194,25 +194,25 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
   end
 
   test "a file joins only if I uploaded it for this hub: a signed_id read elsewhere is refused, nothing sent" do
-    a_moi = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF"), filename: "plan.pdf",
+    at_me = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF"), filename: "plan.pdf",
                                                    metadata: { "api_upload" => { "user_id" => @user.id, "hub_id" => @hub.id } })
-    vu_ailleurs = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "facture.pdf")
-    a_autrui = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "autrui.pdf",
+    seen_elsewhere = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "facture.pdf")
+    has_others = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "autrui.pdf",
                                                       metadata: { "api_upload" => { "user_id" => users(:one).id, "hub_id" => @hub.id } })
-    autre_hub = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "ailleurs.pdf",
+    other_hub = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "ailleurs.pdf",
                                                        metadata: { "api_upload" => { "user_id" => @user.id, "hub_id" => hubs(:catalunya).id } })
-    corps = { subject: "Infos", body: "<p>Bottes.</p>", participant_ids: [ @ada.id ] }
+    body = { subject: "Infos", body: "<p>Bottes.</p>", participant_ids: [ @ada.id ] }
 
-    [ vu_ailleurs, a_autrui, autre_hub ].each do |blob|
+    [ seen_elsewhere, has_others, other_hub ].each do |blob|
       assert_no_enqueued_jobs only: TrainingMessageDeliveryJob do
-        post "/api/v1/participant_lists/#{@list.id}/messages", headers: ORIGIN, as: :json, params: corps.merge(files: [ a_moi.signed_id, blob.signed_id ])
+        post "/api/v1/participant_lists/#{@list.id}/messages", headers: ORIGIN, as: :json, params: body.merge(files: [ at_me.signed_id, blob.signed_id ])
       end
       assert_response :unprocessable_content
       assert_equal "invalid_signed_id", JSON.parse(response.body).dig("error", "code"), blob.filename.to_s
     end
     assert_equal 0, @activity.training_messages.count
 
-    post "/api/v1/participant_lists/#{@list.id}/messages", headers: ORIGIN, as: :json, params: corps.merge(files: [ a_moi.signed_id ])
+    post "/api/v1/participant_lists/#{@list.id}/messages", headers: ORIGIN, as: :json, params: body.merge(files: [ at_me.signed_id ])
     assert_response :created
     assert_equal [ "plan.pdf" ], @activity.training_messages.sole.files.map { |f| f.filename.to_s }
   end

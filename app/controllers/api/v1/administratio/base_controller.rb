@@ -20,8 +20,8 @@ module Api
         VERROUS_EXERCICE = %i[fiscal_year_closed fiscal_year_closed_payment fiscal_year_closed_dates].freeze
 
         def render_invalid(e)
-          erreurs = e.record.errors.details[:base].map { |d| d[:error] }
-          return super if (erreurs & VERROUS_EXERCICE).empty?
+          errors = e.record.errors.details[:base].map { |d| d[:error] }
+          return super if (errors & VERROUS_EXERCICE).empty?
 
           render_error("fiscal_year_closed", :unprocessable_content, messages: e.record.errors.full_messages)
         end
@@ -30,8 +30,8 @@ module Api
         # (`fiscal_year_closed`) ; pour une autre raison (rapprochée, née d'une
         # pièce, motif manquant), c'est `undeletable` comme avant.
         def render_undeletable(record)
-          erreurs = record.errors.details[:base].map { |d| d[:error] }
-          code = (erreurs & VERROUS_EXERCICE).any? ? "fiscal_year_closed" : "undeletable"
+          errors = record.errors.details[:base].map { |d| d[:error] }
+          code = (errors & VERROUS_EXERCICE).any? ? "fiscal_year_closed" : "undeletable"
           render_error(code, :unprocessable_content, messages: record.errors.full_messages)
         end
 

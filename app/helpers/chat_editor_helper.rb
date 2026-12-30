@@ -72,11 +72,11 @@ module ChatEditorHelper
   # `bullet_list`, `number_list`. Un nom qui diverge ne casse rien de visible :
   # le bouton cesse simplement de dire s'il est actif.
   def chat_format_button(key, command:, name: nil, icon: key, label: nil, testid: nil, extra_class: nil, **attrs)
-    libelle = label || t("ui.chat_format_#{key}")
+    the_label = label || t("ui.chat_format_#{key}")
     tag.button(chat_format_icon(icon),
       type: "button", name: name || key.to_s.dasherize,
       class: [ "lexxy-editor__toolbar-button", "tn-chat-format-button", extra_class ],
-      title: libelle, aria: { label: libelle },
+      title: the_label, aria: { label: the_label },
       data: { command: command, testid: testid || "chat-format-#{key.to_s.dasherize}" }, **attrs)
   end
 
@@ -101,17 +101,17 @@ module ChatEditorHelper
       end
     end
 
-    safe_join(line.body.to_s.split("\n", -1).map { |ligne| tag.p(ligne) })
+    safe_join(line.body.to_s.split("\n", -1).map { |row| tag.p(row) })
   end
 
   # Un item de menu déroulant de la barre (les trois niveaux de titre, le retour
   # au paragraphe, l'effacement de mise en forme). Il porte son libellé EN
   # TOUTES LETTRES : dans un panneau, une icône seule ne dit plus rien.
   def chat_format_menu_item(key, command:, icon: key)
-    libelle = t("ui.chat_format_#{key}")
-    tag.button(safe_join([ chat_format_icon(icon, size: 16), tag.span(libelle) ]),
+    label = t("ui.chat_format_#{key}")
+    tag.button(safe_join([ chat_format_icon(icon, size: 16), tag.span(label) ]),
       type: "button", name: key.to_s.dasherize, role: "menuitem",
-      class: "tn-chat-format-menu-item", title: libelle,
+      class: "tn-chat-format-menu-item", title: label,
       data: { command: command, testid: "chat-format-#{key.to_s.dasherize}" })
   end
 end

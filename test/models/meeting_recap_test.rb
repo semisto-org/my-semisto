@@ -26,10 +26,10 @@ class MeetingRecapTest < ActiveSupport::TestCase
     @septembre = editer!("Semisto Day — automne", 2.days.from_now)
   end
 
-  def editer!(titre, quand, projet: @project, calendrier: @schedule, type: @type)
+  def editer!(title, at_time, projet: @project, calendrier: @schedule, type: @type)
     recording = Recording.compose!(bucket: projet, creator: @orga, parent: calendrier,
-                                   recordable: ScheduleEntry.new(starts_at: quand, meeting_type: type),
-                                   title: titre)
+                                   recordable: ScheduleEntry.new(starts_at: at_time, meeting_type: type),
+                                   title: title)
     entry = recording.recordable
     entry.designate_organizers!([ @orga.id ])
     entry
@@ -41,11 +41,11 @@ class MeetingRecapTest < ActiveSupport::TestCase
 
   # Un VRAI to-do de la spine, comme celui que naît la promotion (T5).
   def promouvoir!(action, completed: false)
-    projet = Project.create!(hub: @hub, name: "Pépinière #{action.id}", kind: "circle", creator: @orga)
-    todoset = projet.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
-    liste = Recording.compose!(bucket: projet, creator: @orga, parent: todoset,
+    project = Project.create!(hub: @hub, name: "Pépinière #{action.id}", kind: "circle", creator: @orga)
+    todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
+    list = Recording.compose!(bucket: project, creator: @orga, parent: todoset,
                                recordable: Todolist.new, title: "Aménagements")
-    recording = action.promote!(by: @orga, todolist_recording_id: liste.id)
+    recording = action.promote!(by: @orga, todolist_recording_id: list.id)
     recording.recordable.complete!(by: @orga) if completed
     action.reload
   end
@@ -53,34 +53,34 @@ class MeetingRecapTest < ActiveSupport::TestCase
   # ── L'état d'une action (ISC-817) ──────────────────────────────────────────
 
   test "soldée = réglée en séance OU to-do lié terminé ; un to-do promu jamais coché reste ouvert" do
-    reglee = action!(@juin, "Recompter la caisse du bar")
-    reglee.settle!
-    assert reglee.settled?, "réglée en séance → soldée"
-    assert_equal :done_inline, reglee.state
+    settled = action!(@juin, "Recompter la caisse du bar")
+    settled.settle!
+    assert settled.settled?, "réglée en séance → soldée"
+    assert_equal :done_inline, settled.state
 
-    faite = promouvoir!(action!(@juin, "Signer le devis d'irrigation"), completed: true)
-    assert faite.settled?, "to-do terminé → soldée"
-    assert_equal :todo_done, faite.state
+    done = promouvoir!(action!(@juin, "Signer le devis d'irrigation"), completed: true)
+    assert done.settled?, "to-do terminé → soldée"
+    assert_equal :todo_done, done.state
 
-    en_cours = promouvoir!(action!(@juin, "Écrire le protocole d'accueil"), completed: false)
-    assert en_cours.outstanding?, "un to-do promu mais jamais coché ne solde rien"
-    assert_equal :todo_open, en_cours.state
+    in_progress = promouvoir!(action!(@juin, "Écrire le protocole d'accueil"), completed: false)
+    assert in_progress.outstanding?, "un to-do promu mais jamais coché ne solde rien"
+    assert_equal :todo_open, in_progress.state
 
-    nue = action!(@juin, "Planifier la fête d'inauguration")
-    assert nue.outstanding?
-    assert_equal :outstanding, nue.state
+    bare = action!(@juin, "Planifier la fête d'inauguration")
+    assert bare.outstanding?
+    assert_equal :outstanding, bare.state
   end
 
   test "les scopes settled/outstanding disent la même chose que les prédicats" do
-    reglee = action!(@juin, "Recompter la caisse")
-    reglee.settle!
-    faite = promouvoir!(action!(@juin, "Signer le devis"), completed: true)
-    en_cours = promouvoir!(action!(@juin, "Écrire le protocole"), completed: false)
-    nue = action!(@juin, "Planifier la fête")
+    settled = action!(@juin, "Recompter la caisse")
+    settled.settle!
+    done = promouvoir!(action!(@juin, "Signer le devis"), completed: true)
+    in_progress = promouvoir!(action!(@juin, "Écrire le protocole"), completed: false)
+    bare = action!(@juin, "Planifier la fête")
 
-    portee = MeetingAction.where(schedule_entry_id: @juin.id)
-    assert_equal [ reglee.id, faite.id ].sort, portee.settled.pluck(:id).sort
-    assert_equal [ en_cours.id, nue.id ].sort, portee.outstanding.pluck(:id).sort
+    reach = MeetingAction.where(schedule_entry_id: @juin.id)
+    assert_equal [ settled.id, done.id ].sort, reach.settled.pluck(:id).sort
+    assert_equal [ in_progress.id, bare.id ].sort, reach.outstanding.pluck(:id).sort
   end
 
   # ── Le bilan PAR PERSONNE (D5) ─────────────────────────────────────────────
@@ -95,20 +95,20 @@ class MeetingRecapTest < ActiveSupport::TestCase
     recap = MeetingRecap.for(entry: @septembre, viewer: @orga)
     assert_not_nil recap
 
-    maëlle, michael, orphelines = recap.tallies
+    my_lle, michael, orphaned = recap.tallies
     # Maëlle d'abord : 2 ouvertes, c'est elle qui appelle un geste.
-    assert_equal @maëlle, maëlle.owner
-    assert_equal [ 3, 1, 2 ], [ maëlle.total, maëlle.settled, maëlle.outstanding ]
-    assert_equal 33, maëlle.percent
-    assert_not maëlle.complete?
+    assert_equal @maëlle, my_lle.owner
+    assert_equal [ 3, 1, 2 ], [ my_lle.total, my_lle.settled, my_lle.outstanding ]
+    assert_equal 33, my_lle.percent
+    assert_not my_lle.complete?
 
     assert_equal @orga, michael.owner
     assert_equal [ 2, 2, 0 ], [ michael.total, michael.settled, michael.outstanding ]
     assert_equal 100, michael.percent
     assert michael.complete?
 
-    assert_nil orphelines.owner, "les actions sans porteur comptent, et ferment la marche"
-    assert_equal 1, orphelines.total
+    assert_nil orphaned.owner, "les actions sans porteur comptent, et ferment la marche"
+    assert_equal 1, orphaned.total
 
     assert_equal 6, recap.total
     assert_equal 3, recap.settled_count
@@ -116,12 +116,12 @@ class MeetingRecapTest < ActiveSupport::TestCase
   end
 
   test "seules les actions ouvertes sont listées en clair" do
-    ouverte = action!(@juin, "Écrire le protocole d'accueil", owner: @orga)
-    soldee = action!(@juin, "Recompter la caisse", owner: @orga)
-    soldee.settle!
+    open = action!(@juin, "Écrire le protocole d'accueil", owner: @orga)
+    settled = action!(@juin, "Recompter la caisse", owner: @orga)
+    settled.settle!
 
     recap = MeetingRecap.for(entry: @septembre, viewer: @orga)
-    assert_equal [ ouverte.id ], recap.outstanding_actions.map(&:id)
+    assert_equal [ open.id ], recap.outstanding_actions.map(&:id)
   end
 
   # ── L'essentiel du CR (D5) ─────────────────────────────────────────────────
@@ -161,13 +161,13 @@ class MeetingRecapTest < ActiveSupport::TestCase
   end
 
   test "ISC-1091 — le repli est borné à 900 caractères, sur une frontière de PHRASE" do
-    phrase = "Le cursus tient sa promesse et les inscriptions avancent bien. "
-    @juin.update!(minutes: "<p>#{phrase * 40}</p>")
-    resume = MeetingRecap.for(entry: @septembre, viewer: @orga).summary
+    sentence = "Le cursus tient sa promesse et les inscriptions avancent bien. "
+    @juin.update!(minutes: "<p>#{sentence * 40}</p>")
+    summary = MeetingRecap.for(entry: @septembre, viewer: @orga).summary
 
-    assert_operator resume.length, :<=, MeetingRecap::SUMMARY_LENGTH
-    assert_match(/\.\z/, resume, "on coupe après un point, jamais au milieu d'un mot")
-    assert_not_includes resume.split(/\s+/), "bie", "aucun mot amputé"
+    assert_operator summary.length, :<=, MeetingRecap::SUMMARY_LENGTH
+    assert_match(/\.\z/, summary, "on coupe après un point, jamais au milieu d'un mot")
+    assert_not_includes summary.split(/\s+/), "bie", "aucun mot amputé"
   end
 
   test "ISC-1091 — un compte rendu vide ne rend PAS d'encart vide" do
@@ -210,18 +210,18 @@ class MeetingRecapTest < ActiveSupport::TestCase
   end
 
   test "une édition précédente dans un projet FERMÉ ne fuit pas par l'encart" do
-    ferme = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle", creator: @orga,
+    closed = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle", creator: @orga,
                             access: "invite_only")
-    ferme.project_memberships.create!(user: @orga)
-    calendrier = ferme.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    secrete = editer!("Semisto Day — secret", 10.days.ago, projet: ferme, calendrier: calendrier)
-    action!(secrete, "Ce que le lecteur ne doit pas voir")
+    closed.project_memberships.create!(user: @orga)
+    calendar = closed.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    secret = editer!("Semisto Day — secret", 10.days.ago, projet: closed, calendrier: calendar)
+    action!(secret, "Ce que le lecteur ne doit pas voir")
 
-    vu_par_orga = MeetingRecap.for(entry: @septembre, viewer: @orga)
-    assert_equal secrete.id, vu_par_orga.previous.id, "l'admin du hub voit tout"
+    seen_by_organization = MeetingRecap.for(entry: @septembre, viewer: @orga)
+    assert_equal secret.id, seen_by_organization.previous.id, "l'admin du hub voit tout"
 
-    vu_par_maëlle = MeetingRecap.for(entry: @septembre, viewer: @maëlle)
-    assert_equal @juin.id, vu_par_maëlle.previous.id,
+    seen_by_my_lle = MeetingRecap.for(entry: @septembre, viewer: @maëlle)
+    assert_equal @juin.id, seen_by_my_lle.previous.id,
                  "un lecteur sans accès au projet fermé remonte à l'édition d'avant"
   end
 end

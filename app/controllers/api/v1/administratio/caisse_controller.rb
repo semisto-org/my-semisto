@@ -21,22 +21,22 @@ module Api
         # GET /administratio/cash[?structure_id=&year=]
         def show
           structure = params[:structure_id].present? ? current_hub.structures.find(params[:structure_id]) : ::Structure.default_for(current_hub)
-          caisse = ::CashAccount.caisse_for(current_hub, structure: structure)
-          tous = caisse.transactions
-          periode = periode_de(structure)
-          mouvements = periode ? tous.where(date: periode) : tous
-          total = mouvements.count
-          clotures = current_hub.fiscal_years.closed.where(structure_id: caisse.structure_id).map(&:range)
+          cash_register = ::CashAccount.caisse_for(current_hub, structure: structure)
+          all = cash_register.transactions
+          period = periode_de(structure)
+          transactions = period ? all.where(date: period) : all
+          total = transactions.count
+          closings = current_hub.fiscal_years.closed.where(structure_id: cash_register.structure_id).map(&:range)
 
           render json: { cash: {
-            id: caisse.id, name: caisse.name, structure_id: caisse.structure_id,
-            balance_cents: tous.sum(:amount_cents),
-            total_in_cents: tous.credits.sum(:amount_cents), total_out_cents: tous.debits.sum(:amount_cents).abs,
-            year: annee, period: periode && { from: periode.first, to: periode.last },
-            period_totals: { count: total, in_cents: mouvements.credits.sum(:amount_cents),
-                             out_cents: mouvements.debits.sum(:amount_cents).abs, net_cents: mouvements.sum(:amount_cents) },
+            id: cash_register.id, name: cash_register.name, structure_id: cash_register.structure_id,
+            balance_cents: all.sum(:amount_cents),
+            total_in_cents: all.credits.sum(:amount_cents), total_out_cents: all.debits.sum(:amount_cents).abs,
+            year: annee, period: period && { from: period.first, to: period.last },
+            period_totals: { count: total, in_cents: transactions.credits.sum(:amount_cents),
+                             out_cents: transactions.debits.sum(:amount_cents).abs, net_cents: transactions.sum(:amount_cents) },
             cap: plafond, capped: total > plafond,
-            movements: mouvements.recent.includes(:cash_account, :reconciled_document).limit(plafond).map { |tx| mouvement_json(tx, clotures) }
+            movements: transactions.recent.includes(:cash_account, :reconciled_document).limit(plafond).map { |tx| mouvement_json(tx, closings) }
           } }
         end
 
@@ -53,20 +53,20 @@ module Api
         def periode_de(structure)
           return nil unless annee
 
-          propre = current_hub.fiscal_years.where(structure_id: structure&.id).where("EXTRACT(YEAR FROM starts_on) = ?", annee).first
-          propre ? propre.range : Date.new(annee).all_year
+          own = current_hub.fiscal_years.where(structure_id: structure&.id).where("EXTRACT(YEAR FROM starts_on) = ?", annee).first
+          own ? own.range : Date.new(annee).all_year
         end
 
-        def mouvement_json(tx, clotures)
+        def mouvement_json(tx, closings)
           TransactionResource.new(tx).to_h.merge(
             direction: tx.direction,
             # Ce que l'écran refuse de changer : la date, le compte et le montant
             # d'un mouvement venu de la banque ou né d'une pièce payée en espèces.
             frozen: (if tx.cash_generated? then "cash_piece" elsif tx.bank_ref.present? then "bank" end),
             # Dans un exercice clôturé, plus rien ne bouge (hors champs libres).
-            fiscal_locked: (verrouille = clotures.any? { |r| r.cover?(tx.date) }),
+            fiscal_locked: (locked = closings.any? { |r| r.cover?(tx.date) }),
             # Un exercice clôturé refuse aussi la suppression.
-            deletable: !verrouille && !tx.reconciled? && !tx.cash_generated?,
+            deletable: !locked && !tx.reconciled? && !tx.cash_generated?,
             # Le badge « Rapproché · nom » de la v1 et sa cible : la fiche de la
             # pièce, ou le trimestre TVA d'une déclaration. Le nom n'est pas
             # tronqué ici : c'est à l'écran de le faire.

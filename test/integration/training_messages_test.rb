@@ -79,12 +79,12 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
     get participant_list_message_path(@list, msg)
     assert_redirected_to "/app/academy/sessions/#{@list.id}/messages/#{msg.id}"
 
-    autre = session!("Taille d'hiver")
-    inscrite = inscrire!(autre, liste!(autre), "Zoé", "zoe@example.com")
-    etranger = Academio::TrainingMessages.compose!(project: autre, author: @user,
+    other = session!("Taille d'hiver")
+    registered = inscrire!(other, liste!(other), "Zoé", "zoe@example.com")
+    foreign = Academio::TrainingMessages.compose!(project: other, author: @user,
       attributes: { subject: "Ailleurs", body: "<p>x</p>" },
-      participant_ids: [ inscrite.recordable_id ], cc_facilitators: false)
-    get participant_list_message_path(@list, etranger)
+      participant_ids: [ registered.recordable_id ], cc_facilitators: false)
+    get participant_list_message_path(@list, foreign)
     assert_response :not_found
   end
 
@@ -182,26 +182,26 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
   end
 
   test "repartir d'un email d'une autre session de la MÊME activité" do
-    autre = session!("Focus mars 2026")
-    inscrire!(autre, liste!(autre), "Ancien", "ancien@example.com")
-    ancien = nil
+    other = session!("Focus mars 2026")
+    inscrire!(other, liste!(other), "Ancien", "ancien@example.com")
+    former = nil
     perform_enqueued_jobs do
-      ancien = Academio::TrainingMessages.compose!(project: autre, author: @user, attributes: { subject: "Infos pratiques 2026", body: "<p>Bottes !</p>" },
-                                                   participant_ids: Academio::TrainingMessages.recipients_for(autre).map { |c| c.participant.id },
+      former = Academio::TrainingMessages.compose!(project: other, author: @user, attributes: { subject: "Infos pratiques 2026", body: "<p>Bottes !</p>" },
+                                                   participant_ids: Academio::TrainingMessages.recipients_for(other).map { |c| c.participant.id },
                                                    cc_facilitators: false)
     end
-    assert ancien.reload.sent?
-    ailleurs = session!("Taille fruitière", type: @hub.training_types.create!(name: "Taille"))
-    inscrire!(ailleurs, liste!(ailleurs), "Zoé", "zoe@example.com")
+    assert former.reload.sent?
+    elsewhere = session!("Taille fruitière", type: @hub.training_types.create!(name: "Taille"))
+    inscrire!(elsewhere, liste!(elsewhere), "Zoé", "zoe@example.com")
     perform_enqueued_jobs do
-      Academio::TrainingMessages.compose!(project: ailleurs, author: @user, attributes: { subject: "Sécateur", body: "<p>x</p>" },
-                                          participant_ids: Academio::TrainingMessages.recipients_for(ailleurs).map { |c| c.participant.id },
+      Academio::TrainingMessages.compose!(project: elsewhere, author: @user, attributes: { subject: "Sécateur", body: "<p>x</p>" },
+                                          participant_ids: Academio::TrainingMessages.recipients_for(elsewhere).map { |c| c.participant.id },
                                           cc_facilitators: false)
     end
 
-    reutilisables = TrainingMessage.reusable_for(@activity).map(&:subject)
-    assert_includes reutilisables, "Infos pratiques 2026"
-    assert_not_includes reutilisables, "Sécateur", "une autre activité ne se propose pas"
+    reusable = TrainingMessage.reusable_for(@activity).map(&:subject)
+    assert_includes reusable, "Infos pratiques 2026"
+    assert_not_includes reusable, "Sécateur", "une autre activité ne se propose pas"
   end
 
   test "un email ne se compose pas sans destinataire" do
@@ -213,11 +213,11 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
   end
 
   test "une session d'un autre hub est introuvable" do
-    autre_hub = hubs(:catalunya)
+    other_hub = hubs(:catalunya)
 
-    projet = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "academy", creator: users(:one), access: "all_access")
-    liste = projet.install_tool!(kind: "participant_list", name: "Participants", creator: users(:one)).root_recording
-    get new_participant_list_message_path(liste)
+    project = Project.create!(hub: other_hub, name: "Ailleurs", kind: "academy", creator: users(:one), access: "all_access")
+    list = project.install_tool!(kind: "participant_list", name: "Participants", creator: users(:one)).root_recording
+    get new_participant_list_message_path(list)
     assert_response :not_found
   end
 
@@ -232,17 +232,17 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
   end
 
   def session!(name, type: @type)
-    projet = Project.create!(hub: @hub, name: name, kind: "academy", academy_status: "confirmed",
+    project = Project.create!(hub: @hub, name: name, kind: "academy", academy_status: "confirmed",
                              registration_mode: "closed", creator: @user, access: "invite_only", training_type: type)
-    projet.project_memberships.create!(user: @user)
-    projet
+    project.project_memberships.create!(user: @user)
+    project
   end
 
-  def liste!(projet) = projet.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+  def liste!(project) = project.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
 
-  def inscrire!(projet, liste, prenom, email, status: "confirmed")
-    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Martin", email: email)
-    Recording.compose!(bucket: projet, creator: @user, parent: liste,
+  def inscrire!(project, list, first_name, email, status: "confirmed")
+    contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Martin", email: email)
+    Recording.compose!(bucket: project, creator: @user, parent: list,
       recordable: Participant.new(contact: contact, status: status, source: "manual"), title: contact.display_name)
   end
 

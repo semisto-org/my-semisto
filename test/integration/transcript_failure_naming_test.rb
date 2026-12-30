@@ -76,9 +76,9 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
   end
 
   test "les cinq phrases sont distinctes — sinon nommer ne sert à rien" do
-    phrases = CODES.map { |c| I18n.t("meeting_transcript.echec.#{c}") }
-    assert_equal phrases.uniq.size, phrases.size
-    assert(phrases.none? { |p| p.start_with?("translation missing") })
+    sentences = CODES.map { |c| I18n.t("meeting_transcript.echec.#{c}") }
+    assert_equal sentences.uniq.size, sentences.size
+    assert(sentences.none? { |p| p.start_with?("translation missing") })
   end
 
   test "un code inconnu retombe sur le générique, jamais sur une clé nue" do
@@ -138,19 +138,19 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
     get "/api/v1/recordings/#{@recording.id}/transcript",
         headers: { "Authorization" => "Bearer #{admin_token}" }
     assert_response :success
-    corps = JSON.parse(response.body)["transcript"]
-    assert_equal "diarization_failed", corps["error_code"]
-    assert_equal "sherpa-onnx: embedding model not found", corps["error_detail"]
+    body = JSON.parse(response.body)["transcript"]
+    assert_equal "diarization_failed", body["error_code"]
+    assert_equal "sherpa-onnx: embedding model not found", body["error_detail"]
 
-    membre_token = ApiToken.create!(user: @membre, hub: @hub, name: "cli-membre").raw_token
+    token_member = ApiToken.create!(user: @membre, hub: @hub, name: "cli-membre").raw_token
     get "/api/v1/recordings/#{@recording.id}/transcript",
-        headers: { "Authorization" => "Bearer #{membre_token}" }
+        headers: { "Authorization" => "Bearer #{token_member}" }
     assert_response :success
-    corps = JSON.parse(response.body)["transcript"]
+    body = JSON.parse(response.body)["transcript"]
     # Le code reste lisible par tous — c'est lui qui porte le diagnostic ; seule
     # la sortie brute du serveur est gardée.
-    assert_equal "diarization_failed", corps["error_code"]
-    assert_nil corps["error_detail"]
-    assert corps.key?("error_detail"), "la clé existe toujours : c'est sa valeur qui est gardée"
+    assert_equal "diarization_failed", body["error_code"]
+    assert_nil body["error_detail"]
+    assert body.key?("error_detail"), "la clé existe toujours : c'est sa valeur qui est gardée"
   end
 end

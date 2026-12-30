@@ -297,35 +297,35 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
   # Michael, 2026-11-16 — « Nouveautés pour toi » groupées PAR PROJET : le nom
   # du projet en tête de groupe, et un « Tout marquer lu » par projet.
   test "les nouveautés se groupent par projet, le projet en en-tête" do
-    autre = Project.create!(hub: @wallonie, name: "Verger d'Erpent", kind: "circle", creator: @one)
-    autre.project_memberships.create!(user: @one)
-    board = autre.install_tool!(kind: "message_board", creator: @one).root_recording
-    sujet = Recording.compose!(bucket: autre, creator: @two, parent: board, recordable: Message.new, title: "Taille d'hiver")
+    other = Project.create!(hub: @wallonie, name: "Verger d'Erpent", kind: "circle", creator: @one)
+    other.project_memberships.create!(user: @one)
+    board = other.install_tool!(kind: "message_board", creator: @one).root_recording
+    topic = Recording.compose!(bucket: other, creator: @two, parent: board, recordable: Message.new, title: "Taille d'hiver")
     Notification.create!(recipient: @one, actor: @two, recording: @message, kind: "comment")
-    Notification.create!(recipient: @one, actor: @two, recording: sujet, kind: "comment")
+    Notification.create!(recipient: @one, actor: @two, recording: topic, kind: "comment")
     Notification.create!(recipient: @one, actor: @two, recording: @message, kind: "message")
 
     get panneau_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-section-new-for-you] [data-testid=notif-group]", 2
     assert_select "##{Notification.group_dom_id(@project.id)} [data-testid=notif-item]", 2
-    assert_select "##{Notification.group_dom_id(autre.id)} [data-testid=notif-group-project]", text: /Verger d'Erpent/
-    assert_select "##{Notification.group_dom_id(autre.id)} [data-testid=notif-group-mark-read]", 1
+    assert_select "##{Notification.group_dom_id(other.id)} [data-testid=notif-group-project]", text: /Verger d'Erpent/
+    assert_select "##{Notification.group_dom_id(other.id)} [data-testid=notif-group-mark-read]", 1
     # Dans un groupe, la ligne ne répète pas le projet.
     assert_select "[data-testid=notif-section-new-for-you] [data-testid=notif-project]", 0
   end
 
   test "« Tout marquer lu » d'un projet ne lit que ce projet" do
-    autre = Project.create!(hub: @wallonie, name: "Verger d'Erpent", kind: "circle", creator: @one)
-    board = autre.install_tool!(kind: "message_board", creator: @one).root_recording
-    sujet = Recording.compose!(bucket: autre, creator: @two, parent: board, recordable: Message.new, title: "Taille d'hiver")
-    ici = Notification.create!(recipient: @one, actor: @two, recording: @message, kind: "comment")
-    ailleurs = Notification.create!(recipient: @one, actor: @two, recording: sujet, kind: "comment")
+    other = Project.create!(hub: @wallonie, name: "Verger d'Erpent", kind: "circle", creator: @one)
+    board = other.install_tool!(kind: "message_board", creator: @one).root_recording
+    topic = Recording.compose!(bucket: other, creator: @two, parent: board, recordable: Message.new, title: "Taille d'hiver")
+    here = Notification.create!(recipient: @one, actor: @two, recording: @message, kind: "comment")
+    elsewhere = Notification.create!(recipient: @one, actor: @two, recording: topic, kind: "comment")
 
     post read_all_notifications_path(group: @project.id), headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_response :success
-    assert ici.reload.read?, "le projet visé est lu"
-    assert ailleurs.reload.unread?, "l'autre projet reste à lire"
+    assert here.reload.read?, "le projet visé est lu"
+    assert elsewhere.reload.unread?, "l'autre projet reste à lire"
     assert_select "turbo-stream[action=remove][targets=?]", ".#{Notification.group_dom_id(@project.id).tr('_', '-')}"
   end
 
@@ -334,12 +334,12 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     cat_board = cat_project.install_tool!(kind: "message_board", name: "Avisos", creator: @one)
     cat_msg = Recording.compose!(bucket: cat_project, creator: @one, parent: cat_board.root_recording,
                                  recordable: Message.new, title: "Tema catala")
-    la_bas = Notification.create!(recipient: @one, actor: @two, recording: cat_msg, kind: "comment")
-    ici = Notification.create!(recipient: @one, actor: @two, recording: @message, kind: "comment")
+    over_there = Notification.create!(recipient: @one, actor: @two, recording: cat_msg, kind: "comment")
+    here = Notification.create!(recipient: @one, actor: @two, recording: @message, kind: "comment")
 
     post read_all_notifications_path
-    assert ici.reload.read?
-    assert la_bas.reload.unread?, "la Catalogne garde ses nouveautés pour quand on y passe"
+    assert here.reload.read?
+    assert over_there.reload.unread?, "la Catalogne garde ses nouveautés pour quand on y passe"
   end
 
   # 2026-09-15 — marquer lu depuis la sidebar ne recharge PAS la page : Turbo

@@ -24,9 +24,9 @@ module Api
       # un second POST retrouve la note existante et la réécrit — idempotent.
       def create
         note = entry.meeting_notes.find_or_initialize_by(user_id: Current.user.id)
-        nouvelle = note.new_record?
+        new = note.new_record?
         note.update!(body: params.require(:body))
-        render json: { meeting_note: serialize(note) }, status: (nouvelle ? :created : :ok)
+        render json: { meeting_note: serialize(note) }, status: (new ? :created : :ok)
       rescue ActiveRecord::RecordNotUnique
         retry
       end
@@ -48,15 +48,15 @@ module Api
       def import
         document = WordImport.lire!(params[:file])
         note = entry.meeting_notes.find_or_initialize_by(user_id: Current.user.id)
-        nouvelle = note.new_record?
+        new = note.new_record?
         note.update!(body: corps_importe(note, document))
         render json: { meeting_note: serialize(note.reload), warnings: document.warnings },
-               status: (nouvelle ? :created : :ok)
+               status: (new ? :created : :ok)
       rescue ActiveRecord::RecordNotUnique
         retry
       rescue WordImport::Error => e
-        code, statut = ERREURS.fetch(e.class, [ "unreadable_docx", :unprocessable_entity ])
-        render_error(code, statut)
+        code, status = ERREURS.fetch(e.class, [ "unreadable_docx", :unprocessable_entity ])
+        render_error(code, status)
       end
 
       private

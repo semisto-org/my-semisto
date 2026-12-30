@@ -20,10 +20,10 @@ class ApiMeetingTypesTest < ActionDispatch::IntegrationTest
     @auth_deux = { "Authorization" => "Bearer #{ApiToken.create!(user: @deux, hub: @hub, name: "cli-deux").raw_token}" }
   end
 
-  def editer!(titre, quand, projet: @project, calendrier: @schedule)
+  def editer!(title, at_time, projet: @project, calendrier: @schedule)
     recording = Recording.compose!(bucket: projet, creator: @un, parent: calendrier,
-                                   recordable: ScheduleEntry.new(starts_at: quand, meeting_type: @type),
-                                   title: titre)
+                                   recordable: ScheduleEntry.new(starts_at: at_time, meeting_type: @type),
+                                   title: title)
     recording.recordable
   end
 
@@ -36,11 +36,11 @@ class ApiMeetingTypesTest < ActionDispatch::IntegrationTest
   end
 
   test "GET /meeting_types/:id sert les éditions, leur taux de complétion et le registre des décisions" do
-    juin = editer!("Semisto Day — été", 60.days.ago)
-    septembre = editer!("Semisto Day — automne", 10.days.ago)
-    juin.meeting_actions.create!(body: "Recompter la caisse", created_by: @un).settle!
-    juin.meeting_actions.create!(body: "Signer le devis", created_by: @un)
-    juin.update!(minutes: "<h2>Décisions</h2><ul><li>Un second devis avant signature.</li></ul>")
+    june = editer!("Semisto Day — été", 60.days.ago)
+    september = editer!("Semisto Day — automne", 10.days.ago)
+    june.meeting_actions.create!(body: "Recompter la caisse", created_by: @un).settle!
+    june.meeting_actions.create!(body: "Signer le devis", created_by: @un)
+    june.update!(minutes: "<h2>Décisions</h2><ul><li>Un second devis avant signature.</li></ul>")
 
     get "/api/v1/meeting_types/#{@type.id}", headers: @auth_un
     assert_response :success
@@ -48,38 +48,38 @@ class ApiMeetingTypesTest < ActionDispatch::IntegrationTest
 
     assert_equal 2, payload["total_actions"]
     assert_equal 1, payload["settled_actions"]
-    assert_equal [ septembre.id, juin.id ], payload["editions"].map { |e| e["schedule_entry_id"] },
+    assert_equal [ september.id, june.id ], payload["editions"].map { |e| e["schedule_entry_id"] },
       "la plus récente d'abord, comme à l'écran"
 
-    edition_juin = payload["editions"].find { |e| e["schedule_entry_id"] == juin.id }
-    assert_equal 2, edition_juin["actions_total"]
-    assert_equal 1, edition_juin["actions_settled"]
-    assert_equal 1, edition_juin["actions_outstanding"]
-    assert_equal 50, edition_juin["completion_percent"]
+    edition_june = payload["editions"].find { |e| e["schedule_entry_id"] == june.id }
+    assert_equal 2, edition_june["actions_total"]
+    assert_equal 1, edition_june["actions_settled"]
+    assert_equal 1, edition_june["actions_outstanding"]
+    assert_equal 50, edition_june["completion_percent"]
 
     assert_equal 1, payload["decisions"].size
     assert_equal "Un second devis avant signature.", payload["decisions"].first["decision"]
-    assert_equal juin.recording.id, payload["decisions"].first["recording_id"]
+    assert_equal june.recording.id, payload["decisions"].first["recording_id"]
   end
 
   test "les éditions d'un projet fermé ne fuient pas par l'API" do
-    ouverte = editer!("Semisto Day — ouvert", 20.days.ago)
-    ferme = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @un, access: "invite_only")
-    calendrier = ferme.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
-    editer!("Semisto Day — fermé", 10.days.ago, projet: ferme, calendrier: calendrier)
+    open = editer!("Semisto Day — ouvert", 20.days.ago)
+    closed = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @un, access: "invite_only")
+    calendar = closed.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
+    editer!("Semisto Day — fermé", 10.days.ago, projet: closed, calendrier: calendar)
 
     get "/api/v1/meeting_types/#{@type.id}", headers: @auth_deux
     assert_response :success
     editions = JSON.parse(response.body)["meeting_type"]["editions"]
-    assert_equal [ ouverte.id ], editions.map { |e| e["schedule_entry_id"] },
+    assert_equal [ open.id ], editions.map { |e| e["schedule_entry_id"] },
       "l'API ne donne jamais plus que l'UI au même utilisateur"
   end
 
   test "un type d'un autre hub est introuvable" do
-    autre_hub = Hub.create!(name: "Bruxelles", slug: "bxl-t10")
-    etranger = autre_hub.meeting_types.create!(name: "Comité")
+    other_hub = Hub.create!(name: "Bruxelles", slug: "bxl-t10")
+    foreign = other_hub.meeting_types.create!(name: "Comité")
 
-    get "/api/v1/meeting_types/#{etranger.id}", headers: @auth_un
+    get "/api/v1/meeting_types/#{foreign.id}", headers: @auth_un
     assert_response :not_found
   end
 

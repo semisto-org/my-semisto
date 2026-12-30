@@ -21,9 +21,9 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
   MOBILE_390 = [ 390, 844 ].freeze
 
   class ClientDeSonde < ImmichClient
-    def initialize(medias)
+    def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
-      @medias = medias
+      @medias = media
     end
 
     def configured? = true
@@ -108,11 +108,11 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
     nil
   end
 
-  def capture!(nom)
-    chemin = Rails.root.join("tmp/screenshots/#{nom}.png")
-    FileUtils.mkdir_p(chemin.dirname)
-    page.save_screenshot(chemin)
-    chemin
+  def capture!(name)
+    path = Rails.root.join("tmp/screenshots/#{name}.png")
+    FileUtils.mkdir_p(path.dirname)
+    page.save_screenshot(path)
+    path
   end
 
   # On ouvre par la LIGNE D'ALBUM et non par l'épingle du plan. Mesuré ici, et
@@ -135,15 +135,15 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
   # que seule une capture a montré. L'assertion le rend impossible à refaire en
   # silence : on compare les DEUX bas, celui du bloc et celui de la modale.
   def assert_bloc_des_liens_dans_le_pli!
-    deborde = page.evaluate_script(<<~JS)
+    overflowed = page.evaluate_script(<<~JS)
       (() => {
         const boite = document.querySelector('[data-testid=worksite-viewer]').getBoundingClientRect()
         const bloc = document.querySelector('[data-testid=viewer-links]').getBoundingClientRect()
         return Math.round(bloc.bottom - boite.bottom)
       })()
     JS
-    assert deborde <= 0,
-           "« Ce que montre cette photo » dépasse de #{deborde} px sous le pli de la modale — " \
+    assert overflowed <= 0,
+           "« Ce que montre cette photo » dépasse de #{overflowed} px sous le pli de la modale — " \
            "le geste existe mais personne ne le voit"
   end
 
@@ -181,10 +181,10 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
       js_click "[data-testid=viewer-link-submit]"
 
       # L'ORACLE EST EN BASE, et il porte l'identifiant de la photo OUVERTE.
-      lien = attendre_en_base!("le rattachement n'a pas atterri") do
+      link = attendre_en_base!("le rattachement n'a pas atterri") do
         WorksitePhotoLink.find_by(subject_recording_id: @mare.id)
       end
-      assert_equal "asset-deux", lien.asset_id,
+      assert_equal "asset-deux", link.asset_id,
                    "le formulaire a rattaché une autre photo que celle qu'on regardait"
 
       # Et l'écran revient en le NOMMANT, sur la bonne photo. On repart d'une
@@ -203,15 +203,15 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
       # Le panneau s'ouvre par l'URL de l'éditeur, comme après une pose.
       visit project_conception_editor_path(@design, feature: @mare.id)
       assert_selector "[data-testid=subject-photos]", wait: ATTENTE_SERVEUR
-      assert_selector "[data-testid=subject-photo-#{lien.recording.id}]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=subject-photo-#{link.recording.id}]", wait: ATTENTE_SERVEUR
       capture! "1051-p2-autre-bord-desktop-1440"
     end
   end
 
   test "à 390 px, la visionneuse nomme ce que la photo montre et le geste reste atteignable" do
-    WorksitePhotoLink.create!(asset_id: "asset-un", subject_recording: @pommier).then do |lien|
+    WorksitePhotoLink.create!(asset_id: "asset-un", subject_recording: @pommier).then do |link|
       Recording.compose!(bucket: @design, creator: @user, parent: @concept,
-                         recordable: lien, title: lien.recording_title)
+                         recordable: link, title: link.recording_title)
     end
 
     avec_immich do

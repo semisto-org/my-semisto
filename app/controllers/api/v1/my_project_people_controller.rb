@@ -14,12 +14,12 @@ module Api
       before_action :require_screen!, only: :access
 
       def show
-        projet = AccueilDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
-        Current.hub = projet.hub
+        project = AccueilDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
 
-        render json: { project_people: PersonnesDuProjet.new(Current.user, projet).as_json }
+        render json: { project_people: PersonnesDuProjet.new(Current.user, project).as_json }
       end
 
       # PATCH /my/projects/{project_id}/people/access : la bascule `invite_only` /
@@ -27,21 +27,21 @@ module Api
       # que la v1 : admin du hub (c'est lui qui voit le lien), jamais le QG, qui
       # reste ouvert à tout le hub.
       def access
-        projet = AccueilDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
-        Current.hub = projet.hub
+        project = AccueilDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
         require_api_admin!
         return if performed?
 
-        acces = params[:access].to_s
-        return render_error("invalid_access", :unprocessable_content, field: "access") unless Project::ACCESSES.include?(acces)
-        if acces != "all_access" && projet.hq?
+        access = params[:access].to_s
+        return render_error("invalid_access", :unprocessable_content, field: "access") unless Project::ACCESSES.include?(access)
+        if access != "all_access" && project.hq?
           return render_error("hq_access_fixed", :unprocessable_content, field: "access")
         end
 
-        projet.update!(access: acces)
-        render json: { project_people: PersonnesDuProjet.new(Current.user, projet.reload).as_json }
+        project.update!(access: access)
+        render json: { project_people: PersonnesDuProjet.new(Current.user, project.reload).as_json }
       end
     end
   end

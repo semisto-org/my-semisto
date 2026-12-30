@@ -151,36 +151,36 @@ class ContactMergeTest < ActiveSupport::TestCase
   test "merge moves revenues, supplier expenses and design holdings to the winner" do
     base = { amount_excl_vat_cents: 6000, vat_rate: "exempt", status: "received",
              date: Date.new(2026, 7, 27), received_at: Date.new(2026, 7, 27) }
-    recette = @hub.revenues.create!(base.merge(name: "Inscription — Focus", contact: @loser))
-    depense = @hub.expenses.create!(name: "Facture", vat_rate: "21", amount_excl_vat_cents: 1000,
+    revenue = @hub.revenues.create!(base.merge(name: "Inscription — Focus", contact: @loser))
+    expense = @hub.expenses.create!(name: "Facture", vat_rate: "21", amount_excl_vat_cents: 1000,
                                     invoice_date: Date.current, supplier_contact_id: @loser.id)
     design = Project.create!(hub: @hub, name: "Les Griants", kind: "design", creator: @actor, access: "all_access")
-    deux_fois = Project.create!(hub: @hub, name: "Le Verger", kind: "design", creator: @actor, access: "all_access")
+    two_time = Project.create!(hub: @hub, name: "Le Verger", kind: "design", creator: @actor, access: "all_access")
     ProjectHolder.create!(project: design, contact: @loser, primary: true)
-    ProjectHolder.create!(project: deux_fois, contact: @loser, primary: true)
-    ProjectHolder.create!(project: deux_fois, contact: @winner)
+    ProjectHolder.create!(project: two_time, contact: @loser, primary: true)
+    ProjectHolder.create!(project: two_time, contact: @winner)
 
     @winner.merge_into!(@loser, actor: @actor)
 
-    assert_equal @winner.id, recette.reload.contact_id
-    assert_equal @winner.id, depense.reload.supplier_contact_id
+    assert_equal @winner.id, revenue.reload.contact_id
+    assert_equal @winner.id, expense.reload.supplier_contact_id
     assert_equal [ @winner.id ], design.project_holders.pluck(:contact_id)
-    assert_equal [ [ @winner.id, true ] ], deux_fois.project_holders.pluck(:contact_id, :primary)
+    assert_equal [ [ @winner.id, true ] ], two_time.project_holders.pluck(:contact_id, :primary)
   end
 
   test "merge fills the winner's blank fields and member link, never overwrites" do
     member = Member.create!(email: "lea.dup@example.com", name: "Lea")
-    sans_adresse = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Martin", region: "Namur")
+    without_address = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Martin", region: "Namur")
     @loser.update!(phone: "0475 12 34 56", region: "Liège", member: member, notes: "<p>Vue au Focus</p>")
 
-    sans_adresse.merge_into!(@loser, actor: @actor)
+    without_address.merge_into!(@loser, actor: @actor)
 
-    sans_adresse.reload
-    assert_equal "lea.dup@example.com", sans_adresse.email
-    assert_equal "0475 12 34 56", sans_adresse.phone
-    assert_equal "Namur", sans_adresse.region, "un champ rempli n'est jamais écrasé"
-    assert_equal member.id, sans_adresse.member_id
-    assert_includes sans_adresse.notes.to_plain_text, "Vue au Focus"
+    without_address.reload
+    assert_equal "lea.dup@example.com", without_address.email
+    assert_equal "0475 12 34 56", without_address.phone
+    assert_equal "Namur", without_address.region, "un champ rempli n'est jamais écrasé"
+    assert_equal member.id, without_address.member_id
+    assert_includes without_address.notes.to_plain_text, "Vue au Focus"
   end
 
   test "merge keeps the loser's different e-mail and phone in the winner's notes" do
@@ -203,51 +203,51 @@ class ContactMergeTest < ActiveSupport::TestCase
   test "merge moves the subsidies the loser funded to the winner" do
     winner = @hub.contacts.create!(kind: "organisation", organisation_name: "Région Exemple")
     loser = @hub.contacts.create!(kind: "organisation", organisation_name: "Region Exemple (doublon)")
-    subside = @hub.subsidies.create!(structure: structures(:semisto_asbl), funder: loser, title: "Haies (essai)", status: "granted",
+    subsidy = @hub.subsidies.create!(structure: structures(:semisto_asbl), funder: loser, title: "Haies (essai)", status: "granted",
                                      granted_cents: 1_000_00, report_due_on: Date.new(2027, 3, 31))
     winner.merge_into!(loser, actor: @actor)
-    assert_equal winner.id, subside.reload.funder_id
+    assert_equal winner.id, subsidy.reload.funder_id
   end
 
   test "merge moves the loser's comments and subscribers under the winner's recording" do
-    autre = users(:two)
-    commentaire = @loser.recording_for_spine.comment!(creator: autre, body: "<p>Vue au marché</p>", summon: false)
+    other = users(:two)
+    comment = @loser.recording_for_spine.comment!(creator: other, body: "<p>Vue au marché</p>", summon: false)
     @winner.recording_for_spine.subscribe!(@actor)
 
     @winner.merge_into!(@loser, actor: @actor)
 
-    assert_equal @winner.recording.id, commentaire.reload.parent_id
-    assert_equal "Vue au marché", commentaire.recordable.body.to_plain_text.strip, "le texte du commentaire est intact"
-    assert @winner.recording.subscriptions.exists?(user_id: autre.id)
+    assert_equal @winner.recording.id, comment.reload.parent_id
+    assert_equal "Vue au marché", comment.recordable.body.to_plain_text.strip, "le texte du commentaire est intact"
+    assert @winner.recording.subscriptions.exists?(user_id: other.id)
     assert_equal 1, @winner.recording.subscriptions.where(user_id: @actor.id).count
   end
 
   # C3 (relecture migration de données) : les rôles Academy sont des listes
   # d'ids en jsonb, sans clé étrangère. La fiche gardée les reprend.
   test "merge moves the loser out of a project's access and facilitator lists, without duplicates" do
-    projet = Project.create!(hub: @hub, name: "Stage taille (essai)", kind: "academy", creator: @actor)
-    projet.update_columns(access_contact_ids: [ @loser.id, 999_999 ], facilitator_ids: [ @winner.id, @loser.id ])
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Ailleurs (essai)", kind: "academy", creator: @actor)
-    ailleurs.update_columns(access_contact_ids: [ @loser.id ])
+    project = Project.create!(hub: @hub, name: "Stage taille (essai)", kind: "academy", creator: @actor)
+    project.update_columns(access_contact_ids: [ @loser.id, 999_999 ], facilitator_ids: [ @winner.id, @loser.id ])
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs (essai)", kind: "academy", creator: @actor)
+    elsewhere.update_columns(access_contact_ids: [ @loser.id ])
 
     @winner.merge_into!(@loser, actor: @actor)
 
-    projet.reload
-    assert_equal [ @winner.id, 999_999 ], projet.access_contact_ids
-    assert_equal [ @winner.id ], projet.facilitator_ids, "la fiche gardée y était déjà : pas de doublon"
-    assert_equal [ @loser.id ], ailleurs.reload.access_contact_ids, "un projet d'un autre hub n'est pas touché"
+    project.reload
+    assert_equal [ @winner.id, 999_999 ], project.access_contact_ids
+    assert_equal [ @winner.id ], project.facilitator_ids, "la fiche gardée y était déjà : pas de doublon"
+    assert_equal [ @loser.id ], elsewhere.reload.access_contact_ids, "un projet d'un autre hub n'est pas touché"
   end
 
   test "merge moves the loser out of a session's facilitators" do
-    projet = Project.create!(hub: @hub, name: "Formation (essai)", kind: "academy", creator: @actor)
-    seance = Recording.compose!(bucket: projet, creator: @actor, parent: nil,
+    project = Project.create!(hub: @hub, name: "Formation (essai)", kind: "academy", creator: @actor)
+    class_session = Recording.compose!(bucket: project, creator: @actor, parent: nil,
                                 recordable: ScheduleEntry.new(starts_at: 3.days.from_now.change(hour: 10), ends_at: 3.days.from_now.change(hour: 12)),
                                 title: "Séance (essai)").recordable
-    seance.update_columns(facilitator_ids: [ @loser.id ])
+    class_session.update_columns(facilitator_ids: [ @loser.id ])
 
     @winner.merge_into!(@loser, actor: @actor)
 
-    assert_equal [ @winner.id ], seance.reload.facilitator_ids
+    assert_equal [ @winner.id ], class_session.reload.facilitator_ids
   end
 
   test "merge moves the loser out of a training type's trainers, keeping strings and order" do
@@ -262,20 +262,20 @@ class ContactMergeTest < ActiveSupport::TestCase
   test "merge notes a different member of the loser" do
     @winner.update!(member: members(:one_member))
     @loser.update!(member: members(:two_member))
-    nom = members(:two_member).name
+    name = members(:two_member).name
 
     @winner.merge_into!(@loser, actor: @actor)
 
     assert_equal members(:one_member).id, @winner.reload.member_id
-    assert_includes @winner.notes.to_plain_text, "Autre membre (fiche fusionnée) : #{nom}"
+    assert_includes @winner.notes.to_plain_text, "Autre membre (fiche fusionnée) : #{name}"
   end
 
   test "merge moves the boosts, bookmarks and incoming references of the loser's record" do
-    autre = users(:two)
+    other = users(:two)
     theirs = @loser.recording_for_spine
     mine = @winner.recording_for_spine
-    theirs.boosts.create!(booster: autre, content: "👍")
-    theirs.bookmarks.create!(user: autre)
+    theirs.boosts.create!(booster: other, content: "👍")
+    theirs.bookmarks.create!(user: other)
     theirs.bookmarks.create!(user: @actor)
     mine.bookmarks.create!(user: @actor)
     source = Recording.compose!(bucket: mine.bucket, creator: @actor, parent: nil, recordable: Message.new(body: "<p>x</p>"), title: "Renvoi (essai)")
@@ -284,44 +284,44 @@ class ContactMergeTest < ActiveSupport::TestCase
     @winner.merge_into!(@loser, actor: @actor)
 
     assert_equal 1, mine.boosts.count
-    assert_equal [ @actor.id, autre.id ].sort, mine.bookmarks.pluck(:user_id).sort
+    assert_equal [ @actor.id, other.id ].sort, mine.bookmarks.pluck(:user_id).sort
     assert RecordingReference.exists?(source_recording_id: source.id, target_recording_id: mine.id)
   end
 
   test "liens_par_contact counts Academy roles, funded subsidies and comments, so the screen proposes the right record" do
-    projet = Project.create!(hub: @hub, name: "Stage (compte)", kind: "academy", creator: @actor)
-    projet.update_columns(access_contact_ids: [ @loser.id ], facilitator_ids: [ @loser.id.to_s ])
+    project = Project.create!(hub: @hub, name: "Stage (compte)", kind: "academy", creator: @actor)
+    project.update_columns(access_contact_ids: [ @loser.id ], facilitator_ids: [ @loser.id.to_s ])
     @hub.training_types.create!(name: "Type (compte)").update_columns(trainer_ids: [ @loser.id ])
     @hub.subsidies.create!(structure: structures(:semisto_asbl), funder: @loser, title: "Haies (compte)", status: "granted",
                            granted_cents: 1_000_00, report_due_on: Date.new(2027, 3, 31))
     @loser.recording_for_spine.comment!(creator: users(:two), body: "<p>Vue</p>", summon: false)
 
-    liens = ContactDoublons.liens_par_contact([ @winner.id, @loser.id ])
+    links = ContactDoublons.liens_par_contact([ @winner.id, @loser.id ])
 
-    assert_equal 3, liens[@loser.id][:roles]
-    assert_equal 1, liens[@loser.id][:subsides]
-    assert_equal 1, liens[@loser.id][:commentaires]
-    assert_equal 0, liens[@winner.id][:roles]
-    assert_equal 0, liens[@winner.id][:factures]
+    assert_equal 3, links[@loser.id][:roles]
+    assert_equal 1, links[@loser.id][:subsides]
+    assert_equal 1, links[@loser.id][:commentaires]
+    assert_equal 0, links[@winner.id][:roles]
+    assert_equal 0, links[@winner.id][:factures]
   end
 
   test "transaction_rejouable rejoue une fois après un plan préparé périmé" do
-    tentatives = 0
+    attempts = 0
     Contact.transaction_rejouable do
-      tentatives += 1
-      raise ActiveRecord::PreparedStatementCacheExpired, "cached plan must not change result type" if tentatives == 1
+      attempts += 1
+      raise ActiveRecord::PreparedStatementCacheExpired, "cached plan must not change result type" if attempts == 1
     end
-    assert_equal 2, tentatives
+    assert_equal 2, attempts
   end
 
   test "transaction_rejouable ne rejoue qu'une fois" do
-    tentatives = 0
+    attempts = 0
     assert_raises(ActiveRecord::PreparedStatementCacheExpired) do
       Contact.transaction_rejouable do
-        tentatives += 1
+        attempts += 1
         raise ActiveRecord::PreparedStatementCacheExpired, "toujours périmé"
       end
     end
-    assert_equal 2, tentatives
+    assert_equal 2, attempts
   end
 end

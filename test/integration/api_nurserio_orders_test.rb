@@ -74,8 +74,8 @@ class ApiNurserioOrdersTest < ActionDispatch::IntegrationTest
   end
 
   test "sans scope nurserio : 403" do
-    nu = ApiToken.create!(user: users(:two), hub: @hub, name: "nu")
-    get "/api/v1/nurserio/orders", headers: { "Authorization" => "Bearer #{nu.raw_token}" }
+    bare = ApiToken.create!(user: users(:two), hub: @hub, name: "nu")
+    get "/api/v1/nurserio/orders", headers: { "Authorization" => "Bearer #{bare.raw_token}" }
     assert_response :forbidden
   end
 end

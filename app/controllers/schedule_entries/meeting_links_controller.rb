@@ -42,8 +42,8 @@ module ScheduleEntries
     # La liste nominative de ce qui manque part dans le LOG, pas à l'écran :
     # elle sert au diagnostic, et une personne en réunion n'a rien à faire d'un
     # chemin de fichier. `GoogleMeet::Config.missing` la donne en une commande.
-    def pas_configure(erreur)
-      Rails.logger.warn("[GoogleMeet] non configuré : #{erreur.missing.join(' · ')}")
+    def pas_configure(error)
+      Rails.logger.warn("[GoogleMeet] non configuré : #{error.missing.join(' · ')}")
       renvoyer(alert: t("meeting_link.erreur_non_configure"))
     end
 
@@ -51,9 +51,9 @@ module ScheduleEntries
     # (« le jeton de rafraîchissement n'est plus valable », « le jeton n'a pas le
     # droit de créer des espaces Meet ») — et il ne peut pas porter un secret :
     # le caviardage est posé à la racine de `GoogleMeet::Error`.
-    def google_refuse(erreur)
-      Rails.logger.warn("[GoogleMeet] refus de Google : #{erreur.message}")
-      renvoyer(alert: t("meeting_link.erreur_google", detail: erreur.message))
+    def google_refuse(error)
+      Rails.logger.warn("[GoogleMeet] refus de Google : #{error.message}")
+      renvoyer(alert: t("meeting_link.erreur_google", detail: error.message))
     end
   end
 end

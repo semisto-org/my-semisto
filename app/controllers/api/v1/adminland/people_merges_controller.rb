@@ -45,11 +45,11 @@ module Api
             end
           found = found.order(:first_name, :last_name, :id).limit(RESULTS_MAX + 1).to_a
           shown = found.first(RESULTS_MAX)
-          hors = User.merge_out_of_reach(actor: Current.user, hub: current_hub, people: shown).map(&:id)
+          outside = User.merge_out_of_reach(actor: Current.user, hub: current_hub, people: shown).map(&:id)
           render json: {
             people_merges: {
               query: query,
-              results: shown.map { |u| person_json(u, hors_portee: hors.include?(u.id)) },
+              results: shown.map { |u| person_json(u, hors_portee: outside.include?(u.id)) },
               truncated: found.size > RESULTS_MAX,
               results_max: RESULTS_MAX
             }
@@ -64,10 +64,10 @@ module Api
           absorbed = people.find(params.require(:absorbed_id))
           return render_error("same_person", :unprocessable_content, message: I18n.t("ui.merge_people_same")) if survivor == absorbed
 
-          ailleurs = User.merge_out_of_reach(actor: Current.user, hub: current_hub, people: [ survivor, absorbed ])
-          if ailleurs.any?
-            return render_error("needs_superadmin", :forbidden, people: ailleurs.map(&:id),
-                                message: I18n.t("ui.merge_people_needs_superadmin", people: ailleurs.map(&:display_name).join(", ")))
+          elsewhere = User.merge_out_of_reach(actor: Current.user, hub: current_hub, people: [ survivor, absorbed ])
+          if elsewhere.any?
+            return render_error("needs_superadmin", :forbidden, people: elsewhere.map(&:id),
+                                message: I18n.t("ui.merge_people_needs_superadmin", people: elsewhere.map(&:display_name).join(", ")))
           end
 
           if ActiveModel::Type::Boolean.new.cast(params[:dry_run])

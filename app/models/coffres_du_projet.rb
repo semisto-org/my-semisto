@@ -8,8 +8,8 @@ class CoffresDuProjet
 
   attr_reader :projet, :hub
 
-  def initialize(projet, hub)
-    @projet = projet
+  def initialize(project, hub)
+    @projet = project
     @hub = hub
   end
 
@@ -25,23 +25,23 @@ class CoffresDuProjet
   def dossier!(id)
     return racines.first || raise(ActiveRecord::RecordNotFound) if id.blank?
 
-    dossier = Recording.where(bucket: projet, recordable_type: "Vault").where.not(status: "trashed").find(id)
-    raise ActiveRecord::RecordNotFound unless rattache?(dossier)
+    folder = Recording.where(bucket: projet, recordable_type: "Vault").where.not(status: "trashed").find(id)
+    raise ActiveRecord::RecordNotFound unless rattache?(folder)
 
-    dossier
+    folder
   end
 
   # Le recording remonte-t-il jusqu'à une racine visible, par des dossiers
   # du projet hors corbeille ?
   def rattache?(recording)
     ids = racines.map(&:id)
-    courant = recording
+    current = recording
     PROFONDEUR_MAX.times do
-      return true if ids.include?(courant.id) && courant.recordable_type == "Vault"
-      return false if courant.parent_id.nil?
+      return true if ids.include?(current.id) && current.recordable_type == "Vault"
+      return false if current.parent_id.nil?
 
-      courant = Recording.find_by(id: courant.parent_id)
-      return false if courant.nil? || courant.bucket_id != projet.id || courant.recordable_type != "Vault" || courant.status == "trashed"
+      current = Recording.find_by(id: current.parent_id)
+      return false if current.nil? || current.bucket_id != projet.id || current.recordable_type != "Vault" || current.status == "trashed"
     end
     false
   end

@@ -30,11 +30,11 @@ class LinkPreviewTest < ActionDispatch::IntegrationTest
     @lignes = @salon.recordable.lines
 
     @fetcher_avant = LinkPreview.fetcher
-    @appels = appels = []
+    @appels = calls = []
     LinkPreview.fetcher = LinkPreview::Fetcher.new(
-      resolveur: ->(_hote) { [ "93.184.216.34" ] },
+      resolveur: ->(_host) { [ "93.184.216.34" ] },
       transport: lambda do |uri, _ip, _max|
-        appels << uri.to_s
+        calls << uri.to_s
         if uri.host == "cdn.exemple.org"
           [ 200, { "content-type" => "image/png" }, PNG ]
         else
@@ -47,30 +47,30 @@ class LinkPreviewTest < ActionDispatch::IntegrationTest
   teardown { LinkPreview.fetcher = @fetcher_avant }
 
   test "un lien externe programme un job ; le job remplit la carte et la ligne la montre" do
-    ligne = nil
+    row = nil
     assert_enqueued_with(job: LinkPreviewJob) do
-      ligne = @lignes.create!(creator: @moi, body: "Regarde https://exemple.org/jardin, c'est beau.")
+      row = @lignes.create!(creator: @moi, body: "Regarde https://exemple.org/jardin, c'est beau.")
     end
-    assert_equal "https://exemple.org/jardin", ligne.premier_lien_externe
+    assert_equal "https://exemple.org/jardin", row.premier_lien_externe
 
     perform_enqueued_jobs(only: LinkPreviewJob)
-    apercu = ligne.reload.link_preview
-    assert apercu.ready?
-    assert_equal "Le jardin-forêt d'Yvoir", apercu.title
-    assert apercu.image.attached?, "l'image est rangée chez nous"
-    assert_equal "Semisto", apercu.site_name
-    assert_equal 1, ligne.apercus_visibles.size
+    preview = row.reload.link_preview
+    assert preview.ready?
+    assert_equal "Le jardin-forêt d'Yvoir", preview.title
+    assert preview.image.attached?, "l'image est rangée chez nous"
+    assert_equal "Semisto", preview.site_name
+    assert_equal 1, row.apercus_visibles.size
   end
 
   test "la carte est en cache par URL : un second message ne refait pas la requête" do
     @lignes.create!(creator: @moi, body: "https://exemple.org/jardin")
     perform_enqueued_jobs(only: LinkPreviewJob)
-    avant = @appels.size
+    before = @appels.size
 
     ping = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
     message = ping.ping_messages.create!(creator: @autre, body: "Vu ? https://exemple.org/jardin")
     perform_enqueued_jobs(only: LinkPreviewJob)
-    assert_equal avant, @appels.size
+    assert_equal before, @appels.size
     assert_equal LinkPreview.count, 1
     assert_equal 1, message.reload.apercus_visibles.size
   end
@@ -83,37 +83,37 @@ class LinkPreviewTest < ActionDispatch::IntegrationTest
 
     LinkPreview.fetcher = LinkPreview::Fetcher.new(resolveur: ->(_) { [ "93.184.216.34" ] },
                                                    transport: ->(*) { [ 200, { "content-type" => "text/html" }, "<p>rien</p>" ] })
-    ligne = @lignes.create!(creator: @moi, body: "https://vide.exemple.org/")
+    row = @lignes.create!(creator: @moi, body: "https://vide.exemple.org/")
     perform_enqueued_jobs(only: LinkPreviewJob)
-    assert_nil ligne.reload.link_preview
+    assert_nil row.reload.link_preview
     assert_equal "failed", LinkPreview.find_by(url_digest: LinkPreview.digest("https://vide.exemple.org/")).status
   end
 
   test "un lien vers le réseau interne n'est jamais contacté" do
     LinkPreview.fetcher = LinkPreview::Fetcher.new(resolveur: ->(_) { [ "10.0.0.8" ] },
                                                    transport: ->(*) { flunk "le réseau interne a été contacté" })
-    ligne = @lignes.create!(creator: @moi, body: "http://intranet.exemple.org/")
+    row = @lignes.create!(creator: @moi, body: "http://intranet.exemple.org/")
     perform_enqueued_jobs(only: LinkPreviewJob)
-    assert_nil ligne.reload.link_preview
+    assert_nil row.reload.link_preview
   end
 
   test "changer le lien en modifiant le message remplace l'aperçu" do
-    ligne = @lignes.create!(creator: @moi, body: "https://exemple.org/jardin")
+    row = @lignes.create!(creator: @moi, body: "https://exemple.org/jardin")
     perform_enqueued_jobs(only: LinkPreviewJob)
-    premier = ligne.reload.link_preview
+    first = row.reload.link_preview
 
-    assert_enqueued_with(job: LinkPreviewJob, args: [ ligne, "https://exemple.org/verger" ]) do
-      ligne.update!(body: "Plutôt https://exemple.org/verger")
+    assert_enqueued_with(job: LinkPreviewJob, args: [ row, "https://exemple.org/verger" ]) do
+      row.update!(body: "Plutôt https://exemple.org/verger")
     end
-    assert_nil ligne.reload.link_preview, "l'ancienne carte part avec l'édition"
+    assert_nil row.reload.link_preview, "l'ancienne carte part avec l'édition"
     perform_enqueued_jobs(only: LinkPreviewJob)
-    refute_equal premier, ligne.reload.link_preview
-    assert_equal "https://exemple.org/verger", ligne.link_preview.url
+    refute_equal first, row.reload.link_preview
+    assert_equal "https://exemple.org/verger", row.link_preview.url
   end
 
   test "le lien d'un corps riche est lu par son href" do
-    ligne = @lignes.create!(creator: @moi, rich_body: %(<div>Voir <a href="https://exemple.org/riche">ce site</a></div>))
-    assert_equal "https://exemple.org/riche", ligne.premier_lien_externe
+    row = @lignes.create!(creator: @moi, rich_body: %(<div>Voir <a href="https://exemple.org/riche">ce site</a></div>))
+    assert_equal "https://exemple.org/riche", row.premier_lien_externe
   end
 
   # ── Les liens Google (Docs, Sheets, Slides, Drive) ──────────────────────────
@@ -135,22 +135,22 @@ class LinkPreviewTest < ActionDispatch::IntegrationTest
   DOC = "https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEf/edit?usp=drive_link".freeze
 
   test "un lien ajouté en modifiant le message reçoit sa carte" do
-    ligne = sans_jeton_google do
-      ligne = @lignes.create!(creator: @moi, body: DOC)
+    row = sans_jeton_google do
+      row = @lignes.create!(creator: @moi, body: DOC)
       perform_enqueued_jobs(only: LinkPreviewJob)
-      ligne.update!(body: "#{DOC} et https://exemple.org/jardin")
+      row.update!(body: "#{DOC} et https://exemple.org/jardin")
       perform_enqueued_jobs(only: LinkPreviewJob)
-      ligne
+      row
     end
-    assert_equal [ DOC, "https://exemple.org/jardin" ], ligne.reload.apercus_visibles.map(&:url)
+    assert_equal [ DOC, "https://exemple.org/jardin" ], row.reload.apercus_visibles.map(&:url)
   end
 
   test "une carte Google sans nom se retente au bout d'un jour, pas d'une semaine" do
-    apercu = LinkPreview.pour(DOC)
-    apercu.update!(status: "ready", fetched_at: 2.days.ago, site_name: "Google Docs")
-    assert apercu.a_rafraichir?
-    apercu.update!(title: "Synthèse")
-    assert_not apercu.a_rafraichir?
+    preview = LinkPreview.pour(DOC)
+    preview.update!(status: "ready", fetched_at: 2.days.ago, site_name: "Google Docs")
+    assert preview.a_rafraichir?
+    preview.update!(title: "Synthèse")
+    assert_not preview.a_rafraichir?
   end
 
   private
@@ -158,11 +158,11 @@ class LinkPreviewTest < ActionDispatch::IntegrationTest
   def sans_jeton_google(&) = avec_env_google(IDENTIFIANTS_GOOGLE.transform_values { nil }, &)
   def avec_jeton_google(&) = avec_env_google(IDENTIFIANTS_GOOGLE, &)
 
-  def avec_env_google(valeurs)
-    avant = valeurs.keys.index_with { |cle| ENV[cle] }
-    valeurs.each { |cle, valeur| valeur.nil? ? ENV.delete(cle) : ENV[cle] = valeur }
+  def avec_env_google(values)
+    before = values.keys.index_with { |key| ENV[key] }
+    values.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
     yield
   ensure
-    avant.each { |cle, valeur| valeur.nil? ? ENV.delete(cle) : ENV[cle] = valeur }
+    before.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
   end
 end

@@ -33,8 +33,8 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
     end
     assert_response :created
 
-    corps = JSON.parse(response.body)
-    assert_equal "Comment", corps.dig("recording", "recordable_type")
+    body = JSON.parse(response.body)
+    assert_equal "Comment", body.dig("recording", "recordable_type")
   end
 
   test "un commentaire sans corps est refusé" do
@@ -136,12 +136,12 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
   test "un geste ne franchit pas la frontière du hub" do
     cat = Project.create!(hub: hubs(:catalunya), name: "Cercle Cat", kind: "circle", creator: @user)
     board = cat.install_tool!(kind: "message_board", name: "Avisos", creator: @user).root_recording
-    ailleurs = Recording.compose!(bucket: cat, creator: @user, parent: board,
+    elsewhere = Recording.compose!(bucket: cat, creator: @user, parent: board,
                                   recordable: Message.new, title: "Privé")
 
-    post "/api/v1/recordings/#{ailleurs.id}/boost", headers: @auth, as: :json
+    post "/api/v1/recordings/#{elsewhere.id}/boost", headers: @auth, as: :json
     assert_response :not_found
-    assert_equal 0, ailleurs.boosts.count
+    assert_equal 0, elsewhere.boosts.count
   end
 
   # ── Assigner ───────────────────────────────────────────────────────────────
@@ -149,20 +149,20 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
   test "assigner une tâche par l'API" do
     @project.project_memberships.create!(user: @autre)
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Plantation")
-    tache = Recording.compose!(bucket: @project, creator: @user, parent: liste,
+    task = Recording.compose!(bucket: @project, creator: @user, parent: list,
                                recordable: Todo.new, title: "Commander les plants")
 
-    patch "/api/v1/recordings/#{tache.id}/assignees",
+    patch "/api/v1/recordings/#{task.id}/assignees",
           params: { assignee_ids: [ @autre.id ] }, headers: @auth, as: :json
     assert_response :success
-    assert_equal [ @autre.id ], tache.recordable.reload.assignee_ids
+    assert_equal [ @autre.id ], task.recordable.reload.assignee_ids
 
     # PATCH REMPLACE la liste : le geste est idempotent, comme dans l'interface.
-    patch "/api/v1/recordings/#{tache.id}/assignees",
+    patch "/api/v1/recordings/#{task.id}/assignees",
           params: { assignee_ids: [] }, headers: @auth, as: :json
-    assert_empty tache.recordable.reload.assignee_ids
+    assert_empty task.recordable.reload.assignee_ids
   end
 
   test "on n'assigne pas quelqu'un qui n'est pas du projet" do
@@ -170,17 +170,17 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
     # INVISIBLE dans « Mes tâches ». L'interface ne l'offre pas ; l'API doit le
     # refuser, sinon la règle ne tient que par l'écran.
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Plantation")
-    tache = Recording.compose!(bucket: @project, creator: @user, parent: liste,
+    task = Recording.compose!(bucket: @project, creator: @user, parent: list,
                                recordable: Todo.new, title: "Commander")
 
-    patch "/api/v1/recordings/#{tache.id}/assignees",
+    patch "/api/v1/recordings/#{task.id}/assignees",
           params: { assignee_ids: [ @autre.id ] }, headers: @auth, as: :json
 
     assert_response :unprocessable_content
     assert_equal "not_project_members", JSON.parse(response.body).dig("error", "code")
-    assert_empty tache.recordable.reload.assignee_ids
+    assert_empty task.recordable.reload.assignee_ids
   end
 
   test "sur un projet ouvert à tout le hub, on assigne un membre du hub qui n'a pas rejoint le projet" do
@@ -189,31 +189,31 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
     @project.update!(access: "all_access")
     Membership.find_or_create_by!(hub: @hub, user: @autre)
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Plantation")
-    tache = Recording.compose!(bucket: @project, creator: @user, parent: liste,
+    task = Recording.compose!(bucket: @project, creator: @user, parent: list,
                                recordable: Todo.new, title: "Commander")
     assert_not @project.members.include?(@autre)
 
-    patch "/api/v1/recordings/#{tache.id}/assignees",
+    patch "/api/v1/recordings/#{task.id}/assignees",
           params: { assignee_ids: [ @autre.id ] }, headers: @auth, as: :json
 
     assert_response :success
-    assert_equal [ @autre.id ], tache.recordable.reload.assignee_ids
+    assert_equal [ @autre.id ], task.recordable.reload.assignee_ids
   end
 
   test "même ouvert à tout le hub, on n'assigne pas quelqu'un d'un autre hub" do
     @project.update!(access: "all_access")
-    etranger = User.create!(email_address: "ailleurs-#{SecureRandom.hex(3)}@example.org", password: "secret-123456",
+    foreign = User.create!(email_address: "ailleurs-#{SecureRandom.hex(3)}@example.org", password: "secret-123456",
                             first_name: "Hors", last_name: "Hub")
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Plantation")
-    tache = Recording.compose!(bucket: @project, creator: @user, parent: liste,
+    task = Recording.compose!(bucket: @project, creator: @user, parent: list,
                                recordable: Todo.new, title: "Commander")
 
-    patch "/api/v1/recordings/#{tache.id}/assignees",
-          params: { assignee_ids: [ etranger.id ] }, headers: @auth, as: :json
+    patch "/api/v1/recordings/#{task.id}/assignees",
+          params: { assignee_ids: [ foreign.id ] }, headers: @auth, as: :json
 
     assert_response :unprocessable_content
     assert_equal "not_project_members", JSON.parse(response.body).dig("error", "code")
@@ -230,65 +230,65 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
 
   test "déplacer une carte vers une autre colonne" do
     table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    colonnes = table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).to_a
-    depart = colonnes.first
-    carte = Recording.compose!(bucket: @project, creator: @user, parent: depart,
+    columns = table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).to_a
+    departure = columns.first
+    card = Recording.compose!(bucket: @project, creator: @user, parent: departure,
                                recordable: Card.new, title: "Planter la haie")
-    arrivee = colonnes.find { |c| c.id != depart.id && c.recordable.normal? } || colonnes.last
+    arrival = columns.find { |c| c.id != departure.id && c.recordable.normal? } || columns.last
 
-    patch "/api/v1/recordings/#{carte.id}/column",
-          params: { card_column_id: arrivee.id }, headers: @auth, as: :json
+    patch "/api/v1/recordings/#{card.id}/column",
+          params: { card_column_id: arrival.id }, headers: @auth, as: :json
     assert_response :success
-    assert_equal arrivee.id, carte.reload.parent_id
+    assert_equal arrival.id, card.reload.parent_id
   end
 
   test "entrer dans « Terminé » horodate la complétion, en sortir l'efface" do
     # C'est la règle que l'API aurait perdue si elle avait réécrit le geste :
     # la complétion d'une carte EST son appartenance à la colonne Terminé.
     table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    colonnes = table.children.where(recordable_type: "CardColumn").active.to_a
-    termine = colonnes.find { |c| c.recordable.done? }
-    depart = colonnes.find { |c| c.recordable.triage? } || colonnes.first
-    carte = Recording.compose!(bucket: @project, creator: @user, parent: depart,
+    columns = table.children.where(recordable_type: "CardColumn").active.to_a
+    finished = columns.find { |c| c.recordable.done? }
+    departure = columns.find { |c| c.recordable.triage? } || columns.first
+    card = Recording.compose!(bucket: @project, creator: @user, parent: departure,
                                recordable: Card.new, title: "Planter la haie")
 
-    patch "/api/v1/recordings/#{carte.id}/column", params: { card_column_id: termine.id }, headers: @auth, as: :json
-    assert_not_nil carte.recordable.reload.completed_at
+    patch "/api/v1/recordings/#{card.id}/column", params: { card_column_id: finished.id }, headers: @auth, as: :json
+    assert_not_nil card.recordable.reload.completed_at
 
-    patch "/api/v1/recordings/#{carte.id}/column", params: { card_column_id: depart.id }, headers: @auth, as: :json
-    assert_nil carte.recordable.reload.completed_at
+    patch "/api/v1/recordings/#{card.id}/column", params: { card_column_id: departure.id }, headers: @auth, as: :json
+    assert_nil card.recordable.reload.completed_at
   end
 
   test "un déplacement laisse sa trace datée au fil" do
     table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    colonnes = table.children.where(recordable_type: "CardColumn").active.to_a
-    carte = Recording.compose!(bucket: @project, creator: @user, parent: colonnes.first,
+    columns = table.children.where(recordable_type: "CardColumn").active.to_a
+    card = Recording.compose!(bucket: @project, creator: @user, parent: columns.first,
                                recordable: Card.new, title: "Planter la haie")
 
-    assert_difference -> { Event.where(target: carte, action: "moved").count }, 1 do
-      patch "/api/v1/recordings/#{carte.id}/column",
-            params: { card_column_id: colonnes.last.id }, headers: @auth, as: :json
+    assert_difference -> { Event.where(target: card, action: "moved").count }, 1 do
+      patch "/api/v1/recordings/#{card.id}/column",
+            params: { card_column_id: columns.last.id }, headers: @auth, as: :json
     end
   end
 
   test "on ne déplace pas une carte vers la colonne d'un autre tableau" do
     table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    autre_table = @project.install_tool!(kind: "card_table", name: "Autre tableau", creator: @user).root_recording
-    carte = Recording.compose!(bucket: @project, creator: @user,
+    other_table = @project.install_tool!(kind: "card_table", name: "Autre tableau", creator: @user).root_recording
+    card = Recording.compose!(bucket: @project, creator: @user,
                                parent: table.children.where(recordable_type: "CardColumn").active.first,
                                recordable: Card.new, title: "Planter la haie")
-    ailleurs = autre_table.children.where(recordable_type: "CardColumn").active.first
+    elsewhere = other_table.children.where(recordable_type: "CardColumn").active.first
 
-    patch "/api/v1/recordings/#{carte.id}/column", params: { card_column_id: ailleurs.id }, headers: @auth, as: :json
+    patch "/api/v1/recordings/#{card.id}/column", params: { card_column_id: elsewhere.id }, headers: @auth, as: :json
     assert_response :unprocessable_content
     assert_equal "column_of_same_table_required", JSON.parse(response.body).dig("error", "code")
   end
 
   test "seule une carte se déplace de colonne" do
     table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    colonne = table.children.where(recordable_type: "CardColumn").active.first
+    column = table.children.where(recordable_type: "CardColumn").active.first
 
-    patch "/api/v1/recordings/#{@message.id}/column", params: { card_column_id: colonne.id }, headers: @auth, as: :json
+    patch "/api/v1/recordings/#{@message.id}/column", params: { card_column_id: column.id }, headers: @auth, as: :json
     assert_response :unprocessable_content
     assert_equal "card_only", JSON.parse(response.body).dig("error", "code")
   end
@@ -304,14 +304,14 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
   test "l'API pose une colonne de TRAVAIL, quel que soit le genre demandé (ISC-121)" do
     table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
 
-    %w[triage not_now done].each do |genre|
+    %w[triage not_now done].each do |kind|
       post "/api/v1/recordings", headers: @auth, as: :json, params: {
-        project_id: @project.id, parent_id: table.id, type: "CardColumn", title: "Faux #{genre}", kind: genre
+        project_id: @project.id, parent_id: table.id, type: "CardColumn", title: "Faux #{kind}", kind: kind
       }
       assert_response :created, "l'appel doit aboutir — c'est le GENRE qui est ignoré, pas la colonne"
-      posee = Recording.find(JSON.parse(response.body).dig("recording", "id"))
-      assert_equal "normal", posee.recordable.kind,
-                   "le genre système demandé (#{genre}) ne doit pas être honoré"
+      set = Recording.find(JSON.parse(response.body).dig("recording", "id"))
+      assert_equal "normal", set.recordable.kind,
+                   "le genre système demandé (#{kind}) ne doit pas être honoré"
     end
 
     kinds = table.reload.children.where(recordable_type: "CardColumn").active.includes(:recordable)
@@ -325,11 +325,11 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
     # Garde de fond, sous la garde du contrôleur : même si un appelant atteignait
     # `Recording.compose!` avec un genre système, le tableau le refuse.
     table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    erreur = assert_raises(ActiveRecord::RecordInvalid) do
+    error = assert_raises(ActiveRecord::RecordInvalid) do
       Recording.compose!(bucket: @project, creator: @user, parent: table,
                          recordable: CardColumn.new(kind: "done"), title: "Terminé bis")
     end
-    assert_includes erreur.record.errors.details[:base].map { |d| d[:error] }, :card_column_system_kind_taken
+    assert_includes error.record.errors.details[:base].map { |d| d[:error] }, :card_column_system_kind_taken
     assert_includes Recording::ERROR_CODES, :card_column_system_kind_taken,
                     "le code doit être au registre pour sortir nommé de l'API (#704)"
   end
@@ -337,56 +337,56 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
   # ── Déplacer / copier vers un autre projet ─────────────────────────────────
 
   test "déplacer un message atterrit dans le message board du projet cible" do
-    cible = Project.create!(hub: @hub, name: "Chantier verger", kind: "circle", creator: @user)
-    cible.project_memberships.create!(user: @user)
+    target = Project.create!(hub: @hub, name: "Chantier verger", kind: "circle", creator: @user)
+    target.project_memberships.create!(user: @user)
 
     patch "/api/v1/recordings/#{@message.id}/move",
-          params: { target_project_id: cible.id }, headers: @auth, as: :json
+          params: { target_project_id: target.id }, headers: @auth, as: :json
     assert_response :success
 
     @message.reload
-    assert_equal cible.id, @message.bucket_id
+    assert_equal target.id, @message.bucket_id
     # Le MÊME outil, installé au besoin : sans cette règle, tout atterrissait
     # sous le message board quel que soit le type.
     assert_equal "MessageBoard", @message.parent.recordable_type
-    assert_equal cible.id, @message.parent.bucket_id
+    assert_equal target.id, @message.parent.bucket_id
   end
 
   test "déplacer emmène la descendance : un commentaire ne reste pas derrière" do
-    commentaire = @message.comment!(creator: @user, body: "<div>Noté</div>")
-    cible = Project.create!(hub: @hub, name: "Chantier verger", kind: "circle", creator: @user)
+    comment = @message.comment!(creator: @user, body: "<div>Noté</div>")
+    target = Project.create!(hub: @hub, name: "Chantier verger", kind: "circle", creator: @user)
 
     patch "/api/v1/recordings/#{@message.id}/move",
-          params: { target_project_id: cible.id }, headers: @auth, as: :json
+          params: { target_project_id: target.id }, headers: @auth, as: :json
 
-    assert_equal cible.id, commentaire.reload.bucket_id,
+    assert_equal target.id, comment.reload.bucket_id,
       "un commentaire laissé dans l'ancien projet resterait visible à ses membres"
   end
 
   test "copier laisse l'original en place" do
-    cible = Project.create!(hub: @hub, name: "Chantier verger", kind: "circle", creator: @user)
+    target = Project.create!(hub: @hub, name: "Chantier verger", kind: "circle", creator: @user)
     @message.recordable.update!(body: "<div>Trois semaines sans pluie</div>")
 
     assert_difference -> { Recording.where(recordable_type: "Message").count }, 1 do
       post "/api/v1/recordings/#{@message.id}/copy",
-           params: { target_project_id: cible.id }, headers: @auth, as: :json
+           params: { target_project_id: target.id }, headers: @auth, as: :json
     end
     assert_response :created
 
     assert_equal @project.id, @message.reload.bucket_id, "l'original ne bouge pas"
-    copie = Recording.where(recordable_type: "Message").order(:created_at).last
-    assert_equal cible.id, copie.bucket_id
-    assert_match "Trois semaines", copie.recordable.body.to_s
+    copy = Recording.where(recordable_type: "Message").order(:created_at).last
+    assert_equal target.id, copy.bucket_id
+    assert_match "Trois semaines", copy.recordable.body.to_s
   end
 
   test "on ne copie pas ce dont la copie n'a pas de sens" do
     schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    evenement = Recording.compose!(bucket: @project, creator: @user, parent: schedule,
+    event = Recording.compose!(bucket: @project, creator: @user, parent: schedule,
                                    recordable: ScheduleEntry.new(starts_at: 2.days.from_now), title: "Atelier")
-    cible = Project.create!(hub: @hub, name: "Chantier verger", kind: "circle", creator: @user)
+    target = Project.create!(hub: @hub, name: "Chantier verger", kind: "circle", creator: @user)
 
-    post "/api/v1/recordings/#{evenement.id}/copy",
-         params: { target_project_id: cible.id }, headers: @auth, as: :json
+    post "/api/v1/recordings/#{event.id}/copy",
+         params: { target_project_id: target.id }, headers: @auth, as: :json
     assert_response :unprocessable_content
     assert_equal "not_copyable", JSON.parse(response.body).dig("error", "code")
   end

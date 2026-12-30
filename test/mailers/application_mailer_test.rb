@@ -37,16 +37,16 @@ class ApplicationMailerTest < ActionMailer::TestCase
   test "sign-in emails never carry the supervision bcc" do
     with_env("MAIL_BCC_ALL" => "hello@semisto.org") do
       user = users(:one)
-      confidentiels = {
+      confidential = {
         "code et lien de connexion" => LoginCodesMailer.sign_in(user, token: "jeton", code: "123456"),
         "réinitialisation" => PasswordsMailer.reset(user),
         "réinitialisation par un admin" => PasswordsMailer.reset(user, from_admin: true),
         "invitation à un hub" => InvitationMailer.invite(user, hubs(:wallonie), users(:two)),
         "lien My Semisto" => MySemistoMailer.login_link(@member)
       }
-      confidentiels.each do |nom, mail|
-        assert_nil mail.bcc, "#{nom} : copie cachée vers #{mail.bcc.inspect}"
-        assert mail.to.present?, "#{nom} : l'email part toujours à son destinataire"
+      confidential.each do |name, mail|
+        assert_nil mail.bcc, "#{name} : copie cachée vers #{mail.bcc.inspect}"
+        assert mail.to.present?, "#{name} : l'email part toujours à son destinataire"
       end
     end
   end

@@ -33,9 +33,9 @@ class NovaSkillRepo < ApplicationRecord
 
   # Le même dépôt, une seule fois par étage (le réseau, ou un hub donné).
   def repo_unique_in_scope
-    cle = repo_url.to_s.strip.delete_suffix("/").downcase
-    doublon = NovaSkillRepo.where(hub_id: hub_id).where.not(id: id)
-                           .where("LOWER(RTRIM(repo_url, '/')) = ?", cle).exists?
-    errors.add(:base, "Ce dépôt est déjà enregistré.") if doublon
+    key = repo_url.to_s.strip.delete_suffix("/").downcase
+    duplicate = NovaSkillRepo.where(hub_id: hub_id).where.not(id: id)
+                           .where("LOWER(RTRIM(repo_url, '/')) = ?", key).exists?
+    errors.add(:base, "Ce dépôt est déjà enregistré.") if duplicate
   end
 end

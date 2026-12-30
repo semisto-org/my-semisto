@@ -35,8 +35,8 @@ class FiscalYearReport
   # mouvement). Un report de solde daté de la veille ne crée pas d'exercice vide
   # qu'il faudrait clôturer avant le premier vrai.
   def self.first_activity_on(structure)
-    pieces = [ structure.expenses.minimum(Arel.sql(EXPENSE_DATE)), structure.revenues.minimum(Arel.sql(REVENUE_DATE)) ].compact.min
-    pieces || Transaction.joins(:cash_account).where(cash_accounts: { structure_id: structure.id }).minimum(:date)
+    records = [ structure.expenses.minimum(Arel.sql(EXPENSE_DATE)), structure.revenues.minimum(Arel.sql(REVENUE_DATE)) ].compact.min
+    records || Transaction.joins(:cash_account).where(cash_accounts: { structure_id: structure.id }).minimum(:date)
   end
 
   def starts_on = fiscal_year.starts_on
@@ -203,10 +203,10 @@ class FiscalYearReport
     rows = scope.order(Arel.sql(kind == "expense" ? EXPENSE_DATE : REVENUE_DATE), :id)
     {
       "count" => rows.count, "total_cents" => rows.sum(:total_incl_vat_cents),
-      "items" => rows.limit(ITEMS_LIMIT).map do |piece|
-        { "id" => piece.id, "reference" => piece.piece_reference, "name" => piece.name,
-          "party" => kind == "expense" ? piece.supplier : piece.contact&.name,
-          "date" => piece.piece_date&.iso8601, "total_cents" => piece.total_incl_vat_cents }
+      "items" => rows.limit(ITEMS_LIMIT).map do |record|
+        { "id" => record.id, "reference" => record.piece_reference, "name" => record.name,
+          "party" => kind == "expense" ? record.supplier : record.contact&.name,
+          "date" => record.piece_date&.iso8601, "total_cents" => record.total_incl_vat_cents }
       end
     }
   end

@@ -26,8 +26,8 @@ module Api
       def show
         structure = structure_demandee || ::Structure.default_for(current_hub)
         return render_error("no_structure", :not_found) unless structure
-        cadre = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure, annee: exercice_demande).cadre
-        render json: { administratif_exercices: cadre.merge(vue(structure).as_json) }
+        frame = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure, annee: exercice_demande).cadre
+        render json: { administratif_exercices: frame.merge(vue(structure).as_json) }
       end
 
       # GET /my/administration/fiscal-years/:id : la fiche du tiroir.
@@ -53,14 +53,14 @@ module Api
       def annexe
         attrs = params.require(:annexe).permit(*::FiscalYear::ANNEX_TEXTS, patrimoine: ::FiscalYear::MANUAL_PATRIMOINE).to_h
         if attrs["patrimoine"].is_a?(Hash)
-          illisibles = []
-          attrs["patrimoine"] = attrs["patrimoine"].to_h do |cle, valeur|
-            cents = valeur.blank? ? 0 : ::MontantSaisi.cents(valeur)
-            illisibles << cle if cents.nil?
-            [ cle, cents ]
+          unreadable = []
+          attrs["patrimoine"] = attrs["patrimoine"].to_h do |key, value|
+            cents = value.blank? ? 0 : ::MontantSaisi.cents(value)
+            unreadable << key if cents.nil?
+            [ key, cents ]
           end
-          if illisibles.any?
-            return render_error("invalid_amount", :unprocessable_content, champs: illisibles,
+          if unreadable.any?
+            return render_error("invalid_amount", :unprocessable_content, champs: unreadable,
                                 messages: [ I18n.t("administratif.exercices.montant_illisible") ])
           end
         end
@@ -71,13 +71,13 @@ module Api
       # PATCH /my/administration/fiscal-years/:id/approval {approbation: {assemblee_id, decharge_accordee, depose_le}}
       def approbation
         p = params.require(:approbation).permit(:assemblee_id, :decharge_accordee, :depose_le)
-        assemblee = p[:assemblee_id].presence
-        if assemblee && !current_hub.general_assemblies.exists?(id: assemblee)
+        assembly = p[:assemblee_id].presence
+        if assembly && !current_hub.general_assemblies.exists?(id: assembly)
           return render_error("invalid", :unprocessable_content, messages: [ I18n.t("administratif.exercices.assemblee_inconnue") ])
         end
         # Seules les clés envoyées changent : un PATCH partiel garde le reste.
         attrs = {}
-        attrs["approved_by_assembly_id"] = assemblee if p.key?(:assemblee_id)
+        attrs["approved_by_assembly_id"] = assembly if p.key?(:assemblee_id)
         attrs["discharge_granted"] = ActiveModel::Type::Boolean.new.cast(p[:decharge_accordee]) == true if p.key?(:decharge_accordee)
         attrs["filed_on"] = p[:depose_le].presence if p.key?(:depose_le)
         @exercice.record_approval!(attrs)
@@ -97,9 +97,9 @@ module Api
       # La même lecture que `require_api_admin!`, pour dire à l'écran quels gestes proposer.
       def admin? = @admin ||= Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? == true
 
-      def repondre(cle)
+      def repondre(key)
         @exercice.reload
-        render json: { exercice: vue.fiche(@exercice), message: I18n.t(cle, label: @exercice.label) }
+        render json: { exercice: vue.fiche(@exercice), message: I18n.t(key, label: @exercice.label) }
       end
     end
   end

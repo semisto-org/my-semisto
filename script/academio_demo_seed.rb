@@ -21,7 +21,7 @@ types = {
   stage:  hub.training_types.find_or_create_by!(name: "Stage court [démo]") { |t| t.color = "#F59E0B" },
   visite: hub.training_types.find_or_create_by!(name: "Visite [démo]")      { |t| t.color = "#3B82F6" }
 }
-lieux = {
+venues = {
   yvoir:    hub.training_locations.find_or_create_by!(name: "Les 4 Sources — Yvoir [démo]")        { |l| l.capacity = 24 },
   floreffe: hub.training_locations.find_or_create_by!(name: "Pépinière Semisto — Floreffe [démo]") { |l| l.capacity = 14 }
 }
@@ -116,7 +116,7 @@ end
 
 # 1. Le cursus — le vaisseau amiral, rempli aux 3/4, paiements dans tous les états.
 cursus = activity!(hub: hub, user: user, name: "Cursus jardin-forêt 2026-2027 [démo]",
-                   type: types[:cursus], location: lieux[:yvoir], status: "confirmed",
+                   type: types[:cursus], location: venues[:yvoir], status: "confirmed",
                    starts_on: Date.new(2026, 9, 19), ends_on: Date.new(2027, 6, 20),
                    price: 1490, deposit: 400, max: 20, registration: "open")
 cursus.update!(coordinator_note: "Relancer les acomptes avant le 5/09. Prévoir la liste covoiturage au 1er week-end.",
@@ -138,45 +138,45 @@ enroll!(cursus, user, hub,
           [ "waitlist", 0, 0.0, "deposit" ],   [ "cancelled", 0, 0.27, "deposit" ] ])
 
 # 2. Stage greffe — bientôt, à moitié plein.
-greffe = activity!(hub: hub, user: user, name: "Initiation à la greffe [démo]",
-                   type: types[:stage], location: lieux[:floreffe], status: "planned",
+registry = activity!(hub: hub, user: user, name: "Initiation à la greffe [démo]",
+                   type: types[:stage], location: venues[:floreffe], status: "planned",
                    starts_on: Date.new(2026, 10, 3), price: 95, max: 12, registration: "open")
-sessions!(greffe, user, [ [ "Journée greffe", Time.zone.local(2026, 10, 3, 9, 30), 7 ] ])
-enroll!(greffe, user, hub, [ [ "Standard", 95, 0, nil ] ],
+sessions!(registry, user, [ [ "Journée greffe", Time.zone.local(2026, 10, 3, 9, 30), 7 ] ])
+enroll!(registry, user, hub, [ [ "Standard", 95, 0, nil ] ],
         [ [ "confirmed", 0, 1.0, "full" ], [ "confirmed", 0, 1.0, "full" ],
           [ "registered", 0, 0.0, "full" ], [ "registered", 0, 0.0, "full" ],
           [ "confirmed", 0, 1.0, "full" ], [ "registered", 0, 0.0, "full" ] ])
 
 # 3. Taille des fruitiers — COMPLET, avec liste d'attente.
-taille = activity!(hub: hub, user: user, name: "Taille des fruitiers [démo]",
-                   type: types[:stage], location: lieux[:yvoir], status: "confirmed",
+size = activity!(hub: hub, user: user, name: "Taille des fruitiers [démo]",
+                   type: types[:stage], location: venues[:yvoir], status: "confirmed",
                    starts_on: Date.new(2026, 11, 14), price: 85, max: 10)
-sessions!(taille, user, [ [ "Journée taille", Time.zone.local(2026, 11, 14, 9), 7 ] ])
-enroll!(taille, user, hub, [ [ "Standard", 85, 0, nil ] ],
+sessions!(size, user, [ [ "Journée taille", Time.zone.local(2026, 11, 14, 9), 7 ] ])
+enroll!(size, user, hub, [ [ "Standard", 85, 0, nil ] ],
         Array.new(10) { [ "confirmed", 0, 1.0, "full" ] } +
         [ [ "waitlist", 0, 0.0, "full" ], [ "waitlist", 0, 0.0, "full" ] ])
 
 # 4. Visite du site — gratuite, sans plafond.
-visite = activity!(hub: hub, user: user, name: "Visite guidée des 4 Sources [démo]",
-                   type: types[:visite], location: lieux[:yvoir], status: "planned",
+visit = activity!(hub: hub, user: user, name: "Visite guidée des 4 Sources [démo]",
+                   type: types[:visite], location: venues[:yvoir], status: "planned",
                    starts_on: Date.new(2026, 9, 12), max: 0, registration: "open")
-sessions!(visite, user, [ [ "Visite de septembre", Time.zone.local(2026, 9, 12, 14), 2 ] ])
-enroll!(visite, user, hub, [ [ "Gratuit", 0, 0, nil ] ],
+sessions!(visit, user, [ [ "Visite de septembre", Time.zone.local(2026, 9, 12, 14), 2 ] ])
+enroll!(visit, user, hub, [ [ "Gratuit", 0, 0, nil ] ],
         Array.new(4) { [ "registered", 0, 0.0, "full" ] })
 
 # 5. Une activité passée (faite) — pour la zone repliée + le bilan.
-balade = activity!(hub: hub, user: user, name: "Balade plantes sauvages comestibles [démo]",
-                   type: types[:visite], location: lieux[:yvoir], status: "done",
+walk = activity!(hub: hub, user: user, name: "Balade plantes sauvages comestibles [démo]",
+                   type: types[:visite], location: venues[:yvoir], status: "done",
                    starts_on: Date.new(2026, 6, 6), price: 15, max: 15)
-sessions!(balade, user, [ [ "Balade de juin", Time.zone.local(2026, 6, 6, 10), 3 ] ])
-enroll!(balade, user, hub, [ [ "Standard", 15, 0, nil ] ],
+sessions!(walk, user, [ [ "Balade de juin", Time.zone.local(2026, 6, 6, 10), 3 ] ])
+enroll!(walk, user, hub, [ [ "Standard", 15, 0, nil ] ],
         Array.new(9) { [ "confirmed", 0, 1.0, "full" ] })
 
 # 6. Une annulée — le cas remboursement.
-fete = activity!(hub: hub, user: user, name: "Fête des semences [démo]",
-                 type: types[:visite], location: lieux[:floreffe], status: "cancelled",
+celebration = activity!(hub: hub, user: user, name: "Fête des semences [démo]",
+                 type: types[:visite], location: venues[:floreffe], status: "cancelled",
                  starts_on: Date.new(2026, 10, 25), price: 10, max: 30)
-enroll!(fete, user, hub, [ [ "Standard", 10, 0, nil ] ],
+enroll!(celebration, user, hub, [ [ "Standard", 10, 0, nil ] ],
         [ [ "cancelled", 0, 1.0, "full" ], [ "cancelled", 0, 0.0, "full" ], [ "cancelled", 0, 0.0, "full" ] ])
 
 puts "OK — activités [démo] : #{Project.where(kind: 'academy').where('name LIKE ?', '%[démo]%').count}"

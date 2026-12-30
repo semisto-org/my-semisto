@@ -14,14 +14,14 @@ class GeneralAssemblyTest < ActiveSupport::TestCase
 
   test "next_for : première AG future du hub, aujourd'hui compris" do
     @hub.general_assemblies.create!(held_on: Date.current - 1.year, title: "AG passée")
-    proche = @hub.general_assemblies.create!(held_on: Date.current + 1.month)
+    near = @hub.general_assemblies.create!(held_on: Date.current + 1.month)
     @hub.general_assemblies.create!(held_on: Date.current + 6.months)
     hubs(:catalunya).general_assemblies.create!(held_on: Date.current + 1.week) # autre hub
 
-    assert_equal proche, GeneralAssembly.next_for(@hub)
+    assert_equal near, GeneralAssembly.next_for(@hub)
 
-    aujourdhui = @hub.general_assemblies.create!(held_on: Date.current)
-    assert_equal aujourdhui, GeneralAssembly.next_for(@hub), "aujourd'hui compte comme future"
+    today = @hub.general_assemblies.create!(held_on: Date.current)
+    assert_equal today, GeneralAssembly.next_for(@hub), "aujourd'hui compte comme future"
   end
 
   test "next_for : nil sans AG future" do

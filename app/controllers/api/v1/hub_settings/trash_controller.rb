@@ -11,17 +11,17 @@ module Api
         PER_PAGE = 200
 
         def projects
-          projets = current_hub.projects.trashed.order(trashed_at: :desc, id: :desc).limit(PER_PAGE)
-          render json: { projects: projets.map { |p|
+          projects = current_hub.projects.trashed.order(trashed_at: :desc, id: :desc).limit(PER_PAGE)
+          render json: { projects: projects.map { |p|
             { id: p.id, name: p.name, kind: p.kind, is_template: p.is_template,
               trashed_at: p.trashed_at, purgeable: p.purgeable? }
           } }
         end
 
         def restore_project
-          projet = current_hub.projects.trashed.find(params[:id])
-          projet.restore!
-          render json: { project: { id: projet.id, name: projet.name, status: projet.status } }
+          project = current_hub.projects.trashed.find(params[:id])
+          project.restore!
+          render json: { project: { id: project.id, name: project.name, status: project.status } }
         end
       end
     end

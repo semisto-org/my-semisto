@@ -23,21 +23,21 @@ namespace :references do
     end
 
     total = scope.count
-    avant = RecordingReference.count
-    faits = 0
-    echecs = 0
+    before = RecordingReference.count
+    done = 0
+    failures = 0
 
     scope.find_each(batch_size: 200) do |recording|
       recording.sync_references!
-      faits += 1
-      puts "  #{faits}/#{total}…" if (faits % 500).zero?
+      done += 1
+      puts "  #{done}/#{total}…" if (done % 500).zero?
     rescue StandardError => e
-      echecs += 1
+      failures += 1
       warn "  ÉCHEC recording##{recording.id} (#{recording.recordable_type}) : #{e.class} #{e.message}"
     end
 
-    apres = RecordingReference.count
-    puts "Recordings parcourus : #{faits}/#{total} (échecs : #{echecs})"
-    puts "Références : #{avant} → #{apres} (delta #{apres - avant})"
+    after = RecordingReference.count
+    puts "Recordings parcourus : #{done}/#{total} (échecs : #{failures})"
+    puts "Références : #{before} → #{after} (delta #{after - before})"
   end
 end

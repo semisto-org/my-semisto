@@ -43,48 +43,48 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
                             status: "pending", motivation: motivation)
   end
 
-  def tarif(debut, hub: @hub, montant: 20_00)
-    MembershipFeeRate.create!(hub: hub, membership_type: "adherent", amount_cents: montant, valid_from: debut)
+  def tarif(start, hub: @hub, montant: 20_00)
+    MembershipFeeRate.create!(hub: hub, membership_type: "adherent", amount_cents: montant, valid_from: start)
   end
 
   test "un membre non admin lit les demandes et le barème, mais aucun geste de masse ne passe" do
     membre_simple!
     d = demande(motivation: "Je m'engage")
     adhesion("offerte@exemple.org", offerte: true)
-    commence = tarif(Date.new(2026, 1, 1))
-    futur = tarif(Date.new(2099, 1, 1))
+    started = tarif(Date.new(2026, 1, 1))
+    future = tarif(Date.new(2099, 1, 1))
     tarif(Date.new(2099, 1, 1), hub: @autre, montant: 99_00)
     contact = Contact.create!(hub: @hub, kind: "person", first_name: "Léa", last_name: "Exemple", email: "lea@exemple.org")
 
     get LISTE
-    corps = response.parsed_body["administratif_membres"]
-    assert_equal false, corps["admin"]
-    assert_nil corps["envois"], "les comptes des envois ne servent qu'à qui peut envoyer"
-    assert_equal "Je m'engage", corps["demandes"].find { _1["id"] == d.id }["motivation"]
+    body = response.parsed_body["administratif_membres"]
+    assert_equal false, body["admin"]
+    assert_nil body["envois"], "les comptes des envois ne servent qu'à qui peut envoyer"
+    assert_equal "Je m'engage", body["demandes"].find { _1["id"] == d.id }["motivation"]
 
     get "#{LISTE}/contacts"
     assert_response :success
-    corps = response.parsed_body["administratif_promotion"]
-    assert_equal false, corps["admin"]
-    assert_nil corps["contacts"], "les adresses des contacts ne sortent pas pour qui ne peut pas promouvoir"
-    assert corps["barre"]
+    body = response.parsed_body["administratif_promotion"]
+    assert_equal false, body["admin"]
+    assert_nil body["contacts"], "les adresses des contacts ne sortent pas pour qui ne peut pas promouvoir"
+    assert body["barre"]
 
     get "#{LISTE}/fee-scale"
-    corps = response.parsed_body["administratif_bareme"]
-    assert_equal false, corps["admin"]
-    assert_equal [ futur.id, commence.id ], corps["lignes"].map { _1["id"] }, "le barème du hub seul, jamais celui d'un autre hub"
+    body = response.parsed_body["administratif_bareme"]
+    assert_equal false, body["admin"]
+    assert_equal [ future.id, started.id ], body["lignes"].map { _1["id"] }, "le barème du hub seul, jamais celui d'un autre hub"
 
     assert_no_emails do
       assert_no_changes -> { [ MemberEnrollment.count, MembershipFeeRate.count, d.reload.status ] } do
         post "#{GESTES}/promote_contacts", params: { contact_ids: [ contact.id ], send_welcome: true }, as: :json, headers: MEME_ORIGINE
         assert_response :forbidden
-        %w[fee_campaign conversion_value_emails conversion_invitations].each do |envoi|
-          post "#{GESTES}/#{envoi}", as: :json, headers: MEME_ORIGINE
-          assert_response :forbidden, envoi
+        %w[fee_campaign conversion_value_emails conversion_invitations].each do |sending|
+          post "#{GESTES}/#{sending}", as: :json, headers: MEME_ORIGINE
+          assert_response :forbidden, sending
         end
         post BAREME, params: { membership_type: "adherent", valid_from: "2099-06-01", amount_euros: "30" }, as: :json, headers: MEME_ORIGINE
         assert_response :forbidden
-        delete "#{BAREME}/#{futur.id}", as: :json, headers: MEME_ORIGINE
+        delete "#{BAREME}/#{future.id}", as: :json, headers: MEME_ORIGINE
         assert_response :forbidden
         patch "#{DEMANDES}/#{d.id}/accept", params: { effective_on: "2026-06-15" }, as: :json, headers: MEME_ORIGINE
         assert_response :forbidden
@@ -97,22 +97,22 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
   test "un admin voit les demandes du hub seul, la prochaine AG et ce que chaque envoi toucherait" do
     admin!
     d = demande(motivation: "Je m'engage")
-    ailleurs = demande(hub: @autre)
+    elsewhere = demande(hub: @autre)
     adhesion("offerte@exemple.org", offerte: true)
     GeneralAssembly.create!(hub: @hub, held_on: Date.current + 30, title: "AG")
 
     get LISTE
-    corps = response.parsed_body["administratif_membres"]
-    assert_equal true, corps["admin"]
-    ids = corps["demandes"].map { _1["id"] }
+    body = response.parsed_body["administratif_membres"]
+    assert_equal true, body["admin"]
+    ids = body["demandes"].map { _1["id"] }
     assert_includes ids, d.id
-    assert_not_includes ids, ailleurs.id
-    assert_equal Date.current.iso8601, corps["demandes"].find { _1["id"] == d.id }["demandee_le"]
-    assert_equal (Date.current + 30).iso8601, corps["prochaine_ag"]
-    envois = corps["envois"]
-    assert_equal "2026-12-31", envois.dig("campagne", "jusqu_au")
-    assert_operator envois["valeur"], :>=, 1
-    assert_equal 0, envois["invitation"]
+    assert_not_includes ids, elsewhere.id
+    assert_equal Date.current.iso8601, body["demandes"].find { _1["id"] == d.id }["demandee_le"]
+    assert_equal (Date.current + 30).iso8601, body["prochaine_ag"]
+    sendings = body["envois"]
+    assert_equal "2026-12-31", sendings.dig("campagne", "jusqu_au")
+    assert_operator sendings["valeur"], :>=, 1
+    assert_equal 0, sendings["invitation"]
   end
 
   test "les envois groupés d'un admin : idempotents, une relance n'envoie rien deux fois" do
@@ -129,85 +129,85 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
 
   test "promouvoir : les contacts promouvables du hub, jamais ceux d'un autre hub" do
     admin!
-    ici = Contact.create!(hub: @hub, kind: "person", first_name: "Léa", last_name: "Exemple", email: "lea@exemple.org")
-    sans_email = Contact.create!(hub: @hub, kind: "person", first_name: "Sans", last_name: "Adresse")
-    deja_membre = Contact.create!(hub: @hub, kind: "person", first_name: "Deja", last_name: "Membre", email: members(:one_member).email)
-    ailleurs = Contact.create!(hub: @autre, kind: "person", first_name: "Nuria", last_name: "Exemple", email: "nuria@exemple.org")
+    here = Contact.create!(hub: @hub, kind: "person", first_name: "Léa", last_name: "Exemple", email: "lea@exemple.org")
+    without_email = Contact.create!(hub: @hub, kind: "person", first_name: "Sans", last_name: "Adresse")
+    already_member = Contact.create!(hub: @hub, kind: "person", first_name: "Deja", last_name: "Membre", email: members(:one_member).email)
+    elsewhere = Contact.create!(hub: @autre, kind: "person", first_name: "Nuria", last_name: "Exemple", email: "nuria@exemple.org")
 
     get "#{LISTE}/contacts"
-    corps = response.parsed_body["administratif_promotion"]
-    assert_equal true, corps["admin"]
-    ids = corps["contacts"].map { _1["id"] }
-    assert_includes ids, ici.id
-    assert_not_includes ids, sans_email.id, "sans e-mail : pas promouvable"
-    assert_not_includes ids, deja_membre.id, "un contact dont l'e-mail est celui d'un membre du hub l'est déjà"
-    assert_not_includes ids, ailleurs.id
-    assert_equal({ "id" => ici.id, "nom" => "Léa EXEMPLE", "email" => "lea@exemple.org" }, corps["contacts"].find { _1["id"] == ici.id })
-    assert_equal [ MembershipFeeCampaign::PERIOD_END, Date.current ].max.iso8601, corps["offerte_jusqu_au"]
+    body = response.parsed_body["administratif_promotion"]
+    assert_equal true, body["admin"]
+    ids = body["contacts"].map { _1["id"] }
+    assert_includes ids, here.id
+    assert_not_includes ids, without_email.id, "sans e-mail : pas promouvable"
+    assert_not_includes ids, already_member.id, "un contact dont l'e-mail est celui d'un membre du hub l'est déjà"
+    assert_not_includes ids, elsewhere.id
+    assert_equal({ "id" => here.id, "nom" => "Léa EXEMPLE", "email" => "lea@exemple.org" }, body["contacts"].find { _1["id"] == here.id })
+    assert_equal [ MembershipFeeCampaign::PERIOD_END, Date.current ].max.iso8601, body["offerte_jusqu_au"]
 
     assert_no_difference -> { MemberEnrollment.count } do
-      post "#{GESTES}/promote_contacts", params: { contact_ids: [ ailleurs.id ] }, as: :json, headers: MEME_ORIGINE
+      post "#{GESTES}/promote_contacts", params: { contact_ids: [ elsewhere.id ] }, as: :json, headers: MEME_ORIGINE
     end
     assert_response :unprocessable_content
     assert_equal "none_promoted", response.parsed_body.dig("error", "code")
 
     assert_difference -> { @hub.member_enrollments.count }, 1 do
-      post "#{GESTES}/promote_contacts", params: { contact_ids: [ ici.id, ailleurs.id ], send_welcome: false }, as: :json, headers: MEME_ORIGINE
+      post "#{GESTES}/promote_contacts", params: { contact_ids: [ here.id, elsewhere.id ], send_welcome: false }, as: :json, headers: MEME_ORIGINE
     end
     assert_equal 1, response.parsed_body["promoted"]
-    assert_equal Date.parse(corps["offerte_jusqu_au"]), @hub.member_enrollments.find_by(member: ici.reload.member).membership_fees.sole.ends_on
+    assert_equal Date.parse(body["offerte_jusqu_au"]), @hub.member_enrollments.find_by(member: here.reload.member).membership_fees.sole.ends_on
     get "#{LISTE}/contacts"
-    assert_not_includes response.parsed_body.dig("administratif_promotion", "contacts").map { _1["id"] }, ici.id
+    assert_not_includes response.parsed_body.dig("administratif_promotion", "contacts").map { _1["id"] }, here.id
   end
 
   test "le barème : la liste du hub, un montant illisible refusé (jamais 0 €), une période commencée gardée" do
     admin!
-    commence = tarif(Date.new(2026, 1, 1))
-    ailleurs = tarif(Date.new(2099, 1, 1), hub: @autre)
+    started = tarif(Date.new(2026, 1, 1))
+    elsewhere = tarif(Date.new(2099, 1, 1), hub: @autre)
 
     get "#{LISTE}/fee-scale"
-    corps = response.parsed_body["administratif_bareme"]
-    assert_equal true, corps["admin"]
-    ligne = corps["lignes"].find { _1["id"] == commence.id }
-    assert_equal({ "cle" => "adherent", "libelle" => ::Administratio::MembresVue.libelle_type("adherent") }, ligne["type"])
-    assert_equal [ 20_00, "2026-01-01", nil, true ], ligne.values_at("montant_cents", "du", "au", "commencee")
-    assert_not_includes corps["lignes"].map { _1["id"] }, ailleurs.id
-    assert_equal "#{Date.current.year + 1}-01-01", corps.dig("nouvelle", "du")
-    assert_equal MemberEnrollment::MEMBERSHIP_TYPES, corps.dig("options", "types").map { _1["cle"] }
+    body = response.parsed_body["administratif_bareme"]
+    assert_equal true, body["admin"]
+    row = body["lignes"].find { _1["id"] == started.id }
+    assert_equal({ "cle" => "adherent", "libelle" => ::Administratio::MembresVue.libelle_type("adherent") }, row["type"])
+    assert_equal [ 20_00, "2026-01-01", nil, true ], row.values_at("montant_cents", "du", "au", "commencee")
+    assert_not_includes body["lignes"].map { _1["id"] }, elsewhere.id
+    assert_equal "#{Date.current.year + 1}-01-01", body.dig("nouvelle", "du")
+    assert_equal MemberEnrollment::MEMBERSHIP_TYPES, body.dig("options", "types").map { _1["cle"] }
 
-    %w[abc 20,5,0 -].each do |illisible|
+    %w[abc 20,5,0 -].each do |unreadable|
       assert_no_difference -> { MembershipFeeRate.count } do
-        post BAREME, params: { membership_type: "adherent", valid_from: "2099-01-01", amount_euros: illisible }, as: :json, headers: MEME_ORIGINE
+        post BAREME, params: { membership_type: "adherent", valid_from: "2099-01-01", amount_euros: unreadable }, as: :json, headers: MEME_ORIGINE
       end
       assert_response :unprocessable_content
-      assert_equal "invalid_amount", response.parsed_body.dig("error", "code"), illisible
+      assert_equal "invalid_amount", response.parsed_body.dig("error", "code"), unreadable
     end
 
     post BAREME, params: { membership_type: "adherent", valid_from: "2099-01-01", amount_euros: "20,50" }, as: :json, headers: MEME_ORIGINE
     assert_response :created
     assert_equal 20_50, response.parsed_body.dig("rate", "amount_cents")
 
-    delete "#{BAREME}/#{commence.id}", as: :json, headers: MEME_ORIGINE
+    delete "#{BAREME}/#{started.id}", as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
-    assert MembershipFeeRate.exists?(commence.id)
+    assert MembershipFeeRate.exists?(started.id)
 
-    delete "#{BAREME}/#{ailleurs.id}", as: :json, headers: MEME_ORIGINE
+    delete "#{BAREME}/#{elsewhere.id}", as: :json, headers: MEME_ORIGINE
     assert_response :not_found
-    assert MembershipFeeRate.exists?(ailleurs.id)
+    assert MembershipFeeRate.exists?(elsewhere.id)
   end
 
   test "décider une demande : date ISO seulement, une demande d'un autre hub est introuvable" do
     admin!
     d = demande
-    ailleurs = demande(hub: @autre)
+    elsewhere = demande(hub: @autre)
 
     patch "#{DEMANDES}/#{d.id}/accept", params: { effective_on: "15/06/2026" }, as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert d.reload.pending?
 
-    patch "#{DEMANDES}/#{ailleurs.id}/accept", params: { effective_on: "2026-06-15" }, as: :json, headers: MEME_ORIGINE
+    patch "#{DEMANDES}/#{elsewhere.id}/accept", params: { effective_on: "2026-06-15" }, as: :json, headers: MEME_ORIGINE
     assert_response :not_found
-    assert ailleurs.reload.pending?
+    assert elsewhere.reload.pending?
 
     patch "#{DEMANDES}/#{d.id}/accept", params: { effective_on: "2026-06-15" }, as: :json, headers: MEME_ORIGINE
     assert_response :success
@@ -249,59 +249,59 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
   test "campagne : un membre sorti avant la fin de la période ne reçoit ni cotisation ni lien, et n'est pas compté" do
     admin!
     tarif(Date.new(2026, 1, 1))
-    reste = adhesion("reste@exemple.org")
-    sorti = adhesion("sorti@exemple.org")
-    sorti.update!(left_on: Date.new(2026, 3, 1), leave_reason: "demission")
-    inactif = adhesion("inactif@exemple.org")
-    inactif.update_column(:status, "inactive")
-    part_apres = adhesion("part-apres@exemple.org")
-    part_apres.update!(left_on: Date.new(2027, 2, 1), leave_reason: "demission")
+    remainder = adhesion("reste@exemple.org")
+    exited = adhesion("sorti@exemple.org")
+    exited.update!(left_on: Date.new(2026, 3, 1), leave_reason: "demission")
+    inactive = adhesion("inactif@exemple.org")
+    inactive.update_column(:status, "inactive")
+    part_after = adhesion("part-apres@exemple.org")
+    part_after.update!(left_on: Date.new(2027, 2, 1), leave_reason: "demission")
 
-    attendus = MembershipFeeCampaign.new(@hub).cibles.map(&:first)
-    assert_includes attendus, reste
-    assert_includes attendus, part_apres
-    assert_not_includes attendus, sorti
-    assert_not_includes attendus, inactif
+    expected = MembershipFeeCampaign.new(@hub).cibles.map(&:first)
+    assert_includes expected, remainder
+    assert_includes expected, part_after
+    assert_not_includes expected, exited
+    assert_not_includes expected, inactive
 
     get LISTE
-    annonce = response.parsed_body.dig("administratif_membres", "envois", "campagne", "nombre")
-    assert_equal attendus.size, annonce
+    announcement = response.parsed_body.dig("administratif_membres", "envois", "campagne", "nombre")
+    assert_equal expected.size, announcement
 
     post "#{GESTES}/fee_campaign", as: :json, headers: MEME_ORIGINE
-    assert_equal annonce, response.parsed_body["sent"], "le nombre annoncé est celui qui part"
-    assert_empty sorti.membership_fees.reload
-    assert_empty inactif.membership_fees.reload
-    assert_equal 1, reste.membership_fees.reload.pending.count
+    assert_equal announcement, response.parsed_body["sent"], "le nombre annoncé est celui qui part"
+    assert_empty exited.membership_fees.reload
+    assert_empty inactive.membership_fees.reload
+    assert_equal 1, remainder.membership_fees.reload.pending.count
     get LISTE
     assert_equal 0, response.parsed_body.dig("administratif_membres", "envois", "campagne", "nombre")
   end
 
   test "campagne : chaque adhésion paie le barème de SA structure, jamais celui de la structure par défaut" do
     admin!
-    defaut = Structure.default_for(@hub)
-    autre = structures(:yggdrasil)
-    MembershipFeeRate.create!(hub: @hub, structure: defaut, membership_type: "adherent", amount_cents: 20_00, valid_from: Date.new(2026, 1, 1))
-    MembershipFeeRate.create!(hub: @hub, structure: autre, membership_type: "adherent", amount_cents: 12_00, valid_from: Date.new(2026, 1, 1))
-    chez_defaut = adhesion("defaut@exemple.org")
-    chez_autre = adhesion("autre@exemple.org")
-    chez_autre.update!(structure: autre)
+    default = Structure.default_for(@hub)
+    other = structures(:yggdrasil)
+    MembershipFeeRate.create!(hub: @hub, structure: default, membership_type: "adherent", amount_cents: 20_00, valid_from: Date.new(2026, 1, 1))
+    MembershipFeeRate.create!(hub: @hub, structure: other, membership_type: "adherent", amount_cents: 12_00, valid_from: Date.new(2026, 1, 1))
+    at_default = adhesion("defaut@exemple.org")
+    at_other = adhesion("autre@exemple.org")
+    at_other.update!(structure: other)
 
     post "#{GESTES}/fee_campaign", as: :json, headers: MEME_ORIGINE
     assert_response :success
-    fee = chez_autre.membership_fees.reload.pending.sole
+    fee = at_other.membership_fees.reload.pending.sole
     assert_equal 12_00, fee.amount_cents
-    assert_equal autre, fee.structure
+    assert_equal other, fee.structure
     assert_equal 12_00, fee.payments.sole.amount_cents
-    assert_equal 20_00, chez_defaut.membership_fees.reload.pending.sole.amount_cents
+    assert_equal 20_00, at_default.membership_fees.reload.pending.sole.amount_cents
   end
 
   test "campagne : une structure sans barème ne reçoit pas de demande (pas de repli sur le défaut)" do
     admin!
     MembershipFeeRate.create!(hub: @hub, structure: Structure.default_for(@hub), membership_type: "adherent", amount_cents: 20_00, valid_from: Date.new(2026, 1, 1))
-    sans = adhesion("sans-bareme@exemple.org")
-    sans.update!(structure: structures(:yggdrasil))
-    assert_not_includes MembershipFeeCampaign.new(@hub).cibles.map(&:first), sans
+    without = adhesion("sans-bareme@exemple.org")
+    without.update!(structure: structures(:yggdrasil))
+    assert_not_includes MembershipFeeCampaign.new(@hub).cibles.map(&:first), without
     post "#{GESTES}/fee_campaign", as: :json, headers: MEME_ORIGINE
-    assert_empty sans.membership_fees.reload
+    assert_empty without.membership_fees.reload
   end
 end

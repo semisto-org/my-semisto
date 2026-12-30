@@ -38,8 +38,8 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   end
 
   # Les marqueurs de présentation d'un élément, tels qu'ils sont RENDUS.
-  def reperes(corps, autour)
-    fragment = corps[/#{Regexp.escape(autour)}.{0,2500}/m].to_s
+  def reperes(body, around)
+    fragment = body[/#{Regexp.escape(around)}.{0,2500}/m].to_s
     fragment.scan(/data-testid="([a-z0-9-]+)"/).flatten.uniq
   end
 
@@ -47,29 +47,29 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
 
   test "un MESSAGE est rendu par le partial du tableau de messages" do
     get message_board_path(@board, ancienne: 1)
-    outil = response.body
+    tool = response.body
     get everything_messages_path(ancienne: 1)
-    agrege = response.body
+    aggregated = response.body
 
     # Le tableau et l'agrégat rendent la MÊME ligne : les marqueurs propres à la
     # ligne de message s'y trouvent des deux côtés.
-    %w[mb-message-title mb-message-byline].each do |repere|
-      assert_match(/data-testid="#{repere}"/, outil, "outil : #{repere}")
-      assert_match(/data-testid="#{repere}"/, agrege, "agrégat : #{repere} — présentation parallèle ?")
+    %w[mb-message-title mb-message-byline].each do |landmark|
+      assert_match(/data-testid="#{landmark}"/, tool, "outil : #{landmark}")
+      assert_match(/data-testid="#{landmark}"/, aggregated, "agrégat : #{landmark} — présentation parallèle ?")
     end
-    assert_match(/Point météo de la semaine/, agrege)
+    assert_match(/Point météo de la semaine/, aggregated)
   end
 
   test "une TÂCHE porte les mêmes badges que dans sa liste" do
     get todoset_path(@todoset, ancienne: 1)
-    outil = response.body
+    tool = response.body
     get everything_tasks_path(ancienne: 1)
-    agrege = response.body
+    aggregated = response.body
 
     # Assigné et échéance : le traitement des avatars et des dates est le même.
-    %w[todo-line-assignee todo-line-due].each do |repere|
-      assert_match(/data-testid="#{repere}"/, outil, "outil : #{repere}")
-      assert_match(/data-testid="#{repere}"/, agrege, "agrégat : #{repere} — présentation parallèle ?")
+    %w[todo-line-assignee todo-line-due].each do |landmark|
+      assert_match(/data-testid="#{landmark}"/, tool, "outil : #{landmark}")
+      assert_match(/data-testid="#{landmark}"/, aggregated, "agrégat : #{landmark} — présentation parallèle ?")
     end
   end
 
@@ -102,14 +102,14 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
     { everything_messages_path(ancienne: 1) => "Point météo de la semaine",
       everything_tasks_path(ancienne: 1) => "Tailler les pommiers",
       everything_files_path(ancienne: 1) => "Compte-rendu de chantier",
-      everything_comments_path(ancienne: 1) => "Bien noté" }.each do |chemin, attendu|
-      get chemin
-      assert_response :success, chemin
-      assert_match(/#{Regexp.escape(attendu)}/, response.body, chemin)
+      everything_comments_path(ancienne: 1) => "Bien noté" }.each do |path, expected|
+      get path
+      assert_response :success, path
+      assert_match(/#{Regexp.escape(expected)}/, response.body, path)
       # La PROVENANCE : le projet, écrit sous chaque élément. C'est la seule
       # chose qu'un agrégat ajoute à ce que l'outil montre — et sans elle, deux
       # tâches homonymes de deux listes seraient indiscernables (E4, ISC-46).
-      assert_select "[data-testid=everything-bucket]", { minimum: 1 }, chemin.to_s
+      assert_select "[data-testid=everything-bucket]", { minimum: 1 }, path.to_s
     end
   end
 
@@ -136,24 +136,24 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   #    introduire ─────────────────────────────────────────────────────────────
 
   test "un projet qu'on ne voit pas ne fuit dans AUCUNE des quatre vues" do
-    prive = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
+    private = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                             creator: @user, access: "invite_only")
-    prive.project_memberships.where.not(user: User.nova).destroy_all
-    board = prive.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    Recording.compose!(bucket: prive, creator: @user, parent: board,
+    private.project_memberships.where.not(user: User.nova).destroy_all
+    board = private.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    Recording.compose!(bucket: private, creator: @user, parent: board,
                        recordable: Message.new, title: "SECRET DE POLICHINELLE")
 
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    Membership.find_by(user: autre, hub: @hub).update_column(:role, "member")
-    sign_in_as autre
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
+    Membership.find_by(user: other, hub: @hub).update_column(:role, "member")
+    sign_in_as other
     post switch_hub_path(@hub)
 
     [ everything_messages_path(ancienne: 1), everything_files_path(ancienne: 1),
-      everything_tasks_path(ancienne: 1), everything_comments_path(ancienne: 1) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
-      assert_no_match(/SECRET DE POLICHINELLE/, response.body, "fuite sur #{chemin}")
+      everything_tasks_path(ancienne: 1), everything_comments_path(ancienne: 1) ].each do |path|
+      get path
+      assert_response :success, path
+      assert_no_match(/SECRET DE POLICHINELLE/, response.body, "fuite sur #{path}")
     end
   end
 end

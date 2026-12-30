@@ -29,7 +29,7 @@ class Administratio::BudgetVue
 
   private
 
-  def t(cle, **) = I18n.t("administratio.budgets.#{cle}", **)
+  def t(key, **) = I18n.t("administratio.budgets.#{key}", **)
 
   def precedente = budget.year - 1
 
@@ -51,7 +51,7 @@ class Administratio::BudgetVue
       ecoule_pourcent: (cmp.elapsed * 100).round,
       ecoule: t("elapsed", percent: (cmp.elapsed * 100).round),
       indicateurs: indicateurs(cmp),
-      sections: %w[revenue expense].map { |sens| section(cmp, sens) },
+      sections: %w[revenue expense].map { |direction| section(cmp, direction) },
       notes: budget.notes.to_s,
       aide_rapprochement: t("matching_hint"),
       gestes: { lignes: modifiable, notes: modifiable, preremplir: modifiable,
@@ -68,16 +68,16 @@ class Administratio::BudgetVue
     { titre: t("approved_banner", assembly: libelle_assemblee(budget.approved_by_assembly)), effet: t("approved_effect") }
   end
 
-  def libelle_assemblee(assemblee)
-    assemblee.display_title || I18n.t("administratio.governance.assembly_of", date: I18n.l(assemblee.held_on))
+  def libelle_assemblee(assembly)
+    assembly.display_title || I18n.t("administratio.governance.assembly_of", date: I18n.l(assembly.held_on))
   end
 
   def approbation
-    assemblees = hub.general_assemblies.where(structure: structure).reverse_chronological
+    assemblies = hub.general_assemblies.where(structure: structure).reverse_chronological
     {
       aide: t("approval_hint"),
       assemblee: budget.approved_by_assembly && { cle: budget.approved_by_assembly_id.to_s, libelle: libelle_assemblee(budget.approved_by_assembly) },
-      assemblees: assemblees.map { |a| { cle: a.id.to_s, libelle: libelle_assemblee(a) } },
+      assemblees: assemblies.map { |a| { cle: a.id.to_s, libelle: libelle_assemblee(a) } },
       nouvelle_assemblee: Administratio::LiensReact.assemblee_neuve(structure_id: structure&.id),
       admins_seulement: admin ? nil : t("admins_approve")
     }
@@ -91,12 +91,12 @@ class Administratio::BudgetVue
     ]
   end
 
-  def section(cmp, sens)
-    rangees = sens == "revenue" ? cmp.revenue_rows : cmp.expense_rows
-    prevu, realise = cmp.total(sens, :budget_cents), cmp.total(sens, :actual_cents)
-    { cle: sens, libelle: t("section.#{sens}"),
-      lignes: rangees.each_with_index.map { |r, i| rangee(r, i) },
-      total: { budget_cents: prevu, realise_cents: realise, ecart_cents: realise - prevu } }
+  def section(cmp, direction)
+    rows = direction == "revenue" ? cmp.revenue_rows : cmp.expense_rows
+    planned, performed = cmp.total(direction, :budget_cents), cmp.total(direction, :actual_cents)
+    { cle: direction, libelle: t("section.#{direction}"),
+      lignes: rows.each_with_index.map { |r, i| rangee(r, i) },
+      total: { budget_cents: planned, realise_cents: performed, ecart_cents: performed - planned } }
   end
 
   def rangee(row, index)

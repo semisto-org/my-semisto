@@ -23,19 +23,19 @@ class ApiDirectUploadsTest < ActionDispatch::IntegrationTest
     response.parsed_body
   end
 
-  def put_bytes!(reservation, bytes: @bytes)
-    put reservation["upload_url"], params: bytes, headers: reservation["headers"]
+  def put_bytes!(booking, bytes: @bytes)
+    put booking["upload_url"], params: bytes, headers: booking["headers"]
     assert_response :no_content
   end
 
   test "réserver, envoyer les octets, puis joindre le justificatif à une dépense par son signed_id" do
-    reservation = reserve!
-    assert reservation["signed_id"].present?
-    assert_includes reservation["curl"], "curl --fail -X PUT"
-    put_bytes!(reservation)
+    booking = reserve!
+    assert booking["signed_id"].present?
+    assert_includes booking["curl"], "curl --fail -X PUT"
+    put_bytes!(booking)
 
     patch "/api/v1/administratio/expenses/#{@expense.id}", as: :json, headers: @auth,
-          params: { documents: [ reservation["signed_id"] ] }
+          params: { documents: [ booking["signed_id"] ] }
     assert_response :success, response.body
     assert_equal [ "5652553589.pdf" ], response.parsed_body.dig("expense", "documents").map { _1["filename"] }
     assert_not response.parsed_body.dig("expense", "justificatif_manquant")
@@ -44,19 +44,19 @@ class ApiDirectUploadsTest < ActionDispatch::IntegrationTest
   end
 
   test "une recette reçoit aussi ses justificatifs par signed_id, à la création" do
-    reservation = reserve!
-    put_bytes!(reservation)
+    booking = reserve!
+    put_bytes!(booking)
     post "/api/v1/administratio/revenues", as: :json, headers: @auth,
          params: { name: "Vente", amount_excl_vat_cents: 1000, vat_rate: "21", status: "confirmed",
-                   date: "2026-10-01", document: reservation["signed_id"] }
+                   date: "2026-10-01", document: booking["signed_id"] }
     assert_response :created, response.body
     assert_equal 1, @hub.revenues.find(response.parsed_body.dig("revenue", "id")).documents.count
   end
 
   test "un signed_id dont les octets ne sont pas arrivés est refusé, et la pièce n'est pas touchée" do
-    reservation = reserve!
+    booking = reserve!
     patch "/api/v1/administratio/expenses/#{@expense.id}", as: :json, headers: @auth,
-          params: { name: "Renommée", documents: [ reservation["signed_id"] ] }
+          params: { name: "Renommée", documents: [ booking["signed_id"] ] }
     assert_response :unprocessable_content
     assert_equal "upload_incomplete", response.parsed_body.dig("error", "code")
     assert_equal "Google Cloud", @expense.reload.name
@@ -113,13 +113,13 @@ class ApiDirectUploadsTest < ActionDispatch::IntegrationTest
     post "/api/v1/direct_uploads", as: :json, headers: @auth,
          params: { filename: "cours.pdf", byte_size: @bytes.bytesize, checksum: Digest::MD5.base64digest(@bytes),
                    content_type: "application/pdf", purpose: "training_document" }
-    reservation = response.parsed_body
-    put_bytes!(reservation)
+    booking = response.parsed_body
+    put_bytes!(booking)
     patch "/api/v1/administratio/expenses/#{@expense.id}", as: :json, headers: @auth,
-          params: { documents: [ reservation["signed_id"] ] }
+          params: { documents: [ booking["signed_id"] ] }
     assert_equal "invalid_signed_id", response.parsed_body.dig("error", "code"), "un document de formation ne devient pas un justificatif"
     assert_not @expense.reload.documents.attached?
-    blob = ApiDirectUpload.blob_for!(reservation["signed_id"], user: @user, hub: @hub, purpose: "training_document")
+    blob = ApiDirectUpload.blob_for!(booking["signed_id"], user: @user, hub: @hub, purpose: "training_document")
     assert_equal "cours.pdf", blob.filename.to_s
   end
 

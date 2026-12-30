@@ -115,14 +115,14 @@ class AcademyDepositReminderJobTest < ActiveJob::TestCase
 
   test "le mail dit le montant, la formation, le lien de paiement et le virement" do
     mail = travel_to(J0 + 7.days) { AcademyMailer.deposit_reminder(@paiement) }
-    texte = mail.text_part.decoded
+    text = mail.text_part.decoded
 
     assert_equal "Ton inscription n'est pas encore confirmée : Focus sur mon jardin-forêt 03/2027", mail.subject
-    assert_includes texte, "100,00 €"
-    assert_includes texte, "Focus sur mon jardin-forêt 03/2027"
-    assert_includes texte, "/pay/#{@paiement.pay_token}"
-    assert_includes texte, "virement bancaire"
-    assert_includes texte, "Réponds simplement à cet e-mail"
+    assert_includes text, "100,00 €"
+    assert_includes text, "Focus sur mon jardin-forêt 03/2027"
+    assert_includes text, "/pay/#{@paiement.pay_token}"
+    assert_includes text, "virement bancaire"
+    assert_includes text, "Réponds simplement à cet e-mail"
     # Le bouton, dans le HTML : l'apostrophe y est échappée (`&#39;`) — comparer la
     # chaîne brute ferait passer un test qui ne regarde pas le bon rendu.
     assert_includes mail.html_part.decoded, "Régler l&#39;acompte"
@@ -142,8 +142,8 @@ class AcademyDepositReminderJobTest < ActiveJob::TestCase
       recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: starts_at + 8.hours)).recordable
   end
 
-  def inscrire(prenom, email, pack_seat: false, companion_of: nil)
-    contact = @hub.contacts.create!(kind: "person", first_name: prenom, email: email)
+  def inscrire(first_name, email, pack_seat: false, companion_of: nil)
+    contact = @hub.contacts.create!(kind: "person", first_name: first_name, email: email)
     participant = Participant.new(contact: contact, participant_category: @cat, status: "registered",
                                   source: "form", pack_seat: pack_seat, companion_of_participant: companion_of)
     Recording.compose!(bucket: @activity, creator: @user, parent: @list,

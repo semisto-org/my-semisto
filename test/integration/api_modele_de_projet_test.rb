@@ -27,8 +27,8 @@ class ApiModeleDeProjetTest < ActionDispatch::IntegrationTest
   def ids_des_projets = (json.is_a?(Hash) ? json["projects"] : json).map { _1["id"] }
 
   test "la page d'un modèle donne nom, description, outils, listes et tâches" do
-    liste = Todolist.add_to!(@todoset, creator: @admin, title: "Avant")
-    TodoComposer.add!(liste, creator: @admin, attrs: { title: "Commander les plants" })
+    list = Todolist.add_to!(@todoset, creator: @admin, title: "Avant")
+    TodoComposer.add!(list, creator: @admin, attrs: { title: "Commander les plants" })
 
     get "/api/v1/hub_settings/templates/#{@modele.id}", headers: @auth
     assert_response :success
@@ -47,9 +47,9 @@ class ApiModeleDeProjetTest < ActionDispatch::IntegrationTest
   end
 
   test "le modèle d'un autre hub, un projet ordinaire et un id inconnu sont des 404" do
-    etranger = Project.create_template!(hub: @autre_hub, name: "Ailleurs", creator: @admin)
-    ordinaire = Project.create!(hub: @hub, name: "Pas un modèle", kind: "circle", creator: @admin)
-    [ etranger.id, ordinaire.id, 0 ].each do |id|
+    foreign = Project.create_template!(hub: @autre_hub, name: "Ailleurs", creator: @admin)
+    ordinary = Project.create!(hub: @hub, name: "Pas un modèle", kind: "circle", creator: @admin)
+    [ foreign.id, ordinary.id, 0 ].each do |id|
       get "/api/v1/hub_settings/templates/#{id}", headers: @auth
       assert_response :not_found, id.to_s
     end
@@ -62,9 +62,9 @@ class ApiModeleDeProjetTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/todosets/#{@todoset.id}/todolists", headers: @auth, params: { title: "Pendant" }, as: :json
     assert_response :created
-    liste_id = @todoset.children.where(recordable_type: "Todolist").order(:id).last.id
+    list_id = @todoset.children.where(recordable_type: "Todolist").order(:id).last.id
 
-    post "/api/v1/todolists/#{liste_id}/todos", headers: @auth, params: { title: "Planter" }, as: :json
+    post "/api/v1/todolists/#{list_id}/todos", headers: @auth, params: { title: "Planter" }, as: :json
     assert_response :created
 
     get "/api/v1/hub_settings/templates/#{@modele.id}", headers: @auth
@@ -102,7 +102,7 @@ class ApiModeleDeProjetTest < ActionDispatch::IntegrationTest
   test "l'écran des Réglages pointe la page React du modèle" do
     get "/api/v1/my/hub/settings/templates", headers: @auth
     assert_response :success
-    ligne = json.dig("hub_reglages_modeles", "modeles").find { _1["id"] == @modele.id }
-    assert_equal "/app/hub/settings/templates/#{@modele.id}", ligne["page"]
+    row = json.dig("hub_reglages_modeles", "modeles").find { _1["id"] == @modele.id }
+    assert_equal "/app/hub/settings/templates/#{@modele.id}", row["page"]
   end
 end

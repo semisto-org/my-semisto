@@ -41,19 +41,19 @@ class GroupMembership < ApplicationRecord
   def projets_orphelins
     return [] unless user.human?
 
-    projets_lies.select { |projet|
-      pm = ProjectMembership.find_by(project_id: projet.id, user_id: user_id)
+    projets_lies.select { |project|
+      pm = ProjectMembership.find_by(project_id: project.id, user_id: user_id)
       next false if pm.nil? || pm.direct?
-      next false if projet.groupes_porteurs(user).where.not(id: group_id).exists?
+      next false if project.groupes_porteurs(user).where.not(id: group_id).exists?
 
-      projet.last_human_member?(user)
+      project.last_human_member?(user)
     }
   end
 
   private
 
   def ouvrir_les_projets_lies
-    projets_lies.each { |projet| ProjectMembership.deriver!(project: projet, user: user) }
+    projets_lies.each { |project| ProjectMembership.deriver!(project: project, user: user) }
   end
 
   # La ligne est déjà supprimée quand ce callback tourne : `retirer_si_orpheline!`
@@ -61,7 +61,7 @@ class GroupMembership < ApplicationRecord
   # (groupe supprimé) passe ici AUSSI, et c'est voulu : supprimer un groupe doit
   # refermer les projets qu'il portait.
   def fermer_les_projets_lies
-    projets_lies.each { |projet| ProjectMembership.retirer_si_orpheline!(project: projet, user: user) }
+    projets_lies.each { |project| ProjectMembership.retirer_si_orpheline!(project: project, user: user) }
   end
 
   # Le refus NOMME le projet en cause et dit quoi faire — comme le message de
@@ -71,11 +71,11 @@ class GroupMembership < ApplicationRecord
   # arrêtée en amont par `Group#refuser_si_un_projet_se_vidait`, qui pose le
   # même refus sur le groupe lui-même pour que l'écran ait un message à rendre.
   def refuser_si_un_projet_se_vidait
-    return if (orphelins = projets_orphelins).empty?
+    return if (orphaned = projets_orphelins).empty?
 
     errors.add(:base, I18n.t("errors.group_membership.last_human",
                              name: user.display_name,
-                             projects: orphelins.map(&:name).to_sentence))
+                             projects: orphaned.map(&:name).to_sentence))
     throw :abort
   end
 end

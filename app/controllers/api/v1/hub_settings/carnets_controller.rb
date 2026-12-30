@@ -12,15 +12,15 @@ module Api
         FIELDS = %i[title description pdf published].freeze
 
         def index
-          carnets = current_hub.carnets.recent_first.includes(:authors, :rich_text_description).with_attached_pdf.to_a
-          stats = Carnet.read_stats(carnets)
-          render json: { carnets: carnets.map { carnet_json(_1, stats: stats[_1.id]) } }
+          notebooks = current_hub.carnets.recent_first.includes(:authors, :rich_text_description).with_attached_pdf.to_a
+          stats = Carnet.read_stats(notebooks)
+          render json: { carnets: notebooks.map { carnet_json(_1, stats: stats[_1.id]) } }
         end
 
         def show
-          carnet = find_carnet
-          render json: { carnet: carnet_json(carnet, stats: Carnet.read_stats([ carnet ])[carnet.id])
-                                   .merge(readers: carnet.readers_summary) }
+          notebook = find_carnet
+          render json: { carnet: carnet_json(notebook, stats: Carnet.read_stats([ notebook ])[notebook.id])
+                                   .merge(readers: notebook.readers_summary) }
         end
 
         def create
@@ -39,23 +39,23 @@ module Api
         # A proposal without its formatted PDF is refused by the model (v1 says
         # so in a flash): 422 `invalid` with its messages, never a 500.
         def publish
-          carnet = find_carnet
-          carnet.publish!
-          render json: { carnet: carnet_json(carnet) }
+          notebook = find_carnet
+          notebook.publish!
+          render json: { carnet: carnet_json(notebook) }
         rescue ActiveRecord::RecordInvalid
-          render_error("invalid", :unprocessable_content, messages: carnet.errors.full_messages)
+          render_error("invalid", :unprocessable_content, messages: notebook.errors.full_messages)
         end
 
         def unpublish
-          carnet = find_carnet
-          carnet.unpublish!
-          render json: { carnet: carnet_json(carnet) }
+          notebook = find_carnet
+          notebook.unpublish!
+          render json: { carnet: carnet_json(notebook) }
         end
 
         def decline
-          carnet = find_carnet
-          carnet.decline!(params[:decline_note] || params.dig(:carnet, :decline_note))
-          render json: { carnet: carnet_json(carnet) }
+          notebook = find_carnet
+          notebook.decline!(params[:decline_note] || params.dig(:carnet, :decline_note))
+          render json: { carnet: carnet_json(notebook) }
         rescue Carnet::Editorial::StepRefused
           render_error("wrong_stage", :unprocessable_content)
         end
@@ -65,16 +65,16 @@ module Api
         STEPS = %w[approve_topic request_changes approve_manuscript publish_design].freeze
 
         def step
-          carnet = find_carnet
+          notebook = find_carnet
           step = params[:step].to_s
           return render_error("unknown_step", :unprocessable_content) unless STEPS.include?(step)
 
-          step == "publish_design" ? carnet.publish_design!(uploaded_pdf(params[:pdf])) : carnet.public_send(:"#{step}!", params[:note])
-          render json: { carnet: carnet_json(carnet.reload) }
+          step == "publish_design" ? notebook.publish_design!(uploaded_pdf(params[:pdf])) : notebook.public_send(:"#{step}!", params[:note])
+          render json: { carnet: carnet_json(notebook.reload) }
         rescue Carnet::Editorial::StepRefused
           render_error("wrong_stage", :unprocessable_content)
         rescue ActiveRecord::RecordInvalid
-          render_error("invalid", :unprocessable_content, messages: carnet.errors.full_messages)
+          render_error("invalid", :unprocessable_content, messages: notebook.errors.full_messages)
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "pdf")
         end
@@ -90,33 +90,33 @@ module Api
 
         def find_carnet = current_hub.carnets.find(params[:id])
 
-        def save_and_render(carnet, status)
+        def save_and_render(notebook, status)
           fields = attrs(:carnet, *FIELDS)
           author_ids = params.key?(:author_ids) ? Array(params[:author_ids]) : params.dig(:carnet, :author_ids)&.then { Array(_1) }
           publish = fields.key?(:published) ? boolean(fields[:published]) : nil
           pdf = uploaded_pdf(fields[:pdf])
-          if carnet.apply(fields.slice(*Carnet::EDITABLE_ATTRIBUTES), pdf: pdf, author_ids: author_ids, publish: publish)
-            render json: { carnet: carnet_json(carnet.reload) }, status: status
+          if notebook.apply(fields.slice(*Carnet::EDITABLE_ATTRIBUTES), pdf: pdf, author_ids: author_ids, publish: publish)
+            render json: { carnet: carnet_json(notebook.reload) }, status: status
           else
-            render_error("invalid", :unprocessable_content, messages: carnet.errors.full_messages, fields: carnet.errors.attribute_names)
+            render_error("invalid", :unprocessable_content, messages: notebook.errors.full_messages, fields: notebook.errors.attribute_names)
           end
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "pdf")
         end
 
-        def carnet_json(carnet, stats: nil)
-          { id: carnet.id, title: carnet.title, description: carnet.description&.body&.to_html.to_s,
-            published: carnet.published?, published_at: carnet.published_at,
-            proposed_by: carnet.proposed_by && { id: carnet.proposed_by.id, name: carnet.proposed_by.display_name },
-            stage: carnet.stage, stage_changed_at: carnet.stage_changed_at, review_note: carnet.review_note,
-            manuscript: carnet.manuscript.attached? ? FileDownload.payload(carnet.manuscript.blob) : nil,
-            manuscript_version: carnet.manuscript_version,
-            declined_at: carnet.declined_at, decline_note: carnet.decline_note,
-            authors: carnet.authors.map { |m| { id: m.id, name: m.display_name } },
-            pdf: carnet.pdf.attached? ? FileDownload.payload(carnet.pdf.blob) : nil,
+        def carnet_json(notebook, stats: nil)
+          { id: notebook.id, title: notebook.title, description: notebook.description&.body&.to_html.to_s,
+            published: notebook.published?, published_at: notebook.published_at,
+            proposed_by: notebook.proposed_by && { id: notebook.proposed_by.id, name: notebook.proposed_by.display_name },
+            stage: notebook.stage, stage_changed_at: notebook.stage_changed_at, review_note: notebook.review_note,
+            manuscript: notebook.manuscript.attached? ? FileDownload.payload(notebook.manuscript.blob) : nil,
+            manuscript_version: notebook.manuscript_version,
+            declined_at: notebook.declined_at, decline_note: notebook.decline_note,
+            authors: notebook.authors.map { |m| { id: m.id, name: m.display_name } },
+            pdf: notebook.pdf.attached? ? FileDownload.payload(notebook.pdf.blob) : nil,
             reads: stats&.fetch(:opens) || 0, readers_count: stats&.fetch(:readers) || 0,
-            last_read_at: stats&.fetch(:last_read_at), thanks: carnet.thanks.size,
-            created_at: carnet.created_at, updated_at: carnet.updated_at }
+            last_read_at: stats&.fetch(:last_read_at), thanks: notebook.thanks.size,
+            created_at: notebook.created_at, updated_at: notebook.updated_at }
         end
       end
     end

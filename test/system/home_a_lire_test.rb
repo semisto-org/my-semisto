@@ -33,19 +33,19 @@ class HomeALireSystemTest < ApplicationSystemTestCase
     [ @un, @deux ].each do |u|
       @projet.project_memberships.create!(user: u).update_column(:created_at, 2.days.ago)
     end
-    outil = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @deux)
-    outil.update!(settings: { "auto_subscribe" => false })
+    tool = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @deux)
+    tool.update!(settings: { "auto_subscribe" => false })
     # Le décor de #1262 : membre du projet, PAS abonné au salon.
-    @chat = outil.root_recording
+    @chat = tool.root_recording
     @chat.subscriptions.destroy_all
   end
 
-  def pinguer!(corps = "Tu as vu le devis ?")
-    @conversation.ping_messages.create!(creator: @deux, body: corps)
+  def pinguer!(body = "Tu as vu le devis ?")
+    @conversation.ping_messages.create!(creator: @deux, body: body)
   end
 
-  def bavarder!(corps = "On plante lundi")
-    @chat.recordable.lines.create!(creator: @deux, body: corps)
+  def bavarder!(body = "On plante lundi")
+    @chat.recordable.lines.create!(creator: @deux, body: body)
   end
 
   # ── ISC-1329 — un clic mène DANS la conversation, prête à répondre ─────────
@@ -97,13 +97,13 @@ class HomeALireSystemTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
     assert_selector "[data-testid=home-a-lire]"
 
-    en_mobile do |largeur|
-      assert_equal 390, largeur, "prémisse : la page est bien composée à 390 px"
+    en_mobile do |width|
+      assert_equal 390, width, "prémisse : la page est bien composée à 390 px"
       visit root_path(ancienne: 1)
       assert_selector "[data-testid=a-lire-ping]"
       assert_selector "[data-testid=a-lire-campfire]"
 
-      mesures = page.evaluate_script(<<~JS)
+      measures = page.evaluate_script(<<~JS)
         (() => {
           const lignes = Array.from(document.querySelectorAll('[data-testid=a-lire-ping], [data-testid=a-lire-campfire]'))
           const droite = Math.max(...lignes.map((l) => Math.round(l.getBoundingClientRect().right)))
@@ -114,13 +114,13 @@ class HomeALireSystemTest < ApplicationSystemTestCase
         })()
       JS
 
-      assert_operator mesures["droite"], :<=, mesures["largeur"],
+      assert_operator measures["droite"], :<=, measures["largeur"],
         "une ligne de la file déborde à droite à 390 px"
-      assert_equal 0, mesures["scrollX"]
-      assert_operator mesures["doc"], :<=, 390, "le document déborde à 390 px"
+      assert_equal 0, measures["scrollX"]
+      assert_operator measures["doc"], :<=, 390, "le document déborde à 390 px"
       # Les lignes s'EMPILENT : titre et boule en haut, extrait dessous — donc
       # une ligne fait plus haut que son visage seul (36 px).
-      assert_operator mesures["hauteur_ligne"], :>, 40,
+      assert_operator measures["hauteur_ligne"], :>, 40,
         "l'extrait doit passer SOUS le titre, pas à côté"
     end
   end

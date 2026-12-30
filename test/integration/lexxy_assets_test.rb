@@ -31,12 +31,12 @@ class LexxyAssetsTest < ActiveSupport::TestCase
   end
 
   test "lexxy.min.js et lexxy.css se résolvent depuis le gem lexxy" do
-    %w[lexxy.min.js lexxy.css].each do |logique|
-      asset = Rails.application.assets.load_path.find(logique)
+    %w[lexxy.min.js lexxy.css].each do |logic|
+      asset = Rails.application.assets.load_path.find(logic)
 
-      assert asset, "Propshaft ne trouve plus #{logique} — le gem a-t-il changé de disposition ?"
+      assert asset, "Propshaft ne trouve plus #{logic} — le gem a-t-il changé de disposition ?"
       assert asset.path.to_s.start_with?(RACINE_DU_GEM),
-        "#{logique} est servi depuis #{asset.path} au lieu du gem (#{RACINE_DU_GEM}) : " \
+        "#{logic} est servi depuis #{asset.path} au lieu du gem (#{RACINE_DU_GEM}) : " \
         "une copie locale ne suivra pas la prochaine montée de version"
     end
   end
@@ -46,11 +46,11 @@ class LexxyAssetsTest < ActiveSupport::TestCase
   # `--lexxy-*`. Leur disparition changerait l'apparence de l'éditeur partout
   # sans qu'aucun test de rendu ne bronche.
   test "les feuilles de style du gem sont toutes servies" do
-    %w[lexxy-variables.css lexxy-editor.css lexxy-content.css].each do |feuille|
-      asset = Rails.application.assets.load_path.find(feuille)
+    %w[lexxy-variables.css lexxy-editor.css lexxy-content.css].each do |sheet|
+      asset = Rails.application.assets.load_path.find(sheet)
 
-      assert asset, "#{feuille} n'est plus servie par le gem lexxy"
-      assert asset.path.to_s.start_with?(RACINE_DU_GEM), "#{feuille} ne vient plus du gem"
+      assert asset, "#{sheet} n'est plus servie par le gem lexxy"
+      assert asset.path.to_s.start_with?(RACINE_DU_GEM), "#{sheet} ne vient plus du gem"
     end
   end
 end

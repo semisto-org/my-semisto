@@ -64,18 +64,18 @@ module Api
       # crédit se retranchent). La v1 ne filtre ni par structure ni par exercice.
       def index
         base = current_hub.sales_invoices.search(params[:q].presence)
-        comptes = base.group(:status).count
-        onglet = params[:status].presence_in(SalesInvoice::STATUSES)
-        scope = onglet ? base.where(status: onglet) : base
+        accounts = base.group(:status).count
+        tab = params[:status].presence_in(SalesInvoice::STATUSES)
+        scope = tab ? base.where(status: tab) : base
         total = scope.count
-        clotures = exercices_clotures
-        lignes = scope.recent.includes(:contact, :structure, :revenue, :pole).limit(plafond)
+        closings = exercices_clotures
+        rows = scope.recent.includes(:contact, :structure, :revenue, :pole).limit(plafond)
         render json: { administratif_factures: cadre(structure_demandee, exercice_demande).merge(
           colonnes: ::Administratio::DepensesVue.colonnes_json(::Administratio::TableColumns.for(Current.user, TABLE), TABLE),
-          lignes: lignes.map { |facture| ligne_json(facture, clotures) },
-          filtres: { status: onglet, q: params[:q].presence },
-          onglets: [ { cle: nil, libelle: I18n.t("administratio.sales_invoices.tabs.all"), nombre: comptes.values.sum } ] +
-                   SalesInvoice::STATUSES.map { |s| { cle: s, libelle: I18n.t("administratio.sales_invoices.tabs.#{s}"), nombre: comptes[s].to_i } },
+          lignes: rows.map { |invoice| ligne_json(invoice, closings) },
+          filtres: { status: tab, q: params[:q].presence },
+          onglets: [ { cle: nil, libelle: I18n.t("administratio.sales_invoices.tabs.all"), nombre: accounts.values.sum } ] +
+                   SalesInvoice::STATUSES.map { |s| { cle: s, libelle: I18n.t("administratio.sales_invoices.tabs.#{s}"), nombre: accounts[s].to_i } },
           total: total, plafond: plafond, tronque: total > plafond,
           totaux: {
             ht_cents: scope.sum(Arel.sql("#{SIGNE} * sales_invoices.amount_excl_vat_cents")).to_i,
@@ -89,8 +89,8 @@ module Api
       # La fiche du tiroir : la facture entière (lignes, ventilation TVA, client,
       # envoi), ses gestes, et les valeurs que le formulaire du brouillon rouvre.
       def show
-        corps = SalesInvoiceResource.new(@invoice).to_h.stringify_keys.merge(fiche_json(@invoice, exercices_clotures).stringify_keys)
-        render json: { facture: corps.merge("valeurs" => valeurs(@invoice), "acheteur" => acheteur_json(@invoice.contact)) }
+        body = SalesInvoiceResource.new(@invoice).to_h.stringify_keys.merge(fiche_json(@invoice, exercices_clotures).stringify_keys)
+        render json: { facture: body.merge("valeurs" => valeurs(@invoice), "acheteur" => acheteur_json(@invoice.contact)) }
       end
 
       # Ce que le formulaire propose : structures, pôles, taux, mode de prix,
@@ -98,21 +98,21 @@ module Api
       # depuis une recette en compta, `dupliquer` depuis une facture).
       def formulaire
         structure = ::Structure.default_for(current_hub)
-        brouillon = current_hub.sales_invoices.new(structure: structure)
+        draft = current_hub.sales_invoices.new(structure: structure)
         if params[:revenue].present?
-          brouillon.prefill_from(current_hub.revenues.find(params[:revenue]))
+          draft.prefill_from(current_hub.revenues.find(params[:revenue]))
         elsif params[:duplicate].present?
-          brouillon = current_hub.sales_invoices.where(kind: "invoice").find(params[:duplicate]).duplicata(Current.user)
+          draft = current_hub.sales_invoices.where(kind: "invoice").find(params[:duplicate]).duplicata(Current.user)
         else
-          brouillon.lines.build(quantity: 1, vat_rate: current_hub.default_vat_rate)
+          draft.lines.build(quantity: 1, vat_rate: current_hub.default_vat_rate)
         end
         render json: { formulaire: {
           structures: current_hub.structures.ordered.map { |s| { cle: s.id.to_s, libelle: s.name } },
           poles: current_hub.poles.where(enabled: true).order(:position).map { |p| { cle: p.id.to_s, libelle: p.label } },
           taux: current_hub.vat_rate_options.map { |r| { cle: r.to_s, libelle: ApplicationController.helpers.vat_rate_label(r) } },
           taux_defaut: current_hub.default_vat_rate.to_s,
-          valeurs: valeurs(brouillon),
-          acheteur: acheteur_json(brouillon.contact)
+          valeurs: valeurs(draft),
+          acheteur: acheteur_json(draft.contact)
         } }
       end
 
@@ -132,16 +132,16 @@ module Api
           return render_error("issued_invoice_frozen", :unprocessable_content, field: field,
                               messages: [ I18n.t("administratio.sales_invoices.tableau.figee") ])
         end
-        valeur = params[:value].to_s.strip
+        value = params[:value].to_s.strip
         if field == "due_date"
-          valeur = valeur.presence && (Date.iso8601(valeur) rescue :invalide)
-          return render_error("invalid", :unprocessable_content, field: field, messages: [ I18n.t("errors.messages.invalid") ]) if valeur == :invalide
+          value = value.presence && (Date.iso8601(value) rescue :invalide)
+          return render_error("invalid", :unprocessable_content, field: field, messages: [ I18n.t("errors.messages.invalid") ]) if value == :invalide
         end
-        if @invoice.update(field => valeur)
+        if @invoice.update(field => value)
           render json: { ligne: ligne_json(@invoice.reload, exercices_clotures) }
         else
-          propres = @invoice.errors.messages_for(field.to_sym)
-          render_error("invalid", :unprocessable_content, field: field, messages: propres.presence || @invoice.errors.full_messages)
+          own = @invoice.errors.messages_for(field.to_sym)
+          render_error("invalid", :unprocessable_content, field: field, messages: own.presence || @invoice.errors.full_messages)
         end
       end
 
@@ -152,9 +152,9 @@ module Api
       # Le refus d'un brouillon : le code nommé, les messages, et `champs` (les
       # erreurs par attribut, ex. `lines.unit_price_euros`) pour que l'écran
       # les rattache au champ fautif.
-      def refus_facture(facture)
-        render_error(code_invalide(facture), :unprocessable_content, messages: facture.errors.full_messages,
-                                                                      champs: facture.errors.to_hash.transform_keys(&:to_s))
+      def refus_facture(invoice)
+        render_error(code_invalide(invoice), :unprocessable_content, messages: invoice.errors.full_messages,
+                                                                      champs: invoice.errors.to_hash.transform_keys(&:to_s))
       end
 
       def refuser_prise_d_identite!
@@ -164,14 +164,14 @@ module Api
 
       # Les valeurs que le formulaire du brouillon rouvre (prix saisis en euros
       # à la française, quantités sans zéros inutiles).
-      def valeurs(facture)
+      def valeurs(invoice)
         {
-          title: facture.title.to_s, structure_id: facture.structure_id&.to_s, contact_id: facture.contact_id&.to_s,
-          contact: facture.contact&.display_name, pole_id: facture.pole_id&.to_s,
-          issue_date: facture.issue_date&.iso8601, due_date: facture.due_date&.iso8601, buyer_reference: facture.buyer_reference.to_s,
-          note: facture.note.to_s, prices_include_vat: facture.prices_include_vat? ? true : false,
-          revenue_id: facture.revenue_id&.to_s, revenue: facture.revenue&.name,
-          lignes: facture.ordered_lines.map do |l|
+          title: invoice.title.to_s, structure_id: invoice.structure_id&.to_s, contact_id: invoice.contact_id&.to_s,
+          contact: invoice.contact&.display_name, pole_id: invoice.pole_id&.to_s,
+          issue_date: invoice.issue_date&.iso8601, due_date: invoice.due_date&.iso8601, buyer_reference: invoice.buyer_reference.to_s,
+          note: invoice.note.to_s, prices_include_vat: invoice.prices_include_vat? ? true : false,
+          revenue_id: invoice.revenue_id&.to_s, revenue: invoice.revenue&.name,
+          lignes: invoice.ordered_lines.map do |l|
             { id: l.id, kind: l.kind, description: l.description.to_s, quantity: format_quantite(l.quantity),
               unit_price_euros: l.unit_price_cents.to_i.zero? ? "" : ::Administratio::DepensesVue.saisie(l.unit_price_cents.to_i),
               vat_rate: l.vat_rate.to_s, advance_revenue_id: l.advance_revenue_id&.to_s }
@@ -179,20 +179,20 @@ module Api
         }
       end
 
-      def format_quantite(valeur)
-        return "" if valeur.nil?
-        valeur.to_d.to_s("F").sub(/(\.\d*?)0+\z/, '\1').sub(/\.\z/, "").tr(".", ",")
+      def format_quantite(value)
+        return "" if value.nil?
+        value.to_d.to_s("F").sub(/(\.\d*?)0+\z/, '\1').sub(/\.\z/, "").tr(".", ",")
       end
 
       # La fiche de facturation d'un client : ce qui manque pour émettre.
       def acheteur_json(contact)
         return nil unless contact
-        adresse_complete = contact.street.present? && contact.postal_code.present? && contact.city.present?
+        complete_address = contact.street.present? && contact.postal_code.present? && contact.city.present?
         {
           id: contact.id, nom: contact.display_name.to_s, vat_number: contact.vat_number.to_s, email: contact.email.to_s,
           street: contact.street.to_s, postal_code: contact.postal_code.to_s, city: contact.city.to_s, country: contact.country.to_s,
           organisation_name: contact.organisation_name.to_s, first_name: contact.first_name.to_s, last_name: contact.last_name.to_s,
-          adresse_complete: adresse_complete,
+          adresse_complete: complete_address,
           # Un particulier (sans n° de TVA) peut n'avoir aucune adresse : elle n'est exigée que pour Peppol.
           adresse_requise: contact.vat_number.present?
         }

@@ -115,11 +115,11 @@ class MeetingTranscript < ApplicationRecord
   # coupable. Tout le reste est refusé, nommément.
   def self.deposer_json!(entry:, by:, contenu:)
     entry.ensure_meeting! # ISC-1260 (#1255)
-    lignes = parse(contenu)
+    rows = parse(contenu)
     transcript = pour(entry) || new(schedule_entry: entry, created_by: by)
     raise Processing if transcript.persisted? && transcript.busy?
 
-    transcript.assign_attributes(status: "ready", source: "uploaded", lines: lignes,
+    transcript.assign_attributes(status: "ready", source: "uploaded", lines: rows,
                                  error_code: nil, error_detail: nil, processing_seconds: nil)
     transcript.save!
     transcript.rebuild_speakers!
@@ -132,31 +132,31 @@ class MeetingTranscript < ApplicationRecord
   # et rend des lignes propres. Refus NOMMÉ dès que la forme n'y est pas : le
   # silence sur un JSON mal formé produirait un transcript vide sans que
   # personne comprenne pourquoi.
-  def self.parse(contenu)
-    brut = contenu.respond_to?(:read) ? contenu.read : contenu
-    donnees = brut.is_a?(String) ? JSON.parse(brut) : brut
-    donnees = %w[lines segments transcript].filter_map { |k| donnees[k] }.first if donnees.is_a?(Hash)
-    raise InvalidPayload unless donnees.is_a?(Array)
+  def self.parse(content)
+    raw = content.respond_to?(:read) ? content.read : content
+    data = raw.is_a?(String) ? JSON.parse(raw) : raw
+    data = %w[lines segments transcript].filter_map { |k| data[k] }.first if data.is_a?(Hash)
+    raise InvalidPayload unless data.is_a?(Array)
 
-    lignes = donnees.filter_map { |ligne| ligne_propre(ligne) }
-    raise InvalidPayload if lignes.empty?
+    rows = data.filter_map { |row| ligne_propre(row) }
+    raise InvalidPayload if rows.empty?
 
-    lignes
+    rows
   rescue JSON::ParserError
     raise InvalidPayload
   end
 
-  def self.ligne_propre(ligne)
-    return nil unless ligne.is_a?(Hash)
+  def self.ligne_propre(row)
+    return nil unless row.is_a?(Hash)
 
-    ligne = ligne.with_indifferent_access
-    texte = ligne[:text].to_s.strip
-    locuteur = ligne[:speaker].to_s.strip
-    return nil if texte.blank? || locuteur.blank?
+    row = row.with_indifferent_access
+    text = row[:text].to_s.strip
+    speaker = row[:speaker].to_s.strip
+    return nil if text.blank? || speaker.blank?
 
-    { "speaker" => locuteur, "text" => texte }.tap do |propre|
-      propre["start"] = ligne[:start].to_f if ligne[:start].present?
-      propre["end"] = ligne[:end].to_f if ligne[:end].present?
+    { "speaker" => speaker, "text" => text }.tap do |own|
+      own["start"] = row[:start].to_f if row[:start].present?
+      own["end"] = row[:end].to_f if row[:end].present?
     end
   end
   private_class_method :ligne_propre
@@ -168,17 +168,17 @@ class MeetingTranscript < ApplicationRecord
   # vignette. Les ATTRIBUTIONS déjà faites survivent (on ne réattribue pas ce
   # qu'un humain a déjà tranché), les empreintes aussi.
   def rebuild_speakers!(embeddings: {})
-    etiquettes = lines.map { |l| l["speaker"] }.uniq
-    existantes = speakers.index_by(&:label)
+    labels = lines.map { |l| l["speaker"] }.uniq
+    existing = speakers.index_by(&:label)
 
-    etiquettes.each_with_index do |etiquette, index|
-      voix = existantes[etiquette] || speakers.build(label: etiquette)
-      voix.position = index
-      voix.excerpt = extrait_pour(etiquette)
-      voix.embedding = embeddings[etiquette] if embeddings[etiquette].present?
-      voix.save!
+    labels.each_with_index do |label, index|
+      voice = existing[label] || speakers.build(label: label)
+      voice.position = index
+      voice.excerpt = extrait_pour(label)
+      voice.embedding = embeddings[label] if embeddings[label].present?
+      voice.save!
     end
-    speakers.where.not(label: etiquettes).destroy_all
+    speakers.where.not(label: labels).destroy_all
     speakers.reset
   end
 
@@ -255,17 +255,17 @@ class MeetingTranscript < ApplicationRecord
   # Ni troncature ni mise en forme : la vue affiche la phrase ENTIÈRE. Chaque
   # extrait porte son rang dans le transcript (pour se repérer) et ses bornes
   # temporelles quand la ligne en a (pour l'écoute, ISC-1017).
-  def extraits_pour(etiquette, limite: EXCERPTS_PER_VOICE)
-    repliques = lines.each_with_index.filter_map do |ligne, rang|
-      ligne.merge("rang" => rang) if ligne["speaker"] == etiquette
+  def extraits_pour(label, limite: EXCERPTS_PER_VOICE)
+    copies = lines.each_with_index.filter_map do |row, rank|
+      row.merge("rang" => rank) if row["speaker"] == label
     end
-    return [] if repliques.empty?
+    return [] if copies.empty?
 
-    tranches = [ limite, repliques.size ].min
-    bornes = (0..tranches).map { |k| (k * repliques.size / tranches.to_f).round }
+    tranches = [ limite, copies.size ].min
+    bounds = (0..tranches).map { |k| (k * copies.size / tranches.to_f).round }
     (0...tranches).filter_map do |k|
-      groupe = repliques[bornes[k]...bornes[k + 1]]
-      groupe.presence&.max_by { |ligne| ligne["text"].to_s.length }
+      group = copies[bounds[k]...bounds[k + 1]]
+      group.presence&.max_by { |row| row["text"].to_s.length }
     end
   end
 
@@ -273,12 +273,12 @@ class MeetingTranscript < ApplicationRecord
   # attribuée, l'étiquette brute sinon. C'est ce que rend la modale transcript
   # (ISC-824) et ce que sert l'API.
   def resolved_lines
-    noms = speakers.index_by(&:label)
-    lines.map do |ligne|
-      voix = noms[ligne["speaker"]]
-      ligne.merge("speaker_name" => voix&.display_name || ligne["speaker"],
-                  "speaker_id" => voix&.id, "user_id" => voix&.user_id,
-                  "contact_id" => voix&.contact_id)
+    names = speakers.index_by(&:label)
+    lines.map do |row|
+      voice = names[row["speaker"]]
+      row.merge("speaker_name" => voice&.display_name || row["speaker"],
+                  "speaker_id" => voice&.id, "user_id" => voice&.user_id,
+                  "contact_id" => voice&.contact_id)
     end
   end
 
@@ -336,13 +336,13 @@ class MeetingTranscript < ApplicationRecord
   # `Contact.trouver_ou_creer_personne!` retrouve avant de créer, `attribuer!`
   # garde la porte. Le hub est celui du TRANSCRIPT, pas `Current.hub` : c'est
   # celui que la garde vérifiera ensuite. Rend le contact.
-  def attribuer_contact!(voix, nom:, email: nil)
+  def attribuer_contact!(voice, nom:, email: nil)
     # Une seule transaction : si l'attribution est refusée, le contact qu'on
     # vient de créer ne reste pas orphelin dans le carnet du hub.
     contact = transaction do
-      cree = Contact.trouver_ou_creer_personne!(hub: hub, nom: nom, email: email)
-      voix.attribuer!("contact:#{cree.id}")
-      cree
+      created = Contact.trouver_ou_creer_personne!(hub: hub, nom: nom, email: email)
+      voice.attribuer!("contact:#{created.id}")
+      created
     end
     diffuser
     contact
@@ -400,20 +400,20 @@ class MeetingTranscript < ApplicationRecord
     attended_candidate_ids + schedule_entry.participant_ids + schedule_entry.organizer_ids
   end
 
-  def extrait_pour(etiquette)
-    texte = lines.find { |l| l["speaker"] == etiquette }&.dig("text").to_s
-    texte.truncate(EXCERPT_LENGTH, separator: " ")
+  def extrait_pour(label)
+    text = lines.find { |l| l["speaker"] == label }&.dig("text").to_s
+    text.truncate(EXCERPT_LENGTH, separator: " ")
   end
 
   # Les MAX_TEXT_LENGTH / 2 premiers caractères, le marqueur, les autant
   # derniers. La coupe tombe où elle tombe — au milieu d'une réplique, voire
   # d'un mot : chercher une frontière de ligne donnerait un texte plus joli sans
   # rien changer à ce que Nova en tire, et rendrait la borne approximative.
-  def tronquer_au_milieu(texte)
-    return texte if texte.length <= MAX_TEXT_LENGTH
+  def tronquer_au_milieu(text)
+    return text if text.length <= MAX_TEXT_LENGTH
 
-    moitie = MAX_TEXT_LENGTH / 2
-    [ texte[0, moitie], TRUNCATION_MARKER, texte[-moitie..] ].join("\n")
+    half = MAX_TEXT_LENGTH / 2
+    [ text[0, half], TRUNCATION_MARKER, text[-half..] ].join("\n")
   end
 
   # Live (D6, record-level) : l'état du pipeline et le compte des voix

@@ -44,8 +44,8 @@ class BillitInvoice::Propositions
   def pool
     scope = @hub.expenses.where(billit_order_id: nil).includes(:supplier_contact).with_attached_documents
     if invoice.order_date
-      fenetre = (invoice.order_date - FENETRE)..(invoice.order_date + FENETRE)
-      scope = scope.where(invoice_date: fenetre)
+      pane = (invoice.order_date - FENETRE)..(invoice.order_date + FENETRE)
+      scope = scope.where(invoice_date: pane)
     end
     tol = tolerance
     scope.where("ABS(expenses.total_incl_vat_cents) BETWEEN ? AND ?", montant - tol, montant + tol).limit(200).to_a
@@ -56,17 +56,17 @@ class BillitInvoice::Propositions
   def tolerance = [ [ montant / 10, 2_000 ].max, montant / 2 ].min
 
   def noter(expense)
-    t = ->(cle, **vars) { I18n.t("administratio.peppol_invoices.raison.#{cle}", **vars) }
-    ecart_cents = expense.total_incl_vat_cents.to_i.abs - montant
-    exact = ecart_cents.zero?
+    t = ->(key, **vars) { I18n.t("administratio.peppol_invoices.raison.#{key}", **vars) }
+    gap_cents = expense.total_incl_vat_cents.to_i.abs - montant
+    exact = gap_cents.zero?
     score = exact ? BASE : 10
-    raisons = [ exact ? t.(:montant) : t.(:montant_proche) ]
-    alertes = []
+    reasons = [ exact ? t.(:montant) : t.(:montant_proche) ]
+    alerts = []
 
     date = expense.invoice_date || expense.created_at.to_date
-    ecart = invoice.order_date ? (date - invoice.order_date).to_i.abs : nil
-    if ecart
-      score += case ecart
+    gap = invoice.order_date ? (date - invoice.order_date).to_i.abs : nil
+    if gap
+      score += case gap
       when 0..3 then 30
       when 4..10 then 22
       when 11..31 then 12
@@ -76,49 +76,49 @@ class BillitInvoice::Propositions
       end
     end
 
-    numero = cite_le_numero?(expense)
-    if numero
+    number = cite_le_numero?(expense)
+    if number
       score += 45
-      raisons << t.(:numero, numero: invoice.order_number)
+      reasons << t.(:numero, numero: invoice.order_number)
     end
 
-    tiers = expense.supplier_contact&.display_name.presence || expense.supplier.presence
-    fournisseur = meme_fournisseur?(tiers, expense.name)
-    if fournisseur
+    third_party = expense.supplier_contact&.display_name.presence || expense.supplier.presence
+    supplier = meme_fournisseur?(third_party, expense.name)
+    if supplier
       score += 30
-      raisons << t.(:fournisseur)
+      reasons << t.(:fournisseur)
     end
-    return nil unless exact || numero || fournisseur
+    return nil unless exact || number || supplier
 
     if expense.documents.attached?
       score -= 15
-      alertes << t.(:deja_justifiee)
+      alerts << t.(:deja_justifiee)
     else
       score += 10
-      raisons << t.(:sans_justificatif)
+      reasons << t.(:sans_justificatif)
     end
 
     score = [ score, SUR - 1 ].min unless exact
-    Proposition.new(kind: :expense, record: expense, titre: expense.name.presence || "–", date:, ecart_jours: ecart,
-                    tiers:, reference: expense.piece_reference.presence, statut: expense.status,
-                    montant_cents: expense.total_incl_vat_cents, ecart_cents:, raisons:, alertes:, score:)
+    Proposition.new(kind: :expense, record: expense, titre: expense.name.presence || "–", date:, ecart_jours: gap,
+                    tiers: third_party, reference: expense.piece_reference.presence, statut: expense.status,
+                    montant_cents: expense.total_incl_vat_cents, ecart_cents: gap_cents, raisons: reasons, alertes: alerts, score:)
   end
 
   # La dépense cite-t-elle le numéro de la facture (référence externe ou nom) ?
   def cite_le_numero?(expense)
-    numero = invoice.order_number.to_s
-    return false if numero.blank?
+    number = invoice.order_number.to_s
+    return false if number.blank?
 
-    texte = Texte.new([ expense.external_ref, expense.name, expense.notes ].compact.join(" "))
-    texte.contient_reference?(numero)
+    text = Texte.new([ expense.external_ref, expense.name, expense.notes ].compact.join(" "))
+    text.contient_reference?(number)
   end
 
   # Un mot du fournisseur de la facture retrouvé dans celui de la dépense (ou dans
   # son nom : « Abonnement mobile UNDO »).
-  def meme_fournisseur?(tiers, nom)
-    mots = Texte.new(invoice.counterparty.to_s).mots
-    return false if mots.empty?
+  def meme_fournisseur?(third_party, name)
+    words = Texte.new(invoice.counterparty.to_s).mots
+    return false if words.empty?
 
-    Texte.new([ tiers, nom ].compact.join(" ")).partage?(mots)
+    Texte.new([ third_party, name ].compact.join(" ")).partage?(words)
   end
 end

@@ -51,8 +51,8 @@ module GoogleMeet
     def creer_espace!
       raise NotConfigured unless Config.available?
 
-      espace = @transport.post_json(Config.spaces_url, CONFIG_ESPACE, bearer: access_token)
-      url = espace["meetingUri"].presence
+      space = @transport.post_json(Config.spaces_url, CONFIG_ESPACE, bearer: access_token)
+      url = space["meetingUri"].presence
       raise ApiError, "Google n'a pas renvoyé d'adresse de visio" if url.nil?
 
       url
@@ -78,9 +78,9 @@ module GoogleMeet
     def participants_en_ligne(meeting_code)
       raise NotConfigured unless Config.available?
 
-      jeton = access_token
-      filtre = %(space.meeting_code = "#{meeting_code}" AND end_time IS NULL)
-      conference = @transport.get_json(Config.conference_records_url, { filter: filtre, pageSize: 1 }, bearer: jeton)
+      token = access_token
+      filter = %(space.meeting_code = "#{meeting_code}" AND end_time IS NULL)
+      conference = @transport.get_json(Config.conference_records_url, { filter: filter, pageSize: 1 }, bearer: token)
                              .fetch("conferenceRecords", []).first
       return 0 if conference.nil?
 
@@ -90,9 +90,9 @@ module GoogleMeet
       loop do
         params = { filter: "latest_end_time IS NULL", pageSize: 250 }
         params[:pageToken] = page if page
-        reponse = @transport.get_json(url, params, bearer: jeton)
-        total += reponse.fetch("participants", []).size
-        page = reponse["nextPageToken"].presence
+        answer = @transport.get_json(url, params, bearer: token)
+        total += answer.fetch("participants", []).size
+        page = answer["nextPageToken"].presence
         break if page.nil?
       end
       total
@@ -108,22 +108,22 @@ module GoogleMeet
     # ne fait qu'UN échange.
     def access_token
       TokenCache.fetch(Config.fingerprint) do
-        reponse = @transport.post_form(Config.token_url,
+        answer = @transport.post_form(Config.token_url,
                                        "grant_type" => REFRESH_GRANT,
                                        "client_id" => Config.client_id,
                                        "client_secret" => Config.client_secret,
                                        "refresh_token" => Config.refresh_token)
-        jeton = reponse["access_token"].presence or raise ApiError, "Google n'a pas renvoyé de jeton d'accès"
-        duree = reponse["expires_in"].to_i
-        [ jeton, duree.positive? ? duree : DEFAULT_TTL ]
+        token = answer["access_token"].presence or raise ApiError, "Google n'a pas renvoyé de jeton d'accès"
+        duration = answer["expires_in"].to_i
+        [ token, duration.positive? ? duration : DEFAULT_TTL ]
       end
     end
 
     # Les refus qu'on rencontre EN VRAI, traduits en geste à refaire plutôt
     # qu'en slug anglais. Le détail de Google reste accolé — il est utile au
     # diagnostic — et il est caviardé à la racine (`GoogleMeet::Error`).
-    def traduire(erreur)
-      explication = case erreur.code
+    def traduire(error)
+      explanation = case error.code
       when "invalid_grant"
         "le jeton de rafraîchissement Google n'est plus valable : révoqué, expiré, " \
         "ou consentement retiré. Il faut en refaire un (Plans/GoogleMeet.md, § « Refaire le jeton »)"
@@ -145,9 +145,9 @@ module GoogleMeet
         "Refaire le jeton en demandant le scope #{Config.scope}, et vérifier que la console " \
         "Workspace autorise les réunions ouvertes (Plans/GoogleMeet.md, § « Qui peut entrer »)"
       end
-      return erreur if explication.nil?
+      return error if explanation.nil?
 
-      ApiError.new("#{explication} · Google dit : #{erreur.message}", code: erreur.code)
+      ApiError.new("#{explanation} · Google dit : #{error.message}", code: error.code)
     end
   end
 end

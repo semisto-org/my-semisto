@@ -29,13 +29,13 @@ class PingUnreadCountsTest < ActiveSupport::TestCase
   # pas `assert_queries_count` à l'`ActiveSupport::TestCase` de l'application.
   def compte_requetes
     n = 0
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
       n += 1 unless charge[:name] == "SCHEMA" || charge[:sql].to_s.match?(/\A\s*(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)/i)
     end
     yield
     n
   ensure
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
   end
 
   test "compte les messages des AUTRES postérieurs à notre seuil de lecture" do
@@ -66,13 +66,13 @@ class PingUnreadCountsTest < ActiveSupport::TestCase
   end
 
   test "le résultat porte le même verdict que unread_for?, conversation par conversation" do
-    lue = conversation_avec(messages_de_l_autre: 1)
-    lue.mark_read_for(@moi)
-    non_lue = conversation_avec(messages_de_l_autre: 2)
+    read = conversation_avec(messages_de_l_autre: 1)
+    read.mark_read_for(@moi)
+    unread = conversation_avec(messages_de_l_autre: 2)
 
-    comptes = PingConversation.unread_message_counts_for(@moi, [ lue, non_lue ])
-    [ lue, non_lue ].each do |conv|
-      assert_equal conv.unread_for?(@moi), comptes[conv.id].to_i.positive?,
+    accounts = PingConversation.unread_message_counts_for(@moi, [ read, unread ])
+    [ read, unread ].each do |conv|
+      assert_equal conv.unread_for?(@moi), accounts[conv.id].to_i.positive?,
         "le fait et le nombre sortent de la même mesure : ils ne peuvent pas se contredire"
     end
   end
@@ -80,11 +80,11 @@ class PingUnreadCountsTest < ActiveSupport::TestCase
   test "UNE requête, quel que soit le nombre de conversations" do
     convs = 6.times.map { conversation_avec(messages_de_l_autre: 2) }
 
-    une = compte_requetes { PingConversation.unread_message_counts_for(@moi, convs.first(1)) }
+    one = compte_requetes { PingConversation.unread_message_counts_for(@moi, convs.first(1)) }
     six = compte_requetes { PingConversation.unread_message_counts_for(@moi, convs) }
 
-    assert_equal 1, une
-    assert_equal 1, six, "agréger, ne pas boucler (#{une} → #{six})"
+    assert_equal 1, one
+    assert_equal 1, six, "agréger, ne pas boucler (#{one} → #{six})"
   end
 
   test "sans conversation ni personne, aucune requête n'est émise" do

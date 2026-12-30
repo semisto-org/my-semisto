@@ -52,7 +52,7 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
   # ── Envoi ──────────────────────────────────────────────────────────────────
 
   test "l'envoi fait ce que fait l'écran : statut, événement, courriel, et il dit à qui" do
-    porteur = holder!
+    bearer = holder!
 
     assert_enqueued_emails 1 do
       post "/api/v1/recordings/#{@recording.id}/quote_send", headers: @auth
@@ -63,7 +63,7 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
     assert @recording.events.exists?(action: "quote_sent"), "l'envoi doit se lire dans l'activité du design"
     # Le rapprochement contact ↔ membre se fait à l'envoi : c'est lui qui ouvre
     # la porte du portail au porteur.
-    assert_not_nil porteur.contact.reload.member_id
+    assert_not_nil bearer.contact.reload.member_id
 
     body = JSON.parse(response.body)
     assert_equal({ "name" => "Claire Desmet", "email" => "claire@example.org" }, body["sent_to"])
@@ -189,14 +189,14 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
   end
 
   test "PATCH d'un devis refuse les quatre champs du cycle de vie, plutôt que de les ignorer" do
-    { status: "accepted", sent_on: "2026-01-01", accepted_on: "2026-01-01", accepted_via: "holder" }.each do |champ, valeur|
+    { status: "accepted", sent_on: "2026-01-01", accepted_on: "2026-01-01", accepted_via: "holder" }.each do |field, value|
       assert_no_changes -> { quote.attributes.slice("status", "sent_on", "accepted_on", "accepted_via") } do
-        patch "/api/v1/recordings/#{@recording.id}", params: { champ => valeur }, headers: @auth
+        patch "/api/v1/recordings/#{@recording.id}", params: { field => value }, headers: @auth
       end
-      assert_response :unprocessable_entity, "#{champ} doit être refusé, pas ignoré"
+      assert_response :unprocessable_entity, "#{field} doit être refusé, pas ignoré"
       body = JSON.parse(response.body)
       assert_equal "use_quote_transitions", body.dig("error", "code")
-      assert_includes body.dig("error", "fields"), champ.to_s
+      assert_includes body.dig("error", "fields"), field.to_s
     end
 
     # Le reste du PATCH continue de marcher : on ne ferme que le cycle de vie.
@@ -234,70 +234,70 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
 
     # …et la liste dit la même chose que la fiche.
     get "/api/v1/recordings", params: { type: "Quote", project_id: @design.id }, headers: @auth
-    liste = JSON.parse(response.body)["recordings"].find { |r| r["id"] == @recording.id }
-    assert_equal "accepted", liste.dig("quote", "status")
-    assert_equal 1, liste.dig("quote", "lines").size
+    list = JSON.parse(response.body)["recordings"].find { |r| r["id"] == @recording.id }
+    assert_equal "accepted", list.dig("quote", "status")
+    assert_equal 1, list.dig("quote", "lines").size
   end
 
   # ── Gardes ─────────────────────────────────────────────────────────────────
 
   test "sans jeton, les trois gestes répondent 401" do
-    GESTES.each do |geste|
-      post "/api/v1/recordings/#{@recording.id}/#{geste}"
-      assert_response :unauthorized, geste
+    GESTES.each do |action|
+      post "/api/v1/recordings/#{@recording.id}/#{action}"
+      assert_response :unauthorized, action
     end
   end
 
   test "un jeton sans le scope projecto reçoit 403 insufficient_scope sur les trois gestes" do
     planto = ApiToken.create!(user: @user, hub: @hub, name: "planto", scopes: %w[planto])
-    entete = { "Authorization" => "Bearer #{planto.raw_token}" }
+    header = { "Authorization" => "Bearer #{planto.raw_token}" }
 
-    GESTES.each do |geste|
-      post "/api/v1/recordings/#{@recording.id}/#{geste}", headers: entete
-      assert_response :forbidden, geste
+    GESTES.each do |action|
+      post "/api/v1/recordings/#{@recording.id}/#{action}", headers: header
+      assert_response :forbidden, action
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
     end
   end
 
   test "ISC-4 — un devis d'un autre hub répond 404 sur les trois gestes, et rien n'y bouge" do
     Membership.find_or_create_by!(user: @user, hub: @autre_hub).update!(role: "admin")
-    ailleurs = Project.create!(hub: @autre_hub, name: "Hort de Vic", kind: "design",
+    elsewhere = Project.create!(hub: @autre_hub, name: "Hort de Vic", kind: "design",
                                creator: @user, access: "all_access")
-    devis = compose_quote(ailleurs, lines: [])
+    quote = compose_quote(elsewhere, lines: [])
 
-    GESTES.each do |geste|
-      assert_no_difference -> { ailleurs.recordings.count } do
-        post "/api/v1/recordings/#{devis.id}/#{geste}", headers: @auth
+    GESTES.each do |action|
+      assert_no_difference -> { elsewhere.recordings.count } do
+        post "/api/v1/recordings/#{quote.id}/#{action}", headers: @auth
       end
-      assert_response :not_found, geste
+      assert_response :not_found, action
     end
-    assert_equal "draft", devis.recordable.reload.status
+    assert_equal "draft", quote.recordable.reload.status
   end
 
   test "un coordinateur non-membre du projet reçoit 403 coordination_read_only, jamais un 404" do
     Membership.find_or_create_by!(user: @autre, hub: @hub).update_column(:role, "member")
     InterfaceGrant.find_or_create_by!(user: @autre, hub: @hub, interface: "conceptio")
-    prive = Project.create!(hub: @hub, name: "Jardin-forêt Dupont", kind: "design",
+    private = Project.create!(hub: @hub, name: "Jardin-forêt Dupont", kind: "design",
                             creator: @user, access: "invite_only")
-    devis = compose_quote(prive, lines: [])
-    jeton = ApiToken.create!(user: @autre, hub: @hub, name: "coord", scopes: %w[projecto])
-    entete = { "Authorization" => "Bearer #{jeton.raw_token}" }
+    quote = compose_quote(private, lines: [])
+    token = ApiToken.create!(user: @autre, hub: @hub, name: "coord", scopes: %w[projecto])
+    header = { "Authorization" => "Bearer #{token.raw_token}" }
 
-    GESTES.each do |geste|
-      post "/api/v1/recordings/#{devis.id}/#{geste}", headers: entete
-      assert_response :forbidden, geste
+    GESTES.each do |action|
+      post "/api/v1/recordings/#{quote.id}/#{action}", headers: header
+      assert_response :forbidden, action
       assert_equal "coordination_read_only", JSON.parse(response.body).dig("error", "code")
     end
-    assert_equal "draft", devis.recordable.reload.status
+    assert_equal "draft", quote.recordable.reload.status
   end
 
   test "un recording qui n'est pas un devis répond 422 not_a_quote" do
     todoset = Recording.compose!(bucket: @design, creator: @user, title: "Tâches", recordable: Todoset.new)
     todo = Recording.compose!(bucket: @design, creator: @user, parent: todoset, title: "Relancer", recordable: Todo.new)
 
-    GESTES.each do |geste|
-      post "/api/v1/recordings/#{todo.id}/#{geste}", headers: @auth
-      assert_response :unprocessable_entity, geste
+    GESTES.each do |action|
+      post "/api/v1/recordings/#{todo.id}/#{action}", headers: @auth
+      assert_response :unprocessable_entity, action
       assert_equal "not_a_quote", JSON.parse(response.body).dig("error", "code")
     end
   end
@@ -309,19 +309,19 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
     assert_response :success
     spec = JSON.parse(response.body)
 
-    GESTES.each do |geste|
-      assert spec.dig("paths", "/recordings/{id}/#{geste}", "post"), "/recordings/{id}/#{geste} absent du spec"
+    GESTES.each do |action|
+      assert spec.dig("paths", "/recordings/{id}/#{action}", "post"), "/recordings/{id}/#{action} absent du spec"
     end
 
     creation = spec.dig("paths", "/recordings", "post", "parameters").find { |p| p["name"] == "status" }
     assert_match "use_quote_transitions", creation["description"]
-    maj = spec.dig("paths", "/recordings/{id}", "patch", "parameters").find { |p| p["name"] == "status" }
-    assert_match "use_quote_transitions", maj["description"]
+    update = spec.dig("paths", "/recordings/{id}", "patch", "parameters").find { |p| p["name"] == "status" }
+    assert_match "use_quote_transitions", update["description"]
 
     quote_schema = spec.dig("components", "schemas", "Recording", "properties", "quote", "properties")
     %w[version status sent_on accepted_on accepted_via accepted_by_name valid_until vat_rate
-       subtotal_cents total_cents revenue_id sendable empty lines].each do |champ|
-      assert quote_schema.key?(champ), "#{champ} absent du schéma quote"
+       subtotal_cents total_cents revenue_id sendable empty lines].each do |field|
+      assert quote_schema.key?(field), "#{field} absent du schéma quote"
     end
   end
 

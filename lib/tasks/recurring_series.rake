@@ -17,31 +17,31 @@
 namespace :schedule do
   desc "Séries récurrentes : doublons d'occurrences et avenir vidé (CONFIRM=oui-reparer pour réparer)"
   task recurring_audit: :environment do
-    reparer = ENV["CONFIRM"] == "oui-reparer"
-    puts(reparer ? "[séries] RÉPARATION" : "[séries] lecture seule (CONFIRM=oui-reparer pour réparer)")
+    repair = ENV["CONFIRM"] == "oui-reparer"
+    puts(repair ? "[séries] RÉPARATION" : "[séries] lecture seule (CONFIRM=oui-reparer pour réparer)")
 
-    ScheduleEntry.series_parents.joins(:recording).merge(Recording.active).includes(:recording).find_each do |serie|
-      instances = serie.series_instances.includes(:recording).select(&:recording)
-      actives = instances.select { |i| i.recording.status == "active" }
-      titre = "##{serie.recording.id} « #{serie.recording.title} »"
+    ScheduleEntry.series_parents.joins(:recording).merge(Recording.active).includes(:recording).find_each do |series|
+      instances = series.series_instances.includes(:recording).select(&:recording)
+      active = instances.select { |i| i.recording.status == "active" }
+      title = "##{series.recording.id} « #{series.recording.title} »"
 
-      actives.group_by { |i| i.starts_at&.to_date }.each do |date, lot|
-        next if lot.size < 2
-        puts "#{titre} DOUBLON le #{date} : recordings #{lot.map { |i| i.recording.id }.join(', ')}"
+      active.group_by { |i| i.starts_at&.to_date }.each do |date, batch|
+        next if batch.size < 2
+        puts "#{title} DOUBLON le #{date} : recordings #{batch.map { |i| i.recording.id }.join(', ')}"
       end
 
-      jetees_en_bloc = instances.select { |i| i.recording.status == "trashed" && i.starts_at && i.starts_at >= Time.current }
+      discarded_in_block = instances.select { |i| i.recording.status == "trashed" && i.starts_at && i.starts_at >= Time.current }
                                 .group_by { |i| i.recording.trashed_at&.change(usec: 0) }
-                                .select { |at, lot| at && lot.size >= 2 }
+                                .select { |at, batch| at && batch.size >= 2 }
                                 .values.flatten
-      next if jetees_en_bloc.empty?
+      next if discarded_in_block.empty?
 
-      puts "#{titre} AVENIR VIDÉ : #{jetees_en_bloc.size} occurrences jetées en bloc"
-      next unless reparer
+      puts "#{title} AVENIR VIDÉ : #{discarded_in_block.size} occurrences jetées en bloc"
+      next unless repair
 
-      jetees_en_bloc.each { |i| i.detach_from_series!(remember: false) }
-      reposees = RecurrenceExpander.expand!(serie)
-      puts "#{titre} réparé : #{reposees.size} occurrences reposées"
+      discarded_in_block.each { |i| i.detach_from_series!(remember: false) }
+      rested = RecurrenceExpander.expand!(series)
+      puts "#{title} réparé : #{rested.size} occurrences reposées"
     end
   end
 end

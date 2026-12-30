@@ -20,14 +20,14 @@ module Api
         private
 
         def bareme(year)
-          forfait = BaremeVolontariat.forfait(year)
+          flat_rate = BaremeVolontariat.forfait(year)
           {
             km_voiture_eur: BaremeVolontariat.km_voiture&.to_f,
             km_voiture_period: BaremeVolontariat.km_voiture_periode,
             hub_rate_cents: current_hub.mileage_rate_cents,
             hub_rate_over_ceiling: BaremeVolontariat.tarif_au_dessus?(current_hub.mileage_rate_cents),
-            forfait_day_eur: forfait&.dig(:jour)&.to_f, forfait_year_eur: forfait&.dig(:an)&.to_f,
-            forfait_year_special_eur: forfait&.dig(:an_majore)&.to_f, velo_eur: forfait&.dig(:velo)&.to_f,
+            forfait_day_eur: flat_rate&.dig(:jour)&.to_f, forfait_year_eur: flat_rate&.dig(:an)&.to_f,
+            forfait_year_special_eur: flat_rate&.dig(:an_majore)&.to_f, velo_eur: flat_rate&.dig(:velo)&.to_f,
             km_cumul_max: BaremeVolontariat::KM_CUMUL_MAX
           }
         end

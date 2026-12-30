@@ -71,8 +71,8 @@ class TrashWebTest < ActionDispatch::IntegrationTest
   # l'échéance de la purge (annoncée à l'écran : un filet qui expire doit le dire).
   test "la corbeille et les archives vides sont des listes vides, avec l'échéance de la purge" do
     assert_empty archives_api["elements"]
-    vide = corbeille_api
-    assert_empty vide["elements"]
-    assert_equal TrashPurgeJob::RETENTION.in_days.to_i, vide["retention_jours"]
+    empty = corbeille_api
+    assert_empty empty["elements"]
+    assert_equal TrashPurgeJob::RETENTION.in_days.to_i, empty["retention_jours"]
   end
 end

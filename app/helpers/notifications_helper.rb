@@ -120,11 +120,11 @@ module NotificationsHelper
   # Le pictogramme d'un kind, prêt à poser. Le repli `record` de `nav_icon` ne
   # sert que de filet : le lint garantit qu'aucun kind vivant n'y tombe.
   def notification_glyph(kind, size: 16)
-    _famille, jeu, nom = GLYPHES[kind.to_s] || [ nil, :nav, "record" ]
-    case jeu
-    when :dash  then dash_icon(nom, size: size)
-    when :notif then notif_icon(nom, size: size)
-    else nav_icon(nom, size: size)
+    _family, set, name = GLYPHES[kind.to_s] || [ nil, :nav, "record" ]
+    case set
+    when :dash  then dash_icon(name, size: size)
+    when :notif then notif_icon(name, size: size)
+    else nav_icon(name, size: size)
     end
   end
 
@@ -149,7 +149,7 @@ module NotificationsHelper
   # `group_by` garde l'ordre de première apparition, donc le projet qui a bougé
   # en dernier passe en tête. Rend des triplets [clé, projet, notifications].
   def notification_groups(notifications)
-    notifications.group_by(&:group_key).map { |key, liste| [ key, liste.first.recording&.bucket, liste ] }
+    notifications.group_by(&:group_key).map { |key, list| [ key, list.first.recording&.bucket, list ] }
   end
 
   # ISC-1348 — L'HEURE RELATIVE. « il y a 5 min » se lit sans soustraction ;
@@ -161,14 +161,14 @@ module NotificationsHelper
   def notification_relative_time(moment)
     return "" if moment.blank?
 
-    maintenant = Time.current
-    ecart = maintenant - moment
-    return t("ui.notif_time_now") if ecart < 60
+    now = Time.current
+    gap = now - moment
+    return t("ui.notif_time_now") if gap < 60
 
-    if moment.to_date == maintenant.to_date - 1
+    if moment.to_date == now.to_date - 1
       t("ui.notif_time_yesterday", heure: l(moment, format: :heure))
-    elsif ecart < 7.days && ecart >= 0
-      t("ui.notif_time_ago", duree: distance_of_time_in_words(moment, maintenant))
+    elsif gap < 7.days && gap >= 0
+      t("ui.notif_time_ago", duree: distance_of_time_in_words(moment, now))
     else
       l(moment, format: :short)
     end

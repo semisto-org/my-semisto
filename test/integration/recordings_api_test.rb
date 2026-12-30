@@ -108,20 +108,20 @@ class RecordingsApiTest < ActionDispatch::IntegrationTest
   # outil est éteint. Sans ce champ, Nova ne pouvait que constater le silence.
   test "a Question recording says whether it can still be asked" do
     montrer_types!("questionnaire")
-    outil = @project.install_tool!(kind: "questionnaire", name: "Check-ins", creator: @user)
-    question = Recording.compose!(bucket: @project, creator: @user, parent: outil.root_recording,
+    tool = @project.install_tool!(kind: "questionnaire", name: "Check-ins", creator: @user)
+    question = Recording.compose!(bucket: @project, creator: @user, parent: tool.root_recording,
                                   recordable: Question.new(frequency: "daily"), title: "Ça va ?")
 
     get "/api/v1/recordings/#{question.id}", headers: @auth
     assert_response :success
     assert_equal true, JSON.parse(response.body)["recording"].dig("question", "askable")
 
-    outil.update!(enabled: false)
+    tool.update!(enabled: false)
     get "/api/v1/recordings/#{question.id}", headers: @auth
     assert_response :success
-    corps = JSON.parse(response.body)["recording"]
-    assert_equal false, corps.dig("question", "askable"), "outil éteint : la question ne part plus"
-    assert_equal false, corps.dig("question", "paused"), "et ce n'est PAS une pause admin — d'où le champ"
+    body = JSON.parse(response.body)["recording"]
+    assert_equal false, body.dig("question", "askable"), "outil éteint : la question ne part plus"
+    assert_equal false, body.dig("question", "paused"), "et ce n'est PAS une pause admin — d'où le champ"
   ensure
     restaurer_types_masques!
   end

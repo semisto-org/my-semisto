@@ -23,18 +23,18 @@ class DemoProjects893SystemTest < ApplicationSystemTestCase
     Current.reset
   end
 
-  def capture_ecran(nom)
+  def capture_ecran(name)
     dir = Rails.root.join("tmp", "screenshots")
     FileUtils.mkdir_p(dir)
-    page.save_screenshot(dir.join("#{nom}.png").to_s)
+    page.save_screenshot(dir.join("#{name}.png").to_s)
   end
 
   test "les deux projets s'annoncent comme démonstration sur l'accueil" do
     sign_in_as @user
     visit projects_path(ancienne: 1)
 
-    @projets.each do |projet|
-      assert_selector "[data-testid=project-card-#{projet.id}] [data-testid=demo-badge]",
+    @projets.each do |project|
+      assert_selector "[data-testid=project-card-#{project.id}] [data-testid=demo-badge]",
                       text: /Démo/i, wait: ATTENTE_SERVEUR
     end
     capture_ecran("893-accueil-les-deux-projets")
@@ -42,14 +42,14 @@ class DemoProjects893SystemTest < ApplicationSystemTestCase
 
   test "le projet de formation montre six outils, aucun vide" do
     sign_in_as @user
-    formation = @projets.find { |p| p.kind == "academy" }
-    visit project_path(formation, ancienne: 1)
+    training = @projets.find { |p| p.kind == "academy" }
+    visit project_path(training, ancienne: 1)
 
     assert_selector "[data-testid=demo-badge]", text: /Démo/i, wait: ATTENTE_SERVEUR
     assert_text "Cursus Concepteur"
     capture_ecran("893-projet-formation")
 
-    parcourir_les_outils(formation)
+    parcourir_les_outils(training)
   end
 
   test "le projet de design montre six outils, aucun vide" do
@@ -69,17 +69,17 @@ class DemoProjects893SystemTest < ApplicationSystemTestCase
   # L'oracle qui compte vraiment : chaque outil s'ouvre, répond, et montre
   # quelque chose. Un écran vide en pleine présentation est le seul défaut que
   # cette issue ne peut pas se permettre.
-  def parcourir_les_outils(projet)
-    projet.tools.reload.each do |outil|
-      racine = outil.root_recording
-      contenu = outil.kind == "campfire" ? racine.recordable.lines.count : racine.children.count
-      assert_operator contenu, :>, 0, "#{projet.name} / #{outil.kind} : rien à montrer"
+  def parcourir_les_outils(project)
+    project.tools.reload.each do |tool|
+      root = tool.root_recording
+      content = tool.kind == "campfire" ? root.recordable.lines.count : root.children.count
+      assert_operator content, :>, 0, "#{project.name} / #{tool.kind} : rien à montrer"
 
-      chemin = EverythingHelper::DEEP_LINKED_TYPES[racine.recordable_type]
-      next if chemin.nil?
-      visit public_send(chemin, racine)
+      path = EverythingHelper::DEEP_LINKED_TYPES[root.recordable_type]
+      next if path.nil?
+      visit public_send(path, root)
       assert_no_text "Nous sommes désolés", wait: ATTENTE_SERVEUR
-      capture_ecran("893-#{projet.kind}-#{outil.kind}")
+      capture_ecran("893-#{project.kind}-#{tool.kind}")
     end
   end
 end

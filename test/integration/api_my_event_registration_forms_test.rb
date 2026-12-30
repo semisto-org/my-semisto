@@ -23,7 +23,7 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
 
   def json = JSON.parse(response.body)
   def chemin = "/api/v1/my/events/#{@event.id}/registration_form/editor"
-  def ecrire(corps) = patch(chemin, params: corps, as: :json, headers: ECRIRE.merge("X-Hub-Id" => @hub.id.to_s))
+  def ecrire(body) = patch(chemin, params: body, as: :json, headers: ECRIRE.merge("X-Hub-Id" => @hub.id.to_s))
 
   test "sans formulaire : les valeurs par défaut, les types de champ et les textes d'exemple" do
     get chemin
@@ -87,10 +87,10 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
   end
 
   test "un lecteur du projet, un autre hub : 404 ; un jeton sans projecto : 403" do
-    lecteur = users(:two)
-    refute @projet.writable_by?(lecteur)
-    assert Recording.openable_by(lecteur, @hub).exists?(@event.id)
-    sign_in_as lecteur
+    reader = users(:two)
+    refute @projet.writable_by?(reader)
+    assert Recording.openable_by(reader, @hub).exists?(@event.id)
+    sign_in_as reader
     post switch_hub_path(@hub)
     get chemin
     assert_response :not_found
@@ -102,8 +102,8 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
     get chemin, headers: { "X-Hub-Id" => hubs(:catalunya).id.to_s }
     assert_response :not_found
 
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "fin", scopes: [ "financio" ])
-    get chemin, headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "fin", scopes: [ "financio" ])
+    get chemin, headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end
 

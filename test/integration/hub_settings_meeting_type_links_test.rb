@@ -46,7 +46,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre non admin est refusé partout" do
-    lien = @type.links.create!(label: "Dossier", url: "/projects/1")
+    link = @type.links.create!(label: "Dossier", url: "/projects/1")
     connecter @membre
 
     get hub_settings_meeting_types_path
@@ -57,13 +57,13 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
       post hub_settings_meeting_type_links_path(@type), params: { meeting_type_link: { label: "X", url: "/x" } }
     end
     assert_redirected_to root_path
-    patch hub_settings_meeting_type_link_path(@type, lien), params: { meeting_type_link: { label: "Piraté" } }
-    delete hub_settings_meeting_type_link_path(@type, lien)
-    assert_equal "Dossier", lien.reload.label
+    patch hub_settings_meeting_type_link_path(@type, link), params: { meeting_type_link: { label: "Piraté" } }
+    delete hub_settings_meeting_type_link_path(@type, link)
+    assert_equal "Dossier", link.reload.label
   end
 
   test "un type d'un autre hub est un 404, en lecture comme en écriture" do
-    lien_etranger = @autre_hub_type.links.create!(label: "Carpeta", url: "/x")
+    foreign_link = @autre_hub_type.links.create!(label: "Carpeta", url: "/x")
     connecter @admin
 
     get hub_settings_meeting_type_path(@autre_hub_type)
@@ -71,11 +71,11 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     post hub_settings_meeting_type_links_path(@autre_hub_type), params: { meeting_type_link: { label: "X", url: "/x" } }
     assert_response :not_found
     # Le lien d'un autre hub, glissé sous un type d'ICI : 404 aussi.
-    delete hub_settings_meeting_type_link_path(@type, lien_etranger)
+    delete hub_settings_meeting_type_link_path(@type, foreign_link)
     assert_response :not_found
-    patch move_hub_settings_meeting_type_link_path(@type, lien_etranger), params: { direction: "up" }
+    patch move_hub_settings_meeting_type_link_path(@type, foreign_link), params: { direction: "up" }
     assert_response :not_found
-    assert MeetingTypeLink.exists?(lien_etranger.id)
+    assert MeetingTypeLink.exists?(foreign_link.id)
   end
 
   test "ajouter, corriger, retirer — et la suppression demande confirmation" do
@@ -86,23 +86,23 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     post hub_settings_meeting_type_links_path(@type),
          params: { meeting_type_link: { label: "Dossier partagé", url: "https://drive.google.com/drive/abc" } }
     assert_redirected_to hub_settings_meeting_type_path(@type)
-    lien = @type.links.last
-    assert_equal "Dossier partagé", lien.label
+    link = @type.links.last
+    assert_equal "Dossier partagé", link.label
 
     # Ce que l'écran lit : un lien, marqué externe (la confirmation de suppression est dans
     # l'écran React, `TypesReunion` ; sa page v1 de correction y redirige).
-    liens = types_api.first["liens"]
-    assert_equal [ "Dossier partagé" ], liens.map { |l| l["libelle"] }
-    assert_equal false, liens.first["interne"]
-    get hub_settings_meeting_type_path(@type, edit: lien.id)
+    links = types_api.first["liens"]
+    assert_equal [ "Dossier partagé" ], links.map { |l| l["libelle"] }
+    assert_equal false, links.first["interne"]
+    get hub_settings_meeting_type_path(@type, edit: link.id)
     assert_redirected_to "/app/hub/settings/meeting-types"
 
-    patch hub_settings_meeting_type_link_path(@type, lien), params: { meeting_type_link: { label: "Tableau de suivi", url: "/projects/12" } }
+    patch hub_settings_meeting_type_link_path(@type, link), params: { meeting_type_link: { label: "Tableau de suivi", url: "/projects/12" } }
     assert_redirected_to hub_settings_meeting_type_path(@type)
-    assert_equal [ "Tableau de suivi", "/projects/12" ], [ lien.reload.label, lien.url ]
+    assert_equal [ "Tableau de suivi", "/projects/12" ], [ link.reload.label, link.url ]
 
     assert_difference -> { MeetingTypeLink.count }, -1 do
-      delete hub_settings_meeting_type_link_path(@type, lien)
+      delete hub_settings_meeting_type_link_path(@type, link)
     end
     assert_redirected_to hub_settings_meeting_type_path(@type)
   end
@@ -118,11 +118,11 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=meeting-type-link-new] [data-testid=meeting-type-link-errors]", text: /http/
     assert_select "[data-testid=meeting-type-link-new] input[value=?]", "javascript:alert(1)"
 
-    lien = @type.links.create!(label: "Bon", url: "/a")
-    patch hub_settings_meeting_type_link_path(@type, lien), params: { meeting_type_link: { url: "//evil.example" } }
+    link = @type.links.create!(label: "Bon", url: "/a")
+    patch hub_settings_meeting_type_link_path(@type, link), params: { meeting_type_link: { url: "//evil.example" } }
     assert_response :unprocessable_entity
     assert_select "[data-testid=meeting-type-link-admin-row] [data-testid=meeting-type-link-errors]"
-    assert_equal "/a", lien.reload.url
+    assert_equal "/a", link.reload.url
   end
 
   test "monter et descendre réordonnent la liste" do

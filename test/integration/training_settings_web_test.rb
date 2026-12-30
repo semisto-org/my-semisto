@@ -33,9 +33,9 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
     get edit_project_training_path(@activity)
     assert_redirected_to project_path(@activity)
 
-    liste = @activity.participant_list_root(creator: @user)
+    list = @activity.participant_list_root(creator: @user)
     get edit_project_training_path(@activity)
-    assert_redirected_to "/app/academy/sessions/#{liste.id}/settings"
+    assert_redirected_to "/app/academy/sessions/#{list.id}/settings"
   end
 
   test "enregistre les détails riches (statut, tarifs en euros→cents, hébergement, checklist)" do
@@ -61,33 +61,33 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "« Animateurs » propose les contacts de l'annuaire Academy, pas les utilisateurs" do
-    hors_annuaire = @hub.contacts.create!(kind: "person", first_name: "Hors", last_name: "Annuaire")
+    outside_directory = @hub.contacts.create!(kind: "person", first_name: "Hors", last_name: "Annuaire")
 
-    proposes = Contact.animateurs_proposables(@hub, @activity.facilitator_ids)
-    assert_includes proposes, @formatrice
-    assert_not_includes proposes, hors_annuaire
+    proposed = Contact.animateurs_proposables(@hub, @activity.facilitator_ids)
+    assert_includes proposed, @formatrice
+    assert_not_includes proposed, outside_directory
   end
 
   test "un animateur déjà choisi hors de l'annuaire reste proposé" do
-    hors_annuaire = @hub.contacts.create!(kind: "person", first_name: "Ancien", last_name: "Animateur")
-    @activity.update!(facilitator_ids: [ hors_annuaire.id ])
+    outside_directory = @hub.contacts.create!(kind: "person", first_name: "Ancien", last_name: "Animateur")
+    @activity.update!(facilitator_ids: [ outside_directory.id ])
 
-    assert_includes Contact.animateurs_proposables(@hub, @activity.facilitator_ids), hors_annuaire
+    assert_includes Contact.animateurs_proposables(@hub, @activity.facilitator_ids), outside_directory
   end
 
   test "un contact d'un autre hub n'est jamais résolu comme animateur" do
-    ailleurs = Contact.create!(hub: Hub.where.not(id: @hub.id).first, kind: "person", first_name: "Autre", last_name: "Hub")
+    elsewhere = Contact.create!(hub: Hub.where.not(id: @hub.id).first, kind: "person", first_name: "Autre", last_name: "Hub")
     # Une ligne ANCIENNE : le modèle refuse désormais l'id étranger à l'écriture
     # (durcissement), on le pose donc en base pour vérifier la lecture.
-    @activity.update_columns(facilitator_ids: [ ailleurs.id, @formatrice.id ])
+    @activity.update_columns(facilitator_ids: [ elsewhere.id, @formatrice.id ])
     assert_equal [ @formatrice ], @activity.facilitators.to_a
   end
 
   test "pose le type et le lieu (référentiels du hub)" do
-    lieu = @hub.training_locations.create!(name: "Les 4 Sources")
-    patch project_training_path(@activity), params: { project: { training_location_id: lieu.id } }
+    venue = @hub.training_locations.create!(name: "Les 4 Sources")
+    patch project_training_path(@activity), params: { project: { training_location_id: venue.id } }
     assert_response :redirect
-    assert_equal lieu.id, @activity.reload.training_location_id
+    assert_equal venue.id, @activity.reload.training_location_id
   end
 
   test "appliquer le gabarit pré-remplit les animateurs (additif), sans checklist ni tâches" do
@@ -140,12 +140,12 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
 
   # Mandat Michael 2026-07-10 — section « Accès My Semisto » : ajout/retrait de contacts.
   test "enregistre puis retire les contacts d'accès My Semisto" do
-    orga = @hub.contacts.create!(kind: "person", first_name: "Orga", last_name: "Nisateur", email: "orga@example.org")
+    organization = @hub.contacts.create!(kind: "person", first_name: "Orga", last_name: "Nisateur", email: "orga@example.org")
     forma = @hub.contacts.create!(kind: "person", first_name: "Forma", last_name: "Teur", email: "forma@example.org")
 
-    patch project_training_path(@activity), params: { project: { access_contact_ids: [ orga.id, forma.id ] } }
+    patch project_training_path(@activity), params: { project: { access_contact_ids: [ organization.id, forma.id ] } }
     assert_response :redirect
-    assert_equal [ orga.id, forma.id ].sort, @activity.reload.access_contact_ids.sort
+    assert_equal [ organization.id, forma.id ].sort, @activity.reload.access_contact_ids.sort
 
     # Retrait : on renvoie une liste vide → plus aucun accès accordé.
     patch project_training_path(@activity), params: { project: { access_contact_ids: [ "" ] } }
@@ -155,12 +155,12 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
 
   # ── ISC-838 — l'accès est l'appartenance au projet ─────────────────────────
   test "un membre du projet SANS grant academio lit et écrit les réglages" do
-    membre = users(:two)
-    @activity.project_memberships.create!(user: membre)
-    assert_not InterfaceGrant.exists?(user: membre, interface: "academio"),
+    member = users(:two)
+    @activity.project_memberships.create!(user: member)
+    assert_not InterfaceGrant.exists?(user: member, interface: "academio"),
                "le test perdrait son sens si le grant était là"
 
-    sign_in_as membre
+    sign_in_as member
     post switch_hub_path(@hub)
 
     get edit_project_training_path(@activity)

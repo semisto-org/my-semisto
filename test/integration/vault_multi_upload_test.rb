@@ -15,12 +15,12 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
     @vault = @projet.install_tool!(kind: "vault", creator: @user).root_recording
   end
 
-  def fichier(nom, contenu = "des octets")
-    Rack::Test::UploadedFile.new(StringIO.new(contenu), "text/plain", original_filename: nom)
+  def fichier(name, content = "des octets")
+    Rack::Test::UploadedFile.new(StringIO.new(content), "text/plain", original_filename: name)
   end
 
-  def signed_id(nom, contenu = "des octets")
-    ActiveStorage::Blob.create_and_upload!(io: StringIO.new(contenu), filename: nom,
+  def signed_id(name, content = "des octets")
+    ActiveStorage::Blob.create_and_upload!(io: StringIO.new(content), filename: name,
                                            content_type: "text/plain").signed_id
   end
 
@@ -32,8 +32,8 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to vault_path(@vault)
 
-    titres = @vault.children.where(recordable_type: "Upload").map(&:title)
-    assert_equal %w[a.txt b.txt c.txt], titres.sort
+    titles = @vault.children.where(recordable_type: "Upload").map(&:title)
+    assert_equal %w[a.txt b.txt c.txt], titles.sort
     @vault.children.where(recordable_type: "Upload").each do |r|
       assert r.recordable.file.attached?, "#{r.title} porte bien son fichier"
     end
@@ -51,9 +51,9 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   test "le champ du menu accepte plusieurs fichiers" do
     get vault_path(@vault, ancienne: 1)
     assert_response :success
-    champ = css_select("[data-testid=vault-upload-field]").sole
-    assert_equal "multiple", champ["multiple"]
-    assert_equal "upload[files][]", champ["name"]
+    field = css_select("[data-testid=vault-upload-field]").sole
+    assert_equal "multiple", field["multiple"]
+    assert_equal "upload[files][]", field["name"]
   end
 
   test "aucun fichier reçu : on le dit au lieu de planter" do
@@ -68,9 +68,9 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   # Le plafond est abaissé le temps du test plutôt que de fabriquer un fichier de
   # 5 Go : c'est la VRAIE validation (`file_within_size_limit`, sur `byte_size` du
   # blob) qui refuse, pas une simulation. Restauré dans un `ensure`.
-  def avec_plafond(octets)
+  def avec_plafond(bytes)
     original = Upload.instance_method(:max_file_bytes)
-    Upload.define_method(:max_file_bytes) { octets }
+    Upload.define_method(:max_file_bytes) { bytes }
     yield
   ensure
     Upload.define_method(:max_file_bytes, original)
@@ -127,21 +127,21 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   # Un dossier EST un coffre (`Vault` enfant d'un `Vault`) : le même chemin sert,
   # et les fichiers doivent atterrir DANS le dossier, pas à la racine.
   test "déposer dans un sous-dossier y range les fichiers" do
-    dossier = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
                                  recordable: Vault.new, title: "Chantier 2027")
 
-    post vault_uploads_path(dossier), params: { upload: { files: [ fichier("a.txt"), fichier("b.txt") ] } }
+    post vault_uploads_path(folder), params: { upload: { files: [ fichier("a.txt"), fichier("b.txt") ] } }
 
-    assert_equal 2, dossier.children.where(recordable_type: "Upload").count
+    assert_equal 2, folder.children.where(recordable_type: "Upload").count
     assert_equal 0, @vault.children.where(recordable_type: "Upload").count, "rien à la racine"
-    assert_redirected_to vault_path(dossier)
+    assert_redirected_to vault_path(folder)
   end
 
   test "le sous-dossier porte lui aussi la zone de dépôt" do
-    dossier = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
                                  recordable: Vault.new, title: "Chantier 2027")
 
-    get vault_path(dossier, ancienne: 1)
+    get vault_path(folder, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=vault-dropzone]", 1
   end
@@ -149,9 +149,9 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   # ── L'accès ─────────────────────────────────────────────────────────────────
   test "un non-membre d'un projet invite_only ne peut rien déposer" do
     @projet.update!(access: "invite_only")
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    sign_in_as autre
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
+    sign_in_as other
     post switch_hub_path(@hub)
 
     # #1170 — le dépôt reste refusé, et le refus vient du MODÈLE : 403, pas 404.

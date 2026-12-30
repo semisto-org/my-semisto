@@ -26,22 +26,22 @@ class NotificationFamilyContrastTest < ActiveSupport::TestCase
   SEUIL_TUILE = 1.03
 
   test "le glyphe de chaque famille tient sur sa tuile" do
-    releve = NotificationsHelper::FAMILLES.map do |famille, teintes|
-      tuile = token(teintes[:tuile])
-      encre = token(teintes[:encre])
-      [ famille, tuile, encre, contraste(tuile, encre), contraste(tuile, BLANC) ]
+    statement = NotificationsHelper::FAMILLES.map do |family, tints|
+      tile = token(tints[:tuile])
+      ink = token(tints[:encre])
+      [ family, tile, ink, contraste(tile, ink), contraste(tile, BLANC) ]
     end
 
     # Le relevé, IMPRIMÉ : c'est ce qui va dans la PR, et il vient du calcul.
     puts "\n  famille      tuile     encre     glyphe/tuile  tuile/panneau"
-    releve.each { |f, t, e, g, p| puts format("  %-12s %-9s %-9s %10.2f:1 %12.2f:1", f, t, e, g, p) }
+    statement.each { |f, t, e, g, p| puts format("  %-12s %-9s %-9s %10.2f:1 %12.2f:1", f, t, e, g, p) }
 
-    releve.each do |famille, tuile, encre, glyphe, panneau|
-      assert_operator glyphe, :>=, SEUIL_GLYPHE,
-        "famille « #{famille} » : glyphe #{encre} sur tuile #{tuile} = #{glyphe}:1, " \
+    statement.each do |family, tile, ink, glyph, panel|
+      assert_operator glyph, :>=, SEUIL_GLYPHE,
+        "famille « #{family} » : glyphe #{ink} sur tuile #{tile} = #{glyph}:1, " \
         "sous le seuil des composants d'interface #{SEUIL_GLYPHE}"
-      assert_operator panneau, :>=, SEUIL_TUILE,
-        "famille « #{famille} » : tuile #{tuile} sur le panneau blanc = #{panneau}:1, " \
+      assert_operator panel, :>=, SEUIL_TUILE,
+        "famille « #{family} » : tuile #{tile} sur le panneau blanc = #{panel}:1, " \
         "sous le seuil de perceptibilité #{SEUIL_TUILE} — une tuile qu'on ne voit pas " \
         "ne dit aucune famille"
     end
@@ -52,11 +52,11 @@ class NotificationFamilyContrastTest < ActiveSupport::TestCase
   # ramené à une mesure. Le `data-famille` de la tuile reste l'oracle du banc
   # système ; ici on garde la COULEUR.
   test "deux familles ne portent jamais la même teinte" do
-    teintes = NotificationsHelper::FAMILLES.transform_values { |t| t[:tuile] }
-    doublons = teintes.values.tally.select { |_, n| n > 1 }.keys
+    tints = NotificationsHelper::FAMILLES.transform_values { |t| t[:tuile] }
+    duplicates = tints.values.tally.select { |_, n| n > 1 }.keys
 
-    assert_empty doublons,
-      "ces teintes servent deux familles : #{doublons.join(', ')} — " \
+    assert_empty duplicates,
+      "ces teintes servent deux familles : #{duplicates.join(', ')} — " \
       "elles se confondraient côte à côte dans la sidebar"
   end
 end

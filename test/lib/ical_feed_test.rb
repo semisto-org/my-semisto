@@ -24,29 +24,29 @@ class IcalFeedTest < ActiveSupport::TestCase
   end
 
   # Découpe le flux en VEVENT, chacun rendu comme la liste de ses lignes.
-  def vevents(flux)
-    lignes = flux.split("\r\n")
-    evenements = []
-    courant = nil
-    lignes.each do |l|
-      courant = [] if l == "BEGIN:VEVENT"
-      courant << l if courant
+  def vevents(stream)
+    rows = stream.split("\r\n")
+    events = []
+    current = nil
+    rows.each do |l|
+      current = [] if l == "BEGIN:VEVENT"
+      current << l if current
       if l == "END:VEVENT"
-        evenements << courant
-        courant = nil
+        events << current
+        current = nil
       end
     end
-    evenements
+    events
   end
 
   # Les propriétés de L'ÉVÉNEMENT s'arrêtent au premier BEGIN:VALARM — une VALARM
   # porte sa PROPRE ligne DESCRIPTION, et un helper naïf rendait celle-là. Piège
   # trouvé en écrivant ces tests : l'assertion « pas de DESCRIPTION » lisait la
   # description d'une alarme et se croyait fondée.
-  def champ(vevent, nom)
-    fin = vevent.index("BEGIN:VALARM") || vevent.size
-    ligne = vevent.first(fin).find { |x| x.start_with?("#{nom}:") }
-    ligne&.sub("#{nom}:", "")
+  def champ(vevent, name)
+    finish = vevent.index("BEGIN:VALARM") || vevent.size
+    row = vevent.first(finish).find { |x| x.start_with?("#{name}:") }
+    row&.sub("#{name}:", "")
   end
 
   test "la DESCRIPTION porte le lien visio EN PREMIÈRE LIGNE, puis les notes" do
@@ -59,8 +59,8 @@ class IcalFeedTest < ActiveSupport::TestCase
     description = champ(ev, "DESCRIPTION")
     assert description, "le VEVENT doit porter une DESCRIPTION"
 
-    premiere = description.split("\\n").first
-    assert_equal "https://meet.jit.si/semisto", premiere,
+    first = description.split("\\n").first
+    assert_equal "https://meet.jit.si/semisto", first,
       "le lien visio se cherche quand la réunion commence : il passe en tête"
     assert_includes description, "Ordre du jour"
   end
@@ -78,8 +78,8 @@ class IcalFeedTest < ActiveSupport::TestCase
   end
 
   test "les VALARM sont RELATIVES — sinon muettes dès la deuxième occurrence" do
-    debut = 5.days.from_now.change(hour: 10)
-    rec = poser(titre: "Réunion hebdo", starts_at: debut, recurrence: "weekly")
+    start = 5.days.from_now.change(hour: 10)
+    rec = poser(titre: "Réunion hebdo", starts_at: start, recurrence: "weekly")
     ev = vevents(IcalFeed.new(name: "Agenda", recordings: [ rec ]).to_s)
       .first
 

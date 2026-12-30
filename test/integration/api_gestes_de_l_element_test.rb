@@ -39,10 +39,10 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
   end
 
   test "un fichier d'un coffre offre déplacer, signet et le fil, mais pas de lien public (le rendu public ne lit pas les fichiers)" do
-    coffre = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    fichier = Recording.compose!(bucket: @project, creator: @user, parent: coffre, recordable: Upload.new, title: "avatar.png")
-    fichier.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")), filename: "avatar.png", content_type: "image/png")
-    get "/api/v1/recordings/#{fichier.id}/gestures", headers: @auth, as: :json
+    vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    file = Recording.compose!(bucket: @project, creator: @user, parent: vault, recordable: Upload.new, title: "avatar.png")
+    file.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")), filename: "avatar.png", content_type: "image/png")
+    get "/api/v1/recordings/#{file.id}/gestures", headers: @auth, as: :json
     assert_response :success
     assert json["writable"]
     assert json["movable"]
@@ -54,8 +54,8 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
   end
 
   test "un document d'un coffre offre les gestes de la page (déplacer, copier, lien public, signet) ; le lien public n'est pas offert à un lecteur" do
-    coffre = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    doc = Recording.compose!(bucket: @project, creator: @user, parent: coffre,
+    vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    doc = Recording.compose!(bucket: @project, creator: @user, parent: vault,
                              recordable: Document.new, title: "Charte du jardin")
     get "/api/v1/recordings/#{doc.id}/gestures", headers: @auth, as: :json
     assert_response :success
@@ -134,10 +134,10 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
   end
 
   test "un lien cloud ne propose pas de lien public : le rendu public ne le connaît pas" do
-    coffre = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    lien = Recording.compose!(bucket: @project, creator: @user, parent: coffre,
+    vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    link = Recording.compose!(bucket: @project, creator: @user, parent: vault,
                               recordable: CloudLink.new(url: "https://exemple.test/tableur"), title: "Le tableur")
-    get "/api/v1/recordings/#{lien.id}/gestures", headers: @auth, as: :json
+    get "/api/v1/recordings/#{link.id}/gestures", headers: @auth, as: :json
     assert_response :success
     assert json["writable"]
     assert_not json["shareable"], "ne pas proposer un partage dont l'URL répondra 404 à celui qui la reçoit"
@@ -176,13 +176,13 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
 
   test "une page de Playbook en brouillon : 403 et aucun journal pour un membre non éditeur" do
     @hub.ensure_hq!(@user)
-    chapitre = PlaybookChapter.compose!(hub: @hub, creator: @user, title: "Notre gouvernance")
-    brouillon = PlaybookPage.compose!(chapitre, creator: @user, title: "Rôles en chantier", body: "<p>À écrire</p>")
-    get "/api/v1/recordings/#{brouillon.id}/gestures", headers: auth_for(@autre), as: :json
+    chapter = PlaybookChapter.compose!(hub: @hub, creator: @user, title: "Notre gouvernance")
+    draft = PlaybookPage.compose!(chapter, creator: @user, title: "Rôles en chantier", body: "<p>À écrire</p>")
+    get "/api/v1/recordings/#{draft.id}/gestures", headers: auth_for(@autre), as: :json
     assert_response :forbidden
     assert_equal "forbidden", json.dig("error", "code")
     assert_nil json["events"]
-    get "/api/v1/recordings/#{brouillon.id}/gestures", headers: @auth, as: :json
+    get "/api/v1/recordings/#{draft.id}/gestures", headers: @auth, as: :json
     assert_response :success
   end
 

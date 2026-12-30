@@ -91,18 +91,18 @@ class SearchController < ApplicationController
   # le fait `index`. Le hub de la session voyage quand on en a plusieurs : la v1 cherchait dans CE hub, l'écran
   # React dans tous les miens, sauf demande contraire.
   def parametres_pour_react
-    entier = ->(v) { v.to_s.match?(/\A\d{1,12}\z/) && v.to_i.positive? ? v.to_s : nil }
-    ids = if params[:scope] == "current" && entier.(params[:project_id])
+    integer = ->(v) { v.to_s.match?(/\A\d{1,12}\z/) && v.to_i.positive? ? v.to_s : nil }
+    ids = if params[:scope] == "current" && integer.(params[:project_id])
       [ params[:project_id].to_s ]
     else
-      Array(params[:project_ids]).select { _1.is_a?(String) }.filter_map { entier.(_1) }.uniq.first(RecherchePersonnelle::PROJETS_MAX)
+      Array(params[:project_ids]).select { _1.is_a?(String) }.filter_map { integer.(_1) }.uniq.first(RecherchePersonnelle::PROJETS_MAX)
     end
     {
       q: (@q.first(RecherchePersonnelle::Q_MAX).presence if params[:q].is_a?(String)),
       tool: (params[:tool] if TOOL_FACETS.key?(params[:tool].to_s)),
       sort: ("most_recent" if params[:sort] == "most_recent"),
       range: ("all_time" if params[:range] == "all_time"),
-      person_id: entier.(params[:person_id]),
+      person_id: integer.(params[:person_id]),
       hide_chats: ("1" if params[:hide_chats] == "1"),
       archived: ("1" if params[:archived] == "1"),
       project_ids: ids.presence&.join(","),
@@ -175,27 +175,27 @@ class SearchController < ApplicationController
   end
 
   def chat_line_results
-    lignes = CampfireLine.visible_to(Current.user, current_hub).search(@q)
+    rows = CampfireLine.visible_to(Current.user, current_hub).search(@q)
     # Auteur et période sont poussés DANS la requête, pas appliqués après coup :
     # filtrer un ensemble déjà plafonné à 50 perdrait des résultats en silence.
-    lignes = lignes.where(creator_id: @person_id) if @person_id
-    lignes = lignes.where("campfire_lines.created_at >= ?", 12.months.ago) if @time_range == "last_12_months"
+    rows = rows.where(creator_id: @person_id) if @person_id
+    rows = rows.where("campfire_lines.created_at >= ?", 12.months.ago) if @time_range == "last_12_months"
     if @project_ids.any?
-      salons = Campfire.joins(:recording)
+      channels = Campfire.joins(:recording)
                        .where(recordings: { bucket_type: "Project", bucket_id: @project_ids })
                        .select(:id)
-      lignes = lignes.where(campfire_id: salons)
+      rows = rows.where(campfire_id: channels)
     end
 
-    lignes.includes(:creator, campfire: { recording: :bucket })
+    rows.includes(:creator, campfire: { recording: :bucket })
           .order(created_at: :desc).limit(CONVERSATION_LIMIT)
-          .filter_map do |ligne|
-      salon = ligne.campfire.recording
-      next unless salon # un salon sans recording n'a pas d'écran où mener
+          .filter_map do |row|
+      channel = row.campfire.recording
+      next unless channel # un salon sans recording n'a pas d'écran où mener
 
-      { kind: "chat", texte: ligne.body.to_s, auteur: ligne.creator, at: ligne.created_at,
-        lieu: "#{salon.title} · #{salon.bucket.name}",
-        url: Messagerie::Liens.salon(salon, message: ligne.id) }
+      { kind: "chat", texte: row.body.to_s, auteur: row.creator, at: row.created_at,
+        lieu: "#{channel.title} · #{channel.bucket.name}",
+        url: Messagerie::Liens.salon(channel, message: row.id) }
     end
   end
 
@@ -208,9 +208,9 @@ class SearchController < ApplicationController
             .order(created_at: :desc).limit(CONVERSATION_LIMIT)
             .map do |message|
       conversation = message.ping_conversation
-      autres = conversation.participants.reject { |u| u.id == Current.user&.id }
+      other = conversation.participants.reject { |u| u.id == Current.user&.id }
       { kind: "ping", texte: message.body.to_s, auteur: message.creator, at: message.created_at,
-        lieu: autres.map(&:display_name).join(", ").presence || t("ui.search_ping_seul"),
+        lieu: other.map(&:display_name).join(", ").presence || t("ui.search_ping_seul"),
         url: Messagerie::Liens.direct(conversation, message: message.id) }
     end
   end
@@ -246,16 +246,16 @@ class SearchController < ApplicationController
   #
   # Aucun doublon : un élément récent qui matche sort de la liste générale.
   def jump_recents_for(query)
-    trouves = Recording.visible_to(Current.user, current_hub).active.search(query)
+    found = Recording.visible_to(Current.user, current_hub).active.search(query)
                        .order(updated_at: :desc).includes(:bucket).limit(20).to_a
-    return trouves.first(6) if trouves.empty?
+    return found.first(6) if found.empty?
 
-    vus = RecordingVisit.where(user: Current.user, recording_id: trouves.map(&:id))
+    seen = RecordingVisit.where(user: Current.user, recording_id: found.map(&:id))
                         .order(visited_at: :desc).pluck(:recording_id)
-    rang = vus.each_with_index.to_h
+    rank = seen.each_with_index.to_h
 
-    connus, autres = trouves.partition { |r| rang.key?(r.id) }
-    (connus.sort_by { |r| rang[r.id] } + autres).first(6)
+    known, other = found.partition { |r| rank.key?(r.id) }
+    (known.sort_by { |r| rank[r.id] } + other).first(6)
   end
 
   def empty_jump
@@ -265,11 +265,11 @@ class SearchController < ApplicationController
 
   # Mes projets, les étoilés en tête — l'ordre de l'accueil (article 1159).
   def recent_projects
-    etoiles = ProjectMembership.where(user: Current.user, starred: true).pluck(:project_id).to_set
-    visites = ProjectVisit.where(user: Current.user).order(visited_at: :desc).pluck(:project_id)
-    rang = visites.each_with_index.to_h
+    stars = ProjectMembership.where(user: Current.user, starred: true).pluck(:project_id).to_set
+    visits = ProjectVisit.where(user: Current.user).order(visited_at: :desc).pluck(:project_id)
+    rank = visits.each_with_index.to_h
 
-    visible_projects.sort_by { |p| [ etoiles.include?(p.id) ? 0 : 1, rang[p.id] || Float::INFINITY, p.name.to_s ] }
+    visible_projects.sort_by { |p| [ stars.include?(p.id) ? 0 : 1, rank[p.id] || Float::INFINITY, p.name.to_s ] }
   end
 
   # Mes derniers éléments consultés, dans l'ordre inverse de la consultation.
@@ -281,9 +281,9 @@ class SearchController < ApplicationController
     ids = RecordingVisit.where(user: Current.user).order(visited_at: :desc).limit(30).pluck(:recording_id)
     return [] if ids.empty?
 
-    visibles = Recording.visible_to(Current.user, current_hub).active
+    visible = Recording.visible_to(Current.user, current_hub).active
                         .where(id: ids).includes(:bucket).index_by(&:id)
-    ids.filter_map { |id| visibles[id] }
+    ids.filter_map { |id| visible[id] }
   end
 
 

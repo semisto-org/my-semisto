@@ -128,12 +128,12 @@ class ConceptioCameraAuDepotTest < ApplicationSystemTestCase
     js_click "[data-testid=tool-animal]"
     cliquer_la_scene(0.4, 0.4)
 
-    faune = attendre_en_base!("l'élément de faune n'a pas atterri") do
+    wildlife = attendre_en_base!("l'élément de faune n'a pas atterri") do
       Recording.where(recordable_type: "CanvasFeature", bucket_id: @design.id).order(:id).last
     end
     assert_geste_sans_rechargement!
-    assert_selector "[data-feature-id='#{faune.id}']", wait: ATTENTE_SERVEUR
-    assert_selector "turbo-frame#cn-selection [data-testid=feature-panel][data-feature-panel-id='#{faune.id}']",
+    assert_selector "[data-feature-id='#{wildlife.id}']", wait: ATTENTE_SERVEUR
+    assert_selector "turbo-frame#cn-selection [data-testid=feature-panel][data-feature-panel-id='#{wildlife.id}']",
                     wait: ATTENTE_SERVEUR
   end
 
@@ -151,11 +151,11 @@ class ConceptioCameraAuDepotTest < ApplicationSystemTestCase
     JS
     js_click "[data-testid=annotation-submit]"
 
-    fil = attendre_en_base!("le commentaire n'a pas atterri") do
+    thread = attendre_en_base!("le commentaire n'a pas atterri") do
       Recording.where(recordable_type: "Annotation", bucket_id: @design.id).order(:id).last
     end
     assert_geste_sans_rechargement!
-    assert_selector "[data-annotation-id='#{fil.id}']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-annotation-id='#{thread.id}']", wait: ATTENTE_SERVEUR
     assert_selector "turbo-frame#cn-selection [data-testid=annotation-thread]", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=annotation-composer]", visible: false
     # Le bouton Commentaires suit, sans rechargement (ISC-1486 + `data-canvas-live`).
@@ -196,11 +196,11 @@ class ConceptioCameraAuDepotTest < ApplicationSystemTestCase
     end
   end
 
-  def controleur_js(champ)
+  def controleur_js(field)
     page.evaluate_script(<<~JS)
       (() => {
         const el = document.querySelector("[data-controller~='concept-canvas']")
-        return window.Stimulus.getControllerForElementAndIdentifier(el, "concept-canvas")[#{champ.to_json}]
+        return window.Stimulus.getControllerForElementAndIdentifier(el, "concept-canvas")[#{field.to_json}]
       })()
     JS
   end

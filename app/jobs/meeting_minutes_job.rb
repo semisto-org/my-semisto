@@ -71,24 +71,24 @@ class MeetingMinutesJob < ApplicationJob
     requester = User.find_by(id: requester_id)
 
     Current.hub = hub
-    gabarit = NovaSkill.minutes_template_for(hub, entry.meeting_type)
+    template = NovaSkill.minutes_template_for(hub, entry.meeting_type)
     material = MeetingMaterial.new(entry)
     # L'inventaire est pris AVANT l'appel : c'est la matière telle que Nova la lit.
     sources = material.sources
 
     reply = NovaBrain.respond(
-      prompt: MeetingMinutes.prompt(material, gabarit&.corps),
+      prompt: MeetingMinutes.prompt(material, template&.corps),
       context: "", hub: hub, project: recording.bucket,
       actor: User.nova, triggered_by: requester,
       max_tokens: MAX_TOKENS, effort: EFFORT, read_timeout: NovaBrain::DRAFTING_READ_TIMEOUT
     )
 
-    corps = MeetingMinutes.parse_minutes(reply)
-    if NovaBrain.non_answer?(reply) || NovaBrain.non_answer?(corps)
+    body = MeetingMinutes.parse_minutes(reply)
+    if NovaBrain.non_answer?(reply) || NovaBrain.non_answer?(body)
       raise NoMinutes, "réunion #{entry.id} : Nova n'a rendu aucun compte rendu (#{reply.to_s.truncate(80)})"
     end
 
-    entry.write_nova_minutes!(MeetingMinutes.to_html(corps), template_title: gabarit&.title,
+    entry.write_nova_minutes!(MeetingMinutes.to_html(body), template_title: template&.title,
                                                               sources: sources)
     # ISC-1091 (#1173) — LE RÉSUMÉ NARRATIF, écrit dans la foulée : c'est le même
     # appel qui l'a produit, et c'est ici qu'il doit atterrir pour que re-rédiger
@@ -112,13 +112,13 @@ class MeetingMinutesJob < ApplicationJob
   # elles décrivaient une lecture que celle-ci vient de remplacer. Celles qu'on
   # a acceptées ou écartées survivent — on ne repropose pas ce qu'un humain a
   # déjà tranché, et on ne réécrit pas sa décision.
-  def ranger_suggestions(entry, oublis)
+  def ranger_suggestions(entry, oversights)
     entry.meeting_action_suggestions.pending.destroy_all
-    deja = entry.meeting_actions.pluck(:body).map { |b| b.to_s.squish.downcase }
-    oublis.each do |oubli|
-      next if deja.include?(oubli[:body].squish.downcase)
+    already = entry.meeting_actions.pluck(:body).map { |b| b.to_s.squish.downcase }
+    oversights.each do |oversight|
+      next if already.include?(oversight[:body].squish.downcase)
 
-      entry.meeting_action_suggestions.create!(body: oubli[:body], quote: oubli[:quote])
+      entry.meeting_action_suggestions.create!(body: oversight[:body], quote: oversight[:quote])
     end
   end
 end

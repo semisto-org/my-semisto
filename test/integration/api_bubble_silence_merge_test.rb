@@ -44,22 +44,22 @@ class ApiBubbleSilenceMergeTest < ActionDispatch::IntegrationTest
   # ── Fusion de contacts ─────────────────────────────────────────────────────
 
   test "merging two contacts keeps the winner and 404s the loser" do
-    gagnant = @hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Dupont")
-    perdant = @hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Dupond")
+    winner = @hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Dupont")
+    losing = @hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Dupond")
 
-    post "/api/v1/recordings/#{gagnant.recording.id}/merge", headers: @auth,
-         params: { merged_recording_id: perdant.recording.id }
+    post "/api/v1/recordings/#{winner.recording.id}/merge", headers: @auth,
+         params: { merged_recording_id: losing.recording.id }
     assert_response :success
     body = JSON.parse(response.body)
-    assert_equal gagnant.recording.id, body.dig("recording", "id")
+    assert_equal winner.recording.id, body.dig("recording", "id")
 
-    assert Contact.exists?(gagnant.id)
-    assert_not Contact.exists?(perdant.id)
+    assert Contact.exists?(winner.id)
+    assert_not Contact.exists?(losing.id)
   end
 
   test "merge refuses non-contacts, cross-kind, and self" do
     contact = @hub.contacts.create!(kind: "person", first_name: "Seule", last_name: "Fiche")
-    orga = @hub.contacts.create!(kind: "organisation", organisation_name: "Semisto ASBL")
+    organization = @hub.contacts.create!(kind: "organisation", organisation_name: "Semisto ASBL")
 
     post "/api/v1/recordings/#{@message.id}/merge", headers: @auth,
          params: { merged_recording_id: contact.recording.id }
@@ -67,7 +67,7 @@ class ApiBubbleSilenceMergeTest < ActionDispatch::IntegrationTest
     assert_equal "not_a_contact", JSON.parse(response.body).dig("error", "code")
 
     post "/api/v1/recordings/#{contact.recording.id}/merge", headers: @auth,
-         params: { merged_recording_id: orga.recording.id }
+         params: { merged_recording_id: organization.recording.id }
     assert_response :unprocessable_content
     assert_equal "merge_refused", JSON.parse(response.body).dig("error", "code")
 

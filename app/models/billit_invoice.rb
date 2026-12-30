@@ -171,8 +171,8 @@ class BillitInvoice < ApplicationRecord
     found = scope.limit(CANDIDATE_POOL).to_a
     best = best_guess
     found = [ best ] + found.reject { |r| r.id == best.id } if best
-    memes, autres = found.partition { |revenue| same_client?(revenue) }
-    (memes + autres).first(limit)
+    same, other = found.partition { |revenue| same_client?(revenue) }
+    (same + other).first(limit)
   end
 
   # Le client d'une recette, en clair : le contact lié, sinon l'e-mail laissé
@@ -205,8 +205,8 @@ class BillitInvoice < ApplicationRecord
   # La recherche libre de l'écran : nom, client, référence, montant.
   def search_candidates(query, limit: 10)
     return [] if query.blank?
-    pieces = cost? ? hub.expenses : hub.revenues
-    pieces.where(billit_order_id: nil).search(query).recent.limit(limit).to_a
+    records = cost? ? hub.expenses : hub.revenues
+    records.where(billit_order_id: nil).search(query).recent.limit(limit).to_a
   end
 
   # Le client d'une facture de VENTE dans les contacts du hub, pour le listing
@@ -219,19 +219,19 @@ class BillitInvoice < ApplicationRecord
     return @client_contact = nil if counterparty.blank?
 
     vat = client_vat
-    nom = counterparty.squish
+    name = counterparty.squish
     found = vat && hub.contacts.where(vat_number: vat).first
     found ||= hub.contacts.organisations
-                 .where("LOWER(unaccent(BTRIM(contacts.organisation_name))) = LOWER(unaccent(?))", nom).first
+                 .where("LOWER(unaccent(BTRIM(contacts.organisation_name))) = LOWER(unaccent(?))", name).first
     found ||= hub.contacts.people
-                 .where("LOWER(unaccent(CONCAT_WS(' ', contacts.first_name, contacts.last_name))) = LOWER(unaccent(?))", nom).first
+                 .where("LOWER(unaccent(CONCAT_WS(' ', contacts.first_name, contacts.last_name))) = LOWER(unaccent(?))", name).first
     if found
       found.update!(vat_number: vat) if vat && found.vat_number.blank?
       return @client_contact = found
     end
     return @client_contact = nil unless vat
 
-    @client_contact = hub.contacts.create!(kind: "organisation", organisation_name: nom,
+    @client_contact = hub.contacts.create!(kind: "organisation", organisation_name: name,
                                            email: counterparty_email.presence, vat_number: vat)
   end
 
@@ -255,7 +255,7 @@ class BillitInvoice < ApplicationRecord
   # ou créé), avec le PDF : puis la fiche à compléter (pôle, catégorie).
   def convert_to_expense!(user)
     transaction do
-      piece = hub.expenses.new(
+      record = hub.expenses.new(
         name: name, category: EXPENSE_CATEGORY,
         expense_type: "services_and_goods", vat_rate: vat_rate.presence || "21", billing_zone: "belgium",
         payment_type: "bank_transfer", invoice_date: order_date || Date.current,
@@ -263,11 +263,11 @@ class BillitInvoice < ApplicationRecord
         status: paid? ? "paid" : "ready_for_payment",
         payment_date: (paid_date || order_date if paid?)
       )
-      complete_expense(piece)
-      piece.save!
-      copy_document_to(piece)
-      processed!("converted", piece, user)
-      piece
+      complete_expense(record)
+      record.save!
+      copy_document_to(record)
+      processed!("converted", record, user)
+      record
     end
   end
 
@@ -367,8 +367,8 @@ class BillitInvoice < ApplicationRecord
   end
 
   def self.normalize_vat(value)
-    numero = NumeroTva.normalize(value)
-    numero if numero && NumeroTva.valid?(numero)
+    number = NumeroTva.normalize(value)
+    number if number && NumeroTva.valid?(number)
   end
 
   # La recette encodée à la main qui est très probablement cette facture : SANS
@@ -386,7 +386,7 @@ class BillitInvoice < ApplicationRecord
     candidates = scope.to_a
     return nil if candidates.empty?
 
-    by_number = candidates.detect { |piece| (n = cited_number(piece)) && same_number?(n, order_number) }
+    by_number = candidates.detect { |record| (n = cited_number(record)) && same_number?(n, order_number) }
     return by_number if by_number
 
     if counterparty.present?
@@ -398,13 +398,13 @@ class BillitInvoice < ApplicationRecord
     end
 
     date = order_date || Date.current
-    candidates.detect { |piece| piece.date && (piece.date - date).abs <= DUPLICATE_DAYS && cited_number(piece).nil? }
+    candidates.detect { |record| record.date && (record.date - date).abs <= DUPLICATE_DAYS && cited_number(record).nil? }
   end
 
   # Le numéro qu'une recette manuelle revendique : son `external_ref`, sinon
   # « Billit #30 » / « Billit 30 » dans son nom (reprise du 20/07/2026).
-  def cited_number(piece)
-    piece.external_ref.to_s.strip.presence || piece.name.to_s[/Billit\s*#?\s*([\w\/-]*\d)/i, 1]
+  def cited_number(record)
+    record.external_ref.to_s.strip.presence || record.name.to_s[/Billit\s*#?\s*([\w\/-]*\d)/i, 1]
   end
 
   # « 33 », « #33 » et « 2026-033 » désignent la même facture.
@@ -419,8 +419,8 @@ class BillitInvoice < ApplicationRecord
   # La référence Billit, si aucune autre recette du hub ne la porte déjà.
   def free_external_ref
     return nil if order_number.blank?
-    pieces = cost? ? hub.expenses : hub.revenues
-    pieces.exists?(external_ref: order_number) ? nil : order_number
+    records = cost? ? hub.expenses : hub.revenues
+    records.exists?(external_ref: order_number) ? nil : order_number
   end
 
   def copy_document_to(target)

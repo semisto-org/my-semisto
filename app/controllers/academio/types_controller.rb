@@ -21,8 +21,8 @@ module Academio
       # Créée depuis le catalogue, sans nuancier : la première couleur libre de la
       # palette, pour que deux activités ne se confondent pas dans le planning.
       if attrs[:color].blank?
-        prises = current_hub.training_types.pluck(:color)
-        attrs = attrs.merge(color: (TrainingType::COLORS - prises).first || TrainingType::COLORS.last)
+        taken = current_hub.training_types.pluck(:color)
+        attrs = attrs.merge(color: (TrainingType::COLORS - taken).first || TrainingType::COLORS.last)
       end
       type = current_hub.training_types.create!(attrs)
       # La page du type créé, d'où l'on organise sa première session.

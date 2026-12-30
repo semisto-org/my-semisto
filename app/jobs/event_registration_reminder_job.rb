@@ -7,11 +7,11 @@ class EventRegistrationReminderJob < ApplicationJob
   queue_as :default
 
   def perform(now = Time.current)
-    demain = now.to_date + 1
+    tomorrow = now.to_date + 1
     EventRegistration.active.where(reminder_sent_at: nil)
                      .joins(form: :schedule_entry)
                      .where(schedule_entries: { cancelled_at: nil,
-                                                starts_at: demain.beginning_of_day..demain.end_of_day })
+                                                starts_at: tomorrow.beginning_of_day..tomorrow.end_of_day })
                      .includes(form: { schedule_entry: :recording }).find_each do |reg|
       next unless reg.form.schedule_entry.recording&.status == "active"
 

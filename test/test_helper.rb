@@ -71,11 +71,11 @@ module ActiveSupport
     #
     # Ce n'est pas un contournement de la garde : c'est l'acteur réel, écrit.
     def ecrire_en_tant_que(user)
-      ancien = Current.user
+      former = Current.user
       Current.user = user
       yield
     ensure
-      Current.user = ancien
+      Current.user = former
     end
 
     # Run tests in parallel with specified workers.
@@ -205,8 +205,8 @@ module ActiveSupport
       @types_masques_originaux = nil
     end
 
-    private def poser_types_masques(liste)
-      silence_warnings { Tool.const_set(:HIDDEN_KINDS, liste.freeze) }
+    private def poser_types_masques(list)
+      silence_warnings { Tool.const_set(:HIDDEN_KINDS, list.freeze) }
     end
   end
 end

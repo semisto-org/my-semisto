@@ -43,22 +43,22 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
 
   test "créer une personne extérieure depuis une voix la crée, l'attribue, et rend de quoi la poser" do
     connecter(@michael)
-    voix = @transcript.speakers.third
+    voice = @transcript.speakers.third
 
     assert_difference -> { @hub.contacts.people.count }, 1 do
       post contact_schedule_entry_transcript_path(@recording),
-           params: { speaker_id: voix.id, full_name: "Coralie Haddadi" }
+           params: { speaker_id: voice.id, full_name: "Coralie Haddadi" }
     end
 
     assert_response :success
-    paye = response.parsed_body
+    paid = response.parsed_body
     contact = @hub.contacts.people.find_by(first_name: "Coralie")
-    assert_equal "contact:#{contact.id}", paye["option"]["value"]
-    assert_equal "Coralie HADDADI", paye["option"]["label"] # #1176 (ISC-1104) — une option de picker est une surface d'interface
-    assert_equal "speaker_2", paye["voice"]["label"]
-    assert_equal "Coralie Haddadi", paye["voice"]["name"]
-    assert_equal "1 voix sur 3 attribuée", paye["counter"]
-    assert_equal contact.id, voix.reload.contact_id
+    assert_equal "contact:#{contact.id}", paid["option"]["value"]
+    assert_equal "Coralie HADDADI", paid["option"]["label"] # #1176 (ISC-1104) — une option de picker est une surface d'interface
+    assert_equal "speaker_2", paid["voice"]["label"]
+    assert_equal "Coralie Haddadi", paid["voice"]["name"]
+    assert_equal "1 voix sur 3 attribuée", paid["counter"]
+    assert_equal contact.id, voice.reload.contact_id
   end
 
   test "sans nom, un refus rédigé — pas un contact vide" do
@@ -83,9 +83,9 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un lecteur d'un autre hub ne voit ni l'écran ni la porte de création" do
-    etranger = User.create!(email_address: "barcelona@example.com", password: "password", full_name: "Jordi")
-    @ailleurs.memberships.create!(user: etranger, role: "member")
-    sign_in_as etranger
+    foreign = User.create!(email_address: "barcelona@example.com", password: "password", full_name: "Jordi")
+    @ailleurs.memberships.create!(user: foreign, role: "member")
+    sign_in_as foreign
     post switch_hub_path(@ailleurs)
 
     post contact_schedule_entry_transcript_path(@recording),
@@ -101,28 +101,28 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
 
   test "l'API attribue une voix à un contact, et le sert avec son nom" do
     coralie = @hub.contacts.create!(kind: "person", first_name: "Coralie", last_name: "Haddadi")
-    jeton = { "Authorization" => "Bearer #{ApiToken.create!(user: @michael, hub: @hub, name: "cli").raw_token}" }
-    voix = @transcript.speakers.third
+    token = { "Authorization" => "Bearer #{ApiToken.create!(user: @michael, hub: @hub, name: "cli").raw_token}" }
+    voice = @transcript.speakers.third
 
     patch "/api/v1/recordings/#{@recording.id}/transcript/voices",
-          params: { voices: { voix.id.to_s => "contact:#{coralie.id}" } }, headers: jeton, as: :json
+          params: { voices: { voice.id.to_s => "contact:#{coralie.id}" } }, headers: token, as: :json
 
     assert_response :success
-    servie = response.parsed_body.dig("transcript", "speakers").last
-    assert_equal coralie.id, servie["contact_id"]
-    assert_nil servie["user_id"]
-    assert_equal "Coralie Haddadi", servie["display_name"]
-    assert servie["attributed"]
+    served = response.parsed_body.dig("transcript", "speakers").last
+    assert_equal coralie.id, served["contact_id"]
+    assert_nil served["user_id"]
+    assert_equal "Coralie Haddadi", served["display_name"]
+    assert served["attributed"]
     assert_equal "Coralie Haddadi", response.parsed_body.dig("transcript", "lines").third["speaker_name"]
   end
 
   test "l'API refuse un contact d'un autre hub en 422 NOMMÉ" do
-    intruse = @ailleurs.contacts.create!(kind: "person", first_name: "Carina")
-    jeton = { "Authorization" => "Bearer #{ApiToken.create!(user: @michael, hub: @hub, name: "cli").raw_token}" }
+    intruder = @ailleurs.contacts.create!(kind: "person", first_name: "Carina")
+    token = { "Authorization" => "Bearer #{ApiToken.create!(user: @michael, hub: @hub, name: "cli").raw_token}" }
 
     patch "/api/v1/recordings/#{@recording.id}/transcript/voices",
-          params: { voices: { @transcript.speakers.third.id.to_s => "contact:#{intruse.id}" } },
-          headers: jeton, as: :json
+          params: { voices: { @transcript.speakers.third.id.to_s => "contact:#{intruder.id}" } },
+          headers: token, as: :json
 
     assert_response :unprocessable_content
     assert_equal "not_a_participant", response.parsed_body.dig("error", "code")
@@ -130,10 +130,10 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "l'API accepte encore un user_id nu — la forme d'avant n'est pas cassée" do
-    jeton = { "Authorization" => "Bearer #{ApiToken.create!(user: @michael, hub: @hub, name: "cli").raw_token}" }
+    token = { "Authorization" => "Bearer #{ApiToken.create!(user: @michael, hub: @hub, name: "cli").raw_token}" }
 
     patch "/api/v1/recordings/#{@recording.id}/transcript/voices",
-          params: { voices: { @transcript.speakers.first.id.to_s => @eric.id } }, headers: jeton, as: :json
+          params: { voices: { @transcript.speakers.first.id.to_s => @eric.id } }, headers: token, as: :json
 
     assert_response :success
     assert_equal @eric.id, @transcript.speakers.first.reload.user_id

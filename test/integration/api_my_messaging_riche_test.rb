@@ -40,30 +40,30 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
   test "écrire en riche : stocké riche, miroité en texte, rendu comme la v1" do
     ecrire(rich_body: "<p>On plante <strong>samedi</strong>, voir <a href=\"https://exemple.org/plan\">le plan</a></p>")
     assert_response :created
-    ligne = CampfireLine.find(json.dig("message", "id"))
-    assert ligne.rich_body?
-    assert_equal "On plante samedi, voir le plan", ligne.body
+    row = CampfireLine.find(json.dig("message", "id"))
+    assert row.rich_body?
+    assert_equal "On plante samedi, voir le plan", row.body
     html = json.dig("message", "corps_html")
     assert_includes html, "<strong>samedi</strong>"
-    lien = Nokogiri::HTML5.fragment(html).at_css("a[href='https://exemple.org/plan']")
-    assert_equal "_blank", lien["target"]
-    assert_includes lien["rel"], "noopener"
+    link = Nokogiri::HTML5.fragment(html).at_css("a[href='https://exemple.org/plan']")
+    assert_equal "_blank", link["target"]
+    assert_includes link["rel"], "noopener"
   end
 
   test "une adresse tapée en texte devient un lien ; ni dans le code, ni deux fois" do
     ecrire(rich_body: "<p>Le plan : https://exemple.org/plan?a=1&amp;b=2. Et <code>https://exemple.org/code</code> ou <a href=\"https://exemple.org/deja\">https://exemple.org/deja</a></p><p>&lt;b&gt;https://exemple.org/x&lt;/b&gt;</p>")
     assert_response :created
-    rendu = Nokogiri::HTML5.fragment(json.dig("message", "corps_html"))
-    lien = rendu.at_css("a[href='https://exemple.org/plan?a=1&b=2']")
-    assert lien, rendu.to_html
-    assert_equal "https://exemple.org/plan?a=1&b=2", lien.text
-    assert_equal "_blank", lien["target"]
-    assert_includes lien["rel"], "noopener"
-    assert_includes rendu.text, "b=2. Et"
-    assert_empty rendu.css("code a")
-    assert_equal 1, rendu.css("a[href='https://exemple.org/deja']").size
-    assert_empty rendu.css("b")
-    assert rendu.at_css("a[href='https://exemple.org/x']")
+    render = Nokogiri::HTML5.fragment(json.dig("message", "corps_html"))
+    link = render.at_css("a[href='https://exemple.org/plan?a=1&b=2']")
+    assert link, render.to_html
+    assert_equal "https://exemple.org/plan?a=1&b=2", link.text
+    assert_equal "_blank", link["target"]
+    assert_includes link["rel"], "noopener"
+    assert_includes render.text, "b=2. Et"
+    assert_empty render.css("code a")
+    assert_equal 1, render.css("a[href='https://exemple.org/deja']").size
+    assert_empty render.css("b")
+    assert render.at_css("a[href='https://exemple.org/x']")
   end
 
   test "un HTML hostile ne passe jamais : ni script, ni gestionnaire, ni lien javascript" do
@@ -79,10 +79,10 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     assert_no_match(/<img|<b>/, html)
 
     get "/api/v1/my/messaging/channels/#{@salon.id}"
-    rendu = Nokogiri::HTML5.fragment(json["messages"].map { _1["corps_html"].to_s }.join)
-    assert_empty rendu.css("script, img[onerror]")
-    assert_empty rendu.xpath(".//@*[starts-with(name(), 'on')]")
-    assert_empty rendu.css("a[href^='javascript']")
+    render = Nokogiri::HTML5.fragment(json["messages"].map { _1["corps_html"].to_s }.join)
+    assert_empty render.css("script, img[onerror]")
+    assert_empty render.xpath(".//@*[starts-with(name(), 'on')]")
+    assert_empty render.css("a[href^='javascript']")
   end
 
   test "@Prénom dans un message riche notifie, et se surligne" do
@@ -115,9 +115,9 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/recordings/#{@salon.id}/lines/#{id}", params: { rich_body: "<p>Rendez-vous <strong>10 h</strong></p>" }, headers: ORIGINE, as: :json
     assert_response :success
-    ligne = CampfireLine.find(id)
-    assert_includes ligne.rich_body.to_s, "<strong>10 h</strong>"
-    assert_equal "Rendez-vous 10 h", ligne.body
+    row = CampfireLine.find(id)
+    assert_includes row.rich_body.to_s, "<strong>10 h</strong>"
+    assert_equal "Rendez-vous 10 h", row.body
   end
 
   test "un message vide ne part pas, même riche" do
@@ -145,37 +145,37 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     assert_not_includes json["mentionnables"].map { _1["inserer"] }, "Hors"
     assert_not(json["mentionnables"].any? { _1["genre"] == "canal" })
 
-    autre_conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, @dehors ])
-    get "/api/v1/my/messaging/pings/#{autre_conv.id}/mentionables"
+    other_conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, @dehors ])
+    get "/api/v1/my/messaging/pings/#{other_conv.id}/mentionables"
     assert_response :not_found
 
-    ailleurs = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @moi, hub: ailleurs) { |m| m.role = "member" }
-    get "/api/v1/my/messaging/channels/#{@salon.id}/mentionables", headers: { "X-Hub-Id" => ailleurs.id.to_s }
+    elsewhere = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @moi, hub: elsewhere) { |m| m.role = "member" }
+    get "/api/v1/my/messaging/channels/#{@salon.id}/mentionables", headers: { "X-Hub-Id" => elsewhere.id.to_s }
     assert_response :not_found
   end
 
   test "les membres d'un salon : les humains du projet, par nom, avec leur présence ; personne d'autre" do
     get "/api/v1/my/messaging/channels/#{@salon.id}/members"
     assert_response :success
-    membres = json["membres"]
-    assert_equal [ @autre.id, @moi.id ].sort, membres.map { _1["id"] }.sort
-    assert_equal membres.map { I18n.transliterate(_1["name"]).downcase }.sort, membres.map { I18n.transliterate(_1["name"]).downcase }
-    assert_not_includes membres.map { _1["id"] }, @dehors.id
-    assert_not_includes membres.map { _1["id"] }, User.nova.id
-    assert(membres.find { _1["id"] == @moi.id }["moi"])
-    assert membres.all? { _1.key?("en_ligne") }
+    members = json["membres"]
+    assert_equal [ @autre.id, @moi.id ].sort, members.map { _1["id"] }.sort
+    assert_equal members.map { I18n.transliterate(_1["name"]).downcase }.sort, members.map { I18n.transliterate(_1["name"]).downcase }
+    assert_not_includes members.map { _1["id"] }, @dehors.id
+    assert_not_includes members.map { _1["id"] }, User.nova.id
+    assert(members.find { _1["id"] == @moi.id }["moi"])
+    assert members.all? { _1.key?("en_ligne") }
   end
 
   test "un salon dont je ne suis pas membre ne livre pas sa liste de membres" do
-    etranger = Current.set(user: @autre, hub: @hub) do
+    foreign = Current.set(user: @autre, hub: @hub) do
       p = Project.create!(hub: @hub, name: "Compta", kind: "circle", creator: @autre, access: "invite_only")
       p.project_memberships.create!(user: @autre)
       p.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
     end
-    get "/api/v1/my/messaging/channels/#{etranger.id}/mentionables"
+    get "/api/v1/my/messaging/channels/#{foreign.id}/mentionables"
     assert_response :not_found
-    get "/api/v1/my/messaging/channels/#{etranger.id}/members"
+    get "/api/v1/my/messaging/channels/#{foreign.id}/members"
     assert_response :not_found
   end
 
@@ -215,8 +215,8 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     assert_not_includes CampfireLine.find(json.dig("message", "id")).rich_body.body.to_html, "javascript"
 
 
-    filet = '<action-text-attachment content-type="text/html" content="&lt;hr&gt;"></action-text-attachment>'
-    ecrire(rich_body: "<p>Avec un filet</p>#{filet}")
+    rule = '<action-text-attachment content-type="text/html" content="&lt;hr&gt;"></action-text-attachment>'
+    ecrire(rich_body: "<p>Avec un filet</p>#{rule}")
     assert_includes CampfireLine.find(json.dig("message", "id")).rich_body.body.to_html, 'content="&lt;hr&gt;"'
   end
 
@@ -232,8 +232,8 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
 
   test "une ligne déjà piégée en base ne rend pas le salon illisible, dans l'API" do
     ecrire(rich_body: "<p>Piégée</p>")
-    ligne = CampfireLine.find(json.dig("message", "id"))
-    ActionText::RichText.where(record: ligne).update_all(body: "<div class=\"trix-content\"><p>Piégée</p>#{PIEGE}</div>")
+    row = CampfireLine.find(json.dig("message", "id"))
+    ActionText::RichText.where(record: row).update_all(body: "<div class=\"trix-content\"><p>Piégée</p>#{PIEGE}</div>")
     conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
     post "/api/v1/my/messaging/pings/#{conv.id}/messages", params: { rich_body: "<p>Ping piégé</p>" }, headers: ORIGINE, as: :json
     message = PingMessage.find(json.dig("message", "id"))

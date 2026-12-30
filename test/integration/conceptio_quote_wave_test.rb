@@ -106,23 +106,23 @@ class ConceptioQuoteWaveTest < ActionDispatch::IntegrationTest
   end
 
   test "the hub can change the terms, and a written quote keeps its own" do
-    ancien = create_quote
+    former = create_quote
     ConceptioSettings.store!(@hub, { "validity_days" => "30", "deposit_percent" => "20" })
 
-    nouveau = create_quote
+    new = create_quote
 
-    assert_equal 50, ancien.reload.recordable.reload.deposit_percent, "un devis écrit garde SES termes"
-    assert_equal 20, nouveau.recordable.deposit_percent
-    assert_equal Date.current + 30, nouveau.recordable.valid_until
+    assert_equal 50, former.reload.recordable.reload.deposit_percent, "un devis écrit garde SES termes"
+    assert_equal 20, new.recordable.deposit_percent
+    assert_equal Date.current + 30, new.recordable.valid_until
   end
 
   test "a new version inherits the deposit of the one it replaces" do
     recording = create_quote
     post new_version_project_quote_path(@design, recording)
 
-    suivant = Recording.where(recordable_type: "Quote").order(:id).last
-    assert_equal 2, suivant.recordable.version
-    assert_equal 50, suivant.recordable.deposit_percent
+    following = Recording.where(recordable_type: "Quote").order(:id).last
+    assert_equal 2, following.recordable.version
+    assert_equal 50, following.recordable.deposit_percent
   end
 
   test "a quote is identified by its title and version — never by a number" do
@@ -186,12 +186,12 @@ class ConceptioQuoteWaveTest < ActionDispatch::IntegrationTest
     # `decoded` et non `encoded` : le quoted-printable coupe les longues URL
     # avec des « = » de continuation, et une assertion sur le brut mesurerait
     # l'encodage plutôt que le contenu.
-    corps = mail.text_part.decoded
-    assert_match "145,20", corps, "le total y est"
-    assert_match "72,60", corps, "l'acompte aussi"
-    assert_match "/auth/verify", corps, "et le lien un-clic vers sa page"
-    assert_match "%2Fdesigns%2F#{@design.id}", corps, "qui pointe SA page"
-    assert_match "Semisto ASBL", corps, "et l'émetteur signe"
+    body = mail.text_part.decoded
+    assert_match "145,20", body, "le total y est"
+    assert_match "72,60", body, "l'acompte aussi"
+    assert_match "/auth/verify", body, "et le lien un-clic vers sa page"
+    assert_match "%2Fdesigns%2F#{@design.id}", body, "qui pointe SA page"
+    assert_match "Semisto ASBL", body, "et l'émetteur signe"
   end
 
   # #1176 (ISC-1104) — LE DEVIS EST UNE SORTIE DE L'APPLICATION. Le porteur lit
@@ -203,10 +203,10 @@ class ConceptioQuoteWaveTest < ActionDispatch::IntegrationTest
     ProjectHolder.create!(project: @design, contact: contact, primary: true)
     recording = create_quote
 
-    corps = ConceptioMailer.quote_to_holder(recording, @design.project_holders.first).text_part.decoded
+    body = ConceptioMailer.quote_to_holder(recording, @design.project_holders.first).text_part.decoded
 
-    assert_match "Arnaud Girardin", corps
-    assert_no_match(/GIRARDIN/, corps, "un devis qui crie le nom du client n'est pas un devis")
+    assert_match "Arnaud Girardin", body
+    assert_no_match(/GIRARDIN/, body, "un devis qui crie le nom du client n'est pas un devis")
   end
 
   test "a brand-new client gets his identity linked at send time — or the link would be missing" do

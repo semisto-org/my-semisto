@@ -42,13 +42,13 @@ class SpaController < ApplicationController
   private
 
   def require_spa_session
-    portail = MemberApiToken.from_cookies(cookies)
+    portal = MemberApiToken.from_cookies(cookies)
     # Une prise d'identité du portail passe avant la session d'équipe de l'admin :
     # l'app s'ouvre sur l'espace de la personne, en lecture seule, jamais sur le sien.
     # Sauf pendant une prise d'identité d'équipe : sa session est déjà celle de la personne.
-    prise_du_portail = portail&.impersonation? && cookies.signed[:impersonation_id].blank?
-    return if !prise_du_portail && resume_session
-    return request_authentication unless portail
+    portal_takeover = portal&.impersonation? && cookies.signed[:impersonation_id].blank?
+    return if !portal_takeover && resume_session
+    return request_authentication unless portal
 
     # React lit ce marqueur AVANT de connaître la personne : il choisit la
     # barre (membre ou équipe) sans afficher une seconde les menus d'équipe.
@@ -64,19 +64,19 @@ class SpaController < ApplicationController
   # et l'annonce (`MessageDeNavigation`). Lire le flash ici le consomme, comme
   # le ferait une page v1.
   def avec_metas(html)
-    deplacement = flash[:task_moved]
-    deplacement = nil unless deplacement.is_a?(Hash) && deplacement["text"].is_a?(String)
+    move = flash[:task_moved]
+    move = nil unless move.is_a?(Hash) && move["text"].is_a?(String)
     # Le compte rendu d'un geste de « Mes tâches » (déplacer une tâche, ranger un rappel : `flash[:task_moved]`,
     # un Hash que la v1 rend dans sa page) passe par les mêmes deux messages : l'écran React ne le perd pas.
-    notice = flash[:notice].presence || (deplacement["text"].presence if deplacement && !deplacement["refused"])
-    alerte = flash[:alert].presence || (deplacement["text"].presence if deplacement && deplacement["refused"])
-    metas = { "app-version" => self.class.build_version, "flash-notice" => notice, "flash-alert" => alerte,
+    notice = flash[:notice].presence || (move["text"].presence if move && !move["refused"])
+    alert = flash[:alert].presence || (move["text"].presence if move && move["refused"])
+    metas = { "app-version" => self.class.build_version, "flash-notice" => notice, "flash-alert" => alert,
               "session-kind" => (@session_membre_seule ? "member_only" : nil) }
-                .select { |_nom, texte| texte.is_a?(String) }
+                .select { |_name, text| text.is_a?(String) }
     return html if metas.empty?
     # La forme bloc : en chaîne, le remplacement de `sub` lirait les barres
     # obliques inverses comme des références arrière, et un nom les porterait dans la page.
-    balises = metas.map { |nom, texte| %(<meta name="#{nom}" content="#{ERB::Util.html_escape(texte)}">) }.join
-    html.sub("</head>") { "#{balises}</head>" }
+    tags = metas.map { |name, text| %(<meta name="#{name}" content="#{ERB::Util.html_escape(text)}">) }.join
+    html.sub("</head>") { "#{tags}</head>" }
   end
 end

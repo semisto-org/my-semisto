@@ -26,15 +26,15 @@ class AdministratioClientsStripeTest < ActiveSupport::TestCase
     ENV.delete("CONFIRM")
   end
 
-  def ancienne_recette(nom)
-    @hub.revenues.create!(name: nom, category: "Formations", amount_excl_vat_cents: 17000, vat_rate: "exempt",
+  def ancienne_recette(name)
+    @hub.revenues.create!(name: name, category: "Formations", amount_excl_vat_cents: 17000, vat_rate: "exempt",
       payment_method: "bank_card", status: "received", date: Date.new(2026, 6, 4), received_at: Date.new(2026, 6, 4))
   end
 
   test "simulation : liste la recette et la personne, n'écrit rien" do
-    sortie = run_task
-    assert_match(/#{@inscription.piece_reference}.*→  Léa Dubois  \(existant\)/, sortie)
-    assert_match(/1 recette\(s\) à relier, dont 0 contact\(s\) à créer/, sortie)
+    output = run_task
+    assert_match(/#{@inscription.piece_reference}.*→  Léa Dubois  \(existant\)/, output)
+    assert_match(/1 recette\(s\) à relier, dont 0 contact\(s\) à créer/, output)
     assert_nil @inscription.reload.contact_id
   end
 
@@ -46,35 +46,35 @@ class AdministratioClientsStripeTest < ActiveSupport::TestCase
   end
 
   test "recette reprise de l'ancienne app : l'e-mail du libellé retrouve le contact, ou le crée une seule fois" do
-    connue = ancienne_recette("Inscription Stripe · Taille fruitière (Ticket) — LEA@example.com")
-    neuve1 = ancienne_recette("Inscription Stripe · Forêt et résilience (Ticket) — hugo@example.com")
-    neuve2 = ancienne_recette("Inscription Stripe · Création d'une Mare (Ticket) — hugo@example.com")
+    known = ancienne_recette("Inscription Stripe · Taille fruitière (Ticket) — LEA@example.com")
+    new1 = ancienne_recette("Inscription Stripe · Forêt et résilience (Ticket) — hugo@example.com")
+    new2 = ancienne_recette("Inscription Stripe · Création d'une Mare (Ticket) — hugo@example.com")
 
-    sortie = run_task
-    assert_match(/<hugo@example.com>  \(à créer\)/, sortie)
-    assert_match(/4 recette\(s\) à relier, dont 2 contact\(s\) à créer/, sortie)
+    output = run_task
+    assert_match(/<hugo@example.com>  \(à créer\)/, output)
+    assert_match(/4 recette\(s\) à relier, dont 2 contact\(s\) à créer/, output)
 
     assert_difference -> { @hub.contacts.count } => 1 do
       run_task(confirm: "oui-relier")
     end
-    assert_equal @contact, connue.reload.contact
-    assert_equal "hugo@example.com", neuve1.reload.contact.email
-    assert_equal neuve1.contact, neuve2.reload.contact
+    assert_equal @contact, known.reload.contact
+    assert_equal "hugo@example.com", new1.reload.contact.email
+    assert_equal new1.contact, new2.reload.contact
   end
 
   test "e-mail coupé par l'ancienne app : relié seulement si un seul contact commence ainsi" do
     # Libellé coupé à 120 caractères, comme l'import : l'e-mail n'en garde que le début.
-    tronque = ->(debut) { "Inscription Stripe · #{"Journée découverte ".ljust(120 - 33 - debut.size, ".")} (Ticket) — #{debut}" }
-    unique = ancienne_recette(tronque.("lea@exa"))
+    truncated = ->(start) { "Inscription Stripe · #{"Journée découverte ".ljust(120 - 33 - start.size, ".")} (Ticket) — #{start}" }
+    unique = ancienne_recette(truncated.("lea@exa"))
     @hub.contacts.create!(kind: "person", first_name: "Info", email: "info@resilience-paysanne.exemple.be")
     @hub.contacts.create!(kind: "person", first_name: "Info", email: "info@resilience-pays.exemple.org")
-    ambigue = ancienne_recette(tronque.("info@resilience-pa"))
-    assert_equal [ 120, 120 ], [ unique.name.length, ambigue.name.length ]
+    ambiguous = ancienne_recette(truncated.("info@resilience-pa"))
+    assert_equal [ 120, 120 ], [ unique.name.length, ambiguous.name.length ]
 
-    sortie = run_task(confirm: "oui-relier")
+    output = run_task(confirm: "oui-relier")
     assert_equal @contact, unique.reload.contact
-    assert_nil ambigue.reload.contact
-    assert_match(/1 recette\(s\) à relier à la main/, sortie)
-    assert_match(/2 contact\(s\) possible\(s\)/, sortie)
+    assert_nil ambiguous.reload.contact
+    assert_match(/1 recette\(s\) à relier à la main/, output)
+    assert_match(/2 contact\(s\) possible\(s\)/, output)
   end
 end

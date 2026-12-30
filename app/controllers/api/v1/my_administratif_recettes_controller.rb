@@ -15,10 +15,10 @@ module Api
       # La liste filtrée (paramètres de l'écran v1), ses comptes, ses totaux,
       # les colonnes de la personne, et la coquille.
       def index
-        annee = exercice_demande
+        year = exercice_demande
         structure = structure_demandee
-        liste = ::Administratio::RecettesVue.new(hub: current_hub, user: Current.user, structure: structure, annee: annee, params: params)
-        render json: { administratif_recettes: cadre(structure, annee).merge(liste.as_json) }
+        list = ::Administratio::RecettesVue.new(hub: current_hub, user: Current.user, structure: structure, annee: year, params: params)
+        render json: { administratif_recettes: cadre(structure, year).merge(list.as_json) }
       end
 
       def show
@@ -31,9 +31,9 @@ module Api
         source = current_hub.revenues.find(params[:duplicate]) if params[:duplicate].present?
         # `from_transaction` : une pièce neuve préremplie d'un mouvement du hub (un mouvement d'ailleurs est ignoré).
         # Un mouvement que l'écran ne rapprocherait pas est refusé (422 nommé), pas prérempli.
-        mouvement, refuse = mouvement_a_preremplir("in") unless revenue || source
+        transaction, refuse = mouvement_a_preremplir("in") unless revenue || source
         return if refuse
-        render json: { formulaire: ::Administratio::RecetteFormulaire.new(hub: current_hub, revenue: revenue, source: source, transaction: mouvement).as_json }
+        render json: { formulaire: ::Administratio::RecetteFormulaire.new(hub: current_hub, revenue: revenue, source: source, transaction: transaction).as_json }
       end
 
       # Les champs du formulaire v1 (`amount_euros` saisi HT ou TTC selon

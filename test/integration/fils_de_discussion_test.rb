@@ -22,38 +22,38 @@ class FilsDeDiscussionTest < ActionDispatch::IntegrationTest
 
   test "une réponse restée dans le fil n'est pas un non-lu du salon, et ne prévient que le fil" do
     CampfireRead.touch_read(user: @autre, campfire: @salon.recordable) # @autre a lu le salon
-    tiers = User.create!(email_address: "tiers-fil@terranova.test", password: "password-tiers-1234", full_name: "Tiers")
-    Membership.create!(user: tiers, hub: @hub, role: "member")
-    @projet.project_memberships.create!(user: tiers)
-    @salon.subscriptions.find_or_create_by!(user: tiers)
+    third_party = User.create!(email_address: "tiers-fil@terranova.test", password: "password-tiers-1234", full_name: "Tiers")
+    Membership.create!(user: third_party, hub: @hub, role: "member")
+    @projet.project_memberships.create!(user: third_party)
+    @salon.subscriptions.find_or_create_by!(user: third_party)
 
     @lignes.create!(creator: @moi, body: "Dans le fil seulement", thread_parent: @racine, also_in_channel: false)
     assert_equal 0, Campfire.unread_line_counts_for(@autre, [ @salon.recordable_id ])[@salon.recordable_id].to_i
     notifiés = Notification.where(recording: @salon).pluck(:recipient_id)
     assert_includes notifiés, @autre.id, "l'auteur de la racine suit son fil"
-    assert_not_includes notifiés, tiers.id, "un abonné du salon hors du fil n'est pas dérangé"
+    assert_not_includes notifiés, third_party.id, "un abonné du salon hors du fil n'est pas dérangé"
   end
 
   test "répondre à une réponse rejoint le fil de la racine ; une racine d'un autre salon est refusée" do
-    premiere = @lignes.create!(creator: @moi, body: "Jeudi ?", thread_parent: @racine)
-    seconde = @lignes.create!(creator: @autre, body: "Oui", thread_parent: premiere)
-    assert_equal @racine, seconde.thread_parent
+    first = @lignes.create!(creator: @moi, body: "Jeudi ?", thread_parent: @racine)
+    second = @lignes.create!(creator: @autre, body: "Oui", thread_parent: first)
+    assert_equal @racine, second.thread_parent
 
-    autre_salon = Project.create!(hub: @hub, name: "Ailleurs", kind: "circle", creator: @moi).tap { |p| p.project_memberships.create!(user: @moi) }
+    other_channel = Project.create!(hub: @hub, name: "Ailleurs", kind: "circle", creator: @moi).tap { |p| p.project_memberships.create!(user: @moi) }
                          .install_tool!(kind: "campfire", name: "Chat", creator: @moi).root_recording
-    intrus = autre_salon.recordable.lines.new(creator: @moi, body: "x", thread_parent: @racine)
-    assert_not intrus.valid?
+    intruder = other_channel.recordable.lines.new(creator: @moi, body: "x", thread_parent: @racine)
+    assert_not intruder.valid?
   end
 
   test "API : répondre dans un fil et lire ses réponses" do
-    entetes = { "Authorization" => "Bearer #{ApiToken.create!(user: @moi, hub: @hub, name: "fils", scopes: %w[projecto]).raw_token}" }
-    post "/api/v1/recordings/#{@salon.id}/lines", params: { body: "Par l'API", thread_parent_id: @racine.id, also_in_channel: false }, headers: entetes
+    headers = { "Authorization" => "Bearer #{ApiToken.create!(user: @moi, hub: @hub, name: "fils", scopes: %w[projecto]).raw_token}" }
+    post "/api/v1/recordings/#{@salon.id}/lines", params: { body: "Par l'API", thread_parent_id: @racine.id, also_in_channel: false }, headers: headers
     assert_response :created
-    ligne = response.parsed_body["line"]
-    assert_equal @racine.id, ligne["thread_parent_id"]
-    assert_equal false, ligne["also_in_channel"]
+    row = response.parsed_body["line"]
+    assert_equal @racine.id, row["thread_parent_id"]
+    assert_equal false, row["also_in_channel"]
 
-    get "/api/v1/recordings/#{@salon.id}/lines", params: { thread_parent_id: @racine.id }, headers: entetes
-    assert_equal [ ligne["id"] ], response.parsed_body["lines"].map { |l| l["id"] }
+    get "/api/v1/recordings/#{@salon.id}/lines", params: { thread_parent_id: @racine.id }, headers: headers
+    assert_equal [ row["id"] ], response.parsed_body["lines"].map { |l| l["id"] }
   end
 end

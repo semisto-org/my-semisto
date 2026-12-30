@@ -46,45 +46,45 @@ class ProjectArchivingTest < ActionDispatch::IntegrationTest
   end
 
   test "les réglages d'un projet actif ramènent à sa page, onglets compris" do
-    projet = Project.create!(hub: @hub, name: "Verger", kind: "design", access: "all_access", creator: @user)
-    projet.project_memberships.find_or_create_by!(user: @user)
-    outil = projet.install_tool!(kind: "todoset", name: nil, creator: @user)
+    project = Project.create!(hub: @hub, name: "Verger", kind: "design", access: "all_access", creator: @user)
+    project.project_memberships.find_or_create_by!(user: @user)
+    tool = project.install_tool!(kind: "todoset", name: nil, creator: @user)
 
-    patch project_path(projet), params: { project: { name: "Verger Est" },
-                                          tabs: { outil.id.to_s => { position: "0", name: "Chantier", enabled: "1" } } }
+    patch project_path(project), params: { project: { name: "Verger Est" },
+                                          tabs: { tool.id.to_s => { position: "0", name: "Chantier", enabled: "1" } } }
 
-    assert_redirected_to project_path(projet)
+    assert_redirected_to project_path(project)
   end
 
   # 2026-10-28 (Michael) — archiver laisse sur le projet, qui le dit et offre
   # « Désarchiver » sans repasser par le ···.
   test "archiver ramène au projet, qui dit Projet archivé et offre Désarchiver" do
-    projet = Project.create!(hub: @hub, name: "Verger", kind: "design", access: "all_access", creator: @user)
-    projet.project_memberships.find_or_create_by!(user: @user)
+    project = Project.create!(hub: @hub, name: "Verger", kind: "design", access: "all_access", creator: @user)
+    project.project_memberships.find_or_create_by!(user: @user)
 
-    patch project_path(projet), params: { project: { status: "archived" } }
-    assert_redirected_to project_path(projet)
+    patch project_path(project), params: { project: { status: "archived" } }
+    assert_redirected_to project_path(project)
     assert_equal I18n.t("flash.projects.archived"), flash[:notice]
 
-    get project_path(projet, ancienne: 1)
+    get project_path(project, ancienne: 1)
     assert_select "[data-testid=project-archived-banner]", text: /#{I18n.t("ui.projet_archive")}/
-    assert_select "[data-testid=project-archived-banner] form[action=?]", project_path(projet), 1
+    assert_select "[data-testid=project-archived-banner] form[action=?]", project_path(project), 1
 
-    patch project_path(projet), params: { project: { status: "active" } }
-    assert_equal "active", projet.reload.status
+    patch project_path(project), params: { project: { status: "active" } }
+    assert_equal "active", project.reload.status
   end
 
   # Le 500 muet : quand une validation refuse, l'écran doit le DIRE.
   test "un update refusé revient avec l'erreur au lieu d'un 500" do
-    projet = Project.create!(hub: @hub, name: "Verger", kind: "circle",
+    project = Project.create!(hub: @hub, name: "Verger", kind: "circle",
                              access: "all_access", creator: @user)
 
-    patch project_path(projet), params: { project: { status: "banane" } },
-          headers: { "HTTP_REFERER" => project_path(projet) }
+    patch project_path(project), params: { project: { status: "banane" } },
+          headers: { "HTTP_REFERER" => project_path(project) }
 
-    assert_redirected_to project_path(projet)
+    assert_redirected_to project_path(project)
     assert flash[:alert].present?, "l'échec doit se dire, pas se taire"
-    assert_equal "active", projet.reload.status
+    assert_equal "active", project.reload.status
   end
 
   test "la page Projets archivés liste les archivés, avec Désarchiver" do

@@ -89,8 +89,8 @@ class GiftVoucherOrder < ApplicationRecord
   def total_excl_vat_cents = vat_breakdown.sum { _1[:base_cents] }
 
   # Le prix d'UN bon de `places` places d'un type, remise comprise (TVAC).
-  def self.voucher_price(kind, places, discount_percent)
-    (kind.price_for(places) * (100 - discount_percent.to_i) / 100.0).round
+  def self.voucher_price(kind, seats, discount_percent)
+    (kind.price_for(seats) * (100 - discount_percent.to_i) / 100.0).round
   end
 
   # La commande publique. `items` : [{ kind_id:, places:, quantity: }]. Les prix
@@ -99,11 +99,11 @@ class GiftVoucherOrder < ApplicationRecord
     kinds = hub.gift_voucher_kinds.active.index_by(&:id)
     wanted = Array(items).filter_map do |item|
       kind = kinds[item[:kind_id].to_i]
-      places = Integer(item[:places].to_s, exception: false)
+      seats = Integer(item[:places].to_s, exception: false)
       quantity = Integer(item[:quantity].to_s, exception: false).to_i
-      next unless kind && quantity.positive? && kind.places_offered.include?(places)
+      next unless kind && quantity.positive? && kind.places_offered.include?(seats)
 
-      [ kind, places, quantity ]
+      [ kind, seats, quantity ]
     end
     count = wanted.sum(&:last)
     raise Refused, I18n.t("gift_vouchers.business.errors.empty") if count.zero?
@@ -114,11 +114,11 @@ class GiftVoucherOrder < ApplicationRecord
       order = new(hub: hub, discount_percent: discount, **attrs)
       order.logo.attach(logo) if logo.present?
       order.save!
-      wanted.each do |kind, places, quantity|
-        amount = voucher_price(kind, places, discount)
+      wanted.each do |kind, seats, quantity|
+        amount = voucher_price(kind, seats, discount)
         quantity.times do
           order.gift_vouchers.create!(
-            hub: hub, kind: kind, places: places, amount_cents: amount, unit_price_cents: amount / places,
+            hub: hub, kind: kind, places: seats, amount_cents: amount, unit_price_cents: amount / seats,
             buyer_name: order.company_name, buyer_email: order.contact_email, recipient_name: "",
             message: order.message, illustration: order.illustration, delivery: "buyer"
           )
@@ -131,8 +131,8 @@ class GiftVoucherOrder < ApplicationRecord
 
   # Les lignes de la commande, regroupées par type et par nombre de places.
   def items
-    gift_vouchers.includes(:kind).group_by { [ _1.gift_voucher_kind_id, _1.places ] }.map do |(_, places), vouchers|
-      Item.new(kind: vouchers.first.kind, places: places, quantity: vouchers.size, unit_cents: vouchers.first.amount_cents)
+    gift_vouchers.includes(:kind).group_by { [ _1.gift_voucher_kind_id, _1.places ] }.map do |(_, seats), vouchers|
+      Item.new(kind: vouchers.first.kind, places: seats, quantity: vouchers.size, unit_cents: vouchers.first.amount_cents)
     end
   end
 

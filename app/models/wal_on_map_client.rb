@@ -70,19 +70,19 @@ class WalOnMapClient
     loop do
       holes = (0...rows).to_a.product((0...cols).to_a).select { |r, c| grid[r][c].nil? }
       break if holes.empty?
-      progress = false
+      progresses = false
       holes.each do |r, c|
-        voisins = [ -1, 0, 1 ].product([ -1, 0, 1 ]).filter_map do |dr, dc|
+        neighbours = [ -1, 0, 1 ].product([ -1, 0, 1 ]).filter_map do |dr, dc|
           next if dr.zero? && dc.zero?
           grid.dig(r + dr, c + dc) if (0...rows).cover?(r + dr) && (0...cols).cover?(c + dc)
         end.compact
-        next if voisins.empty?
-        grid[r][c] = (voisins.sum / voisins.size).round(2)
-        progress = true
+        next if neighbours.empty?
+        grid[r][c] = (neighbours.sum / neighbours.size).round(2)
+        progresses = true
       end
       # Grille entièrement vide : on ne peut rien inventer (cas déjà écarté par
       # le seuil ci-dessus, mais une boucle infinie serait pire qu'une erreur).
-      break unless progress
+      break unless progresses
     end
     grid.map { |row| row.map { |v| v || 0.0 } }
   end

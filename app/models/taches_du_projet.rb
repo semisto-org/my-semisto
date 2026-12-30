@@ -23,17 +23,17 @@ class TachesDuProjet
   # Le projet `id`, s'il est ouvrable par `user` dans un de ses hubs ; sinon nil.
   def self.trouver(user, id)
     hub_ids = user.memberships.pluck(:hub_id)
-    projet = Project.where(hub_id: hub_ids).find_by(id: id)
-    projet if projet && Project.openable_by(user, projet.hub).exists?(id: projet.id)
+    project = Project.where(hub_id: hub_ids).find_by(id: id)
+    project if project && Project.openable_by(user, project.hub).exists?(id: project.id)
   end
 
   # `q` : le « Filtrer… » de la v1 (`TodosetBoard`), un filtre de VUE (le titre ET le corps des tâches, accents
   # ignorés) : une liste dont le TITRE correspond reste entière, une liste sans correspondance disparaît.
   # `gestes: false` : l'appelant n'offre ni abonnement à l'outil ni gestes groupés (la lentille Academy › Tâches, comme la v1) ;
   # `abonne`, `personnes` et `cibles` ne sont alors pas calculés (faux et vides).
-  def initialize(user, projet, q: nil, gestes: true)
+  def initialize(user, project, q: nil, gestes: true)
     @user = user
-    @projet = projet
+    @projet = project
     @gestes = gestes
     @q = q.is_a?(String) ? q.strip.presence : nil
   end
@@ -45,8 +45,8 @@ class TachesDuProjet
     return @todoset = projet.ensure_todoset!(user) if collectif?
 
     # Le premier outil Tâches installé (ordre d'id) : sans ordre, PostgreSQL rend l'un ou l'autre.
-    outil = projet.tools.enabled.where(kind: "todoset").order(:id).first
-    @todoset = outil && Tool.hub_offers?("todoset", projet.hub) ? outil.root_recording : nil
+    tool = projet.tools.enabled.where(kind: "todoset").order(:id).first
+    @todoset = tool && Tool.hub_offers?("todoset", projet.hub) ? tool.root_recording : nil
     @todoset = nil if @todoset && @todoset.status != "active"
     @todoset
   end
@@ -74,23 +74,23 @@ class TachesDuProjet
   def outils
     return {} if collectif?
 
-    racines = projet.tools.visible(projet.hub).where(kind: %w[message_board vault]).includes(:root_recording)
-    racines.to_h { |t| [ t.kind == "vault" ? :documents : :messages, t.root_recording&.id ] }
+    roots = projet.tools.visible(projet.hub).where(kind: %w[message_board vault]).includes(:root_recording)
+    roots.to_h { |t| [ t.kind == "vault" ? :documents : :messages, t.root_recording&.id ] }
   end
 
   def tableau
     board = TodosetBoard.new(todoset, q: @q)
     @filtre = board.todo_filter
     @entieres = board.whole_list_ids
-    listes = board.lists.to_a
-    ActiveRecord::Associations::Preloader.new(records: listes, associations: { recordable: :rich_text_description }).call
-    groupes = Recording.where(recordable_type: "TodoGroup", parent_id: listes.map(&:id)).active
+    lists = board.lists.to_a
+    ActiveRecord::Associations::Preloader.new(records: lists, associations: { recordable: :rich_text_description }).call
+    groups = Recording.where(recordable_type: "TodoGroup", parent_id: lists.map(&:id)).active
                        .order(:position, :created_at).group_by(&:parent_id)
-    conteneurs = listes.map(&:id) + groupes.values.flatten.map(&:id)
-    taches = Recording.where(recordable_type: "Todo", parent_id: conteneurs).active
+    containers = lists.map(&:id) + groups.values.flatten.map(&:id)
+    tasks = Recording.where(recordable_type: "Todo", parent_id: containers).active
                       .order(:position, :created_at).includes(recordable: PRECHARGE).group_by(&:parent_id)
-    libres = (board.loose_todos + board.loose_done)
-    ActiveRecord::Associations::Preloader.new(records: libres, associations: { recordable: PRECHARGE }).call
+    free = (board.loose_todos + board.loose_done)
+    ActiveRecord::Associations::Preloader.new(records: free, associations: { recordable: PRECHARGE }).call
     @sous_taches = board.subtask_counts
     @commentaires = board.comment_counts
 
@@ -106,7 +106,7 @@ class TachesDuProjet
       # Les gestes groupés (v1 #791), pour qui écrit : les personnes à assigner (`assignable_users`, comme `members` de la v1)
       # et les conteneurs où ranger un lot (listes et groupes, jamais la liste système des tâches libres).
       personnes: personnes,
-      cibles: cibles(board, listes),
+      cibles: cibles(board, lists),
       # « Déplacer… » du ••• de la page (v1 `todosets#move`, ISC-889) : les projets
       # où l'on écrit, le même choix que `gestures` de la spine. Vide en lecture seule.
       destinations: destinations,
@@ -115,7 +115,7 @@ class TachesDuProjet
         taches: board.loose_todos.map { ligne(_1) },
         terminees: board.loose_done.map { ligne(_1) }
       },
-      listes: listes.filter_map { |l| liste(l, groupes.fetch(l.id, []), taches, board.completed_list_ids.include?(l.id)) }
+      listes: lists.filter_map { |l| liste(l, groups.fetch(l.id, []), tasks, board.completed_list_ids.include?(l.id)) }
     }
   end
 
@@ -125,12 +125,12 @@ class TachesDuProjet
     projet.assignable_users.map { |u| { id: u.id, name: u.display_name } }.sort_by { _1[:name].to_s.downcase }
   end
 
-  def cibles(board, listes)
+  def cibles(board, lists)
     return [] if !@gestes || projet.read_only_for?(user)
 
-    titres = listes.to_h { [ _1.id, _1.title ] }
+    titles = lists.to_h { [ _1.id, _1.title ] }
     board.bulk_targets.map do |c|
-      { id: c.id, title: c.title, liste: (titres[c.parent_id] if c.parent_id != todoset.id) }
+      { id: c.id, title: c.title, liste: (titles[c.parent_id] if c.parent_id != todoset.id) }
     end
   end
 
@@ -141,18 +141,18 @@ class TachesDuProjet
            .map { |p| { id: p.id, name: p.name, hq: p.hq? } }.sort_by { |d| d[:hq] ? 0 : 1 }
   end
 
-  def liste(recording, groupes, taches, terminee)
-    toutes = taches.fetch(recording.id, []) + groupes.flat_map { taches.fetch(_1.id, []) }
+  def liste(recording, groups, tasks, finished)
+    all = tasks.fetch(recording.id, []) + groups.flat_map { tasks.fetch(_1.id, []) }
     # Sous un filtre (v1 `todosets/_lists`) : seules les tâches retenues, sauf dans une liste trouvée par son titre ;
     # une liste sans aucune tâche retenue (et dont le titre ne correspond pas) disparaît.
-    entiere = @filtre.nil? || @entieres.include?(recording.id)
-    garde = ->(ts) { entiere ? ts : ts.select { @filtre.include?(_1.id) } }
-    return nil unless entiere || garde.call(toutes).any?
+    whole = @filtre.nil? || @entieres.include?(recording.id)
+    guard = ->(ts) { whole ? ts : ts.select { @filtre.include?(_1.id) } }
+    return nil unless whole || guard.call(all).any?
 
-    en_cours = ->(ts) { garde.call(ts.reject { _1.recordable.completed? }) }
-    dans_groupes = groupes.filter_map do |g|
-      ts = en_cours.call(taches.fetch(g.id, []))
-      next if !entiere && garde.call(taches.fetch(g.id, [])).empty?
+    in_progress = ->(ts) { guard.call(ts.reject { _1.recordable.completed? }) }
+    in_groups = groups.filter_map do |g|
+      ts = in_progress.call(tasks.fetch(g.id, []))
+      next if !whole && guard.call(tasks.fetch(g.id, [])).empty?
 
       { id: g.id, title: g.title, taches: ts.map { ligne(_1) } }
     end
@@ -160,12 +160,12 @@ class TachesDuProjet
       id: recording.id,
       title: recording.title,
       description: recording.recordable.description.to_plain_text.to_s.squish.presence,
-      terminee: terminee,
-      taches: en_cours.call(taches.fetch(recording.id, [])).map { ligne(_1) },
-      groupes: dans_groupes,
+      terminee: finished,
+      taches: in_progress.call(tasks.fetch(recording.id, [])).map { ligne(_1) },
+      groupes: in_groups,
       # Comme la v1 : les accomplies de toute la liste (groupes compris), sous le
       # pli, dans l'ordre `position, created_at` de la liste entière (NULLS LAST).
-      terminees: garde.call(toutes).select { _1.recordable.completed? }
+      terminees: guard.call(all).select { _1.recordable.completed? }
                        .sort_by { [ _1.position.nil? ? 1 : 0, _1.position.to_i, _1.created_at ] }
                        .map { ligne(_1) }
     }

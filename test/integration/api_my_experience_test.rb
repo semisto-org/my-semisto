@@ -57,11 +57,11 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     assert_response :success
     e = body["experience"]
     assert_equal [ "upcoming" ], e["sections"].map { _1["key"] }
-    carte = e["sections"][0]["sessions"].sole
-    assert_equal [ @activity.id, "Greffer ses fruitiers", "/app/member/experience/#{@activity.id}" ], carte.values_at("id", "name", "href")
-    assert_equal "Samedi 13 mars 2027, 09:30 – 15:30", carte["date"]
-    assert_match(/0 inscrit · minimum 3, maximum 12/, carte["registered"])
-    assert_nil carte["cancelled"]
+    card = e["sections"][0]["sessions"].sole
+    assert_equal [ @activity.id, "Greffer ses fruitiers", "/app/member/experience/#{@activity.id}" ], card.values_at("id", "name", "href")
+    assert_equal "Samedi 13 mars 2027, 09:30 – 15:30", card["date"]
+    assert_match(/0 inscrit · minimum 3, maximum 12/, card["registered"])
+    assert_nil card["cancelled"]
     assert_equal [ "Tailler en été" ], e["pending"].map { _1["title"] }
     assert_nil e["empty"]
     assert_equal "http://example.com/experience/#{@trainer.token}", e["propose"].sole["href"]
@@ -202,7 +202,7 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
   end
 
   test "le fil : un inscrit sans e-mail, un relais d'une autre activité, un jeton" do
-    sans = enroll("Sam", nil)
+    without = enroll("Sam", nil)
     get "/api/v1/my/experience/#{@activity.id}"
     relay_id = body.dig("experience_session", "registrants", "people", 0, "relay_id")
     get "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id}"
@@ -219,7 +219,7 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     assert_equal "screen_only", body.dig("error", "code")
 
     # Un inscrit qui se désiste ferme son fil.
-    sans.recordable.update!(status: "cancelled")
+    without.recordable.update!(status: "cancelled")
     get "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id}"
     assert_response :not_found
   end
@@ -284,12 +284,12 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
   end
 
   # Réservé comme le fait l'écran : pour MOI, dans mon hub courant (`POST /direct_uploads` sans X-Hub-Id).
-  def televerser(nom = "ticket.pdf", octets = "%PDF-1.4 fictif", type = "application/pdf")
+  def televerser(name = "ticket.pdf", bytes = "%PDF-1.4 fictif", type = "application/pdf")
     get "/api/v1/me"
     hub = Hub.find(body.dig("me", "current_hub", "id"))
-    blob = ApiDirectUpload.reserve!(user: @user, hub: hub, filename: nom, byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
-    blob.upload(StringIO.new(octets))
+    blob = ApiDirectUpload.reserve!(user: @user, hub: hub, filename: name, byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
+    blob.upload(StringIO.new(bytes))
     blob.signed_id
   end
 
@@ -372,15 +372,15 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
   # courant (le seul que `/direct_uploads` et `X-Hub-Id` m'ouvrent) et s'attache
   # au frais, qui naît dans le hub de la session.
   test "les frais d'une session dans un autre hub, dont je ne suis pas membre" do
-    autre = Hub.create!(name: "Les 4 Sources", slug: "quatre-sources")
-    autre.structures.create!(name: "Les 4 Sources ASBL", default: true)
-    assert_not @user.memberships.exists?(hub: autre)
-    type = autre.training_types.create!(name: "Semisto Experience", experience: true)
-    slot = autre.experience_slots.create!(training_type: type, date: Date.new(2027, 4, 10), start_time: "09:30", end_time: "15:30")
-    contact = autre.contacts.create!(kind: "person", first_name: "Julien", last_name: "Greffeur", email: @member.email)
-    trainer = ExperienceTrainer.for_contact!(hub: autre, contact: contact)
-    agreement = autre.experience_agreements.create!(body: "Art.")
-    proposal = autre.experience_proposals.new(experience_slot: slot, experience_trainer: trainer, title: "Les haies", summary: "Une journée.",
+    other = Hub.create!(name: "Les 4 Sources", slug: "quatre-sources")
+    other.structures.create!(name: "Les 4 Sources ASBL", default: true)
+    assert_not @user.memberships.exists?(hub: other)
+    type = other.training_types.create!(name: "Semisto Experience", experience: true)
+    slot = other.experience_slots.create!(training_type: type, date: Date.new(2027, 4, 10), start_time: "09:30", end_time: "15:30")
+    contact = other.contacts.create!(kind: "person", first_name: "Julien", last_name: "Greffeur", email: @member.email)
+    trainer = ExperienceTrainer.for_contact!(hub: other, contact: contact)
+    agreement = other.experience_agreements.create!(body: "Art.")
+    proposal = other.experience_proposals.new(experience_slot: slot, experience_trainer: trainer, title: "Les haies", summary: "Une journée.",
                                               min_participants: 3, max_participants: 12, price_euros: "60", billing_name: "Julien", billing_number: "BE01",
                                               planned_costs: [ { label: "Plants", amount_euros: "30" } ])
     proposal.accept_agreement!(agreement)
@@ -390,14 +390,14 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     origin = { "Origin" => "http://www.example.com" }
 
     # Ce hub ne m'est pas ouvert par X-Hub-Id : l'écran n'y réserve rien.
-    post "/api/v1/direct_uploads", headers: origin.merge("X-Hub-Id" => autre.id.to_s), as: :json,
+    post "/api/v1/direct_uploads", headers: origin.merge("X-Hub-Id" => other.id.to_s), as: :json,
          params: { filename: "t.pdf", byte_size: 4, checksum: OpenSSL::Digest::MD5.base64digest("%PDF"), content_type: "application/pdf" }
     assert_equal "hub_required", body.dig("error", "code")
 
     post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "12", document: televerser }
     assert_response :created, response.body
     expense = Expense.last
-    assert_equal [ autre, activity, "Plants" ], [ expense.hub, expense.project, expense.name ]
+    assert_equal [ other, activity, "Plants" ], [ expense.hub, expense.project, expense.name ]
     assert expense.documents.attached?
   end
 

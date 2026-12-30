@@ -75,15 +75,15 @@ class RecordingParentCycleTest < ActiveSupport::TestCase
   test "un cycle déjà en base ne fait pas tourner la garde à l'infini" do
     # Posé SANS validation, exprès : c'est l'état qu'on veut survivre.
     Recording.where(id: @a.id).update_all(parent_id: @c.id)
-    autre = dossier!("E", sous: @vault)
+    other = dossier!("E", sous: @vault)
 
     assert_nothing_raised do
-      Timeout.timeout(5) { autre.update(parent: @b) }
+      Timeout.timeout(5) { other.update(parent: @b) }
     end
   end
 
   private
-    def dossier!(titre, sous:)
-      Recording.compose!(bucket: @project, creator: @user, parent: sous, recordable: Vault.new, title: titre)
+    def dossier!(title, sous:)
+      Recording.compose!(bucket: @project, creator: @user, parent: sous, recordable: Vault.new, title: title)
     end
 end

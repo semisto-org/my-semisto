@@ -23,12 +23,12 @@ class MessagePinsTest < ActionDispatch::IntegrationTest
   end
 
   test "pinning a message puts it in the pinned section at the top, out of the flow" do
-    epingle = make_message(title: "Charte du cercle")
+    pinned = make_message(title: "Charte du cercle")
     make_message(title: "Message ordinaire")
 
-    patch pin_message_path(epingle)
-    assert_redirected_to message_path(epingle)
-    assert_not_nil epingle.recordable.reload.pinned_at
+    patch pin_message_path(pinned)
+    assert_redirected_to message_path(pinned)
+    assert_not_nil pinned.recordable.reload.pinned_at
 
     get message_board_path(@board, ancienne: 1)
     assert_select "[data-testid=mb-pinned-section]" do
@@ -54,15 +54,15 @@ class MessagePinsTest < ActionDispatch::IntegrationTest
   # (validation) not just UI »).
   test "the eleventh pin is refused at the model and the screen says it" do
     10.times { |i| make_message(title: "Épinglé #{i}").recordable.update!(pinned_at: Time.current) }
-    onzieme = make_message(title: "Le onzième")
+    eleventh = make_message(title: "Le onzième")
 
     assert_raises(ActiveRecord::RecordInvalid) do
-      onzieme.recordable.update!(pinned_at: Time.current)
+      eleventh.recordable.update!(pinned_at: Time.current)
     end
 
-    patch pin_message_path(onzieme)
-    assert_redirected_to message_path(onzieme)
-    assert_nil onzieme.recordable.reload.pinned_at
+    patch pin_message_path(eleventh)
+    assert_redirected_to message_path(eleventh)
+    assert_nil eleventh.recordable.reload.pinned_at
     # La page du message est celle de l'app React (#293) : le refus voyage dans le flash, qu'elle lit
     # (le vitest `MessageEcrire.test.tsx` prouve que l'écran React le dit aussi, sur `pin_cap`).
     assert_equal I18n.t("flash.messages.pin_cap"), flash[:alert]
@@ -71,14 +71,14 @@ class MessagePinsTest < ActionDispatch::IntegrationTest
   # Le cap est PAR BOARD : un autre projet garde ses dix places.
   test "the cap counts per board, not per hub" do
     10.times { |i| make_message(title: "Plein #{i}").recordable.update!(pinned_at: Time.current) }
-    autre = Project.create!(hub: @hub, name: "Autre cercle", kind: "circle", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    board2 = autre.install_tool!(kind: "message_board", name: "Messages", creator: @user).root_recording
-    ailleurs = Recording.compose!(bucket: autre, creator: @user, parent: board2,
+    other = Project.create!(hub: @hub, name: "Autre cercle", kind: "circle", creator: @user)
+    other.project_memberships.create!(user: @user)
+    board2 = other.install_tool!(kind: "message_board", name: "Messages", creator: @user).root_recording
+    elsewhere = Recording.compose!(bucket: other, creator: @user, parent: board2,
                                   recordable: Message.new, title: "Ailleurs")
 
-    ailleurs.recordable.update!(pinned_at: Time.current)
-    assert_not_nil ailleurs.recordable.reload.pinned_at
+    elsewhere.recordable.update!(pinned_at: Time.current)
+    assert_not_nil elsewhere.recordable.reload.pinned_at
   end
 
   test "a member of another hub cannot pin our message" do

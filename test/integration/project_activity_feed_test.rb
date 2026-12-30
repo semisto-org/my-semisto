@@ -58,10 +58,10 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
 
     get project_path(@project, ancienne: 1)
     assert_response :success
-    cadre = css_select("turbo-frame#projet-activite").sole
-    assert_equal project_activity_path(@project), cadre["src"],
+    frame = css_select("turbo-frame#projet-activite").sole
+    assert_equal project_activity_path(@project), frame["src"],
       "le cadre doit porter l'URL de l'activité du projet"
-    assert_equal "lazy", cadre["loading"],
+    assert_equal "lazy", frame["loading"],
       "sans `loading=lazy`, la page du projet paierait le fil avant d'afficher ses outils"
     # Et la page elle-même ne rend AUCUNE journée : c'est tout l'intérêt.
     assert_empty journees_de(response.body),
@@ -75,17 +75,17 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
   test "ISC-908 — `projects#show` n'interroge PAS la table des événements" do
     seed(300, bucket: @project, target: @board)
 
-    requetes = []
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
-      requetes << payload[:sql]
+    queries = []
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+      queries << payload[:sql]
     end
     get project_path(@project, ancienne: 1)
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
 
     assert_response :success
-    sur_events = requetes.grep(/\bFROM "events"\b/)
-    assert_empty sur_events,
-      "le rendu des outils ne doit lire aucun événement — le fil est paresseux (#{sur_events.size} requête(s))"
+    on_events = queries.grep(/\bFROM "events"\b/)
+    assert_empty on_events,
+      "le rendu des outils ne doit lire aucun événement — le fil est paresseux (#{on_events.size} requête(s))"
   end
 
   # ── LA PROBE CENTRALE : le même fil, exactement ───────────────────────────
@@ -101,10 +101,10 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
 
     get feed_project_activity_path(@project)
     assert_response :success
-    projet = journees_de(response.body)
+    project = journees_de(response.body)
 
     assert global.any?, "le montage doit produire au moins une journée, sinon la comparaison ne prouve rien"
-    assert_equal global, projet,
+    assert_equal global, project,
       "le fil du projet doit être EXACTEMENT le fil global filtré sur ce projet"
   end
 
@@ -132,11 +132,11 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
 
   test "ISC-908 — la suite ramène le reste, sans doublon ni trou" do
     seed(PAGE + 30, bucket: @project, target: @board)
-    tous = Event.where(bucket_id: @project.id).order(created_at: :desc, id: :desc).pluck(:id)
+    all = Event.where(bucket_id: @project.id).order(created_at: :desc, id: :desc).pluck(:id)
 
     get feed_project_activity_path(@project)
     at, id = cursor_from(response.body)
-    tranche1 = tous.first(PAGE)
+    tranche1 = all.first(PAGE)
 
     get page_project_activity_path(@project, cursor_at: at, cursor_id: id)
     assert_response :success
@@ -145,7 +145,7 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
                     .order(created_at: :desc, id: :desc).limit(PAGE).pluck(:id)
 
     assert_empty tranche1 & tranche2, "aucun doublon entre deux tranches"
-    assert_equal tous.first(tranche1.size + tranche2.size), tranche1 + tranche2,
+    assert_equal all.first(tranche1.size + tranche2.size), tranche1 + tranche2,
       "aucun trou : les deux tranches se suivent exactement"
     assert_select "[data-testid=activity-day]", minimum: 1
   end
@@ -167,11 +167,11 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
 
   # ── État vide ─────────────────────────────────────────────────────────────
   test "ISC-908 — un projet neuf rend l'état vide du registre" do
-    neuf = Project.create!(hub: @hub, name: "Tout neuf", kind: "circle", creator: @user)
-    neuf.project_memberships.find_or_create_by!(user: @user)
-    Event.where(bucket_id: neuf.id).delete_all
+    new = Project.create!(hub: @hub, name: "Tout neuf", kind: "circle", creator: @user)
+    new.project_memberships.find_or_create_by!(user: @user)
+    Event.where(bucket_id: new.id).delete_all
 
-    get feed_project_activity_path(neuf)
+    get feed_project_activity_path(new)
     assert_response :success
     assert_select "[data-testid=project-activity-empty]", 1
     assert_select "[data-testid=activity-day]", 0
@@ -180,8 +180,8 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
   # ── Isolation ─────────────────────────────────────────────────────────────
   test "ISC-908 — un membre du hub NON membre d'un projet sur invitation n'atteint pas le fil" do
     @project.update!(access: "invite_only")
-    dehors = users(:two) # membre simple du hub, pas du projet
-    sign_in_as dehors
+    outside = users(:two) # membre simple du hub, pas du projet
+    sign_in_as outside
     post switch_hub_path(@hub)
 
     get feed_project_activity_path(@project)
@@ -192,10 +192,10 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-908 — le fil d'un projet d'un AUTRE hub répond 404" do
-    ailleurs = hubs(:catalunya)
-    projet_ailleurs = Project.create!(hub: ailleurs, name: "Bosc", kind: "circle", creator: @user)
+    elsewhere = hubs(:catalunya)
+    project_elsewhere = Project.create!(hub: elsewhere, name: "Bosc", kind: "circle", creator: @user)
     # On reste sur le hub wallon : le projet catalan n'existe pas d'ici.
-    get feed_project_activity_path(projet_ailleurs)
+    get feed_project_activity_path(project_elsewhere)
     assert_response :not_found
   end
 
@@ -222,20 +222,20 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
     get activity_feed_path
     assert_response :success
     assert_select "[data-testid=activity-filter]", 1
-    fil = journees_de(response.body).join(" ")
-    assert_includes fil, "Cercle IT"
-    assert_includes fil, "Pépinière"
+    thread = journees_de(response.body).join(" ")
+    assert_includes thread, "Cercle IT"
+    assert_includes thread, "Pépinière"
 
     get activity_feed_path(project_id: @project.id)
     assert_response :success
-    fil = journees_de(response.body).join(" ")
-    assert_includes fil, "Cercle IT"
-    refute_includes fil, "Pépinière", "le filtre projet de l'écran global doit toujours filtrer"
+    thread = journees_de(response.body).join(" ")
+    assert_includes thread, "Cercle IT"
+    refute_includes thread, "Pépinière", "le filtre projet de l'écran global doit toujours filtrer"
 
     get activity_feed_path(q: "Pépinière")
     assert_response :success
-    fil = journees_de(response.body).join(" ")
-    assert_includes fil, "Pépinière"
-    refute_includes fil, "Cercle IT", "le filtre texte de l'écran global doit toujours filtrer"
+    thread = journees_de(response.body).join(" ")
+    assert_includes thread, "Pépinière"
+    refute_includes thread, "Cercle IT", "le filtre texte de l'écran global doit toujours filtrer"
   end
 end

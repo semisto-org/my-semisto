@@ -39,8 +39,8 @@ module Api
         # Les cents (un entier) ou les euros comme au clavier (« 20 », « 20,50 ») ;
         # nil quand rien ne se lit.
         def amount_cents
-          brut = params[:amount_cents]
-          return (Integer(brut.to_s, 10) rescue nil) if brut.present?
+          raw = params[:amount_cents]
+          return (Integer(raw.to_s, 10) rescue nil) if raw.present?
           ::MontantSaisi.cents(params[:amount_euros])
         end
 

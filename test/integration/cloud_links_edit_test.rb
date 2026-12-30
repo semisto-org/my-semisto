@@ -95,9 +95,9 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
 
   test "un non-membre d'un projet invite_only ne peut pas éditer" do
     @projet.update!(access: "invite_only")
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    sign_in_as autre
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
+    sign_in_as other
     post switch_hub_path(@hub)
 
     # #1170 — le formulaire s'OUVRE (« pas de projet secret ») ; la sauvegarde,
@@ -121,11 +121,11 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
       "https://youtu.be/abc"              => "youtube",
       "https://exemple.test/doc"          => nil,
       "pas une url du tout"               => nil
-    }.each do |url, attendu|
-      if attendu.nil?
+    }.each do |url, expected|
+      if expected.nil?
         assert_nil CloudLink.detect_service(url), url
       else
-        assert_equal attendu, CloudLink.detect_service(url), url
+        assert_equal expected, CloudLink.detect_service(url), url
       end
     end
   end

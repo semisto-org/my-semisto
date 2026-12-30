@@ -43,14 +43,14 @@ namespace :demo do
   desc "Ce que la démonstration occupe aujourd'hui dans le hub (ne touche à rien)."
   task status: :environment do
     hub = demo_hub
-    projets = hub.projects.demos.to_a
-    if projets.empty?
+    projects = hub.projects.demos.to_a
+    if projects.empty?
       puts "[demo:status] #{hub.slug} — aucun projet de démonstration."
     else
-      projets.each do |p|
-        compte = p.recordings.group(:recordable_type).count.sort.to_h
+      projects.each do |p|
+        account = p.recordings.group(:recordable_type).count.sort.to_h
         puts "[demo:status] ##{p.id} #{p.name} (#{p.status}) — #{p.recordings.count} enregistrements"
-        puts "              #{compte.inspect}"
+        puts "              #{account.inspect}"
       end
     end
     puts "[demo:status] contacts de démonstration : #{hub.contacts.demos.count}"
@@ -64,11 +64,11 @@ namespace :demo do
     # garantit le silence — toute la notification de l'app est gardée dessus.
     Current.hub = hub
 
-    resultat = Demo::Seeder.new(hub: hub, user: user).call
-    resultat.projects.each do |p|
+    result = Demo::Seeder.new(hub: hub, user: user).call
+    result.projects.each do |p|
       puts "[demo:seed] ##{p.id} #{p.name} — #{p.recordings.count} enregistrements, #{p.tools.count} outils"
     end
-    puts "[demo:seed] #{resultat.created} projet(s) créé(s), #{resultat.existing} déjà là (complété)."
+    puts "[demo:seed] #{result.created} projet(s) créé(s), #{result.existing} déjà là (complété)."
     puts "[demo:seed] retrait : bin/rails demo:clear"
   end
 
@@ -93,18 +93,18 @@ namespace :demo do
     end
 
     begin
-      resultat = Demo::Teardown.new(hub: hub).call(dry_run: dry)
+      result = Demo::Teardown.new(hub: hub).call(dry_run: dry)
     rescue Demo::Teardown::Bloque => e
       abort "[demo:clear] #{e.message}"
     end
 
-    if resultat.projects.empty?
+    if result.projects.empty?
       puts "[demo:clear] #{hub.slug} — aucun projet de démonstration, rien à retirer."
     else
-      prefixe = dry ? "[demo:clear] (DRY_RUN) à retirer" : "[demo:clear] retiré"
-      puts "#{prefixe} : #{resultat.projects.size} projet(s), #{resultat.recordings} enregistrements, " \
-           "#{resultat.contacts} contact(s)."
-      resultat.projects.each { |nom| puts "              · #{nom}" }
+      prefix = dry ? "[demo:clear] (DRY_RUN) à retirer" : "[demo:clear] retiré"
+      puts "#{prefix} : #{result.projects.size} projet(s), #{result.recordings} enregistrements, " \
+           "#{result.contacts} contact(s)."
+      result.projects.each { |name| puts "              · #{name}" }
     end
   end
 end

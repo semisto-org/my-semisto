@@ -36,10 +36,10 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     get "/api/v1/reports/upcoming", headers: @auth
     assert_response :success
     body = JSON.parse(response.body)
-    titres = body["items"].map { |i| i["title"] }
-    assert_includes titres, "Demain"
-    assert_not_includes titres, "Dans trois semaines" # hors horizon 14 j
-    assert_not_includes titres, "Sans date"
+    titles = body["items"].map { |i| i["title"] }
+    assert_includes titles, "Demain"
+    assert_not_includes titles, "Dans trois semaines" # hors horizon 14 j
+    assert_not_includes titles, "Sans date"
     assert_equal 14, body["horizon_days"]
 
     get "/api/v1/reports/upcoming", headers: @auth, params: { within_days: 30 }
@@ -88,9 +88,9 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     assert_equal [ @user.id ], people.select { |p| p["me"] }.map { |p| p["id"] }
     assert people.all? { |p| p["display_name"].present? }
     # Jamais quelqu'un d'un autre hub.
-    seul = User.create!(full_name: "Hors Hub", email_address: "hors-hub@exemple.org", password: "password123")
+    single = User.create!(full_name: "Hors Hub", email_address: "hors-hub@exemple.org", password: "password123")
     get "/api/v1/reports/people", headers: @auth
-    assert_not_includes JSON.parse(response.body)["people"].map { |p| p["id"] }, seul.id
+    assert_not_includes JSON.parse(response.body)["people"].map { |p| p["id"] }, single.id
   end
 
   test "throughput returns one point per day with clamped params" do
@@ -104,13 +104,13 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
   end
 
   test "visibility: work in a foreign invite-only project stays invisible" do
-    autre = users(:two)
-    prive = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: autre, access: "invite_only")
-    prive.project_memberships.create!(user: autre)
-    todoset = prive.install_tool!(kind: "todoset", creator: autre).root_recording
-    liste = Recording.compose!(bucket: prive, creator: autre, parent: todoset,
+    other = users(:two)
+    private = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: other, access: "invite_only")
+    private.project_memberships.create!(user: other)
+    todoset = private.install_tool!(kind: "todoset", creator: other).root_recording
+    list = Recording.compose!(bucket: private, creator: other, parent: todoset,
                                recordable: Todolist.new, title: "Cachée")
-    Recording.compose!(bucket: prive, creator: autre, parent: liste,
+    Recording.compose!(bucket: private, creator: other, parent: list,
                        recordable: Todo.new(due_on: Date.current + 1), title: "Invisible")
 
     # users(:one) est admin du hub dans les fixtures ? On teste avec un membre
@@ -119,9 +119,9 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     # l'accès ne le permet pas ; si le porteur est admin, l'item est visible
     # par la règle même de l'écran. On prouve donc le miroir : API == WorkQuery.
     get "/api/v1/reports/upcoming", headers: @auth
-    api_titres = JSON.parse(response.body)["items"].map { |i| i["title"] }
-    attendu = Reports::WorkQuery.new(user: @user, hub: @hub).upcoming.map(&:title)
-    assert_equal attendu.sort, api_titres.sort
+    api_titles = JSON.parse(response.body)["items"].map { |i| i["title"] }
+    expected = Reports::WorkQuery.new(user: @user, hub: @hub).upcoming.map(&:title)
+    assert_equal expected.sort, api_titles.sort
   end
 
   def add_heures(hours, billable: true, project: @project, user: @user, worked_on: Date.current)
@@ -137,9 +137,9 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     assert_response :success
     body = JSON.parse(response.body)
     assert_in_delta 5.0, body["total_hours"], 0.001
-    ligne = body["projects"].find { |p| p["id"] == @project.id }
-    assert_equal "Verger rapporté", ligne["name"]
-    assert_in_delta 5.0, ligne["hours"], 0.001
+    row = body["projects"].find { |p| p["id"] == @project.id }
+    assert_equal "Verger rapporté", row["name"]
+    assert_in_delta 5.0, row["hours"], 0.001
   end
 
   test "overview counts the hours of archived recordings, like v1" do
@@ -155,12 +155,12 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
   end
 
   test "overview lists exactly the projects readable by me, same set as Project.readable_in_hub" do
-    autre = users(:two)
-    Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", creator: autre, access: "invite_only")
-      .project_memberships.create!(user: autre)
+    other = users(:two)
+    Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", creator: other, access: "invite_only")
+      .project_memberships.create!(user: other)
     get "/api/v1/reports/overview", headers: @auth
-    attendu = Project.readable_in_hub(@user, @hub).active.pluck(:id).sort
-    assert_equal attendu, JSON.parse(response.body)["projects"].map { |p| p["id"] }.sort
+    expected = Project.readable_in_hub(@user, @hub).active.pluck(:id).sort
+    assert_equal expected, JSON.parse(response.body)["projects"].map { |p| p["id"] }.sort
   end
 
   test "timesheets mirrors the v1 query: ratio, rows, range and filters" do
@@ -192,13 +192,13 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
   end
 
   test "timesheets never counts hours from a project I cannot see" do
-    autre = users(:two)
-    prive = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: autre, access: "invite_only")
-    prive.project_memberships.create!(user: autre)
-    add_heures(7, project: prive, user: autre)
+    other = users(:two)
+    private = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: other, access: "invite_only")
+    private.project_memberships.create!(user: other)
+    add_heures(7, project: private, user: other)
     get "/api/v1/reports/timesheets", headers: @auth
-    attendu = Reports::TimesheetQuery.new(user: @user, hub: @hub, from: Date.current - 30, to: Date.current).total_hours
-    assert_equal attendu, JSON.parse(response.body).dig("ratio", "total_hours")
+    expected = Reports::TimesheetQuery.new(user: @user, hub: @hub, from: Date.current - 30, to: Date.current).total_hours
+    assert_equal expected, JSON.parse(response.body).dig("ratio", "total_hours")
   end
 
   test "overview and timesheets require a token" do
@@ -219,11 +219,11 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     assert_equal 8, body["weeks"]
     assert_equal Date.current.iso8601, body["on"]
     assert_equal (Date.current - 4.weeks).beginning_of_week.iso8601, body["from"]
-    barre = body["bars"].find { |b| b.dig("project", "id") == @project.id }
-    assert_equal [ "Jalon planté" ], barre["milestones"].map { |m| m["title"] }
-    assert_equal "todo", barre["milestones"].first["kind"]
-    assert_equal (Date.current + 3).iso8601, barre["starts_on"]
-    assert barre["width_percent"].between?(1, 100)
+    bar = body["bars"].find { |b| b.dig("project", "id") == @project.id }
+    assert_equal [ "Jalon planté" ], bar["milestones"].map { |m| m["title"] }
+    assert_equal "todo", bar["milestones"].first["kind"]
+    assert_equal (Date.current + 3).iso8601, bar["starts_on"]
+    assert bar["width_percent"].between?(1, 100)
     assert body["today_percent"].between?(0, 100)
   end
 
@@ -242,19 +242,19 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
   end
 
   test "lineup mirrors Reports::LineupQuery for the bearer, never a project I cannot see" do
-    autre = users(:two)
-    prive = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: autre, access: "invite_only")
-    prive.project_memberships.create!(user: autre)
-    set = prive.install_tool!(kind: "todoset", creator: autre).root_recording
-    liste = Recording.compose!(bucket: prive, creator: autre, parent: set, recordable: Todolist.new, title: "Cachée")
-    Recording.compose!(bucket: prive, creator: autre, parent: liste, recordable: Todo.new(due_on: Date.current + 1), title: "Invisible")
+    other = users(:two)
+    private = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: other, access: "invite_only")
+    private.project_memberships.create!(user: other)
+    set = private.install_tool!(kind: "todoset", creator: other).root_recording
+    list = Recording.compose!(bucket: private, creator: other, parent: set, recordable: Todolist.new, title: "Cachée")
+    Recording.compose!(bucket: private, creator: other, parent: list, recordable: Todo.new(due_on: Date.current + 1), title: "Invisible")
     add_todo("Visible", due_on: Date.current + 1)
 
     get "/api/v1/reports/lineup", headers: @auth
     from = Date.parse(JSON.parse(response.body)["from"])
     to = Date.parse(JSON.parse(response.body)["to"])
-    attendu = Reports::LineupQuery.new(user: @user, hub: @hub, from: from, to: to).bars.map { |b| b.project.id }
-    assert_equal attendu.sort, JSON.parse(response.body)["bars"].map { |b| b.dig("project", "id") }.sort
+    expected = Reports::LineupQuery.new(user: @user, hub: @hub, from: from, to: to).bars.map { |b| b.project.id }
+    assert_equal expected.sort, JSON.parse(response.body)["bars"].map { |b| b.dig("project", "id") }.sort
   end
 
   # Le rapport Finances (v1 reports#finance) : tout membre du hub, en HT.
@@ -302,8 +302,8 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
   test "finance is open to any member of the hub, as in v1, and never reads another hub" do
     Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
     finance_expense(10_000)
-    autre_hub = hubs(:catalunya)
-    autre_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_cents: 99_000, invoice_date: Date.current)
+    other_hub = hubs(:catalunya)
+    other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_cents: 99_000, invoice_date: Date.current)
 
     get "/api/v1/reports/finance", headers: @auth
     assert_response :success
@@ -313,14 +313,14 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
   test "finance par projet : un projet que je ne peux pas lire s'agrège sous « Autres projets », totaux inchangés" do
     # « Ses projets » : la porte `readable_in_hub` se resserre sur ce dont je suis membre.
     Membership.find_by!(user: @user, hub: @hub).update_columns(role: "member", projects_access: "own")
-    autre = users(:two)
-    prive = Project.create!(hub: @hub, name: "Chantier confidentiel", kind: "circle", creator: autre, access: "invite_only")
-    prive.project_memberships.create!(user: autre)
-    prive2 = Project.create!(hub: @hub, name: "Autre secret", kind: "circle", creator: autre, access: "invite_only")
-    prive2.project_memberships.create!(user: autre)
+    other = users(:two)
+    private = Project.create!(hub: @hub, name: "Chantier confidentiel", kind: "circle", creator: other, access: "invite_only")
+    private.project_memberships.create!(user: other)
+    private2 = Project.create!(hub: @hub, name: "Autre secret", kind: "circle", creator: other, access: "invite_only")
+    private2.project_memberships.create!(user: other)
     finance_expense(20_000, project: @project)
-    finance_expense(30_000, project: prive)
-    finance_expense(5_000, project: prive2)
+    finance_expense(30_000, project: private)
+    finance_expense(5_000, project: private2)
 
     get "/api/v1/reports/finance", headers: @auth
     assert_response :success
@@ -348,10 +348,10 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     assert_response :success
     body = JSON.parse(response.body)
     assert_equal 90, body["window_days"]
-    carte = body["cards"].find { |c| c.dig("project", "id") == @project.id }
-    assert_equal @todoset.id, carte["todoset_id"]
-    assert_equal [ { "id" => @liste.id, "title" => "Plantation", "position" => 40, "color" => "#15803d" } ], carte["lists"]
-    assert carte["updated_at"].present?
+    card = body["cards"].find { |c| c.dig("project", "id") == @project.id }
+    assert_equal @todoset.id, card["todoset_id"]
+    assert_equal [ { "id" => @liste.id, "title" => "Plantation", "position" => 40, "color" => "#15803d" } ], card["lists"]
+    assert card["updated_at"].present?
   end
 
   test "hilltop leaves out a project whose last update is older than 90 days, or with no tracked list" do
@@ -366,25 +366,25 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
   end
 
   test "hilltop never shows a project I cannot read" do
-    autre = users(:two)
-    prive = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: autre, access: "invite_only")
-    prive.project_memberships.create!(user: autre)
-    set = prive.install_tool!(kind: "todoset", creator: autre).root_recording
-    liste = Recording.compose!(bucket: prive, creator: autre, parent: set, recordable: Todolist.new, title: "Cachée")
-    liste.recordable.update!(tracked_on_hill: true, hill_position: 10)
-    Recording.compose!(bucket: prive, creator: autre, parent: set, recordable: HillChartSnapshot.new(positions: { liste.id.to_s => 10 }))
+    other = users(:two)
+    private = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: other, access: "invite_only")
+    private.project_memberships.create!(user: other)
+    set = private.install_tool!(kind: "todoset", creator: other).root_recording
+    list = Recording.compose!(bucket: private, creator: other, parent: set, recordable: Todolist.new, title: "Cachée")
+    list.recordable.update!(tracked_on_hill: true, hill_position: 10)
+    Recording.compose!(bucket: private, creator: other, parent: set, recordable: HillChartSnapshot.new(positions: { list.id.to_s => 10 }))
     suivre_et_photographier
 
     get "/api/v1/reports/hilltop", headers: @auth
     ids = JSON.parse(response.body)["cards"].map { |c| c.dig("project", "id") }
     assert_includes ids, @project.id
-    attendu = Project.readable_in_hub(@user, @hub).pluck(:id)
-    assert_empty ids - attendu
+    expected = Project.readable_in_hub(@user, @hub).pluck(:id)
+    assert_empty ids - expected
   end
 
   test "lineup, finance and hilltop require a token" do
-    %w[lineup finance hilltop].each do |nom|
-      get "/api/v1/reports/#{nom}"
+    %w[lineup finance hilltop].each do |name|
+      get "/api/v1/reports/#{name}"
       assert_response :unauthorized
     end
   end

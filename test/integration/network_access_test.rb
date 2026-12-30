@@ -78,10 +78,10 @@ class NetworkAccessTest < ActionDispatch::IntegrationTest
   test "un POST forgé de démarrage échoue pour un non-superadmin" do
     sign_in_as @admin
     post switch_hub_path(@hub)
-    cible = users(:one)
+    target = users(:one)
 
     assert_no_difference "ImpersonationSession.count" do
-      post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+      post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     end
     assert_redirected_to root_path
     assert_equal I18n.t("flash.tenancy.superadmins_only"), flash[:alert]
@@ -89,14 +89,14 @@ class NetworkAccessTest < ActionDispatch::IntegrationTest
 
   # ── Pas d'empilement ────────────────────────────────────────────────────
   test "on ne peut pas impersonner depuis une session déjà en impersonation" do
-    autre_super = User.create!(email_address: "super2@exemple.be", password: "password",
+    other_super = User.create!(email_address: "super2@exemple.be", password: "password",
                                kind: "human", full_name: "Autre Super", superadmin: true)
-    Membership.find_or_create_by!(user: autre_super, hub: @hub) { |m| m.role = "admin" }
+    Membership.find_or_create_by!(user: other_super, hub: @hub) { |m| m.role = "admin" }
               .update!(role: "admin")
 
     sign_in_as @superadmin
     post switch_hub_path(@hub)
-    post network_impersonations_path, params: { user_id: autre_super.id, hub_id: @hub.id }
+    post network_impersonations_path, params: { user_id: other_super.id, hub_id: @hub.id }
     assert_equal 1, ImpersonationSession.count, "la première impersonation démarre"
 
     # Nous voici dans la peau d'un autre superadmin : la garde d'interface ne

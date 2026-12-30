@@ -46,10 +46,10 @@ class ScheduleEntryMeetingLinkTest < ActiveSupport::TestCase
   end
 
   test "un admin du hub obtient un lien même sans être organisateur" do
-    tiers = User.create!(email_address: "admin-visio@example.org", password: "password", full_name: "Ada Admin")
-    Membership.create!(user: tiers, hub: @hub, role: "admin")
+    third_party = User.create!(email_address: "admin-visio@example.org", password: "password", full_name: "Ada Admin")
+    Membership.create!(user: third_party, hub: @hub, role: "admin")
 
-    assert_equal MEET, avec_google { @entry.create_meeting_link!(tiers) }
+    assert_equal MEET, avec_google { @entry.create_meeting_link!(third_party) }
   end
 
   # ── Le geste ────────────────────────────────────────────────────────────────
@@ -111,8 +111,8 @@ class ScheduleEntryMeetingLinkTest < ActiveSupport::TestCase
 
   test "Google pas configuré : l'erreur nomme le manque, et le lieu ne bouge pas" do
     stub_singleton(GoogleMeet, :creer_espace!, -> { raise GoogleMeet::NotConfigured, [ "jeton de rafraîchissement (GOOGLE_MEET_REFRESH_TOKEN)" ] }) do
-      erreur = assert_raises(GoogleMeet::NotConfigured) { @entry.create_meeting_link!(@orga) }
-      assert_equal [ "jeton de rafraîchissement (GOOGLE_MEET_REFRESH_TOKEN)" ], erreur.missing
+      error = assert_raises(GoogleMeet::NotConfigured) { @entry.create_meeting_link!(@orga) }
+      assert_equal [ "jeton de rafraîchissement (GOOGLE_MEET_REFRESH_TOKEN)" ], error.missing
     end
     assert_equal "Les 4 Sources — grande salle", @entry.reload.location
   end

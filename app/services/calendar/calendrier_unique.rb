@@ -40,20 +40,20 @@ module Calendar
 
     # Par projet : [projet, nombre d'événements], pour la lecture seule.
     def apercu
-      compte = a_deplacer.group(:bucket_id).count
-      projets_sources.where(id: compte.keys).order(:name).map { |p| [ p, compte[p.id] ] }
+      account = a_deplacer.group(:bucket_id).count
+      projets_sources.where(id: account.keys).order(:name).map { |p| [ p, account[p.id] ] }
     end
 
     def deplacer!
       raise ArgumentError, "aucun acteur pour porter le déplacement" if @actor.nil?
 
-      avant_qg = compte_qg
-      liste = a_deplacer.includes(:recordable, :bucket).to_a
-      deplaces = 0
+      before_qg = compte_qg
+      list = a_deplacer.includes(:recordable, :bucket).to_a
+      moved = 0
       # La SÉRIE d'abord : elle emporte ses occurrences (`move_to_project!`), qui
       # ne sont alors plus à déplacer. Une occurrence n'est déplacée seule que si
       # sa règle est restée ailleurs (à la corbeille) : elle s'en détache.
-      liste.sort_by { |r| [ r.recordable.series? ? 0 : 1, r.id ] }.each do |recording|
+      list.sort_by { |r| [ r.recordable.series? ? 0 : 1, r.id ] }.each do |recording|
         recording.reload
         next if recording.bucket_id == qg.id
 
@@ -64,15 +64,15 @@ module Calendar
           Rails.logger.warn("[calendrier_unique] ##{recording.id} n'est pas déplaçable (parent #{recording.parent_id})")
           next
         end
-        deplaces += 1
+        moved += 1
       end
 
-      apres_qg = compte_qg
-      restants = a_deplacer.count
-      raise "décompte faux : #{restants} événement(s) restent hors du QG" if restants.positive? && liste.all?(&:movable?)
-      raise "décompte faux : #{apres_qg} dans le QG, au moins #{avant_qg + deplaces} attendus" if apres_qg < avant_qg + deplaces
+      after_qg = compte_qg
+      remaining = a_deplacer.count
+      raise "décompte faux : #{remaining} événement(s) restent hors du QG" if remaining.positive? && list.all?(&:movable?)
+      raise "décompte faux : #{after_qg} dans le QG, au moins #{before_qg + moved} attendus" if after_qg < before_qg + moved
 
-      Resultat.new(qg: qg, avant_qg: avant_qg, a_deplacer: liste.size, deplaces: deplaces, apres_qg: apres_qg)
+      Resultat.new(qg: qg, avant_qg: before_qg, a_deplacer: list.size, deplaces: moved, apres_qg: after_qg)
     end
 
     private

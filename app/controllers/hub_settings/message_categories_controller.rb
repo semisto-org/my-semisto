@@ -13,8 +13,8 @@ module HubSettings
     def update
       # La liste s'édite EN BLOC : elle vaut par son ordre autant que par son
       # contenu, et un remplacement atomique évite les états intermédiaires.
-      entries = params[:names].to_a.each_with_index.map do |nom, i|
-        { name: nom, emoji: params[:emojis].to_a[i] }
+      entries = params[:names].to_a.each_with_index.map do |name, i|
+        { name: name, emoji: params[:emojis].to_a[i] }
       end
       current_hub.replace_message_categories!(entries)
       redirect_to hub_settings_message_categories_path, notice: t("ui.message_categories_saved")

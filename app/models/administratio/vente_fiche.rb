@@ -11,7 +11,7 @@ class Administratio::VenteFiche
   end
 
   def as_json(*)
-    verrou = sale.closed_fiscal_year
+    lock = sale.closed_fiscal_year
     revenues = sale.revenues.includes(:reconciled_transactions).order(:id).to_a
     {
       id: sale.id,
@@ -32,14 +32,14 @@ class Administratio::VenteFiche
         { id: r.id, numero: r.piece_reference, taux: H.vat_rate_label(r.vat_rate), total_cents: r.total_incl_vat_cents.to_i,
           rapprochee: r.reconciled_transactions.any? }
       end,
-      exercice_cloture: Administratio::VentesVue.message_verrou(verrou),
+      exercice_cloture: Administratio::VentesVue.message_verrou(lock),
       rapprochee: revenues.any? { |r| r.reconciled_transactions.any? },
       # Supprimer (v1 `destroy`) : refusé dans un exercice clôturé, ou quand une
       # recette est rapprochée (elle refuserait de partir).
       suppression: {
-        possible: verrou.nil? && revenues.none? { |r| r.reconciled_transactions.any? },
+        possible: lock.nil? && revenues.none? { |r| r.reconciled_transactions.any? },
         motif_requis: false,
-        refus: (if verrou then "exercice_cloture" elsif revenues.any? { |r| r.reconciled_transactions.any? } then "rapprochee" end)
+        refus: (if lock then "exercice_cloture" elsif revenues.any? { |r| r.reconciled_transactions.any? } then "rapprochee" end)
       },
       formulaire: formulaire
     }

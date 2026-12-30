@@ -31,8 +31,8 @@ module ChatFormattingHelper
   # l'une d'elles affichait « En réponse à Untel · » suivi de rien — un séparateur
   # orphelin qui ne dit pas à quoi l'on répond.
   def chat_line_excerpt(line, length: 80)
-    texte = line.body.presence || line.rich_body&.to_plain_text.presence
-    return truncate(texte.to_s.strip, length: length) if texte.present?
+    text = line.body.presence || line.rich_body&.to_plain_text.presence
+    return truncate(text.to_s.strip, length: length) if text.present?
 
     return t("ui.chat_excerpt_voice_note") if line.voice_note.attached?
     return t("ui.chat_excerpt_attachment", nom: line.attachment.filename.to_s) if line.attachment.attached?
@@ -44,15 +44,15 @@ module ChatFormattingHelper
   # que `recorded_mention_people` le construit. Une mention dont on connaît la
   # personne devient un lien vers sa fiche (`person_card`) ; sans lui, elle
   # reste surlignée comme avant.
-  def chat_body(texte, mention_handles: [], mention_people: {})
-    lignes = texte.to_s.split("\n", -1).map { |ligne| chat_line_html(ligne, mention_handles: mention_handles, mention_people: mention_people) }
-    safe_join(lignes, tag.br)
+  def chat_body(text, mention_handles: [], mention_people: {})
+    rows = text.to_s.split("\n", -1).map { |row| chat_line_html(row, mention_handles: mention_handles, mention_people: mention_people) }
+    safe_join(rows, tag.br)
   end
 
   # Nom complet ET prénom des mentions enregistrées, longs d'abord (le nom
   # complet gagne sur le prénom) — partagé avec le surlignage des pings.
   def recorded_mention_handles(record)
-    personnes = record.mentions.map(&:mentioned_user).compact.flat_map { |u|
+    people = record.mentions.map(&:mentioned_user).compact.flat_map { |u|
       name = u.composed_name.to_s # #1063 — le nom complet se compose désormais
       name.present? ? [ name, (name.split.first if name.include?(" ")) ] : [ u.email_address.split("@").first ]
     }
@@ -61,10 +61,10 @@ module ChatFormattingHelper
     # notifiait tout un cercle en s'affichant comme du texte ordinaire — et la
     # promesse de cette méthode (« ce qui est surligné est ce qui a été notifié »)
     # devenait fausse dans le sens le plus trompeur.
-    groupes = record.respond_to?(:mentioned_groups) ? record.mentioned_groups.map(&:handle) : []
+    groups = record.respond_to?(:mentioned_groups) ? record.mentioned_groups.map(&:handle) : []
     # « @canal » (2026-10-26) — il a prévenu tout le canal, il se surligne.
-    canal = record.respond_to?(:mentionne_le_canal?) && record.mentionne_le_canal? ? %w[canal channel] : []
-    (personnes + groupes + canal).compact_blank.uniq.sort_by { |h| -h.length }
+    channel = record.respond_to?(:mentionne_le_canal?) && record.mentionne_le_canal? ? %w[canal channel] : []
+    (people + groups + channel).compact_blank.uniq.sort_by { |h| -h.length }
   end
 
   # Les mêmes handles que ci-dessus, côté PERSONNES seulement, chacun relié à
@@ -73,12 +73,12 @@ module ChatFormattingHelper
   def recorded_mention_people(record)
     return {} unless record.respond_to?(:mentions)
 
-    record.mentions.map(&:mentioned_user).compact.each_with_object({}) do |u, carte|
+    record.mentions.map(&:mentioned_user).compact.each_with_object({}) do |u, card|
       next unless u.kind == "human"
 
       name = u.composed_name.to_s
       handles = name.present? ? [ name, (name.split.first if name.include?(" ")) ] : [ u.email_address.split("@").first ]
-      handles.compact_blank.each { |h| carte[h.downcase] ||= u }
+      handles.compact_blank.each { |h| card[h.downcase] ||= u }
     end
   end
 
@@ -118,7 +118,7 @@ module ChatFormattingHelper
   # (`include?("<a")`) sort avant Nokogiri. Un fil de cinquante lignes sans lien
   # ne parse donc rien du tout.
   def chat_rich_body(record)
-    rendu = begin
+    render = begin
       record.rich_body.to_s
     rescue StandardError => e
       # Relecture de #24 : une ligne dont le riche ne se rend pas (une pièce
@@ -129,22 +129,22 @@ module ChatFormattingHelper
     end
     # Les mentions ne sont lues que si le corps porte un « @ » : un fil sans
     # mention ne coûte pas une requête de plus (mesure dure de #1258).
-    personnes = rendu.include?("@") ? recorded_mention_people(record) : {}
-    canal = rendu.include?("@") && record.respond_to?(:mentionne_le_canal?) && record.mentionne_le_canal?
+    people = render.include?("@") ? recorded_mention_people(record) : {}
+    channel = render.include?("@") && record.respond_to?(:mentionne_le_canal?) && record.mentionne_le_canal?
 
     # Une adresse tapée telle quelle dans le composer v2 arrive en TEXTE dans le
     # corps riche (Michael, 2026-12-23 : « si on écrit une URL, rends-la
     # cliquable ») : on la lie au rendu, comme `chat_body` le fait déjà.
-    adresses = rendu.match?(URL)
+    addresses = render.match?(URL)
 
     # Rien à transformer : on rend la chaîne telle quelle, sans parser (ISC-1291).
-    return raw(rendu) unless rendu.include?("<a") || adresses || personnes.any? || canal
+    return raw(render) unless render.include?("<a") || addresses || people.any? || channel
 
-    fragment = Nokogiri::HTML4::DocumentFragment.parse(rendu)
-    lier_les_adresses(fragment) if adresses
-    fragment.css("a").each { |lien| ouvrir_dans_un_nouvel_onglet(lien) }
-    lier_les_mentions(fragment, personnes) if personnes.any?
-    surligner_le_canal(fragment) if canal
+    fragment = Nokogiri::HTML4::DocumentFragment.parse(render)
+    lier_les_adresses(fragment) if addresses
+    fragment.css("a").each { |link| ouvrir_dans_un_nouvel_onglet(link) }
+    lier_les_mentions(fragment, people) if people.any?
+    surligner_le_canal(fragment) if channel
     raw(fragment.to_html)
   end
 
@@ -153,8 +153,8 @@ module ChatFormattingHelper
   # Une @mention reliée à sa personne : un vrai lien vers sa fiche, que
   # `person_card_controller` ouvre en panneau flottant. `data-mention` le fait
   # reconnaître par `mention?` — il ne s'ouvre jamais dans un nouvel onglet.
-  def mention_link_html(personne, texte)
-    tag.a(texte, href: person_card_path(personne),
+  def mention_link_html(person, text)
+    tag.a(text, href: person_card_path(person),
           class: "#{MENTION_CLASSES} hover:bg-brand-100",
           data: { mention: "", person_card: "", testid: "mention-link" }).to_s
   end
@@ -164,20 +164,20 @@ module ChatFormattingHelper
   # Dans un corps riche, les @mentions sont du TEXTE (voir `mention?`) : on
   # parcourt les nœuds texte hors liens et hors code, et l'on remplace chaque
   # handle connu par le lien vers la fiche de la personne.
-  def lier_les_mentions(fragment, personnes)
+  def lier_les_mentions(fragment, people)
     # Les clés sont en minuscules : jointes à la main, car un `Regexp.union`
     # interpolé emporterait son `(?-mix:…)` et annulerait le `/i`.
-    handles = personnes.keys.sort_by { |h| -h.length }.map { |h| Regexp.escape(h) }.join("|")
-    motif = /(?<![\w@])(@(?:#{handles}))(?![\w'-])/i
-    fragment.xpath(".//text()[not(ancestor::a) and not(ancestor::code) and not(ancestor::pre)]").each do |noeud|
-      texte = noeud.text
-      next unless texte.match?(motif)
+    handles = people.keys.sort_by { |h| -h.length }.map { |h| Regexp.escape(h) }.join("|")
+    reason = /(?<![\w@])(@(?:#{handles}))(?![\w'-])/i
+    fragment.xpath(".//text()[not(ancestor::a) and not(ancestor::code) and not(ancestor::pre)]").each do |node|
+      text = node.text
+      next unless text.match?(reason)
 
-      html = texte.split(motif).each_with_index.map { |morceau, i|
-        personne = personnes[morceau.delete_prefix("@").downcase] if i.odd?
-        personne ? mention_link_html(personne, morceau) : ERB::Util.html_escape(morceau).to_s
+      html = text.split(reason).each_with_index.map { |chunk, i|
+        person = people[chunk.delete_prefix("@").downcase] if i.odd?
+        person ? mention_link_html(person, chunk) : ERB::Util.html_escape(chunk).to_s
       }.join
-      noeud.replace(Nokogiri::HTML4::DocumentFragment.parse(html))
+      node.replace(Nokogiri::HTML4::DocumentFragment.parse(html))
     end
   end
 
@@ -186,28 +186,28 @@ module ChatFormattingHelper
   # déjà désassaini par Nokogiri : chaque morceau est ré-échappé avant d'être
   # reposé, si bien qu'aucun HTML d'auteur ne revient.
   def lier_les_adresses(fragment)
-    fragment.xpath(".//text()[not(ancestor::a) and not(ancestor::code) and not(ancestor::pre)]").each do |noeud|
-      texte = noeud.text
-      next unless texte.match?(URL)
+    fragment.xpath(".//text()[not(ancestor::a) and not(ancestor::code) and not(ancestor::pre)]").each do |node|
+      text = node.text
+      next unless text.match?(URL)
 
-      html = texte.split(/(#{URL})/).each_with_index.map { |morceau, i|
-        i.odd? ? lien_html(ERB::Util.html_escape(morceau)) : ERB::Util.html_escape(morceau).to_s
+      html = text.split(/(#{URL})/).each_with_index.map { |chunk, i|
+        i.odd? ? lien_html(ERB::Util.html_escape(chunk)) : ERB::Util.html_escape(chunk).to_s
       }.join
-      noeud.replace(Nokogiri::HTML4::DocumentFragment.parse(html))
+      node.replace(Nokogiri::HTML4::DocumentFragment.parse(html))
     end
   end
 
   # « @canal » n'a pas de fiche : il se surligne au registre des mentions.
   def surligner_le_canal(fragment)
-    motif = CampfireLine::CANAL
-    fragment.xpath(".//text()[not(ancestor::a) and not(ancestor::code) and not(ancestor::pre)]").each do |noeud|
-      texte = noeud.text
-      next unless texte.match?(motif)
+    reason = CampfireLine::CANAL
+    fragment.xpath(".//text()[not(ancestor::a) and not(ancestor::code) and not(ancestor::pre)]").each do |node|
+      text = node.text
+      next unless text.match?(reason)
 
-      html = texte.split(/(?<![\w@])(@(?:canal|channel))(?![\w'-])/i).each_with_index.map { |morceau, i|
-        i.odd? ? tag.span(morceau, class: MENTION_CLASSES, data: { testid: "mention-canal" }).to_s : ERB::Util.html_escape(morceau).to_s
+      html = text.split(/(?<![\w@])(@(?:canal|channel))(?![\w'-])/i).each_with_index.map { |chunk, i|
+        i.odd? ? tag.span(chunk, class: MENTION_CLASSES, data: { testid: "mention-canal" }).to_s : ERB::Util.html_escape(chunk).to_s
       }.join
-      noeud.replace(Nokogiri::HTML4::DocumentFragment.parse(html))
+      node.replace(Nokogiri::HTML4::DocumentFragment.parse(html))
     end
   end
 
@@ -219,23 +219,23 @@ module ChatFormattingHelper
   # voulu et non oublié.
   MENTION = /(^|\s)mention(\s|$)/
 
-  def mention?(lien)
-    lien.key?("data-mention") || lien["class"].to_s.match?(MENTION)
+  def mention?(link)
+    link.key?("data-mention") || link["class"].to_s.match?(MENTION)
   end
 
-  def ouvrir_dans_un_nouvel_onglet(lien)
-    return if mention?(lien)
+  def ouvrir_dans_un_nouvel_onglet(link)
+    return if mention?(link)
 
-    lien["target"] = "_blank"
+    link["target"] = "_blank"
 
     # `noopener` sur TOUS les liens : une page ouverte par `target="_blank"` ne
     # doit jamais garder la main sur l'onglet d'origine. `nofollow` seulement sur
     # l'EXTERNE — même règle que `lien_html` —, parce qu'il n'a aucun sens sur
     # une page de Terranova.
-    rel = lien["rel"].to_s.split
+    rel = link["rel"].to_s.split
     rel << "noopener"
-    rel << "nofollow" unless lien_interne?(lien["href"])
-    lien["rel"] = rel.uniq.join(" ")
+    rel << "nofollow" unless lien_interne?(link["href"])
+    link["rel"] = rel.uniq.join(" ")
   end
 
   # Interne = ce qui reste chez nous : une adresse relative (`/todos/42`, `#ancre`,
@@ -245,23 +245,23 @@ module ChatFormattingHelper
   # rendu diffusé par Turbo, où il est nul. Il sert quand il est là ; la
   # configuration fait foi le reste du temps.
   def lien_interne?(href)
-    hote = URI.parse(href.to_s).host
-    return true if hote.blank?
+    host = URI.parse(href.to_s).host
+    return true if host.blank?
 
-    hotes_du_hub.include?(hote.downcase.delete_prefix("www."))
+    hotes_du_hub.include?(host.downcase.delete_prefix("www."))
   rescue URI::InvalidURIError
     false
   end
 
   def hotes_du_hub
-    hotes = [
+    hosts = [
       ENV["CANONICAL_HOST"],
       *Adresse.hotes, # étape 8 — un lien d'avant la bascule reste interne
       Rails.application.routes.default_url_options[:host],
       ActionMailer::Base.default_url_options[:host]
     ]
-    hotes << request.host if defined?(request) && request.respond_to?(:host)
-    hotes.compact_blank.map { |h| h.to_s.downcase.delete_prefix("www.") }.uniq
+    hosts << request.host if defined?(request) && request.respond_to?(:host)
+    hosts.compact_blank.map { |h| h.to_s.downcase.delete_prefix("www.") }.uniq
   end
 
   QUOTE = /\A&gt;\s?(.*)\z/
@@ -270,28 +270,28 @@ module ChatFormattingHelper
   ITALIC = /(?<![\p{L}\d_])_([^_\n]+)_(?![\p{L}\d_])/
   URL = %r{https?://[^\s<]+[^\s<.,;:!?)\]]}
 
-  def chat_line_html(ligne, mention_handles: [], mention_people: {})
-    echappee = ERB::Util.html_escape(ligne).to_s
+  def chat_line_html(row, mention_handles: [], mention_people: {})
+    escaped = ERB::Util.html_escape(row).to_s
 
-    citation = echappee.match(QUOTE)
-    echappee = citation[1] if citation
+    quote = escaped.match(QUOTE)
+    escaped = quote[1] if quote
 
     unless mention_handles.empty?
-      motif = /(?<![\w@])@(#{Regexp.union(mention_handles)})(?![\w'-])/i
-      echappee = echappee.gsub(motif) do
+      reason = /(?<![\w@])@(#{Regexp.union(mention_handles)})(?![\w'-])/i
+      escaped = escaped.gsub(reason) do
         handle = Regexp.last_match(1)
-        personne = mention_people[CGI.unescapeHTML(handle).downcase]
-        personne ? mention_link_html(personne, "@#{CGI.unescapeHTML(handle)}") : "<span class=\"#{MENTION_CLASSES}\">@#{handle}</span>"
+        person = mention_people[CGI.unescapeHTML(handle).downcase]
+        person ? mention_link_html(person, "@#{CGI.unescapeHTML(handle)}") : "<span class=\"#{MENTION_CLASSES}\">@#{handle}</span>"
       end
     end
 
-    marquee = echappee
+    marked = escaped
       .gsub(CODE) { "<code class=\"rounded bg-loam-100 px-1 py-0.5 text-[13px]\">#{Regexp.last_match(1)}</code>" }
       .gsub(BOLD) { "<strong>#{Regexp.last_match(1)}</strong>" }
       .gsub(ITALIC) { "<em>#{Regexp.last_match(1)}</em>" }
       .gsub(URL) { |u| lien_html(u) }
 
-    return marquee.html_safe unless citation
+    return marked.html_safe unless quote
 
     # La citation garde le filet vertical de leur `insertQuoteBlock`, sans en être
     # un : une ligne, pas un bloc — c'est du chat.
@@ -301,7 +301,7 @@ module ChatFormattingHelper
     # — le filet suffit à dire « ceci est cité ». Nous grisions le texte (et le
     # retrait ne faisait que 8 px) : une citation y devenait moins lisible que
     # le message qui la porte, alors que c'est souvent elle qu'on veut lire.
-    tag.span(marquee.html_safe, class: "my-2 block border-l-[3px] border-loam-300 py-1 pl-4")
+    tag.span(marked.html_safe, class: "my-2 block border-l-[3px] border-loam-300 py-1 pl-4")
   end
 
   def lien_html(url)
@@ -309,8 +309,8 @@ module ChatFormattingHelper
     # l'attribut une fois chacun. En lui passant la forme déjà échappée, le lien
     # s'affichait « …?a=1&amp;b=2 » à l'écran : vu en capture, pas en test, parce
     # que mon assertion ne portait que sur le `href`.
-    nue = CGI.unescapeHTML(url)
-    tag.a(nue, href: nue, class: "underline decoration-loam-300 underline-offset-2 hover:text-brand-700",
+    bare = CGI.unescapeHTML(url)
+    tag.a(bare, href: bare, class: "underline decoration-loam-300 underline-offset-2 hover:text-brand-700",
           target: "_blank", rel: "noopener nofollow").to_s
   end
 end

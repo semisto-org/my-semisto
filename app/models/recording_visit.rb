@@ -34,8 +34,8 @@ class RecordingVisit < ApplicationRecord
   # chaque page une dette qui se règle très bien une fois par nuit.
   def self.prune!(keep: GARDE)
     distinct.pluck(:user_id).sum do |user_id|
-      gardees = where(user_id: user_id).order(visited_at: :desc, id: :desc).limit(keep).pluck(:id)
-      where(user_id: user_id).where.not(id: gardees).delete_all
+      kept = where(user_id: user_id).order(visited_at: :desc, id: :desc).limit(keep).pluck(:id)
+      where(user_id: user_id).where.not(id: kept).delete_all
     end
   end
 end

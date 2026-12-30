@@ -250,17 +250,17 @@ class SalesInvoice < ApplicationRecord
       date = date_d_emission(on)
       # L'exercice clôturé de la structure : la recette ne pourrait pas y entrer.
       # Le même contrôle sert l'écran v1 et l'API.
-      if (exercice = FiscalYear.closed_covering(structure_id, date))
+      if (fiscal_year = FiscalYear.closed_covering(structure_id, date))
         reasons << [ "fiscal_year_closed", I18n.t("activerecord.errors.messages.fiscal_year_closed",
-                                                  label: exercice.label, structure: exercice.structure.name) ]
+                                                  label: fiscal_year.label, structure: fiscal_year.structure.name) ]
       end
       # Pas d'émission datée dans le futur : une telle facture bloquerait toute
       # la suite de la structure (date_anterieure) jusqu'à ce jour-là.
       reasons << t.(:date_future, date: I18n.l(date)) if date > Date.current
       # La numérotation suit les dates : pas d'émission datée avant la dernière
       # facture (ou note de crédit) émise par la structure.
-      if (derniere = derniere_date_emise) && date < derniere
-        reasons << t.(:date_anterieure, date: I18n.l(date), derniere: I18n.l(derniere))
+      if (last = derniere_date_emise) && date < last
+        reasons << t.(:date_anterieure, date: I18n.l(date), derniere: I18n.l(last))
       end
     end
     reasons
@@ -292,20 +292,20 @@ class SalesInvoice < ApplicationRecord
   def self.advance_candidates(hub, contact_id, except_revenue_id: nil)
     return [] if contact_id.blank?
     # Une facture de solde (qui déduit elle-même un acompte) n'est pas un acompte.
-    soldes = SalesInvoice.where(kind: "invoice").where.not(revenue_id: nil)
+    balances = SalesInvoice.where(kind: "invoice").where.not(revenue_id: nil)
                          .where(id: SalesInvoiceLine.where(kind: "advance").select(:sales_invoice_id)).select(:revenue_id)
     scope = hub.revenues.where(contact_id: contact_id).where.not(status: "draft").where("total_incl_vat_cents > 0")
-               .where.not(id: except_revenue_id).where.not(id: soldes).includes(:lines).recent
+               .where.not(id: except_revenue_id).where.not(id: balances).includes(:lines).recent
     # Les 50 plus récentes AVEC un reste : le reste se filtre avant la limite
     # (relecture compta #83), par paquets, quelques requêtes par paquet.
-    choisies = []
-    (0..).step(ADVANCE_BATCH) do |depart|
-      revenues = scope.offset(depart).limit(ADVANCE_BATCH).to_a
-      restes = advance_remaining(revenues)
-      choisies.concat(revenues.select { |r| restes.any? { |(id, _), cents| id == r.id && cents.positive? } })
-      break if choisies.size >= ADVANCE_LIMIT || revenues.size < ADVANCE_BATCH
+    chosen = []
+    (0..).step(ADVANCE_BATCH) do |departure|
+      revenues = scope.offset(departure).limit(ADVANCE_BATCH).to_a
+      leftovers = advance_remaining(revenues)
+      chosen.concat(revenues.select { |r| leftovers.any? { |(id, _), cents| id == r.id && cents.positive? } })
+      break if chosen.size >= ADVANCE_LIMIT || revenues.size < ADVANCE_BATCH
     end
-    choisies.first(ADVANCE_LIMIT)
+    chosen.first(ADVANCE_LIMIT)
   end
 
   # La base d'un acompte par taux : [taux, HT, TVA] (les lignes de la recette,
@@ -335,9 +335,9 @@ class SalesInvoice < ApplicationRecord
 
   # Le reste à déduire, par [recette, taux], en HT.
   def self.advance_remaining(revenues)
-    deduit = advance_deducted(revenues.map(&:id))
+    deducted = advance_deducted(revenues.map(&:id))
     revenues.each_with_object({}) do |r, acc|
-      advance_bases(r).each { |rate, net, _| acc[[ r.id, rate ]] = net - deduit[[ r.id, rate ]] }
+      advance_bases(r).each { |rate, net, _| acc[[ r.id, rate ]] = net - deducted[[ r.id, rate ]] }
     end
   end
 
@@ -349,11 +349,11 @@ class SalesInvoice < ApplicationRecord
     restes ||= advance_remaining([ revenue ])
     label = advance_label(revenue)
     advance_bases(revenue).filter_map do |rate, net, vat|
-      reste = restes[[ revenue.id, rate ]].to_i
-      next unless reste.positive?
-      ttc = reste == net ? net + vat : (reste * (net + vat).to_r / net).round
+      remainder = restes[[ revenue.id, rate ]].to_i
+      next unless remainder.positive?
+      ttc = remainder == net ? net + vat : (remainder * (net + vat).to_r / net).round
       { kind: "advance", description: label, quantity: 1, vat_rate: rate, advance_revenue_id: revenue.id,
-        unit_price_cents: prices_include_vat ? ttc : reste }
+        unit_price_cents: prices_include_vat ? ttc : remainder }
     end
   end
 
@@ -364,9 +364,9 @@ class SalesInvoice < ApplicationRecord
     cites = lines.reject(&:marked_for_destruction?).select { |l| l.advance? && l.advance_revenue_id }
     return false if cites.empty?
     revenues = hub.revenues.where(id: cites.map(&:advance_revenue_id).uniq).includes(:lines).to_a
-    restes = self.class.advance_remaining(revenues)
-    cites.group_by { |l| [ l.advance_revenue_id, l.vat_rate.to_s ] }.any? do |cle, ls|
-      ls.sum { |l| l.amount_excl_vat_cents.to_i.abs } > restes[cle].to_i + 1
+    leftovers = self.class.advance_remaining(revenues)
+    cites.group_by { |l| [ l.advance_revenue_id, l.vat_rate.to_s ] }.any? do |key, ls|
+      ls.sum { |l| l.amount_excl_vat_cents.to_i.abs } > leftovers[key].to_i + 1
     end
   end
 
@@ -419,9 +419,9 @@ class SalesInvoice < ApplicationRecord
         raise NotIssuable, [ I18n.t("administratio.sales_invoices.blockers.advance_already_deducted") ] if advance_overdrawn?
       end
       # Sous le verrou : une émission concurrente a pu dater plus tard entre-temps.
-      if (derniere = derniere_date_emise) && date_d_emission(on) < derniere
+      if (last = derniere_date_emise) && date_d_emission(on) < last
         raise NotIssuable, [ I18n.t("administratio.sales_invoices.blockers.date_anterieure",
-                                    date: I18n.l(date_d_emission(on)), derniere: I18n.l(derniere)) ]
+                                    date: I18n.l(date_d_emission(on)), derniere: I18n.l(last)) ]
       end
       self.number = structure.next_invoice_number
       structure.update!(next_invoice_number: number + 1)

@@ -27,46 +27,46 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     @ancienne.update!(status: "archived")
   end
 
-  def session!(nom, starts_on:, hub: @hub, membre: true)
-    projet = Project.create!(hub: hub, name: nom, kind: "academy", creator: @moi, training_location: (hub == @hub ? @lieu : nil),
+  def session!(name, starts_on:, hub: @hub, membre: true)
+    project = Project.create!(hub: hub, name: name, kind: "academy", creator: @moi, training_location: (hub == @hub ? @lieu : nil),
                              training_type: (hub == @hub ? @type : nil), starts_on: starts_on, ends_on: starts_on, access: "invite_only")
-    projet.project_memberships.create!(user: @moi) if membre
-    projet.participant_list_root(creator: @moi)
-    projet
+    project.project_memberships.create!(user: @moi) if membre
+    project.participant_list_root(creator: @moi)
+    project
   end
 
   # Une session que seules ses SÉANCES datent : la fiche n'a ni `starts_on` ni `ends_on`
   # (le formulaire ne les remplit plus). Les dates viennent du calendrier du projet.
-  def session_par_seances!(nom, du, au, membre: true)
-    projet = Project.create!(hub: @hub, name: nom, kind: "academy", academy_status: "planned", registration_mode: "closed",
+  def session_par_seances!(name, du, to, membre: true)
+    project = Project.create!(hub: @hub, name: name, kind: "academy", academy_status: "planned", registration_mode: "closed",
                              creator: @moi, access: "invite_only")
-    projet.project_memberships.create!(user: @moi) if membre
-    projet.participant_list_root(creator: @moi)
-    calendrier = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
-    Recording.compose!(bucket: projet, creator: @moi, parent: calendrier,
-                       recordable: ScheduleEntry.new(starts_at: du.in_time_zone.change(hour: 9), ends_at: au.in_time_zone.change(hour: 17)),
+    project.project_memberships.create!(user: @moi) if membre
+    project.participant_list_root(creator: @moi)
+    calendar = project.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+    Recording.compose!(bucket: project, creator: @moi, parent: calendar,
+                       recordable: ScheduleEntry.new(starts_at: du.in_time_zone.change(hour: 9), ends_at: to.in_time_zone.change(hour: 17)),
                        title: "Séance")
-    projet
+    project
   end
 
-  def inscrire!(projet, contact, statut: "registered", prix: nil)
-    racine = projet.training_root
-    categorie = prix && Recording.compose!(bucket: projet, creator: @moi, parent: racine,
+  def inscrire!(project, contact, statut: "registered", prix: nil)
+    root = project.training_root
+    category = prix && Recording.compose!(bucket: project, creator: @moi, parent: root,
                                            recordable: ParticipantCategory.new(label: "Adulte", price_cents: prix)).recordable
-    Recording.compose!(bucket: projet, creator: @moi, parent: racine,
-                       recordable: Participant.new(contact: contact, participant_category: categorie, status: statut, source: "manual"),
+    Recording.compose!(bucket: project, creator: @moi, parent: root,
+                       recordable: Participant.new(contact: contact, participant_category: category, status: statut, source: "manual"),
                        title: contact.display_name).recordable
   end
 
-  def lire(vue, params = {})
-    get "/api/v1/my/academy/directory/#{vue}", params: params
+  def lire(view, params = {})
+    get "/api/v1/my/academy/directory/#{view}", params: params
     assert_response :success
     JSON.parse(response.body).fetch("academy_annuaire")
   end
 
   test "participant·es : une ligne par personne, activités, solde dû, et les seuls champs de la v1" do
-    inscription = inscrire!(@focus, @lea, prix: 9000)
-    inscription.payments.create!(amount_cents: 3000, status: "paid", kind: "deposit")
+    registration = inscrire!(@focus, @lea, prix: 9000)
+    registration.payments.create!(amount_cents: 3000, status: "paid", kind: "deposit")
     inscrire!(@ancienne, @lea, statut: "confirmed")
     inscrire!(@focus, @christophe, statut: "cancelled")
 
@@ -91,12 +91,12 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
   end
 
   test "participant·es : filtres par session, par type et recherche" do
-    autre = session!("Greffe", starts_on: 40.days.from_now.to_date)
+    other = session!("Greffe", starts_on: 40.days.from_now.to_date)
     inscrire!(@focus, @lea)
-    inscrire!(autre, @christophe)
+    inscrire!(other, @christophe)
 
-    assert_equal [ "Christophe EXEMPLE" ], lire(:participants, session_id: autre.id)["personnes"].map { |p| p["contact"]["nom"] }
-    assert_equal autre.id, lire(:participants, session_id: autre.id)["filtres"]["session_id"]
+    assert_equal [ "Christophe EXEMPLE" ], lire(:participants, session_id: other.id)["personnes"].map { |p| p["contact"]["nom"] }
+    assert_equal other.id, lire(:participants, session_id: other.id)["filtres"]["session_id"]
     assert_equal [ "Christophe EXEMPLE", "Léa EXEMPLE" ], lire(:participants, type_id: @type.id)["personnes"].map { |p| p["contact"]["nom"] }
     assert_equal [ "Léa EXEMPLE" ], lire(:participants, q: "lea@exemple")["personnes"].map { |p| p["contact"]["nom"] }
   end
@@ -113,9 +113,9 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
 
   test "membre de l'ASBL et dernière visite : par le membre relié ou par l'e-mail" do
     inscrire!(@focus, @lea)
-    membre = Member.for_email!("lea@exemple.org", name: "Léa Exemple")
-    @hub.member_enrollments.create!(member: membre, membership_type: "adherent", joined_on: Date.current)
-    membre.update_column(:last_seen_at, Time.zone.local(2026, 9, 14, 10))
+    member = Member.for_email!("lea@exemple.org", name: "Léa Exemple")
+    @hub.member_enrollments.create!(member: member, membership_type: "adherent", joined_on: Date.current)
+    member.update_column(:last_seen_at, Time.zone.local(2026, 9, 14, 10))
 
     lea = lire(:participants)["personnes"].sole
     assert lea["membre_asbl"]
@@ -137,24 +137,24 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
 
   test "une session datée seulement par ses séances : prochaine des formateur·rices, filtre des participant·es" do
     du = Date.current + 90
-    au = du + 4
-    seances = session_par_seances!("Focus par séances", du, au)
+    to = du + 4
+    class_sessions = session_par_seances!("Focus par séances", du, to)
     solene = @hub.contacts.create!(kind: "person", first_name: "Solène", last_name: "Exemple")
-    seances.update!(training_location: @lieu, facilitator_ids: [ solene.id ])
+    class_sessions.update!(training_location: @lieu, facilitator_ids: [ solene.id ])
     @focus.update!(training_location: nil)
-    inscrire!(seances, @lea)
+    inscrire!(class_sessions, @lea)
 
-    animatrice = lire(:trainers)["personnes"].sole
-    assert_equal [ "Focus par séances", du.iso8601, au.iso8601 ], animatrice["prochaine"].values_at("nom", "du", "au")
+    facilitator = lire(:trainers)["personnes"].sole
+    assert_equal [ "Focus par séances", du.iso8601, to.iso8601 ], facilitator["prochaine"].values_at("nom", "du", "au")
 
-    filtre = lire(:participants)["filtres"]["sessions"].find { |s| s["id"] == seances.id }
-    assert_equal du.iso8601, filtre["du"], "le filtre de session affiche la date des séances"
+    filter = lire(:participants)["filtres"]["sessions"].find { |s| s["id"] == class_sessions.id }
+    assert_equal du.iso8601, filter["du"], "le filtre de session affiche la date des séances"
   end
 
   test "réseau : les contacts étiquetés academy, filtre par étiquette, et la recherche hors annuaire" do
     @lea.tags = [ @academy, @lieu_tag ]
-    ferme = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme du Bois")
-    ferme.tags = [ @academy ]
+    closed = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme du Bois")
+    closed.tags = [ @academy ]
     @lea.recording.comment!(creator: @moi, body: "Disponible en mars", mentioned: [])
 
     a = lire(:network)
@@ -167,32 +167,32 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
 
     assert_equal [ "Léa EXEMPLE" ], lire(:network, tag_id: @lieu_tag.id)["contacts"].map { |c| c["contact"]["nom"] }
 
-    cherche = lire(:network, q: "Christophe")
-    assert_empty cherche["contacts"]
-    autre = cherche["hors_annuaire"]
-    assert_equal 1, autre["total"]
-    assert_equal "Christophe EXEMPLE", autre["contacts"].sole["nom"]
-    assert_equal "/app/academy/contacts/new?q=Christophe", autre["creer_url"]
+    searched = lire(:network, q: "Christophe")
+    assert_empty searched["contacts"]
+    other = searched["hors_annuaire"]
+    assert_equal 1, other["total"]
+    assert_equal "Christophe EXEMPLE", other["contacts"].sole["nom"]
+    assert_equal "/app/academy/contacts/new?q=Christophe", other["creer_url"]
   end
 
   # `Contact.recherche_complete` : la même recherche que la v1 (notes, étiquettes, sans accents,
   # numéro de téléphone quelle que soit la saisie, e-mail), toujours bornée au hub.
   test "réseau : la recherche lit notes et étiquettes sans accents, le téléphone quelle que soit la saisie, l'e-mail, et ne sort jamais du hub" do
-    ferme = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme du Bois", notes: "Grange chauffée, 30 places")
-    ferme.tags = [ @academy, @lieu_tag ]
+    closed = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme du Bois", notes: "Grange chauffée, 30 places")
+    closed.tags = [ @academy, @lieu_tag ]
     @christophe.update!(phone: "0475/12.34.56", email: "christophe@ailleurs.exemple.be")
 
     assert_equal [ "Ferme du Bois" ], lire(:network, q: "grange chauffee")["contacts"].map { |c| c["contact"]["nom"] }, "notes, sans accents"
     assert_equal [ "Ferme du Bois" ], lire(:network, q: "lieu de formation")["contacts"].map { |c| c["contact"]["nom"] }, "étiquettes"
 
-    [ "+32 475 12 34 56", "0475 123 456", "12 34 56", "christophe@ailleurs" ].each do |frappe|
-      trouves = lire(:network, q: frappe)["hors_annuaire"]["contacts"].map { |c| c["nom"] }
-      assert_includes trouves, "Christophe EXEMPLE", "« #{frappe} » devrait trouver Christophe"
+    [ "+32 475 12 34 56", "0475 123 456", "12 34 56", "christophe@ailleurs" ].each do |keystroke|
+      found = lire(:network, q: keystroke)["hors_annuaire"]["contacts"].map { |c| c["nom"] }
+      assert_includes found, "Christophe EXEMPLE", "« #{keystroke} » devrait trouver Christophe"
     end
 
     hubs(:catalunya).contacts.create!(kind: "person", first_name: "Christophe", last_name: "Lointain")
-    noms = lire(:network, q: "christophe")["hors_annuaire"]["contacts"].map { |c| c["nom"] }
-    assert_equal [ "Christophe EXEMPLE" ], noms, "un contact d'un autre hub n'est jamais trouvé"
+    names = lire(:network, q: "christophe")["hors_annuaire"]["contacts"].map { |c| c["nom"] }
+    assert_equal [ "Christophe EXEMPLE" ], names, "un contact d'un autre hub n'est jamais trouvé"
   end
 
   test "ajouter au réseau : le contact reçoit l'étiquette academy ; un contact d'un autre hub : 404" do
@@ -201,10 +201,10 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     assert_includes JSON.parse(response.body)["message"], "Christophe EXEMPLE"
     assert_includes lire(:network)["contacts"].map { |c| c["contact"]["id"] }, @christophe.id
 
-    ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Jordi", last_name: "Exemple")
-    post "/api/v1/my/academy/directory/network/#{ailleurs.id}/add", headers: { "Origin" => "http://www.example.com" }
+    elsewhere = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Jordi", last_name: "Exemple")
+    post "/api/v1/my/academy/directory/network/#{elsewhere.id}/add", headers: { "Origin" => "http://www.example.com" }
     assert_response :not_found
-    refute ailleurs.reload.tags.any?
+    refute elsewhere.reload.tags.any?
   end
 
   test "ajouter au réseau sans la même origine : refusé" do
@@ -217,8 +217,8 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     inscrire!(@focus, @lea)
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
     InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
-    %w[participants trainers venues network].each do |vue|
-      get "/api/v1/my/academy/directory/#{vue}"
+    %w[participants trainers venues network].each do |view|
+      get "/api/v1/my/academy/directory/#{view}"
       assert_response :forbidden
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
       refute_includes response.body, "Léa"
@@ -242,10 +242,10 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     Current.set(user: @moi, hub: catalunya) { inscrire!(poda, jordi) }
     catalunya.training_locations.create!(name: "Masia")
 
-    fermee = session!("Session fermée", starts_on: 30.days.from_now.to_date, membre: false)
-    fermee.project_memberships.create!(user: users(:two))
-    inscrire!(fermee, @christophe)
-    fermee.update!(facilitator_ids: [ @lea.id ])
+    closed = session!("Session fermée", starts_on: 30.days.from_now.to_date, membre: false)
+    closed.project_memberships.create!(user: users(:two))
+    inscrire!(closed, @christophe)
+    closed.update!(facilitator_ids: [ @lea.id ])
     memberships(:one_wallonie).update_column(:role, "member")
 
     assert_empty lire(:participants)["personnes"]

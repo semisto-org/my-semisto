@@ -561,10 +561,10 @@ class User < ApplicationRecord
     if Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
       hub.users.where.not(id: user.id).par_nom
     else
-      mes_projets = ProjectMembership.where(user_id: user.id, project_id: hub.projects.select(:id)).select(:project_id)
-      partages    = ProjectMembership.where(project_id: mes_projets).distinct.pluck(:user_id)
+      my_projects = ProjectMembership.where(user_id: user.id, project_id: hub.projects.select(:id)).select(:project_id)
+      shares    = ProjectMembership.where(project_id: my_projects).distinct.pluck(:user_id)
       admins      = hub.memberships.where(role: "admin").pluck(:user_id)
-      hub.users.where(id: (partages + admins + [ User.nova.id ]).uniq - [ user.id ]).par_nom
+      hub.users.where(id: (shares + admins + [ User.nova.id ]).uniq - [ user.id ]).par_nom
     end
   }
 
@@ -591,8 +591,8 @@ class User < ApplicationRecord
   # composé et pas dans chaque moitié séparément.
   NOM_COMPLET_SQL = "TRIM(BOTH ' ' FROM CONCAT_WS(' ', users.first_name, users.last_name))".freeze
 
-  scope :nom_ou_email_like, ->(motif) {
-    where("#{NOM_COMPLET_SQL} ILIKE :l OR users.email_address ILIKE :l", l: motif)
+  scope :nom_ou_email_like, ->(reason) {
+    where("#{NOM_COMPLET_SQL} ILIKE :l OR users.email_address ILIKE :l", l: reason)
   }
 
   # Square variant used by shared/_avatar (built lazily at render time).

@@ -17,11 +17,11 @@ class InternshipAnnouncement
   end
 
   def self.channel_for(hub)
-    salons = Tool.joins(:project)
+    channels = Tool.joins(:project)
                  .where(kind: "campfire", enabled: true, projects: { hub_id: hub.id, status: "active" })
                  .includes(:root_recording).ordered
                  .select { |t| t.root_recording&.recordable_type == "Campfire" && t.root_recording.status == "active" }
-    named = salons.find { |t| t.name.to_s.casecmp?(CHANNEL_NAME) }
+    named = channels.find { |t| t.name.to_s.casecmp?(CHANNEL_NAME) }
     return named.root_recording.recordable if named
 
     home = hub.poles.find_by(canonical_key: "design_lab")&.projet_maison

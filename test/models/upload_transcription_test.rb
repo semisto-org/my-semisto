@@ -87,12 +87,12 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
   # ── ISC-1294 — LA GARDE EST AU MODÈLE, PAS AU CONTRÔLEUR ──────────────────
 
   test "un non-membre du projet se voit refuser AU MODÈLE" do
-    etranger = User.create!(first_name: "Yann", last_name: "Dupuis", email_address: "yann-#{SecureRandom.hex(4)}@example.com",
+    foreign = User.create!(first_name: "Yann", last_name: "Dupuis", email_address: "yann-#{SecureRandom.hex(4)}@example.com",
                             password: "motdepasse", kind: "human")
-    @hub.memberships.create!(user: etranger, role: "member")
+    @hub.memberships.create!(user: foreign, role: "member")
 
-    Current.user = etranger
-    assert_raises(Project::ReadOnlyAccess) { UploadTranscription.lancer!(upload: @upload, by: etranger) }
+    Current.user = foreign
+    assert_raises(Project::ReadOnlyAccess) { UploadTranscription.lancer!(upload: @upload, by: foreign) }
     assert_equal 0, @upload.transcriptions.count
   end
 
@@ -106,16 +106,16 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
   # ── ISC-1296 — LE DOCUMENT, AU BON ENDROIT ────────────────────────────────
 
   test "le document naît dans le MÊME dossier que le fichier" do
-    dossier = Recording.compose!(bucket: @project, creator: @un, parent: @vault,
+    folder = Recording.compose!(bucket: @project, creator: @un, parent: @vault,
                                  recordable: Vault.new, title: "Interviews")
-    range = deposer("voice-note.webm", parent: dossier)
+    range = deposer("voice-note.webm", parent: folder)
     transcription = UploadTranscription.lancer!(upload: range.recordable, by: @un)
 
     transcription.mark_ready!(lines: [ { "speaker" => "SPEAKER_00", "text" => "Bonjour." } ])
 
     doc = transcription.reload.document
     assert doc.present?, "le document est le produit de la transcription"
-    assert_equal dossier, doc.recording.parent
+    assert_equal folder, doc.recording.parent
     assert_equal @project, doc.recording.bucket
   end
 
@@ -154,10 +154,10 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
       { "speaker" => "SPEAKER_01", "text" => "Ensuite le verger." }
     ])
 
-    corps = transcription.document.body.to_s
-    assert_includes corps, "<strong>Voix 1 :</strong> On commence par la planche nord."
-    assert_includes corps, "<strong>Voix 2 :</strong> D'accord."
-    assert_includes corps, "<strong>Voix 1 :</strong> Ensuite le verger."
+    body = transcription.document.body.to_s
+    assert_includes body, "<strong>Voix 1 :</strong> On commence par la planche nord."
+    assert_includes body, "<strong>Voix 2 :</strong> D'accord."
+    assert_includes body, "<strong>Voix 1 :</strong> Ensuite le verger."
   end
 
   test "une seule voix : des paragraphes, sans le moindre préfixe" do
@@ -166,28 +166,28 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
       { "speaker" => "SPEAKER_00", "text" => "Racheter du compost." }
     ])
 
-    corps = transcription.document.body.to_s
-    assert_not_includes corps, "Voix 1"
-    assert_includes corps, "Note pour demain."
-    assert_includes corps, "Racheter du compost."
+    body = transcription.document.body.to_s
+    assert_not_includes body, "Voix 1"
+    assert_includes body, "Note pour demain."
+    assert_includes body, "Racheter du compost."
   end
 
   test "la première ligne dit d'où vient le texte et ramène au fichier" do
     transcription = pretes_avec([ { "speaker" => "SPEAKER_00", "text" => "Bonjour." } ])
 
-    corps = transcription.document.body.to_s
-    assert_includes corps, "Transcrit automatiquement depuis"
-    assert_includes corps, upload_chemin(@recording)
-    assert_includes corps, "voice-note.webm"
+    body = transcription.document.body.to_s
+    assert_includes body, "Transcrit automatiquement depuis"
+    assert_includes body, upload_chemin(@recording)
+    assert_includes body, "voice-note.webm"
   end
 
   test "le texte du fichier est ÉCHAPPÉ : un nom de fichier est une donnée, pas du HTML" do
     @recording.update!(title: "<script>alert(1)</script>.m4a")
     transcription = pretes_avec([ { "speaker" => "SPEAKER_00", "text" => "<b>gras ?</b>" } ])
 
-    corps = transcription.document.body.to_s
-    assert_not_includes corps, "<script>"
-    assert_not_includes corps, "<b>gras ?</b>"
+    body = transcription.document.body.to_s
+    assert_not_includes body, "<script>"
+    assert_not_includes body, "<b>gras ?</b>"
   end
 
   # ── ISC-1298 — LA FIN PRÉVIENT CELUI QUI ATTEND, UNE FOIS ─────────────────
@@ -212,12 +212,12 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
     end
     assert_equal @recording, Notification.where(kind: "upload_transcript_failed").sole.recording
 
-    autre = deposer("voice-note.webm")
-    seconde = UploadTranscription.lancer!(upload: autre.recordable, by: @un)
+    other = deposer("voice-note.webm")
+    second = UploadTranscription.lancer!(upload: other.recordable, by: @un)
     assert_difference -> { Notification.where(kind: "upload_transcript_unavailable").count }, 1 do
-      seconde.mark_unavailable!(detail: "whisper-cli")
+      second.mark_unavailable!(detail: "whisper-cli")
     end
-    assert_equal autre, Notification.where(kind: "upload_transcript_unavailable").sole.recording
+    assert_equal other, Notification.where(kind: "upload_transcript_unavailable").sole.recording
   end
 
   test "un état terminal reposé sur lui-même ne re-prévient pas" do
@@ -236,11 +236,11 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
 
     Transcribable::FAILURE_CODES.each do |code|
       transcription.update_columns(error_code: code)
-      phrase = I18n.t(transcription.failure_key, locale: :fr)
-      assert_not phrase.start_with?("translation missing"), "le code #{code} n'a pas de phrase"
+      sentence = I18n.t(transcription.failure_key, locale: :fr)
+      assert_not sentence.start_with?("translation missing"), "le code #{code} n'a pas de phrase"
       # Le repli des réunions (« dépose un transcript déjà fait ») n'a AUCUN
       # sens ici : un fichier audio n'a pas cette porte.
-      assert_not_includes phrase, "transcript déjà fait"
+      assert_not_includes sentence, "transcript déjà fait"
     end
 
     transcription.update_columns(error_code: "quelque_chose_de_neuf")
@@ -267,14 +267,14 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
   end
 
   test "retranscrire crée un SECOND document et ne touche pas au premier (D4)" do
-    premiere = pretes_avec([ { "speaker" => "SPEAKER_00", "text" => "Première passe." } ])
-    seconde = pretes_avec([ { "speaker" => "SPEAKER_00", "text" => "Seconde passe." } ])
+    first = pretes_avec([ { "speaker" => "SPEAKER_00", "text" => "Première passe." } ])
+    second = pretes_avec([ { "speaker" => "SPEAKER_00", "text" => "Seconde passe." } ])
 
-    assert_not_equal premiere.document_id, seconde.document_id
+    assert_not_equal first.document_id, second.document_id
     assert_equal 2, @upload.transcriptions.count
-    assert_equal [ seconde.id, premiere.id ], @upload.transcriptions.reload.map(&:id),
+    assert_equal [ second.id, first.id ], @upload.transcriptions.reload.map(&:id),
                  "la plus récente d'abord"
-    assert_includes premiere.reload.document.body.to_s, "Première passe."
+    assert_includes first.reload.document.body.to_s, "Première passe."
   end
 
   # ── ISC-1301 — LE PLAFOND, CELUI DES RÉUNIONS ────────────────────────────
@@ -294,15 +294,15 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
   # ── Isolation hub ────────────────────────────────────────────────────────
 
   test "une transcription ne franchit jamais la frontière du hub : elle suit son fichier" do
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @un)
-    ailleurs.project_memberships.create!(user: @un)
-    coffre = ailleurs.install_tool!(kind: "vault", name: "Docs", creator: @un).root_recording
-    fichier = Recording.compose!(bucket: ailleurs, creator: @un, parent: coffre,
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @un)
+    elsewhere.project_memberships.create!(user: @un)
+    vault = elsewhere.install_tool!(kind: "vault", name: "Docs", creator: @un).root_recording
+    file = Recording.compose!(bucket: elsewhere, creator: @un, parent: vault,
                                  recordable: Upload.new, title: "ailleurs.m4a")
-    fichier.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files/voice-note.webm")),
+    file.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files/voice-note.webm")),
                                    filename: "ailleurs.webm")
 
-    transcription = UploadTranscription.lancer!(upload: fichier.recordable, by: @un)
+    transcription = UploadTranscription.lancer!(upload: file.recordable, by: @un)
     transcription.mark_ready!(lines: [ { "speaker" => "SPEAKER_00", "text" => "Hola." } ])
 
     assert_equal hubs(:catalunya), transcription.document.recording.bucket.hub
@@ -339,9 +339,9 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
       upload.file.reload
     end
 
-    def pretes_avec(lignes, by: @un)
+    def pretes_avec(rows, by: @un)
       transcription = UploadTranscription.lancer!(upload: @upload, by: by)
-      transcription.mark_ready!(lines: lignes)
+      transcription.mark_ready!(lines: rows)
       transcription.reload
     end
 

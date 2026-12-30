@@ -34,14 +34,14 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
   end
 
   test "le point d'accès depuis un projet vit sur l'écran React « Personnes »" do
-    projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin)
-    projet.project_memberships.find_or_create_by!(user: @admin)
-    projet.project_memberships.find_or_create_by!(user: @membre)
+    project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin)
+    project.project_memberships.find_or_create_by!(user: @admin)
+    project.project_memberships.find_or_create_by!(user: @membre)
 
     # L'écran v1 redirige vers React, où chaque autre membre a « Écrire à… »
     # (POST /api/v1/my/messaging/pings, couvert par api_my_messaging_*).
-    get project_people_path(projet)
-    assert_redirected_to "/app/projects/#{projet.id}/people"
+    get project_people_path(project)
+    assert_redirected_to "/app/projects/#{project.id}/people"
   end
 
   # ── L'API n'est pas emportée par le retrait de l'écran ─────────────────────
@@ -50,18 +50,18 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
     conv = PingConversation.one_on_one(hub: @hub, users: [ @admin, @membre ])
     conv.ping_messages.create!(creator: @membre, body: "Depuis l'API")
     token = ApiToken.create!(hub: @hub, user: @admin, name: "test-771")
-    entetes = { "Authorization" => "Bearer #{token.raw_token}" }
+    headers = { "Authorization" => "Bearer #{token.raw_token}" }
 
-    get "/api/v1/pings", headers: entetes
+    get "/api/v1/pings", headers: headers
     assert_response :success
     assert_includes JSON.parse(response.body)["pings"].map { |p| p["id"] }, conv.id
 
-    get "/api/v1/pings/#{conv.id}", headers: entetes
+    get "/api/v1/pings/#{conv.id}", headers: headers
     assert_response :success
     assert_equal "Depuis l'API", JSON.parse(response.body)["messages"].first["body"]
 
     assert_difference -> { PingConversation.count }, 1 do
-      post "/api/v1/pings", headers: entetes, params: { user_ids: [ @tiers.id ], body: "Salut" }
+      post "/api/v1/pings", headers: headers, params: { user_ids: [ @tiers.id ], body: "Salut" }
     end
     assert_response :created
   end
@@ -94,9 +94,9 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
 
   test "un non-admin PEUT pinguer quelqu'un avec qui il partage un projet" do
     Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
-    projet = Project.create!(hub: @hub, name: "Chantier commun", kind: "circle", creator: @admin)
-    projet.project_memberships.find_or_create_by!(user: @membre)
-    projet.project_memberships.find_or_create_by!(user: @tiers)
+    project = Project.create!(hub: @hub, name: "Chantier commun", kind: "circle", creator: @admin)
+    project.project_memberships.find_or_create_by!(user: @membre)
+    project.project_memberships.find_or_create_by!(user: @tiers)
 
     assert User.pingable_by(@membre, @hub).exists?(@tiers.id)
     token = ApiToken.create!(hub: @hub, user: @membre, name: "test-771-partage")

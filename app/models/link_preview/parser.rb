@@ -13,17 +13,17 @@ class LinkPreview::Parser
   DESCRIPTION_MAX = 300
 
   def initialize(html, base:, charset: nil)
-    octets = html.to_s.b
-    @doc = Nokogiri::HTML(octets, nil, self.class.encodage(octets, charset))
+    bytes = html.to_s.b
+    @doc = Nokogiri::HTML(bytes, nil, self.class.encodage(bytes, charset))
     @base = base
   end
 
-  def self.encodage(octets, charset = nil)
-    [ charset, octets.byteslice(0, 2048)[/<meta[^>]+charset\s*=\s*["']?([\w.:-]+)/i, 1] ].each do |nom|
-      encodage = Encoding.find(nom.to_s.strip) rescue nil
-      return encodage.name if encodage && encodage != Encoding::BINARY
+  def self.encodage(bytes, charset = nil)
+    [ charset, bytes.byteslice(0, 2048)[/<meta[^>]+charset\s*=\s*["']?([\w.:-]+)/i, 1] ].each do |name|
+      encoding = Encoding.find(name.to_s.strip) rescue nil
+      return encoding.name if encoding && encoding != Encoding::BINARY
     end
-    octets.dup.force_encoding(Encoding::UTF_8).valid_encoding? ? "UTF-8" : "Windows-1252"
+    bytes.dup.force_encoding(Encoding::UTF_8).valid_encoding? ? "UTF-8" : "Windows-1252"
   end
 
   def meta
@@ -37,27 +37,27 @@ class LinkPreview::Parser
 
   private
 
-  def premier(*noms)
-    noms.each do |nom|
-      noeud = @doc.at_css(%(meta[property="#{nom}"], meta[name="#{nom}"]))
-      valeur = noeud&.[]("content").to_s.strip
-      return valeur if valeur.present?
+  def premier(*names)
+    names.each do |name|
+      node = @doc.at_css(%(meta[property="#{name}"], meta[name="#{name}"]))
+      value = node&.[]("content").to_s.strip
+      return value if value.present?
     end
     nil
   end
 
   def image
-    brute = premier("og:image:secure_url", "og:image", "twitter:image", "twitter:image:src")
-    return nil if brute.blank?
+    raw = premier("og:image:secure_url", "og:image", "twitter:image", "twitter:image:src")
+    return nil if raw.blank?
 
-    absolue = URI.join(@base, brute).to_s
-    absolue.start_with?("http://", "https://") ? absolue : nil
+    absolute = URI.join(@base, raw).to_s
+    absolute.start_with?("http://", "https://") ? absolute : nil
   rescue URI::Error
     nil
   end
 
-  def propre(texte, max)
-    texte = texte.to_s.squish
-    texte.present? ? texte.truncate(max) : nil
+  def propre(text, max)
+    text = text.to_s.squish
+    text.present? ? text.truncate(max) : nil
   end
 end

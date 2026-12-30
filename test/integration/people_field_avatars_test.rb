@@ -26,12 +26,12 @@ class PeopleFieldAvatarsTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-testid=todo-add-assignee-field] template" do |template|
       catalogue = Nokogiri::HTML.fragment(template.first.inner_html)
-      avec = catalogue.at_css("[data-id='#{@user.id}']")
-      sans = catalogue.at_css("[data-id='#{@autre.id}']")
-      assert_match %r{/rails/active_storage/}, avec["data-avatar"]
-      assert_equal "", sans["data-avatar"].to_s
+      with = catalogue.at_css("[data-id='#{@user.id}']")
+      without = catalogue.at_css("[data-id='#{@autre.id}']")
+      assert_match %r{/rails/active_storage/}, with["data-avatar"]
+      assert_equal "", without["data-avatar"].to_s
       # Les initiales de la pastille de secours viennent du nom COMPLET.
-      assert_equal initiales(@user), avec["data-initial"]
+      assert_equal initiales(@user), with["data-initial"]
     end
   end
 

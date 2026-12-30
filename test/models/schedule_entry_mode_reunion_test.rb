@@ -27,11 +27,11 @@ class ScheduleEntryModeReunionTest < ActiveSupport::TestCase
   end
 
   test "une instance de série matérialisée naît elle aussi en mode réunion" do
-    serie = compose_entry("Weekly", 1.day.from_now)
-    serie.update!(recurrence: "weekly", recurrence_role: "series")
-    RecurrenceExpander.expand!(serie, until_date: 1.month.from_now.to_date)
+    series = compose_entry("Weekly", 1.day.from_now)
+    series.update!(recurrence: "weekly", recurrence_role: "series")
+    RecurrenceExpander.expand!(series, until_date: 1.month.from_now.to_date)
 
-    instances = serie.series_instances
+    instances = series.series_instances
     assert instances.any?, "la série doit avoir matérialisé des occurrences"
     assert instances.all?(&:meeting_mode?), "le défaut de la colonne vaut aussi pour les occurrences"
   end
@@ -122,42 +122,42 @@ class ScheduleEntryModeReunionTest < ActiveSupport::TestCase
   test "ISC-1257 — hors mode réunion, plus d'éditions voisines ni de « La dernière fois »" do
     type = @hub.meeting_types.create!(name: "Semisto Day")
     @entry.update!(meeting_type: type)
-    suivante = compose_entry("Semisto Day — hiver", 30.days.from_now)
-    suivante.update!(meeting_type: type)
+    following = compose_entry("Semisto Day — hiver", 30.days.from_now)
+    following.update!(meeting_type: type)
 
-    assert_equal suivante, @entry.next_meeting(@participant)
+    assert_equal following, @entry.next_meeting(@participant)
 
     # De CE côté-ci : l'événement n'est plus une réunion, il n'a pas de lignée —
     # et « La dernière fois » de la suivante, qui se calcule sur `previous_meeting`,
     # ne trouve plus rien à raconter.
     @entry.set_meeting_mode!(false, @organisateur)
     assert_nil @entry.next_meeting(@participant)
-    assert_nil MeetingRecap.for(entry: suivante.reload, viewer: @participant),
+    assert_nil MeetingRecap.for(entry: following.reload, viewer: @participant),
                "une édition sortie du mode réunion n'est plus « la dernière fois » de la suivante"
 
     # De l'AUTRE côté : le voisin sorti du mode réunion disparaît de la liste.
     @entry.set_meeting_mode!(true, @organisateur)
-    suivante.designate_organizers!([ @organisateur.id ])
-    suivante.set_meeting_mode!(false, @organisateur)
+    following.designate_organizers!([ @organisateur.id ])
+    following.set_meeting_mode!(false, @organisateur)
     assert_nil @entry.reload.next_meeting(@participant)
   end
 
   # ── ISC-1259 — les heures se pointent hors réunion, dès que c'est passé ─────
 
   test "ISC-1259 — le pointage collectif a deux régimes" do
-    passe = compose_entry("Journée pépinière", 3.days.ago)
-    passe.update!(ends_at: 3.days.ago + 4.hours)
-    passe.designate_organizers!([ @organisateur.id ])
+    past = compose_entry("Journée pépinière", 3.days.ago)
+    past.update!(ends_at: 3.days.ago + 4.hours)
+    past.designate_organizers!([ @organisateur.id ])
 
     # EN MODE RÉUNION : la règle d'aujourd'hui — passée et jamais démarrée, donc
     # le rattrapage est offert, donc le pointage l'est aussi.
-    assert passe.group_timesheets_available?
+    assert past.group_timesheets_available?
 
     # HORS MODE RÉUNION : `meeting_past?` suffit, et c'est tout le point — il n'y
     # a plus de « Démarrer » sur lequel s'appuyer.
-    passe.set_meeting_mode!(false, @organisateur)
-    assert_not passe.can_record_past_meeting?, "le rattrapage n'existe pas hors mode réunion"
-    assert passe.group_timesheets_available?, "un événement passé se pointe, réunion ou pas"
+    past.set_meeting_mode!(false, @organisateur)
+    assert_not past.can_record_past_meeting?, "le rattrapage n'existe pas hors mode réunion"
+    assert past.group_timesheets_available?, "un événement passé se pointe, réunion ou pas"
   end
 
   test "ISC-1259 — un événement hors mode réunion À VENIR n'ouvre pas le pointage" do
@@ -169,21 +169,21 @@ class ScheduleEntryModeReunionTest < ActiveSupport::TestCase
   # ── ISC-1263 — l'aller-retour ne détruit RIEN ───────────────────────────────
 
   test "ISC-1263 — désactiver puis réactiver retrouve l'ODJ, le transcript et le compte rendu INTACTS" do
-    premier = @entry.agenda_items.create!(kind: "point", title: "Budget", position: 0, duration_minutes: 30)
+    first = @entry.agenda_items.create!(kind: "point", title: "Budget", position: 0, duration_minutes: 30)
     second = @entry.agenda_items.create!(kind: "point", title: "Pépinière", position: 1)
-    AgendaNote.write!(agenda_item: premier, user: @organisateur, html: "<p>Reste 400 €</p>")
+    AgendaNote.write!(agenda_item: first, user: @organisateur, html: "<p>Reste 400 €</p>")
     MeetingTranscript.deposer_json!(entry: @entry, by: @organisateur,
                                     contenu: [ { "speaker" => "A", "text" => "on commence" } ])
     @entry.start_meeting!(@organisateur)
-    @entry.move_to_agenda_item!(premier, @organisateur)
+    @entry.move_to_agenda_item!(first, @organisateur)
     @entry.end_meeting!(@organisateur)
     @entry.write_minutes_by_hand!(@organisateur, "<p>Le compte rendu</p>")
 
-    avant = {
+    before = {
       titres: @entry.agenda_items.ordered.pluck(:title),
       positions: @entry.agenda_items.ordered.pluck(:position),
-      note: premier.reload.note.body.to_plain_text.strip,
-      addressed: premier.addressed_at,
+      note: first.reload.note.body.to_plain_text.strip,
+      addressed: first.addressed_at,
       transcript: @entry.meeting_transcript.lines,
       minutes: @entry.minutes.body.to_plain_text.strip,
       debut: @entry.meeting_started_at,
@@ -195,14 +195,14 @@ class ScheduleEntryModeReunionTest < ActiveSupport::TestCase
     @entry.set_meeting_mode!(true, @organisateur)
     @entry.reload
 
-    assert_equal avant[:titres], @entry.agenda_items.ordered.pluck(:title)
-    assert_equal avant[:positions], @entry.agenda_items.ordered.pluck(:position)
-    assert_equal avant[:note], premier.reload.note.body.to_plain_text.strip
-    assert_equal avant[:addressed], premier.addressed_at
-    assert_equal avant[:transcript], @entry.meeting_transcript.reload.lines
-    assert_equal avant[:minutes], @entry.minutes.body.to_plain_text.strip
-    assert_equal avant[:debut], @entry.meeting_started_at
-    assert_equal avant[:fin], @entry.meeting_ended_at
+    assert_equal before[:titres], @entry.agenda_items.ordered.pluck(:title)
+    assert_equal before[:positions], @entry.agenda_items.ordered.pluck(:position)
+    assert_equal before[:note], first.reload.note.body.to_plain_text.strip
+    assert_equal before[:addressed], first.addressed_at
+    assert_equal before[:transcript], @entry.meeting_transcript.reload.lines
+    assert_equal before[:minutes], @entry.minutes.body.to_plain_text.strip
+    assert_equal before[:debut], @entry.meeting_started_at
+    assert_equal before[:fin], @entry.meeting_ended_at
     assert_equal second.id, @entry.agenda_items.ordered.last.id
   end
 

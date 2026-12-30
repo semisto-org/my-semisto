@@ -79,14 +79,14 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
         }
       end
 
-      courrier = InvitationMailer.invite(User.find_by!(email_address: "anne@example.com"), @hub, @admin,
+      mail = InvitationMailer.invite(User.find_by!(email_address: "anne@example.com"), @hub, @admin,
                                          "On se voit lundi aux 4 Sources pour la mise en route.")
-      corps = corps_de(courrier)
-      assert_equal [ "anne@example.com" ], courrier.to
-      assert_match @hub.name, courrier.subject
-      assert_match @admin.display_name, corps, "l'invitation dit QUI invite"
-      assert_match @hub.name, corps, "…et OÙ"
-      assert_match "On se voit lundi aux 4 Sources", corps, "…et son mot d'accompagnement"
+      body = corps_de(mail)
+      assert_equal [ "anne@example.com" ], mail.to
+      assert_match @hub.name, mail.subject
+      assert_match @admin.display_name, body, "l'invitation dit QUI invite"
+      assert_match @hub.name, body, "…et OÙ"
+      assert_match "On se voit lundi aux 4 Sources", body, "…et son mot d'accompagnement"
     end
   end
 
@@ -95,8 +95,8 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
       post hub_settings_people_path, params: {
         invitees: [ { name: "Anne Dubois", email_address: "anne@example.com" } ], role: "member"
       }
-      courrier = InvitationMailer.invite(User.find_by!(email_address: "anne@example.com"), @hub, @admin, nil)
-      assert_match @admin.display_name, corps_de(courrier)
+      mail = InvitationMailer.invite(User.find_by!(email_address: "anne@example.com"), @hub, @admin, nil)
+      assert_match @admin.display_name, corps_de(mail)
     end
   end
 
@@ -143,31 +143,31 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   test "cocher des projets y pose les nouveaux venus" do
     anne = invite!("anne@example.com")
     luc = invite!("luc@example.com")
-    verger = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @admin)
+    orchard = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @admin)
     cursus = Project.create!(hub: @hub, name: "Cursus 2027", kind: "circle", creator: @admin)
-    dehors = Project.create!(hub: @hub, name: "Pas coché", kind: "circle", creator: @admin)
+    outside = Project.create!(hub: @hub, name: "Pas coché", kind: "circle", creator: @admin)
 
     post hub_settings_invitation_assignments_path,
-         params: { user_ids: [ anne.id, luc.id ], project_ids: [ verger.id, cursus.id ] }
+         params: { user_ids: [ anne.id, luc.id ], project_ids: [ orchard.id, cursus.id ] }
     assert_redirected_to hub_settings_people_path
 
-    [ verger, cursus ].each do |projet|
-      assert_includes projet.members, anne
-      assert_includes projet.members, luc
+    [ orchard, cursus ].each do |project|
+      assert_includes project.members, anne
+      assert_includes project.members, luc
     end
-    assert_not_includes dehors.members, anne
+    assert_not_includes outside.members, anne
   end
 
   # La porte à ne pas laisser ouverte : cet écran ne doit pas servir à glisser
   # n'importe quel compte du réseau dans les projets de ce hub.
   test "un user_id forgé hors du hub est ignoré" do
-    etranger = User.create!(full_name: "Étranger", email_address: "etranger@example.com", password: SecureRandom.hex(16))
-    projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @admin)
+    foreign = User.create!(full_name: "Étranger", email_address: "etranger@example.com", password: SecureRandom.hex(16))
+    project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @admin)
 
     post hub_settings_invitation_assignments_path,
-         params: { user_ids: [ etranger.id ], project_ids: [ projet.id ] }
+         params: { user_ids: [ foreign.id ], project_ids: [ project.id ] }
 
-    assert_not_includes projet.members, etranger
+    assert_not_includes project.members, foreign
   end
 
   test "un non-admin n'atteint pas l'étape d'affectation" do
@@ -185,18 +185,18 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # minutes du jeton de reset de Rails lui livraient un lien déjà mort.
   test "le lien d'invitation ouvre encore l'écran neuf jours après l'envoi" do
     travel_to APRES do
-      jeton = invite!("anne@example.com").invitation_token
+      token = invite!("anne@example.com").invitation_token
       travel 9.days
-      get edit_password_path(jeton)
+      get edit_password_path(token)
       assert_response :success
     end
   end
 
   test "le lien d'invitation ne pose plus de mot de passe passé dix jours" do
     travel_to APRES do
-      jeton = invite!("anne@example.com").invitation_token
+      token = invite!("anne@example.com").invitation_token
       travel 10.days + 1.minute
-      get edit_password_path(jeton)
+      get edit_password_path(token)
       assert_response :success
       assert_select "h1", "Ce lien a expiré"
       assert_select "[data-testid=resend-invitation]", 1
@@ -207,11 +207,11 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # est dans la charge utile du jeton, poser le mot de passe le tue.
   test "le lien d'invitation ne sert qu'une fois" do
     travel_to APRES do
-      jeton = invite!("anne@example.com").invitation_token
-      put password_path(jeton), params: { password: "motdepasse", password_confirmation: "motdepasse" }
+      token = invite!("anne@example.com").invitation_token
+      put password_path(token), params: { password: "motdepasse", password_confirmation: "motdepasse" }
       assert_redirected_to %r{/session/new\?.*with=password}
 
-      get edit_password_path(jeton)
+      get edit_password_path(token)
       assert_redirected_to new_session_path
       follow_redirect!
       assert_select "div", /déjà actif/, "on ne renvoie pas vers « mot de passe oublié » un compte qui existe"
@@ -226,13 +226,13 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # mot de passe jamais posé peut être « oublié ».
   test "un clic sur le lien périmé suffit à en recevoir un neuf" do
     travel_to APRES do
-      jeton = invite!("anne@example.com").invitation_token
+      token = invite!("anne@example.com").invitation_token
       travel 10.days + 1.minute
-      get edit_password_path(jeton)
+      get edit_password_path(token)
 
       assert_enqueued_email_with PasswordsMailer, :reset,
                                  args: [ User.find_by!(email_address: "anne@example.com"), { from_admin: true } ] do
-        post resend_password_path(jeton)
+        post resend_password_path(token)
       end
       assert_redirected_to new_session_path
       follow_redirect!
@@ -243,11 +243,11 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # Le lien reposté est un vrai lien neuf : il rouvre l'écran du mot de passe.
   test "le lien reposté remet la personne sur les rails" do
     travel_to APRES do
-      invitee = invite!("anne@example.com")
+      invited = invite!("anne@example.com")
       travel 10.days + 1.minute
-      post resend_password_path(invitee.invitation_token)
+      post resend_password_path(invited.invitation_token)
 
-      get edit_password_path(invitee.reload.invitation_token)
+      get edit_password_path(invited.reload.invitation_token)
       assert_response :success
       assert_select "h1", /\ABonjour/
     end
@@ -267,8 +267,8 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
 
   test "l'email d'invitation annonce la durée qu'il a vraiment" do
     travel_to APRES do
-      courrier = InvitationMailer.invite(invite!("anne@example.com"), @hub, @admin, nil)
-      assert_match "10 jours", corps_de(courrier)
+      mail = InvitationMailer.invite(invite!("anne@example.com"), @hub, @admin, nil)
+      assert_match "10 jours", corps_de(mail)
     end
   end
 
@@ -277,8 +277,8 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # Un mail multipart : `body.to_s` ne rend que le conteneur MIME. On lit les
   # DEUX parts, pour que la version texte soit couverte comme la version HTML —
   # c'est celle que voient les clients qui refusent le HTML.
-  def corps_de(courrier)
-    courrier.parts.presence&.map { |p| p.body.to_s }&.join("\n") || courrier.body.to_s
+  def corps_de(mail)
+    mail.parts.presence&.map { |p| p.body.to_s }&.join("\n") || mail.body.to_s
   end
 
   def invite!(email)

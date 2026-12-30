@@ -64,12 +64,12 @@ class VaultBulk
 
   # La couleur n'existe que sur les dossiers ; le reste de la sélection est
   # ignoré sans bruit. `nil` retire la couleur.
-  def color(selection, valeur)
-    valeur = valeur.to_s.presence
-    return 0 unless valeur.nil? || Vault::COLORS.include?(valeur)
+  def color(selection, value)
+    value = value.to_s.presence
+    return 0 unless value.nil? || Vault::COLORS.include?(value)
 
     selection.to_a.select { |recording| recording.recordable_type == "Vault" }
-             .count { |recording| recording.recordable.update(color: valeur) }
+             .count { |recording| recording.recordable.update(color: value) }
   end
 
   # Réutilise l'archive zip du coffre (ISC-158), restreinte à la sélection.

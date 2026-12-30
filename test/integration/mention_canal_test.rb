@@ -62,8 +62,8 @@ class MentionCanalTest < ActionDispatch::IntegrationTest
 
     get mentions_path(campfire_id: @salon.id)
     assert_response :success
-    premier = css_select("lexxy-prompt-item").first
-    assert_includes premier.to_html, "@canal"
-    assert_includes premier.to_html, "prévient tout le canal"
+    first = css_select("lexxy-prompt-item").first
+    assert_includes first.to_html, "@canal"
+    assert_includes first.to_html, "prévient tout le canal"
   end
 end

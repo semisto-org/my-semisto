@@ -24,11 +24,11 @@ module Api
           render_error("not_pending", :unprocessable_content, messages: [ e.message ])
         end
 
-        def redemption_json(bon)
-          { id: bon.id, code: bon.code, status: bon.status, outlet_id: bon.outlet_id, title: bon.title,
-            pole: bon.outlet.pole.label, member_id: bon.member_id, member: bon.member.name,
-            quantity: bon.quantity, unit_price_cents: bon.unit_price_cents, amount_cents: bon.amount_cents,
-            created_at: bon.created_at, honored_at: bon.honored_at, cancelled_at: bon.cancelled_at }
+        def redemption_json(voucher)
+          { id: voucher.id, code: voucher.code, status: voucher.status, outlet_id: voucher.outlet_id, title: voucher.title,
+            pole: voucher.outlet.pole.label, member_id: voucher.member_id, member: voucher.member.name,
+            quantity: voucher.quantity, unit_price_cents: voucher.unit_price_cents, amount_cents: voucher.amount_cents,
+            created_at: voucher.created_at, honored_at: voucher.honored_at, cancelled_at: voucher.cancelled_at }
         end
       end
     end

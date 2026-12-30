@@ -35,8 +35,8 @@ class AcademioPromoCodesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un code d'un autre hub n'est pas joignable" do
-    ailleurs = hubs(:catalunya).promo_codes.create!(code: "ELSEWHERE", discount_kind: "percent", percent_off: 10)
-    get edit_academio_promo_code_path(ailleurs)
+    elsewhere = hubs(:catalunya).promo_codes.create!(code: "ELSEWHERE", discount_kind: "percent", percent_off: 10)
+    get edit_academio_promo_code_path(elsewhere)
     assert_response :not_found
   end
 

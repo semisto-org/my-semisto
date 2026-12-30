@@ -24,9 +24,9 @@ class ProjectChatButtonSystemTest < ApplicationSystemTestCase
     FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
     page.save_screenshot(Rails.root.join("tmp/screenshots/chat-projet-desktop.png").to_s)
 
-    salon = @projet.salons.first
-    find("[data-testid='project-chat-salon-#{salon.id}']").click
-    assert_current_path Messagerie::Liens.salon(salon.root_recording)
+    channel = @projet.salons.first
+    find("[data-testid='project-chat-salon-#{channel.id}']").click
+    assert_current_path Messagerie::Liens.salon(channel.root_recording)
   end
 
   test "à 390 px, le bouton et son menu restent dans l'écran" do
@@ -34,9 +34,9 @@ class ProjectChatButtonSystemTest < ApplicationSystemTestCase
       visit project_path(@projet, ancienne: 1)
       find("[data-testid='project-chat-menu-trigger']").click
       find("[data-testid='project-chat-panel']", visible: true)
-      boite = page.evaluate_script("(() => { const r = document.querySelector('[data-testid=project-chat-panel]').getBoundingClientRect(); return [r.left, r.right] })()")
-      assert_operator boite[0], :>=, 0
-      assert_operator boite[1], :<=, 390
+      box = page.evaluate_script("(() => { const r = document.querySelector('[data-testid=project-chat-panel]').getBoundingClientRect(); return [r.left, r.right] })()")
+      assert_operator box[0], :>=, 0
+      assert_operator box[1], :<=, 390
       page.save_screenshot(Rails.root.join("tmp/screenshots/chat-projet-mobile.png").to_s)
     end
   end

@@ -45,13 +45,13 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
     get "/api/v1/recordings/#{id}", headers: @auth
     assert_response :success
 
-    ligne = JSON.parse(response.body).dig("recording", "timesheet")
-    assert_not_nil ligne, "un recording Timesheet doit porter son bloc `timesheet`"
-    assert_equal "Semisto Day", ligne["description"]
-    assert_equal Date.current.to_s, ligne["worked_on"]
-    assert_equal 6.0, ligne["hours"]
-    assert_equal true, ligne["billable"]
-    assert_equal @user.id, ligne["user_id"]
+    row = JSON.parse(response.body).dig("recording", "timesheet")
+    assert_not_nil row, "un recording Timesheet doit porter son bloc `timesheet`"
+    assert_equal "Semisto Day", row["description"]
+    assert_equal Date.current.to_s, row["worked_on"]
+    assert_equal 6.0, row["hours"]
+    assert_equal true, row["billable"]
+    assert_equal @user.id, row["user_id"]
   end
 
   test "le bloc `timesheet` ne se pose QUE sur les recordings Timesheet" do
@@ -73,10 +73,10 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
   end
 
   test "le schéma OpenAPI documente la note de la ligne" do
-    bloc = OpenapiGenerator.call.dig("components", "schemas", "Recording", "properties", "timesheet")
+    block = OpenapiGenerator.call.dig("components", "schemas", "Recording", "properties", "timesheet")
 
-    assert_not_nil bloc, "le bloc `timesheet` doit être documenté dans le schéma Recording"
-    assert_equal Timesheet::NOTE_MAX, bloc.dig("properties", "description", "maxLength")
+    assert_not_nil block, "le bloc `timesheet` doit être documenté dans le schéma Recording"
+    assert_equal Timesheet::NOTE_MAX, block.dig("properties", "description", "maxLength")
   end
 
   # ── ISC-1238 (#1242) — les heures hors forfait par l'API ───────────────────
@@ -93,9 +93,9 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
     assert Timesheet.order(:created_at).last.beyond_package?
 
     get "/api/v1/recordings/#{id}", headers: @auth
-    ligne = JSON.parse(response.body).dig("recording", "timesheet")
-    assert_equal true, ligne["beyond_package"]
-    assert_equal true, ligne["billable"], "le hors-forfait qualifie une heure facturable, il ne l'exclut pas"
+    row = JSON.parse(response.body).dig("recording", "timesheet")
+    assert_equal true, row["beyond_package"]
+    assert_equal true, row["billable"], "le hors-forfait qualifie une heure facturable, il ne l'exclut pas"
   end
 
   test "sans `beyond_package`, la ligne n'est pas hors forfait" do
@@ -119,9 +119,9 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :unprocessable_content
-    corps = JSON.parse(response.body)
-    assert_equal "invalid", corps.dig("error", "code")
-    assert_match(/facturable/, Array(corps.dig("error", "messages")).join(" "))
+    body = JSON.parse(response.body)
+    assert_equal "invalid", body.dig("error", "code")
+    assert_match(/facturable/, Array(body.dig("error", "messages")).join(" "))
   end
 
   test "`/my/timesheets` expose la nature complète de chaque ligne" do
@@ -135,9 +135,9 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/timesheets", headers: @auth
     assert_response :success
 
-    ligne = JSON.parse(response.body)["timesheets"].first
-    assert_equal true, ligne["beyond_package"]
-    assert_equal true, ligne["billable"]
+    row = JSON.parse(response.body)["timesheets"].first
+    assert_equal true, row["beyond_package"]
+    assert_equal true, row["billable"]
     # Le total ne SOUSTRAIT pas les heures hors forfait : elles sont travaillées.
     assert_equal 4.0, JSON.parse(response.body)["total_hours"]
   end
@@ -145,13 +145,13 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
   test "l'OpenAPI généré montre `beyond_package`, en lecture et en écriture" do
     spec = OpenapiGenerator.call
 
-    lecture = spec.dig("components", "schemas", "Recording", "properties", "timesheet", "properties", "beyond_package")
-    assert_not_nil lecture, "la lecture doit documenter `beyond_package`"
-    assert_equal "boolean", lecture["type"]
+    reading = spec.dig("components", "schemas", "Recording", "properties", "timesheet", "properties", "beyond_package")
+    assert_not_nil reading, "la lecture doit documenter `beyond_package`"
+    assert_equal "boolean", reading["type"]
 
-    ecriture = spec.dig("paths", "/recordings", "post", "parameters").find { |p| p["name"] == "beyond_package" }
-    assert_not_nil ecriture, "l'écriture doit documenter `beyond_package`"
-    assert_match(/billable/, ecriture["description"])
+    writing = spec.dig("paths", "/recordings", "post", "parameters").find { |p| p["name"] == "beyond_package" }
+    assert_not_nil writing, "l'écriture doit documenter `beyond_package`"
+    assert_match(/billable/, writing["description"])
   end
 
   # La garde de la corbeille vaut à l'API comme à l'écran : un jeton n'ouvre
@@ -160,10 +160,10 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
     pointer_par_jeton!(description: "à moi")
     rec = Recording.find(JSON.parse(response.body).dig("recording", "id"))
 
-    membre = users(:two)
-    @project.project_memberships.find_or_create_by!(user: membre)
-    jeton = ApiToken.create!(user: membre, hub: @hub, name: "test membre")
-    delete "/api/v1/recordings/#{rec.id}", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    member = users(:two)
+    @project.project_memberships.find_or_create_by!(user: member)
+    token = ApiToken.create!(user: member, hub: @hub, name: "test membre")
+    delete "/api/v1/recordings/#{rec.id}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "not_trashable", JSON.parse(response.body).dig("error", "code")
     assert_equal "active", rec.reload.status

@@ -33,17 +33,17 @@ class PlanMarkerPaletteTest < ActionDispatch::IntegrationTest
   end
 
   test "an item from another project is refused at the spine" do
-    autre = Project.create!(hub: @hub, name: "Autre jardin", kind: "design", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    racine = autre.install_tool!(kind: "palette", name: "Palette", creator: @user).root_recording
-    etranger = Recording.compose!(bucket: autre, creator: @user, parent: racine,
+    other = Project.create!(hub: @hub, name: "Autre jardin", kind: "design", creator: @user)
+    other.project_memberships.create!(user: @user)
+    root = other.install_tool!(kind: "palette", name: "Palette", creator: @user).root_recording
+    foreign = Recording.compose!(bucket: other, creator: @user, parent: root,
                                   recordable: PaletteItem.new(strata: "shrub", name: "Ribes nigrum"),
                                   title: "Ribes nigrum").recordable
 
     assert_no_difference -> { PlantMarker.count } do
       post concept_plant_markers_path(@plan),
            params: { plant_marker: { x: 0.1, y: 0.1, species_name: "Cassis",
-                                     palette_item_id: etranger.id } }
+                                     palette_item_id: foreign.id } }
     end
     assert_redirected_to concept_path(@plan)
   end

@@ -165,7 +165,7 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     agreement = @hub.experience_agreements.create!(body: "Article 1.")
     julien = trainer!
     anne = trainer!(email: "anne@example.com")
-    pj = @hub.experience_proposals.new(proposal_params.merge(experience_trainer: julien)).tap { |p| p.accept_agreement!(agreement) }.tap(&:save!)
+    attachment = @hub.experience_proposals.new(proposal_params.merge(experience_trainer: julien)).tap { |p| p.accept_agreement!(agreement) }.tap(&:save!)
     pa = @hub.experience_proposals.new(proposal_params(title: "Taille").merge(experience_trainer: anne)).tap { |p| p.accept_agreement!(agreement) }.tap(&:save!)
 
     get academio_experience_slots_path(year: 2027)
@@ -177,9 +177,9 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     assert_equal 2, response.body.scan("Pas encore membre").size
 
     assert_enqueued_emails 2 do
-      post select_academio_experience_proposal_path(pj)
+      post select_academio_experience_proposal_path(attachment)
     end
-    activity = pj.reload.project
+    activity = attachment.reload.project
     assert_redirected_to project_path(activity)
     assert_equal "declined", pa.reload.status
     assert_equal "assigned", @slot.reload.status
@@ -194,10 +194,10 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     coordination!
     agreement = @hub.experience_agreements.create!(body: "Article 1.")
     julien = trainer!
-    pj = @hub.experience_proposals.new(proposal_params.merge(experience_trainer: julien)).tap { |p| p.accept_agreement!(agreement) }.tap(&:save!)
+    attachment = @hub.experience_proposals.new(proposal_params.merge(experience_trainer: julien)).tap { |p| p.accept_agreement!(agreement) }.tap(&:save!)
 
     assert_difference -> { MembershipFee.count }, 1 do
-      post select_academio_experience_proposal_path(pj)
+      post select_academio_experience_proposal_path(attachment)
     end
     julien.reload
     fee = julien.enrollment.next_pending_fee
@@ -207,7 +207,7 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     assert_equal :requested, julien.membership_state
     refute julien.asbl_member?
 
-    mail = ExperienceMailer.proposal_decided(pj.reload)
+    mail = ExperienceMailer.proposal_decided(attachment.reload)
     assert_includes mail.text_part.body.to_s, "Payer ma cotisation : http://"
     assert_includes mail.html_part.body.to_s, fee.pending_payment.pay_token
 
@@ -223,7 +223,7 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     fee.update!(status: "paid", paid_at: Time.current)
     assert_equal :member, julien.reload.membership_state
     assert_nil Experience::MembershipRequest.new(julien).call
-    refute_includes ExperienceMailer.proposal_decided(pj).text_part.body.to_s, "cotisation"
+    refute_includes ExperienceMailer.proposal_decided(attachment).text_part.body.to_s, "cotisation"
   end
 
   test "décliner une proposition prévient le formateur ; une proposition d'un autre hub est introuvable" do
@@ -239,12 +239,12 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     post select_academio_experience_proposal_path(p)
     assert_equal "selected", p.reload.status
 
-    ailleurs = hubs(:catalunya)
-    type = ailleurs.training_types.create!(name: "Experience", experience: true)
-    slot = ailleurs.experience_slots.create!(training_type: type, date: Date.new(2027, 3, 13), start_time: "09:30", end_time: "15:30")
-    contact = ailleurs.contacts.create!(kind: "person", first_name: "Pau", email: "pau@example.com")
-    foreign = ailleurs.experience_proposals.new(proposal_params(experience_slot_id: slot.id).merge(experience_trainer: ExperienceTrainer.for_contact!(hub: ailleurs, contact: contact)))
-    foreign.accept_agreement!(ailleurs.experience_agreements.create!(body: "Art."))
+    elsewhere = hubs(:catalunya)
+    type = elsewhere.training_types.create!(name: "Experience", experience: true)
+    slot = elsewhere.experience_slots.create!(training_type: type, date: Date.new(2027, 3, 13), start_time: "09:30", end_time: "15:30")
+    contact = elsewhere.contacts.create!(kind: "person", first_name: "Pau", email: "pau@example.com")
+    foreign = elsewhere.experience_proposals.new(proposal_params(experience_slot_id: slot.id).merge(experience_trainer: ExperienceTrainer.for_contact!(hub: elsewhere, contact: contact)))
+    foreign.accept_agreement!(elsewhere.experience_agreements.create!(body: "Art."))
     foreign.save!
     post decline_academio_experience_proposal_path(foreign)
     assert_response :not_found

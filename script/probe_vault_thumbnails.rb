@@ -7,29 +7,29 @@
 # non terminée) justifie de mesurer.
 VAULT_ID = Integer(ENV.fetch("VAULT_ID", "5380"))
 
-racine = Recording.find_by(id: VAULT_ID)
-abort "Recording #{VAULT_ID} introuvable" if racine.nil?
-puts "COFFRE: ##{racine.id} #{racine.title.inspect} (#{racine.recordable_type}) — projet #{racine.bucket&.name.inspect}"
+root = Recording.find_by(id: VAULT_ID)
+abort "Recording #{VAULT_ID} introuvable" if root.nil?
+puts "COFFRE: ##{root.id} #{root.title.inspect} (#{root.recordable_type}) — projet #{root.bucket&.name.inspect}"
 
 # Tous les Uploads sous ce coffre, dossiers compris.
-ids = [ racine.id ]
-niveau = [ racine.id ]
-until niveau.empty?
-  niveau = Recording.where(parent_id: niveau).pluck(:id)
-  ids.concat(niveau)
+ids = [ root.id ]
+level = [ root.id ]
+until level.empty?
+  level = Recording.where(parent_id: level).pluck(:id)
+  ids.concat(level)
 end
 uploads = Recording.where(parent_id: ids, recordable_type: "Upload").includes(:recordable)
 puts "UPLOADS: #{uploads.size}"
 
-compte = Hash.new(0)
-exemples = Hash.new { |h, k| h[k] = [] }
+account = Hash.new(0)
+examples = Hash.new { |h, k| h[k] = [] }
 
 uploads.each do |r|
   up = r.recordable
   f = up&.file
   unless f&.attached?
-    compte[:sans_piece_jointe] += 1
-    exemples[:sans_piece_jointe] << r.title
+    account[:sans_piece_jointe] += 1
+    examples[:sans_piece_jointe] << r.title
     next
   end
   blob = f.blob
@@ -38,19 +38,19 @@ uploads.each do |r|
   rescue StandardError => e
     "ERREUR:#{e.class}"
   end
-  cle = [
+  key = [
     blob.content_type,
     f.representable? ? "representable" : "NON-representable",
     present == true ? "octets-presents" : "OCTETS-ABSENTS(#{present})"
   ].join(" | ")
-  compte[cle] += 1
-  exemples[cle] << "#{r.title} (#{blob.filename})" if exemples[cle].size < 3
+  account[key] += 1
+  examples[key] << "#{r.title} (#{blob.filename})" if examples[key].size < 3
 end
 
 puts "\n=== RÉPARTITION ==="
-compte.sort_by { |_, n| -n }.each do |cle, n|
-  puts format("%4d  %s", n, cle)
-  exemples[cle].each { |e| puts "        ex. #{e}" }
+account.sort_by { |_, n| -n }.each do |key, n|
+  puts format("%4d  %s", n, key)
+  examples[key].each { |e| puts "        ex. #{e}" }
 end
 
 puts "\n=== TÉMOIN : un avatar, qui LUI s'affiche ==="

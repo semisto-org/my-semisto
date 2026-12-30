@@ -123,54 +123,54 @@ module Accueil
       tallies = hubs.map { |h| UnreadTally.for(user, h) }
       messages = tallies.sum { |t| t.pings + t.chats }
       directs = tallies.sum(&:pings)
-      taches = taches_ouvertes
-      du_jour = taches.select { |t| t[:due_on] && t[:due_on] <= today }
-      prioritaires = taches_prioritaires.reject { |t| du_jour.any? { |d| d[:id] == t[:id] } }
-      montrees = (du_jour + prioritaires).first(TACHES_MAX)
+      tasks = taches_ouvertes
+      of_the_day = tasks.select { |t| t[:due_on] && t[:due_on] <= today }
+      priority = taches_prioritaires.reject { |t| of_the_day.any? { |d| d[:id] == t[:id] } }
+      shown = (of_the_day + priority).first(TACHES_MAX)
       mentions = mentions_non_lues
-      waiting = waiting_on_me(shown: montrees.map { _1[:id] })
+      waiting = waiting_on_me(shown: shown.map { _1[:id] })
 
-      bloc = {
+      block = {
         messages_non_lus: messages,
         messages_directs: directs,
-        taches_du_jour: montrees,
-        taches_pour_aujourdhui: du_jour.size,
-        taches_en_retard: du_jour.count { |t| t[:due_on] < today },
-        taches_ouvertes: taches.size,
-        autres_taches: (taches.map { _1[:id] } - montrees.map { _1[:id] }).size,
+        taches_du_jour: shown,
+        taches_pour_aujourdhui: of_the_day.size,
+        taches_en_retard: of_the_day.count { |t| t[:due_on] < today },
+        taches_ouvertes: tasks.size,
+        autres_taches: (tasks.map { _1[:id] } - shown.map { _1[:id] }).size,
         mentions: mentions,
         mentions_non_lues: mentions_a_lire.count,
         waiting: waiting.first(WAITING_MAX),
         waiting_others: [ waiting.size - WAITING_MAX, 0 ].max
       }
-      vide = messages.zero? && montrees.empty? && mentions.empty? && waiting.empty? && taches.empty?
-      vide ? nil : bloc
+      empty = messages.zero? && shown.empty? && mentions.empty? && waiting.empty? && tasks.empty?
+      empty ? nil : block
     end
 
     # ── 2. Ta semaine ────────────────────────────────────────────────────────
     def semaine
       return nil unless team_session?
 
-      debut = now.beginning_of_day
-      fin = (now + HORIZON).end_of_day
+      start = now.beginning_of_day
+      finish = (now + HORIZON).end_of_day
       # Bornée en SQL : les participations s'accumulent au fil des ans.
       mine = ScheduleEntryParticipant.where(user: user).select(:schedule_entry_id)
-      ids = ScheduleEntry.where(starts_at: debut..fin)
+      ids = ScheduleEntry.where(starts_at: start..finish)
                          .where("schedule_entries.id IN (?) OR schedule_entries.id IN (?)", mine, registered_entry_ids)
                          .pluck(:id)
       return nil if ids.empty?
 
-      evenements = hubs.flat_map do |hub|
+      events = hubs.flat_map do |hub|
         Recording.visible_to(user, hub).active
                  .not_in_cancelled_activity
                  .without_series_rules
                  .where(recordable_type: "ScheduleEntry", recordable_id: ids)
                  .preload(:bucket, recordable: %i[agenda_items organizers participants])
-                 .select { |r| r.recordable.starts_at&.between?(debut, fin) }
+                 .select { |r| r.recordable.starts_at&.between?(start, finish) }
                  .map { |r| evenement(r, hub) }
       end
-      liste = evenements.uniq { _1[:id] }.sort_by { |e| e[:starts_at] }.first(EVENEMENTS_MAX)
-      liste.empty? ? nil : liste
+      list = events.uniq { _1[:id] }.sort_by { |e| e[:starts_at] }.first(EVENEMENTS_MAX)
+      list.empty? ? nil : list
     end
 
     # ── 3. Tes projets ───────────────────────────────────────────────────────
@@ -178,22 +178,22 @@ module Accueil
       return nil unless team_session?
 
       ids = ProjectMembership.where(user: user).select(:project_id)
-      projets = Project.where(id: ids, hub_id: hubs.map(&:id)).active.where(is_template: false).includes(:hub).to_a
-      return nil if projets.empty?
+      projects = Project.where(id: ids, hub_id: hubs.map(&:id)).active.where(is_template: false).includes(:hub).to_a
+      return nil if projects.empty?
 
-      depuis = now - FRAICHEUR_PROJETS
-      compte = Event.where(bucket_id: projets.map(&:id), created_at: depuis..)
+      from = now - FRAICHEUR_PROJETS
+      account = Event.where(bucket_id: projects.map(&:id), created_at: from..)
                     .where.not(actor_id: user.id)
                     .group(:bucket_id).count
-      dernier = Event.where(bucket_id: compte.keys).where.not(actor_id: user.id)
+      last = Event.where(bucket_id: account.keys).where.not(actor_id: user.id)
                      .group(:bucket_id).maximum(:created_at)
 
-      shown = projets.select { |p| compte[p.id].to_i.positive? }
-                     .sort_by { |p| -dernier[p.id].to_i }
+      shown = projects.select { |p| account[p.id].to_i.positive? }
+                     .sort_by { |p| -last[p.id].to_i }
                      .first(PROJETS_MAX)
-      moves = details(shown, depuis)
-      liste = shown.map { |p| { id: p.id, name: p.name, hub_id: p.hub_id, evenements: compte[p.id], dernier: dernier[p.id]&.iso8601, detail: moves[p.id] || [] } }
-      { a_bouge: liste, total: projets.size }
+      moves = details(shown, from)
+      list = shown.map { |p| { id: p.id, name: p.name, hub_id: p.hub_id, evenements: account[p.id], dernier: last[p.id]&.iso8601, detail: moves[p.id] || [] } }
+      { a_bouge: list, total: projects.size }
     end
 
     # ── 4. La vie du hub ─────────────────────────────────────────────────────
@@ -528,13 +528,13 @@ module Accueil
     def notebooks
       return nil unless member && hubs_projecto.any? && (@impersonation || member.asbl_member?)
 
-      Carnet.visible_to(member).recent_first.includes(:authors).with_attached_pdf.limit(AccueilMembre::NOTEBOOKS).map { |carnet|
+      Carnet.visible_to(member).recent_first.includes(:authors).with_attached_pdf.limit(AccueilMembre::NOTEBOOKS).map { |notebook|
         {
-          id: carnet.id,
-          title: carnet.title,
-          authors: carnet.authors.any? ? I18n.t("carnets.by", names: carnet.author_names.to_sentence) : nil,
-          cover: carnet.cover_available? ? "/my/notebooks/#{carnet.id}/cover" : nil,
-          url: "/app/member/notebooks/#{carnet.id}"
+          id: notebook.id,
+          title: notebook.title,
+          authors: notebook.authors.any? ? I18n.t("carnets.by", names: notebook.author_names.to_sentence) : nil,
+          cover: notebook.cover_available? ? "/my/notebooks/#{notebook.id}/cover" : nil,
+          url: "/app/member/notebooks/#{notebook.id}"
         }
       }.presence
     end

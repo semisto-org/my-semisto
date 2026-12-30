@@ -41,10 +41,10 @@ class Administratio::TvaController < Administratio::BaseController
     @years = ClientListing.years_for(current_hub)
     # 2026-10-22 — l'année du listing est celle de l'exercice de la barre ; une
     # année demandée l'emmène avec elle.
-    annee = params[:year].presence&.to_i
-    aligner_exercice_sur(annee)
-    annee ||= (exercice_periode && exercice_annee) || ClientListing.default_year
-    @listing = ClientListing.new(current_hub, annee, structure: @structure)
+    year = params[:year].presence&.to_i
+    aligner_exercice_sur(year)
+    year ||= (exercice_periode && exercice_annee) || ClientListing.default_year
+    @listing = ClientListing.new(current_hub, year, structure: @structure)
     respond_to do |format|
       # La page est celle de l'écran React (l'année et la structure que la garde a retenues) ;
       # le fichier XML reste servi ici.
@@ -115,13 +115,13 @@ class Administratio::TvaController < Administratio::BaseController
     @structure = @structures.find_by(id: params[:structure_id]) || Structure.default_for(current_hub)
     # 2026-10-22 — les trimestres de l'exercice de la barre. Un trimestre demandé
     # par lien (échéance de l'accueil) emmène l'exercice avec lui.
-    demande = VatReturn::Quarter.from_key(params[:quarter])
-    aligner_exercice_sur(demande&.year)
-    exercice = exercice_periode
-    tous = VatReturn.quarters_for(current_hub)
-    tous |= [ demande ] if demande
-    @quarters = tous.select { |q| exercice.nil? || exercice.cover?(q.range.first) }
-    @quarter = demande || [ VatReturn.default_quarter ].find { |q| @quarters.include?(q) } || @quarters.first || VatReturn.default_quarter
+    request = VatReturn::Quarter.from_key(params[:quarter])
+    aligner_exercice_sur(request&.year)
+    fiscal_year = exercice_periode
+    all = VatReturn.quarters_for(current_hub)
+    all |= [ request ] if request
+    @quarters = all.select { |q| fiscal_year.nil? || fiscal_year.cover?(q.range.first) }
+    @quarter = request || [ VatReturn.default_quarter ].find { |q| @quarters.include?(q) } || @quarters.first || VatReturn.default_quarter
     @vat = VatReturn.new(current_hub, @quarter, structure: @structure)
   end
 

@@ -23,28 +23,28 @@ class TranscriptionChainTest < ActiveSupport::TestCase
 
   test "un binaire PRÉSENT et exécutable qui ne démarre pas compte comme manquant" do
     avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) do
-      manquants = Transcription::Chain.missing
+      missing = Transcription::Chain.missing
 
       assert_not Transcription::Chain.available?,
         "un whisper-cli qui ne se charge pas ne rend pas la chaîne disponible"
-      ligne = manquants.find { |m| m.include?("whisper-cli") }
-      assert ligne, "whisper-cli doit être nommé parmi les manquants : #{manquants.inspect}"
-      assert_includes ligne, "ne démarre pas"
-      assert_includes ligne, "libwhisper.so.1",
-        "la RAISON voyage jusqu'à error_detail, pas seulement le nom : #{ligne}"
+      row = missing.find { |m| m.include?("whisper-cli") }
+      assert row, "whisper-cli doit être nommé parmi les manquants : #{missing.inspect}"
+      assert_includes row, "ne démarre pas"
+      assert_includes row, "libwhisper.so.1",
+        "la RAISON voyage jusqu'à error_detail, pas seulement le nom : #{row}"
     end
   end
 
   test "le message d'un binaire mort ne se confond pas avec celui d'un binaire absent" do
-    mort = avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) do
+    dead = avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) do
       Transcription::Chain.missing.find { |m| m.include?("whisper-cli") }
     end
     absent = avec_chaine(whisper: :aucun) do
       Transcription::Chain.missing.find { |m| m.include?("whisper-cli") }
     end
 
-    assert_not_equal mort, absent
-    assert_includes mort, "ne démarre pas"
+    assert_not_equal dead, absent
+    assert_includes dead, "ne démarre pas"
     assert_not_includes absent, "ne démarre pas",
       "un élément réellement absent garde exactement le libellé d'avant #1082"
   end
@@ -66,11 +66,11 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   end
 
   test "la sonde ne tourne qu'une fois, pas une fois par appel" do
-    avec_chaine do |racine|
-      compteur = File.join(racine, "appels")
+    avec_chaine do |root|
+      counter = File.join(root, "appels")
       3.times { Transcription::Chain.missing }
 
-      assert_equal 1, File.read(compteur).lines.size,
+      assert_equal 1, File.read(counter).lines.size,
         "une vérification ne doit pas coûter une réunion : un lancement, pas trois"
     end
   end
@@ -85,9 +85,9 @@ class TranscriptionChainTest < ActiveSupport::TestCase
 
   test "une chaîne EN PANNE se re-sonde après le délai, une chaîne saine non" do
     ENV["TRANSCRIPTION_RECHECK_SECONDS"] = "0"
-    avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) do |racine|
+    avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) do |root|
       2.times { Transcription::Chain.missing }
-      assert_operator File.read(File.join(racine, "appels")).lines.size, :>=, 2,
+      assert_operator File.read(File.join(root, "appels")).lines.size, :>=, 2,
         "réparer le montage doit suffire — sans redémarrer le conteneur"
     end
   end
@@ -96,15 +96,15 @@ class TranscriptionChainTest < ActiveSupport::TestCase
 
   test "un binaire qui ne rend jamais la main est coupé par le délai, et compté manquant" do
     ENV["TRANSCRIPTION_PROBE_TIMEOUT"] = "1"
-    debut = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    ligne = avec_chaine(whisper: SCRIPT_QUI_PEND) do
+    start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    row = avec_chaine(whisper: SCRIPT_QUI_PEND) do
       Transcription::Chain.missing.find { |m| m.include?("whisper-cli") }
     end
-    ecoule = Process.clock_gettime(Process::CLOCK_MONOTONIC) - debut
+    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
 
-    assert ligne, "un binaire qui pend est manquant, pas disponible"
-    assert_includes ligne, "n'a pas répondu"
-    assert_operator ecoule, :<, 20,
+    assert row, "un binaire qui pend est manquant, pas disponible"
+    assert_includes row, "n'a pas répondu"
+    assert_operator elapsed, :<, 20,
       "la queue transcription est à concurrence 1 : une sonde qui pend l'arrête entièrement"
   end
 
@@ -149,12 +149,12 @@ class TranscriptionChainTest < ActiveSupport::TestCase
 
   test "le rapport nomme les sept éléments, avec présent / démarre / la raison" do
     avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) do
-      rapport = Transcription::Chain.report
-      assert_equal 7, rapport.size
+      report = Transcription::Chain.report
+      assert_equal 7, report.size
       assert_equal %i[ffmpeg whisper_cli whisper_model python segmentation_model
-                      embedding_model diarize_script], rapport.map { |e| e[:cle] }
+                      embedding_model diarize_script], report.map { |e| e[:cle] }
 
-      whisper = rapport.find { |e| e[:cle] == :whisper_cli }
+      whisper = report.find { |e| e[:cle] == :whisper_cli }
       assert whisper[:present], "il EST là — c'est tout le sujet"
       assert_not whisper[:demarre]
       assert_includes whisper[:message], "libwhisper.so.1"
@@ -162,11 +162,11 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   end
 
   test "le diagnostic se lit sans base ni SSH" do
-    texte = avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) { Transcription::Chain.diagnostic }
+    text = avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) { Transcription::Chain.diagnostic }
 
-    assert_includes texte, "NE DÉMARRE PAS"
-    assert_includes texte, "libwhisper.so.1"
-    assert_includes texte, "modèle whisper"
+    assert_includes text, "NE DÉMARRE PAS"
+    assert_includes text, "libwhisper.so.1"
+    assert_includes text, "modèle whisper"
   end
 
   # ── #1111 — les sept réglages du découpage par tranches ─────────────────────
@@ -184,11 +184,11 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   }.freeze
 
   test "les réglages du découpage ont les valeurs mesurées, et chacun se surcharge par l'environnement" do
-    REGLAGES_TRANCHES.each do |methode, (variable, defaut, surcharge)|
+    REGLAGES_TRANCHES.each do |method, (variable, default, override)|
       ENV.delete(variable)
-      assert_equal defaut, Transcription::Chain.public_send(methode), "#{methode} : valeur mesurée"
-      ENV[variable] = surcharge
-      assert_equal surcharge.to_f, Transcription::Chain.public_send(methode), "#{methode} : surcharge par #{variable}"
+      assert_equal default, Transcription::Chain.public_send(method), "#{method} : valeur mesurée"
+      ENV[variable] = override
+      assert_equal override.to_f, Transcription::Chain.public_send(method), "#{method} : surcharge par #{variable}"
     ensure
       ENV.delete(variable)
     end
@@ -215,27 +215,27 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   # Chaque lancement de whisper-cli laisse une ligne dans `appels`, ce qui rend
   # le nombre de sondes MESURABLE plutôt que supposé.
   def avec_chaine(whisper: SCRIPT_SAIN)
-    Dir.mktmpdir("chaine") do |racine|
-      FileUtils.mkdir_p(File.join(racine, "bin"))
-      FileUtils.mkdir_p(File.join(racine, "venv/bin"))
-      FileUtils.mkdir_p(File.join(racine, "models/sherpa-onnx-pyannote-segmentation-3-0"))
+    Dir.mktmpdir("chaine") do |root|
+      FileUtils.mkdir_p(File.join(root, "bin"))
+      FileUtils.mkdir_p(File.join(root, "venv/bin"))
+      FileUtils.mkdir_p(File.join(root, "models/sherpa-onnx-pyannote-segmentation-3-0"))
 
-      poser(File.join(racine, "venv/bin/python"), SCRIPT_SAIN)
-      poser(File.join(racine, "bin/ffmpeg"), SCRIPT_SAIN)
+      poser(File.join(root, "venv/bin/python"), SCRIPT_SAIN)
+      poser(File.join(root, "bin/ffmpeg"), SCRIPT_SAIN)
       unless whisper == :aucun
-        journal = File.join(racine, "appels")
-        poser(File.join(racine, "bin/whisper-cli"),
+        journal = File.join(root, "appels")
+        poser(File.join(root, "bin/whisper-cli"),
               whisper.sub("#!/bin/sh\n", "#!/bin/sh\necho lance >> #{journal}\n"))
       end
       [ "models/ggml-large-v3-turbo-q5_0.bin",
         "models/sherpa-onnx-pyannote-segmentation-3-0/model.onnx",
-        "models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx" ].each do |relatif|
-        File.write(File.join(racine, relatif), "")
+        "models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx" ].each do |relative|
+        File.write(File.join(root, relative), "")
       end
 
-      ENV["TRANSCRIPTION_ROOT"] = racine
-      ENV["FFMPEG_PATH"] = File.join(racine, "bin/ffmpeg")
-      yield racine
+      ENV["TRANSCRIPTION_ROOT"] = root
+      ENV["FFMPEG_PATH"] = File.join(root, "bin/ffmpeg")
+      yield root
     ensure
       ENV.delete("TRANSCRIPTION_ROOT")
       ENV.delete("FFMPEG_PATH")
@@ -243,8 +243,8 @@ class TranscriptionChainTest < ActiveSupport::TestCase
     end
   end
 
-  def poser(chemin, contenu)
-    File.write(chemin, contenu)
-    File.chmod(0o755, chemin)
+  def poser(path, content)
+    File.write(path, content)
+    File.chmod(0o755, path)
   end
 end

@@ -82,23 +82,23 @@ class TodoCompletionWatchersTest < ActionDispatch::IntegrationTest
     todo = compose_todo(watchers: [ @guetteur ])
     # `reload` avant chaque salve : la tâche est relue à chaque requête en vrai,
     # et on veut lire les préférences du guetteur telles qu'elles sont EN BASE.
-    acheve = -> { todo.recordable.reload.tap(&:reopen!).complete!(by: @acteur) }
+    finished = -> { todo.recordable.reload.tap(&:reopen!).complete!(by: @acteur) }
 
     # #794 — « Chut… » diffère : la notification naît et attend la levée. Les deux
     # gardes suivantes, elles, suppriment bel et bien (portée restreinte, kind mute).
     @guetteur.silence_notifications!
-    assert_difference -> { notifications_for(@guetteur).count }, 1, &acheve
+    assert_difference -> { notifications_for(@guetteur).count }, 1, &finished
 
     @guetteur.unsilence_notifications!
     @guetteur.update!(notification_scope: "mentions_only")
-    assert_no_difference -> { notifications_for(@guetteur).count }, &acheve
+    assert_no_difference -> { notifications_for(@guetteur).count }, &finished
 
     @guetteur.update!(notification_scope: "all", muted_notification_kinds: [ "todo_completed" ])
-    assert_no_difference -> { notifications_for(@guetteur).count }, &acheve
+    assert_no_difference -> { notifications_for(@guetteur).count }, &finished
 
     # Et le témoin : préférences rendues, la notification repart.
     @guetteur.update!(muted_notification_kinds: [])
-    assert_difference -> { notifications_for(@guetteur).count }, 1, &acheve
+    assert_difference -> { notifications_for(@guetteur).count }, 1, &finished
   end
 
   test "le kind todo_completed porte un libellé français" do
@@ -127,18 +127,18 @@ class TodoCompletionWatchersTest < ActionDispatch::IntegrationTest
     form = css_select("[data-testid=todo-add-form]").first
     assert_equal 1, form.css("[data-testid=todo-add-watchers]").size
 
-    libelles = form.css("[data-testid=todo-field-row] dt").map { |dt| dt.text.strip }
-    assert_equal I18n.t("ui.assignee_a"), libelles.first
-    assert_equal I18n.t("ui.quand_c_est_fait"), libelles.second,
+    labels = form.css("[data-testid=todo-field-row] dt").map { |dt| dt.text.strip }
+    assert_equal I18n.t("ui.assignee_a"), labels.first
+    assert_equal I18n.t("ui.quand_c_est_fait"), labels.second,
       "ordre relevé chez eux (VISUAL-SPEC §17 et §21) : assignés, quand c'est fait, échéance…"
 
     # Bornage à l'écran : seuls les membres du projet sont proposés. ISC-894 — la
     # rangée est passée au sélecteur de personnes partagé : les candidats vivent
     # dans son `<select>` de secours (la voie sans JavaScript) et dans son
     # catalogue `<template>`. On lit le secours, qui est la soumission par défaut.
-    noms = form.css("[data-testid=todo-add-watcher-fallback] option").map { |o| o.text.strip }
-    assert_includes noms, @guetteur.display_name
-    assert_not_includes noms, @dehors.display_name
+    names = form.css("[data-testid=todo-add-watcher-fallback] option").map { |o| o.text.strip }
+    assert_includes names, @guetteur.display_name
+    assert_not_includes names, @dehors.display_name
   end
 
   test "la création POSE les guetteurs" do
@@ -157,9 +157,9 @@ class TodoCompletionWatchersTest < ActionDispatch::IntegrationTest
     get todo_path(todo, ancienne: 1)
     assert_response :success
     assert_equal 1, css_select("[data-testid=todo-watchers-row]").size
-    libelles = css_select("[data-testid=todo-field-row] dt").map { |dt| dt.text.strip }
-    assert_equal I18n.t("ui.assignee_a"), libelles.first
-    assert_equal I18n.t("ui.quand_c_est_fait"), libelles.second
+    labels = css_select("[data-testid=todo-field-row] dt").map { |dt| dt.text.strip }
+    assert_equal I18n.t("ui.assignee_a"), labels.first
+    assert_equal I18n.t("ui.quand_c_est_fait"), labels.second
 
     patch todo_path(todo), params: { todo: { completion_watcher_ids: [ "" ] } }
     assert_empty todo.recordable.reload.completion_watcher_ids,

@@ -103,10 +103,10 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
   end
 
   test "la tâche de rattachement relie par nom latin STRICT, et rejouée ne fait rien" do
-    orphelin = Recording.compose!(bucket: @design, creator: @user,
+    orphaned = Recording.compose!(bucket: @design, creator: @user,
                                   recordable: PaletteItem.new(name: "Malus domestica", strata: "canopy"),
                                   title: "Pommier").recordable
-    libre = Recording.compose!(bucket: @design, creator: @user,
+    free = Recording.compose!(bucket: @design, creator: @user,
                                recordable: PaletteItem.new(name: "Plante du jardin de mémé", strata: "herbaceous"),
                                title: "Mémé").recordable
 
@@ -117,13 +117,13 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
     Rake::Task["conceptio:link_palette_species"].reenable
     capture_io { Rake::Task["conceptio:link_palette_species"].invoke }
 
-    assert_equal @species.id, orphelin.reload.species_id
-    assert_nil libre.reload.species_id,
+    assert_equal @species.id, orphaned.reload.species_id
+    assert_nil free.reload.species_id,
       "un specimen hors catalogue reste hors catalogue — un lien inventé ferait lire la fiche d'une AUTRE plante"
 
     # Rejouée : plus rien à faire, et rien de cassé.
     Rake::Task["conceptio:link_palette_species"].reenable
-    assert_no_changes -> { orphelin.reload.species_id } do
+    assert_no_changes -> { orphaned.reload.species_id } do
       capture_io { Rake::Task["conceptio:link_palette_species"].invoke }
     end
   ensure
@@ -136,9 +136,9 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
   # de production portent le même nom dans le même projet. Ce banc tient ce que
   # la fusion promet (une ligne, quantités additionnées, aucun orphelin) ET ses
   # deux refus — parce qu'une fusion abusive efface une décision de designer.
-  def compose_item(nom, **attrs)
-    Recording.compose!(bucket: @design, creator: @user, title: nom,
-                       recordable: PaletteItem.new(name: nom, strata: "shrub", **attrs))
+  def compose_item(name, **attrs)
+    Recording.compose!(bucket: @design, creator: @user, title: name,
+                       recordable: PaletteItem.new(name: name, strata: "shrub", **attrs))
   end
 
   def run_merge(apply: true)
@@ -151,39 +151,39 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
   end
 
   test "deux lignes du même nom fusionnent en une, quantités additionnées, sans orphelin" do
-    garde = compose_item("Betula pendula", quantity: 12, supplier: "Pépinière du Bocage")
+    guard = compose_item("Betula pendula", quantity: 12, supplier: "Pépinière du Bocage")
     # Casse différente : c'est la même plante (cf. décision 10), et le doublon
     # porte une information que le survivant n'a pas — elle doit être reprise.
-    doublon = compose_item("betula pendula", quantity: 30, conditioning: "Godet 9 cm")
+    duplicate = compose_item("betula pendula", quantity: 30, conditioning: "Godet 9 cm")
     patch = Recording.compose!(bucket: @design, creator: @user, parent: @scene, title: "Haie",
                                recordable: Patch.new(name: "Haie", vertices: [ [ 0, 0 ], [ 1, 0 ], [ 1, 1 ] ]))
-    ligne = Recording.compose!(bucket: @design, creator: @user, parent: patch, title: nil,
-                               recordable: PatchItem.new(palette_item: doublon.recordable, quantity: 30))
+    row = Recording.compose!(bucket: @design, creator: @user, parent: patch, title: nil,
+                               recordable: PatchItem.new(palette_item: duplicate.recordable, quantity: 30))
 
     run_merge
 
     assert_equal 1, @design.recordings.active.where(recordable_type: "PaletteItem").count
-    assert_equal 42, garde.recordable.reload.quantity, "12 + 30"
-    assert_equal "Pépinière du Bocage", garde.recordable.supplier, "la saisie du survivant n'est jamais écrasée"
-    assert_equal "Godet 9 cm", garde.recordable.conditioning, "le champ vide se remplit depuis le doublon"
-    assert_equal garde.recordable_id, ligne.recordable.reload.palette_item_id,
+    assert_equal 42, guard.recordable.reload.quantity, "12 + 30"
+    assert_equal "Pépinière du Bocage", guard.recordable.supplier, "la saisie du survivant n'est jamais écrasée"
+    assert_equal "Godet 9 cm", guard.recordable.conditioning, "le champ vide se remplit depuis le doublon"
+    assert_equal guard.recordable_id, row.recordable.reload.palette_item_id,
       "la ligne de composition suit le survivant — sinon le plan pointe une plante à la corbeille"
-    assert_equal "trashed", doublon.reload.status, "le doublon part à la corbeille, pas à la destruction"
+    assert_equal "trashed", duplicate.reload.status, "le doublon part à la corbeille, pas à la destruction"
 
     # Rejouée : plus rien à fusionner.
-    assert_no_changes -> { garde.recordable.reload.quantity } do
+    assert_no_changes -> { guard.recordable.reload.quantity } do
       run_merge
     end
   end
 
   test "le survivant est la ligne rattachée au catalogue, même si elle est plus récente" do
-    libre = compose_item("Ribes nigrum", quantity: 5)
+    free = compose_item("Ribes nigrum", quantity: 5)
     catalogue = compose_item("Ribes nigrum", quantity: 7, plant_species: @species)
 
     run_merge
 
     assert_equal "active", catalogue.reload.status, "la ligne rattachée survit"
-    assert_equal "trashed", libre.reload.status
+    assert_equal "trashed", free.reload.status
     assert_equal 12, catalogue.recordable.reload.quantity
   end
 
@@ -192,22 +192,22 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
     b = Recording.compose!(bucket: @design, creator: @user, title: "Rubus idaeus",
                            recordable: PaletteItem.new(name: "Rubus idaeus", strata: "herbaceous", quantity: 4))
 
-    sortie, = run_merge
+    output, = run_merge
 
     assert_equal "active", a.reload.status
     assert_equal "active", b.reload.status
-    assert_match(/strates différentes/, sortie)
+    assert_match(/strates différentes/, output)
   end
 
   test "une ligne écartée et l'autre retenue : la fusion refuse (quelqu'un a tranché)" do
     a = compose_item("Prunus spinosa", quantity: 3, status: "validated")
     b = compose_item("Prunus spinosa", quantity: 4, status: "discarded")
 
-    sortie, = run_merge
+    output, = run_merge
 
     assert_equal "active", a.reload.status
     assert_equal "active", b.reload.status
-    assert_match(/écartée/, sortie)
+    assert_match(/écartée/, output)
   end
 
   # ── La restitution des cultivars perdus à l'import ───────────────────────
@@ -231,29 +231,29 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
   end
 
   test "un cultivar du catalogue est RATTACHÉ, pas recopié en texte" do
-    espece = Plant::Species.create!(latin_name: "Rubus idaeus", common_names_fr: "Framboisier")
-    variete = Plant::Variety.create!(latin_name: "Rubus idaeus 'Fallgold'", species: espece)
+    species = Plant::Species.create!(latin_name: "Rubus idaeus", common_names_fr: "Framboisier")
+    variety = Plant::Variety.create!(latin_name: "Rubus idaeus 'Fallgold'", species: species)
     item = Recording.compose!(bucket: @design, creator: @user, title: "Framboisier",
                               recordable: PaletteItem.new(name: "Rubus idaeus", strata: "shrub",
-                                                          plant_species: espece)).recordable
+                                                          plant_species: species)).recordable
     legacy_ref!(item, 479) # → Fallgold
 
     run_restore
 
-    assert_equal variete.id, item.reload.variety_id, "le lien vaut mieux que le texte : il ouvre la fiche"
+    assert_equal variety.id, item.reload.variety_id, "le lien vaut mieux que le texte : il ouvre la fiche"
   end
 
   test "un cultivar absent du catalogue s'écrit dans le nom latin complet" do
-    espece = Plant::Species.create!(latin_name: "Rubus idaeus", common_names_fr: "Framboisier")
+    species = Plant::Species.create!(latin_name: "Rubus idaeus", common_names_fr: "Framboisier")
     item = Recording.compose!(bucket: @design, creator: @user, title: "Framboisier",
                               recordable: PaletteItem.new(name: "Rubus idaeus", strata: "shrub",
-                                                          plant_species: espece)).recordable
+                                                          plant_species: species)).recordable
     legacy_ref!(item, 499) # → Glen Dee, pas au catalogue
 
     run_restore
 
     assert_equal "Rubus idaeus 'Glen Dee'", item.reload.name
-    assert_equal espece.id, item.species_id, "le specimen garde son espèce"
+    assert_equal species.id, item.species_id, "le specimen garde son espèce"
 
     # Rejouée : le specimen porte déjà son cultivar, on n'y touche plus.
     assert_no_changes -> { item.reload.name } do
@@ -327,16 +327,16 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
   # repli qu'on mesure ici, sur la table typée que les deux formats sérialisent.
   test "la table de l'exporteur porte le prévu en entier, AVANT le composé (issue #1058)" do
     compose_palette_line.recordable.update!(quantity: 12)
-    lignes = @design.recordings.active.where(recordable_type: "PaletteItem").to_a
-    exporteur = PaletteExporter.new(view: "quantities", rows: lignes,
+    rows = @design.recordings.active.where(recordable_type: "PaletteItem").to_a
+    exporter = PaletteExporter.new(view: "quantities", rows: rows,
                                     assigned: PlantedQuantities.for(@design.reload))
 
-    assert_equal "Prévu (plants)", exporteur.headers[5]
-    assert_equal "Quantité (plants)", exporteur.headers[6]
-    valeurs = exporteur.table.first
-    assert_instance_of Integer, valeurs[5]
-    assert_equal 12, valeurs[5]
-    assert_equal 45, valeurs[6], "le composé reste le composé — le prévu ne s'y ajoute pas"
+    assert_equal "Prévu (plants)", exporter.headers[5]
+    assert_equal "Quantité (plants)", exporter.headers[6]
+    values = exporter.table.first
+    assert_instance_of Integer, values[5]
+    assert_equal 12, values[5]
+    assert_equal 45, values[6], "le composé reste le composé — le prévu ne s'y ajoute pas"
   end
 
   test "the planting list exports one row per composition line" do
@@ -364,8 +364,8 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
     end
 
     get project_planting_export_path(@design, format: :csv)
-    ligne_csv = CSV.parse(response.body).last
-    assert_equal "3–7, 12, 14", ligne_csv[6]
+    csv_row = CSV.parse(response.body).last
+    assert_equal "3–7, 12, 14", csv_row[6]
   end
 
   # #1059 (ISC-949/950) — CE TEST A CHANGÉ DE SENS, ET C'EST LE SUJET DE L'ISSUE.
@@ -380,26 +380,26 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
   # qu'ISC-950 demande de tenir.
   test "un chantier coordonné s'exporte mais ne se garnit pas" do
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
 
-    get project_palette_export_path(autre, format: :csv)
+    get project_palette_export_path(other, format: :csv)
     assert_response :success, "la coordination lit — l'export est une lecture (ISC-949)"
 
     assert_no_difference -> { PaletteItem.count } do
-      post conception_nursery_path, params: { design_id: autre.id, species_id: @species.id }
+      post conception_nursery_path, params: { design_id: other.id, species_id: @species.id }
     end
     assert_not response.successful?, "la coordination n'écrit pas (ISC-950)"
     assert_equal I18n.t("conceptio.editor.roles.coordination_read_only"), flash[:alert]
   end
 
   test "sans grant, le même chantier reste introuvable — 404, jamais un refus" do
-    etranger = User.create!(email_address: "etranger.export@terranova.test", password: "password", full_name: "Éric Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    foreign = User.create!(email_address: "etranger.export@terranova.test", password: "password", full_name: "Éric Étranger")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
 
-    sign_in_as etranger
+    sign_in_as foreign
     post switch_hub_path(@hub)
-    get project_palette_export_path(autre, format: :csv)
+    get project_palette_export_path(other, format: :csv)
     assert_response :not_found
   end
 
@@ -429,8 +429,8 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=nursery-result]", minimum: 1
     assert_select "[data-testid=nursery-create-species]", text: "Créer une espèce"
-    lien = css_select("[data-testid=nursery-create-variety]").first["href"]
-    assert_includes lien, "species_id=#{@species.id}", "l'espèce trouvée pré-remplit la création de variété"
+    link = css_select("[data-testid=nursery-create-variety]").first["href"]
+    assert_includes link, "species_id=#{@species.id}", "l'espèce trouvée pré-remplit la création de variété"
   end
 
   test "le formulaire d'espèce arrive dans la frame, pré-rempli de la saisie" do
@@ -453,20 +453,20 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
       }
     end
 
-    espece = Plant::Species.find_by!(latin_name: "Diospyros kaki")
-    assert_equal "Diospyros", espece.genus.latin_name, "le genre absent est créé, pas refusé"
+    species = Plant::Species.find_by!(latin_name: "Diospyros kaki")
+    assert_equal "Diospyros", species.genus.latin_name, "le genre absent est créé, pas refusé"
     item = PaletteItem.last
-    assert_equal espece.id, item.species_id
+    assert_equal species.id, item.species_id
     assert_equal "Diospyros kaki", item.name
     assert_equal "Plaqueminier", item.common_name
     assert_equal "canopy", item.strata, "la strate se déduit du port (tree → canopée)"
     assert_equal item.display_name, item.recording.title, "le titre du recording porte le display_name"
 
-    evenement = Event.where(action: "planto.created").order(:id).last
-    assert_equal espece, evenement.target
-    assert_equal @user.id, evenement.actor_id, "la trace porte l'acteur — c'est ce qui remplace le grant"
-    assert_equal "palette", evenement.details["from"]
-    assert_equal @design.id, evenement.details["design_id"]
+    event = Event.where(action: "planto.created").order(:id).last
+    assert_equal species, event.target
+    assert_equal @user.id, event.actor_id, "la trace porte l'acteur — c'est ce qui remplace le grant"
+    assert_equal "palette", event.details["from"]
+    assert_equal @design.id, event.details["design_id"]
 
     assert_redirected_to project_conception_editor_path(@design, tab: "palette", view: "quantities",
                                                         q: "kaki", new_id: item.recording.id)
@@ -503,14 +503,14 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
         variety: { species_id: @species.id, latin_name: "Robijn", common_names_fr: "Pomme Robijn" }
       }
     end
-    variete = Plant::Variety.find_by!(latin_name: "Robijn")
-    assert_equal @species.id, variete.species_id
+    variety = Plant::Variety.find_by!(latin_name: "Robijn")
+    assert_equal @species.id, variety.species_id
     item = PaletteItem.last
-    assert_equal variete.id, item.variety_id
+    assert_equal variety.id, item.variety_id
     assert_equal @species.id, item.species_id
     assert_equal "Malus domestica 'Robijn'", item.name, "jamais le cultivar nu"
     trace = Event.where(action: "planto.created").order(:id).last
-    assert_equal variete, trace.target, "la trace vise la VARIÉTÉ créée"
+    assert_equal variety, trace.target, "la trace vise la VARIÉTÉ créée"
     assert_equal "palette", trace.details["from"]
   end
 
@@ -533,9 +533,9 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#catalogue-species-results [data-testid=catalogue-species-pick-#{@species.id}]"
     assert_select "form[data-turbo-frame=catalogue-species-results] [data-testid=catalogue-species-search]"
     assert_select "[data-testid=catalogue-variety-form]", count: 0
-    lien = css_select("[data-testid=catalogue-species-missing]").first["href"]
-    assert_includes lien, "then=variety"
-    assert_includes lien, "cultivar=Robijn"
+    link = css_select("[data-testid=catalogue-species-missing]").first["href"]
+    assert_includes link, "then=variety"
+    assert_includes link, "cultivar=Robijn"
   end
 
   # ISC-1360 — LA CHAÎNE : l'espèce n'existait pas non plus. On la crée d'abord,
@@ -559,21 +559,21 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
     assert_equal Mime[:turbo_stream], response.media_type
-    espece = Plant::Species.find_by!(latin_name: "Diospyros kaki")
+    species = Plant::Species.find_by!(latin_name: "Diospyros kaki")
     assert_select "[data-testid=catalogue-chained]", text: /Diospyros kaki/
     assert_select "[data-testid=catalogue-parent-species]", text: "Diospyros kaki"
     assert_select "[data-testid=catalogue-cultivar][value=Fuyu]", count: 1
-    assert_select "[data-testid=catalogue-variety-form] input[name='variety[species_id]'][value='#{espece.id}']", count: 1
+    assert_select "[data-testid=catalogue-variety-form] input[name='variety[species_id]'][value='#{species.id}']", count: 1
 
     # Et le cultivar entre, rattaché à l'espèce qu'on vient de créer.
     assert_difference [ -> { Plant::Variety.count }, -> { PaletteItem.count } ], 1 do
       post conception_catalogue_path, params: {
         design_id: @design.id, kind: "variety", view: "supply",
-        variety: { species_id: espece.id, latin_name: "Fuyu" }
+        variety: { species_id: species.id, latin_name: "Fuyu" }
       }
     end
     item = PaletteItem.last
-    assert_equal espece.id, item.species_id
+    assert_equal species.id, item.species_id
     assert_equal "Diospyros kaki 'Fuyu'", item.name
     assert_redirected_to project_conception_editor_path(@design, tab: "palette", view: "supply", new_id: item.recording.id)
   end
@@ -584,15 +584,15 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
   # qu'on ne fait que coordonner.
   test "un coordinateur non membre ne voit pas la porte et ne la force pas" do
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
 
-    get conception_nursery_path(design_id: autre.id, q: "Diospyros kaki")
+    get conception_nursery_path(design_id: other.id, q: "Diospyros kaki")
     assert_response :success
     assert_select "[data-testid=nursery-create]", count: 0
 
     assert_no_difference [ -> { Plant::Species.count }, -> { PaletteItem.count } ] do
       post conception_catalogue_path, params: {
-        design_id: autre.id, kind: "species", species: { latin_name: "Diospyros kaki", plant_type: "tree" }
+        design_id: other.id, kind: "species", species: { latin_name: "Diospyros kaki", plant_type: "tree" }
       }
     end
     assert_not response.successful?
@@ -600,13 +600,13 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
   end
 
   test "sans grant, la modale d'un chantier hors de portée reste introuvable" do
-    etranger = User.create!(email_address: "etranger.catalogue@terranova.test", password: "password", full_name: "Éric Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    foreign = User.create!(email_address: "etranger.catalogue@terranova.test", password: "password", full_name: "Éric Étranger")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
 
-    sign_in_as etranger
+    sign_in_as foreign
     post switch_hub_path(@hub)
-    get new_conception_catalogue_path(design_id: autre.id, kind: "species", q: "Diospyros kaki")
+    get new_conception_catalogue_path(design_id: other.id, kind: "species", q: "Diospyros kaki")
     assert_response :not_found
   end
 end

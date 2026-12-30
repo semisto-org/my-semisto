@@ -43,8 +43,8 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get "#{API}/templates"
     assert_response :success
-    noms = JSON.parse(response.body).dig("hub_reglages_modeles", "modeles").map { |m| m["nom"] }
-    assert_equal [ "Type : Formation 2j" ], noms
+    names = JSON.parse(response.body).dig("hub_reglages_modeles", "modeles").map { |m| m["nom"] }
+    assert_equal [ "Type : Formation 2j" ], names
     assert_no_match(/Plantilla Catalana/, response.body)
   end
 
@@ -126,9 +126,9 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     assert @wal_template.reload.archived?
 
     get "#{API}/templates"
-    liste = JSON.parse(response.body)["hub_reglages_modeles"]
-    assert_equal [], liste["modeles"]
-    assert_equal [ @wal_template.id ], liste["archives"].map { |m| m["id"] }
+    list = JSON.parse(response.body)["hub_reglages_modeles"]
+    assert_equal [], list["modeles"]
+    assert_equal [ @wal_template.id ], list["archives"].map { |m| m["id"] }
   end
 
   test "restoring an archived template brings it back to the grid (#133)" do

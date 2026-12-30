@@ -143,9 +143,9 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     d = @entry.agenda_items.create!(kind: "point", title: "Divers", duration_minutes: 5, position: 3)
     Current.user = nil
 
-    debuts = @entry.agenda_start_times
-    assert_equal [ a.id, b.id, c.id ], debuts.keys, "après un point sans durée, plus d'heure inventée"
-    assert_equal %w[09:30 09:45 09:55], debuts.values.map { |t| t.strftime("%H:%M") }
+    starts = @entry.agenda_start_times
+    assert_equal [ a.id, b.id, c.id ], starts.keys, "après un point sans durée, plus d'heure inventée"
+    assert_equal %w[09:30 09:45 09:55], starts.values.map { |t| t.strftime("%H:%M") }
 
     sign_in_as @lecteur
     post switch_hub_path(@hub)
@@ -204,19 +204,19 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
 
   test "le formulaire d'édition porte le descriptif — déplié s'il existe, jamais sur une pause" do
     Current.user = @orga
-    decrit = @entry.agenda_items.create!(kind: "point", title: "Budget 2026", description: "<p>Contexte.</p>")
-    nu = @entry.agenda_items.create!(kind: "point", title: "Divers")
+    described = @entry.agenda_items.create!(kind: "point", title: "Budget 2026", description: "<p>Contexte.</p>")
+    bare = @entry.agenda_items.create!(kind: "point", title: "Divers")
     pause = @entry.agenda_items.create!(kind: "pause", duration_minutes: 45)
     Current.user = nil
 
     sign_in_as @orga
     post switch_hub_path(@hub)
 
-    get edit_schedule_entry_agenda_item_path(@recording, decrit)
+    get edit_schedule_entry_agenda_item_path(@recording, described)
     assert_select "[data-testid=agenda-description-toggle]", text: /Descriptif/
     assert_match 'data-disclosure-open-value="true"', response.body
 
-    get edit_schedule_entry_agenda_item_path(@recording, nu)
+    get edit_schedule_entry_agenda_item_path(@recording, bare)
     assert_select "[data-testid=agenda-description-toggle]", text: /Ajouter un descriptif/
     assert_no_match(/data-disclosure-open-value="true"/, response.body)
 

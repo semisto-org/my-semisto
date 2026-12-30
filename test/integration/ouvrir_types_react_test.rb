@@ -16,73 +16,73 @@ class OuvrirTypesReactTest < ActionDispatch::IntegrationTest
 
   def monter_projet(hub:, createur:)
     Current.set(user: createur, hub: hub) do
-      projet = Project.create!(hub: hub, name: "Verger des types", kind: "circle", creator: createur, access: "invite_only")
-      projet.project_memberships.create!(user: createur)
-      yield projet
+      project = Project.create!(hub: hub, name: "Verger des types", kind: "circle", creator: createur, access: "invite_only")
+      project.project_memberships.create!(user: createur)
+      yield project
     end
   end
 
-  def poser_message(projet, createur)
-    tableau = projet.install_tool!(kind: "message_board", creator: createur).root_recording
-    message = Recording.compose!(bucket: projet, creator: createur, parent: tableau, recordable: Message.new, title: "Annonce")
-    [ tableau, message ]
+  def poser_message(project, creator)
+    table = project.install_tool!(kind: "message_board", creator: creator).root_recording
+    message = Recording.compose!(bucket: project, creator: creator, parent: table, recordable: Message.new, title: "Annonce")
+    [ table, message ]
   end
 
   test "un commentaire s'ouvre dans le fil de son message, à son ancre" do
-    commentaire = projet = nil
+    comment = project = nil
     monter_projet(hub: @hub, createur: @moi) do |p|
-      projet = p
+      project = p
       _, message = poser_message(p, @moi)
-      commentaire = Recording.compose!(bucket: p, creator: @moi, parent: message, recordable: Comment.new(body: "Bravo"), title: "Bravo")
+      comment = Recording.compose!(bucket: p, creator: @moi, parent: message, recordable: Comment.new(body: "Bravo"), title: "Bravo")
     end
-    get "/open/recording/#{commentaire.id}"
-    assert_redirected_to "/app/projects/#{projet.id}/messages/#{commentaire.parent_id}#comment-#{commentaire.id}"
+    get "/open/recording/#{comment.id}"
+    assert_redirected_to "/app/projects/#{project.id}/messages/#{comment.parent_id}#comment-#{comment.id}"
     assert_equal @hub.id, session[:hub_id]
   end
 
   test "un commentaire d'un élément sans écran React garde sa page v1 : pas d'ancre vers le vide" do
-    cible = nil
+    target = nil
     monter_projet(hub: @hub, createur: @moi) do |p|
       palette = p.install_tool!(kind: "palette", creator: @moi).root_recording
-      cible = Recording.compose!(bucket: p, creator: @moi, parent: palette, recordable: Comment.new(body: "Teinte"), title: "Teinte")
+      target = Recording.compose!(bucket: p, creator: @moi, parent: palette, recordable: Comment.new(body: "Teinte"), title: "Teinte")
     end
-    assert_nil LienV2.app_path(cible)
+    assert_nil LienV2.app_path(target)
   end
 
   test "un groupe de tâches s'ouvre sur la page de sa liste" do
-    groupe = liste = projet = nil
+    group = list = project = nil
     monter_projet(hub: @hub, createur: @moi) do |p|
-      projet = p
+      project = p
       todoset = p.install_tool!(kind: "todoset", creator: @moi).root_recording
-      liste = Recording.compose!(bucket: p, creator: @moi, parent: todoset, recordable: Todolist.new, title: "Chantier")
-      groupe = Recording.compose!(bucket: p, creator: @moi, parent: liste, recordable: TodoGroup.new, title: "Taille")
+      list = Recording.compose!(bucket: p, creator: @moi, parent: todoset, recordable: Todolist.new, title: "Chantier")
+      group = Recording.compose!(bucket: p, creator: @moi, parent: list, recordable: TodoGroup.new, title: "Taille")
     end
-    get "/open/recording/#{groupe.id}"
-    assert_redirected_to "/app/projects/#{projet.id}/todolists/#{liste.id}"
+    get "/open/recording/#{group.id}"
+    assert_redirected_to "/app/projects/#{project.id}/todolists/#{list.id}"
   end
 
   test "les éléments d'une session Academy s'ouvrent sur la page React de la session" do
     session_a = session_academy!(hub: @hub, user: @moi)
-    liste = Current.set(user: @moi, hub: @hub) { session_a.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording }
-    categorie = Current.set(user: @moi, hub: @hub) do
-      Recording.compose!(bucket: session_a, creator: @moi, parent: liste, recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 9000), title: "Plein tarif")
+    list = Current.set(user: @moi, hub: @hub) { session_a.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording }
+    category = Current.set(user: @moi, hub: @hub) do
+      Recording.compose!(bucket: session_a, creator: @moi, parent: list, recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 9000), title: "Plein tarif")
     end
-    [ liste, categorie ].each do |element|
-      get "/open/recording/#{element.id}"
-      assert_redirected_to "/app/academy/sessions/#{liste.id}", element.recordable_type
+    [ list, category ].each do |item|
+      get "/open/recording/#{item.id}"
+      assert_redirected_to "/app/academy/sessions/#{list.id}", item.recordable_type
     end
   end
 
   test "un outil Participants d'un projet ordinaire s'ouvre sur son écran React" do
-    liste = nil
-    projet = nil
+    list = nil
+    project = nil
     monter_projet(hub: @hub, createur: @moi) do |p|
-      projet = p
-      liste = p.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
+      project = p
+      list = p.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
     end
-    assert_equal "/projects/#{projet.id}/participants/#{liste.id}", LienV2.app_path(liste)
-    get "/open/recording/#{liste.id}"
-    assert_redirected_to "/app/projects/#{projet.id}/participants/#{liste.id}"
+    assert_equal "/projects/#{project.id}/participants/#{list.id}", LienV2.app_path(list)
+    get "/open/recording/#{list.id}"
+    assert_redirected_to "/app/projects/#{project.id}/participants/#{list.id}"
   end
 
   test "la fiche d'un contact est clée par l'id du contact, pas par celui du recording" do
@@ -93,24 +93,24 @@ class OuvrirTypesReactTest < ActionDispatch::IntegrationTest
   end
 
   test "un commentaire, un groupe ou une session d'un hub dont je ne suis pas membre : 404, sans fuite" do
-    ailleurs = hubs(:catalunya)
+    elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    ailleurs.memberships.create!(user: @autre, role: "admin")
-    commentaire = groupe = liste = nil
-    monter_projet(hub: ailleurs, createur: @autre) do |p|
+    elsewhere.memberships.create!(user: @autre, role: "admin")
+    comment = group = list = nil
+    monter_projet(hub: elsewhere, createur: @autre) do |p|
       _, message = poser_message(p, @autre)
-      commentaire = Recording.compose!(bucket: p, creator: @autre, parent: message, recordable: Comment.new(body: "Secret"), title: "Secret")
+      comment = Recording.compose!(bucket: p, creator: @autre, parent: message, recordable: Comment.new(body: "Secret"), title: "Secret")
       todoset = p.install_tool!(kind: "todoset", creator: @autre).root_recording
       l = Recording.compose!(bucket: p, creator: @autre, parent: todoset, recordable: Todolist.new, title: "Chantier")
-      groupe = Recording.compose!(bucket: p, creator: @autre, parent: l, recordable: TodoGroup.new, title: "Taille")
+      group = Recording.compose!(bucket: p, creator: @autre, parent: l, recordable: TodoGroup.new, title: "Taille")
     end
-    session_a = session_academy!(hub: ailleurs, user: @autre)
-    liste = Current.set(user: @autre, hub: ailleurs) { session_a.install_tool!(kind: "participant_list", name: "Participants", creator: @autre).root_recording }
+    session_a = session_academy!(hub: elsewhere, user: @autre)
+    list = Current.set(user: @autre, hub: elsewhere) { session_a.install_tool!(kind: "participant_list", name: "Participants", creator: @autre).root_recording }
 
-    [ commentaire, groupe, liste ].each do |element|
-      get "/open/recording/#{element.id}"
-      assert_response :not_found, element.recordable_type
-      assert_not_equal ailleurs.id, session[:hub_id], element.recordable_type
+    [ comment, group, list ].each do |item|
+      get "/open/recording/#{item.id}"
+      assert_response :not_found, item.recordable_type
+      assert_not_equal elsewhere.id, session[:hub_id], item.recordable_type
     end
   end
 end

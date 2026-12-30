@@ -137,10 +137,10 @@ module Financio
     end
 
     def calcul_categorie(ledger, kind, line)
-      pieces = ledger.pieces(kind, line.category)
+      records = ledger.pieces(kind, line.category)
       calcul_pieces(
         title: t("financio.calcul.ledger.category", category: financio_category_label(line.category)),
-        pieces: pieces, total_cents: line.cents,
+        pieces: records, total_cents: line.cents,
         link: financio_pieces_path(financio_link_params(kind: kind, period: ledger.period, category: line.unclassified? ? "none" : line.category))
       )
     end
@@ -337,8 +337,8 @@ module Financio
       Financio::Calcul.line(label: label, cents: cents, value: value, op: op, href: href, hint: hint)
     end
 
-    def calcul_piece_date(piece)
-      date = piece.respond_to?(:invoice_date) ? (piece.invoice_date || piece.try(:payment_date)) : piece.try(:date)
+    def calcul_piece_date(record)
+      date = record.respond_to?(:invoice_date) ? (record.invoice_date || record.try(:payment_date)) : record.try(:date)
       date && l(date, format: :long)
     end
 
@@ -348,7 +348,7 @@ module Financio
       count = pieces.respond_to?(:limit) ? pieces.count : pieces.size
       Financio::Calcul.new(
         title: title,
-        lines: shown.map { |piece| calcul_line(piece.name.presence || "–", piece.amount_excl_vat_cents, hint: calcul_piece_date(piece)) },
+        lines: shown.map { |record| calcul_line(record.name.presence || "–", record.amount_excl_vat_cents, hint: calcul_piece_date(record)) },
         more: count - shown.size,
         result: calcul_line(t("financio.calcul.total"), total_cents, op: "="),
         note: note || t("financio.calcul.pieces_note"),

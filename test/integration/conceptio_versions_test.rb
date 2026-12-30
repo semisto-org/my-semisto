@@ -44,9 +44,9 @@ class ConceptioVersionsTest < ActionDispatch::IntegrationTest
     assert_difference -> { DesignVersion.count }, 1 do # le filet auto
       post restore_conception_version_path(version)
     end
-    filet = DesignVersion.order(:id).last
-    assert_equal "auto", filet.kind
-    assert_match(/Avant restauration/, filet.recording.title)
+    rule = DesignVersion.order(:id).last
+    assert_equal "auto", rule.kind
+    assert_match(/Avant restauration/, rule.recording.title)
     assert_match(/est redevenue le plan courant/, flash[:notice])
 
     restored = @scene.children.active.where(recordable_type: "Patch").first
@@ -78,20 +78,20 @@ class ConceptioVersionsTest < ActionDispatch::IntegrationTest
   # recherche et l'activité, mais aucun écran ne la montre et on ne peut plus la
   # restaurer. La garde vit donc sur la spine, pas sur le contrôleur.
   test "une version n'existe que sous la scène de son projet" do
-    orpheline = Recording.new(bucket: @design, creator: @user, title: "Sans scène",
+    orphaned = Recording.new(bucket: @design, creator: @user, title: "Sans scène",
                               recordable: DesignVersion.new(kind: "named", snapshot: {}, metrics: {}))
-    assert_not orpheline.save, "une version sans parent ne se compose pas"
+    assert_not orphaned.save, "une version sans parent ne se compose pas"
 
-    sous_patch = Recording.new(bucket: @design, creator: @user, parent: @patch, title: "Sous un patch",
+    under_patch = Recording.new(bucket: @design, creator: @user, parent: @patch, title: "Sous un patch",
                                recordable: DesignVersion.new(kind: "named", snapshot: {}, metrics: {}))
-    assert_not sous_patch.save, "une version ne fige pas un patch"
+    assert_not under_patch.save, "une version ne fige pas un patch"
 
-    autre = Project.create!(hub: @hub, name: "Autre jardin", kind: "design", creator: @user, access: "all_access")
-    scene_etrangere = Recording.compose!(bucket: autre, creator: @user, title: "Concept",
+    other = Project.create!(hub: @hub, name: "Autre jardin", kind: "design", creator: @user, access: "all_access")
+    scene_foreign = Recording.compose!(bucket: other, creator: @user, title: "Concept",
                                          recordable: Concept.new(width_m: 10, height_m: 10))
-    croisee = Recording.new(bucket: @design, creator: @user, parent: scene_etrangere, title: "Croisée",
+    crossed = Recording.new(bucket: @design, creator: @user, parent: scene_foreign, title: "Croisée",
                             recordable: DesignVersion.new(kind: "named", snapshot: {}, metrics: {}))
-    assert_not croisee.save, "une version ne fige pas la scène d'un autre projet"
+    assert_not crossed.save, "une version ne fige pas la scène d'un autre projet"
 
     # Et le chemin normal reste ouvert.
     assert_difference -> { DesignVersion.count }, 1 do
@@ -104,18 +104,18 @@ class ConceptioVersionsTest < ActionDispatch::IntegrationTest
   # chantier coordonné. Sauvegarder une version, non.
   test "versions of a coordinated design are read, never saved" do
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
-    autre.project_memberships.find_or_create_by!(user: users(:two))
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    other.project_memberships.find_or_create_by!(user: users(:two))
     # La timeline se lit SUR une scène : sans outil `plan`, il n'y a rien à lire
     # et le refus ne dirait plus rien de la porte.
     # #1170 — le décor est posé par le membre du chantier fermé.
-    ecrire_en_tant_que(users(:two)) { autre.install_tool!(kind: "plan", creator: users(:two)) }
+    ecrire_en_tant_que(users(:two)) { other.install_tool!(kind: "plan", creator: users(:two)) }
 
-    get conception_versions_path(design_id: autre.id)
+    get conception_versions_path(design_id: other.id)
     assert_response :success
 
     assert_no_difference -> { DesignVersion.count } do
-      post conception_versions_path, params: { design_id: autre.id, name: "Version pirate" }
+      post conception_versions_path, params: { design_id: other.id, name: "Version pirate" }
     end
     assert_not response.successful?
   end
@@ -135,13 +135,13 @@ class ConceptioVersionsTest < ActionDispatch::IntegrationTest
   # partout**. C'est la question 1 de la règle écrite en tête de
   # `ConceptionEditorRole`.
   test "versions of another design are a 404 without membership nor grant" do
-    etranger = User.create!(email_address: "etranger.versions@terranova.test", password: "password", full_name: "Éric Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    foreign = User.create!(email_address: "etranger.versions@terranova.test", password: "password", full_name: "Éric Étranger")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
 
-    sign_in_as etranger
+    sign_in_as foreign
     post switch_hub_path(@hub)
-    get conception_versions_path(design_id: autre.id)
+    get conception_versions_path(design_id: other.id)
     assert_response :not_found
   end
 end

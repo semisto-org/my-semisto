@@ -75,8 +75,8 @@ class ConceptioBackgroundOrientationTest < ActionDispatch::IntegrationTest
 
     get project_conception_editor_path(@design)
     assert_response :success
-    assert_select '[data-testid="background-image"]' do |elements|
-      assert_includes elements.first["transform"], "rotate(242.4 800.0 450.0)",
+    assert_select '[data-testid="background-image"]' do |items|
+      assert_includes items.first["transform"], "rotate(242.4 800.0 450.0)",
                       "la rotation reste dans le transform, désormais composée avec la pose"
     end
   end
@@ -417,12 +417,12 @@ class ConceptioBackgroundOrientationTest < ActionDispatch::IntegrationTest
   # Un fichier qu'ActiveStorage ne sait pas transformer ne doit pas laisser un
   # cadre vide : on retombe sur l'original.
   test "an untransformable file falls back to the original instead of nothing" do
-    fond = concept.add_background!({ io: StringIO.new("not an image"), filename: "plan.xyz",
+    background = concept.add_background!({ io: StringIO.new("not an image"), filename: "plan.xyz",
                                      content_type: "application/octet-stream" })
-    assert_equal fond.image, fond.source(:display)
-    assert_equal fond.image.blob.id, concept.reload.background_source(:display).blob.id,
+    assert_equal background.image, background.source(:display)
+    assert_equal background.image.blob.id, concept.reload.background_source(:display).blob.id,
                  "la délégation de la scène rend le fond par défaut, telle quelle"
-    assert_not fond.detail_useful?
+    assert_not background.detail_useful?
   end
 
   # Le rôle Lecteur (bascule de session, T7b) bloque déjà le fond et le calage.

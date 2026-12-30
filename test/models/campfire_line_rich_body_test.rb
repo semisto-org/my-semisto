@@ -26,48 +26,48 @@ class CampfireLineRichBodyTest < ActiveSupport::TestCase
   # ── La validation : quatre voies, aucune obligatoire seule ──────────────────
 
   test "une ligne au seul corps riche est valide" do
-    ligne = @campfire.lines.new(creator: @user, rich_body: "<p>Rendez-vous <strong>vendredi</strong></p>")
+    row = @campfire.lines.new(creator: @user, rich_body: "<p>Rendez-vous <strong>vendredi</strong></p>")
 
-    assert ligne.valid?, ligne.errors.full_messages.to_sentence
+    assert row.valid?, row.errors.full_messages.to_sentence
   end
 
   test "une ligne au seul corps texte reste valide" do
-    ligne = @campfire.lines.new(creator: @user, body: "Rendez-vous vendredi")
+    row = @campfire.lines.new(creator: @user, body: "Rendez-vous vendredi")
 
-    assert ligne.valid?, "c'est la voie des chatbots (jeton API) et de toutes les lignes déjà écrites"
+    assert row.valid?, "c'est la voie des chatbots (jeton API) et de toutes les lignes déjà écrites"
   end
 
   test "une ligne à la seule note vocale est valide" do
-    ligne = @campfire.lines.new(creator: @user)
-    ligne.voice_note.attach(io: File.open(Rails.root.join("test/fixtures/files/voice-note.webm")),
+    row = @campfire.lines.new(creator: @user)
+    row.voice_note.attach(io: File.open(Rails.root.join("test/fixtures/files/voice-note.webm")),
                             filename: "voice-note.webm", content_type: "audio/webm")
 
-    assert ligne.valid?, ligne.errors.full_messages.to_sentence
+    assert row.valid?, row.errors.full_messages.to_sentence
   end
 
   test "une ligne à la seule pièce jointe est valide" do
-    ligne = @campfire.lines.new(creator: @user)
-    ligne.attachment.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")),
+    row = @campfire.lines.new(creator: @user)
+    row.attachment.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")),
                             filename: "avatar.png", content_type: "image/png")
 
-    assert ligne.valid?, "poster une photo seule est un geste du composer"
+    assert row.valid?, "poster une photo seule est un geste du composer"
   end
 
   test "une ligne sans rien est invalide" do
-    ligne = @campfire.lines.new(creator: @user)
+    row = @campfire.lines.new(creator: @user)
 
-    assert_not ligne.valid?
-    assert ligne.errors.key?(:body)
+    assert_not row.valid?
+    assert row.errors.key?(:body)
   end
 
   # Un éditeur riche qu'on vient de vider ne rend pas une chaîne vide : Lexxy
   # rend `<p><br></p>`. Sans normalisation, le bouton « Envoyer » d'un champ vide
   # créerait une bulle sans texte — et `rich_body?` mentirait à tout le reste.
   test "un corps riche vide ne compte pas comme du contenu" do
-    ligne = @campfire.lines.new(creator: @user, rich_body: "<p><br></p>")
+    row = @campfire.lines.new(creator: @user, rich_body: "<p><br></p>")
 
-    assert_not ligne.valid?, "un éditeur vidé rend <p><br></p>, pas une chaîne vide"
-    assert_not ligne.rich_body?
+    assert_not row.valid?, "un éditeur vidé rend <p><br></p>, pas une chaîne vide"
+    assert_not row.rich_body?
   end
 
   # Et il ne laisse RIEN en base. Le trombone et le micro envoient le formulaire
@@ -75,18 +75,18 @@ class CampfireLineRichBodyTest < ActiveSupport::TestCase
   # note vocale écrirait au passage une ligne d'ActionText vide. Mesuré : 1 ligne
   # de trop par envoi.
   test "un corps riche vide ne laisse aucune ligne ActionText en base" do
-    ligne = @campfire.lines.create!(creator: @user, body: "une photo", rich_body: "<p><br></p>")
+    row = @campfire.lines.create!(creator: @user, body: "une photo", rich_body: "<p><br></p>")
 
-    assert_equal 0, ActionText::RichText.where(record: ligne).count,
+    assert_equal 0, ActionText::RichText.where(record: row).count,
       "un éditeur vide ne doit rien écrire dans action_text_rich_texts"
   end
 
   # ── Le miroir : ce qui garde les lecteurs de `body` en état de marche ───────
 
   test "le corps riche se miroite en texte dans body" do
-    ligne = @campfire.lines.create!(creator: @user, rich_body: "<p>Rendez-vous <strong>vendredi</strong></p>")
+    row = @campfire.lines.create!(creator: @user, rich_body: "<p>Rendez-vous <strong>vendredi</strong></p>")
 
-    assert_equal "Rendez-vous vendredi", ligne.reload.body,
+    assert_equal "Rendez-vous vendredi", row.reload.body,
       "Nova, la recherche et l'API lisent `body` : sans miroir, elles ne verraient plus rien"
   end
 
@@ -94,21 +94,21 @@ class CampfireLineRichBodyTest < ActiveSupport::TestCase
   # miroir écrivait quand même, la moindre mise à jour (un boost, une pièce
   # jointe ajoutée) remplacerait son texte par la chaîne vide.
   test "mettre à jour une ligne ancienne n'efface pas son corps texte" do
-    ligne = @campfire.lines.create!(creator: @user, body: "Écrit avant l'éditeur riche")
+    row = @campfire.lines.create!(creator: @user, body: "Écrit avant l'éditeur riche")
 
-    ligne.update!(updated_at: 1.minute.from_now)
+    row.update!(updated_at: 1.minute.from_now)
 
-    assert_equal "Écrit avant l'éditeur riche", ligne.reload.body
-    assert_not ligne.rich_body?, "aucun corps riche ne doit apparaître de nulle part"
+    assert_equal "Écrit avant l'éditeur riche", row.reload.body
+    assert_not row.rich_body?, "aucun corps riche ne doit apparaître de nulle part"
   end
 
   # Le rendu préfère TOUJOURS le riche ; le miroir est une lecture de secours.
   # S'il devenait la source, un message écrit en gras s'afficherait aplati.
   test "le corps riche survit au miroir" do
-    ligne = @campfire.lines.create!(creator: @user, rich_body: "<p>Rendez-vous <strong>vendredi</strong></p>")
+    row = @campfire.lines.create!(creator: @user, rich_body: "<p>Rendez-vous <strong>vendredi</strong></p>")
 
-    assert ligne.reload.rich_body?
-    assert_includes ligne.rich_body.body.to_html, "<strong>"
+    assert row.reload.rich_body?
+    assert_includes row.rich_body.body.to_html, "<strong>"
   end
 
   # ── Nova, réveillée depuis une ligne riche ─────────────────────────────────

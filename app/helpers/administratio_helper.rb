@@ -44,9 +44,9 @@ module AdministratioHelper
   def administratio_sparkline(series, testid: nil)
     return if series.blank? || series.count { |v| !v.zero? } < 2
     min, max = series.minmax
-    etendue = (max - min).nonzero? || 1
-    pas = series.size > 1 ? 120.0 / (series.size - 1) : 0
-    points = series.each_with_index.map { |v, i| "#{(i * pas).round(1)},#{(30 - (v - min) * 28.0 / etendue).round(1)}" }.join(" ")
+    extent = (max - min).nonzero? || 1
+    no = series.size > 1 ? 120.0 / (series.size - 1) : 0
+    points = series.each_with_index.map { |v, i| "#{(i * no).round(1)},#{(30 - (v - min) * 28.0 / extent).round(1)}" }.join(" ")
     tag.svg(viewBox: "0 0 120 32", preserveAspectRatio: "none", class: "mt-3 h-8 w-full text-adm", aria: { hidden: true },
             data: { testid: testid }) do
       tag.polyline(fill: "none", stroke: "currentColor", "stroke-width": "1.5", "vector-effect": "non-scaling-stroke", points: points)
@@ -55,11 +55,11 @@ module AdministratioHelper
 
   # L'écart d'un indicateur à la même période de l'an passé (rien sans base).
   # `inverse` : pour les dépenses, une hausse est une mauvaise nouvelle.
-  def administratio_delta(pct, annee, inverse: false)
+  def administratio_delta(pct, year, inverse: false)
     return if pct.nil?
-    bon = inverse ? pct <= 0 : pct >= 0
-    tag.p(t("administratio.accueil.kpis.delta", signe: (pct.negative? ? "−" : "+"), pct: pct.abs, year: annee),
-          class: "mt-1 text-xs font-semibold #{bon ? "text-feuille-700" : "text-danger-600"}")
+    voucher = inverse ? pct <= 0 : pct >= 0
+    tag.p(t("administratio.accueil.kpis.delta", signe: (pct.negative? ? "−" : "+"), pct: pct.abs, year: year),
+          class: "mt-1 text-xs font-semibold #{voucher ? "text-feuille-700" : "text-danger-600"}")
   end
 
   # Solde : grand nombre teinté (rouge si négatif). Renvoie [texte, classe_couleur].
@@ -202,28 +202,28 @@ module AdministratioHelper
   def compte_logo_cle(cash_account)
     return if cash_account.nil?
     return "caisse" if cash_account.caisse?
-    cible = "#{cash_account.name} #{cash_account.iban}"
-    COMPTE_LOGOS.find { |_, l| l[:motif].match?(cible) }&.first
+    target = "#{cash_account.name} #{cash_account.iban}"
+    COMPTE_LOGOS.find { |_, l| l[:motif].match?(target) }&.first
   end
 
   def compte_logo(cash_account, css: "h-5 w-5")
     return if cash_account.nil?
-    cle = compte_logo_cle(cash_account)
-    logo = COMPTE_LOGOS[cle]
-    forme = if cle == "caisse"
+    key = compte_logo_cle(cash_account)
+    logo = COMPTE_LOGOS[key]
+    shape = if key == "caisse"
       '<rect width="24" height="24" rx="6" fill="#efe9df"/>' \
         '<g fill="none" stroke="#6b5a45" stroke-width="1.6"><ellipse cx="10" cy="9" rx="4.5" ry="2"/>' \
         '<path d="M5.5 9v3c0 1.1 2 2 4.5 2s4.5-.9 4.5-2V9M5.5 12v3c0 1.1 2 2 4.5 2s4.5-.9 4.5-2v-3"/>' \
         '<path d="M14.5 13.2c.5-.1 1-.2 1.5-.2 2.5 0 4.5.9 4.5 2v3c0 1.1-2 2-4.5 2-1.4 0-2.6-.3-3.4-.7"/></g>'
     elsif logo
-      contenu = logo[:glyphe] || compte_logo_lettres(logo[:lettres], "#fff")
-      %(<rect width="24" height="24" rx="6" fill="#{logo[:fond]}"/>) + contenu
+      content = logo[:glyphe] || compte_logo_lettres(logo[:lettres], "#fff")
+      %(<rect width="24" height="24" rx="6" fill="#{logo[:fond]}"/>) + content
     else
-      initiales = cash_account.name.to_s.scan(/[[:alnum:]]+/).first(2).map { |m| m[0] }.join.upcase.presence || "?"
-      '<rect width="24" height="24" rx="6" fill="#e9e4dc"/>' + compte_logo_lettres(initiales, "#5c4f3f")
+      initials = cash_account.name.to_s.scan(/[[:alnum:]]+/).first(2).map { |m| m[0] }.join.upcase.presence || "?"
+      '<rect width="24" height="24" rx="6" fill="#e9e4dc"/>' + compte_logo_lettres(initials, "#5c4f3f")
     end
-    tag.svg(forme.html_safe, viewBox: "0 0 24 24", class: "flex-none #{css}", role: "img",
-            aria: { label: cash_account.name }, data: { testid: "compte-logo", logo: cle || "initiales" })
+    tag.svg(shape.html_safe, viewBox: "0 0 24 24", class: "flex-none #{css}", role: "img",
+            aria: { label: cash_account.name }, data: { testid: "compte-logo", logo: key || "initiales" })
   end
 
   # La date d'un mouvement en petit calendrier : le mois sur une bande rouge,
@@ -231,11 +231,11 @@ module AdministratioHelper
   # un mouvement d'une autre année — elle ne doit pas disparaître).
   def calendrier_date(date)
     return if date.nil?
-    mois = I18n.l(date, format: "%b").delete(".")
+    month = I18n.l(date, format: "%b").delete(".")
     tag.span(class: "flex w-10 flex-none flex-col overflow-hidden rounded-md bg-white text-center ring-1 ring-inset ring-loam-200 shadow-sm",
              title: I18n.l(date, format: :long), data: { testid: "calendrier-date" }) do
       safe_join([
-        tag.span(mois, class: "bg-danger-500 text-xs font-bold uppercase leading-4 tracking-wide text-white"),
+        tag.span(month, class: "bg-danger-500 text-xs font-bold uppercase leading-4 tracking-wide text-white"),
         tag.span(date.day, class: "pt-0.5 text-base font-bold leading-5 tabular-nums text-loam-900"),
         tag.span(date.year, class: "pb-0.5 text-xs leading-4 tabular-nums text-loam-500")
       ])
@@ -244,9 +244,9 @@ module AdministratioHelper
 
   private
 
-  def compte_logo_lettres(lettres, couleur)
-    taille = { 1 => 13, 2 => 10 }.fetch(lettres.size, 7.5)
+  def compte_logo_lettres(letters, color)
+    size = { 1 => 13, 2 => 10 }.fetch(letters.size, 7.5)
     %(<text x="12" y="12" dy=".35em" text-anchor="middle" font-family="Lato, system-ui, sans-serif" font-weight="800" ) +
-      %(font-size="#{taille}" fill="#{couleur}">#{ERB::Util.html_escape(lettres)}</text>)
+      %(font-size="#{size}" fill="#{color}">#{ERB::Util.html_escape(letters)}</text>)
   end
 end

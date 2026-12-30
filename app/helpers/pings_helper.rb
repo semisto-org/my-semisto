@@ -49,8 +49,8 @@ module PingsHelper
   # participant n'a pas de visage humain en face — il vaut mieux le nôtre qu'un
   # jeton vide.
   def ping_group_faces(conversation, viewer, limit: 2)
-    autres = (conversation.participants - [ viewer ]).select(&:human?)
-    (autres.presence || [ viewer ]).first(limit)
+    other = (conversation.participants - [ viewer ]).select(&:human?)
+    (other.presence || [ viewer ]).first(limit)
   end
 
   # Tous les humains de la conversation, spectateur compris — c'est la liste de

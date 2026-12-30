@@ -31,10 +31,10 @@ module Api
       # Chapitres (admins du hub)
 
       def create_chapter
-        titre = params[:title].to_s.strip
-        return titre_requis if titre.blank?
+        title = params[:title].to_s.strip
+        return titre_requis if title.blank?
 
-        recording = PlaybookChapter.compose!(hub: current_hub, creator: Current.user, title: titre, description: texte(:description))
+        recording = PlaybookChapter.compose!(hub: current_hub, creator: Current.user, title: title, description: texte(:description))
         render json: { playbook_chapter: vue.chapitre(recording), notice: I18n.t("playbook.flash.chapitre_cree") }, status: :created
       end
 
@@ -43,11 +43,11 @@ module Api
       end
 
       def update_chapter
-        titre = params[:title]
-        return titre_requis if !titre.nil? && titre.to_s.strip.blank?
+        title = params[:title]
+        return titre_requis if !title.nil? && title.to_s.strip.blank?
 
         exiger_corps_relisible!("description_not_editable", "description", params.key?(:description), @chapter.recordable.description)
-        @chapter.update!(title: titre.to_s.strip) unless titre.nil?
+        @chapter.update!(title: title.to_s.strip) unless title.nil?
         @chapter.recordable.update!(description: corps_resolu(params[:description], @chapter.recordable.description)) if params.key?(:description)
         @chapter.record_event!(actor: Current.user, action: "updated")
         render json: { playbook_chapter: vue.chapitre(@chapter.reload), notice: I18n.t("playbook.flash.chapitre_modifie") }
@@ -55,8 +55,8 @@ module Api
 
       # Monter ou descendre un chapitre d'un cran.
       def move_chapter
-        sens = sens_du_geste or return
-        PlaybookOrdre.deplacer!(Playbook.chapitres(current_hub).to_a, @chapter, sens)
+        direction = sens_du_geste or return
+        PlaybookOrdre.deplacer!(Playbook.chapitres(current_hub).to_a, @chapter, direction)
         render json: { playbook_chapter_edit: edition.chapitre(@chapter), notice: I18n.t("playbook.flash.deplace") }
       end
 
@@ -85,13 +85,13 @@ module Api
       end
 
       def create_page
-        titre = params[:title].to_s.strip
-        return titre_requis if titre.blank?
-        reglages = reglages_de_page or return
+        title = params[:title].to_s.strip
+        return titre_requis if title.blank?
+        settings = reglages_de_page or return
 
-        recording = PlaybookPage.compose!(@chapter, creator: Current.user, title: titre, body: texte(:body),
-                                                    status: reglages[:status] || "draft", key_page: reglages[:key_page] || false,
-                                                    review_on: reglages[:review_on], author_ids: edition.auteurs_choisis(params[:author_ids]))
+        recording = PlaybookPage.compose!(@chapter, creator: Current.user, title: title, body: texte(:body),
+                                                    status: settings[:status] || "draft", key_page: settings[:key_page] || false,
+                                                    review_on: settings[:review_on], author_ids: edition.auteurs_choisis(params[:author_ids]))
         render json: { lien: "/app/playbook/pages/#{recording.id}", notice: I18n.t("playbook.flash.page_creee") }, status: :created
       end
 
@@ -100,29 +100,29 @@ module Api
       end
 
       def update_page
-        titre = params[:title]
-        return titre_requis if !titre.nil? && titre.to_s.strip.blank?
-        reglages = reglages_de_page or return
+        title = params[:title]
+        return titre_requis if !title.nil? && title.to_s.strip.blank?
+        settings = reglages_de_page or return
 
         page = @page.recordable
         exiger_corps_relisible!("body_not_editable", "body", params.key?(:body), page.body)
-        page.revise!(author: Current.user, title: titre&.to_s&.strip, body: params.key?(:body) ? corps_resolu(params[:body], page.body) : nil, **reglages)
+        page.revise!(author: Current.user, title: title&.to_s&.strip, body: params.key?(:body) ? corps_resolu(params[:body], page.body) : nil, **settings)
         page.set_authors!(edition.auteurs_choisis(params[:author_ids])) if params.key?(:author_ids)
         render json: { lien: "/app/playbook/pages/#{@page.id}", notice: I18n.t("playbook.flash.page_modifiee") }
       end
 
       # Monter ou descendre une page d'un cran dans son chapitre.
       def move_page
-        sens = sens_du_geste or return
-        chapitre = @page.parent
-        PlaybookOrdre.deplacer!(chapitre.recordable.page_recordings.to_a, @page, sens)
-        render json: { playbook_chapter: vue.chapitre(chapitre), notice: I18n.t("playbook.flash.deplace") }
+        direction = sens_du_geste or return
+        chapter = @page.parent
+        PlaybookOrdre.deplacer!(chapter.recordable.page_recordings.to_a, @page, direction)
+        render json: { playbook_chapter: vue.chapitre(chapter), notice: I18n.t("playbook.flash.deplace") }
       end
 
       def trash_page
-        chapitre = @page.parent
+        chapter = @page.parent
         @page.trash!
-        render json: { notice: I18n.t("playbook.flash.page_supprimee"), lien: "/app/playbook/chapters/#{chapitre.id}" }
+        render json: { notice: I18n.t("playbook.flash.page_supprimee"), lien: "/app/playbook/chapters/#{chapter.id}" }
       end
 
       # La corbeille (admins du hub)
@@ -184,46 +184,46 @@ module Api
         render_error("title_required", :unprocessable_content, field: "title", message: I18n.t("playbook.flash.titre_requis"))
       end
 
-      def texte(cle)
-        valeur = params[cle]
-        valeur.is_a?(String) && valeur.present? ? corps_resolu(valeur, nil) : nil
+      def texte(key)
+        value = params[key]
+        value.is_a?(String) && value.present? ? corps_resolu(value, nil) : nil
       end
 
       # Les pièces d'un texte du Playbook : gardées (déjà dans `existant`), neuves (envoi
       # direct, `signed-id` de cette personne dans ce hub) ou retirées. Un sgid étranger
       # ne s'attache jamais.
-      def corps_resolu(html, existant)
-        CorpsRicheAvecPieces.resoudre(html.to_s, user: Current.user, hub: current_hub, existants: CorpsRicheAvecPieces.sgids_de(existant))
+      def corps_resolu(html, existing)
+        CorpsRicheAvecPieces.resoudre(html.to_s, user: Current.user, hub: current_hub, existants: CorpsRicheAvecPieces.sgids_de(existing))
       end
 
       def sens_du_geste
-        sens = { "up" => "haut", "down" => "bas" }[params[:direction].to_s]
-        render_error("invalid", :unprocessable_content, field: "direction") unless sens
-        sens
+        direction = { "up" => "haut", "down" => "bas" }[params[:direction].to_s]
+        render_error("invalid", :unprocessable_content, field: "direction") unless direction
+        direction
       end
 
       # Statut, page clé, date de révision : seulement ceux reçus ; une valeur
       # hors liste ou une date illisible est refusée (422), rien n'est écrit.
       def reglages_de_page
-        reglages = {}
+        settings = {}
         if params.key?(:status)
           unless PlaybookPage::STATUSES.include?(params[:status].to_s)
             render_error("invalid", :unprocessable_content, field: "status")
             return nil
           end
-          reglages[:status] = params[:status].to_s
+          settings[:status] = params[:status].to_s
         end
-        reglages[:key_page] = ActiveModel::Type::Boolean.new.cast(params[:key_page]) || false if params.key?(:key_page)
+        settings[:key_page] = ActiveModel::Type::Boolean.new.cast(params[:key_page]) || false if params.key?(:key_page)
         if params.key?(:review_on)
-          brut = params[:review_on].to_s
-          date = brut.blank? ? nil : (Date.iso8601(brut) rescue :illisible)
+          raw = params[:review_on].to_s
+          date = raw.blank? ? nil : (Date.iso8601(raw) rescue :illisible)
           if date == :illisible
             render_error("invalid", :unprocessable_content, field: "review_on", message: I18n.t("playbook.flash.date_illisible"))
             return nil
           end
-          reglages[:review_on] = date
+          settings[:review_on] = date
         end
-        reglages
+        settings
       end
     end
   end

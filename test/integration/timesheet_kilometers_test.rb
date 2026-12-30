@@ -36,9 +36,9 @@ class TimesheetKilometersTest < ActionDispatch::IntegrationTest
   end
 
   test "des kilomètres négatifs sont refusés au modèle" do
-    ligne = Timesheet.new(user: @user, hours: 1, worked_on: Date.current, kilometers: -5)
-    assert_not ligne.valid?
-    assert_includes ligne.errors.attribute_names, :kilometers
+    row = Timesheet.new(user: @user, hours: 1, worked_on: Date.current, kilometers: -5)
+    assert_not row.valid?
+    assert_includes row.errors.attribute_names, :kilometers
   end
 
   # ── L'affichage ────────────────────────────────────────────────────────

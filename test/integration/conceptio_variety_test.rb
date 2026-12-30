@@ -125,8 +125,8 @@ class ConceptioVarietyTest < ActionDispatch::IntegrationTest
   # variété » s'ouvre en lecture) mais ne se rattache pas : un non-membre ne
   # change pas la botanique du chantier d'un autre.
   test "a specimen of a coordinated design is read, never relinked" do
-    ailleurs = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: users(:two), access: "invite_only")
-    item = Recording.compose!(bucket: ailleurs, creator: users(:two),
+    elsewhere = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: users(:two), access: "invite_only")
+    item = Recording.compose!(bucket: elsewhere, creator: users(:two),
                               recordable: PaletteItem.new(name: "Malus domestica", strata: "canopy"), title: "Pommier")
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
 
@@ -153,13 +153,13 @@ class ConceptioVarietyTest < ActionDispatch::IntegrationTest
   # partout**. C'est la question 1 de la règle écrite en tête de
   # `ConceptionEditorRole`.
   test "a specimen of another design is a 404 without membership nor grant" do
-    ailleurs = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: users(:two), access: "invite_only")
-    item = Recording.compose!(bucket: ailleurs, creator: users(:two),
+    elsewhere = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: users(:two), access: "invite_only")
+    item = Recording.compose!(bucket: elsewhere, creator: users(:two),
                               recordable: PaletteItem.new(name: "Malus domestica", strata: "canopy"), title: "Pommier")
-    etranger = User.create!(email_address: "etranger.variete@terranova.test", password: "password", full_name: "Éric Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
+    foreign = User.create!(email_address: "etranger.variete@terranova.test", password: "password", full_name: "Éric Étranger")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
 
-    sign_in_as etranger
+    sign_in_as foreign
     post switch_hub_path(@hub)
     get variety_conception_palette_item_path(item)
     assert_response :not_found

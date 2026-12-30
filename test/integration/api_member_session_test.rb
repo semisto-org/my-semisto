@@ -43,13 +43,13 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def code = json.dig("error", "code")
 
-  def entrer_par_le_portail(membre = @membre)
-    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(membre) }
+  def entrer_par_le_portail(member = @membre)
+    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(member) }
     assert cookies[:my_semisto_session].present?, "le lien magique pose le cookie du portail"
   end
 
-  def entrer_par_prise_d_identite(membre = @membre)
-    get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(membre) }
+  def entrer_par_prise_d_identite(member = @membre)
+    get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(member) }
     assert cookies[:my_semisto_impersonation].present?
   end
 
@@ -86,9 +86,9 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     assert_nil home["semaine"]
     assert_nil home["projets"]
 
-    %w[/api/v1/my/member_home /api/v1/my/membership /api/v1/my/marketplace /api/v1/my/semos/wallet].each do |chemin|
-      get chemin
-      assert_response :success, "#{chemin} : #{response.body}"
+    %w[/api/v1/my/member_home /api/v1/my/membership /api/v1/my/marketplace /api/v1/my/semos/wallet].each do |path|
+      get path
+      assert_response :success, "#{path} : #{response.body}"
     end
   end
 
@@ -119,10 +119,10 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   # ── Tout le reste est refusé ──────────────────────────────────────────────
   test "toute API d'équipe répond 403 member_session_only, en lecture" do
     entrer_par_le_portail
-    ROUTES_D_EQUIPE.each do |chemin|
-      get chemin
-      assert_response :forbidden, "#{chemin} devait être refusé : #{response.status}"
-      assert_equal "member_session_only", code, chemin
+    ROUTES_D_EQUIPE.each do |path|
+      get path
+      assert_response :forbidden, "#{path} devait être refusé : #{response.status}"
+      assert_equal "member_session_only", code, path
     end
   end
 
@@ -151,9 +151,9 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   # ── Une fiche qui a AUSSI un User ─────────────────────────────────────────
   test "une fiche avec un User n'est jamais élevée : le cookie du portail seul reste membre seulement" do
     user = users(:two)
-    membre = user.member
-    MemberEnrollment.create!(member: membre, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date) unless membre.asbl_member?
-    entrer_par_le_portail(membre)
+    member = user.member
+    MemberEnrollment.create!(member: member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date) unless member.asbl_member?
+    entrer_par_le_portail(member)
 
     get "/api/v1/me"
     assert_equal "member_only", json.dig("me", "session_kind")
@@ -166,9 +166,9 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
 
   test "avec une session d'équipe valide, elle gagne : le cookie du portail n'y ajoute ni n'y retire rien" do
     user = users(:two)
-    membre = user.member
-    MemberEnrollment.create!(member: membre, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date) unless membre.asbl_member?
-    entrer_par_le_portail(membre)
+    member = user.member
+    MemberEnrollment.create!(member: member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date) unless member.asbl_member?
+    entrer_par_le_portail(member)
     sign_in_as user
 
     get "/api/v1/me", headers: { "X-Hub-Id" => @hub.id.to_s }
@@ -253,7 +253,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   end
 
   test "/app s'ouvre sur l'espace du membre pendant la prise d'identité du portail d'un admin" do
-    avant = SpaController.html_path
+    before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     sign_in_as users(:one)
     entrer_par_prise_d_identite
@@ -263,7 +263,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     get "/app/projects"
     assert_redirected_to "/app"
   ensure
-    SpaController.html_path = avant
+    SpaController.html_path = before
   end
 
   # ── Fermeture, expiration, retrait des droits ────────────────────────────
@@ -312,12 +312,12 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
 
   test "la valeur brute du cookie, rejouée après 30 jours, ne rouvre rien : l'expiration est dans le cookie signé" do
     entrer_par_le_portail
-    brut = cookies[:my_semisto_session]
-    assert brut.present?
+    raw = cookies[:my_semisto_session]
+    assert raw.present?
     travel 31.days
     # Le jar de rack-test jette lui-même un cookie expiré : on rejoue la valeur à la main.
     reset!
-    get "/api/v1/me", headers: { "Cookie" => "my_semisto_session=#{brut}" }
+    get "/api/v1/me", headers: { "Cookie" => "my_semisto_session=#{raw}" }
     assert_response :unauthorized
   end
 
@@ -349,21 +349,21 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
 
   # ── Le HTML de l'app ──────────────────────────────────────────────────────
   test "/app sert les écrans de l'espace membre à la session du portail, et rien d'autre" do
-    avant = SpaController.html_path
+    before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     entrer_par_le_portail
-    %w[/app /app/member /app/member/missions/hero-month /app/semos /app/marketplace /app/news/12].each do |chemin|
-      get chemin
-      assert_response :success, chemin
-      assert_includes response.body, %(<div id="root"></div>), chemin
-      assert_includes response.body, %(<meta name="session-kind" content="member_only">), chemin
+    %w[/app /app/member /app/member/missions/hero-month /app/semos /app/marketplace /app/news/12].each do |path|
+      get path
+      assert_response :success, path
+      assert_includes response.body, %(<div id="root"></div>), path
+      assert_includes response.body, %(<meta name="session-kind" content="member_only">), path
     end
-    %w[/app/projects /app/administration /app/academy /app/account /app/network/hubs].each do |chemin|
-      get chemin
-      assert_redirected_to "/app", chemin
+    %w[/app/projects /app/administration /app/academy /app/account /app/network/hubs].each do |path|
+      get path
+      assert_redirected_to "/app", path
     end
   ensure
-    SpaController.html_path = avant
+    SpaController.html_path = before
   end
 
   test "/app sans aucune session renvoie toujours vers la connexion" do
@@ -379,14 +379,14 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   end
 
   test "/app avec une session d'équipe n'est pas restreint" do
-    avant = SpaController.html_path
+    before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     sign_in_as users(:one)
     get "/app/projects"
     assert_response :success
     assert_not_includes response.body, "session-kind"
   ensure
-    SpaController.html_path = avant
+    SpaController.html_path = before
   end
 
   # ── Un nouveau contrôleur d'équipe est fermé par défaut ──────────────────
@@ -565,18 +565,18 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
 
   test "la liste des contrôleurs ouverts à la session du portail est close" do
     Rails.application.eager_load!
-    ouverts = Api::V1::BaseController.descendants.select(&:member_session_served).map(&:name)
-    assert_equal OUVERTS.sort, ouverts.sort,
+    open = Api::V1::BaseController.descendants.select(&:member_session_served).map(&:name)
+    assert_equal OUVERTS.sort, open.sort,
                  "toute ouverture se relit en sécurité : un contrôleur qui appelle serves_member_session! doit être ajouté ici après relecture"
-    refute_includes ouverts, "Api::V1::ProjectsController"
-    refute_includes ouverts, "Api::V1::RecordingsController"
+    refute_includes open, "Api::V1::ProjectsController"
+    refute_includes open, "Api::V1::RecordingsController"
   end
 
   test "la liste des routes que la session du portail ouvre est close" do
-    chemins = OUVERTS.map { _1.underscore.delete_suffix("_controller") }
+    paths = OUVERTS.map { _1.underscore.delete_suffix("_controller") }
     routes = Rails.application.routes.routes.filter_map do |route|
-      controleur = route.defaults[:controller]
-      "#{controleur}##{route.defaults[:action]}" if chemins.include?(controleur)
+      controller = route.defaults[:controller]
+      "#{controller}##{route.defaults[:action]}" if paths.include?(controller)
     end
     assert_equal ROUTES_OUVERTES.sort, routes.uniq.sort,
                  "toute ouverture se relit en sécurité : une route de plus sur un contrôleur ouvert au portail est un geste de plus pour la session membre"

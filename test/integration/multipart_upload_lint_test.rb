@@ -17,19 +17,19 @@ class MultipartUploadLintTest < ActiveSupport::TestCase
   EXCEPTIONS = {}.freeze
 
   test "toute vue qui rend un file_field_tag déclare multipart" do
-    coupables = Dir.glob(Rails.root.join("app/views/**/*.erb")).sort.filter_map do |chemin|
-      source = File.read(chemin)
+    offenders = Dir.glob(Rails.root.join("app/views/**/*.erb")).sort.filter_map do |path|
+      source = File.read(path)
       next unless source.include?("file_field_tag")
       next if source.include?("multipart")
 
-      relatif = chemin.sub("#{Rails.root}/", "")
-      next if EXCEPTIONS.key?(relatif)
-      relatif
+      relative = path.sub("#{Rails.root}/", "")
+      next if EXCEPTIONS.key?(relative)
+      relative
     end
 
-    assert_empty coupables, <<~MSG
+    assert_empty offenders, <<~MSG
       ces vues envoient un champ fichier dans un formulaire NON multipart :
-      #{coupables.join("\n")}
+      #{offenders.join("\n")}
 
       Le navigateur n'y transmettra que le nom du fichier, sans erreur visible.
       Remède : `form_with …, multipart: true`, ou un champ du constructeur

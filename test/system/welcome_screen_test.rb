@@ -101,12 +101,12 @@ class WelcomeScreenTest < ApplicationSystemTestCase
   # deux boutons sur une ligne sont justement ce qui pousse un écran.
   test "aucun écran du parcours ne déborde, à 320 comme à 1280 px" do
     @attendue.update!(full_name: "Alice Attendue-de-la-Grande-Pépinière-Communautaire-du-Plateau")
-    ecrans = lambda do
-      [ "/app/welcome/nova", "/app/welcome/tools", "/app/welcome/meetings", "/app/welcome" ].each do |chemin|
-        visit chemin
+    screens = lambda do
+      [ "/app/welcome/nova", "/app/welcome/tools", "/app/welcome/meetings", "/app/welcome" ].each do |path|
+        visit path
         assert_selector "[data-testid=bienvenue-passer]", wait: ATTENTE_SERVEUR
         assert_selector "h1", count: 1
-        assert_not deborde?, "#{chemin} déborde"
+        assert_not deborde?, "#{path} déborde"
       end
     end
 
@@ -123,11 +123,11 @@ class WelcomeScreenTest < ApplicationSystemTestCase
       assert_equal "welcome-password", page.evaluate_script("document.activeElement.dataset.testid")
       poser_mot_de_passe
       assert_selector "[data-testid=bienvenue-projets]", wait: ATTENTE_SERVEUR
-      ecrans.call
+      screens.call
     end
 
     page.current_window.resize_to(1280, 900)
-    ecrans.call
+    screens.call
     visit welcome_path
     assert_selector "[data-testid=welcome-screen] h1", wait: ATTENTE_SERVEUR
     assert_not deborde?, "la liste déborde à 1280 px"
@@ -140,9 +140,9 @@ class WelcomeScreenTest < ApplicationSystemTestCase
   # Saisie et soumission par les helpers déterministes du banc : sous charge, un
   # clic ou une frappe synthétique se perd par intermittence (voir le registre
   # des rouges de #1042 en tête d'`application_system_test_case`).
-  def poser_mot_de_passe(mot = "mot-de-passe-du-jour")
-    js_fill "password", mot
-    js_fill "password_confirmation", mot
+  def poser_mot_de_passe(word = "mot-de-passe-du-jour")
+    js_fill "password", word
+    js_fill "password_confirmation", word
     js_submit "[data-testid=welcome-password-submit]"
   end
 end

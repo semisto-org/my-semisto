@@ -135,9 +135,9 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'invitation exige une personne avec une adresse e-mail" do
-    sans_email = @hub.contacts.create!(kind: "person", first_name: "Sans", last_name: "Adresse")
-    assert_not sans_email.update(internship_invited: true)
-    assert sans_email.errors.of_kind?(:internship_invited, :email_required)
+    without_email = @hub.contacts.create!(kind: "person", first_name: "Sans", last_name: "Adresse")
+    assert_not without_email.update(internship_invited: true)
+    assert without_email.errors.of_kind?(:internship_invited, :email_required)
 
     org = @hub.contacts.create!(kind: "organisation", organisation_name: "Asbl X", email: "x@example.org")
     assert_not org.update(internship_invited: true)
@@ -237,11 +237,11 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     member = invite!
     locate!(member)
     member.update!(bio: "Étudiante en agroécologie, passionnée de jardins-forêts.", internship_available: true)
-    attendu = @hub.contacts.create!(kind: "person", first_name: "Tom", last_name: "Attente", email: "tom@example.org")
-    invite!(attendu)
-    ailleurs = Hub.create!(name: "Autre hub", slug: "autre-hub-stages")
-    autre = ailleurs.contacts.create!(kind: "person", first_name: "Zoé", last_name: "Ailleurs", email: "zoe@example.org")
-    invite!(autre).then { |m| locate!(m) && m.update!(internship_available: true) }
+    expected = @hub.contacts.create!(kind: "person", first_name: "Tom", last_name: "Attente", email: "tom@example.org")
+    invite!(expected)
+    elsewhere = Hub.create!(name: "Autre hub", slug: "autre-hub-stages")
+    other = elsewhere.contacts.create!(kind: "person", first_name: "Zoé", last_name: "Ailleurs", email: "zoe@example.org")
+    invite!(other).then { |m| locate!(m) && m.update!(internship_available: true) }
 
     sign_in_app
     get conceptio_interns_path
@@ -262,8 +262,8 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     JSON.parse(css_select("script[data-interns-map-target=data]").first.text)
   end
 
-  def commune!(nom, lat, lng)
-    CommunePosition.create!(key: CommunePosition.key_of(nom), name: nom, latitude: lat, longitude: lng, geocoded_at: Time.current)
+  def commune!(name, lat, lng)
+    CommunePosition.create!(key: CommunePosition.key_of(name), name: name, latitude: lat, longitude: lng, geocoded_at: Time.current)
   end
 
   test "la carte des stagiaires place chacun au point de sa commune : aucune coordonnée précise dans la page" do
@@ -276,8 +276,8 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     sign_in_app
     get conceptio_interns_path
     assert_response :success
-    %w[50.466912 4.867531 50.472345 4.873456 50.4669 4.8675 50.4723 4.8734].each do |precis|
-      assert_not_includes response.body, precis, "une coordonnée précise part vers le navigateur"
+    %w[50.466912 4.867531 50.472345 4.873456 50.4669 4.8675 50.4723 4.8734].each do |precise|
+      assert_not_includes response.body, precise, "une coordonnée précise part vers le navigateur"
     end
     assert_equal [ [ 50.46, 4.87 ], [ 50.46, 4.87 ] ], pins.map { [ _1["lat"], _1["lng"] ] }, "le point de Namur, pour les deux"
     assert_equal [ "Namur", "namur" ].sort, pins.map { _1["place"] }.sort

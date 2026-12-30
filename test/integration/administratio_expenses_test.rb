@@ -36,7 +36,7 @@ class AdministratioExpensesTest < ActionDispatch::IntegrationTest
   end
 
   test "une dépense payée en espèces poste un mouvement de caisse (débit du TTC)" do
-    caisse = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.caisse_for(@hub)
     post administratio_expenses_path, params: { expense: {
       name: "Pain atelier", supplier: "Boulangerie", amount_excl_vat_euros: "20", vat_rate: "6",
       payment_type: "cash", status: "paid", invoice_date: Date.current, expense_type: "services_and_goods", billing_zone: "belgium"
@@ -45,7 +45,7 @@ class AdministratioExpensesTest < ActionDispatch::IntegrationTest
     assert ex.cash_transaction_id.present?, "un mouvement de caisse doit être créé"
     assert_equal(-2120, ex.cash_transaction.amount_cents)
     assert_equal "cash_expense", ex.cash_transaction.source
-    assert_equal(-2120, caisse.balance_cents)
+    assert_equal(-2120, cash_register.balance_cents)
   end
 
   test "repasser une dépense cash en virement retire le mouvement de caisse" do

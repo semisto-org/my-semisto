@@ -92,8 +92,8 @@ class PingMessage < ApplicationRecord
   # the author. Nova is excluded — she is summoned, not notified (ISC-81/82).
   # #1444 — une réponse restée dans son fil ne prévient que ceux qui le suivent.
   def notification_recipients
-    gens = reponse_de_fil? && !also_in_channel? ? participants_du_fil & ping_conversation.participants.to_a : ping_conversation.participants
-    gens.reject { |u| u.ai? || u.id == creator_id }
+    people = reponse_de_fil? && !also_in_channel? ? participants_du_fil & ping_conversation.participants.to_a : ping_conversation.participants
+    people.reject { |u| u.ai? || u.id == creator_id }
   end
 
   # #1444 — voir `FilDeDiscussion`.
@@ -170,8 +170,8 @@ class PingMessage < ApplicationRecord
 
   # Une réponse de fil retirée change le résumé de sa racine (« N réponses »).
   def diffuser_retrait
-    if reponse_de_fil? && (racine = PingMessage.find_by(id: thread_parent_id))
-      racine.diffuser_racine
+    if reponse_de_fil? && (root = PingMessage.find_by(id: thread_parent_id))
+      root.diffuser_racine
     end
   ensure
     Messagerie::Diffusion.message!(self, :retire)
@@ -186,11 +186,11 @@ class PingMessage < ApplicationRecord
   end
 
   def normalize_rich_body
-    riche = association(:rich_text_rich_body).target
-    return unless riche.is_a?(ActionText::RichText)
+    rich = association(:rich_text_rich_body).target
+    return unless rich.is_a?(ActionText::RichText)
     return if rich_body?
 
-    riche.mark_for_destruction
+    rich.mark_for_destruction
   end
 
   # Le miroir n'écrit QUE quand le riche porte quelque chose : sans ce garde, un
@@ -207,11 +207,11 @@ class PingMessage < ApplicationRecord
 
     # #1447 — une conversation en sourdine ne pousse plus rien, sauf à qui le
     # message cite nommément.
-    sourdine = ChannelMute.user_ids_muting(ping_conversation, notification_recipients)
-    cites = mentions.map(&:mentioned_user_id).to_set if sourdine.any?
+    mute = ChannelMute.user_ids_muting(ping_conversation, notification_recipients)
+    cites = mentions.map(&:mentioned_user_id).to_set if mute.any?
 
     notification_recipients.each do |user|
-      next if sourdine.include?(user.id) && !cites.include?(user.id)
+      next if mute.include?(user.id) && !cites.include?(user.id)
       next if user.mutes?(creator)
       next if user.notifications_silenced?          # "Shhh…" (ISC-197)
       next unless user.web_push_enabled?

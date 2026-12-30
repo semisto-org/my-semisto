@@ -33,24 +33,24 @@ class FolderArchivesTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/project_archives", params: { folder_id: @folder.id }
     assert_response :success
-    corps = JSON.parse(response.body)["project_archives"]
-    assert_equal 1, corps["archives"].size
-    assert_equal @folder.id, corps["dossier"]["id"]
+    body = JSON.parse(response.body)["project_archives"]
+    assert_equal 1, body["archives"].size
+    assert_equal @folder.id, body["dossier"]["id"]
   end
 
   test "un folder_id d'un autre hub est un 404" do
-    autre = hubs(:catalunya).folders.create!(name: "Ailleurs")
+    other = hubs(:catalunya).folders.create!(name: "Ailleurs")
 
-    get archives_projects_path(folder_id: autre.id)
+    get archives_projects_path(folder_id: other.id)
     assert_response :not_found
-    get "/api/v1/my/project_archives", params: { folder_id: autre.id }
+    get "/api/v1/my/project_archives", params: { folder_id: other.id }
     assert_response :not_found
   end
 
   private
 
-  def projet(nom, folder:)
-    Project.create!(hub: @hub, name: nom, kind: "circle", access: "all_access",
+  def projet(name, folder:)
+    Project.create!(hub: @hub, name: name, kind: "circle", access: "all_access",
                     creator: @user, folder: folder)
   end
 end

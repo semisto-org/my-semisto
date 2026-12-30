@@ -223,14 +223,14 @@ module Transcription
     # manquait le 2026-09-03 pour répondre en trente secondes.
     def diagnostic
       report.map do |e|
-        etat = if !e[:present]
+        state = if !e[:present]
                  "ABSENT"
         elsif e[:demarre]
                  "ok"
         else
                  "NE DÉMARRE PAS"
         end
-        [ format("%-22s %-14s %s", e[:nom], etat, e[:chemin]), e[:message] && "    ↳ #{e[:message]}" ].compact
+        [ format("%-22s %-14s %s", e[:nom], state, e[:chemin]), e[:message] && "    ↳ #{e[:message]}" ].compact
       end.flatten.join("\n")
     end
 
@@ -242,11 +242,11 @@ module Transcription
 
     # Un chemin absolu doit être exécutable ; un nom nu se cherche dans le PATH
     # (c'est le cas de `ffmpeg`).
-    def executable?(chemin)
-      return File.executable?(chemin) if chemin.to_s.include?(File::SEPARATOR)
+    def executable?(path)
+      return File.executable?(path) if path.to_s.include?(File::SEPARATOR)
 
       ENV.fetch("PATH", "").split(File::PATH_SEPARATOR)
-         .any? { |dossier| File.executable?(File.join(dossier, chemin)) }
+         .any? { |folder| File.executable?(File.join(folder, path)) }
     end
 
     # ── Interne ────────────────────────────────────────────────────────────────
@@ -261,51 +261,51 @@ module Transcription
 
     def sonder_tout
       @sonde_a = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      elements.map { |element| etat(element) }
+      elements.map { |item| etat(item) }
     end
 
-    def etat(element)
-      present = element[:sonde] ? executable?(element[:chemin]) : File.file?(element[:chemin])
-      return element.merge(present: false, demarre: false, message: nil) unless present
-      return element.merge(present: true, demarre: true, message: nil) unless element[:sonde]
+    def etat(item)
+      present = item[:sonde] ? executable?(item[:chemin]) : File.file?(item[:chemin])
+      return item.merge(present: false, demarre: false, message: nil) unless present
+      return item.merge(present: true, demarre: true, message: nil) unless item[:sonde]
 
-      demarre, message = lancer([ element[:chemin], *element[:sonde] ])
-      element.merge(present: true, demarre: demarre, message: message)
+      started, message = lancer([ item[:chemin], *item[:sonde] ])
+      item.merge(present: true, demarre: started, message: message)
     end
 
     # Lance une commande et rend `[démarre?, raison]`. Le processus part dans
     # SON groupe : un binaire qui se relance en enfant meurt avec lui quand le
     # délai coupe. La sortie est lue en continu — sans quoi un `--help` bavard
     # remplirait le tuyau et se bloquerait tout seul.
-    def lancer(commande)
-      lecture, ecriture = IO.pipe
-      pid = Process.spawn(*commande, out: File::NULL, err: ecriture, pgroup: true)
-      ecriture.close
-      moisson = Thread.new { lecture.read.to_s }
+    def lancer(command)
+      reading, writing = IO.pipe
+      pid = Process.spawn(*command, out: File::NULL, err: writing, pgroup: true)
+      writing.close
+      harvest = Thread.new { reading.read.to_s }
 
-      statut = attendre(pid)
-      unless statut
+      status = attendre(pid)
+      unless status
         tuer(pid)
-        moisson.kill
-        lecture.close
+        harvest.kill
+        reading.close
         return [ false, "présent mais n'a pas répondu en #{probe_timeout.round} s" ]
       end
 
-      sortie = moisson.value
-      lecture.close
-      return [ true, nil ] if statut.success?
+      output = harvest.value
+      reading.close
+      return [ true, nil ] if status.success?
 
-      [ false, "présent mais ne démarre pas (code #{statut.exitstatus}) : #{premiere_ligne(sortie)}" ]
+      [ false, "présent mais ne démarre pas (code #{status.exitstatus}) : #{premiere_ligne(output)}" ]
     rescue Errno::ENOENT, Errno::EACCES, Errno::ENOEXEC => e
       [ false, "présent mais ne démarre pas : #{e.message}" ]
     end
 
     def attendre(pid)
-      fin = Process.clock_gettime(Process::CLOCK_MONOTONIC) + probe_timeout
+      finish = Process.clock_gettime(Process::CLOCK_MONOTONIC) + probe_timeout
       loop do
-        _, statut = Process.waitpid2(pid, Process::WNOHANG)
-        return statut if statut
-        return nil if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= fin
+        _, status = Process.waitpid2(pid, Process::WNOHANG)
+        return status if status
+        return nil if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= finish
 
         sleep 0.02
       end
@@ -320,8 +320,8 @@ module Transcription
 
     # Le message de l'éditeur de liens tient sur une ligne et c'est CELLE-LÀ
     # qui nomme la bibliothèque manquante ; le reste est du bruit d'usage.
-    def premiere_ligne(sortie)
-      sortie.to_s.lines.map(&:strip).find(&:present?)&.truncate(200) || "aucun message"
+    def premiere_ligne(output)
+      output.to_s.lines.map(&:strip).find(&:present?)&.truncate(200) || "aucun message"
     end
   end
 end

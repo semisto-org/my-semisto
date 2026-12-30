@@ -16,19 +16,19 @@ class AcademyCodesPromoResource
   attribute(:actions) { |_| { nouveau: Academio::LiensReact.code_promo_neuf } }
   attribute :codes do |p|
     p.codes.map do |code|
-      utilise = p.utilisations[code.id].to_i
-      etat = code.state
+      used = p.utilisations[code.id].to_i
+      state = code.state
       {
         id: code.id,
         code: code.code,
         reduction: code.summary,
-        etat: etat.to_s,
-        etat_libelle: I18n.t("academio.promo_codes.states.#{etat}"),
+        etat: state.to_s,
+        etat_libelle: I18n.t("academio.promo_codes.states.#{state}"),
         activites: code.activities.map(&:name).sort,
         libelle: code.label.presence,
         validite: (AIDE.academio_promo_validity(code) if code.starts_on || code.ends_on),
-        utilisations: utilise,
-        utilisations_libelle: code.max_uses ? I18n.t("academio.promo_codes.uses_of", count: utilise, max: code.max_uses) : I18n.t("academio.promo_codes.uses", count: utilise),
+        utilisations: used,
+        utilisations_libelle: code.max_uses ? I18n.t("academio.promo_codes.uses_of", count: used, max: code.max_uses) : I18n.t("academio.promo_codes.uses", count: used),
         modifier: Academio::LiensReact.code_promo(code.id)
       }
     end

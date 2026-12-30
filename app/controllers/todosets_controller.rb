@@ -33,8 +33,8 @@ class TodosetsController < ApplicationController
     todoset = visible_recording!("Todoset", params[:id])
     target = current_hub.projects.find(params[:target_project_id])
     todoset.move_tool_contents_to!(target, actor: Current.user)
-    arrivee = target.tools.find_by(kind: "todoset")&.root_recording
-    redirect_to(arrivee ? todoset_path(arrivee) : todoset_path(todoset),
+    arrival = target.tools.find_by(kind: "todoset")&.root_recording
+    redirect_to(arrival ? todoset_path(arrival) : todoset_path(todoset),
                 notice: t("flash.todosets.moved", target: target.name))
   end
 

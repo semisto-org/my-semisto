@@ -121,9 +121,9 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un AUTRE hub ne voit rien : 404 en lecture comme en écriture" do
-    dehors = User.create!(email_address: "catalunya@example.com", password: "password123")
-    hubs(:catalunya).memberships.create!(user: dehors)
-    sign_in_as dehors
+    outside = User.create!(email_address: "catalunya@example.com", password: "password123")
+    hubs(:catalunya).memberships.create!(user: outside)
+    sign_in_as outside
     post switch_hub_path(hubs(:catalunya))
 
     get note_path

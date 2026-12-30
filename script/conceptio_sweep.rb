@@ -203,50 +203,50 @@ end
 only = ENV["ONLY"]&.split(",")
 
 FileUtils.mkdir_p(OUT)
-rapport = {}
+report = {}
 
 wanted.each do |label, size|
   d = driver(size)
   begin
     sign_in(d)
-    reelle = fit_viewport!(d, size)
-    warn "!! viewport #{label} demandé #{size[0]} px, obtenu #{reelle} px" if reelle != size[0]
+    actual = fit_viewport!(d, size)
+    warn "!! viewport #{label} demandé #{size[0]} px, obtenu #{actual} px" if actual != size[0]
 
-    SCREENS.each do |slug, chemin|
+    SCREENS.each do |slug, path|
       next if only && !only.include?(slug)
-      d.navigate.to("#{BASE}#{chemin}")
+      d.navigate.to("#{BASE}#{path}")
       sleep 1.2
-      mesure = JSON.parse(d.execute_script(PROBE))
-      erreurs = begin
+      measure = JSON.parse(d.execute_script(PROBE))
+      errors = begin
         d.logs.get(:browser).select { |l| l.level == "SEVERE" }.map { |l| l.message.to_s[0, 200] }
       rescue StandardError
         []
       end
-      mesure["console"] = erreurs
+      measure["console"] = errors
       # Les cibles ne se jugent qu'en mobile : au-dessus, la souris n'a pas
       # besoin de 44 px.
-      mesure.delete("cibles") unless label == :mobile
-      rapport["#{slug}-#{label}"] = mesure
+      measure.delete("cibles") unless label == :mobile
+      report["#{slug}-#{label}"] = measure
     end
   ensure
     d.quit
   end
 end
 
-File.write("#{OUT}/conceptio-sweep.json", JSON.pretty_generate(rapport))
+File.write("#{OUT}/conceptio-sweep.json", JSON.pretty_generate(report))
 
 # Résumé lisible : seulement ce qui cloche.
 total = 0
-rapport.each do |cle, m|
-  soucis = []
-  soucis << "débordement scrollX=#{m['scrollX']}" if m["scrollX"].to_i > 0
-  soucis << "#{m['coupes'].size} texte(s) coupé(s)" if m["coupes"].any?
-  soucis << "#{m['chevauchements'].size} chevauchement(s)" if m["chevauchements"].any?
-  soucis << "#{m['cibles'].size} cible(s) < 44 px" if m["cibles"]&.any?
-  soucis << "#{m['console'].size} erreur(s) console" if m["console"].any?
-  next if soucis.empty?
+report.each do |key, m|
+  worries = []
+  worries << "débordement scrollX=#{m['scrollX']}" if m["scrollX"].to_i > 0
+  worries << "#{m['coupes'].size} texte(s) coupé(s)" if m["coupes"].any?
+  worries << "#{m['chevauchements'].size} chevauchement(s)" if m["chevauchements"].any?
+  worries << "#{m['cibles'].size} cible(s) < 44 px" if m["cibles"]&.any?
+  worries << "#{m['console'].size} erreur(s) console" if m["console"].any?
+  next if worries.empty?
   total += 1
-  warn "\n■ #{cle} — #{soucis.join(' · ')}"
+  warn "\n■ #{key} — #{worries.join(' · ')}"
   m["coupes"].to_a.first(6).each { |c| warn "    coupé  #{c['tag']} #{c['el']} « #{c['texte']} » #{c['axe'] || 'largeur'} #{c['client']}→#{c['scroll']}" }
   m["chevauchements"].to_a.first(4).each { |c| warn "    chevauche #{c['a']} « #{c['ta']} » × #{c['b']} « #{c['tb']} » (#{c['ox']}×#{c['oy']} px)" }
   m["cibles"].to_a.first(6).each { |c| warn "    cible  #{c['el']} « #{c['texte']} » #{c['w']}×#{c['h']}" }

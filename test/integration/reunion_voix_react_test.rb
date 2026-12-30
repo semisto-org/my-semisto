@@ -64,28 +64,28 @@ class ReunionVoixReactTest < ActionDispatch::IntegrationTest
     assert_equal "transcript_not_found", json.dig("error", "code")
 
     transcript!
-    autre = hubs(:catalunya)
-    get "#{base}/attribution", headers: entetes(@orga, autre)
+    other = hubs(:catalunya)
+    get "#{base}/attribution", headers: entetes(@orga, other)
     assert_response :not_found
   end
 
   test "attribution : une personne sans compte créée d'un geste rejoint les contacts et reçoit la voix" do
-    voix = transcript!.speakers.first
-    post "#{base}/contact", headers: @auth, params: { speaker_id: voix.id, full_name: "Coralie Exemple", email: "coralie@exemple.org" }
+    voice = transcript!.speakers.first
+    post "#{base}/contact", headers: @auth, params: { speaker_id: voice.id, full_name: "Coralie Exemple", email: "coralie@exemple.org" }
     assert_response :success
-    assert_equal voix.reload.contact_id, json.dig("contact", "id")
+    assert_equal voice.reload.contact_id, json.dig("contact", "id")
 
     get "#{base}/attribution", headers: @auth
     assert_includes json.dig("attribution", "contacts").map { |c| c["label"].downcase }, "coralie exemple"
   end
 
   test "attribuer à quelqu'un hors du hub est refusé, nommément" do
-    voix = transcript!.speakers.first
-    autre = User.create!(email_address: "hors-hub@exemple.org", password: "password", kind: "human")
-    patch "#{base}/voices", headers: @auth, params: { voices: { voix.id.to_s => "user:#{autre.id}" } }, as: :json
+    voice = transcript!.speakers.first
+    other = User.create!(email_address: "hors-hub@exemple.org", password: "password", kind: "human")
+    patch "#{base}/voices", headers: @auth, params: { voices: { voice.id.to_s => "user:#{other.id}" } }, as: :json
     assert_response :unprocessable_content
     assert_equal "not_a_participant", json.dig("error", "code")
-    assert_nil voix.reload.user_id
+    assert_nil voice.reload.user_id
   end
 
   # ── Le dépôt, l'écoute, le fichier ─────────────────────────────────────────
@@ -148,15 +148,15 @@ class ReunionVoixReactTest < ActionDispatch::IntegrationTest
     transcript.mark_failed!("ffmpeg_failed", "moov atom not found")
 
     get "/api/v1/my/meetings/#{@recording.id}", headers: entetes(@orga)
-    etat = json.dig("meeting", "transcript")
-    assert_equal true, etat["can_retry"]
-    assert_equal "moov atom not found", etat["error_detail"]
-    assert_equal "/app/meetings/#{@recording.id}/voices", etat["voices_url"]
+    state = json.dig("meeting", "transcript")
+    assert_equal true, state["can_retry"]
+    assert_equal "moov atom not found", state["error_detail"]
+    assert_equal "/app/meetings/#{@recording.id}/voices", state["voices_url"]
 
     get "/api/v1/my/meetings/#{@recording.id}", headers: @auth
-    etat = json.dig("meeting", "transcript")
-    assert_equal true, etat["can_retry"]
-    assert_nil etat["error_detail"]
+    state = json.dig("meeting", "transcript")
+    assert_equal true, state["can_retry"]
+    assert_nil state["error_detail"]
   end
 
   # ── Les adresses v1 mènent à l'app React ───────────────────────────────────

@@ -45,7 +45,7 @@ class MemberMembershipScreen
   def date(value) = value && I18n.l(value.to_date, format: DATE)
 
   def enrollment_json(enrollment)
-    effectif = enrollment.membership_type == "effectif"
+    headcount = enrollment.membership_type == "effectif"
     pending = enrollment.membership_fees.find { _1.status == "pending" }
     {
       id: enrollment.id,
@@ -53,10 +53,10 @@ class MemberMembershipScreen
       type: enrollment.membership_type,
       type_label: I18n.t("my_semisto.membership.type_#{enrollment.membership_type}"),
       joined_on: date(enrollment.joined_on),
-      effectif_since: effectif ? date(enrollment.effectif_since) : nil,
+      effectif_since: headcount ? date(enrollment.effectif_since) : nil,
       fee: fee_text(enrollment, pending),
       pay: pay(pending),
-      effectif_request: effectif ? nil : effectif_request(enrollment)
+      effectif_request: headcount ? nil : effectif_request(enrollment)
     }
   end
 

@@ -60,12 +60,12 @@ class ParticipantCompanionBackfillTest < ActiveSupport::TestCase
   end
 
   test "un companion_of qui ne désigne personne d'ici ne fabrique pas de lien" do
-    orphelin = legacy("Zoé", "Seule", "zoe@example.com", form_data: { "companion_of" => "personne@ailleurs.exemple.be" })
+    orphaned = legacy("Zoé", "Seule", "zoe@example.com", form_data: { "companion_of" => "personne@ailleurs.exemple.be" })
 
     AddPackSeatAndCompanionToParticipants.backfill!
 
-    assert_nil orphelin.reload.companion_of_participant_id
-    assert_not orphelin.pack_seat?
+    assert_nil orphaned.reload.companion_of_participant_id
+    assert_not orphaned.pack_seat?
   end
 
   private

@@ -44,44 +44,44 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["my_marketplace"]
   end
 
-  def titres(corps) = corps["annonces"].map { _1["title"] }
+  def titres(body) = body["annonces"].map { _1["title"] }
 
   test "ma propre annonce pas encore validée est là, marquée à moi et non validée, avec le prix de la carte v1" do
     sign_in_as @moi
-    corps = lire
-    mienne = corps["annonces"].find { _1["id"] == @ma_confiture.id }
-    assert mienne, "mon annonce en ligne, même pas encore relue"
-    assert mienne["mine"]
-    assert_not mienne["validated"]
-    assert_equal "0,5 Semos le pot ou 20 € de don à Semisto", mienne["price"]
+    body = lire
+    mine = body["annonces"].find { _1["id"] == @ma_confiture.id }
+    assert mine, "mon annonce en ligne, même pas encore relue"
+    assert mine["mine"]
+    assert_not mine["validated"]
+    assert_equal "0,5 Semos le pot ou 20 € de don à Semisto", mine["price"]
     assert_equal [ "Produit", "Retrait à Yvoir", "5 disponibles", "Léa Exemple" ],
-                 mienne.values_at("kind_label", "location", "stock").push(mienne.dig("author", "name"))
-    location = corps["annonces"].find { _1["id"] == @taille_haie.id }
+                 mine.values_at("kind_label", "location", "stock").push(mine.dig("author", "name"))
+    location = body["annonces"].find { _1["id"] == @taille_haie.id }
     assert_equal [ "3 Semos par journée", "En visio", true ], location.values_at("price", "location", "validated")
   end
 
   test "l'annonce d'un autre : en ligne pas encore validée, visible et marquée comme en v1 ; archivée ou retirée, cachée" do
     sign_in_as @moi
-    corps = lire
-    figuier = corps["annonces"].find { _1["id"] == @figuier.id }
+    body = lire
+    figuier = body["annonces"].find { _1["id"] == @figuier.id }
     assert figuier, "la v1 montre l'annonce en ligne d'un autre avec « Pas encore validée »"
     assert_not figuier["validated"]
     assert_not figuier["mine"]
-    assert_not_includes titres(corps), "Vieux sécateur"
-    assert_not_includes titres(corps), "Cours de djembé"
+    assert_not_includes titres(body), "Vieux sécateur"
+    assert_not_includes titres(body), "Cours de djembé"
   end
 
   test "un hub où je n'adhère pas reste fermé ; qui adhère aux deux les voit réunis" do
     sign_in_as @moi
-    corps = lire
-    assert_not_includes titres(corps), "Oliviers en godet"
-    assert_equal [ @wallonie.id ], corps["hubs"].map { _1["id"] }
+    body = lire
+    assert_not_includes titres(body), "Oliviers en godet"
+    assert_equal [ @wallonie.id ], body["hubs"].map { _1["id"] }
 
     sign_in_as @admin
-    corps = lire
-    assert_includes titres(corps), "Oliviers en godet"
-    assert_equal [ @catalunya.id, @wallonie.id ].sort, corps["hubs"].map { _1["id"] }.sort
-    assert_equal @catalunya.id, corps["annonces"].find { _1["title"] == "Oliviers en godet" }["hub_id"]
+    body = lire
+    assert_includes titres(body), "Oliviers en godet"
+    assert_equal [ @catalunya.id, @wallonie.id ].sort, body["hubs"].map { _1["id"] }.sort
+    assert_equal @catalunya.id, body["annonces"].find { _1["title"] == "Oliviers en godet" }["hub_id"]
   end
 
   test "un modérateur a le lien de modération et le nombre d'annonces des autres à relire ; un simple membre non" do
@@ -99,51 +99,51 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
 
   test "les filtres de la v1 : type, « Proposé par Semisto », recherche" do
     sign_in_as @moi
-    corps = lire
-    assert_equal [ "Godet" ], corps["debouches"].map { _1["title"] }
-    godet = corps["debouches"].first
-    assert_equal [ "1 Semos", "Pépinière-école", [ "Il t'en reste 30 cette année" ] ], godet.values_at("price", "pole", "details")
+    body = lire
+    assert_equal [ "Godet" ], body["debouches"].map { _1["title"] }
+    pot = body["debouches"].first
+    assert_equal [ "1 Semos", "Pépinière-école", [ "Il t'en reste 30 cette année" ] ], pot.values_at("price", "pole", "details")
 
-    corps = lire(kind: "rental")
-    assert_equal [ "Taille-haie" ], titres(corps)
-    assert_empty corps["debouches"], "un filtre de type cache « Proposé par Semisto », comme la v1"
-    assert_equal "rental", corps.dig("filtres", "kind")
+    body = lire(kind: "rental")
+    assert_equal [ "Taille-haie" ], titres(body)
+    assert_empty body["debouches"], "un filtre de type cache « Proposé par Semisto », comme la v1"
+    assert_equal "rental", body.dig("filtres", "kind")
 
-    corps = lire(filter: "semisto", kind: "rental")
-    assert_empty corps["annonces"]
-    assert_equal [ "Godet" ], corps["debouches"].map { _1["title"] }
-    assert_equal [ true, nil ], corps["filtres"].values_at("semisto", "kind")
+    body = lire(filter: "semisto", kind: "rental")
+    assert_empty body["annonces"]
+    assert_equal [ "Godet" ], body["debouches"].map { _1["title"] }
+    assert_equal [ true, nil ], body["filtres"].values_at("semisto", "kind")
 
-    corps = lire(q: "cornouille")
-    assert_equal [ "Confiture de cornouilles" ], titres(corps)
-    assert_empty corps["debouches"]
+    body = lire(q: "cornouille")
+    assert_equal [ "Confiture de cornouilles" ], titres(body)
+    assert_empty body["debouches"]
     assert_equal [ "Godet" ], lire(q: "pepiniere")["debouches"].map { _1["title"] }
   end
 
   test "les filtres « Mode de paiement » et « Validées seulement » de la v1 : mêmes règles, et l'écho dans filtres" do
     sign_in_as @moi
-    corps = lire(pay: "semos")
-    assert_equal [ "Confiture de cornouilles", "Figuier greffé", "Taille-haie" ], titres(corps).sort
-    assert_equal [ "Godet" ], corps["debouches"].map { _1["title"] }, "les débouchés se paient en Semos : ils restent"
-    assert_equal "semos", corps.dig("filtres", "pay")
+    body = lire(pay: "semos")
+    assert_equal [ "Confiture de cornouilles", "Figuier greffé", "Taille-haie" ], titres(body).sort
+    assert_equal [ "Godet" ], body["debouches"].map { _1["title"] }, "les débouchés se paient en Semos : ils restent"
+    assert_equal "semos", body.dig("filtres", "pay")
 
-    corps = lire(pay: "donation")
-    assert_equal [ "Confiture de cornouilles", "Figuier greffé" ], titres(corps).sort, "le taille-haie ne propose pas de don"
-    assert_empty corps["debouches"], "le don cache « Proposé par Semisto », comme la v1"
-    assert_equal [ "donation", false ], corps["filtres"].values_at("pay", "validated")
+    body = lire(pay: "donation")
+    assert_equal [ "Confiture de cornouilles", "Figuier greffé" ], titres(body).sort, "le taille-haie ne propose pas de don"
+    assert_empty body["debouches"], "le don cache « Proposé par Semisto », comme la v1"
+    assert_equal [ "donation", false ], body["filtres"].values_at("pay", "validated")
 
-    corps = lire(validated: "1")
-    assert_equal [ "Taille-haie" ], titres(corps), "seules les annonces relues par la modération"
-    assert_equal [ "Godet" ], corps["debouches"].map { _1["title"] }, "« Validées seulement » ne touche pas aux débouchés, comme la v1"
-    assert_equal [ nil, true ], corps["filtres"].values_at("pay", "validated")
+    body = lire(validated: "1")
+    assert_equal [ "Taille-haie" ], titres(body), "seules les annonces relues par la modération"
+    assert_equal [ "Godet" ], body["debouches"].map { _1["title"] }, "« Validées seulement » ne touche pas aux débouchés, comme la v1"
+    assert_equal [ nil, true ], body["filtres"].values_at("pay", "validated")
     assert_equal [ "Taille-haie" ], titres(lire(validated: "true"))
 
     assert_equal [ "Taille-haie" ], titres(lire(pay: "semos", validated: "1", q: "haie"))
     assert_empty titres(lire(pay: "donation", validated: "1")), "le taille-haie est validé mais sans don"
 
-    corps = lire(pay: "cheque", validated: "peut-être")
-    assert_equal [ nil, false ], corps["filtres"].values_at("pay", "validated"), "une valeur inconnue est ignorée"
-    assert_equal 3, titres(corps).size
+    body = lire(pay: "cheque", validated: "peut-être")
+    assert_equal [ nil, false ], body["filtres"].values_at("pay", "validated"), "une valeur inconnue est ignorée"
+    assert_equal 3, titres(body).size
 
     assert_empty lire(filter: "semisto", pay: "donation")["debouches"]
     assert_equal [ "Godet" ], lire(filter: "semisto", pay: "semos")["debouches"].map { _1["title"] }
@@ -162,23 +162,23 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/marketplace"
     assert_response :unauthorized
 
-    sans = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
-    @wallonie.memberships.create!(user: sans, role: "member")
-    sans.update_columns(member_id: nil) # un compte sans fiche membre : pas d'adhésion à l'ASBL
-    sign_in_as sans
+    without = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
+    @wallonie.memberships.create!(user: without, role: "member")
+    without.update_columns(member_id: nil) # un compte sans fiche membre : pas d'adhésion à l'ASBL
+    sign_in_as without
     get "/api/v1/my/marketplace"
     assert_response :forbidden
     assert_equal "not_a_member", JSON.parse(response.body).dig("error", "code")
   end
 
   test "un jeton sans le scope projecto est refusé ; X-Hub-Id ne restreint pas la lecture" do
-    jeton = ApiToken.create!(user: @admin, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
-    get "/api/v1/my/marketplace", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @wallonie.id.to_s }
+    token = ApiToken.create!(user: @admin, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    get "/api/v1/my/marketplace", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @wallonie.id.to_s }
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
 
-    complet = ApiToken.create!(user: @admin, hub: @wallonie, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
-    get "/api/v1/my/marketplace", headers: { "Authorization" => "Bearer #{complet.raw_token}", "X-Hub-Id" => @wallonie.id.to_s }
+    full = ApiToken.create!(user: @admin, hub: @wallonie, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    get "/api/v1/my/marketplace", headers: { "Authorization" => "Bearer #{full.raw_token}", "X-Hub-Id" => @wallonie.id.to_s }
     assert_response :success
     assert_includes JSON.parse(response.body).dig("my_marketplace", "annonces").map { _1["title"] }, "Oliviers en godet"
   end
@@ -189,9 +189,9 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     stub_const = MarketplaceDuMembre::LIMITE
     MarketplaceDuMembre.send(:remove_const, :LIMITE)
     MarketplaceDuMembre.const_set(:LIMITE, 2)
-    corps = lire
-    assert_equal 2, corps["annonces"].size
-    assert corps["tronque"]
+    body = lire
+    assert_equal 2, body["annonces"].size
+    assert body["tronque"]
   ensure
     MarketplaceDuMembre.send(:remove_const, :LIMITE)
     MarketplaceDuMembre.const_set(:LIMITE, stub_const || 200)

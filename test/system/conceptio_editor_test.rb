@@ -190,11 +190,11 @@ class ConceptioEditorTest < ApplicationSystemTestCase
     # défaut du produit (le dernier enregistrement gagne), c'est un oracle trop
     # permissif : « quelque chose est arrivé » n'est pas « la bonne chose est
     # arrivée ».
-    attendu = "Pépinière du Bocage"
+    expected = "Pépinière du Bocage"
     attendre_en_base!("l'autosave s'est arrêté à un préfixe, ou n'a pas atterri") do
-      item.recordable.reload.supplier == attendu
+      item.recordable.reload.supplier == expected
     end
-    assert_equal attendu, item.recordable.supplier
+    assert_equal expected, item.recordable.supplier
     assert_selector "[data-testid=save-state]", text: "Enregistré"
 
     # Le filtre par strate vit dans l'URL.
@@ -209,17 +209,17 @@ class ConceptioEditorTest < ApplicationSystemTestCase
   # ici : c'est précisément la situation d'une palette reprise d'une feuille de
   # conception, où le designer lisait 138 espèces et zéro plant.
   test "la vue Quantités montre le prévu, l'entête l'additionne, la cellule autosave" do
-    trois = Recording.compose!(bucket: @design, creator: @user, title: "Cassissier",
+    three = Recording.compose!(bucket: @design, creator: @user, title: "Cassissier",
                                recordable: PaletteItem.new(name: "Ribes nigrum", common_name: "Cassissier",
                                                            strata: "shrub", quantity: 3))
-    cinq = Recording.compose!(bucket: @design, creator: @user, title: "Consoude",
+    five = Recording.compose!(bucket: @design, creator: @user, title: "Consoude",
                               recordable: PaletteItem.new(name: "Symphytum officinale", common_name: "Consoude",
                                                           strata: "herbaceous", quantity: 5))
     sign_in_as @user
     visit project_conception_editor_path(@design, tab: "palette", view: "quantities")
 
-    assert_selector "[data-testid=cell-quantity-#{trois.id}][value='3']"
-    assert_selector "[data-testid=cell-quantity-#{cinq.id}][value='5']"
+    assert_selector "[data-testid=cell-quantity-#{three.id}][value='3']"
+    assert_selector "[data-testid=cell-quantity-#{five.id}][value='5']"
     assert_selector "[data-testid=palette-planned-total]", text: "8 plants prévus"
     screenshot_responsive("1058-palette-prevu")
 
@@ -227,18 +227,18 @@ class ConceptioEditorTest < ApplicationSystemTestCase
     # le sujet est « la cellule s'enregistre », pas « le pilote tape bien ».
     # #1350 — même reprise que la cellule Fournisseur : le `find` est DANS le bloc.
     sur_le_noeud_vivant!("cellule Prévu de la palette") do
-      page.execute_script(<<~JS, find("[data-testid=cell-quantity-#{trois.id}]"))
+      page.execute_script(<<~JS, find("[data-testid=cell-quantity-#{three.id}]"))
         ((el) => {
           el.value = "4"
           el.dispatchEvent(new Event("change", { bubbles: true }))
         })(arguments[0])
       JS
     end
-    attendre_en_base!("le prévu n'a pas atterri en base") { trois.recordable.reload.quantity == 4 }
+    attendre_en_base!("le prévu n'a pas atterri en base") { three.recordable.reload.quantity == 4 }
 
     # …et il tient au rechargement, entête comprise (4 + 5).
     visit project_conception_editor_path(@design, tab: "palette", view: "quantities")
-    assert_selector "[data-testid=cell-quantity-#{trois.id}][value='4']"
+    assert_selector "[data-testid=cell-quantity-#{three.id}][value='4']"
     assert_selector "[data-testid=palette-planned-total]", text: "9 plants prévus"
   end
 
@@ -464,19 +464,19 @@ class ConceptioEditorTest < ApplicationSystemTestCase
   test "the rail counts what is placed, and the pending filter hides only the complete rows" do
     # Un item COMPLET (1 prévu, 1 posé), un item à PLACER (5 prévus, 0 posé) et
     # un DÉPASSEMENT (1 prévu, 2 posés) — les trois états côte à côte.
-    complet = rail_item("Corylus avellana", "Noisetier", "shrub", quantity: 1)
-    reste   = rail_item("Ribes nigrum", "Cassissier", "shrub", quantity: 5)
-    dessus  = rail_item("Allium schoenoprasum", "Ciboulette", "herbaceous", quantity: 1)
-    pose(complet, 1)
-    pose(dessus, 2)
+    full = rail_item("Corylus avellana", "Noisetier", "shrub", quantity: 1)
+    remainder   = rail_item("Ribes nigrum", "Cassissier", "shrub", quantity: 5)
+    above  = rail_item("Allium schoenoprasum", "Ciboulette", "herbaceous", quantity: 1)
+    pose(full, 1)
+    pose(above, 2)
 
     sign_in_as @user
     visit project_conception_editor_path(@design)
 
     assert_selector "[data-testid=rail-total]", text: "3 / 7 posés"
-    assert_selector "[data-testid=rail-count-#{complet.id}]", text: "1 / 1"
-    assert_selector "[data-testid=rail-count-#{reste.id}]", text: "0 / 5"
-    assert_selector "[data-testid=rail-count-#{dessus.id}]", text: "2 / 1"
+    assert_selector "[data-testid=rail-count-#{full.id}]", text: "1 / 1"
+    assert_selector "[data-testid=rail-count-#{remainder.id}]", text: "0 / 5"
+    assert_selector "[data-testid=rail-count-#{above.id}]", text: "2 / 1"
     # Capture desktop pour la PR : le rail est `hidden … lg:flex`, une vue
     # mobile n'aurait rien à montrer.
     FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
@@ -484,25 +484,25 @@ class ConceptioEditorTest < ApplicationSystemTestCase
 
     # Le filtre range ce qui est fini, et LAISSE le dépassement : on le regarde.
     find("[data-testid=rail-filter-pending]").click
-    assert_no_selector "[data-rail-row][data-palette-item-id='#{complet.id}']", visible: true
-    assert_selector "[data-rail-row][data-palette-item-id='#{reste.id}']", visible: true
-    assert_selector "[data-rail-row][data-palette-item-id='#{dessus.id}']", visible: true
+    assert_no_selector "[data-rail-row][data-palette-item-id='#{full.id}']", visible: true
+    assert_selector "[data-rail-row][data-palette-item-id='#{remainder.id}']", visible: true
+    assert_selector "[data-rail-row][data-palette-item-id='#{above.id}']", visible: true
 
     # Il se COMBINE avec la recherche : « cibou » + « à placer » ne ramène pas
     # le cassissier que la recherche venait d'écarter.
     find("[data-testid=palette-rail-search]").fill_in with: "cibou"
-    assert_no_selector "[data-rail-row][data-palette-item-id='#{reste.id}']", visible: true
-    assert_selector "[data-rail-row][data-palette-item-id='#{dessus.id}']", visible: true
+    assert_no_selector "[data-rail-row][data-palette-item-id='#{remainder.id}']", visible: true
+    assert_selector "[data-rail-row][data-palette-item-id='#{above.id}']", visible: true
 
     # Et il se relâche : tout revient, filtre compris.
     find("[data-testid=palette-rail-search]").fill_in with: ""
     find("[data-testid=rail-filter-pending]").click
-    assert_selector "[data-rail-row][data-palette-item-id='#{complet.id}']", visible: true
+    assert_selector "[data-rail-row][data-palette-item-id='#{full.id}']", visible: true
   end
 
-  def rail_item(latin, commun, strata, quantity:)
-    Recording.compose!(bucket: @design, creator: @user, title: commun,
-                       recordable: PaletteItem.new(name: latin, common_name: commun, strata: strata,
+  def rail_item(latin, shared, strata, quantity:)
+    Recording.compose!(bucket: @design, creator: @user, title: shared,
+                       recordable: PaletteItem.new(name: latin, common_name: shared, strata: strata,
                                                    status: "validated", quantity: quantity)).recordable
   end
 

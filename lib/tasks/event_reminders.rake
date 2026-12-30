@@ -8,17 +8,17 @@
 namespace :notifications do
   desc "Rappels d'événements : un seul par personne et par événement, ceux du passé en lu (CONFIRM=oui-nettoyer)"
   task collapse_event_reminders: :environment do
-    nettoyer = ENV["CONFIRM"] == "oui-nettoyer"
-    puts(nettoyer ? "[rappels] NETTOYAGE" : "[rappels] lecture seule (CONFIRM=oui-nettoyer pour nettoyer)")
+    clean = ENV["CONFIRM"] == "oui-nettoyer"
+    puts(clean ? "[rappels] NETTOYAGE" : "[rappels] lecture seule (CONFIRM=oui-nettoyer pour nettoyer)")
 
-    doublons = EventReminders.duplicates.count
-    passes = EventReminders.past.count
-    puts "[rappels] #{doublons} rappels en double (le plus récent est gardé)"
-    puts "[rappels] #{passes} rappels non lus d'événements terminés"
-    next unless nettoyer
+    duplicates = EventReminders.duplicates.count
+    past = EventReminders.past.count
+    puts "[rappels] #{duplicates} rappels en double (le plus récent est gardé)"
+    puts "[rappels] #{past} rappels non lus d'événements terminés"
+    next unless clean
 
-    supprimes = EventReminders.collapse_duplicates!
-    lus = EventReminders.expire_past!
-    puts "[rappels] #{supprimes} doublons supprimés, #{lus} rappels passés marqués lus"
+    deleted = EventReminders.collapse_duplicates!
+    read = EventReminders.expire_past!
+    puts "[rappels] #{deleted} doublons supprimés, #{read} rappels passés marqués lus"
   end
 end

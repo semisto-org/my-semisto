@@ -28,8 +28,8 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
-  def ecrire(methode, chemin, corps = {}, hub: @hub)
-    send(methode, "/api/v1#{chemin}", params: corps, as: :json, headers: ECRIRE.merge("X-Hub-Id" => hub.id.to_s))
+  def ecrire(method, path, body = {}, hub: @hub)
+    send(method, "/api/v1#{path}", params: body, as: :json, headers: ECRIRE.merge("X-Hub-Id" => hub.id.to_s))
   end
 
   def creer_serie
@@ -43,11 +43,11 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     @serie = ScheduleEntry.find_by!(recurrence_role: "series")
   end
 
-  def occurrence_du(jour) = @serie.series_instances.reload.find { |i| i.starts_at.to_date == jour }
+  def occurrence_du(day) = @serie.series_instances.reload.find { |i| i.starts_at.to_date == day }
 
-  def actives_du(jour)
+  def actives_du(day)
     ScheduleEntry.joins(:recording).merge(Recording.active)
-                 .where(recurrence_role: %w[instance standalone]).where(starts_at: jour.all_day)
+                 .where(recurrence_role: %w[instance standalone]).where(starts_at: day.all_day)
   end
 
   # ── Lecture ────────────────────────────────────────────────────────────────
@@ -104,12 +104,12 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   end
 
   test "new : une cible hors de mes calendriers retombe sur l'agenda du hub, sans pôle" do
-    ailleurs = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @collegue, access: "invite_only")
-    ailleurs.project_memberships.create!(user: @collegue)
-    get "/api/v1/my/events/new", params: { target_project_id: ailleurs.id }
+    elsewhere = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @collegue, access: "invite_only")
+    elsewhere.project_memberships.create!(user: @collegue)
+    get "/api/v1/my/events/new", params: { target_project_id: elsewhere.id }
     c = response.parsed_body["composer"]
     assert_equal "hub", c["target"]
-    assert_not_includes c["targets"].map { |t| t["value"] }, ailleurs.id.to_s
+    assert_not_includes c["targets"].map { |t| t["value"] }, elsewhere.id.to_s
     assert_nil c["pole_id"]
   end
 
@@ -198,7 +198,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   test "edit : le pôle de l'événement et les pôles du hub à choisir" do
     pole = @hub.poles.create!(label: "Jardin des exemples", enabled: true)
-    eteint = @hub.poles.create!(label: "Pôle éteint", enabled: false)
+    off = @hub.poles.create!(label: "Pôle éteint", enabled: false)
     rec = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Taille",
                              recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9), pole: pole))
 
@@ -207,42 +207,42 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     e = response.parsed_body["event"]
     assert_equal pole.id.to_s, e["pole_id"]
     assert_includes e["poles"], { "value" => pole.id.to_s, "label" => "Jardin des exemples" }
-    assert_not_includes e["poles"].map { |p| p["value"] }, eteint.id.to_s, "un pôle éteint ne se choisit pas"
+    assert_not_includes e["poles"].map { |p| p["value"] }, off.id.to_s, "un pôle éteint ne se choisit pas"
   end
 
   test "edit : un événement d'un autre de mes hubs se lit avec son hub" do
-    ailleurs = hubs(:catalunya)
-    assert @moi.memberships.exists?(hub: ailleurs)
-    projet = Project.create!(hub: ailleurs, name: "Hort", kind: "circle", creator: @moi, access: "invite_only")
-    projet.project_memberships.create!(user: @moi)
-    cal = projet.install_tool!(kind: "schedule", name: "Calendari", creator: @moi).root_recording
-    rec = Recording.compose!(bucket: projet, creator: @moi, parent: cal, title: "Plantació",
+    elsewhere = hubs(:catalunya)
+    assert @moi.memberships.exists?(hub: elsewhere)
+    project = Project.create!(hub: elsewhere, name: "Hort", kind: "circle", creator: @moi, access: "invite_only")
+    project.project_memberships.create!(user: @moi)
+    cal = project.install_tool!(kind: "schedule", name: "Calendari", creator: @moi).root_recording
+    rec = Recording.compose!(bucket: project, creator: @moi, parent: cal, title: "Plantació",
                              recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
 
     get "/api/v1/my/events/#{rec.id}/edit"
     assert_response :success
-    assert_equal ailleurs.id, response.parsed_body.dig("event", "hub_id")
+    assert_equal elsewhere.id, response.parsed_body.dig("event", "hub_id")
     assert_not response.parsed_body.dig("event", "in_series")
   end
 
   test "edit : un événement d'un hub qui n'est pas le mien, ou jeté, répond 404" do
-    etranger = hubs(:catalunya)
+    foreign = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    etranger.memberships.create!(user: @collegue, role: "admin")
-    rec = Current.set(user: @collegue, hub: etranger) do
-      projet = Project.create!(hub: etranger, name: "Secret", kind: "circle", creator: @collegue, access: "invite_only")
-      projet.project_memberships.create!(user: @collegue)
-      cal = projet.install_tool!(kind: "schedule", name: "Calendari", creator: @collegue).root_recording
-      Recording.compose!(bucket: projet, creator: @collegue, parent: cal, title: "Secret",
+    foreign.memberships.create!(user: @collegue, role: "admin")
+    rec = Current.set(user: @collegue, hub: foreign) do
+      project = Project.create!(hub: foreign, name: "Secret", kind: "circle", creator: @collegue, access: "invite_only")
+      project.project_memberships.create!(user: @collegue)
+      cal = project.install_tool!(kind: "schedule", name: "Calendari", creator: @collegue).root_recording
+      Recording.compose!(bucket: project, creator: @collegue, parent: cal, title: "Secret",
                          recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
     end
     get "/api/v1/my/events/#{rec.id}/edit"
     assert_response :not_found
 
-    jete = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Jeté",
+    discarded = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Jeté",
                               recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
-    jete.trash!
-    get "/api/v1/my/events/#{jete.id}/edit"
+    discarded.trash!
+    get "/api/v1/my/events/#{discarded.id}/edit"
     assert_response :not_found
   end
 
@@ -267,10 +267,10 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   def activite_academy
     @activite_academy ||= begin
-      activite = Project.create!(hub: @hub, name: "Stage de taille", kind: "academy", creator: @moi)
-      activite.project_memberships.create!(user: @moi)
-      activite.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi)
-      activite
+      activity = Project.create!(hub: @hub, name: "Stage de taille", kind: "academy", creator: @moi)
+      activity.project_memberships.create!(user: @moi)
+      activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi)
+      activity
     end
   end
 
@@ -280,8 +280,8 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
     iris.ranger_dans_academy!
     passant = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Passant") # pas dans l'annuaire Academy
-    ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Ailleurs", last_name: "Etranger")
-    ailleurs.ranger_dans_academy!
+    elsewhere = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Ailleurs", last_name: "Etranger")
+    elsewhere.ranger_dans_academy!
     activite_academy
 
     get "/api/v1/my/events/new"
@@ -290,7 +290,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal [ { "value" => "hub", "label" => "Agenda du hub", "academy" => false } ], c["targets"],
                  "calendrier unique : les séances Academy se composent depuis leur session, jamais ici"
     assert_equal [], c["facilitators"], "pas de logistique dans l'Agenda du hub, l'annuaire Academy ne sort pas"
-    assert iris && passant && ailleurs
+    assert iris && passant && elsewhere
   end
 
   test "new : sans aucune cible Academy, l'annuaire Academy ne sort pas (animateurs vides), même avec des contacts rangés dedans" do
@@ -298,8 +298,8 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     iris.ranger_dans_academy!
     # Une activité Academy sur invitation dont la personne (un membre simple, pas un admin du hub) n'est pas membre
     # n'est pas une de ses cibles.
-    cachee = Project.create!(hub: @hub, name: "Stage caché", kind: "academy", creator: @moi, access: "invite_only")
-    cachee.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi)
+    hidden = Project.create!(hub: @hub, name: "Stage caché", kind: "academy", creator: @moi, access: "invite_only")
+    hidden.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi)
     sign_in_as @collegue
     post switch_hub_path(@hub)
 
@@ -329,12 +329,12 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   test "edit : la logistique d'une séance se lit, le projet dit qu'il est Academy, un animateur déjà choisi reste proposé" do
     iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
     iris.ranger_dans_academy!
-    ancien = @hub.contacts.create!(kind: "person", first_name: "Ancien", last_name: "Animateur") # plus dans l'annuaire, mais choisi
+    former = @hub.contacts.create!(kind: "person", first_name: "Ancien", last_name: "Animateur") # plus dans l'annuaire, mais choisi
     passant = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Passant")
     rec = Recording.compose!(bucket: activite_academy, creator: @moi, parent: calendrier_academy, title: "Jour 1",
                              recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
     rec.recordable.update!(meeting_point: "8h30 au parking", day_program: "<div>9h accueil, 9h30 greffe</div>", accommodation_info: "<div>Gîte des 4 Sources</div>",
-                           meals_info: "Repas partagé", packing_list: "Bottes\nGants", facilitator_ids: [ ancien.id ])
+                           meals_info: "Repas partagé", packing_list: "Bottes\nGants", facilitator_ids: [ former.id ])
 
     get "/api/v1/my/events/#{rec.id}/edit"
     assert_response :success
@@ -345,10 +345,10 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_includes e.dig("logistics", "meals_info"), "Repas partagé"
     assert_includes e.dig("logistics", "day_program"), "9h accueil, 9h30 greffe"
     assert_equal "Bottes\nGants", e.dig("logistics", "packing_list")
-    assert_equal [ ancien.id ], e.dig("logistics", "facilitator_ids")
+    assert_equal [ former.id ], e.dig("logistics", "facilitator_ids")
     ids = e["facilitators"].map { |f| f["id"] }
     assert_includes ids, iris.id
-    assert_includes ids, ancien.id
+    assert_includes ids, former.id
     assert_not_includes ids, passant.id
   end
 
@@ -364,7 +364,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   test "écrire la logistique par la porte du composer : une entrée par ligne, les animateurs sont des contacts du hub et d'aucun autre" do
     iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
-    ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Ailleurs", last_name: "Etranger")
+    elsewhere = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Ailleurs", last_name: "Etranger")
     ecrire(:post, "/calendar/events", {
       target_project_id: activite_academy.id.to_s, organizers_in_participants: "1",
       schedule_entry: { title: "Jour 1", starts_at: "2026-11-12T09:00", ends_at: "2026-11-12T17:00", all_day: false, participant_ids: [],
@@ -380,7 +380,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal "9h accueil", entry.day_program.to_plain_text
 
     ecrire(:patch, "/recordings/#{entry.recording.id}/schedule_entry", { recurring_scope: "this", schedule_entry: {
-      title: "Jour 1", starts_at: "2026-11-12T09:00", ends_at: "2026-11-12T17:00", all_day: false, facilitator_ids: [ ailleurs.id ]
+      title: "Jour 1", starts_at: "2026-11-12T09:00", ends_at: "2026-11-12T17:00", all_day: false, facilitator_ids: [ elsewhere.id ]
     } })
     assert_response :unprocessable_content
     assert_equal [ iris.id ], entry.reload.facilitator_ids, "un contact d'un autre hub n'anime rien ici"
@@ -406,8 +406,8 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   test "« cet événement » sur une occurrence : elle seule change, détachée, et sa date n'est pas reposée" do
     creer_serie
-    jour = Date.new(2026, 11, 18)
-    occ = occurrence_du(jour)
+    day = Date.new(2026, 11, 18)
+    occ = occurrence_du(day)
     ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry",
            charge_du_composer(occ, scope: "this", title: "Point déplacé", debut: "14:00", fin: "15:00"))
     assert_response :success
@@ -415,11 +415,11 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     occ.reload
     assert occ.standalone?, "détachée de la série"
     assert_equal "Point déplacé", occ.recording.reload.title
-    assert_includes @serie.reload.recurrence_exceptions, jour
+    assert_includes @serie.reload.recurrence_exceptions, day
     assert_equal TITRE, occurrence_du(Date.new(2026, 11, 25)).recording.title, "les autres ne bougent pas"
 
     ScheduleExpansionJob.perform_now
-    assert_equal 1, actives_du(jour).count, "une seule réunion le 18 novembre"
+    assert_equal 1, actives_du(day).count, "une seule réunion le 18 novembre"
   end
 
   # Ce que le composer ENVOIE depuis une occurrence (Events.tsx, `champsPourLaSerie`) :
@@ -432,15 +432,15 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_response :success
     e = response.parsed_body["event"]
     base = scope == "this" ? e["starts"]["date"] : e["series_starts"]["date"]
-    base_fin = scope == "this" ? e["ends"]["date"] : e["series_ends"]["date"]
-    jour = (Date.iso8601(base) + jours).iso8601
-    jour_fin = (Date.iso8601(base_fin) + jours).iso8601
+    base_end = scope == "this" ? e["ends"]["date"] : e["series_ends"]["date"]
+    day = (Date.iso8601(base) + jours).iso8601
+    end_day = (Date.iso8601(base_end) + jours).iso8601
     {
       recurring_scope: scope,
       schedule_entry: {
         title: title,
-        starts_at: "#{jour}T#{debut || e["starts"]["time"]}",
-        ends_at: "#{jour_fin}T#{fin || e["ends"]["time"]}",
+        starts_at: "#{day}T#{debut || e["starts"]["time"]}",
+        ends_at: "#{end_day}T#{fin || e["ends"]["time"]}",
         all_day: e["all_day"], meeting_mode: e["meeting_mode"],
         participant_ids: e["participant_ids"],
         **(e["organizer_ids"].any? ? { organizer_ids: e["organizer_ids"] } : {})
@@ -448,7 +448,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     }
   end
 
-  def titres_actifs_du(jour) = actives_du(jour).map { _1.recording.title }
+  def titres_actifs_du(day) = actives_du(day).map { _1.recording.title }
 
   test "edit : les dates de la RÈGLE à côté de celles de l'occurrence" do
     creer_serie
@@ -483,14 +483,14 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2026, 11, 4), @serie.reload.starts_at.to_date, "la règle garde son premier jour"
     assert_equal "Point renommé", @serie.recording.reload.title
     [ 4, 11 ].each do |j|
-      jour = actives_du(Date.new(2026, 11, j)).sole
-      assert_equal 9, jour.starts_at.hour, "le #{j} novembre reste à 9 h"
+      day = actives_du(Date.new(2026, 11, j)).sole
+      assert_equal 9, day.starts_at.hour, "le #{j} novembre reste à 9 h"
     end
     [ 18, 25 ].each do |j|
-      jour = actives_du(Date.new(2026, 11, j)).sole
-      assert_equal [ 10, 0 ], [ jour.starts_at.hour, jour.starts_at.min ], "le #{j} novembre"
-      assert_equal 11, jour.ends_at.hour
-      assert_equal "Point renommé", jour.recording.title
+      day = actives_du(Date.new(2026, 11, j)).sole
+      assert_equal [ 10, 0 ], [ day.starts_at.hour, day.starts_at.min ], "le #{j} novembre"
+      assert_equal 11, day.ends_at.hour
+      assert_equal "Point renommé", day.recording.title
     end
   end
 
@@ -507,8 +507,8 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   test "« toute la série » depuis une occurrence : une date détachée garde sa place, les organisateurs restent" do
     creer_serie
-    detachee = Date.new(2026, 12, 2)
-    occurrence_du(detachee).detach_from_series!
+    detached = Date.new(2026, 12, 2)
+    occurrence_du(detached).detach_from_series!
     occ = occurrence_du(Date.new(2026, 11, 18))
     ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge_du_composer(occ, scope: "all", debut: "08:00", fin: "09:00"))
     assert_response :success
@@ -518,22 +518,22 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal [ @moi.id ], @serie.organizer_ids, "sans la clé, les organisateurs de la série restent"
     assert_equal 8, actives_du(Date.new(2026, 11, 25)).sole.starts_at.hour
     assert_equal 8, actives_du(Date.new(2026, 11, 4)).sole.starts_at.hour
-    assert_equal 1, actives_du(detachee).count, "la date détachée n'est pas reposée"
+    assert_equal 1, actives_du(detached).count, "la date détachée n'est pas reposée"
   end
 
   test "supprimer « cet événement » d'une occurrence, puis la purger : la date reste vide" do
     creer_serie
-    jour = Date.new(2026, 12, 9)
-    occ = occurrence_du(jour)
+    day = Date.new(2026, 12, 9)
+    occ = occurrence_du(day)
     ecrire(:delete, "/recordings/#{occ.recording.id}/schedule_entry?recurring_scope=this")
     assert_response :no_content
-    assert_equal 0, actives_du(jour).count
+    assert_equal 0, actives_du(day).count
 
     travel_to Time.zone.local(2026, 11, 26, 4, 0)
     TrashPurgeJob.perform_now
     travel_to Time.zone.local(2026, 11, 26, 5, 40)
     ScheduleExpansionJob.perform_now
-    assert_equal 0, actives_du(jour).count, "la date purgée n'est pas reposée"
+    assert_equal 0, actives_du(day).count, "la date purgée n'est pas reposée"
   end
 
   test "supprimer « celui-ci et les suivants » d'une occurrence : la série s'arrête la veille" do
@@ -558,18 +558,18 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
                         pole_id: pole.id.to_s, participant_ids: [] }
     })
     assert_response :created
-    regle = ScheduleEntry.find_by!(recurrence_role: "series")
-    assert_equal pole.id, regle.pole_id
-    assert regle.series_instances.any?
-    assert(regle.series_instances.all? { |i| i.pole_id == pole.id })
+    rule = ScheduleEntry.find_by!(recurrence_role: "series")
+    assert_equal pole.id, rule.pole_id
+    assert rule.series_instances.any?
+    assert(rule.series_instances.all? { |i| i.pole_id == pole.id })
 
     get "/api/v1/agenda", params: { start: "2026-11-02", end: "2026-11-08" }
     assert_response :success
     agenda = response.parsed_body["agenda"]
-    evenement = agenda["evenements"].find { |e| e["title"] == "Les midis" }
-    cle = "pole-#{pole.id}"
-    assert_equal cle, evenement["pole"]
-    assert_includes agenda["poles"].map { |p| p["key"] }, cle
+    event = agenda["evenements"].find { |e| e["title"] == "Les midis" }
+    key = "pole-#{pole.id}"
+    assert_equal key, event["pole"]
+    assert_includes agenda["poles"].map { |p| p["key"] }, key
   end
 
   test "changer le pôle de toute la série le change sur chaque occurrence ; vide = Transversal" do
@@ -593,9 +593,9 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   end
 
   test "un pôle d'un autre hub ou éteint n'est jamais posé" do
-    eteint = @hub.poles.create!(label: "Éteint", enabled: false)
-    ailleurs = hubs(:catalunya).poles.create!(label: "Allà", enabled: true)
-    [ eteint, ailleurs ].each do |pole|
+    off = @hub.poles.create!(label: "Éteint", enabled: false)
+    elsewhere = hubs(:catalunya).poles.create!(label: "Allà", enabled: true)
+    [ off, elsewhere ].each do |pole|
       assert_no_difference -> { ScheduleEntry.where(pole_id: pole.id).count } do
         ecrire(:post, "/calendar/events", { target_project_id: "hub",
                                             schedule_entry: { title: "X", starts_at: "2026-11-04T12:00", pole_id: pole.id.to_s, participant_ids: [] } })

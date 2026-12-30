@@ -54,34 +54,34 @@ class ApiMyHerbariumTest < ActionDispatch::IntegrationTest
   end
 
   test "un tampon par activité vécue, rangé par année ; ce qui vient reste à cueillir ; les compteurs" do
-    greffe = activity("Greffer ses fruitiers", Date.new(2025, 3, 15))
-    taille = activity("Taille des petits fruits", Date.new(2026, 10, 25))
+    registry = activity("Greffer ses fruitiers", Date.new(2025, 3, 15))
+    size = activity("Taille des petits fruits", Date.new(2026, 10, 25))
     welcome = activity("Welcome Day", Date.new(2026, 11, 8), academy_status: "confirmed")
     rhisnes = mission("Chantier de plantation à Rhisnes", starts_on: Date.new(2026, 10, 15))
-    plus_tard = activity("Récolte des noix", Date.new(2027, 1, 20), academy_status: "confirmed")
+    later = activity("Récolte des noix", Date.new(2027, 1, 20), academy_status: "confirmed")
     activity("Liste d'attente", Date.new(2026, 9, 1), status: "waitlist")
 
     h = lire
     assert_not h["vide"]
     assert_equal({ "cueillis" => 3, "depuis" => 2025, "a_cueillir" => 2 }, h["compteurs"])
     assert_equal [ 2026, 2025 ], h["annees"].map { _1["annee"] }
-    annee = h["annees"].first["tampons"]
-    assert_equal [ "Taille des petits fruits", "Chantier de plantation à Rhisnes" ], annee.map { _1["titre"] }
-    assert_equal "/app/member/activities/#{taille.id}", annee.first["lien"]
-    assert_equal "academy", annee.first["pole"]
-    assert_equal "25 octobre", annee.first["date"]
-    assert_equal({ "pole" => "heroes", "lien" => "/my/missions/#{rhisnes.id}" }, annee.last.slice("pole", "lien"))
-    assert_equal "/app/member/activities/#{greffe.id}", h["annees"].last["tampons"].sole["lien"]
+    year = h["annees"].first["tampons"]
+    assert_equal [ "Taille des petits fruits", "Chantier de plantation à Rhisnes" ], year.map { _1["titre"] }
+    assert_equal "/app/member/activities/#{size.id}", year.first["lien"]
+    assert_equal "academy", year.first["pole"]
+    assert_equal "25 octobre", year.first["date"]
+    assert_equal({ "pole" => "heroes", "lien" => "/my/missions/#{rhisnes.id}" }, year.last.slice("pole", "lien"))
+    assert_equal "/app/member/activities/#{registry.id}", h["annees"].last["tampons"].sole["lien"]
 
-    a_cueillir = h["a_cueillir"]
-    assert_equal [ "Welcome Day", "Récolte des noix" ], a_cueillir.map { _1["titre"] }
-    assert a_cueillir.all? { _1["a_cueillir"] }
-    assert_equal "à cueillir le 8 novembre", a_cueillir.first["date"]
-    assert_equal "à cueillir le 20 janvier 2027", a_cueillir.last["date"], "l'année se dit quand ce n'est pas celle-ci"
-    assert_equal "/app/member/activities/#{welcome.id}", a_cueillir.first["lien"]
-    assert_equal "/app/member/activities/#{plus_tard.id}", a_cueillir.last["lien"]
-    assert_includes MySemisto::Herbarium::PLANTS, annee.first["plante"]
-    assert_includes (-5..5), annee.first["inclinaison"]
+    to_pick = h["a_cueillir"]
+    assert_equal [ "Welcome Day", "Récolte des noix" ], to_pick.map { _1["titre"] }
+    assert to_pick.all? { _1["a_cueillir"] }
+    assert_equal "à cueillir le 8 novembre", to_pick.first["date"]
+    assert_equal "à cueillir le 20 janvier 2027", to_pick.last["date"], "l'année se dit quand ce n'est pas celle-ci"
+    assert_equal "/app/member/activities/#{welcome.id}", to_pick.first["lien"]
+    assert_equal "/app/member/activities/#{later.id}", to_pick.last["lien"]
+    assert_includes MySemisto::Herbarium::PLANTS, year.first["plante"]
+    assert_includes (-5..5), year.first["inclinaison"]
   end
 
   test "l'herbier vide, et ce qu'il propose" do
@@ -99,10 +99,10 @@ class ApiMyHerbariumTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "not_a_member", body.dig("error", "code")
 
-    sans = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
-    @hub.memberships.create!(user: sans, role: "member")
-    sans.update_columns(member_id: nil)
-    sign_in_as sans
+    without = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
+    @hub.memberships.create!(user: without, role: "member")
+    without.update_columns(member_id: nil)
+    sign_in_as without
     get "/api/v1/my/herbarium"
     assert_response :not_found
     assert_equal "no_member", body.dig("error", "code")
@@ -111,8 +111,8 @@ class ApiMyHerbariumTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/herbarium"
     assert_response :unauthorized
 
-    jeton = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
-    get "/api/v1/my/herbarium", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    token = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    get "/api/v1/my/herbarium", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_equal "insufficient_scope", body.dig("error", "code")
   end

@@ -32,10 +32,10 @@ class AcademyMailerTest < ActionMailer::TestCase
   test "ISC-1104 — le courriel d'inscription salue en casse civile, jamais en capitales" do
     @contact.update!(first_name: "Arnaud", last_name: "Girardin")
     mail = AcademyMailer.registration_confirmation(@participant)
-    corps = mail.text_part.decoded
+    body = mail.text_part.decoded
 
-    assert_match "Arnaud Girardin", corps
-    assert_no_match(/GIRARDIN/, corps, "les capitales sont un rendu d'écran, pas un contenu d'e-mail")
+    assert_match "Arnaud Girardin", body
+    assert_no_match(/GIRARDIN/, body, "les capitales sont un rendu d'écran, pas un contenu d'e-mail")
   end
 
   # 2026-12-22 : « On te recontacte pour le paiement » était faux pour un virement
@@ -45,11 +45,11 @@ class AcademyMailerTest < ActionMailer::TestCase
     ENV["STRIPE_PUBLISHABLE_KEY"] = "pk_test_x"
     @participant.update!(form_data: { "payment_method" => "transfer", "payment_type" => "full" })
     payment = @participant.payments.create!(amount_cents: 9000, kind: "full", status: "pending")
-    corps = AcademyMailer.registration_confirmation(@participant).text_part.decoded
-    assert_match "par virement bancaire", corps
-    assert_match "IBAN", corps
-    assert_match "/pay/#{payment.pay_token}", corps
-    assert_no_match(/On te recontacte/, corps)
+    body = AcademyMailer.registration_confirmation(@participant).text_part.decoded
+    assert_match "par virement bancaire", body
+    assert_match "IBAN", body
+    assert_match "/pay/#{payment.pay_token}", body
+    assert_no_match(/On te recontacte/, body)
   ensure
     ENV.delete("STRIPE_SECRET_KEY")
     ENV.delete("STRIPE_PUBLISHABLE_KEY")
@@ -72,19 +72,19 @@ class AcademyMailerTest < ActionMailer::TestCase
     @participant.update!(form_data: { "payment_method" => "card" })
     @participant.payments.create!(amount_cents: 9000, kind: "full", status: "paid", paid_at: Time.current)
     mail = AcademyMailer.registration_confirmation(@participant)
-    [ mail.text_part.decoded, CGI.unescapeHTML(mail.html_part.decoded) ].each do |corps|
-      assert_match(/Payé : 90/, corps)
-      assert_match "tu n'as plus rien à régler", corps
-      assert_no_match(/Reste à régler|Montant total|pas abouti|Ouvrir ma page de paiement/, corps)
+    [ mail.text_part.decoded, CGI.unescapeHTML(mail.html_part.decoded) ].each do |body|
+      assert_match(/Payé : 90/, body)
+      assert_match "tu n'as plus rien à régler", body
+      assert_no_match(/Reste à régler|Montant total|pas abouti|Ouvrir ma page de paiement/, body)
     end
   end
 
   test "acompte payé : l'e-mail distingue ce qui est payé du solde" do
     @participant.payments.create!(amount_cents: 3000, kind: "deposit", status: "paid", paid_at: Time.current)
-    corps = AcademyMailer.registration_confirmation(@participant).text_part.decoded
-    assert_match(/Déjà payé : 30/, corps)
-    assert_match(/Solde restant : 60/, corps)
-    assert_no_match(/plus rien à régler/, corps)
+    body = AcademyMailer.registration_confirmation(@participant).text_part.decoded
+    assert_match(/Déjà payé : 30/, body)
+    assert_match(/Solde restant : 60/, body)
+    assert_no_match(/plus rien à régler/, body)
   end
 
   test "sans Stripe, on garde « on te recontacte »" do

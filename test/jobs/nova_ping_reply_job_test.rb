@@ -157,9 +157,9 @@ class NovaPingReplyJobTest < ActiveSupport::TestCase
     with_nova_respond(->(**) { "Bonjour **Michael** 🌱" }) do
       NovaPingReplyJob.perform_now(msg.id)
     end
-    reponse = conv.ping_messages.where(creator: User.nova).last
-    assert reponse.rich_body?
-    assert_includes reponse.rich_body.to_s, "<strong>Michael</strong>"
-    assert_equal "Bonjour Michael 🌱", reponse.body, "miroir plat pour Nova, la recherche et l'API"
+    answer = conv.ping_messages.where(creator: User.nova).last
+    assert answer.rich_body?
+    assert_includes answer.rich_body.to_s, "<strong>Michael</strong>"
+    assert_equal "Bonjour Michael 🌱", answer.body, "miroir plat pour Nova, la recherche et l'API"
   end
 end

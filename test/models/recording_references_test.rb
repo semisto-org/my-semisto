@@ -48,12 +48,12 @@ class RecordingReferencesTest < ActiveSupport::TestCase
 
   test "un lien vers une TÂCHE compte — le motif est dérivé de la table de deep-link" do
     set = @project.install_tool!(kind: "todoset", name: "Tâches", creator: @author).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @author, parent: set, recordable: Todolist.new, title: "L")
-    tache = Recording.compose!(bucket: @project, creator: @author, parent: liste, recordable: Todo.new, title: "T")
+    list = Recording.compose!(bucket: @project, creator: @author, parent: set, recordable: Todolist.new, title: "L")
+    task = Recording.compose!(bucket: @project, creator: @author, parent: list, recordable: Todo.new, title: "T")
 
-    source = make_message("Vers la tâche", body: "cf /todos/#{tache.id}")
+    source = make_message("Vers la tâche", body: "cf /todos/#{task.id}")
 
-    assert_includes tache.referencing_recordings, source,
+    assert_includes task.referencing_recordings, source,
       "le motif en dur ne connaissait que /messages, /documents, /recordings : " \
       "un lien vers une TÂCHE — le cas même du thread--backlinks — ne créait rien"
     assert_includes Recording::REFERENCE_SEGMENTS, "todos"
@@ -62,25 +62,25 @@ class RecordingReferencesTest < ActiveSupport::TestCase
 
   test "les NOTES d'une tâche comptent, pas seulement les `body`" do
     set = @project.install_tool!(kind: "todoset", name: "Tâches", creator: @author).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @author, parent: set, recordable: Todolist.new, title: "L")
-    tache = Recording.compose!(bucket: @project, creator: @author, parent: liste, recordable: Todo.new, title: "T")
+    list = Recording.compose!(bucket: @project, creator: @author, parent: set, recordable: Todolist.new, title: "L")
+    task = Recording.compose!(bucket: @project, creator: @author, parent: list, recordable: Todo.new, title: "T")
 
-    tache.recordable.update!(notes: "détails : /messages/#{@target.id}")
+    task.recordable.update!(notes: "détails : /messages/#{@target.id}")
 
-    assert_includes @target.referencing_recordings, tache,
+    assert_includes @target.referencing_recordings, task,
       "`recordable.try(:body)` ratait tout champ riche nommé autrement — une tâche n'a pas de `body`"
   end
 
   test "la synchronisation est AUTOMATIQUE à l'écriture comme à l'édition" do
-    autre = make_message("Autre cible")
+    other = make_message("Autre cible")
     source = make_message("Évolutive", body: "cf /messages/#{@target.id}")
     # Aucun `sync_references!` manuel dans ce test au-delà de la fabrique : c'est
     # le rappel `after_save_commit` de Recordable qui travaille.
     assert_includes @target.referencing_recordings, source
 
-    source.recordable.update!(body: "cf /messages/#{autre.id}")
+    source.recordable.update!(body: "cf /messages/#{other.id}")
 
-    assert_includes autre.referencing_recordings, source, "le nouveau lien est enregistré"
+    assert_includes other.referencing_recordings, source, "le nouveau lien est enregistré"
     refute_includes @target.referencing_recordings, source,
       "et l'ANCIEN part : une référence est un fait sur l'état actuel du corps, " \
       "pas une trace de son histoire"
@@ -99,20 +99,20 @@ class RecordingReferencesTest < ActiveSupport::TestCase
   end
 
   test "les références entrantes sont filtrées par la visibilité du LECTEUR" do
-    lecteur = users(:two) # membre ordinaire du hub, pas admin
-    ouvert = make_message("Depuis un projet ouvert", body: "cf /messages/#{@target.id}")
+    reader = users(:two) # membre ordinaire du hub, pas admin
+    open = make_message("Depuis un projet ouvert", body: "cf /messages/#{@target.id}")
     @project.update!(access: "all_access")
 
-    ferme = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @author, access: "invite_only")
-    board = ferme.install_tool!(kind: "message_board", name: "A", creator: @author).root_recording
-    secret = Recording.compose!(bucket: ferme, creator: @author, parent: board,
+    closed = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @author, access: "invite_only")
+    board = closed.install_tool!(kind: "message_board", name: "A", creator: @author).root_recording
+    secret = Recording.compose!(bucket: closed, creator: @author, parent: board,
                                 recordable: Message.new, title: "Depuis un projet fermé")
     secret.recordable.update!(body: "cf /messages/#{@target.id}")
 
-    visibles = @target.visible_references_for(lecteur, @hub)
+    visible = @target.visible_references_for(reader, @hub)
 
-    assert_includes visibles, ouvert
-    refute_includes visibles, secret,
+    assert_includes visible, open
+    refute_includes visible, secret,
       "« You only see references from projects you have access to » — filtré en SQL"
     assert_includes @target.referencing_recordings, secret,
       "la référence EXISTE : c'est l'AFFICHAGE qui la tait, pas l'enregistrement"

@@ -58,8 +58,8 @@ class CadreTest < ActionDispatch::IntegrationTest
     sign_in_as @michael
     post switch_hub_path(@hub)
     get root_path(ancienne: 1)
-    Interface::FROZEN_SHELLS.each do |cle|
-      assert_select "[data-testid=cadre-#{cle}]", 0, cle
+    Interface::FROZEN_SHELLS.each do |key|
+      assert_select "[data-testid=cadre-#{key}]", 0, key
     end
     # Le droit, lui, n'a pas bougé : une adresse directe ouvre toujours l'app.
     assert Interface.accessible?("planto", @equipier)
@@ -123,16 +123,16 @@ class CadreTest < ActionDispatch::IntegrationTest
     # défile pas, après Feedback.
     assert_select "[data-testid=cadre] [data-testid=cadre-pied] [data-testid=cadre-interrupteur]"
     assert_select "[data-testid=cadre] [data-testid=cadre-defilement] [data-testid=cadre-interrupteur]", 0
-    pied = css_select("[data-testid=cadre] [data-testid=cadre-pied]").first
-    assert_equal "cadre-interrupteur", pied.element_children.last["data-testid"]
+    footer = css_select("[data-testid=cadre] [data-testid=cadre-pied]").first
+    assert_equal "cadre-interrupteur", footer.element_children.last["data-testid"]
   end
 
   test "l'interrupteur demande les deux mondes : un compte dans un hub et un espace membre" do
-    portail = ->(sub) { "/my#{sub}" }
-    assert_not Cadre::Navigation.new(user: @equipier, member: nil, hub: @hub, portail: portail).interrupteur?
-    sans_hub = User.create!(email_address: "sans-hub@example.com", password: "password")
-    assert_not Cadre::Navigation.new(user: sans_hub, member: @michael.member, hub: nil, portail: portail, mode: :membre).interrupteur?
-    assert Cadre::Navigation.new(user: @michael, member: @michael.member, hub: @hub, portail: portail).interrupteur?
+    portal = ->(sub) { "/my#{sub}" }
+    assert_not Cadre::Navigation.new(user: @equipier, member: nil, hub: @hub, portail: portal).interrupteur?
+    without_hub = User.create!(email_address: "sans-hub@example.com", password: "password")
+    assert_not Cadre::Navigation.new(user: without_hub, member: @michael.member, hub: nil, portail: portal, mode: :membre).interrupteur?
+    assert Cadre::Navigation.new(user: @michael, member: @michael.member, hub: @hub, portail: portal).interrupteur?
   end
 
   test "dans My Semisto, la barre de l'espace membre" do
@@ -148,8 +148,8 @@ class CadreTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cadre] [data-testid=cadre-accueil][href=?][aria-current=page]", "/my"
     assert_select "[data-testid=cadre] [data-testid=cadre-section-espace]"
     assert_select "[data-testid=cadre] [data-testid=cadre-directory][href=?]", "/my/directory"
-    %w[travail tableaux outils gestion].each do |cle|
-      assert_select "[data-testid=cadre] [data-testid=cadre-section-#{cle}]", 0, cle
+    %w[travail tableaux outils gestion].each do |key|
+      assert_select "[data-testid=cadre] [data-testid=cadre-section-#{key}]", 0, key
     end
     assert_select "[data-testid=cadre] [data-testid=cadre-interrupteur-membre][aria-current=true]"
     assert_select "[data-testid=cadre] [data-testid=cadre-interrupteur-hub][href=?]", "/"
@@ -195,13 +195,13 @@ class CadreTest < ActionDispatch::IntegrationTest
   end
 
   test "une racine ne s'allume qu'à son adresse exacte, une section sur ses sous-pages" do
-    racine = Cadre::Navigation::Entree.new(:projets, "x", "/", "#000", :projets, %w[/ /projects])
-    assert racine.active?("/")
-    assert racine.active?("/projects/12")
-    assert_not racine.active?("/messaging")
-    portail = Cadre::Navigation::Entree.new(:home, "x", "/my", "#000", :home, %w[/my/])
-    assert portail.active?("/my")
-    assert_not portail.active?("/my/directory")
+    root = Cadre::Navigation::Entree.new(:projets, "x", "/", "#000", :projets, %w[/ /projects])
+    assert root.active?("/")
+    assert root.active?("/projects/12")
+    assert_not root.active?("/messaging")
+    portal = Cadre::Navigation::Entree.new(:home, "x", "/my", "#000", :home, %w[/my/])
+    assert portal.active?("/my")
+    assert_not portal.active?("/my/directory")
   end
 
   # 2026-10-24 (Michael) — à 1440×900, l'entrée Playbook poussait « Me
@@ -243,8 +243,8 @@ class CadreTest < ActionDispatch::IntegrationTest
     sign_in_as @michael
     post switch_hub_path(@hub)
     get activity_feed_path
-    ordre = css_select("[data-testid=cadre] nav [data-testid^=cadre-section-]").map { |n| n["data-testid"].delete_prefix("cadre-section-") }
-    assert_equal %w[travail tableaux gestion outils], ordre
+    order = css_select("[data-testid=cadre] nav [data-testid^=cadre-section-]").map { |n| n["data-testid"].delete_prefix("cadre-section-") }
+    assert_equal %w[travail tableaux gestion outils], order
     assert_select "[data-testid=cadre-acces-reserve]", 0
     assert_select "[data-testid=cadre-pour-tous]", 0
     # « Design Labs Dashboard » (Conceptio) rejoint l'Academy dans « Tableaux de bord ».

@@ -63,15 +63,15 @@ class ApiEventCancellationTest < ActionDispatch::IntegrationTest
 
   # ISC-4 — l'isolation ne se délègue pas au jeton.
   test "un événement d'un AUTRE hub : 404, et rien ne bouge" do
-    autre_hub = hubs(:catalunya)
-    autre_projet = Project.create!(hub: autre_hub, name: "Fora", kind: "circle", creator: @user)
-    agenda = autre_projet.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
-    ailleurs = Recording.compose!(bucket: autre_projet, creator: @user, parent: agenda,
+    other_hub = hubs(:catalunya)
+    other_project = Project.create!(hub: other_hub, name: "Fora", kind: "circle", creator: @user)
+    agenda = other_project.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
+    elsewhere = Recording.compose!(bucket: other_project, creator: @user, parent: agenda,
                                   recordable: ScheduleEntry.new(starts_at: 2.days.from_now), title: "Ailleurs")
 
-    post "/api/v1/recordings/#{ailleurs.id}/cancel", headers: @auth
+    post "/api/v1/recordings/#{elsewhere.id}/cancel", headers: @auth
     assert_response :not_found
-    assert_not ailleurs.recordable.reload.cancelled?
+    assert_not elsewhere.recordable.reload.cancelled?
   end
 
   test "sur un recordable qui n'est PAS un événement : 422 schedule_entry_only" do
@@ -90,18 +90,18 @@ class ApiEventCancellationTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/recordings/#{@recording.id}/cancel", headers: @auth
     assert_response :unprocessable_content
-    corps = JSON.parse(response.body)
-    assert_equal "meeting_state", corps.dig("error", "code")
-    assert_match(/en cours/, corps.dig("error", "reason").to_s)
+    body = JSON.parse(response.body)
+    assert_equal "meeting_state", body.dig("error", "code")
+    assert_match(/en cours/, body.dig("error", "reason").to_s)
     assert_not @entry.reload.cancelled?
   end
 
   test "un PARENT DE SÉRIE : 422 meeting_state — on annule une occurrence" do
-    serie = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
+    series = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
                                recordable: ScheduleEntry.new(starts_at: 4.days.from_now,
                                                              recurrence: "weekly", recurrence_role: "series"),
                                title: "Point hebdo")
-    post "/api/v1/recordings/#{serie.id}/cancel", headers: @auth
+    post "/api/v1/recordings/#{series.id}/cancel", headers: @auth
     assert_response :unprocessable_content
     assert_equal "meeting_state", JSON.parse(response.body).dig("error", "code")
   end
@@ -120,9 +120,9 @@ class ApiEventCancellationTest < ActionDispatch::IntegrationTest
   test "l'OpenAPI servi documente les deux portes" do
     get "/api/v1/openapi", headers: @auth
     assert_response :success
-    chemin = JSON.parse(response.body).dig("paths", "/recordings/{id}/cancel")
-    assert chemin.present?, "la route cancel manque du spec servi"
-    assert chemin.key?("post")
-    assert chemin.key?("delete")
+    path = JSON.parse(response.body).dig("paths", "/recordings/{id}/cancel")
+    assert path.present?, "la route cancel manque du spec servi"
+    assert path.key?("post")
+    assert path.key?("delete")
   end
 end

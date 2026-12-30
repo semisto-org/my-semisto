@@ -33,8 +33,8 @@ module TodosetsHelper
   # la moitié dont elle tire l'initiale et rendrait « Nora » — la parité
   # Basecamp « Cheryl W. » disparaîtrait sans que personne ne l'ait décidé.
   def prenom_initiale(user)
-    mots = user.full_name.split
-    mots.size < 2 ? user.display_name : "#{mots.first} #{mots.last[0]}."
+    words = user.full_name.split
+    words.size < 2 ? user.display_name : "#{words.first} #{words.last[0]}."
   end
 
   # T-g — les destinations d'un déplacement : chaque projet accessible du hub
@@ -100,15 +100,15 @@ module TodosetsHelper
   # offrir — il est écarté plutôt qu'installé au passage : une copie crée du
   # contenu, elle n'équipe pas un projet à l'insu de qui la demande.
   def list_copy_todoset_destinations
-    Project.accessible_to(Current.user, Current.hub).order(:name).filter_map do |projet|
-      set = projet.tools.find_by(kind: "todoset")&.root_recording
-      [ projet.name, set.id ] if set
+    Project.accessible_to(Current.user, Current.hub).order(:name).filter_map do |project|
+      set = project.tools.find_by(kind: "todoset")&.root_recording
+      [ project.name, set.id ] if set
     end
   end
 
   def completed_unfolded_ids
-    brut = params[:completed]
-    (brut.is_a?(Array) ? brut : [ brut ]).compact_blank.map(&:to_s)
+    raw = params[:completed]
+    (raw.is_a?(Array) ? raw : [ raw ]).compact_blank.map(&:to_s)
   end
 
   def completed_unfolded?(list)
@@ -121,8 +121,8 @@ module TodosetsHelper
   # pas celui de la voisine, l'état survit à un partage de lien, et le lien
   # reste un lien — sans JavaScript, la page se recharge et le tiroir est là.
   def subtasks_unfolded_ids
-    brut = params[:sous_taches]
-    (brut.is_a?(Array) ? brut : [ brut ]).compact_blank.map(&:to_s)
+    raw = params[:sous_taches]
+    (raw.is_a?(Array) ? raw : [ raw ]).compact_blank.map(&:to_s)
   end
 
   # Le tiroir s'ouvre par l'URL… ou parce que le serveur vient d'y ranger

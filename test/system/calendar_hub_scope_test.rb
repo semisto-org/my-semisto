@@ -29,17 +29,17 @@ class CalendarHubScopeSystemTest < ApplicationSystemTestCase
     evenement(@sien, "Taille des fruitiers", @jour.to_time.change(hour: 17))
   end
 
-  def projet(nom)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", access: "invite_only", creator: @patron)
+  def projet(name)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", access: "invite_only", creator: @patron)
     p.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
     p
   end
 
-  def evenement(projet, titre, debut, participants: [])
-    rec = Recording.compose!(bucket: projet, creator: @patron,
-                             parent: projet.tools.find_by(kind: "schedule").root_recording,
-                             recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 1.hour),
-                             title: titre)
+  def evenement(project, title, start, participants: [])
+    rec = Recording.compose!(bucket: project, creator: @patron,
+                             parent: project.tools.find_by(kind: "schedule").root_recording,
+                             recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour),
+                             title: title)
     participants.each { |u| rec.recordable.participants << u }
     rec
   end
@@ -59,16 +59,16 @@ class CalendarHubScopeSystemTest < ApplicationSystemTestCase
   # #1350 — C'EST `js_click`, mot pour mot. Le socle sait viser par le texte
   # depuis #1094 ; la copie locale n'ajoutait que l'absence de la reprise (#1344)
   # et du garde de hit-testing (#1073).
-  def cliquer_commande(libelle)
-    js_click("a", text: libelle, wait: ATTENTE_SERVEUR)
+  def cliquer_commande(label)
+    js_click("a", text: label, wait: ATTENTE_SERVEUR)
   end
 
   # ISC-1409 (#1331) — l'infobulle de la puce ne répète plus le seul titre : elle
   # dit « Projet · HH:MM · Titre ». On y CHERCHE donc le titre (`title*=`) au lieu
   # de l'y exiger seul, sinon chaque banc du calendrier se casserait sur une
   # infobulle devenue plus riche.
-  def puce(titre)
-    find("[data-testid=cal-event][title*='#{titre}']", wait: ATTENTE_SERVEUR)
+  def puce(title)
+    find("[data-testid=cal-event][title*='#{title}']", wait: ATTENTE_SERVEUR)
   end
 
   test "le calendrier du hub montre le collectif, et distingue ce qui me concerne" do
@@ -92,7 +92,7 @@ class CalendarHubScopeSystemTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid=cal-event] [data-testid=cal-event-mine]"
 
     # ISC-1078 — et les deux habits ne se ressemblent pas, PEINTS.
-    couleurs = page.evaluate_script(<<~JS)
+    colors = page.evaluate_script(<<~JS)
       (() => {
         const puce = (t) => document.querySelector(`[data-testid=cal-event][title*="${t}"]`)
         const lire = (n) => ({
@@ -102,10 +102,10 @@ class CalendarHubScopeSystemTest < ApplicationSystemTestCase
         return { mienne: lire(puce("Weekly Academy")), autrui: lire(puce("Comite de pilotage")) }
       })()
     JS
-    assert_not_equal couleurs["autrui"]["fond"], couleurs["mienne"]["fond"],
-      "le fond distingue les deux (#{couleurs.inspect})"
-    assert_not_equal couleurs["autrui"]["encre"], couleurs["mienne"]["encre"],
-      "l'encre du titre distingue les deux (#{couleurs.inspect})"
+    assert_not_equal colors["autrui"]["fond"], colors["mienne"]["fond"],
+      "le fond distingue les deux (#{colors.inspect})"
+    assert_not_equal colors["autrui"]["encre"], colors["mienne"]["encre"],
+      "l'encre du titre distingue les deux (#{colors.inspect})"
 
     # ISC-1079 — « Ce qui me concerne » ne laisse que les miens, tous projets
     # confondus : « Weekly Academy » vient d'un projet dont je ne suis PAS membre,

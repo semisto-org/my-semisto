@@ -39,31 +39,31 @@ class TrixToolbarRepliLintTest < ActiveSupport::TestCase
   # Les commentaires sont retirés d'abord : l'en-tête de `application.css`
   # RACONTE le `nowrap` de Trix pour dire qu'on le remplace, et une prose qui
   # cite une valeur n'en applique aucune.
-  def declarations(feuille, selecteur)
-    fichier = FEUILLES.join("#{feuille}.css")
-    return nil unless fichier.exist?
+  def declarations(sheet, selector)
+    file = FEUILLES.join("#{sheet}.css")
+    return nil unless file.exist?
 
-    fichier.read.gsub(COMMENTAIRE, "")
-      .scan(/(?:\A|[{};])\s*#{Regexp.escape(selecteur)}\s*\{([^{}]*)\}/m)
+    file.read.gsub(COMMENTAIRE, "")
+      .scan(/(?:\A|[{};])\s*#{Regexp.escape(selector)}\s*\{([^{}]*)\}/m)
       .flatten.join("\n").presence
   end
 
   test "la rangée de boutons de Trix se replie au lieu de déborder de sa colonne" do
-    bloc = declarations(POSEUSE, RANGEE)
+    block = declarations(POSEUSE, RANGEE)
 
-    assert bloc, <<~MSG
+    assert block, <<~MSG
       Aucune règle `#{RANGEE}` dans app/assets/stylesheets/#{POSEUSE}.css.
       Trix pose sa rangée en `flex-wrap: nowrap` + `overflow-x: auto` : sans ce
       remplacement, les derniers boutons (trombone, annuler, refaire) sortent de
       la colonne de l'éditeur et sont coupés net — 3 à 4 boutons perdus à 390 px.
     MSG
 
-    assert_match(/flex-wrap:\s*wrap\b/, bloc, <<~MSG)
+    assert_match(/flex-wrap:\s*wrap\b/, block, <<~MSG)
       `#{RANGEE}` doit porter `flex-wrap: wrap`.
       C'est LA propriété qui ferme #604 : une barre qui se replie ne coupe rien.
     MSG
 
-    refute_match(/overflow-x:\s*(?:auto|scroll)\b/, bloc, <<~MSG)
+    refute_match(/overflow-x:\s*(?:auto|scroll)\b/, block, <<~MSG)
       `#{RANGEE}` ne doit pas défiler horizontalement.
       macOS masque ses barres de défilement jusqu'au geste : un `overflow-x`
       défilant ne laisse à l'écran qu'un bouton tranché, sans le moindre signe
@@ -73,22 +73,22 @@ class TrixToolbarRepliLintTest < ActiveSupport::TestCase
   end
 
   test "aucune feuille chargée après elle ne rétablit le nowrap de Trix" do
-    ordre = feuilles_dans_l_ordre
-    rang  = ordre.index(POSEUSE)
+    order = feuilles_dans_l_ordre
+    rank  = order.index(POSEUSE)
 
-    assert rang, <<~MSG
+    assert rank, <<~MSG
       `#{POSEUSE}.css` ne figure plus parmi les feuilles rendues par
-      `stylesheet_link_tag :app` (#{ordre.join(", ")}) : la règle du repli
+      `stylesheet_link_tag :app` (#{order.join(", ")}) : la règle du repli
       n'atteint plus le navigateur.
     MSG
 
-    fautives = ordre.drop(rang + 1).select do |feuille|
-      declarations(feuille, RANGEE).to_s.match?(/flex-wrap:\s*nowrap\b/)
+    faulty = order.drop(rank + 1).select do |sheet|
+      declarations(sheet, RANGEE).to_s.match?(/flex-wrap:\s*nowrap\b/)
     end
 
-    assert_empty fautives, <<~MSG
+    assert_empty faulty, <<~MSG
       Ces feuilles sont chargées APRÈS #{POSEUSE}.css et y rétablissent le
-      `nowrap` de Trix, à spécificité égale : #{fautives.join(", ")}.
+      `nowrap` de Trix, à spécificité égale : #{faulty.join(", ")}.
       L'ordre de chargement est alphabétique (`stylesheet_link_tag :app` balaie
       app/assets/stylesheets) — remède : écrire le repli dans la feuille qui
       gagne, ou remonter la règle fautive.

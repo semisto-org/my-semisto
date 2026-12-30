@@ -12,13 +12,13 @@ class ContactDoublonsTest < ActiveSupport::TestCase
   end
 
   test "même nom, casse, accents et ordre ignorés" do
-    ancien = @hub.contacts.create!(kind: "person", first_name: "Lydie", last_name: "Lambot")
+    former = @hub.contacts.create!(kind: "person", first_name: "Lydie", last_name: "Lambot")
     stripe = @hub.contacts.create!(kind: "person", first_name: "lydie", last_name: "LAMBOT", email: "lc@example.org")
-    inverse = @hub.contacts.create!(kind: "person", first_name: "Lambôt", last_name: "Lydie")
+    reversed = @hub.contacts.create!(kind: "person", first_name: "Lambôt", last_name: "Lydie")
 
-    groupe = groupe_de(ancien)
-    assert_equal [ ancien.id, stripe.id, inverse.id ].sort, groupe.fiches.map { |f| f.contact.id }.sort
-    assert_equal [ :nom ], groupe.raisons
+    group = groupe_de(former)
+    assert_equal [ former.id, stripe.id, reversed.id ].sort, group.fiches.map { |f| f.contact.id }.sort
+    assert_equal [ :nom ], group.raisons
   end
 
   test "un prénom seul ne rapproche personne" do
@@ -55,20 +55,20 @@ class ContactDoublonsTest < ActiveSupport::TestCase
   end
 
   test "la fiche à garder est celle qui porte le plus" do
-    vide = @hub.contacts.create!(kind: "person", first_name: "Zoé", last_name: "Nys")
-    inscrite = @hub.contacts.create!(kind: "person", first_name: "Zoe", last_name: "NYS", email: "zoe@example.org")
-    Participant.create!(contact: inscrite)
+    empty = @hub.contacts.create!(kind: "person", first_name: "Zoé", last_name: "Nys")
+    registered = @hub.contacts.create!(kind: "person", first_name: "Zoe", last_name: "NYS", email: "zoe@example.org")
+    Participant.create!(contact: registered)
 
-    groupe = groupe_de(vide)
-    assert_equal inscrite.id, groupe.a_garder.contact.id
-    assert_equal [ vide.id ], groupe.a_absorber.map { |f| f.contact.id }
-    assert_equal 1, groupe.a_garder.liens[:inscriptions]
+    group = groupe_de(empty)
+    assert_equal registered.id, group.a_garder.contact.id
+    assert_equal [ empty.id ], group.a_absorber.map { |f| f.contact.id }
+    assert_equal 1, group.a_garder.liens[:inscriptions]
   end
 
   test "un autre hub n'est jamais regardé" do
-    autre = Hub.where.not(id: @hub.id).first
+    other = Hub.where.not(id: @hub.id).first
     a = @hub.contacts.create!(kind: "person", first_name: "Anne", last_name: "Dethier")
-    autre.contacts.create!(kind: "person", first_name: "Anne", last_name: "Dethier")
+    other.contacts.create!(kind: "person", first_name: "Anne", last_name: "Dethier")
 
     assert_nil groupe_de(a)
   end

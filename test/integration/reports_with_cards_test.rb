@@ -72,9 +72,9 @@ class ReportsWithCardsTest < ActionDispatch::IntegrationTest
 
   private
 
-  def carte(titre, colonne, due_on:, assignee: nil)
-    recording = Recording.compose!(bucket: @projet, creator: @user, parent: colonne,
-                                   recordable: Card.new(due_on: due_on), title: titre)
+  def carte(title, column, due_on:, assignee: nil)
+    recording = Recording.compose!(bucket: @projet, creator: @user, parent: column,
+                                   recordable: Card.new(due_on: due_on), title: title)
     recording.recordable.assignees << assignee if assignee
     recording
   end

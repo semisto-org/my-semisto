@@ -28,21 +28,21 @@ module StripeLedger
     )
     fee = payment.payable.is_a?(MembershipFee)
     # 2026-10-29 — un don de la marketplace des membres : un don à Semisto.
-    don = payment.payable.is_a?(MarketplaceOrder)
+    donation = payment.payable.is_a?(MarketplaceOrder)
     # 2026-12-09 : la vente d'un bon-cadeau Academy : sa propre recette.
     return record_gift_voucher!(payment, hub, tx, date) if payment.payable.is_a?(GiftVoucher)
 
     revenue = Revenue.create!(
       hub_id: hub.id, name: payment.description.to_s.presence || "Paiement Stripe",
-      category: fee ? "Cotisations" : (don ? MarketplaceOrder::REVENUE_CATEGORY : "Formations"),
+      category: fee ? "Cotisations" : (donation ? MarketplaceOrder::REVENUE_CATEGORY : "Formations"),
       **payment.revenue_amounts(hub),
       payment_method: "bank_card", status: "received", date: date, received_at: date,
       contact: payer_contact(payment, hub),
-      origine_interne: fee ? "cotisation" : (don ? "don" : "inscription"),
-      registration_income: !fee && !don,
+      origine_interne: fee ? "cotisation" : (donation ? "don" : "inscription"),
+      registration_income: !fee && !donation,
       # Une cotisation, comme un don, va tout entière au fonctionnement de l'ASBL
       # (Michael, 2026-10-21).
-      contribution_cents: fee || don ? payment.amount_cents : 0
+      contribution_cents: fee || donation ? payment.amount_cents : 0
     )
     tx.reconcile_with!(revenue)
     tx
@@ -78,10 +78,10 @@ def record_payout!(payout_id:, balance_cents:, date:)
   hub = default_hub
   return if hub.nil? || tagged?(hub, tag = "[stripe-payout:#{payout_id}]")
 
-  libelle = balance_cents.to_i.positive? ? "Prélèvement Triodos pour renflouer le solde Stripe" : "Payout vers Triodos"
+  label = balance_cents.to_i.positive? ? "Prélèvement Triodos pour renflouer le solde Stripe" : "Payout vers Triodos"
   account_for(hub).transactions.create!(
     date: date, amount_cents: balance_cents.to_i, counterpart: "Triodos",
-    memo: "#{libelle} #{tag}", status: "ignored", source: "manual"
+    memo: "#{label} #{tag}", status: "ignored", source: "manual"
   )
 end
 
@@ -190,8 +190,8 @@ end
   # rien : on ne crée pas un contact qu'on ne saurait jamais retrouver.
   def creer_contact(hub, email:, nom: nil, member: nil)
     email = email.to_s.strip.downcase.presence or return nil
-    prenom, nom_famille = nom.to_s.squish.split(" ", 2)
-    hub.contacts.create!(kind: "person", first_name: prenom, last_name: nom_famille, email: email,
+    first_name, family_name = nom.to_s.squish.split(" ", 2)
+    hub.contacts.create!(kind: "person", first_name: first_name, last_name: family_name, email: email,
                          member: (member if member && !hub.contacts.exists?(member_id: member.id)))
   rescue ActiveRecord::RecordInvalid => e
     Rails.logger.warn("[StripeLedger] contact non créé pour #{email} : #{e.message}")

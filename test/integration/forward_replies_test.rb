@@ -64,13 +64,13 @@ class ForwardRepliesTest < ActionDispatch::IntegrationTest
   end
 
   test "a reply under a forward without a sender email is rejected" do
-    sans_email = Recording.compose!(
+    without_email = Recording.compose!(
       bucket: @project, creator: @user, parent: @forward.parent,
       recordable: InboxForward.new(from_name: "Anonyme", subject: "FWD: sans adresse"),
       title: "FWD: sans adresse"
     )
     assert_raises(ActiveRecord::RecordInvalid) do
-      Recording.compose!(bucket: @project, creator: @user, parent: sans_email,
+      Recording.compose!(bucket: @project, creator: @user, parent: without_email,
                          recordable: Comment.new(kind: "reply"))
     end
   end
@@ -101,12 +101,12 @@ class ForwardRepliesTest < ActionDispatch::IntegrationTest
     get inbox_forward_path(@forward)
     assert_select "[data-testid=comment-kind-reply]"
 
-    sans_email = Recording.compose!(
+    without_email = Recording.compose!(
       bucket: @project, creator: @user, parent: @forward.parent,
       recordable: InboxForward.new(from_name: "Anonyme", subject: "FWD: sans adresse"),
       title: "FWD: sans adresse"
     )
-    get inbox_forward_path(sans_email)
+    get inbox_forward_path(without_email)
     assert_select "[data-testid=comment-kind-reply]", 0
   end
 end

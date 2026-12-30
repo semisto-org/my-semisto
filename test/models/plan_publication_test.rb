@@ -31,27 +31,27 @@ class PlanPublicationTest < ActiveSupport::TestCase
   end
 
   test "un slug réservé ou mal formé est refusé" do
-    %w[api up plans Jardin_Forêt ab -mauvais mauvais- deux--tirets].each do |mauvais|
-      publication = build(slug: mauvais)
-      assert_not publication.valid?, "« #{mauvais} » aurait dû être refusé"
+    %w[api up plans Jardin_Forêt ab -mauvais mauvais- deux--tirets].each do |bad|
+      publication = build(slug: bad)
+      assert_not publication.valid?, "« #{bad} » aurait dû être refusé"
       assert publication.errors[:slug].any? || publication.errors[:base].any?
     end
   end
 
   test "le slug est unique GLOBALEMENT — l'URL ne porte aucun hub" do
     publish!(slug: "le-plan")
-    autre_hub = hubs(:catalunya)
-    autre_design = Project.create!(hub: autre_hub, name: "Autre", kind: "design", creator: @user, access: "all_access")
-    autre_scene = Recording.compose!(bucket: autre_design, creator: @user,
+    other_hub = hubs(:catalunya)
+    other_design = Project.create!(hub: other_hub, name: "Autre", kind: "design", creator: @user, access: "all_access")
+    other_scene = Recording.compose!(bucket: other_design, creator: @user,
                                      recordable: Concept.new(width_m: 5, height_m: 5), title: "Concept")
-    autre_version = Recording.compose!(bucket: autre_design, creator: @user, parent: autre_scene,
+    other_version = Recording.compose!(bucket: other_design, creator: @user, parent: other_scene,
                                        recordable: DesignVersion.new(kind: "named", snapshot: {}, metrics: {}),
                                        title: "V1")
 
-    doublon = PlanPublication.new(design_version: autre_version.recordable, design_project_id: autre_design.id,
+    duplicate = PlanPublication.new(design_version: other_version.recordable, design_project_id: other_design.id,
                                   slug: "le-plan", published_at: Time.current)
-    assert_not doublon.valid?
-    assert doublon.errors[:slug].any?
+    assert_not duplicate.valid?
+    assert duplicate.errors[:slug].any?
   end
 
   test "publier une version AUTO est refusé" do
@@ -64,9 +64,9 @@ class PlanPublicationTest < ActiveSupport::TestCase
 
   test "une seconde publication ACTIVE sur le même design est refusée" do
     publish!(slug: "premiere")
-    seconde = build(slug: "seconde")
-    assert_not seconde.valid?
-    assert seconde.errors[:base].any?
+    second = build(slug: "seconde")
+    assert_not second.valid?
+    assert second.errors[:base].any?
   end
 
   test "retirer la publication libère la place — et garde le slug" do
@@ -96,10 +96,10 @@ class PlanPublicationTest < ActiveSupport::TestCase
   end
 
   test "la publication est un enfant spine de la SCÈNE, jamais d'ailleurs" do
-    orpheline = Recording.new(bucket: @design, creator: @user, parent: nil,
+    orphaned = Recording.new(bucket: @design, creator: @user, parent: nil,
                               recordable: build(slug: "orpheline"), title: "Orpheline")
-    assert_not orpheline.valid?
-    assert_match(/scène/, orpheline.errors.full_messages.join(" "))
+    assert_not orphaned.valid?
+    assert_match(/scène/, orphaned.errors.full_messages.join(" "))
   end
 
   private

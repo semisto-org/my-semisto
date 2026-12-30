@@ -19,12 +19,12 @@ class SingleSignInDoorTest < ActionDispatch::IntegrationTest
 
   def demander_code(email = @membre.email)
     perform_enqueued_jobs { post login_code_path, params: { email_address: email } }
-    texte = ActionMailer::Base.deliveries.last.text_part.body.decoded
-    [ texte[/token=([\w-]{40,})/, 1], texte[/^(\d{6})$/, 1] ]
+    text = ActionMailer::Base.deliveries.last.text_part.body.decoded
+    [ text[/token=([\w-]{40,})/, 1], text[/^(\d{6})$/, 1] ]
   end
 
   test "un membre sans compte reçoit un code, et le code ouvre son espace membre" do
-    _lien, code = demander_code
+    _link, code = demander_code
     assert_equal [ @membre.email ], ActionMailer::Base.deliveries.last.to
     assert_match "Florence", ActionMailer::Base.deliveries.last.text_part.body.decoded
 
@@ -36,10 +36,10 @@ class SingleSignInDoorTest < ActionDispatch::IntegrationTest
   end
 
   test "le lien de l'email ouvre aussi son espace membre" do
-    lien, = demander_code
-    get login_code_path(token: lien)
+    link, = demander_code
+    get login_code_path(token: link)
     assert_response :success
-    post redeem_login_code_path, params: { token: lien }
+    post redeem_login_code_path, params: { token: link }
     assert_redirected_to "/my"
     assert cookie_du_portail.present?
   end

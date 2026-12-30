@@ -57,8 +57,8 @@ module Academio
     # La capacité de la page v1 : places déclarées, sinon somme des quotas.
     def capacite
       quota = categories.sum { |c| c.recordable.quota.to_i }
-      places_declarees = activity.max_participants.to_i
-      return places_declarees if places_declarees.positive?
+      declared_seats = activity.max_participants.to_i
+      return declared_seats if declared_seats.positive?
 
       quota.positive? ? quota : nil
     end

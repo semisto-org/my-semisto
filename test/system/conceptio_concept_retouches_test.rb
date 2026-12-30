@@ -49,7 +49,7 @@ class ConceptioConceptRetouchesTest < ApplicationSystemTestCase
   test "ISC-1483 — replier les calques rend leur hauteur à la palette, et le repli survit au rechargement" do
     ouvrir!
     assert_selector "[data-testid=waspa-layer-list] [data-layer-row=plants]", visible: true
-    hauteur_avant = hauteur("[data-testid=palette-rail-list]")
+    height_before = hauteur("[data-testid=palette-rail-list]")
 
     js_click "[data-testid=waspa-layers-toggle]"
 
@@ -57,7 +57,7 @@ class ConceptioConceptRetouchesTest < ApplicationSystemTestCase
     assert_equal "false", find("[data-testid=waspa-layers-toggle]")["aria-expanded"]
     assert_equal I18n.t("conceptio.editor.layers_expand"), find("[data-testid=waspa-layers-toggle]")["aria-label"]
     assert_selector "[data-testid=waspa-layers-toggle]", visible: true
-    assert_operator hauteur("[data-testid=palette-rail-list]"), :>, hauteur_avant + 100,
+    assert_operator hauteur("[data-testid=palette-rail-list]"), :>, height_before + 100,
       "les cinq lignes de calques (~150 px) reviennent à la liste de la palette"
     attendre_la_preference! { |prefs| prefs&.dig("ui", "layers") == "collapsed" }
     screenshot_responsive("1384-rail-calques-replies")
@@ -86,13 +86,13 @@ class ConceptioConceptRetouchesTest < ApplicationSystemTestCase
 
   test "ISC-1486 — le bouton Commentaires n'est qu'une icône, et il ouvre toujours la liste" do
     ouvrir!
-    bouton = find("[data-testid=annotations-button]")
+    button = find("[data-testid=annotations-button]")
     assert_no_text "💬"
-    largeur, hauteur_bouton = page.evaluate_script(
+    width, button_height = page.evaluate_script(
       "(() => { const r = document.querySelector('[data-testid=annotations-button]').getBoundingClientRect(); return [r.width, r.height] })()"
     )
-    assert_in_delta hauteur_bouton, largeur, 1, "une pastille carrée, sans libellé"
-    assert_equal I18n.t("conceptio.editor.annotations.button", count: 0), bouton["aria-label"]
+    assert_in_delta button_height, width, 1, "une pastille carrée, sans libellé"
+    assert_equal I18n.t("conceptio.editor.annotations.button", count: 0), button["aria-label"]
 
     js_click "[data-testid=annotations-button]"
     assert_selector "turbo-frame#cn-selection [data-testid=annotations-panel]", wait: ATTENTE_SERVEUR
@@ -102,12 +102,12 @@ class ConceptioConceptRetouchesTest < ApplicationSystemTestCase
 
   test "ISC-1487 — la bande basse : des icônes au repos, le libellé au survol et au focus" do
     ouvrir!
-    %w[data-layers sketch survey view-settings].each do |nom|
-      pastille = "[data-testid=band-pill-#{nom}]"
-      assert_libelle_plie!(pastille)
-      l, h = rect(pastille).values_at("width", "height")
-      assert_in_delta h, l, 1.5, "#{nom} : une pastille carrée au repos"
-      assert page.find(pastille)["aria-label"].present?, "#{nom} porte son nom accessible"
+    %w[data-layers sketch survey view-settings].each do |name|
+      badge = "[data-testid=band-pill-#{name}]"
+      assert_libelle_plie!(badge)
+      l, h = rect(badge).values_at("width", "height")
+      assert_in_delta h, l, 1.5, "#{name} : une pastille carrée au repos"
+      assert page.find(badge)["aria-label"].present?, "#{name} porte son nom accessible"
     end
     assert_libelle_plie!("[data-testid=offline-toggle]")
     assert_no_selector "[data-testid=walonmap-badge]", visible: true
@@ -195,11 +195,11 @@ class ConceptioConceptRetouchesTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid=waspa-layers] [data-testid=backgrounds]", visible: :all
     ouvrir_les_parametres!
     assert_selector "[data-canvas-panel=view-settings] [data-testid=backgrounds]", visible: true
-    premiere = page.evaluate_script(<<~JS)
+    first = page.evaluate_script(<<~JS)
       document.querySelector("[data-canvas-panel=view-settings] > [data-testid=backgrounds]") ===
         document.querySelector("[data-canvas-panel=view-settings]").querySelector("[data-testid=backgrounds], [data-testid=orientation-panel], [data-testid=scale-section]")
     JS
-    assert premiere, "la section des fonds est la PREMIÈRE du panneau"
+    assert first, "la section des fonds est la PREMIÈRE du panneau"
     assert_selector "[data-testid=background-add]", count: 1
     assert_no_selector "[data-testid=background-upload]", visible: :all
     screenshot_responsive("1384-parametres-fonds")
@@ -237,8 +237,8 @@ class ConceptioConceptRetouchesTest < ApplicationSystemTestCase
       assert_selector "[data-testid=band-pill-view-settings]", visible: true
       ouvrir_les_parametres!
       assert_selector "[data-testid=background-choose-#{@sombre.id}]", visible: true
-      %W[background-menu-#{@sombre.id} background-add orientation-panel scale-section].each do |ecriture|
-        assert_no_selector "[data-testid=#{ecriture}]", visible: true
+      %W[background-menu-#{@sombre.id} background-add orientation-panel scale-section].each do |writing|
+        assert_no_selector "[data-testid=#{writing}]", visible: true
       end
       js_click "[data-testid=background-choose-#{@sombre.id}]"
       assert_equal @sombre.id.to_s, id_du_fond
@@ -327,32 +327,32 @@ class ConceptioConceptRetouchesTest < ApplicationSystemTestCase
     end
   end
 
-  def rect(selecteur)
+  def rect(selector)
     page.evaluate_script(<<~JS)
-      (() => { const r = document.querySelector(#{selecteur.to_json}).getBoundingClientRect(); return { width: r.width, height: r.height } })()
+      (() => { const r = document.querySelector(#{selector.to_json}).getBoundingClientRect(); return { width: r.width, height: r.height } })()
     JS
   end
 
-  def hauteur(selecteur) = rect(selecteur)["height"].to_f
+  def hauteur(selector) = rect(selector)["height"].to_f
 
   # Le libellé plié : largeur nulle ET transparent. Mesuré au rendu, après la
   # fin de la transition — l'assertion attend, elle ne dort pas.
-  def assert_libelle_plie!(pastille)
-    attendre_en_base!("#{pastille} : le libellé devait être plié") do
-      etat_du_libelle(pastille).then { |l| l["width"].to_f < 0.5 && l["opacity"].to_f < 0.01 }
+  def assert_libelle_plie!(badge)
+    attendre_en_base!("#{badge} : le libellé devait être plié") do
+      etat_du_libelle(badge).then { |l| l["width"].to_f < 0.5 && l["opacity"].to_f < 0.01 }
     end
   end
 
-  def assert_libelle_deplie!(pastille)
-    attendre_en_base!("#{pastille} : le libellé devait être déplié") do
-      etat_du_libelle(pastille).then { |l| l["width"].to_f > 40 && l["opacity"].to_f > 0.99 }
+  def assert_libelle_deplie!(badge)
+    attendre_en_base!("#{badge} : le libellé devait être déplié") do
+      etat_du_libelle(badge).then { |l| l["width"].to_f > 40 && l["opacity"].to_f > 0.99 }
     end
   end
 
-  def etat_du_libelle(pastille)
+  def etat_du_libelle(badge)
     page.evaluate_script(<<~JS)
       (() => {
-        const l = document.querySelector(#{"#{pastille} [data-band-label]".to_json})
+        const l = document.querySelector(#{"#{badge} [data-band-label]".to_json})
         return { width: l.getBoundingClientRect().width, opacity: getComputedStyle(l).opacity }
       })()
     JS

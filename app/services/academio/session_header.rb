@@ -35,11 +35,11 @@ module Academio
     def capacity
       return @capacity if defined?(@capacity)
 
-      places = activity.max_participants.to_i
+      seats = activity.max_participants.to_i
       quota = list.children.where(recordable_type: "ParticipantCategory").active
                   .joins("JOIN participant_categories pc ON pc.id = recordings.recordable_id")
                   .sum(Arel.sql("COALESCE(pc.quota, 0)"))
-      @capacity = places.positive? ? places : (quota.positive? ? quota : nil)
+      @capacity = seats.positive? ? seats : (quota.positive? ? quota : nil)
     end
 
     def paid_cents = @paid_cents ||= enrolled.sum(&:paid_cents)

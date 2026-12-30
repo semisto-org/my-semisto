@@ -110,9 +110,9 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "la facture d'une recette d'un autre hub reste introuvable, rien n'est emporté" do
-    ailleurs = hubs(:catalunya).revenues.create!(name: "Ailleurs (exemple)", amount_excl_vat_cents: 1_000, vat_rate: "21",
+    elsewhere = hubs(:catalunya).revenues.create!(name: "Ailleurs (exemple)", amount_excl_vat_cents: 1_000, vat_rate: "21",
                                                  date: Date.new(2026, 10, 6), status: "received", received_at: Date.new(2026, 10, 6))
-    get new_administratio_sales_invoice_path(revenue_id: ailleurs.id)
+    get new_administratio_sales_invoice_path(revenue_id: elsewhere.id)
     assert_response :not_found
   end
 
@@ -518,23 +518,23 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
   # 2026-12-01 : déduire un acompte : la liste des recettes du client, puis
   # l'enregistrement de la ligne d'acompte retranchée.
   test "les acomptes du client se listent, et une ligne d'acompte se retranche à l'enregistrement" do
-    acompte = @hub.revenues.create!(name: "Acompte conception (exemple)", category: "Prestations de services", structure: @structure,
+    deposit = @hub.revenues.create!(name: "Acompte conception (exemple)", category: "Prestations de services", structure: @structure,
                                     contact: @client, date: Date.new(2026, 3, 14), status: "received", vat_rate: "21",
                                     amount_excl_vat_cents: 10_000, vat_cents: 2_100, total_incl_vat_cents: 12_100, preserve_totals: true)
     get advances_administratio_sales_invoices_path(contact_id: @client.id), as: :json
     found = response.parsed_body["advances"]
-    assert_equal [ acompte.id ], found.map { _1["id"] }
+    assert_equal [ deposit.id ], found.map { _1["id"] }
     assert_equal "100,00", found.first["lines"].first["unit_price"]
 
     invoice = create_draft
     patch administratio_sales_invoice_path(invoice), params: { sales_invoice: { lines_attributes: {
       "1" => { kind: "advance", description: "Acompte déjà facturé", quantity: "1", unit_price_euros: "100,00", vat_rate: "21",
-               advance_revenue_id: acompte.id, position: "1" }
+               advance_revenue_id: deposit.id, position: "1" }
     } } }
     invoice.reload
     assert_equal 20_000, invoice.amount_excl_vat_cents
     assert_equal 24_200, invoice.total_incl_vat_cents
-    assert_equal acompte, invoice.lines.find(&:advance?).advance_revenue
+    assert_equal deposit, invoice.lines.find(&:advance?).advance_revenue
     # Le formulaire (React) remontre l'acompte à 100,00 : `valeurs.lignes` de l'API.
     assert_equal "100,00", Administratio::DepensesVue.saisie(invoice.ordered_lines.find(&:advance?).unit_price_cents)
   end
@@ -542,15 +542,15 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
   # Relecture sécurité #83 : supprimer une recette citée comme acompte
   # répond par une alerte, pas par une erreur 500 (clé étrangère).
   test "supprimer une recette déduite comme acompte : refusé avec une alerte" do
-    acompte = @hub.revenues.create!(name: "Acompte conception (exemple)", category: "Prestations de services", structure: @structure,
+    deposit = @hub.revenues.create!(name: "Acompte conception (exemple)", category: "Prestations de services", structure: @structure,
                                     contact: @client, date: Date.new(2026, 3, 14), status: "received", vat_rate: "21",
                                     amount_excl_vat_cents: 10_000, vat_cents: 2_100, total_incl_vat_cents: 12_100, preserve_totals: true)
     invoice = create_draft
-    invoice.lines.create!(SalesInvoice.advance_lines_for(acompte).first)
-    delete administratio_revenue_path(acompte), params: { deletion_reason: "Erreur de saisie (exemple)" }
-    assert_redirected_to administratio_revenue_path(acompte)
+    invoice.lines.create!(SalesInvoice.advance_lines_for(deposit).first)
+    delete administratio_revenue_path(deposit), params: { deletion_reason: "Erreur de saisie (exemple)" }
+    assert_redirected_to administratio_revenue_path(deposit)
     assert flash[:alert].present?
-    assert Revenue.exists?(acompte.id)
+    assert Revenue.exists?(deposit.id)
   end
 
   # Relecture compta #81 : l'écran v1 voit les mêmes bloquants que l'API, et une
@@ -568,26 +568,26 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     post issue_administratio_sales_invoice_path(invoice)
     assert invoice.reload.issued?
 
-    avant = @hub.sales_invoices.create!(structure: @structure, contact: @client, title: "Plants", issue_date: Date.new(2026, 11, 2),
+    before = @hub.sales_invoices.create!(structure: @structure, contact: @client, title: "Plants", issue_date: Date.new(2026, 11, 2),
                                         lines_attributes: [ { description: "Plants", quantity: 1, unit_price_euros: "10,00", vat_rate: "21" } ])
-    post issue_administratio_sales_invoice_path(avant)
+    post issue_administratio_sales_invoice_path(before)
     assert_match(/20\/11\/2026/, flash[:alert])
-    assert_nil avant.reload.number
+    assert_nil before.reload.number
 
-    avant.update!(issue_date: Date.new(2026, 11, 25))
+    before.update!(issue_date: Date.new(2026, 11, 25))
     revenue = Revenue.new
     revenue.errors.add(:base, "recette refusée (exemple)")
-    origine = SalesInvoice.instance_method(:record_revenue!)
-    prive = SalesInvoice.private_method_defined?(:record_revenue!)
+    origin = SalesInvoice.instance_method(:record_revenue!)
+    private = SalesInvoice.private_method_defined?(:record_revenue!)
     begin
       SalesInvoice.define_method(:record_revenue!) { raise ActiveRecord::RecordInvalid, revenue }
-      post issue_administratio_sales_invoice_path(avant)
+      post issue_administratio_sales_invoice_path(before)
     ensure
-      SalesInvoice.define_method(:record_revenue!, origine)
-      SalesInvoice.send(:private, :record_revenue!) if prive
+      SalesInvoice.define_method(:record_revenue!, origin)
+      SalesInvoice.send(:private, :record_revenue!) if private
     end
-    assert_redirected_to administratio_sales_invoice_path(avant)
+    assert_redirected_to administratio_sales_invoice_path(before)
     assert_match(/recette refusée/, flash[:alert])
-    assert_equal [ nil, "draft" ], [ avant.reload.number, avant.status ]
+    assert_equal [ nil, "draft" ], [ before.reload.number, before.status ]
   end
 end

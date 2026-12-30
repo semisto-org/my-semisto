@@ -293,10 +293,10 @@ class SalesInvoiceTest < ActiveSupport::TestCase
   end
 
   test "un acompte voyage sur Peppol en quantité négative, et cite la facture d'acompte émise ici" do
-    acompte = draft(title: "Acompte").issue!(@user, on: Date.new(2026, 11, 2))
+    deposit = draft(title: "Acompte").issue!(@user, on: Date.new(2026, 11, 2))
     final = draft(title: "Solde")
     final.lines.first.update!(unit_price_euros: "5 000,00")
-    SalesInvoice.advance_lines_for(acompte.revenue).each { final.lines.build(_1) }
+    SalesInvoice.advance_lines_for(deposit.revenue).each { final.lines.build(_1) }
     final.save!
     final.issue!(@user)
 
@@ -306,8 +306,8 @@ class SalesInvoiceTest < ActiveSupport::TestCase
     assert_equal "1483.50", advance[:netPriceAmount]
     assert_equal "-1483.50", advance[:netAmount]
     assert_equal "3516.50", doc[:totals][:taxExclusiveAmount]
-    assert_equal [ { id: acompte.reference, issueDate: "2026-11-02" } ], doc[:invoiceReferences]
-    assert_match "facture n° #{acompte.reference}", final.lines.last.description
+    assert_equal [ { id: deposit.reference, issueDate: "2026-11-02" } ], doc[:invoiceReferences]
+    assert_match "facture n° #{deposit.reference}", final.lines.last.description
     assert_equal 351_650, final.revenue.amount_excl_vat_cents
     assert SalesInvoicePdf.new(final).render.start_with?("%PDF")
   end
@@ -337,130 +337,130 @@ class SalesInvoiceTest < ActiveSupport::TestCase
   # Relecture compta #83 : un acompte ne se déduit qu'une fois (en tout ou en
   # parties), une note de crédit le rend déductible, et il reste au client.
   test "un acompte déjà déduit par une facture émise ne se déduit pas une seconde fois" do
-    acompte = acompte_revenue(amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
-    premiere = draft
-    SalesInvoice.advance_lines_for(acompte).each { premiere.lines.build(_1) }
-    premiere.save!
-    premiere.issue!(@user)
-    assert_not_includes SalesInvoice.advance_candidates(@hub, @client.id).map(&:id), acompte.id, "plus rien à déduire"
-    assert_empty SalesInvoice.advance_lines_for(acompte)
+    deposit = acompte_revenue(amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
+    first = draft
+    SalesInvoice.advance_lines_for(deposit).each { first.lines.build(_1) }
+    first.save!
+    first.issue!(@user)
+    assert_not_includes SalesInvoice.advance_candidates(@hub, @client.id).map(&:id), deposit.id, "plus rien à déduire"
+    assert_empty SalesInvoice.advance_lines_for(deposit)
 
-    seconde = draft
-    seconde.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 50_000, vat_rate: "21", advance_revenue: acompte)
-    seconde.save!
-    assert_includes seconde.issue_blockers, I18n.t("administratio.sales_invoices.blockers.advance_already_deducted")
-    assert_raises(SalesInvoice::NotIssuable) { seconde.issue!(@user) }
-    assert_nil seconde.reload.number
+    second = draft
+    second.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 50_000, vat_rate: "21", advance_revenue: deposit)
+    second.save!
+    assert_includes second.issue_blockers, I18n.t("administratio.sales_invoices.blockers.advance_already_deducted")
+    assert_raises(SalesInvoice::NotIssuable) { second.issue!(@user) }
+    assert_nil second.reload.number
 
     # La note de crédit sur la première rend l'acompte déductible.
-    premiere.build_credit_note(@user).tap(&:save!).issue!(@user)
-    assert_includes SalesInvoice.advance_candidates(@hub, @client.id).map(&:id), acompte.id
-    assert_empty seconde.reload.issue_blockers
+    first.build_credit_note(@user).tap(&:save!).issue!(@user)
+    assert_includes SalesInvoice.advance_candidates(@hub, @client.id).map(&:id), deposit.id
+    assert_empty second.reload.issue_blockers
   end
 
   # Relecture compta #83 : le reste se filtre AVANT la limite, sinon des
   # acomptes récents déjà déduits cacheraient un plus ancien encore à déduire.
   test "les acomptes proposés : ceux qui ont un reste, même au-delà des plus récents" do
-    ancien = acompte_revenue(date: Date.new(2026, 2, 1), amount_excl_vat_cents: 30_000, vat_cents: 6_300, total_incl_vat_cents: 36_300)
+    former = acompte_revenue(date: Date.new(2026, 2, 1), amount_excl_vat_cents: 30_000, vat_cents: 6_300, total_incl_vat_cents: 36_300)
     recent = acompte_revenue(date: Date.new(2026, 4, 1), external_ref: "EX-0118", amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
-    premiere = draft
-    SalesInvoice.advance_lines_for(recent).each { premiere.lines.build(_1) }
-    premiere.save!
-    premiere.issue!(@user)
-    limite, paquet = SalesInvoice::ADVANCE_LIMIT, SalesInvoice::ADVANCE_BATCH
+    first = draft
+    SalesInvoice.advance_lines_for(recent).each { first.lines.build(_1) }
+    first.save!
+    first.issue!(@user)
+    limit, pack = SalesInvoice::ADVANCE_LIMIT, SalesInvoice::ADVANCE_BATCH
     silence_warnings { SalesInvoice.const_set(:ADVANCE_LIMIT, 1); SalesInvoice.const_set(:ADVANCE_BATCH, 1) }
-    candidats = SalesInvoice.advance_candidates(@hub, @client.id).map(&:id)
-    assert_includes candidats, ancien.id
-    assert_not_includes candidats, recent.id
-    assert_equal 1, candidats.size
+    candidates = SalesInvoice.advance_candidates(@hub, @client.id).map(&:id)
+    assert_includes candidates, former.id
+    assert_not_includes candidates, recent.id
+    assert_equal 1, candidates.size
   ensure
-    silence_warnings { SalesInvoice.const_set(:ADVANCE_LIMIT, limite); SalesInvoice.const_set(:ADVANCE_BATCH, paquet) } if limite
+    silence_warnings { SalesInvoice.const_set(:ADVANCE_LIMIT, limit); SalesInvoice.const_set(:ADVANCE_BATCH, pack) } if limit
   end
 
   test "une déduction partielle laisse le reste à déduire, et deux lignes d'un même brouillon comptent ensemble" do
-    acompte = acompte_revenue(amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
-    premiere = draft
-    premiere.lines.build(kind: "advance", description: "Acompte (partie)", quantity: 1, unit_price_cents: 20_000, vat_rate: "21", advance_revenue: acompte)
-    premiere.save!
-    premiere.issue!(@user)
-    assert_equal [ 30_000 ], SalesInvoice.advance_lines_for(acompte).map { _1[:unit_price_cents] }
+    deposit = acompte_revenue(amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
+    first = draft
+    first.lines.build(kind: "advance", description: "Acompte (partie)", quantity: 1, unit_price_cents: 20_000, vat_rate: "21", advance_revenue: deposit)
+    first.save!
+    first.issue!(@user)
+    assert_equal [ 30_000 ], SalesInvoice.advance_lines_for(deposit).map { _1[:unit_price_cents] }
 
-    seconde = draft
-    2.times { seconde.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 20_000, vat_rate: "21", advance_revenue: acompte) }
-    seconde.save!
-    assert_includes seconde.issue_blockers, I18n.t("administratio.sales_invoices.blockers.advance_already_deducted")
-    seconde.lines.select(&:advance?).last.destroy!
-    assert_empty seconde.reload.issue_blockers
+    second = draft
+    2.times { second.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 20_000, vat_rate: "21", advance_revenue: deposit) }
+    second.save!
+    assert_includes second.issue_blockers, I18n.t("administratio.sales_invoices.blockers.advance_already_deducted")
+    second.lines.select(&:advance?).last.destroy!
+    assert_empty second.reload.issue_blockers
   end
 
   test "l'acompte d'un autre client, ou une recette inconnue, ne se cite pas" do
-    autre = @hub.contacts.create!(kind: "person", first_name: "Autre", last_name: "Client", email: "autre.client@exemple.org")
-    acompte = acompte_revenue(contact: autre)
-    line = draft.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 100, vat_rate: "21", advance_revenue: acompte)
+    other = @hub.contacts.create!(kind: "person", first_name: "Autre", last_name: "Client", email: "autre.client@exemple.org")
+    deposit = acompte_revenue(contact: other)
+    line = draft.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 100, vat_rate: "21", advance_revenue: deposit)
     assert_not line.valid?
     assert line.errors.added?(:advance_revenue, :invalid)
 
-    inconnue = draft.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 100, vat_rate: "21",
+    unknown = draft.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 100, vat_rate: "21",
                                  advance_revenue_id: Revenue.maximum(:id).to_i + 1000)
-    assert_not inconnue.valid?
-    assert inconnue.errors.added?(:advance_revenue, :invalid)
+    assert_not unknown.valid?
+    assert unknown.errors.added?(:advance_revenue, :invalid)
   end
 
   test "une recette citée comme acompte ne se supprime pas" do
-    acompte = acompte_revenue
+    deposit = acompte_revenue
     invoice = draft
-    invoice.lines.build(SalesInvoice.advance_lines_for(acompte).first)
+    invoice.lines.build(SalesInvoice.advance_lines_for(deposit).first)
     invoice.save!
-    assert_not acompte.destroy
-    assert acompte.errors[:base].any?
-    assert Revenue.exists?(acompte.id)
+    assert_not deposit.destroy
+    assert deposit.errors[:base].any?
+    assert Revenue.exists?(deposit.id)
   end
 
   # Relecture compta #81 : le prix d'une ligne se lit par `MontantSaisi`.
   test "le prix d'une ligne se lit comme à l'écran, deux décimales au plus, jamais 0 ni 1,23 € par défaut" do
-    { "1 234,56" => 123_456, "1.234,56" => 123_456, "12 €" => 1_200, "0,5" => 50, 12.5 => 1_250 }.each do |saisie, cents|
-      line = SalesInvoiceLine.new(unit_price_euros: saisie)
-      assert_equal cents, line.unit_price_cents, saisie.inspect
+    { "1 234,56" => 123_456, "1.234,56" => 123_456, "12 €" => 1_200, "0,5" => 50, 12.5 => 1_250 }.each do |input, cents|
+      line = SalesInvoiceLine.new(unit_price_euros: input)
+      assert_equal cents, line.unit_price_cents, input.inspect
     end
 
     invoice = draft
     line = invoice.lines.first
-    [ "1.234", "12,345", "douze" ].each do |saisie|
-      line.unit_price_euros = saisie
-      assert_not line.valid?, saisie
-      assert line.errors.added?(:unit_price_euros, :montant_illisible), saisie
-      assert_equal 148_350, line.unit_price_cents, "l'ancien prix reste (#{saisie})"
+    [ "1.234", "12,345", "douze" ].each do |input|
+      line.unit_price_euros = input
+      assert_not line.valid?, input
+      assert line.errors.added?(:unit_price_euros, :montant_illisible), input
+      assert_equal 148_350, line.unit_price_cents, "l'ancien prix reste (#{input})"
     end
     assert_raises(ActiveRecord::RecordInvalid) { line.save! }
     assert_equal 148_350, line.reload.unit_price_cents
 
-    neuve = @hub.sales_invoices.new(structure: @structure, contact: @client, title: "Plants")
-    neuve.lines.build(description: "Plants", quantity: 1, unit_price_euros: "1.234", vat_rate: "21")
-    assert_not neuve.save
-    assert neuve.errors.details.values.flatten.any? { _1[:error] == :montant_illisible }
+    new = @hub.sales_invoices.new(structure: @structure, contact: @client, title: "Plants")
+    new.lines.build(description: "Plants", quantity: 1, unit_price_euros: "1.234", vat_rate: "21")
+    assert_not new.save
+    assert new.errors.details.values.flatten.any? { _1[:error] == :montant_illisible }
   end
 
   test "un exercice clôturé bloque l'émission, dans la liste partagée par l'écran et l'API" do
-    exercice = @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
-    exercice.update_column(:status, "closed")
+    fiscal_year = @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
+    fiscal_year.update_column(:status, "closed")
     invoice = draft(issue_date: Date.new(2025, 12, 20))
     assert_includes invoice.issue_blocker_entries.map(&:first), "fiscal_year_closed"
     assert_raises(SalesInvoice::NotIssuable) { invoice.issue!(@user) }
     assert_equal [ nil, 39 ], [ invoice.reload.number, @structure.reload.next_invoice_number ]
 
     # Sans date sur le brouillon, c'est la date d'émission prévue qui compte.
-    sans_date = draft
-    assert_includes sans_date.issue_blocker_entries(on: Date.new(2025, 6, 1)).map(&:first), "fiscal_year_closed"
-    assert_not_includes sans_date.issue_blocker_entries.map(&:first), "fiscal_year_closed"
+    without_date = draft
+    assert_includes without_date.issue_blocker_entries(on: Date.new(2025, 6, 1)).map(&:first), "fiscal_year_closed"
+    assert_not_includes without_date.issue_blocker_entries.map(&:first), "fiscal_year_closed"
   end
 
   test "la numérotation suit les dates : pas d'émission avant la dernière facture émise par la structure" do
     draft.issue!(@user, on: Date.new(2026, 11, 20))
-    avant = draft(issue_date: Date.new(2026, 11, 10))
-    assert_includes avant.issue_blocker_entries.map(&:first), "date_anterieure"
-    erreur = assert_raises(SalesInvoice::NotIssuable) { avant.issue!(@user) }
-    assert_match(/20\/11\/2026/, erreur.reasons.join)
-    assert_nil avant.reload.number
+    before = draft(issue_date: Date.new(2026, 11, 10))
+    assert_includes before.issue_blocker_entries.map(&:first), "date_anterieure"
+    error = assert_raises(SalesInvoice::NotIssuable) { before.issue!(@user) }
+    assert_match(/20\/11\/2026/, error.reasons.join)
+    assert_nil before.reload.number
 
     # Une date sur le brouillon ou passée à l'émission : le même contrôle.
     assert_raises(SalesInvoice::NotIssuable) { draft.issue!(@user, on: Date.new(2026, 11, 19)) }
@@ -468,14 +468,14 @@ class SalesInvoiceTest < ActiveSupport::TestCase
     assert_equal 41, draft.issue!(@user, on: Date.new(2026, 11, 25)).number
 
     # Pas de date future : elle bloquerait toute la suite jusqu'à ce jour-là.
-    futur = draft(issue_date: Date.current + 1)
-    assert_includes futur.issue_blocker_entries.map(&:first), "date_future"
-    assert_raises(SalesInvoice::NotIssuable) { futur.issue!(@user) }
+    future = draft(issue_date: Date.current + 1)
+    assert_includes future.issue_blocker_entries.map(&:first), "date_future"
+    assert_raises(SalesInvoice::NotIssuable) { future.issue!(@user) }
     assert_raises(SalesInvoice::NotIssuable) { draft.issue!(@user, on: Date.current + 3) }
     assert_not_includes draft(issue_date: Date.current).issue_blocker_entries.map(&:first), "date_future"
 
     # Une autre structure a sa propre suite.
-    autre = Structure.create!(hub: @hub, name: "Structure exemple", iban: "BE68 5390 0754 7034", address: "Rue 1\n5000 Namur", next_invoice_number: 1)
-    assert_not_includes draft(structure: autre, issue_date: Date.new(2026, 1, 5)).issue_blocker_entries.map(&:first), "date_anterieure"
+    other = Structure.create!(hub: @hub, name: "Structure exemple", iban: "BE68 5390 0754 7034", address: "Rue 1\n5000 Namur", next_invoice_number: 1)
+    assert_not_includes draft(structure: other, issue_date: Date.new(2026, 1, 5)).issue_blocker_entries.map(&:first), "date_anterieure"
   end
 end

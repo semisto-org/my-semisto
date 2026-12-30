@@ -10,8 +10,8 @@ class ApiEventRegistrationsTest < ActionDispatch::IntegrationTest
     schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @user, parent: schedule,
       recordable: ScheduleEntry.new(starts_at: 10.days.from_now.change(hour: 9)), title: "Chantier participatif")
-    jeton = ApiToken.create!(user: @user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
-    @auth = { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: @user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
+    @auth = { "Authorization" => "Bearer #{token.raw_token}" }
   end
 
   def json = JSON.parse(response.body)
@@ -52,13 +52,13 @@ class ApiEventRegistrationsTest < ActionDispatch::IntegrationTest
   end
 
   test "un événement d'un projet fermé reste invisible" do
-    ferme = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @user, access: "invite_only")
-    schedule = ferme.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
-    autre = Recording.compose!(bucket: ferme, creator: @user, parent: schedule,
+    closed = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @user, access: "invite_only")
+    schedule = closed.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
+    other = Recording.compose!(bucket: closed, creator: @user, parent: schedule,
       recordable: ScheduleEntry.new(starts_at: 3.days.from_now), title: "Secret")
-    form = autre.recordable.create_registration_form!(enabled: true)
-    jeton = ApiToken.create!(user: users(:two), hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
-    get "/api/v1/event_registration_forms/#{form.id}", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    form = other.recordable.create_registration_form!(enabled: true)
+    token = ApiToken.create!(user: users(:two), hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
+    get "/api/v1/event_registration_forms/#{form.id}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :not_found
   end
 end

@@ -30,7 +30,7 @@ module Cadre
   HORS_CADRE = Interface::FROZEN_SHELLS
 
   def self.ecran_entre?(controller_path)
-    chemin = controller_path.to_s
-    HORS_CADRE.none? { |e| chemin == e || chemin.start_with?("#{e}/") }
+    path = controller_path.to_s
+    HORS_CADRE.none? { |e| path == e || path.start_with?("#{e}/") }
   end
 end

@@ -20,8 +20,8 @@ module Api
 
       def create
         project = accessible_projects.find(params.require(:project_id))
-        if (refus = Timesheet.refus_de_pointage(project))
-          return render_error(REFUS.fetch(refus), :unprocessable_content)
+        if (refusal = Timesheet.refus_de_pointage(project))
+          return render_error(REFUS.fetch(refusal), :unprocessable_content)
         end
 
         sheet = Timesheet.new(user: Current.user, **attributs)
@@ -84,12 +84,12 @@ module Api
       COLONNE = { billable: "nature", beyond_package: "nature" }.freeze
 
       def messages_lisibles(sheet)
-        sheet.errors.map do |erreur|
-          next erreur.message if erreur.attribute == :base
+        sheet.errors.map do |error|
+          next error.message if error.attribute == :base
 
-          cle = COLONNE.fetch(erreur.attribute, erreur.attribute.to_s)
-          libelle = I18n.t("ui.mes_heures_champs.#{cle}", default: Timesheet.human_attribute_name(erreur.attribute))
-          "#{libelle} : #{erreur.message}"
+          key = COLONNE.fetch(error.attribute, error.attribute.to_s)
+          label = I18n.t("ui.mes_heures_champs.#{key}", default: Timesheet.human_attribute_name(error.attribute))
+          "#{label} : #{error.message}"
         end
       end
 
@@ -97,11 +97,11 @@ module Api
       # (ou false), « hors forfait » seulement si facturable, kilomètres à 0
       # par défaut.
       def attributs
-        facturable = !params.key?(:billable) || ActiveModel::Type::Boolean.new.cast(params[:billable]) != false
-        { worked_on: params[:worked_on], hours: params[:hours], billable: facturable,
+        billable = !params.key?(:billable) || ActiveModel::Type::Boolean.new.cast(params[:billable]) != false
+        { worked_on: params[:worked_on], hours: params[:hours], billable: billable,
           description: params[:description], phase: params[:phase],
           kilometers: params[:kilometers].presence || 0,
-          beyond_package: facturable && ActiveModel::Type::Boolean.new.cast(params[:beyond_package]).present? }
+          beyond_package: billable && ActiveModel::Type::Boolean.new.cast(params[:beyond_package]).present? }
       end
 
       # Un PATCH ne réécrit que ce qu'il porte : l'écran renvoie le formulaire
@@ -109,8 +109,8 @@ module Api
       # gardent la valeur de la ligne ; la règle « hors forfait seulement si
       # facturable » se lit sur l'état RÉSULTANT.
       def corrections(sheet)
-        champs = %i[worked_on hours billable description phase kilometers beyond_package].select { |k| params.key?(k) }
-        attrs = attributs.slice(*champs)
+        fields = %i[worked_on hours billable description phase kilometers beyond_package].select { |k| params.key?(k) }
+        attrs = attributs.slice(*fields)
         attrs[:billable] = sheet.billable unless params.key?(:billable)
         attrs[:beyond_package] = sheet.beyond_package unless params.key?(:beyond_package)
         attrs[:beyond_package] &&= attrs[:billable]

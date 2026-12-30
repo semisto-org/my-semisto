@@ -36,11 +36,11 @@ class AcademyRemplissageResource
   attribute(:liens) { |_| { finances: AcademyActivitiesResource::V2[:finances] } }
 
   def self.ligne(row)
-    projet = row[:activity]
+    project = row[:activity]
     {
-      id: projet.id,
-      nom: projet.name,
-      url: AcademyActivitiesResource.lien_session(projet),
+      id: project.id,
+      nom: project.name,
+      url: AcademyActivitiesResource.lien_session(project),
       du: row[:starts_on]&.iso8601,
       au: row[:ends_on]&.iso8601,
       # La plage telle que la v1 l'écrit (AcademioHelper#academio_date_range).

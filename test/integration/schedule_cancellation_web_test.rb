@@ -107,15 +107,15 @@ class ScheduleCancellationWebTest < ActionDispatch::IntegrationTest
 
   # ISC-4 — l'isolation ne se délègue pas au bouton qu'on a bien voulu rendre.
   test "un événement d'un AUTRE hub ne s'annule pas" do
-    autre_hub = hubs(:catalunya)
-    autre_projet = Project.create!(hub: autre_hub, name: "Fora", kind: "circle", creator: @user)
-    agenda = autre_projet.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
-    ailleurs = Recording.compose!(bucket: autre_projet, creator: @user, parent: agenda,
+    other_hub = hubs(:catalunya)
+    other_project = Project.create!(hub: other_hub, name: "Fora", kind: "circle", creator: @user)
+    agenda = other_project.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
+    elsewhere = Recording.compose!(bucket: other_project, creator: @user, parent: agenda,
                                   recordable: ScheduleEntry.new(starts_at: 2.days.from_now), title: "Ailleurs")
 
-    post schedule_entry_cancellation_path(ailleurs)
+    post schedule_entry_cancellation_path(elsewhere)
     assert_response :not_found
-    assert_not ailleurs.recordable.reload.cancelled?
+    assert_not elsewhere.recordable.reload.cancelled?
   end
 
   test "l'ÉDITION ne pose pas l'état d'annulation — une seule porte" do
@@ -137,11 +137,11 @@ class ScheduleCancellationWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le TRAY de « Mes événements » barre la ligne sans la retirer" do
-    proche = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
+    near = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
                                 recordable: ScheduleEntry.new(starts_at: 2.days.from_now),
                                 title: "Réunion de la semaine")
-    proche.recordable.designate_participants!([ @user.id ])
-    proche.recordable.cancel!(@user)
+    near.recordable.designate_participants!([ @user.id ])
+    near.recordable.cancel!(@user)
 
     get my_events_tray_path
     assert_response :success

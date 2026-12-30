@@ -16,10 +16,10 @@ class SpaTest < ActionDispatch::IntegrationTest
 
   test "avec une session, toutes les adresses /app/* rendent le même HTML" do
     sign_in_as users(:one)
-    [ "/app", "/app/", "/app/projects/12", "/app/academy/sessions/3.json" ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
-      assert_includes response.body, %(<div id="root"></div>), chemin
+    [ "/app", "/app/", "/app/projects/12", "/app/academy/sessions/3.json" ].each do |path|
+      get path
+      assert_response :success, path
+      assert_includes response.body, %(<div id="root"></div>), path
       assert_equal "no-cache", response.headers["Cache-Control"]
     end
   end
@@ -45,7 +45,7 @@ class SpaTest < ActionDispatch::IntegrationTest
   end
 
   test "sur l'hôte dédié du portail membre, /app n'est pas l'app de l'équipe" do
-    avant = ENV.to_h.slice("CANONICAL_HOST", "MY_SEMISTO_HOST")
+    before = ENV.to_h.slice("CANONICAL_HOST", "MY_SEMISTO_HOST")
     ENV["CANONICAL_HOST"] = "app.semisto.org"
     ENV["MY_SEMISTO_HOST"] = "my.semisto.org"
     host! "my.semisto.org"
@@ -53,6 +53,6 @@ class SpaTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body.to_s, %(<div id="root"></div>)
     assert_not_equal new_session_path, URI(response.location.to_s).path if response.redirect?
   ensure
-    %w[CANONICAL_HOST MY_SEMISTO_HOST].each { |k| avant.key?(k) ? ENV[k] = avant[k] : ENV.delete(k) }
+    %w[CANONICAL_HOST MY_SEMISTO_HOST].each { |k| before.key?(k) ? ENV[k] = before[k] : ENV.delete(k) }
   end
 end

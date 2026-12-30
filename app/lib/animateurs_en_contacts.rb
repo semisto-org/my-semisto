@@ -36,10 +36,10 @@ class AnimateursEnContacts
 
   private
 
-  def convertir(record, champ, hub)
-    user_ids = Array(record[champ]).map(&:to_i)
+  def convertir(record, field, hub)
+    user_ids = Array(record[field]).map(&:to_i)
     users = User.where(id: user_ids).index_by(&:id)
     contact_ids = user_ids.filter_map { |id| users[id] && Contact.pour_utilisateur!(hub, users[id]).id }.uniq
-    record.update_columns(champ => contact_ids)
+    record.update_columns(field => contact_ids)
   end
 end

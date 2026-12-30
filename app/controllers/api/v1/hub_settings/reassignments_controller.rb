@@ -18,12 +18,12 @@ module Api
 
         def create
           person = people.find_by(id: params.require(:person_id))
-          geste = reassignment(person, action: params.require(:mass_action),
+          action = reassignment(person, action: params.require(:mass_action),
                                        target: people.find_by(id: params[:target_id]))
-          return render_error("invalid_reassignment", :unprocessable_content) unless geste.valid?
+          return render_error("invalid_reassignment", :unprocessable_content) unless action.valid?
 
-          touches = geste.apply!
-          render json: { touched: touches, total: touches.values.sum }
+          keys = action.apply!
+          render json: { touched: keys, total: keys.values.sum }
         end
 
         private

@@ -71,8 +71,8 @@ class ParticipantList < ApplicationRecord
   # inscription restée sans acompte se libère par une annulation, geste de la
   # coordination, pas par un délai qui rouvrirait le formulaire en silence.
   def capacity
-    places = activity&.max_participants.to_i
-    places.positive? ? places : nil
+    seats = activity&.max_participants.to_i
+    seats.positive? ? seats : nil
   end
 
   def enrolled_count

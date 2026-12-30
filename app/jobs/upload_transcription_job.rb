@@ -36,8 +36,8 @@ class UploadTranscriptionJob < ApplicationJob
     transcription = UploadTranscription.find(transcription_id)
     return unless transcription.audio.attached?
 
-    manquants = Transcription::Chain.missing
-    return transcription.mark_unavailable!(detail: manquants.join(", ")) if manquants.any?
+    missing = Transcription::Chain.missing
+    return transcription.mark_unavailable!(detail: missing.join(", ")) if missing.any?
 
     Transcription::Pipeline.new(transcription).call
   rescue Transcription::Pipeline::Failure => e

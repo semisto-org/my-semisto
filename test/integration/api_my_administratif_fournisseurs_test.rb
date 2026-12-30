@@ -57,14 +57,14 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal [ "c#{@brico.id}", "Brico Exemple", "supplier", 2, 10_500, 12_100, "BE0123456749", "compta@brico.exemple.org", "Liège" ],
                  [ brico["cle"], brico["name"], brico.dig("role", "cle"), brico["pieces"], brico["depenses"], brico["a_payer"],
                    brico["vat_number"], brico["email"], brico["city"] ]
-    papeterie = l["lignes"].find { _1["name"] == "Papeterie Exemple" }
-    assert_equal [ "n:Papeterie Exemple", nil ], papeterie.values_at("cle", "contact_id")
+    stationery = l["lignes"].find { _1["name"] == "Papeterie Exemple" }
+    assert_equal [ "n:Papeterie Exemple", nil ], stationery.values_at("cle", "contact_id")
     assert_equal "suppliers", l.dig("colonnes", "table")
     assert_includes l.dig("colonnes", "ordre"), "vat_number"
     assert_equal "N° de TVA", l.dig("colonnes", "libelles", "vat_number")
     # La coquille : l'entrée Fournisseurs mène à l'écran v2.
-    entree = l.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "suppliers" }
-    assert_match %r{\A/app/administration/suppliers\?}, entree["url"]
+    entry = l.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "suppliers" }
+    assert_match %r{\A/app/administration/suppliers\?}, entry["url"]
   end
 
   test "les filtres de la v1 : recherche, rôles, tri ; l'exercice choisi ; une structure d'un autre hub ne filtre rien" do
@@ -78,11 +78,11 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal [ "Papeterie Exemple" ], lire(exercice: "tous", q: "papet")["lignes"].map { _1["name"] }
     assert_equal [ "Brico Exemple" ], lire(exercice: "tous", roles: [ "les_deux" ])["lignes"].map { _1["name"] }
     assert_equal [ "Papeterie Exemple", "Brico Exemple" ], lire(exercice: "tous", tri: "depenses", sens: "asc")["lignes"].map { _1["name"] }
-    filtres = lire(exercice: "tous", q: "papet", roles: %w[client inconnu])["filtres"]
-    assert_equal [ "papet", [ "client" ], true ], filtres.values_at("q", "roles", "actifs")
+    filters = lire(exercice: "tous", q: "papet", roles: %w[client inconnu])["filtres"]
+    assert_equal [ "papet", [ "client" ], true ], filters.values_at("q", "roles", "actifs")
 
-    etrangere = @other_hub.structures.create!(name: "Structure d'ailleurs")
-    assert_equal 2, lire(exercice: "tous", structure_id: etrangere.id)["total"]
+    foreign = @other_hub.structures.create!(name: "Structure d'ailleurs")
+    assert_equal 2, lire(exercice: "tous", structure_id: foreign.id)["total"]
   end
 
   test "l'exercice propre d'une structure (non civil) borne le répertoire et la fiche" do
@@ -106,21 +106,21 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
   end
 
   test "aucune requête par rangée : le nombre de requêtes ne grandit pas avec la liste" do
-    compter = lambda do
+    count = lambda do
       n = 0
-      abonne = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, p|
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, p|
         n += 1 unless p[:name] == "SCHEMA" || p[:cached]
       end
       lire(exercice: "tous")
-      ActiveSupport::Notifications.unsubscribe(abonne)
+      ActiveSupport::Notifications.unsubscribe(subscriber)
       n
     end
     2.times { |i| c = @hub.contacts.create!(kind: "organisation", organisation_name: "Société #{i}"); depense(contact: c) }
     depense(supplier: "Nom tapé initial")
-    peu = compter.call
+    little = count.call
     10.times { |i| c = @hub.contacts.create!(kind: "organisation", organisation_name: "Entreprise #{i}"); depense(contact: c) }
     5.times { |i| depense(supplier: "Nom tapé #{i}") }
-    assert_equal peu, compter.call
+    assert_equal little, count.call
   end
 
   test "la fiche d'un contact : chiffres, facturation, dernières pièces ; jamais un contact d'un autre hub" do
@@ -137,8 +137,8 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_match %r{\A/app/administration/expenses\?record=\d+\z}, f["pieces"].last["url"]
     assert_match %r{\A/app/administration/revenues\?record=\d+\z}, f["pieces"].first["url"], "une recette s'ouvre dans le tiroir des Recettes v2"
 
-    autre = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
-    get "#{URL}/#{autre.id}"
+    other = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
+    get "#{URL}/#{other.id}"
     assert_response :not_found
   end
 
@@ -157,8 +157,8 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
 
   # ── Ce que montrait la page v1 d'un fournisseur (`administratio/suppliers#show`, redirigée vers le tiroir) ──
 
-  def fiche(chemin, params = {})
-    get "#{URL}/#{chemin}", params: params
+  def fiche(path, params = {})
+    get "#{URL}/#{path}", params: params
     assert_response :success
     JSON.parse(response.body)["fournisseur"]
   end
@@ -182,8 +182,8 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     p = f["par_periode"]
     assert_equal [ "annee", nil, %w[2026 2025] ], [ p["mode"], p["annee"], p["lignes"].map { _1["periode"] } ]
     assert_equal [ 2026, 2025 ], f["annees"]
-    ligne_2026 = p["lignes"].first
-    assert_equal [ 10_000, 2_100, 12_100, 1, 5_000 ], ligne_2026.values_at("depenses_ht", "depenses_tva", "depenses_ttc", "depenses_nb", "recettes_ttc")
+    row2026 = p["lignes"].first
+    assert_equal [ 10_000, 2_100, 12_100, 1, 5_000 ], row2026.values_at("depenses_ht", "depenses_tva", "depenses_ttc", "depenses_nb", "recettes_ttc")
     assert_equal [ 20_000, 4_200, 24_200, 5_000, 3 ], p["total"].values_at("depenses_ht", "depenses_tva", "depenses_ttc", "recettes_ttc", "pieces")
   end
 
@@ -211,12 +211,12 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     depense(contact: @brico, euros: 50, status: "paid", date: Date.new(2026, 2, 5))
     f = fiche(@brico.id, exercice: 2026)
     assert_equal 1, f["chiffres"]["a_payer_nb"]
-    a_payer = URI.parse(f.dig("liens", "a_payer"))
-    assert_equal "/app/administration/expenses", a_payer.path
-    q = Rack::Utils.parse_query(a_payer.query)
+    to_pay = URI.parse(f.dig("liens", "a_payer"))
+    assert_equal "/app/administration/expenses", to_pay.path
+    q = Rack::Utils.parse_query(to_pay.query)
     assert_equal [ "Brico Exemple", "all", "ready_for_payment" ], q.values_at("q", "fiscal_year", "status")
-    sans = Rack::Utils.parse_query(URI.parse(f.dig("liens", "sans_justificatif")).query)
-    assert_equal [ "Brico Exemple", "all", "missing" ], sans.values_at("q", "fiscal_year", "receipt")
+    without = Rack::Utils.parse_query(URI.parse(f.dig("liens", "sans_justificatif")).query)
+    assert_equal [ "Brico Exemple", "all", "missing" ], without.values_at("q", "fiscal_year", "receipt")
   end
 
   test "les chiffres de la période portent aussi le HT des dépenses et des recettes (pour « dont TVA » et « HTVA »)" do
@@ -267,30 +267,30 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
   end
 
   test "les mouvements à son nom qui attendent une pièce sont proposés au rapprochement, ceux qui soldent ses pièces sont rapprochés" do
-    compte = @hub.cash_accounts.create!(name: "Triodos", kind: "bank")
-    a = compte.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -12_100, counterpart: "BRICO EXEMPLE, SPRL", memo: "Facture 12", source: "manual", status: "unmatched")
-    compte.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -500, counterpart: "Boulangerie", source: "manual", status: "unmatched")
+    account = @hub.cash_accounts.create!(name: "Triodos", kind: "bank")
+    a = account.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -12_100, counterpart: "BRICO EXEMPLE, SPRL", memo: "Facture 12", source: "manual", status: "unmatched")
+    account.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -500, counterpart: "Boulangerie", source: "manual", status: "unmatched")
     depense(contact: @brico, date: Date.new(2026, 3, 10))
 
     m = fiche(@brico.id, exercice: "tous")["mouvements"]
     assert_equal 1, m.dig("a_rapprocher", "total")
-    ligne = m.dig("a_rapprocher", "lignes").sole
+    row = m.dig("a_rapprocher", "lignes").sole
     assert_equal [ a.id, "2026-03-11", "BRICO EXEMPLE, SPRL", "Facture 12", "Triodos", -12_100 ],
-                 ligne.values_at("id", "date", "contrepartie", "libelle", "compte", "montant_cents")
-    assert_match %r{\A/app/administration/reconciliation\?.*record=#{a.id}}, ligne["url"]
+                 row.values_at("id", "date", "contrepartie", "libelle", "compte", "montant_cents")
+    assert_match %r{\A/app/administration/reconciliation\?.*record=#{a.id}}, row["url"]
     assert_equal 0, m.dig("rapproches", "total")
 
     # Rapproché : le mouvement qui solde une pièce de la période passe dans l'autre colonne.
     ex = @hub.expenses.order(:id).last
-    soldant = compte.transactions.create!(date: Date.new(2026, 3, 12), amount_cents: -12_100, counterpart: "Virement", source: "manual", status: "unmatched")
+    soldant = account.transactions.create!(date: Date.new(2026, 3, 12), amount_cents: -12_100, counterpart: "Virement", source: "manual", status: "unmatched")
     soldant.update_columns(status: "matched", reconciled_document_type: "Expense", reconciled_document_id: ex.id)
     m = fiche(@brico.id, exercice: "tous")["mouvements"]
     assert_equal [ soldant.id ], m.dig("rapproches", "lignes").map { _1["id"] }
   end
 
   test "les mouvements d'un autre hub ne se montrent jamais" do
-    compte = @other_hub.cash_accounts.create!(name: "Ailleurs", kind: "bank")
-    compte.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -100, counterpart: "BRICO EXEMPLE", source: "manual", status: "unmatched")
+    account = @other_hub.cash_accounts.create!(name: "Ailleurs", kind: "bank")
+    account.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -100, counterpart: "BRICO EXEMPLE", source: "manual", status: "unmatched")
     depense(contact: @brico)
     assert_equal 0, fiche(@brico.id, exercice: "tous").dig("mouvements", "a_rapprocher", "total")
   end
@@ -317,17 +317,17 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal @brico.vat_number, f.dig("facturation", "vat_number")
 
     # Un n° de TVA invalide est refusé comme en v1, avec le message du champ.
-    tva = @brico.reload.vat_number
+    vat = @brico.reload.vat_number
     patch "#{URL}/#{@brico.id}", params: { contact: { vat_number: "BE0123456700" } }, as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "invalid", response.parsed_body.dig("error", "code")
     assert response.parsed_body.dig("error", "champs", "vat_number").present?
-    assert_equal tva, @brico.reload.vat_number
+    assert_equal vat, @brico.reload.vat_number
 
-    autre = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
-    patch "#{URL}/#{autre.id}", params: { contact: { email: "x@exemple.org" } }, as: :json, headers: MEME_ORIGINE
+    other = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
+    patch "#{URL}/#{other.id}", params: { contact: { email: "x@exemple.org" } }, as: :json, headers: MEME_ORIGINE
     assert_response :not_found
-    assert_nil autre.reload.email
+    assert_nil other.reload.email
 
     InterfaceGrant.where(user: @user, interface: "administratio").delete_all
     patch "#{URL}/#{@brico.id}", params: { contact: { city: "Liège" } }, as: :json, headers: MEME_ORIGINE
@@ -389,12 +389,12 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal "Notion Labs", l["lignes"].first["name"]
     assert_equal 10_000, l["lignes"].first["depenses"], "HTVA, jamais le TTC"
     assert_equal({ "depenses" => 13_000, "recettes" => 6_000, "a_payer" => 3_630 }, l["totaux"])
-    noms = ->(**filtres) { lire(exercice: "tous", **filtres)["lignes"].map { _1["name"] } }
-    assert_equal [ "Ana Client", "Google", "Notion Labs" ], noms.call(tri: "depenses", sens: "asc")
-    assert_equal "Ana Client", noms.call(tri: "recettes").first
-    assert_equal "Google", noms.call(tri: "a_payer").first
-    assert_equal [ "Ana Client", "Google", "Notion Labs" ], noms.call(tri: "derniere")
-    assert_equal [ "Notion Labs", "Google", "Ana Client" ], noms.call(tri: "derniere", sens: "asc")
+    names = ->(**filters) { lire(exercice: "tous", **filters)["lignes"].map { _1["name"] } }
+    assert_equal [ "Ana Client", "Google", "Notion Labs" ], names.call(tri: "depenses", sens: "asc")
+    assert_equal "Ana Client", names.call(tri: "recettes").first
+    assert_equal "Google", names.call(tri: "a_payer").first
+    assert_equal [ "Ana Client", "Google", "Notion Labs" ], names.call(tri: "derniere")
+    assert_equal [ "Notion Labs", "Google", "Ana Client" ], names.call(tri: "derniere", sens: "asc")
     assert_equal [ "latest", "desc" ], lire(exercice: "tous", tri: "derniere")["filtres"].values_at("tri", "sens")
   end
 
@@ -413,24 +413,24 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
   end
 
   test "membre cotisant et portefeuille Semos, lus pour chaque contact" do
-    membre = members(:one_member)
-    ana = @hub.contacts.create!(kind: "person", first_name: "Ana", last_name: "Membre", email: " #{membre.email.upcase} ")
+    member = members(:one_member)
+    ana = @hub.contacts.create!(kind: "person", first_name: "Ana", last_name: "Membre", email: " #{member.email.upcase} ")
     notion = @hub.contacts.create!(kind: "organisation", organisation_name: "Notion Labs")
     recette(contact: ana)
     depense(contact: notion)
-    adhesion = @hub.member_enrollments.find_by(member: membre) || @hub.member_enrollments.create!(member: membre, status: "active")
-    fin = Date.current + 300
-    adhesion.membership_fees.create!(hub: @hub, starts_on: Date.current - 30, ends_on: fin, amount_cents: 2000, source: "paid_manual", status: "paid")
+    membership = @hub.member_enrollments.find_by(member: member) || @hub.member_enrollments.create!(member: member, status: "active")
+    finish = Date.current + 300
+    membership.membership_fees.create!(hub: @hub, starts_on: Date.current - 30, ends_on: finish, amount_cents: 2000, source: "paid_manual", status: "paid")
     @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 1, 1)))
-    portefeuille = SemosAccount.wallet_of(membre) || SemosAccount.create!(hub: @hub, kind: "member", member: membre)
-    Semos::Ledger.post!(debit: SemosAccount.system!(@hub, :emission), credit: portefeuille, amount_cents: 750, kind: "volunteer_grant")
+    wallet = SemosAccount.wallet_of(member) || SemosAccount.create!(hub: @hub, kind: "member", member: member)
+    Semos::Ledger.post!(debit: SemosAccount.system!(@hub, :emission), credit: wallet, amount_cents: 750, kind: "volunteer_grant")
 
-    lignes = -> { lire(exercice: "tous")["lignes"].index_by { _1["name"] } }
-    assert_equal [ { "etat" => "en_ordre", "jusquau" => fin.iso8601 }, 750 ], lignes.call["Ana Membre"].values_at("membre", "semos")
-    assert_equal [ nil, nil ], lignes.call["Notion Labs"].values_at("membre", "semos")
+    rows = -> { lire(exercice: "tous")["lignes"].index_by { _1["name"] } }
+    assert_equal [ { "etat" => "en_ordre", "jusquau" => finish.iso8601 }, 750 ], rows.call["Ana Membre"].values_at("membre", "semos")
+    assert_equal [ nil, nil ], rows.call["Notion Labs"].values_at("membre", "semos")
 
-    adhesion.membership_fees.update_all(ends_on: Date.current - 1)
-    assert_equal "echue", lignes.call["Ana Membre"].dig("membre", "etat")
+    membership.membership_fees.update_all(ends_on: Date.current - 1)
+    assert_equal "echue", rows.call["Ana Membre"].dig("membre", "etat")
   end
 
   test "sans pagination : tout le répertoire, totaux en pied, colonnes choisies par personne" do
@@ -440,11 +440,11 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal [ 106, 106, false ], [ l["total"], l["lignes"].size, l["tronque"] ]
     assert_equal({ "depenses" => 20_500, "recettes" => 0, "a_payer" => 12_100 }, l["totaux"])
 
-    ordre = %w[vat_number name] + (Administratio::TableColumns::TABLES["suppliers"][:columns] - %w[vat_number name])
-    patch "/api/v1/my/administration/columns/suppliers", params: { order: ordre, hidden: %w[name semos] }, as: :json, headers: { "Origin" => "http://www.example.com" }
+    order = %w[vat_number name] + (Administratio::TableColumns::TABLES["suppliers"][:columns] - %w[vat_number name])
+    patch "/api/v1/my/administration/columns/suppliers", params: { order: order, hidden: %w[name semos] }, as: :json, headers: { "Origin" => "http://www.example.com" }
     assert_response :success
     c = lire(exercice: "tous")["colonnes"]
-    assert_equal ordre, c["ordre"]
+    assert_equal order, c["ordre"]
     assert_equal [ "semos" ], c["masquees"], "le libellé ne se masque pas"
   end
 

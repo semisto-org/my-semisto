@@ -40,18 +40,18 @@ class ApiMyPortailMembreTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def code = json.dig("error", "code")
 
-  def call(verbe, chemin, user, params = {})
+  def call(verb, path, user, params = {})
     sign_in_as user
-    send(verbe, "/api/v1/my#{chemin}", params: params, headers: ORIGINE.dup, as: :json)
+    send(verb, "/api/v1/my#{path}", params: params, headers: ORIGINE.dup, as: :json)
   end
 
   def bearer(user)
     ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}", scopes: %w[projecto])
   end
 
-  def with_token(verbe, chemin, user, params = {})
+  def with_token(verb, path, user, params = {})
     reset!
-    send(verbe, "/api/v1/my#{chemin}", params: params, headers: { "Authorization" => "Bearer #{bearer(user).raw_token}" }, as: :json)
+    send(verb, "/api/v1/my#{path}", params: params, headers: { "Authorization" => "Bearer #{bearer(user).raw_token}" }, as: :json)
   end
 
   def impersonate!(superadmin, target)
@@ -330,24 +330,24 @@ class ApiMyPortailMembreTest < ActionDispatch::IntegrationTest
     moderation_setup
     MarketplaceModerator.create!(hub: @hub, member: @member)
     assert_equal "member", memberships(:two_wallonie).role, "ce n'est pas une admin"
-    tiers = Member.create!(email: "ines@exemple.org", name: "Inès Dubois", locale: "fr")
-    MemberEnrollment.create!(member: tiers, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
-    d_autrui = listing!(tiers, title: "Greffons de pommier")
-    la_sienne = listing!(@member, title: "Figuier greffé")
+    third_party = Member.create!(email: "ines@exemple.org", name: "Inès Dubois", locale: "fr")
+    MemberEnrollment.create!(member: third_party, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
+    others = listing!(third_party, title: "Greffons de pommier")
+    own = listing!(@member, title: "Figuier greffé")
 
     call(:get, "/marketplace/review", @user)
     assert_response :success
-    assert_equal [ d_autrui.id ], json["marketplace_review"]["listings"].map { _1["id"] }
+    assert_equal [ others.id ], json["marketplace_review"]["listings"].map { _1["id"] }
 
-    call(:patch, "/marketplace/review/#{d_autrui.id}/approve", @user)
+    call(:patch, "/marketplace/review/#{others.id}/approve", @user)
     assert_response :success
-    assert d_autrui.reload.validated?
-    assert_equal @member, d_autrui.validated_by
+    assert others.reload.validated?
+    assert_equal @member, others.validated_by
 
-    call(:patch, "/marketplace/review/#{la_sienne.id}/approve", @user)
+    call(:patch, "/marketplace/review/#{own.id}/approve", @user)
     assert_response :forbidden
     assert_equal "own_listing", code
-    assert_not la_sienne.reload.validated?
+    assert_not own.reload.validated?
   end
 
   # ── Isolation avec un vrai second hub ───────────────────────────────────
@@ -360,33 +360,33 @@ class ApiMyPortailMembreTest < ActionDispatch::IntegrationTest
   test "une annonce d'un autre hub : 404 à l'approbation et au retrait, absente de la file d'une modératrice de mon hub" do
     moderation_setup
     MarketplaceModerator.create!(hub: @hub, member: @member)
-    chez_moi = listing!(@admin, title: "Greffons")
-    ailleurs = listing!(ailleurs!, title: "Empelts", hub: hubs(:catalunya))
+    at_me = listing!(@admin, title: "Greffons")
+    elsewhere = listing!(ailleurs!, title: "Empelts", hub: hubs(:catalunya))
 
     call(:get, "/marketplace/review", @user)
     assert_response :success
-    assert_equal [ chez_moi.id ], json["marketplace_review"]["listings"].map { _1["id"] }
-    assert_not_includes json["marketplace_review"]["listings"].map { _1["id"] }, ailleurs.id
+    assert_equal [ at_me.id ], json["marketplace_review"]["listings"].map { _1["id"] }
+    assert_not_includes json["marketplace_review"]["listings"].map { _1["id"] }, elsewhere.id
 
-    call(:patch, "/marketplace/review/#{ailleurs.id}/approve", @user)
+    call(:patch, "/marketplace/review/#{elsewhere.id}/approve", @user)
     assert_response :not_found
-    call(:patch, "/marketplace/review/#{ailleurs.id}/withdraw", @user, withdrawal_reason: "Hors sujet")
+    call(:patch, "/marketplace/review/#{elsewhere.id}/withdraw", @user, withdrawal_reason: "Hors sujet")
     assert_response :not_found
-    ailleurs.reload
-    assert_not ailleurs.validated?
-    assert ailleurs.published?
+    elsewhere.reload
+    assert_not elsewhere.validated?
+    assert elsewhere.published?
   end
 
   test "pointer « a rencontré l'équipe » sur un membre d'un hub que je n'administre pas : 404" do
     memberships(:two_wallonie).update!(role: "admin")
-    voisin = ailleurs!
-    call(:post, "/missions/welcome/#{voisin.id}/met", @user)
+    neighbour = ailleurs!
+    call(:post, "/missions/welcome/#{neighbour.id}/met", @user)
     assert_response :not_found
-    assert_nil voisin.reload.welcome_met_at
+    assert_nil neighbour.reload.welcome_met_at
 
     call(:get, "/missions/welcome", @user)
     assert_response :success
-    assert_not_includes json["welcome_day"]["members"].map { _1["id"] }, voisin.id
+    assert_not_includes json["welcome_day"]["members"].map { _1["id"] }, neighbour.id
   end
 
   test "voter dans un hub qui n'est pas le mien : 404, aucune voix posée" do

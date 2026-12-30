@@ -23,8 +23,8 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
     MemberEnrollment.enroll!(hub: hubs(:catalunya), email: "chloe-nouvelles@example.org", name: "Chloé", membership_type: "adherent")
   end
 
-  def publier(categorie, titre: "Octobre en forêt", corps: "<p>Les plantations commencent.</p>")
-    Message.post!(@board, creator: @moi, title: titre, body: corps, category_id: categorie.id, notify: "none")
+  def publier(category, titre: "Octobre en forêt", corps: "<p>Les plantations commencent.</p>")
+    Message.post!(@board, creator: @moi, title: titre, body: corps, category_id: category.id, notify: "none")
   end
 
   def destinataires
@@ -90,9 +90,9 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
   end
 
   test "un message d'un projet ordinaire, même nommé ainsi, ne part pas" do
-    projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @moi)
-    board = projet.install_tool!(kind: "message_board", name: "Fil", creator: @moi).root_recording
-    cat = MessageCategory.append(projet, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
+    project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @moi)
+    board = project.install_tool!(kind: "message_board", name: "Fil", creator: @moi).root_recording
+    cat = MessageCategory.append(project, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
     perform_enqueued_jobs do
       Message.post!(board, creator: @moi, title: "Interne", body: "<p>x</p>", category_id: cat.id, notify: "none")
     end
@@ -115,21 +115,21 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
   end
 
   test "déménager les nouvelles du QG vers la section Discussions ne renvoie pas d'e-mail" do
-    nouvelle = perform_enqueued_jobs { publier(@nouvelles) }
-    autre = publier(@annonce, titre: "Autre chose")
+    new = perform_enqueued_jobs { publier(@nouvelles) }
+    other = publier(@annonce, titre: "Autre chose")
     ActionMailer::Base.deliveries.clear
     # Celui qui déménage écrit dans la section : membre actif du collectif.
     @moi.update!(member: MemberEnrollment.enroll!(hub: @hub, email: "moi-nouvelles@example.org", name: "Moi", membership_type: "effectif").member)
 
-    demenagement = MySemisto::DemenagementDesNouvelles.new(@hub, actor: @moi)
-    assert_equal [ nouvelle.id ], demenagement.a_deplacer.pluck(:id)
-    perform_enqueued_jobs { demenagement.deplacer! }
+    move = MySemisto::DemenagementDesNouvelles.new(@hub, actor: @moi)
+    assert_equal [ new.id ], move.a_deplacer.pluck(:id)
+    perform_enqueued_jobs { move.deplacer! }
 
-    assert_equal "Library", nouvelle.reload.bucket_type
-    assert_equal "Project", autre.reload.bucket_type
-    assert_equal "Nouvelles du mois", nouvelle.recordable.reload.message_category.name
+    assert_equal "Library", new.reload.bucket_type
+    assert_equal "Project", other.reload.bucket_type
+    assert_equal "Nouvelles du mois", new.recordable.reload.message_category.name
     assert_empty ActionMailer::Base.deliveries
-    assert_equal nouvelle.id, MySemisto::NouvellesDuMois.new(@alice).latest_for(@hub)&.id
-    assert_empty demenagement.a_deplacer
+    assert_equal new.id, MySemisto::NouvellesDuMois.new(@alice).latest_for(@hub)&.id
+    assert_empty move.a_deplacer
   end
 end

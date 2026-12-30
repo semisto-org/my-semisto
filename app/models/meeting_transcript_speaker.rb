@@ -62,8 +62,8 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   def voice_label
     return label unless meeting_transcript.from_server?
 
-    lettre = ("A".."Z").to_a[position] || (position + 1).to_s
-    I18n.t("meeting_transcript.voix_label", lettre: lettre)
+    letter = ("A".."Z").to_a[position] || (position + 1).to_s
+    I18n.t("meeting_transcript.voix_label", lettre: letter)
   end
 
   # Le nom rendu dans le transcript : la personne quand la voix est attribuée,
@@ -102,29 +102,29 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   # utilisateur, forme d'avant). Tout le reste est un refus NOMMÉ — un « 7abc »
   # ou un « contact:0 » forgés ne tombent pas silencieusement dans le détachement.
   def attribuer!(designation)
-    cible = self.class.designation_de(designation)
+    target = self.class.designation_de(designation)
 
-    if cible.nil?
+    if target.nil?
       update!(user: nil, contact: nil, confirmed_at: nil, recognized: false, similarity: nil)
       return nil
     end
-    raise NotAParticipant if cible == INVALIDE
+    raise NotAParticipant if target == INVALIDE
 
-    sorte, id = cible
-    sorte == :contact ? attribuer_contact!(id) : attribuer_utilisateur!(id)
+    kind, id = target
+    kind == :contact ? attribuer_contact!(id) : attribuer_utilisateur!(id)
   end
 
   # La désignation LUE, une fois. `nil` = détacher, `INVALIDE` = refuser,
   # `[:user | :contact, id]` sinon.
-  def self.designation_de(valeur)
-    brut = valeur.to_s.strip
-    return nil if brut.blank?
+  def self.designation_de(value)
+    raw = value.to_s.strip
+    return nil if raw.blank?
 
-    if (trouve = brut.match(DESIGNATION))
-      id = trouve[2].to_i
-      id.positive? ? [ trouve[1].to_sym, id ] : INVALIDE
-    elsif brut.match?(/\A\d+\z/)
-      brut.to_i.positive? ? [ :user, brut.to_i ] : INVALIDE
+    if (found = raw.match(DESIGNATION))
+      id = found[2].to_i
+      id.positive? ? [ found[1].to_sym, id ] : INVALIDE
+    elsif raw.match?(/\A\d+\z/)
+      raw.to_i.positive? ? [ :user, raw.to_i ] : INVALIDE
     else
       INVALIDE
     end
@@ -136,12 +136,12 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   def pre_attribuer!(among: nil)
     return nil if embedding.blank? || confirmed? || attributed?
 
-    trouvee = VoicePrint.recognize(embedding, hub: hub, among: among)
-    return nil if trouvee.nil?
+    found = VoicePrint.recognize(embedding, hub: hub, among: among)
+    return nil if found.nil?
 
-    personne, score = trouvee
-    update!(user: personne, recognized: true, similarity: score)
-    personne
+    person, score = found
+    update!(user: person, recognized: true, similarity: score)
+    person
   end
 
   private
@@ -150,18 +150,18 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   # sans empreinte — transcript déposé à la main — l'attribution vaut quand
   # même, elle ne nourrit simplement rien.
   def attribuer_utilisateur!(id)
-    personne = recevable(id)
-    raise NotAParticipant if personne.nil?
+    person = recevable(id)
+    raise NotAParticipant if person.nil?
 
-    update!(user: personne, contact: nil, confirmed_at: Time.current)
+    update!(user: person, contact: nil, confirmed_at: Time.current)
     # ISC-1024 — l'enrôlement est RÉSERVÉ aux utilisateurs, et c'est une
     # décision, pas un oubli : `VoicePrint` est scellée au couple
     # utilisateur/hub (D16), et ouvrir la biométrie aux contacts — des gens qui
     # n'ont pas de compte, donc pas de réglage, pas de consentement outillé —
     # mérite d'être posé à Michael plutôt que pris en passant. Une voix de
     # contact ne nourrit donc rien et n'est jamais reconnue.
-    VoicePrint.enroll!(user: personne, hub: hub, embedding: embedding) if embedding.present?
-    personne
+    VoicePrint.enroll!(user: person, hub: hub, embedding: embedding) if embedding.present?
+    person
   end
 
   # ISC-1021 — la même porte, pour les personnes sans compte : un contact DU HUB
@@ -169,12 +169,12 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   # `contact_id` forgé, pris ailleurs, ou pointant une organisation, est refusé
   # ici — donc par l'écran, par l'API et par la console à la fois.
   def attribuer_contact!(id)
-    personne = recevable_contact(id)
-    raise NotAParticipant if personne.nil?
+    person = recevable_contact(id)
+    raise NotAParticipant if person.nil?
 
-    update!(user: nil, contact: personne, confirmed_at: Time.current,
+    update!(user: nil, contact: person, confirmed_at: Time.current,
             recognized: false, similarity: nil)
-    personne
+    person
   end
 
   # #876, même porte que l'ODJ et le relevé d'actions : un HUMAIN DU HUB qui

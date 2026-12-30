@@ -87,7 +87,7 @@ class ApiModeReunionTest < ActionDispatch::IntegrationTest
     Current.user = nil
     @entry.set_meeting_mode!(false, @orga)
 
-    appels = [
+    calls = [
       [ :get,   "/api/v1/recordings/#{@recording.id}/agenda_items", {} ],
       [ :post,  "/api/v1/recordings/#{@recording.id}/agenda_items", { kind: "point", title: "Forgé" } ],
       [ :patch, "/api/v1/recordings/#{@recording.id}/agenda_items/#{point.id}", { title: "Forgé" } ],
@@ -97,10 +97,10 @@ class ApiModeReunionTest < ActionDispatch::IntegrationTest
       [ :post,  "/api/v1/recordings/#{@recording.id}/minutes", {} ],
       [ :get,   "/api/v1/recordings/#{@recording.id}/transcript", {} ]
     ]
-    appels.each do |verbe, chemin, params|
-      send(verbe, chemin, headers: @auth_orga, params: params)
-      assert_response :unprocessable_content, "#{verbe.upcase} #{chemin} doit refuser en 422"
-      assert_equal "not_a_meeting", JSON.parse(response.body)["error"]["code"], "#{verbe.upcase} #{chemin}"
+    calls.each do |verb, path, params|
+      send(verb, path, headers: @auth_orga, params: params)
+      assert_response :unprocessable_content, "#{verb.upcase} #{path} doit refuser en 422"
+      assert_equal "not_a_meeting", JSON.parse(response.body)["error"]["code"], "#{verb.upcase} #{path}"
     end
     assert_equal "Budget", point.reload.title, "aucune écriture n'est passée"
   end

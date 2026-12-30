@@ -56,17 +56,17 @@ class AcademioExperienceSlotsWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to academio_experience_slots_path
     assert_match "Heure de fin", flash[:alert]
 
-    autre_type = hubs(:catalunya).training_types.create!(name: "Experience", experience: true)
-    ailleurs = hubs(:catalunya).experience_slots.create!(training_type: autre_type, date: Date.new(2027, 4, 10),
+    other_type = hubs(:catalunya).training_types.create!(name: "Experience", experience: true)
+    elsewhere = hubs(:catalunya).experience_slots.create!(training_type: other_type, date: Date.new(2027, 4, 10),
                                                          start_time: "10:00", end_time: "14:00")
-    get edit_academio_experience_slot_path(ailleurs)
+    get edit_academio_experience_slot_path(elsewhere)
     assert_response :not_found
   end
 
   test "le formulaire met les Jardins d'ici d'office ; un bouton ouvre les deuxièmes samedis" do
     travel_to Time.zone.local(2026, 10, 12, 10) do
       @hub.training_types.create!(name: "Semisto Experience", experience: true)
-      jardins = @hub.training_locations.create!(name: "Jardins d'ici")
+      gardens = @hub.training_locations.create!(name: "Jardins d'ici")
       get academio_experience_slots_path(year: 2027)
       assert_redirected_to "/app/academy/experience?year=2027" # le formulaire et ses défauts : api_my_academy_experience_test
 
@@ -74,7 +74,7 @@ class AcademioExperienceSlotsWebTest < ActionDispatch::IntegrationTest
         post second_saturdays_academio_experience_slots_path(year: 2027)
       end
       assert_redirected_to academio_experience_slots_path(year: 2027)
-      assert_equal [ jardins.id ], @hub.experience_slots.distinct.pluck(:training_location_id)
+      assert_equal [ gardens.id ], @hub.experience_slots.distinct.pluck(:training_location_id)
       assert_equal "11 deuxièmes samedis de 2027 sont ouverts.", flash[:notice]
     end
   end

@@ -39,13 +39,13 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   test "sans identifiants : indisponible, et la liste NOMME les variables de Meet" do
     sans_configuration do
       assert_not GoogleCalendar::Config.available?
-      manquants = GoogleCalendar::Config.missing
-      assert_equal 3, manquants.size
+      missing = GoogleCalendar::Config.missing
+      assert_equal 3, missing.size
       # Les noms sont ceux de Meet, DÉLIBÉRÉMENT : c'est la même configuration,
       # et envoyer chercher `GOOGLE_CALENDAR_CLIENT_ID` enverrait chercher une
       # variable qui n'existe pas en production.
-      assert_match(/GOOGLE_MEET_CLIENT_ID/, manquants[0])
-      assert_match(/GOOGLE_MEET_REFRESH_TOKEN/, manquants[2])
+      assert_match(/GOOGLE_MEET_CLIENT_ID/, missing[0])
+      assert_match(/GOOGLE_MEET_REFRESH_TOKEN/, missing[2])
     end
   end
 
@@ -53,9 +53,9 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     entry = evenement!
     allumer!
     sans_configuration do
-      erreur = assert_raises(GoogleCalendar::NotConfigured) { GoogleCalendar.pousser!(entry) }
-      assert_match(/GOOGLE_MEET_CLIENT_ID/, erreur.missing.first)
-      assert_match(/pas configuré/, erreur.message)
+      error = assert_raises(GoogleCalendar::NotConfigured) { GoogleCalendar.pousser!(entry) }
+      assert_match(/GOOGLE_MEET_CLIENT_ID/, error.missing.first)
+      assert_match(/pas configuré/, error.message)
     end
   end
 
@@ -100,23 +100,23 @@ class GoogleCalendarTest < ActiveSupport::TestCase
       assert_equal "synced", entry.reload.google_sync_state
     end
 
-    jeton = double.appels.first
-    assert_equal :form, jeton[:type]
-    assert_equal "refresh_token", jeton[:params]["grant_type"]
+    token = double.appels.first
+    assert_equal :form, token[:type]
+    assert_equal "refresh_token", token[:params]["grant_type"]
 
-    appel = double.appels.second
-    assert_equal :post, appel[:type]
-    assert_equal "#{EVENTS}?sendUpdates=all", appel[:url]
-    assert_equal "un-jeton-daccès", appel[:bearer]
+    call = double.appels.second
+    assert_equal :post, call[:type]
+    assert_equal "#{EVENTS}?sendUpdates=all", call[:url]
+    assert_equal "un-jeton-daccès", call[:bearer]
 
-    corps = appel[:body]
-    assert_equal "Semisto Day — automne", corps["summary"]
-    assert_equal "Les 4 Sources — grande salle", corps["location"]
-    assert_equal "confirmed", corps["status"]
-    assert_equal false, corps["guestsCanModify"]
-    assert_equal false, corps["guestsCanInviteOthers"]
-    adresses = corps["attendees"].map { |a| a["email"] }.sort
-    assert_equal [ @organisateur.email_address, @participant.email_address ].sort, adresses
+    body = call[:body]
+    assert_equal "Semisto Day — automne", body["summary"]
+    assert_equal "Les 4 Sources — grande salle", body["location"]
+    assert_equal "confirmed", body["status"]
+    assert_equal false, body["guestsCanModify"]
+    assert_equal false, body["guestsCanInviteOthers"]
+    addresses = body["attendees"].map { |a| a["email"] }.sort
+    assert_equal [ @organisateur.email_address, @participant.email_address ].sort, addresses
 
     assert_equal "google-event-1", entry.reload.google_event_id
   end
@@ -130,17 +130,17 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     double = TransportDouble.new
     avec_identifiants { GoogleCalendar.pousser!(entry, client: client(double)) }
 
-    ecritures = double.appels.reject { |a| a[:type] == :form }
-    assert ecritures.any?, "il faut bien qu'un appel ait eu lieu pour que l'absence prouve quelque chose"
-    ecritures.each do |appel|
-      assert_not appel[:body].key?("conferenceData"), "conferenceData est interdit dans cette tranche"
-      assert_no_match(/conferenceData|createRequest/, appel[:body].to_json)
-      assert_no_match(/conferenceDataVersion/, appel[:url])
+    writings = double.appels.reject { |a| a[:type] == :form }
+    assert writings.any?, "il faut bien qu'un appel ait eu lieu pour que l'absence prouve quelque chose"
+    writings.each do |call|
+      assert_not call[:body].key?("conferenceData"), "conferenceData est interdit dans cette tranche"
+      assert_no_match(/conferenceData|createRequest/, call[:body].to_json)
+      assert_no_match(/conferenceDataVersion/, call[:url])
     end
     # Et le lien existant est bien REPRIS — dans le lieu et rappelé en description.
-    corps = ecritures.first[:body]
-    assert_equal "https://meet.google.com/abc-defg-hij", corps["location"]
-    assert_match(%r{Visio : https://meet\.google\.com/abc-defg-hij}, corps["description"])
+    body = writings.first[:body]
+    assert_equal "https://meet.google.com/abc-defg-hij", body["location"]
+    assert_match(%r{Visio : https://meet\.google\.com/abc-defg-hij}, body["description"])
   end
 
   # ── LE FUSEAU (le piège du projet) ──────────────────────────────────────────
@@ -158,10 +158,10 @@ class GoogleCalendarTest < ActiveSupport::TestCase
       avec_identifiants { GoogleCalendar.pousser!(entry, client: client(double)) }
     end
 
-    corps = double.appels.second[:body]
-    assert_equal "2026-09-09T09:00:00+02:00", corps.dig("start", "dateTime")
-    assert_equal "2026-09-09T11:00:00+02:00", corps.dig("end", "dateTime")
-    assert_equal "Europe/Brussels", corps.dig("start", "timeZone")
+    body = double.appels.second[:body]
+    assert_equal "2026-09-09T09:00:00+02:00", body.dig("start", "dateTime")
+    assert_equal "2026-09-09T11:00:00+02:00", body.dig("end", "dateTime")
+    assert_equal "Europe/Brussels", body.dig("start", "timeZone")
   end
 
   test "journée entière : des dates, et une fin EXCLUSIVE" do
@@ -174,10 +174,10 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     double = TransportDouble.new
     sous_tz("UTC") { avec_identifiants { GoogleCalendar.pousser!(entry, client: client(double)) } }
 
-    corps = double.appels.second[:body]
-    assert_equal "2026-09-09", corps.dig("start", "date")
-    assert_equal "2026-09-10", corps.dig("end", "date"), "Google veut une fin exclusive : +1 jour"
-    assert_nil corps.dig("start", "dateTime")
+    body = double.appels.second[:body]
+    assert_equal "2026-09-09", body.dig("start", "date")
+    assert_equal "2026-09-10", body.dig("end", "date"), "Google veut une fin exclusive : +1 jour"
+    assert_nil body.dig("start", "dateTime")
   end
 
   # ── IDEMPOTENCE ─────────────────────────────────────────────────────────────
@@ -207,14 +207,14 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   test "deux poussées sur des copies périmées : UN seul événement Google" do
     entry = evenement!
     allumer!
-    copie_a = ScheduleEntry.find(entry.id)
-    copie_b = ScheduleEntry.find(entry.id)
+    a_copy = ScheduleEntry.find(entry.id)
+    b_copy = ScheduleEntry.find(entry.id)
     double = TransportDouble.new
 
     avec_identifiants do
       c = client(double)
-      GoogleCalendar.pousser!(copie_a, client: c)
-      GoogleCalendar.pousser!(copie_b, client: c)
+      GoogleCalendar.pousser!(a_copy, client: c)
+      GoogleCalendar.pousser!(b_copy, client: c)
     end
 
     assert_equal 1, double.appels.count { |a| a[:type] == :post }, "une seule création, donc une seule invitation"
@@ -276,9 +276,9 @@ class GoogleCalendarTest < ActiveSupport::TestCase
       GoogleCalendar.supprimer!(entry.reload, client: c)
     end
 
-    suppression = double.appels.select { |a| a[:type] == :delete }
-    assert_equal 1, suppression.size
-    assert_equal "#{EVENTS}/google-event-1?sendUpdates=all", suppression.first[:url]
+    deletion = double.appels.select { |a| a[:type] == :delete }
+    assert_equal 1, deletion.size
+    assert_equal "#{EVENTS}/google-event-1?sendUpdates=all", deletion.first[:url]
     assert_nil entry.reload.google_event_id, "oublier l'identifiant : une restauration recréera un événement neuf"
   end
 
@@ -294,60 +294,60 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   test "la personne qui a créé l'événement reste invitée, mais a déjà accepté" do
     entry = evenement!
-    autre = User.create!(email_address: "invitee@exemple.test", password: "password", full_name: "Invitée")
-    Membership.create!(hub: @hub, user: autre, role: "member")
+    other = User.create!(email_address: "invitee@exemple.test", password: "password", full_name: "Invitée")
+    Membership.create!(hub: @hub, user: other, role: "member")
     ScheduleEntryParticipant.create!(schedule_entry: entry, user: @organisateur)
-    ScheduleEntryParticipant.create!(schedule_entry: entry, user: autre)
+    ScheduleEntryParticipant.create!(schedule_entry: entry, user: other)
 
-    invites = GoogleCalendar::Payload.for(entry.reload)["attendees"].index_by { |a| a["email"] }
-    assert_equal "accepted", invites.fetch(@organisateur.email_address)["responseStatus"]
-    assert_nil invites.fetch(autre.email_address)["responseStatus"]
+    guests = GoogleCalendar::Payload.for(entry.reload)["attendees"].index_by { |a| a["email"] }
+    assert_equal "accepted", guests.fetch(@organisateur.email_address)["responseStatus"]
+    assert_nil guests.fetch(other.email_address)["responseStatus"]
   end
 
   test "aucune adresse d'un AUTRE hub ne peut entrer dans les attendees" do
-    etranger = User.create!(email_address: "ailleurs@exemple.test", password: "password", full_name: "Ailleurs")
-    Membership.create!(hub: hubs(:catalunya), user: etranger, role: "member")
+    foreign = User.create!(email_address: "ailleurs@exemple.test", password: "password", full_name: "Ailleurs")
+    Membership.create!(hub: hubs(:catalunya), user: foreign, role: "member")
 
     entry = evenement!
     # On force la relation SANS passer par `designate_participants!` : c'est
     # exactement le scénario d'un enregistrement forgé ou d'un import bâclé, et
     # c'est là que le filtre du payload doit tenir tout seul.
-    ScheduleEntryParticipant.create!(schedule_entry: entry, user: etranger)
+    ScheduleEntryParticipant.create!(schedule_entry: entry, user: foreign)
 
-    adresses = GoogleCalendar::Payload.for(entry.reload)["attendees"].map { |a| a["email"] }
-    assert_not_includes adresses, etranger.email_address
+    addresses = GoogleCalendar::Payload.for(entry.reload)["attendees"].map { |a| a["email"] }
+    assert_not_includes addresses, foreign.email_address
   end
 
   test "Nova n'est jamais invitée, et un compte sans e-mail est SAUTÉ sans faire échouer le push" do
     nova = User.nova
     Membership.find_or_create_by!(hub: @hub, user: nova) { |m| m.role = "member" }
-    muet = User.create!(email_address: "muet@exemple.test", password: "password", full_name: "Sans Adresse")
-    Membership.create!(hub: @hub, user: muet, role: "member")
-    muet.update_columns(email_address: "")
+    muted = User.create!(email_address: "muet@exemple.test", password: "password", full_name: "Sans Adresse")
+    Membership.create!(hub: @hub, user: muted, role: "member")
+    muted.update_columns(email_address: "")
 
     entry = evenement!
     ScheduleEntryParticipant.create!(schedule_entry: entry, user: nova)
-    ScheduleEntryParticipant.create!(schedule_entry: entry, user: muet)
+    ScheduleEntryParticipant.create!(schedule_entry: entry, user: muted)
     entry.designate_organizers!([ @organisateur.id ])
 
     allumer!
     double = TransportDouble.new
     avec_identifiants { GoogleCalendar.pousser!(entry.reload, client: client(double)) }
 
-    adresses = double.appels.second[:body]["attendees"].map { |a| a["email"] }
-    assert_equal [ @organisateur.email_address ], adresses
+    addresses = double.appels.second[:body]["attendees"].map { |a| a["email"] }
+    assert_equal [ @organisateur.email_address ], addresses
     assert_equal "google-event-1", entry.reload.google_event_id, "le push a bien abouti malgré l'invité muet"
   end
 
   # ── LES SÉRIES ──────────────────────────────────────────────────────────────
 
   test "le PARENT d'une série n'est jamais poussé — une occurrence par instance" do
-    serie = evenement!(recurrence: "weekly", recurrence_role: "series")
+    series = evenement!(recurrence: "weekly", recurrence_role: "series")
     allumer!
     double = TransportDouble.new
-    avec_identifiants { assert_nil GoogleCalendar.pousser!(serie, client: client(double)) }
+    avec_identifiants { assert_nil GoogleCalendar.pousser!(series, client: client(double)) }
     assert_empty double.appels
-    assert_nil serie.reload.google_event_id
+    assert_nil series.reload.google_event_id
   end
 
   # ── LES REFUS DE GOOGLE ─────────────────────────────────────────────────────
@@ -360,10 +360,10 @@ class GoogleCalendarTest < ActiveSupport::TestCase
                                            code: "ACCESS_TOKEN_SCOPE_INSUFFICIENT")
     )
     avec_identifiants do
-      erreur = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.pousser!(entry, client: client(double)) }
-      assert_match(%r{https://www\.googleapis\.com/auth/calendar\.events}, erreur.message)
-      assert_match(/remplace l'autorisation/, erreur.message)
-      assert_match(/API Calendar est activée/, erreur.message)
+      error = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.pousser!(entry, client: client(double)) }
+      assert_match(%r{https://www\.googleapis\.com/auth/calendar\.events}, error.message)
+      assert_match(/remplace l'autorisation/, error.message)
+      assert_match(/API Calendar est activée/, error.message)
       assert_equal "failed", entry.reload.google_sync_state, "l'échec est ÉCRIT, pas avalé"
     end
     assert entry.reload.google_sync_error.present?
@@ -376,9 +376,9 @@ class GoogleCalendarTest < ActiveSupport::TestCase
       erreur: GoogleCalendar::ApiError.new("400 Token has been expired or revoked.", code: "invalid_grant")
     )
     avec_identifiants do
-      erreur = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.pousser!(entry, client: client(double)) }
-      assert_match(/n'est plus valable/, erreur.message)
-      assert_match(%r{Plans/GoogleMeet\.md}, erreur.message)
+      error = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.pousser!(entry, client: client(double)) }
+      assert_match(/n'est plus valable/, error.message)
+      assert_match(%r{Plans/GoogleMeet\.md}, error.message)
     end
   end
 
@@ -394,23 +394,23 @@ class GoogleCalendarTest < ActiveSupport::TestCase
       )
     )
     avec_identifiants do
-      erreur = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.pousser!(entry, client: client(double)) }
-      assert_no_match(/#{Regexp.escape(CLIENT_SECRET)}/, erreur.message)
-      assert_no_match(/#{Regexp.escape(REFRESH_TOKEN)}/, erreur.message)
-      assert_match(/secret caviardé/, erreur.message)
+      error = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.pousser!(entry, client: client(double)) }
+      assert_no_match(/#{Regexp.escape(CLIENT_SECRET)}/, error.message)
+      assert_no_match(/#{Regexp.escape(REFRESH_TOKEN)}/, error.message)
+      assert_match(/secret caviardé/, error.message)
     end
     assert_no_match(/#{Regexp.escape(REFRESH_TOKEN)}/, entry.reload.google_sync_error.to_s)
   end
 
   test "le jeton d'accès est PARTAGÉ avec Meet : deux poussées, un seul échange" do
     entry = evenement!
-    autre = evenement!(title: "Chantier d'octobre")
+    other = evenement!(title: "Chantier d'octobre")
     allumer!
     double = TransportDouble.new
     avec_identifiants do
       c = client(double)
       GoogleCalendar.pousser!(entry, client: c)
-      GoogleCalendar.pousser!(autre, client: c)
+      GoogleCalendar.pousser!(other, client: c)
     end
     assert_equal 1, double.appels.count { |a| a[:type] == :form }
     assert_equal GoogleMeet::Config.fingerprint, GoogleCalendar::Config.fingerprint
@@ -421,11 +421,11 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   def client(double) = GoogleCalendar::Client.new(transport: double)
 
   def avec_cache_memoire
-    avant = Rails.cache
+    before = Rails.cache
     Rails.cache = ActiveSupport::Cache::MemoryStore.new
     yield
   ensure
-    Rails.cache = avant
+    Rails.cache = before
   end
 
   def allumer! = GoogleCalendarSync.store!(@hub, true)
@@ -495,13 +495,13 @@ class GoogleCalendarTest < ActiveSupport::TestCase
                "GOOGLE_MEET_REFRESH_TOKEN" => nil }, &block)
   end
 
-  def avec_env(valeurs)
-    avant = valeurs.keys.index_with { |cle| ENV[cle] }
-    valeurs.each { |cle, valeur| valeur.nil? ? ENV.delete(cle) : ENV[cle] = valeur }
+  def avec_env(values)
+    before = values.keys.index_with { |key| ENV[key] }
+    values.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
     GoogleMeet::TokenCache.reset!
     yield
   ensure
-    avant.each { |cle, valeur| valeur.nil? ? ENV.delete(cle) : ENV[cle] = valeur }
+    before.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
     GoogleMeet::TokenCache.reset!
   end
 
@@ -509,10 +509,10 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   # que le conteneur de production fait vivre (`TZ=UTC`), et celle que
   # `Date#to_time` ferait payer.
   def sous_tz(zone)
-    avant = ENV["TZ"]
+    before = ENV["TZ"]
     ENV["TZ"] = zone
     yield
   ensure
-    ENV["TZ"] = avant
+    ENV["TZ"] = before
   end
 end

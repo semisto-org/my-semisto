@@ -24,19 +24,19 @@ class Administratio::DepensesVue
   # Un montant saisi en euros (« 1 234,56 », « 12.345,67 », « 99.5 ») en cents,
   # nil s'il ne se lit pas. Une virgule présente est la décimale : les points
   # sont alors des séparateurs de milliers.
-  def self.cents(texte) = MontantSaisi.cents(texte)
+  def self.cents(text) = MontantSaisi.cents(text)
 
   def as_json(*)
-    lignes = filtre.recent.includes(:poles, :lines, :supplier_contact, allocations: :project)
+    rows = filtre.recent.includes(:poles, :lines, :supplier_contact, allocations: :project)
                    .with_attached_documents.limit(plafond).to_a
-    rapprochees = self.class.rapprochements(lignes)
-    clotures = self.class.clotures(hub)
+    reconciled = self.class.rapprochements(rows)
+    closings = self.class.clotures(hub)
     total = filtre.count
     {
       filtres: filtres_json,
       onglets: onglets,
       colonnes: colonnes_json,
-      lignes: lignes.map { |e| self.class.ligne(e, *rapprochees.fetch(e.id, [ 0, [] ]), clotures) },
+      lignes: rows.map { |e| self.class.ligne(e, *reconciled.fetch(e.id, [ 0, [] ]), closings) },
       total: total,
       plafond: plafond,
       tronque: total > plafond,
@@ -48,16 +48,16 @@ class Administratio::DepensesVue
   end
 
   # La préférence de colonnes, telle que le menu la montre.
-  def self.colonnes_json(colonnes, table)
+  def self.colonnes_json(columns, table)
     {
       table: table,
-      ordre: colonnes.all,
-      masquees: colonnes.hidden,
-      requises: colonnes.required,
-      defaut: colonnes.default?,
-      libelles: colonnes.all.index_with do |c|
-        commun = I18n.t("administratio.liste.colonnes.noms.#{c}", default: c.humanize)
-        I18n.t("administratio.liste.colonnes.tables.#{table}.#{c}", default: commun)
+      ordre: columns.all,
+      masquees: columns.hidden,
+      requises: columns.required,
+      defaut: columns.default?,
+      libelles: columns.all.index_with do |c|
+        shared = I18n.t("administratio.liste.colonnes.noms.#{c}", default: c.humanize)
+        I18n.t("administratio.liste.colonnes.tables.#{table}.#{c}", default: shared)
       end
     }
   end
@@ -113,9 +113,9 @@ class Administratio::DepensesVue
   def filtre = @filtre ||= base.with_status(statut)
 
   def onglets
-    comptes = base.group(:status).count
-    [ { cle: nil, libelle: I18n.t("administratio.liste.tous"), nombre: comptes.values.sum } ] +
-      ONGLETS.map { |s| { cle: s, libelle: I18n.t("administratio.expenses.onglets.#{s}"), nombre: comptes[s].to_i } }
+    accounts = base.group(:status).count
+    [ { cle: nil, libelle: I18n.t("administratio.liste.tous"), nombre: accounts.values.sum } ] +
+      ONGLETS.map { |s| { cle: s, libelle: I18n.t("administratio.expenses.onglets.#{s}"), nombre: accounts[s].to_i } }
   end
 
   def filtres_json
@@ -154,45 +154,45 @@ class Administratio::DepensesVue
   # Le verrou d'une pièce d'un exercice clôturé : l'exercice (« 2025 ») et les
   # champs qui y restent libres (v1 `_cellule_editable` : l'infobulle « Exercice X
   # clôturé » et `FISCAL_FREE_ATTRIBUTES`). nil : la pièce n'est pas figée.
-  def self.cloture(piece, clotures = nil)
-    date = piece.fiscal_date
-    annee = if clotures.nil? then piece.closed_fiscal_year
-    elsif date then clotures.find { |y| y.structure_id == piece.fiscal_structure_id && y.range.cover?(date) }
+  def self.cloture(record, closings = nil)
+    date = record.fiscal_date
+    year = if closings.nil? then record.closed_fiscal_year
+    elsif date then closings.find { |y| y.structure_id == record.fiscal_structure_id && y.range.cover?(date) }
     end
-    annee && { exercice: annee.label, libres: piece.class::FISCAL_FREE_ATTRIBUTES }
+    year && { exercice: year.label, libres: record.class::FISCAL_FREE_ATTRIBUTES }
   end
 
   # Par pièce (dépenses ou recettes) : [nombre de mouvements rapprochés, comptes
   # de ces mouvements] (v1 `reconciled_counts_for` / `reconciled_accounts_for`).
-  def self.rapprochements(pieces)
-    return {} if pieces.empty?
-    mouvements = Transaction.where(reconciled_document_type: pieces.first.class.polymorphic_name, reconciled_document_id: pieces.map(&:id))
+  def self.rapprochements(records)
+    return {} if records.empty?
+    transactions = Transaction.where(reconciled_document_type: records.first.class.polymorphic_name, reconciled_document_id: records.map(&:id))
                             .pluck(:reconciled_document_id, :cash_account_id)
-    comptes = CashAccount.where(id: mouvements.map(&:last).uniq).index_by(&:id)
-    mouvements.group_by(&:first).transform_values do |paires|
-      [ paires.size, paires.map(&:last).uniq.filter_map { |id| comptes[id] }.sort_by(&:id) ]
+    accounts = CashAccount.where(id: transactions.map(&:last).uniq).index_by(&:id)
+    transactions.group_by(&:first).transform_values do |pairs|
+      [ pairs.size, pairs.map(&:last).uniq.filter_map { |id| accounts[id] }.sort_by(&:id) ]
     end
   end
 
   # Le logo d'un compte de trésorerie (v1 `compte_logo`) : une clé connue
   # (stripe, triodos, caisse…) que l'écran dessine, sinon des lettres sur un fond.
   def self.compte(c)
-    cle = H.compte_logo_cle(c)
-    logo = AdministratioHelper::COMPTE_LOGOS[cle] || {}
-    lettres = logo[:lettres] || (cle ? nil : c.name.to_s.scan(/[[:alnum:]]+/).first(2).map { |m| m[0] }.join.upcase.presence || "?")
-    { id: c.id, nom: c.name.to_s, logo: cle || "initiales", fond: logo[:fond], lettres: lettres }
+    key = H.compte_logo_cle(c)
+    logo = AdministratioHelper::COMPTE_LOGOS[key] || {}
+    letters = logo[:lettres] || (key ? nil : c.name.to_s.scan(/[[:alnum:]]+/).first(2).map { |m| m[0] }.join.upcase.presence || "?")
+    { id: c.id, nom: c.name.to_s, logo: key || "initiales", fond: logo[:fond], lettres: letters }
   end
 
-  def self.ligne(e, rapprochements, comptes, clotures = nil)
-    qui = e.supplier.presence || e.supplier_contact&.display_name
+  def self.ligne(e, reconciliations, accounts, closings = nil)
+    who = e.supplier.presence || e.supplier_contact&.display_name
     {
       id: e.id,
       date: e.invoice_date&.iso8601,
       number: e.numbered? ? e.piece_reference : nil,
       allocation: e.allocations.any?,
-      supplier: qui && {
-        nom: qui,
-        url: Administratio::LiensReact.fournisseur(contact_id: e.supplier_contact&.id, name: qui)
+      supplier: who && {
+        nom: who,
+        url: Administratio::LiensReact.fournisseur(contact_id: e.supplier_contact&.id, name: who)
       },
       especes: e.cash?,
       name: e.name.presence,
@@ -206,10 +206,10 @@ class Administratio::DepensesVue
       payment_date: e.payment_date&.iso8601,
       payment_type: I18n.t("administratio.expenses.payment_label.#{e.payment_type}", default: e.payment_type.to_s),
       piece: justificatif(e),
-      rapprochements: rapprochements,
-      comptes: comptes.map { |c| compte(c) },
+      rapprochements: reconciliations,
+      comptes: accounts.map { |c| compte(c) },
       total_incl_vat: e.total_incl_vat_cents.to_i,
-      cloture: cloture(e, clotures),
+      cloture: cloture(e, closings),
       # Les valeurs brutes que les cellules éditables rouvrent.
       valeurs: {
         name: e.name.to_s,

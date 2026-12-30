@@ -27,8 +27,8 @@ class ApiAdministratioCaisseTest < ActionDispatch::IntegrationTest
   test "sans jeton : 401 ; sans le scope administratio : 403" do
     get "/api/v1/administratio/cash"
     assert_response :unauthorized
-    autre = ApiToken.create!(user: @user, hub: @hub, name: "p", scopes: %w[projecto])
-    get "/api/v1/administratio/cash", headers: { "Authorization" => "Bearer #{autre.raw_token}" }
+    other = ApiToken.create!(user: @user, hub: @hub, name: "p", scopes: %w[projecto])
+    get "/api/v1/administratio/cash", headers: { "Authorization" => "Bearer #{other.raw_token}" }
     assert_response :forbidden
   end
 
@@ -64,23 +64,23 @@ class ApiAdministratioCaisseTest < ActionDispatch::IntegrationTest
   end
 
   test "une caisse par structure, créée à la demande ; une structure d'un autre hub n'existe pas" do
-    autre = @hub.structures.create!(name: "Autre structure")
+    other = @hub.structures.create!(name: "Autre structure")
     mouvement("5", "in")
-    get "/api/v1/administratio/cash", params: { structure_id: autre.id }, headers: @auth
+    get "/api/v1/administratio/cash", params: { structure_id: other.id }, headers: @auth
     assert_response :success
-    assert_equal autre.id, cash["structure_id"]
+    assert_equal other.id, cash["structure_id"]
     assert_not_equal @caisse.id, cash["id"]
     assert_equal [ 0, [] ], cash.values_at("balance_cents", "movements")
 
-    etrangere = @other_hub.structures.create!(name: "Ailleurs")
-    get "/api/v1/administratio/cash", params: { structure_id: etrangere.id }, headers: @auth
+    foreign = @other_hub.structures.create!(name: "Ailleurs")
+    get "/api/v1/administratio/cash", params: { structure_id: foreign.id }, headers: @auth
     assert_response :not_found
   end
 
   test "rien d'un autre hub : sa caisse ne compte pas dans la nôtre" do
     mouvement("5", "in")
-    ailleurs = CashAccount.caisse_for(@other_hub)
-    ailleurs.transactions.create!(date: Date.new(2026, 3, 10), amount_euros: "999", direction: "in", counterpart: "Ailleurs")
+    elsewhere = CashAccount.caisse_for(@other_hub)
+    elsewhere.transactions.create!(date: Date.new(2026, 3, 10), amount_euros: "999", direction: "in", counterpart: "Ailleurs")
     get "/api/v1/administratio/cash", headers: @auth
     assert_equal 500, cash["balance_cents"]
     assert_equal 1, cash["movements"].size
@@ -96,18 +96,18 @@ class ApiAdministratioCaisseTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque mouvement dit ce que l'écran refuse d'y changer" do
-    libre = mouvement("5", "in")
-    banque = mouvement("6", "out", bank_ref: "EXTRAIT-1")
-    piece = mouvement("7", "out", source: "cash_expense")
-    ancien = mouvement("1", "in", date: Date.new(2025, 6, 1)) # posé avant la clôture
+    free = mouvement("5", "in")
+    bank = mouvement("6", "out", bank_ref: "EXTRAIT-1")
+    record = mouvement("7", "out", source: "cash_expense")
+    former = mouvement("1", "in", date: Date.new(2025, 6, 1)) # posé avant la clôture
     @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
         .update_column(:status, "closed")
     get "/api/v1/administratio/cash", headers: @auth
-    par_id = cash["movements"].index_by { _1["id"] }
-    assert_equal [ nil, true, false ], par_id[libre.id].values_at("frozen", "deletable", "fiscal_locked")
-    assert_equal "bank", par_id[banque.id]["frozen"]
-    assert_equal [ "cash_piece", false ], par_id[piece.id].values_at("frozen", "deletable")
-    assert par_id[ancien.id]["fiscal_locked"]
+    by_id = cash["movements"].index_by { _1["id"] }
+    assert_equal [ nil, true, false ], by_id[free.id].values_at("frozen", "deletable", "fiscal_locked")
+    assert_equal "bank", by_id[bank.id]["frozen"]
+    assert_equal [ "cash_piece", false ], by_id[record.id].values_at("frozen", "deletable")
+    assert by_id[former.id]["fiscal_locked"]
   end
 
   test "la saisie rapide : un mouvement de caisse par /transactions ; un exercice clôturé le refuse en le nommant" do
@@ -140,49 +140,49 @@ class ApiAdministratioCaisseTest < ActionDispatch::IntegrationTest
   end
 
   test "un mouvement rapproché porte sa pièce : type, id, nom entier et la cible du badge v1" do
-    nom = "Achat de plants pour la forêt comestible du verger nord"
-    depense = @hub.expenses.create!(name: nom, supplier: "Pépinière Exemple", amount_excl_vat_euros: "5", vat_rate: "exempt",
+    name = "Achat de plants pour la forêt comestible du verger nord"
+    expense = @hub.expenses.create!(name: name, supplier: "Pépinière Exemple", amount_excl_vat_euros: "5", vat_rate: "exempt",
                                     status: "planned", payment_type: "cash", invoice_date: Date.new(2026, 3, 10), structure: @structure)
     tx = mouvement("5", "out")
-    tx.reconcile_with!(depense)
-    libre = mouvement("1", "in")
+    tx.reconcile_with!(expense)
+    free = mouvement("1", "in")
 
     get "/api/v1/administratio/cash", headers: @auth
-    par_id = cash["movements"].index_by { _1["id"] }
-    assert_equal({ "type" => "Expense", "id" => depense.id, "name" => nom,
-                   "url" => "/app/administration/expenses?record=#{depense.id}" },
-                 par_id[tx.id]["reconciled_document"])
-    assert_nil par_id[libre.id]["reconciled_document"]
+    by_id = cash["movements"].index_by { _1["id"] }
+    assert_equal({ "type" => "Expense", "id" => expense.id, "name" => name,
+                   "url" => "/app/administration/expenses?record=#{expense.id}" },
+                 by_id[tx.id]["reconciled_document"])
+    assert_nil by_id[free.id]["reconciled_document"]
   end
 
   test "un mouvement d'un exercice clôturé n'est pas supprimable, et sa suppression refusée le nomme" do
-    ancien = mouvement("3", "in", date: Date.new(2025, 6, 1))
+    former = mouvement("3", "in", date: Date.new(2025, 6, 1))
     @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
         .update_column(:status, "closed")
     get "/api/v1/administratio/cash", headers: @auth
-    ligne = cash["movements"].find { _1["id"] == ancien.id }
-    assert_equal [ true, false ], ligne.values_at("fiscal_locked", "deletable")
+    row = cash["movements"].find { _1["id"] == former.id }
+    assert_equal [ true, false ], row.values_at("fiscal_locked", "deletable")
 
-    delete "/api/v1/administratio/transactions/#{ancien.id}", params: { reason: "Doublon" }, headers: @auth, as: :json
+    delete "/api/v1/administratio/transactions/#{former.id}", params: { reason: "Doublon" }, headers: @auth, as: :json
     assert_response :unprocessable_content
     assert_equal "fiscal_year_closed", code
-    assert Transaction.exists?(ancien.id)
+    assert Transaction.exists?(former.id)
 
     # Un refus pour une autre raison garde son code.
-    piece = mouvement("2", "out", source: "cash_expense")
-    delete "/api/v1/administratio/transactions/#{piece.id}", params: { reason: "Doublon" }, headers: @auth, as: :json
+    record = mouvement("2", "out", source: "cash_expense")
+    delete "/api/v1/administratio/transactions/#{record.id}", params: { reason: "Doublon" }, headers: @auth, as: :json
     assert_response :unprocessable_content
     assert_equal "undeletable", code
   end
 
   test "la saisie : un cash_account_id introuvable dans le hub est un 404, rien ne s'écrit" do
-    ailleurs = CashAccount.caisse_for(@other_hub)
-    [ ailleurs.id, 0 ].each do |id|
+    elsewhere = CashAccount.caisse_for(@other_hub)
+    [ elsewhere.id, 0 ].each do |id|
       post "/api/v1/administratio/transactions", params: { cash_account_id: id, amount_euros: "7", direction: "in",
                                                            date: "2026-03-11", counterpart: "Exemple" }, headers: @auth, as: :json
       assert_response :not_found
     end
-    assert_equal 0, ailleurs.transactions.count
+    assert_equal 0, elsewhere.transactions.count
     assert_equal 0, @caisse.transactions.count
 
     # Sans cash_account_id : la caisse du hub, comme avant.

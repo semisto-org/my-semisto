@@ -73,9 +73,9 @@ class TrainingSessionFeedbacksWebTest < ActionDispatch::IntegrationTest
 
   # ISC-838 — appartenance au projet, pas grant.
   test "a project member without the academio grant may open and write the feedbacks" do
-    membre = users(:two)
-    @activity.project_memberships.create!(user: membre)
-    sign_in_as membre
+    member = users(:two)
+    @activity.project_memberships.create!(user: member)
+    sign_in_as member
     post switch_hub_path(@hub)
 
     get participant_list_session_feedbacks_path(@training)
@@ -87,7 +87,7 @@ class TrainingSessionFeedbacksWebTest < ActionDispatch::IntegrationTest
         session_feedback: { rating: 5, comment: "Sans grant." }
       }
     end
-    assert_nil InterfaceGrant.find_by(user: membre, interface: "academio", hub: @hub),
+    assert_nil InterfaceGrant.find_by(user: member, interface: "academio", hub: @hub),
                "le retour a été enregistré sans aucun grant `academio`"
   end
 
@@ -126,10 +126,10 @@ class TrainingSessionFeedbacksWebTest < ActionDispatch::IntegrationTest
 
   # Un outil `participant_list` posé sur un CERCLE n'a pas de séances à noter.
   test "a participant_list on a non-academy project has no feedbacks sub-page" do
-    cercle = Project.create!(hub: @hub, name: "Cercle jardinage", kind: "circle", creator: @user)
-    cercle.project_memberships.create!(user: @user)
-    liste = cercle.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    get participant_list_session_feedbacks_path(liste)
+    circle = Project.create!(hub: @hub, name: "Cercle jardinage", kind: "circle", creator: @user)
+    circle.project_memberships.create!(user: @user)
+    list = circle.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    get participant_list_session_feedbacks_path(list)
     assert_response :not_found
   end
 

@@ -36,25 +36,25 @@ module Transcription
       embeddings = Hash(embeddings)
       parts = shares(turns)
       candidates = embeddings.keys.select { |l| parts[l].positive? }
-      reelles = real_voices(candidates, parts, negligible_share)
-      return { "turns" => turns, "embeddings" => embeddings, "folded" => {}, "attached" => 0 } if reelles.empty?
+      actual = real_voices(candidates, parts, negligible_share)
+      return { "turns" => turns, "embeddings" => embeddings, "folded" => {}, "attached" => 0 } if actual.empty?
 
-      folded = (candidates - reelles).to_h do |miette|
-        [ miette, reelles.max_by { |r| VoicePrint.cosine(embeddings[miette], embeddings[r]) } ]
+      folded = (candidates - actual).to_h do |breadcrumb|
+        [ breadcrumb, actual.max_by { |r| VoicePrint.cosine(embeddings[breadcrumb], embeddings[r]) } ]
       end
       turns.each { |t| t["speaker"] = folded.fetch(t["speaker"], t["speaker"]) }
 
-      tries = turns.sort_by { |t| [ t["start"].to_f, t["end"].to_f ] }
-      reels = tries.each_index.select { |i| reelles.include?(tries[i]["speaker"]) }
+      sorted = turns.sort_by { |t| [ t["start"].to_f, t["end"].to_f ] }
+      the_actual = sorted.each_index.select { |i| actual.include?(sorted[i]["speaker"]) }
       attached = 0
-      tries.each_with_index do |t, i|
-        next if reelles.include?(t["speaker"])
+      sorted.each_with_index do |t, i|
+        next if actual.include?(t["speaker"])
 
-        t["speaker"] = voisin(tries, reels, i)
+        t["speaker"] = voisin(sorted, the_actual, i)
         attached += 1
       end
 
-      { "turns" => tries, "embeddings" => embeddings.slice(*reelles), "folded" => folded, "attached" => attached }
+      { "turns" => sorted, "embeddings" => embeddings.slice(*actual), "folded" => folded, "attached" => attached }
     end
 
     # Les voix réelles : celles qui portent au moins la part nommée. S'il n'y en
@@ -64,8 +64,8 @@ module Transcription
       total = parts.values.sum
       return [] if candidates.empty? || total <= 0
 
-      reelles = candidates.select { |l| parts[l] / total >= negligible_share }
-      reelles.empty? ? [ candidates.max_by { |l| parts[l] } ] : reelles
+      actual = candidates.select { |l| parts[l] / total >= negligible_share }
+      actual.empty? ? [ candidates.max_by { |l| parts[l] } ] : actual
     end
 
     def shares(turns)
@@ -75,26 +75,26 @@ module Transcription
     # Le tour réel le plus proche dans le temps : celui d'avant ou celui d'après,
     # au plus petit écart ; à égalité, celui d'avant (la parole continue plus
     # souvent qu'elle ne change). Un seul côté disponible : lui.
-    def voisin(tries, reels, i)
-      avant = reels.select { |j| j < i }.last
-      apres = reels.find { |j| j > i }
-      return tries[apres]["speaker"] if avant.nil?
-      return tries[avant]["speaker"] if apres.nil?
+    def voisin(sorted, actual, i)
+      before = actual.select { |j| j < i }.last
+      after = actual.find { |j| j > i }
+      return sorted[after]["speaker"] if before.nil?
+      return sorted[before]["speaker"] if after.nil?
 
-      gauche = [ tries[i]["start"].to_f - tries[avant]["end"].to_f, 0.0 ].max
-      droite = [ tries[apres]["start"].to_f - tries[i]["end"].to_f, 0.0 ].max
-      tries[gauche <= droite ? avant : apres]["speaker"]
+      left = [ sorted[i]["start"].to_f - sorted[before]["end"].to_f, 0.0 ].max
+      right = [ sorted[after]["start"].to_f - sorted[i]["end"].to_f, 0.0 ].max
+      sorted[left <= right ? before : after]["speaker"]
     end
 
     # Les étiquettes finales : `speaker_0`, `speaker_1`… dans l'ordre de
     # première prise de parole — après repli et recousage, les numéros d'origine
     # ont des trous, et une voix qui ouvre la réunion mérite la lettre A.
     def renumber(result)
-      ordre = result["turns"].map { |t| t["speaker"] }.uniq
-      nouveaux = ordre.each_with_index.to_h { |label, i| [ label, "speaker_#{i}" ] }
+      order = result["turns"].map { |t| t["speaker"] }.uniq
+      new = order.each_with_index.to_h { |label, i| [ label, "speaker_#{i}" ] }
       result.merge(
-        "turns" => result["turns"].map { |t| t.merge("speaker" => nouveaux.fetch(t["speaker"], t["speaker"])) },
-        "embeddings" => result["embeddings"].to_h { |label, v| [ nouveaux.fetch(label, label), v ] }
+        "turns" => result["turns"].map { |t| t.merge("speaker" => new.fetch(t["speaker"], t["speaker"])) },
+        "embeddings" => result["embeddings"].to_h { |label, v| [ new.fetch(label, label), v ] }
       )
     end
   end

@@ -36,13 +36,13 @@ module Api
             return render_error("invalid_role", :unprocessable_content, allowed: Membership::ROLES)
           end
 
-          resultat = HubInvitation.new(hub: current_hub, by: Current.user, role: role, note: params[:note])
+          result = HubInvitation.new(hub: current_hub, by: Current.user, role: role, note: params[:note])
                                   .inviter!(invitee_rows)
-          return render_error("none_invited", :unprocessable_content) if resultat.touches.empty?
+          return render_error("none_invited", :unprocessable_content) if result.touches.empty?
 
           render json: {
-            invited: resultat.invites.map { |u| user_json(u) },
-            added: resultat.ajoutes.map { |u| user_json(u) },
+            invited: result.invites.map { |u| user_json(u) },
+            added: result.ajoutes.map { |u| user_json(u) },
             # L'étape suivante de l'écran, « et maintenant, dans quels projets ? ».
             next: "POST /api/v1/hub_settings/invitation_assignments"
           }, status: :created
@@ -77,13 +77,13 @@ module Api
         end
 
         def invitee_rows
-          champs = HubInvitation::CHAMPS
-          lignes = params[:invitees]
-          if lignes.is_a?(Array)
-            return lignes.map { |l| l.respond_to?(:permit) ? l.permit(*champs) : {} }
+          fields = HubInvitation::CHAMPS
+          rows = params[:invitees]
+          if rows.is_a?(Array)
+            return rows.map { |l| l.respond_to?(:permit) ? l.permit(*fields) : {} }
           end
 
-          [ params.fetch(:user, {}).permit(*champs) ]
+          [ params.fetch(:user, {}).permit(*fields) ]
         end
 
         def person_json(membership)

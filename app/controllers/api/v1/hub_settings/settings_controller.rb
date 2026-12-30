@@ -21,13 +21,13 @@ module Api
         end
 
         def locale
-          valeur = params.require(:default_locale).to_s
-          unless I18n.available_locales.map(&:to_s).include?(valeur)
+          value = params.require(:default_locale).to_s
+          unless I18n.available_locales.map(&:to_s).include?(value)
             return render_error("invalid_locale", :unprocessable_content,
                                 allowed: I18n.available_locales.map(&:to_s))
           end
 
-          current_hub.update!(default_locale: valeur)
+          current_hub.update!(default_locale: value)
           render json: { hub_settings: settings_json }
         end
 
@@ -70,10 +70,10 @@ module Api
         # elle vaut par son ordre autant que par son contenu. Une ligne sans nom
         # est écartée par le modèle.
         def message_categories
-          entrees = Array(params.require(:categories)).map do |c|
+          entries = Array(params.require(:categories)).map do |c|
             c.respond_to?(:permit) ? c.permit(:name, :emoji) : { name: c.to_s }
           end
-          current_hub.replace_message_categories!(entrees)
+          current_hub.replace_message_categories!(entries)
           render json: { hub_settings: settings_json }
         end
 

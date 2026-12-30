@@ -22,8 +22,8 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
     @projet = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @autre)
     @projet.project_memberships.create!(user: @autre)
     @projet.project_memberships.create!(user: @moi).update_column(:created_at, 2.days.ago)
-    outil = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre)
-    @salon = outil.root_recording
+    tool = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre)
+    @salon = tool.root_recording
   end
 
   def ligne_du_salon!
@@ -60,11 +60,11 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
   test "une notification ordinaire reste dans le panneau, à côté d'un message masqué" do
     ligne_du_salon!
     boost_de_ping!
-    ordinaire = notification_ordinaire!
+    ordinary = notification_ordinaire!
 
     get panneau_notifications_path
     assert_select "[data-testid=notif-item]", 1
-    assert_select "##{ActionView::RecordIdentifier.dom_id(ordinaire)}", 1
+    assert_select "##{ActionView::RecordIdentifier.dom_id(ordinary)}", 1
   end
 
   test "la cloche ne s'allume pas pour un message, la boule Messagerie si" do
@@ -94,11 +94,11 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
   end
 
   test "outside_messaging garde les notifications sans recording qui ne sont pas des boosts" do
-    ordinaire = notification_ordinaire!
+    ordinary = notification_ordinaire!
     boost = boost_de_ping!
 
     ids = Notification.where(recipient: @moi).outside_messaging.pluck(:id)
-    assert_includes ids, ordinaire.id
+    assert_includes ids, ordinary.id
     assert_not_includes ids, boost.id
   end
 end

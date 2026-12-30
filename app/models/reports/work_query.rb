@@ -83,8 +83,8 @@ module Reports
       recordings.filter_map do |r|
         card = r.recordable
         next if card.nil?
-        colonne = r.parent&.recordable
-        next if colonne.is_a?(CardColumn) && colonne.done?
+        column = r.parent&.recordable
+        next if column.is_a?(CardColumn) && column.done?
 
         Item.new(recording: r, kind: "card", due_on: card.due_on, assignees: card.assignees.to_a)
       end

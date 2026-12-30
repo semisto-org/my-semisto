@@ -52,24 +52,24 @@ class AcademyTypeSessionsResource
 
   attribute :prochaines_seances do |p|
     p.accueil.prochaines_seances.map do |rec|
-      entree = rec.recordable
+      entry = rec.recordable
       {
         id: rec.id,
         titre: rec.title,
         session: rec.bucket.name,
         url: AcademyActivitiesResource.lien_session(rec.bucket),
-        debut: entree.starts_at.iso8601,
-        journee: entree.all_day ? true : false
+        debut: entry.starts_at.iso8601,
+        journee: entry.all_day ? true : false
       }
     end
   end
 
   # Les notes rendues comme en v1 (ActionText), leurs titres ramenés sous ceux
   # de la page.
-  def self.notes(texte)
-    return nil if texte.blank? || texte.body.blank?
+  def self.notes(text)
+    return nil if text.blank? || text.body.blank?
 
-    fragment = Nokogiri::HTML5.fragment(texte.to_s)
+    fragment = Nokogiri::HTML5.fragment(text.to_s)
     fragment.css("h1, h2").each { _1.name = "h3" }
     fragment.to_html
   end

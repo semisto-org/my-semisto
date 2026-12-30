@@ -135,14 +135,14 @@ class UserMergeTest < ActiveSupport::TestCase
     conn = ActiveRecord::Base.connection
     (UserMerge::MOVES.keys + UserMerge::DISCARDS + UserMerge::SPECIALS).each do |fk|
       table, column = fk.split(".")
-      restant = conn.select_value("SELECT COUNT(*) FROM #{table} WHERE #{column} = #{absorbed_id}")
-      assert_equal 0, restant.to_i, "#{fk} pointe encore vers le compte absorbé"
+      remaining = conn.select_value("SELECT COUNT(*) FROM #{table} WHERE #{column} = #{absorbed_id}")
+      assert_equal 0, remaining.to_i, "#{fk} pointe encore vers le compte absorbé"
     end
     assert_not Member.exists?(absorbed_member_id)
     (UserMerge::MEMBER_MOVES.keys + UserMerge::MEMBER_SPECIALS).each do |fk|
       table, column = fk.split(".")
-      restant = conn.select_value("SELECT COUNT(*) FROM #{table} WHERE #{column} = #{absorbed_member_id}")
-      assert_equal 0, restant.to_i, "#{fk} pointe encore vers le membre absorbé"
+      remaining = conn.select_value("SELECT COUNT(*) FROM #{table} WHERE #{column} = #{absorbed_member_id}")
+      assert_equal 0, remaining.to_i, "#{fk} pointe encore vers le membre absorbé"
     end
   end
 
@@ -152,13 +152,13 @@ class UserMergeTest < ActiveSupport::TestCase
     assert_raises(User::MergeError) { @survivor.merge_into!(@absorbed, actor: @absorbed) }
 
     # Alias hérité d'une fusion antérieure : il suit le survivant.
-    ancien = UserEmailAlias.create!(user: @absorbed, email_address: "tres-vieux@example.com")
+    former = UserEmailAlias.create!(user: @absorbed, email_address: "tres-vieux@example.com")
     @survivor.merge_into!(@absorbed, actor: @admin)
-    assert_equal @survivor.id, ancien.reload.user_id
+    assert_equal @survivor.id, former.reload.user_id
   end
 
   test "un alias ne peut pas faire d'ombre à un compte vivant" do
-    doublon = UserEmailAlias.new(user: @survivor, email_address: @absorbed.email_address)
-    assert_not doublon.valid?
+    duplicate = UserEmailAlias.new(user: @survivor, email_address: @absorbed.email_address)
+    assert_not duplicate.valid?
   end
 end

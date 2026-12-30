@@ -16,18 +16,18 @@ class RecordingVisitsPurgeJobTest < ActiveJob::TestCase
     @docs = @projet.install_tool!(kind: "vault", name: "Docs", creator: @alice).root_recording
   end
 
-  def recording(titre)
+  def recording(title)
     Recording.compose!(bucket: @projet, creator: @alice, parent: @docs,
-                       recordable: Document.new, title: titre)
+                       recordable: Document.new, title: title)
   end
 
   test "chaque personne garde ses GARDE dernières visites, et pas celles des autres" do
     surplus = 5
-    elements = Array.new(RecordingVisit::GARDE + surplus) { |i| recording("Doc #{i}") }
-    elements.each_with_index do |r, i|
+    items = Array.new(RecordingVisit::GARDE + surplus) { |i| recording("Doc #{i}") }
+    items.each_with_index do |r, i|
       RecordingVisit.create!(user: @alice, recording: r, visited_at: i.minutes.ago)
     end
-    RecordingVisit.create!(user: @bob, recording: elements.first, visited_at: 1.day.ago)
+    RecordingVisit.create!(user: @bob, recording: items.first, visited_at: 1.day.ago)
 
     assert_difference "RecordingVisit.where(user: @alice).count", -surplus do
       assert_no_difference "RecordingVisit.where(user: @bob).count" do
@@ -37,21 +37,21 @@ class RecordingVisitsPurgeJobTest < ActiveJob::TestCase
   end
 
   test "garde les PLUS RÉCENTES, pas les plus anciennes" do
-    vieille = recording("Vieux plan")
-    fraiche = recording("Plan du jour")
-    RecordingVisit.create!(user: @alice, recording: vieille, visited_at: 10.days.ago)
-    RecordingVisit.create!(user: @alice, recording: fraiche, visited_at: 1.minute.ago)
+    old = recording("Vieux plan")
+    fresh = recording("Plan du jour")
+    RecordingVisit.create!(user: @alice, recording: old, visited_at: 10.days.ago)
+    RecordingVisit.create!(user: @alice, recording: fresh, visited_at: 1.minute.ago)
 
     RecordingVisit.prune!(keep: 1)
 
-    restantes = RecordingVisit.where(user: @alice).pluck(:recording_id)
-    assert_equal [ fraiche.id ], restantes
+    remaining = RecordingVisit.where(user: @alice).pluck(:recording_id)
+    assert_equal [ fresh.id ], remaining
   end
 
   test "des horodatages identiques à la frontière sont départagés, pas emportés ensemble" do
     instant = 1.hour.ago
-    trois = Array.new(3) { |i| recording("Ex aequo #{i}") }
-    trois.each { |r| RecordingVisit.create!(user: @alice, recording: r, visited_at: instant) }
+    three = Array.new(3) { |i| recording("Ex aequo #{i}") }
+    three.each { |r| RecordingVisit.create!(user: @alice, recording: r, visited_at: instant) }
 
     RecordingVisit.prune!(keep: 2)
 

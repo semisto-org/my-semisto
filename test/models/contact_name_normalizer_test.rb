@@ -24,8 +24,8 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   end
 
   test "nettoyer ne force JAMAIS la casse" do
-    [ "van den Berg", "d'Hondt", "McCarthy", "PEETERS", "peeters" ].each do |nom|
-      assert_equal nom, ContactNameNormalizer.nettoyer(nom), "#{nom} doit sortir intact du nettoyage"
+    [ "van den Berg", "d'Hondt", "McCarthy", "PEETERS", "peeters" ].each do |name|
+      assert_equal name, ContactNameNormalizer.nettoyer(name), "#{name} doit sortir intact du nettoyage"
     end
   end
 
@@ -55,8 +55,8 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   end
 
   test "casse_civile ne touche PAS une casse mixte plausible" do
-    [ "McCarthy", "van der Meulen", "D'Hondt", "Di Rupo", "Jean-Pierre" ].each do |nom|
-      assert_equal nom, ContactNameNormalizer.casse_civile(nom), "#{nom} est plausible : ne pas y toucher"
+    [ "McCarthy", "van der Meulen", "D'Hondt", "Di Rupo", "Jean-Pierre" ].each do |name|
+      assert_equal name, ContactNameNormalizer.casse_civile(name), "#{name} est plausible : ne pas y toucher"
     end
   end
 
@@ -163,9 +163,9 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
 
   test "abstention — un mot qui est prénom ET nom des deux côtés du CRM" do
     n = ContactNameNormalizer.new(mots_ambigus: %w[martin simon laurent])
-    %w[Martin Simon Laurent].each do |mot|
-      v = n.verdict(first_name: "Dupont", last_name: mot)
-      assert_not v.inversion?, "#{mot} figure des deux côtés : la règle 2 doit s'abstenir"
+    %w[Martin Simon Laurent].each do |word|
+      v = n.verdict(first_name: "Dupont", last_name: word)
+      assert_not v.inversion?, "#{word} figure des deux côtés : la règle 2 doit s'abstenir"
       assert v.ambigu?
     end
   end

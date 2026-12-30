@@ -23,8 +23,8 @@ class MesTaches
   # builder, visible de tous les hubs) : on donne alors le hub depuis lequel
   # elle le voit, sinon ses gestes (X-Hub-Id) seraient refusés.
   def self.ligne(recording, prioritaire: false, hub_id: recording.bucket&.hub_id, detail: false)
-    liste = recording.recordable_type == "Todo" ? recording.ancestor_todolist : nil
-    liste = nil if liste&.recordable.try(:loose)
+    list = recording.recordable_type == "Todo" ? recording.ancestor_todolist : nil
+    list = nil if list&.recordable.try(:loose)
     {
       id: recording.id, title: recording.title, type: recording.recordable_type,
       # Une tâche des « Tâches » du collectif n'a pas de projet : la section en tient lieu.
@@ -32,7 +32,7 @@ class MesTaches
       project: (recording.bucket.is_a?(Library) ? recording.ancestor_todoset&.title : recording.bucket&.name),
       project_id: (recording.bucket_id if recording.bucket.is_a?(Project)), hub_id: hub_id,
       collectif: recording.bucket.is_a?(Library),
-      list: liste&.title, prioritaire: prioritaire,
+      list: list&.title, prioritaire: prioritaire,
       completable: recording.recordable_type == "Todo",
       # A to-do under a project's To-dos tool opens on its React page; a card
       # subtask or a retrospective action keeps the v1 page.
@@ -67,33 +67,33 @@ class MesTaches
   end
 
   # { key, label, color, ink } : la couleur du pôle (prune par défaut) et son encre calculée pour être lue (#1030).
-  def self.pole_de(projet)
-    return nil unless projet.is_a?(Project)
+  def self.pole_de(project)
+    return nil unless project.is_a?(Project)
 
-    aide = ApplicationController.helpers
-    { key: projet.pole&.canonical_key || "default", label: projet.pole&.label,
-      color: aide.pole_color(projet), ink: aide.pole_ink(projet) }
+    help = ApplicationController.helpers
+    { key: project.pole&.canonical_key || "default", label: project.pole&.label,
+      color: help.pole_color(project), ink: help.pole_ink(project) }
   end
 
   # { id, title, url } : le contenant de la ligne (sa liste, y compris les tâches libres, ou le tableau d'une carte) ; `url` est nul sans écran React.
   def self.lieu_de(recording)
-    cible = recording.recordable_type == "Card" ? recording.root_recording : recording.ancestor_todolist
-    return nil if cible.nil?
+    target = recording.recordable_type == "Card" ? recording.root_recording : recording.ancestor_todolist
+    return nil if target.nil?
 
-    { id: cible.id, title: cible.title, url: LienV2.app_path(cible) }
+    { id: target.id, title: target.title, url: LienV2.app_path(target) }
   end
 
   # Ouvertes : ce qui m'est assigné + ce que j'ai mis dans « ma journée », et
   # mes rappels. `prioritaire` dit ce qui est dans « ma journée ».
   def ouvertes
-    a_suivre = par_hub { |hub| UpNextItem.recordings_for(user, hub) }
-    ids_a_suivre = a_suivre.map { |r, _| r.id }.to_set
-    assignees = par_hub { |hub| MyTasksQuery.new(user, hub).open_recordings }
-    ids_assignees = assignees.map { |r, _| r.id }.to_set
-    hors_liste = a_suivre.reject { |r, _| ids_assignees.include?(r.id) }
+    to_follow = par_hub { |hub| UpNextItem.recordings_for(user, hub) }
+    ids_to_follow = to_follow.map { |r, _| r.id }.to_set
+    assigned = par_hub { |hub| MyTasksQuery.new(user, hub).open_recordings }
+    ids_assigned = assigned.map { |r, _| r.id }.to_set
+    outside_list = to_follow.reject { |r, _| ids_assigned.include?(r.id) }
 
-    taches = (assignees + hors_liste).map { |r, hub| ligne(r, hub, prioritaire: ids_a_suivre.include?(r.id)) }
-    { taches: trier(taches), rappels: rappels(ouverts: true) }
+    tasks = (assigned + outside_list).map { |r, hub| ligne(r, hub, prioritaire: ids_to_follow.include?(r.id)) }
+    { taches: trier(tasks), rappels: rappels(ouverts: true) }
   end
 
   # Les dernières terminées, toutes origines, la plus récente en tête : la même
@@ -108,16 +108,16 @@ class MesTaches
   # « Assignées par moi » : groupées par la personne à qui JE l'ai confiée (la
   # ligne d'assignation, pas `assignees.first`, règle de `MyTasksQuery`).
   def confiees
-    grouper(confiees_de(:delegated_pairs)) { |lignes| trier(lignes) }
+    grouper(confiees_de(:delegated_pairs)) { |rows| trier(rows) }
   end
 
   # ISC-881 : ce que j'ai confié et qui est fait, la plus récente en tête, la
   # même borne que la v1. Sans ça, on ne sait pas si ce qu'on a confié a avancé.
   def confiees_terminees
-    paires = confiees_de(:completed_delegated_pairs)
+    pairs = confiees_de(:completed_delegated_pairs)
                .sort_by { |_, r, _| r.recordable.completed_at || Time.at(0) }.reverse
                .first(MyTasksQuery::COMPLETED_LIMIT)
-    grouper(paires, faites: true) { |lignes| lignes }
+    grouper(pairs, faites: true) { |rows| rows }
   end
 
   private
@@ -126,41 +126,41 @@ class MesTaches
 
   # [recording, hub qui l'a trouvé], sans doublon (le premier hub gagne).
   def par_hub(&)
-    paires = hubs.flat_map { |hub| yield(hub).map { |r| [ r, hub ] } }.uniq { |r, _| r.id }
-    precharger(paires.map(&:first))
-    paires
+    pairs = hubs.flat_map { |hub| yield(hub).map { |r| [ r, hub ] } }.uniq { |r, _| r.id }
+    precharger(pairs.map(&:first))
+    pairs
   end
 
   # Les assignés (pastilles) et la colonne d'une carte : un lot par classe, jamais une requête par ligne.
   def precharger(recordings)
-    recordings.filter_map(&:recordable).group_by(&:class).each do |klass, lot|
-      assocs = %i[assignees column].select { |nom| klass.reflect_on_association(nom) }
-      ActiveRecord::Associations::Preloader.new(records: lot, associations: assocs).call if assocs.any?
+    recordings.filter_map(&:recordable).group_by(&:class).each do |klass, batch|
+      assocs = %i[assignees column].select { |name| klass.reflect_on_association(name) }
+      ActiveRecord::Associations::Preloader.new(records: batch, associations: assocs).call if assocs.any?
     end
   end
 
   def ligne(recording, hub, prioritaire: false)
-    hub_projet = recording.bucket&.hub_id
-    self.class.ligne(recording, prioritaire: prioritaire, hub_id: ids_membre.include?(hub_projet) ? hub_projet : hub.id, detail: true)
+    hub_project = recording.bucket&.hub_id
+    self.class.ligne(recording, prioritaire: prioritaire, hub_id: ids_membre.include?(hub_project) ? hub_project : hub.id, detail: true)
   end
 
   def faite(recording, hub) = ligne(recording, hub).merge(completed_at: recording.recordable.completed_at&.iso8601)
 
-  def confiees_de(methode)
-    triplets = hubs.flat_map { |hub| MyTasksQuery.new(user, hub).public_send(methode).map { |personne, r| [ personne, r, hub ] } }
-                   .uniq { |personne, r, _| [ personne.id, r.id ] }
+  def confiees_de(method)
+    triplets = hubs.flat_map { |hub| MyTasksQuery.new(user, hub).public_send(method).map { |person, r| [ person, r, hub ] } }
+                   .uniq { |person, r, _| [ person.id, r.id ] }
     precharger(triplets.map { |_, r, _| r })
     triplets
   end
 
-  def grouper(paires, faites: false)
-    paires.group_by(&:first).map do |personne, triplets|
-      lignes = triplets.map { |_, r, hub| faites ? faite(r, hub) : ligne(r, hub) }
-      { person: { id: personne.id, name: personne.full_name }, taches: yield(lignes) }
+  def grouper(pairs, faites: false)
+    pairs.group_by(&:first).map do |person, triplets|
+      rows = triplets.map { |_, r, hub| faites ? faite(r, hub) : ligne(r, hub) }
+      { person: { id: person.id, name: person.full_name }, taches: yield(rows) }
     end.sort_by { |g| g[:person][:name].to_s.downcase }
   end
 
-  def trier(lignes) = lignes.sort_by { |t| [ t[:due_on] || Date.new(9999), t[:id] ] }
+  def trier(rows) = rows.sort_by { |t| [ t[:due_on] || Date.new(9999), t[:id] ] }
 
   def rappels(ouverts:)
     base = PersonalReminder.where(user: user, hub_id: hubs.map(&:id)).preload(:saved_message, :rich_text_notes)

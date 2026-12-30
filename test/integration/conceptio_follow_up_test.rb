@@ -54,21 +54,21 @@ class ConceptioFollowUpTest < ActionDispatch::IntegrationTest
   # individu — celui qui souffre, celui qu'on a remplacé.
   test "le registre inscrit un plant PRÉCIS du plan, et le nomme par son numéro" do
     scene = Recording.compose!(bucket: @design, creator: @user, recordable: Concept.new(width_m: 10, height_m: 10), title: "Concept")
-    marqueur = Recording.compose!(bucket: @design, creator: @user, parent: scene, title: "Pommier",
+    marker = Recording.compose!(bucket: @design, creator: @user, parent: scene, title: "Pommier",
                                   recordable: PlantMarker.new(x: 0.4, y: 0.3, number: 7, palette_item: @item)).recordable
 
     get project_follow_up_path(@design)
     assert_select "[data-testid=record-plant] optgroup[label='Plants placés sur le plan'] option", text: "Pommier n° 7"
 
     post project_follow_up_entries_path(@design),
-         params: { entry: "plant", plant_ref: "marker:#{marqueur.id}", notes: "Sec de l'été" }
+         params: { entry: "plant", plant_ref: "marker:#{marker.id}", notes: "Sec de l'été" }
     record = PlantRecord.last
-    assert_equal [ marqueur.id, @item.id, "Pommier n° 7" ],
+    assert_equal [ marker.id, @item.id, "Pommier n° 7" ],
                  [ record.plant_marker_id, record.palette_item_id, record.display_name ]
 
     # Inscrit, il quitte la liste des plants à inscrire : on ne le suit pas deux fois.
     get project_follow_up_path(@design)
-    assert_select "[data-testid=record-plant] option[value='marker:#{marqueur.id}']", 0
+    assert_select "[data-testid=record-plant] option[value='marker:#{marker.id}']", 0
     assert_select "[data-testid=record-plant] option[value='item:#{@item.id}']", 1
 
     # Et sa note se réécrit — un suivi s'écrit dans le temps.
@@ -79,12 +79,12 @@ class ConceptioFollowUpTest < ActionDispatch::IntegrationTest
   end
 
   test "un marqueur d'un autre projet ne s'inscrit pas au registre" do
-    autre = Project.create!(hub: @hub, name: "Autre jardin", kind: "design", creator: @user, access: "all_access")
-    scene = Recording.compose!(bucket: autre, creator: @user, recordable: Concept.new(width_m: 10, height_m: 10), title: "Concept")
-    etranger = Recording.compose!(bucket: autre, creator: @user, parent: scene, title: "Étranger",
+    other = Project.create!(hub: @hub, name: "Autre jardin", kind: "design", creator: @user, access: "all_access")
+    scene = Recording.compose!(bucket: other, creator: @user, recordable: Concept.new(width_m: 10, height_m: 10), title: "Concept")
+    foreign = Recording.compose!(bucket: other, creator: @user, parent: scene, title: "Étranger",
                                   recordable: PlantMarker.new(x: 0.2, y: 0.2, number: 3)).recordable
 
-    post project_follow_up_entries_path(@design), params: { entry: "plant", plant_ref: "marker:#{etranger.id}" }
+    post project_follow_up_entries_path(@design), params: { entry: "plant", plant_ref: "marker:#{foreign.id}" }
     assert_nil PlantRecord.last&.plant_marker_id
   end
 
@@ -166,13 +166,13 @@ class ConceptioFollowUpTest < ActionDispatch::IntegrationTest
   end
 
   test "le suivi d'un design d'un autre hub reste invisible" do
-    autre_user = users(:two)
-    autre_hub = hubs(:catalunya)
-    Membership.find_or_create_by!(user: autre_user, hub: autre_hub).update!(role: "admin")
-    InterfaceGrant.find_or_create_by!(user: autre_user, hub: autre_hub, interface: "conceptio")
+    other_user = users(:two)
+    other_hub = hubs(:catalunya)
+    Membership.find_or_create_by!(user: other_user, hub: other_hub).update!(role: "admin")
+    InterfaceGrant.find_or_create_by!(user: other_user, hub: other_hub, interface: "conceptio")
 
-    sign_in_as autre_user
-    post switch_hub_path(autre_hub)
+    sign_in_as other_user
+    post switch_hub_path(other_hub)
     get project_follow_up_path(@design)
     assert_response :not_found
   end

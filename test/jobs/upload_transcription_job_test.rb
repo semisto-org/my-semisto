@@ -37,11 +37,11 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
   end
 
   test "la serrure est LA MÊME que celle des réunions — fichiers et réunions font la même queue" do
-    fichier = UploadTranscriptionJob.new(@transcription.id).concurrency_key
-    reunion = TranscriptionJob.new(0).concurrency_key
+    file = UploadTranscriptionJob.new(@transcription.id).concurrency_key
+    meeting = TranscriptionJob.new(0).concurrency_key
 
-    assert fichier.present?
-    assert_equal reunion, fichier,
+    assert file.present?
+    assert_equal meeting, file,
                  "Solid Queue compose « groupe/clé » et le groupe vaut le NOM DE LA CLASSE par défaut : " \
                  "sans `group: \"TranscriptionJob\"`, un fichier et une réunion se transcriraient en parallèle"
   end
@@ -75,12 +75,12 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
   # ── L'ÉCHEC NOMMÉ (ISC-1298) ─────────────────────────────────────────────
 
   test "un échec du pipeline laisse un code, une phrase française et une notification" do
-    echec = Object.new
-    def echec.call = raise Transcription::Pipeline::Failure.new(:whisper_failed, "code de sortie 1")
+    failure = Object.new
+    def failure.call = raise Transcription::Pipeline::Failure.new(:whisper_failed, "code de sortie 1")
 
     assert_difference -> { Notification.where(kind: "upload_transcript_failed").count }, 1 do
       avec_chaine_disponible do
-        stub_singleton(Transcription::Pipeline, :new, ->(_) { echec }) do
+        stub_singleton(Transcription::Pipeline, :new, ->(_) { failure }) do
           assert_nothing_raised { UploadTranscriptionJob.perform_now(@transcription.id) }
         end
       end
@@ -130,12 +130,12 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
     @transcription.start_processing!
     @transcription.update!(processing_started_at: 20.hours.ago, duration_seconds: 600)
 
-    morts = nil
+    dead = nil
     assert_difference -> { Notification.where(kind: "upload_transcript_failed").count }, 1 do
-      morts = Transcription::Watchdog.balayer!
+      dead = Transcription::Watchdog.balayer!
     end
 
-    assert_includes morts, @transcription
+    assert_includes dead, @transcription
     @transcription.reload
     assert @transcription.failed?
     assert_equal "worker_lost", @transcription.error_code
@@ -162,40 +162,40 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
     # toucher à un binaire. Deux voix — de quoi prouver les préfixes « Voix N ».
     def pipeline_double
       transcription = @transcription
-      faux = Object.new
-      faux.define_singleton_method(:call) do
+      no = Object.new
+      no.define_singleton_method(:call) do
         transcription.mark_ready!(
           lines: [ { "speaker" => "speaker_0", "text" => "On attaque la parcelle sud." },
                    { "speaker" => "speaker_1", "text" => "Le devis est arrivé." } ],
           embeddings: {}, duration_seconds: 900, processing_seconds: 1_200
         )
       end
-      ->(_) { faux }
+      ->(_) { no }
     end
 
     # Une chaîne PRÉSENTE, sans installer whisper ni sherpa-onnx : de vrais
     # fichiers aux vrais chemins, et c'est la VRAIE détection qui les trouve.
     def avec_chaine_disponible
-      Dir.mktmpdir("chaine") do |racine|
-        FileUtils.mkdir_p(File.join(racine, "bin"))
-        FileUtils.mkdir_p(File.join(racine, "venv/bin"))
-        FileUtils.mkdir_p(File.join(racine, "models/sherpa-onnx-pyannote-segmentation-3-0"))
-        [ "bin/whisper-cli", "venv/bin/python" ].each do |relatif|
-          chemin = File.join(racine, relatif)
-          File.write(chemin, "#!/bin/sh\nexit 0\n")
-          File.chmod(0o755, chemin)
+      Dir.mktmpdir("chaine") do |root|
+        FileUtils.mkdir_p(File.join(root, "bin"))
+        FileUtils.mkdir_p(File.join(root, "venv/bin"))
+        FileUtils.mkdir_p(File.join(root, "models/sherpa-onnx-pyannote-segmentation-3-0"))
+        [ "bin/whisper-cli", "venv/bin/python" ].each do |relative|
+          path = File.join(root, relative)
+          File.write(path, "#!/bin/sh\nexit 0\n")
+          File.chmod(0o755, path)
         end
         [ "models/ggml-large-v3-turbo-q5_0.bin",
           "models/sherpa-onnx-pyannote-segmentation-3-0/model.onnx",
-          "models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx" ].each do |relatif|
-          File.write(File.join(racine, relatif), "")
+          "models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx" ].each do |relative|
+          File.write(File.join(root, relative), "")
         end
-        faux_ffmpeg = File.join(racine, "bin/ffmpeg")
-        File.write(faux_ffmpeg, "#!/bin/sh\nexit 0\n")
-        File.chmod(0o755, faux_ffmpeg)
+        false_ffmpeg = File.join(root, "bin/ffmpeg")
+        File.write(false_ffmpeg, "#!/bin/sh\nexit 0\n")
+        File.chmod(0o755, false_ffmpeg)
 
-        ENV["TRANSCRIPTION_ROOT"] = racine
-        ENV["FFMPEG_PATH"] = faux_ffmpeg
+        ENV["TRANSCRIPTION_ROOT"] = root
+        ENV["FFMPEG_PATH"] = false_ffmpeg
         assert_empty Transcription::Chain.missing, "la chaîne devrait être vue comme complète"
         yield
       ensure

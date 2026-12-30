@@ -33,17 +33,17 @@ class BodyMentionsTest < ActionDispatch::IntegrationTest
 
   test "une @mention dans une carte crée la Mention et notifie" do
     table = @project.install_tool!(kind: "card_table", name: "Cartes", creator: @auteur).root_recording
-    colonne = table.children.where(recordable_type: "CardColumn").first ||
+    column = table.children.where(recordable_type: "CardColumn").first ||
               Recording.compose!(bucket: @project, creator: @auteur, parent: table,
                                  recordable: CardColumn.new, title: "En cours")
 
     assert_difference -> { Mention.count }, 1 do
-      Recording.compose!(bucket: @project, creator: @auteur, parent: colonne,
+      Recording.compose!(bucket: @project, creator: @auteur, parent: column,
                          recordable: Card.new(content: "<div>pour @#{@citee.handle}</div>"), title: "Semis")
     end
-    carte = Recording.where(recordable_type: "Card").order(:created_at).last
+    card = Recording.where(recordable_type: "Card").order(:created_at).last
     assert_equal @citee, Mention.last.mentioned_user
-    assert Notification.exists?(recipient: @citee, recording: carte, kind: "mention")
+    assert Notification.exists?(recipient: @citee, recording: card, kind: "mention")
   end
 
   test "une @mention dans un document crée la Mention et notifie" do

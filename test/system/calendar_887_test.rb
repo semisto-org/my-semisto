@@ -26,16 +26,16 @@ class Calendar887SystemTest < ApplicationSystemTestCase
     evenement("Chantier participatif", @jour.to_time.change(hour: 18))
   end
 
-  def evenement(titre, debut)
+  def evenement(title, start)
     Recording.compose!(bucket: @projet, creator: @user, parent: @schedule,
-                       recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 1.hour),
-                       title: titre)
+                       recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour),
+                       title: title)
   end
 
-  def capture(nom)
+  def capture(name)
     dir = Rails.root.join("tmp", "screenshots")
     FileUtils.mkdir_p(dir)
-    page.save_screenshot(dir.join("#{nom}.png").to_s)
+    page.save_screenshot(dir.join("#{name}.png").to_s)
   end
 
   # ── A — la case rend le titre à son titre ─────────────────────────────────
@@ -46,7 +46,7 @@ class Calendar887SystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
     capture("887-case-desktop")
 
-    mesures = page.evaluate_script(<<~JS)
+    measures = page.evaluate_script(<<~JS)
       (() => {
         // ISC-1409 (#1331) — l'infobulle dit « Projet · HH:MM · Titre » : on y
         // CHERCHE le titre au lieu de l'y exiger en tête.
@@ -72,20 +72,20 @@ class Calendar887SystemTest < ApplicationSystemTestCase
       })()
     JS
 
-    assert mesures["titreDAbord"], "le titre est le PREMIER élément lu"
+    assert measures["titreDAbord"], "le titre est le PREMIER élément lu"
     # Le titre prend TOUTE la largeur utile de la puce — l'heure ne lui vole
     # plus sa place. #1379 : c'était « 90 % de la puce » ; depuis que la colonne
     # « À venir » (272 px) partage la largeur avec la grille, une case fait
     # ~100 px et le rembourrage (12 px) pèse à lui seul 13 % de la puce. Ce qui
     # compte est inchangé : rien d'autre que le rembourrage ne réduit le titre.
-    assert_operator mesures["largeurTitre"], :>=, mesures["largeurUtile"] - 1,
-                    "le titre doit occuper la largeur disponible (#{mesures.inspect})"
-    assert_operator mesures["hautDeLHeure"], :>=, mesures["basDuTitre"] - 1,
+    assert_operator measures["largeurTitre"], :>=, measures["largeurUtile"] - 1,
+                    "le titre doit occuper la largeur disponible (#{measures.inspect})"
+    assert_operator measures["hautDeLHeure"], :>=, measures["basDuTitre"] - 1,
                     "l'heure est SOUS le titre, pas à côté"
     # Secondaire : jamais plus grande que le titre. Redesign 2026-10-24 : plus
     # aucun texte sous 13 px, si bien que titre et heure partagent le plancher ;
     # l'heure reste seconde par sa place (sous le titre, vérifié ci-dessus).
-    assert_operator mesures["tailleHeure"], :<=, mesures["tailleTitre"],
+    assert_operator measures["tailleHeure"], :<=, measures["tailleTitre"],
                     "l'heure reste secondaire"
   end
 
@@ -109,7 +109,7 @@ class Calendar887SystemTest < ApplicationSystemTestCase
     visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-event] [data-testid=cal-event-pole-dot]", wait: ATTENTE_SERVEUR
 
-    pastille = page.evaluate_script(<<~JS)
+    badge = page.evaluate_script(<<~JS)
       (() => {
         const n = document.querySelector("[data-testid=cal-event] [data-testid=cal-event-pole-dot]")
         const s = getComputedStyle(n)
@@ -117,9 +117,9 @@ class Calendar887SystemTest < ApplicationSystemTestCase
                  dansLeTitre: !!n.closest("[data-testid=cal-event-title]") }
       })()
     JS
-    assert_equal "8px", pastille["largeur"]
-    assert pastille["dansLeTitre"], "la pastille vit dans le titre"
-    assert_not_equal "rgba(0, 0, 0, 0)", pastille["couleur"], "et porte la couleur du pôle"
+    assert_equal "8px", badge["largeur"]
+    assert badge["dansLeTitre"], "la pastille vit dans le titre"
+    assert_not_equal "rgba(0, 0, 0, 0)", badge["couleur"], "et porte la couleur du pôle"
   end
 
   test "rien ne déborde à 390 px" do
@@ -130,8 +130,8 @@ class Calendar887SystemTest < ApplicationSystemTestCase
     # 900 px de haut, pas les 844 du socle : ce banc juge une grille de calendrier,
     # qui n'a de sens que si le mois tient dans la vue. Hauteur propre au banc,
     # conservée telle quelle au passage au `en_mobile` du socle (#1225).
-    en_mobile(hauteur: 900) do |largeur|
-      assert_equal 390, largeur, "l'émulation CDP a bien pris"
+    en_mobile(hauteur: 900) do |width|
+      assert_equal 390, width, "l'émulation CDP a bien pris"
       capture("887-case-mobile")
       assert page.evaluate_script(
         "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
@@ -151,20 +151,20 @@ class Calendar887SystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=cal-month-picker-panel]"
     capture("887-selecteur-mois")
 
-    annee = Date.current.year
+    year = Date.current.year
     # DEUX lignes : l'année en cours et la suivante, douze mois chacune.
-    assert_selector "[data-testid=cal-year-row-#{annee}]"
-    assert_selector "[data-testid=cal-year-row-#{annee + 1}]"
-    assert_selector "[data-testid=cal-year-row-#{annee}] a", count: 12
+    assert_selector "[data-testid=cal-year-row-#{year}]"
+    assert_selector "[data-testid=cal-year-row-#{year + 1}]"
+    assert_selector "[data-testid=cal-year-row-#{year}] a", count: 12
     # Le mois courant est mis en évidence.
     assert_selector "[data-testid=cal-month-#{Date.current.strftime("%Y-%m")}][aria-current=true]"
 
     # Choisir MARS DE L'ANNÉE SUIVANTE y navigue directement — sept clics de
     # flèche auparavant.
-    cible = Date.new(annee + 1, 3, 1)
-    js_click "[data-testid=cal-month-#{cible.strftime("%Y-%m")}]"
+    target = Date.new(year + 1, 3, 1)
+    js_click "[data-testid=cal-month-#{target.strftime("%Y-%m")}]"
     assert_selector "[data-testid=calendar-title]", wait: ATTENTE_SERVEUR,
-                    text: I18n.l(cible, format: "%B %Y").capitalize
+                    text: I18n.l(target, format: "%B %Y").capitalize
   end
 
   test "le sélecteur recule et avance d'une année" do
@@ -193,19 +193,19 @@ class Calendar887SystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=cal-month-picker]", wait: ATTENTE_SERVEUR
 
     # Ouverture au clavier : `<details>` natif — Entrée sur la poignée.
-    poignee = find("[data-testid=cal-month-picker-toggle]")
-    poignee.click
+    handle = find("[data-testid=cal-month-picker-toggle]")
+    handle.click
     assert_selector "[data-testid=cal-month-picker-panel]", visible: true
 
     # Échap referme, et rend le focus à la poignée : sinon le clavier reste nulle part.
-    poignee.send_keys(:escape)
+    handle.send_keys(:escape)
     assert_no_selector "[data-testid=cal-month-picker-panel]", visible: true
     assert page.evaluate_script(
       "document.activeElement === document.querySelector('[data-testid=cal-month-picker-toggle]')"
     ), "Échap rend le focus à la poignée"
 
     # …et le clic extérieur aussi.
-    poignee.click
+    handle.click
     assert_selector "[data-testid=cal-month-picker-panel]", visible: true
     find("h1, body").click
     assert_no_selector "[data-testid=cal-month-picker-panel]", visible: true

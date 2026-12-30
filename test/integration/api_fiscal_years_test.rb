@@ -45,10 +45,10 @@ class ApiFiscalYearsTest < ActionDispatch::IntegrationTest
     assert_equal "closed", response.parsed_body.dig("fiscal_year", "status")
     assert y2025.closed?
 
-    piece = @hub.expenses.first
-    delete "/api/v1/administratio/expenses/#{piece.id}", headers: @auth, params: { reason: "doublon" }
+    record = @hub.expenses.first
+    delete "/api/v1/administratio/expenses/#{record.id}", headers: @auth, params: { reason: "doublon" }
     assert_response :unprocessable_content
-    assert Expense.exists?(piece.id)
+    assert Expense.exists?(record.id)
 
     post "/api/v1/administratio/fiscal-years/#{y2025.id}/close", headers: @auth
     assert_equal "already_closed", response.parsed_body.dig("error", "code")

@@ -95,24 +95,24 @@ class ConceptioPlacementTest < ActionDispatch::IntegrationTest
   # exactement pourquoi elle est encore là sans une ligne de retouche.
   test "placement routes of a coordinated design are refused, and the cross-project guard holds" do
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
-    autre.project_memberships.find_or_create_by!(user: users(:two))
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    other.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est écrit par son membre.
-    patch_ferme = ecrire_en_tant_que(users(:two)) do
-      scene = Recording.compose!(bucket: autre, creator: users(:two), recordable: Concept.new, title: "Concept")
-      Recording.compose!(bucket: autre, creator: users(:two), parent: scene,
+    closed_patch = ecrire_en_tant_que(users(:two)) do
+      scene = Recording.compose!(bucket: other, creator: users(:two), recordable: Concept.new, title: "Concept")
+      Recording.compose!(bucket: other, creator: users(:two), parent: scene,
                          recordable: Patch.new(name: "Secret", vertices: [ [ 0, 0 ], [ 1, 0 ], [ 1, 1 ] ]), title: "Secret")
     end
 
     assert_no_difference -> { PlantMarker.count } do
-      post conception_plant_markers_path, params: { patch_recording_id: patch_ferme.id, palette_item_id: @cassis.recordable.id }
+      post conception_plant_markers_path, params: { patch_recording_id: closed_patch.id, palette_item_id: @cassis.recordable.id }
     end
     assert_not response.successful?
 
     # La garde spine inter-projets (T1) tient toujours pour les marqueurs semés.
     assert_raises(ActiveRecord::RecordInvalid) do
       ecrire_en_tant_que(users(:two)) do
-        Recording.compose!(bucket: autre, creator: users(:two), parent: patch_ferme,
+        Recording.compose!(bucket: other, creator: users(:two), parent: closed_patch,
                            recordable: PlantMarker.new(x: 0.5, y: 0.5, number: 1, palette_item_id: @cassis.recordable.id), title: nil)
       end
     end
@@ -133,17 +133,17 @@ class ConceptioPlacementTest < ActionDispatch::IntegrationTest
   # partout**. C'est la question 1 de la règle écrite en tête de
   # `ConceptionEditorRole`.
   test "placement routes of another design are a 404 without membership nor grant" do
-    etranger = User.create!(email_address: "etranger.place@terranova.test", password: "password", full_name: "Éric Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
-    scene = Recording.compose!(bucket: autre, creator: users(:two), recordable: Concept.new, title: "Concept")
-    patch_ferme = Recording.compose!(bucket: autre, creator: users(:two), parent: scene,
+    foreign = User.create!(email_address: "etranger.place@terranova.test", password: "password", full_name: "Éric Étranger")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    scene = Recording.compose!(bucket: other, creator: users(:two), recordable: Concept.new, title: "Concept")
+    closed_patch = Recording.compose!(bucket: other, creator: users(:two), parent: scene,
                                      recordable: Patch.new(name: "Secret", vertices: [ [ 0, 0 ], [ 1, 0 ], [ 1, 1 ] ]), title: "Secret")
 
-    sign_in_as etranger
+    sign_in_as foreign
     post switch_hub_path(@hub)
     assert_no_difference -> { PlantMarker.count } do
-      post conception_plant_markers_path, params: { patch_recording_id: patch_ferme.id, palette_item_id: @cassis.recordable.id }
+      post conception_plant_markers_path, params: { patch_recording_id: closed_patch.id, palette_item_id: @cassis.recordable.id }
     end
     assert_response :not_found
   end

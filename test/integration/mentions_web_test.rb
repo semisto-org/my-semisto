@@ -117,24 +117,24 @@ class MentionsWebTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @member)
     campfire = project.install_tool!(kind: "campfire", name: "Chat", creator: owner).root_recording
 
-    orphelin = Group.create!(hub: @wallonie, name: "Cercle Absent")
+    orphaned = Group.create!(hub: @wallonie, name: "Cercle Absent")
 
     sign_in_as @member
     get mentions_path(campfire_id: campfire.id)
     assert_response :success
-    assert_not_includes response.body, "@#{orphelin.handle}"
+    assert_not_includes response.body, "@#{orphaned.handle}"
   end
 
   # Et le compte annoncé est celui des JOIGNABLES, pas l'effectif du groupe :
   # « (12) » dans un salon où trois entendront serait un mensonge de neuf personnes.
   test "HTML: le compte d'un groupe proposé au chat est celui des joignables" do
     owner = users(:one)
-    dehors = User.create!(email_address: "hors-salon@terranova.test", full_name: "Hugo Dehors",
+    outside = User.create!(email_address: "hors-salon@terranova.test", full_name: "Hugo Dehors",
                           kind: "human", password: "password")
-    Membership.create!(user: dehors, hub: @wallonie, role: "member")
+    Membership.create!(user: outside, hub: @wallonie, role: "member")
 
-    groupe = Group.create!(hub: @wallonie, name: "Cercle Mixte")
-    [ @member, dehors ].each { |u| groupe.group_memberships.create!(user: u) }
+    group = Group.create!(hub: @wallonie, name: "Cercle Mixte")
+    [ @member, outside ].each { |u| group.group_memberships.create!(user: u) }
 
     project = Project.create!(hub: @wallonie, name: "Salon compte", kind: "circle", creator: owner)
     project.project_memberships.create!(user: @member) # `dehors` n'y est PAS
@@ -160,22 +160,22 @@ class MentionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "HTML: la pièce fermée d'un ping rend ses participants, et refuse un non-participant" do
-    autre = users(:one)
-    autre.update!(full_name: "Ondine Ott") if autre.composed_name.blank?
+    other = users(:one)
+    other.update!(full_name: "Ondine Ott") if other.composed_name.blank?
     conversation = PingConversation.create!(hub: @wallonie)
-    [ autre, @member ].each { |u| conversation.ping_participants.create!(user: u) }
+    [ other, @member ].each { |u| conversation.ping_participants.create!(user: u) }
 
     sign_in_as @member
     get mentions_path(ping_id: conversation.id)
     assert_response :success
-    assert_includes response.body, "@#{autre.display_name}" # #1063 — la @mention insère le PRÉNOM
+    assert_includes response.body, "@#{other.display_name}" # #1063 — la @mention insère le PRÉNOM
     # #798 — les groupes sont offerts au ping aussi, bornés à ses PARTICIPANTS.
     assert_includes response.body, "@cercle-design"
 
-    dehors = User.create!(email_address: "dehors-ping@terranova.test", full_name: "Dora Dehors",
+    outside = User.create!(email_address: "dehors-ping@terranova.test", full_name: "Dora Dehors",
                           kind: "human", password: "password")
-    Membership.create!(user: dehors, hub: @wallonie, role: "member")
-    sign_in_as dehors
+    Membership.create!(user: outside, hub: @wallonie, role: "member")
+    sign_in_as outside
     get mentions_path(ping_id: conversation.id)
     assert_response :not_found
   end
@@ -203,16 +203,16 @@ class MentionsWebTest < ActionDispatch::IntegrationTest
     owner = users(:one)
     project = Project.create!(hub: @wallonie, name: "Fermé", kind: "circle", creator: owner)
     [ owner, @member ].each { |u| project.project_memberships.create!(user: u) }
-    dehors = User.create!(email_address: "dehors-hub@terranova.test", full_name: "Dora Dehors",
+    outside = User.create!(email_address: "dehors-hub@terranova.test", full_name: "Dora Dehors",
                           kind: "human", password: "password")
-    Membership.create!(user: dehors, hub: @wallonie, role: "member")
+    Membership.create!(user: outside, hub: @wallonie, role: "member")
 
     sign_in_as @member
     get mentions_path(project_id: project.id, filter: "")
     assert_response :success
     assert_includes response.body, "@#{owner.handle}"
     # Au repos : ni les gens hors projet, ni les groupes.
-    assert_not_includes response.body, dehors.handle
+    assert_not_includes response.body, outside.handle
     assert_not_includes response.body, "cercle-design"
   end
 
@@ -220,14 +220,14 @@ class MentionsWebTest < ActionDispatch::IntegrationTest
     owner = users(:one)
     project = Project.create!(hub: @wallonie, name: "Fermé2", kind: "circle", creator: owner)
     [ owner, @member ].each { |u| project.project_memberships.create!(user: u) }
-    dehors = User.create!(email_address: "dora-hub@terranova.test", full_name: "Dora Dehors",
+    outside = User.create!(email_address: "dora-hub@terranova.test", full_name: "Dora Dehors",
                           kind: "human", password: "password")
-    Membership.create!(user: dehors, hub: @wallonie, role: "member")
+    Membership.create!(user: outside, hub: @wallonie, role: "member")
 
     sign_in_as @member
     get mentions_path(project_id: project.id, filter: "dora")
     assert_response :success
-    assert_not_includes response.body, dehors.handle
+    assert_not_includes response.body, outside.handle
     # Mais un groupe JOIGNABLE se révèle, borné : compte = membres du projet.
     get mentions_path(project_id: project.id, filter: "cercle")
     assert_select "lexxy-prompt-item[search*=?]", "cercle-design"
@@ -271,13 +271,13 @@ class MentionsWebTest < ActionDispatch::IntegrationTest
     board = project.install_tool!(kind: "message_board", name: "Annonces", creator: owner)
     message = Recording.compose!(bucket: project, creator: owner,
                                  parent: board.root_recording, recordable: Message.new, title: "Sujet")
-    dehors = User.create!(email_address: "dehors-pub@terranova.test", full_name: "Dora Dehors",
+    outside = User.create!(email_address: "dehors-pub@terranova.test", full_name: "Dora Dehors",
                           kind: "human", password: "password")
-    Membership.create!(user: dehors, hub: @wallonie, role: "member")
+    Membership.create!(user: outside, hub: @wallonie, role: "member")
 
     sign_in_as @member
     assert_no_difference -> { Mention.count } do
-      post message_comments_path(message), params: { comment: { body: "Vu avec @#{dehors.handle}" } }
+      post message_comments_path(message), params: { comment: { body: "Vu avec @#{outside.handle}" } }
     end
     # Et l'expansion d'un groupe est bornée pareil : users(:one) (membre du
     # groupe ET du projet) est cité, un groupié hors projet ne le serait pas.

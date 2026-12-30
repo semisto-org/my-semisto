@@ -5,13 +5,13 @@
 # laissait croire au futur inscrit à une seule journée. Elle dit désormais la
 # plage complète : « Du vendredi 21 mai à 9h30 au samedi 22 mai 2027 à 17h ».
 module PublicInscriptionsHelper
-  def inscription_seance_when(seance)
-    starts = seance.starts_at
-    last_day = inscription_seance_last_day(seance)
+  def inscription_seance_when(class_session)
+    starts = class_session.starts_at
+    last_day = inscription_seance_last_day(class_session)
     first = l(starts, format: "%A %-d %B %Y")
 
     if last_day.nil? || last_day <= starts.to_date
-      hours = seance.all_day? ? "" : ", #{starts.strftime("%-Hh%M")}#{" – #{seance.ends_at.strftime("%-Hh%M")}" if seance.ends_at.present?}"
+      hours = class_session.all_day? ? "" : ", #{starts.strftime("%-Hh%M")}#{" – #{class_session.ends_at.strftime("%-Hh%M")}" if class_session.ends_at.present?}"
       return safe_join([ tag.span(first.capitalize, class: "font-medium"), hours ])
     end
 
@@ -19,11 +19,11 @@ module PublicInscriptionsHelper
     # « Du vendredi 21 mai à 9h30 au samedi 22 mai 2027 à 17h ».
     first = l(starts, format: "%A %-d %B") if starts.year == last_day.year
     last = l(last_day, format: "%A %-d %B %Y")
-    if seance.all_day?
+    if class_session.all_day?
       t("public.inscription.seance_range_all_day", from: first, to: last)
     else
       t("public.inscription.seance_range", from: first, from_time: inscription_heure(starts),
-                                             to: last, to_time: inscription_heure(seance.ends_at))
+                                             to: last, to_time: inscription_heure(class_session.ends_at))
     end
   end
 
@@ -36,10 +36,10 @@ module PublicInscriptionsHelper
 
   # Le dernier JOUR de la séance. Une journée entière finit souvent à minuit
   # le lendemain (fin exclusive) : ce minuit-là n'est pas un jour de plus.
-  def inscription_seance_last_day(seance)
-    ends = seance.ends_at
+  def inscription_seance_last_day(class_session)
+    ends = class_session.ends_at
     return nil if ends.nil?
-    return (ends - 1.second).to_date if seance.all_day? && ends == ends.beginning_of_day
+    return (ends - 1.second).to_date if class_session.all_day? && ends == ends.beginning_of_day
 
     ends.to_date
   end

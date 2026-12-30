@@ -21,7 +21,7 @@ class SketchLayerTest < ActiveSupport::TestCase
   end
 
   test "strokes must be an array of well-formed strokes" do
-    refusés = [
+    refusal = [
       "pas un tableau",
       [ "pas un hash" ],
       [ stroke("tool" => "spray") ],
@@ -35,17 +35,17 @@ class SketchLayerTest < ActiveSupport::TestCase
       [ stroke("points" => [ [ 0.5, 0.5, 1.5 ] ]) ],         # pression hors borne
       [ stroke("points" => [ [ "a", 0.5, 0.5 ] ]) ]
     ]
-    refusés.each do |strokes|
+    refusal.each do |strokes|
       assert_not SketchLayer.new(name: "Croquis", strokes: strokes).valid?,
                  "aurait dû refuser : #{strokes.inspect[0, 80]}"
     end
   end
 
   test "the sanity caps refuse runaway payloads" do
-    trop_de_traits = Array.new(SketchLayer::MAX_STROKES + 1) { stroke }
-    assert_not SketchLayer.new(name: "Croquis", strokes: trop_de_traits).valid?
+    line_too = Array.new(SketchLayer::MAX_STROKES + 1) { stroke }
+    assert_not SketchLayer.new(name: "Croquis", strokes: line_too).valid?
 
-    trop_de_points = [ stroke("points" => Array.new(SketchLayer::MAX_POINTS + 1) { [ 0.5, 0.5, 0.5 ] }) ]
-    assert_not SketchLayer.new(name: "Croquis", strokes: trop_de_points).valid?
+    point_too = [ stroke("points" => Array.new(SketchLayer::MAX_POINTS + 1) { [ 0.5, 0.5, 0.5 ] }) ]
+    assert_not SketchLayer.new(name: "Croquis", strokes: point_too).valid?
   end
 end

@@ -33,9 +33,9 @@ class GmailAcademyTest < ActiveSupport::TestCase
     ENV["GMAIL_ACADEMY_REFRESH_TOKEN"] = "1//secret-refresh"
     GmailAcademy.transport = Refus.new
 
-    erreur = assert_raises(GmailAcademy::ApiError) { GmailAcademy.deliver!(Mail.new(to: "a@example.com", body: "x")) }
-    assert_equal "invalid_grant", erreur.code
-    assert_includes erreur.message, "Plans/GmailAcademy.md"
-    assert_not_includes erreur.message, "1//secret-refresh"
+    error = assert_raises(GmailAcademy::ApiError) { GmailAcademy.deliver!(Mail.new(to: "a@example.com", body: "x")) }
+    assert_equal "invalid_grant", error.code
+    assert_includes error.message, "Plans/GmailAcademy.md"
+    assert_not_includes error.message, "1//secret-refresh"
   end
 end

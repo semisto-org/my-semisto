@@ -43,24 +43,24 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
   def academy_vault
     @hub.ensure_default_poles!
     pole = @hub.poles.find_by!(canonical_key: "academy")
-    projet = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @user, pole: pole, featured: true, access: "invite_only")
-    projet.project_memberships.create!(user: @user)
-    projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    project = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @user, pole: pole, featured: true, access: "invite_only")
+    project.project_memberships.create!(user: @user)
+    project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
   end
 
   test "l'espace : les ressources partagées, puis les activités à venir et passées" do
     academy_vault
-    dossier = MySemisto::TrainerResources.new(@hub).ensure!(creator: @user)
+    folder = MySemisto::TrainerResources.new(@hub).ensure!(creator: @user)
     upload = Upload.new
     upload.file.attach(fixture_file_upload("sample.txt", "text/plain"))
-    Recording.compose!(bucket: dossier.bucket, creator: @user, parent: dossier, recordable: upload, title: "Modèle PowerPoint")
-    logos = Recording.compose!(bucket: dossier.bucket, creator: @user, parent: dossier, recordable: Vault.new, title: "Logos")
-    Recording.compose!(bucket: dossier.bucket, creator: @user, parent: logos, recordable: CloudLink.new(url: "https://drive.exemple.org/logos"), title: "Logos Semisto")
+    Recording.compose!(bucket: folder.bucket, creator: @user, parent: folder, recordable: upload, title: "Modèle PowerPoint")
+    logos = Recording.compose!(bucket: folder.bucket, creator: @user, parent: folder, recordable: Vault.new, title: "Logos")
+    Recording.compose!(bucket: folder.bucket, creator: @user, parent: logos, recordable: CloudLink.new(url: "https://drive.exemple.org/logos"), title: "Logos Semisto")
 
-    a_venir = former(create_activity("Taille fruitière", Date.new(2026, 11, 20), Date.new(2026, 11, 21), max_participants: 12))
-    add_session(a_venir, "Jour 1", Time.zone.local(2026, 11, 20, 9), location: "Ferme du Bois")
-    add_session(a_venir, "Jour 2", Time.zone.local(2026, 11, 21, 9))
-    inscrire(a_venir, "acompte@exemple.org", status: "confirmed")
+    upcoming = former(create_activity("Taille fruitière", Date.new(2026, 11, 20), Date.new(2026, 11, 21), max_participants: 12))
+    add_session(upcoming, "Jour 1", Time.zone.local(2026, 11, 20, 9), location: "Ferme du Bois")
+    add_session(upcoming, "Jour 2", Time.zone.local(2026, 11, 21, 9))
+    inscrire(upcoming, "acompte@exemple.org", status: "confirmed")
     former(create_activity("Greffer", Date.new(2026, 3, 1), Date.new(2026, 3, 1), academy_status: "done"))
     create_activity("Pas la mienne", Date.new(2026, 11, 20), Date.new(2026, 11, 20))
 
@@ -68,22 +68,22 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
     assert_response :success
     e = body["trainer_space"]
     assert_not e["several_hubs"]
-    ressources = e["resources"].sole
-    assert_equal "Hub #{@hub.name}", ressources["hub"]
-    assert_equal [ nil, "Logos" ], ressources["folders"].map { _1["title"] }
-    fichier, lien = ressources["folders"].map { _1["items"].sole }
-    assert_equal [ "Modèle PowerPoint", "file" ], fichier.values_at("name", "kind")
-    assert_match %r{\A/rails/active_storage/blobs/.+disposition=attachment}, fichier["href"]
-    assert_equal [ "Logos Semisto", "link", "https://drive.exemple.org/logos" ], lien.values_at("name", "kind", "href")
+    resources = e["resources"].sole
+    assert_equal "Hub #{@hub.name}", resources["hub"]
+    assert_equal [ nil, "Logos" ], resources["folders"].map { _1["title"] }
+    file, link = resources["folders"].map { _1["items"].sole }
+    assert_equal [ "Modèle PowerPoint", "file" ], file.values_at("name", "kind")
+    assert_match %r{\A/rails/active_storage/blobs/.+disposition=attachment}, file["href"]
+    assert_equal [ "Logos Semisto", "link", "https://drive.exemple.org/logos" ], link.values_at("name", "kind", "href")
 
     assert_equal %w[upcoming past], e["sections"].map { _1["key"] }
     assert_equal [ "À venir", "Passées" ], e["sections"].map { _1["label"] }
-    carte = e["sections"].first["activities"].sole
-    assert_equal "Taille fruitière", carte["name"]
-    assert_equal "confirmed", carte.dig("status", "key")
-    assert_equal [ "2 séances", "Ferme du Bois", "/app/member/trainer/#{a_venir.id}" ], carte.values_at("sessions", "place", "href")
-    assert_match(/20.*21 nov\. 2026/, carte["dates"])
-    assert_equal "1 participant·e confirmé·e", carte["confirmed"]
+    card = e["sections"].first["activities"].sole
+    assert_equal "Taille fruitière", card["name"]
+    assert_equal "confirmed", card.dig("status", "key")
+    assert_equal [ "2 séances", "Ferme du Bois", "/app/member/trainer/#{upcoming.id}" ], card.values_at("sessions", "place", "href")
+    assert_match(/20.*21 nov\. 2026/, card["dates"])
+    assert_equal "1 participant·e confirmé·e", card["confirmed"]
     assert_equal [ "Greffer" ], e["sections"].last["activities"].map { _1["name"] }
     assert_not_includes response.body, "Pas la mienne"
   end
@@ -95,7 +95,7 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
     former(create_activity("Taille fruitière", Date.new(2026, 11, 20), Date.new(2026, 11, 21)))
     former(create_activity("Annulée à venir", Date.new(2026, 12, 1), Date.new(2026, 12, 1), academy_status: "cancelled"))
     former(create_activity("Annulée passée", Date.new(2026, 3, 1), Date.new(2026, 3, 1), academy_status: "cancelled"))
-    archivee = former(create_activity("Archivée à venir", Date.new(2027, 5, 10), Date.new(2027, 5, 14), academy_status: "planned", status: "archived"))
+    archived = former(create_activity("Archivée à venir", Date.new(2027, 5, 10), Date.new(2027, 5, 14), academy_status: "planned", status: "archived"))
     former(create_activity("Archivée passée", Date.new(2026, 3, 1), Date.new(2026, 3, 1), academy_status: "done", status: "archived"))
 
     get "/api/v1/my/trainer"
@@ -103,7 +103,7 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
     sections = body["trainer_space"]["sections"].to_h { [ _1["key"], _1["activities"].map { |a| a["name"] } ] }
     assert_equal({ "upcoming" => [ "Taille fruitière" ], "past" => [ "Archivée passée" ] }, sections)
 
-    get "/api/v1/my/trainer/#{archivee.id}"
+    get "/api/v1/my/trainer/#{archived.id}"
     assert_response :success
     assert_equal({ "key" => "archived", "label" => "Archivée", "color" => "#a89f92" }, body["trainer_activity"]["status"])
   end
@@ -123,22 +123,22 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
     assert_response :success
     p = body["trainer_activity"]
     assert_equal [ "Taille fruitière", nil, nil ], p.values_at("name", "experience_href", "dates")
-    premiere, annulee = p["sessions"]
-    assert_match(/\AVendredi 20 novembre 2026, /, premiere["line"])
-    assert_equal [ "Les outils", false, "https://photos.exemple.org/j1", "https://photos.exemple.org/j1" ], premiere.values_at("title", "cancelled", "album_url", "album_input")
-    assert_equal [ nil, true, nil, nil ], annulee.values_at("title", "cancelled", "album_url", "album_input"), "le titre égal au nom de l'activité se tait"
+    first, cancelled = p["sessions"]
+    assert_match(/\AVendredi 20 novembre 2026, /, first["line"])
+    assert_equal [ "Les outils", false, "https://photos.exemple.org/j1", "https://photos.exemple.org/j1" ], first.values_at("title", "cancelled", "album_url", "album_input")
+    assert_equal [ nil, true, nil, nil ], cancelled.values_at("title", "cancelled", "album_url", "album_input"), "le titre égal au nom de l'activité se tait"
     assert_equal [ "Ferme du Bois" ], p["places"]
     # Une activité gratuite : aucune inscription n'attend d'acompte (`Academio::SeatCounts`).
     assert_equal "2 participant·es confirmé·es", p.dig("seats", "confirmed")
     assert_equal "sur 12 places", p.dig("seats", "capacity")
     assert_nil p.dig("seats", "awaiting")
     assert_empty p["general_documents"]
-    bloc = p["session_documents"].sole
-    assert_equal j1.id, bloc["session_id"]
-    assert_match(/\ADocuments de la séance · Vendredi 20 novembre 2026/, bloc["label"])
-    assert_equal [ doc.recording.id ], bloc["documents"].map { _1["id"] }
+    block = p["session_documents"].sole
+    assert_equal j1.id, block["session_id"]
+    assert_match(/\ADocuments de la séance · Vendredi 20 novembre 2026/, block["label"])
+    assert_equal [ doc.recording.id ], block["documents"].map { _1["id"] }
     assert_not p["documents_empty"]
-    assert_equal [ j1.id ], p.dig("trainer_tools", "sessions").map { _1["id"] } - [ annulee["id"] ]
+    assert_equal [ j1.id ], p.dig("trainer_tools", "sessions").map { _1["id"] } - [ cancelled["id"] ]
     assert_nil p["cannot_upload"]
   end
 
@@ -159,8 +159,8 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
     assert_equal "not_a_trainer", body.dig("error", "code")
 
     former(create_activity("Taille", Date.new(2026, 11, 20), Date.new(2026, 11, 20)))
-    autre = create_activity("Pas la mienne", Date.new(2026, 11, 20), Date.new(2026, 11, 20))
-    get "/api/v1/my/trainer/#{autre.id}"
+    other = create_activity("Pas la mienne", Date.new(2026, 11, 20), Date.new(2026, 11, 20))
+    get "/api/v1/my/trainer/#{other.id}"
     assert_response :not_found
 
     @member.member_enrollments.destroy_all
@@ -168,9 +168,9 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "not_a_member", body.dig("error", "code")
 
-    jeton = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    token = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
     reset!
-    get "/api/v1/my/trainer", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    get "/api/v1/my/trainer", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_equal "insufficient_scope", body.dig("error", "code")
   end

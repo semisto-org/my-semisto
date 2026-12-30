@@ -106,20 +106,20 @@ class Transaction::Propositions
 
     @memo ||= {}
     @memo[tx.id] ||= begin
-      texte = Texte.new([ tx.counterpart, tx.memo ].compact.join(" "))
-      montant = tx.amount_cents.abs
-      proches = ->(pieces) { pieces.select { (_1.total_incl_vat_cents - montant).abs.between?(1, tolerance(montant)) } }
+      text = Texte.new([ tx.counterpart, tx.memo ].compact.join(" "))
+      amount = tx.amount_cents.abs
+      near = ->(records) { records.select { (_1.total_incl_vat_cents - amount).abs.between?(1, tolerance(amount)) } }
       candidates = if tx.debit?
-        (@expenses[montant] || []).map { depense(_1, tx, texte) } +
-          (@claims[montant] || []).map { note_km(_1, tx, texte) } +
-          @declarations.select { _1.balance_cents == montant }.map { declaration(_1, tx, texte) } +
-          proches.(@a_regler_depenses).map { depense(_1, tx, texte) }
+        (@expenses[amount] || []).map { depense(_1, tx, text) } +
+          (@claims[amount] || []).map { note_km(_1, tx, text) } +
+          @declarations.select { _1.balance_cents == amount }.map { declaration(_1, tx, text) } +
+          near.(@a_regler_depenses).map { depense(_1, tx, text) }
       else
-        (@revenues[montant] || []).map { recette(_1, tx, texte) } +
-          (@payments[montant] || []).map { paiement(_1, tx, texte) } +
-          @declarations.select { -_1.balance_cents == montant }.map { declaration(_1, tx, texte) } +
-          proches.(@a_regler_recettes).map { recette(_1, tx, texte) } +
-          @inscriptions.filter_map { |participant, du| inscription(participant, du, tx, texte) }
+        (@revenues[amount] || []).map { recette(_1, tx, text) } +
+          (@payments[amount] || []).map { paiement(_1, tx, text) } +
+          @declarations.select { -_1.balance_cents == amount }.map { declaration(_1, tx, text) } +
+          near.(@a_regler_recettes).map { recette(_1, tx, text) } +
+          @inscriptions.filter_map { |participant, du| inscription(participant, du, tx, text) }
       end
       candidates.compact.sort_by { [ -_1.score, _1.ecart_jours || 99_999, -_1.record.id ] }
     end
@@ -128,19 +128,19 @@ class Transaction::Propositions
   # La proposition à rapprocher d'un geste (Entrée, « prêts en un clic ») : la
   # meilleure si elle est sûre, ou si elle est probable et SEULE à l'être.
   def evidente(tx)
-    meilleure, suivante = pour(tx).reject(&:approchante?).first(2)
-    return nil unless meilleure && !meilleure.faible?
-    return meilleure if meilleure.sur? && (suivante.nil? || !suivante.sur?)
-    meilleure if suivante.nil? || suivante.faible?
+    best, following = pour(tx).reject(&:approchante?).first(2)
+    return nil unless best && !best.faible?
+    return best if best.sur? && (following.nil? || !following.sur?)
+    best if following.nil? || following.faible?
   end
 
   private
 
-  def pool(klass, montants = nil)
+  def pool(klass, amounts = nil)
     taken = Transaction.where(reconciled_document_type: klass.name).where.not(reconciled_document_id: nil)
                        .select(:reconciled_document_id)
     scope = klass.where(hub_id: @hub.id, cash_transaction_id: nil).where.not(id: taken)
-    montants ? scope.where(total_incl_vat_cents: montants) : scope
+    amounts ? scope.where(total_incl_vat_cents: amounts) : scope
   end
 
   # Les inscriptions vivantes du hub (deux ans d'historique) qui doivent encore
@@ -158,10 +158,10 @@ class Transaction::Propositions
 
   # L'écart de montant qu'une pièce approchante peut avoir : 10 %, au moins 20 €.
   # (jamais plus de la moitié du mouvement : 7,50 € de frais ne cherchent pas 27 €).
-  def tolerance(montant) = [ [ montant / 10, 2_000 ].max, montant / 2 ].min
+  def tolerance(amount) = [ [ amount / 10, 2_000 ].max, amount / 2 ].min
 
-  def depense(e, tx, texte)
-    noter(:expense, e, tx, texte,
+  def depense(e, tx, text)
+    noter(:expense, e, tx, text,
           titre: e.name.presence || "–", montant: e.total_incl_vat_cents,
           date: e.invoice_date || e.created_at.to_date,
           tiers: e.supplier_contact&.display_name.presence || e.supplier.presence,
@@ -172,8 +172,8 @@ class Transaction::Propositions
           statut: I18n.t("administratio.reconciliation.statut.expense.#{e.status}", default: e.status))
   end
 
-  def recette(r, tx, texte)
-    noter(:revenue, r, tx, texte,
+  def recette(r, tx, text)
+    noter(:revenue, r, tx, text,
           titre: r.name.presence || "–", montant: r.total_incl_vat_cents,
           date: r.date || r.created_at.to_date,
           tiers: r.contact&.display_name.presence || r.shop_sale&.customer_label.presence,
@@ -184,8 +184,8 @@ class Transaction::Propositions
           statut: I18n.t("administratio.reconciliation.statut.revenue.#{r.status}", default: r.status))
   end
 
-  def note_km(claim, tx, texte)
-    noter(:km, claim, tx, texte,
+  def note_km(claim, tx, text)
+    noter(:km, claim, tx, text,
           titre: "#{claim.reference} · #{claim.period}",
           date: (claim.decided_at || claim.created_at).to_date,
           tiers: claim.requester_name.presence,
@@ -195,8 +195,8 @@ class Transaction::Propositions
           bonus: [ 10, I18n.t("administratio.reconciliation.raison.km") ])
   end
 
-  def paiement(payment, tx, texte)
-    noter(:payment, payment, tx, texte,
+  def paiement(payment, tx, text)
+    noter(:payment, payment, tx, text,
           titre: payment.description,
           date: payment.created_at.to_date,
           tiers: payment.payer_name.presence,
@@ -209,36 +209,36 @@ class Transaction::Propositions
   # Une inscription qui doit au moins le montant reçu, reliée par le NOM de la
   # personne. Un paiement en attente du même montant la représente déjà (famille
   # « paiement ») : pas de doublon.
-  def inscription(participant, du, tx, texte)
-    montant = tx.amount_cents
-    return nil if montant > du
-    return nil if participant.payments.any? { _1.status == "pending" && _1.amount_cents == montant }
+  def inscription(participant, du, tx, text)
+    amount = tx.amount_cents
+    return nil if amount > du
+    return nil if participant.payments.any? { _1.status == "pending" && _1.amount_cents == amount }
 
-    partiel = montant < du
+    partial = amount < du
     session = participant.bucket&.name.to_s
-    nom = participant.contact&.nom_civil.presence
+    name = participant.contact&.nom_civil.presence
     # Prénom ET nom retrouvés : sinon (un seul mot commun, un nom mal orthographié),
     # la piste reste « probable » : deux inscrit·es peuvent partager un prénom.
-    nom_complet = (Texte.new(nom.to_s).mots - texte.mots).empty?
-    noter(:inscription, participant, tx, texte,
+    full_name = (Texte.new(name.to_s).mots - text.mots).empty?
+    noter(:inscription, participant, tx, text,
           titre: session.presence || "Sans session",
           date: nil,
-          tiers: nom,
+          tiers: name,
           reference: nil,
           mots: session,
           statut: I18n.t("administratio.reconciliation.statut.inscription", du: eur(du)),
-          bonus: [ 10, I18n.t("administratio.reconciliation.raison.#{partiel ? :inscription_partielle : :inscription_solde}",
-                              reste: eur(du - montant)) ],
+          bonus: [ 10, I18n.t("administratio.reconciliation.raison.#{partial ? :inscription_partielle : :inscription_solde}",
+                              reste: eur(du - amount)) ],
           exige_tiers: true,
-          plafond: partiel || !nom_complet ? SUR - 1 : nil)
+          plafond: partial || !full_name ? SUR - 1 : nil)
   end
 
   def eur(cents) = ActiveSupport::NumberHelper.number_to_currency(cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")
 
   # Le paiement d'une déclaration tombe autour de son échéance (le 25 du mois qui
   # suit le trimestre) ; la communication de l'État porte rarement plus que « TVA ».
-  def declaration(d, tx, texte)
-    noter(:vat_declaration, d, tx, texte,
+  def declaration(d, tx, text)
+    noter(:vat_declaration, d, tx, text,
           titre: d.piece_reference,
           date: d.due_on,
           tiers: nil,
@@ -248,20 +248,20 @@ class Transaction::Propositions
           bonus: [ 10, I18n.t("administratio.reconciliation.raison.vat_declaration") ])
   end
 
-  def noter(kind, record, tx, texte, titre:, date:, tiers:, reference:, mots:, statut:, montant: nil,
+  def noter(kind, record, tx, text, titre:, date:, tiers:, reference:, mots:, statut:, montant: nil,
             solde: nil, especes: false, bonus: nil, exige_tiers: false, plafond: nil)
-    t = ->(cle, **vars) { I18n.t("administratio.reconciliation.raison.#{cle}", **vars) }
+    t = ->(key, **vars) { I18n.t("administratio.reconciliation.raison.#{key}", **vars) }
     montant ||= tx.amount_cents.abs
-    ecart_cents = montant - tx.amount_cents.abs
-    score = ecart_cents.zero? ? BASE : 10
-    raisons = [ ecart_cents.zero? ? t.(:montant) : t.(:montant_proche) ]
-    alertes = []
+    gap_cents = montant - tx.amount_cents.abs
+    score = gap_cents.zero? ? BASE : 10
+    reasons = [ gap_cents.zero? ? t.(:montant) : t.(:montant_proche) ]
+    alerts = []
 
-    ecart = date ? (tx.date - date).to_i.abs : nil
-    if ecart
+    gap = date ? (tx.date - date).to_i.abs : nil
+    if gap
       # L'écart se lit déjà à côté de la date de la pièce : il pèse dans le score
       # sans répéter une pastille.
-      score += case ecart
+      score += case gap
       when 0..3 then 30
       when 4..10 then 22
       when 11..31 then 12
@@ -271,31 +271,31 @@ class Transaction::Propositions
       end
     end
 
-    reference_lue = reference && texte.contient_reference?(reference)
-    if reference_lue
+    reference_read = reference && text.contient_reference?(reference)
+    if reference_read
       score += 45
-      raisons << t.(:reference, reference: reference)
+      reasons << t.(:reference, reference: reference)
     end
 
-    tiers_mots = Texte.new(tiers.to_s).mots
-    meme_tiers = tiers_mots.any? && texte.partage?(tiers_mots)
-    if meme_tiers
+    word_third_party = Texte.new(tiers.to_s).mots
+    same_third_party = word_third_party.any? && text.partage?(word_third_party)
+    if same_third_party
       score += 30
-      raisons << t.(:tiers)
+      reasons << t.(:tiers)
     end
     # Un autre montant ne se propose que si quelque chose RELIE la pièce au mouvement.
-    return nil unless ecart_cents.zero? || reference_lue || meme_tiers
-    return nil if exige_tiers && !meme_tiers
+    return nil unless gap_cents.zero? || reference_read || same_third_party
+    return nil if exige_tiers && !same_third_party
 
-    communs = (Texte.new(mots.to_s).mots - tiers_mots) & texte.mots
-    if communs.any?
-      score += communs.size >= 2 ? 25 : 15
-      raisons << t.(:mots, mots: communs.first(2).join(", "))
+    shared = (Texte.new(mots.to_s).mots - word_third_party) & text.mots
+    if shared.any?
+      score += shared.size >= 2 ? 25 : 15
+      reasons << t.(:mots, mots: shared.first(2).join(", "))
     end
 
     if bonus
       score += bonus.first
-      raisons << bonus.last
+      reasons << bonus.last
     end
 
     if solde
@@ -303,20 +303,20 @@ class Transaction::Propositions
         score += 5
       else
         score -= 20
-        alertes << I18n.t("administratio.reconciliation.alerte.#{kind == :expense ? :deja_payee : :deja_encaissee}",
+        alerts << I18n.t("administratio.reconciliation.alerte.#{kind == :expense ? :deja_payee : :deja_encaissee}",
                           date: solde.strftime("%d/%m/%Y"))
       end
     end
 
     if especes
       score -= 35
-      alertes << I18n.t("administratio.reconciliation.alerte.especes")
+      alerts << I18n.t("administratio.reconciliation.alerte.especes")
     end
 
-    score = [ score, SUR - 1 ].min unless ecart_cents.zero?
+    score = [ score, SUR - 1 ].min unless gap_cents.zero?
     score = [ score, plafond ].min if plafond
-    Proposition.new(kind:, record:, titre:, date:, ecart_jours: ecart, tiers:, reference:, statut:,
-                    montant_cents: montant, ecart_cents:, raisons:, alertes:, score:)
+    Proposition.new(kind:, record:, titre:, date:, ecart_jours: gap, tiers:, reference:, statut:,
+                    montant_cents: montant, ecart_cents: gap_cents, raisons: reasons, alertes: alerts, score:)
   end
 
   # Un texte réduit à ce qui compte pour comparer : minuscules, sans accents,
@@ -324,17 +324,17 @@ class Transaction::Propositions
   class Texte
     attr_reader :mots
 
-    def initialize(brut)
-      @plat = I18n.transliterate(brut.to_s).downcase
+    def initialize(raw)
+      @plat = I18n.transliterate(raw.to_s).downcase
       @compact = @plat.gsub(/[^a-z0-9]/, "")
       @mots = @plat.scan(/[a-z0-9]+/).select { |m| m.match?(/\A\d+\z/) ? m.size >= 4 : m.size >= 3 }
                    .reject { MOTS_VIDES.include?(_1) }.uniq
     end
 
     # Un mot du tiers (au moins quatre lettres, ou deux mots plus courts) retrouvé.
-    def partage?(autres)
-      communs = autres & @mots
-      communs.any? { _1.size >= 4 } || communs.size >= 2
+    def partage?(other)
+      shared = other & @mots
+      shared.any? { _1.size >= 4 } || shared.size >= 2
     end
 
     # La référence, débarrassée de sa ponctuation, apparaît dans la communication.

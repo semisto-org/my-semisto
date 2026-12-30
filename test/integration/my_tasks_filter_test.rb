@@ -59,8 +59,8 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
   # « À suivre » est sur le même écran : la laisser hors du filtre laisserait
   # des lignes sans rapport au milieu d'un écran qu'on vient de réduire.
   test "« À suivre » se filtre avec le reste" do
-    choisie = tache("Poser la clôture", @user)
-    patch toggle_up_next_path(choisie)
+    chosen = tache("Poser la clôture", @user)
+    patch toggle_up_next_path(chosen)
 
     get my_tasks_path, params: { ancienne: 1, q: "greffons" }
     assert_select "[data-testid=up-next-item]", 0
@@ -97,12 +97,12 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
 
   private
 
-  def tache(titre, personne)
+  def tache(title, person)
     recording = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
-                                   recordable: Todo.new, title: titre)
-    Current.set(user: @user) { recording.recordable.assignees << personne }
+                                   recordable: Todo.new, title: title)
+    Current.set(user: @user) { recording.recordable.assignees << person }
     recording
   end
 
-  def confier(titre, personne) = tache(titre, personne)
+  def confier(title, person) = tache(title, person)
 end

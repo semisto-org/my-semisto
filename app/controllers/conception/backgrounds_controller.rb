@@ -44,9 +44,9 @@ module Conception
       design = background.concept.bucket
       return unless ensure_editor!(design.id)
 
-      if (pose = params[:pose]).present?
-        background.update_pose!(scale: pose[:scale], dx: pose[:dx], dy: pose[:dy],
-                                rotation: pose[:rotation])
+      if (set = params[:pose]).present?
+        background.update_pose!(scale: set[:scale], dx: set[:dx], dy: set[:dy],
+                                rotation: set[:rotation])
         broadcast_conception_change!(design.id)
         return render json: { pose: background.pose_state, rotation: background.rotation.to_f,
                               transform: background.svg_transform }, status: :ok

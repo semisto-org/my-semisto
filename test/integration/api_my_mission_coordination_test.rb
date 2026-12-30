@@ -39,18 +39,18 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def code = json.dig("error", "code")
 
-  def call(verbe, chemin, user, params = {})
+  def call(verb, path, user, params = {})
     sign_in_as user
-    send(verbe, "/api/v1/my/missions#{chemin}", params: params, headers: ORIGINE.dup, as: :json)
+    send(verb, "/api/v1/my/missions#{path}", params: params, headers: ORIGINE.dup, as: :json)
   end
 
   def bearer(user)
     ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}", scopes: %w[projecto])
   end
 
-  def with_token(verbe, chemin, user, params = {})
+  def with_token(verb, path, user, params = {})
     reset!
-    send(verbe, "/api/v1/my/missions#{chemin}", params: params, headers: { "Authorization" => "Bearer #{bearer(user).raw_token}" }, as: :json)
+    send(verb, "/api/v1/my/missions#{path}", params: params, headers: { "Authorization" => "Bearer #{bearer(user).raw_token}" }, as: :json)
   end
 
   def impersonate!(superadmin, target)
@@ -122,35 +122,35 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
   end
 
   test "un admin corrige une mission : les listes envoyées remplacent les listes ; une ligne garde son id" do
-    garde = @mission.outcomes.create!(title: "Un inventaire par mois")
+    guard = @mission.outcomes.create!(title: "Un inventaire par mois")
     @mission.outcomes.create!(title: "À retirer")
     call(:get, "/#{@mission.id}/form", @admin_user)
     assert_equal [ "Un inventaire par mois", "À retirer" ], json.dig("mission_form", "mission", "outcomes").map { _1["title"] }
 
     call(:patch, "/#{@mission.id}", @admin_user, mission: {
       title: "Tenir la grainothèque en 2027", hours_envelope: "8",
-      outcomes: [ { id: garde.id, title: "Un inventaire par mois", achieved: true }, { title: "Un atelier de tri" } ]
+      outcomes: [ { id: guard.id, title: "Un inventaire par mois", achieved: true }, { title: "Un atelier de tri" } ]
     })
     assert_response :success
     @mission.reload
     assert_equal [ "Tenir la grainothèque en 2027", 8 ], [ @mission.title, @mission.hours_envelope ]
     assert_equal [ "Un inventaire par mois", "Un atelier de tri" ], @mission.outcomes.order(:position).map(&:title)
-    assert garde.reload.achieved?
+    assert guard.reload.achieved?
     assert_equal "La mission est à jour.", json["notice"]
   end
 
   test "un jeton ne crée ni ne corrige une mission : l'écran seul (enveloppe et référent restent)" do
-    avant = [ @mission.hours_envelope, @mission.referent_id ]
+    before = [ @mission.hours_envelope, @mission.referent_id ]
     with_token(:patch, "/#{@mission.id}", @admin_user, mission: { hours_envelope: 99 })
     assert_response :forbidden
     assert_equal "screen_only", code
-    assert_equal avant, [ @mission.reload.hours_envelope, @mission.referent_id ]
+    assert_equal before, [ @mission.reload.hours_envelope, @mission.referent_id ]
 
-    compte = Mission.count
+    account = Mission.count
     with_token(:post, "", @admin_user, mission: { title: "Par jeton" })
     assert_response :forbidden
     assert_equal "screen_only", code
-    assert_equal compte, Mission.count
+    assert_equal account, Mission.count
   end
 
   # ── Accepter ou décliner une idée ────────────────────────────────────────
@@ -160,31 +160,31 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
   end
 
   test "un admin accepte une idée : elle devient une mission à pourvoir, sa personne est prévenue" do
-    idee = idee!
-    assert_enqueued_email_with MissionMailer, :proposal_accepted, args: ->(args) { args.first == idee } do
-      call(:post, "/#{idee.id}/accept", @admin_user, note: "Super idée")
+    idea = idee!
+    assert_enqueued_email_with MissionMailer, :proposal_accepted, args: ->(args) { args.first == idea } do
+      call(:post, "/#{idea.id}/accept", @admin_user, note: "Super idée")
     end
     assert_response :success
-    assert_equal [ "open", "Super idée" ], [ idee.reload.status, idee.decision_note ]
-    call(:post, "/#{idee.id}/accept", @admin_user)
+    assert_equal [ "open", "Super idée" ], [ idea.reload.status, idea.decision_note ]
+    call(:post, "/#{idea.id}/accept", @admin_user)
     assert_response :unprocessable_content
     assert_equal "not_a_proposal", code
   end
 
   test "un admin décline une idée avec un mot ; un membre ne tranche pas ; un jeton non plus" do
-    idee = idee!
-    call(:post, "/#{idee.id}/decline", @user)
+    idea = idee!
+    call(:post, "/#{idea.id}/decline", @user)
     assert_response :not_found
-    with_token(:post, "/#{idee.id}/decline", @admin_user)
+    with_token(:post, "/#{idea.id}/decline", @admin_user)
     assert_response :forbidden
     assert_equal "screen_only", code
-    assert idee.reload.proposed?
+    assert idea.reload.proposed?
 
-    assert_enqueued_email_with MissionMailer, :proposal_declined, args: ->(args) { args.first == idee } do
-      call(:post, "/#{idee.id}/decline", @admin_user, note: "Pas cette année")
+    assert_enqueued_email_with MissionMailer, :proposal_declined, args: ->(args) { args.first == idea } do
+      call(:post, "/#{idea.id}/decline", @admin_user, note: "Pas cette année")
     end
     assert_response :success
-    assert_equal [ "archived", "Pas cette année" ], [ idee.reload.status, idee.decision_note ]
+    assert_equal [ "archived", "Pas cette année" ], [ idea.reload.status, idea.decision_note ]
   end
 
   # ── L'équipe ─────────────────────────────────────────────────────────────
@@ -235,10 +235,10 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal 0, @mission.assignments.count
 
-    projet = Project.create!(hub: @hub, name: "Grainothèque", kind: "circle", creator: @admin_user)
-    call(:post, "/#{@mission.id}/project", @admin_user, project_id: projet.id)
+    project = Project.create!(hub: @hub, name: "Grainothèque", kind: "circle", creator: @admin_user)
+    call(:post, "/#{@mission.id}/project", @admin_user, project_id: project.id)
     assert_response :success
-    assert_equal projet, @mission.reload.project
+    assert_equal project, @mission.reload.project
     call(:post, "/#{@mission.id}/project", @admin_user, project_id: 0)
     assert_response :unprocessable_content
     assert_equal "project_missing", code
@@ -252,8 +252,8 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     assert_equal 0, @mission.assignments.count
 
     other = Hub.create!(name: "Autre hub", slug: "autre-hub-#{SecureRandom.hex(2)}")
-    chez_eux = Mission.create!(hub: other, title: "Ailleurs", places: 1, duration_kind: "role")
-    call(:get, "/#{chez_eux.id}/team", @admin_user)
+    at_them = Mission.create!(hub: other, title: "Ailleurs", places: 1, duration_kind: "role")
+    call(:get, "/#{at_them.id}/team", @admin_user)
     assert_response :not_found, "aucune fuite entre hubs"
 
     @mission.assignments.create!(member: @member, assigned_by: @admin)
@@ -327,12 +327,12 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     assert_equal "screen_only", code
     assert_equal "pending", flag.reload.status
 
-    autre = User.create!(full_name: "Noa Voisine", email_address: "noa@exemple.org", password: "password123noa")
-    @hub.memberships.create!(user: autre, role: "member")
-    unless autre.member.asbl_member?
-      MemberEnrollment.create!(member: autre.member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
+    other = User.create!(full_name: "Noa Voisine", email_address: "noa@exemple.org", password: "password123noa")
+    @hub.memberships.create!(user: other, role: "member")
+    unless other.member.asbl_member?
+      MemberEnrollment.create!(member: other.member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
     end
-    call(:post, "/#{@mission.id}/flags/#{flag.id}/clear", autre)
+    call(:post, "/#{@mission.id}/flags/#{flag.id}/clear", other)
     assert_response :not_found
   end
 

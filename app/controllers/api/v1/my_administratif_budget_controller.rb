@@ -78,10 +78,10 @@ module Api
       def ajouter_ligne
         attrs = attributs_ligne(montant_exige: true)
         return if performed?
-        ligne = @budget.lines.build(attrs)
-        ligne.position = @budget.lines.maximum(:position).to_i + 1
-        ligne.save!
-        repondre(t("line_added"), ligne: ligne.id)
+        row = @budget.lines.build(attrs)
+        row.position = @budget.lines.maximum(:position).to_i + 1
+        row.save!
+        repondre(t("line_added"), ligne: row.id)
       end
 
       # PATCH /my/administration/budget/lines/:id {montant, sens, pole_id, categorie} : les clés envoyées.
@@ -100,7 +100,7 @@ module Api
 
       private
 
-      def t(cle, **) = I18n.t("administratio.budgets.#{cle}", **)
+      def t(key, **) = I18n.t("administratio.budgets.#{key}", **)
 
       def set_budget = @budget = current_hub.budgets.includes(:structure).find(params[:id])
 
@@ -113,8 +113,8 @@ module Api
       # l'échéancier) quand elle est valable, sinon l'exercice regardé, sinon
       # l'année en cours (comme `set_budget` en v1).
       def annee_du_budget
-        annee = params[:year].to_i
-        annee.between?(2001, 2199) ? annee : (exercice_demande || Date.current.year)
+        year = params[:year].to_i
+        year.between?(2001, 2199) ? year : (exercice_demande || Date.current.year)
       end
 
       # Seules les clés envoyées changent. Le montant se lit comme partout

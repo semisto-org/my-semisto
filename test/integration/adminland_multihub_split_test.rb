@@ -50,10 +50,10 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
   test "aucune ancienne adresse d'Adminland ne renvoie 404" do
     connecte @admin
-    ANCIENNES.each do |ancienne, nouvelle|
-      get ancienne
-      assert_response :moved_permanently, "#{ancienne} devrait rediriger en 301"
-      assert_redirected_to nouvelle
+    ANCIENNES.each do |former, new|
+      get former
+      assert_response :moved_permanently, "#{former} devrait rediriger en 301"
+      assert_redirected_to new
     end
   end
 
@@ -63,10 +63,10 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
       "/hub_settings/nova_usage" => "/app/hub/settings/nova-usage",
       "/adminland/nova_usage" => "/app/hub/settings/nova-usage",
       "/adminland/nova_usage?start_date=2026-11-01&end_date=2026-11-30" => "/app/hub/settings/nova-usage?start_date=2026-11-01&end_date=2026-11-30"
-    }.each do |ancienne, nouvelle|
-      get ancienne
-      assert_response :moved_permanently, ancienne
-      assert_redirected_to nouvelle
+    }.each do |former, new|
+      get former
+      assert_response :moved_permanently, former
+      assert_redirected_to new
     end
   end
 
@@ -74,24 +74,24 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
   test "un membre non admin est refoulé de CHAQUE écran descendu" do
     connecte @membre
-    ecrans_descendus.each do |chemin|
-      get chemin
-      assert_response :redirect, "#{chemin} : un non-admin ne doit pas entrer"
-      assert_redirected_to root_path, chemin
+    ecrans_descendus.each do |path|
+      get path
+      assert_response :redirect, "#{path} : un non-admin ne doit pas entrer"
+      assert_redirected_to root_path, path
     end
   end
 
   test "un membre non admin reste refoulé d'Adminland" do
     connecte @membre
-    [ adminland_root_path, adminland_nova_usage_path, adminland_new_people_merge_path ].each do |chemin|
-      get chemin
-      assert_response :redirect, chemin
+    [ adminland_root_path, adminland_nova_usage_path, adminland_new_people_merge_path ].each do |path|
+      get path
+      assert_response :redirect, path
     end
   end
 
   test "l'isolation tient : un admin ne voit que le hub COURANT" do
-    etranger = Project.create!(hub: @autre_hub, name: "Projet catalan", kind: "circle", creator: @admin)
-    ici = Project.create!(hub: @hub, name: "Projet wallon", kind: "circle", creator: @admin)
+    foreign = Project.create!(hub: @autre_hub, name: "Projet catalan", kind: "circle", creator: @admin)
+    here = Project.create!(hub: @hub, name: "Projet wallon", kind: "circle", creator: @admin)
     Membership.find_or_create_by!(user: @admin, hub: @autre_hub) { |m| m.role = "admin" }
 
     connecte @admin, @hub
@@ -99,9 +99,9 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/hub/settings/projects"
     assert_response :success
     p = JSON.parse(response.body)["hub_reglages_projets"]
-    noms = (p["ouverts"] + p["invitation"] + p["archives"]).map { |x| x["nom"] }
-    assert_includes noms, ici.name
-    assert_not_includes noms, etranger.name, "aucune donnée d'un autre hub ne fuit"
+    names = (p["ouverts"] + p["invitation"] + p["archives"]).map { |x| x["nom"] }
+    assert_includes names, here.name
+    assert_not_includes names, foreign.name, "aucune donnée d'un autre hub ne fuit"
   end
 
   # ── Le tri, et les liens ───────────────────────────────────────────────────
@@ -128,8 +128,8 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
       "hub-settings-tools-link" => "/app/hub/settings/tools",
       "hub-settings-reassign-link" => "/app/hub/settings/reassign",
       "hub-settings-exports-link" => "/app/hub/settings/exports",
-      "hub-settings-groups-link" => "/app/hub/settings/groups" }.each do |repere, chemin|
-      assert_select "[data-testid=#{repere}][href=?]", chemin, 1, repere
+      "hub-settings-groups-link" => "/app/hub/settings/groups" }.each do |landmark, path|
+      assert_select "[data-testid=#{landmark}][href=?]", path, 1, landmark
     end
     # …et plus vers la conso Nova, qui est montée.
     assert_select "a[href=?]", adminland_nova_usage_path, 0
@@ -137,7 +137,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
   test "aucun lien de l'interface ne pointe vers une route disparue" do
     connecte @admin
-    disparues = %w[/adminland/trash /adminland/projects /adminland/templates
+    gone = %w[/adminland/trash /adminland/projects /adminland/templates
                    /adminland/todolist_templates /adminland/tool_names
                    /adminland/message_categories /adminland/reassignments/new
                    /adminland/exports /adminland/groups /hub_settings/nova_usage]
@@ -145,8 +145,8 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
     [ root_path(ancienne: 1), hub_settings_root_path(ancienne: 1) ].each do |page|
       get page
       assert_response :success
-      disparues.each do |morte|
-        assert_select "a[href=?]", morte, 0, "#{page} pointe encore vers #{morte}"
+      gone.each do |dead|
+        assert_select "a[href=?]", dead, 0, "#{page} pointe encore vers #{dead}"
       end
     end
   end
@@ -155,10 +155,10 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
   test "le critère de tri est écrit dans les deux BaseController" do
     [ "app/controllers/adminland/base_controller.rb",
-      "app/controllers/hub_settings/base_controller.rb" ].each do |chemin|
-      src = Rails.root.join(chemin).read
-      assert_match(/UN hub/, src, "#{chemin} : le critère de tri n'y est pas écrit")
-      assert_match(/hubs/, src, chemin)
+      "app/controllers/hub_settings/base_controller.rb" ].each do |path|
+      src = Rails.root.join(path).read
+      assert_match(/UN hub/, src, "#{path} : le critère de tri n'y est pas écrit")
+      assert_match(/hubs/, src, path)
     end
   end
 

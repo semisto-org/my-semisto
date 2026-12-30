@@ -13,27 +13,27 @@ class ClientListingTest < ActiveSupport::TestCase
     @francais = @hub.contacts.create!(kind: "organisation", organisation_name: "SARL Lyon", vat_number: "FR12345678901")
     @particulier = @hub.contacts.create!(kind: "person", first_name: "Paule", last_name: "Essai")
 
-    recette = ->(contact, ht, rate, date: Date.new(2025, 5, 10), **extra) do
+    revenue = ->(contact, ht, rate, date: Date.new(2025, 5, 10), **extra) do
       @hub.revenues.create!(name: "Prestation #{contact&.display_name}", amount_excl_vat_euros: ht.to_s, vat_rate: rate,
                             status: "received", date: date, contact: contact, structure: @structure, **extra)
     end
-    recette.(@commune, 1000, "21")
-    recette.(@commune, 200, "6")
-    recette.(@commune, 500, "exempt")                       # article 44 : hors listing
-    recette.(@commune, 40, "exempt", legal_rubric: "cotisations")
-    recette.(@commune, 9999, "21", date: Date.new(2026, 1, 5)) # autre année
-    recette.(@ferme, 200, "21")                              # sous le seuil de 250 €
-    recette.(@asso, 300, "21")                               # à compléter
-    recette.(@francais, 800, "intracom")                     # pas un client belge
-    recette.(@particulier, 400, "21")                        # un particulier
+    revenue.(@commune, 1000, "21")
+    revenue.(@commune, 200, "6")
+    revenue.(@commune, 500, "exempt")                       # article 44 : hors listing
+    revenue.(@commune, 40, "exempt", legal_rubric: "cotisations")
+    revenue.(@commune, 9999, "21", date: Date.new(2026, 1, 5)) # autre année
+    revenue.(@ferme, 200, "21")                              # sous le seuil de 250 €
+    revenue.(@asso, 300, "21")                               # à compléter
+    revenue.(@francais, 800, "intracom")                     # pas un client belge
+    revenue.(@particulier, 400, "21")                        # un particulier
     @listing = ClientListing.new(@hub, 2025, structure: @structure)
   end
 
   test "un client assujetti belge, à partir de 250 € HTVA de recettes taxées" do
     assert_equal [ "BE0412345614" ], @listing.clients.map(&:vat_number)
-    commune = @listing.clients.first
-    assert_equal 120_000, commune.turnover_cents
-    assert_equal 21_000 + 1_200, commune.vat_cents
+    municipality = @listing.clients.first
+    assert_equal 120_000, municipality.turnover_cents
+    assert_equal 21_000 + 1_200, municipality.vat_cents
     assert_equal [ "BE0800000075" ], @listing.below_threshold.map(&:vat_number)
     assert_not @listing.nihil?
     assert_equal Date.new(2026, 3, 31), @listing.due_on

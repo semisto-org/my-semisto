@@ -55,10 +55,10 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
   end
 
   test "adding a task: loose list, due date, only a member of the session can be assigned, a blank title is refused" do
-    autre = users(:one)
+    other = users(:one)
     post "/api/v1/my/academy/sessions/#{@list.id}/tasks/seed", headers: ORIGIN
     post "/api/v1/my/academy/sessions/#{@list.id}/tasks", headers: ORIGIN, as: :json,
-         params: { title: "  Imprimer   les feuilles ", due_on: "2027-01-05", assignee_ids: [ @user.id, autre.id ] }
+         params: { title: "  Imprimer   les feuilles ", due_on: "2027-01-05", assignee_ids: [ @user.id, other.id ] }
     assert_response :created
     todo = Recording.find(JSON.parse(response.body).dig("tache", "id"))
     assert_equal "Imprimer les feuilles", todo.title
@@ -71,9 +71,9 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     @user.update!(away_from: Date.current, away_until: Date.current + 3)
     post "/api/v1/my/academy/sessions/#{@list.id}/tasks", headers: ORIGIN, as: :json, params: { title: "Pendant l'absence", assignee_ids: [ @user.id ] }
     assert_response :created
-    corps = JSON.parse(response.body)
-    assert_equal [ @user.id ], corps["absent_assignees"].map { |a| a["id"] }
-    assert_match "de retour le", corps["avertissement"]
+    body = JSON.parse(response.body)
+    assert_equal [ @user.id ], body["absent_assignees"].map { |a| a["id"] }
+    assert_match "de retour le", body["avertissement"]
     @user.update!(away_from: nil, away_until: nil)
 
     t = lire
@@ -84,12 +84,12 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "title_required", JSON.parse(response.body).dig("error", "code")
 
-    [ "demain", "2027-13-40", "05/01/2027" ].each do |brut|
+    [ "demain", "2027-13-40", "05/01/2027" ].each do |raw|
       assert_no_difference -> { Todo.count } do
-        post "/api/v1/my/academy/sessions/#{@list.id}/tasks", headers: ORIGIN, as: :json, params: { title: "Daté", due_on: brut }
+        post "/api/v1/my/academy/sessions/#{@list.id}/tasks", headers: ORIGIN, as: :json, params: { title: "Daté", due_on: raw }
       end
       assert_response :unprocessable_content
-      assert_equal [ "invalid_due_on", "due_on" ], JSON.parse(response.body)["error"].values_at("code", "field"), brut
+      assert_equal [ "invalid_due_on", "due_on" ], JSON.parse(response.body)["error"].values_at("code", "field"), raw
     end
     post "/api/v1/my/academy/sessions/#{@list.id}/tasks", headers: ORIGIN, as: :json, params: { title: "Sans date", due_on: "" }
     assert_response :created

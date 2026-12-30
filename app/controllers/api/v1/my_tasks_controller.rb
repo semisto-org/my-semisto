@@ -23,8 +23,8 @@ module Api
       end
 
       def delegated
-        taches = MesTaches.new(Current.user)
-        render json: { my_tasks: { groupes: taches.confiees, terminees: taches.confiees_terminees, date: Date.current.iso8601, hubs: hubs } }
+        tasks = MesTaches.new(Current.user)
+        render json: { my_tasks: { groupes: tasks.confiees, terminees: tasks.confiees_terminees, date: Date.current.iso8601, hubs: hubs } }
       end
 
       # Ce que la création rapide et « Déplacer » proposent, hub par hub : les
@@ -49,9 +49,9 @@ module Api
       # refusée (`move_refused`), comme en v1.
       def move
         recording = Recording.visible_to(Current.user, Current.hub).active.find(params[:id])
-        liste = TaskMove.new(user: Current.user, hub: Current.hub).move_todo!(recording, params.require(:destination).to_s)
-        render json: { my_task: { id: recording.id, place: TaskMove.label_for(liste),
-                                  message: I18n.t("my_tasks.move.done", place: TaskMove.label_for(liste)) } }
+        list = TaskMove.new(user: Current.user, hub: Current.hub).move_todo!(recording, params.require(:destination).to_s)
+        render json: { my_task: { id: recording.id, place: TaskMove.label_for(list),
+                                  message: I18n.t("my_tasks.move.done", place: TaskMove.label_for(list)) } }
       rescue TaskMove::Refused, Project::ReadOnlyAccess
         render_error("move_refused", :unprocessable_content, message: I18n.t("my_tasks.move.refused"))
       end
@@ -72,8 +72,8 @@ module Api
           meetings: quick.meetings.map { |e|
             { id: e.id, title: e.recording.title, date: e.starts_at.to_date.iso8601, organizes: quick.organizes?(e) }
           },
-          destinations: TaskMove.new(user: Current.user, hub: hub).destinations.map { |(projet, entrees)|
-            { project: projet, entries: entrees.map { |(libelle, valeur)| { value: valeur, label: libelle } } }
+          destinations: TaskMove.new(user: Current.user, hub: hub).destinations.map { |(project, entries)|
+            { project: project, entries: entries.map { |(label, value)| { value: value, label: label } } }
           }
         }
       end
@@ -86,11 +86,11 @@ module Api
           { destination: "project", message: I18n.t("my_tasks.quick.done_project", project: quick.project.name),
             id: quick.result.id, url: "/app/projects/#{quick.project.id}/todos/#{quick.result.id}" }
         when "meeting"
-          entree = quick.meeting
-          cle = quick.result.is_a?(AgendaItem) ? "done_agenda_item" : "done_proposal"
+          entry = quick.meeting
+          key = quick.result.is_a?(AgendaItem) ? "done_agenda_item" : "done_proposal"
           { destination: "meeting",
-            message: I18n.t("my_tasks.quick.#{cle}", meeting: entree.recording.title, date: I18n.l(entree.starts_at.to_date, format: "%-d %b")),
-            url: "/app/meetings/#{entree.recording.id}" }
+            message: I18n.t("my_tasks.quick.#{key}", meeting: entry.recording.title, date: I18n.l(entry.starts_at.to_date, format: "%-d %b")),
+            url: "/app/meetings/#{entry.recording.id}" }
         else
           { destination: "reminder", message: I18n.t("my_tasks.quick.done_reminder"), id: quick.result.id }
         end

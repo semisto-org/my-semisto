@@ -27,11 +27,11 @@ class MeetingRecapSummaryJobTest < ActiveSupport::TestCase
     @entry.designate_organizers!([ @orga.id ])
   end
 
-  def with_nova(reponse = REPONSE, capture: nil)
+  def with_nova(answer = REPONSE, capture: nil)
     original = NovaBrain.method(:respond)
     NovaBrain.define_singleton_method(:respond) do |**kwargs|
       capture&.replace(kwargs)
-      reponse
+      answer
     end
     yield
   ensure
@@ -42,12 +42,12 @@ class MeetingRecapSummaryJobTest < ActiveSupport::TestCase
 
   test "le résumé est écrit à partir du compte rendu, qui n'est PAS touché" do
     @entry.write_minutes_by_hand!(@orga, "<p>Compte rendu écrit à la main par Maëlle.</p>")
-    recu = {}
+    received = {}
 
-    with_nova(capture: recu) { regenerer! }
+    with_nova(capture: received) { regenerer! }
     @entry.reload
 
-    assert_includes recu[:prompt], "Compte rendu écrit à la main par Maëlle."
+    assert_includes received[:prompt], "Compte rendu écrit à la main par Maëlle."
     assert_includes @entry.recap_summary, "a fait le point sur le cursus"
     assert_not_nil @entry.recap_summary_at
     assert_includes @entry.minutes.body.to_plain_text, "écrit à la main par Maëlle",

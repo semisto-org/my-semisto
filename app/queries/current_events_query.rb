@@ -51,7 +51,7 @@ class CurrentEventsQuery
     return @windows if defined?(@windows)
     return @windows = [] if @user.nil? || @hub.nil?
 
-    @windows = lignes.filter_map { |ligne| fenetre(*ligne) }
+    @windows = lignes.filter_map { |row| fenetre(*row) }
                      .reject { |f| f.closes_at <= @now } # déjà refermée : elle ne rouvrira pas
                      .sort_by { |f| -f.starts_at.to_i }
   end
@@ -125,29 +125,29 @@ class CurrentEventsQuery
     # pas encore passée — on ne rejoint pas une réunion close.
     return nil if meeting_ended_at.present?
 
-    debut = starts_at.in_time_zone
-    fin = ends_at&.in_time_zone
+    start = starts_at.in_time_zone
+    finish = ends_at&.in_time_zone
 
     if all_day
       # « Toute la journée » : la journée entière, de 00:00 à 23:59. Les vingt
       # minutes d'avance n'ont aucun sens ici et ne s'y appliquent pas. Un
       # all-day de plusieurs jours couvre chacun de ses jours.
-      ouverture = debut.beginning_of_day
-      fermeture = (fin || debut).end_of_day
+      opening = start.beginning_of_day
+      closing = (finish || start).end_of_day
     else
-      ouverture = debut - AVANCE
-      fermeture = fin || (debut + DUREE_PAR_DEFAUT)
+      opening = start - AVANCE
+      closing = finish || (start + DUREE_PAR_DEFAUT)
     end
 
     # RÉUNION EXPLICITEMENT EN COURS : la fenêtre se prolonge tant qu'elle
     # tourne, PLAFONNÉE À LA FIN DE LA JOURNÉE. Un « Démarrer la réunion » cliqué
     # et jamais terminé ne laisse pas un bouton battre pour l'éternité.
     if meeting_started_at.present? && meeting_ended_at.nil?
-      fermeture = [ fermeture, fin_de_journee ].max
+      closing = [ closing, fin_de_journee ].max
     end
 
-    return nil if fermeture <= ouverture
+    return nil if closing <= opening
 
-    Fenetre.new(recording_id:, title: title.to_s, starts_at: debut, opens_at: ouverture, closes_at: fermeture)
+    Fenetre.new(recording_id:, title: title.to_s, starts_at: start, opens_at: opening, closes_at: closing)
   end
 end

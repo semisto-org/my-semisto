@@ -20,8 +20,8 @@ class ActivityController < ApplicationController
   # dans des signets, des e-mails et la barre v1, y redirige en gardant la période
   # et les filtres projet et personne.
   def index
-    suite = params.permit(:period, :project_id, :person_id).to_h.compact_blank
-    redirect_to [ "/app/activity", suite.to_query.presence ].compact.join("?")
+    rest = params.permit(:period, :project_id, :person_id).to_h.compact_blank
+    redirect_to [ "/app/activity", rest.to_query.presence ].compact.join("?")
   end
 
   # Le FIL COMPLET — l'ancienne lecture par défaut, intacte derrière « Voir tout le fil ».

@@ -20,29 +20,29 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def session!(nom, hub: @hub, membre: @moi, kind: "academy")
-    projet = Project.create!(hub: hub, name: nom, kind: kind, academy_status: "planned",
+  def session!(name, hub: @hub, membre: @moi, kind: "academy")
+    project = Project.create!(hub: hub, name: name, kind: kind, academy_status: "planned",
                              registration_mode: "closed", creator: @moi, access: "invite_only")
-    projet.project_memberships.create!(user: membre)
-    projet.install_tool!(kind: "participant_list", name: "Formation", creator: @moi) if projet.tools.find_by(kind: "participant_list").nil?
-    projet
+    project.project_memberships.create!(user: membre)
+    project.install_tool!(kind: "participant_list", name: "Formation", creator: @moi) if project.tools.find_by(kind: "participant_list").nil?
+    project
   end
 
-  def seance!(projet, jour, heure: 9, journee: false, lieu: nil, annulee: false)
-    calendrier = projet.tools.find_by(kind: "schedule")&.root_recording ||
-                 projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
-    entree = ScheduleEntry.new(starts_at: jour.in_time_zone.change(hour: heure), ends_at: jour.in_time_zone.change(hour: 17),
+  def seance!(project, day, heure: 9, journee: false, lieu: nil, annulee: false)
+    calendar = project.tools.find_by(kind: "schedule")&.root_recording ||
+                 project.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+    entry = ScheduleEntry.new(starts_at: day.in_time_zone.change(hour: heure), ends_at: day.in_time_zone.change(hour: 17),
                                all_day: journee, location: lieu)
-    rec = Recording.compose!(bucket: projet, creator: @moi, parent: calendrier, recordable: entree, title: "Séance")
-    entree.update_columns(cancelled_at: Time.current) if annulee
+    rec = Recording.compose!(bucket: project, creator: @moi, parent: calendar, recordable: entry, title: "Séance")
+    entry.update_columns(cancelled_at: Time.current) if annulee
     rec
   end
 
-  def inscrire!(prenom, statut, liste: @liste, remarques: "", il_y_a: 0)
-    contact = liste.bucket.hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
+  def inscrire!(first_name, status, liste: @liste, remarques: "", il_y_a: 0)
+    contact = liste.bucket.hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
     rec = Recording.compose!(bucket: liste.bucket, creator: @moi, parent: liste,
-                             recordable: Participant.new(contact: contact, status: statut, source: "manual", remarks: remarques),
-                             title: prenom)
+                             recordable: Participant.new(contact: contact, status: status, source: "manual", remarks: remarques),
+                             title: first_name)
     rec.update_columns(created_at: il_y_a.minutes.ago) if il_y_a.positive?
     rec
   end
@@ -60,16 +60,16 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
   end
 
   test "la matrice : une colonne par séance datée non annulée, une ligne par inscription, trois états" do
-    tard = seance!(@session, Date.current + 7, journee: true)
-    tot = seance!(@session, Date.current - 7, heure: 14)
+    late = seance!(@session, Date.current + 7, journee: true)
+    early = seance!(@session, Date.current - 7, heure: 14)
     seance!(@session, Date.current + 1, annulee: true)
     alice = inscrire!("Alice", "confirmed", il_y_a: 30)
     bruno = inscrire!("Bruno", "waitlist", il_y_a: 20)
-    Attendance.create!(schedule_entry: tot.recordable, participant: alice.recordable, present: true)
-    Attendance.create!(schedule_entry: tard.recordable, participant: alice.recordable, present: false)
+    Attendance.create!(schedule_entry: early.recordable, participant: alice.recordable, present: true)
+    Attendance.create!(schedule_entry: late.recordable, participant: alice.recordable, present: false)
 
     m = matrice
-    assert_equal [ tot.id, tard.id ], m["seances"].map { |s| s["id"] }, "chronologique, sans la séance annulée"
+    assert_equal [ early.id, late.id ], m["seances"].map { |s| s["id"] }, "chronologique, sans la séance annulée"
     assert_equal "14:00", m["seances"].first["heure"]
     assert m["seances"].last["journee"]
     assert_nil m["seances"].last["heure"], "une journée entière n'a pas d'heure, comme la v1"
@@ -89,45 +89,45 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
   end
 
   test "le bouton du jour mène au Jour J v2, sur la séance du jour" do
-    seance = seance!(@session, Date.current)
+    class_session = seance!(@session, Date.current)
     get "/api/v1/my/academy/sessions/#{@liste.id}"
     assert_response :success
-    assert_equal "/app/academy/sessions/#{@liste.id}/day-of?class=#{seance.id}", JSON.parse(response.body).dig("academy_session", "session", "jour_j")
-    assert_equal "/app/academy/sessions/#{@liste.id}/day-of?class=#{seance.id}", jour_j.dig("entete", "session", "jour_j")
+    assert_equal "/app/academy/sessions/#{@liste.id}/day-of?class=#{class_session.id}", JSON.parse(response.body).dig("academy_session", "session", "jour_j")
+    assert_equal "/app/academy/sessions/#{@liste.id}/day-of?class=#{class_session.id}", jour_j.dig("entete", "session", "jour_j")
   end
 
   test "une case basculée par le point existant se relit dans la matrice et au Jour J" do
-    seance = seance!(@session, Date.current)
+    class_session = seance!(@session, Date.current)
     alice = inscrire!("Alice", "registered")
-    bascule = ->(attendu) do
+    toggle = ->(expected) do
       post "/api/v1/participant_lists/#{@liste.id}/attendance/toggle", headers: ORIGINE,
-           params: { schedule_entry_recording_id: seance.id, participant_recording_id: alice.id }
+           params: { schedule_entry_recording_id: class_session.id, participant_recording_id: alice.id }
       assert_response :success
-      assert_equal attendu, JSON.parse(response.body).dig("attendance", "present")
+      assert_equal expected, JSON.parse(response.body).dig("attendance", "present")
     end
-    bascule.call(true)
+    toggle.call(true)
     assert_equal [ "present" ], matrice["participants"].first["cases"]
     assert jour_j["personnes"].first["arrive"]
     assert_equal 1, jour_j["arrives"]
-    bascule.call(false)
+    toggle.call(false)
     assert_equal [ "absent" ], matrice["participants"].first["cases"]
     assert_not jour_j["personnes"].first["arrive"]
   end
 
   test "le Jour J : la séance du jour, sinon la prochaine, sinon la dernière ; ?seance= en choisit une autre" do
-    passee = seance!(@session, Date.current - 10, lieu: "Verger d'Exemple")
-    prochaine = seance!(@session, Date.current + 3)
-    assert_equal prochaine.id, jour_j.dig("seance", "id"), "pas de séance aujourd'hui : la prochaine"
-    assert_equal passee.id, jour_j(@liste.id, seance: passee.id).dig("seance", "id")
-    assert_equal "Verger d'Exemple", jour_j(@liste.id, seance: passee.id).dig("seance", "lieu")
-    assert_equal prochaine.id, jour_j(@liste.id, seance: 0).dig("seance", "id"), "une séance d'ailleurs ne se choisit pas"
+    past = seance!(@session, Date.current - 10, lieu: "Verger d'Exemple")
+    following = seance!(@session, Date.current + 3)
+    assert_equal following.id, jour_j.dig("seance", "id"), "pas de séance aujourd'hui : la prochaine"
+    assert_equal past.id, jour_j(@liste.id, seance: past.id).dig("seance", "id")
+    assert_equal "Verger d'Exemple", jour_j(@liste.id, seance: past.id).dig("seance", "lieu")
+    assert_equal following.id, jour_j(@liste.id, seance: 0).dig("seance", "id"), "une séance d'ailleurs ne se choisit pas"
 
-    aujourdhui = seance!(@session, Date.current)
-    assert_equal aujourdhui.id, jour_j.dig("seance", "id")
+    today = seance!(@session, Date.current)
+    assert_equal today.id, jour_j.dig("seance", "id")
     assert_equal 3, jour_j["seances"].size
 
-    autre = session!("Sans séance")
-    j = jour_j(autre.training_root.id)
+    other = session!("Sans séance")
+    j = jour_j(other.training_root.id)
     assert_nil j["seance"]
     assert_equal [], j["seances"]
   end
@@ -138,14 +138,14 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
     inscrire!("Bruno", "registered")
     inscrire!("Carla", "waitlist")
     inscrire!("Dora", "cancelled")
-    formatrice = @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Exemple", email: "fanny@exemple.org", phone: "+32 470 00 00 00")
-    @session.update!(facilitator_ids: [ formatrice.id ])
+    trainer = @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Exemple", email: "fanny@exemple.org", phone: "+32 470 00 00 00")
+    @session.update!(facilitator_ids: [ trainer.id ])
 
     j = jour_j
     assert_equal [ "Bruno EXEMPLE", "Zoé EXEMPLE" ], j["personnes"].map { |p| p["nom"] }
     assert_equal [ nil, "Végétarienne" ], j["personnes"].map { |p| p["remarques"] }
     assert_equal [ "bruno@exemple.org", "zoé@exemple.org" ].sort, j["ecrire_au_groupe"].sort
-    assert_equal [ { "id" => formatrice.id, "nom" => formatrice.display_name, "telephone" => "+32 470 00 00 00", "email" => "fanny@exemple.org" } ], j["formateurs"]
+    assert_equal [ { "id" => trainer.id, "nom" => trainer.display_name, "telephone" => "+32 470 00 00 00", "email" => "fanny@exemple.org" } ], j["formateurs"]
     assert_equal 0, j["arrives"]
   end
 
@@ -158,11 +158,11 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
   end
 
   test "une session fermée dont je ne suis pas membre : 404, rien ne sort" do
-    fermee = session!("Session fermée", membre: @autre)
-    inscrire!("Secret", "confirmed", liste: fermee.training_root)
+    closed = session!("Session fermée", membre: @autre)
+    inscrire!("Secret", "confirmed", liste: closed.training_root)
     memberships(:one_wallonie).update_column(:role, "member")
     %w[attendance day-of].each do |page|
-      get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/#{page}"
+      get "/api/v1/my/academy/sessions/#{closed.training_root.id}/#{page}"
       assert_response :not_found
       assert_not_includes response.body, "Secret"
     end
@@ -170,9 +170,9 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
 
   test "isolation : la liste d'un autre hub et un outil Participants hors Academy sortent en 404" do
     Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
-    ailleurs = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda catalana", hub: hubs(:catalunya)) }
-    cercle = session!("Cercle", kind: "circle")
-    [ ailleurs.training_root.id, cercle.tools.find_by(kind: "participant_list").root_recording.id ].each do |id|
+    elsewhere = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda catalana", hub: hubs(:catalunya)) }
+    circle = session!("Cercle", kind: "circle")
+    [ elsewhere.training_root.id, circle.tools.find_by(kind: "participant_list").root_recording.id ].each do |id|
       %w[attendance day-of].each do |page|
         get "/api/v1/my/academy/sessions/#{id}/#{page}"
         assert_response :not_found

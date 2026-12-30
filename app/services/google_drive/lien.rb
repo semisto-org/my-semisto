@@ -30,15 +30,15 @@ module GoogleDrive
       uri = URI.parse(url.to_s)
       return nil unless uri.is_a?(URI::HTTP)
 
-      chemin = uri.path.to_s.gsub(%r{/u/\d+(?=/)}, "")
+      path = uri.path.to_s.gsub(%r{/u/\d+(?=/)}, "")
       case uri.host.to_s.downcase
       when "docs.google.com"
-        type, id = chemin.match(%r{\A/(document|spreadsheets|presentation|forms|drawings)/d/(#{ID})})&.captures
+        type, id = path.match(%r{\A/(document|spreadsheets|presentation|forms|drawings)/d/(#{ID})})&.captures
         new(DOCS[type], id) if id
       when "drive.google.com"
-        if (id = chemin[%r{\A/file/d/(#{ID})}, 1]) then new("fichier", id)
-        elsif (id = chemin[%r{\A/(?:drive/)?folders/(#{ID})}, 1]) then new("dossier", id)
-        elsif chemin.in?(%w[/open /uc]) && (id = URI.decode_www_form(uri.query.to_s).to_h["id"].to_s[/\A#{ID}\z/])
+        if (id = path[%r{\A/file/d/(#{ID})}, 1]) then new("fichier", id)
+        elsif (id = path[%r{\A/(?:drive/)?folders/(#{ID})}, 1]) then new("dossier", id)
+        elsif path.in?(%w[/open /uc]) && (id = URI.decode_www_form(uri.query.to_s).to_h["id"].to_s[/\A#{ID}\z/])
           new("fichier", id)
         end
       end
@@ -46,8 +46,8 @@ module GoogleDrive
       nil
     end
 
-    def initialize(genre, id)
-      @genre = genre
+    def initialize(kind, id)
+      @genre = kind
       @id = id
     end
 
@@ -65,6 +65,6 @@ module GoogleDrive
       end
     end
 
-    def ==(autre) = autre.is_a?(Lien) && autre.genre == genre && autre.id == id
+    def ==(other) = other.is_a?(Lien) && other.genre == genre && other.id == id
   end
 end

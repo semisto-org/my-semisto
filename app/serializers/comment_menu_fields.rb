@@ -19,12 +19,12 @@ class CommentMenuFields
   end
 
   def for(comment)
-    corps = comment.recordable
+    body = comment.recordable
     {
       boosts: (@boosts[comment.id] || []).map { |b| { id: b.id, content: b.content, author: b.booster&.display_name, mine: b.booster_id == @viewer&.id } },
       can_boost: @writable,
-      can_edit: @writable && corps.respond_to?(:editable_by?) && corps.editable_by?(@viewer) ? true : false,
-      can_trash: @writable && corps.respond_to?(:trashable_by?) && corps.trashable_by?(@viewer) ? true : false,
+      can_edit: @writable && body.respond_to?(:editable_by?) && body.editable_by?(@viewer) ? true : false,
+      can_trash: @writable && body.respond_to?(:trashable_by?) && body.trashable_by?(@viewer) ? true : false,
       bookmarked: @bookmarked.include?(comment.id),
       notified: notified(comment)
     }

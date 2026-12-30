@@ -46,9 +46,9 @@ class MeetingVoiceContactTest < ActiveSupport::TestCase
   end
 
   test "un contact d'un AUTRE hub est refusé nommément — l'isolation ne se délègue pas" do
-    intruse = @ailleurs.contacts.create!(kind: "person", first_name: "Carina", last_name: "Estrangera")
+    intruder = @ailleurs.contacts.create!(kind: "person", first_name: "Carina", last_name: "Estrangera")
 
-    assert_raises(MeetingTranscriptSpeaker::NotAParticipant) { @voix_c.attribuer!("contact:#{intruse.id}") }
+    assert_raises(MeetingTranscriptSpeaker::NotAParticipant) { @voix_c.attribuer!("contact:#{intruder.id}") }
     assert_nil @voix_c.reload.contact_id
   end
 
@@ -111,10 +111,10 @@ class MeetingVoiceContactTest < ActiveSupport::TestCase
   test "poser les deux désignations est refusé EN BASE — une validation se saute, pas une contrainte" do
     @voix_c.update!(user: @eric)
 
-    erreur = assert_raises(ActiveRecord::StatementInvalid) do
+    error = assert_raises(ActiveRecord::StatementInvalid) do
       MeetingTranscriptSpeaker.where(id: @voix_c.id).update_all(contact_id: @coralie.id)
     end
-    assert_match "transcript_speakers_une_seule_designation", erreur.message
+    assert_match "transcript_speakers_une_seule_designation", error.message
   end
 
   test "un contact d'un autre hub est refusé par la VALIDATION aussi, pas seulement par attribuer!" do
@@ -128,9 +128,9 @@ class MeetingVoiceContactTest < ActiveSupport::TestCase
   test "to_text rend « Coralie Haddadi : … », pas « Voix C : … » — c'est ce que Nova lit" do
     @voix_c.attribuer!("contact:#{@coralie.id}")
 
-    texte = @transcript.reload.to_text
-    assert_includes texte, "Coralie Haddadi : De mon côté, la pépinière suit."
-    assert_not_includes texte, "Voix C :"
+    text = @transcript.reload.to_text
+    assert_includes text, "Coralie Haddadi : De mon côté, la pépinière suit."
+    assert_not_includes text, "Voix C :"
   end
 
   test "resolved_lines, display_name et le compteur passent tous par la même bascule" do
@@ -138,10 +138,10 @@ class MeetingVoiceContactTest < ActiveSupport::TestCase
     @transcript.speakers.first.attribuer!(@michael.id)
     @transcript.reload
 
-    ligne = @transcript.resolved_lines.third
-    assert_equal "Coralie Haddadi", ligne["speaker_name"]
-    assert_equal @coralie.id, ligne["contact_id"]
-    assert_nil ligne["user_id"]
+    row = @transcript.resolved_lines.third
+    assert_equal "Coralie Haddadi", row["speaker_name"]
+    assert_equal @coralie.id, row["contact_id"]
+    assert_nil row["user_id"]
 
     assert_equal "Coralie Haddadi", @voix_c.reload.display_name
     assert_equal 2, @transcript.voices_attributed, "une voix de contact compte comme les autres"
@@ -190,26 +190,26 @@ class MeetingVoiceContactTest < ActiveSupport::TestCase
   end
 
   test "un contact d'un autre hub qui a parlé ailleurs ne fuit pas ici" do
-    ailleurs = @ailleurs.contacts.create!(kind: "person", first_name: "Carina", last_name: "Estrangera")
-    autre_projet = Project.create!(hub: @ailleurs, name: "Coordinació", kind: "circle", creator: @michael)
-    autre_projet.project_memberships.create!(user: @michael)
-    calendrier = autre_projet.install_tool!(kind: "schedule", name: "Calendari", creator: @michael).root_recording
-    autre = Recording.compose!(bucket: autre_projet, creator: @michael, parent: calendrier,
+    elsewhere = @ailleurs.contacts.create!(kind: "person", first_name: "Carina", last_name: "Estrangera")
+    other_project = Project.create!(hub: @ailleurs, name: "Coordinació", kind: "circle", creator: @michael)
+    other_project.project_memberships.create!(user: @michael)
+    calendar = other_project.install_tool!(kind: "schedule", name: "Calendari", creator: @michael).root_recording
+    other = Recording.compose!(bucket: other_project, creator: @michael, parent: calendar,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Reunió")
-    autre_transcript = MeetingTranscript.deposer_json!(entry: autre.recordable, by: @michael,
+    other_transcript = MeetingTranscript.deposer_json!(entry: other.recordable, by: @michael,
       contenu: [ { "speaker" => "speaker_0", "text" => "Hola." } ])
-    autre_transcript.speakers.first.attribuer!("contact:#{ailleurs.id}")
+    other_transcript.speakers.first.attribuer!("contact:#{elsewhere.id}")
 
-    assert_not_includes @transcript.reload.contact_candidates.map(&:id), ailleurs.id
+    assert_not_includes @transcript.reload.contact_candidates.map(&:id), elsewhere.id
   end
 
   # ── La fusion des doublons (#29) ne perd pas les voix ──────────────────────
 
   test "fusionner deux Coralie garde sa voix — les transcripts ne se déshabitent pas" do
-    doublon = @hub.contacts.create!(kind: "person", first_name: "Coralie", last_name: "Haddadi (visio)")
-    @voix_c.attribuer!("contact:#{doublon.id}")
+    duplicate = @hub.contacts.create!(kind: "person", first_name: "Coralie", last_name: "Haddadi (visio)")
+    @voix_c.attribuer!("contact:#{duplicate.id}")
 
-    @coralie.merge_into!(doublon, actor: @michael)
+    @coralie.merge_into!(duplicate, actor: @michael)
 
     assert_equal @coralie.id, @voix_c.reload.contact_id
     assert_equal "Coralie Haddadi", @transcript.reload.resolved_lines.third["speaker_name"]

@@ -31,12 +31,12 @@ module Api
           # Le registre à plat, prêt à lire : chaque décision garde SON édition
           # et SA date — une décision sans sa date n'est opposable à personne.
           decisions: ledger.decisions_register.flat_map { |e|
-            e.lines.map { |ligne|
+            e.lines.map { |row|
               { recording_id: e.recording.id, edition_title: e.recording.title,
-                starts_at: e.entry.starts_at, decision: ligne.text,
+                starts_at: e.entry.starts_at, decision: row.text,
                 # Consignée au registre (nil : lue dans le compte rendu), et
                 # remplacée depuis par une autre.
-                id: ligne.record&.id, superseded: ligne.record&.superseded_by_id.present? }
+                id: row.record&.id, superseded: row.record&.superseded_by_id.present? }
             }
           }
         ) }

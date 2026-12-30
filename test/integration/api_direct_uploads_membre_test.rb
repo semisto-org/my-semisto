@@ -28,8 +28,8 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
     MySemisto::AuthThrottle.reset!
   end
 
-  def membre!(email, nom)
-    m = Member.create!(email: email, name: nom, locale: "fr", portal_enabled: true)
+  def membre!(email, name)
+    m = Member.create!(email: email, name: name, locale: "fr", portal_enabled: true)
     MemberEnrollment.create!(member: m, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
     m
   end
@@ -37,24 +37,24 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def code = json.dig("error", "code")
 
-  def entrer(membre = @membre)
+  def entrer(member = @membre)
     cookies.delete(:my_semisto_session)
     cookies.delete(:my_semisto_impersonation)
-    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(membre) }
+    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(member) }
     assert cookies[:my_semisto_session].present?
   end
 
-  def reserver(octets = PNG, purpose: "member_avatar", filename: "photo.png", byte_size: nil, content_type: "image/png")
+  def reserver(bytes = PNG, purpose: "member_avatar", filename: "photo.png", byte_size: nil, content_type: "image/png")
     post "/api/v1/direct_uploads", as: :json, headers: ORIGINE,
-         params: { filename: filename, byte_size: byte_size || octets.bytesize, checksum: Digest::MD5.base64digest(octets),
+         params: { filename: filename, byte_size: byte_size || bytes.bytesize, checksum: Digest::MD5.base64digest(bytes),
                    content_type: content_type, purpose: purpose }.compact
   end
 
-  def envoyer(octets = PNG, **options)
-    reserver(octets, **options)
+  def envoyer(bytes = PNG, **options)
+    reserver(bytes, **options)
     assert_response :created, response.body
     r = json
-    put r["upload_url"], params: octets, headers: r["headers"]
+    put r["upload_url"], params: bytes, headers: r["headers"]
     assert_response :no_content
     r["signed_id"]
   end
@@ -101,16 +101,16 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
   end
 
   test "un blob réservé par l'équipe, ou d'un autre hub, ne se rattache pas à un membre" do
-    equipe = users(:one)
-    blob = ApiDirectUpload.reserve!(user: equipe, hub: @hub, filename: "a.png", byte_size: PNG.bytesize,
+    team = users(:one)
+    blob = ApiDirectUpload.reserve!(user: team, hub: @hub, filename: "a.png", byte_size: PNG.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(PNG), content_type: "image/png")
     blob.upload(StringIO.new(PNG))
-    autre_hub = ApiDirectUpload.reserve!(member: @membre, hub: hubs(:catalunya), filename: "b.png", byte_size: PNG.bytesize,
+    other_hub = ApiDirectUpload.reserve!(member: @membre, hub: hubs(:catalunya), filename: "b.png", byte_size: PNG.bytesize,
                                          checksum: OpenSSL::Digest::MD5.base64digest(PNG), content_type: "image/png",
                                          purpose: "member_avatar")
-    autre_hub.upload(StringIO.new(PNG))
+    other_hub.upload(StringIO.new(PNG))
     entrer
-    [ blob, autre_hub ].each do |b|
+    [ blob, other_hub ].each do |b|
       patch "/api/v1/my/profile", params: { avatar: b.signed_id }, as: :json, headers: ORIGINE
       assert_response :unprocessable_content
       assert_equal "invalid_signed_id", code
@@ -137,25 +137,25 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
   end
 
   # Un formateur « portail seul » : une fiche membre liée par son contact, aucun `User`.
-  def activite_dont_il_forme(membre = @membre, nom: "Taille douce")
-    activite = Project.create!(hub: @hub, name: nom, kind: "academy", creator: users(:one), academy_status: "confirmed",
+  def activite_dont_il_forme(member = @membre, nom: "Taille douce")
+    activity = Project.create!(hub: @hub, name: nom, kind: "academy", creator: users(:one), academy_status: "confirmed",
                                starts_on: Date.new(2027, 1, 20), ends_on: Date.new(2027, 1, 20))
-    contact = Contact.create!(hub: @hub, kind: "person", first_name: "Camille", last_name: "Envoi", email: membre.email, member: membre)
-    activite.update!(facilitator_ids: [ contact.id ])
-    activite
+    contact = Contact.create!(hub: @hub, kind: "person", first_name: "Camille", last_name: "Envoi", email: member.email, member: member)
+    activity.update!(facilitator_ids: [ contact.id ])
+    activity
   end
 
   test "un formateur sans compte d'équipe dépose un document de formation : réserver, envoyer, déposer" do
     assert_nil @membre.user
-    activite = activite_dont_il_forme
+    activity = activite_dont_il_forme
     entrer
-    texte = "Programme fictif de la journée"
-    signed_id = envoyer(texte, purpose: "training_document", filename: "programme.txt")
+    text = "Programme fictif de la journée"
+    signed_id = envoyer(text, purpose: "training_document", filename: "programme.txt")
     assert_equal({ "member_id" => @membre.id, "hub_id" => @hub.id, "purpose" => "training_document" },
                  ActiveStorage::Blob.find_signed(signed_id).metadata["api_upload"])
 
     assert_difference -> { TrainingDocument.count }, 1 do
-      post "/api/v1/my/activities/#{activite.id}/documents", params: { files: [ signed_id ], name: "Programme" }, as: :json, headers: ORIGINE
+      post "/api/v1/my/activities/#{activity.id}/documents", params: { files: [ signed_id ], name: "Programme" }, as: :json, headers: ORIGINE
     end
     assert_response :created, response.body
     document = TrainingDocument.find_by!(name: "Programme")
@@ -164,17 +164,17 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
   end
 
   test "un document de formation réservé par un membre ne se rattache qu'à une activité qu'il forme, et lui seul" do
-    activite = activite_dont_il_forme
-    autre_activite = Project.create!(hub: @hub, name: "Pas la sienne", kind: "academy", creator: users(:one), academy_status: "confirmed")
+    activity = activite_dont_il_forme
+    other_activity = Project.create!(hub: @hub, name: "Pas la sienne", kind: "academy", creator: users(:one), academy_status: "confirmed")
     entrer
     signed_id = envoyer("Fichier fictif", purpose: "training_document", filename: "a.txt")
 
-    post "/api/v1/my/activities/#{autre_activite.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGINE
+    post "/api/v1/my/activities/#{other_activity.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGINE
     assert_response :not_found, "il ne forme pas cette activité"
     assert_equal 0, TrainingDocument.count
 
     entrer(@autre)
-    post "/api/v1/my/activities/#{activite.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGINE
+    post "/api/v1/my/activities/#{activity.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGINE
     assert_response :not_found, "l'autre membre ne forme pas non plus cette activité"
 
     activite_dont_il_forme(@autre, nom: "Celle de Léa").then do |a_lea|
@@ -186,10 +186,10 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
   end
 
   test "un document de formation réservé pour un autre usage ne se rattache pas, et la borne est celle de la v1 (200 Mo)" do
-    activite = activite_dont_il_forme
+    activity = activite_dont_il_forme
     entrer
     signed_id = envoyer(purpose: "expense_receipt")
-    post "/api/v1/my/activities/#{activite.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGINE
+    post "/api/v1/my/activities/#{activity.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGINE
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", code
 
@@ -208,10 +208,10 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_purpose", code
 
     # Il forme dans un autre hub : pas dans celui de la réservation.
-    autre_hub = hubs(:catalunya)
-    activite = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "academy", creator: users(:one), academy_status: "confirmed")
-    contact = Contact.create!(hub: autre_hub, kind: "person", first_name: "Camille", last_name: "Envoi", email: @membre.email, member: @membre)
-    activite.update!(facilitator_ids: [ contact.id ])
+    other_hub = hubs(:catalunya)
+    activity = Project.create!(hub: other_hub, name: "Ailleurs", kind: "academy", creator: users(:one), academy_status: "confirmed")
+    contact = Contact.create!(hub: other_hub, kind: "person", first_name: "Camille", last_name: "Envoi", email: @membre.email, member: @membre)
+    activity.update!(facilitator_ids: [ contact.id ])
     reserver(purpose: "training_document")
     assert_response :unprocessable_content
     assert_equal "invalid_purpose", code
@@ -223,12 +223,12 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
 
   # L'atelier des carnets : le PDF mis en forme, réservé par qui la v1 laisse publier.
   def carnet_en_mise_en_forme
-    carnet = Carnet.propose(member: @autre, hub: @hub, attributes: { title: "Les haies fruitières", description: "<div>Planter une haie.</div>" })
-    carnet.approve_topic!
-    carnet.submit_manuscript!(fixture_file_upload("document.pdf", "application/pdf"))
-    carnet.approve_manuscript!
-    assert_equal "in_design", carnet.reload.stage
-    carnet
+    notebook = Carnet.propose(member: @autre, hub: @hub, attributes: { title: "Les haies fruitières", description: "<div>Planter une haie.</div>" })
+    notebook.approve_topic!
+    notebook.submit_manuscript!(fixture_file_upload("document.pdf", "application/pdf"))
+    notebook.approve_manuscript!
+    assert_equal "in_design", notebook.reload.stage
+    notebook
   end
 
   def envoyer_un_pdf
@@ -237,17 +237,17 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
 
   test "un graphiste sans compte d'équipe publie le PDF d'un carnet : réserver notebook_pdf, puis publier" do
     assert_nil @membre.user
-    carnet = carnet_en_mise_en_forme
+    notebook = carnet_en_mise_en_forme
     CarnetTeamMember.assign!(@hub, :designer, [ @membre.id ])
     entrer
     signed_id = envoyer_un_pdf
     assert_equal({ "member_id" => @membre.id, "hub_id" => @hub.id, "purpose" => "notebook_pdf" },
                  ActiveStorage::Blob.find_signed(signed_id).metadata["api_upload"])
 
-    patch "/api/v1/my/notebooks/workshop/#{carnet.id}/publish", params: { pdf: signed_id }, as: :json, headers: ORIGINE
+    patch "/api/v1/my/notebooks/workshop/#{notebook.id}/publish", params: { pdf: signed_id }, as: :json, headers: ORIGINE
     assert_response :success, response.body
-    assert carnet.reload.published?
-    assert carnet.pdf.attached?
+    assert notebook.reload.published?
+    assert notebook.pdf.attached?
   end
 
   test "le PDF d'atelier ne se réserve que pour qui publie (graphiste ou admin d'un hub), comme la v1" do
@@ -279,7 +279,7 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
   end
 
   test "un PDF d'atelier ne se rattache qu'à la publication, par le graphiste qui l'a réservé" do
-    carnet = carnet_en_mise_en_forme
+    notebook = carnet_en_mise_en_forme
     CarnetTeamMember.assign!(@hub, :designer, [ @membre.id ])
     entrer
     signed_id = envoyer_un_pdf
@@ -290,19 +290,19 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_signed_id", code
 
     # Un autre membre, même graphiste, ne peut pas réclamer le blob de celui-ci.
-    tiers = membre!("noa.envoi@exemple.org", "Noa Envoi")
-    CarnetTeamMember.assign!(@hub, :designer, [ @membre.id, tiers.id ])
-    entrer(tiers)
-    patch "/api/v1/my/notebooks/workshop/#{carnet.id}/publish", params: { pdf: signed_id }, as: :json, headers: ORIGINE
+    third_party = membre!("noa.envoi@exemple.org", "Noa Envoi")
+    CarnetTeamMember.assign!(@hub, :designer, [ @membre.id, third_party.id ])
+    entrer(third_party)
+    patch "/api/v1/my/notebooks/workshop/#{notebook.id}/publish", params: { pdf: signed_id }, as: :json, headers: ORIGINE
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", code
-    assert_not carnet.reload.published?
+    assert_not notebook.reload.published?
   end
 
   test "la prise d'identité ne dépose aucun document de formation" do
-    activite = activite_dont_il_forme
+    activity = activite_dont_il_forme
     get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@membre) }
-    post "/api/v1/my/activities/#{activite.id}/documents", params: { files: [ "x" ] }, as: :json, headers: ORIGINE
+    post "/api/v1/my/activities/#{activity.id}/documents", params: { files: [ "x" ] }, as: :json, headers: ORIGINE
     assert_response :forbidden
     assert_equal "impersonation_refused", code
   end

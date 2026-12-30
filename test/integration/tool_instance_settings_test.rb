@@ -25,8 +25,8 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
 
   # ── Renommer une instance ───────────────────────────────────────────────────
   test "renommer une instance change l'onglet de CE projet, et lui seul" do
-    autre = Project.create!(hub: @hub, name: "Verger sud", kind: "circle", creator: @user, access: "all_access")
-    autre_outil = autre.install_tool!(kind: "message_board", creator: @user)
+    other = Project.create!(hub: @hub, name: "Verger sud", kind: "circle", creator: @user, access: "all_access")
+    other_tool = other.install_tool!(kind: "message_board", creator: @user)
 
     patch project_tool_path(@project, @board), params: { tool: { name: "Le tableau des annonces" } }
     assert_redirected_to edit_project_path(@project, anchor: "project-tabs-settings")
@@ -36,8 +36,8 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
     assert_match "Le tableau des annonces", response.body
 
     # Le nom par défaut du hub n'a pas bougé — c'est un override LOCAL.
-    assert_nil autre_outil.reload.name
-    assert_equal @hub.tool_name_for("message_board"), autre_outil.display_name
+    assert_nil other_tool.reload.name
+    assert_equal @hub.tool_name_for("message_board"), other_tool.display_name
   end
 
   test "vider le nom rend à l'outil le défaut du hub" do
@@ -59,17 +59,17 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "les réglages du projet donnent le nom courant et son défaut en repli" do
-    reglages = ReglagesDuProjet.new(@user, @project).as_json
-    outil = reglages[:outils].find { _1[:id] == @board.id }
-    assert_equal "", outil[:custom_name], "un outil non renommé n'a pas de nom propre"
-    assert_equal @hub.tool_name_for("message_board"), outil[:default_name]
+    settings = ReglagesDuProjet.new(@user, @project).as_json
+    tool = settings[:outils].find { _1[:id] == @board.id }
+    assert_equal "", tool[:custom_name], "un outil non renommé n'a pas de nom propre"
+    assert_equal @hub.tool_name_for("message_board"), tool[:default_name]
   end
 
   test "les réglages du projet mènent aux réglages de chaque instance" do
     get edit_project_path(@project, ancienne: 1)
     assert_response :success
-    lien = css_select("[data-testid=tool-settings-#{@board.id}]").sole
-    assert_equal edit_project_tool_path(@project, @board), lien["href"]
+    link = css_select("[data-testid=tool-settings-#{@board.id}]").sole
+    assert_equal edit_project_tool_path(@project, @board), link["href"]
   end
 
   test "un non-membre du projet ne peut ni ouvrir les réglages ni renommer" do
@@ -118,8 +118,8 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
 
   test "un tableau de cartes qui porte une carte ne se retire pas" do
     table = @project.install_tool!(kind: "card_table", creator: @user)
-    colonne = table.root_recording.children.active.first
-    Recording.compose!(bucket: @project, creator: @user, parent: colonne,
+    column = table.root_recording.children.active.first
+    Recording.compose!(bucket: @project, creator: @user, parent: column,
                        recordable: Card.new, title: "Commander les tuteurs")
 
     assert_not table.empty?
@@ -140,38 +140,38 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
 
   # ── Le lien externe ─────────────────────────────────────────────────────────
   test "un lien externe s'édite sans le recréer, et gagne une description" do
-    lien = @project.install_tool!(kind: "external_link", name: "Drive", url: "https://exemple.test/a", creator: @user)
+    link = @project.install_tool!(kind: "external_link", name: "Drive", url: "https://exemple.test/a", creator: @user)
 
     assert_no_difference -> { Tool.count } do
-      patch project_tool_path(@project, lien),
+      patch project_tool_path(@project, link),
             params: { tool: { name: "Drive Semisto", url: "https://exemple.test/b",
                               description: "Les devis 2026." } }
     end
 
-    lien.reload
-    assert_equal "Drive Semisto", lien.name
-    assert_equal "https://exemple.test/b", lien.url
-    assert_equal "Les devis 2026.", lien.description
+    link.reload
+    assert_equal "Drive Semisto", link.name
+    assert_equal "https://exemple.test/b", link.url
+    assert_equal "Les devis 2026.", link.description
 
     get project_path(@project, ancienne: 1)
-    assert_select "a[data-testid=project-tab-#{lien.id}][title=?]", "Les devis 2026.", text: /Drive Semisto/
+    assert_select "a[data-testid=project-tab-#{link.id}][title=?]", "Les devis 2026.", text: /Drive Semisto/
   end
 
   test "la ligne d'un lien externe, dans les réglages, mène à ses réglages" do
-    lien = @project.install_tool!(kind: "external_link", name: "Drive", url: "https://exemple.test/a", creator: @user)
+    link = @project.install_tool!(kind: "external_link", name: "Drive", url: "https://exemple.test/a", creator: @user)
 
     get edit_project_path(@project, ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=tool-settings-#{lien.id}][href=?]", edit_project_tool_path(@project, lien)
+    assert_select "[data-testid=tool-settings-#{link.id}][href=?]", edit_project_tool_path(@project, link)
   end
 
   test "vider l'URL d'un lien externe est refusé, et le dit" do
-    lien = @project.install_tool!(kind: "external_link", name: "Drive", url: "https://exemple.test/a", creator: @user)
+    link = @project.install_tool!(kind: "external_link", name: "Drive", url: "https://exemple.test/a", creator: @user)
 
-    patch project_tool_path(@project, lien), params: { tool: { url: "" } }
-    assert_redirected_to edit_project_tool_path(@project, lien)
+    patch project_tool_path(@project, link), params: { tool: { url: "" } }
+    assert_redirected_to edit_project_tool_path(@project, link)
     assert flash[:alert].present?, "le refus se dit plutôt que de rendre un 500"
-    assert_equal "https://exemple.test/a", lien.reload.url
+    assert_equal "https://exemple.test/a", link.reload.url
   end
 
   # Un `url` posé sur un outil métier ne veut rien dire : il ne doit pas pouvoir
@@ -182,10 +182,10 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "un lien externe se retire même s'il n'a pas de racine" do
-    lien = @project.install_tool!(kind: "external_link", name: "Drive", url: "https://exemple.test/a", creator: @user)
+    link = @project.install_tool!(kind: "external_link", name: "Drive", url: "https://exemple.test/a", creator: @user)
 
     assert_difference -> { Tool.count }, -1 do
-      delete project_tool_path(@project, lien)
+      delete project_tool_path(@project, link)
     end
   end
 end

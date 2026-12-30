@@ -162,8 +162,8 @@ class ClientListing
 
   # Le n° de TVA BELGE valable du client de la recette, sinon nil.
   def customer_vat(revenue)
-    numero = NumeroTva.normalize(revenue.contact&.vat_number)
-    numero if numero&.start_with?("BE") && NumeroTva.valid?(numero)
+    number = NumeroTva.normalize(revenue.contact&.vat_number)
+    number if number&.start_with?("BE") && NumeroTva.valid?(number)
   end
 
   def to_identify?(revenue)
@@ -171,7 +171,7 @@ class ClientListing
     return revenue.billit_order_id.present? if contact.nil?
     # Une organisation étrangère (n° valable d'un autre pays) n'est pas un client
     # du listing belge ; une organisation sans n° (ou avec un n° faux) est à voir.
-    etrangere = NumeroTva.valid?(contact.vat_number) && !NumeroTva.belge?(contact.vat_number)
-    contact.kind == "organisation" && !etrangere
+    foreign = NumeroTva.valid?(contact.vat_number) && !NumeroTva.belge?(contact.vat_number)
+    contact.kind == "organisation" && !foreign
   end
 end

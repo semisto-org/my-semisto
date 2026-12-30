@@ -17,10 +17,10 @@ class AcademyDocumentsResource
   attribute(:absence) do |h|
     next nil unless h[:absence]
 
-    projet = h[:projet]&.name
+    project = h[:projet]&.name
     {
       cle: h[:absence].to_s,
-      titre: I18n.t("academio.documents.absent.#{h[:absence]}", projet: projet),
+      titre: I18n.t("academio.documents.absent.#{h[:absence]}", projet: project),
       texte: I18n.t("academio.documents.absent.#{h[:absence]}_body")
     }
   end

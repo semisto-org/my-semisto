@@ -82,25 +82,25 @@ class MeetingMaterial
   def transcript = @transcript ||= entry.transcript_text.presence
 
   def fiche
-    lignes = [ "# La réunion" ]
-    lignes << "Titre : #{recording&.title}"
-    lignes << "Type de réunion : #{entry.meeting_type.name}" if entry.meeting_type
-    lignes << "Date : #{I18n.l(entry.starts_at.to_date, format: :long)}" if entry.starts_at
+    rows = [ "# La réunion" ]
+    rows << "Titre : #{recording&.title}"
+    rows << "Type de réunion : #{entry.meeting_type.name}" if entry.meeting_type
+    rows << "Date : #{I18n.l(entry.starts_at.to_date, format: :long)}" if entry.starts_at
     if entry.meeting_started_at && entry.meeting_ended_at
-      lignes << "Déroulée de #{I18n.l(entry.meeting_started_at, format: :short)} à #{I18n.l(entry.meeting_ended_at, format: :short)}"
+      rows << "Déroulée de #{I18n.l(entry.meeting_started_at, format: :short)} à #{I18n.l(entry.meeting_ended_at, format: :short)}"
     end
-    presents = entry.attended_users.map(&:display_name)
-    lignes << "Présents : #{presents.join(', ')}" if presents.any?
-    invites = entry.participants.map(&:display_name) - presents
-    lignes << "Invités absents : #{invites.join(', ')}" if invites.any?
-    lignes.join("\n")
+    present = entry.attended_users.map(&:display_name)
+    rows << "Présents : #{present.join(', ')}" if present.any?
+    guests = entry.participants.map(&:display_name) - present
+    rows << "Invités absents : #{guests.join(', ')}" if guests.any?
+    rows.join("\n")
   end
 
   def ordre_du_jour
     items = entry.agenda_items.to_a
     return nil if items.empty?
 
-    lignes = items.map do |item|
+    rows = items.map do |item|
       details = []
       details << item.owner.display_name if item.owner
       details << "#{item.duration_minutes} min" if item.duration_minutes
@@ -110,10 +110,10 @@ class MeetingMaterial
       # « En séance » = le curseur s'y est arrêté un jour (`addressed_at`) ;
       # « hors séance » = marqué traité sans y être jamais passé.
       details << etat_du_point(item) if item.point?
-      suffixe = details.any? ? " (#{details.join(' · ')})" : ""
-      "#{item.pause? ? 'Pause' : 'Point'} : #{item.display_title}#{suffixe}"
+      suffix = details.any? ? " (#{details.join(' · ')})" : ""
+      "#{item.pause? ? 'Pause' : 'Point'} : #{item.display_title}#{suffix}"
     end
-    "# Ordre du jour\n#{lignes.join("\n")}"
+    "# Ordre du jour\n#{rows.join("\n")}"
   end
 
   def etat_cle(item)
@@ -142,16 +142,16 @@ class MeetingMaterial
   # se rédige point par point, et un point traité hors séance ne se raconte pas
   # comme un point qu'on a discuté.
   def notes_de_points
-    documentes = points_documentes
-    return nil if documentes.empty?
+    documented = points_documentes
+    return nil if documented.empty?
 
-    blocs = documentes.map do |item|
+    blocks = documented.map do |item|
       details = []
       details << item.owner.display_name if item.owner
       details << etat_du_point(item)
       "## #{item.display_title} (#{details.join(' · ')})\n#{item.note.plain_text}"
     end
-    "# Notes prises par point d'ordre du jour\n#{blocs.join("\n\n")}"
+    "# Notes prises par point d'ordre du jour\n#{blocks.join("\n\n")}"
   end
 
   def points_documentes
@@ -160,49 +160,49 @@ class MeetingMaterial
   end
 
   def notes
-    prises = entry.meeting_notes.includes(:user).select(&:content?)
-    return nil if prises.empty?
+    taken = entry.meeting_notes.includes(:user).select(&:content?)
+    return nil if taken.empty?
 
-    blocs = prises.map { |n| "## Notes de #{n.user.display_name}\n#{n.body.to_plain_text.strip}" }
-    "# Prises de notes\n#{blocs.join("\n\n")}"
+    blocks = taken.map { |n| "## Notes de #{n.user.display_name}\n#{n.body.to_plain_text.strip}" }
+    "# Prises de notes\n#{blocks.join("\n\n")}"
   end
 
   # Les décisions CONSIGNÉES en séance (Michael, 2026-12-17) : écrites par les
   # participants eux-mêmes, elles vont telles quelles dans la section
   # « Décisions » du compte rendu, sans reformulation.
   def decisions
-    prises = entry.meeting_decisions.to_a
-    return nil if prises.empty?
+    taken = entry.meeting_decisions.to_a
+    return nil if taken.empty?
 
-    "# Décisions consignées en séance (à reprendre telles quelles)\n#{prises.map { |d| "- #{d.to_line}" }.join("\n")}"
+    "# Décisions consignées en séance (à reprendre telles quelles)\n#{taken.map { |d| "- #{d.to_line}" }.join("\n")}"
   end
 
   def actions
-    relevees = entry.meeting_actions.includes(:owner).to_a
-    return nil if relevees.empty?
+    recorded = entry.meeting_actions.includes(:owner).to_a
+    return nil if recorded.empty?
 
-    lignes = relevees.map do |a|
-      etat = if a.done_inline? then "réglée en séance"
+    rows = recorded.map do |a|
+      state = if a.done_inline? then "réglée en séance"
       elsif a.promoted? then "promue en tâche"
       else "ouverte"
       end
-      "- #{a.body} · porteur : #{a.owner&.display_name || 'à définir'} (#{etat})"
+      "- #{a.body} · porteur : #{a.owner&.display_name || 'à définir'} (#{state})"
     end
-    "# Relevé d'actions déjà noté\n#{lignes.join("\n")}"
+    "# Relevé d'actions déjà noté\n#{rows.join("\n")}"
   end
 
   def commentaires
-    fil = recording&.comments&.includes(:creator)&.order(:created_at)&.last(MAX_COMMENTS)
-    return nil if fil.blank?
+    thread = recording&.comments&.includes(:creator)&.order(:created_at)&.last(MAX_COMMENTS)
+    return nil if thread.blank?
 
-    lignes = fil.map do |c|
-      corps = c.recordable.body&.to_plain_text.to_s.strip
-      next if corps.blank?
-      "[#{phase(c.created_at)}] #{c.creator.display_name} : #{corps}"
+    rows = thread.map do |c|
+      body = c.recordable.body&.to_plain_text.to_s.strip
+      next if body.blank?
+      "[#{phase(c.created_at)}] #{c.creator.display_name} : #{body}"
     end.compact
-    return nil if lignes.empty?
+    return nil if rows.empty?
 
-    "# Fil de commentaires\n#{lignes.join("\n")}"
+    "# Fil de commentaires\n#{rows.join("\n")}"
   end
 
   # D15 — la même dérivation que les séparateurs du fil : rien de nouveau sur

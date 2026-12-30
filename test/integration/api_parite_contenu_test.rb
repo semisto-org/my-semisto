@@ -38,8 +38,8 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
   # ── Socle : le scope projecto est exigé ─────────────────────────────────────
 
   test "sans le scope projecto, le domaine refuse" do
-    sans = auth_for(@user, scopes: %w[administratio])
-    post "/api/v1/recordings/#{@message.id}/subscribers", params: { user_id: @autre.id }, headers: sans, as: :json
+    without = auth_for(@user, scopes: %w[administratio])
+    post "/api/v1/recordings/#{@message.id}/subscribers", params: { user_id: @autre.id }, headers: without, as: :json
     assert_response :forbidden
     assert_equal "insufficient_scope", error_code
     assert_not @message.subscriptions.exists?(user: @autre)
@@ -281,9 +281,9 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
     get "/api/v1/drafts/shared/pas-un-jeton", headers: @auth, as: :json
     assert_response :not_found
 
-    orphelin = @user.drafts.create!(hub: @hub, kind: "message", title: "Orphelin", body: "<div>x</div>")
-    orphelin.share!
-    get "/api/v1/drafts/shared/#{orphelin.share_token}", headers: @auth, as: :json
+    orphaned = @user.drafts.create!(hub: @hub, kind: "message", title: "Orphelin", body: "<div>x</div>")
+    orphaned.share!
+    get "/api/v1/drafts/shared/#{orphaned.share_token}", headers: @auth, as: :json
     assert_response :not_found
   end
 
@@ -408,10 +408,10 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "column_not_empty", error_code
 
-    vide = CardColumn.add_to!(@table, creator: @user, title: "Vide")
-    delete "/api/v1/card_columns/#{vide.id}", headers: @auth, as: :json
+    empty = CardColumn.add_to!(@table, creator: @user, title: "Vide")
+    delete "/api/v1/card_columns/#{empty.id}", headers: @auth, as: :json
     assert_response :no_content
-    assert_equal "trashed", vide.reload.status
+    assert_equal "trashed", empty.reload.status
   end
 
   test "poser une carte avec sous-tâches, puis la corriger" do
@@ -485,18 +485,18 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
   end
 
   test "réordonner les tâches d'une liste" do
-    autre = TodoComposer.add!(@list, creator: @user, attrs: { title: "Biner" })
+    other = TodoComposer.add!(@list, creator: @user, attrs: { title: "Biner" })
     patch "/api/v1/todolists/#{@list.id}/todos/reorder",
-          params: { order: [ { id: autre.id, position: 0 }, { id: @todo.id, position: 1 } ] }, headers: @auth, as: :json
+          params: { order: [ { id: other.id, position: 0 }, { id: @todo.id, position: 1 } ] }, headers: @auth, as: :json
     assert_response :no_content
-    assert_equal [ 0, 1 ], [ autre.reload.position, @todo.reload.position ]
+    assert_equal [ 0, 1 ], [ other.reload.position, @todo.reload.position ]
   end
 
   test "imbriquer puis désimbriquer une tâche" do
-    hote = TodoComposer.add!(@list, creator: @user, attrs: { title: "Hôte" })
-    post "/api/v1/todos/#{@todo.id}/nest", params: { host_id: hote.id }, headers: @auth, as: :json
+    host = TodoComposer.add!(@list, creator: @user, attrs: { title: "Hôte" })
+    post "/api/v1/todos/#{@todo.id}/nest", params: { host_id: host.id }, headers: @auth, as: :json
     assert_response :success
-    assert_equal hote.id, @todo.reload.parent_id
+    assert_equal host.id, @todo.reload.parent_id
 
     post "/api/v1/todos/#{@todo.id}/unnest", headers: @auth, as: :json
     assert_response :success
@@ -526,11 +526,11 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
   end
 
   test "réordonner les listes ; un id étranger : 404" do
-    deux = Todolist.add_to!(@todoset, creator: @user, title: "Deux")
+    two = Todolist.add_to!(@todoset, creator: @user, title: "Deux")
     patch "/api/v1/todosets/#{@todoset.id}/todolists/reorder",
-          params: { order: [ { id: deux.id, position: 0 }, { id: @list.id, position: 1 } ] }, headers: @auth, as: :json
+          params: { order: [ { id: two.id, position: 0 }, { id: @list.id, position: 1 } ] }, headers: @auth, as: :json
     assert_response :no_content
-    assert_equal 0, deux.reload.position
+    assert_equal 0, two.reload.position
 
     patch "/api/v1/todosets/#{@todoset.id}/todolists/reorder", params: { order: [ { id: @message.id, position: 0 } ] },
                                                                headers: @auth, as: :json
@@ -553,30 +553,30 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
   end
 
   test "une liste devient un groupe d'une autre liste, puis redevient une liste : même recording, tâches et commentaires suivent" do
-    autre = Todolist.add_to!(@todoset, creator: @user, title: "Été")
-    tache = Recording.compose!(bucket: @project, creator: @user, parent: autre, recordable: Todo.new, title: "Arroser")
-    ancien_groupe = TodoGroup.add_to!(autre, creator: @user, title: "Bacs")
-    sous_groupe = Recording.compose!(bucket: @project, creator: @user, parent: ancien_groupe, recordable: Todo.new, title: "Vider les bacs")
-    commentaire = Recording.compose!(bucket: @project, creator: @user, parent: autre, recordable: Comment.new(body: "Bien vu"), title: "Comment")
+    other = Todolist.add_to!(@todoset, creator: @user, title: "Été")
+    task = Recording.compose!(bucket: @project, creator: @user, parent: other, recordable: Todo.new, title: "Arroser")
+    former_group = TodoGroup.add_to!(other, creator: @user, title: "Bacs")
+    under_group = Recording.compose!(bucket: @project, creator: @user, parent: former_group, recordable: Todo.new, title: "Vider les bacs")
+    comment = Recording.compose!(bucket: @project, creator: @user, parent: other, recordable: Comment.new(body: "Bien vu"), title: "Comment")
 
-    post "/api/v1/todolists/#{autre.id}/demote", params: { target_todolist_id: @list.id }, headers: @auth, as: :json
+    post "/api/v1/todolists/#{other.id}/demote", params: { target_todolist_id: @list.id }, headers: @auth, as: :json
     assert_response :success
-    autre.reload
-    assert_equal "TodoGroup", autre.recordable_type
-    assert_equal @list.id, autre.parent_id
-    assert_equal "Été", autre.title
-    assert_equal autre.id, tache.reload.parent_id
-    assert_equal autre.id, commentaire.reload.parent_id
+    other.reload
+    assert_equal "TodoGroup", other.recordable_type
+    assert_equal @list.id, other.parent_id
+    assert_equal "Été", other.title
+    assert_equal other.id, task.reload.parent_id
+    assert_equal other.id, comment.reload.parent_id
     # A group holds no groups: the list's own groups join the destination.
-    assert_equal @list.id, ancien_groupe.reload.parent_id
-    assert_equal ancien_groupe.id, sous_groupe.reload.parent_id
+    assert_equal @list.id, former_group.reload.parent_id
+    assert_equal former_group.id, under_group.reload.parent_id
 
-    post "/api/v1/todo_groups/#{autre.id}/promote", headers: @auth, as: :json
+    post "/api/v1/todo_groups/#{other.id}/promote", headers: @auth, as: :json
     assert_response :success
-    autre.reload
-    assert_equal "Todolist", autre.recordable_type
-    assert_equal @todoset.id, autre.parent_id
-    assert_equal autre.id, tache.reload.parent_id
+    other.reload
+    assert_equal "Todolist", other.recordable_type
+    assert_equal @todoset.id, other.parent_id
+    assert_equal other.id, task.reload.parent_id
   end
 
   test "une liste ne devient pas un groupe d'elle-même, ni d'une liste d'un autre outil" do
@@ -587,10 +587,10 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
   end
 
   test "transformer une liste en groupe dans un projet en lecture seule : refusé" do
-    autre = Todolist.add_to!(@todoset, creator: @user, title: "Été")
-    post "/api/v1/todolists/#{autre.id}/demote", params: { target_todolist_id: @list.id }, headers: @auth_autre, as: :json
+    other = Todolist.add_to!(@todoset, creator: @user, title: "Été")
+    post "/api/v1/todolists/#{other.id}/demote", params: { target_todolist_id: @list.id }, headers: @auth_autre, as: :json
     assert_includes [ 403, 404 ], response.status
-    assert_equal "Todolist", autre.reload.recordable_type
+    assert_equal "Todolist", other.reload.recordable_type
   end
 
   test "créer un groupe dans un projet en lecture seule : refusé" do
@@ -599,16 +599,16 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
   end
 
   test "déplacer l'outil To-dos vers un autre projet" do
-    cible = Project.create!(hub: @hub, name: "Cercle Jardin", kind: "circle", creator: @user)
-    cible.project_memberships.create!(user: @user)
-    post "/api/v1/todosets/#{@todoset.id}/move", params: { target_project_id: cible.id }, headers: @auth, as: :json
+    target = Project.create!(hub: @hub, name: "Cercle Jardin", kind: "circle", creator: @user)
+    target.project_memberships.create!(user: @user)
+    post "/api/v1/todosets/#{@todoset.id}/move", params: { target_project_id: target.id }, headers: @auth, as: :json
     assert_response :success
-    assert_equal cible.id, @list.reload.bucket_id
+    assert_equal target.id, @list.reload.bucket_id
   end
 
   test "déplacer l'outil vers un projet d'un autre hub : 404" do
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Fora", kind: "circle", creator: @user)
-    post "/api/v1/todosets/#{@todoset.id}/move", params: { target_project_id: ailleurs.id }, headers: @auth, as: :json
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Fora", kind: "circle", creator: @user)
+    post "/api/v1/todosets/#{@todoset.id}/move", params: { target_project_id: elsewhere.id }, headers: @auth, as: :json
     assert_response :not_found
     assert_equal @project.id, @list.reload.bucket_id
   end
@@ -626,8 +626,8 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
   end
 
   test "déposer un modèle d'un autre hub : 404" do
-    autre = hubs(:catalunya).todolist_templates.create!(name: "Ailleurs", creator: @user)
-    post "/api/v1/todosets/#{@todoset.id}/template_copies", params: { template_id: autre.id }, headers: @auth, as: :json
+    other = hubs(:catalunya).todolist_templates.create!(name: "Ailleurs", creator: @user)
+    post "/api/v1/todosets/#{@todoset.id}/template_copies", params: { template_id: other.id }, headers: @auth, as: :json
     assert_response :not_found
   end
 
@@ -698,10 +698,10 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
   end
 
   test "le dossier d'un autre hub : 404" do
-    ailleurs = hubs(:catalunya).folders.create!(name: "Fora")
-    patch "/api/v1/folders/#{ailleurs.id}", params: { name: "Piraté" }, headers: @auth, as: :json
+    elsewhere = hubs(:catalunya).folders.create!(name: "Fora")
+    patch "/api/v1/folders/#{elsewhere.id}", params: { name: "Piraté" }, headers: @auth, as: :json
     assert_response :not_found
-    assert_equal "Fora", ailleurs.reload.name
+    assert_equal "Fora", elsewhere.reload.name
   end
 
   # ── En-tête de projet ───────────────────────────────────────────────────────
@@ -778,14 +778,14 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
   end
 
   test "#1447 — mettre un salon en sourdine puis le réactiver" do
-    salon = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
-    post "/api/v1/channel_mutes", params: { kind: "campfire", id: salon.id }, headers: @auth, as: :json
+    channel = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
+    post "/api/v1/channel_mutes", params: { kind: "campfire", id: channel.id }, headers: @auth, as: :json
     assert_response :created
-    assert ChannelMute.muted?(@user, salon.recordable)
+    assert ChannelMute.muted?(@user, channel.recordable)
 
-    delete "/api/v1/channel_mutes", params: { kind: "campfire", id: salon.id }, headers: @auth, as: :json
+    delete "/api/v1/channel_mutes", params: { kind: "campfire", id: channel.id }, headers: @auth, as: :json
     assert_response :success
-    assert_not ChannelMute.muted?(@user, salon.recordable)
+    assert_not ChannelMute.muted?(@user, channel.recordable)
   end
 
   test "#1447 — une conversation où l'on ne participe pas : 404" do

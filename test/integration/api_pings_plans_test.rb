@@ -36,9 +36,9 @@ class ApiPingsPlansTest < ActionDispatch::IntegrationTest
   end
 
   test "on ne lit jamais la conversation des autres" do
-    tiers = User.create!(email_address: "tiers@exemple.org", full_name: "Tiers", password: "secret-123")
-    Membership.create!(user: tiers, hub: @hub, role: "member")
-    conversation = PingConversation.one_on_one(hub: @hub, users: [ @autre, tiers ])
+    third_party = User.create!(email_address: "tiers@exemple.org", full_name: "Tiers", password: "secret-123")
+    Membership.create!(user: third_party, hub: @hub, role: "member")
+    conversation = PingConversation.one_on_one(hub: @hub, users: [ @autre, third_party ])
     conversation.ping_messages.create!(creator: @autre, body: "privé")
     get "/api/v1/pings/#{conversation.id}", headers: @auth
     assert_response :not_found

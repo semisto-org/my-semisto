@@ -39,11 +39,11 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
   test "un seul présent réel, deux invités : les DEUX restent candidats (le cas Eric)" do
     presente!(@michael)
 
-    candidats = @transcript.reload.candidates
-    assert_includes candidats.map(&:id), @eric.id,
+    candidates = @transcript.reload.candidates
+    assert_includes candidates.map(&:id), @eric.id,
       "Eric était invité et dans la pièce ; un seul portable ouvert ne doit pas l'effacer"
-    assert_includes candidats.map(&:id), @michael.id
-    assert_equal 2, candidats.size
+    assert_includes candidates.map(&:id), @michael.id
+    assert_equal 2, candidates.size
   end
 
   test "les présents réels restent DISTINGUÉS — ils ne retirent simplement plus personne" do
@@ -62,27 +62,27 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
   # ── Les organisateurs ───────────────────────────────────────────────────────
 
   test "un ORGANISATEUR qui n'a pas été invité comme participant est candidat" do
-    animateur = User.create!(email_address: "animateur@example.com", password: "password",
+    facilitator = User.create!(email_address: "animateur@example.com", password: "password",
                              full_name: "Anne Animatrice")
-    @hub.memberships.create!(user: animateur, role: "member")
-    @entry.designate_organizers!([ animateur.id ])
+    @hub.memberships.create!(user: facilitator, role: "member")
+    @entry.designate_organizers!([ facilitator.id ])
 
-    assert_includes noms, animateur.id,
+    assert_includes noms, facilitator.id,
       "#746 sépare organiser et participer ; un organisateur parle quand même"
   end
 
   # ── (c) L'ISOLATION — invariant dur ─────────────────────────────────────────
 
   test "personne d'un AUTRE hub n'apparaît jamais, même invité de force" do
-    etranger = User.create!(email_address: "barcelona@example.com", password: "password",
+    foreign = User.create!(email_address: "barcelona@example.com", password: "password",
                             full_name: "Jordi Estranger")
-    hubs(:catalunya).memberships.create!(user: etranger, role: "member")
+    hubs(:catalunya).memberships.create!(user: foreign, role: "member")
     # On force le lien EN BASE, en contournant `designate_participants!` : c'est
     # exactement ce que ferait un POST forgé ou une donnée héritée.
-    @entry.schedule_entry_participants.create!(user: etranger)
-    presente!(etranger)
+    @entry.schedule_entry_participants.create!(user: foreign)
+    presente!(foreign)
 
-    assert_not_includes noms, etranger.id
+    assert_not_includes noms, foreign.id
     assert_equal [ @michael.id, @eric.id ].sort, noms
   end
 

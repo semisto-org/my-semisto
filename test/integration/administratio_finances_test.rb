@@ -31,32 +31,32 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
   end
 
   test "enregistrer un mouvement de sortie décrémente le solde de la caisse" do
-    caisse = CashAccount.caisse_for(@hub)
-    assert_difference -> { caisse.transactions.count }, 1 do
+    cash_register = CashAccount.caisse_for(@hub)
+    assert_difference -> { cash_register.transactions.count }, 1 do
       post administratio_transactions_path, params: { transaction: {
-        cash_account_id: caisse.id, direction: "out", amount_euros: "40,00",
+        cash_account_id: cash_register.id, direction: "out", amount_euros: "40,00",
         date: Date.current, counterpart: "Boulangerie", memo: "pain", category: "Alimentation"
       } }
     end
     assert_response :redirect
-    tx = caisse.transactions.order(:id).last
+    tx = cash_register.transactions.order(:id).last
     assert_equal(-4000, tx.amount_cents)
     assert_equal "Boulangerie", tx.counterpart
-    assert_equal(-4000, caisse.balance_cents)
+    assert_equal(-4000, cash_register.balance_cents)
   end
 
   test "un montant nul est refusé" do
-    caisse = CashAccount.caisse_for(@hub)
-    assert_no_difference -> { caisse.transactions.count } do
+    cash_register = CashAccount.caisse_for(@hub)
+    assert_no_difference -> { cash_register.transactions.count } do
       post administratio_transactions_path, params: { transaction: {
-        cash_account_id: caisse.id, direction: "in", amount_euros: "0", date: Date.current
+        cash_account_id: cash_register.id, direction: "in", amount_euros: "0", date: Date.current
       } }
     end
   end
 
   test "éditer un mouvement met à jour son montant et son sens" do
-    caisse = CashAccount.caisse_for(@hub)
-    tx = caisse.transactions.create!(date: Date.current, amount_euros: "50", direction: "out")
+    cash_register = CashAccount.caisse_for(@hub)
+    tx = cash_register.transactions.create!(date: Date.current, amount_euros: "50", direction: "out")
     assert_equal(-5000, tx.amount_cents)
     patch administratio_transaction_path(tx), params: { transaction: {
       direction: "in", amount_euros: "50", date: Date.current
@@ -66,9 +66,9 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
   end
 
   test "supprimer un mouvement" do
-    caisse = CashAccount.caisse_for(@hub)
-    tx = caisse.transactions.create!(date: Date.current, amount_euros: "5", direction: "out")
-    assert_difference -> { caisse.transactions.count }, -1 do
+    cash_register = CashAccount.caisse_for(@hub)
+    tx = cash_register.transactions.create!(date: Date.current, amount_euros: "5", direction: "out")
+    assert_difference -> { cash_register.transactions.count }, -1 do
       delete administratio_transaction_path(tx), params: { deletion_reason: "Saisi sur le mauvais compte" }
     end
   end

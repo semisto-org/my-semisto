@@ -48,7 +48,7 @@ class ListFilterCoverageTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque écran de liste offre « Filtrer… », ou dit pourquoi il n'en a pas" do
-    sans_filtre = SCREENS.reject do |kind|
+    without_filter = SCREENS.reject do |kind|
       path = screen_path(kind)
       get path, params: { ancienne: 1 }
       assert_response :success, "#{kind} : l'écran doit répondre"
@@ -67,18 +67,18 @@ class ListFilterCoverageTest < ActionDispatch::IntegrationTest
         css_select("form[action='#{path}'] input[type=search][name=filter]").any?
     end
 
-    inattendus = sans_filtre - NO_FILTER.keys
-    assert_empty inattendus,
-      "ces écrans de liste n'offrent pas « Filtrer… » : #{inattendus.join(', ')}. " \
+    unexpected = without_filter - NO_FILTER.keys
+    assert_empty unexpected,
+      "ces écrans de liste n'offrent pas « Filtrer… » : #{unexpected.join(', ')}. " \
       "Monte shared/_list_filter, ou déclare-les dans NO_FILTER avec la raison."
 
     # Filet inverse : une exception qui a gagné son filtre doit sortir de la liste.
-    migres = NO_FILTER.keys - sans_filtre
-    assert_empty migres, "ces écrans ont désormais un filtre : sors-les de NO_FILTER (#{migres.join(', ')})"
+    migrated = NO_FILTER.keys - without_filter
+    assert_empty migrated, "ces écrans ont désormais un filtre : sors-les de NO_FILTER (#{migrated.join(', ')})"
   end
 
   test "chaque exception porte une raison écrite" do
-    muettes = NO_FILTER.reject { |_k, reason| reason.to_s.strip.length > 10 }
-    assert_empty muettes.keys, "une exception sans raison est un oubli déguisé : #{muettes.keys.join(', ')}"
+    muted = NO_FILTER.reject { |_k, reason| reason.to_s.strip.length > 10 }
+    assert_empty muted.keys, "une exception sans raison est un oubli déguisé : #{muted.keys.join(', ')}"
   end
 end

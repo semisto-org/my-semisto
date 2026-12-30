@@ -51,7 +51,7 @@ class DigestJobTest < ActionDispatch::IntegrationTest
   private
 
   def hier!
-    veille = Time.zone.yesterday
-    Event.update_all(created_at: Time.zone.local(veille.year, veille.month, veille.day, 12, 0))
+    eve = Time.zone.yesterday
+    Event.update_all(created_at: Time.zone.local(eve.year, eve.month, eve.day, 12, 0))
   end
 end

@@ -44,12 +44,12 @@ module Api
           next render_error("files_required", :unprocessable_content) if ids.empty?
           next render_error("too_many_files", :unprocessable_content, max: MAX_FILES) if ids.size > MAX_FILES
 
-          poses, echecs = deposer(vault, ids, hub)
-          corps = { uploads: poses.map { { id: _1.id, title: _1.title } }, failures: echecs }
-          next render json: corps, status: :created if poses.any?
+          set, failures = deposer(vault, ids, hub)
+          body = { uploads: set.map { { id: _1.id, title: _1.title } }, failures: failures }
+          next render json: body, status: :created if set.any?
 
           # Nothing landed: an error, which still names each file's reason.
-          render json: { error: { code: "no_file_added" }, **corps }, status: :unprocessable_content
+          render json: { error: { code: "no_file_added" }, **body }, status: :unprocessable_content
         end
       end
 
@@ -100,8 +100,8 @@ module Api
       private
 
       def deposer(vault, ids, hub)
-        poses = []
-        echecs = []
+        set = []
+        failures = []
         ids.each do |signed_id|
           blob = ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: hub, purpose: ApiDirectUpload::PROJECT_UPLOAD_PURPOSE)
           Recording.transaction do
@@ -111,17 +111,17 @@ module Api
             recording.recordable.file.attach(blob)
             recording.recordable.save!
             recording.record_event!(actor: Current.user, action: "created")
-            poses << recording
+            set << recording
           end
         rescue Project::ReadOnlyAccess
           # Not one file failing: the whole gesture is refused (#1170).
           raise
         rescue ApiDirectUpload::Refused => e
-          echecs << { signed_id: signed_id, code: e.code }
+          failures << { signed_id: signed_id, code: e.code }
         rescue ActiveRecord::RecordInvalid
-          echecs << { signed_id: signed_id, filename: blob&.filename.to_s, code: "too_large" }
+          failures << { signed_id: signed_id, filename: blob&.filename.to_s, code: "too_large" }
         end
-        [ poses, echecs ]
+        [ set, failures ]
       end
 
       def note_visit(recording)

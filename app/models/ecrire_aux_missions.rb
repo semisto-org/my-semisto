@@ -47,13 +47,13 @@ class EcrireAuxMissions
 
   # ── Mon positionnement ──────────────────────────────────────────────────
   def positionnement(lecture_seule: false)
-    profil = HeroProfile.new(member)
+    profile = HeroProfile.new(member)
     {
-      path: profil.path,
-      chantiers: profil.chantiers,
-      time: profil.time,
-      duration: profil.duration,
-      **HeroProfile::TEXTS.to_h { [ _1.to_sym, profil.text(_1) ] },
+      path: profile.path,
+      chantiers: profile.chantiers,
+      time: profile.time,
+      duration: profile.duration,
+      **HeroProfile::TEXTS.to_h { [ _1.to_sym, profile.text(_1) ] },
       hero_alerts: member.hero_alerts?,
       max_chantiers: HeroProfile::MAX_CHANTIERS,
       text_limit: HeroProfile::TEXT_LIMIT,
@@ -73,11 +73,11 @@ class EcrireAuxMissions
 
   # Rend false quand on dépasse le nombre de chantiers : rien n'est écrit.
   def positionner!(params, hero_alerts:)
-    profil = HeroProfile.new(member)
-    return false unless profil.assign(params)
+    profile = HeroProfile.new(member)
+    return false unless profile.assign(params)
 
     Member.transaction do
-      profil.save!
+      profile.save!
       member.update!(hero_alerts: hero_alerts) unless hero_alerts.nil?
     end
     true
@@ -85,6 +85,6 @@ class EcrireAuxMissions
 
   private
 
-  def choix(cles, portee) = cles.map { { cle: _1, libelle: t("#{portee}.#{_1}") } }
+  def choix(keys, reach) = keys.map { { cle: _1, libelle: t("#{reach}.#{_1}") } }
   def t(...) = I18n.t(...)
 end

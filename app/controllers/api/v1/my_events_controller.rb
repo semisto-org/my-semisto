@@ -28,13 +28,13 @@ module Api
         # (facultatif), prérempli par l'édition précédente ou par le projet d'où
         # l'on compose (`target_project_id`, lu parmi ceux que l'on lit).
         hq = hub.ensure_hq!(Current.user)
-        precedente = edition_precedente(hub)
-        debut = start_for(params[:date])
+        previous = edition_precedente(hub)
+        start = start_for(params[:date])
         people = personnes(hq.people_candidates)
         # À l'ouverture du composer neuf : la personne courante comme
         # organisatrice et participante, si elle figure parmi les proposables.
         # « Planifier la prochaine » remplace via `prefill`.
-        moi = people.any? { |p| p[:id] == Current.user.id } ? [ Current.user.id ] : []
+        me = people.any? { |p| p[:id] == Current.user.id } ? [ Current.user.id ] : []
 
         render json: { composer: {
           hub: { id: hub.id, name: hub.name },
@@ -43,12 +43,12 @@ module Api
           targets: [ { value: "hub", label: I18n.t("ui.cal_hub_calendar"), academy: false } ],
           target: "hub",
           poles: poles(hub),
-          pole_id: pole_prerempli(hub, precedente),
-          starts: date_et_heure(debut),
-          ends: date_et_heure(debut + 1.hour),
+          pole_id: pole_prerempli(hub, previous),
+          starts: date_et_heure(start),
+          ends: date_et_heure(start + 1.hour),
           people: people,
-          organizer_ids: moi,
-          participant_ids: moi,
+          organizer_ids: me,
+          participant_ids: me,
           # La logistique Academy appartient aux séances d'une session, composées
           # depuis la session : l'Agenda du hub n'en a pas.
           facilitators: [],
@@ -56,7 +56,7 @@ module Api
           # « Planifier la prochaine » (v1 `next_editions#new`) : le type, le
           # titre, les organisateurs et les participants de l'édition donnée ; la
           # date reste VIDE (décision Michael), c'est au composer de la demander.
-          prefill: (prochaine(precedente) if precedente),
+          prefill: (prochaine(previous) if previous),
           **types_de_reunion(hub)
         } }
       end
@@ -66,11 +66,11 @@ module Api
         raise ActiveRecord::RecordNotFound unless recording
 
         entry = recording.recordable
-        projet_actuel = recording.bucket
-        serie = entry.instance? && entry.series_parent ? entry.series_parent : entry
+        current_project = recording.bucket
+        series = entry.instance? && entry.series_parent ? entry.series_parent : entry
         # Calendrier unique (2026-12-15) : un événement ne change plus de projet.
         # Seule une séance Academy porte encore le sien, pour sa logistique.
-        projets = projet_actuel.academy? ? [ projet_actuel ] : []
+        projects = current_project.academy? ? [ current_project ] : []
 
         render json: { event: {
           id: recording.id,
@@ -83,9 +83,9 @@ module Api
           # La RÈGLE de la série : « et les suivants » et « toute la série »
           # écrivent sur elle, jamais aux dates de l'occurrence (le composer y
           # reporte le décalage choisi par la personne).
-          series_starts: (entry.instance? || entry.series?) ? date_et_heure(serie.starts_at) : nil,
-          series_ends: (entry.instance? || entry.series?) && serie.ends_at ? date_et_heure(serie.ends_at) : nil,
-          recurrence_label: serie.recurring? ? serie.recurrence_label : nil,
+          series_starts: (entry.instance? || entry.series?) ? date_et_heure(series.starts_at) : nil,
+          series_ends: (entry.instance? || entry.series?) && series.ends_at ? date_et_heure(series.ends_at) : nil,
+          recurrence_label: series.recurring? ? series.recurrence_label : nil,
           meeting_mode: entry.meeting_mode?,
           meeting_type_id: entry.meeting_type_id,
           organizer_ids: entry.organizer_ids,
@@ -97,13 +97,13 @@ module Api
           # réassemblant avec `video_url`, pour ne pas effacer « Rejoindre ».
           location: lieu_sans_visio(entry),
           video_url: entry.meeting_url,
-          project_id: projet_actuel.id,
+          project_id: current_project.id,
           # Le pôle de l'événement (nul = Transversal) ; une séance Academy garde celui de sa session.
           pole_id: entry.pole_id&.to_s,
-          poles: projet_actuel.academy? ? [] : poles(hub),
-          can_write: projet_actuel.writable_by?(Current.user),
-          projects: projets.map { |p| projet(p) },
-          people: personnes(projet_actuel.people_candidates),
+          poles: current_project.academy? ? [] : poles(hub),
+          can_write: current_project.writable_by?(Current.user),
+          projects: projects.map { |p| projet(p) },
+          people: personnes(current_project.people_candidates),
           # La logistique d'une activité Academy : ce que le composer v1 posait sous « Logistique (facultatif) ».
           # L'hébergement et les repas sont du texte riche (HTML assaini) ; « à emporter » une ligne par entrée.
           logistics: {
@@ -116,7 +116,7 @@ module Api
           },
           # Vide hors d'une activité Academy : ni le projet de l'événement ni ceux où la personne peut le
           # déplacer n'en sont une, l'annuaire n'a rien à faire dans la réponse.
-          facilitators: projets.any?(&:academy?) ? animateurs(projet_actuel.hub, entry.facilitator_ids) : [],
+          facilitators: projects.any?(&:academy?) ? animateurs(current_project.hub, entry.facilitator_ids) : [],
           **types_de_reunion(hub)
         } }
       end
@@ -151,15 +151,15 @@ module Api
       # Calendrier est éteint dans le hub répond 404, comme un id inconnu.
       def evenement_et_hub
         hubs = Current.user.memberships.includes(:hub).map(&:hub)
-        cible = Recording.where(recordable_type: "ScheduleEntry").find_by(id: params[:id])
-        return [ nil, nil ] unless cible
+        target = Recording.where(recordable_type: "ScheduleEntry").find_by(id: params[:id])
+        return [ nil, nil ] unless target
 
-        hubs = hubs.sort_by { |h| h.id == cible.bucket&.hub_id ? 0 : 1 }
+        hubs = hubs.sort_by { |h| h.id == target.bucket&.hub_id ? 0 : 1 }
         hub = hubs.find do |h|
-          Recording.visible_to(Current.user, h).where(status: %w[active archived]).exists?(cible.id) &&
-            !Tool.disabled_kinds_for(h).include?(cible.tool_kind)
+          Recording.visible_to(Current.user, h).where(status: %w[active archived]).exists?(target.id) &&
+            !Tool.disabled_kinds_for(h).include?(target.tool_kind)
         end
-        hub ? [ cible, hub ] : [ nil, nil ]
+        hub ? [ target, hub ] : [ nil, nil ]
       end
 
       # `academy` : la logistique (rendez-vous, hébergement, repas, à emporter, animateurs) ne concerne
@@ -170,8 +170,8 @@ module Api
         hub.poles.where(enabled: true).order(:position, :id).map { |p| { value: p.id.to_s, label: p.label } }
       end
 
-      def pole_prerempli(hub, precedente)
-        pole_id = precedente&.recordable&.pole_id || precedente&.bucket&.pole_id
+      def pole_prerempli(hub, previous)
+        pole_id = previous&.recordable&.pole_id || previous&.bucket&.pole_id
         if pole_id.nil? && params[:target_project_id].present? && params[:target_project_id] != "hub"
           pole_id = Project.readable_in_hub(Current.user, hub).find_by(id: params[:target_project_id])&.pole_id
         end
@@ -181,8 +181,8 @@ module Api
       def projet(p) = { value: p.id.to_s, label: p.name, pole: p.pole&.label, academy: p.academy? }
 
       # Les animateurs sont des CONTACTS du hub (l'annuaire Academy, plus ceux déjà choisis), comme en v1.
-      def animateurs(hub, deja_choisis = [])
-        Contact.animateurs_proposables(hub, deja_choisis).map { |c| { id: c.id, name: c.display_name } }
+      def animateurs(hub, already_chosen = [])
+        Contact.animateurs_proposables(hub, already_chosen).map { |c| { id: c.id, name: c.display_name } }
       end
 
       def personnes(users)

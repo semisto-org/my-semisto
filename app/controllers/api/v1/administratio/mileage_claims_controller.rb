@@ -49,24 +49,24 @@ module Api
         # GET /administratio/mileage_claims[?status=&year=&all=true|limit=&offset=]
         def index
           # Comme l'écran : un admin voit toutes les notes du hub, un membre les siennes.
-          visibles = MileageClaim.visible_to(Current.user, current_hub)
+          visible = MileageClaim.visible_to(Current.user, current_hub)
           # L'exercice du tableau v1 : la période d'une note est un texte libre
           # (« 01-03/2026 »), la note se range donc à sa date de création.
-          if (annee = annee_param)
-            visibles = visibles.where(created_at: Date.new(annee).all_year.then { |r| r.first.beginning_of_day..r.last.end_of_day })
+          if (year = annee_param)
+            visible = visible.where(created_at: Date.new(year).all_year.then { |r| r.first.beginning_of_day..r.last.end_of_day })
           end
-          scope = visibles.with_status(params[:status])
-          lignes = scope.recent.includes(:user, :expense)
-          tout = ActiveModel::Type::Boolean.new.cast(params[:all])
-          lignes = tout ? lignes.limit(plafond) : lignes.offset(offset).limit(limit)
+          scope = visible.with_status(params[:status])
+          rows = scope.recent.includes(:user, :expense)
+          all = ActiveModel::Type::Boolean.new.cast(params[:all])
+          rows = all ? rows.limit(plafond) : rows.offset(offset).limit(limit)
           total = scope.count
           admin = admin? # une fois par requête, pas une fois par ligne
 
           render json: {
-            mileage_claims: lignes.map { |claim| ligne_json(claim, admin) },
-            year: annee, counts_by_status: MileageClaim::STATUSES.index_with(0).merge(visibles.group(:status).count),
+            mileage_claims: rows.map { |claim| ligne_json(claim, admin) },
+            year: year, counts_by_status: MileageClaim::STATUSES.index_with(0).merge(visible.group(:status).count),
             totals: { count: total, amount_cents: scope.sum(:amount_cents), kilometers: nombre(scope.sum(:kilometers)) },
-            cap: (plafond if tout), capped: (total > plafond if tout)
+            cap: (plafond if all), capped: (total > plafond if all)
           }.compact
         end
 
@@ -82,17 +82,17 @@ module Api
         # note figée pour la personne, kilomètres d'une note adossée à sa
         # dépense, trajet sur plusieurs lignes (il se corrige dans la fiche).
         def field
-          champ = params[:field].to_s
-          return render_error("field_not_editable", :unprocessable_content, fields: FIELDS) unless FIELDS.include?(champ)
+          field = params[:field].to_s
+          return render_error("field_not_editable", :unprocessable_content, fields: FIELDS) unless FIELDS.include?(field)
           return render_error("not_editable", :forbidden) unless @claim.editable_by?(Current.user)
-          if cellule_refusee(@claim, champ)
-            return render_error(champ == "kilometers" ? "amount_locked" : "journey_multiline", :unprocessable_content, field: champ)
+          if cellule_refusee(@claim, field)
+            return render_error(field == "kilometers" ? "amount_locked" : "journey_multiline", :unprocessable_content, field: field)
           end
 
-          valeur = champ == "kilometers" ? params[:value] : params[:value].to_s.strip
-          unless @claim.update(MileageClaimEdit.attributes(ActionController::Parameters.new(champ => valeur), @claim))
-            messages = @claim.errors.full_messages_for(champ.to_sym).presence || @claim.errors.full_messages
-            return render_error("invalid", :unprocessable_content, field: champ, value: params[:value].to_s, messages: messages)
+          value = field == "kilometers" ? params[:value] : params[:value].to_s.strip
+          unless @claim.update(MileageClaimEdit.attributes(ActionController::Parameters.new(field => value), @claim))
+            messages = @claim.errors.full_messages_for(field.to_sym).presence || @claim.errors.full_messages
+            return render_error("invalid", :unprocessable_content, field: field, value: params[:value].to_s, messages: messages)
           end
 
           render json: fiche_json(@claim)
@@ -181,7 +181,7 @@ module Api
         end
 
         def fiche_json(claim)
-          moi = Current.user
+          me = Current.user
           admin = admin?
           {
             mileage_claim: MileageClaimResource.new(claim).to_h.merge(
@@ -193,16 +193,16 @@ module Api
               journal: ::Administratio::JournalDePiece.lignes(claim),
               expense: claim.expense && { id: claim.expense.id, name: claim.expense.name,
                                           total_incl_vat_cents: claim.expense.total_incl_vat_cents, status: claim.expense.status },
-              can: { edit: claim.editable_by?(moi, hub_admin: admin), decide: claim.decidable_by?(moi),
-                     pay: admin && claim.approved?, delete: claim.deletable_by?(moi),
+              can: { edit: claim.editable_by?(me, hub_admin: admin), decide: claim.decidable_by?(me),
+                     pay: admin && claim.approved?, delete: claim.deletable_by?(me),
                      edit_fields: cellules(claim, admin) }
             )
           }
         end
 
         # Les cellules que la v1 refuse même à qui peut modifier la note.
-        def cellule_refusee(claim, champ)
-          (champ == "kilometers" && claim.amount_locked?) || (champ == "journey" && claim.journey.to_s.include?("\n"))
+        def cellule_refusee(claim, field)
+          (field == "kilometers" && claim.amount_locked?) || (field == "journey" && claim.journey.to_s.include?("\n"))
         end
 
         def set_visible_claim

@@ -84,9 +84,9 @@ class ConceptioDesignLifecycleTest < ActionDispatch::IntegrationTest
   # Le portail parle le cycle DANS SA VOIX : la phrase de Co-gestion s'adresse au
   # porteur, elle n'est pas la définition interne recopiée.
   test "ISC-956 : le portail a sa phrase pour Co-gestion, et elle n'est pas celle de l'interne" do
-    phrase = I18n.t("my_semisto.designs.phase_help.co_management")
-    assert phrase.present?, "chaque phase a sa phrase côté porteur"
-    assert_not_equal Project.design_phase_label("co_management"), phrase
+    sentence = I18n.t("my_semisto.designs.phase_help.co_management")
+    assert sentence.present?, "chaque phase a sa phrase côté porteur"
+    assert_not_equal Project.design_phase_label("co_management"), sentence
     Project::DESIGN_PHASES.each do |phase|
       assert I18n.t("my_semisto.designs.phase_help.#{phase}", default: "").present?,
         "le portail doit avoir une phrase pour #{phase}"
@@ -125,9 +125,9 @@ class ConceptioDesignLifecycleTest < ActionDispatch::IntegrationTest
 
   test "ISC-957 : le chip « En veille » traverse toutes les phases" do
     @chantier.put_design_on_hold!
-    dort_ailleurs = Project.create!(hub: @hub, name: "Andenne", kind: "design", creator: @user,
+    sleeps_elsewhere = Project.create!(hub: @hub, name: "Andenne", kind: "design", creator: @user,
                                     access: "all_access", design_phase: "implementation")
-    dort_ailleurs.put_design_on_hold!
+    sleeps_elsewhere.put_design_on_hold!
     Project.create!(hub: @hub, name: "Chiny", kind: "design", creator: @user,
                     access: "all_access", design_phase: "pre_design")
 
@@ -137,18 +137,18 @@ class ConceptioDesignLifecycleTest < ActionDispatch::IntegrationTest
 
     get conceptio_designs_path(on_hold: 1)
     assert_select "[data-testid=design-row]", count: 2
-    noms = css_select("[data-testid=design-row-link]").map { |a| a.text.strip }
-    assert_equal [ "Andenne", "Beauvechain" ], noms,
+    names = css_select("[data-testid=design-row-link]").map { |a| a.text.strip }
+    assert_equal [ "Andenne", "Beauvechain" ], names,
       "deux phases différentes : le filtre traverse, il ne se pose pas phase par phase"
   end
 
   test "ISC-957 : les compteurs par phase comptent toujours les projets en veille" do
     get conceptio_designs_path
-    avant = css_select("[data-testid=phase-chip-detailed_design]").first.text
+    before = css_select("[data-testid=phase-chip-detailed_design]").first.text
 
     @chantier.put_design_on_hold!
     get conceptio_designs_path
-    assert_equal avant, css_select("[data-testid=phase-chip-detailed_design]").first.text,
+    assert_equal before, css_select("[data-testid=phase-chip-detailed_design]").first.text,
       "le total reste le total : la veille est un filtre transversal, pas une septième colonne du décompte"
     assert_select "[data-testid=phase-chip-all]", text: /1/
   end
@@ -235,8 +235,8 @@ class ConceptioDesignLifecycleTest < ActionDispatch::IntegrationTest
 
   # CONSÉQUENCE ASSUMÉE, prouvée plutôt que découverte en prod.
   test "ISC-958 : un design classé sans suite disparaît de « Mon jardin » et répond 404" do
-    porteur = porteur_de!(@demande)
-    connecter_le_porteur(porteur)
+    bearer = porteur_de!(@demande)
+    connecter_le_porteur(bearer)
 
     get "/my/designs/#{@demande.id}"
     assert_response :success, "avant le classement, le porteur voit son jardin"
@@ -272,9 +272,9 @@ class ConceptioDesignLifecycleTest < ActionDispatch::IntegrationTest
     range = Project.create!(hub: @hub, name: "Rangé à la main", kind: "design", creator: @user,
                             access: "all_access", design_phase: "offer")
     range.archive!
-    jete = Project.create!(hub: @hub, name: "Jeté", kind: "design", creator: @user,
+    discarded = Project.create!(hub: @hub, name: "Jeté", kind: "design", creator: @user,
                            access: "all_access", design_phase: "offer")
-    jete.update!(design_outcome: "declined", design_closed_on: Date.current, status: "trashed")
+    discarded.update!(design_outcome: "declined", design_closed_on: Date.current, status: "trashed")
     @demande.drop_design!(outcome: "no_reply")
 
     get conceptio_requests_path
@@ -286,16 +286,16 @@ class ConceptioDesignLifecycleTest < ActionDispatch::IntegrationTest
 
   test "ISC-959 : ni la veille ni le classement ne fuient jamais au porteur" do
     @chantier.put_design_on_hold!(reason: "Permis bloqué à l'urbanisme", since: Date.new(2026, 7, 3))
-    porteur = porteur_de!(@chantier)
-    connecter_le_porteur(porteur)
+    bearer = porteur_de!(@chantier)
+    connecter_le_porteur(bearer)
 
     get "/my/designs/#{@chantier.id}"
     assert_response :success
-    corps = response.body
+    body = response.body
     [ "En veille", "Permis bloqué à l'urbanisme", "Offre refusée", "Restée sans réponse",
-      "Classer sans suite", "3 juil. 2026" ].each do |fuite|
-      assert_no_match(/#{Regexp.escape(fuite)}/, corps,
-        "« #{fuite} » est une note d'équipe : elle n'a rien à faire sur Mon jardin")
+      "Classer sans suite", "3 juil. 2026" ].each do |leak|
+      assert_no_match(/#{Regexp.escape(leak)}/, body,
+        "« #{leak} » est une note d'équipe : elle n'a rien à faire sur Mon jardin")
     end
     # …et la page dit toujours ce qu'elle doit dire.
     assert_select "[data-testid=design-phase-help]", text: /plan détaillé/

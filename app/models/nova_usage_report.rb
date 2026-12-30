@@ -15,22 +15,22 @@ class NovaUsageReport
 
   def initialize(hub:, start_date: nil, end_date: nil)
     @hub = hub
-    fin = parse(end_date) || Date.current
-    debut = parse(start_date) || (fin - (DEFAUT_JOURS - 1).days)
-    debut, fin = fin, debut if debut > fin
-    @end_date = fin
-    @start_date = [ debut, fin - (MAX_JOURS - 1).days ].max
+    finish = parse(end_date) || Date.current
+    start = parse(start_date) || (finish - (DEFAUT_JOURS - 1).days)
+    start, finish = finish, start if start > finish
+    @end_date = finish
+    @start_date = [ start, finish - (MAX_JOURS - 1).days ].max
   end
 
   def as_json(*)
-    par_jour = (start_date..end_date).map { |d| [ d, resume(rows_by_day[d] || []) ] }
+    by_day = (start_date..end_date).map { |d| [ d, resume(rows_by_day[d] || []) ] }
     {
       start_date: start_date.iso8601,
       end_date: end_date.iso8601,
       eur_per_usd: NovaPricing.eur_per_usd,
       total: resume(rows),
-      by_day: par_jour.map { |d, s| s.merge(date: d.iso8601) },
-      peak_tokens: par_jour.map { |_, s| s[:total_tokens] }.max.to_i,
+      by_day: by_day.map { |d, s| s.merge(date: d.iso8601) },
+      peak_tokens: by_day.map { |_, s| s[:total_tokens] }.max.to_i,
       by_project: groupe(rows.select(&:project_id), :project_id, ->(r) { r.project&.name }),
       by_ping: groupe(rows.select(&:ping_conversation_id), :ping_conversation_id,
                          ->(r) { r.ping_conversation&.name.presence || "Conversation ##{r.ping_conversation_id}" }),
@@ -58,26 +58,26 @@ class NovaUsageReport
     nil
   end
 
-  def resume(lignes)
+  def resume(rows)
     {
-      count: lignes.size,
-      input: lignes.sum(&:input_tokens),
-      output: lignes.sum(&:output_tokens),
-      cache_creation: lignes.sum(&:cache_creation_input_tokens),
-      cache_read: lignes.sum(&:cache_read_input_tokens),
-      total_tokens: lignes.sum(&:total_tokens),
+      count: rows.size,
+      input: rows.sum(&:input_tokens),
+      output: rows.sum(&:output_tokens),
+      cache_creation: rows.sum(&:cache_creation_input_tokens),
+      cache_read: rows.sum(&:cache_read_input_tokens),
+      total_tokens: rows.sum(&:total_tokens),
       # ISC-624 : les recherches web se comptent en requêtes, à côté des tokens.
-      web_search: lignes.sum(&:web_search_requests),
-      cost_eur: lignes.sum(&:cost_eur).round(4)
+      web_search: rows.sum(&:web_search_requests),
+      cost_eur: rows.sum(&:cost_eur).round(4)
     }
   end
 
   # Une ligne par clé, la plus chère d'abord ; `libelle` donne le nom depuis
   # n'importe laquelle des lignes du groupe. Un nom introuvable reste nil (le
   # client écrit « (inconnu) »).
-  def groupe(lignes, cle, libelle)
-    lignes.group_by(&cle)
-          .map { |k, l| resume(l).merge(key: k, label: libelle.call(l.first)) }
+  def groupe(rows, key, label)
+    rows.group_by(&key)
+          .map { |k, l| resume(l).merge(key: k, label: label.call(l.first)) }
           .sort_by { |s| -s[:cost_eur] }
   end
 end

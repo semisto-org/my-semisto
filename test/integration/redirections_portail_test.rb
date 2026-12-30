@@ -27,36 +27,36 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
 
   teardown { MySemisto::AuthThrottle.reset! }
 
-  def entrer_par_le_portail(membre = @membre)
-    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(membre) }
+  def entrer_par_le_portail(member = @membre)
+    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(member) }
     assert cookies[:my_semisto_session].present?
   end
 
-  def entrer_par_prise_d_identite(membre = @membre)
-    get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(membre) }
+  def entrer_par_prise_d_identite(member = @membre)
+    get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(member) }
     assert cookies[:my_semisto_impersonation].present?
   end
 
-  def activite_du_hub(hub, nom)
-    Project.create!(hub: hub, name: nom, kind: "academy", creator: @createur, academy_status: "confirmed")
+  def activite_du_hub(hub, name)
+    Project.create!(hub: hub, name: name, kind: "academy", creator: @createur, academy_status: "confirmed")
   end
 
   # La personne est inscrite à l'activité : elle y a accès (jamais un 404).
-  def inscrire(activite, membre = @membre)
-    liste = activite.participant_list_root(creator: @createur)
-    contact = Contact.find_or_create_by!(hub: activite.hub, member: membre) do |c|
+  def inscrire(activity, member = @membre)
+    list = activity.participant_list_root(creator: @createur)
+    contact = Contact.find_or_create_by!(hub: activity.hub, member: member) do |c|
       c.kind = "person"
       c.first_name = "Camille"
       c.last_name = "Portail"
-      c.email = membre.email
+      c.email = member.email
     end
-    Recording.compose!(bucket: activite, creator: @createur, parent: liste,
+    Recording.compose!(bucket: activity, creator: @createur, parent: list,
                        recordable: Participant.new(contact: contact, status: "registered"), title: "Camille")
-    activite
+    activity
   end
 
-  def annonce_du_hub(hub, membre)
-    MarketplaceListing.create!(hub: hub, member: membre, kind: "product", title: "Figuier greffé",
+  def annonce_du_hub(hub, member)
+    MarketplaceListing.create!(hub: hub, member: member, kind: "product", title: "Figuier greffé",
                                price_semos: "1", donation_euros: "20", unit: "le figuier", stock: 5,
                                location_kind: "pickup", location: "Beauvechain", forest_garden_pledge: true)
   end
@@ -87,21 +87,21 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
 
   test "chaque page v1 du portail sans identifiant renvoie vers son écran React, en gardant ses paramètres" do
     entrer_par_le_portail
-    LIGNES.each do |chemin, attendu|
-      get chemin
-      assert_response :redirect, chemin
-      assert_equal attendu, URI(response.location).request_uri, chemin
-      assert MemberApiToken.ecran?(URI(response.location).path), "#{chemin} doit viser un écran qu'une session portail ouvre"
+    LIGNES.each do |path, expected|
+      get path
+      assert_response :redirect, path
+      assert_equal expected, URI(response.location).request_uri, path
+      assert MemberApiToken.ecran?(URI(response.location).path), "#{path} doit viser un écran qu'une session portail ouvre"
     end
   end
 
   test "la table : chaque entrée du portail donne un chemin que la session portail ouvre" do
-    cles = RedirectionReact::ENTREES.keys.select { |cle| cle.start_with?("my_semisto/") }
-    assert_operator cles.size, :>=, 35
-    cles.each do |cle|
-      chemin = RedirectionReact.chemin(cle, { "chapitre" => "faq", "relais" => "4" }, id: 12)
-      assert chemin == "/app" || chemin.start_with?("/app/"), cle
-      assert MemberApiToken.ecran?(URI(chemin).path), "#{cle} : #{chemin}"
+    keys = RedirectionReact::ENTREES.keys.select { |key| key.start_with?("my_semisto/") }
+    assert_operator keys.size, :>=, 35
+    keys.each do |key|
+      path = RedirectionReact.chemin(key, { "chapitre" => "faq", "relais" => "4" }, id: 12)
+      assert path == "/app" || path.start_with?("/app/"), key
+      assert MemberApiToken.ecran?(URI(path).path), "#{key} : #{path}"
     end
   end
 
@@ -124,8 +124,8 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
       "my_semisto/semos_outlets#show" => "/app/marketplace/semisto/12",
       "my_semisto/marketplace#show" => "/app/marketplace/12",
       "my_semisto/marketplace_orders#show" => "/app/marketplace/orders/12"
-    }.each do |cle, attendu|
-      assert_equal attendu, RedirectionReact.chemin(cle, { "relais" => "4" }, id: 12), cle
+    }.each do |key, expected|
+      assert_equal expected, RedirectionReact.chemin(key, { "relais" => "4" }, id: 12), key
     end
     assert_equal "/app/semos/send?to=7", RedirectionReact.chemin("my_semisto/semos_transfers#new", { "a" => "7" })
     assert_equal "/app/marketplace/orders/12?paid=1", RedirectionReact.chemin("my_semisto/marketplace_orders#show", { "paid" => "1" }, id: 12)
@@ -134,34 +134,34 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
   end
 
   test "sans session, la porte d'entrée du portail : jamais l'écran React" do
-    [ "/my", "/my/directory", "/my/semos", "/my/marketplace" ].each do |chemin|
-      get chemin
-      assert_response :redirect, chemin
-      assert_match %r{/login}, response.location, chemin
-      assert_no_match %r{/app/}, response.location, chemin
+    [ "/my", "/my/directory", "/my/semos", "/my/marketplace" ].each do |path|
+      get path
+      assert_response :redirect, path
+      assert_match %r{/login}, response.location, path
+      assert_no_match %r{/app/}, response.location, path
     end
   end
 
   test "un porteur de jardin hors de l'ASBL garde le refus vers son jardin, jamais l'écran React" do
-    porteur = Member.for_email!("jean.porteur@exemple.org", name: "Jean Porteur")
-    contact = @hub.contacts.create!(kind: "person", first_name: "Jean", last_name: "Porteur", email: porteur.email, member: porteur)
-    jardin = Project.create!(hub: @hub, name: "Les Griants", kind: "design", creator: @createur, access: "all_access")
-    ProjectHolder.create!(project: jardin, contact: contact, primary: true)
-    assert porteur.design_holder?
-    assert_not porteur.asbl_member?
+    bearer = Member.for_email!("jean.porteur@exemple.org", name: "Jean Porteur")
+    contact = @hub.contacts.create!(kind: "person", first_name: "Jean", last_name: "Porteur", email: bearer.email, member: bearer)
+    garden = Project.create!(hub: @hub, name: "Les Griants", kind: "design", creator: @createur, access: "all_access")
+    ProjectHolder.create!(project: garden, contact: contact, primary: true)
+    assert bearer.design_holder?
+    assert_not bearer.asbl_member?
 
-    entrer_par_le_portail(porteur)
+    entrer_par_le_portail(bearer)
     get "/my/directory"
     assert_redirected_to "/my/designs"
   end
 
   test "la fiche d'une activité du hub renvoie vers son écran, celle d'un autre hub ou inconnue reste un 404" do
     entrer_par_le_portail
-    mienne = inscrire(activite_du_hub(@hub, "Greffer ses fruitiers"))
-    etrangere = activite_du_hub(@autre_hub, "Activité du Pays catalan")
-    get "/my/academy/#{mienne.id}"
-    assert_redirected_to "/app/member/activities/#{mienne.id}"
-    get "/my/academy/#{etrangere.id}"
+    mine = inscrire(activite_du_hub(@hub, "Greffer ses fruitiers"))
+    foreign = activite_du_hub(@autre_hub, "Activité du Pays catalan")
+    get "/my/academy/#{mine.id}"
+    assert_redirected_to "/app/member/activities/#{mine.id}"
+    get "/my/academy/#{foreign.id}"
     assert_response :not_found
     get "/my/academy/0"
     assert_response :not_found
@@ -169,30 +169,30 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
 
   test "l'annonce d'un autre hub reste un 404, celle du hub renvoie vers son écran" do
     entrer_par_le_portail
-    vendeur = members(:two_member)
-    MemberEnrollment.find_or_create_by!(member: vendeur, hub: @hub) { |e| e.status = "active"; e.structure = structures(:semisto_asbl) }
+    seller = members(:two_member)
+    MemberEnrollment.find_or_create_by!(member: seller, hub: @hub) { |e| e.status = "active"; e.structure = structures(:semisto_asbl) }
     # Une annonce se publie dans un hub où le vendeur adhère.
-    MemberEnrollment.find_or_create_by!(member: vendeur, hub: @autre_hub) { |e| e.status = "active" }
-    ici = annonce_du_hub(@hub, vendeur)
-    la_bas = annonce_du_hub(@autre_hub, vendeur)
-    get "/my/marketplace/#{ici.id}"
-    assert_redirected_to "/app/marketplace/#{ici.id}"
-    get "/my/marketplace/#{la_bas.id}"
+    MemberEnrollment.find_or_create_by!(member: seller, hub: @autre_hub) { |e| e.status = "active" }
+    here = annonce_du_hub(@hub, seller)
+    over_there = annonce_du_hub(@autre_hub, seller)
+    get "/my/marketplace/#{here.id}"
+    assert_redirected_to "/app/marketplace/#{here.id}"
+    get "/my/marketplace/#{over_there.id}"
     assert_response :not_found
   end
 
   test "la page d'une mission du hub renvoie vers son écran ; celle d'un autre hub ou inconnue reste un 404 ; ?ancienne=1 garde la page v1" do
     entrer_par_le_portail
-    ici = Mission.create!(hub: @hub, title: "Tenir la grainothèque", places: 2)
-    la_bas = Mission.create!(hub: @autre_hub, title: "Mission du Pays catalan", places: 2)
-    get "/my/missions/#{ici.id}"
-    assert_redirected_to "/app/member/missions/#{ici.id}"
-    get "/my/missions/#{ici.id}", params: { ancienne: 1 }
+    here = Mission.create!(hub: @hub, title: "Tenir la grainothèque", places: 2)
+    over_there = Mission.create!(hub: @autre_hub, title: "Mission du Pays catalan", places: 2)
+    get "/my/missions/#{here.id}"
+    assert_redirected_to "/app/member/missions/#{here.id}"
+    get "/my/missions/#{here.id}", params: { ancienne: 1 }
     assert_response :success
     assert_select "[data-testid=mission-title]", text: "Tenir la grainothèque"
-    get "/my/missions/#{la_bas.id}"
+    get "/my/missions/#{over_there.id}"
     assert_response :not_found
-    get "/my/missions/#{la_bas.id}", params: { ancienne: 1 }
+    get "/my/missions/#{over_there.id}", params: { ancienne: 1 }
     assert_response :not_found
     get "/my/missions/0"
     assert_response :not_found
@@ -201,26 +201,26 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
   test "le formulaire d'une mission : l'admin du hub est renvoyé vers l'écran, un simple membre ou un autre hub gardent leur refus" do
     admin = members(:one_member) # admin de Wallonie
     simple = members(:two_member)
-    ici = Mission.create!(hub: @hub, title: "Tenir la grainothèque", places: 2)
+    here = Mission.create!(hub: @hub, title: "Tenir la grainothèque", places: 2)
     # Un hub où ni l'admin de Wallonie ni personne d'ici n'adhère (l'admin adhère aussi au Pays catalan).
-    ailleurs = Hub.create!(name: "Hub d'ailleurs", slug: "ailleurs-#{SecureRandom.hex(3)}")
-    la_bas = Mission.create!(hub: ailleurs, title: "Mission d'ailleurs", places: 2)
+    elsewhere = Hub.create!(name: "Hub d'ailleurs", slug: "ailleurs-#{SecureRandom.hex(3)}")
+    over_there = Mission.create!(hub: elsewhere, title: "Mission d'ailleurs", places: 2)
 
     entrer_par_le_portail(admin)
     get "/my/missions/new"
     assert_redirected_to "/app/member/missions/new"
-    get "/my/missions/#{ici.id}/edit"
-    assert_redirected_to "/app/member/missions/#{ici.id}/edit"
-    get "/my/missions/#{ici.id}/edit", params: { ancienne: 1 }
+    get "/my/missions/#{here.id}/edit"
+    assert_redirected_to "/app/member/missions/#{here.id}/edit"
+    get "/my/missions/#{here.id}/edit", params: { ancienne: 1 }
     assert_response :success
     assert_select "[data-testid=mission-form]"
-    get "/my/missions/#{la_bas.id}/edit"
+    get "/my/missions/#{over_there.id}/edit"
     assert_response :not_found
 
     entrer_par_le_portail(simple)
     get "/my/missions/new"
     assert_response :not_found
-    get "/my/missions/#{ici.id}/edit"
+    get "/my/missions/#{here.id}/edit"
     assert_response :not_found
   end
 
@@ -280,7 +280,7 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
   # d'un membre entre dans l'app sur l'espace du MEMBRE. La session du portail ouverte
   # par la prise d'identité passe avant la sienne (`SpaController`), en lecture seule.
   test "la prise d'identité d'un admin connecté ouvre l'écran React du membre, pas le sien" do
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     sign_in_as users(:one)
     entrer_par_prise_d_identite
@@ -292,21 +292,21 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     get "/app/projects"
     assert_redirected_to "/app", "les écrans d'équipe de l'admin restent fermés pendant la prise d'identité"
   ensure
-    SpaController.html_path = html_avant
+    SpaController.html_path = html_before
   end
 
   test "sur l'hôte dédié, /app n'existe pas : les pages restent servies, rien n'y est redirigé" do
-    avant = ENV["MY_SEMISTO_HOST"]
+    before = ENV["MY_SEMISTO_HOST"]
     ENV["MY_SEMISTO_HOST"] = "my.semisto.example"
     host! "my.semisto.example"
     get "/auth/verify", params: { token: MySemisto::Token.login_link(@membre) }
     mission = Mission.create!(hub: @hub, title: "Tenir la grainothèque", places: 2)
-    [ "/directory", "/academy", "/profile", "/missions/#{mission.id}" ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
+    [ "/directory", "/academy", "/profile", "/missions/#{mission.id}" ].each do |path|
+      get path
+      assert_response :success, path
     end
   ensure
-    avant.nil? ? ENV.delete("MY_SEMISTO_HOST") : ENV["MY_SEMISTO_HOST"] = avant
+    before.nil? ? ENV.delete("MY_SEMISTO_HOST") : ENV["MY_SEMISTO_HOST"] = before
   end
 
   # 2026-12-16 — une seule porte pour tout le monde (voir SingleSignInDoorTest).
@@ -316,7 +316,7 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran React ciblé s'ouvre avec la session du portail seule" do
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     entrer_par_le_portail
     get "/my/semos"
@@ -324,6 +324,6 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, %(<div id="root"></div>)
   ensure
-    SpaController.html_path = html_avant if html_avant
+    SpaController.html_path = html_before if html_before
   end
 end

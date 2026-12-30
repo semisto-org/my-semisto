@@ -16,10 +16,10 @@ class TodoGroupsShotTest < ApplicationSystemTestCase
     Recording.compose!(bucket: @project, creator: @user, parent: @liste,
                        recordable: Todo.new, title: "Commander les plants")
     { "Montée" => [ "Décompacter la bande nord", "Cartographier les sources" ],
-      "Descente" => [ "Poser le paillage" ] }.each_with_index do |(nom, taches), i|
-      groupe = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
-                                  recordable: TodoGroup.new, title: nom, position: i)
-      taches.each { |t| Recording.compose!(bucket: @project, creator: @user, parent: groupe,
+      "Descente" => [ "Poser le paillage" ] }.each_with_index do |(name, tasks), i|
+      group = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+                                  recordable: TodoGroup.new, title: name, position: i)
+      tasks.each { |t| Recording.compose!(bucket: @project, creator: @user, parent: group,
                                            recordable: Todo.new, title: t) }
     end
   end

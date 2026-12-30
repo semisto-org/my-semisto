@@ -28,10 +28,10 @@ class ApiAgendaSlidesTest < ActionDispatch::IntegrationTest
   def base(item = @point) = "/api/v1/recordings/#{@recording.id}/agenda_items/#{item.id}/slides"
   def json = JSON.parse(response.body)
 
-  def envoi(nom, octets, type, user: @membre)
-    blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: nom, byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
-    blob.upload(StringIO.new(octets))
+  def envoi(name, bytes, type, user: @membre)
+    blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: name, byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
+    blob.upload(StringIO.new(bytes))
     blob.signed_id
   end
 
@@ -93,10 +93,10 @@ class ApiAgendaSlidesTest < ActionDispatch::IntegrationTest
   end
 
   test "qui ne fait que lire le projet ne joint rien" do
-    lecteur = User.create!(email_address: "lecteur.slides@exemple.org", first_name: "Lou", last_name: "Exemple", password: "password")
-    Membership.create!(user: lecteur, hub: @hub, role: "member")
-    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: lecteur, hub: @hub, name: "cli-lecteur").raw_token}" }
-    put base, params: { signed_ids: [ envoi("a.pdf", PDF, "application/pdf", user: lecteur) ], page_count: 1 }, headers: auth, as: :json
+    reader = User.create!(email_address: "lecteur.slides@exemple.org", first_name: "Lou", last_name: "Exemple", password: "password")
+    Membership.create!(user: reader, hub: @hub, role: "member")
+    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: reader, hub: @hub, name: "cli-lecteur").raw_token}" }
+    put base, params: { signed_ids: [ envoi("a.pdf", PDF, "application/pdf", user: reader) ], page_count: 1 }, headers: auth, as: :json
     assert_includes [ 403, 404 ], response.status
     assert_nil @point.reload.slide_deck
   end

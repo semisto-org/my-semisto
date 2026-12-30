@@ -45,9 +45,9 @@ class ToutV2Test < ApplicationSystemTestCase
       assert_selector "[data-testid=tout-ligne]", count: 2
       assert_selector "[data-testid=tout-provenance]", text: "Préparer le verger"
 
-      champ = find("[role=combobox]")
-      champ.click
-      champ.send_keys(@autre.full_name.split.first)
+      field = find("[role=combobox]")
+      field.click
+      field.send_keys(@autre.full_name.split.first)
       js_click("[role=listbox] [role=option]")
       assert_selector "[data-testid=tout-ligne]", count: 1, wait: ATTENTE_SERVEUR
       assert_selector "[data-testid=tout-ligne]", text: "Tailler les pommiers"
@@ -83,10 +83,10 @@ class ToutV2Test < ApplicationSystemTestCase
     assert_selector "[data-testid=tout-carte-tasks]", wait: ATTENTE_SERVEUR
     page.execute_script(FETCH_EN_ECHEC)
     find("[data-testid=tout-carte-tasks]").click
-    bouton = find("[data-testid=tout-echec] button", text: "Réessayer", wait: ATTENTE_SERVEUR)
+    button = find("[data-testid=tout-echec] button", text: "Réessayer", wait: ATTENTE_SERVEUR)
     assert_selector "[role=alert]", text: "Impossible de charger cette liste."
 
-    bouton.click
+    button.click
     assert_selector "[data-testid=tout-echec] button[aria-disabled=true]", text: "Nouvel essai…", wait: ATTENTE_SERVEUR
     assert focus_sur_reessayer?, "le focus a quitté « Réessayer » pendant le nouvel essai"
     assert_no_text "Chargement…"
@@ -100,17 +100,17 @@ class ToutV2Test < ApplicationSystemTestCase
   test "aucun écran de « Tout » ne déborde, à 1280, 390 et 320 px" do
     sign_in_as @moi
     bascule_sur_le_hub!
-    chemins = [ "/app/everything" ] + LaTotale::KEYS.map { |k| "/app/everything/#{k}" }
-    verifier = lambda do |largeur|
-      chemins.each do |chemin|
-        visit chemin
+    paths = [ "/app/everything" ] + LaTotale::KEYS.map { |k| "/app/everything/#{k}" }
+    check = lambda do |width|
+      paths.each do |path|
+        visit path
         assert_selector "h1", wait: ATTENTE_SERVEUR
         assert_selector "[data-testid=tout-lanceur], [data-testid=tout-liste], [data-testid=tout-vide]", wait: ATTENTE_SERVEUR
-        assert_not deborde?, "#{chemin} déborde à #{largeur} px"
+        assert_not deborde?, "#{path} déborde à #{width} px"
       end
     end
     page.current_window.resize_to(1280, 900)
-    verifier.call(1280)
-    [ 390, 320 ].each { |l| en_mobile(largeur: l, hauteur: 700) { verifier.call(l) } }
+    check.call(1280)
+    [ 390, 320 ].each { |l| en_mobile(largeur: l, hauteur: 700) { check.call(l) } }
   end
 end

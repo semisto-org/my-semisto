@@ -19,8 +19,8 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
 
   teardown { Administratio::DepensesVue.plafond = Administratio::DepensesVue::PLAFOND }
 
-  def depense(nom, euros, status: "paid", date: Date.current, structure: @asbl, **attrs)
-    @hub.expenses.create!(name: nom, amount_excl_vat_euros: euros.to_s, vat_rate: "0", status: status,
+  def depense(name, euros, status: "paid", date: Date.current, structure: @asbl, **attrs)
+    @hub.expenses.create!(name: name, amount_excl_vat_euros: euros.to_s, vat_rate: "0", status: status,
                           payment_type: "bank_transfer", invoice_date: date, structure: structure, **attrs)
   end
 
@@ -33,11 +33,11 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
   end
 
   test "sans le grant administratio : 403 sur la liste, la fiche et les colonnes" do
-    piece = depense("Facture", 10)
+    record = depense("Facture", 10)
     InterfaceGrant.where(user: @user, interface: "administratio").delete_all
     get URL
     assert_response :forbidden
-    get "#{URL}/#{piece.id}"
+    get "#{URL}/#{record.id}"
     assert_response :forbidden
     patch "/api/v1/my/administration/columns/expenses", params: { order: [ "name" ], hidden: [] }, as: :json, headers: MEME_ORIGINE
     assert_response :forbidden
@@ -63,17 +63,17 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
     assert_includes l.dig("colonnes", "masquees"), "amount_excl_vat"
     assert_equal "Fournisseur", l.dig("colonnes", "libelles", "supplier")
 
-    a_payer = lire(status: "ready_for_payment")
-    assert_equal [ "Plants de haie" ], a_payer["lignes"].map { |r| r["name"] }
-    assert_equal 12_000, a_payer.dig("totaux", "total_incl_vat")
-    assert_equal 2, a_payer["onglets"].first["nombre"], "les onglets ne bougent pas avec le statut"
+    to_pay = lire(status: "ready_for_payment")
+    assert_equal [ "Plants de haie" ], to_pay["lignes"].map { |r| r["name"] }
+    assert_equal 12_000, to_pay.dig("totaux", "total_incl_vat")
+    assert_equal 2, to_pay["onglets"].first["nombre"], "les onglets ne bougent pas avec le statut"
   end
 
   test "les filtres de la v1 : recherche, montant (virgule et milliers), sans justificatif, structure" do
     depense("Grosse facture", 12_345.67)
-    numerotee = depense("Sans pièce", 40)
+    numbered = depense("Sans pièce", 40)
     depense("Autre structure", 5, structure: @yggdrasil)
-    assert numerotee.reload.numbered?, "une dépense payée est numérotée"
+    assert numbered.reload.numbered?, "une dépense payée est numérotée"
 
     assert_equal [ "Grosse facture" ], lire(q: "Grosse")["lignes"].map { |r| r["name"] }
     l = lire(montant_min: "12.345,67", montant_max: "20 000")
@@ -81,14 +81,14 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
     assert_equal 1_234_567, l.dig("filtres", "montant_min")
     assert l.dig("filtres", "actifs")
 
-    sans = lire(justificatif: "manquant")
-    assert_includes sans["lignes"].map { |r| r["name"] }, "Sans pièce"
-    assert_equal "manquant", sans["lignes"].find { |r| r["name"] == "Sans pièce" }.dig("piece", "etat")
-    assert_equal sans["total"], sans.dig("filtres", "sans_justificatif")
+    without = lire(justificatif: "manquant")
+    assert_includes without["lignes"].map { |r| r["name"] }, "Sans pièce"
+    assert_equal "manquant", without["lignes"].find { |r| r["name"] == "Sans pièce" }.dig("piece", "etat")
+    assert_equal without["total"], without.dig("filtres", "sans_justificatif")
 
     assert_equal [ "Autre structure" ], lire(structure_id: @yggdrasil.id)["lignes"].map { |r| r["name"] }
-    ailleurs = hubs(:catalunya).structures.create!(name: "Ailleurs ASBL")
-    assert_equal 3, lire(structure_id: ailleurs.id)["total"], "une structure d'un autre hub ne filtre rien"
+    elsewhere = hubs(:catalunya).structures.create!(name: "Ailleurs ASBL")
+    assert_equal 3, lire(structure_id: elsewhere.id)["total"], "une structure d'un autre hub ne filtre rien"
   end
 
   test "le pôle, « sans pôle », et le trimestre de l'exercice" do
@@ -101,8 +101,8 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Sans pôle" ], lire(pole_id: "aucun")["lignes"].map { |r| r["name"] }
     assert_includes l.dig("filtres", "options", "poles").map { |p| p["cle"] }, "none"
 
-    cle = VatReturn::Quarter.of(Date.current).key
-    assert_equal cle, lire(quarter: cle).dig("filtres", "quarter")
+    key = VatReturn::Quarter.of(Date.current).key
+    assert_equal key, lire(quarter: key).dig("filtres", "quarter")
   end
 
   test "au-delà du plafond, la liste s'arrête et le dit ; les totaux portent sur tout le filtre" do
@@ -116,27 +116,27 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
   end
 
   test "la fiche : montants, dates, justificatifs ; une dépense d'un autre hub est introuvable" do
-    piece = depense("Plants de haie", 100, supplier: "Pépinière Exemple")
-    piece.documents.attach(io: StringIO.new("%PDF"), filename: "facture.pdf", content_type: "application/pdf")
-    get "#{URL}/#{piece.id}"
+    record = depense("Plants de haie", 100, supplier: "Pépinière Exemple")
+    record.documents.attach(io: StringIO.new("%PDF"), filename: "facture.pdf", content_type: "application/pdf")
+    get "#{URL}/#{record.id}"
     assert_response :success
     f = JSON.parse(response.body)["depense"]
     assert_equal [ "Plants de haie", 10_000, "Payée" ], [ f["libelle"], f["ttc_cents"], f.dig("statut", "libelle") ]
     assert_equal [ "facture.pdf" ], f["justificatifs"].map { |j| j["nom"] }
-    assert_equal "/app/administration/expenses?mode=edit&record=#{piece.id}", f.dig("liens", "modifier")
-    assert_equal "/app/administration/expenses?record=#{piece.id}", f.dig("liens", "page")
+    assert_equal "/app/administration/expenses?mode=edit&record=#{record.id}", f.dig("liens", "modifier")
+    assert_equal "/app/administration/expenses?record=#{record.id}", f.dig("liens", "page")
     assert_equal @asbl.name, f["structure"]
 
-    ailleurs = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "5", vat_rate: "0", status: "planned",
+    elsewhere = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "5", vat_rate: "0", status: "planned",
                                                  payment_type: "bank_transfer", invoice_date: Date.current)
-    get "#{URL}/#{ailleurs.id}"
+    get "#{URL}/#{elsewhere.id}"
     assert_response :not_found
   end
 
   test "les colonnes : retenues par personne, inconnues ignorées, retour au défaut" do
     # L'écran envoie toujours l'ordre complet.
-    ordre = %w[name] + (Administratio::TableColumns::TABLES.dig("expenses", :columns) - %w[name]) + %w[bidon]
-    patch "/api/v1/my/administration/columns/expenses", params: { order: ordre, hidden: %w[date name] }, as: :json, headers: MEME_ORIGINE
+    order = %w[name] + (Administratio::TableColumns::TABLES.dig("expenses", :columns) - %w[name]) + %w[bidon]
+    patch "/api/v1/my/administration/columns/expenses", params: { order: order, hidden: %w[date name] }, as: :json, headers: MEME_ORIGINE
     assert_response :success
     c = JSON.parse(response.body)["colonnes"]
     assert_equal %w[name date], c["ordre"].first(2)

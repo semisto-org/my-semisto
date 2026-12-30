@@ -61,11 +61,11 @@ module GmailAcademy
     def token_url = GoogleMeet::Config.token_url
 
     def missing
-      manquants = []
-      manquants << "identifiant client OAuth (GOOGLE_MEET_CLIENT_ID)" if client_id.blank?
-      manquants << "secret du client OAuth (GOOGLE_MEET_CLIENT_SECRET)" if client_secret.blank?
-      manquants << "jeton de formations@ (GMAIL_ACADEMY_REFRESH_TOKEN)" if refresh_token.blank?
-      manquants
+      missing = []
+      missing << "identifiant client OAuth (GOOGLE_MEET_CLIENT_ID)" if client_id.blank?
+      missing << "secret du client OAuth (GOOGLE_MEET_CLIENT_SECRET)" if client_secret.blank?
+      missing << "jeton de formations@ (GMAIL_ACADEMY_REFRESH_TOKEN)" if refresh_token.blank?
+      missing
     end
 
     def available? = missing.empty?
@@ -75,9 +75,9 @@ module GmailAcademy
     end
 
     # Aucun secret ne sort d'un message d'erreur, même recopié par Google.
-    def caviarder(texte)
-      [ client_secret, refresh_token ].compact_blank.reduce(texte.to_s) do |resultat, secret|
-        resultat.gsub(secret, "[secret caviardé]")
+    def caviarder(text)
+      [ client_secret, refresh_token ].compact_blank.reduce(text.to_s) do |result, secret|
+        result.gsub(secret, "[secret caviardé]")
       end
     end
   end
@@ -102,8 +102,8 @@ module GmailAcademy
 
     mail[:bcc].include_in_headers = true if mail[:bcc]
     raw = Base64.urlsafe_encode64(mail.encoded, padding: false)
-    reponse = tuyau.post_json(Config.send_url, { raw: raw }, bearer: access_token)
-    reponse["id"].presence or raise ApiError, "Gmail n'a pas renvoyé d'identifiant de message"
+    answer = tuyau.post_json(Config.send_url, { raw: raw }, bearer: access_token)
+    answer["id"].presence or raise ApiError, "Gmail n'a pas renvoyé d'identifiant de message"
   rescue GoogleMeet::ApiError => e
     reset_token!
     raise traduire(e)
@@ -115,26 +115,26 @@ module GmailAcademy
 
   def access_token(maintenant: Time.now.to_i)
     @verrou.synchronize do
-      entree = @entree
-      if entree && entree[:empreinte] == Config.fingerprint && entree[:expire_le] > maintenant + MARGE
-        entree[:jeton]
+      entry = @entree
+      if entry && entry[:empreinte] == Config.fingerprint && entry[:expire_le] > maintenant + MARGE
+        entry[:jeton]
       else
-        reponse = tuyau.post_form(Config.token_url,
+        answer = tuyau.post_form(Config.token_url,
                                   "grant_type" => "refresh_token",
                                   "client_id" => Config.client_id,
                                   "client_secret" => Config.client_secret,
                                   "refresh_token" => Config.refresh_token)
-        jeton = reponse["access_token"].presence or raise ApiError, "Google n'a pas renvoyé de jeton d'accès"
-        duree = reponse["expires_in"].to_i
-        @entree = { empreinte: Config.fingerprint, jeton: jeton, expire_le: maintenant + (duree.positive? ? duree : 3600) }
-        jeton
+        token = answer["access_token"].presence or raise ApiError, "Google n'a pas renvoyé de jeton d'accès"
+        duration = answer["expires_in"].to_i
+        @entree = { empreinte: Config.fingerprint, jeton: token, expire_le: maintenant + (duration.positive? ? duration : 3600) }
+        token
       end
     end
   end
 
   # Les refus qu'on rencontre en vrai, traduits en geste à refaire.
-  def traduire(erreur)
-    explication = case erreur.code
+  def traduire(error)
+    explanation = case error.code
     when "invalid_grant"
       "le jeton Gmail de formations@ n'est plus valable (révoqué, mot de passe changé ou consentement retiré) : " \
       "il faut en refaire un (Plans/GmailAcademy.md)"
@@ -144,7 +144,7 @@ module GmailAcademy
       "le jeton n'a pas le droit d'envoyer (scope #{Config::SCOPE}), ou l'API Gmail n'est pas activée " \
       "dans le projet Google Cloud workspace-stuff"
     end
-    message = explication ? "#{explication} · Google dit : #{erreur.message}" : erreur.message
-    ApiError.new(message, code: erreur.code)
+    message = explanation ? "#{explanation} · Google dit : #{error.message}" : error.message
+    ApiError.new(message, code: error.code)
   end
 end

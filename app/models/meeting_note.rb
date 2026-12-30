@@ -84,9 +84,9 @@ class MeetingNote < ApplicationRecord
   # Niveau `info` et pas `warn` : ce n'est pas une anomalie en soi — c'est une
   # trace, et c'est la trace qui a manqué le 2026-09-09.
   def journaliser_le_vidage
-    riche = body
-    return if riche.nil? || riche.new_record? || !riche.body_changed?
-    return if vide?(riche.body_was) || !vide?(riche.body)
+    rich = body
+    return if rich.nil? || rich.new_record? || !rich.body_changed?
+    return if vide?(rich.body_was) || !vide?(rich.body)
 
     Rails.logger.info(
       "[MeetingNote] corps vidé — note #{id} · événement #{schedule_entry_id} · auteur #{user_id} · " \
@@ -94,7 +94,7 @@ class MeetingNote < ApplicationRecord
     )
   end
 
-  def vide?(contenu) = contenu.blank? || contenu.to_plain_text.strip.empty?
+  def vide?(content) = content.blank? || content.to_plain_text.strip.empty?
 
   def diffuser_creation
     self.class.diffuser_liste(schedule_entry)

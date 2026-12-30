@@ -52,24 +52,24 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
 
   test "le modèle Group n'a pas bougé — il reste scopé au hub" do
     assert_equal :hub, Group.scope_regime_value if Group.respond_to?(:scope_regime_value)
-    etranger = @autre_hub.groups.create!(name: "Cercle Design") # même nom, autre hub : permis
-    assert etranger.persisted?, "l'unicité est [hub_id, name], pas globale"
+    foreign = @autre_hub.groups.create!(name: "Cercle Design") # même nom, autre hub : permis
+    assert foreign.persisted?, "l'unicité est [hub_id, name], pas globale"
     get "/api/v1/my/hub/settings/groups"
     ids = JSON.parse(response.body)["hub_reglages_groupes"]["groupes"].map { |g| g["id"] }
     assert_includes ids, @groupe.id
-    assert_not_includes ids, etranger.id, "aucun groupe d'un autre hub à l'écran"
+    assert_not_includes ids, foreign.id, "aucun groupe d'un autre hub à l'écran"
   end
 
   # ── B + C — le bouton qui manquait, et l'ajout en LOT ──────────────────────
 
   test "on ajoute TROIS personnes en une seule requête" do
-    troisieme = User.create!(email_address: "nadia-874@terranova.test", full_name: "Nadia Nouvelle",
+    third = User.create!(email_address: "nadia-874@terranova.test", full_name: "Nadia Nouvelle",
                              kind: "human", password: "password")
-    Membership.find_or_create_by!(user: troisieme, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: third, hub: @hub) { |m| m.role = "member" }
 
     assert_difference -> { @groupe.users.count }, 3 do
       post add_members_hub_settings_group_path(@groupe),
-           params: { user_ids: [ @membre.id, @tiers.id, troisieme.id ] }
+           params: { user_ids: [ @membre.id, @tiers.id, third.id ] }
     end
     assert_redirected_to hub_settings_groups_path
   end
@@ -85,26 +85,26 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
   end
 
   test "un identifiant d'un autre hub est refusé" do
-    etranger = User.create!(email_address: "cat-874@terranova.test", full_name: "Carla Catalunya",
+    foreign = User.create!(email_address: "cat-874@terranova.test", full_name: "Carla Catalunya",
                             kind: "human", password: "password")
-    Membership.find_or_create_by!(user: etranger, hub: @autre_hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: foreign, hub: @autre_hub) { |m| m.role = "member" }
 
     assert_no_difference -> { @groupe.users.count } do
-      post add_members_hub_settings_group_path(@groupe), params: { user_ids: [ etranger.id ] }
+      post add_members_hub_settings_group_path(@groupe), params: { user_ids: [ foreign.id ] }
     end
     assert_not_nil flash[:alert]
   end
 
   test "un échec partiel laisse passer les valides et NOMME ce qui a été ignoré" do
-    etranger = User.create!(email_address: "cat2-874@terranova.test", full_name: "Carla Catalunya",
+    foreign = User.create!(email_address: "cat2-874@terranova.test", full_name: "Carla Catalunya",
                             kind: "human", password: "password")
-    Membership.find_or_create_by!(user: etranger, hub: @autre_hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: foreign, hub: @autre_hub) { |m| m.role = "member" }
 
     assert_difference -> { @groupe.users.count }, 2 do
       post add_members_hub_settings_group_path(@groupe),
-           params: { user_ids: [ @membre.id, etranger.id, @tiers.id ] }
+           params: { user_ids: [ @membre.id, foreign.id, @tiers.id ] }
     end
-    assert_match etranger.id.to_s, flash[:alert].to_s, "l'ignoré est nommé, pas avalé"
+    assert_match foreign.id.to_s, flash[:alert].to_s, "l'ignoré est nommé, pas avalé"
   end
 
   test "un lot vide le dit au lieu de faire semblant" do
@@ -135,12 +135,12 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
   end
 
   test "une @mention de groupe marche encore APRÈS renommage" do
-    projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @admin)
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @admin)
-    message = Recording.compose!(bucket: projet, creator: @admin, parent: board.root_recording,
+    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @admin)
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @admin)
+    message = Recording.compose!(bucket: project, creator: @admin, parent: board.root_recording,
                                  recordable: Message.new, title: "Sujet")
     @groupe.users << @membre
-    projet.project_memberships.find_or_create_by!(user: @membre)
+    project.project_memberships.find_or_create_by!(user: @membre)
 
     patch hub_settings_group_path(@groupe), params: { group: { name: "Équipe Verte" } }
 

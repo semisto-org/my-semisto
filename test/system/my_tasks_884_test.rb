@@ -26,21 +26,21 @@ class MyTasks884SystemTest < ApplicationSystemTestCase
     tache(@p_academy, "Relire le programme", assignee: @autre)
   end
 
-  def projet(nom, pole)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user, pole: pole)
+  def projet(name, pole)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user, pole: pole)
     p.project_memberships.find_or_create_by!(user: @user)
     p.project_memberships.find_or_create_by!(user: @autre)
     p
   end
 
-  def tache(projet, titre, assignee: @user)
-    todoset = projet.tools.find_by(kind: "todoset")&.root_recording ||
-              projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = todoset.children.find { |c| c.recordable_type == "Todolist" } ||
-            Recording.compose!(bucket: projet, creator: @user, parent: todoset,
+  def tache(project, title, assignee: @user)
+    todoset = project.tools.find_by(kind: "todoset")&.root_recording ||
+              project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    list = todoset.children.find { |c| c.recordable_type == "Todolist" } ||
+            Recording.compose!(bucket: project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Plantation")
-    rec = Recording.compose!(bucket: projet, creator: @user, parent: liste,
-                             recordable: Todo.new, title: titre)
+    rec = Recording.compose!(bucket: project, creator: @user, parent: list,
+                             recordable: Todo.new, title: title)
     # `assigner:` explicite : « Ce que j'ai confié » se lit sur la LIGNE
     # d'assignation (`confiees_par`), pas sur la liste d'assignés. Sans lui, une
     # tâche confiée à quelqu'un d'autre n'apparaîtrait nulle part — et le test
@@ -49,10 +49,10 @@ class MyTasks884SystemTest < ApplicationSystemTestCase
     rec
   end
 
-  def capture_ecran(nom)
+  def capture_ecran(name)
     dir = Rails.root.join("tmp", "screenshots")
     FileUtils.mkdir_p(dir)
-    page.save_screenshot(dir.join("#{nom}.png").to_s)
+    page.save_screenshot(dir.join("#{name}.png").to_s)
   end
 
   test "archiver depuis la popup : la tâche part, la popup reste" do

@@ -51,13 +51,13 @@ if client_id.to_s.empty? || client_secret.to_s.empty?
   abort "Usage : ruby script/google_meet_refresh_token.rb <CLIENT_ID> <CLIENT_SECRET> [SCOPES]"
 end
 
-serveur = TCPServer.new("127.0.0.1", 0)
-port = serveur.addr[1]
+server = TCPServer.new("127.0.0.1", 0)
+port = server.addr[1]
 redirect_uri = "http://localhost:#{port}"
-etat = SecureRandom.hex(16)
+state = SecureRandom.hex(16)
 
-autorisation = URI(AUTH_URL)
-autorisation.query = URI.encode_www_form(
+permission = URI(AUTH_URL)
+permission.query = URI.encode_www_form(
   client_id: client_id,
   redirect_uri: redirect_uri,
   response_type: "code",
@@ -66,49 +66,49 @@ autorisation.query = URI.encode_www_form(
   # `refresh_token` à la deuxième autorisation du même client.
   access_type: "offline",
   prompt: "consent",
-  state: etat
+  state: state
 )
 
 puts "\n1. Ouvre cette adresse dans un navigateur CONNECTÉ AVEC #{COMPTE} :\n\n"
-puts autorisation
+puts permission
 puts "\n2. Autorise, puis reviens ici. J'attends…\n\n"
 
-client = serveur.accept
-ligne = client.gets.to_s
-chemin = ligne.split(" ")[1].to_s
-parametres = URI.decode_www_form(URI(chemin).query.to_s).to_h
+client = server.accept
+row = client.gets.to_s
+path = row.split(" ")[1].to_s
+parameters = URI.decode_www_form(URI(path).query.to_s).to_h
 
-reponse_html = "<!doctype html><meta charset=utf-8><p style='font:16px system-ui'>%s</p>"
-message = parametres["code"] ? "C'est bon — retourne au terminal." : "Refusé : #{parametres['error']}"
-client.print("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\r\n#{format(reponse_html, message)}")
+answer_html = "<!doctype html><meta charset=utf-8><p style='font:16px system-ui'>%s</p>"
+message = parameters["code"] ? "C'est bon — retourne au terminal." : "Refusé : #{parameters['error']}"
+client.print("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\r\n#{format(answer_html, message)}")
 client.close
-serveur.close
+server.close
 
-abort "Google a refusé : #{parametres['error']}" if parametres["code"].nil?
-abort "État inattendu — recommence." unless parametres["state"] == etat
+abort "Google a refusé : #{parameters['error']}" if parameters["code"].nil?
+abort "État inattendu — recommence." unless parameters["state"] == state
 
-echange = Net::HTTP.post_form(URI(TOKEN_URL),
-                              "code" => parametres["code"],
+exchange = Net::HTTP.post_form(URI(TOKEN_URL),
+                              "code" => parameters["code"],
                               "client_id" => client_id,
                               "client_secret" => client_secret,
                               "redirect_uri" => redirect_uri,
                               "grant_type" => "authorization_code")
-corps = JSON.parse(echange.body.to_s)
-abort "Échange refusé : #{corps['error']} #{corps['error_description']}" if corps["refresh_token"].nil?
+body = JSON.parse(exchange.body.to_s)
+abort "Échange refusé : #{body['error']} #{body['error_description']}" if body["refresh_token"].nil?
 
 puts "\n=== #{VARIABLE} ===\n\n"
-puts corps["refresh_token"]
+puts body["refresh_token"]
 puts "\nColle-le dans Coolify, dans la variable #{VARIABLE} (et NULLE PART AILLEURS), puis redéploie."
 puts "⚠️  Ce n'est PAS le jeton de google@ : ne touche pas à GOOGLE_MEET_REFRESH_TOKEN." if GMAIL
-puts "Scope obtenu : #{corps['scope']}"
+puts "Scope obtenu : #{body['scope']}"
 
 # Le contrôle qui évite de coller un jeton amputé : on RELIT ce que Google a
 # accordé et on nomme ce qui manque. Un jeton sans `meetings.space.created`
 # casse le bouton « Obtenir un lien Google Meet » — silencieusement, jusqu'au
 # prochain clic d'un organisateur.
-accordes = corps["scope"].to_s.split(/\s+/)
-manquants = SCOPE.split(/\s+/) - accordes
-if manquants.any?
-  puts "\n⚠️  Scopes DEMANDÉS mais NON accordés : #{manquants.join(' ')}"
+granted = body["scope"].to_s.split(/\s+/)
+missing = SCOPE.split(/\s+/) - granted
+if missing.any?
+  puts "\n⚠️  Scopes DEMANDÉS mais NON accordés : #{missing.join(' ')}"
   puts "    Ne colle pas ce jeton : refais l'autorisation en cochant tout."
 end

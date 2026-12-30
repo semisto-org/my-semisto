@@ -68,8 +68,8 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
     evenement("C", @user, Time.current.middle_of_day - 2.minutes)
 
     get activity_feed_path
-    assert_select "[data-testid=activity-actors]", 1 do |noeuds|
-      assert_equal I18n.t("ui.activity_actors", count: 2), noeuds.first.text.strip,
+    assert_select "[data-testid=activity-actors]", 1 do |nodes|
+      assert_equal I18n.t("ui.activity_actors", count: 2), nodes.first.text.strip,
         "trois événements, deux personnes — c'est le nombre de PERSONNES qui compte"
     end
   end
@@ -96,10 +96,10 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   end
 
   test "on ne peut pas filtrer sur quelqu'un d'un autre hub" do
-    etranger = User.create!(full_name: "Pau Català", email_address: "pau@example.org", password: "motdepasse123")
+    foreign = User.create!(full_name: "Pau Català", email_address: "pau@example.org", password: "motdepasse123")
     evenement("Visible", @user, Time.current.middle_of_day)
 
-    get activity_feed_path(person_id: etranger.id)
+    get activity_feed_path(person_id: foreign.id)
     assert_response :success
     assert_match "Visible", response.body,
       "un identifiant hors hub doit être ignoré, pas produire un fil vide et muet"
@@ -154,7 +154,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # (`.inline_media_box`). Sur un fil de chantier, c'est la différence entre
   # « quelqu'un a mis une photo » et « voilà l'état de la parcelle ».
   test "un fichier image déposé montre sa vignette dans le fil" do
-    depot = televersement("terrain.png", "image/png")
+    upload = televersement("terrain.png", "image/png")
 
     get activity_feed_path
     assert_response :success
@@ -170,7 +170,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
     # chargeait pas (`naturalWidth: 0`) — la variante levait
     # `Vips::Error: pngload: IDAT stream error`. Une balise qui pointe vers rien
     # est un cadre vide, exactement ce qu'on voulait éviter.
-    assert depot.recordable.file.variant(resize_to_limit: [ 128, 128 ]).processed.key.present?,
+    assert upload.recordable.file.variant(resize_to_limit: [ 128, 128 ]).processed.key.present?,
       "la vignette doit pouvoir être fabriquée, pas seulement référencée"
   end
 
@@ -225,19 +225,19 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # Trois commentaires sur le même document font bouger un document, pas trois
   # choses.
   test "le résumé groupe par projet et ne compte chaque objet qu'une fois" do
-    autre_projet = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @user)
-    autre_projet.project_memberships.create!(user: @user)
-    autre_board = autre_projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    other_project = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @user)
+    other_project.project_memberships.create!(user: @user)
+    other_board = other_project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
 
     message = evenement("Point de chantier", @user, Time.current.middle_of_day)
     # Deux événements de PLUS sur le même objet.
     2.times { message.record_event!(actor: @user, action: "commented") }
     Event.where(target: message).update_all(created_at: Time.current.middle_of_day)
 
-    ailleurs = Recording.compose!(bucket: autre_projet, creator: @user, parent: autre_board,
+    elsewhere = Recording.compose!(bucket: other_project, creator: @user, parent: other_board,
                                   recordable: Message.new, title: "Semis de printemps")
-    ailleurs.record_event!(actor: @user, action: "created")
-    Event.where(target: ailleurs).update_all(created_at: Time.current.middle_of_day)
+    elsewhere.record_event!(actor: @user, action: "created")
+    Event.where(target: elsewhere).update_all(created_at: Time.current.middle_of_day)
 
     get activity_feed_path(vue: "resume")
     assert_response :success
@@ -288,21 +288,21 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
 
   # `compose!` ne consigne rien au fil : c'est `record_event!` qui le fait. Le
   # test crée donc l'événement explicitement, comme le font les contrôleurs.
-  def evenement(titre, acteur, quand)
-    recording = Recording.compose!(bucket: @project, creator: acteur, parent: @board,
-                                   recordable: Message.new, title: titre)
-    recording.record_event!(actor: acteur, action: "created")
-    Event.where(target: recording).update_all(created_at: quand)
+  def evenement(title, actor, at_time)
+    recording = Recording.compose!(bucket: @project, creator: actor, parent: @board,
+                                   recordable: Message.new, title: title)
+    recording.record_event!(actor: actor, action: "created")
+    Event.where(target: recording).update_all(created_at: at_time)
     recording
   end
 
-  def televersement(nom, type)
+  def televersement(name, type)
     vault = @project.tools.find_by(kind: "vault")&.root_recording ||
             @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     upload = Upload.new
-    upload.file.attach(io: StringIO.new(contenu_image(type)), filename: nom, content_type: type)
+    upload.file.attach(io: StringIO.new(contenu_image(type)), filename: name, content_type: type)
     recording = Recording.compose!(bucket: @project, creator: @user, parent: vault,
-                                   recordable: upload, title: nom)
+                                   recordable: upload, title: name)
     recording.record_event!(actor: @user, action: "created")
     Event.where(target: recording).update_all(created_at: Time.current.middle_of_day)
     recording

@@ -231,38 +231,38 @@ class ConceptionAnalysisTest < ActionDispatch::IntegrationTest
     get project_analysis_path(@design)
     get project_analysis_path(@design, tab: "interview")
 
-    doublon = Recording.new(bucket: @design, creator: @user, recordable: SiteAnalysis.new, title: "Doublon")
-    assert_not doublon.valid?, "la spine doit refuser une seconde analyse de site"
+    duplicate = Recording.new(bucket: @design, creator: @user, recordable: SiteAnalysis.new, title: "Doublon")
+    assert_not duplicate.valid?, "la spine doit refuser une seconde analyse de site"
 
-    doublon_interview = Recording.new(bucket: @design, creator: @user, recordable: Interview.new, title: "Doublon")
-    assert_not doublon_interview.valid?
+    interview_duplicate = Recording.new(bucket: @design, creator: @user, recordable: Interview.new, title: "Doublon")
+    assert_not interview_duplicate.valid?
 
     # La corbeille rouvre le droit : on peut refaire une analyse après suppression.
     @design.recordings.active.where(recordable_type: "SiteAnalysis").first.trash!
-    reprise = Recording.new(bucket: @design, creator: @user, recordable: SiteAnalysis.new, title: "Reprise")
-    assert reprise.valid?, "une analyse en corbeille ne doit pas bloquer la suivante"
+    resumption = Recording.new(bucket: @design, creator: @user, recordable: SiteAnalysis.new, title: "Reprise")
+    assert resumption.valid?, "une analyse en corbeille ne doit pas bloquer la suivante"
   end
 
   test "un nœud de méthodologie n'est suivi qu'une fois par projet" do
     post project_methodology_items_path(@design), params: { node_key: "observation/releve/notes" }
 
-    doublon = Recording.new(bucket: @design, creator: @user, title: "Doublon",
+    duplicate = Recording.new(bucket: @design, creator: @user, title: "Doublon",
                             recordable: MethodologyItem.new(node_key: "observation/releve/notes"))
-    assert_not doublon.valid?
+    assert_not duplicate.valid?
 
-    autre = Recording.new(bucket: @design, creator: @user, title: "Autre nœud",
+    other = Recording.new(bucket: @design, creator: @user, title: "Autre nœud",
                           recordable: MethodologyItem.new(node_key: "observation/releve/photos-videos"))
-    assert autre.valid?
+    assert other.valid?
   end
 
   test "l'amont d'un design n'est pas accessible depuis un autre hub" do
-    autre_hub = hubs(:catalunya)
-    autre_user = users(:two)
-    Membership.find_or_create_by!(user: autre_user, hub: autre_hub).update!(role: "admin")
-    InterfaceGrant.find_or_create_by!(user: autre_user, hub: autre_hub, interface: "conceptio")
+    other_hub = hubs(:catalunya)
+    other_user = users(:two)
+    Membership.find_or_create_by!(user: other_user, hub: other_hub).update!(role: "admin")
+    InterfaceGrant.find_or_create_by!(user: other_user, hub: other_hub, interface: "conceptio")
 
-    sign_in_as autre_user
-    post switch_hub_path(autre_hub)
+    sign_in_as other_user
+    post switch_hub_path(other_hub)
     get project_analysis_path(@design)
     assert_response :not_found
   end

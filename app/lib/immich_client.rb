@@ -42,9 +42,9 @@ class ImmichClient
       parts = duration.to_s.split(":")
       return nil unless parts.size == 3
 
-      heures, minutes, secondes = parts
-      valeur = (heures.to_i * 3600) + (minutes.to_i * 60) + secondes.to_f
-      valeur.positive? ? valeur : nil
+      hours, minutes, seconds = parts
+      value = (hours.to_i * 3600) + (minutes.to_i * 60) + seconds.to_f
+      value.positive? ? value : nil
     end
   end
 
@@ -79,15 +79,15 @@ class ImmichClient
 
   # Tous les médias d'un album, EXIF compris. Retourne [medias, tronqué?].
   def album_media(album_id)
-    medias = []
+    media = []
     page = 1
-    tronque = false
+    truncated = false
 
     MAX_PAGES.times do |tour|
       body = post("/api/search/metadata",
                   { albumIds: [ album_id ], withExif: true, page: page, size: PAGE_SIZE })
       assets = body.dig("assets", "items") || []
-      medias.concat(assets.map { |a| to_media(a) })
+      media.concat(assets.map { |a| to_media(a) })
 
       # PIÈGE VÉRIFIÉ : `nextPage` revient en CHAÎNE ("2") alors que le même
       # champ `page` est REFUSÉ s'il n'est pas un nombre (« expected number,
@@ -98,10 +98,10 @@ class ImmichClient
       page = next_page.to_i
       # Tronqué SEULEMENT si on s'arrête alors qu'il reste des pages — le drapeau
       # sert à le DIRE à l'écran, il ne doit pas crier au loup.
-      tronque = true if tour == MAX_PAGES - 1
+      truncated = true if tour == MAX_PAGES - 1
     end
 
-    [ medias, tronque ]
+    [ media, truncated ]
   end
 
   def thumbnail_url(asset_id) = "#{@url}/api/assets/#{asset_id}/thumbnail"
@@ -177,7 +177,7 @@ class ImmichClient
         return nil if response.is_a?(Net::HTTPOK) && response["Content-Length"].to_i > MAX_UNRANGED_BYTES
 
         body = +""
-        response.read_body { |morceau| body << morceau }
+        response.read_body { |chunk| body << chunk }
         return VideoChunk.new(
           status: response.is_a?(Net::HTTPPartialContent) ? 206 : 200,
           body: body,
@@ -197,11 +197,11 @@ class ImmichClient
   # « bytes=1048576-» → « bytes=1048576-3145727 ». Sans borne haute, un
   # navigateur qui demande « tout depuis 0 » ferait rapporter le fichier entier.
   def bounded_range(range)
-    debut, fin = range.to_s[/bytes=(\d*)-(\d*)/, 1], range.to_s[/bytes=(\d*)-(\d*)/, 2]
-    depart = debut.to_s.empty? ? 0 : debut.to_i
-    plafond = depart + CHUNK_BYTES - 1
-    arrivee = fin.to_s.empty? ? plafond : [ fin.to_i, plafond ].min
-    "bytes=#{depart}-#{arrivee}"
+    start, finish = range.to_s[/bytes=(\d*)-(\d*)/, 1], range.to_s[/bytes=(\d*)-(\d*)/, 2]
+    departure = start.to_s.empty? ? 0 : start.to_i
+    cap = departure + CHUNK_BYTES - 1
+    arrival = finish.to_s.empty? ? cap : [ finish.to_i, cap ].min
+    "bytes=#{departure}-#{arrival}"
   end
 
   # Le GET d'une dérivée d'image, partagé par la miniature et l'aperçu. `nil`

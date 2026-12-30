@@ -21,10 +21,10 @@
 class ReglagesDuProjet
   attr_reader :user, :projet, :hub
 
-  def initialize(user, projet)
+  def initialize(user, project)
     @user = user
-    @projet = projet
-    @hub = projet.hub
+    @projet = project
+    @hub = project.hub
   end
 
   def as_json(*)
@@ -62,8 +62,8 @@ class ReglagesDuProjet
 
   # L'écran React « Réglages de l'outil » sait-il montrer cet outil ? Un onglet du
   # projet, ou le Chat et le Calendrier. Sinon la page v1 de `tools#edit` reste servie.
-  def self.regle_en_react?(projet, outil, hub)
-    HORS_ONGLETS.include?(outil.kind) || projet.settings_tools(hub).exists?(id: outil.id)
+  def self.regle_en_react?(project, tool, hub)
+    HORS_ONGLETS.include?(tool.kind) || project.settings_tools(hub).exists?(id: tool.id)
   end
 
   # Les outils qui s'ajoutent depuis l'écran : ceux que la v1 propose dans
@@ -96,9 +96,9 @@ class ReglagesDuProjet
       # type (`Tool::SETTING_DEFAULTS`) avec leurs libellés.
       url_kind: t.url_kind?,
       description: (t.description.to_s if t.kind == "external_link"),
-      reglages: t.setting_keys.map do |cle|
-        { cle: cle, actif: t.setting(cle) != false,
-          libelle: I18n.t("tool_settings.#{cle}.label"), aide: I18n.t("tool_settings.#{cle}.hint") }
+      reglages: t.setting_keys.map do |key|
+        { cle: key, actif: t.setting(key) != false,
+          libelle: I18n.t("tool_settings.#{key}.label"), aide: I18n.t("tool_settings.#{key}.hint") }
       end }
   end
 
@@ -107,15 +107,15 @@ class ReglagesDuProjet
   def image_url
     return nil unless projet.icon.attached?
 
-    chemins = Rails.application.routes.url_helpers
-    projet.icon.variable? ? chemins.rails_representation_path(projet.icon_variant, only_path: true) : chemins.rails_blob_path(projet.icon, only_path: true)
+    paths = Rails.application.routes.url_helpers
+    projet.icon.variable? ? paths.rails_representation_path(projet.icon_variant, only_path: true) : paths.rails_blob_path(projet.icon, only_path: true)
   end
 
   # Un outil unique ne s'ajoute qu'une fois ; les liens externes et les cartes
   # du Designer (`Tool::URL_KINDS`), à volonté.
-  def ajoutables(poses)
-    permis = projet.dock_installable_kinds(hub) & OUTILS_AJOUTABLES
-    permis.reject { |k| Tool::URL_KINDS.exclude?(k) && poses.any? { |o| o[:kind] == k } }
+  def ajoutables(set)
+    allowed = projet.dock_installable_kinds(hub) & OUTILS_AJOUTABLES
+    allowed.reject { |k| Tool::URL_KINDS.exclude?(k) && set.any? { |o| o[:kind] == k } }
           .map { |k| { kind: k, label: I18n.t("ui.tool_#{k}", default: k.titleize), url_required: Tool::URL_KINDS.include?(k) } }
   end
 

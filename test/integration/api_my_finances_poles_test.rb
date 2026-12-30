@@ -42,8 +42,8 @@ class ApiMyFinancesPolesTest < ActionDispatch::IntegrationTest
     assert design["figures"].all? { _1["calcul"] }
     assert design["hours"], "Design Lab a des heures déclarées"
 
-    assurances = page.dig("common", "items").find { _1["label"] == "Assurances" }
-    assert_equal "/app/finances/records?category=Assurances&kind=expenses&period=rolling&pole=none&structure_id=#{@world[:structure].id}", assurances["url"]
+    insurances = page.dig("common", "items").find { _1["label"] == "Assurances" }
+    assert_equal "/app/finances/records?category=Assurances&kind=expenses&period=rolling&pole=none&structure_id=#{@world[:structure].id}", insurances["url"]
   end
 
   # La v1 est retirée (F8) : la garantie « mêmes chiffres » se tient contre le

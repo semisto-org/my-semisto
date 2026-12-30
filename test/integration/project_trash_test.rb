@@ -28,11 +28,11 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
   test "le menu du projet porte la mise à la corbeille, avec sa confirmation" do
     get project_path(@project, ancienne: 1)
     assert_response :success
-    bouton = css_select("[data-testid=project-trash]").sole
-    formulaire = bouton.ancestors("form").first
-    assert_equal move_to_trash_project_path(@project), formulaire["action"]
-    assert formulaire["data-turbo-confirm"].present?, "la mise à la corbeille se confirme (règle 2026-08-05)"
-    assert_match(/30/, formulaire["data-turbo-confirm"], "la confirmation annonce le délai")
+    button = css_select("[data-testid=project-trash]").sole
+    form = button.ancestors("form").first
+    assert_equal move_to_trash_project_path(@project), form["action"]
+    assert form["data-turbo-confirm"].present?, "la mise à la corbeille se confirme (règle 2026-08-05)"
+    assert_match(/30/, form["data-turbo-confirm"], "la confirmation annonce le délai")
   end
 
   test "un admin met le projet à la corbeille, avec la date" do
@@ -142,10 +142,10 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/project_archives"
     assert_response :success
-    corps = JSON.parse(response.body)["project_archives"]
-    assert_equal [ range.id ], corps["archives"].map { _1["id"] }
-    assert_equal [ @project.id ], corps["corbeille"].map { _1["id"] }
-    assert_equal "Verger expérimental", corps["corbeille"].first["name"]
+    body = JSON.parse(response.body)["project_archives"]
+    assert_equal [ range.id ], body["archives"].map { _1["id"] }
+    assert_equal [ @project.id ], body["corbeille"].map { _1["id"] }
+    assert_equal "Verger expérimental", body["corbeille"].first["name"]
   end
 
   test "un membre ne voit pas la section corbeille des archives" do

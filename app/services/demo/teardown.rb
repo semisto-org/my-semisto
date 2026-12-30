@@ -50,16 +50,16 @@ module Demo
     def projets = @hub.projects.demos
 
     def call(dry_run: false)
-      cibles = projets.to_a
+      targets = projets.to_a
       contacts = @hub.contacts.demos
-      recordings = Recording.where(bucket_id: cibles.map(&:id)).count
+      recordings = Recording.where(bucket_id: targets.map(&:id)).count
 
-      verifier_comptabilite!(cibles)
+      verifier_comptabilite!(targets)
 
-      resultat = Result.new(projects: cibles.map(&:name), recordings: recordings, contacts: contacts.count)
-      return resultat if dry_run
+      result = Result.new(projects: targets.map(&:name), recordings: recordings, contacts: contacts.count)
+      return result if dry_run
 
-      cibles.each do |projet|
+      targets.each do |project|
         # Les PARTICIPANTS d'abord, et pas par élégance : `participants` porte une
         # clé étrangère vers `participant_categories`, et les deux sont des
         # recordings FRÈRES sous la liste des participants. L'ordre de destruction
@@ -67,17 +67,17 @@ module Demo
         # lève une violation de contrainte. Ce cas est arrivé au premier passage du
         # test de retrait ; il est fixé ici plutôt que laissé au hasard de l'ordre
         # des `id`.
-        projet.recordings.where(recordable_type: "Participant").destroy_all
-        projet.destroy!
+        project.recordings.where(recordable_type: "Participant").destroy_all
+        project.destroy!
       end
       contacts.find_each(&:destroy!)
-      resultat
+      result
     end
 
     private
 
-    def verifier_comptabilite!(cibles)
-      salis = cibles.select { |p| p.expenses.exists? || p.revenues.exists? || p.expense_allocations.exists? }
+    def verifier_comptabilite!(targets)
+      salis = targets.select { |p| p.expenses.exists? || p.revenues.exists? || p.expense_allocations.exists? }
       return if salis.empty?
 
       raise Bloque, "ces projets de démonstration portent de la comptabilité réelle, " \

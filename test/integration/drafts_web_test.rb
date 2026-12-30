@@ -316,10 +316,10 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une catégorie d'un AUTRE projet ne se colle pas sur le message publié" do
-    autre = Project.create!(hub: @hub, name: "Ailleurs", kind: "circle", creator: @user)
-    intruse = MessageCategory.create!(bucket: autre, emoji: "🚧", name: "Intruse")
+    other = Project.create!(hub: @hub, name: "Ailleurs", kind: "circle", creator: @user)
+    intruder = MessageCategory.create!(bucket: other, emoji: "🚧", name: "Intruse")
     draft = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
-                          message_category: intruse, title: "Suspect", body: "<div>x</div>")
+                          message_category: intruder, title: "Suspect", body: "<div>x</div>")
 
     post publish_draft_path(draft)
     message = Recording.where(recordable_type: "Message").order(:created_at).last
@@ -357,10 +357,10 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
                           title: "À relire", body: "<div>x</div>")
 
     post share_draft_path(draft)
-    premier = draft.reload.share_token
+    first = draft.reload.share_token
     post share_draft_path(draft)
 
-    assert_equal premier, draft.reload.share_token,
+    assert_equal first, draft.reload.share_token,
       "un jeton qui change à chaque clic tuerait le lien déjà envoyé"
   end
 
@@ -369,10 +369,10 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
                           title: "Annonce à relire", body: "<div>Le corps qu'on donne à relire</div>")
     draft.share!
 
-    lecteur = users(:two)
-    @hub.memberships.find_or_create_by!(user: lecteur) { |m| m.role = "member" }
-    @project.project_memberships.find_or_create_by!(user: lecteur)
-    sign_in_as lecteur
+    reader = users(:two)
+    @hub.memberships.find_or_create_by!(user: reader) { |m| m.role = "member" }
+    @project.project_memberships.find_or_create_by!(user: reader)
+    sign_in_as reader
     post switch_hub_path(@hub)
 
     get shared_draft_path(draft.share_token)
@@ -391,9 +391,9 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to drafts_path(v1: 1)
     follow_redirect!
     assert_response :success
-    attendu = Draft.new(user: @user, hub: @hub, kind: "message", title: "Vide", body: "").tap(&:valid?).errors.full_messages.to_sentence
-    assert attendu.present?
-    assert_includes response.body, CGI.escapeHTML(attendu)
+    expected = Draft.new(user: @user, hub: @hub, kind: "message", title: "Vide", body: "").tap(&:valid?).errors.full_messages.to_sentence
+    assert expected.present?
+    assert_includes response.body, CGI.escapeHTML(expected)
   end
 
   test "un membre du hub SANS accès au projet reçoit un 404" do
@@ -401,11 +401,11 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
                           title: "Confidentiel", body: "<div>x</div>")
     draft.share!
 
-    etranger = users(:two)
-    @hub.memberships.find_or_create_by!(user: etranger) { |m| m.role = "member" }
+    foreign = users(:two)
+    @hub.memberships.find_or_create_by!(user: foreign) { |m| m.role = "member" }
     # Pas de project_membership : le projet est `invite_only` par défaut.
-    refute Project.accessible_to(etranger, @hub).exists?(id: @project.id)
-    sign_in_as etranger
+    refute Project.accessible_to(foreign, @hub).exists?(id: @project.id)
+    sign_in_as foreign
     post switch_hub_path(@hub)
 
     get shared_draft_path(draft.share_token)
@@ -441,16 +441,16 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     draft.share!
 
     # Même utilisateur, même jeton — mais la session est posée sur l'AUTRE hub.
-    autre_hub = hubs(:catalunya)
-    post switch_hub_path(autre_hub)
+    other_hub = hubs(:catalunya)
+    post switch_hub_path(other_hub)
     get shared_draft_path(draft.share_token)
     assert_response :not_found
   end
 
   test "partager le brouillon d'un autre auteur est refusé" do
-    autre = users(:two)
-    @hub.memberships.find_or_create_by!(user: autre) { |m| m.role = "member" }
-    draft = Draft.create!(hub: @hub, user: autre, kind: "message", message_board_recording: @board,
+    other = users(:two)
+    @hub.memberships.find_or_create_by!(user: other) { |m| m.role = "member" }
+    draft = Draft.create!(hub: @hub, user: other, kind: "message", message_board_recording: @board,
                           title: "Pas à moi", body: "<div>x</div>")
 
     post share_draft_path(draft)

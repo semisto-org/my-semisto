@@ -17,16 +17,16 @@ class MemberApiTokenTest < ActiveSupport::TestCase
   end
 
   test "elle n'a pas de User, même quand la fiche en a un" do
-    avec_user = users(:two)
-    assert_nil MemberApiToken.new(avec_user.member).user
+    with_user = users(:two)
+    assert_nil MemberApiToken.new(with_user.member).user
   end
 
   test "ses écrans sont l'accueil, la profondeur membre, les Semos, la marketplace et les nouvelles" do
-    %w[/app /app/ /app/member /app/member/missions/hero-month /app/semos/send /app/marketplace/orders/3 /app/news/9].each do |chemin|
-      assert MemberApiToken.ecran?(chemin), chemin
+    %w[/app /app/ /app/member /app/member/missions/hero-month /app/semos/send /app/marketplace/orders/3 /app/news/9].each do |path|
+      assert MemberApiToken.ecran?(path), path
     end
-    %w[/app/projects /app/academy /app/administration /app/account /app/members /app/network/hubs /app/membership].each do |chemin|
-      assert_not MemberApiToken.ecran?(chemin), chemin
+    %w[/app/projects /app/academy /app/administration /app/account /app/members /app/network/hubs /app/membership].each do |path|
+      assert_not MemberApiToken.ecran?(path), path
     end
   end
 

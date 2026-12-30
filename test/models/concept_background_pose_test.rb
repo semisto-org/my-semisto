@@ -124,9 +124,9 @@ class ConceptBackgroundPoseTest < ActiveSupport::TestCase
   end
 
   test "sans ancrage ou sans métadonnées, aucune pose n'est fabriquée" do
-    sans_ancrage = new_background(drone: { "lambert" => { "x" => 186_525.0, "y" => 113_011.25 },
+    without_anchoring = new_background(drone: { "lambert" => { "x" => 186_525.0, "y" => 113_011.25 },
                                            "scene_width_m" => 50.0 })
-    assert_nil sans_ancrage.suggested_pose, "une scène non ancrée ne sait pas où poser un point Lambert"
+    assert_nil without_anchoring.suggested_pose, "une scène non ancrée ne sait pas où poser un point Lambert"
 
     @concept.update!(geo: { "anchor" => { "x" => 186_500.0, "y" => 113_000.0 },
                             "grid" => [ [ 120.0 ] ] })
@@ -137,23 +137,23 @@ class ConceptBackgroundPoseTest < ActiveSupport::TestCase
 
   # ── La liste ────────────────────────────────────────────────────────────
   test "le premier fond ajouté devient le défaut, les suivants prennent leur rang" do
-    premier = @concept.add_background!({ io: StringIO.new("jpeg"), filename: "automne.jpg",
+    first = @concept.add_background!({ io: StringIO.new("jpeg"), filename: "automne.jpg",
                                          content_type: "image/jpeg" }, name: "Automne 2025")
     second = @concept.add_background!({ io: StringIO.new("jpeg"), filename: "ete.jpg",
                                         content_type: "image/jpeg" }, name: "Été 2026")
 
-    assert_equal premier.id, @concept.reload.default_background_id
-    assert_equal [ premier.id, second.id ], @concept.backgrounds.ordered.map(&:id)
-    assert_equal [ 0, 1 ], [ premier.position, second.position ]
-    assert_equal "Automne 2025", premier.display_name
+    assert_equal first.id, @concept.reload.default_background_id
+    assert_equal [ first.id, second.id ], @concept.backgrounds.ordered.map(&:id)
+    assert_equal [ 0, 1 ], [ first.position, second.position ]
+    assert_equal "Automne 2025", first.display_name
   end
 
   test "supprimer le fond par défaut promeut le suivant ; le dernier parti, la scène est sans fond" do
-    premier = @concept.add_background!({ io: StringIO.new("a"), filename: "a.jpg", content_type: "image/jpeg" })
+    first = @concept.add_background!({ io: StringIO.new("a"), filename: "a.jpg", content_type: "image/jpeg" })
     second = @concept.add_background!({ io: StringIO.new("b"), filename: "b.jpg", content_type: "image/jpeg" })
-    assert_equal premier.id, @concept.reload.default_background_id
+    assert_equal first.id, @concept.reload.default_background_id
 
-    premier.destroy!
+    first.destroy!
     @concept.reload.reassign_default_background!
     assert_equal second.id, @concept.reload.default_background_id
 
@@ -168,35 +168,35 @@ class ConceptBackgroundPoseTest < ActiveSupport::TestCase
   # désigne le fond d'une AUTRE scène (donc potentiellement d'un autre hub) ne
   # doit jamais faire servir cette image-là.
   test "une préférence qui pointe le fond d'une autre scène retombe sur le défaut" do
-    mien = @concept.add_background!({ io: StringIO.new("a"), filename: "a.jpg", content_type: "image/jpeg" })
+    mine = @concept.add_background!({ io: StringIO.new("a"), filename: "a.jpg", content_type: "image/jpeg" })
 
-    autre_hub = hubs(:catalunya)
-    intrus = users(:two)
-    Membership.find_or_create_by!(user: intrus, hub: autre_hub).update!(role: "admin")
-    autre_projet = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "design",
-                                   creator: intrus, access: "all_access")
-    autre_scene = Recording.compose!(bucket: autre_projet, creator: intrus,
+    other_hub = hubs(:catalunya)
+    intruder = users(:two)
+    Membership.find_or_create_by!(user: intruder, hub: other_hub).update!(role: "admin")
+    other_project = Project.create!(hub: other_hub, name: "Ailleurs", kind: "design",
+                                   creator: intruder, access: "all_access")
+    other_scene = Recording.compose!(bucket: other_project, creator: intruder,
                                      recordable: Concept.new(width_m: 10, height_m: 5.6), title: "Concept")
-    etranger = autre_scene.recordable.add_background!({ io: StringIO.new("x"), filename: "x.jpg",
+    foreign = other_scene.recordable.add_background!({ io: StringIO.new("x"), filename: "x.jpg",
                                                         content_type: "image/jpeg" })
 
     ConceptioLayerPreferences.merge!(user: @user, design_id: @design.id,
-                                     patch: { "backgrounds" => { "active" => etranger.id } })
+                                     patch: { "backgrounds" => { "active" => foreign.id } })
 
-    assert_equal mien.id, @concept.reload.background_for(@user).id,
+    assert_equal mine.id, @concept.reload.background_for(@user).id,
                  "un fond d'un autre hub ne se sert jamais, même avec une préférence forgée"
   end
 
   test "la préférence d'une personne ne change le fond de personne d'autre" do
-    premier = @concept.add_background!({ io: StringIO.new("a"), filename: "a.jpg", content_type: "image/jpeg" })
+    first = @concept.add_background!({ io: StringIO.new("a"), filename: "a.jpg", content_type: "image/jpeg" })
     second = @concept.add_background!({ io: StringIO.new("b"), filename: "b.jpg", content_type: "image/jpeg" })
 
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub).update!(role: "admin")
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub).update!(role: "admin")
     ConceptioLayerPreferences.merge!(user: @user, design_id: @design.id,
                                      patch: { "backgrounds" => { "active" => second.id } })
 
     assert_equal second.id, @concept.reload.background_for(@user).id
-    assert_equal premier.id, @concept.background_for(autre).id, "l'autre garde le fond par défaut"
+    assert_equal first.id, @concept.background_for(other).id, "l'autre garde le fond par défaut"
   end
 end

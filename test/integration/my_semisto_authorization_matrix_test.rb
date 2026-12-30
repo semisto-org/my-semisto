@@ -279,10 +279,10 @@ class MySemistoAuthorizationMatrixTest < ActionDispatch::IntegrationTest
 
   # ── ISC-209 — une IA n'a pas de Member et n'obtient aucune session portail ───
   test "ISC-209 un User IA n'a pas de Member et ne peut obtenir aucune session portail" do
-    ai_email = "nova-bot@terranova.test"
-    ai = User.create!(email_address: ai_email, full_name: "Bot", kind: "ai", password: SecureRandom.hex(16))
-    assert_nil ai.member_id, "un User IA ne DOIT jamais avoir de Member (member_id null par construction)"
-    assert_not Member.exists?(email: ai_email)
+    have_email = "nova-bot@terranova.test"
+    have = User.create!(email_address: have_email, full_name: "Bot", kind: "ai", password: SecureRandom.hex(16))
+    assert_nil have.member_id, "un User IA ne DOIT jamais avoir de Member (member_id null par construction)"
+    assert_not Member.exists?(email: have_email)
 
     # créer un User IA AVEC un Member est refusé au niveau modèle
     invalid = User.new(email_address: "ai2@terranova.test", kind: "ai", password: "x", member: @member)
@@ -291,7 +291,7 @@ class MySemistoAuthorizationMatrixTest < ActionDispatch::IntegrationTest
 
     # demande de lien pour l'email IA → réponse CONSTANTE (anti-énumération), 0 mail
     assert_no_enqueued_emails do
-      post "/my/login", params: { email: ai_email }
+      post "/my/login", params: { email: have_email }
     end
     assert_redirected_to "/my/login"
 

@@ -32,8 +32,8 @@ class AgendaItemTest < ActiveSupport::TestCase
     pause = @entry.agenda_items.create!(kind: "pause", duration_minutes: 45)
     assert_equal "Pause", pause.display_title
 
-    nommee = @entry.agenda_items.create!(kind: "pause", title: "Pause déjeuner")
-    assert_equal "Pause déjeuner", nommee.display_title
+    named = @entry.agenda_items.create!(kind: "pause", title: "Pause déjeuner")
+    assert_equal "Pause déjeuner", named.display_title
   end
 
   test "un kind inconnu est refusé" do
@@ -52,10 +52,10 @@ class AgendaItemTest < ActiveSupport::TestCase
 
   test "le porteur d'un point est un humain DU HUB — un id d'ailleurs est refusé au modèle" do
     Current.user = @orga
-    etranger = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
-    Membership.create!(user: etranger, hub: hubs(:catalunya), role: "member")
+    foreign = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
+    Membership.create!(user: foreign, hub: hubs(:catalunya), role: "member")
 
-    item = @entry.agenda_items.new(kind: "point", title: "Point forgé", owner_id: etranger.id)
+    item = @entry.agenda_items.new(kind: "point", title: "Point forgé", owner_id: foreign.id)
     assert_not item.valid?
     assert item.errors[:owner].any?
 
@@ -189,58 +189,58 @@ class AgendaItemTest < ActiveSupport::TestCase
   end
 
   test "LE CŒUR — marquer traité un point qui n'est PAS le point courant ne déplace pas le curseur" do
-    meteo, budget, = trois_points
+    weather, budget, = trois_points
     @entry.start_meeting!(@orga)
-    @entry.move_to_agenda_item!(meteo, @orga)
-    depuis = @entry.reload.current_agenda_item_since
+    @entry.move_to_agenda_item!(weather, @orga)
+    from = @entry.reload.current_agenda_item_since
 
     budget.cover!(@orga)
 
-    assert_equal meteo.id, @entry.reload.current_agenda_item_id, "le curseur n'a pas bougé"
-    assert_equal depuis, @entry.current_agenda_item_since, "ni son horodatage"
+    assert_equal weather.id, @entry.reload.current_agenda_item_id, "le curseur n'a pas bougé"
+    assert_equal from, @entry.current_agenda_item_since, "ni son horodatage"
     assert budget.reload.covered?
   end
 
   test "cover! du point COURANT vaut « terminer » : il avance au premier point NON TRAITÉ" do
-    meteo, budget, divers = trois_points
+    weather, budget, misc = trois_points
     @entry.start_meeting!(@orga)
-    @entry.move_to_agenda_item!(meteo, @orga)
+    @entry.move_to_agenda_item!(weather, @orga)
 
     # Budget a été réglé au café : il est déjà soldé, le curseur doit l'enjamber.
     budget.cover!(@orga)
-    meteo.cover!(@orga)
+    weather.cover!(@orga)
 
-    assert_equal divers.id, @entry.reload.current_agenda_item_id
-    assert meteo.reload.covered?
+    assert_equal misc.id, @entry.reload.current_agenda_item_id
+    assert weather.reload.covered?
   end
 
   test "quand il n'y a plus rien à traiter en aval, le curseur se libère" do
-    meteo, budget, divers = trois_points
+    weather, budget, misc = trois_points
     @entry.start_meeting!(@orga)
-    @entry.move_to_agenda_item!(meteo, @orga)
+    @entry.move_to_agenda_item!(weather, @orga)
     budget.cover!(@orga)
-    divers.cover!(@orga)
+    misc.cover!(@orga)
 
-    meteo.cover!(@orga)
+    weather.cover!(@orga)
 
     assert_nil @entry.reload.current_agenda_item_id
     assert_nil @entry.current_agenda_item_since
   end
 
   test "« Terminer ce point » passe par cover! — le point courant finit traité" do
-    meteo, budget, = trois_points
+    weather, budget, = trois_points
     @entry.start_meeting!(@orga)
-    @entry.move_to_agenda_item!(meteo, @orga)
+    @entry.move_to_agenda_item!(weather, @orga)
 
     @entry.finish_current_agenda_item!(@orga)
 
-    assert meteo.reload.covered?, "terminer un point le marque traité"
-    assert_equal @orga, meteo.covered_by
+    assert weather.reload.covered?, "terminer un point le marque traité"
+    assert_equal @orga, weather.covered_by
     assert_equal budget.id, @entry.reload.current_agenda_item_id
   end
 
   test "passer à un point déjà traité le DÉ-MARQUE — un point en cours n'est pas un point traité" do
-    meteo, budget, = trois_points
+    weather, budget, = trois_points
     @entry.start_meeting!(@orga)
     budget.cover!(@orga)
     assert budget.reload.covered?
@@ -251,32 +251,32 @@ class AgendaItemTest < ActiveSupport::TestCase
     assert_nil budget.covered_by_id
     assert_equal :current, budget.state
     assert_equal budget.id, @entry.reload.current_agenda_item_id
-    assert_equal :pending, meteo.reload.state
+    assert_equal :pending, weather.reload.state
   end
 
   test "le point COURANT prime visuellement sur « traité » dans #state" do
-    meteo, = trois_points
+    weather, = trois_points
     @entry.start_meeting!(@orga)
-    @entry.move_to_agenda_item!(meteo, @orga)
+    @entry.move_to_agenda_item!(weather, @orga)
     # Posé à la main (le geste normal déplacerait le curseur) : l'état lu reste
     # :current tant que la réunion en est là.
-    meteo.update_columns(covered_at: Time.current, covered_by_id: @orga.id)
+    weather.update_columns(covered_at: Time.current, covered_by_id: @orga.id)
 
-    assert_equal :current, meteo.reload.state
+    assert_equal :current, weather.reload.state
   end
 
   test "les scopes covered / uncovered partagent l'ordre du jour" do
-    meteo, budget, divers = trois_points
+    weather, budget, misc = trois_points
     budget.cover!(@orga)
 
     assert_equal [ budget.id ], AgendaItem.covered.where(schedule_entry_id: @entry.id).pluck(:id)
-    assert_equal [ meteo.id, divers.id ].sort, AgendaItem.uncovered.where(schedule_entry_id: @entry.id).pluck(:id).sort
+    assert_equal [ weather.id, misc.id ].sort, AgendaItem.uncovered.where(schedule_entry_id: @entry.id).pluck(:id).sort
     assert_equal 3, @entry.agenda_points_count
     assert_equal 1, @entry.agenda_covered_count
   end
 
   test "« abordé » est un fait du passé : le curseur le pose, rien ne l'efface" do
-    meteo, budget, = trois_points
+    weather, budget, = trois_points
     @entry.start_meeting!(@orga)
 
     # Traité HORS séance : le curseur n'y est jamais passé.
@@ -284,12 +284,12 @@ class AgendaItemTest < ActiveSupport::TestCase
     assert_not budget.reload.addressed?
 
     # Traité EN séance : le curseur s'y est arrêté.
-    @entry.move_to_agenda_item!(meteo, @orga)
-    assert meteo.reload.addressed?
-    pose = meteo.addressed_at
-    meteo.cover!(@orga)
-    meteo.uncover!(@orga)
-    assert_equal pose, meteo.reload.addressed_at, "on n'efface pas un passage"
+    @entry.move_to_agenda_item!(weather, @orga)
+    assert weather.reload.addressed?
+    set = weather.addressed_at
+    weather.cover!(@orga)
+    weather.uncover!(@orga)
+    assert_equal set, weather.reload.addressed_at, "on n'efface pas un passage"
   end
   # ── LE DESCRIPTIF (#1254), et ce qui le distingue de la note ────────────────
 

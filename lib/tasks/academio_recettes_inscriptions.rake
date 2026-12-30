@@ -17,7 +17,7 @@
 namespace :academio do
   desc "Marque les recettes d'inscriptions (simulation ; CONFIRM=oui-marquer pour écrire)"
   task recettes_inscriptions: :environment do
-    ecrire = ENV["CONFIRM"] == "oui-marquer"
+    write = ENV["CONFIRM"] == "oui-marquer"
     ids    = ENV["IDS"].to_s.split(",").map(&:strip).reject(&:empty?).map(&:to_i)
 
     auto   = Revenue.where(registration_income: false, category: "Formations")
@@ -25,21 +25,21 @@ namespace :academio do
     manual = Revenue.where(id: ids)
     abort("IDS inconnus : #{(ids - manual.pluck(:id)).join(', ')}") if manual.size != ids.uniq.size
 
-    cibles = (auto.to_a + manual.to_a).uniq.sort_by(&:id)
-    puts "[academio:recettes_inscriptions] #{ecrire ? 'ÉCRITURE' : 'SIMULATION (rien n’est écrit)'}"
+    targets = (auto.to_a + manual.to_a).uniq.sort_by(&:id)
+    puts "[academio:recettes_inscriptions] #{write ? 'ÉCRITURE' : 'SIMULATION (rien n’est écrit)'}"
     puts
-    cibles.each do |r|
+    targets.each do |r|
       source = ids.include?(r.id) ? "liste" : "auto "
-      projets = r.allocations.map(&:project_id).join(",").presence || "—"
-      deja = r.registration_income? ? " (déjà marquée)" : ""
+      projects = r.allocations.map(&:project_id).join(",").presence || "—"
+      already = r.registration_income? ? " (déjà marquée)" : ""
       puts format("  %s  R%-5d %s  %10.2f €  projet %-8s %s%s",
-                  source, r.id, r.date || "—", r.total_incl_vat_cents.to_i / 100.0, projets, r.name, deja)
+                  source, r.id, r.date || "—", r.total_incl_vat_cents.to_i / 100.0, projects, r.name, already)
     end
     puts
-    puts "#{cibles.size} recette(s), #{format('%.2f', cibles.sum { |r| r.total_incl_vat_cents.to_i } / 100.0)} € TTC"
+    puts "#{targets.size} recette(s), #{format('%.2f', targets.sum { |r| r.total_incl_vat_cents.to_i } / 100.0)} € TTC"
 
-    if ecrire
-      Revenue.where(id: cibles.map(&:id)).update_all(registration_income: true, updated_at: Time.current)
+    if write
+      Revenue.where(id: targets.map(&:id)).update_all(registration_income: true, updated_at: Time.current)
       puts "→ marquées."
     else
       puts "→ relire la liste, puis : CONFIRM=oui-marquer bin/rails academio:recettes_inscriptions IDS=…"

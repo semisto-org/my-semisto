@@ -37,23 +37,23 @@ class MyBarOnLensTest < ApplicationSystemTestCase
 
   # ── ISC-1280 · les panneaux répondent DEPUIS une lentille ──────────────────
 
-  PANNEAUX.each do |clef, repere|
-    test "depuis Planto, le panneau « #{clef} » s'ouvre, charge son contenu et se referme" do
+  PANNEAUX.each do |key, landmark|
+    test "depuis Planto, le panneau « #{key} » s'ouvre, charge son contenu et se referme" do
       sign_in_as @user
       visit planto_root_path
       assert_selector "footer.tn-my-bar"
 
-      ouvrir_le_tiroir! "[data-testid=tray-#{clef}]"
+      ouvrir_le_tiroir! "[data-testid=tray-#{key}]"
       # Le contenu arrive par Turbo Frame : le `src` n'est posé qu'à l'ouverture.
       # S'il n'arrive pas, c'est que le panneau s'affiche sans rien faire — le
       # défaut exact qu'une recopie du seul `<footer>` aurait produit.
-      assert_selector repere, wait: ATTENTE_SERVEUR
+      assert_selector landmark, wait: ATTENTE_SERVEUR
       assert_no_text "Chargement…"
 
       # 2026-10-28 — le pointage s'ouvre en modale centrée : son onglet est sous
       # le fond assombri, on le referme par son bouton « Fermer ».
-      js_click(clef.to_s == "timesheets" ? "[data-testid=tray-close]" : "[data-testid=tray-toggle-#{clef}]")
-      assert_no_selector "[data-testid=tray-#{clef}][open]", wait: ATTENTE_SERVEUR
+      js_click(key.to_s == "timesheets" ? "[data-testid=tray-close]" : "[data-testid=tray-toggle-#{key}]")
+      assert_no_selector "[data-testid=tray-#{key}][open]", wait: ATTENTE_SERVEUR
     end
   end
 
@@ -68,14 +68,14 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     # il devient donc le bloc conteneur de tout descendant `fixed`. Une popup
     # rendue DANS la barre se replierait à sa taille — quelques dizaines de
     # pixels de haut, en bas de l'écran. On lit sa géométrie réelle.
-    boite = page.evaluate_script(
+    box = page.evaluate_script(
       "document.querySelector('[data-testid=my-tasks-popup]').getBoundingClientRect().toJSON()"
     )
-    hauteur_barre = page.evaluate_script(
+    bar_height = page.evaluate_script(
       "document.querySelector('.tn-my-bar').getBoundingClientRect().height"
     )
-    assert boite["height"] > hauteur_barre * 2,
-      "la popup fait #{boite['height'].round} px de haut pour une barre de #{hauteur_barre.round} px — " \
+    assert box["height"] > bar_height * 2,
+      "la popup fait #{box['height'].round} px de haut pour une barre de #{bar_height.round} px — " \
       "elle s'est repliée DANS le footer, dont le `backdrop-blur` est son bloc conteneur"
   end
 
@@ -96,7 +96,7 @@ class MyBarOnLensTest < ApplicationSystemTestCase
 
     # ISC-943 sous ce layout : au centre d'une icône de la barre, le clic doit
     # atteindre l'icône — pas le voile.
-    atteint = page.evaluate_script(<<~JS)
+    reached = page.evaluate_script(<<~JS)
       (() => {
         const r = document.querySelector("[data-testid=tray-toggle-bookmarks]").getBoundingClientRect()
         const el = document.elementFromPoint(Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2))
@@ -105,7 +105,7 @@ class MyBarOnLensTest < ApplicationSystemTestCase
         return el.closest("[data-testid=tray-toggle-bookmarks]") ? "icone" : el.tagName.toLowerCase()
       })()
     JS
-    assert_equal "icone", atteint, "le voile passe DEVANT la barre : elle doit rester bien visible"
+    assert_equal "icone", reached, "le voile passe DEVANT la barre : elle doit rester bien visible"
 
     js_click "[data-testid=tray-toggle-notes]"
     assert_eventually 0.0 do
@@ -141,12 +141,12 @@ class MyBarOnLensTest < ApplicationSystemTestCase
       "window.__touche = null; document.addEventListener('keydown', e => { window.__touche = e.key }, true)"
     )
     presser_point_interrogation!
-    recue = page.evaluate_script("window.__touche")
+    received = page.evaluate_script("window.__touche")
 
     assert_selector "[data-testid=kbd-help]", visible: true, wait: ATTENTE_SERVEUR,
       text: I18n.t("ui.kbd_title")
-  rescue Minitest::Assertion => erreur
-    raise Minitest::Assertion, "#{erreur.message}\n(touche reçue par la page : #{recue.inspect})"
+  rescue Minitest::Assertion => error
+    raise Minitest::Assertion, "#{error.message}\n(touche reçue par la page : #{received.inspect})"
   end
 
   # ── ISC-1284 · mobile ─────────────────────────────────────────────────────
@@ -158,21 +158,21 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     sign_in_as @user
     poser_les_grants!
 
-    [ planto_root_path, academio_root_path, administratio_deadlines_path(ancienne: 1) ].each do |chemin|
-      visit chemin
+    [ planto_root_path, academio_root_path, administratio_deadlines_path(ancienne: 1) ].each do |path|
+      visit path
       assert_selector "footer.tn-my-bar"
 
-      en_mobile do |largeur|
-        assert_equal 390, largeur
+      en_mobile do |width|
+        assert_equal 390, width
 
-        debordement = page.evaluate_script(
+        overflow = page.evaluate_script(
           "document.documentElement.scrollWidth - document.documentElement.clientWidth"
         ).to_i
-        assert debordement <= 0, "#{chemin} : débordement horizontal de #{debordement} px à 390 px"
+        assert overflow <= 0, "#{path} : débordement horizontal de #{overflow} px à 390 px"
 
         # La barre couvre la largeur, et le contenu ne se lit pas derrière elle :
         # le `<main>` réserve la place (`pb-24`).
-        mesures = page.evaluate_script(<<~JS)
+        measures = page.evaluate_script(<<~JS)
           (() => {
             const barre = document.querySelector(".tn-my-bar").getBoundingClientRect()
             const principal = document.querySelector("main")
@@ -180,10 +180,10 @@ class MyBarOnLensTest < ApplicationSystemTestCase
             return { barre: barre.toJSON(), reserve: parseFloat(style.paddingBottom) }
           })()
         JS
-        assert_in_delta 390, mesures["barre"]["width"], 1, "#{chemin} : la barre ne fait pas la largeur de l'écran"
-        assert mesures["reserve"] >= mesures["barre"]["height"],
-          "#{chemin} : réserve de #{mesures['reserve'].round} px sous une barre de " \
-          "#{mesures['barre']['height'].round} px — le dernier élément se lirait derrière"
+        assert_in_delta 390, measures["barre"]["width"], 1, "#{path} : la barre ne fait pas la largeur de l'écran"
+        assert measures["reserve"] >= measures["barre"]["height"],
+          "#{path} : réserve de #{measures['reserve'].round} px sous une barre de " \
+          "#{measures['barre']['height'].round} px — le dernier élément se lirait derrière"
       end
     end
   end
@@ -192,16 +192,16 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     sign_in_as @user
     visit planto_root_path
 
-    en_mobile do |largeur|
+    en_mobile do |width|
       ouvrir_le_tiroir! "[data-testid=tray-events]"
       assert_selector "[data-testid=tray-see-all]", wait: ATTENTE_SERVEUR
 
-      boite = page.evaluate_script(
+      box = page.evaluate_script(
         "document.querySelector('[data-testid=tray-panel-events]').getBoundingClientRect().toJSON()"
       )
-      assert boite["left"] >= -1, "le panneau déborde à gauche (#{boite['left'].round} px)"
-      assert boite["right"] <= largeur + 1, "le panneau déborde à droite (#{boite['right'].round} px)"
-      assert boite["top"] >= 0, "le panneau sort par le haut (#{boite['top'].round} px)"
+      assert box["left"] >= -1, "le panneau déborde à gauche (#{box['left'].round} px)"
+      assert box["right"] <= width + 1, "le panneau déborde à droite (#{box['right'].round} px)"
+      assert box["top"] >= 0, "le panneau sort par le haut (#{box['top'].round} px)"
     end
   end
 
@@ -213,10 +213,10 @@ class MyBarOnLensTest < ApplicationSystemTestCase
 
     { "planto" => planto_root_path,
       "academio" => academio_root_path,
-      "administratio" => administratio_deadlines_path(ancienne: 1) }.each do |nom, chemin|
-      visit chemin
+      "administratio" => administratio_deadlines_path(ancienne: 1) }.each do |name, the_path|
+      visit the_path
       assert_selector "footer.tn-my-bar"
-      screenshot_responsive("1257-my-bar-#{nom}").each { |label, path| puts "SHOT #{nom} #{label}: #{path}" }
+      screenshot_responsive("1257-my-bar-#{name}").each { |label, path| puts "SHOT #{name} #{label}: #{path}" }
     end
 
     visit planto_root_path
@@ -246,20 +246,20 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     # ⇧ (bit 8) et texte compris. Ce n'est PAS un `dispatchEvent` JS : rien n'est
     # synthétisé côté page, et le test continue donc de prouver le câblage réel.
     def presser_point_interrogation!
-      touche = { key: "?", code: "Slash", windowsVirtualKeyCode: 191,
+      key = { key: "?", code: "Slash", windowsVirtualKeyCode: 191,
                  nativeVirtualKeyCode: 191, modifiers: 8 }
       # `text` sur l'appui seulement : CDP refuse net un paramètre nul (mesuré —
       # « invalid argument: Invalid parameters »), et un relâchement ne porte
       # aucun texte de toute façon.
-      page.driver.browser.execute_cdp("Input.dispatchKeyEvent", **touche, type: "keyDown", text: "?")
-      page.driver.browser.execute_cdp("Input.dispatchKeyEvent", **touche, type: "keyUp")
+      page.driver.browser.execute_cdp("Input.dispatchKeyEvent", **key, type: "keyDown", text: "?")
+      page.driver.browser.execute_cdp("Input.dispatchKeyEvent", **key, type: "keyUp")
     end
 
     # Academio et Administratio sont hub-scopées : sans grant, la lentille
     # renvoie à l'accueil et la capture montrerait Projecto.
     def poser_les_grants!
-      %w[academio administratio].each do |clef|
-        InterfaceGrant.find_or_create_by!(user: @user, interface: clef, hub: @hub)
+      %w[academio administratio].each do |key|
+        InterfaceGrant.find_or_create_by!(user: @user, interface: key, hub: @hub)
       end
     end
 end

@@ -35,9 +35,9 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
     # Une tâche, pas un message : la page v1 d'un message d'un projet ordinaire est celle de l'app React
     # (#293) ; celle d'une tâche reste servie, avec le même bookmark de la barre permanente.
     todoset = @secret.install_tool!(kind: "todoset", name: "Tâches", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @secret, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: @secret, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Réunions")
-    @tache = Recording.compose!(bucket: @secret, creator: @user, parent: liste,
+    @tache = Recording.compose!(bucket: @secret, creator: @user, parent: list,
                                 recordable: Todo.new, title: "Réunion Academy du 9 septembre")
   ensure
     Current.user = nil
@@ -76,10 +76,10 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
 
   private
 
-  def creer(nom, access:, folder: nil)
-    Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user,
-                    access: access, folder: folder).tap do |projet|
-      projet.project_memberships.find_or_create_by!(user: @user)
+  def creer(name, access:, folder: nil)
+    Project.create!(hub: @hub, name: name, kind: "circle", creator: @user,
+                    access: access, folder: folder).tap do |project|
+      project.project_memberships.find_or_create_by!(user: @user)
     end
   end
 end

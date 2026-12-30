@@ -24,14 +24,14 @@ module Api
 
       def index
         structure = structure_demandee
-        annee = annee_regardee
-        render json: { administratif_volontaires: cadre(structure, annee).merge(vue(structure, annee).as_json) }
+        year = annee_regardee
+        render json: { administratif_volontaires: cadre(structure, year).merge(vue(structure, year).as_json) }
       end
 
       def personne
-        fiche = vue(structure_demandee, annee_regardee).fiche(params[:key])
-        return render_error("not_found", :not_found) unless fiche
-        render json: { volontaire: fiche }
+        record = vue(structure_demandee, annee_regardee).fiche(params[:key])
+        return render_error("not_found", :not_found) unless record
+        render json: { volontaire: record }
       end
 
       def creer_forfait
@@ -41,29 +41,29 @@ module Api
         attrs["volunteer_name"] = attrs["volunteer_name"].to_s.strip.presence if attrs.key?("volunteer_name")
         attrs["volunteer_email"] = attrs["volunteer_email"].to_s.strip.downcase.presence if attrs.key?("volunteer_email")
         attrs["purpose"] = attrs["purpose"].to_s.strip.presence if attrs.key?("purpose")
-        forfait = current_hub.volunteer_allowances.new(attrs.merge("created_by" => Current.user))
-        if forfait.save
-          render json: { forfait: { id: forfait.id, cle: forfait.person_key, annee: forfait.on.year },
+        flat_rate = current_hub.volunteer_allowances.new(attrs.merge("created_by" => Current.user))
+        if flat_rate.save
+          render json: { forfait: { id: flat_rate.id, cle: flat_rate.person_key, annee: flat_rate.on.year },
                          message: I18n.t("administratio.volunteers.allowance.created") }, status: :created
         else
-          render_error(code_de_refus(forfait, "invalid"), :unprocessable_content, messages: forfait.errors.full_messages,
-                                                                                  champs: forfait.errors.to_hash(true).transform_keys(&:to_s))
+          render_error(code_de_refus(flat_rate, "invalid"), :unprocessable_content, messages: flat_rate.errors.full_messages,
+                                                                                  champs: flat_rate.errors.to_hash(true).transform_keys(&:to_s))
         end
       end
 
       def retirer_forfait
-        forfait = current_hub.volunteer_allowances.find(params[:id])
-        if forfait.destroy
+        flat_rate = current_hub.volunteer_allowances.find(params[:id])
+        if flat_rate.destroy
           render json: { message: I18n.t("administratio.volunteers.allowance.deleted") }
         else
-          render_error(code_de_refus(forfait, "allowance_paid"), :unprocessable_content, messages: forfait.errors.full_messages)
+          render_error(code_de_refus(flat_rate, "allowance_paid"), :unprocessable_content, messages: flat_rate.errors.full_messages)
         end
       end
 
       private
 
-      def vue(structure, annee)
-        ::Administratio::VolontairesVue.new(hub: current_hub, user: Current.user, structure: structure, annee: annee)
+      def vue(structure, year)
+        ::Administratio::VolontairesVue.new(hub: current_hub, user: Current.user, structure: structure, annee: year)
       end
 
       # L'année de la liste : l'exercice choisi (les plafonds sont annuels, par
@@ -71,8 +71,8 @@ module Api
       def annee_regardee = exercice_demande || Date.current.year
 
       # `fiscal_year_closed` quand l'exercice de la date est clôturé, sinon le code du geste.
-      def code_de_refus(forfait, defaut)
-        forfait.errors.details[:base].any? { |d| d[:error] == :fiscal_year_closed } ? "fiscal_year_closed" : defaut
+      def code_de_refus(flat_rate, default)
+        flat_rate.errors.details[:base].any? { |d| d[:error] == :fiscal_year_closed } ? "fiscal_year_closed" : default
       end
     end
   end

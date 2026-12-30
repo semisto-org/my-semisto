@@ -45,8 +45,8 @@ class ConceptioSurveyTest < ApplicationSystemTestCase
     end
   end
 
-  def stub_geolocation!(fixes)
-    page.execute_script(<<~JS, fixes)
+  def stub_geolocation!(fixed)
+    page.execute_script(<<~JS, fixed)
       const fixes = arguments[0]
       Object.defineProperty(navigator, "geolocation", {
         configurable: true,

@@ -30,8 +30,8 @@ module Api
 
       # GET /my/hub_messages?q=&archived=1
       def index
-        vue = MessagesDuCollectif.new(Current.user, library, q: params[:q], archives: params[:archived].present?)
-        render json: { hub_messages: vue.as_json }
+        view = MessagesDuCollectif.new(Current.user, library, q: params[:q], archives: params[:archived].present?)
+        render json: { hub_messages: view.as_json }
       end
 
       # GET /my/hub_messages/new : ce que le composeur propose.
@@ -51,16 +51,16 @@ module Api
         return render_error("impersonation_refused", :forbidden) if impersonating?
         return render_error("title_required", :unprocessable_content, field: "title") if params[:title].blank?
 
-        groupes = AudienceDuMessage.groupes(current_hub, params[:group_ids])
+        groups = AudienceDuMessage.groupes(current_hub, params[:group_ids])
         category = MessageCategory.where(bucket: library, id: params[:category_id]).first
-        return render_news_must_be_public if groupes.any? && MySemisto::NouvellesDuMois.categorie?(category)
+        return render_news_must_be_public if groups.any? && MySemisto::NouvellesDuMois.categorie?(category)
 
         body = CorpsRicheAvecPieces.resoudre(params[:body].to_s, user: Current.user, hub: current_hub)
-        audience = AudienceDuMessage.destinataires(current_hub, groupes, auteur: Current.user).pluck(:id)
+        audience = AudienceDuMessage.destinataires(current_hub, groups, auteur: Current.user).pluck(:id)
         recording = ApplicationRecord.transaction do
           Message.post!(board, creator: Current.user, title: params[:title], body: body,
                                category_id: category&.id, notify: "selected", notify_user_ids: audience) do |rec|
-            AudienceDuMessage.appliquer!(rec, groupes)
+            AudienceDuMessage.appliquer!(rec, groups)
           end
         end
         render json: { message: { id: recording.id } }, status: :created
@@ -70,9 +70,9 @@ module Api
 
       # GET /my/hub_messages/:id
       def show
-        vue = MessageDuCollectif.new(Current.user, library, params[:id])
-        noter_la_visite(vue.message)
-        render json: { hub_message: vue.as_json }
+        view = MessageDuCollectif.new(Current.user, library, params[:id])
+        noter_la_visite(view.message)
+        render json: { hub_message: view.as_json }
       rescue ActiveRecord::RecordNotFound
         render_not_found
       end
@@ -81,11 +81,11 @@ module Api
       # L'auteur ou un admin du hub. Élargir l'audience prévient, une fois,
       # celles et ceux qui la rejoignent ; la restreindre ne prévient personne.
       def update
-        vue = MessageDuCollectif.new(Current.user, library, params[:id])
-        message = vue.message
+        view = MessageDuCollectif.new(Current.user, library, params[:id])
+        message = view.message
         return render_error("not_editable", :forbidden) unless message.recordable.editable_by?(Current.user)
         return render_error("title_required", :unprocessable_content, field: "title") if params.key?(:title) && params[:title].blank?
-        return render_error("body_not_editable", :unprocessable_content) if params.key?(:body) && !vue.body_editable?
+        return render_error("body_not_editable", :unprocessable_content) if params.key?(:body) && !view.body_editable?
 
         attrs = params.permit(:title, :body, :category_id).to_h
         if attrs.key?("body")
@@ -93,18 +93,18 @@ module Api
                                                         existants: CorpsRicheAvecPieces.sgids_de(message.recordable.body))
         end
         attrs[:message_category_id] = attrs.delete(:category_id) if attrs.key?(:category_id)
-        groupes = params.key?(:group_ids) ? AudienceDuMessage.groupes(current_hub, params[:group_ids]) : nil
-        categorie_finale = attrs.key?(:message_category_id) ? MessageCategory.where(bucket: library, id: attrs[:message_category_id]).first : message.recordable.message_category
-        restreint = groupes ? groupes.any? : MessageGroupGrant.exists?(recording_id: message.id)
-        return render_news_must_be_public if restreint && MySemisto::NouvellesDuMois.categorie?(categorie_finale)
+        groups = params.key?(:group_ids) ? AudienceDuMessage.groupes(current_hub, params[:group_ids]) : nil
+        final_category = attrs.key?(:message_category_id) ? MessageCategory.where(bucket: library, id: attrs[:message_category_id]).first : message.recordable.message_category
+        restricted = groups ? groups.any? : MessageGroupGrant.exists?(recording_id: message.id)
+        return render_news_must_be_public if restricted && MySemisto::NouvellesDuMois.categorie?(final_category)
 
-        gagnes = []
+        won = []
         ApplicationRecord.transaction do
-          gagnes = AudienceDuMessage.appliquer!(message, groupes) if groupes
+          won = AudienceDuMessage.appliquer!(message, groups) if groups
           message.recordable.revise!(actor: Current.user, attrs: attrs)
         end
-        if gagnes.any?
-          PostNotification.call(message, actor: Current.user, kind: "message", mode: "selected", user_ids: gagnes.map(&:id))
+        if won.any?
+          PostNotification.call(message, actor: Current.user, kind: "message", mode: "selected", user_ids: won.map(&:id))
         end
         render json: { hub_message: MessageDuCollectif.new(Current.user, library, message.id).as_json }
       rescue ActiveRecord::RecordNotFound

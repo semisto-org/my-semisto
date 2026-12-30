@@ -28,7 +28,7 @@ class Administratio::RecetteFormulaire
     {
       structures: hub.structures.ordered.map { |s| { cle: s.id.to_s, libelle: s.name } },
       statuts: Revenue::STATUSES.map { |s| { cle: s, libelle: I18n.t("administratio.revenues.status_label.#{s}") } },
-      taux: H.vat_rate_options_for(revenue).map { |libelle, cle| { cle: cle.to_s, libelle: libelle } },
+      taux: H.vat_rate_options_for(revenue).map { |label, key| { cle: key.to_s, libelle: label } },
       rubriques: Revenue::LEGAL_RUBRICS.map { |r| { cle: r, libelle: I18n.t("administratio.fiscal_years.pdf.rubrics.#{r}") } },
       encaissements: Revenue::PAYMENT_METHODS.map { |p| { cle: p, libelle: I18n.t("administratio.revenues.payment_label.#{p}") } },
       categories: FinanceCategory.labels_for(hub, "revenue"),

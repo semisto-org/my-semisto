@@ -13,21 +13,21 @@ class GoogleCalendarOrphansTest < ActiveSupport::TestCase
   end
 
   test "garde l'événement tenu par sa fiche, retire ses doublons, ne touche pas aux inconnus" do
-    fiche = evenement!("Semisto Day")
-    fiche.recordable.update_columns(google_event_id: "bon")
-    jetee = evenement!("Les lundis")
-    jetee.recordable.update_columns(google_event_id: "lundi-tenu")
-    jetee.update_columns(status: "trashed")
+    record = evenement!("Semisto Day")
+    record.recordable.update_columns(google_event_id: "bon")
+    discarded = evenement!("Les lundis")
+    discarded.recordable.update_columns(google_event_id: "lundi-tenu")
+    discarded.update_columns(status: "trashed")
 
     client = ClientDouble.new([
-      google("bon", fiche), google("doublon-1", fiche), google("doublon-2", fiche),
-      google("lundi-tenu", jetee), google("lundi-doublon", jetee),
+      google("bon", record), google("doublon-1", record), google("doublon-2", record),
+      google("lundi-tenu", discarded), google("lundi-doublon", discarded),
       google("perdu", nil, permalink: "https://my.semisto.org/schedule_entries/999999"),
       google("a-la-main", nil),
-      google("invitation", fiche, own: false)
+      google("invitation", record, own: false)
     ])
-    menage = GoogleCalendar::Orphans.new(client: client)
-    verdicts = menage.findings.to_h { |f| [ f.event_id, f.verdict ] }
+    household = GoogleCalendar::Orphans.new(client: client)
+    verdicts = household.findings.to_h { |f| [ f.event_id, f.verdict ] }
 
     assert_equal :keep, verdicts["bon"]
     assert_equal :keep, verdicts["lundi-tenu"], "l'identifiant d'une fiche, même jetée, n'est jamais un orphelin"
@@ -37,11 +37,11 @@ class GoogleCalendarOrphansTest < ActiveSupport::TestCase
     assert_equal :orphan, verdicts["perdu"]
     assert_equal :unknown, verdicts["a-la-main"], "sans permalien, on n'y touche pas"
     assert_equal :unknown, verdicts["invitation"], "une invitation reçue n'est pas à nous"
-    assert_match(/doublon de la fiche #{fiche.id}/, menage.findings.find { |f| f.event_id == "doublon-1" }.reason)
-    assert_match(/corbeille/, menage.findings.find { |f| f.event_id == "lundi-doublon" }.reason)
-    assert_match(/supprimée/, menage.findings.find { |f| f.event_id == "perdu" }.reason)
+    assert_match(/doublon de la fiche #{record.id}/, household.findings.find { |f| f.event_id == "doublon-1" }.reason)
+    assert_match(/corbeille/, household.findings.find { |f| f.event_id == "lundi-doublon" }.reason)
+    assert_match(/supprimée/, household.findings.find { |f| f.event_id == "perdu" }.reason)
 
-    assert_equal 4, menage.delete!
+    assert_equal 4, household.delete!
     assert_equal [ [ "doublon-1", false ], [ "doublon-2", false ], [ "lundi-doublon", false ], [ "perdu", false ] ],
                  client.supprimes.sort
   end
@@ -80,9 +80,9 @@ class GoogleCalendarOrphansTest < ActiveSupport::TestCase
   end
 
   def google(id, recording, permalink: nil, own: true)
-    lien = permalink || (recording && "https://my.semisto.org/schedule_entries/#{recording.id}")
+    link = permalink || (recording && "https://my.semisto.org/schedule_entries/#{recording.id}")
     { "id" => id, "summary" => recording&.title || "Rendez-vous",
-      "description" => [ "Des notes", (lien && "Dans My Semisto : #{lien}") ].compact.join("\n\n"),
+      "description" => [ "Des notes", (link && "Dans My Semisto : #{link}") ].compact.join("\n\n"),
       "organizer" => { "email" => "google@semisto.org", "self" => own },
       "start" => { "dateTime" => "2026-12-18T09:30:00+01:00" } }
   end
@@ -128,13 +128,13 @@ class GoogleCalendarOrphansTest < ActiveSupport::TestCase
   end
 
   def avec_identifiants
-    cles = %w[GOOGLE_MEET_CLIENT_ID GOOGLE_MEET_CLIENT_SECRET GOOGLE_MEET_REFRESH_TOKEN]
-    avant = cles.index_with { |c| ENV[c] }
-    cles.each { |c| ENV[c] = "valeur-de-test-#{c.downcase}" }
+    keys = %w[GOOGLE_MEET_CLIENT_ID GOOGLE_MEET_CLIENT_SECRET GOOGLE_MEET_REFRESH_TOKEN]
+    before = keys.index_with { |c| ENV[c] }
+    keys.each { |c| ENV[c] = "valeur-de-test-#{c.downcase}" }
     GoogleMeet::TokenCache.reset!
     yield
   ensure
-    avant.each { |c, v| v.nil? ? ENV.delete(c) : ENV[c] = v }
+    before.each { |c, v| v.nil? ? ENV.delete(c) : ENV[c] = v }
     GoogleMeet::TokenCache.reset!
   end
 end

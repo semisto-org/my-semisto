@@ -30,9 +30,9 @@ class MeetingNoteTest < ActiveSupport::TestCase
     Current.user = @auteur
     @entry.meeting_notes.create!(user: @auteur, body: "<div>Première</div>")
 
-    doublon = @entry.meeting_notes.new(user: @auteur, body: "<div>Seconde</div>")
-    assert_not doublon.valid?
-    assert doublon.errors[:user_id].any?
+    duplicate = @entry.meeting_notes.new(user: @auteur, body: "<div>Seconde</div>")
+    assert_not duplicate.valid?
+    assert duplicate.errors[:user_id].any?
   end
 
   test "deux personnes différentes prennent chacune leur note sur le même événement" do
@@ -71,12 +71,12 @@ class MeetingNoteTest < ActiveSupport::TestCase
 
   test "content? juge sur le texte brut — un div vide n'est pas du contenu" do
     Current.user = @auteur
-    vide = @entry.meeting_notes.create!(user: @auteur, body: "<div></div>")
-    assert_not vide.content?
+    empty = @entry.meeting_notes.create!(user: @auteur, body: "<div></div>")
+    assert_not empty.content?
 
     Current.user = @lecteur
-    pleine = @entry.meeting_notes.create!(user: @lecteur, body: "<div>Le devis est arrivé.</div>")
-    assert pleine.content?
+    full = @entry.meeting_notes.create!(user: @lecteur, body: "<div>Le devis est arrivé.</div>")
+    assert full.content?
   end
 
   # ── Le live (D6, record-level) ──────────────────────────────────────────────
@@ -106,9 +106,9 @@ class MeetingNoteTest < ActiveSupport::TestCase
     Current.user = @auteur
     note = @entry.meeting_notes.create!(user: @auteur, body: "<div>Le devis irrigation est valide.</div>")
 
-    lignes = capturer_les_logs { note.update!(body: "") }
+    rows = capturer_les_logs { note.update!(body: "") }
 
-    trace = lignes.find { |l| l.include?("[MeetingNote] corps vidé") }
+    trace = rows.find { |l| l.include?("[MeetingNote] corps vidé") }
     assert_not_nil trace, "un vidage doit se voir dans les logs — c'est la trace qui a manqué"
     assert_includes trace, "note #{note.id}"
     assert_includes trace, "auteur #{@auteur.id}"
@@ -128,12 +128,12 @@ class MeetingNoteTest < ActiveSupport::TestCase
   # Le logger de Rails, dérouté le temps d'un bloc — aucune dépendance à la
   # configuration de log de l'environnement de test.
   def capturer_les_logs
-    tampon = StringIO.new
-    avant = Rails.logger
-    Rails.logger = ActiveSupport::Logger.new(tampon)
+    buffer = StringIO.new
+    before = Rails.logger
+    Rails.logger = ActiveSupport::Logger.new(buffer)
     yield
-    tampon.string.lines
+    buffer.string.lines
   ensure
-    Rails.logger = avant
+    Rails.logger = before
   end
 end

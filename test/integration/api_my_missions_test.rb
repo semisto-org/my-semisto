@@ -46,7 +46,7 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
     json["member_missions"]
   end
 
-  def titres(cartes) = cartes.map { _1["title"] }
+  def titres(cards) = cards.map { _1["title"] }
 
   test "un membre lit la liste : sections, cartes, idées ; ni archives ni liens d'admin" do
     d = lire
@@ -59,18 +59,18 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
     assert_nil d["links"]["welcome"]
     assert_equal "/app/member/missions/propose", d["links"]["propose"]
 
-    carte = d["open"].first
-    assert_equal({ "key" => "nursery_school", "label" => "Pépinière-école" }, carte["category"])
-    assert_equal "À pourvoir", carte["status"]["label"]
-    assert carte["first_step"]
-    assert_equal "2 places", carte["places"]
-    assert_equal "1 personne intéressée", carte["interested"]
-    assert_equal I18n.t("missions.location.on_site_at", location: "Jardins d'ici"), carte["location"]
+    card = d["open"].first
+    assert_equal({ "key" => "nursery_school", "label" => "Pépinière-école" }, card["category"])
+    assert_equal "À pourvoir", card["status"]["label"]
+    assert card["first_step"]
+    assert_equal "2 places", card["places"]
+    assert_equal "1 personne intéressée", card["interested"]
+    assert_equal I18n.t("missions.location.on_site_at", location: "Jardins d'ici"), card["location"]
     assert_nil d["filled"].first["interested"]
 
-    idee = d["proposals"].sole
-    assert_equal "Un atelier de greffe", idee["title"]
-    assert_equal({ "count" => 0, "label" => idee["vote"]["label"], "voted" => false, "can_vote" => true }, idee["vote"])
+    idea = d["proposals"].sole
+    assert_equal "Un atelier de greffe", idea["title"]
+    assert_equal({ "count" => 0, "label" => idea["vote"]["label"], "voted" => false, "can_vote" => true }, idea["vote"])
     assert_equal "en_cours", d["quest"]["etat"]
     assert_equal({ "complete" => false, "missions" => [] }, d["for_you"])
     assert_equal %w[challenge feed heroes_of_month], d["week"].keys.sort
@@ -98,11 +98,11 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'isolation : pas de mission d'un autre hub ; une archivée se lit par l'admin seul" do
-    ailleurs = Hub.create!(name: "Hub lointain", slug: "lointain-#{SecureRandom.hex(3)}")
-    loin = mission!(hub: ailleurs, title: "Mission lointaine")
+    elsewhere = Hub.create!(name: "Hub lointain", slug: "lointain-#{SecureRandom.hex(3)}")
+    far = mission!(hub: elsewhere, title: "Mission lointaine")
     assert_not_includes titres(lire["open"]), "Mission lointaine"
 
-    get "/api/v1/my/missions/#{loin.id}"
+    get "/api/v1/my/missions/#{far.id}"
     assert_response :not_found
     get "/api/v1/my/missions/#{@archived.id}"
     assert_response :not_found
@@ -202,9 +202,9 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/missions/#{@open.id}"
     assert_not json["member_mission"]["interest"]["can_act"]
 
-    [ [ :post, "interest" ], [ :delete, "interest" ], [ :post, "vote" ], [ :delete, "vote" ] ].each do |verbe, geste|
-      cible = geste == "vote" ? @idee : @open
-      send(verbe, "/api/v1/my/missions/#{cible.id}/#{geste}", headers: ORIGINE)
+    [ [ :post, "interest" ], [ :delete, "interest" ], [ :post, "vote" ], [ :delete, "vote" ] ].each do |verb, action|
+      target = action == "vote" ? @idee : @open
+      send(verb, "/api/v1/my/missions/#{target.id}/#{action}", headers: ORIGINE)
       assert_response :forbidden
       assert_equal "impersonation_refused", json.dig("error", "code")
     end
@@ -213,20 +213,20 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
   end
 
   test "sans fiche : 404 ; sans adhésion : 403 ; sans session : 401 ; un jeton sans projecto : 403" do
-    sans = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
-    @hub.memberships.create!(user: sans, role: "member")
-    sans.update_columns(member_id: nil)
-    sign_in_as sans
+    without = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
+    @hub.memberships.create!(user: without, role: "member")
+    without.update_columns(member_id: nil)
+    sign_in_as without
     get "/api/v1/my/missions"
     assert_response :not_found
     assert_equal "no_member", json.dig("error", "code")
 
-    porteur = User.create!(full_name: "Lou Porteur", email_address: "lou@exemple.org", password: "password123lou")
-    @hub.memberships.create!(user: porteur, role: "member")
-    hors = Member.create!(name: "Lou Porteur", email: "lou.porteur@exemple.org")
-    porteur.update_columns(member_id: hors.id)
-    assert_not hors.asbl_member?
-    sign_in_as porteur
+    bearer = User.create!(full_name: "Lou Porteur", email_address: "lou@exemple.org", password: "password123lou")
+    @hub.memberships.create!(user: bearer, role: "member")
+    outside = Member.create!(name: "Lou Porteur", email: "lou.porteur@exemple.org")
+    bearer.update_columns(member_id: outside.id)
+    assert_not outside.asbl_member?
+    sign_in_as bearer
     get "/api/v1/my/missions"
     assert_response :forbidden
     assert_equal "not_a_member", json.dig("error", "code")
@@ -235,8 +235,8 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/missions"
     assert_response :unauthorized
 
-    jeton = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
-    get "/api/v1/my/missions", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    token = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    get "/api/v1/my/missions", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_equal "insufficient_scope", json.dig("error", "code")
   end

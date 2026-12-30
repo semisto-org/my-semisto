@@ -38,14 +38,14 @@ class GardeDumpSchemaTest < ActiveSupport::TestCase
   end
 
   test "un appel réel à dump_schema sur la base partagée lève avant d'écrire quoi que ce soit" do
-    empreinte = Digest::SHA256.file(Rails.root.join("db/schema.rb")).hexdigest
+    fingerprint = Digest::SHA256.file(Rails.root.join("db/schema.rb")).hexdigest
 
-    erreur = assert_raises(GardeDumpSchema::Refus) do
+    error = assert_raises(GardeDumpSchema::Refus) do
       ActiveRecord::Tasks::DatabaseTasks.dump_schema(Configuration.new("terranova_2026_development"))
     end
 
-    assert_includes erreur.message, "bin/schema-dump"
-    assert_equal empreinte, Digest::SHA256.file(Rails.root.join("db/schema.rb")).hexdigest,
+    assert_includes error.message, "bin/schema-dump"
+    assert_equal fingerprint, Digest::SHA256.file(Rails.root.join("db/schema.rb")).hexdigest,
                  "db/schema.rb ne doit pas avoir été touché"
   end
 end

@@ -38,10 +38,10 @@ FileUtils.mkdir_p("tmp/visual")
       inner = d.execute_script("return innerWidth")
       sw = d.execute_script("return document.documentElement.scrollWidth")
       sx = d.execute_script("const y=scrollY; scrollTo(200,y); const x=scrollX; scrollTo(0,y); return x")
-      etat = (sw > inner || sx > 0) ? "⚠️ débordement (sw=#{sw} sx=#{sx})" : "OK"
+      state = (sw > inner || sx > 0) ? "⚠️ débordement (sw=#{sw} sx=#{sx})" : "OK"
       data = d.execute_cdp("Page.captureScreenshot", "format" => "png", "captureBeyondViewport" => false)
       File.binwrite("tmp/visual/#{slug}-#{name}.png", Base64.decode64(data["data"]))
-      puts "#{slug} #{name}: #{inner}px — #{etat}"
+      puts "#{slug} #{name}: #{inner}px — #{state}"
     end
   ensure
     d.quit

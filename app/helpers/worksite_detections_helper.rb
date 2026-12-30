@@ -53,11 +53,11 @@ module WorksiteDetectionsHelper
   # « Malus domestica (Pommier) » sans jamais rendre « () » quand un des deux
   # manque — un vide entre parenthèses se lit comme un bug.
   def detection_title(plant)
-    commun = plant["common_name_fr"].to_s.strip
+    shared = plant["common_name_fr"].to_s.strip
     latin = plant["latin_name"].to_s.strip
-    return latin if commun.blank?
-    return commun if latin.blank? || latin == commun
+    return latin if shared.blank?
+    return shared if latin.blank? || latin == shared
 
-    "#{commun} (#{latin})"
+    "#{shared} (#{latin})"
   end
 end

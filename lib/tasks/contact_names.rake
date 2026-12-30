@@ -16,18 +16,18 @@ namespace :contacts do
       hubs = ENV["HUB"].present? ? Hub.where(slug: ENV["HUB"]) : Hub.all
       abort("Aucun hub ne correspond à HUB=#{ENV['HUB']}") if hubs.none?
 
-      ecrire = ENV["CONFIRM"] == "oui-corriger"
-      passe  = ContactNamesUniformisation.new(hubs: hubs)
-      lignes = ecrire ? passe.perform! : passe.lignes
+      write = ENV["CONFIRM"] == "oui-corriger"
+      past  = ContactNamesUniformisation.new(hubs: hubs)
+      rows = write ? past.perform! : past.lignes
 
-      puts "[contacts:noms] #{ecrire ? 'ÉCRITURE' : 'SIMULATION (rien n’est écrit)'} — hubs : #{hubs.map(&:slug).join(', ')}"
+      puts "[contacts:noms] #{write ? 'ÉCRITURE' : 'SIMULATION (rien n’est écrit)'} — hubs : #{hubs.map(&:slug).join(', ')}"
       puts
-      puts ContactNamesUniformisation.to_text(lignes)
+      puts ContactNamesUniformisation.to_text(rows)
       puts
       puts "Fiches ambiguës — à corriger à la main dans Contacto :"
-      puts ContactNamesUniformisation.ambigues_to_text(lignes)
+      puts ContactNamesUniformisation.ambigues_to_text(rows)
       puts
-      puts "→ relire le rapport, puis : CONFIRM=oui-corriger bin/rails contacts:noms:uniformiser" unless ecrire
+      puts "→ relire le rapport, puis : CONFIRM=oui-corriger bin/rails contacts:noms:uniformiser" unless write
     end
   end
 end

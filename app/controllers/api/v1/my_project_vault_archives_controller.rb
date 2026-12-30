@@ -20,15 +20,15 @@ module Api
         in_project_hub do |project, hub|
           next render_read_only_project unless project.writable_by?(Current.user)
 
-          dossier = CoffresDuProjet.new(project, hub).dossier!(params[:id])
-          lot = VaultBulk.new(vault: dossier, actor: Current.user, scope: visible_recordings)
-          selection = lot.selection(Array(params[:ids]))
+          folder = CoffresDuProjet.new(project, hub).dossier!(params[:id])
+          batch = VaultBulk.new(vault: folder, actor: Current.user, scope: visible_recordings)
+          selection = batch.selection(Array(params[:ids]))
           next render_error("empty_selection", :unprocessable_content) if selection.empty?
 
-          vue = dossier.recordable
-          vue.archive.purge if vue.archive.attached?
-          vue.update!(archive_requested_at: Time.current)
-          lot.call("download", selection)
+          view = folder.recordable
+          view.archive.purge if view.archive.attached?
+          view.update!(archive_requested_at: Time.current)
+          batch.call("download", selection)
           render json: { bulk_action: "download", count: selection.size, archive: { state: "preparing" } }, status: :accepted
         end
       end

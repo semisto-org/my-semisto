@@ -107,17 +107,17 @@ class ReadingQueue
 
   private
 
-  def ligne_conversation(ligne)
-    conv = ligne.conversation
+  def ligne_conversation(row)
+    conv = row.conversation
     { id: conv.id, nom: conv.title_for(user), groupe: conv.group?,
       participants: (conv.participants - [ user ]).map { |u| { id: u.id, name: u.full_name } },
-      couverture: couverture(conv), non_lus: ligne.count,
-      auteur: ligne.author&.display_name, extrait: ligne.excerpt, at: ligne.at.iso8601 }
+      couverture: couverture(conv), non_lus: row.count,
+      auteur: row.author&.display_name, extrait: row.excerpt, at: row.at.iso8601 }
   end
 
-  def ligne_salon(ligne)
-    { id: ligne.recording.id, projet: { id: ligne.project.id, name: ligne.project.name }, non_lus: ligne.count,
-      auteur: ligne.author&.display_name, extrait: ligne.excerpt, at: ligne.at.iso8601 }
+  def ligne_salon(row)
+    { id: row.recording.id, projet: { id: row.project.id, name: row.project.name }, non_lus: row.count,
+      auteur: row.author&.display_name, extrait: row.excerpt, at: row.at.iso8601 }
   end
 
   # L'image d'un groupe, réduite comme le visage de la v1 (même règle que la Messagerie).
@@ -137,7 +137,7 @@ class ReadingQueue
   def build_pings
     return [] if ping_counts.empty?
 
-    derniers = PingMessage.where(ping_conversation_id: ping_counts.keys).dans_le_flux
+    last = PingMessage.where(ping_conversation_id: ping_counts.keys).dans_le_flux
                           .select(Arel.sql("DISTINCT ON (ping_messages.ping_conversation_id) ping_messages.*"))
                           .order(Arel.sql("ping_messages.ping_conversation_id, ping_messages.created_at DESC"))
                           .includes(:creator).to_a
@@ -146,11 +146,11 @@ class ReadingQueue
 
     # #869 — le visage d'une conversation lit `participants` ET `cover` : sans
     # ces préchargements, huit lignes feraient seize requêtes de plus.
-    conversations = PingConversation.where(id: derniers.map(&:ping_conversation_id))
+    conversations = PingConversation.where(id: last.map(&:ping_conversation_id))
                                     .includes(:participants, ping_participants: :user)
                                     .with_attached_cover.index_by(&:id)
 
-    derniers.filter_map do |message|
+    last.filter_map do |message|
       conversation = conversations[message.ping_conversation_id]
       next unless conversation
 
@@ -167,7 +167,7 @@ class ReadingQueue
   def build_chats
     return [] if chat_counts.empty?
 
-    dernieres = CampfireLine.where(campfire_id: chat_counts.keys).dans_le_flux
+    last = CampfireLine.where(campfire_id: chat_counts.keys).dans_le_flux
                             .select(Arel.sql("DISTINCT ON (campfire_lines.campfire_id) campfire_lines.*"))
                             .order(Arel.sql("campfire_lines.campfire_id, campfire_lines.created_at DESC"))
                             .includes(:creator, :chatbot).to_a
@@ -178,27 +178,27 @@ class ReadingQueue
     # pôle (la couleur du repli) sont préchargés, sinon huit lignes = huit
     # requêtes d'attachement. `recording` sert aussi de destination du clic —
     # `campfire_path` prend l'id du RECORDING, pas celui du salon.
-    salons = Campfire.where(id: dernieres.map(&:campfire_id))
+    channels = Campfire.where(id: last.map(&:campfire_id))
                      .includes(recording: { bucket: [ :pole, { icon_attachment: :blob } ] })
                      .index_by(&:id)
 
-    dernieres.filter_map do |ligne|
-      salon = salons[ligne.campfire_id]
-      recording = salon&.recording
-      projet = recording&.bucket
-      next if projet.nil?
+    last.filter_map do |row|
+      channel = channels[row.campfire_id]
+      recording = channel&.recording
+      project = recording&.bucket
+      next if project.nil?
 
-      ChatRow.new(campfire: salon, recording: recording, project: projet,
-                  count: chat_counts[salon.id].to_i, author: ligne.author,
-                  excerpt: extrait(ligne.body), at: ligne.created_at)
+      ChatRow.new(campfire: channel, recording: recording, project: project,
+                  count: chat_counts[channel.id].to_i, author: row.author,
+                  excerpt: extrait(row.body), at: row.created_at)
     end
   end
 
   # L'extrait, ou `nil` quand il n'y a pas de texte — et c'est la règle de
   # `push_excerpt` : le contenu d'une pièce jointe ou d'une note vocale ne fuit
   # JAMAIS dans un aperçu. La vue écrit alors « a partagé un fichier ».
-  def extrait(texte)
-    propre = texte.to_s.squish
-    propre.presence&.truncate(EXTRAIT)
+  def extrait(text)
+    own = text.to_s.squish
+    own.presence&.truncate(EXTRAIT)
   end
 end

@@ -29,10 +29,10 @@ module ScheduleEntries
 
       # La bascule seule (bouton « Fermer / Rouvrir les inscriptions »).
       if params[:enabled].present? && params[:event_registration_form].blank?
-        voulu = ActiveModel::Type::Boolean.new.cast(params[:enabled])
-        @form.update!(enabled: voulu)
+        wanted = ActiveModel::Type::Boolean.new.cast(params[:enabled])
+        @form.update!(enabled: wanted)
         return redirect_to schedule_entry_path(@recording, anchor: "inscriptions"),
-                           notice: t(voulu ? "flash.event_registration_forms.opened" : "flash.event_registration_forms.closed")
+                           notice: t(wanted ? "flash.event_registration_forms.opened" : "flash.event_registration_forms.closed")
       end
 
       attrs = params.require(:event_registration_form)

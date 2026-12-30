@@ -168,7 +168,7 @@ class StripeLedgerTest < ActiveSupport::TestCase
   end
 
   test "cotisation : le contact existant est retrouvé par une adresse secondaire du membre" do
-    existant = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Durand", email: "paul@exemple.org")
+    existing = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Durand", email: "paul@exemple.org")
     member = Member.create!(email: "paul.perso@example.com", name: "Paul Durand", locale: "fr")
     member.secondary_emails.create!(email: "paul@exemple.org", confirmed_at: Time.current)
     enrollment = MemberEnrollment.create!(member: member, hub: @hub, status: "active", joined_on: Date.current)
@@ -177,12 +177,12 @@ class StripeLedgerTest < ActiveSupport::TestCase
     assert_no_difference -> { @hub.contacts.count } do
       Payment.create!(payable: fee, amount_cents: 6000, status: "pending", kind: "full", stripe_payment_intent_id: "pi_cotis2").mark_paid!
     end
-    assert_equal existant, Revenue.order(:id).last.contact
+    assert_equal existing, Revenue.order(:id).last.contact
   end
 
   test "inscription dont le contact est d'un autre hub : on retrouve ou crée la personne dans le hub de la recette" do
-    autre = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Léa", last_name: "Ailleurs", email: "lea.ailleurs@example.com")
-    payment = Payment.new(participant: Participant.new(contact: autre), payable: nil)
+    other = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Léa", last_name: "Ailleurs", email: "lea.ailleurs@example.com")
+    payment = Payment.new(participant: Participant.new(contact: other), payable: nil)
     contact = StripeLedger.payer_contact(payment, @hub)
     assert_equal @hub, contact.hub
     assert_equal "lea.ailleurs@example.com", contact.email

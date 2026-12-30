@@ -54,29 +54,29 @@ class Administratio::ProductsController < Administratio::BaseController
   def champ
     field = params[:field].to_s
     return head :unprocessable_entity unless CHAMPS_EN_LIGNE.include?(field)
-    brut = params[:value].to_s.strip
+    raw = params[:value].to_s.strip
     message = case field
-    when "price_euros" then t("administratio.liste.en_ligne.montant_invalide") unless brut.gsub(/[[:space:]€]/, "").match?(MONTANT)
-    when "stock_quantity" then t("administratio.products.tableau.entier_invalide") unless brut.gsub(/[[:space:]]/, "").match?(ENTIER)
+    when "price_euros" then t("administratio.liste.en_ligne.montant_invalide") unless raw.gsub(/[[:space:]€]/, "").match?(MONTANT)
+    when "stock_quantity" then t("administratio.products.tableau.entier_invalide") unless raw.gsub(/[[:space:]]/, "").match?(ENTIER)
     end
     if message.nil?
-      valeur = case field
-      when "price_euros" then brut.gsub(/[[:space:]€]/, "")
-      when "stock_quantity" then brut.gsub(/[[:space:]]/, "")
-      when "active" then brut == "true"
-      else brut
+      value = case field
+      when "price_euros" then raw.gsub(/[[:space:]€]/, "")
+      when "stock_quantity" then raw.gsub(/[[:space:]]/, "")
+      when "active" then raw == "true"
+      else raw
       end
-      unless @product.update(field => valeur)
-        attribut = field == "price_euros" ? :price_cents : field.to_sym
-        message = @product.errors.messages_for(attribut).to_sentence.presence || @product.errors.full_messages.to_sentence
+      unless @product.update(field => value)
+        attribute = field == "price_euros" ? :price_cents : field.to_sym
+        message = @product.errors.messages_for(attribute).to_sentence.presence || @product.errors.full_messages.to_sentence
         @product.reload
       end
     end
-    erreur = ({ field: field, message: "#{t("administratio.products.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] } if message)
-    flux = [ turbo_stream.replace(helpers.dom_id(@product, :rangee), partial: "rangee",
-                                  locals: { product: @product, courante: params[:courante].present?, enregistre: (field unless erreur), erreur: erreur }) ]
-    flux << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless erreur
-    render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
+    error = ({ field: field, message: "#{t("administratio.products.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] } if message)
+    stream = [ turbo_stream.replace(helpers.dom_id(@product, :rangee), partial: "rangee",
+                                  locals: { product: @product, courante: params[:courante].present?, enregistre: (field unless error), erreur: error }) ]
+    stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
+    render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end
 
   def destroy

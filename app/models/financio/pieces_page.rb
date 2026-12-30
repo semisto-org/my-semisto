@@ -27,15 +27,15 @@ module Financio
     end
 
     def as_json(*)
-      relation = filtered
-      count = relation.count
+      relationship = filtered
+      count = relationship.count
       pages = [ (count.to_f / PER_PAGE).ceil, 1 ].max
       page = @requested_page.clamp(1, pages)
       { frame: frame_json, title: t("#{P}.title"), subtitle: t("#{P}.subtitle"), periods: periods_json(@ledger.period),
         kinds: KINDS.map { { key: _1, label: t("#{P}.kinds.#{_1}"), current: _1 == @kind } },
-        filters: filters_json, summary: t("#{P}.summary", count: count, total: eur(relation.sum(:amount_excl_vat_cents))),
+        filters: filters_json, summary: t("#{P}.summary", count: count, total: eur(relationship.sum(:amount_excl_vat_cents))),
         columns: columns_json, empty: t("financio.common.no_data"),
-        pieces: relation.limit(PER_PAGE).offset((page - 1) * PER_PAGE).map { piece_json(_1) },
+        pieces: relationship.limit(PER_PAGE).offset((page - 1) * PER_PAGE).map { piece_json(_1) },
         pagination: { label: t("#{P}.pagination"), page: page, pages: pages, text: t("#{P}.page", page: page, pages: pages) } }
     end
 
@@ -45,15 +45,15 @@ module Financio
     def base = expenses? ? @ledger.expense_pieces : @ledger.revenue_pieces
 
     def filtered
-      relation = base
-      relation = relation.where(category: @category) if @category && @category != NONE
-      relation = relation.where(category: [ nil, "" ]) if @category == NONE
+      relationship = base
+      relationship = relationship.where(category: @category) if @category && @category != NONE
+      relationship = relationship.where(category: [ nil, "" ]) if @category == NONE
       if @pole
-        relation = expenses? ? relation.where(id: ExpensePole.where(pole_id: @pole.id).select(:expense_id)) : relation.where(pole_id: @pole.id)
+        relationship = expenses? ? relationship.where(id: ExpensePole.where(pole_id: @pole.id).select(:expense_id)) : relationship.where(pole_id: @pole.id)
       elsif @without_pole
-        relation = expenses? ? relation.where.missing(:expense_poles) : relation.where(pole_id: nil)
+        relationship = expenses? ? relationship.where.missing(:expense_poles) : relationship.where(pole_id: nil)
       end
-      relation
+      relationship
     end
 
     def filters_json
@@ -71,14 +71,14 @@ module Financio
         category: t("#{P}.category"), amount: t("#{P}.amount"), document: t("#{P}.document") }
     end
 
-    def piece_json(piece)
-      date = expenses? ? piece.invoice_date : piece.date
-      poles = expenses? ? piece.poles.to_a : [ piece.pole ].compact
-      who = expenses? ? (piece.supplier_contact&.display_name || piece.supplier) : piece.contact&.display_name
-      document = piece.documents.first if piece.documents.attached?
-      { id: piece.id, date: date ? l(date, format: :short) : "–", name: piece.name.presence || "–", who: who.presence || "–",
+    def piece_json(record)
+      date = expenses? ? record.invoice_date : record.date
+      poles = expenses? ? record.poles.to_a : [ record.pole ].compact
+      who = expenses? ? (record.supplier_contact&.display_name || record.supplier) : record.contact&.display_name
+      document = record.documents.first if record.documents.attached?
+      { id: record.id, date: date ? l(date, format: :short) : "–", name: record.name.presence || "–", who: who.presence || "–",
         poles: poles.any? ? poles.map(&:label).join(", ") : t("financio.common.without_pole"),
-        category: piece.category.presence || t("financio.common.unclassified"), amount: eur(piece.amount_excl_vat_cents),
+        category: record.category.presence || t("financio.common.unclassified"), amount: eur(record.amount_excl_vat_cents),
         document: document && { label: t("#{P}.attached"), url: rails_blob_path(document, disposition: "inline", only_path: true) },
         missing: (t("#{P}.missing") unless document) }
     end

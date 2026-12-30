@@ -8,15 +8,15 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        projet = ActiviteDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
-        Current.hub = projet.hub
+        project = ActiviteDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
 
-        periode = params[:period]
-        digest = Reports::ActivityDigest.new(user: Current.user, hub: projet.hub, period: (periode.to_s if periode.is_a?(String)), project: projet.id)
-        vue = ActiviteDuProjet.new(Current.user, projet, jours: [], suite: nil, continuation: false).as_json
-        render json: { project_essentiel: EssentielDeLaPeriode.new(digest).as_json.merge(vue.slice(:projet, :onglets)) }
+        period = params[:period]
+        digest = Reports::ActivityDigest.new(user: Current.user, hub: project.hub, period: (period.to_s if period.is_a?(String)), project: project.id)
+        view = ActiviteDuProjet.new(Current.user, project, jours: [], suite: nil, continuation: false).as_json
+        render json: { project_essentiel: EssentielDeLaPeriode.new(digest).as_json.merge(view.slice(:projet, :onglets)) }
       end
     end
   end

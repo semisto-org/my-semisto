@@ -25,10 +25,10 @@ class ScheduleEntryGroupTimesheetsModelTest < ActiveSupport::TestCase
     @entry = reunion_terminee!("CA de rentrée")
   end
 
-  def reunion_terminee!(titre, debut: 7.days.ago.change(hour: 9, min: 30))
+  def reunion_terminee!(title, debut: 7.days.ago.change(hour: 9, min: 30))
     rec = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
                              recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 150.minutes),
-                             title: titre)
+                             title: title)
     entry = rec.recordable
     entry.update!(meeting_started_at: debut, meeting_ended_at: debut + 150.minutes)
     entry.designate_organizers!([ @orga.id ])
@@ -36,9 +36,9 @@ class ScheduleEntryGroupTimesheetsModelTest < ActiveSupport::TestCase
     entry
   end
 
-  def a_la_main!(personne, note: "CA de rentrée", entry: nil)
-    Timesheet.compose_for!(project: @project, creator: personne,
-                           sheet: Timesheet.new(user: personne, worked_on: @entry.group_timesheet_day,
+  def a_la_main!(person, note: "CA de rentrée", entry: nil)
+    Timesheet.compose_for!(project: @project, creator: person,
+                           sheet: Timesheet.new(user: person, worked_on: @entry.group_timesheet_day,
                                                 hours: 2.5, description: note, schedule_entry: entry))
   end
 
@@ -55,19 +55,19 @@ class ScheduleEntryGroupTimesheetsModelTest < ActiveSupport::TestCase
   end
 
   test "ISC-1448 — le repli retrouve les lignes d'avant la colonne par (projet, jour, titre)" do
-    ancienne = a_la_main!(@invite).recordable
-    autre_note = a_la_main!(@tiers, note: "autre chose").recordable
+    former = a_la_main!(@invite).recordable
+    other_note = a_la_main!(@tiers, note: "autre chose").recordable
 
-    assert_equal [ ancienne.id ], @entry.group_timesheets_logged.pluck(:id)
-    assert_not_includes @entry.group_timesheets_logged.pluck(:id), autre_note.id
+    assert_equal [ former.id ], @entry.group_timesheets_logged.pluck(:id)
+    assert_not_includes @entry.group_timesheets_logged.pluck(:id), other_note.id
     assert @entry.group_timesheets_logged?
   end
 
   test "ISC-1448 — une ligne rattachée à une AUTRE réunion du même jour n'est pas volée" do
-    jumelle = reunion_terminee!("CA de rentrée")
-    de_la_jumelle = a_la_main!(@invite, entry: jumelle).recordable
+    twin = reunion_terminee!("CA de rentrée")
+    the_twin = a_la_main!(@invite, entry: twin).recordable
 
-    assert_equal [ de_la_jumelle.id ], jumelle.group_timesheets_logged.pluck(:id)
+    assert_equal [ the_twin.id ], twin.group_timesheets_logged.pluck(:id)
     assert_empty @entry.group_timesheets_logged
     assert_not @entry.group_timesheets_logged?
   end
@@ -77,9 +77,9 @@ class ScheduleEntryGroupTimesheetsModelTest < ActiveSupport::TestCase
     recording.trash!
     assert_empty @entry.group_timesheets_logged
 
-    feuille = recording.recordable
+    sheet = recording.recordable
     @entry.recording.destroy!
-    assert_nil feuille.reload.schedule_entry_id, "on_delete: :nullify — la ligne survit à sa réunion"
+    assert_nil sheet.reload.schedule_entry_id, "on_delete: :nullify — la ligne survit à sa réunion"
   end
 
   # ── ISC-1449 — la correction, au modèle ─────────────────────────────────────
@@ -88,38 +88,38 @@ class ScheduleEntryGroupTimesheetsModelTest < ActiveSupport::TestCase
     @entry.compose_group_timesheets!(by: @orga, hours: 2.5, description: "CA de rentrée",
                                      people: [ { user_id: @orga.id, kilometers: 2 },
                                                { user_id: @invite.id, kilometers: 2 } ])
-    ligne_invite = lignes.find_by(user_id: @invite.id)
+    guest_row = lignes.find_by(user_id: @invite.id)
 
-    bilan = @entry.update_group_timesheets!(by: @orga, hours: 3, description: "CA de rentrée — corrigé",
+    summary = @entry.update_group_timesheets!(by: @orga, hours: 3, description: "CA de rentrée — corrigé",
                                             people: [ { user_id: @orga.id, kilometers: 0 },
                                                       { user_id: @tiers.id, kilometers: 42, billable: false } ])
 
-    assert_equal 1, bilan[:updated].size
-    assert_equal 1, bilan[:created].size
-    assert_equal 1, bilan[:trashed].size
-    assert_equal ligne_invite.recording, bilan[:trashed].first
-    assert_equal "trashed", ligne_invite.recording.reload.status
+    assert_equal 1, summary[:updated].size
+    assert_equal 1, summary[:created].size
+    assert_equal 1, summary[:trashed].size
+    assert_equal guest_row.recording, summary[:trashed].first
+    assert_equal "trashed", guest_row.recording.reload.status
 
-    corrigee = lignes.find_by(user_id: @orga.id)
-    assert_equal 3.0, corrigee.hours.to_f
-    assert_equal 0, corrigee.kilometers
-    assert_equal "CA de rentrée — corrigé", corrigee.description
-    assert_equal "#{@orga.display_name} · 3.0 h", corrigee.recording.title
+    corrected = lignes.find_by(user_id: @orga.id)
+    assert_equal 3.0, corrected.hours.to_f
+    assert_equal 0, corrected.kilometers
+    assert_equal "CA de rentrée — corrigé", corrected.description
+    assert_equal "#{@orga.display_name} · 3.0 h", corrected.recording.title
 
-    ajoutee = lignes.find_by(user_id: @tiers.id)
-    assert_equal 42, ajoutee.kilometers
-    assert_not ajoutee.billable?
-    assert_equal @entry.id, ajoutee.schedule_entry_id
+    added = lignes.find_by(user_id: @tiers.id)
+    assert_equal 42, added.kilometers
+    assert_not added.billable?
+    assert_equal @entry.id, added.schedule_entry_id
     assert_equal 2, @entry.group_timesheets_logged.count
   end
 
   test "ISC-1449 — les lignes du repli se rattachent à la première correction" do
-    ancienne = a_la_main!(@invite).recordable
-    assert_nil ancienne.schedule_entry_id
+    former = a_la_main!(@invite).recordable
+    assert_nil former.schedule_entry_id
 
     @entry.update_group_timesheets!(by: @orga, hours: 2.5, people: [ { user_id: @invite.id, kilometers: 30 } ])
-    assert_equal @entry.id, ancienne.reload.schedule_entry_id
-    assert_equal 30, ancienne.kilometers
+    assert_equal @entry.id, former.reload.schedule_entry_id
+    assert_equal 30, former.kilometers
   end
 
   test "ISC-1449 — tout ou rien : une ligne invalide annule la correction entière" do

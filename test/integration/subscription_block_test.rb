@@ -31,8 +31,8 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
     @todo.subscribe!(@user)
     get todo_path(@todo, ancienne: 1)
     assert_response :success
-    phrase = css_select("[data-testid=subscription-sentence]").first.text
-    assert_equal "1 personne sera prévenue quand quelqu'un accomplira ou commentera cette tâche.", phrase
+    sentence = css_select("[data-testid=subscription-sentence]").first.text
+    assert_equal "1 personne sera prévenue quand quelqu'un accomplira ou commentera cette tâche.", sentence
 
     # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
     session = session_academy!(hub: @hub, user: @user)
@@ -43,9 +43,9 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
     message.subscribe!(@user)
     message.subscribe!(@autre)
     get message_path(message)
-    phrase = css_select("[data-testid=subscription-sentence]").first.text
-    assert_equal "2 personnes seront prévenues quand quelqu'un commentera.", phrase
-    assert_no_match(/accompli/, phrase)
+    sentence = css_select("[data-testid=subscription-sentence]").first.text
+    assert_equal "2 personnes seront prévenues quand quelqu'un commentera.", sentence
+    assert_no_match(/accompli/, sentence)
   end
 
   test "sans aucun abonné, la phrase le dit — elle ne disparaît pas" do
@@ -68,11 +68,11 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
   end
 
   test "quelqu'un HORS du projet ne peut pas être abonné — 403, pièce fermée" do
-    dehors = User.create!(email_address: "dehors@example.com", password: "password", full_name: "Dehors")
-    Membership.create!(user: dehors, hub: @hub, role: "member")
-    post subscriptions_path(recording_id: @todo.id, user_id: dehors.id)
+    outside = User.create!(email_address: "dehors@example.com", password: "password", full_name: "Dehors")
+    Membership.create!(user: outside, hub: @hub, role: "member")
+    post subscriptions_path(recording_id: @todo.id, user_id: outside.id)
     assert_response :forbidden
-    assert_not @todo.subscribed?(dehors)
+    assert_not @todo.subscribed?(outside)
   end
 
   test "sur un projet all_access, tout le hub est abonnable" do
@@ -85,11 +85,11 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
   end
 
   test "un recording d'un AUTRE hub n'est pas trouvé" do
-    autre_hub = hubs(:catalunya)
+    other_hub = hubs(:catalunya)
     pau = User.create!(email_address: "pau-abo@example.cat", password: "password", full_name: "Pau")
-    Membership.create!(user: pau, hub: autre_hub, role: "member")
-    projet_cat = Project.create!(hub: autre_hub, name: "Cat", kind: "circle", creator: pau)
-    set_cat = projet_cat.install_tool!(kind: "todoset", name: "Feina", creator: pau).root_recording
+    Membership.create!(user: pau, hub: other_hub, role: "member")
+    cat_project = Project.create!(hub: other_hub, name: "Cat", kind: "circle", creator: pau)
+    set_cat = cat_project.install_tool!(kind: "todoset", name: "Feina", creator: pau).root_recording
     post subscriptions_path(recording_id: set_cat.id, user_id: pau.id)
     assert_response :not_found
   end
@@ -123,18 +123,18 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=subscription-people-trigger]"
     # Le panneau ne propose QUE les humains du projet (pièce fermée) — Nova
     # n'est jamais proposé : elle ne lit aucune notification (parité API).
-    lignes = css_select("[data-testid=subscription-person]")
-    assert_equal @project.mentionable_users.reject(&:ai?).count, lignes.size
+    rows = css_select("[data-testid=subscription-person]")
+    assert_equal @project.mentionable_users.reject(&:ai?).count, rows.size
     # Celui qui est abonné porte l'état « on », les autres « off ».
-    assert_equal 1, lignes.count { |l| l["data-state"] == "on" }
+    assert_equal 1, rows.count { |l| l["data-state"] == "on" }
     assert_select "[data-testid=subscription-self-toggle][data-state=on]"
   end
 
   test "le bloc se rend sur les autres écrans de la spine, pas seulement les tâches" do
     # Session Academy : la page v1 d'un document d'un projet ordinaire est celle de l'app React (#294).
     session = session_academy!(hub: @hub, user: @user)
-    coffre = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    doc = Recording.compose!(bucket: session, creator: @user, parent: coffre,
+    vault = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    doc = Recording.compose!(bucket: session, creator: @user, parent: vault,
                              recordable: Document.new, title: "Note")
     get document_path(doc)
     assert_response :success

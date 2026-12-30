@@ -22,10 +22,10 @@ class MeetingReminderBriefTest < ActiveSupport::TestCase
     @septembre = editer!("Semisto Day — automne", 5.days.from_now)
   end
 
-  def editer!(titre, quand, type: @type)
+  def editer!(title, at_time, type: @type)
     recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
-                                   recordable: ScheduleEntry.new(starts_at: quand, meeting_type: type),
-                                   title: titre)
+                                   recordable: ScheduleEntry.new(starts_at: at_time, meeting_type: type),
+                                   title: title)
     entry = recording.recordable
     entry.designate_organizers!([ @orga.id ])
     entry
@@ -36,8 +36,8 @@ class MeetingReminderBriefTest < ActiveSupport::TestCase
   # ── Quand le brief se tait ──────────────────────────────────────────────────
 
   test "sans type de réunion, pas de brief — l'événement n'a pas d'édition précédente à rappeler" do
-    ordinaire = editer!("Chantier participatif", 4.days.from_now, type: nil)
-    assert_nil MeetingReminderBrief.for(entry: ordinaire, viewer: @orga)
+    ordinary = editer!("Chantier participatif", 4.days.from_now, type: nil)
+    assert_nil MeetingReminderBrief.for(entry: ordinary, viewer: @orga)
   end
 
   test "réunion déjà démarrée : plus rien à préparer" do
@@ -50,8 +50,8 @@ class MeetingReminderBriefTest < ActiveSupport::TestCase
   test "le brief compte les points de l'ordre du jour et ce qui est resté ouvert la dernière fois" do
     @septembre.agenda_items.create!(kind: "point", title: "Météo", position: 1)
     @septembre.agenda_items.create!(kind: "pause", title: "Déjeuner", position: 2)
-    reglee = @juin.meeting_actions.create!(body: "Recompter la caisse", created_by: @orga)
-    reglee.settle!
+    settled = @juin.meeting_actions.create!(body: "Recompter la caisse", created_by: @orga)
+    settled.settle!
     @juin.meeting_actions.create!(body: "Signer le devis", created_by: @orga)
     @juin.meeting_actions.create!(body: "Écrire le protocole", created_by: @orga)
 
@@ -69,8 +69,8 @@ class MeetingReminderBriefTest < ActiveSupport::TestCase
   end
 
   test "sans édition précédente ET sans ordre du jour, le brief appelle à poser l'ordre du jour" do
-    neuve = editer!("Comité neuf", 4.days.from_now, type: @hub.meeting_types.create!(name: "Comité"))
-    b = MeetingReminderBrief.for(entry: neuve, viewer: @orga)
+    new = editer!("Comité neuf", 4.days.from_now, type: @hub.meeting_types.create!(name: "Comité"))
+    b = MeetingReminderBrief.for(entry: new, viewer: @orga)
 
     assert_equal 0, b.outstanding_count, "pas d'édition précédente = rien d'ouvert"
     assert_equal "a_preparer", b.message_key

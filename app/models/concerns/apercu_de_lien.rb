@@ -36,17 +36,17 @@ module ApercuDeLien
   # sans doublon, trois au plus. Le corps riche est lu par ses `href` : le
   # miroir texte d'un lien riche n'en garde que le libellé.
   def liens_externes
-    candidats = []
-    candidats.concat(Array(rich_body.body.links)) if respond_to?(:rich_body?) && rich_body? && rich_body.body.present?
-    candidats.concat(body.to_s.scan(LIEN))
-    candidats.map { |lien| lien.to_s.sub(PONCTUATION_FINALE, "") }.select { |lien| ApercuDeLien.externe?(lien) }
+    candidates = []
+    candidates.concat(Array(rich_body.body.links)) if respond_to?(:rich_body?) && rich_body? && rich_body.body.present?
+    candidates.concat(body.to_s.scan(LIEN))
+    candidates.map { |link| link.to_s.sub(PONCTUATION_FINALE, "") }.select { |link| ApercuDeLien.externe?(link) }
               .uniq.first(APERCUS_MAX)
   end
 
   def premier_lien_externe = liens_externes.first
 
-  def self.externe?(lien)
-    uri = URI.parse(lien)
+  def self.externe?(link)
+    uri = URI.parse(link)
     uri.is_a?(URI::HTTP) && uri.host.present? && !hotes_internes.include?(uri.host.downcase)
   rescue URI::Error
     false
@@ -57,13 +57,13 @@ module ApercuDeLien
   def apercus_visibles
     return [] if link_preview_masque?
 
-    premiere = link_preview if link_preview&.ready?
-    autres = (@liens_precharges || liens_externes).drop(1)
-    return [ premiere ].compact if autres.empty?
+    first = link_preview if link_preview&.ready?
+    other = (@liens_precharges || liens_externes).drop(1)
+    return [ first ].compact if other.empty?
 
-    pretes = @apercus_precharges || LinkPreview.where(url_digest: autres.map { |url| LinkPreview.digest(url) }, status: "ready")
+    ready = @apercus_precharges || LinkPreview.where(url_digest: other.map { |url| LinkPreview.digest(url) }, status: "ready")
                                                .with_attached_image.index_by(&:url)
-    [ premiere, *autres.map { |url| pretes[url] } ].compact
+    [ first, *other.map { |url| ready[url] } ].compact
   end
 
   # Les cartes des liens SUIVANTS de tout un fil, en une requête (2026-10-28) :
@@ -71,15 +71,15 @@ module ApercuDeLien
   # Les liens lus ici servent aussi au rendu : lire un corps riche, c'est le
   # reparser.
   def self.precharger!(messages)
-    autres = messages.reject(&:link_preview_masque?).to_h do |m|
+    other = messages.reject(&:link_preview_masque?).to_h do |m|
       m.liens_precharges = m.liens_externes
       [ m, m.liens_precharges.drop(1) ]
-    end.reject { |_, liens| liens.empty? }
-    return if autres.empty?
+    end.reject { |_, links| links.empty? }
+    return if other.empty?
 
-    digests = autres.values.flatten.uniq.map { |url| LinkPreview.digest(url) }
-    pretes = LinkPreview.where(url_digest: digests, status: "ready").with_attached_image.index_by(&:url)
-    autres.each_key { |m| m.apercus_precharges = pretes }
+    digests = other.values.flatten.uniq.map { |url| LinkPreview.digest(url) }
+    ready = LinkPreview.where(url_digest: digests, status: "ready").with_attached_image.index_by(&:url)
+    other.each_key { |m| m.apercus_precharges = ready }
   end
 
   attr_accessor :liens_precharges
@@ -101,9 +101,9 @@ module ApercuDeLien
   def programmer_apercu
     return if link_preview_masque?
 
-    liens = liens_externes
-    return if liens.empty? || (link_preview_id.present? && liens.size == 1)
+    links = liens_externes
+    return if links.empty? || (link_preview_id.present? && links.size == 1)
 
-    LinkPreviewJob.perform_later(self, liens.first)
+    LinkPreviewJob.perform_later(self, links.first)
   end
 end

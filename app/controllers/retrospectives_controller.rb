@@ -60,7 +60,7 @@ class RetrospectivesController < ApplicationController
 
   def follow_up
     recording = visible_recording!("Retrospective", params[:id])
-    suivi = recording.recordable.start_follow_up!(creator: Current.user)
-    redirect_to retrospective_path(suivi), notice: t("retrospectives.flash.follow_up_created")
+    followed = recording.recordable.start_follow_up!(creator: Current.user)
+    redirect_to retrospective_path(followed), notice: t("retrospectives.flash.follow_up_created")
   end
 end

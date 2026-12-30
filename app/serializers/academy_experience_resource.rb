@@ -28,14 +28,14 @@ class AcademyExperienceResource
 
   attribute :dates do |c|
     c.dates.map do |slot|
-      etat = slot.state
+      state = slot.state
       {
         id: slot.id, date: slot.date.iso8601, debut: slot.start_time, fin: slot.end_time,
-        etat: etat.to_s, etat_libelle: I18n.t("academio.experience.states.#{etat}"),
+        etat: state.to_s, etat_libelle: I18n.t("academio.experience.states.#{state}"),
         theme: slot.theme.presence, lieu: slot.training_location&.name,
         propositions: slot.assigned? ? 0 : c.propositions[slot.id].to_i,
         session: slot.assigned? && slot.project ? { nom: slot.project.name } : nil,
-        date_limite: etat.in?(%i[open deadline_passed]) ? slot.proposals_deadline.iso8601 : nil,
+        date_limite: state.in?(%i[open deadline_passed]) ? slot.proposals_deadline.iso8601 : nil,
         url: "#{RACINE}/#{slot.id}"
       }
     end
@@ -49,8 +49,8 @@ class AcademyExperienceResource
       [ :agreement, "#{RACINE}/convention" ],
       [ :shares, "#{RACINE}/share-rules" ],
       [ :conversations, "#{RACINE}/messages" ]
-    ].map { |cle, url| { cle: cle.to_s, libelle: I18n.t("academio.experience.subnav.#{cle}"), url: url } }
+    ].map { |key, url| { cle: key.to_s, libelle: I18n.t("academio.experience.subnav.#{key}"), url: url } }
   end
 
-  def self.lieux(calendrier) = calendrier.lieux.map { |l| { id: l.id, nom: l.name } }
+  def self.lieux(calendar) = calendar.lieux.map { |l| { id: l.id, nom: l.name } }
 end

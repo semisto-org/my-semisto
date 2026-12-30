@@ -7,9 +7,9 @@ class AcademyVenuesResource
 
   class << self
     def index(venues:, sessions:)
-      by_venue = sessions.group_by(&:training_location_id)
+      by_come = sessions.group_by(&:training_location_id)
       wrap(
-        venues: venues.map { |v| card(v, by_venue[v.id] || []) },
+        venues: venues.map { |v| card(v, by_come[v.id] || []) },
         sessions: open_sessions(sessions),
         locating: venues.any? { |v| v.address.present? && !v.coordinates? }
       )
@@ -44,25 +44,25 @@ class AcademyVenuesResource
 
     def types_of(types) = types.map { |t| { id: t.id, name: t.name, color: t.color } }
 
-    def card(venue, sessions)
+    def card(come, sessions)
       upcoming, past = sessions.partition { |s| upcoming?(s) }
       following = upcoming.min_by { |s| [ s.academy_first_day || Date.new(9999), s.name ] }
-      pictures = venue.photos.select { |p| p.image.attached? }
+      pictures = come.photos.select { |p| p.image.attached? }
       {
-        id: venue.id,
-        name: venue.name,
-        kind: venue.location_type.presence,
-        address: venue.address,
-        town: venue.town,
-        point: (venue.coordinates? ? [ venue.latitude.to_f, venue.longitude.to_f ] : nil),
-        capacity: venue.capacity,
-        has_room: venue.has_room, has_forest_garden: venue.has_forest_garden,
-        has_accommodation: venue.has_accommodation, has_kitchen: venue.has_kitchen,
-        has_public_transport: venue.has_public_transport,
-        room_details: venue.room_details, forest_garden_details: venue.forest_garden_details,
-        accommodation_details: venue.accommodation_details, kitchen_details: venue.kitchen_details,
-        public_transport_details: venue.public_transport_details,
-        pricing: venue.pricing,
+        id: come.id,
+        name: come.name,
+        kind: come.location_type.presence,
+        address: come.address,
+        town: come.town,
+        point: (come.coordinates? ? [ come.latitude.to_f, come.longitude.to_f ] : nil),
+        capacity: come.capacity,
+        has_room: come.has_room, has_forest_garden: come.has_forest_garden,
+        has_accommodation: come.has_accommodation, has_kitchen: come.has_kitchen,
+        has_public_transport: come.has_public_transport,
+        room_details: come.room_details, forest_garden_details: come.forest_garden_details,
+        accommodation_details: come.accommodation_details, kitchen_details: come.kitchen_details,
+        public_transport_details: come.public_transport_details,
+        pricing: come.pricing,
         cover_url: (picture(pictures.first, [ 720, 540 ]) if pictures.any?),
         photos_count: pictures.size,
         upcoming_count: upcoming.size,
@@ -71,8 +71,8 @@ class AcademyVenuesResource
       }
     end
 
-    def photos(venue)
-      venue.photos.select { |p| p.image.attached? }.map do |p|
+    def photos(come)
+      come.photos.select { |p| p.image.attached? }.map do |p|
         { id: p.id, caption: p.caption, thumb_url: picture(p, [ 480, 360 ]),
           url: URLS.rails_representation_path(p.image.variant(resize_to_limit: [ 1800, 1400 ], format: :jpg), only_path: true) }
       end
@@ -114,8 +114,8 @@ class AcademyVenuesResource
     def upcoming?(project) = !project.academy_sessions_past?
 
     # Imported notes are HTML, the ones typed before the rich editor plain text.
-    def day_notes(venue)
-      text = venue.description.to_s
+    def day_notes(come)
+      text = come.description.to_s
       return "" if text.blank?
 
       helpers = ActionController::Base.helpers

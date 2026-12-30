@@ -12,15 +12,15 @@ module Administratio::EditionEnLigne
   extend ActiveSupport::Concern
 
   def champ
-    piece = piece_en_ligne
+    record = piece_en_ligne
     field = params[:field].to_s
     return head :unprocessable_entity unless champs_en_ligne.include?(field)
 
-    appliquer_en_ligne(piece, field, params[:value])
-    rendre_rangee(piece.reload, enregistre: field)
+    appliquer_en_ligne(record, field, params[:value])
+    rendre_rangee(record.reload, enregistre: field)
   rescue ActiveRecord::RecordInvalid => e
-    erreur = { field: field, message: message_en_ligne(e.record, field), valeur: params[:value] }
-    rendre_rangee(piece.reload, erreur: erreur, status: :unprocessable_entity)
+    error = { field: field, message: message_en_ligne(e.record, field), valeur: params[:value] }
+    rendre_rangee(record.reload, erreur: error, status: :unprocessable_entity)
   end
 
   private
@@ -30,31 +30,31 @@ module Administratio::EditionEnLigne
   # 2026-11-01 (tableau « façon Airtable ») : les montants et le projet de la
   # ventilation sont des champs composés eux aussi. Le geste lui-même vit dans
   # `Administratio::ChampDePiece`, partagé avec l'écran v2.
-  def appliquer_en_ligne(piece, field, brut)
-    ecriture = Administratio::ChampDePiece.new(piece, hub: current_hub)
+  def appliquer_en_ligne(record, field, raw)
+    writing = Administratio::ChampDePiece.new(record, hub: current_hub)
     case field
-    when *Administratio::ChampDePiece::MONTANTS then ecriture.montant!(field, brut)
-    when "project_id" then ecriture.projet!(brut)
-    else piece.update!(field => valeur_en_ligne(field, brut))
+    when *Administratio::ChampDePiece::MONTANTS then writing.montant!(field, raw)
+    when "project_id" then writing.projet!(raw)
+    else record.update!(field => valeur_en_ligne(field, raw))
     end
   end
 
   # La rangée rendue et sa cible : celles de la liste par défaut ; la page TVA
   # a les siennes (`tva_pieces/_rangee_*`, `tva_<pièce>`).
-  def partial_en_ligne(_piece) = "rangee"
-  def cible_en_ligne(piece) = helpers.dom_id(piece, :rangee)
-  def flux_en_ligne(_piece) = []
+  def partial_en_ligne(_record) = "rangee"
+  def cible_en_ligne(record) = helpers.dom_id(record, :rangee)
+  def flux_en_ligne(_record) = []
 
-  def valeur_en_ligne(field, brut) = Administratio::ChampDePiece.new(piece_en_ligne, hub: current_hub).valeur(field, brut)
+  def valeur_en_ligne(field, raw) = Administratio::ChampDePiece.new(piece_en_ligne, hub: current_hub).valeur(field, raw)
 
   def message_en_ligne(record, field) = Administratio::ChampDePiece.message(record, field)
 
-  def rendre_rangee(piece, status: :ok, **etat)
-    flux = [ turbo_stream.replace(cible_en_ligne(piece), partial: partial_en_ligne(piece),
-                                  locals: rangee_locals(piece).merge(courante: params[:courante].present?,
-                                                                    sans_fournisseur: params[:sans_fournisseur].present?, **etat)) ]
-    flux << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) if etat[:enregistre]
-    flux.concat(flux_en_ligne(piece)) if etat[:enregistre]
-    render turbo_stream: flux, status: status
+  def rendre_rangee(record, status: :ok, **state)
+    stream = [ turbo_stream.replace(cible_en_ligne(record), partial: partial_en_ligne(record),
+                                  locals: rangee_locals(record).merge(courante: params[:courante].present?,
+                                                                    sans_fournisseur: params[:sans_fournisseur].present?, **state)) ]
+    stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) if state[:enregistre]
+    stream.concat(flux_en_ligne(record)) if state[:enregistre]
+    render turbo_stream: stream, status: status
   end
 end

@@ -200,7 +200,7 @@ class Member < ApplicationRecord
   validates :card_plant, inclusion: { in: MySemisto::MemberCard::PLANTS }
   validates :card_fruit, inclusion: { in: MySemisto::MemberCard::FRUITS }
   validates :card_phrase, length: { maximum: MySemisto::MemberCard::PHRASE_MAX }
-  normalizes :card_phrase, with: ->(phrase) { phrase.to_s.squish.delete_prefix("«").delete_suffix("»").strip.presence }
+  normalizes :card_phrase, with: ->(sentence) { sentence.to_s.squish.delete_prefix("«").delete_suffix("»").strip.presence }
 
   # `expertise` est TOUJOURS un tableau de chaînes propres — invariant posé au
   # modèle (leçon spine) : l'extraction legacy livre le jsonb en TEXTE brut et

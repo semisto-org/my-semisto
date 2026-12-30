@@ -49,26 +49,26 @@ class CollineDuProjet < TachesDuProjet
   # Du plus récent au plus ancien ; chaque point se relit sur la liste, même
   # retirée du suivi depuis (l'historique reste fidèle, comme en v1).
   def instantanes
-    toutes = todoset.children.where(recordable_type: "Todolist").includes(:recordable).index_by(&:id)
-    vues = todoset.children.where(recordable_type: "HillChartSnapshot").active
+    all = todoset.children.where(recordable_type: "Todolist").includes(:recordable).index_by(&:id)
+    views = todoset.children.where(recordable_type: "HillChartSnapshot").active
                   .includes(:creator, recordable: :rich_text_note).order(created_at: :desc).to_a
     # Un seul count groupé pour tous les instantanés (comme `Recording#comments`).
-    nb_commentaires = Recording.active.where(parent_id: vues.map(&:id), recordable_type: "Comment").group(:parent_id).count
-    vues.map { |s| instantane_json(s, toutes, nb_commentaires) }
+    comments_count = Recording.active.where(parent_id: views.map(&:id), recordable_type: "Comment").group(:parent_id).count
+    views.map { |s| instantane_json(s, all, comments_count) }
   end
 
   protected
 
   # Un instantané, tel que la colline et sa page de discussion le rendent.
-  def instantane_json(s, toutes, nb_commentaires)
+  def instantane_json(s, all, comments_count)
     {
       id: s.id,
       created_at: s.created_at.iso8601,
       auteur: personne(s.creator),
       note_html: html(s.recordable.note, "h1" => "h3", "h2" => "h3"),
-      commentaires: nb_commentaires.fetch(s.id, 0),
-      points: s.recordable.positions.filter_map do |liste_id, position|
-        l = toutes[liste_id.to_i]
+      commentaires: comments_count.fetch(s.id, 0),
+      points: s.recordable.positions.filter_map do |list_id, position|
+        l = all[list_id.to_i]
         l && { liste_id: l.id, title: l.title, couleur: l.recordable.hill_color_or_default, position: position.to_i.clamp(0, 100) }
       end
     }

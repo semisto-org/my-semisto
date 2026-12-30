@@ -49,11 +49,11 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
 
   # Remplace `NovaBrain.respond` pour la durée du bloc — jamais d'appel réel.
   # `capture` recueille les kwargs reçus : c'est ainsi qu'on prouve le prompt.
-  def with_nova(reponse = REPONSE, capture: nil)
+  def with_nova(answer = REPONSE, capture: nil)
     original = NovaBrain.method(:respond)
     NovaBrain.define_singleton_method(:respond) do |**kwargs|
       capture&.replace(kwargs)
-      reponse
+      answer
     end
     yield
   ensure
@@ -80,22 +80,22 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   # ── Une réponse vide n'est pas un compte rendu (réunion 10537, 2026-12-16) ──
 
   test "la rédaction demande le budget long : plafond de tokens, effort moyen, délai de rédaction" do
-    recu = {}
-    with_nova(capture: recu) { rediger! }
+    received = {}
+    with_nova(capture: received) { rediger! }
 
-    assert_equal NovaBrain::MAX_TOKENS_CEILING, recu[:max_tokens]
-    assert_equal "medium", recu[:effort]
-    assert_equal NovaBrain::DRAFTING_READ_TIMEOUT, recu[:read_timeout]
+    assert_equal NovaBrain::MAX_TOKENS_CEILING, received[:max_tokens]
+    assert_equal "medium", received[:effort]
+    assert_equal NovaBrain::DRAFTING_READ_TIMEOUT, received[:read_timeout]
   end
 
   [ NovaBrain::EMPTY_REPLY, NovaBrain::OUT_OF_TURNS, NovaBrain::PLACEHOLDER,
-    I18n.t("nova.failure.generic"), "=== COMPTE RENDU ===\n…\n=== RÉSUMÉ ===\n" ].each_with_index do |vide, i|
+    I18n.t("nova.failure.generic"), "=== COMPTE RENDU ===\n…\n=== RÉSUMÉ ===\n" ].each_with_index do |empty, i|
     test "une non-réponse de Nova n'écrase pas le compte rendu et lève (#{i})" do
       with_nova { rediger! }
-      avant = @entry.reload.minutes.body.to_html
+      before = @entry.reload.minutes.body.to_html
 
-      assert_raises(MeetingMinutesJob::NoMinutes) { with_nova(vide) { rediger! } }
-      assert_equal avant, @entry.reload.minutes.body.to_html, "le compte rendu précédent reste en place"
+      assert_raises(MeetingMinutesJob::NoMinutes) { with_nova(empty) { rediger! } }
+      assert_equal before, @entry.reload.minutes.body.to_html, "le compte rendu précédent reste en place"
       refute_includes @entry.minutes.body.to_plain_text, "…"
     end
   end
@@ -148,11 +148,11 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   # ── LE RÉSUMÉ NARRATIF (ISC-1091, #1173) ───────────────────────────────────
 
   test "ISC-1091 — le MÊME appel produit le résumé narratif, stocké sur l'événement" do
-    recu = {}
-    with_nova(capture: recu) { rediger! }
+    received = {}
+    with_nova(capture: received) { rediger! }
     @entry.reload
 
-    assert_includes recu[:prompt], "=== RÉSUMÉ ===", "la demande porte bien les trois sections"
+    assert_includes received[:prompt], "=== RÉSUMÉ ===", "la demande porte bien les trois sections"
     assert_not_nil @entry.recap_summary_at
     assert_includes @entry.recap_summary, "a fait le point sur le cursus"
     assert_includes @entry.recap_summary, "un second devis sera demandé"
@@ -163,24 +163,24 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
 
   test "ISC-1091 — re-rédiger le compte rendu REGÉNÈRE le résumé" do
     with_nova { rediger! }
-    premier = @entry.reload.recap_summary
+    first = @entry.reload.recap_summary
 
-    autre = REPONSE.sub("a fait le point sur le cursus", "a d'abord réglé la question de l'eau")
-    with_nova(autre) { rediger! }
+    other = REPONSE.sub("a fait le point sur le cursus", "a d'abord réglé la question de l'eau")
+    with_nova(other) { rediger! }
 
-    assert_not_equal premier, @entry.reload.recap_summary
+    assert_not_equal first, @entry.reload.recap_summary
     assert_includes @entry.recap_summary, "la question de l'eau"
   end
 
   test "ISC-1091 — une réponse SANS section résumé n'efface pas celui d'avant" do
     with_nova { rediger! }
-    garde = @entry.reload.recap_summary
-    assert_predicate garde, :present?
+    guard = @entry.reload.recap_summary
+    assert_predicate guard, :present?
 
-    sans_resume = REPONSE.sub(/=== RÉSUMÉ ===.*?(?==== ACTIONS)/m, "")
-    with_nova(sans_resume) { rediger! }
+    without_summary = REPONSE.sub(/=== RÉSUMÉ ===.*?(?==== ACTIONS)/m, "")
+    with_nova(without_summary) { rediger! }
 
-    assert_equal garde, @entry.reload.recap_summary,
+    assert_equal guard, @entry.reload.recap_summary,
                  "Nova qui oublie son marqueur ne doit pas effacer le travail de la rédaction d'avant"
   end
 
@@ -202,19 +202,19 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     NovaSkill.create!(hub: @hub, title: "Compte rendu Semisto Day", kind: NovaSkill::MINUTES_TEMPLATE,
                       meeting_type: type, body: "## Plan du Semisto Day")
 
-    recu = {}
-    with_nova(capture: recu) { rediger! }
+    received = {}
+    with_nova(capture: received) { rediger! }
 
-    assert_includes recu[:prompt], "## Plan du Semisto Day"
-    refute_includes recu[:prompt], "## Plan du hub"
+    assert_includes received[:prompt], "## Plan du Semisto Day"
+    refute_includes received[:prompt], "## Plan du hub"
     assert_equal "Compte rendu Semisto Day", @entry.reload.nova_minutes_template
   end
 
   test "sans gabarit écrit, le plan par défaut part quand même — et rien n'est annoncé" do
-    recu = {}
-    with_nova(capture: recu) { rediger! }
+    received = {}
+    with_nova(capture: received) { rediger! }
 
-    assert_includes recu[:prompt], "L'essentiel"
+    assert_includes received[:prompt], "L'essentiel"
     assert_nil @entry.reload.nova_minutes_template
   end
 
@@ -222,25 +222,25 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     @entry.agenda_items.create!(kind: "point", title: "Parcelle sud", position: 0)
     @entry.meeting_actions.create!(body: "Recompter la caisse", created_by: @membre)
 
-    recu = {}
-    with_nova(capture: recu) { rediger! }
+    received = {}
+    with_nova(capture: received) { rediger! }
 
-    assert_includes recu[:prompt], "Point : Parcelle sud"
-    assert_includes recu[:prompt], "Recompter la caisse"
-    assert_equal User.nova, recu[:actor], "l'écriture est celle de Nova"
-    assert_equal @orga, recu[:triggered_by], "la dépense est imputée au demandeur"
+    assert_includes received[:prompt], "Point : Parcelle sud"
+    assert_includes received[:prompt], "Recompter la caisse"
+    assert_equal User.nova, received[:actor], "l'écriture est celle de Nova"
+    assert_equal @orga, received[:triggered_by], "la dépense est imputée au demandeur"
   end
 
   # ── Rejouable, et protecteur ───────────────────────────────────────────────
 
   test "re-rédiger remplace le compte rendu précédent de Nova" do
     with_nova { rediger! }
-    premier = @entry.reload.minutes.body.to_plain_text
+    first = @entry.reload.minutes.body.to_plain_text
 
-    seconde = REPONSE.sub("Le cursus tient sa promesse.", "Le cursus dépasse la promesse.")
-    with_nova(seconde) { rediger! }
+    second = REPONSE.sub("Le cursus tient sa promesse.", "Le cursus dépasse la promesse.")
+    with_nova(second) { rediger! }
 
-    refute_equal premier, @entry.reload.minutes.body.to_plain_text
+    refute_equal first, @entry.reload.minutes.body.to_plain_text
     assert_includes @entry.minutes.body.to_plain_text, "dépasse la promesse"
     assert @entry.nova_minutes?
   end
@@ -323,19 +323,19 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     @entry.meeting_actions.create!(body: "Relancer la coopérative de Ciney", created_by: @membre)
     with_nova { rediger! }
 
-    corps = @entry.meeting_action_suggestions.pending.pluck(:body)
-    refute_includes corps, "Relancer la coopérative de Ciney"
-    assert_includes corps, "Prévenir les stagiaires du chantier"
+    body = @entry.meeting_action_suggestions.pending.pluck(:body)
+    refute_includes body, "Relancer la coopérative de Ciney"
+    assert_includes body, "Prévenir les stagiaires du chantier"
   end
 
   test "re-rédiger renouvelle les suggestions en attente et respecte celles déjà tranchées" do
     with_nova { rediger! }
-    acceptee = @entry.meeting_action_suggestions.pending.first
-    acceptee.accept!(by: @orga)
+    accepted = @entry.meeting_action_suggestions.pending.first
+    accepted.accept!(by: @orga)
 
     with_nova { rediger! }
 
-    assert acceptee.reload.accepted?, "une décision humaine ne se réécrit pas"
+    assert accepted.reload.accepted?, "une décision humaine ne se réécrit pas"
     assert_equal 1, @entry.meeting_action_suggestions.pending.count,
                  "l'autre suggestion est renouvelée, pas dupliquée"
   end
@@ -384,9 +384,9 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   end
 
   test "la carte du compte rendu se propage en direct sur la page" do
-    flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :minutes ])
+    stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :minutes ])
     with_nova do
-      assert_broadcasts(flux, 2) { rediger! } # la carte, puis les suggestions
+      assert_broadcasts(stream, 2) { rediger! } # la carte, puis les suggestions
     end
   end
 end

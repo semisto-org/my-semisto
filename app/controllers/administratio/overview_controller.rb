@@ -10,7 +10,7 @@ class Administratio::OverviewController < Administratio::BaseController
 
   def show
     kept = params.permit(:structure_id, :exercice, :fiscal_year, :period).to_h.compact_blank
-    suite = LegacyPathRedirect.current_params(kept)
-    redirect_to [ "/app/administration", suite.to_query.presence ].compact.join("?")
+    rest = LegacyPathRedirect.current_params(kept)
+    redirect_to [ "/app/administration", rest.to_query.presence ].compact.join("?")
   end
 end

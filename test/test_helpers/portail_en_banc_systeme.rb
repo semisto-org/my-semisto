@@ -21,11 +21,11 @@ module PortailEnBancSysteme
     end
   end
 
-  def visit(chemin, *reste)
-    return super unless chemin.is_a?(String) && chemin.match?(CHEMIN_PORTAIL)
+  def visit(path, *remainder)
+    return super unless path.is_a?(String) && path.match?(CHEMIN_PORTAIL)
 
-    sans_prefixe = chemin.sub(%r{\A/my}, "")
-    sans_prefixe = "/#{sans_prefixe}" unless sans_prefixe.start_with?("/")
-    super("http://#{HOTE_DEDIE}:#{Capybara.current_session.server.port}#{sans_prefixe}", *reste)
+    without_prefix = path.sub(%r{\A/my}, "")
+    without_prefix = "/#{without_prefix}" unless without_prefix.start_with?("/")
+    super("http://#{HOTE_DEDIE}:#{Capybara.current_session.server.port}#{without_prefix}", *remainder)
   end
 end

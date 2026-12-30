@@ -37,8 +37,8 @@ class CalendarRecurrenceHubTest < ActionDispatch::IntegrationTest
     css_select("[data-testid=calendar-grid] [data-testid=cal-event]").select { |n| n["title"].to_s.include?(TITRE) }
   end
 
-  def a_venir(groupe)
-    css_select("[data-testid=upcoming-group-#{groupe}] li").map { |n| n.text.squish }.select { |t| t.include?(TITRE) }
+  def a_venir(group)
+    css_select("[data-testid=upcoming-group-#{group}] li").map { |n| n.text.squish }.select { |t| t.include?(TITRE) }
   end
 
   test "la grille du mois montre chaque lundi dès la redirection, sans attendre le job" do
@@ -49,8 +49,8 @@ class CalendarRecurrenceHubTest < ActionDispatch::IntegrationTest
   end
 
   test "une seule entrée par lundi : la règle ne se rend pas à côté de ses occurrences" do
-    serie = perform_enqueued_jobs { creer_serie }
-    assert serie.series_instances.exists?(starts_at: serie.starts_at), "la première occurrence existe bien"
+    series = perform_enqueued_jobs { creer_serie }
+    assert series.series_instances.exists?(starts_at: series.starts_at), "la première occurrence existe bien"
 
     get calendar_path(view: "calendar", month: "2026-11", ancienne: 1)
     assert_equal 5, puces_du_titre.size
@@ -59,26 +59,26 @@ class CalendarRecurrenceHubTest < ActionDispatch::IntegrationTest
   end
 
   test "les occurrences gardent le choix « simple événement » de la série" do
-    serie = perform_enqueued_jobs { creer_serie }
-    assert_not serie.meeting_mode
-    assert serie.series_instances.any?
-    assert serie.series_instances.none?(&:meeting_mode)
+    series = perform_enqueued_jobs { creer_serie }
+    assert_not series.meeting_mode
+    assert series.series_instances.any?
+    assert series.series_instances.none?(&:meeting_mode)
   end
 
   test "la création et le job ne posent jamais deux fois la même occurrence" do
-    serie = perform_enqueued_jobs { creer_serie }
-    ScheduleExpansionJob.perform_now(serie.id)
-    dates = serie.series_instances.reload.map { |i| i.starts_at.to_date }
+    series = perform_enqueued_jobs { creer_serie }
+    ScheduleExpansionJob.perform_now(series.id)
+    dates = series.series_instances.reload.map { |i| i.starts_at.to_date }
     assert_equal dates.uniq.size, dates.size
   end
 
   test "la passe de nuit fait glisser l'horizon : la série vit au-delà de six mois" do
-    serie = perform_enqueued_jobs { creer_serie }
-    assert_not serie.series_instances.exists?(starts_at: Time.zone.local(2027, 6, 7, 12)), "pas encore matérialisée"
+    series = perform_enqueued_jobs { creer_serie }
+    assert_not series.series_instances.exists?(starts_at: Time.zone.local(2027, 6, 7, 12)), "pas encore matérialisée"
 
     travel_to Time.zone.local(2027, 1, 4, 5, 40)
     ScheduleExpansionJob.perform_now
-    assert serie.series_instances.exists?(starts_at: Time.zone.local(2027, 6, 7, 12))
+    assert series.series_instances.exists?(starts_at: Time.zone.local(2027, 6, 7, 12))
 
     get calendar_path(view: "calendar", month: "2027-06", ancienne: 1)
     assert_equal 5, puces_du_titre.size, "31 mai (en tête de grille), 7, 14, 21 et 28 juin"
@@ -89,8 +89,8 @@ class CalendarRecurrenceHubTest < ActionDispatch::IntegrationTest
   # « Rejoindre » (qui menait à la règle, pas à l'occurrence) et la frise des
   # rapports. Toutes passent par `Recording.without_series_rules`.
   test "le jour de la première occurrence, la règle ne double nulle part" do
-    serie = perform_enqueued_jobs { creer_serie }
-    premiere = serie.series_instances.find_by!(starts_at: serie.starts_at).recording
+    series = perform_enqueued_jobs { creer_serie }
+    first = series.series_instances.find_by!(starts_at: series.starts_at).recording
 
     travel_to Time.zone.local(2026, 11, 2, 11, 50) do
       get my_events_tray_path
@@ -98,63 +98,63 @@ class CalendarRecurrenceHubTest < ActionDispatch::IntegrationTest
       assert_equal 1, css_select("[data-testid=tray-row]").count { |n| n.text.include?(TITRE) && n.text.include?("Auj.") },
                    "panneau « Mes événements » : le lundi 2 une seule fois"
 
-      fenetres = CurrentEventsQuery.new(user: @user, hub: @hub).windows
-      assert_equal [ premiere.id ], fenetres.select { |f| f.title == TITRE }.map(&:recording_id),
+      panes = CurrentEventsQuery.new(user: @user, hub: @hub).windows
+      assert_equal [ first.id ], panes.select { |f| f.title == TITRE }.map(&:recording_id),
                    "le bouton « Rejoindre » mène à l'occurrence du jour"
 
-      jalons = Reports::LineupQuery.new(user: @user, hub: @hub, from: Date.new(2026, 11, 1), to: Date.new(2026, 11, 3))
+      milestones = Reports::LineupQuery.new(user: @user, hub: @hub, from: Date.new(2026, 11, 1), to: Date.new(2026, 11, 3))
                                    .send(:dated_by_project).values.flatten.select { |m| m.title == TITRE }
-      assert_equal 1, jalons.size, "frise des rapports : une seule fois"
+      assert_equal 1, milestones.size, "frise des rapports : une seule fois"
     end
   end
 
   test "modifier toute la série refait les occurrences à venir, une par date" do
-    serie = perform_enqueued_jobs { creer_serie }
-    serie_rec = serie.recording
-    autre = users(:two)
+    series = perform_enqueued_jobs { creer_serie }
+    rec_series = series.recording
+    other = users(:two)
 
-    patch schedule_entry_path(serie_rec), params: {
+    patch schedule_entry_path(rec_series), params: {
       recurring_scope: "all",
-      schedule_entry: FORMULAIRE.merge(title: "#{TITRE} (Meet)", participant_ids: [ @user.id, autre.id ])
+      schedule_entry: FORMULAIRE.merge(title: "#{TITRE} (Meet)", participant_ids: [ @user.id, other.id ])
     }
     assert_response :redirect
 
-    actives = serie.series_instances.reload.select { |i| i.recording&.status == "active" }
-    lundis = actives.map { |i| i.starts_at.to_date }
-    assert_includes lundis, Date.new(2026, 11, 9), "les occurrences à venir sont reposées"
-    assert_equal lundis.uniq.size, lundis.size, "une seule occurrence active par lundi"
-    assert actives.all? { |i| i.participants.include?(autre) }, "le nouvel invité suit dans chaque occurrence"
-    assert actives.all? { |i| i.recording.title == "#{TITRE} (Meet)" }
+    active = series.series_instances.reload.select { |i| i.recording&.status == "active" }
+    mondays = active.map { |i| i.starts_at.to_date }
+    assert_includes mondays, Date.new(2026, 11, 9), "les occurrences à venir sont reposées"
+    assert_equal mondays.uniq.size, mondays.size, "une seule occurrence active par lundi"
+    assert active.all? { |i| i.participants.include?(other) }, "le nouvel invité suit dans chaque occurrence"
+    assert active.all? { |i| i.recording.title == "#{TITRE} (Meet)" }
   end
 
   test "modifier la règle elle-même vaut pour toute la série, même sans portée" do
-    serie = perform_enqueued_jobs { creer_serie }
-    autre = users(:two)
+    series = perform_enqueued_jobs { creer_serie }
+    other = users(:two)
 
-    patch schedule_entry_path(serie.recording), params: {
-      schedule_entry: FORMULAIRE.merge(participant_ids: [ @user.id, autre.id ])
+    patch schedule_entry_path(series.recording), params: {
+      schedule_entry: FORMULAIRE.merge(participant_ids: [ @user.id, other.id ])
     }
     assert_response :redirect
 
-    a_venir = serie.series_instances.reload.select { |i| i.recording&.status == "active" && i.starts_at > Time.current }
-    assert a_venir.any?
-    assert a_venir.all? { |i| i.participants.include?(autre) }, "l'invité ajouté sur la règle suit dans les occurrences"
+    upcoming = series.series_instances.reload.select { |i| i.recording&.status == "active" && i.starts_at > Time.current }
+    assert upcoming.any?
+    assert upcoming.all? { |i| i.participants.include?(other) }, "l'invité ajouté sur la règle suit dans les occurrences"
   end
 
   test "l'API dit qui est la règle et qui est l'occurrence" do
-    serie = perform_enqueued_jobs { creer_serie }
-    premiere = serie.series_instances.find_by!(starts_at: serie.starts_at)
+    series = perform_enqueued_jobs { creer_serie }
+    first = series.series_instances.find_by!(starts_at: series.starts_at)
 
-    evenement = ->(rec) { JSON.parse(RecordingResource.new(rec).serialize).dig("recording", "event") }
-    regle = evenement.(serie.recording)
-    occ = evenement.(premiere.recording)
-    assert_equal %w[series weekly], regle.values_at("recurrence_role", "recurrence")
+    event = ->(rec) { JSON.parse(RecordingResource.new(rec).serialize).dig("recording", "event") }
+    rule = event.(series.recording)
+    occ = event.(first.recording)
+    assert_equal %w[series weekly], rule.values_at("recurrence_role", "recurrence")
     assert_equal "instance", occ["recurrence_role"]
-    assert_equal serie.recording.id, occ["series_id"]
+    assert_equal series.recording.id, occ["series_id"]
   end
 
   test "le flux iCal émet la règle avec sa RRULE, jamais ses occurrences" do
-    serie = perform_enqueued_jobs { creer_serie }
+    series = perform_enqueued_jobs { creer_serie }
     token = @user.signed_id(purpose: :calendar_feed)
 
     get calendar_feed_path(token: token, hub_id: @hub.id)
@@ -166,6 +166,6 @@ class CalendarRecurrenceHubTest < ActionDispatch::IntegrationTest
     travel_to Time.zone.local(2027, 3, 1, 9)
     get calendar_feed_path(token: token, hub_id: @hub.id)
     assert_equal 1, response.body.scan("SUMMARY:#{TITRE}").size
-    assert serie.reload.series?
+    assert series.reload.series?
   end
 end

@@ -49,9 +49,9 @@ module FilDeDiscussion
   # répondu, sauf qui a choisi de ne plus le suivre (`ThreadUnfollow`). Les IA
   # en sont exclues (elles ont leur summon).
   def participants_du_fil
-    racine = racine_du_fil
-    ids = [ racine.creator_id, *racine.thread_replies.pluck(:creator_id) ].compact.uniq
-    ids -= racine.thread_unfollows.pluck(:user_id)
+    root = racine_du_fil
+    ids = [ root.creator_id, *root.thread_replies.pluck(:creator_id) ].compact.uniq
+    ids -= root.thread_unfollows.pluck(:user_id)
     User.where(id: ids).reject(&:ai?)
   end
 
@@ -59,8 +59,8 @@ module FilDeDiscussion
 
   # Les dernières personnes à avoir répondu, la plus récente d'abord — les
   # avatars sous la racine, comme Slack.
-  def derniers_repondants(nombre = 3)
-    thread_replies.to_a.reverse.map(&:creator).compact.uniq.first(nombre)
+  def derniers_repondants(number = 3)
+    thread_replies.to_a.reverse.map(&:creator).compact.uniq.first(number)
   end
 
   private
@@ -82,8 +82,8 @@ module FilDeDiscussion
   end
 
   def signaler_a_la_racine
-    racine = thread_parent
-    racine.update_columns(last_thread_reply_at: created_at)
-    racine.reload.diffuser_racine
+    root = thread_parent
+    root.update_columns(last_thread_reply_at: created_at)
+    root.reload.diffuser_racine
   end
 end

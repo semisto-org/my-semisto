@@ -21,9 +21,9 @@ class MySemistoNurseryTest < ApplicationSystemTestCase
     @c3 = container("Conteneur 3 L", "C3")
 
     # ≥6 espèces sur 4 catégories d'usage.
-    pommier = species("Malus domestica", "tree", 5, common: "Pommier")
-    reinette = Plant::Variety.create!(species: pommier, latin_name: "Malus domestica 'Reinette grise'", common_names_fr: "Reinette grise")
-    prunier = species("Prunus domestica", "tree", 5, common: "Prunier", hardiness: "-28°C",
+    apple_tree = species("Malus domestica", "tree", 5, common: "Pommier")
+    reinette = Plant::Variety.create!(species: apple_tree, latin_name: "Malus domestica 'Reinette grise'", common_names_fr: "Reinette grise")
+    plum_tree = species("Prunus domestica", "tree", 5, common: "Prunier", hardiness: "-28°C",
                       exposures: %w[sun], height_description: "3–4 m")
     cassis = species("Ribes nigrum", "shrub", 4, common: "Cassissier")
     framb  = species("Rubus idaeus", "shrub", 4, common: "Framboisier")
@@ -31,9 +31,9 @@ class MySemistoNurseryTest < ApplicationSystemTestCase
     melisse = species("Melissa officinalis", "herbaceous", 3, common: "Mélisse")
     kiwi   = species("Actinidia deliciosa", "climber", 4, common: "Kiwi")
 
-    batch(@semisto, pommier, variety: reinette, container: @g9, price: "12")
-    batch(@partner, pommier, variety: reinette, container: @c3, price: "18") # site manual → dispo oui/non
-    batch(@semisto, prunier, container: @c3, price: "22", status: "in_production", expected_on: 3.months.from_now.to_date)
+    batch(@semisto, apple_tree, variety: reinette, container: @g9, price: "12")
+    batch(@partner, apple_tree, variety: reinette, container: @c3, price: "18") # site manual → dispo oui/non
+    batch(@semisto, plum_tree, container: @c3, price: "22", status: "in_production", expected_on: 3.months.from_now.to_date)
     batch(@semisto, cassis, container: @g9, price: "6", qty: 24)
     batch(@semisto, framb, container: @g9, price: "5", qty: 40)
     batch(@semisto, menthe, container: @g9, price: "4", qty: 30)
@@ -176,9 +176,9 @@ class MySemistoNurseryTest < ApplicationSystemTestCase
   # calendriers, note gustative) : on prouve l'AFFICHAGE. Photos servies par
   # ActiveStorage (rendu fiable hors-ligne) ; captures MODALE + FICHE (desktop+mobile).
   test "the rich plant modal and full page render photos, attribution, calendar and taste" do
-    pommier  = Plant::Species.find_by!(latin_name: "Malus domestica")
+    apple_tree  = Plant::Species.find_by!(latin_name: "Malus domestica")
     reinette = Plant::Variety.find_by!(latin_name: "Malus domestica 'Reinette grise'")
-    pommier.update!(description: "Pilier de la forêt-jardin tempérée, généreux et rustique.",
+    apple_tree.update!(description: "Pilier de la forêt-jardin tempérée, généreux et rustique.",
                     flowering_months: %w[avril mai], fruiting_months: %w[août septembre],
                     harvest_months: %w[septembre octobre], planting_seasons: %w[automne],
                     pruning_months: %w[février])
@@ -186,7 +186,7 @@ class MySemistoNurseryTest < ApplicationSystemTestCase
                      additional_notes: "Se conserve tout l'hiver en cave fraîche.")
     attach_photo(reinette, [ 168, 44, 40 ], role: "fruit",  author: "Camille Verger", platform: "iNaturalist", license: "CC BY-NC")
     attach_photo(reinette, [ 206, 132, 54 ], role: "habit", author: "Léa Pomone",     platform: "Wikimedia",   license: "CC BY-SA")
-    attach_photo(pommier,  [ 118, 148, 74 ], role: "flower", author: "Sam Fleur",      platform: "GBIF",        license: "CC0")
+    attach_photo(apple_tree,  [ 118, 148, 74 ], role: "flower", author: "Sam Fleur",      platform: "GBIF",        license: "CC0")
 
     sign_in_portal
 
@@ -203,7 +203,7 @@ class MySemistoNurseryTest < ApplicationSystemTestCase
     screenshot_responsive "plant-rich-modale"
 
     # Fiche COMPLÈTE (page) : galerie + calendrier complet + note gustative + notes variétales.
-    visit my_semisto_nursery_plant_path(pommier.id, variety_id: reinette.id)
+    visit my_semisto_nursery_plant_path(apple_tree.id, variety_id: reinette.id)
     assert_selector "[data-testid=plant-gallery-item]", minimum: 2
     assert_selector "[data-testid=plant-calendar]"
     assert_selector "[data-testid=plant-taste]"

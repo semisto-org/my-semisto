@@ -34,13 +34,13 @@ module Api
       # d'invitation des Réglages : un compte existant est ajouté au hub sans
       # e-mail ; sans compte, il est créé et reçoit l'invitation (hors période calme).
       def activer
-        adresse = acces.adresse_d_invitation
-        return render_error("email_required", :unprocessable_content) if adresse.blank?
+        address = acces.adresse_d_invitation
+        return render_error("email_required", :unprocessable_content) if address.blank?
 
-        resultat = HubInvitation.new(hub: current_hub, by: Current.user)
-                                .inviter!([ { first_name: @contact.first_name, last_name: @contact.last_name, email_address: adresse } ])
+        result = HubInvitation.new(hub: current_hub, by: Current.user)
+                                .inviter!([ { first_name: @contact.first_name, last_name: @contact.last_name, email_address: address } ])
         render json: { contact_acces: ContactAcces.new(contact: @contact, hub: current_hub, lecteur: Current.user).as_json,
-                       invite: resultat.invites.any? }, status: :created
+                       invite: result.invites.any? }, status: :created
       end
 
       # Un admin du hub ajoute à n'importe quel projet ACTIF du hub, même sans en
@@ -49,8 +49,8 @@ module Api
         user = personne_active!
         return if performed?
 
-        projet = current_hub.projects.active.where(is_template: false).find(params.require(:project_id))
-        HubInvitation.affecter!(hub: current_hub, users: [ user ], project_ids: [ projet.id ])
+        project = current_hub.projects.active.where(is_template: false).find(params.require(:project_id))
+        HubInvitation.affecter!(hub: current_hub, users: [ user ], project_ids: [ project.id ])
         render json: { contact_acces: acces.as_json }, status: :created
       end
 
@@ -61,13 +61,13 @@ module Api
         user = personne_active!
         return if performed?
 
-        projet = current_hub.projects.find(params[:project_id])
-        membership = projet.project_memberships.find_by(user: user)
+        project = current_hub.projects.find(params[:project_id])
+        membership = project.project_memberships.find_by(user: user)
         return render_error("not_a_member", :not_found) unless membership
-        return render_error("last_member", :unprocessable_content) if projet.last_human_member?(user)
+        return render_error("last_member", :unprocessable_content) if project.last_human_member?(user)
 
-        porteurs = projet.groupes_porteurs(user).pluck(:name)
-        return render_error("carried_by_groups", :unprocessable_content, groups: porteurs) if porteurs.any?
+        holders = project.groupes_porteurs(user).pluck(:name)
+        return render_error("carried_by_groups", :unprocessable_content, groups: holders) if holders.any?
 
         membership.destroy!
         render json: { contact_acces: acces.as_json }

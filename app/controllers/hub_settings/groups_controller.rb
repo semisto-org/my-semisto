@@ -28,8 +28,8 @@ module HubSettings
     # `Group#handle` dérive du nom — la poignée de mention suit donc le nouveau
     # nom sans qu'on ait rien à recalculer.
     def update
-      groupe = current_hub.groups.find(params[:id])
-      groupe.update!(group_params)
+      group = current_hub.groups.find(params[:id])
+      group.update!(group_params)
       redirect_to hub_settings_groups_path, notice: t("flash.groups.renamed")
     rescue ActiveRecord::RecordInvalid => e
       redirect_to hub_settings_groups_path, alert: e.record.errors.full_messages.to_sentence
@@ -39,11 +39,11 @@ module HubSettings
     # ses projets d'un coup, et le garde du dernier humain vaut aussi là. On
     # rend le refus du modèle plutôt qu'un « Groupe supprimé » qui mentirait.
     def destroy
-      groupe = current_hub.groups.find(params[:id])
-      if groupe.destroy
+      group = current_hub.groups.find(params[:id])
+      if group.destroy
         redirect_to hub_settings_groups_path, notice: t("flash.groups.deleted")
       else
-        redirect_to hub_settings_groups_path, alert: groupe.errors.full_messages.to_sentence
+        redirect_to hub_settings_groups_path, alert: group.errors.full_messages.to_sentence
       end
     end
 
@@ -57,10 +57,10 @@ module HubSettings
     # réajouter quelqu'un déjà membre ne double rien et ne lève rien. Le lot vit
     # au modèle (`Group#ajouter_membres!`), que l'API appelle aussi.
     def add_members
-      groupe = current_hub.groups.find(params[:id])
-      lot = groupe.ajouter_membres!(params[:user_ids])
+      group = current_hub.groups.find(params[:id])
+      batch = group.ajouter_membres!(params[:user_ids])
 
-      redirect_to hub_settings_groups_path, **message_de_lot(lot.trouves, lot.inconnus, lot.demandes)
+      redirect_to hub_settings_groups_path, **message_de_lot(batch.trouves, batch.inconnus, batch.demandes)
     end
 
     # #1021 (ISC-861) — sortir quelqu'un du groupe lui ferme les projets où il
@@ -71,37 +71,37 @@ module HubSettings
     # est offert depuis les Personnes d'un projet, #1021 ISC-862) : il est résolu
     # DANS le hub courant, jamais suivi tel quel — pas de redirection ouverte.
     def remove_member
-      groupe = current_hub.groups.find(params[:id])
-      lien = groupe.group_memberships.find_by(user_id: params[:user_id])
-      return redirect_to(retour_apres_retrait, notice: t("flash.groups.member_removed")) if lien.nil?
+      group = current_hub.groups.find(params[:id])
+      link = group.group_memberships.find_by(user_id: params[:user_id])
+      return redirect_to(retour_apres_retrait, notice: t("flash.groups.member_removed")) if link.nil?
 
       # Le refus vient du MODÈLE (`GroupMembership`) — sortir quelqu'un ne peut
       # pas vider un projet lié de tout membre humain. Ici on le TRADUIT, avec
       # le nom du projet en cause : le contrôleur ne rejoue pas la règle.
-      if lien.destroy
+      if link.destroy
         redirect_to retour_apres_retrait, notice: t("flash.groups.member_removed")
       else
-        redirect_to retour_apres_retrait, alert: lien.errors.full_messages.to_sentence
+        redirect_to retour_apres_retrait, alert: link.errors.full_messages.to_sentence
       end
     end
 
     private
 
     def retour_apres_retrait
-      projet = params[:project_id].present? && current_hub.projects.find_by(id: params[:project_id])
-      projet ? project_people_path(projet) : hub_settings_groups_path
+      project = params[:project_id].present? && current_hub.projects.find_by(id: params[:project_id])
+      project ? project_people_path(project) : hub_settings_groups_path
     end
 
     def group_params = params.require(:group).permit(:name)
 
-    def message_de_lot(trouves, inconnus, demandes)
-      return { alert: t("flash.groups.members_none") } if demandes.empty?
-      return { alert: t("flash.groups.members_all_unknown") } if trouves.empty?
-      if inconnus.any?
-        return { alert: t("flash.groups.members_partial", count: trouves.size, ids: inconnus.to_sentence) }
+    def message_de_lot(found, unknown, requests)
+      return { alert: t("flash.groups.members_none") } if requests.empty?
+      return { alert: t("flash.groups.members_all_unknown") } if found.empty?
+      if unknown.any?
+        return { alert: t("flash.groups.members_partial", count: found.size, ids: unknown.to_sentence) }
       end
 
-      { notice: t("flash.groups.members_added", count: trouves.size) }
+      { notice: t("flash.groups.members_added", count: found.size) }
     end
   end
 end

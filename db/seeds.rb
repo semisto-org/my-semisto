@@ -48,37 +48,37 @@
 # Le banc de #1098 charge ce fichier DEUX FOIS dans le même processus pour prouver
 # l'idempotence : une constante y hurlerait « already initialized constant » et une
 # méthode racine resterait collée à Object pour tous les tests suivants.
-types_semes = {
+sown_types = {
   "Hub" => Hub, "Structure" => Structure, "User" => User, "Membership" => Membership,
   "MemberEnrollment" => MemberEnrollment, "MembershipFeeRate" => MembershipFeeRate,
   "Pole" => Pole, "Project" => Project, "ProjectMembership" => ProjectMembership,
   "Tool" => Tool, "Recording" => Recording, "CampfireLine" => CampfireLine
 }.freeze
 
-decompte = -> { types_semes.transform_values(&:count) }
+countdown = -> { sown_types.transform_values(&:count) }
 
 # Un recordable n'est posé que s'il n'existe pas déjà sous ce titre, dans ce
 # projet, pour ce type — la clé d'idempotence du contenu (patron `Demo::Seeder`).
-poser = lambda do |projet, createur, type:, titre:, parent: nil, &bloc|
-  projet.recordings.find_by(recordable_type: type, title: titre) ||
-    Recording.compose!(bucket: projet, creator: createur, parent: parent, title: titre, recordable: bloc.call)
+set = lambda do |project, creator, type:, titre:, parent: nil, &block|
+  project.recordings.find_by(recordable_type: type, title: titre) ||
+    Recording.compose!(bucket: project, creator: creator, parent: parent, title: titre, recordable: block.call)
 end
 
 # Le garde porte sur CHAQUE étape et non sur le bloc entier : un projet créé à
 # moitié (interruption, ancien seed cassé) se répare au passage suivant au lieu
 # de rester bancal pour toujours.
-projet_de_demarrage = lambda do |projet_hub, projet_admin, nom:, kind:, outils:|
-  projet = projet_hub.projects.find_by(name: nom) ||
-           Project.create!(hub: projet_hub, name: nom, kind: kind, creator: projet_admin)
-  projet.project_memberships.find_or_create_by!(user: projet_admin)
-  outils.each do |outil_kind, outil_nom|
-    next if projet.tools.exists?(kind: outil_kind)
-    projet.install_tool!(kind: outil_kind, name: outil_nom, creator: projet_admin)
+startup_project = lambda do |hub_project, admin_project, nom:, kind:, outils:|
+  project = hub_project.projects.find_by(name: nom) ||
+           Project.create!(hub: hub_project, name: nom, kind: kind, creator: admin_project)
+  project.project_memberships.find_or_create_by!(user: admin_project)
+  outils.each do |kind_tool, name_tool|
+    next if project.tools.exists?(kind: kind_tool)
+    project.install_tool!(kind: kind_tool, name: name_tool, creator: admin_project)
   end
-  projet
+  project
 end
 
-avant = decompte.call
+before = countdown.call
 
 hub = Hub.find_or_create_by!(name: "Semisto Wallonie") { |h| h.country = "BE" }
 
@@ -101,11 +101,11 @@ Membership.find_or_create_by!(user: User.nova, hub: hub) { |m| m.role = "member"
 
 hub.ensure_default_poles!
 
-cercle = projet_de_demarrage.call(hub, admin, nom: "Cercle interne", kind: "circle", outils: [
+circle = startup_project.call(hub, admin, nom: "Cercle interne", kind: "circle", outils: [
   [ "message_board", "Annonces" ], [ "todoset", "Tâches" ], [ "campfire", "Chat" ]
 ])
 
-projet_de_demarrage.call(hub, admin, nom: "Jardin-forêt démo", kind: "design", outils: [
+startup_project.call(hub, admin, nom: "Jardin-forêt démo", kind: "design", outils: [
   [ "palette", "Palette végétale" ], [ "plan", "Plan" ], [ "reporting", "Reporting" ]
 ])
 
@@ -131,56 +131,56 @@ end
 # dessus (`Recording#notifier_les_abonnes_du_conteneur`, `Assigning#notify_assignee`,
 # `MentionScan`). Aucun e-mail ne part de ce fichier.
 if Rails.env.local?
-  coequipiers = [
+  teammates = [
     [ "Camille", "Delvaux" ], [ "Youssef", "Benali" ], [ "Margot", "Lenoir" ]
-  ].map do |prenom, nom|
-    personne = User.find_or_create_by!(email_address: "#{prenom.parameterize}.#{nom.parameterize}@demo.invalid") do |u|
-      u.first_name, u.last_name = prenom, nom
+  ].map do |first_name, name|
+    person = User.find_or_create_by!(email_address: "#{first_name.parameterize}.#{name.parameterize}@demo.invalid") do |u|
+      u.first_name, u.last_name = first_name, name
       u.kind = "human"
       u.password = "password"
     end
-    Membership.find_or_create_by!(user: personne, hub: hub) { |m| m.role = "member" }
-    cercle.project_memberships.find_or_create_by!(user: personne)
-    personne
+    Membership.find_or_create_by!(user: person, hub: hub) { |m| m.role = "member" }
+    circle.project_memberships.find_or_create_by!(user: person)
+    person
   end
 
-  annonces = cercle.tools.find_by(kind: "message_board").root_recording
-  poser.call(cercle, admin, type: "Message", titre: "Bienvenue dans le cercle interne", parent: annonces) do
+  announcements = circle.tools.find_by(kind: "message_board").root_recording
+  set.call(circle, admin, type: "Message", titre: "Bienvenue dans le cercle interne", parent: announcements) do
     Message.new(body: "<div>Ce projet est le point de rendez-vous du hub : les annonces qui concernent " \
                       "tout le monde, les tâches transverses et le salon de discussion. " \
                       "Chaque outil s'ajoute ou se retire depuis le menu du projet.</div>")
   end
 
-  todoset = cercle.tools.find_by(kind: "todoset").root_recording
-  liste = poser.call(cercle, admin, type: "Todolist", titre: "Prise en main", parent: todoset) { Todolist.new }
+  todoset = circle.tools.find_by(kind: "todoset").root_recording
+  list = set.call(circle, admin, type: "Todolist", titre: "Prise en main", parent: todoset) { Todolist.new }
   [
     [ "Poser son mot de passe et compléter son profil", Date.current + 3, false ],
     [ "Faire le tour des outils du Cercle interne", Date.current + 7, false ],
     [ "Créer son premier projet", Date.current - 2, true ]
-  ].each_with_index do |(titre, echeance, faite), i|
-    tache = poser.call(cercle, admin, type: "Todo", titre: titre, parent: liste) do
-      Todo.new(due_on: echeance, completed: faite, completed_at: faite ? echeance.to_time : nil,
-               completer: faite ? admin : nil)
+  ].each_with_index do |(title, due_date, done), i|
+    task = set.call(circle, admin, type: "Todo", titre: title, parent: list) do
+      Todo.new(due_on: due_date, completed: done, completed_at: done ? due_date.to_time : nil,
+               completer: done ? admin : nil)
     end
-    tache.recordable.assignee_ids = [ coequipiers[i].id ] if tache.recordable.assignees.empty?
+    task.recordable.assignee_ids = [ teammates[i].id ] if task.recordable.assignees.empty?
   end
 
-  salon = cercle.tools.find_by(kind: "campfire").root_recording.recordable
+  channel = circle.tools.find_by(kind: "campfire").root_recording.recordable
   [
     "Le salon est ouvert — c'est ici qu'on se parle quand ça ne mérite pas un message.",
     "Rappel : les annonces qui doivent laisser une trace vont dans le tableau, pas ici."
-  ].each do |texte|
-    next if salon.lines.exists?(body: texte)
-    salon.lines.create!(creator: admin, body: texte)
+  ].each do |text|
+    next if channel.lines.exists?(body: text)
+    channel.lines.create!(creator: admin, body: text)
   end
 end
 
 # ── LE RELEVÉ ────────────────────────────────────────────────────────────────
 # Ce que la base porte, et ce que CE passage y a ajouté. Un second `db:seed`
 # affiche « +0 » partout : c'est la preuve d'idempotence, lisible sans outil.
-apres = decompte.call
+after = countdown.call
 puts "[seed] hub « #{hub.name} » — admin #{admin.email_address}"
-types_semes.each_key do |type|
-  puts format("[seed] %-18s %4d  (%+d)", type, apres[type], apres[type] - avant[type])
+sown_types.each_key do |type|
+  puts format("[seed] %-18s %4d  (%+d)", type, after[type], after[type] - before[type])
 end
 puts "[seed] démonstration riche et retirable : bin/rails demo:seed (voir docs/demo-projects.md)"

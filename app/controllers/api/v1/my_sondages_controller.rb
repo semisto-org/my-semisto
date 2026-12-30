@@ -101,13 +101,13 @@ module Api
       end
 
       def formulaire(poll, choisie:)
-        lignes = poll.items.to_a
-        lignes = Array.new(poll.dates? ? 2 : 1) { PollItem.new } if lignes.empty?
+        rows = poll.items.to_a
+        rows = Array.new(poll.dates? ? 2 : 1) { PollItem.new } if rows.empty?
         f = "polls.form"
         {
           id: poll.id, sorte: (poll.kind if choisie), sorte_libelle: (I18n.t("polls.kinds.#{poll.kind}") if choisie),
           titre: poll.title.to_s, description: poll.description.to_s, date_limite: poll.closes_on&.iso8601,
-          lignes: lignes.map { |i| { id: i.id, date: i.date&.iso8601, debut: i.start_time.to_s, fin: i.end_time.to_s, libelle: i.label.to_s } },
+          lignes: rows.map { |i| { id: i.id, date: i.date&.iso8601, debut: i.start_time.to_s, fin: i.end_time.to_s, libelle: i.label.to_s } },
           invites: poll.persisted? ? poll.invitations.pluck(:member_id) : [],
           candidats: Poll.invitable_members(Current.hub).map { |m| { id: m.id, libelle: m.display_name } },
           avertissement: (I18n.t("#{f}.answered_warning") if poll.persisted? && poll.responses.exists?),
@@ -137,13 +137,13 @@ module Api
 
       def etat(poll) = { ouvert: poll.open?, etat_libelle: I18n.t("polls.states.#{poll.open? ? "open" : "closed"}") }
 
-      def resume(poll, reponses)
-        lignes = I18n.t(poll.dates? ? "polls.dates_count" : "polls.questions_count", count: poll.items.size)
+      def resume(poll, answers)
+        rows = I18n.t(poll.dates? ? "polls.dates_count" : "polls.questions_count", count: poll.items.size)
         {
           id: poll.id, titre: poll.title, sorte: poll.kind, sorte_libelle: I18n.t("polls.kinds.#{poll.kind}"), **etat(poll),
-          lignes_libelle: lignes,
+          lignes_libelle: rows,
           jusqu_au: (I18n.t("polls.until", date: I18n.l(poll.closes_on, format: :short)) if poll.closes_on && poll.open?),
-          reponses: reponses, reponses_libelle: I18n.t("polls.answers_count", count: reponses),
+          reponses: answers, reponses_libelle: I18n.t("polls.answers_count", count: answers),
           url: "/app/tools/polls/#{poll.id}"
         }
       end
@@ -151,7 +151,7 @@ module Api
       def fiche(poll)
         responses = poll.responses.includes(:answers).to_a
         answered = responses.filter_map(&:member_id)
-        moi = Current.user.member&.id
+        me = Current.user.member&.id
         {
           id: poll.id, titre: poll.title, sorte: poll.kind, sorte_libelle: I18n.t("polls.kinds.#{poll.kind}"), **etat(poll),
           description: poll.description.presence,
@@ -159,7 +159,7 @@ module Api
           echeance: echeance(poll),
           lien_public: public_poll_url(poll.token),
           # Le grand bouton de la fiche : « Répondre » ou « Modifier ma réponse ».
-          j_ai_repondu: moi.present? && answered.include?(moi),
+          j_ai_repondu: me.present? && answered.include?(me),
           gerable: manager?(poll),
           liens: { modifier: "/app/tools/polls/#{poll.id}/edit", outils: "/app/tools" },
           suppression: { titre: I18n.t("polls.delete_heading", title: poll.title), impact: I18n.t("polls.delete_impact", count: responses.size) },
@@ -199,11 +199,11 @@ module Api
       # v1 `polls/_questions_answers` : question par question, les réponses écrites.
       def questions(poll, responses)
         poll.items.map do |i|
-          ecrites = responses.filter_map do |r|
-            texte = r.answer_for(i)&.text
-            { id: r.id, nom: r.name, texte: texte } if texte.present?
+          written = responses.filter_map do |r|
+            text = r.answer_for(i)&.text
+            { id: r.id, nom: r.name, texte: text } if text.present?
           end
-          { id: i.id, libelle: i.label, reponses: ecrites }
+          { id: i.id, libelle: i.label, reponses: written }
         end
       end
     end

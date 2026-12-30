@@ -21,12 +21,12 @@ class FolderTest < ActiveSupport::TestCase
   end
 
   test "les dossiers d'un autre hub ne pèsent pas sur la position" do
-    autre = Hub.create!(name: "Catalogne", slug: "catalogne-#{SecureRandom.hex(4)}")
-    autre.folders.create!(name: "Loin")
-    autre.folders.create!(name: "Plus loin")
+    other = Hub.create!(name: "Catalogne", slug: "catalogne-#{SecureRandom.hex(4)}")
+    other.folders.create!(name: "Loin")
+    other.folders.create!(name: "Plus loin")
 
-    premier = @hub.folders.create!(name: "Ici")
-    assert_equal 0, premier.position
+    first = @hub.folders.create!(name: "Ici")
+    assert_equal 0, first.position
   end
 
   test "à position égale, le nom tranche — l'ordre d'avant la migration tient" do

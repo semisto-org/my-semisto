@@ -23,10 +23,10 @@ module Api
       ENTIER = /\A\d+\z/
 
       def index
-        annee = exercice_demande
+        year = exercice_demande
         structure = structure_demandee
-        vue = ::Administratio::VentesVue.new(hub: current_hub, user: Current.user, structure: structure, annee: annee)
-        render json: { administratif_ventes: cadre(structure, annee).merge(vue.as_json) }
+        view = ::Administratio::VentesVue.new(hub: current_hub, user: Current.user, structure: structure, annee: year)
+        render json: { administratif_ventes: cadre(structure, year).merge(view.as_json) }
       end
 
       def show
@@ -36,12 +36,12 @@ module Api
       # Ce que la saisie et la correction proposent : les produits actifs (prix
       # TTC et taux figés à la vente), les taux du hub, les moyens de paiement.
       def formulaire
-        produits = current_hub.shop_products.active.ordered.map do |p|
+        products = current_hub.shop_products.active.ordered.map do |p|
           { id: p.id, nom: p.name, prix_cents: p.price_cents.to_i, prix: ::Administratio::DepensesVue.saisie(p.price_cents.to_i),
             taux: p.vat_rate.to_s, taux_libelle: ::Administratio::ProduitsVue::H.vat_rate_label(p.vat_rate), stock: p.stock_quantity.to_i }
         end
         render json: { formulaire: {
-          produits: produits,
+          produits: products,
           taux: ::Administratio::ProduitsVue.options(current_hub)[:taux],
           taux_defaut: current_hub.default_vat_rate.to_s,
           paiements: ::Administratio::VentesVue.paiements,
@@ -90,15 +90,15 @@ module Api
         if field == "note" && sale.note.to_s.include?("\n")
           return render_error("invalid", :unprocessable_content, field: field, messages: [ I18n.t("administratio.sales.tableau.note_fiche") ])
         end
-        valeur = params[:value].to_s.strip
+        value = params[:value].to_s.strip
         if field == "sold_at"
-          valeur = (Date.iso8601(valeur) rescue nil)
-          if valeur.nil?
+          value = (Date.iso8601(value) rescue nil)
+          if value.nil?
             sale.errors.add(:sold_at, :invalid)
             raise ActiveRecord::RecordInvalid, sale
           end
         end
-        sale.update!(field => valeur)
+        sale.update!(field => value)
         render json: { ligne: ::Administratio::VentesVue.ligne_seule(sale.reload) }
       rescue ActiveRecord::RecordInvalid => e
         refus_cellule(e.record, field)
@@ -112,8 +112,8 @@ module Api
       # L'acheteur est l'un OU l'autre (v1 `without_label_if_contact`) :
       # `acheteur` « comptoir » efface le contact, « contact » le nom libre.
       def vente_params(creation:)
-        lignes = creation ? %i[shop_product_id quantity] : %i[id shop_product_id product_name quantity unit_price_euros vat_rate _destroy]
-        attrs = params.permit(:sold_at, :payment_method, :customer_label, :contact_id, :note, items_attributes: lignes).to_h
+        rows = creation ? %i[shop_product_id quantity] : %i[id shop_product_id product_name quantity unit_price_euros vat_rate _destroy]
+        attrs = params.permit(:sold_at, :payment_method, :customer_label, :contact_id, :note, items_attributes: rows).to_h
         current_hub.contacts.find(attrs["contact_id"]) if attrs["contact_id"].present?
         attrs["items_attributes"] = lignes_de(attrs["items_attributes"]) if attrs.key?("items_attributes")
         attrs["items_attributes"].to_a.each do |l|
@@ -137,9 +137,9 @@ module Api
 
       # Les lignes arrivent en liste ou, d'un formulaire, en hash indexé
       # ({"0" => {...}}) : les deux se lisent pareil.
-      def lignes_de(lignes)
-        lignes = lignes.values if lignes.is_a?(Hash)
-        Array(lignes).select { |l| l.is_a?(Hash) }
+      def lignes_de(rows)
+        rows = rows.values if rows.is_a?(Hash)
+        Array(rows).select { |l| l.is_a?(Hash) }
       end
 
       def refus_quantites(sale)
@@ -154,10 +154,10 @@ module Api
       end
 
       def refus_cellule(sale, field)
-        verrou = (sale.errors.details[:base].map { |d| d[:error] } & self.class::VERROUS_EXERCICE).any?
-        propres = sale.errors.messages_for(field.to_sym)
-        message = propres.empty? ? sale.errors.full_messages.to_sentence : "#{I18n.t("administratio.sales.tableau.colonnes.#{field}")} : #{propres.to_sentence}"
-        render_error(verrou ? "fiscal_year_closed" : "invalid", :unprocessable_content, field: field, messages: [ message ])
+        lock = (sale.errors.details[:base].map { |d| d[:error] } & self.class::VERROUS_EXERCICE).any?
+        own = sale.errors.messages_for(field.to_sym)
+        message = own.empty? ? sale.errors.full_messages.to_sentence : "#{I18n.t("administratio.sales.tableau.colonnes.#{field}")} : #{own.to_sentence}"
+        render_error(lock ? "fiscal_year_closed" : "invalid", :unprocessable_content, field: field, messages: [ message ])
       end
     end
   end

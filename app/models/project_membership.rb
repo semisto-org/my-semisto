@@ -110,10 +110,10 @@ class ProjectMembership < ApplicationRecord
   # calme comprise (ISC-614). Sans acteur connu (import, console, job), on ne
   # prévient pas : le courriel dit « X t'a ajouté·e » et ne peut pas mentir.
   def self.prevenir(user, project)
-    inviter = Current.user
-    return false if inviter.nil? || user.quiet_email?
+    invite = Current.user
+    return false if invite.nil? || user.quiet_email?
 
-    ProjectInvitationMailer.invite(user, project, inviter).deliver_later
+    ProjectInvitationMailer.invite(user, project, invite).deliver_later
     true
   end
 
@@ -139,10 +139,10 @@ class ProjectMembership < ApplicationRecord
 
   def refuser_le_retrait_porte_par_un_groupe
     return if destroyed_by_association
-    return if (porteurs = groupes_porteurs.to_a).empty?
+    return if (holders = groupes_porteurs.to_a).empty?
 
     errors.add(:base, I18n.t("errors.project_membership.carried_by_groups",
-                             groups: porteurs.map(&:name).to_sentence))
+                             groups: holders.map(&:name).to_sentence))
     throw :abort
   end
 
@@ -158,14 +158,14 @@ class ProjectMembership < ApplicationRecord
     # éteindre n'efface rien, et rallumer doit tout rendre à l'identique.
     return salons.none unless Tool.hub_offers?("campfire", project.hub)
 
-    racines = project.tools.where(kind: "campfire").select(&:auto_subscribe?).map(&:root_recording_id).compact
-    salons.where(id: racines)
+    roots = project.tools.where(kind: "campfire").select(&:auto_subscribe?).map(&:root_recording_id).compact
+    salons.where(id: roots)
   end
 
   def abonner_aux_salons
     return if user.ai? # Nova est membre de tout projet et ne lit pas de notifications
 
-    salons_a_abonnement_auto.each { |salon| salon.subscribe!(user) }
+    salons_a_abonnement_auto.each { |channel| channel.subscribe!(user) }
   end
 
   # Quitter le projet retire les abonnements : sans ça, une personne sortie

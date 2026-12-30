@@ -42,16 +42,16 @@ class AccueilDuProjet
   # Le projet `id`, s'il est ouvrable par `user` dans son hub (l'un des siens) ;
   # sinon nil.
   def self.trouver(user, id)
-    projet = Project.where(hub_id: user.memberships.select(:hub_id)).find_by(id: id)
-    return nil unless projet
+    project = Project.where(hub_id: user.memberships.select(:hub_id)).find_by(id: id)
+    return nil unless project
 
-    Project.openable_by(user, projet.hub).where(is_template: false).find_by(id: projet.id)
+    Project.openable_by(user, project.hub).where(is_template: false).find_by(id: project.id)
   end
 
-  def initialize(user, projet)
+  def initialize(user, project)
     @user = user
-    @projet = projet
-    @hub = projet.hub
+    @projet = project
+    @hub = project.hub
   end
 
   def read_only
@@ -103,11 +103,11 @@ class AccueilDuProjet
     return [] unless projet.design?
 
     projet.design_moved_tools.includes(:root_recording).filter_map do |tool|
-      racine = tool.root_recording
-      next unless racine
+      root = tool.root_recording
+      next unless root
 
       { nom: I18n.t("ui.outil_ancien", nom: tool.display_name),
-        url: tool.kind == "todoset" ? routes.todoset_path(racine) : routes.vault_path(racine) }
+        url: tool.kind == "todoset" ? routes.todoset_path(root) : routes.vault_path(root) }
     end
   end
 
@@ -122,17 +122,17 @@ class AccueilDuProjet
   # peux en faire : l'allumer ou l'éteindre est un réglage du projet (`manageable_by?`), jamais en
   # lecture seule.
   def chat
-    offert = Tool.hub_offers?("campfire", hub)
-    return { offert: false, actif: false, peut_gerer: false, salons: [] } unless offert
+    offered = Tool.hub_offers?("campfire", hub)
+    return { offert: false, actif: false, peut_gerer: false, salons: [] } unless offered
 
-    salons = projet.salons
-    allumes = salons.select(&:enabled)
-    non_lus = Campfire.unread_counts_by_tool_for(user, allumes)
+    channels = projet.salons
+    on = channels.select(&:enabled)
+    unread = Campfire.unread_counts_by_tool_for(user, on)
     {
       offert: true,
-      actif: allumes.any?,
+      actif: on.any?,
       peut_gerer: !read_only && projet.manageable_by?(user),
-      salons: allumes.map { |t| { id: t.root_recording.id, nom: t.display_name, non_lus: non_lus[t.id].to_i } }
+      salons: on.map { |t| { id: t.root_recording.id, nom: t.display_name, non_lus: unread[t.id].to_i } }
     }
   end
 
@@ -141,44 +141,44 @@ class AccueilDuProjet
   # Le `mailto:` pré-rédigé du bandeau v1, à l'admin du hub membre du projet,
   # à défaut un membre, à défaut le créateur ; nil sans adresse.
   def demande_acces
-    aides = ApplicationController.helpers
-    destinataire = aides.project_access_contact(projet)
-    return nil if destinataire&.email_address.blank?
+    helps = ApplicationController.helpers
+    recipient = helps.project_access_contact(projet)
+    return nil if recipient&.email_address.blank?
 
-    aides.project_access_request_mailto(projet, destinataire)
+    helps.project_access_request_mailto(projet, recipient)
   end
 
   # Un outil sans racine active ni adresse n'a rien à ouvrir (l'onglet v1
   # disparaît aussi, `ProjectsHelper#tool_destination`).
   def outil(tool)
-    racine = tool.root_recording if tool.root_recording&.status == "active"
+    root = tool.root_recording if tool.root_recording&.status == "active"
     url = ApplicationController.helpers.safe_external_url(tool.url) if Tool::URL_KINDS.include?(tool.kind)
-    return nil unless racine || url || tool.kind == "reporting"
+    return nil unless root || url || tool.kind == "reporting"
 
     {
       id: tool.id, kind: tool.kind, name: tool.display_name,
       description: tool.description.presence,
-      racine: racine&.id, url: url,
+      racine: root&.id, url: url,
       # Où mène la carte d'un outil Participants : la page de la session (Academy) ou l'écran de l'outil, quand l'écran
       # React existe (outil affiché, ni gabarit ni Builder) ; null sinon (la carte garde la porte v1).
-      chemin: (racine && tool.kind == "participant_list" ? LienV2.app_path(racine) : nil),
-      apercu: racine ? apercu(tool.kind, racine) : []
-    }.merge(racine && tool.kind == "todoset" ? { for_me: for_me(racine) } : {})
+      chemin: (root && tool.kind == "participant_list" ? LienV2.app_path(root) : nil),
+      apercu: root ? apercu(tool.kind, root) : []
+    }.merge(root && tool.kind == "todoset" ? { for_me: for_me(root) } : {})
   end
 
-  def apercu(kind, racine)
+  def apercu(kind, root)
     case kind
-    when "message_board" then derniers_messages(racine)
-    when "todoset" then listes_ouvertes(racine)
-    when "vault" then derniers_du_coffre(racine)
-    when "card_table" then colonnes(racine)
+    when "message_board" then derniers_messages(root)
+    when "todoset" then listes_ouvertes(root)
+    when "vault" then derniers_du_coffre(root)
+    when "card_table" then colonnes(root)
     else []
     end
   end
 
   # Les derniers messages du tableau, du plus récent au plus ancien.
-  def derniers_messages(tableau)
-    rows = tableau.children.where(recordable_type: "Message").active
+  def derniers_messages(table)
+    rows = table.children.where(recordable_type: "Message").active
                   .includes(:creator, recordable: :rich_text_body)
                   .order(created_at: :desc, id: :desc).limit(APERCU).to_a
     ids = rows.map(&:id)
@@ -201,20 +201,20 @@ class AccueilDuProjet
   # « faites sur total » compté comme `TodosetBoard` (tâches des groupes
   # comprises). Une liste vide n'est pas terminée.
   def listes_ouvertes(todoset)
-    listes, vers_liste = todo_tree(todoset)
-    return [] if listes.empty?
+    lists, to_list = todo_tree(todoset)
+    return [] if lists.empty?
 
-    totaux = Hash.new(0)
-    faites = Hash.new(0)
-    Recording.active.where(recordable_type: "Todo", parent_id: vers_liste.keys)
+    totals = Hash.new(0)
+    done = Hash.new(0)
+    Recording.active.where(recordable_type: "Todo", parent_id: to_list.keys)
              .joins("INNER JOIN todos ON todos.id = recordings.recordable_id")
-             .pluck(:parent_id, "todos.completed").each do |parent, fait|
-      totaux[vers_liste[parent]] += 1
-      faites[vers_liste[parent]] += 1 if fait
+             .pluck(:parent_id, "todos.completed").each do |parent, the_done|
+      totals[to_list[parent]] += 1
+      done[to_list[parent]] += 1 if the_done
     end
 
-    listes.reject { |l| totaux[l.id].positive? && faites[l.id] == totaux[l.id] }.first(APERCU).map do |l|
-      { id: l.id, title: l.title, faites: faites[l.id], total: totaux[l.id] }
+    lists.reject { |l| totals[l.id].positive? && done[l.id] == totals[l.id] }.first(APERCU).map do |l|
+      { id: l.id, title: l.title, faites: done[l.id], total: totals[l.id] }
     end
   end
 
@@ -223,22 +223,22 @@ class AccueilDuProjet
   def todo_tree(todoset)
     @todo_trees ||= {}
     @todo_trees[todoset.id] ||= begin
-      listes = todoset.children.where(recordable_type: "Todolist").without_loose_todolist
+      lists = todoset.children.where(recordable_type: "Todolist").without_loose_todolist
                       .active.order(:position, :created_at).to_a
-      vers_liste = listes.to_h { |l| [ l.id, l.id ] }
-      if listes.any?
-        Recording.where(recordable_type: "TodoGroup", parent_id: listes.map(&:id)).active.pluck(:id, :parent_id)
-                 .each { |groupe, liste| vers_liste[groupe] = liste }
+      to_list = lists.to_h { |l| [ l.id, l.id ] }
+      if lists.any?
+        Recording.where(recordable_type: "TodoGroup", parent_id: lists.map(&:id)).active.pluck(:id, :parent_id)
+                 .each { |group, list| to_list[group] = list }
       end
-      [ listes, vers_liste ]
+      [ lists, to_list ]
     end
   end
 
   # « Pour toi » : my incomplete to-dos assigned to me in this todoset (its
   # lists, their groups and its loose to-dos), soonest due first, undated last.
   def for_me(todoset)
-    _listes, vers_liste = todo_tree(todoset)
-    parents = vers_liste.keys
+    _lists, to_list = todo_tree(todoset)
+    parents = to_list.keys
     loose = todoset.loose_todolist
     parents << loose.id if loose
     return [] if parents.empty?
@@ -254,8 +254,8 @@ class AccueilDuProjet
   end
 
   # Les derniers éléments déposés à la racine du coffre.
-  def derniers_du_coffre(coffre)
-    rows = coffre.children.where(recordable_type: %w[Document Upload CloudLink Vault]).active
+  def derniers_du_coffre(vault)
+    rows = vault.children.where(recordable_type: %w[Document Upload CloudLink Vault]).active
                  .includes(:creator)
                  .order(updated_at: :desc, id: :desc).limit(APERCU).to_a
     return [] if rows.empty?
@@ -300,10 +300,10 @@ class AccueilDuProjet
   end
 
   # Les premières colonnes du tableau, avec leur nombre de cartes actives.
-  def colonnes(tableau)
-    cols = tableau.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).limit(APERCU).to_a
-    cartes = Recording.where(recordable_type: "Card", parent_id: cols.map(&:id)).active.group(:parent_id).count
-    cols.map { |c| { id: c.id, title: c.title, total: cartes[c.id].to_i } }
+  def colonnes(table)
+    cols = table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).limit(APERCU).to_a
+    cards = Recording.where(recordable_type: "Card", parent_id: cols.map(&:id)).active.group(:parent_id).count
+    cols.map { |c| { id: c.id, title: c.title, total: cards[c.id].to_i } }
   end
 
   def mis_en_avant

@@ -16,8 +16,8 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
     @moi = users(:one)
     InterfaceGrant.find_or_create_by!(user: @moi, hub: @hub, interface: "academio") { |g| g.granted_by = @moi }
     @type = @hub.training_types.create!(name: "Taille", color: "#EF4444")
-    @a, @b, @c = %w[Annoncer Confirmer Relancer].each_with_index.map do |titre, i|
-      @type.workflow_steps.create!(title: titre, phase: "before", anchor: "first_day", offset_days: -7 + i, at_time: "09:00", position: i)
+    @a, @b, @c = %w[Annoncer Confirmer Relancer].each_with_index.map do |title, i|
+      @type.workflow_steps.create!(title: title, phase: "before", anchor: "first_day", offset_days: -7 + i, at_time: "09:00", position: i)
     end
     sign_in_as @moi
     post switch_hub_path(@hub)
@@ -33,16 +33,16 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
     action = @a.actions.create!(kind: "email", title: "Infos", subject: "On se voit {prenom}", body: "<p>Bonjour {prenon}</p>",
                                 recipients: %w[participants trainers], send_mode: "review", catch_up: true)
     @type.update!(workflow_roles: { "coordination" => users(:two).id })
-    autre = @hub.training_types.create!(name: "Greffe", color: "#22C55E")
-    autre.workflow_steps.create!(title: "Publier", phase: "publish", anchor: "published", offset_days: 0, at_time: "09:00")
+    other = @hub.training_types.create!(name: "Greffe", color: "#22C55E")
+    other.workflow_steps.create!(title: "Publier", phase: "publish", anchor: "published", offset_days: 0, at_time: "09:00")
     @hub.training_types.create!(name: "Vide", color: "#3B82F6")
 
     get "/api/v1/my/academy/types/#{@type.id}/workflow"
     assert_response :success
     w = JSON.parse(response.body)["academy_workflow"]
-    etape = w["phases"].find { |p| p["cle"] == "before" }["etapes"].first
-    assert_equal({ "phase" => "before", "ancre" => "first_day", "decalage" => -7, "heure" => "09:00" }, etape.slice("phase", "ancre", "decalage", "heure"))
-    a = etape["actions"].sole
+    step = w["phases"].find { |p| p["cle"] == "before" }["etapes"].first
+    assert_equal({ "phase" => "before", "ancre" => "first_day", "decalage" => -7, "heure" => "09:00" }, step.slice("phase", "ancre", "decalage", "heure"))
+    a = step["actions"].sole
     assert_equal action.id, a["id"]
     assert_equal %w[participants trainers], a["destinataires"]
     assert_equal "On se voit {prenom}", a["objet"]
@@ -52,7 +52,7 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
     assert a["rattrapage"]
     assert_equal [ "prenon" ], a["variables_inconnues"]
 
-    assert_equal [ { "id" => autre.id, "nom" => "Greffe" } ], w["copier_depuis"], "seulement les types qui ont un workflow, pas lui-même"
+    assert_equal [ { "id" => other.id, "nom" => "Greffe" } ], w["copier_depuis"], "seulement les types qui ont un workflow, pas lui-même"
     coordination = w["roles"].find { |r| r["cle"] == "coordination" }
     assert_equal users(:two).id, coordination["choisi"]
     assert_equal "Qui a créé la session", coordination["vide"]
@@ -67,8 +67,8 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
     bouger(@c, "up")
     assert_response :success
     assert_equal %w[Annoncer Relancer Confirmer], ordre
-    avant = JSON.parse(response.body).dig("workflow", "steps").select { |s| s["phase"] == "before" }.map { |s| s["title"] }
-    assert_equal %w[Annoncer Relancer Confirmer], avant, "la réponse rend le workflow dans son nouvel ordre"
+    before = JSON.parse(response.body).dig("workflow", "steps").select { |s| s["phase"] == "before" }.map { |s| s["title"] }
+    assert_equal %w[Annoncer Relancer Confirmer], before, "la réponse rend le workflow dans son nouvel ordre"
 
     bouger(@a, "down")
     assert_response :success, response.body
@@ -103,16 +103,16 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
   end
 
   test "insert_after_id d'un autre type ou d'un autre hub : 422, rien n'est créé" do
-    autre_type = @hub.training_types.create!(name: "Greffe", color: "#22C55E")
-    ailleurs = autre_type.workflow_steps.create!(title: "Ailleurs", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00", position: 0)
-    hub_etranger = hubs(:catalunya)
-    etranger = hub_etranger.training_types.create!(name: "Poda", color: "#EF4444")
-    etrangere = etranger.workflow_steps.create!(title: "Étrangère", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00", position: 0)
+    other_type = @hub.training_types.create!(name: "Greffe", color: "#22C55E")
+    elsewhere = other_type.workflow_steps.create!(title: "Ailleurs", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00", position: 0)
+    hub_foreign = hubs(:catalunya)
+    foreign = hub_foreign.training_types.create!(name: "Poda", color: "#EF4444")
+    the_foreign = foreign.workflow_steps.create!(title: "Étrangère", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00", position: 0)
 
-    [ ailleurs, etrangere ].each do |intruse|
+    [ elsewhere, the_foreign ].each do |intruder|
       assert_no_difference -> { WorkflowStep.unscoped.count } do
         post "/api/v1/academio/types/#{@type.id}/workflow/steps", headers: ORIGINE, as: :json,
-             params: { title: "Intruse", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00", insert_after_id: intruse.id }
+             params: { title: "Intruse", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00", insert_after_id: intruder.id }
       end
       assert_response :unprocessable_content
       assert_equal "invalid_insert_after", JSON.parse(response.body).dig("error", "code")
@@ -121,9 +121,9 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
   end
 
   test "les rôles par défaut : rôles connus, membres du hub seulement ; vide revient à la règle" do
-    etranger = User.create!(email_address: "etranger@exemple.org", password: "password-tres-long")
+    foreign = User.create!(email_address: "etranger@exemple.org", password: "password-tres-long")
     patch "/api/v1/academio/types/#{@type.id}/workflow/roles", headers: ORIGINE, as: :json,
-          params: { roles: { coordination: users(:two).id, trainers: etranger.id, communication: "", inconnu: @moi.id } }
+          params: { roles: { coordination: users(:two).id, trainers: foreign.id, communication: "", inconnu: @moi.id } }
     assert_response :success
     assert_equal({ "coordination" => users(:two).id }, @type.reload.workflow_roles)
     assert_equal({ "coordination" => users(:two).id }, JSON.parse(response.body)["roles"])
@@ -155,15 +155,15 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
   test "isolation : le type ou l'étape d'un autre hub n'existe pas (404)" do
     Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
     InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
-    ailleurs = hubs(:catalunya).training_types.create!(name: "Poda", color: "#3B82F6")
-    etape = ailleurs.workflow_steps.create!(title: "Publicar", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00")
+    elsewhere = hubs(:catalunya).training_types.create!(name: "Poda", color: "#3B82F6")
+    step = elsewhere.workflow_steps.create!(title: "Publicar", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00")
 
-    patch "/api/v1/academio/types/#{ailleurs.id}/workflow/steps/#{etape.id}/move", headers: ORIGINE, as: :json, params: { direction: "up" }
+    patch "/api/v1/academio/types/#{elsewhere.id}/workflow/steps/#{step.id}/move", headers: ORIGINE, as: :json, params: { direction: "up" }
     assert_response :not_found
-    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{etape.id}/move", headers: ORIGINE, as: :json, params: { direction: "up" }
+    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{step.id}/move", headers: ORIGINE, as: :json, params: { direction: "up" }
     assert_response :not_found, "l'étape d'un autre type n'est pas une étape de celui-ci"
-    patch "/api/v1/academio/types/#{ailleurs.id}/workflow/roles", headers: ORIGINE, as: :json, params: { roles: { coordination: @moi.id } }
+    patch "/api/v1/academio/types/#{elsewhere.id}/workflow/roles", headers: ORIGINE, as: :json, params: { roles: { coordination: @moi.id } }
     assert_response :not_found
-    assert_equal({}, ailleurs.reload.workflow_roles)
+    assert_equal({}, elsewhere.reload.workflow_roles)
   end
 end

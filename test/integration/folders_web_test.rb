@@ -33,9 +33,9 @@ class FoldersWebTest < ActionDispatch::IntegrationTest
     # Le contenu de la page (nom, projets) se lit par l'API du même écran.
     get "/api/v1/my/folders/#{folder.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    corps = JSON.parse(response.body)["my_folder"]
-    assert_equal "Pépinière-école", corps["dossier"]["name"]
-    assert_equal [ "Jardin Dupont" ], corps["projets"].map { |l| l["name"] }
+    body = JSON.parse(response.body)["my_folder"]
+    assert_equal "Pépinière-école", body["dossier"]["name"]
+    assert_equal [ "Jardin Dupont" ], body["projets"].map { |l| l["name"] }
   end
 
   test "rename a folder" do
@@ -80,10 +80,10 @@ class FoldersWebTest < ActionDispatch::IntegrationTest
   end
 
   test "filing never crosses hubs and never touches an invisible project" do
-    autre_hub = Hub.create!(name: "Flandre", slug: "flandre-#{SecureRandom.hex(4)}")
-    dossier_etranger = autre_hub.folders.create!(name: "Ailleurs")
+    other_hub = Hub.create!(name: "Flandre", slug: "flandre-#{SecureRandom.hex(4)}")
+    foreign_folder = other_hub.folders.create!(name: "Ailleurs")
 
-    patch filing_project_path(@project), params: { folder_id: dossier_etranger.id }
+    patch filing_project_path(@project), params: { folder_id: foreign_folder.id }
     assert_response :not_found
     assert_nil @project.reload.folder_id
   end
@@ -94,12 +94,12 @@ class FoldersWebTest < ActionDispatch::IntegrationTest
     # forgé, pas plus qu'il ne peut l'ouvrir.
     cache = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                             creator: @user, access: "invite_only")
-    dossier = @hub.folders.create!(name: "Interne")
+    folder = @hub.folders.create!(name: "Interne")
 
     sign_in_as users(:two) # membre du hub, non admin, non membre du projet
     post switch_hub_path(@hub)
 
-    patch filing_project_path(cache), params: { folder_id: dossier.id }
+    patch filing_project_path(cache), params: { folder_id: folder.id }
     assert_response :not_found
     assert_nil cache.reload.folder_id
   end
@@ -112,10 +112,10 @@ class FoldersWebTest < ActionDispatch::IntegrationTest
     # part : un dossier sans projet visible ne s'y affiche plus. Ce banc mesure
     # l'ORDRE, pas la règle de visibilité — chacun reçoit donc un projet, sinon
     # il ne mesurerait plus rien du tout.
-    [ a, b, c ].each_with_index do |dossier, i|
-      projet = Project.create!(hub: @hub, name: "Projet #{i}", kind: "circle",
-                               creator: @user, folder: dossier)
-      projet.project_memberships.create!(user: @user)
+    [ a, b, c ].each_with_index do |folder, i|
+      project = Project.create!(hub: @hub, name: "Projet #{i}", kind: "circle",
+                               creator: @user, folder: folder)
+      project.project_memberships.create!(user: @user)
     end
     # Créés dans l'ordre, ils se suivent dans l'ordre.
     assert_equal [ a, b, c ], @hub.folders.ordered.to_a
@@ -134,12 +134,12 @@ class FoldersWebTest < ActionDispatch::IntegrationTest
   end
 
   test "reorder ignores folders from another hub" do
-    autre_hub = Hub.create!(name: "Brabant", slug: "brabant-#{SecureRandom.hex(4)}")
-    etranger = autre_hub.folders.create!(name: "Pas à nous", position: 7)
+    other_hub = Hub.create!(name: "Brabant", slug: "brabant-#{SecureRandom.hex(4)}")
+    foreign = other_hub.folders.create!(name: "Pas à nous", position: 7)
 
-    patch reorder_folders_path, params: { order: [ { id: etranger.id, position: 0 } ] }, as: :json
+    patch reorder_folders_path, params: { order: [ { id: foreign.id, position: 0 } ] }, as: :json
     assert_response :no_content
-    assert_equal 7, etranger.reload.position
+    assert_equal 7, foreign.reload.position
   end
 
   test "delete a folder declassifies its projects" do

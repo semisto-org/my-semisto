@@ -37,9 +37,9 @@ class AnnuaireMembres
   # La position d'un membre sur une carte de l'annuaire, la sienne comprise :
   # celle de sa commune, nil sans commune connue. `positions` évite de
   # recalculer quand on les a déjà (un membre hors de l'annuaire n'y est pas).
-  def self.position_de(membre, positions = nil)
-    return nil if membre.nil?
-    positions&.[](membre.id) || CommunePosition.point_for_city(membre.city)
+  def self.position_de(member, positions = nil)
+    return nil if member.nil?
+    positions&.[](member.id) || CommunePosition.point_for_city(member.city)
   end
 
   attr_reader :member
@@ -54,9 +54,9 @@ class AnnuaireMembres
   def autorise? = @impersonation || member.asbl_member?
 
   def as_json(*)
-    membres = self.class.scope.with_attached_avatar_image.to_a
+    members = self.class.scope.with_attached_avatar_image.to_a
     {
-      stats: { membres: membres.size, communes: my_semisto_communes_count(membres) },
+      stats: { membres: members.size, communes: my_semisto_communes_count(members) },
       invitation_annuaire: !@impersonation && member.directory_invite?,
       moi: {
         id: member.id,
@@ -64,8 +64,8 @@ class AnnuaireMembres
         cle_commune: CommunePosition.key_for_city(member.city),
         position: self.class.position_de(member, positions_communes)
       },
-      populaires: my_semisto_popular_skills(membres).map { |libelle, nombre, cle| { libelle:, nombre:, cle: } },
-      membres: membres.map { carte(_1) }
+      populaires: my_semisto_popular_skills(members).map { |label, number, key| { libelle: label, nombre: number, cle: key } },
+      membres: members.map { carte(_1) }
     }
   end
 
@@ -98,7 +98,7 @@ class AnnuaireMembres
   def lien_web(url) = UrlWeb.sure(url)
 
   def carte(m)
-    competences = Array(m.expertise).filter_map { _1.to_s.strip.presence }
+    skills = Array(m.expertise).filter_map { _1.to_s.strip.presence }
     {
       id: m.id,
       nom: m.name,
@@ -107,7 +107,7 @@ class AnnuaireMembres
       commune: my_semisto_commune(m.city),
       cle_commune: CommunePosition.key_for_city(m.city),
       bio: m.bio.present? ? m.bio_text : nil,
-      competences: competences,
+      competences: skills,
       couleur: my_semisto_avatar_color(m),
       initiales: my_semisto_initials(m),
       avatar_url: m.avatar_image.attached? ? Rails.application.routes.url_helpers.rails_blob_path(m.avatar_image, only_path: true) : nil,
@@ -125,9 +125,9 @@ class AnnuaireMembres
   # d'épingle.
   def positions_communes
     @positions_communes ||= begin
-      lignes = self.class.scope.where.not(city: [ nil, "" ]).pluck(:id, :city)
-      points = CommunePosition.points_for_cities(lignes.map(&:last))
-      lignes.each_with_object({}) do |(id, city), positions|
+      rows = self.class.scope.where.not(city: [ nil, "" ]).pluck(:id, :city)
+      points = CommunePosition.points_for_cities(rows.map(&:last))
+      rows.each_with_object({}) do |(id, city), positions|
         point = points[CommunePosition.key_for_city(city)]
         positions[id] = point if point
       end

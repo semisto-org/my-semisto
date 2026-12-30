@@ -34,8 +34,8 @@ class MyTimesheetsController < ApplicationController
       # 1163 — export CSV des timesheets (parité Basecamp), borné à la plage
       # choisie : un export qui ignore le filtre à l'écran est un piège.
       format.csv do
-        rapport = MyTimesheetsReport.new(Current.user, current_hub, @plage)
-        send_data rapport.to_csv, filename: rapport.csv_filename, type: "text/csv"
+        report = MyTimesheetsReport.new(Current.user, current_hub, @plage)
+        send_data report.to_csv, filename: report.csv_filename, type: "text/csv"
       end
     end
   end
@@ -115,38 +115,38 @@ class MyTimesheetsController < ApplicationController
     recording
   end
 
-  def attributs_en_ligne(sheet, field, brut)
+  def attributs_en_ligne(sheet, field, raw)
     case field
-    when "worked_on" then { worked_on: date_en_ligne(brut) }
+    when "worked_on" then { worked_on: date_en_ligne(raw) }
     # La virgule est la décimale qu'on tape en Belgique : « 1,5 » vaut 1.5.
-    when "hours" then { hours: brut.to_s.strip.tr(",", ".") }
-    when "nature" then NATURES.fetch(brut.to_s)
-    when "kilometers" then { kilometers: brut.to_s.strip.presence || 0 }
-    else { field.to_sym => brut.to_s.strip }
+    when "hours" then { hours: raw.to_s.strip.tr(",", ".") }
+    when "nature" then NATURES.fetch(raw.to_s)
+    when "kilometers" then { kilometers: raw.to_s.strip.presence || 0 }
+    else { field.to_sym => raw.to_s.strip }
     end
   end
 
   # Le libellé de la COLONNE (« Heures : doit être supérieur à 0 »), pas le nom
   # anglais de l'attribut ; une erreur portée ailleurs garde son message complet.
   def message_en_ligne(sheet, field)
-    propres = sheet.errors.messages_for(field.to_sym)
-    return sheet.errors.full_messages.to_sentence if propres.empty?
+    own = sheet.errors.messages_for(field.to_sym)
+    return sheet.errors.full_messages.to_sentence if own.empty?
 
-    "#{t("ui.mes_heures_champs.#{field}")} : #{propres.to_sentence}"
+    "#{t("ui.mes_heures_champs.#{field}")} : #{own.to_sentence}"
   end
 
   # Une date illisible devient `nil`, que la validation de présence refuse avec
   # sa phrase — plutôt qu'une exception.
-  def date_en_ligne(brut) = parse_date(brut)
+  def date_en_ligne(raw) = parse_date(raw)
 
-  def rendre_en_ligne(status: :ok, **etat)
+  def rendre_en_ligne(status: :ok, **state)
     charger
-    flux = [
+    stream = [
       turbo_stream.replace("mes-heures-resume", partial: "my_timesheets/resume"),
-      turbo_stream.replace("mes-heures-detail", partial: "my_timesheets/detail", locals: etat)
+      turbo_stream.replace("mes-heures-detail", partial: "my_timesheets/detail", locals: state)
     ]
-    flux << turbo_stream.update("liste-annonce", t("ui.mes_heures_enregistre")) if etat[:enregistre]
-    render turbo_stream: flux, status: status
+    stream << turbo_stream.update("liste-annonce", t("ui.mes_heures_enregistre")) if state[:enregistre]
+    render turbo_stream: stream, status: status
   end
 
   # La plage : un preset, ou deux dates libres (qui priment). L'URL les porte

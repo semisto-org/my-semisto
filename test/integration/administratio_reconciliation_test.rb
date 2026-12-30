@@ -88,13 +88,13 @@ class AdministratioReconciliationTest < ActionDispatch::IntegrationTest
   # sortirait de l'application (« //hote », « /\hote ») retombe sur la liste,
   # au lieu d'une 500 (OpenRedirectError) après la création et le rapprochement.
   test "créer une dépense depuis un mouvement : un retour hors de l'application retombe sur la liste" do
-    [ "//evil.example", "/\\evil.example" ].each do |retour|
+    [ "//evil.example", "/\\evil.example" ].each do |back|
       tx = @caisse.transactions.create!(date: Date.current, amount_euros: "40", direction: "out")
-      post administratio_expenses_path, params: { reconcile_transaction_id: tx.id, return_to: retour, expense: {
+      post administratio_expenses_path, params: { reconcile_transaction_id: tx.id, return_to: back, expense: {
         name: "Plants", amount_excl_vat_euros: "40", vat_rate: "0", status: "processing", payment_type: "bank_transfer",
         expense_type: "merchandise", billing_zone: "belgium", invoice_date: Date.current
       } }
-      assert_redirected_to administratio_expenses_path, retour
+      assert_redirected_to administratio_expenses_path, back
       assert_equal "matched", tx.reload.status
     end
     tx = @caisse.transactions.create!(date: Date.current, amount_euros: "40", direction: "out")
@@ -106,12 +106,12 @@ class AdministratioReconciliationTest < ActionDispatch::IntegrationTest
   end
 
   test "créer une recette depuis un mouvement : un retour hors de l'application retombe sur la liste" do
-    [ "//evil.example", "/\\evil.example" ].each do |retour|
+    [ "//evil.example", "/\\evil.example" ].each do |back|
       tx = @caisse.transactions.create!(date: Date.current, amount_euros: "70", direction: "in")
-      post administratio_revenues_path, params: { reconcile_transaction_id: tx.id, return_to: retour, revenue: {
+      post administratio_revenues_path, params: { reconcile_transaction_id: tx.id, return_to: back, revenue: {
         name: "Subside", amount_excl_vat_euros: "70", vat_rate: "0", payment_method: "bank_transfer", status: "confirmed", date: Date.current
       } }
-      assert_redirected_to administratio_revenues_path, retour
+      assert_redirected_to administratio_revenues_path, back
       assert_equal "matched", tx.reload.status
     end
   end

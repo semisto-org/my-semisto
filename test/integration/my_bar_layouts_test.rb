@@ -84,21 +84,21 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
 
   test "chaque lentille de la constellation porte la My Bar, une fois et une seule" do
     sign_in_partout
-    manquantes = []
-    doublons = []
+    missing = []
+    duplicates = []
 
     LENTILLES_RAILS.each do |key|
       ouvrir_lentille key
-      barres = css_select("footer.tn-my-bar").size
-      manquantes << key if barres.zero?
-      doublons << "#{key} (#{barres})" if barres > 1
+      bars = css_select("footer.tn-my-bar").size
+      missing << key if bars.zero?
+      duplicates << "#{key} (#{bars})" if bars > 1
     end
 
-    assert_empty manquantes,
-      "ces lentilles n'ont pas la My Bar : #{manquantes.join(', ')} — leur layout doit rendre " \
+    assert_empty missing,
+      "ces lentilles n'ont pas la My Bar : #{missing.join(', ')} — leur layout doit rendre " \
       "`shared/my_bar`, sinon on n'y accède ni à ses tâches, ni à ses notes, ni à son pointage"
-    assert_empty doublons,
-      "barre rendue plusieurs fois : #{doublons.join(', ')} — deux barres empilées, " \
+    assert_empty duplicates,
+      "barre rendue plusieurs fois : #{duplicates.join(', ')} — deux barres empilées, " \
       "et le partial est rendu deux fois par le même shell"
   end
 
@@ -108,18 +108,18 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # obtenu en recopiant le seul `<footer>` dans le second layout.
   test "sur chaque lentille, la barre arrive avec ce qui la fait fonctionner" do
     sign_in_partout
-    infirmes = Hash.new { |h, k| h[k] = [] }
+    disproved = Hash.new { |h, k| h[k] = [] }
 
     LENTILLES_RAILS.each do |key|
       ouvrir_lentille key
-      infirmes[key] << "popup Mes tâches" if css_select("turbo-frame#my-tasks-popup").empty?
-      infirmes[key] << "calque spotlight" if css_select("#tn-spotlight-flight").empty?
-      infirmes[key] << "aide clavier (?)" if css_select("[data-testid=kbd-help]").empty?
-      infirmes[key] << "barre latérale" if css_select("[data-testid=notifications-sidebar]").empty?
+      disproved[key] << "popup Mes tâches" if css_select("turbo-frame#my-tasks-popup").empty?
+      disproved[key] << "calque spotlight" if css_select("#tn-spotlight-flight").empty?
+      disproved[key] << "aide clavier (?)" if css_select("[data-testid=kbd-help]").empty?
+      disproved[key] << "barre latérale" if css_select("[data-testid=notifications-sidebar]").empty?
     end
 
-    assert_empty infirmes,
-      "barre sans ses dépendances : #{infirmes.map { |k, v| "#{k} → #{v.join(' / ')}" }.join(' ; ')}"
+    assert_empty disproved,
+      "barre sans ses dépendances : #{disproved.map { |k, v| "#{k} → #{v.join(' / ')}" }.join(' ; ')}"
   end
 
   # Le piège déjà payé une fois : le `<footer>` porte un `backdrop-blur`, il
@@ -143,11 +143,11 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # ── ISC-1277 · une seule vérité ────────────────────────────────────────────
 
   test "la structure de la barre n'est écrite qu'à un seul endroit" do
-    ecrivains = Dir.glob(Rails.root.join("app/views/**/*.erb")).select do |fichier|
-      File.read(fichier).match?(/<footer[^>]*\btn-my-bar\b/)
+    writers = Dir.glob(Rails.root.join("app/views/**/*.erb")).select do |file|
+      File.read(file).match?(/<footer[^>]*\btn-my-bar\b/)
     end
 
-    assert_equal [ Rails.root.join("app/views/shared/_my_bar.html.erb").to_s ], ecrivains.sort,
+    assert_equal [ Rails.root.join("app/views/shared/_my_bar.html.erb").to_s ], writers.sort,
       "la barre doit vivre dans UN partial : une seconde copie, ce sont deux vérités à " \
       "entretenir et la prochaine icône n'arrive que d'un côté"
   end
@@ -155,20 +155,20 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # ── ISC-1282 · là où elle ne va PAS ────────────────────────────────────────
 
   test "les layouts hors application interne ne rendent pas la barre" do
-    fautifs = LAYOUTS_SANS_BARRE.keys.select do |nom|
-      Rails.root.join("app/views/layouts/#{nom}.html.erb").read.include?("shared/my_bar")
+    faulty = LAYOUTS_SANS_BARRE.keys.select do |name|
+      Rails.root.join("app/views/layouts/#{name}.html.erb").read.include?("shared/my_bar")
     end
 
-    assert_empty fautifs,
+    assert_empty faulty,
       "la My Bar est le lanceur du travail personnel dans l'app interne ; elle n'a rien à faire " \
-      "dans ces shells : #{fautifs.join(', ')}"
+      "dans ces shells : #{faulty.join(', ')}"
   end
 
   test "chaque layout exclu porte sa raison écrite" do
     # Sans ça, la liste ci-dessus devient du décor : on y ajoute un nom par
     # symétrie sans que personne ait à dire pourquoi.
-    muets = LAYOUTS_SANS_BARRE.reject { |_nom, raison| raison.to_s.strip.length > 10 }
-    assert_empty muets.keys, "une exclusion sans raison est un oubli déguisé : #{muets.keys.join(', ')}"
+    muted = LAYOUTS_SANS_BARRE.reject { |_name, reason| reason.to_s.strip.length > 10 }
+    assert_empty muted.keys, "une exclusion sans raison est un oubli déguisé : #{muted.keys.join(', ')}"
   end
 
   test "l'écran de connexion n'a pas de My Bar" do
@@ -217,10 +217,10 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
     ouvrir_lentille "planto"
 
     assert_select "details a[href=?]", "/app/drafts"
-    assert_select "[data-testid=tray-toggle-tasks]" do |elements|
+    assert_select "[data-testid=tray-toggle-tasks]" do |items|
       # « Mes tâches » est un lien vers la popup, pas un `<details>` : son href
       # doit rester la route globale.
-      assert_equal my_tasks_popup_path, elements.first["href"]
+      assert_equal my_tasks_popup_path, items.first["href"]
     end
   end
 end

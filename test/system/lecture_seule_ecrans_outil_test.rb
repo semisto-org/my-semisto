@@ -44,9 +44,9 @@ class LectureSeuleEcransOutilTest < ApplicationSystemTestCase
                        title: "Réunion du 9 septembre")
 
     @todoset = @projet.install_tool!(kind: "todoset", creator: @proprio).root_recording
-    liste = Recording.compose!(bucket: @projet, creator: @proprio, parent: @todoset,
+    list = Recording.compose!(bucket: @projet, creator: @proprio, parent: @todoset,
                                recordable: Todolist.new, title: "Préparer le cursus")
-    Recording.compose!(bucket: @projet, creator: @proprio, parent: liste,
+    Recording.compose!(bucket: @projet, creator: @proprio, parent: list,
                        recordable: Todo.new, title: "Écrire le programme")
 
     @vault = @projet.install_tool!(kind: "vault", creator: @proprio).root_recording

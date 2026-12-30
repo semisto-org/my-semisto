@@ -32,8 +32,8 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def ecrire(verbe, chemin, params = {})
-    send(verbe, "/api/v1/my/playbook#{chemin}", params: params, headers: ORIGINE, as: :json)
+  def ecrire(verb, path, params = {})
+    send(verb, "/api/v1/my/playbook#{path}", params: params, headers: ORIGINE, as: :json)
   end
 
   test "l'admin crée, renomme, ordonne et supprime un chapitre" do
@@ -46,9 +46,9 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert_equal "Chapitre créé.", json["notice"]
     id = json.dig("playbook_chapter", "id")
-    chapitre = Recording.find(id)
-    assert_equal 1, chapitre.recordable.position
-    assert_match "Qui nous sommes", chapitre.recordable.description.to_s
+    chapter = Recording.find(id)
+    assert_equal 1, chapter.recordable.position
+    assert_match "Qui nous sommes", chapter.recordable.description.to_s
 
     get "/api/v1/my/playbook/chapters/#{id}/edit"
     assert_response :success
@@ -60,8 +60,8 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
 
     ecrire :patch, "/chapters/#{id}", { title: "L'essence", description: "<p>Notre raison d'être</p>" }
     assert_response :success
-    assert_equal "L'essence", chapitre.reload.title
-    assert_match "raison d'être", chapitre.recordable.reload.description.to_s
+    assert_equal "L'essence", chapter.reload.title
+    assert_match "raison d'être", chapter.recordable.reload.description.to_s
 
     ecrire :patch, "/chapters/#{id}/move", { direction: "up" }
     assert_response :success
@@ -73,7 +73,7 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     ecrire :delete, "/chapters/#{id}"
     assert_response :success
     assert_equal "/app/playbook", json["lien"]
-    assert_equal "trashed", chapitre.reload.status
+    assert_equal "trashed", chapter.reload.status
   end
 
   test "l'admin accorde et retire un co-auteur, choisi dans l'équipe du hub" do
@@ -87,10 +87,10 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     assert_equal [ @membre.id ], json.dig("playbook_chapter_edit", "coauteurs").map { _1["id"] }
     assert_match @membre.display_name, json["notice"]
 
-    etranger = User.create!(full_name: "Noa Ailleurs", email_address: "noa.ailleurs@exemple.org", password: "password123noa")
-    ecrire :post, "/chapters/#{@chapitre.id}/coauthors", { user_id: etranger.id }
+    foreign = User.create!(full_name: "Noa Ailleurs", email_address: "noa.ailleurs@exemple.org", password: "password123noa")
+    ecrire :post, "/chapters/#{@chapitre.id}/coauthors", { user_id: foreign.id }
     assert_response :unprocessable_content
-    assert_not @chapitre.recordable.coauthor?(etranger)
+    assert_not @chapitre.recordable.coauthor?(foreign)
 
     ecrire :delete, "/chapters/#{@chapitre.id}/coauthors/#{@membre.id}"
     assert_response :success
@@ -135,10 +135,10 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/playbook/chapters/#{@chapitre.id}/pages/new"
     assert_response :success
-    formulaire = json["playbook_page_new"]
-    assert_equal [ @membre.id ], formulaire["auteurs"]
-    assert_equal %w[draft review published], formulaire["statuts"].map { _1["cle"] }
-    assert_includes formulaire["membres"].map { _1["id"] }, @admin.id
+    form = json["playbook_page_new"]
+    assert_equal [ @membre.id ], form["auteurs"]
+    assert_equal %w[draft review published], form["statuts"].map { _1["cle"] }
+    assert_includes form["membres"].map { _1["id"] }, @admin.id
 
     ecrire :post, "/chapters/#{@chapitre.id}/pages", { title: "Le pôle Academy", body: "<p>Formations</p>", status: "bientôt" }
     assert_response :unprocessable_content
@@ -206,8 +206,8 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     assert_equal [ blob ], @publiee.recordable.reload.body.body.attachables
 
     # Un sgid d'un fichier qui n'est pas dans cette page ne s'attache pas.
-    etranger = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
-    ecrire :patch, "/pages/#{@publiee.id}", { body: %(<p>Autre</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }
+    foreign = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
+    ecrire :patch, "/pages/#{@publiee.id}", { body: %(<p>Autre</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>) }
     assert_response :success
     assert_equal [], @publiee.recordable.reload.body.body.attachables
   end
@@ -245,8 +245,8 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     connecter @admin
     get "/api/v1/my/playbook/trash"
     assert_response :success
-    element = json.dig("playbook_trash", "elements").sole
-    assert_equal({ "id" => @seconde.id, "titre" => "Nos rôles", "genre" => "Page", "chapitre" => "Notre gouvernance" }, element.except("supprime_le"))
+    item = json.dig("playbook_trash", "elements").sole
+    assert_equal({ "id" => @seconde.id, "titre" => "Nos rôles", "genre" => "Page", "chapitre" => "Notre gouvernance" }, item.except("supprime_le"))
 
     ecrire :post, "/trash/#{@publiee.id}/restore"
     assert_response :not_found, "une page vivante ne se restaure pas"
@@ -273,8 +273,8 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     [ [ :post, "/chapters/#{@chapitre.id}/pages", { title: "Au nom d'un autre" } ],
       [ :patch, "/pages/#{@publiee.id}", { title: "Au nom d'un autre" } ],
       [ :patch, "/pages/#{@publiee.id}/move", { direction: "down" } ],
-      [ :delete, "/pages/#{@publiee.id}", {} ] ].each do |verbe, chemin, params|
-      ecrire verbe, chemin, params
+      [ :delete, "/pages/#{@publiee.id}", {} ] ].each do |verb, path, params|
+      ecrire verb, path, params
       assert_response :forbidden
       assert_equal "impersonation_refused", json.dig("error", "code")
     end
@@ -283,24 +283,24 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation : rien d'un autre hub ; sans projecto : 403" do
-    autre = hubs(:catalunya)
-    autre.ensure_hq!(@admin)
-    ailleurs = PlaybookChapter.compose!(hub: autre, creator: @admin, title: "Ailleurs")
-    page_ailleurs = PlaybookPage.compose!(ailleurs, creator: @admin, title: "Page d'ailleurs", body: "<p>x</p>", status: "published")
+    other = hubs(:catalunya)
+    other.ensure_hq!(@admin)
+    elsewhere = PlaybookChapter.compose!(hub: other, creator: @admin, title: "Ailleurs")
+    page_elsewhere = PlaybookPage.compose!(elsewhere, creator: @admin, title: "Page d'ailleurs", body: "<p>x</p>", status: "published")
     connecter @admin
-    ecrire :patch, "/chapters/#{ailleurs.id}", { title: "Pirate" }
+    ecrire :patch, "/chapters/#{elsewhere.id}", { title: "Pirate" }
     assert_response :not_found
-    ecrire :patch, "/pages/#{page_ailleurs.id}", { title: "Pirate" }
+    ecrire :patch, "/pages/#{page_elsewhere.id}", { title: "Pirate" }
     assert_response :not_found
-    ecrire :post, "/chapters/#{ailleurs.id}/pages", { title: "Pirate" }
+    ecrire :post, "/chapters/#{elsewhere.id}/pages", { title: "Pirate" }
     assert_response :not_found
-    page_ailleurs.trash!
-    ecrire :post, "/trash/#{page_ailleurs.id}/restore"
+    page_elsewhere.trash!
+    ecrire :post, "/trash/#{page_elsewhere.id}/restore"
     assert_response :not_found
-    assert_equal "Ailleurs", ailleurs.reload.title
+    assert_equal "Ailleurs", elsewhere.reload.title
 
-    jeton = ApiToken.create!(user: @admin, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
-    post "/api/v1/my/playbook/chapters", params: { title: "Jeton" }, headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    token = ApiToken.create!(user: @admin, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    post "/api/v1/my/playbook/chapters", params: { title: "Jeton" }, headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_equal "insufficient_scope", json.dig("error", "code")
   end

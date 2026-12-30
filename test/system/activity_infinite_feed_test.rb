@@ -31,8 +31,8 @@ class ActivityInfiniteFeedTest < ApplicationSystemTestCase
 
     # La première tranche, et le cadre qui annonce la suite.
     assert_selector "[data-testid=activity-day]", minimum: 1
-    premier_compte = page.all("[data-testid=activity-entry], [data-testid=activity-day]").size
-    assert premier_compte.positive?
+    first_account = page.all("[data-testid=activity-entry], [data-testid=activity-day]").size
+    assert first_account.positive?
 
     # Turbo charge le cadre paresseux quand il approche de l'écran : on descend.
     page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
@@ -84,11 +84,11 @@ class ActivityInfiniteFeedTest < ApplicationSystemTestCase
     assert_selector "[data-testid=date-chip]", count: 1
     assert_selector "[data-testid=activity-day-gutter]", visible: :all, count: 1
 
-    retraits = page.evaluate_script(RETRAITS)
-    assert_equal 2, retraits.size
-    assert_operator retraits.first, :>, 40,
+    withdrawals = page.evaluate_script(RETRAITS)
+    assert_equal 2, withdrawals.size
+    assert_operator withdrawals.first, :>, 40,
       "sur écran large, le bloc du jour se lit à DROITE de la pastille — il est donc retiré du bord"
-    assert_equal retraits.first, retraits.last,
+    assert_equal withdrawals.first, withdrawals.last,
       "et la seconde tranche de la MÊME journée est retirée d'autant : la colonne ne se perd pas à la frontière"
 
     screenshot_responsive("1132-activite-journee-a-cheval")

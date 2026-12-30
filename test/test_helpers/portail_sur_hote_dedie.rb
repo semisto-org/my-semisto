@@ -25,21 +25,21 @@ module PortailSurHoteDedie
   # Le pont de la connexion unique n'existe que sur l'adresse de l'app.
   PONT = %r{\A/my/from-app(?:[/?]|\z)}
 
-  %i[get post patch put delete head].each do |verbe|
-    define_method(verbe) do |chemin, **options|
-      if requete_du_portail?(chemin)
-        env_avant = ENV["MY_SEMISTO_HOST"]
-        hote_avant = integration_session.host
+  %i[get post patch put delete head].each do |verb|
+    define_method(verb) do |path, **options|
+      if requete_du_portail?(path)
+        env_before = ENV["MY_SEMISTO_HOST"]
+        host_before = integration_session.host
         ENV["MY_SEMISTO_HOST"] = HOTE_DEDIE
         host! HOTE_DEDIE
         begin
-          super(chemin_du_portail(chemin), **options)
+          super(chemin_du_portail(path), **options)
         ensure
-          env_avant.nil? ? ENV.delete("MY_SEMISTO_HOST") : ENV["MY_SEMISTO_HOST"] = env_avant
-          host! hote_avant
+          env_before.nil? ? ENV.delete("MY_SEMISTO_HOST") : ENV["MY_SEMISTO_HOST"] = env_before
+          host! host_before
         end
       else
-        super(chemin, **options)
+        super(path, **options)
       end
     end
   end
@@ -51,44 +51,44 @@ module PortailSurHoteDedie
     raise "not a redirect! #{status} #{status_message}" unless response.redirect?
 
     # Par `get` du module : « /my/semos » (écrit par un helper brut) se suit à « /semos ».
-    verbe = [ 307, 308 ].include?(response.status) ? request.method.downcase.to_sym : :get
-    public_send(verbe, response.location, **options)
+    verb = [ 307, 308 ].include?(response.status) ? request.method.downcase.to_sym : :get
+    public_send(verb, response.location, **options)
     status
   end
 
-  def assert_redirected_to(cible = {}, *reste)
-    return super unless request&.host == HOTE_DEDIE && cible.is_a?(String) && response.redirect? &&
+  def assert_redirected_to(target = {}, *remainder)
+    return super unless request&.host == HOTE_DEDIE && target.is_a?(String) && response.redirect? &&
                         (response.location.start_with?("/") || response.location.match?(%r{\Ahttps?://#{Regexp.escape(HOTE_DEDIE)}(?:/|\z)}))
 
     assert_response :redirect
-    assert_equal chemin_du_portail(cible), chemin_du_portail(response.location), reste.first
+    assert_equal chemin_du_portail(target), chemin_du_portail(response.location), remainder.first
   end
 
   # Sert ce bloc sur l'adresse de l'app : « /my/… » y reste « /my/… ».
   def sur_l_adresse_de_l_app
-    avant = @portail_sur_l_adresse_de_l_app
+    before = @portail_sur_l_adresse_de_l_app
     @portail_sur_l_adresse_de_l_app = true
     yield
   ensure
-    @portail_sur_l_adresse_de_l_app = avant
+    @portail_sur_l_adresse_de_l_app = before
   end
 
   private
 
-  def requete_du_portail?(chemin)
-    !@portail_sur_l_adresse_de_l_app && chemin.is_a?(String) && !chemin.match?(PONT) && (chemin.match?(CHEMIN_PORTAIL) || chemin.match?(%r{\Ahttps?://#{Regexp.escape(HOTE_DEDIE)}(?:/|\z)}))
+  def requete_du_portail?(path)
+    !@portail_sur_l_adresse_de_l_app && path.is_a?(String) && !path.match?(PONT) && (path.match?(CHEMIN_PORTAIL) || path.match?(%r{\Ahttps?://#{Regexp.escape(HOTE_DEDIE)}(?:/|\z)}))
   end
 
   # « /my » → « / » ; « /my/missions?q=a » → « /missions?q=a » ; l'adresse dédiée
   # entière devient son chemin ; le reste est inchangé.
-  def chemin_du_portail(chemin)
-    return chemin unless chemin.is_a?(String)
+  def chemin_du_portail(path)
+    return path unless path.is_a?(String)
 
-    chemin = chemin.sub(%r{\Ahttps?://[^/]+(?=/my(?:[/?]|\z))}, "").sub(%r{\Ahttps?://#{Regexp.escape(HOTE_DEDIE)}(?=/|\z)}, "")
-    return "/" if chemin.empty?
-    return chemin unless chemin.match?(CHEMIN_PORTAIL)
+    path = path.sub(%r{\Ahttps?://[^/]+(?=/my(?:[/?]|\z))}, "").sub(%r{\Ahttps?://#{Regexp.escape(HOTE_DEDIE)}(?=/|\z)}, "")
+    return "/" if path.empty?
+    return path unless path.match?(CHEMIN_PORTAIL)
 
-    reste = chemin.delete_prefix("/my")
-    reste.empty? || reste.start_with?("?") ? "/#{reste}" : reste
+    remainder = path.delete_prefix("/my")
+    remainder.empty? || remainder.start_with?("?") ? "/#{remainder}" : remainder
   end
 end

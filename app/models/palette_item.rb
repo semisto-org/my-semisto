@@ -194,7 +194,7 @@ class PaletteItem < ApplicationRecord
   def usages
     { "composed" => PatchItem.where(palette_item_id: id).count,
       "placed" => PlantMarker.joins(:recording).where(palette_item_id: id, recordings: { status: "active" }).count,
-      "recorded" => PlantRecord.where(palette_item_id: id).count }.select { |_cle, n| n.positive? }
+      "recorded" => PlantRecord.where(palette_item_id: id).count }.select { |_key, n| n.positive? }
   end
 
   private

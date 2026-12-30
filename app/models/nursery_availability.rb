@@ -27,8 +27,8 @@ class NurseryAvailability
     # s'appliquait qu'aux specimens rattachés à un cultivar — une minorité — et
     # la règle « prix du lot × 1,5 » restait lettre morte pour tous les autres.
     # C'est le pendant du repli que `for_varieties` fait déjà pour ses lots.
-    espece_seule = items.reject(&:variety_id).filter_map(&:species_id).uniq
-    by_species = espece_seule.any? ? for_species(espece_seule, hub: hub) : {}
+    single_species = items.reject(&:variety_id).filter_map(&:species_id).uniq
+    by_species = single_species.any? ? for_species(single_species, hub: hub) : {}
 
     items.each_with_object({}) do |item, map|
       entry = item.variety_id ? by_variety[item.variety_id] : by_species[item.species_id]
@@ -38,10 +38,10 @@ class NurseryAvailability
 
   # {species_id => Entry} — les lots d'une espèce SANS cultivar nommé.
   def self.for_species(species_ids, hub:)
-    lots = Nursery::StockBatch.kept.joins(:site).where(nursery_sites: { hub_id: hub.id })
+    batches = Nursery::StockBatch.kept.joins(:site).where(nursery_sites: { hub_id: hub.id })
                               .where(variety_id: nil, species_id: species_ids)
                               .where.not(status: "archived").to_a
-    lots.group_by(&:species_id).transform_values { |candidates| entry_for(candidates) }
+    batches.group_by(&:species_id).transform_values { |candidates| entry_for(candidates) }
   end
 
   # {variety_id => Entry} — la forme que consomme le drawer pépinière.
@@ -50,12 +50,12 @@ class NurseryAvailability
     variety_ids = varieties.map(&:id)
     species_ids = varieties.filter_map(&:species_id).uniq
 
-    lots = Nursery::StockBatch.kept.joins(:site).where(nursery_sites: { hub_id: hub.id })
+    batches = Nursery::StockBatch.kept.joins(:site).where(nursery_sites: { hub_id: hub.id })
                               .where("variety_id IN (:v) OR (variety_id IS NULL AND species_id IN (:s))",
                                      v: variety_ids, s: species_ids.presence || [ 0 ])
                               .where.not(status: "archived").to_a
-    lots_by_variety = lots.group_by(&:variety_id)
-    lots_by_species = lots.select { |l| l.variety_id.nil? }.group_by(&:species_id)
+    lots_by_variety = batches.group_by(&:variety_id)
+    lots_by_species = batches.select { |l| l.variety_id.nil? }.group_by(&:species_id)
 
     varieties.each_with_object({}) do |variety, map|
       candidates = Array(lots_by_variety[variety.id]) + Array(lots_by_species[variety.species_id])
@@ -64,17 +64,17 @@ class NurseryAvailability
     end
   end
 
-  def self.entry_for(lots)
-    fresh_at = lots.map(&:updated_at).max
-    in_stock = lots.select { |l| l.status == "available" && l.available_quantity.to_i.positive? }
+  def self.entry_for(batches)
+    fresh_at = batches.map(&:updated_at).max
+    in_stock = batches.select { |l| l.status == "available" && l.available_quantity.to_i.positive? }
     if in_stock.any?
       # Le prix de référence est le MOINS CHER des lots disponibles : c'est celui
       # qu'on paierait en commandant aujourd'hui.
-      prix = in_stock.filter_map { |l| l.price_cents&.to_i }.min
+      price = in_stock.filter_map { |l| l.price_cents&.to_i }.min
       return Entry.new(status: "in_stock", quantity: in_stock.sum { |l| l.available_quantity.to_i },
-                       fresh_at: fresh_at, price_cents: prix)
+                       fresh_at: fresh_at, price_cents: price)
     end
-    return Entry.new(status: "on_order", quantity: 0, fresh_at: fresh_at, price_cents: nil) if lots.any? { |l| l.status == "in_production" }
+    return Entry.new(status: "on_order", quantity: 0, fresh_at: fresh_at, price_cents: nil) if batches.any? { |l| l.status == "in_production" }
     Entry.new(status: "out", quantity: 0, fresh_at: fresh_at, price_cents: nil)
   end
 

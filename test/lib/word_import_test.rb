@@ -22,9 +22,9 @@ require "test_helper"
 class WordImportTest < ActiveSupport::TestCase
   include WordImportTestHelper
 
-  def convertir(corps, **parts) = WordImport.new(build_docx(corps, **parts))
+  def convertir(body, **parts) = WordImport.new(build_docx(body, **parts))
 
-  def html(corps, **parts) = convertir(corps, **parts).to_html
+  def html(body, **parts) = convertir(body, **parts).to_html
 
   # ── Blocs ──────────────────────────────────────────────────────────────────
 
@@ -33,7 +33,7 @@ class WordImportTest < ActiveSupport::TestCase
   end
 
   test "les styles de titre prennent les balises que Lexxy pose (h2/h3/h4)" do
-    corps = w_p(w_run("Le titre"), style: "Title") +
+    body = w_p(w_run("Le titre"), style: "Title") +
             w_p(w_run("Un"), style: "Heading1") +
             w_p(w_run("Deux"), style: "Heading2") +
             w_p(w_run("Trois"), style: "Heading3") +
@@ -41,7 +41,7 @@ class WordImportTest < ActiveSupport::TestCase
     styles = w_styles("Title" => "Title", "Heading1" => "heading 1", "Heading2" => "heading 2",
                       "Heading3" => "heading 3", "Heading4" => "heading 4")
     assert_equal "<h2>Le titre</h2><h2>Un</h2><h3>Deux</h3><h4>Trois</h4><h4>Quatre</h4>",
-                 html(corps, styles: styles)
+                 html(body, styles: styles)
   end
 
   test "un style de titre FRANÇAIS est reconnu par son identifiant localisé" do
@@ -52,86 +52,86 @@ class WordImportTest < ActiveSupport::TestCase
   end
 
   test "un style de citation devient un blockquote" do
-    corps = w_p(w_run("On plante."), style: "Quote") + w_p(w_run("On arrose."), style: "IntenseQuote")
-    assert_equal "<blockquote>On plante.</blockquote><blockquote>On arrose.</blockquote>", html(corps)
+    body = w_p(w_run("On plante."), style: "Quote") + w_p(w_run("On arrose."), style: "IntenseQuote")
+    assert_equal "<blockquote>On plante.</blockquote><blockquote>On arrose.</blockquote>", html(body)
   end
 
   # ── Habits de texte ────────────────────────────────────────────────────────
 
   test "gras, italique et barré sortent en strong, em et del" do
-    corps = w_p(w_run("un ") + w_run("gras", "b") + w_run(" un ") + w_run("italique", "i") +
+    body = w_p(w_run("un ") + w_run("gras", "b") + w_run(" un ") + w_run("italique", "i") +
                 w_run(" un ") + w_run("barré", "strike") + w_run(" un ") + w_run("double", "dstrike"))
     assert_equal "<p>un <strong>gras</strong> un <em>italique</em> un <del>barré</del> un <del>double</del></p>",
-                 html(corps)
+                 html(body)
   end
 
   test "le souligné et le surlignage sont abandonnés — le texte reste" do
-    corps = w_p(w_run("souligné", "u") + w_run(" et ") + w_run("surligné", "highlight"))
-    assert_equal "<p>souligné et surligné</p>", html(corps)
+    body = w_p(w_run("souligné", "u") + w_run(" et ") + w_run("surligné", "highlight"))
+    assert_equal "<p>souligné et surligné</p>", html(body)
   end
 
   test "les runs adjacents de même habit fusionnent" do
     # Word découpe volontiers une phrase en cinq runs identiques : cinq
     # <strong> collés ne ressemblent pas à ce que Lexxy écrit.
-    corps = w_p(w_run("Par", "b") + w_run("celle", "b") + w_run(" sud"))
-    assert_equal "<p><strong>Parcelle</strong> sud</p>", html(corps)
+    body = w_p(w_run("Par", "b") + w_run("celle", "b") + w_run(" sud"))
+    assert_equal "<p><strong>Parcelle</strong> sud</p>", html(body)
   end
 
   test "une espace seule entre deux runs n'est pas avalée" do
-    corps = w_p(w_run("gras", "b") + w_run(" ") + w_run("italique", "i"))
-    assert_equal "<p><strong>gras</strong> <em>italique</em></p>", html(corps)
+    body = w_p(w_run("gras", "b") + w_run(" ") + w_run("italique", "i"))
+    assert_equal "<p><strong>gras</strong> <em>italique</em></p>", html(body)
   end
 
   test "w:br devient un br, la tabulation une espace, xml:space preserve est respecté" do
-    corps = "<w:p><w:r><w:t xml:space=\"preserve\">avant </w:t><w:br/><w:t>après</w:t><w:tab/><w:t>tabulé</w:t></w:r></w:p>"
-    assert_equal "<p>avant <br>après tabulé</p>", html(corps)
+    body = "<w:p><w:r><w:t xml:space=\"preserve\">avant </w:t><w:br/><w:t>après</w:t><w:tab/><w:t>tabulé</w:t></w:r></w:p>"
+    assert_equal "<p>avant <br>après tabulé</p>", html(body)
   end
 
   test "un w:val désactivant ne met pas le texte en gras" do
-    corps = "<w:p><w:r><w:rPr><w:b w:val=\"0\"/></w:rPr><w:t>ordinaire</w:t></w:r></w:p>"
-    assert_equal "<p>ordinaire</p>", html(corps)
+    body = "<w:p><w:r><w:rPr><w:b w:val=\"0\"/></w:rPr><w:t>ordinaire</w:t></w:r></w:p>"
+    assert_equal "<p>ordinaire</p>", html(body)
   end
 
   # ── Liens ──────────────────────────────────────────────────────────────────
 
   test "un hyperlink r:id devient un a href résolu par les rels" do
-    corps = w_p(%(<w:hyperlink r:id="rId9">#{w_run("le devis")}</w:hyperlink>))
+    body = w_p(%(<w:hyperlink r:id="rId9">#{w_run("le devis")}</w:hyperlink>))
     assert_equal %(<p><a href="https://semisto.org/devis">le devis</a></p>),
-                 html(corps, rels: w_rels("rId9" => "https://semisto.org/devis"))
+                 html(body, rels: w_rels("rId9" => "https://semisto.org/devis"))
   end
 
   test "une ancre interne au document reste du texte simple" do
-    corps = w_p(%(<w:hyperlink w:anchor="_Toc12">#{w_run("voir plus haut")}</w:hyperlink>))
-    assert_equal "<p>voir plus haut</p>", html(corps)
+    body = w_p(%(<w:hyperlink w:anchor="_Toc12">#{w_run("voir plus haut")}</w:hyperlink>))
+    assert_equal "<p>voir plus haut</p>", html(body)
   end
 
   test "un lien vers autre chose que http ou mailto reste du texte simple" do
-    corps = w_p(%(<w:hyperlink r:id="rId9">#{w_run("un fichier")}</w:hyperlink>))
-    assert_equal "<p>un fichier</p>", html(corps, rels: w_rels("rId9" => "file:///Users/maëlle/secret.txt"))
+    body = w_p(%(<w:hyperlink r:id="rId9">#{w_run("un fichier")}</w:hyperlink>))
+    assert_equal "<p>un fichier</p>", html(body, rels: w_rels("rId9" => "file:///Users/maëlle/secret.txt"))
   end
 
   # ── Listes ─────────────────────────────────────────────────────────────────
 
   test "une liste à puces devient un ul, une liste numérotée un ol" do
-    corps = w_p(w_run("un"), num: 1) + w_p(w_run("deux"), num: 1) + w_p(w_run("premier"), num: 2)
-    sortie = html(corps, numbering: w_numbering("1" => %w[bullet], "2" => %w[decimal]))
-    assert_equal "<ul><li>un</li><li>deux</li></ul><ol><li>premier</li></ol>", sortie.gsub("\n", "")
+    body = w_p(w_run("un"), num: 1) + w_p(w_run("deux"), num: 1) + w_p(w_run("premier"), num: 2)
+    output = html(body, numbering: w_numbering("1" => %w[bullet], "2" => %w[decimal]))
+    assert_equal "<ul><li>un</li><li>deux</li></ul><ol><li>premier</li></ol>", output.gsub("\n", "")
   end
 
   test "les items s'imbriquent selon w:ilvl" do
-    corps = w_p(w_run("racine"), num: 1, ilvl: 0) +
+    body = w_p(w_run("racine"), num: 1, ilvl: 0) +
             w_p(w_run("enfant"), num: 1, ilvl: 1) +
             w_p(w_run("petit-enfant"), num: 1, ilvl: 2) +
             w_p(w_run("racine 2"), num: 1, ilvl: 0)
-    sortie = html(corps, numbering: w_numbering("1" => %w[bullet bullet bullet])).gsub("\n", "")
-    assert_equal "<ul><li>racine<ul><li>enfant<ul><li>petit-enfant</li></ul></li></ul></li><li>racine 2</li></ul>", sortie
+    output = html(body, numbering: w_numbering("1" => %w[bullet bullet bullet])).gsub("\n", "")
+    assert_equal "<ul><li>racine<ul><li>enfant<ul><li>petit-enfant</li></ul></li></ul></li><li>racine 2</li></ul>", output
   end
 
   test "des listes adjacentes de même nature fusionnent, un changement de nature en ouvre une autre" do
-    corps = w_p(w_run("a"), num: 1) + w_p(w_run("b"), num: 1) +
+    body = w_p(w_run("a"), num: 1) + w_p(w_run("b"), num: 1) +
             w_p(w_run("1"), num: 2) + w_p(w_run("2"), num: 2)
-    sortie = html(corps, numbering: w_numbering("1" => %w[bullet], "2" => %w[lowerLetter])).gsub("\n", "")
-    assert_equal "<ul><li>a</li><li>b</li></ul><ol><li>1</li><li>2</li></ol>", sortie
+    output = html(body, numbering: w_numbering("1" => %w[bullet], "2" => %w[lowerLetter])).gsub("\n", "")
+    assert_equal "<ul><li>a</li><li>b</li></ul><ol><li>1</li><li>2</li></ol>", output
   end
 
   test "sans numbering.xml une liste retombe sur la puce plutôt que d'échouer" do
@@ -141,50 +141,50 @@ class WordImportTest < ActiveSupport::TestCase
   # ── Tableaux, images, révisions ────────────────────────────────────────────
 
   test "un tableau est aplati — une ligne, un p, cellules jointes par un point médian" do
-    corps = "<w:tbl><w:tr><w:tc>#{w_p(w_run('Poste'))}</w:tc><w:tc>#{w_p(w_run('Prix'))}</w:tc></w:tr>" \
+    body = "<w:tbl><w:tr><w:tc>#{w_p(w_run('Poste'))}</w:tc><w:tc>#{w_p(w_run('Prix'))}</w:tc></w:tr>" \
             "<w:tr><w:tc>#{w_p(w_run('Bâche'))}</w:tc><w:tc>#{w_p(w_run('1 900 €'))}</w:tc></w:tr></w:tbl>"
-    assert_equal "<p>Poste · Prix</p><p>Bâche · 1 900 €</p>", html(corps)
+    assert_equal "<p>Poste · Prix</p><p>Bâche · 1 900 €</p>", html(body)
   end
 
   test "les images sont ignorées, comptées, et le texte autour reste" do
-    corps = w_p(%(<w:r><w:drawing/></w:r>) + w_run("la légende")) +
+    body = w_p(%(<w:r><w:drawing/></w:r>) + w_run("la légende")) +
             w_p(%(<w:r><w:pict/></w:r>) + w_run("une autre"))
-    document = convertir(corps)
+    document = convertir(body)
     assert_equal "<p>la légende</p><p>une autre</p>", document.to_html
     assert_equal [ { key: "images_ignored", count: 2 } ], document.warnings
   end
 
   test "w:ins entre, w:del sort" do
-    corps = w_p(%(<w:ins>#{w_run("gardé")}</w:ins><w:del><w:r><w:delText>jeté</w:delText></w:r></w:del>))
-    assert_equal "<p>gardé</p>", html(corps)
+    body = w_p(%(<w:ins>#{w_run("gardé")}</w:ins><w:del><w:r><w:delText>jeté</w:delText></w:r></w:del>))
+    assert_equal "<p>gardé</p>", html(body)
   end
 
   # ── Blancs, encodage, sûreté ───────────────────────────────────────────────
 
   test "les paragraphes vides consécutifs sont réduits à un seul, ceux des bords tombent" do
-    corps = w_p("") + w_p(w_run("un")) + w_p("") + w_p("") + w_p("") + w_p(w_run("deux")) + w_p("")
-    assert_equal "<p>un</p><p></p><p>deux</p>", html(corps)
+    body = w_p("") + w_p(w_run("un")) + w_p("") + w_p("") + w_p("") + w_p(w_run("deux")) + w_p("")
+    assert_equal "<p>un</p><p></p><p>deux</p>", html(body)
   end
 
   test "l'UTF-8 et les guillemets typographiques traversent intacts" do
-    corps = w_p(w_run("« Où l'on plante — à 1 900 €, ça passe. »"))
-    assert_includes html(corps), "« Où l'on plante — à 1 900 €, ça passe. »"
+    body = w_p(w_run("« Où l'on plante — à 1 900 €, ça passe. »"))
+    assert_includes html(body), "« Où l'on plante — à 1 900 €, ça passe. »"
   end
 
   test "le HTML est déjà sanitisé : un second passage ne change rien" do
-    corps = w_p(w_run("Réunion"), style: "Titre1") + w_p(w_run("gras", "b")) +
+    body = w_p(w_run("Réunion"), style: "Titre1") + w_p(w_run("gras", "b")) +
             w_p(w_run("un"), num: 1) + w_p(w_run("cité"), style: "Quote")
-    sortie = html(corps, numbering: w_numbering("1" => %w[bullet]))
-    assert_equal sortie, WordImport.sanitiser(sortie)
+    output = html(body, numbering: w_numbering("1" => %w[bullet]))
+    assert_equal output, WordImport.sanitiser(output)
   end
 
   test "une injection dans le texte d'un run sort échappée, jamais en balise" do
-    corps = w_p(w_run("<script>alert(1)</script>")) +
+    body = w_p(w_run("<script>alert(1)</script>")) +
             w_p(%(<w:hyperlink r:id="rId1">#{w_run('clique')}</w:hyperlink>))
-    sortie = html(corps, rels: w_rels("rId1" => "javascript:alert(1)"))
-    assert_not_includes sortie, "<script"
-    assert_not_includes sortie, "javascript:"
-    assert_includes sortie, "&lt;script&gt;"
+    output = html(body, rels: w_rels("rId1" => "javascript:alert(1)"))
+    assert_not_includes output, "<script"
+    assert_not_includes output, "javascript:"
+    assert_includes output, "&lt;script&gt;"
   end
 
   # ── Refus nommés ───────────────────────────────────────────────────────────
@@ -194,13 +194,13 @@ class WordImportTest < ActiveSupport::TestCase
   end
 
   test "un zip sans word/document.xml est illisible" do
-    octets = zipper("[Content_Types].xml" => CONTENT_TYPES, "_rels/.rels" => PACKAGE_RELS)
-    assert_raises(WordImport::Unreadable) { WordImport.new(octets) }
+    bytes = zipper("[Content_Types].xml" => CONTENT_TYPES, "_rels/.rels" => PACKAGE_RELS)
+    assert_raises(WordImport::Unreadable) { WordImport.new(bytes) }
   end
 
   test "un XML cassé est illisible — jamais un arbre inventé" do
-    casse = %(<?xml version="1.0"?><w:document #{WordImportTestHelper::W}><w:body><w:p><w:r>)
-    assert_raises(WordImport::Unreadable) { WordImport.new(build_docx(nil, document: casse)) }
+    broken = %(<?xml version="1.0"?><w:document #{WordImportTestHelper::W}><w:body><w:p><w:r>)
+    assert_raises(WordImport::Unreadable) { WordImport.new(build_docx(nil, document: broken)) }
   end
 
   test "un document sans un mot est vide" do
@@ -212,15 +212,15 @@ class WordImportTest < ActiveSupport::TestCase
   end
 
   test "une entrée qui se décompresse au-delà de la borne est refusée (bombe zip)" do
-    gonfle = "<w:t>#{'a' * (WordImport::MAX_UNZIPPED + 10)}</w:t>"
-    octets = build_docx(nil, document: %(<?xml version="1.0"?><w:document #{WordImportTestHelper::W}><w:body><w:p><w:r>#{gonfle}</w:r></w:p></w:body></w:document>))
-    assert_raises(WordImport::Unreadable) { WordImport.new(octets) }
+    inflated = "<w:t>#{'a' * (WordImport::MAX_UNZIPPED + 10)}</w:t>"
+    bytes = build_docx(nil, document: %(<?xml version="1.0"?><w:document #{WordImportTestHelper::W}><w:body><w:p><w:r>#{inflated}</w:r></w:p></w:body></w:document>))
+    assert_raises(WordImport::Unreadable) { WordImport.new(bytes) }
   end
 
   # ── La porte des contrôleurs : lire! valide avant de lire ───────────────────
 
-  def televerse(chemin, type: WordImport::CONTENT_TYPE)
-    Rack::Test::UploadedFile.new(Rails.root.join(chemin), type)
+  def televerse(path, type: WordImport::CONTENT_TYPE)
+    Rack::Test::UploadedFile.new(Rails.root.join(path), type)
   end
 
   test "lire! refuse l'absence de fichier, le mauvais type et le trop-lourd" do
@@ -228,7 +228,7 @@ class WordImportTest < ActiveSupport::TestCase
     assert_raises(WordImport::MissingFile) { WordImport.lire!("") }
     assert_raises(WordImport::UnsupportedFile) { WordImport.lire!(televerse("test/fixtures/files/notes-reunion.html", type: "text/html")) }
 
-    stub_singleton(WordImport, :taille, ->(_fichier) { WordImport::MAX_BYTES + 1 }) do
+    stub_singleton(WordImport, :taille, ->(_file) { WordImport::MAX_BYTES + 1 }) do
       assert_raises(WordImport::TooLarge) { WordImport.lire!(televerse("test/fixtures/files/notes-reunion.docx")) }
     end
   end
@@ -250,16 +250,16 @@ class WordImportTest < ActiveSupport::TestCase
   # ── Les fichiers dorés ─────────────────────────────────────────────────────
 
   test "le fichier doré de textutil rend EXACTEMENT le HTML attendu" do
-    octets = Rails.root.join("test/fixtures/files/notes-reunion.docx").binread
-    attendu = Rails.root.join("test/fixtures/files/notes-reunion.expected.html").read
-    assert_equal attendu, WordImport.new(octets).to_html
+    bytes = Rails.root.join("test/fixtures/files/notes-reunion.docx").binread
+    expected = Rails.root.join("test/fixtures/files/notes-reunion.expected.html").read
+    assert_equal expected, WordImport.new(bytes).to_html
   end
 
   test "le fichier doré aux formes de Word rend EXACTEMENT le HTML attendu" do
-    octets = Rails.root.join("test/fixtures/files/notes-reunion-word.docx").binread
-    attendu = Rails.root.join("test/fixtures/files/notes-reunion-word.expected.html").read
-    document = WordImport.new(octets)
-    assert_equal attendu, document.to_html
+    bytes = Rails.root.join("test/fixtures/files/notes-reunion-word.docx").binread
+    expected = Rails.root.join("test/fixtures/files/notes-reunion-word.expected.html").read
+    document = WordImport.new(bytes)
+    assert_equal expected, document.to_html
     assert_equal [ { key: "images_ignored", count: 1 } ], document.warnings
     # Ce qu'un lecteur veut y reconnaître, nommé plutôt que noyé dans la
     # comparaison : les titres aux crans de Lexxy, les listes imbriquées, le
@@ -273,12 +273,12 @@ class WordImportTest < ActiveSupport::TestCase
   end
 
   test "un second .docx de textutil traverse aussi — accents, guillemets, emphase" do
-    octets = Rails.root.join("test/fixtures/files/notes-brutes.docx").binread
-    sortie = WordImport.new(octets).to_html
-    assert_includes sortie, "Pépinière — bilan d"
-    assert_includes sortie, "« on double la surface d'ombrage l'an prochain »"
-    assert_includes sortie, "<strong>Amelanchier</strong>"
-    assert_includes sortie, "<em>fuite suspectée</em>"
-    assert_not_includes sortie, "<div"
+    bytes = Rails.root.join("test/fixtures/files/notes-brutes.docx").binread
+    output = WordImport.new(bytes).to_html
+    assert_includes output, "Pépinière — bilan d"
+    assert_includes output, "« on double la surface d'ombrage l'an prochain »"
+    assert_includes output, "<strong>Amelanchier</strong>"
+    assert_includes output, "<em>fuite suspectée</em>"
+    assert_not_includes output, "<div"
   end
 end

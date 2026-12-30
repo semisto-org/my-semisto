@@ -58,8 +58,8 @@ class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
     entry = ScheduleEntry.create!(starts_at: 3.days.from_now, meeting_type: type)
     connecter @admin
     get "/api/v1/my/hub/settings/meeting-types"
-    ligne = JSON.parse(response.body)["hub_reglages_types_reunion"]["types"].find { |t| t["id"] == type.id }
-    assert_equal 1, ligne["reunions"], "l'écran dit combien de réunions portent le type"
+    row = JSON.parse(response.body)["hub_reglages_types_reunion"]["types"].find { |t| t["id"] == type.id }
+    assert_equal 1, row["reunions"], "l'écran dit combien de réunions portent le type"
 
     delete hub_settings_meeting_type_path(type)
     assert_redirected_to hub_settings_meeting_types_path
@@ -80,10 +80,10 @@ class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
   end
 
   test "un type d'un autre hub est un 404" do
-    intrus = hubs(:catalunya).meeting_types.create!(name: "Mañana")
+    intruder = hubs(:catalunya).meeting_types.create!(name: "Mañana")
     connecter @admin
-    delete hub_settings_meeting_type_path(intrus)
+    delete hub_settings_meeting_type_path(intruder)
     assert_response :not_found
-    assert MeetingType.exists?(intrus.id)
+    assert MeetingType.exists?(intruder.id)
   end
 end

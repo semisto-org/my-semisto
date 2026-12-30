@@ -22,8 +22,8 @@ class FormulaireInscriptionV2Test < ApplicationSystemTestCase
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
   end
 
-  def ecrire_dans_react(champ, texte)
-    page.execute_script(<<~JS, champ, texte)
+  def ecrire_dans_react(field, text)
+    page.execute_script(<<~JS, field, text)
       const [champ, valeur] = arguments
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(champ), "value").set
       setter.call(champ, valeur)
@@ -39,8 +39,8 @@ class FormulaireInscriptionV2Test < ApplicationSystemTestCase
     bascule_sur_le_hub!
     en_mobile(largeur: 390, hauteur: 800) do
       visit editeur
-      titre = find("[data-testid=form-builder-title]", wait: ATTENTE_SERVEUR)
-      ecrire_dans_react(titre, "Plantons ensemble")
+      title = find("[data-testid=form-builder-title]", wait: ATTENTE_SERVEUR)
+      ecrire_dans_react(title, "Plantons ensemble")
       js_click("[data-testid=form-builder-add-short_text]")
       ecrire_dans_react(all("[data-testid=form-builder-label]", minimum: 1).last, "Allergies")
       js_click("[data-testid=form-builder-add-dropdown]")
@@ -69,13 +69,13 @@ class FormulaireInscriptionV2Test < ApplicationSystemTestCase
                   "help" => "", "required" => true, "options" => [ "Oui" ] } ])
     sign_in_as @moi
     bascule_sur_le_hub!
-    verifier = lambda do |largeur|
+    check = lambda do |width|
       visit editeur
       assert_selector "[data-testid=form-builder-field]", count: 1, wait: ATTENTE_SERVEUR
-      assert_not deborde?, "l'éditeur déborde à #{largeur} px"
+      assert_not deborde?, "l'éditeur déborde à #{width} px"
     end
     page.current_window.resize_to(1280, 900)
-    verifier.call(1280)
-    [ 390, 320 ].each { |l| en_mobile(largeur: l, hauteur: 700) { verifier.call(l) } }
+    check.call(1280)
+    [ 390, 320 ].each { |l| en_mobile(largeur: l, hauteur: 700) { check.call(l) } }
   end
 end

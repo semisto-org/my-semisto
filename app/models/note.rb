@@ -69,16 +69,16 @@ class Note < ApplicationRecord
   LEXXY_HIGHLIGHT = "lexxy-content__highlight".freeze
 
   def editable_in_app?
-    contenu = body&.body
-    return true if contenu.nil?
+    content = body&.body
+    return true if content.nil?
 
-    fragment = Nokogiri::HTML5.fragment(contenu.to_html.to_s)
+    fragment = Nokogiri::HTML5.fragment(content.to_html.to_s)
     return false if CorpsRicheAvecPieces.piece_perdue?(fragment)
 
     # Un bloc gardé intact (`BlocsGardes` : vidéo, cadre intégré…) et ce qu'il contient
     # reviennent tels que stockés : l'éditeur n'y touche pas.
     fragment.css("*").reject { _1.name == ActionText::Attachment.tag_name || EditeurRiche::REFUSEES.include?(_1.name) || BlocsGardes.dans_un_bloc?(_1) }
-            .all? { |element| editor_keeps?(element) }
+            .all? { |item| editor_keeps?(item) }
   end
 
   def display_title
@@ -99,47 +99,47 @@ class Note < ApplicationRecord
 
   private
 
-  def editor_keeps?(element)
-    return false unless EDITOR_TAGS.include?(element.name)
+  def editor_keeps?(item)
+    return false unless EDITOR_TAGS.include?(item.name)
 
-    names = element.attribute_nodes.map(&:name)
-    names -= [ "class" ] if visual_class_only?(element)
-    case element.name
-    when "a" then names == [ "href" ] && element["href"].match?(SAFE_HREF)
-    when "ul" then names.empty? || (names == [ "__lexicallisttype" ] && element["__lexicallisttype"] == "check")
-    when "li" then checkbox?(element, names)
-    when "mark" then mark_keeps?(element, names)
-    when "figure" then names == [ "class" ] && element["class"].to_s.split == [ LEXXY_TABLE_WRAPPER ] && element.at_css("table").present?
-    when "span" then names == [ "class" ] && element["class"].to_s.split == [ LEXXY_HIGHLIGHT ] && element.parent&.name == "mark"
-    when "td", "th" then (names - %w[colspan rowspan]).empty? && %w[colspan rowspan].all? { element[_1].nil? || element[_1].match?(/\A\d{1,3}\z/) }
+    names = item.attribute_nodes.map(&:name)
+    names -= [ "class" ] if visual_class_only?(item)
+    case item.name
+    when "a" then names == [ "href" ] && item["href"].match?(SAFE_HREF)
+    when "ul" then names.empty? || (names == [ "__lexicallisttype" ] && item["__lexicallisttype"] == "check")
+    when "li" then checkbox?(item, names)
+    when "mark" then mark_keeps?(item, names)
+    when "figure" then names == [ "class" ] && item["class"].to_s.split == [ LEXXY_TABLE_WRAPPER ] && item.at_css("table").present?
+    when "span" then names == [ "class" ] && item["class"].to_s.split == [ LEXXY_HIGHLIGHT ] && item.parent&.name == "mark"
+    when "td", "th" then (names - %w[colspan rowspan]).empty? && %w[colspan rowspan].all? { item[_1].nil? || item[_1].match?(/\A\d{1,3}\z/) }
     else names.empty?
     end
   end
 
   # `li role="checkbox" aria-checked="true|false"` : une case à cocher, telle que
   # Lexical la sérialise (`tabindex="-1"` en plus, dans un `ul __lexicallisttype="check"`).
-  def checkbox?(element, names)
+  def checkbox?(item, names)
     # Lexxy numérote chaque ligne (`value="n"`) : l'éditeur de l'app la renumérote, sans perte.
-    names -= [ "value" ] if element["value"].to_s.match?(/\A\d{1,4}\z/)
+    names -= [ "value" ] if item["value"].to_s.match?(/\A\d{1,4}\z/)
     return true if names.empty?
 
-    names -= [ "tabindex" ] if element["tabindex"] == "-1"
-    names.sort == %w[aria-checked role] && element["role"] == "checkbox" && %w[true false].include?(element["aria-checked"])
+    names -= [ "tabindex" ] if item["tabindex"] == "-1"
+    names.sort == %w[aria-checked role] && item["role"] == "checkbox" && %w[true false].include?(item["aria-checked"])
   end
 
-  def mark_keeps?(element, names)
+  def mark_keeps?(item, names)
     return false unless (names - %w[style class]).empty?
-    return false if names.include?("class") && element["class"].to_s.split != [ "lexxy-content__highlight" ]
+    return false if names.include?("class") && item["class"].to_s.split != [ "lexxy-content__highlight" ]
 
-    !names.include?("style") || element["style"].to_s.match?(SAFE_STYLE)
+    !names.include?("style") || item["style"].to_s.match?(SAFE_STYLE)
   end
 
-  def visual_class_only?(element)
-    tokens = element["class"].to_s.split
+  def visual_class_only?(item)
+    tokens = item["class"].to_s.split
     return false if tokens.empty?
     return true if tokens.all? { |token| LEXXY_VISUAL_CLASSES.include?(token) }
 
     # Un tableau de Lexxy : ses classes de thème ne font que dessiner la grille.
-    TABLE_TAGS.include?(element.name) && tokens.all? { |token| token.start_with?("lexxy-") }
+    TABLE_TAGS.include?(item.name) && tokens.all? { |token| token.start_with?("lexxy-") }
   end
 end

@@ -44,8 +44,8 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   # `pousse` pixels. Retourne la visibilité RÉELLE de la cible au moment du
   # lâcher — c'est ce qui prouve qu'une cible révélée pendant le seul glissement
   # l'était bien.
-  def glisser(de, vers, pousse: 0)
-    page.execute_script(<<~JS, find(de), vers, pousse)
+  def glisser(de, to, pousse: 0)
+    page.execute_script(<<~JS, find(de), to, pousse)
       const from = arguments[0], pousse = arguments[2]
       const dt = new DataTransfer()
       const depart = from.getBoundingClientRect()
@@ -95,11 +95,11 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   end
 
   test "un dossier se range dans un autre dossier" do
-    autre = item!(Vault.new, "Photos")
+    other = item!(Vault.new, "Photos")
     visit vault_path(@vault, ancienne: 1)
 
-    glisser ligne(autre), ligne(@dossier)
-    assert_eventually(@dossier.id) { autre.reload.parent_id }
+    glisser ligne(other), ligne(@dossier)
+    assert_eventually(@dossier.id) { other.reload.parent_id }
   end
 
   # ISC-1108 — le retour visuel pendant le geste, arrêté AU MILIEU : on part et
@@ -122,7 +122,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   # (b) ISC-1107 — « Remonter dans … » : invisible au repos, révélée pendant le
   # seul glissement, et elle remonte l'élément d'un niveau.
   test "dans un sous-dossier, la cible « Remonter dans … » sort le temps du geste" do
-    dedans = Recording.compose!(bucket: @project, creator: @user, parent: @dossier,
+    inside = Recording.compose!(bucket: @project, creator: @user, parent: @dossier,
                                 recordable: Document.new, title: "Devis clôture")
     visit vault_path(@dossier, ancienne: 1)
 
@@ -131,19 +131,19 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     zone = find("[data-testid=vault-move-up-dropzone]", visible: :all)
     assert_equal I18n.t("ui.docs_move_up_to", dossier: @vault.title), zone.text(:all).squish
 
-    assert glisser(ligne(dedans), "[data-testid=vault-move-up-dropzone]"),
+    assert glisser(ligne(inside), "[data-testid=vault-move-up-dropzone]"),
            "la cible « Remonter dans … » devrait être révélée pendant le glissement"
-    assert_eventually(@vault.id) { dedans.reload.parent_id }
+    assert_eventually(@vault.id) { inside.reload.parent_id }
   end
 
   # La même cible, ARRÊTÉE pendant qu'elle est révélée — c'est la capture qui la
   # montre, puisqu'au repos elle n'existe pas.
   test "la cible « Remonter dans … » se voit, allumée, pendant le geste" do
-    dedans = Recording.compose!(bucket: @project, creator: @user, parent: @dossier,
+    inside = Recording.compose!(bucket: @project, creator: @user, parent: @dossier,
                                 recordable: Document.new, title: "Devis clôture")
     visit vault_path(@dossier, ancienne: 1)
 
-    page.execute_script(<<~JS, find(ligne(dedans)))
+    page.execute_script(<<~JS, find(ligne(inside)))
       const from = arguments[0]
       const dt = new DataTransfer()
       const depart = from.getBoundingClientRect()
@@ -197,17 +197,17 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   end
 
   private
-    def item!(recordable, titre)
-      Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: recordable, title: titre)
+    def item!(recordable, title)
+      Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: recordable, title: title)
     end
 
     # Desktop 1440 et mobile 390 — les deux largeurs que la PR doit montrer.
-    def capture_ecran(nom)
-      dossier = Rails.root.join("tmp", "screenshots")
-      FileUtils.mkdir_p(dossier)
-      { "desktop" => [ 1440, 900 ], "mobile" => [ 390, 844 ] }.each do |label, taille|
-        page.driver.browser.manage.window.resize_to(*taille)
-        page.save_screenshot(dossier.join("#{nom}-#{label}.png").to_s)
+    def capture_ecran(name)
+      folder = Rails.root.join("tmp", "screenshots")
+      FileUtils.mkdir_p(folder)
+      { "desktop" => [ 1440, 900 ], "mobile" => [ 390, 844 ] }.each do |label, size|
+        page.driver.browser.manage.window.resize_to(*size)
+        page.save_screenshot(folder.join("#{name}-#{label}.png").to_s)
       end
       page.driver.browser.manage.window.resize_to(1440, 900)
     end

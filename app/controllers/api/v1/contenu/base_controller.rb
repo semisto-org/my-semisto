@@ -26,8 +26,8 @@ module Api
         #   · un outil éteint par le hub (#1025) n'a plus de porte, ici non plus.
         def recording_of!(types, id)
           recording = openable_recordings.where(recordable_type: Array(types).map(&:to_s)).find(id)
-          eteints = Tool.disabled_kinds_for(Current.hub)
-          raise ActiveRecord::RecordNotFound if eteints.any? && eteints.include?(recording.tool_kind)
+          off = Tool.disabled_kinds_for(Current.hub)
+          raise ActiveRecord::RecordNotFound if off.any? && off.include?(recording.tool_kind)
 
           recording
         end
@@ -35,8 +35,8 @@ module Api
         # Les ANNEXES d'un recording qui n'incluent pas `ProjectWriteGuarded`
         # (catégories, opt-outs, liens publics…) n'ont pas de garde au modèle :
         # l'écriture se demande ici, avec le même refus (403 `read_only_project`).
-        def exiger_ecriture!(projet)
-          raise Project::ReadOnlyAccess, projet unless projet&.writable_by?(Current.user)
+        def exiger_ecriture!(project)
+          raise Project::ReadOnlyAccess, project unless project&.writable_by?(Current.user)
         end
 
         def render_recording(recording, status: :ok)

@@ -28,18 +28,18 @@ class LienV2Test < ActiveSupport::TestCase
 
   def recording(type, id:, parent: nil, recordable: nil, bucket: PROJET)
     # `recordable: nil` remettrait `recordable_type` à nil : on ne le passe qu'avec un objet.
-    attributs = { id: id, bucket: bucket, recordable_type: type, parent: parent }
-    attributs[:recordable] = recordable if recordable
-    Recording.new(attributs)
+    attributes = { id: id, bucket: bucket, recordable_type: type, parent: parent }
+    attributes[:recordable] = recordable if recordable
+    Recording.new(attributes)
   end
 
   # Un exemplaire en mémoire de chaque type de la table.
   def exemplaires
     todoset = recording("Todoset", id: 20)
-    liste = recording("Todolist", id: 21, parent: todoset, recordable: Todolist.new(loose: false))
-    tableau_retro = recording("RetrospectiveBoard", id: 31)
-    retro = recording("Retrospective", id: 30, parent: tableau_retro)
-    liste_academy = recording("ParticipantList", id: 90, bucket: ACTIVITE)
+    list = recording("Todolist", id: 21, parent: todoset, recordable: Todolist.new(loose: false))
+    retro_table = recording("RetrospectiveBoard", id: 31)
+    retro = recording("Retrospective", id: 30, parent: retro_table)
+    academy_list = recording("ParticipantList", id: 90, bucket: ACTIVITE)
     message = recording("Message", id: 10)
     {
       "Message" => message,
@@ -48,12 +48,12 @@ class LienV2Test < ActiveSupport::TestCase
       "Upload" => recording("Upload", id: 13),
       "CloudLink" => recording("CloudLink", id: 14),
       "Vault" => recording("Vault", id: 15),
-      "Todo" => recording("Todo", id: 22, parent: liste),
-      "Todolist" => liste,
+      "Todo" => recording("Todo", id: 22, parent: list),
+      "Todolist" => list,
       "Todoset" => todoset,
       "ScheduleEntry" => recording("ScheduleEntry", id: 16),
       "Retrospective" => retro,
-      "RetrospectiveBoard" => tableau_retro,
+      "RetrospectiveBoard" => retro_table,
       "RetroNote" => recording("RetroNote", id: 32, parent: retro, recordable: RetroNote.new(kind: "keep")),
       "Inbox" => recording("Inbox", id: 17),
       "InboxForward" => recording("InboxForward", id: 18),
@@ -67,13 +67,13 @@ class LienV2Test < ActiveSupport::TestCase
       "Campfire" => recording("Campfire", id: 70),
       "HillChartSnapshot" => recording("HillChartSnapshot", id: 80, parent: todoset),
       "Answer" => recording("Answer", id: 52, parent: recording("Question", id: 51)),
-      "TodoGroup" => recording("TodoGroup", id: 23, parent: liste),
+      "TodoGroup" => recording("TodoGroup", id: 23, parent: list),
       "Comment" => recording("Comment", id: 24, parent: message),
       "Contact" => recording("Contact", id: 25, recordable: Contact.new(id: 99)),
-      "ParticipantList" => liste_academy,
-      "Participant" => recording("Participant", id: 91, parent: liste_academy, bucket: ACTIVITE),
-      "ParticipantCategory" => recording("ParticipantCategory", id: 92, parent: liste_academy, bucket: ACTIVITE),
-      "TrainingPack" => recording("TrainingPack", id: 93, parent: liste_academy, bucket: ACTIVITE)
+      "ParticipantList" => academy_list,
+      "Participant" => recording("Participant", id: 91, parent: academy_list, bucket: ACTIVITE),
+      "ParticipantCategory" => recording("ParticipantCategory", id: 92, parent: academy_list, bucket: ACTIVITE),
+      "TrainingPack" => recording("TrainingPack", id: 93, parent: academy_list, bucket: ACTIVITE)
     }
   end
 
@@ -81,21 +81,21 @@ class LienV2Test < ActiveSupport::TestCase
   # deviennent des motifs, comme les lit React Router.
   def routes_react
     source = File.read(Rails.root.join("frontend/src/app/App.tsx"))
-    source.scan(/path:\s*"([^"]+)"/).flatten.map do |chemin|
-      motif = chemin.split("/").map do |segment|
+    source.scan(/path:\s*"([^"]+)"/).flatten.map do |path|
+      reason = path.split("/").map do |segment|
         if segment.start_with?(":") && segment.end_with?("?") then "(?:/[^/]+)?"
         elsif segment.start_with?(":") then "/[^/]+"
         else "/#{Regexp.escape(segment)}"
         end
       end.join
-      Regexp.new("\\A#{motif}\\z")
+      Regexp.new("\\A#{reason}\\z")
     end
   end
 
   test "la table couvre exactement les types de la table des liens profonds : écran React ou raison écrite" do
     classes = LienV2::CHEMINS.keys + LienV2::SANS_ECRAN.keys
-    manquants = EverythingHelper::DEEP_LINKED_TYPES.keys - classes
-    assert_empty manquants, "types à page v1 sans écran React ni raison : #{manquants.join(', ')}. " \
+    missing = EverythingHelper::DEEP_LINKED_TYPES.keys - classes
+    assert_empty missing, "types à page v1 sans écran React ni raison : #{missing.join(', ')}. " \
                             "Ajoute-les à LienV2::CHEMINS (écran React) ou LienV2::SANS_ECRAN (raison)."
     assert_empty LienV2::CHEMINS.keys & LienV2::SANS_ECRAN.keys, "un type ne peut pas être des deux côtés"
     assert_empty classes - Recording.recordable_types, "types inconnus de Recording"
@@ -109,16 +109,16 @@ class LienV2Test < ActiveSupport::TestCase
   test "chaque type mène à une route qui existe dans l'app React" do
     routes = routes_react
     exemplaires.each do |type, recording|
-      chemin = LienV2.app_path(recording)
-      assert chemin, "#{type} : pas de chemin React"
-      sans_requete = chemin.split(/[?#]/).first
-      assert routes.any? { _1.match?(sans_requete) }, "#{type} : #{chemin} ne correspond à aucune route de App.tsx"
-      assert_equal "/app#{chemin}", LienV2.app_url_path(recording)
+      path = LienV2.app_path(recording)
+      assert path, "#{type} : pas de chemin React"
+      without_query = path.split(/[?#]/).first
+      assert routes.any? { _1.match?(without_query) }, "#{type} : #{path} ne correspond à aucune route de App.tsx"
+      assert_equal "/app#{path}", LienV2.app_url_path(recording)
     end
   end
 
   test "les chemins attendus, type par type" do
-    attendus = {
+    expected = {
       "Message" => "/projects/7/messages/10", "MessageBoard" => "/projects/7/messages?board=11",
       "Document" => "/projects/7/documents/document/12", "Upload" => "/projects/7/documents/file/13",
       "CloudLink" => "/projects/7/documents/link/14", "Vault" => "/projects/7/documents/15",
@@ -137,7 +137,7 @@ class LienV2Test < ActiveSupport::TestCase
       "ParticipantList" => "/academy/sessions/90", "Participant" => "/academy/sessions/90",
       "ParticipantCategory" => "/academy/sessions/90", "TrainingPack" => "/academy/sessions/90"
     }
-    exemplaires.each { |type, recording| assert_equal attendus.fetch(type), LienV2.app_path(recording), type }
+    exemplaires.each { |type, recording| assert_equal expected.fetch(type), LienV2.app_path(recording), type }
   end
 
   test "un type sans écran React garde sa v1 : nil" do
@@ -147,36 +147,36 @@ class LienV2Test < ActiveSupport::TestCase
   end
 
   test "un commentaire s'ouvre dans le fil de ce qu'il commente ; sans écran React pour la cible : v1" do
-    sans_ecran = recording("Palette", id: 97)
-    assert_nil LienV2.app_path(recording("Comment", id: 98, parent: sans_ecran))
-    deja_ancre = recording("Comment", id: 99, parent: recording("Comment", id: 24, parent: recording("Message", id: 10)))
-    assert_nil LienV2.app_path(deja_ancre), "une ancre n'en porte pas une seconde"
+    without_screen = recording("Palette", id: 97)
+    assert_nil LienV2.app_path(recording("Comment", id: 98, parent: without_screen))
+    already_anchor = recording("Comment", id: 99, parent: recording("Comment", id: 24, parent: recording("Message", id: 10)))
+    assert_nil LienV2.app_path(already_anchor), "une ancre n'en porte pas une seconde"
   end
 
   test "un commentaire de fiche de contact ouvre l'onglet Commentaires, à son ancre" do
-    fiche = recording("Contact", id: 25, recordable: Contact.new(id: 99))
-    assert_equal "/contacts/99?tab=comments#comment-26", LienV2.app_path(recording("Comment", id: 26, parent: fiche))
+    record = recording("Contact", id: 25, recordable: Contact.new(id: 99))
+    assert_equal "/contacts/99?tab=comments#comment-26", LienV2.app_path(recording("Comment", id: 26, parent: record))
   end
 
   test "Academy : la page de session suit l'outil Formation ; un outil éteint garde la v1" do
-    liste = recording("ParticipantList", id: 90, bucket: ACTIVITE)
-    assert_equal "/academy/sessions/90", LienV2.app_path(liste)
+    list = recording("ParticipantList", id: 90, bucket: ACTIVITE)
+    assert_equal "/academy/sessions/90", LienV2.app_path(list)
     poser_contexte(racines: Set.new)
-    assert_nil LienV2.app_path(liste), "outil éteint"
+    assert_nil LienV2.app_path(list), "outil éteint"
   end
 
   test "un outil Participants d'un projet ordinaire a son écran React : la liste (et ses inscriptions y mènent)" do
-    liste = recording("ParticipantList", id: 90)
-    assert_equal "/projects/7/participants/90", LienV2.app_path(liste)
-    inscription = recording("Participant", id: 91, parent: liste)
+    list = recording("ParticipantList", id: 90)
+    assert_equal "/projects/7/participants/90", LienV2.app_path(list)
+    registration = recording("Participant", id: 91, parent: list)
     # Un élément de l'outil s'ouvre sur sa liste ; la fiche a son adresse propre.
-    assert_equal "/projects/7/participants/90", LienV2.app_path(inscription)
+    assert_equal "/projects/7/participants/90", LienV2.app_path(registration)
   end
 
   test "un outil Participants éteint ou d'un gabarit garde sa page v1" do
-    liste = recording("ParticipantList", id: 90)
+    list = recording("ParticipantList", id: 90)
     poser_contexte(racines: Set.new)
-    assert_nil LienV2.app_path(liste), "outil éteint"
+    assert_nil LienV2.app_path(list), "outil éteint"
     poser_contexte
     assert_nil LienV2.app_path(recording("ParticipantList", id: 90, bucket: Project.new(id: 7, name: "Gabarit", is_template: true)))
   end
@@ -187,8 +187,8 @@ class LienV2Test < ActiveSupport::TestCase
 
   test "une tâche hors todoset, une liste système : pas de page React" do
     assert_nil LienV2.app_path(recording("Todo", id: 22, parent: recording("Card", id: 5)))
-    libre = recording("Todolist", id: 21, parent: recording("Todoset", id: 20), recordable: Todolist.new(loose: true))
-    assert_nil LienV2.app_path(libre)
+    free = recording("Todolist", id: 21, parent: recording("Todoset", id: 20), recordable: Todolist.new(loose: true))
+    assert_nil LienV2.app_path(free)
   end
 
   test "une tâche d'un autre todoset que le lisible, ou sans todoset lisible : v1" do
@@ -207,31 +207,31 @@ class LienV2Test < ActiveSupport::TestCase
   end
 
   test "un document sous un événement ou dans un dossier à la corbeille garde sa v1 (l'écran React répondrait 404)" do
-    evenement = recording("ScheduleEntry", id: 16)
-    page = recording("Document", id: 90, parent: evenement)
+    event = recording("ScheduleEntry", id: 16)
+    page = recording("Document", id: 90, parent: event)
     assert_nil LienV2.app_path(page), "la page d'un événement n'est sous aucun coffre"
 
-    dossier = recording("Vault", id: 91)
-    dossier.status = "trashed"
-    dans_dossier = recording("Document", id: 92, parent: dossier)
-    assert_nil LienV2.app_path(dans_dossier), "dans un dossier à la corbeille"
+    folder = recording("Vault", id: 91)
+    folder.status = "trashed"
+    in_folder = recording("Document", id: 92, parent: folder)
+    assert_nil LienV2.app_path(in_folder), "dans un dossier à la corbeille"
 
-    dossier.status = "active"
-    assert_equal "/projects/7/documents/document/92", LienV2.app_path(dans_dossier)
+    folder.status = "active"
+    assert_equal "/projects/7/documents/document/92", LienV2.app_path(in_folder)
   end
 
   test "un fichier glissé dans un document, ou dans un dossier à la corbeille, garde sa v1 (l'écran React répondrait 404)" do
     document = recording("Document", id: 93)
-    piece = recording("Upload", id: 94, parent: document)
-    assert_nil LienV2.app_path(piece), "une pièce d'un document n'est sous aucun coffre"
+    record = recording("Upload", id: 94, parent: document)
+    assert_nil LienV2.app_path(record), "une pièce d'un document n'est sous aucun coffre"
 
-    dossier = recording("Vault", id: 95)
-    dossier.status = "trashed"
-    dans_dossier = recording("Upload", id: 96, parent: dossier)
-    assert_nil LienV2.app_path(dans_dossier), "dans un dossier à la corbeille"
+    folder = recording("Vault", id: 95)
+    folder.status = "trashed"
+    in_folder = recording("Upload", id: 96, parent: folder)
+    assert_nil LienV2.app_path(in_folder), "dans un dossier à la corbeille"
 
-    dossier.status = "active"
-    assert_equal "/projects/7/documents/file/96", LienV2.app_path(dans_dossier)
+    folder.status = "active"
+    assert_equal "/projects/7/documents/file/96", LienV2.app_path(in_folder)
   end
 
   test "un élément dont le bucket n'est pas un projet n'a pas de lien React" do

@@ -19,9 +19,9 @@ class ApiAcademySessionAnswersTest < ActionDispatch::IntegrationTest
     @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
   end
 
-  def inscrire(prenom, status: "registered", question: QUESTION, reponse: "")
-    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
-    Recording.compose!(bucket: @activity, creator: @user, parent: @list, title: prenom,
+  def inscrire(first_name, status: "registered", question: QUESTION, reponse: "")
+    contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
+    Recording.compose!(bucket: @activity, creator: @user, parent: @list, title: first_name,
                        recordable: Participant.new(contact: contact, status: status, registration_question: question, registration_answer: reponse))
   end
 

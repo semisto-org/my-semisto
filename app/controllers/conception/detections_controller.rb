@@ -75,9 +75,9 @@ module Conception
         # Le rattachement photo↔plant : la photo apparaît sur la fiche du plant,
         # exactement comme un lien posé à la main (ISC-931). C'est ce qui fait
         # qu'on retrouve d'où vient ce plant six mois plus tard.
-        lien = WorksitePhotoLink.new(asset_id: asset_id, subject_recording: marker)
+        link = WorksitePhotoLink.new(asset_id: asset_id, subject_recording: marker)
         Recording.compose!(bucket: design, creator: Current.user, parent: concept,
-                           recordable: lien, title: lien.recording_title)
+                           recordable: link, title: link.recording_title)
         scene.mark_detection_placed!(asset_id: asset_id, index: index, marker_recording_id: marker.id)
       end
       broadcast_conception_change!(design.id)
@@ -95,10 +95,10 @@ module Conception
 
       design = concept.bucket
       scene = concept.recordable
-      deja_en_cours = false
+      already_in_progress = false
       scene.with_lock do
         if scene.detections_batch_running?
-          deja_en_cours = true
+          already_in_progress = true
         else
           job = PlantDetectionBatchJob.new(concept_recording_id: concept.id, actor_id: Current.user.id)
           scene.start_detections_batch!(job_id: job.job_id)
@@ -106,8 +106,8 @@ module Conception
         end
       end
 
-      cle = deja_en_cours ? "conceptio.worksite.detection.batch_already" : "conceptio.worksite.detection.batch_started"
-      redirect_to project_worksite_photos_path(design), status: :see_other, notice: t(cle)
+      key = already_in_progress ? "conceptio.worksite.detection.batch_already" : "conceptio.worksite.detection.batch_started"
+      redirect_to project_worksite_photos_path(design), status: :see_other, notice: t(key)
     end
 
     private
@@ -152,8 +152,8 @@ module Conception
         if scene.album_id.blank? || !client.configured?
           nil
         else
-          medias, = client.album_media(scene.album_id)
-          WorksiteAlbum.new(concept: scene, medias: medias, offset: scene.album_offset,
+          media, = client.album_media(scene.album_id)
+          WorksiteAlbum.new(concept: scene, medias: media, offset: scene.album_offset,
                             positions: scene.album_positions)
         end
       rescue ImmichClient::Error
@@ -181,11 +181,11 @@ module Conception
     # ne se projette pas au sol. On pose donc au point de la photo — et le
     # marqueur reste déplaçable, ce qui est exactement ce que Michael a tranché
     # le 2026-09-19 : « ça suffit, le marqueur reste déplaçable ».
-    def point_for(scene, asset_id, deja_posees = 0)
+    def point_for(scene, asset_id, already_set = 0)
       base = scene.album_position_for(asset_id) || pin_gps(scene, asset_id)
       return nil if base.nil?
 
-      ecarter(scene, base["x"].to_f, base["y"].to_f, deja_posees)
+      ecarter(scene, base["x"].to_f, base["y"].to_f, already_set)
     end
 
     def pin_gps(scene, asset_id)
@@ -200,15 +200,15 @@ module Conception
     ECART_M = 0.5
     PAS_ANGULAIRE = Math::PI / 3
 
-    def ecarter(scene, x, y, rang)
-      return { x: x, y: y } if rang.zero?
+    def ecarter(scene, x, y, rank)
+      return { x: x, y: y } if rank.zero?
 
-      largeur = scene.width_m.to_f
-      hauteur = scene.height_m.to_f
-      return { x: x, y: y } unless largeur.positive? && hauteur.positive?
+      width = scene.width_m.to_f
+      height = scene.height_m.to_f
+      return { x: x, y: y } unless width.positive? && height.positive?
 
-      angle = (rang - 1) * PAS_ANGULAIRE
-      { x: x + (ECART_M * Math.cos(angle) / largeur), y: y + (ECART_M * Math.sin(angle) / hauteur) }
+      angle = (rank - 1) * PAS_ANGULAIRE
+      { x: x + (ECART_M * Math.cos(angle) / width), y: y + (ECART_M * Math.sin(angle) / height) }
     end
 
     def deja_posees(scene, asset_id)
@@ -219,8 +219,8 @@ module Conception
       scene.album_position_for(asset_id).present? || pin_gps(scene, asset_id).present?
     end
 
-    def refuser(design, cle)
-      redirect_to project_worksite_photos_path(design), status: :see_other, alert: t(cle)
+    def refuser(design, key)
+      redirect_to project_worksite_photos_path(design), status: :see_other, alert: t(key)
     end
   end
 end

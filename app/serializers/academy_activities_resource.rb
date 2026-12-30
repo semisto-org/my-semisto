@@ -53,65 +53,65 @@ class AcademyActivitiesResource
   # Les échéanciers en retard de toutes les sessions visibles, avec leurs
   # relances (Weekly Academy 2026-12-16).
   attribute :echeances_en_retard do |a|
-    a.echeances_en_retard.map do |pa, retard|
-      activite = pa.recording.bucket
-      racine = activite.training_root
+    a.echeances_en_retard.map do |pa, delay|
+      activity = pa.recording.bucket
+      root = activity.training_root
       {
         id: pa.recording.id,
         nom: pa.contact&.display_name.presence || pa.contact&.email.to_s,
-        session: activite.name,
-        couleur: self.class.couleur(activite),
-        url: racine ? "#{Academio::LiensReact.session(racine.id)}?collect=#{pa.recording.id}" : Academio::LiensReact.projet(activite.id),
-        retard: retard
+        session: activity.name,
+        couleur: self.class.couleur(activity),
+        url: root ? "#{Academio::LiensReact.session(root.id)}?collect=#{pa.recording.id}" : Academio::LiensReact.projet(activity.id),
+        retard: delay
       }
     end
   end
 
   def self.onglets
-    AcademioHelper::ACADEMIO_TABS.keys.map { |cle| onglet(cle, I18n.t("academio.tabs.#{cle}")) }
+    AcademioHelper::ACADEMIO_TABS.keys.map { |key| onglet(key, I18n.t("academio.tabs.#{key}")) }
   end
 
   def self.sous_onglets(section = :activities)
-    AcademioHelper::ACADEMIO_TABS.dig(section, :subs).map { |cle| onglet(cle, I18n.t("academio.subtabs.#{cle}")) }
+    AcademioHelper::ACADEMIO_TABS.dig(section, :subs).map { |key| onglet(key, I18n.t("academio.subtabs.#{key}")) }
   end
 
-  def self.onglet(cle, libelle)
-    { cle: cle.to_s, libelle: libelle, url: V2.fetch(cle) }
+  def self.onglet(key, label)
+    { cle: key.to_s, libelle: label, url: V2.fetch(key) }
   end
 
-  def self.couleur(projet) = projet.training_type&.color.presence || ApplicationHelper::POLE_HEX[projet.kind.to_s] || "#5b5781"
+  def self.couleur(project) = project.training_type&.color.presence || ApplicationHelper::POLE_HEX[project.kind.to_s] || "#5b5781"
 
   # La page d'une session : sa page v2 (`/app/academy/sessions/:id`, l'outil
   # « Formation » du projet) ; sans outil Formation, la page React du projet.
-  def self.lien_session(projet) = Academio::LiensReact.session_ou_projet(projet)
+  def self.lien_session(project) = Academio::LiensReact.session_ou_projet(project)
 
-  def self.session(accueil, projet)
-    type = projet.training_type
+  def self.session(home, project)
+    type = project.training_type
     {
-      id: projet.id,
-      nom: projet.name,
-      url: lien_session(projet),
+      id: project.id,
+      nom: project.name,
+      url: lien_session(project),
       type: type && { id: type.id, nom: type.name },
-      couleur: couleur(projet),
-      du: projet.academy_first_day&.iso8601,
-      au: projet.academy_last_day&.iso8601,
-      statut: projet.academy_status,
-      annulee: projet.academy_cancelled?,
+      couleur: couleur(project),
+      du: project.academy_first_day&.iso8601,
+      au: project.academy_last_day&.iso8601,
+      statut: project.academy_status,
+      annulee: project.academy_cancelled?,
       # Distinct places, chronological. Each séance contributes its location,
       # else its meeting point, else the project's training location.
-      lieu: lieux_de_session(accueil.lieux_seances[projet.id], projet.training_location&.name),
-      inscrits: accueil.inscrits[projet.id].to_i,
-      capacite: accueil.capacite(projet),
-      workflow: workflow(accueil.workflow[projet.id])
+      lieu: lieux_de_session(home.lieux_seances[project.id], project.training_location&.name),
+      inscrits: home.inscrits[project.id].to_i,
+      capacite: home.capacite(project),
+      workflow: workflow(home.workflow[project.id])
     }
   end
 
   # Unique names joined with « · ». `pairs` is [[location, meeting_point], …].
   # A video URL becomes « En visio ».
   def self.lieux_de_session(pairs, fallback)
-    noms = Array(pairs).filter_map { |location, meeting_point| libelle_lieu(location, meeting_point, fallback) }.uniq
-    noms = [ libelle_lieu(fallback) ].compact if noms.empty?
-    noms.join(" · ").presence
+    names = Array(pairs).filter_map { |location, meeting_point| libelle_lieu(location, meeting_point, fallback) }.uniq
+    names = [ libelle_lieu(fallback) ].compact if names.empty?
+    names.join(" · ").presence
   end
 
   # First non-blank candidate. A video URL becomes « En visio ».
@@ -129,23 +129,23 @@ class AcademyActivitiesResource
 
   ETATS = { to_start: "a_lancer", running: "en_cours", finished: "termine" }.freeze
 
-  def self.workflow(ligne)
-    return nil unless ligne
+  def self.workflow(row)
+    return nil unless row
 
-    prochaine = ligne.next_run
+    following = row.next_run
     {
-      etat: ETATS.fetch(ligne.state),
-      phase: ligne.phase,
-      phase_libelle: ligne.phase && I18n.t("academio.workflow.phases.#{ligne.phase}"),
-      prochaine: prochaine && { titre: prochaine.title, echeance: prochaine.due_at&.to_date&.iso8601 },
-      a_traiter: ligne.attention
+      etat: ETATS.fetch(row.state),
+      phase: row.phase,
+      phase_libelle: row.phase && I18n.t("academio.workflow.phases.#{row.phase}"),
+      prochaine: following && { titre: following.title, echeance: following.due_at&.to_date&.iso8601 },
+      a_traiter: row.attention
     }
   end
 
   def self.phases = WorkflowStep::PHASES.map { |p| { cle: p, libelle: I18n.t("academio.workflow.phases.#{p}") } }
 
   def self.echeance(run)
-    racine = run.project.training_root
+    root = run.project.training_root
     {
       id: run.id,
       titre: run.title,
@@ -158,12 +158,12 @@ class AcademyActivitiesResource
       statut: run.display_status,
       statut_libelle: (I18n.t("academio.workflow.session.statuses.#{run.display_status}") unless run.planned?),
       session: run.project.name,
-      url: racine ? Academio::LiensReact.workflow_de_session(racine.id) : Academio::LiensReact.projet(run.project.id)
+      url: root ? Academio::LiensReact.workflow_de_session(root.id) : Academio::LiensReact.projet(run.project.id)
     }
   end
 
-  def self.frise(accueil)
-    f = accueil.frise
+  def self.frise(home)
+    f = home.frise
     {
       debut: f.debut.strftime("%Y-%m"),
       fin: f.fin.iso8601,
@@ -171,46 +171,46 @@ class AcademyActivitiesResource
       suivant: (f.debut >> 3).strftime("%Y-%m"),
       mois: f.mois.map(&:iso8601),
       phases: phases,
-      lignes: f.lignes.map { |l| ligne_frise(accueil, l) },
-      conges: f.conges.map { |du, au, libelle| { du: du.iso8601, au: au.iso8601, libelle: libelle } }
+      lignes: f.lignes.map { |l| ligne_frise(home, l) },
+      conges: f.conges.map { |du, to, label| { du: du.iso8601, au: to.iso8601, libelle: label } }
     }
   end
 
-  def self.ligne_frise(accueil, ligne)
-    prop = ligne.proprietaire
+  def self.ligne_frise(home, row)
+    prop = row.proprietaire
     type = prop.is_a?(TrainingType)
     {
       nom: prop.name,
       url: type ? AcademyTypesResource.page(prop.id) : lien_session(prop),
       couleur: type ? prop.color.presence : nil,
-      seances: ligne.seances.map { |rec, conflits| seance(accueil, rec, conflits, type ? prop.color.presence : nil) }
+      seances: row.seances.map { |rec, conflicts| seance(home, rec, conflicts, type ? prop.color.presence : nil) }
     }
   end
 
-  def self.seance(accueil, rec, conflits, couleur_ligne)
-    entree = rec.recordable
-    projet = rec.bucket
-    gens = (entree.facilitator_ids.presence || projet.facilitator_ids).filter_map { |id| accueil.animateurs[id] }
+  def self.seance(home, rec, conflicts, row_color)
+    entry = rec.recordable
+    project = rec.bucket
+    people = (entry.facilitator_ids.presence || project.facilitator_ids).filter_map { |id| home.animateurs[id] }
     {
       id: rec.id,
-      session_id: projet.id,
-      session: projet.name,
-      type: projet.training_type&.name,
-      url: lien_session(projet),
-      couleur: couleur_ligne || couleur(projet),
-      du: entree.starts_at.to_date.iso8601,
-      au: (entree.ends_at || entree.starts_at).to_date.iso8601,
-      debut: entree.starts_at.iso8601,
-      fin: entree.ends_at&.iso8601,
-      journee: entree.all_day ? true : false,
-      session_du: projet.starts_on&.iso8601,
-      session_au: (projet.ends_on || projet.starts_on)&.iso8601,
-      lieu: libelle_lieu(entree.location, entree.meeting_point, projet.training_location&.name),
-      animateurs: gens,
-      inscrits: accueil.inscrits_frise[projet.id].to_i,
-      capacite: accueil.capacite(projet, accueil.quotas_frise[projet.id]),
-      workflow: workflow(accueil.workflow_frise[projet.id]),
-      conflits: Array(conflits).map { |c| I18n.t("academio.saison.conflict.#{c.kind}", detail: c.detail) }
+      session_id: project.id,
+      session: project.name,
+      type: project.training_type&.name,
+      url: lien_session(project),
+      couleur: row_color || couleur(project),
+      du: entry.starts_at.to_date.iso8601,
+      au: (entry.ends_at || entry.starts_at).to_date.iso8601,
+      debut: entry.starts_at.iso8601,
+      fin: entry.ends_at&.iso8601,
+      journee: entry.all_day ? true : false,
+      session_du: project.starts_on&.iso8601,
+      session_au: (project.ends_on || project.starts_on)&.iso8601,
+      lieu: libelle_lieu(entry.location, entry.meeting_point, project.training_location&.name),
+      animateurs: people,
+      inscrits: home.inscrits_frise[project.id].to_i,
+      capacite: home.capacite(project, home.quotas_frise[project.id]),
+      workflow: workflow(home.workflow_frise[project.id]),
+      conflits: Array(conflicts).map { |c| I18n.t("academio.saison.conflict.#{c.kind}", detail: c.detail) }
     }
   end
 end

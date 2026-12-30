@@ -20,12 +20,12 @@ class VaultItemsController < ApplicationController
   def bulk
     vault = visible_recording!("Vault", params[:vault_id])
     op = BULK_ACTIONS.include?(params[:bulk_action]) ? params[:bulk_action] : nil
-    lot = VaultBulk.new(vault: vault, actor: Current.user, scope: visible_recordings)
-    selection = lot.selection(params[:ids])
+    batch = VaultBulk.new(vault: vault, actor: Current.user, scope: visible_recordings)
+    selection = batch.selection(params[:ids])
 
     return redirect_to(chemin_retour_coffre(vault), alert: t("flash.vault_items.bulk_empty")) if op.nil? || selection.empty?
 
-    count = lot.call(op, selection, target_folder_id: params[:target_folder_id],
+    count = batch.call(op, selection, target_folder_id: params[:target_folder_id],
                                     title: params[:title], color: params[:color])
 
     redirect_to chemin_retour_coffre(vault), notice: t("flash.vault_items.bulk_#{op}", count: count)

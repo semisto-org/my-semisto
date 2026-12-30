@@ -116,8 +116,8 @@ class Carnet < ApplicationRecord
 
   # Les chiffres de lecture de plusieurs carnets, en deux requêtes :
   # { carnet_id => { opens:, readers:, last_read_at: } }.
-  def self.read_stats(carnets)
-    ids = carnets.map(&:id)
+  def self.read_stats(notebooks)
+    ids = notebooks.map(&:id)
     rows = CarnetRead.where(carnet_id: ids).group(:carnet_id)
                      .pluck(:carnet_id, Arel.sql("COUNT(*)"), Arel.sql("COUNT(DISTINCT member_id)"), Arel.sql("MAX(created_at)"))
     rows.to_h { |id, opens, readers, last| [ id, { opens: opens, readers: readers, last_read_at: last } ] }

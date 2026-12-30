@@ -80,21 +80,21 @@ class ApiMeetingNotesTest < ActionDispatch::IntegrationTest
   end
 
   test "hors du hub ou hors d'accès, l'événement n'existe pas : 404" do
-    etranger = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
-    prive = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @un, access: "invite_only")
+    foreign = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
+    private = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @un, access: "invite_only")
     @project.update!(access: "invite_only") # l'étranger n'est pas membre du projet
-    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: etranger, hub: @hub, name: "cli-etranger").raw_token}" }
+    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: foreign, hub: @hub, name: "cli-etranger").raw_token}" }
 
     get "/api/v1/recordings/#{@recording.id}/meeting_notes", headers: auth
     assert_response :not_found
-    assert prive.persisted?
+    assert private.persisted?
   end
 
   # ── ISC-1050 (#1162) — IMPORTER UN .docx PAR L'API ─────────────────────────
 
-  def docx(nom = "notes-reunion-word.docx", type: WordImport::CONTENT_TYPE)
-    Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files", nom), type)
+  def docx(name = "notes-reunion-word.docx", type: WordImport::CONTENT_TYPE)
+    Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files", name), type)
   end
 
   def import(headers:, **params)
@@ -108,8 +108,8 @@ class ApiMeetingNotesTest < ActionDispatch::IntegrationTest
     assert_response :created
     charge = JSON.parse(response.body)
     assert_equal @un.id, charge.dig("meeting_note", "user_id")
-    attendu = Rails.root.join("test/fixtures/files/notes-reunion-word.expected.html").read
-    assert_equal attendu, charge.dig("meeting_note", "body_html")
+    expected = Rails.root.join("test/fixtures/files/notes-reunion-word.expected.html").read
+    assert_equal expected, charge.dig("meeting_note", "body_html")
     assert_equal [ { "key" => "images_ignored", "count" => 1 } ], charge["warnings"]
 
     # Un second import de la MÊME personne retrouve sa note : 200, jamais deux lignes.
@@ -117,7 +117,7 @@ class ApiMeetingNotesTest < ActionDispatch::IntegrationTest
       import(headers: @auth_un, file: docx, mode: "replace")
     end
     assert_response :success
-    assert_equal attendu, JSON.parse(response.body).dig("meeting_note", "body_html")
+    assert_equal expected, JSON.parse(response.body).dig("meeting_note", "body_html")
   end
 
   test "mode append recolle à la suite, defaut = append" do
@@ -125,8 +125,8 @@ class ApiMeetingNotesTest < ActionDispatch::IntegrationTest
 
     import(headers: @auth_un, file: docx)
     assert_response :success
-    corps = note.reload.body.body.to_html
-    assert corps.start_with?("<p>Écrit à la main.</p><h2>Réunion du 8 septembre</h2>"), corps[0, 120]
+    body = note.reload.body.body.to_html
+    assert body.start_with?("<p>Écrit à la main.</p><h2>Réunion du 8 septembre</h2>"), body[0, 120]
   end
 
   test "les refus de l'import sortent en codes nommés" do
@@ -152,13 +152,13 @@ class ApiMeetingNotesTest < ActionDispatch::IntegrationTest
   end
 
   test "un document sans un mot ne crée rien : 422 empty_document" do
-    vide = Tempfile.new([ "vide", ".docx" ], binmode: true)
-    vide.write(build_docx("<w:p></w:p>"))
-    vide.rewind
+    empty = Tempfile.new([ "vide", ".docx" ], binmode: true)
+    empty.write(build_docx("<w:p></w:p>"))
+    empty.rewind
 
     assert_no_difference -> { MeetingNote.count } do
       post "/api/v1/recordings/#{@recording.id}/meeting_notes/import", headers: @auth_un,
-           params: { file: Rack::Test::UploadedFile.new(vide.path, WordImport::CONTENT_TYPE) }
+           params: { file: Rack::Test::UploadedFile.new(empty.path, WordImport::CONTENT_TYPE) }
     end
     assert_response :unprocessable_entity
     assert_equal "empty_document", JSON.parse(response.body).dig("error", "code")
@@ -168,15 +168,15 @@ class ApiMeetingNotesTest < ActionDispatch::IntegrationTest
     post "/api/v1/recordings/#{@recording.id}/meeting_notes/import", params: { file: docx }
     assert_response :unauthorized
 
-    sans_scope = ApiToken.create!(user: @un, hub: @hub, name: "cli-lecture", scopes: %w[network])
-    import(headers: { "Authorization" => "Bearer #{sans_scope.raw_token}" }, file: docx)
+    without_scope = ApiToken.create!(user: @un, hub: @hub, name: "cli-lecture", scopes: %w[network])
+    import(headers: { "Authorization" => "Bearer #{without_scope.raw_token}" }, file: docx)
     assert_response :forbidden
 
-    etranger = User.create!(email_address: "ailleurs-api-import@example.com", password: "password",
+    foreign = User.create!(email_address: "ailleurs-api-import@example.com", password: "password",
                             full_name: "Ailleurs Api")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
     @project.update!(access: "invite_only")
-    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: etranger, hub: @hub, name: "cli-etr-import").raw_token}" }
+    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: foreign, hub: @hub, name: "cli-etr-import").raw_token}" }
     import(headers: auth, file: docx)
     assert_response :not_found
 
@@ -185,14 +185,14 @@ class ApiMeetingNotesTest < ActionDispatch::IntegrationTest
 
   test "l'OpenAPI documente la route d'import : multipart, mode, codes d'erreur" do
     spec = OpenapiGenerator.call
-    chemin = spec["paths"]["/recordings/{recording_id}/meeting_notes/import"]
-    assert chemin, "la route d'import doit être dans le spec servi"
-    poste = chemin["post"]
-    assert_includes poste.dig("requestBody", "content").keys, "multipart/form-data"
-    assert_equal [ "file" ], poste.dig("requestBody", "content", "multipart/form-data", "schema", "required")
-    assert_equal %w[append replace], poste["parameters"].first.dig("schema", "enum")
+    path = spec["paths"]["/recordings/{recording_id}/meeting_notes/import"]
+    assert path, "la route d'import doit être dans le spec servi"
+    line_item = path["post"]
+    assert_includes line_item.dig("requestBody", "content").keys, "multipart/form-data"
+    assert_equal [ "file" ], line_item.dig("requestBody", "content", "multipart/form-data", "schema", "required")
+    assert_equal %w[append replace], line_item["parameters"].first.dig("schema", "enum")
     %w[unsupported_file file_too_large unreadable_docx empty_document author_only].each do |code|
-      assert_includes poste["summary"], code
+      assert_includes line_item["summary"], code
     end
   end
 end

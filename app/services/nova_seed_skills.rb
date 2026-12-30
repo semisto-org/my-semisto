@@ -75,20 +75,20 @@ class NovaSeedSkills
     skill = NovaSkill.find_or_initialize_by(
       title: definition[:title], hub_id: nil, kind: NovaSkill::SAVOIR
     )
-    avant = skill.new_record? ? nil : [ skill.corps, skill.usage, skill.enabled ]
+    before = skill.new_record? ? nil : [ skill.corps, skill.usage, skill.enabled ]
 
     skill.usage = definition[:usage]
     skill.enabled = true
     skill.body = definition[:body]
     skill.save!
 
-    etat = if avant.nil?
+    state = if before.nil?
       :cree
-    elsif avant != [ skill.corps, skill.usage, skill.enabled ]
+    elsif before != [ skill.corps, skill.usage, skill.enabled ]
       :mis_a_jour
     else
       :inchange
     end
-    Resultat.new(skill: skill, etat: etat)
+    Resultat.new(skill: skill, etat: state)
   end
 end

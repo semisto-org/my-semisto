@@ -96,10 +96,10 @@ class Message < ApplicationRecord
   def revise!(actor:, attrs:)
     attrs = attrs.to_h.with_indifferent_access
     if attrs.key?(:message_category_id)
-      nouvelle = MessageCategory.where(bucket: recording.bucket, id: attrs[:message_category_id]).first
+      new = MessageCategory.where(bucket: recording.bucket, id: attrs[:message_category_id]).first
       # Garder la catégorie qu'il a déjà n'est pas la poser : un auteur qui
       # corrige une coquille n'a pas à être admin pour autant.
-      Message.guard_category!(nouvelle, actor) unless nouvelle&.id == message_category_id
+      Message.guard_category!(new, actor) unless new&.id == message_category_id
     end
     recording.update!(title: attrs[:title]) if attrs[:title].present?
     update!(body: attrs[:body]) if attrs.key?(:body)
@@ -127,9 +127,9 @@ class Message < ApplicationRecord
   private
 
   def pin_cap_per_board
-    deja = Message.where.not(id: id).where.not(pinned_at: nil)
+    already = Message.where.not(id: id).where.not(pinned_at: nil)
                   .joins(:recording).where(recordings: { parent_id: recording.parent_id })
                   .count
-    errors.add(:pinned_at, "≤ #{PIN_CAP} messages épinglés par tableau") if deja >= PIN_CAP
+    errors.add(:pinned_at, "≤ #{PIN_CAP} messages épinglés par tableau") if already >= PIN_CAP
   end
 end

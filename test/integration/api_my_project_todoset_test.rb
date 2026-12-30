@@ -25,27 +25,27 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
   # (la garde d'écriture du modèle lit `Current.user`).
   def en_coulisse(&) = Current.set(session: nil, user: @autre, &)
 
-  def projet(nom, membre: false, hub: @hub, **attrs)
+  def projet(name, membre: false, hub: @hub, **attrs)
     en_coulisse do
-      p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @autre, **attrs)
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, **attrs)
       p.project_memberships.create!(user: @moi) if membre
       p.project_memberships.create!(user: @autre)
       [ p, p.install_tool!(kind: "todoset", name: "Tâches", creator: @autre).root_recording ]
     end
   end
 
-  def liste(titre, parent: @todoset, projet: @projet)
-    en_coulisse { Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Todolist.new, title: titre) }
+  def liste(title, parent: @todoset, projet: @projet)
+    en_coulisse { Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Todolist.new, title: title) }
   end
 
-  def groupe(titre, liste)
-    en_coulisse { Recording.compose!(bucket: @projet, creator: @autre, parent: liste, recordable: TodoGroup.new, title: titre) }
+  def groupe(title, list)
+    en_coulisse { Recording.compose!(bucket: @projet, creator: @autre, parent: list, recordable: TodoGroup.new, title: title) }
   end
 
-  def tache(conteneur, titre, completed: false, due_on: nil, projet: @projet)
+  def tache(container, title, completed: false, due_on: nil, projet: @projet)
     en_coulisse do
-      rec = Recording.compose!(bucket: projet, creator: @autre, parent: conteneur,
-                               recordable: Todo.new(due_on: due_on), title: titre)
+      rec = Recording.compose!(bucket: projet, creator: @autre, parent: container,
+                               recordable: Todo.new(due_on: due_on), title: title)
       rec.recordable.complete!(by: @autre) if completed
       rec
     end
@@ -57,30 +57,30 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["project_todoset"]
   end
 
-  def ecrire(verbe, chemin, corps, hub: @hub)
-    send(verbe, chemin, params: corps.to_json,
+  def ecrire(verb, path, body, hub: @hub)
+    send(verb, path, params: body.to_json,
                         headers: { "Content-Type" => "application/json", "Origin" => ORIGINE, "X-Hub-Id" => hub.id.to_s })
   end
 
-  def titres(taches) = taches.map { _1["title"] }
+  def titres(tasks) = tasks.map { _1["title"] }
 
   test "membre : l'en-tête du projet, les listes dans l'ordre v1, groupes, accomplies à part" do
-    printemps = liste("Printemps")
-    hiver = liste("Hiver")
-    tailler = tache(printemps, "Tailler les pommiers", due_on: Date.current - 2)
-    TodoAssignment.create!(todo: tailler.recordable, user: @autre)
-    tache(printemps, "Pailler", completed: true)
-    semis = groupe("Semis", printemps)
-    tache(semis, "Semer les fèves")
-    tache(tailler, "Affûter le sécateur") # une sous-tâche
-    tache(hiver, "Protéger les jeunes plants", completed: true)
+    spring = liste("Printemps")
+    winter = liste("Hiver")
+    resize = tache(spring, "Tailler les pommiers", due_on: Date.current - 2)
+    TodoAssignment.create!(todo: resize.recordable, user: @autre)
+    tache(spring, "Pailler", completed: true)
+    seedling = groupe("Semis", spring)
+    tache(seedling, "Semer les fèves")
+    tache(resize, "Affûter le sécateur") # une sous-tâche
+    tache(winter, "Protéger les jeunes plants", completed: true)
 
-    corps = lire
-    assert_equal Date.current.iso8601, corps["date"]
-    p = corps["projet"]
+    body = lire
+    assert_equal Date.current.iso8601, body["date"]
+    p = body["projet"]
     assert_equal [ "Verger", @hub.id, false, false ], p.values_at("name", "hub_id", "read_only", "archived")
 
-    t = corps["todoset"]
+    t = body["todoset"]
     assert_equal @todoset.id, t["id"]
     assert_equal %w[Printemps Hiver], t["listes"].map { _1["title"] }
     l = t["listes"].first
@@ -91,24 +91,24 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     assert_not l["terminee"]
     assert t["listes"].last["terminee"], "une liste toute cochée est signalée comme en v1"
 
-    ligne = l["taches"].first
-    assert_equal (Date.current - 2).iso8601, ligne["due_on"]
-    assert_equal [ @autre.display_name ], ligne["assignees"].map { _1["name"] }
-    assert_equal({ "total" => 1, "done" => 0 }, ligne["sous_taches"])
-    assert ligne["completable"]
-    assert_not ligne["completed"]
+    row = l["taches"].first
+    assert_equal (Date.current - 2).iso8601, row["due_on"]
+    assert_equal [ @autre.display_name ], row["assignees"].map { _1["name"] }
+    assert_equal({ "total" => 1, "done" => 0 }, row["sous_taches"])
+    assert row["completable"]
+    assert_not row["completed"]
   end
 
   test "les tâches libres : absentes tant que rien n'est jeté, puis en tête" do
     assert_nil lire["todoset"]["libres"]["list_id"]
-    libre = @todoset.loose_todolist!(creator: @autre)
-    tache(libre, "Arroser")
-    tache(libre, "Commander le compost", completed: true)
-    libres = lire["todoset"]["libres"]
-    assert_equal libre.id, libres["list_id"]
-    assert_equal [ "Arroser" ], titres(libres["taches"])
-    assert_equal [ "Commander le compost" ], titres(libres["terminees"])
-    assert_not_includes lire["todoset"]["listes"].map { _1["id"] }, libre.id, "la liste système n'est pas une liste"
+    free = @todoset.loose_todolist!(creator: @autre)
+    tache(free, "Arroser")
+    tache(free, "Commander le compost", completed: true)
+    the_free = lire["todoset"]["libres"]
+    assert_equal free.id, the_free["list_id"]
+    assert_equal [ "Arroser" ], titres(the_free["taches"])
+    assert_equal [ "Commander le compost" ], titres(the_free["terminees"])
+    assert_not_includes lire["todoset"]["listes"].map { _1["id"] }, free.id, "la liste système n'est pas une liste"
   end
 
   test "l'en-tête porte les racines des onglets voisins, ouverts dans la v1" do
@@ -125,17 +125,17 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
   end
 
   test "membre : cocher, décocher et ajouter passent par les portes existantes" do
-    printemps = liste("Printemps")
-    tailler = tache(printemps, "Tailler")
+    spring = liste("Printemps")
+    resize = tache(spring, "Tailler")
 
-    ecrire :patch, "/api/v1/recordings/#{tailler.id}", { completed: true }
+    ecrire :patch, "/api/v1/recordings/#{resize.id}", { completed: true }
     assert_response :success
-    assert tailler.recordable.reload.completed?
-    ecrire :patch, "/api/v1/recordings/#{tailler.id}", { completed: false }
+    assert resize.recordable.reload.completed?
+    ecrire :patch, "/api/v1/recordings/#{resize.id}", { completed: false }
     assert_response :success
-    assert_not tailler.recordable.reload.completed?
+    assert_not resize.recordable.reload.completed?
 
-    ecrire :post, "/api/v1/todolists/#{printemps.id}/todos", { title: "Récolter" }
+    ecrire :post, "/api/v1/todolists/#{spring.id}/todos", { title: "Récolter" }
     assert_response :created
     assert_equal %w[Tailler Récolter], titres(lire["todoset"]["listes"].first["taches"]), "la tâche naît en fin de liste"
 
@@ -145,13 +145,13 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
   end
 
   test "projet sur invitation dont je ne suis pas membre : lecture seule, toute écriture refusée" do
-    ferme, todoset = projet("Pépinière", access: "invite_only")
-    l = liste("Boutures", parent: todoset, projet: ferme)
-    t = tache(l, "Repiquer", projet: ferme)
+    closed, todoset = projet("Pépinière", access: "invite_only")
+    l = liste("Boutures", parent: todoset, projet: closed)
+    t = tache(l, "Repiquer", projet: closed)
 
-    corps = lire(ferme.id)
-    assert corps["projet"]["read_only"]
-    assert_equal [ "Repiquer" ], titres(corps["todoset"]["listes"].first["taches"])
+    body = lire(closed.id)
+    assert body["projet"]["read_only"]
+    assert_equal [ "Repiquer" ], titres(body["todoset"]["listes"].first["taches"])
 
     ecrire :patch, "/api/v1/recordings/#{t.id}", { completed: true }
     assert_response :forbidden
@@ -164,7 +164,7 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
 
     ecrire :post, "/api/v1/todosets/#{todoset.id}/todos", { title: "Intrus" }
     assert_response :forbidden
-    assert_equal 1, Recording.where(bucket: ferme, recordable_type: "Todo").count
+    assert_equal 1, Recording.where(bucket: closed, recordable_type: "Todo").count
   end
 
   test "session Academy sur invitation dont je ne suis pas membre : introuvable" do
@@ -174,47 +174,47 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet archivé s'écrit toujours, comme en v1 : la pastille seule" do
-    printemps = liste("Printemps")
-    tailler = tache(printemps, "Tailler")
+    spring = liste("Printemps")
+    resize = tache(spring, "Tailler")
     en_coulisse { @projet.update!(status: "archived") }
-    corps = lire
-    assert corps["projet"]["archived"]
-    assert_not corps["projet"]["read_only"]
+    body = lire
+    assert body["projet"]["archived"]
+    assert_not body["projet"]["read_only"]
 
-    ecrire :patch, "/api/v1/recordings/#{tailler.id}", { completed: true }
+    ecrire :patch, "/api/v1/recordings/#{resize.id}", { completed: true }
     assert_response :success
-    ecrire :post, "/api/v1/todolists/#{printemps.id}/todos", { title: "Récolter" }
+    ecrire :post, "/api/v1/todolists/#{spring.id}/todos", { title: "Récolter" }
     assert_response :created
   end
 
   test "badges : commentaires, notes, récurrence ; accomplies dans l'ordre de la liste entière" do
-    printemps = liste("Printemps")
-    semis = groupe("Semis", printemps)
-    tache(semis, "Semer", completed: true) # posée AVANT la tâche directe
-    tache(printemps, "Pailler", completed: true)
-    noter = tache(printemps, "Noter")
+    spring = liste("Printemps")
+    seedling = groupe("Semis", spring)
+    tache(seedling, "Semer", completed: true) # posée AVANT la tâche directe
+    tache(spring, "Pailler", completed: true)
+    note = tache(spring, "Noter")
     en_coulisse do
-      noter.recordable.update!(notes: "<p>Voir le plan.</p>")
-      2.times { Recording.compose!(bucket: @projet, creator: @autre, parent: noter, recordable: Comment.new, title: "Avis") }
-      serie = Todo.new(due_on: Date.current, **TodoSeries.recurrence_attributes(recurrence: "weekly", due_on: Date.current, recurrence_until: nil))
-      rec = Recording.compose!(bucket: @projet, creator: @autre, parent: printemps, recordable: serie, title: "Arroser")
+      note.recordable.update!(notes: "<p>Voir le plan.</p>")
+      2.times { Recording.compose!(bucket: @projet, creator: @autre, parent: note, recordable: Comment.new, title: "Avis") }
+      series_list = Todo.new(due_on: Date.current, **TodoSeries.recurrence_attributes(recurrence: "weekly", due_on: Date.current, recurrence_until: nil))
+      rec = Recording.compose!(bucket: @projet, creator: @autre, parent: spring, recordable: series_list, title: "Arroser")
       TodoSeries.new(rec.recordable).seed!
     end
 
     l = lire["todoset"]["listes"].first
     assert_equal %w[Semer Pailler], titres(l["terminees"]), "position puis création, groupes compris, comme la v1"
-    ligne = l["taches"].find { _1["title"] == "Noter" }
-    assert_equal 2, ligne["commentaires"]
-    assert ligne["notes"]
-    assert_nil ligne["recurrence"]
+    row = l["taches"].find { _1["title"] == "Noter" }
+    assert_equal 2, row["commentaires"]
+    assert row["notes"]
+    assert_nil row["recurrence"]
 
-    lignes_serie = l["taches"].select { _1["title"] == "Arroser" }
-    serie = lignes_serie.find { _1.dig("recurrence", "role") == "series" }
-    occurrence = lignes_serie.find { _1.dig("recurrence", "role") == "instance" }
-    assert serie && occurrence, "la série et son occurrence sont listées"
-    assert_not serie["completable"]
-    assert serie.dig("recurrence", "label").present?
-    assert_equal serie["id"], occurrence.dig("recurrence", "series_id")
+    series_rows = l["taches"].select { _1["title"] == "Arroser" }
+    series = series_rows.find { _1.dig("recurrence", "role") == "series" }
+    occurrence = series_rows.find { _1.dig("recurrence", "role") == "instance" }
+    assert series && occurrence, "la série et son occurrence sont listées"
+    assert_not series["completable"]
+    assert series.dig("recurrence", "label").present?
+    assert_equal series["id"], occurrence.dig("recurrence", "series_id")
     assert occurrence["completable"]
   end
 
@@ -225,23 +225,23 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
   end
 
   test "retenir « Afficher les listes terminées » : écrit la clé de l'écran v1, par personne, et se relit" do
-    cle = "todoset:#{@todoset.id}:completed_lists"
+    key = "todoset:#{@todoset.id}:completed_lists"
     ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
     assert_response :success
     assert_equal({ "id" => @todoset.id, "listes_terminees_affichees" => true }, JSON.parse(response.body)["project_todoset"])
-    assert_equal "1", @moi.reload.view_preference(cle)
+    assert_equal "1", @moi.reload.view_preference(key)
     assert lire["todoset"]["listes_terminees_affichees"]
-    assert_nil @autre.reload.view_preference(cle), "le choix est celui de la personne"
+    assert_nil @autre.reload.view_preference(key), "le choix est celui de la personne"
 
     ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: false }
     assert_response :success
-    assert_equal "0", @moi.reload.view_preference(cle)
+    assert_equal "0", @moi.reload.view_preference(key)
     assert_not lire["todoset"]["listes_terminees_affichees"]
   end
 
   test "retenir « Afficher les listes terminées » : un lecteur le peut, une valeur étrangère est refusée" do
-    ferme, todoset = projet("Pépinière", access: "invite_only")
-    ecrire :patch, "/api/v1/my/projects/#{ferme.id}/todoset", { listes_terminees_affichees: true }
+    closed, todoset = projet("Pépinière", access: "invite_only")
+    ecrire :patch, "/api/v1/my/projects/#{closed.id}/todoset", { listes_terminees_affichees: true }
     assert_response :success
     assert_equal "1", @moi.reload.view_preference("todoset:#{todoset.id}:completed_lists")
 
@@ -283,30 +283,30 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
   end
 
   test "un gabarit ouvert à tous se lit, comme en v1" do
-    gabarit, = projet("Gabarit", access: "all_access", is_template: true)
-    lire(gabarit.id)
+    template, = projet("Gabarit", access: "all_access", is_template: true)
+    lire(template.id)
   end
 
   test "un lecteur qui ouvre l'onglet laisse sa visite, comme todosets#show" do
-    ferme, todoset = projet("Pépinière", access: "invite_only")
+    closed, todoset = projet("Pépinière", access: "invite_only")
     assert_difference -> { RecordingVisit.where(user: @moi, recording: todoset).count }, 1 do
-      assert lire(ferme.id)["projet"]["read_only"]
+      assert lire(closed.id)["projet"]["read_only"]
     end
   end
 
   test "destinations : les autres projets où j'écris, jamais celui-ci, jamais un projet fermé" do
-    ouvert, = projet("Potager", membre: true)
+    open, = projet("Potager", membre: true)
     projet("Fermé") # je n'en suis pas membre
-    noms = lire["todoset"]["destinations"].map { _1["name"] }
-    assert_includes noms, "Potager"
-    assert_not_includes noms, "Verger", "le projet de départ n'est pas une destination"
-    assert_not_includes noms, "Fermé"
-    assert_equal ouvert.id, lire["todoset"]["destinations"].find { _1["name"] == "Potager" }["id"]
+    names = lire["todoset"]["destinations"].map { _1["name"] }
+    assert_includes names, "Potager"
+    assert_not_includes names, "Verger", "le projet de départ n'est pas une destination"
+    assert_not_includes names, "Fermé"
+    assert_equal open.id, lire["todoset"]["destinations"].find { _1["name"] == "Potager" }["id"]
   end
 
   test "destinations : vides pour un lecteur" do
-    ferme, = projet("Pépinière", access: "invite_only")
-    assert_equal [], lire(ferme.id)["todoset"]["destinations"]
+    closed, = projet("Pépinière", access: "invite_only")
+    assert_equal [], lire(closed.id)["todoset"]["destinations"]
   end
 
   test "déplacer l'outil vers une destination offerte, puis les groupes et l'ordre des listes passent par leurs portes" do
@@ -317,17 +317,17 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     ecrire :patch, "/api/v1/todosets/#{@todoset.id}/todolists/reorder", { order: [ { id: b.id, position: 1 }, { id: a.id, position: 2 } ] }
     assert_response :no_content
     assert_equal %w[Hiver Printemps], titres(lire["todoset"]["listes"])
-    cible, = projet("Potager", membre: true)
-    assert_includes lire["todoset"]["destinations"].map { _1["id"] }, cible.id
-    ecrire :post, "/api/v1/todosets/#{@todoset.id}/move", { target_project_id: cible.id }
+    target, = projet("Potager", membre: true)
+    assert_includes lire["todoset"]["destinations"].map { _1["id"] }, target.id
+    ecrire :post, "/api/v1/todosets/#{@todoset.id}/move", { target_project_id: target.id }
     assert_response :success
     assert_empty lire["todoset"]["listes"]
   end
 
   test "un jeton sans le scope projecto est refusé" do
     delete session_path
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "Planto seul", scopes: %w[planto])
-    get "/api/v1/my/projects/#{@projet.id}/todoset", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "Planto seul", scopes: %w[planto])
+    get "/api/v1/my/projects/#{@projet.id}/todoset", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end
@@ -338,24 +338,24 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
   end
 
   test "cocher une tâche d'un autre de mes hubs sous le X-Hub-Id du mien : introuvable" do
-    ailleurs, todoset = projet("Cat", hub: hubs(:catalunya), membre: true)
-    t = tache(liste("Là-bas", parent: todoset, projet: ailleurs), "Tailler", projet: ailleurs)
+    elsewhere, todoset = projet("Cat", hub: hubs(:catalunya), membre: true)
+    t = tache(liste("Là-bas", parent: todoset, projet: elsewhere), "Tailler", projet: elsewhere)
     ecrire :patch, "/api/v1/recordings/#{t.id}", { completed: true }
     assert_response :not_found
     assert_not t.recordable.reload.completed?
   end
 
   test "un projet d'un hub dont je ne suis pas membre : introuvable, et on n'y écrit pas" do
-    ailleurs = hubs(:catalunya)
+    elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    ailleurs.memberships.create!(user: @autre, role: "admin")
-    projet_ailleurs, todoset = projet("Ailleurs", hub: ailleurs, membre: true, access: "all_access")
-    l = liste("Là-bas", parent: todoset, projet: projet_ailleurs)
+    elsewhere.memberships.create!(user: @autre, role: "admin")
+    project_elsewhere, todoset = projet("Ailleurs", hub: elsewhere, membre: true, access: "all_access")
+    l = liste("Là-bas", parent: todoset, projet: project_elsewhere)
 
-    get "/api/v1/my/projects/#{projet_ailleurs.id}/todoset"
+    get "/api/v1/my/projects/#{project_elsewhere.id}/todoset"
     assert_response :not_found
 
-    ecrire :post, "/api/v1/todolists/#{l.id}/todos", { title: "Intrus" }, hub: ailleurs
+    ecrire :post, "/api/v1/todolists/#{l.id}/todos", { title: "Intrus" }, hub: elsewhere
     assert_response :unprocessable_content # hub_required : je n'en suis pas membre
     ecrire :post, "/api/v1/todolists/#{l.id}/todos", { title: "Intrus" }
     assert_response :not_found
@@ -381,56 +381,56 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
   end
 
   test "?q= : le titre des tâches, les accents ignorés ; une liste sans correspondance disparaît" do
-    printemps = liste("Printemps")
-    hiver = liste("Hiver")
-    tache(printemps, "Pailler les buttes")
-    tache(printemps, "Tailler les pommiers")
-    tache(hiver, "Protéger les jeunes plants")
+    spring = liste("Printemps")
+    winter = liste("Hiver")
+    tache(spring, "Pailler les buttes")
+    tache(spring, "Tailler les pommiers")
+    tache(winter, "Protéger les jeunes plants")
 
-    corps = lire_filtre("paillé").dig("todoset")
-    assert_equal "paillé", corps["filtre"]
-    assert_equal [ "Printemps" ], titres(corps["listes"])
-    assert_equal [ "Pailler les buttes" ], titres(corps["listes"].first["taches"])
+    body = lire_filtre("paillé").dig("todoset")
+    assert_equal "paillé", body["filtre"]
+    assert_equal [ "Printemps" ], titres(body["listes"])
+    assert_equal [ "Pailler les buttes" ], titres(body["listes"].first["taches"])
   end
 
   test "?q= : une liste trouvée par son titre reste entière, ses groupes aussi" do
-    printemps = liste("Printemps")
-    semis = groupe("Semis", printemps)
-    tache(printemps, "Pailler les buttes")
-    tache(semis, "Semer les fèves")
+    spring = liste("Printemps")
+    seedling = groupe("Semis", spring)
+    tache(spring, "Pailler les buttes")
+    tache(seedling, "Semer les fèves")
     liste("Hiver")
 
-    corps = lire_filtre("printemps")["todoset"]
-    assert_equal [ "Printemps" ], titres(corps["listes"])
-    assert_equal [ "Pailler les buttes" ], titres(corps["listes"].first["taches"])
-    assert_equal [ "Semer les fèves" ], titres(corps["listes"].first["groupes"].first["taches"])
+    body = lire_filtre("printemps")["todoset"]
+    assert_equal [ "Printemps" ], titres(body["listes"])
+    assert_equal [ "Pailler les buttes" ], titres(body["listes"].first["taches"])
+    assert_equal [ "Semer les fèves" ], titres(body["listes"].first["groupes"].first["taches"])
   end
 
   test "?q= : un groupe sans tâche retenue n'est pas montré, les accomplies sont filtrées aussi" do
-    printemps = liste("Printemps")
-    semis = groupe("Semis", printemps)
-    tache(semis, "Semer les fèves")
-    tache(printemps, "Pailler les buttes")
-    tache(printemps, "Pailler la serre", completed: true)
+    spring = liste("Printemps")
+    seedling = groupe("Semis", spring)
+    tache(seedling, "Semer les fèves")
+    tache(spring, "Pailler les buttes")
+    tache(spring, "Pailler la serre", completed: true)
 
-    liste_filtree = lire_filtre("paill")["todoset"]["listes"].first
-    assert_equal [], liste_filtree["groupes"]
-    assert_equal [ "Pailler les buttes" ], titres(liste_filtree["taches"])
-    assert_equal [ "Pailler la serre" ], titres(liste_filtree["terminees"])
+    filtered_list = lire_filtre("paill")["todoset"]["listes"].first
+    assert_equal [], filtered_list["groupes"]
+    assert_equal [ "Pailler les buttes" ], titres(filtered_list["taches"])
+    assert_equal [ "Pailler la serre" ], titres(filtered_list["terminees"])
   end
 
   test "?q= : sans correspondance, aucune liste ; vide, absent ou forgé en tableau, c'est l'écran entier" do
-    printemps = liste("Printemps")
-    tache(printemps, "Pailler les buttes")
+    spring = liste("Printemps")
+    tache(spring, "Pailler les buttes")
 
-    corps = lire_filtre("zzzz")["todoset"]
-    assert_equal [], corps["listes"]
-    assert_equal [], corps["libres"]["taches"]
+    body = lire_filtre("zzzz")["todoset"]
+    assert_equal [], body["listes"]
+    assert_equal [], body["libres"]["taches"]
 
-    [ "   ", "" ].each do |vide|
-      corps = lire_filtre(vide)["todoset"]
-      assert_nil corps["filtre"]
-      assert_equal [ "Printemps" ], titres(corps["listes"])
+    [ "   ", "" ].each do |empty|
+      body = lire_filtre(empty)["todoset"]
+      assert_nil body["filtre"]
+      assert_equal [ "Printemps" ], titres(body["listes"])
     end
     get "/api/v1/my/projects/#{@projet.id}/todoset", params: { q: [ "x" ] }
     assert_response :success
@@ -454,23 +454,23 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
   end
 
   test "personnes et cibles : pour qui écrit, les membres à assigner et les listes et groupes où ranger un lot" do
-    printemps = liste("Printemps")
-    semis = groupe("Semis", printemps)
+    spring = liste("Printemps")
+    seedling = groupe("Semis", spring)
     liste("Hiver")
 
-    corps = lire["todoset"]
-    assert_includes corps["personnes"].map { _1["id"] }, @moi.id
+    body = lire["todoset"]
+    assert_includes body["personnes"].map { _1["id"] }, @moi.id
     assert_equal [ [ "Printemps", nil ], [ "Semis", "Printemps" ], [ "Hiver", nil ] ].sort,
-                 corps["cibles"].map { [ _1["title"], _1["liste"] ] }.sort
-    assert_includes corps["cibles"].map { _1["id"] }, semis.id
+                 body["cibles"].map { [ _1["title"], _1["liste"] ] }.sort
+    assert_includes body["cibles"].map { _1["id"] }, seedling.id
   end
 
   test "personnes et cibles : vides pour un lecteur (projet sur invitation dont je ne suis pas membre)" do
-    ferme, todoset = projet("Pépinière", access: "invite_only")
-    liste("Boutures", parent: todoset, projet: ferme)
+    closed, todoset = projet("Pépinière", access: "invite_only")
+    liste("Boutures", parent: todoset, projet: closed)
 
-    corps = lire(ferme.id)["todoset"]
-    assert_equal [], corps["personnes"]
-    assert_equal [], corps["cibles"]
+    body = lire(closed.id)["todoset"]
+    assert_equal [], body["personnes"]
+    assert_equal [], body["cibles"]
   end
 end

@@ -37,8 +37,8 @@ class TokensRedesignTest < ActiveSupport::TestCase
   setup { @css = File.read(FEUILLE) }
 
   test "chaque token du redesign est posé avec sa valeur" do
-    TOKENS.each do |nom, valeur|
-      assert_match(/^\s*#{Regexp.escape(nom)}:\s*#{Regexp.escape(valeur)};/, @css, "#{nom} doit valoir #{valeur}")
+    TOKENS.each do |name, value|
+      assert_match(/^\s*#{Regexp.escape(name)}:\s*#{Regexp.escape(value)};/, @css, "#{name} doit valoir #{value}")
     end
   end
 
@@ -48,22 +48,22 @@ class TokensRedesignTest < ActiveSupport::TestCase
 
   test "la serif du grand titre est déclarée et auto-hébergée" do
     assert_match(/--font-display:\s*"EB Garamond"/, @css)
-    police = Rails.root.join("app/assets/stylesheets/eb_garamond.css").read
-    assert_match(/font-weight: 500/, police)
-    refute_match(/font-style: italic/, police)
+    font = Rails.root.join("app/assets/stylesheets/eb_garamond.css").read
+    assert_match(/font-weight: 500/, font)
+    refute_match(/font-style: italic/, font)
     assert Rails.root.join("app/assets/fonts/eb-garamond/eb-garamond-500.woff2").exist?
   end
 
   test "les champs ont un bord de contrôle lisible" do
-    champs = @css[/\.input, \.input-sm, \.textarea, \.select, \.select-sm \{.*?\}/m]
-    assert_includes champs, "border: 1.5px solid var(--color-control)"
+    fields = @css[/\.input, \.input-sm, \.textarea, \.select, \.select-sm \{.*?\}/m]
+    assert_includes fields, "border: 1.5px solid var(--color-control)"
   end
 
   # PR 5 — la My Bar à l'encre prune, focus blanc, libellés au large.
   test "la My Bar prend l'encre de la marque" do
-    barre = @css[/^\.tn-my-bar \{\n  background-color.*?\}/m]
-    assert barre, "la règle de fond de la My Bar a disparu"
-    assert_includes barre, "var(--color-bar)"
+    bar = @css[/^\.tn-my-bar \{\n  background-color.*?\}/m]
+    assert bar, "la règle de fond de la My Bar a disparu"
+    assert_includes bar, "var(--color-bar)"
     assert_match(/\.tn-my-bar :focus-visible \{\s*outline: 2px solid #fff;/, @css)
     assert_match(/@media \(width >= 90rem\) \{\s*\.tn-my-bar-libelle \{ display: inline; \}/, @css)
   end

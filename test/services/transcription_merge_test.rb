@@ -22,16 +22,16 @@ class TranscriptionMergeTest < ActiveSupport::TestCase
   ].freeze
 
   test "chaque segment va au tour qui le recouvre le plus, et les répliques d'une même voix se recollent" do
-    lignes = Transcription::Merge.call(segments: SEGMENTS, turns: TOURS)
+    rows = Transcription::Merge.call(segments: SEGMENTS, turns: TOURS)
 
-    assert_equal 2, lignes.size, "deux prises de parole, pas quatre segments"
-    assert_equal "speaker_0", lignes.first["speaker"]
-    assert_equal "On attaque la parcelle sud. Mohammad, tu nous refais le point ?", lignes.first["text"]
-    assert_equal "speaker_1", lignes.second["speaker"]
-    assert_equal "Le goutte-à-goutte revient à 2 400 € posé. J'attends le second chiffrage.", lignes.second["text"]
+    assert_equal 2, rows.size, "deux prises de parole, pas quatre segments"
+    assert_equal "speaker_0", rows.first["speaker"]
+    assert_equal "On attaque la parcelle sud. Mohammad, tu nous refais le point ?", rows.first["text"]
+    assert_equal "speaker_1", rows.second["speaker"]
+    assert_equal "Le goutte-à-goutte revient à 2 400 € posé. J'attends le second chiffrage.", rows.second["text"]
     # Les bornes de la réplique recollée vont du premier au dernier segment.
-    assert_equal 0.0, lignes.first["start"]
-    assert_equal 12.0, lignes.first["end"]
+    assert_equal 0.0, rows.first["start"]
+    assert_equal 12.0, rows.first["end"]
   end
 
   test "un segment à cheval revient au tour qui le recouvre le PLUS, pas au premier venu" do
@@ -47,17 +47,17 @@ class TranscriptionMergeTest < ActiveSupport::TestCase
     tours = [ { "start" => 0.0, "end" => 10.0, "speaker" => "A" },
               { "start" => 38.0, "end" => 39.0, "speaker" => "B" } ]
 
-    ligne = Transcription::Merge.call(segments: segments, turns: tours).first
-    assert_equal "B", ligne["speaker"]
-    assert_equal "un rire hors tour", ligne["text"]
+    row = Transcription::Merge.call(segments: segments, turns: tours).first
+    assert_equal "B", row["speaker"]
+    assert_equal "un rire hors tour", row["text"]
   end
 
   test "sans aucun tour de parole, tout revient à une voix unique — un transcript sans locuteur ne s'attribue pas" do
-    lignes = Transcription::Merge.call(segments: SEGMENTS, turns: [])
+    rows = Transcription::Merge.call(segments: SEGMENTS, turns: [])
 
-    assert_equal 1, lignes.size
-    assert_equal Transcription::Merge::SOLO_LABEL, lignes.first["speaker"]
-    assert lignes.first["text"].start_with?("On attaque la parcelle sud.")
+    assert_equal 1, rows.size
+    assert_equal Transcription::Merge::SOLO_LABEL, rows.first["speaker"]
+    assert rows.first["text"].start_with?("On attaque la parcelle sud.")
   end
 
   test "les segments vides de Whisper (silences, musique) ne produisent pas de réplique" do
@@ -65,8 +65,8 @@ class TranscriptionMergeTest < ActiveSupport::TestCase
                  { "start" => 2.0, "end" => 4.0, "text" => "[Musique]" } ]
     tours = [ { "start" => 0.0, "end" => 4.0, "speaker" => "A" } ]
 
-    lignes = Transcription::Merge.call(segments: segments, turns: tours)
-    assert_equal 1, lignes.size
-    assert_equal "[Musique]", lignes.first["text"]
+    rows = Transcription::Merge.call(segments: segments, turns: tours)
+    assert_equal 1, rows.size
+    assert_equal "[Musique]", rows.first["text"]
   end
 end

@@ -40,8 +40,8 @@ class MyBarTraysTest < ActionDispatch::IntegrationTest
     # Et surtout : ils ne NAVIGUENT plus. Un `a[href]` vers la page complète dans
     # la barre signerait le retour en arrière — c'est l'assertion qui distingue
     # les deux implémentations.
-    barre = css_select("footer").first
-    hrefs = barre.css("a").map { |a| a["href"] }
+    bar = css_select("footer").first
+    hrefs = bar.css("a").map { |a| a["href"] }
     [ calendar_path(view: "agenda"), my_bookmarks_path, my_notes_path ].each do |path|
       assert_not_includes hrefs, path,
         "« #{path} » est redevenu un lien de la barre : le panneau ancré est perdu"
@@ -60,18 +60,18 @@ class MyBarTraysTest < ActionDispatch::IntegrationTest
 
   test "le panneau des événements s'arrête à sept jours, comme le leur" do
     schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    proche = Recording.compose!(bucket: @project, creator: @user, parent: schedule,
+    near = Recording.compose!(bucket: @project, creator: @user, parent: schedule,
                                 recordable: ScheduleEntry.new(starts_at: 2.days.from_now), title: "Atelier greffe")
-    lointain = Recording.compose!(bucket: @project, creator: @user, parent: schedule,
+    distant = Recording.compose!(bucket: @project, creator: @user, parent: schedule,
                                   recordable: ScheduleEntry.new(starts_at: 40.days.from_now), title: "Chantier d'automne")
-    [ proche, lointain ].each { |r| ScheduleEntryParticipant.create!(schedule_entry_id: r.recordable_id, user: @user) }
+    [ near, distant ].each { |r| ScheduleEntryParticipant.create!(schedule_entry_id: r.recordable_id, user: @user) }
 
     get my_events_tray_path
     assert_response :success
 
-    titres = css_select("[data-testid=tray-row]").map(&:text)
-    assert titres.any? { |t| t.include?("Atelier greffe") }, "l'événement de la semaine doit être là"
-    assert titres.none? { |t| t.include?("Chantier d'automne") },
+    titles = css_select("[data-testid=tray-row]").map(&:text)
+    assert titles.any? { |t| t.include?("Atelier greffe") }, "l'événement de la semaine doit être là"
+    assert titles.none? { |t| t.include?("Chantier d'automne") },
       "leur panneau dit « No events in the next 7 days » — au-delà, c'est « Voir tout »"
   end
 

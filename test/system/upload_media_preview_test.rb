@@ -86,7 +86,7 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
   # ISC-1308 — UNE SEULE CLÉ POUR TOUTE L'APP : la vitesse choisie sur un
   # fichier vaut pour le suivant, et survit au rechargement.
   test "la vitesse est mémorisée pour toute l'app, pas par fichier" do
-    autre = attach_upload("note.mp3", "audio/mp4", titre: "note-2.m4a")
+    other = attach_upload("note.mp3", "audio/mp4", titre: "note-2.m4a")
 
     sign_in_as @user
     ouvrir_le_lecteur @note
@@ -99,13 +99,13 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
     assert_in_delta 1.5, vitesse_du_media, 0.001
 
     # Un AUTRE fichier : même vitesse, sans recliquer.
-    visit upload_path(autre, ancienne: 1)
+    visit upload_path(other, ancienne: 1)
     assert_selector "[data-testid=playback-rate-1-5][aria-pressed=true]", wait: ATTENTE_SERVEUR
     assert_in_delta 1.5, vitesse_du_media, 0.001
 
     # Une seule clé en magasin, et c'est celle de l'app.
-    cles = page.evaluate_script("Object.keys(window.localStorage).filter((k) => k.includes('playback'))")
-    assert_equal [ "terranova:playback-rate" ], cles
+    keys = page.evaluate_script("Object.keys(window.localStorage).filter((k) => k.includes('playback'))")
+    assert_equal [ "terranova:playback-rate" ], keys
   end
 
   # ISC-1310 — 390 px : le lecteur prend la largeur sans déborder, et les trois
@@ -122,11 +122,11 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
     sign_in_as @user
     ouvrir_le_lecteur @note
 
-    en_mobile do |largeur|
-      assert_equal 390, largeur, "l'émulation CDP a bien pris (resize_window, lui, ment)"
+    en_mobile do |width|
+      assert_equal 390, width, "l'émulation CDP a bien pris (resize_window, lui, ment)"
       assert_selector "[data-testid=upload-audio]"
 
-      mesures = page.evaluate_script(<<~JS)
+      measures = page.evaluate_script(<<~JS)
         (() => {
           const apercu = document.querySelector('[data-testid="upload-preview"]')
           const lecteur = document.querySelector('[data-testid="upload-audio"]')
@@ -145,21 +145,21 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
         })()
       JS
 
-      assert_not mesures["apercuDeborde"], "la zone d'aperçu déborde d'elle-même à 390 px"
-      assert_operator mesures["gauche"], :>=, 0, "le lecteur sort par la gauche"
-      assert_operator mesures["droite"], :<=, mesures["limite"], "le lecteur sort par la droite"
+      assert_not measures["apercuDeborde"], "la zone d'aperçu déborde d'elle-même à 390 px"
+      assert_operator measures["gauche"], :>=, 0, "le lecteur sort par la gauche"
+      assert_operator measures["droite"], :<=, measures["limite"], "le lecteur sort par la droite"
       # « Pleine largeur » se mesure contre la BOÎTE DE CONTENU de l'aperçu, pas
       # contre 390 : la page a ses marges, et un nombre en dur périmerait au
       # premier changement d'espacement.
-      assert_operator mesures["droite"] - mesures["gauche"], :>=, mesures["contenu"] - 2,
+      assert_operator measures["droite"] - measures["gauche"], :>=, measures["contenu"] - 2,
                       "le lecteur doit prendre la largeur de l'aperçu " \
-                      "(#{mesures['droite'] - mesures['gauche']} px pour #{mesures['contenu']} disponibles)"
+                      "(#{measures['droite'] - measures['gauche']} px pour #{measures['contenu']} disponibles)"
 
-      assert_equal 3, mesures["hauts"].size
-      assert_equal 1, mesures["hauts"].uniq.size,
-                   "les trois taux doivent rester sur une seule ligne : #{mesures['hauts'].inspect}"
-      assert mesures["droites"].all? { |d| d <= mesures["limite"] },
-             "un bouton de vitesse sort de l'écran : #{mesures['droites'].inspect}"
+      assert_equal 3, measures["hauts"].size
+      assert_equal 1, measures["hauts"].uniq.size,
+                   "les trois taux doivent rester sur une seule ligne : #{measures['hauts'].inspect}"
+      assert measures["droites"].all? { |d| d <= measures["limite"] },
+             "un bouton de vitesse sort de l'écran : #{measures['droites'].inspect}"
     end
 
     screenshot_fullpage "1260-lecteur-audio-page"

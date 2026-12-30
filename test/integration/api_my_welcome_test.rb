@@ -12,8 +12,8 @@ class ApiMyWelcomeTest < ActionDispatch::IntegrationTest
 
   def body = JSON.parse(response.body)
 
-  def membre(email, nom)
-    User.create!(email_address: email, full_name: nom, password: SecureRandom.hex(16)).tap do |u|
+  def membre(email, name)
+    User.create!(email_address: email, full_name: name, password: SecureRandom.hex(16)).tap do |u|
       Membership.create!(user: u, hub: @hub, role: "member")
     end
   end
@@ -33,8 +33,8 @@ class ApiMyWelcomeTest < ActionDispatch::IntegrationTest
 
   test "allumé, la personne voit SES projets, les savoirs de Nova, les outils et les réunions du hub" do
     WelcomeScreen.store!(@hub, true)
-    projet = Project.create!(hub: @hub, name: "Jardin des Fraises", kind: "circle", creator: @admin, access: "invite_only")
-    ProjectMembership.create!(project: projet, user: @elle)
+    project = Project.create!(hub: @hub, name: "Jardin des Fraises", kind: "circle", creator: @admin, access: "invite_only")
+    ProjectMembership.create!(project: project, user: @elle)
     cache = Project.create!(hub: @hub, name: "Projet fermé", kind: "circle", creator: @admin, access: "invite_only")
     NovaSkill.create!(hub: @hub, title: "Reconnaître un noyer", kind: NovaSkill::SAVOIR, body: "<p>Un savoir.</p>", enabled: true)
     @hub.meeting_types.create!(name: "Semisto Day")
@@ -44,9 +44,9 @@ class ApiMyWelcomeTest < ActionDispatch::IntegrationTest
     assert_response :success
     w = body["my_welcome"]
     assert_equal [ @elle.id, "Léa Exemple" ], w["person"].values_at("id", "name")
-    noms = w["projects"].map { |p| p["name"] }
-    assert_includes noms, "Jardin des Fraises"
-    assert_not_includes noms, cache.name
+    names = w["projects"].map { |p| p["name"] }
+    assert_includes names, "Jardin des Fraises"
+    assert_not_includes names, cache.name
     assert_equal w["projects"].size, w.dig("nova", "projects_count")
     assert_includes w.dig("nova", "skills"), "Reconnaître un noyer"
     assert_includes w["meeting_types"].map { |t| t["name"] }, "Semisto Day"

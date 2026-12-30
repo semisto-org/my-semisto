@@ -198,10 +198,10 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
   # 2 h dans le forfait, 1 h hors forfait, 1 h Semos.
   test "timesheets report splits within-package, beyond-package and Semos hours" do
     tool = @project.install_tool!(kind: "reporting", name: "Reporting", creator: @user).root_recording
-    [ [ 2, true, false, "Forfait" ], [ 1, true, true, "Dépassement" ], [ 1, false, false, "Semos" ] ].each do |h, b, au_dela, titre|
+    [ [ 2, true, false, "Forfait" ], [ 1, true, true, "Dépassement" ], [ 1, false, false, "Semos" ] ].each do |h, b, beyond, title|
       Recording.compose!(bucket: @project, creator: @user, parent: tool,
                          recordable: Timesheet.new(user: @user, hours: h, worked_on: Date.current,
-                                                   billable: b, beyond_package: au_dela), title: titre)
+                                                   billable: b, beyond_package: beyond), title: title)
     end
 
     get timesheets_report_path(ancienne: 1)

@@ -37,30 +37,30 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # pour la BONNE raison, et pour la mauvaise raison ici : on ne teste pas la
   # garde en fabriquant les données, on la teste en la heurtant (ISC-1081).
   def en_tant_que_patron
-    precedent = Current.user
+    previous = Current.user
     Current.user = @patron
     Current.projets_ecrivables = nil
     yield
   ensure
-    Current.user = precedent
+    Current.user = previous
     Current.projets_ecrivables = nil
   end
 
-  def projet_avec_agenda(nom, access: "invite_only", **attrs)
+  def projet_avec_agenda(name, access: "invite_only", **attrs)
     en_tant_que_patron do
-      projet = Project.create!(hub: @hub, name: nom, kind: "circle", access: access,
+      project = Project.create!(hub: @hub, name: name, kind: "circle", access: access,
                                creator: @patron, **attrs)
-      projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
-      projet
+      project.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
+      project
     end
   end
 
-  def evenement(projet, titre:, starts_at: Date.current.noon, ends_at: nil, all_day: false,
+  def evenement(project, titre:, starts_at: Date.current.noon, ends_at: nil, all_day: false,
                 participants: [], organisateurs: [])
     en_tant_que_patron do
       rec = Recording.compose!(
-        bucket: projet, creator: @patron,
-        parent: projet.tools.find_by(kind: "schedule").root_recording,
+        bucket: project, creator: @patron,
+        parent: project.tools.find_by(kind: "schedule").root_recording,
         recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at, all_day: all_day),
         title: titre
       )
@@ -70,12 +70,12 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def tache(projet, titre:, due_on: Date.current)
+  def tache(project, titre:, due_on: Date.current)
     en_tant_que_patron do
-      set  = projet.install_tool!(kind: "todoset", name: "To-dos", creator: @patron).root_recording
-      list = Recording.compose!(bucket: projet, creator: @patron, parent: set,
+      set  = project.install_tool!(kind: "todoset", name: "To-dos", creator: @patron).root_recording
+      list = Recording.compose!(bucket: project, creator: @patron, parent: set,
                                 recordable: Todolist.new, title: "Liste #{titre}")
-      Recording.compose!(bucket: projet, creator: @patron, parent: list,
+      Recording.compose!(bucket: project, creator: @patron, parent: list,
                          recordable: Todo.new(due_on: due_on), title: titre)
     end
   end
@@ -110,16 +110,16 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # est l'historique, pas la liste des chantiers en cours ». Les trois autres
   # états, eux, n'ont pas bougé d'un iota.
   test "ISC-1077 un calendrier éteint, un gabarit et la corbeille restent absents" do
-    eteint = projet_avec_agenda("Projet agenda eteint")
-    en_tant_que_patron { eteint.tools.find_by(kind: "schedule").update!(enabled: false) }
-    evenement(eteint, titre: "Evenement eteint")
+    off = projet_avec_agenda("Projet agenda eteint")
+    en_tant_que_patron { off.tools.find_by(kind: "schedule").update!(enabled: false) }
+    evenement(off, titre: "Evenement eteint")
 
-    gabarit = projet_avec_agenda("Projet gabarit", is_template: true)
-    evenement(gabarit, titre: "Evenement gabarit")
+    template = projet_avec_agenda("Projet gabarit", is_template: true)
+    evenement(template, titre: "Evenement gabarit")
 
-    corbeille = projet_avec_agenda("Projet corbeille")
-    evenement(corbeille, titre: "Evenement corbeille")
-    en_tant_que_patron { corbeille.update!(status: "trashed") }
+    trash = projet_avec_agenda("Projet corbeille")
+    evenement(trash, titre: "Evenement corbeille")
+    en_tant_que_patron { trash.update!(status: "trashed") }
 
     get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
@@ -146,14 +146,14 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # L'isolation inter-hubs est le point le plus sensible de l'issue : un
   # calendrier « de tout ce qui se passe » ne se passe QUE dans SON hub.
   test "ISC-1077 aucun événement d'un autre hub n'apparaît jamais" do
-    ailleurs = en_tant_que_patron do
-      projet = Project.create!(hub: hubs(:catalunya), name: "Projecte catala", kind: "circle",
+    elsewhere = en_tant_que_patron do
+      project = Project.create!(hub: hubs(:catalunya), name: "Projecte catala", kind: "circle",
                                access: "all_access", creator: @patron)
-      projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
-      Recording.compose!(bucket: projet, creator: @patron,
-                         parent: projet.tools.find_by(kind: "schedule").root_recording,
+      project.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
+      Recording.compose!(bucket: project, creator: @patron,
+                         parent: project.tools.find_by(kind: "schedule").root_recording,
                          recordable: ScheduleEntry.new(starts_at: Date.current.noon), title: "Reunio catalana")
-      projet
+      project
     end
 
     get calendar_path(view: "calendar", ancienne: 1)
@@ -162,7 +162,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
 
     # Et le forçage par l'URL ne le ressuscite pas non plus : l'intersection se
     # fait sur `readable_projects`, qui est borné au hub courant.
-    get calendar_path(view: "calendar", project_ids: [ ailleurs.id ], ancienne: 1)
+    get calendar_path(view: "calendar", project_ids: [ elsewhere.id ], ancienne: 1)
     assert_response :success
     assert_no_match(/Reunio catalana/, response.body)
   end
@@ -173,23 +173,23 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   test "ISC-1477 un pôle d'un autre hub, forcé dans poles[], ne filtre rien et n'apparaît pas" do
     hubs(:catalunya).ensure_default_poles!
     @hub.ensure_default_poles!
-    etranger = hubs(:catalunya).poles.find_by!(canonical_key: "academy")
-    etranger.update!(label: "Academia catalana")
+    foreign = hubs(:catalunya).poles.find_by!(canonical_key: "academy")
+    foreign.update!(label: "Academia catalana")
     academy = @hub.poles.find_by!(canonical_key: "academy")
     en_tant_que_patron { @collectif.update!(pole: academy) }
     evenement(@sien,      titre: "Taille des fruitiers")
     evenement(@collectif, titre: "Weekly Academy")
 
-    get calendar_path(view: "calendar", poles: [ etranger.id ], ancienne: 1)
+    get calendar_path(view: "calendar", poles: [ foreign.id ], ancienne: 1)
     assert_response :success
     assert_match "Taille des fruitiers", response.body
     assert_match "Weekly Academy", response.body
-    pastilles = css_select("[data-testid=calendar-pole-pill]").map { |p| p["data-pole"] }
-    assert_equal [ academy.id.to_s, "none" ], pastilles
+    badges = css_select("[data-testid=calendar-pole-pill]").map { |p| p["data-pole"] }
+    assert_equal [ academy.id.to_s, "none" ], badges
     assert_no_match(/Academia catalana/, response.body)
 
     token = @stagiaire.signed_id(purpose: :calendar_feed)
-    get calendar_feed_path(token: token, hub_id: @hub.id, poles: [ etranger.id ])
+    get calendar_feed_path(token: token, hub_id: @hub.id, poles: [ foreign.id ])
     assert_response :success
     assert_includes response.body, "Taille des fruitiers", "une clé d'un autre hub ne filtre pas le flux"
   end
@@ -235,11 +235,11 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1078 le bandeau multi-jours porte le marqueur" do
-    debut = Date.current.beginning_of_month + 8
-    evenement(@collectif, titre: "Stage immersion", starts_at: debut.to_time,
-              ends_at: (debut + 2).to_time, all_day: true, participants: [ @stagiaire ])
-    evenement(@collectif, titre: "Chantier collectif", starts_at: debut.to_time,
-              ends_at: (debut + 2).to_time, all_day: true)
+    start = Date.current.beginning_of_month + 8
+    evenement(@collectif, titre: "Stage immersion", starts_at: start.to_time,
+              ends_at: (start + 2).to_time, all_day: true, participants: [ @stagiaire ])
+    evenement(@collectif, titre: "Chantier collectif", starts_at: start.to_time,
+              ends_at: (start + 2).to_time, all_day: true)
 
     get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_response :success
@@ -264,13 +264,13 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # constructeur d'items, pas recalculé dans chaque partial. On le lit donc là
   # où il est posé — sur l'item — plutôt que dans le HTML.
   test "ISC-1078 le drapeau mine est porté par l'item, pas par la vue" do
-    mien  = evenement(@collectif, titre: "Weekly Academy", participants: [ @stagiaire ])
-    autre = evenement(@collectif, titre: "Comite de pilotage")
+    mine  = evenement(@collectif, titre: "Weekly Academy", participants: [ @stagiaire ])
+    other = evenement(@collectif, titre: "Comite de pilotage")
 
     get calendar_path(view: "calendar", ancienne: 1)
     items = @controller.view_assigns["items_by_day"].values.flatten
-    assert_equal true,  items.find { |i| i[:recording].id == mien.id }[:mine]
-    assert_equal false, items.find { |i| i[:recording].id == autre.id }[:mine]
+    assert_equal true,  items.find { |i| i[:recording].id == mine.id }[:mine]
+    assert_equal false, items.find { |i| i[:recording].id == other.id }[:mine]
   end
 
   # ── ISC-1079 — filtrer sur ce qui me concerne ───────────────────────────────
@@ -327,9 +327,9 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=calendar-filtered-hidden]", text: "(2 événements masqués ce mois-ci)"
       assert_select "a[data-testid=calendar-filtered-reset]", text: "Tout afficher"
     end
-    lien = css_select("a[data-testid=calendar-filtered-reset]").first["href"]
-    assert_includes lien, "scope=everyone"
-    assert_includes lien, "ancienne=1", "« Tout afficher » reste sur la page v1 qu'on lit"
+    link = css_select("a[data-testid=calendar-filtered-reset]").first["href"]
+    assert_includes link, "scope=everyone"
+    assert_includes link, "ancienne=1", "« Tout afficher » reste sur la page v1 qu'on lit"
 
     get calendar_path(view: "calendar", q: "Taille", ancienne: 1)
     assert_select "[data-testid=calendar-filtered-list]", text: "Recherche « Taille »"

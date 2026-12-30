@@ -99,7 +99,7 @@ module Reports
 
     # [[projet, [tâches…]], …] — les projets qui ont le plus terminé d'abord.
     def completed_todos_by_project
-      completed_todos.group_by(&:bucket).sort_by { |projet, todos| [ -todos.size, projet.name.to_s.downcase ] }
+      completed_todos.group_by(&:bucket).sort_by { |project, todos| [ -todos.size, project.name.to_s.downcase ] }
     end
 
     # ── Heures prestées ───────────────────────────────────────────────────────
@@ -116,12 +116,12 @@ module Reports
         people = User.where(id: rows.map(&:first).uniq).index_by(&:id)
         projects = Project.where(id: rows.map(&:second).uniq).includes(:pole).index_by(&:id)
 
-        rows.group_by(&:first).filter_map do |user_id, lignes|
+        rows.group_by(&:first).filter_map do |user_id, rows_list|
           next unless people[user_id]
 
-          par_projet = lignes.map { |(_u, p, h)| [ projects[p], h.to_f ] }.select(&:first).sort_by { |(_p, h)| -h }
-          Hours.new(user: people[user_id], hours: par_projet.sum(&:last), projects: par_projet)
-        end.sort_by { |ligne| [ -ligne.hours, ligne.user.display_name.to_s.downcase ] }
+          by_project = rows_list.map { |(_u, p, h)| [ projects[p], h.to_f ] }.select(&:first).sort_by { |(_p, h)| -h }
+          Hours.new(user: people[user_id], hours: by_project.sum(&:last), projects: by_project)
+        end.sort_by { |row| [ -row.hours, row.user.display_name.to_s.downcase ] }
       end
     end
 
@@ -136,14 +136,14 @@ module Reports
 
     def held_from(recordings)
       ids = recordings.map(&:recordable_id)
-      presents = MeetingPresence.attended.where(schedule_entry_id: ids).pluck(:schedule_entry_id, :user_id)
-      pointes = Timesheet.where(schedule_entry_id: ids).distinct.pluck(:schedule_entry_id, :user_id)
-      reels = (presents + pointes).group_by(&:first).transform_values { |paires| paires.map(&:last).uniq }
-      gens = User.where(id: reels.values.flatten.uniq).index_by(&:id)
+      present = MeetingPresence.attended.where(schedule_entry_id: ids).pluck(:schedule_entry_id, :user_id)
+      tips = Timesheet.where(schedule_entry_id: ids).distinct.pluck(:schedule_entry_id, :user_id)
+      actual = (present + tips).group_by(&:first).transform_values { |pairs| pairs.map(&:last).uniq }
+      people_list = User.where(id: actual.values.flatten.uniq).index_by(&:id)
 
       recordings.map do |recording|
         entry = recording.recordable
-        attended = Array(reels[entry.id]).filter_map { |id| gens[id] }
+        attended = Array(actual[entry.id]).filter_map { |id| people_list[id] }
         people = attended.presence || (entry.organizers.to_a | entry.participants.to_a)
         Held.new(recording: recording, entry: entry, people: people.sort_by { |u| u.display_name.to_s.downcase },
                  attended: attended.any?)

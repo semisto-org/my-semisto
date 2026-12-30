@@ -62,7 +62,7 @@ class PaymentPlanRowsTest < ActionDispatch::IntegrationTest
   end
 
   test "API: zero, negative, too big, fractional cents, missing amount and bad dates are refused" do
-    cases = [
+    checkboxes = [
       [ { amount_euros: "0" }, "installments.0.amount", :amount_not_positive ],
       [ { amount_euros: "-12" }, "installments.0.amount", :amount_not_positive ],
       [ { amount_cents: 0 }, "installments.0.amount", :amount_not_positive ],
@@ -75,7 +75,7 @@ class PaymentPlanRowsTest < ActionDispatch::IntegrationTest
       [ { amount_euros: "100", due_on: "05/01/2027" }, "installments.0.due_on", :date_unreadable ],
       [ { amount_euros: "100", due_on: "2027-02-30" }, "installments.0.due_on", :date_unreadable ]
     ]
-    cases.each do |row, field, key|
+    checkboxes.each do |row, field, key|
       api_post([ row ])
       assert_response :unprocessable_content, row.inspect
       assert_equal field, error["field"], row.inspect

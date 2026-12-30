@@ -23,8 +23,8 @@ class TeamToolsTest < ActionDispatch::IntegrationTest
     assert_response :success
     o = JSON.parse(response.body)["outils"]
     assert_equal "Outils d'équipe", o["title"]
-    tuile = o["tools"].sole
-    assert_equal [ "polls", "Sondages", "/app/tools/polls", nil ], tuile.values_at("key", "title", "href", "badge")
+    tile = o["tools"].sole
+    assert_equal [ "polls", "Sondages", "/app/tools/polls", nil ], tile.values_at("key", "title", "href", "badge")
   end
 
   # 2026-12 — les écrans des Sondages sont en React : les adresses v1 y mènent.
@@ -71,18 +71,18 @@ class TeamToolsTest < ActionDispatch::IntegrationTest
     get activity_feed_path
     assert_select "[data-testid=jump-menu-panel]" do
       # « Voir tout → » sous la liste des projets reste : ce n'est pas une tuile.
-      [ activity_path, calendar_path, reports_path, everything_path ].each do |chemin|
-        assert_select "a[href=?]", chemin, 0
+      [ activity_path, calendar_path, reports_path, everything_path ].each do |path|
+        assert_select "a[href=?]", path, 0
       end
     end
   end
 
   test "le panneau de recherche du cadre s'ouvre au centre, comme Spotlight" do
     get activity_feed_path
-    panneau = css_select("[data-testid=cadre] [data-testid=jump-menu-panel]").first
-    assert panneau, "le cadre porte son panneau de recherche"
-    assert_includes panneau["class"], "left-1/2"
-    assert_includes panneau["class"], "-translate-x-1/2"
+    panel = css_select("[data-testid=cadre] [data-testid=jump-menu-panel]").first
+    assert panel, "le cadre porte son panneau de recherche"
+    assert_includes panel["class"], "left-1/2"
+    assert_includes panel["class"], "-translate-x-1/2"
   end
 
   test "Rapports et La totale ne sont pas dans le menu du compte des autres" do

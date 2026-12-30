@@ -12,9 +12,9 @@ module GoogleDrive
 
     def post_form(url, params)
       uri = URI(url)
-      requete = Net::HTTP::Post.new(uri)
-      requete.set_form_data(params)
-      JSON.parse(executer(uri, requete).body.to_s)
+      query = Net::HTTP::Post.new(uri)
+      query.set_form_data(params)
+      JSON.parse(executer(uri, query).body.to_s)
     rescue JSON::ParserError
       raise ApiError, "réponse illisible de Google"
     end
@@ -28,20 +28,20 @@ module GoogleDrive
     # Une vignette, bornée : on lit au plus `max_octets`, puis on coupe.
     def get_binaire(url, bearer:, max_octets:)
       uri = URI(url)
-      corps = +""
+      body = +""
       type = nil
       connexion(uri).start do |http|
-        http.request(get(url, bearer)) do |reponse|
-          raise ApiError.new(detail(reponse), code: refus(reponse)) unless reponse.is_a?(Net::HTTPSuccess)
+        http.request(get(url, bearer)) do |answer|
+          raise ApiError.new(detail(answer), code: refus(answer)) unless answer.is_a?(Net::HTTPSuccess)
 
-          type = reponse["content-type"].to_s.split(";").first.to_s.strip.downcase
-          reponse.read_body do |morceau|
-            corps << morceau
-            break if corps.bytesize >= max_octets
+          type = answer["content-type"].to_s.split(";").first.to_s.strip.downcase
+          answer.read_body do |chunk|
+            body << chunk
+            break if body.bytesize >= max_octets
           end
         end
       end
-      Binaire.new(content_type: type, corps: corps)
+      Binaire.new(content_type: type, corps: body)
     rescue SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError, IOError => e
       raise ApiError, "Google injoignable (#{e.class})"
     end
@@ -49,9 +49,9 @@ module GoogleDrive
     private
 
     def get(url, bearer)
-      requete = Net::HTTP::Get.new(URI(url))
-      requete["authorization"] = "Bearer #{bearer}"
-      requete
+      query = Net::HTTP::Get.new(URI(url))
+      query["authorization"] = "Bearer #{bearer}"
+      query
     end
 
     def connexion(uri)
@@ -62,31 +62,31 @@ module GoogleDrive
       http
     end
 
-    def executer(uri, requete)
-      reponse = connexion(uri).request(requete)
+    def executer(uri, query)
+      answer = connexion(uri).request(query)
       # Le message ne reprend JAMAIS la requête : celle de l'échange de jeton
       # porte le secret client et le jeton de rafraîchissement.
-      raise ApiError.new(detail(reponse), code: refus(reponse)) unless reponse.is_a?(Net::HTTPSuccess)
+      raise ApiError.new(detail(answer), code: refus(answer)) unless answer.is_a?(Net::HTTPSuccess)
 
-      reponse
+      answer
     rescue SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError => e
       raise ApiError, "Google injoignable (#{e.class})"
     end
 
-    def detail(reponse)
-      corps = JSON.parse(reponse.body.to_s)
-      message = corps["error_description"].presence || corps.dig("error", "message").presence ||
-                (corps["error"].is_a?(String) ? corps["error"] : nil)
-      "#{reponse.code} #{message.presence || reponse.message}".truncate(200)
+    def detail(answer)
+      body = JSON.parse(answer.body.to_s)
+      message = body["error_description"].presence || body.dig("error", "message").presence ||
+                (body["error"].is_a?(String) ? body["error"] : nil)
+      "#{answer.code} #{message.presence || answer.message}".truncate(200)
     rescue JSON::ParserError
-      "#{reponse.code} #{reponse.message}"
+      "#{answer.code} #{answer.message}"
     end
 
-    def refus(reponse)
-      corps = JSON.parse(reponse.body.to_s)
-      return corps["error"] if corps["error"].is_a?(String)
+    def refus(answer)
+      body = JSON.parse(answer.body.to_s)
+      return body["error"] if body["error"].is_a?(String)
 
-      corps.dig("error", "status").presence || corps.dig("error", "errors", 0, "reason").presence
+      body.dig("error", "status").presence || body.dig("error", "errors", 0, "reason").presence
     rescue JSON::ParserError
       nil
     end

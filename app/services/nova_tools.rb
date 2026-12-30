@@ -180,8 +180,8 @@ class NovaTools
     return "Aucun compte-rendu accessible pour l'événement ##{recording_id}." unless r
 
     e = r.recordable
-    entete = [ r.title, (I18n.l(e.starts_at.to_date) if e.starts_at), r.bucket.name ].compact.join(" · ")
-    "#{entete}\n\n#{e.minutes.body.to_plain_text.strip}"
+    header = [ r.title, (I18n.l(e.starts_at.to_date) if e.starts_at), r.bucket.name ].compact.join(" · ")
+    "#{header}\n\n#{e.minutes.body.to_plain_text.strip}"
   end
 
   def search_recordings(query)
@@ -298,8 +298,8 @@ class NovaTools
       return "« #{recording.title} » est une tâche récurrente : ce sont ses occurrences qui se cochent, pas la série."
     end
 
-    voulu = input.key?(:completed) ? ActiveModel::Type::Boolean.new.cast(input[:completed]) : true
-    if voulu
+    wanted = input.key?(:completed) ? ActiveModel::Type::Boolean.new.cast(input[:completed]) : true
+    if wanted
       return "« #{recording.title} » était déjà terminée — rien n'a changé." if todo.completed?
       todo.complete!(by: actor)
       "✅ Tâche terminée : « #{recording.title} » (recording ##{recording.id})."
@@ -314,48 +314,48 @@ class NovaTools
   def update_todo(input)
     recording = visible_todo(input[:recording_id]) || (return todo_hors_portee(input[:recording_id]))
     todo = recording.recordable
-    faits = []
+    done = []
 
     if input.key?(:title)
-      titre = input[:title].to_s.squish
-      return "Un intitulé de tâche ne peut pas être vide." if titre.blank?
-      if titre != recording.title
-        recording.update!(title: titre)
-        faits << "intitulé « #{titre} »"
+      title = input[:title].to_s.squish
+      return "Un intitulé de tâche ne peut pas être vide." if title.blank?
+      if title != recording.title
+        recording.update!(title: title)
+        done << "intitulé « #{title} »"
       end
     end
 
     # Les deux champs restants répondent `[:ok, mention]`, `[:erreur, phrase]`
     # ou rien (valeur déjà en place). Un refus interrompt tout de suite.
     if input.key?(:due_on)
-      etat, phrase = apply_due_on(todo, input[:due_on])
-      return phrase if etat == :erreur
-      faits << phrase if etat == :ok
+      state, sentence = apply_due_on(todo, input[:due_on])
+      return sentence if state == :erreur
+      done << sentence if state == :ok
     end
 
     if input.key?(:assignee_email)
-      etat, phrase = apply_assignee(recording, todo, input[:assignee_email])
-      return phrase if etat == :erreur
-      faits << phrase if etat == :ok
+      state, sentence = apply_assignee(recording, todo, input[:assignee_email])
+      return sentence if state == :erreur
+      done << sentence if state == :ok
     end
 
-    return "Rien à modifier sur « #{recording.title} » : précise un intitulé, une échéance ou une assignation." if faits.empty?
+    return "Rien à modifier sur « #{recording.title} » : précise un intitulé, une échéance ou une assignation." if done.empty?
 
     recording.record_event!(actor: actor, action: "updated", details: { by_nova: true })
-    "✅ Tâche ##{recording.id} mise à jour : #{faits.join(", ")}."
+    "✅ Tâche ##{recording.id} mise à jour : #{done.join(", ")}."
   end
 
   # Une chaîne vide RETIRE l'échéance.
-  def apply_due_on(todo, brut)
-    valeur = brut.to_s.strip
-    if valeur.blank?
+  def apply_due_on(todo, raw)
+    value = raw.to_s.strip
+    if value.blank?
       return nil if todo.due_on.nil?
       todo.update!(due_on: nil)
       return [ :ok, "échéance retirée" ]
     end
 
-    date = parse_date(valeur)
-    return [ :erreur, "Échéance illisible : « #{valeur} ». Attendu AAAA-MM-JJ." ] if date.nil?
+    date = parse_date(value)
+    return [ :erreur, "Échéance illisible : « #{value} ». Attendu AAAA-MM-JJ." ] if date.nil?
     return nil if todo.due_on == date
 
     todo.update!(due_on: date)
@@ -368,23 +368,23 @@ class NovaTools
 
   # Le bornage aux MEMBRES du projet est celui de `create_todo` : une personne
   # hors projet recevrait une tâche qu'elle ne peut pas ouvrir.
-  def apply_assignee(recording, todo, brut)
-    email = brut.to_s.strip
+  def apply_assignee(recording, todo, raw)
+    email = raw.to_s.strip
     if email.blank?
       return nil if todo.assignees.empty?
       todo.assignee_ids = []
       return [ :ok, "assignation retirée" ]
     end
 
-    membre = recording.bucket.assignable_users.find_by(email_address: email)
-    unless membre
+    member = recording.bucket.assignable_users.find_by(email_address: email)
+    unless member
       return [ :erreur, "« #{email} » n'est pas membre de « #{recording.bucket.name} » : " \
                         "je ne peux pas lui assigner cette tâche." ]
     end
-    return nil if todo.assignee_ids == [ membre.id ]
+    return nil if todo.assignee_ids == [ member.id ]
 
-    todo.assignee_ids = [ membre.id ]
-    [ :ok, "assignée à #{membre.display_name}" ]
+    todo.assignee_ids = [ member.id ]
+    [ :ok, "assignée à #{member.display_name}" ]
   end
 
   # ISC-617 — livrer une page rédigée. Même contrat qu'une création à l'écran
@@ -439,21 +439,21 @@ class NovaTools
   # ---- mémoire d'équipe --------------------------------------------------------
 
   def propose_knowledge(input)
-    titre = input[:title].to_s.strip.truncate(120)
-    corps = input[:body].to_s.strip
-    return "Il faut un titre et un contenu pour proposer un savoir." if titre.blank? || corps.blank?
+    title = input[:title].to_s.strip.truncate(120)
+    body = input[:body].to_s.strip
+    return "Il faut un titre et un contenu pour proposer un savoir." if title.blank? || body.blank?
 
-    savoirs = NovaSkill.where(hub: hub).savoirs
-    if savoirs.where("LOWER(title) = ?", titre.downcase).exists?
-      return "Un savoir « #{titre} » existe déjà (ou attend déjà sa validation) : rien de nouveau proposé."
+    knowledge = NovaSkill.where(hub: hub).savoirs
+    if knowledge.where("LOWER(title) = ?", title.downcase).exists?
+      return "Un savoir « #{title} » existe déjà (ou attend déjà sa validation) : rien de nouveau proposé."
     end
-    if savoirs.proposes.count >= NovaSkill::MAX_PROPOSITIONS
+    if knowledge.proposes.count >= NovaSkill::MAX_PROPOSITIONS
       return "#{NovaSkill::MAX_PROPOSITIONS} savoirs attendent déjà une validation dans Réglages → Nova : " \
              "je n'en propose pas d'autre avant qu'un admin les ait relus."
     end
 
-    html = corps.split(/\n{2,}/).map { |bloc| "<div>#{ERB::Util.html_escape(bloc).gsub("\n", "<br>")}</div>" }.join
-    skill = NovaSkill.create!(hub: hub, kind: NovaSkill::SAVOIR, title: titre, body: html,
+    html = body.split(/\n{2,}/).map { |block| "<div>#{ERB::Util.html_escape(block).gsub("\n", "<br>")}</div>" }.join
+    skill = NovaSkill.create!(hub: hub, kind: NovaSkill::SAVOIR, title: title, body: html,
                               usage: input[:usage].to_s.strip.presence&.truncate(255),
                               pending: true, enabled: false, proposed_by: human&.human? ? human : nil)
     "Savoir « #{skill.title} » proposé (n° #{skill.id}). Il entrera dans ta mémoire quand un admin du hub " \

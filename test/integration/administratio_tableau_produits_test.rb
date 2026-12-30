@@ -15,8 +15,8 @@ class AdministratioTableauProduitsTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
   end
 
-  def produit(nom = "Pommier", prix: "40", stock: 10)
-    @hub.shop_products.create!(name: nom, price_euros: prix, vat_rate: "6", stock_quantity: stock)
+  def produit(name = "Pommier", prix: "40", stock: 10)
+    @hub.shop_products.create!(name: name, price_euros: prix, vat_rate: "6", stock_quantity: stock)
   end
 
   # La liste (tous les produits, stock et valeur en pied) est en React : ses règles sont
@@ -48,10 +48,10 @@ class AdministratioTableauProduitsTest < ActionDispatch::IntegrationTest
     { "name" => [ " Pommier Boskoop ", :name, "Pommier Boskoop" ], "sku" => [ "POM-01", :sku, "POM-01" ],
       "price_euros" => [ "1 234,50 €", :price_cents, 123_450 ], "vat_rate" => [ "21", :vat_rate, "21" ],
       "stock_quantity" => [ "-2", :stock_quantity, -2 ], "stock_kind" => [ "consignment", :stock_kind, "consignment" ],
-      "active" => [ "false", :active, false ] }.each do |field, (value, attr, attendu)|
+      "active" => [ "false", :active, false ] }.each do |field, (value, attr, expected)|
       patch champ_administratio_product_path(product), params: { field: field, value: value }, headers: STREAM
       assert_response :success, field
-      assert_equal attendu, product.reload.public_send(attr), field
+      assert_equal expected, product.reload.public_send(attr), field
     end
     patch champ_administratio_product_path(product), params: { field: "price_euros", value: "douze" }, headers: STREAM
     assert_response :unprocessable_entity

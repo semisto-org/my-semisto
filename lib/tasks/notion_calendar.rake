@@ -32,10 +32,10 @@ namespace :legacy do
     Current.hub = hub if defined?(Current) && Current.respond_to?(:hub=)
     puts "[legacy:notion_calendar] hub=#{hub.slug} creator=#{creator.email_address} events=#{events.size}"
 
-    importer = Legacy::NotionCalendarImporter.new(hub: hub, creator: creator)
-    importer.run(events)
+    import = Legacy::NotionCalendarImporter.new(hub: hub, creator: creator)
+    import.run(events)
 
-    puts JSON.pretty_generate(importer.summary)
+    puts JSON.pretty_generate(import.summary)
     puts "  → LegacyUnresolvedRef en base : #{LegacyUnresolvedRef.count}"
   end
 end

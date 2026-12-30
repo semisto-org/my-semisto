@@ -69,17 +69,17 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
 
     # Comparé par VALEUR, jamais par chaîne : Chrome rend tantôt `rgb(...)`,
     # tantôt `rgba(..., 1)` pour la même couleur.
-    actif  = teinte_posee!("[data-testid=tray-timesheet-billable]", [ 27, 23, 18, 1.0 ])
-    bouton = lire_couleur(page.evaluate_script(
+    active  = teinte_posee!("[data-testid=tray-timesheet-billable]", [ 27, 23, 18, 1.0 ])
+    button = lire_couleur(page.evaluate_script(
       "getComputedStyle(document.querySelector('[data-testid=tray-timesheet-submit]')).backgroundColor"
     ))
 
     # LE CRITÈRE, en une ligne : les deux étaient `rgb(91, 87, 129)` le 2026-09-02.
-    assert_not_equal actif, bouton,
-      "le choix et l'action portent encore le même aplat (#{actif.inspect}) — c'est le défaut d'ISC-899"
+    assert_not_equal active, button,
+      "le choix et l'action portent encore le même aplat (#{active.inspect}) — c'est le défaut d'ISC-899"
 
     # Un seul garde la couleur pleine de marque, et c'est celui qui AGIT.
-    assert_equal [ 91, 87, 129, 1.0 ], bouton, "le bouton d'enregistrement a quitté `brand-600`"
+    assert_equal [ 91, 87, 129, 1.0 ], button, "le bouton d'enregistrement a quitté `brand-600`"
 
     # L'état retenu reste ÉVIDENT — c'était la correction du 2026-08-21, et on ne
     # la défait pas en corrigeant celle-ci. Le renversement blanc-sur-encre pèse
@@ -132,9 +132,9 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
     js_submit "[data-testid=tray-timesheet-submit]"
     assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR
 
-    ligne = Timesheet.where(user: @user).order(:created_at).last
-    assert_not ligne.billable?, "le clic sur le libellé doit produire une ligne SEMOS (billable=false)"
-    assert_equal 3.0, ligne.hours.to_f
+    row = Timesheet.where(user: @user).order(:created_at).last
+    assert_not row.billable?, "le clic sur le libellé doit produire une ligne SEMOS (billable=false)"
+    assert_equal 3.0, row.hours.to_f
   end
 
   # ── ISC-917 — un champ, un chevron ────────────────────────────────────────
@@ -154,7 +154,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
     # ORDINAIRE dans la page — même feuille, même racine, mêmes tokens — et on
     # compare le bouton à lui. Le témoin vient du style vivant, pas d'un nombre
     # recopié qui divergerait le jour où la classe change de réserve.
-    releve = page.evaluate_script(<<~JS)
+    statement = page.evaluate_script(<<~JS)
       (() => {
         const b = document.querySelector('[data-testid=tray-timesheet-project-button]');
         const s = getComputedStyle(b);
@@ -172,16 +172,16 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
       })()
     JS
 
-    assert_equal 0, releve["svg"],
+    assert_equal 0, statement["svg"],
       "le chevron du balisage est encore là — avec celui de `.select-sm` en fond, cela fait deux"
-    assert releve["fond"], "le chevron de fond de `.select-sm` a disparu : c'est le mauvais des deux qui a cédé"
+    assert statement["fond"], "le chevron de fond de `.select-sm` a disparu : c'est le mauvais des deux qui a cédé"
 
-    attendu = releve["attendu"]
-    assert_equal attendu["pr"], releve["pr"],
+    expected = statement["attendu"]
+    assert_equal expected["pr"], statement["pr"],
       "le bouton ne réserve pas au chevron la place qu'un `<select>` ordinaire lui réserve"
-    assert_equal attendu["pos"], releve["pos"],
+    assert_equal expected["pos"], statement["pos"],
       "le chevron du bouton n'est pas posé au même endroit que celui d'un `<select>` ordinaire"
-    assert_equal attendu["taille"], releve["taille"], "et pas à la même taille"
+    assert_equal expected["taille"], statement["taille"], "et pas à la même taille"
   end
 
   # ── Le mobile, et le geste complet ────────────────────────────────────────
@@ -191,15 +191,15 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
 
     # La constante du banc reste l'autorité sur SA taille : le socle en propose
     # une par défaut, ce banc dit la sienne (#1225).
-    en_mobile(largeur: MOBILE_390[0], hauteur: MOBILE_390[1]) do |largeur|
-      assert_equal 390, largeur, "l'émulation CDP a bien pris (resize_to, lui, ment sous 500 px)"
+    en_mobile(largeur: MOBILE_390[0], hauteur: MOBILE_390[1]) do |width|
+      assert_equal 390, width, "l'émulation CDP a bien pris (resize_to, lui, ment sous 500 px)"
       assert_selector "[data-testid=tray-timesheet-form]"
 
       # Le champ agrandi reste dans le tiroir : pas un pixel de débordement.
-      deborde = page.evaluate_script(
+      overflowed = page.evaluate_script(
         "document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
       )
-      assert_not deborde, "le tiroir déborde horizontalement à 390 px"
+      assert_not overflowed, "le tiroir déborde horizontalement à 390 px"
       page.execute_script("window.scrollTo(200, 0)")
       assert_equal 0, page.evaluate_script("window.scrollX")
 
@@ -219,12 +219,12 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
     js_submit "[data-testid=tray-timesheet-submit]"
     assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR
 
-    ligne = Timesheet.where(user: @user).order(:created_at).last
-    assert_equal 2.5, ligne.hours.to_f
-    assert_not ligne.billable?, "le défaut du formulaire est « Semos » (2026-10-28)"
-    assert_equal Date.current, ligne.worked_on
+    row = Timesheet.where(user: @user).order(:created_at).last
+    assert_equal 2.5, row.hours.to_f
+    assert_not row.billable?, "le défaut du formulaire est « Semos » (2026-10-28)"
+    assert_equal Date.current, row.worked_on
     # #1139 — la note voyage avec les heures, depuis le tiroir, sur un téléphone.
-    assert_equal "Semisto Day", ligne.description
+    assert_equal "Semisto Day", row.description
   end
 
   # ── #1139 — la note, telle qu'on la voit ──────────────────────────────────
@@ -232,14 +232,14 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
   test "le tiroir porte la rangée Note, bornée, entre le projet et Facturable/Semos" do
     ouvrir_le_tiroir_de_pointage!
 
-    champ = find("[data-testid=tray-timesheet-note]")
-    assert_equal Timesheet::NOTE_MAX.to_s, champ["maxlength"]
-    assert_equal I18n.t("ui.tray_timesheet_note_placeholder"), champ["placeholder"]
+    field = find("[data-testid=tray-timesheet-note]")
+    assert_equal Timesheet::NOTE_MAX.to_s, field["maxlength"]
+    assert_equal I18n.t("ui.tray_timesheet_note_placeholder"), field["placeholder"]
 
     # SA PLACE, lue dans le document et non devinée du gabarit : après le
     # sélecteur de projet, avant le sélecteur Facturable/Semos. C'est l'ordre que
     # l'issue demande, et le seul qui laisse le geste finir sur son bouton.
-    ordre = page.evaluate_script(<<~JS)
+    order = page.evaluate_script(<<~JS)
       (() => {
         const f = document.querySelector('[data-testid=tray-timesheet-form]');
         const n = f.querySelector('[data-testid=tray-timesheet-note]');
@@ -249,8 +249,8 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
         return { apres_projet: !!pos(projet, n), avant_nature: !!pos(n, nature) };
       })()
     JS
-    assert ordre["apres_projet"], "la note doit venir APRÈS le projet"
-    assert ordre["avant_nature"], "la note doit venir AVANT Facturable/Semos"
+    assert order["apres_projet"], "la note doit venir APRÈS le projet"
+    assert order["avant_nature"], "la note doit venir AVANT Facturable/Semos"
 
     # La borne du navigateur est la borne du serveur : une seule source.
     js_fill "timesheet[description]", "Semisto Day"
@@ -274,10 +274,10 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
   end
 
   # Taille de RENDU et style calculé d'un élément, en un aller-retour.
-  def mesurer(selecteur)
+  def mesurer(selector)
     page.evaluate_script(<<~JS)
       (() => {
-        const e = document.querySelector(#{selecteur.to_json});
+        const e = document.querySelector(#{selector.to_json});
         const r = e.getBoundingClientRect(), c = getComputedStyle(e);
         return { w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10,
                  fs: c.fontSize, bg: c.backgroundColor, bc: c.borderTopColor,
@@ -286,15 +286,15 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
     JS
   end
 
-  def couleur_de_texte(selecteur_radio)
+  def couleur_de_texte(radio_selector)
     page.evaluate_script(
-      "getComputedStyle(document.querySelector(#{selecteur_radio.to_json}).closest('label')).color"
+      "getComputedStyle(document.querySelector(#{radio_selector.to_json}).closest('label')).color"
     )
   end
 
   # Le `<label>` qui porte l'apparence du segment (le radio est `sr-only`).
-  def segment(selecteur_radio)
-    find(selecteur_radio, visible: :all).find(:xpath, "ancestor::label[1]")
+  def segment(radio_selector)
+    find(radio_selector, visible: :all).find(:xpath, "ancestor::label[1]")
   end
 
   # #1094 — LE HELPER MAISON EST PARTI, ET IL ÉTAIT FAUX.
@@ -310,8 +310,8 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
   # en dur — c'est déjà la leçon de #919 et de #1042. `couleur_posee!` vit
   # maintenant dans `ApplicationSystemTestCase`, attend l'ARRIVÉE de la couleur
   # ATTENDUE, et rougit en disant ce qu'il a lu.
-  def teinte_posee!(selecteur_radio, attendue)
-    couleur_posee!(segment(selecteur_radio), attendue: attendue)
+  def teinte_posee!(radio_selector, expected)
+    couleur_posee!(segment(radio_selector), attendue: expected)
   end
 
   # Les captures jointes à la PR : desktop, puis mobile 390 par émulation
@@ -321,17 +321,17 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
   # #1358 — la pose mobile passe par `en_mobile` : vérification de la largeur
   # obtenue, attente de l'événement `resize` (#1347) avant la capture, et retour
   # au bureau en `ensure` même si la capture rougit.
-  def capture(nom)
+  def capture(name)
     dir = Rails.root.join("tmp", "screenshots")
     FileUtils.mkdir_p(dir)
 
     page.driver.browser.manage.window.resize_to(*ApplicationSystemTestCase::DESKTOP)
     page.execute_script("window.scrollTo(0, 0)")
-    page.save_screenshot(dir.join("#{nom}-desktop.png").to_s)
+    page.save_screenshot(dir.join("#{name}-desktop.png").to_s)
 
     en_mobile(largeur: MOBILE_390[0], hauteur: MOBILE_390[1]) do
       page.execute_script("window.scrollTo(0, 0)")
-      page.save_screenshot(dir.join("#{nom}-mobile390.png").to_s)
+      page.save_screenshot(dir.join("#{name}-mobile390.png").to_s)
     end
   end
 end

@@ -162,7 +162,7 @@ class OrganisationLogo::Finder
   # each parent of each picture: seconds on a long page. We ask once, then climb.
   def headers(doc) = doc.css(HEADER).to_set(&:pointer_id)
 
-  def inside?(node, places) = parents(node).any? { |a| places.include?(a.pointer_id) }
+  def inside?(node, seats) = parents(node).any? { |a| seats.include?(a.pointer_id) }
 
   def parents(node)
     Enumerator.produce(node.parent) { |n| n.parent }.lazy.take_while { |n| n&.element? }

@@ -171,8 +171,8 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     3.times { |i| ping!(conversation, corps: "m#{i}") }
 
     get root_path(ancienne: 1)
-    lanceur = css_select("#notifications_launcher").sole
-    assert_no_match(/\d/, lanceur.text, "leur pastille d'en-tête ne porte pas de nombre (art. 1150)")
+    launcher = css_select("#notifications_launcher").sole
+    assert_no_match(/\d/, launcher.text, "leur pastille d'en-tête ne porte pas de nombre (art. 1150)")
     assert_select "[data-testid=my-bar-pings-badge]", text: "3"
   end
 
@@ -186,9 +186,9 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
 
   test "la boule porte le NOMBRE de messages, toutes conversations confondues" do
     ping!
-    autre_conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    autre_conv.update!(name: "Verger")
-    autre_conv.ping_messages.create!(creator: @autre, body: "et ici aussi")
+    other_conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
+    other_conv.update!(name: "Verger")
+    other_conv.ping_messages.create!(creator: @autre, body: "et ici aussi")
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "2"
@@ -216,9 +216,9 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     ping!(conversation, corps: "trois")
 
     get root_path(ancienne: 1)
-    attendu = I18n.t("my_bar.pings_unread", count: 3)
-    assert_select "[data-testid=my-bar-pings][aria-label=?]", attendu
-    assert_select "[data-testid=my-bar-pings][title=?]", attendu
+    expected = I18n.t("my_bar.pings_unread", count: 3)
+    assert_select "[data-testid=my-bar-pings][aria-label=?]", expected
+    assert_select "[data-testid=my-bar-pings][title=?]", expected
     # La boule elle-même est muette EXPRÈS : le nombre est déjà dit, avec son
     # unité, par le nom du bouton.
     assert_select "[data-testid=my-bar-pings-badge][aria-hidden=true]", 1

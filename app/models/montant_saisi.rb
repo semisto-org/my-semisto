@@ -13,34 +13,34 @@ module MontantSaisi
 
   module_function
 
-  def cents(valeur)
-    return numerique(valeur) if valeur.is_a?(Numeric)
-    texte = valeur.to_s.gsub(ESPACES, "")
-    return nil if texte.empty?
-    texte = normaliser(texte)
-    return nil unless texte&.match?(FORME)
-    (BigDecimal(texte) * 100).to_i
+  def cents(value)
+    return numerique(value) if value.is_a?(Numeric)
+    text = value.to_s.gsub(ESPACES, "")
+    return nil if text.empty?
+    text = normaliser(text)
+    return nil unless text&.match?(FORME)
+    (BigDecimal(text) * 100).to_i
   end
 
   # Une valeur JSON (12.5, 1234) : deux décimales au plus, comme au clavier.
-  def numerique(valeur)
-    return nil if valeur.is_a?(Float) && !valeur.finite?
-    centimes = BigDecimal(valeur.to_s) * 100
-    centimes.frac.zero? ? centimes.to_i : nil
+  def numerique(value)
+    return nil if value.is_a?(Float) && !value.finite?
+    cents = BigDecimal(value.to_s) * 100
+    cents.frac.zero? ? cents.to_i : nil
   end
 
-  def lisible?(valeur) = valeur.blank? || !cents(valeur).nil?
+  def lisible?(value) = value.blank? || !cents(value).nil?
 
-  def normaliser(texte)
-    virgule, point = texte.rindex(","), texte.rindex(".")
-    if virgule && point
-      virgule > point ? texte.delete(".").tr(",", ".") : texte.delete(",")
-    elsif virgule
-      texte.count(",") == 1 ? texte.tr(",", ".") : nil
-    elsif point && texte.count(".") > 1
-      texte.delete(".")
+  def normaliser(text)
+    comma, point = text.rindex(","), text.rindex(".")
+    if comma && point
+      comma > point ? text.delete(".").tr(",", ".") : text.delete(",")
+    elsif comma
+      text.count(",") == 1 ? text.tr(",", ".") : nil
+    elsif point && text.count(".") > 1
+      text.delete(".")
     else
-      texte
+      text
     end
   end
 end

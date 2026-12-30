@@ -61,8 +61,8 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
   end
 
   test "un autre hub, une pause, un id forgé : rejet" do
-    autre = User.create!(email_address: "ailleurs@example.com", password: "password123")
-    abonner autre
+    other = User.create!(email_address: "ailleurs@example.com", password: "password123")
+    abonner other
     assert subscription.rejected?
 
     abonner @orga, @pause

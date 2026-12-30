@@ -114,9 +114,9 @@ class MemberGeocodeTest < ActionDispatch::IntegrationTest
     assert_in_delta 50.611111, @member.reload.latitude.to_f, 0.0001, "le profil garde sa position précise"
 
     perform_enqueued_jobs(only: CommuneGeocodeJob)
-    commune = CommunePosition.find_by(key: "gembloux")
-    assert_equal "Gembloux", commune.name
-    assert_in_delta 50.5614, commune.latitude.to_f, 0.0001
+    municipality = CommunePosition.find_by(key: "gembloux")
+    assert_equal "Gembloux", municipality.name
+    assert_in_delta 50.5614, municipality.latitude.to_f, 0.0001
     assert_equal [ "gembloux" ], @transport.settlement_queries.uniq, "la requête est la clé normalisée, pas l'orthographe saisie"
 
     assert_no_enqueued_jobs(only: CommuneGeocodeJob) do

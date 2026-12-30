@@ -65,9 +65,9 @@ rescue StandardError
 end
 
 RESULTATS = []
-def verifie(nom, ok, detail = nil)
-  RESULTATS << [ nom, ok, detail ]
-  warn format("%s  %-52s %s", ok ? "✅" : "❌", nom, detail.to_s[0, 60])
+def verifie(name, ok, detail = nil)
+  RESULTATS << [ name, ok, detail ]
+  warn format("%s  %-52s %s", ok ? "✅" : "❌", name, detail.to_s[0, 60])
 end
 
 d = driver
@@ -91,8 +91,8 @@ begin
   d.find_element(css: "[data-testid=geo-eye-ortho]").click
   sleep 0.4
   go(d, "/conceptio/designs/#{DESIGN}/conception", wait: 2.5)
-  masque = d.execute_script("const e=document.querySelector('[data-layer=\"geo\"] [data-geo-image=\"ortho\"]'); return e && (e.style.display === 'none' || e.getAttribute('display') === 'none')")
-  verifie("554 calque masqué survit au rechargement", masque == true)
+  mask = d.execute_script("const e=document.querySelector('[data-layer=\"geo\"] [data-geo-image=\"ortho\"]'); return e && (e.style.display === 'none' || e.getAttribute('display') === 'none')")
+  verifie("554 calque masqué survit au rechargement", mask == true)
 
   # 566 — pas de hash de strates
   verifie("566 aucun hash de strates à l'écran", !texte(d, "body").include?("{:canopy"))
@@ -116,8 +116,8 @@ begin
   verifie("559 aucun texte coupé (2 axes)", m["coupes"].zero?, "#{m["total"]} champs")
   verifie("560 Planto lu sous les champs", m["planto"].positive?, "#{m["planto"]} lignes")
   go(d, "/conceptio/designs/#{DESIGN}/conception?tab=palette&view=selection", wait: 2.0)
-  retraits = d.execute_script("return document.querySelectorAll('[data-testid^=remove-palette-item-]').length")
-  verifie("570 geste de retrait (vue Sélection)", retraits.positive?, "#{retraits} gestes")
+  withdrawals = d.execute_script("return document.querySelectorAll('[data-testid^=remove-palette-item-]').length")
+  verifie("570 geste de retrait (vue Sélection)", withdrawals.positive?, "#{withdrawals} gestes")
 
   # 555 + 563 + 568 — devis
   go(d, "/conceptio/designs/#{DESIGN}/quotes/new?from=palette", wait: 2.5)
@@ -132,8 +132,8 @@ begin
   verifie("564 PDF servi", res.code == "200", "#{res.body.bytesize} o")
   uri2 = URI("#{BASE}/conceptio/designs/#{DESIGN}/planting_export?format=csv")
   res2 = Net::HTTP.start(uri2.hostname, uri2.port) { |h| h.request(Net::HTTP::Get.new(uri2, "Cookie" => cookies)) }
-  corps = res2.body.dup.force_encoding("UTF-8")
-  verifie("567 liste porte les numéros", corps.include?("Numéros au plan") && corps =~ /\d+–\d+/)
+  body = res2.body.dup.force_encoding("UTF-8")
+  verifie("567 liste porte les numéros", body.include?("Numéros au plan") && body =~ /\d+–\d+/)
 
   # 569 — geste de retrait d'une zone
   go(d, "/conceptio/designs/#{DESIGN}/conception", wait: 2.5)
@@ -141,12 +141,12 @@ begin
   sleep 2.0
   verifie("569 zone retirable", d.execute_script("return !!document.querySelector('[data-testid=trash-patch]')"))
 
-  tombees = RESULTATS.reject { |_, ok, _| ok }
-  warn "\n#{RESULTATS.size - tombees.size}/#{RESULTATS.size} signatures vérifiées"
+  dropped = RESULTATS.reject { |_, ok, _| ok }
+  warn "\n#{RESULTATS.size - dropped.size}/#{RESULTATS.size} signatures vérifiées"
   warn "-- console: #{errors(d).reject { |e| e.include?("gstatic") }.inspect[0, 200]}"
 ensure
   d.quit
 end
 
 # Un code de sortie qui parle : la passe se branche sur une porte locale.
-exit(tombees.to_a.empty? ? 0 : 1)
+exit(dropped.to_a.empty? ? 0 : 1)

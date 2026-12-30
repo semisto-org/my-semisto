@@ -47,8 +47,8 @@ class ConceptioPlanExportTest < ActionDispatch::IntegrationTest
 
     doc = HexaPDF::Document.new(io: StringIO.new(response.body))
     assert_equal 1, doc.pages.count
-    contenu = doc.pages.first.contents.to_s
-    assert_match "Verger", contenu, "le nom du projet est au cartouche"
+    content = doc.pages.first.contents.to_s
+    assert_match "Verger", content, "le nom du projet est au cartouche"
   end
 
   # Le PDF est le document qu'on emmène planter : il doit porter les PLANTS, et
@@ -67,10 +67,10 @@ class ConceptioPlanExportTest < ActionDispatch::IntegrationTest
     get project_plan_pdf_path(@design)
     assert_response :success
     doc = HexaPDF::Document.new(io: StringIO.new(response.body))
-    contenu = doc.pages.first.contents.to_s
+    content = doc.pages.first.contents.to_s
     # Chaque plant est un disque rempli : sans marqueur, aucun `re`/courbe de
     # cercle ne suit la couleur de plantation. On compte les remplissages.
-    assert_operator contenu.scan(/\bf\b/).size, :>=, 3,
+    assert_operator content.scan(/\bf\b/).size, :>=, 3,
       "trois plants placés, trois disques remplis sur le plan"
   end
 
@@ -86,11 +86,11 @@ class ConceptioPlanExportTest < ActionDispatch::IntegrationTest
     end
 
     get project_plan_pdf_path(@design)
-    contenu = HexaPDF::Document.new(io: StringIO.new(response.body)).pages.first.contents.to_s
-    [ "41", "42", "43" ].each { |n| assert_match n, contenu, "le plant n° #{n} porte son numéro" }
-    assert_match "Plantation", contenu, "le cartouche porte la liste de plantation"
+    content = HexaPDF::Document.new(io: StringIO.new(response.body)).pages.first.contents.to_s
+    [ "41", "42", "43" ].each { |n| assert_match n, content, "le plant n° #{n} porte son numéro" }
+    assert_match "Plantation", content, "le cartouche porte la liste de plantation"
     # Les parenthèses sont échappées dans un flux PDF.
-    assert_match(/Pommier \\\(3\\\)/, contenu, "l'espèce et son compte")
+    assert_match(/Pommier \\\(3\\\)/, content, "l'espèce et son compte")
   end
 
   # Un plan ne refuse pas de s'imprimer pour un signe de ponctuation. Les fontes
@@ -104,9 +104,9 @@ class ConceptioPlanExportTest < ActionDispatch::IntegrationTest
     get project_plan_pdf_path(@design)
     assert_response :success
     assert_equal "application/pdf", response.media_type
-    contenu = HexaPDF::Document.new(io: StringIO.new(response.body)).pages.first.contents.to_s
-    assert_match "Coteau", contenu
-    assert_match "sud", contenu
+    content = HexaPDF::Document.new(io: StringIO.new(response.body)).pages.first.contents.to_s
+    assert_match "Coteau", content
+    assert_match "sud", content
   end
 
   test "sans scène calée, l'export refuse et le DIT" do
@@ -118,13 +118,13 @@ class ConceptioPlanExportTest < ActionDispatch::IntegrationTest
   end
 
   test "le plan d'un design d'un autre hub ne s'exporte pas" do
-    autre_user = users(:two)
-    autre_hub = hubs(:catalunya)
-    Membership.find_or_create_by!(user: autre_user, hub: autre_hub).update!(role: "admin")
-    InterfaceGrant.find_or_create_by!(user: autre_user, hub: autre_hub, interface: "conceptio")
+    other_user = users(:two)
+    other_hub = hubs(:catalunya)
+    Membership.find_or_create_by!(user: other_user, hub: other_hub).update!(role: "admin")
+    InterfaceGrant.find_or_create_by!(user: other_user, hub: other_hub, interface: "conceptio")
 
-    sign_in_as autre_user
-    post switch_hub_path(autre_hub)
+    sign_in_as other_user
+    post switch_hub_path(other_hub)
     get project_plan_pdf_path(@design)
     assert_response :not_found
   end

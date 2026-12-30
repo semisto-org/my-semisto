@@ -30,26 +30,26 @@ module Administratio::Exercice
   private
 
   def memoriser_exercice
-    valeur = params[:exercice].to_s
-    return if valeur.blank?
-    choix = tous_les_exercices?(valeur) ? TOUS : annee_exercice_valide(valeur)
-    retenir_exercice(choix) if choix
+    value = params[:exercice].to_s
+    return if value.blank?
+    choice = tous_les_exercices?(value) ? TOUS : annee_exercice_valide(value)
+    retenir_exercice(choice) if choice
   end
 
-  def tous_les_exercices?(valeur) = [ TOUS, FORMER_TOUS ].include?(valeur)
+  def tous_les_exercices?(value) = [ TOUS, FORMER_TOUS ].include?(value)
 
   # Un écran qui reçoit une date explicite d'un autre exercice (le lien d'une
   # échéance TVA, un listing d'une autre année) y emmène le choix : on ne montre
   # jamais un trimestre 2026 sous une barre qui dit 2025.
-  def aligner_exercice_sur(annee)
-    return if annee.nil? || exercice_annee.nil? || exercice_annee == annee
-    retenir_exercice(annee)
+  def aligner_exercice_sur(year)
+    return if year.nil? || exercice_annee.nil? || exercice_annee == year
+    retenir_exercice(year)
   end
 
-  def retenir_exercice(choix)
-    memoire = session[SESSION].is_a?(Hash) ? session[SESSION].dup : {}
-    memoire[current_hub.id.to_s] = choix.to_s
-    session[SESSION] = memoire
+  def retenir_exercice(choice)
+    memory = session[SESSION].is_a?(Hash) ? session[SESSION].dup : {}
+    memory[current_hub.id.to_s] = choice.to_s
+    session[SESSION] = memory
     remove_instance_variable(:@exercice_annee) if defined?(@exercice_annee)
     @exercice_periodes = nil
   end
@@ -57,44 +57,44 @@ module Administratio::Exercice
   # L'année de l'exercice choisi, ou nil pour « tous les exercices ».
   def exercice_annee
     return @exercice_annee if defined?(@exercice_annee)
-    memoire = session[SESSION].is_a?(Hash) ? session[SESSION][current_hub.id.to_s] : nil
-    @exercice_annee = tous_les_exercices?(memoire) ? nil : (annee_exercice_valide(memoire) || Date.current.year)
+    memory = session[SESSION].is_a?(Hash) ? session[SESSION][current_hub.id.to_s] : nil
+    @exercice_annee = tous_les_exercices?(memory) ? nil : (annee_exercice_valide(memory) || Date.current.year)
   end
 
   # La plage de dates de l'exercice choisi (nil : aucun filtre). `structure`
   # défaut : celle que l'écran regarde.
   def exercice_periode(structure: structure_de_l_ecran, marquer: true)
     @exercice_lu = true if marquer
-    annee = exercice_annee or return nil
+    year = exercice_annee or return nil
     @exercice_periodes ||= {}
     @exercice_periodes[structure&.id] ||= begin
-      propre = structure && current_hub.fiscal_years.where(structure_id: structure.id)
-                                       .where("EXTRACT(YEAR FROM starts_on) = ?", annee).first
-      propre ? propre.range : Date.new(annee).all_year
+      own = structure && current_hub.fiscal_years.where(structure_id: structure.id)
+                                       .where("EXTRACT(YEAR FROM starts_on) = ?", year).first
+      own ? own.range : Date.new(year).all_year
     end
   end
 
   def exercice_lu? = @exercice_lu == true
 
   # Filtre un scope sur l'exercice choisi (colonne date `colonne`).
-  def par_exercice(scope, colonne = :date)
-    periode = exercice_periode
-    periode ? scope.where(colonne => periode) : scope
+  def par_exercice(scope, column = :date)
+    period = exercice_periode
+    period ? scope.where(column => period) : scope
   end
 
   # Les années proposées : de la première activité (ou du premier exercice) à
   # l'année en cours, plus récentes d'abord.
   def exercice_annees
     @exercice_annees ||= begin
-      premieres = [
+      first = [
         current_hub.fiscal_years.minimum(:starts_on),
         current_hub.expenses.minimum(Arel.sql("COALESCE(invoice_date, created_at::date)")),
         current_hub.revenues.minimum(Arel.sql("COALESCE(date, created_at::date)")),
         current_hub.transactions.minimum(:date)
       ].compact.map(&:year)
-      fin = [ Date.current.year, current_hub.fiscal_years.maximum(:starts_on)&.year, exercice_annee ].compact.max
-      debut = [ premieres.min || fin, exercice_annee || fin ].min
-      (debut..fin).to_a.reverse
+      finish = [ Date.current.year, current_hub.fiscal_years.maximum(:starts_on)&.year, exercice_annee ].compact.max
+      start = [ first.min || finish, exercice_annee || finish ].min
+      (start..finish).to_a.reverse
     end
   end
 
@@ -115,8 +115,8 @@ module Administratio::Exercice
     @filter_structure || (@structure if @structure.is_a?(Structure))
   end
 
-  def annee_exercice_valide(valeur)
-    a = valeur.to_s.to_i
+  def annee_exercice_valide(value)
+    a = value.to_s.to_i
     a if a.between?(2000, 2100)
   end
 end

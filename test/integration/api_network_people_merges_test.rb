@@ -37,9 +37,9 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
 
     get PATH, params: { q: "doublon" }
     assert_response :success
-    ligne = corps.dig("people_merges", "results").sole
-    assert_equal @absorbed.id, ligne["id"]
-    assert_equal [ hubs(:catalunya).name, hubs(:wallonie).name ].sort, ligne["hubs"].map { |h| h["name"] }
+    row = corps.dig("people_merges", "results").sole
+    assert_equal @absorbed.id, row["id"]
+    assert_equal [ hubs(:catalunya).name, hubs(:wallonie).name ].sort, row["hubs"].map { |h| h["name"] }
   end
 
   test "dry_run rend le récapitulatif et ne change rien" do

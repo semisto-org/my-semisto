@@ -15,10 +15,10 @@ module Api
       # `Administratio::ContactSearchesController#create`) : une saisie libre
       # désigne une organisation du hub courant, éditable ensuite dans Contacto.
       def creer_contact
-        libelle = params[:label].to_s.squish
-        return render json: { error: { code: "invalid", messages: [ "Le nom est obligatoire." ] } }, status: :unprocessable_entity if libelle.blank?
+        label = params[:label].to_s.squish
+        return render json: { error: { code: "invalid", messages: [ "Le nom est obligatoire." ] } }, status: :unprocessable_entity if label.blank?
 
-        contact = current_hub.contacts.create!(kind: "organisation", organisation_name: libelle.first(200))
+        contact = current_hub.contacts.create!(kind: "organisation", organisation_name: label.first(200))
         render json: { contact: { cle: contact.id.to_s, libelle: contact.display_name.to_s } }, status: :created
       end
 
@@ -40,8 +40,8 @@ module Api
       end
 
       def projets
-        ventiles = params[:allocated].presence_in(::Administratio::ChoixCherches::VENTILATIONS.keys)
-        render json: { groupes: ::Administratio::ChoixCherches.projets(current_hub, params[:q], ventiles: ventiles) }
+        allocated = params[:allocated].presence_in(::Administratio::ChoixCherches::VENTILATIONS.keys)
+        render json: { groupes: ::Administratio::ChoixCherches.projets(current_hub, params[:q], ventiles: allocated) }
       end
     end
   end

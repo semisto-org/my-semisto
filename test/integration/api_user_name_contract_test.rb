@@ -55,10 +55,10 @@ class ApiUserNameContractTest < ActionDispatch::IntegrationTest
   test "/me rend le NOM COMPLET dans `name`, jamais le prénom" do
     get "/api/v1/me", headers: entetes
     assert_response :success
-    moi = corps.fetch("me")
+    me = corps.fetch("me")
 
-    assert_equal "Michael Brasseur", moi["name"]
-    refute_equal @moi.display_name, moi["name"], "`name` branché sur display_name = la fuite qu'on gèle"
+    assert_equal "Michael Brasseur", me["name"]
+    refute_equal @moi.display_name, me["name"], "`name` branché sur display_name = la fuite qu'on gèle"
   end
 
   test "/me AJOUTE first_name et last_name à côté de `name`" do
@@ -84,26 +84,26 @@ class ApiUserNameContractTest < ActionDispatch::IntegrationTest
   test "un assigné de tâche porte son nom complet dans l'API des recordings" do
     get "/api/v1/recordings/#{@tache.id}", headers: entetes
     assert_response :success
-    assigne = corps.dig("recording", "todo", "assignees").first
+    assigned = corps.dig("recording", "todo", "assignees").first
 
-    assert_equal "Marie-Claire Van den Berg", assigne["name"]
-    assert_equal "Marie-Claire", assigne["first_name"]
-    assert_equal "Van den Berg", assigne["last_name"]
+    assert_equal "Marie-Claire Van den Berg", assigned["name"]
+    assert_equal "Marie-Claire", assigned["first_name"]
+    assert_equal "Van den Berg", assigned["last_name"]
   end
 
   test "organisateurs et participants d'une réunion portent leur nom complet" do
-    calendrier = @projet.install_tool!(kind: "schedule", creator: @moi).root_recording
-    reunion = Recording.compose!(bucket: @projet, creator: @moi, parent: calendrier,
+    calendar = @projet.install_tool!(kind: "schedule", creator: @moi).root_recording
+    meeting = Recording.compose!(bucket: @projet, creator: @moi, parent: calendar,
                                  recordable: ScheduleEntry.new(starts_at: 2.days.from_now),
                                  title: "Semisto Day")
-    reunion.recordable.designate_organizers!([ @coequipiere.id ])
+    meeting.recordable.designate_organizers!([ @coequipiere.id ])
 
-    get "/api/v1/recordings/#{reunion.id}", headers: entetes
+    get "/api/v1/recordings/#{meeting.id}", headers: entetes
     assert_response :success
-    organisateur = corps.dig("recording", "event", "organizers").first
+    organizer = corps.dig("recording", "event", "organizers").first
 
-    assert_equal "Marie-Claire Van den Berg", organisateur["name"]
-    assert_equal "Marie-Claire", organisateur["first_name"]
+    assert_equal "Marie-Claire Van den Berg", organizer["name"]
+    assert_equal "Marie-Claire", organizer["first_name"]
   end
 
   # ── Nova : le cas limite ──────────────────────────────────────────────────
@@ -114,9 +114,9 @@ class ApiUserNameContractTest < ActionDispatch::IntegrationTest
     @projet.project_memberships.find_or_create_by!(user: nova)
 
     get "/api/v1/projects/#{@projet.id}/people", headers: entetes
-    ligne = corps.fetch("people").find { |p| p["id"] == nova.id }
-    assert_equal "Nova", ligne["name"]
-    assert_nil ligne["last_name"]
+    row = corps.fetch("people").find { |p| p["id"] == nova.id }
+    assert_equal "Nova", row["name"]
+    assert_nil row["last_name"]
   end
 
   # ── L'OpenAPI servi dit la même chose que le code ─────────────────────────

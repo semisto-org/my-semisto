@@ -61,10 +61,10 @@ class UserNameTest < ActiveSupport::TestCase
   end
 
   test "aucune des deux méthodes ne rend jamais une chaîne vide" do
-    [ [ "Michael", "Brasseur" ], [ "Nova", nil ], [ nil, "Brasseur" ], [ nil, nil ], [ "  ", "  " ] ].each do |prenom, nom|
-      u = compte(prenom: prenom, nom: nom)
-      refute_predicate u.display_name.to_s.strip, :empty?, "display_name vide pour #{[ prenom, nom ].inspect}"
-      refute_predicate u.full_name.to_s.strip, :empty?, "full_name vide pour #{[ prenom, nom ].inspect}"
+    [ [ "Michael", "Brasseur" ], [ "Nova", nil ], [ nil, "Brasseur" ], [ nil, nil ], [ "  ", "  " ] ].each do |first_name, name|
+      u = compte(prenom: first_name, nom: name)
+      refute_predicate u.display_name.to_s.strip, :empty?, "display_name vide pour #{[ first_name, name ].inspect}"
+      refute_predicate u.full_name.to_s.strip, :empty?, "full_name vide pour #{[ first_name, name ].inspect}"
     end
   end
 
@@ -91,10 +91,10 @@ class UserNameTest < ActiveSupport::TestCase
   end
 
   test "la colonne existe TOUJOURS en base — c'est ce qui rend le retour arrière trivial" do
-    colonnes = ActiveRecord::Base.connection.columns("users").map(&:name)
-    assert_includes colonnes, "name"
-    assert_includes colonnes, "first_name"
-    assert_includes colonnes, "last_name"
+    columns = ActiveRecord::Base.connection.columns("users").map(&:name)
+    assert_includes columns, "name"
+    assert_includes columns, "first_name"
+    assert_includes columns, "last_name"
   end
 
   # ── ISC-967 — les initiales restent celles du NOM COMPLET ─────────────────
@@ -123,10 +123,10 @@ class UserNameTest < ActiveSupport::TestCase
   end
 
   test "promouvoir un Member en User découpe son nom unique" do
-    membre = Member.create!(email: "promu-1063@terranova.test", name: "Anne Lemercier", locale: "fr")
-    user = membre.promote_to_user!(password: "password-1063")
+    member = Member.create!(email: "promu-1063@terranova.test", name: "Anne Lemercier", locale: "fr")
+    user = member.promote_to_user!(password: "password-1063")
     assert_equal [ "Anne", "Lemercier" ], [ user.first_name, user.last_name ]
-    assert_equal "Anne Lemercier", membre.reload.name, "le champ unique du Member ne se scinde pas"
+    assert_equal "Anne Lemercier", member.reload.name, "le champ unique du Member ne se scinde pas"
   end
 
   # ── L'ordre des listes de personnes, INCHANGÉ ─────────────────────────────
@@ -137,8 +137,8 @@ class UserNameTest < ActiveSupport::TestCase
     anne = compte(prenom: "Anne", nom: "Dewalle", email: "anne-1063@terranova.test")
     [ zoe, anne ].each { |u| hub.memberships.create!(user: u, role: "member") }
 
-    ordre = hub.users.par_nom.to_a
-    assert_operator ordre.index(anne), :<, ordre.index(zoe),
+    order = hub.users.par_nom.to_a
+    assert_operator order.index(anne), :<, order.index(zoe),
                     "l'ordre est celui du NOM COMPLET (donc du prénom d'abord), pas du nom de famille"
   end
 
@@ -147,21 +147,21 @@ class UserNameTest < ActiveSupport::TestCase
     # C'est le défaut que `order(:name)` aurait laissé passer en silence : la
     # colonne gelée est NULL pour tout compte neuf, qui s'empilait donc en fin
     # de liste dans l'ordre des identifiants.
-    milieu = compte(prenom: "Mohammad", nom: "Weberling", email: "mohammad-1063@terranova.test")
+    middle = compte(prenom: "Mohammad", nom: "Weberling", email: "mohammad-1063@terranova.test")
     zoe    = compte(prenom: "Zoé", nom: "Abbé", email: "zoe2-1063@terranova.test")
-    [ zoe, milieu ].each { |u| hub.memberships.create!(user: u, role: "member") }
+    [ zoe, middle ].each { |u| hub.memberships.create!(user: u, role: "member") }
 
-    ordre = hub.users.par_nom.to_a
-    assert_operator ordre.index(milieu), :<, ordre.index(zoe)
+    order = hub.users.par_nom.to_a
+    assert_operator order.index(middle), :<, order.index(zoe)
   end
 
   test "la recherche de personnes trouve par prénom, par nom et par nom complet" do
     hub = hubs(:wallonie)
-    cible = compte(prenom: "Marie-Claire", nom: "Van den Berg", email: "mc-1063@terranova.test")
-    hub.memberships.create!(user: cible, role: "member")
+    target = compte(prenom: "Marie-Claire", nom: "Van den Berg", email: "mc-1063@terranova.test")
+    hub.memberships.create!(user: target, role: "member")
 
-    [ "%marie%", "%van den berg%", "%Marie-Claire Van den Berg%", "%mc-1063%" ].each do |motif|
-      assert_includes hub.users.nom_ou_email_like(motif).to_a, cible, "motif #{motif}"
+    [ "%marie%", "%van den berg%", "%Marie-Claire Van den Berg%", "%mc-1063%" ].each do |reason|
+      assert_includes hub.users.nom_ou_email_like(reason).to_a, target, "motif #{reason}"
     end
   end
 

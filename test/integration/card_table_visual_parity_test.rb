@@ -33,9 +33,9 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   test "le titre est à leur échelle, pas plus gros et plus mou" do
     get card_table_path(@table, ancienne: 1)
 
-    titre = css_select("h1").first
-    assert titre, "leur écran de tableau porte un H1 — c'est le chat qui n'en a pas"
-    classes = titre["class"].to_s
+    title = css_select("h1").first
+    assert title, "leur écran de tableau porte un H1 — c'est le chat qui n'en a pas"
+    classes = title["class"].to_s
     assert_includes classes, "text-2xl", "24 px mesurés chez eux, pas 30"
     assert_includes classes, "font-extrabold", "poids 800 mesuré chez eux, pas 600"
     assert_select "[data-panel] [data-testid=perma-toolbar]", 1
@@ -54,9 +54,9 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   test "une colonne de travail porte son liseré de 4 px et son fond teinté" do
     get card_table_path(@table, ancienne: 1)
 
-    colonne = css_select("[data-testid=card-column]").find { |c| c["style"].to_s.include?("linear-gradient") }
-    assert colonne, "une colonne de travail porte un dégradé : 4 px de liseré, puis le fond"
-    style = colonne["style"].to_s
+    column = css_select("[data-testid=card-column]").find { |c| c["style"].to_s.include?("linear-gradient") }
+    assert column, "une colonne de travail porte un dégradé : 4 px de liseré, puis le fond"
+    style = column["style"].to_s
     assert_includes style, "4px", "le liseré fait 4 px, pas 3"
     assert_includes style, "color-mix(in srgb", "le fond est une teinte de l'accent, pas une couleur inventée"
     assert_includes style, "7%", "~7 % de l'accent rendu sur blanc, mesuré chez eux"
@@ -65,10 +65,10 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   test "une colonne sans couleur choisie prend le gris neutre, pas rien" do
     get card_table_path(@table, ancienne: 1)
 
-    sans_couleur = @colonnes.find { |c| c.recordable.normal? && c.recordable.color.blank? }
-    assert sans_couleur, "le tableau installe au moins une colonne de travail sans couleur"
-    colonne = css_select("[data-column-id='#{sans_couleur.id}']").first
-    assert_includes colonne["style"].to_s, ApplicationHelper::COLUMN_NEUTRAL_HEX,
+    without_color = @colonnes.find { |c| c.recordable.normal? && c.recordable.color.blank? }
+    assert without_color, "le tableau installe au moins une colonne de travail sans couleur"
+    column = css_select("[data-column-id='#{without_color.id}']").first
+    assert_includes column["style"].to_s, ApplicationHelper::COLUMN_NEUTRAL_HEX,
       "chez eux une colonne fraîchement ajoutée est grise, pas nue"
   end
 
@@ -76,8 +76,8 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
     get card_table_path(@table, ancienne: 1)
 
     triage = @colonnes.find { |c| c.recordable.triage? }
-    colonne = css_select("[data-column-id='#{triage.id}']").first
-    assert_not_includes colonne["style"].to_s, "linear-gradient",
+    column = css_select("[data-column-id='#{triage.id}']").first
+    assert_not_includes column["style"].to_s, "linear-gradient",
       "mesuré chez eux : la voie de triage ne porte aucun fond"
   end
 
@@ -86,10 +86,10 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
 
     not_now = @colonnes.find { |c| c.recordable.not_now? }
     done = @colonnes.find { |c| c.recordable.done? }
-    corps = response.body
+    body = response.body
 
-    assert_includes corps, ApplicationHelper::COLUMN_NEUTRAL_HEX, "Pas maintenant est gris"
-    assert_includes corps, ApplicationHelper::COLUMN_DONE_HEX, "Terminé est vert"
+    assert_includes body, ApplicationHelper::COLUMN_NEUTRAL_HEX, "Pas maintenant est gris"
+    assert_includes body, ApplicationHelper::COLUMN_DONE_HEX, "Terminé est vert"
     # La palette ne s'offre qu'aux colonnes renommables — Not now et Done n'y ont pas droit.
     assert_not not_now.recordable.renamable?
     assert_not done.recordable.renamable?
@@ -101,9 +101,9 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   test "le titre de colonne parle au lieu de crier" do
     get card_table_path(@table, ancienne: 1)
 
-    titre = css_select("[data-testid=card-column] h2, [data-testid=card-column] input[name='card_column[title]']").first
-    assert titre, "la colonne doit porter un titre"
-    classes = titre["class"].to_s
+    title = css_select("[data-testid=card-column] h2, [data-testid=card-column] input[name='card_column[title]']").first
+    assert title, "la colonne doit porter un titre"
+    classes = title["class"].to_s
     assert_includes classes, "text-sm"
     assert_includes classes, "font-semibold"
     assert_not_includes classes, "uppercase"
@@ -115,9 +115,9 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   test "le compteur suit le titre, entre parenthèses" do
     get card_table_path(@table, ancienne: 1)
 
-    compteur = css_select("[data-testid=column-count]").first
-    assert compteur, "chaque colonne annonce son nombre de cartes"
-    assert_match(/\(\d+\)/, compteur.text.strip)
+    counter = css_select("[data-testid=column-count]").first
+    assert counter, "chaque colonne annonce son nombre de cartes"
+    assert_match(/\(\d+\)/, counter.text.strip)
   end
 
   # Mesurée : `padding 8px 12px`, `border-radius 4px`, `border 1px`, AUCUNE
@@ -125,16 +125,16 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   test "la carte est un rectangle, pas une tuile" do
     get card_table_path(@table, ancienne: 1)
 
-    carte = css_select("[data-card-drag-target=card]").first
-    assert carte, "le tableau doit rendre au moins une carte"
-    classes = carte["class"].to_s
+    card = css_select("[data-card-drag-target=card]").first
+    assert card, "le tableau doit rendre au moins une carte"
+    classes = card["class"].to_s
     assert_includes classes, "rounded ", "rayon 4 mesuré chez eux, pas 12"
     assert_not_includes classes, "rounded-xl"
     assert_not_includes classes, "shadow-card"
     assert_not_includes classes, "hover:-translate-y"
 
-    lien = css_select("[data-card-drag-target=card] a").first
-    assert_includes lien["class"].to_s, "font-normal", "leur titre de carte est en poids 400"
+    link = css_select("[data-card-drag-target=card] a").first
+    assert_includes link["class"].to_s, "font-normal", "leur titre de carte est en poids 400"
   end
 
   # Deux traitements de colonne sont RETIRÉS — la bordure et l'ombre, qui
@@ -145,9 +145,9 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   test "la colonne n'a ni bordure ni ombre" do
     get card_table_path(@table, ancienne: 1)
 
-    colonne = css_select("[data-testid=card-column]").first
-    assert_not_includes colonne["class"].to_s, "shadow-"
-    assert_not_includes colonne["class"].to_s, "border border-"
+    column = css_select("[data-testid=card-column]").first
+    assert_not_includes column["class"].to_s, "shadow-"
+    assert_not_includes column["class"].to_s, "border border-"
   end
 
   private

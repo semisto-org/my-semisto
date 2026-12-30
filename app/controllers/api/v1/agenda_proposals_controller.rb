@@ -29,13 +29,13 @@ module Api
       # deux droits. Un client n'a pas à recalculer les règles du modèle.
       def index
         proposals = entry.agenda_proposals.includes(:author, :refused_by, :supporters, postponed_from: :recording)
-        cible = entry.postpone_target(Current.user)
+        target = entry.postpone_target(Current.user)
         render json: {
           agenda_proposals: proposals.map { |p| serialize(p) },
           can_propose: entry.proposable_by?(Current.user),
           proposals_closed: entry.proposals_closed?,
           can_decide: entry.organized_by?(Current.user),
-          postpone_target: cible && edition(cible)
+          postpone_target: target && edition(target)
         }
       end
 
@@ -59,8 +59,8 @@ module Api
 
       # → la proposition, réattachée à la réunion cible.
       def postpone
-        cible = proposal.postpone!(Current.user)
-        render json: { agenda_proposal: serialize(proposal.reload), postponed_to: edition(cible) }
+        target = proposal.postpone!(Current.user)
+        render json: { agenda_proposal: serialize(proposal.reload), postponed_to: edition(target) }
       end
 
       # Michael, 2026-12-15 — refuser avec une note (facultative), puis la

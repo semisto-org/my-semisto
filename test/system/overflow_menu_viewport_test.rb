@@ -132,30 +132,30 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
   # jouée pendant que le panneau s'anime, c'est-à-dire pendant le seul moment où
   # le nœud peut être remplacé sous elle. Le nœud rendu ensuite est pris une fois
   # la stabilité acquise, donc après le dernier rendu.
-  def ouvrir_le_menu!(selecteur)
-    js_click selecteur
-    attendre_en_base!("le panneau de #{selecteur} ne s'est jamais stabilisé") do
-      sur_le_noeud_vivant!("panneau de #{selecteur}") { page.evaluate_script(STABLE, find(selecteur)) }
+  def ouvrir_le_menu!(selector)
+    js_click selector
+    attendre_en_base!("le panneau de #{selector} ne s'est jamais stabilisé") do
+      sur_le_noeud_vivant!("panneau de #{selector}") { page.evaluate_script(STABLE, find(selector)) }
     end
-    find(selecteur)
+    find(selector)
   end
 
   # LES DEUX QUESTIONS, dans l'ordre où on veut les lire : « où est le panneau »,
   # puis « qui reçoit le clic ». La première nomme le défaut, la seconde prouve
   # qu'il coûte l'usage.
-  def exiger_dans_la_fenetre!(element, largeur)
-    r = page.evaluate_script(SONDE, element)
+  def exiger_dans_la_fenetre!(item, width)
+    r = page.evaluate_script(SONDE, item)
 
     assert r["x"] >= 0,
-      "à #{largeur} px, le panneau sort de l'écran par la gauche : x = #{r['x']} px " \
+      "à #{width} px, le panneau sort de l'écran par la gauche : x = #{r['x']} px " \
       "(largeur #{r['largeur']}, déclencheur #{r['declencheurGauche']}→#{r['declencheurDroite']})"
     assert r["droite"] <= r["vue"],
-      "à #{largeur} px, le panneau sort de l'écran par la droite : bord droit à #{r['droite']} px " \
+      "à #{width} px, le panneau sort de l'écran par la droite : bord droit à #{r['droite']} px " \
       "pour un viewport de #{r['vue']} px"
 
-    r["recu"].each do |nom, point|
+    r["recu"].each do |name, point|
       assert point["dedans"],
-        "à #{largeur} px, un clic en (#{point['x']}, #{point['y']}) — #{nom} du panneau — " \
+        "à #{width} px, un clic en (#{point['x']}, #{point['y']}) — #{name} du panneau — " \
         "atterrit sur « #{point['quoi']} », pas dans le menu"
     end
     r
@@ -170,13 +170,13 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
       assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
       page.execute_script(DEPLACER, find(OUTIL), "justify-start")
 
-      element = ouvrir_le_menu!(OUTIL)
+      item = ouvrir_le_menu!(OUTIL)
       # La capture est prise AVANT les assertions, à dessein : c'est la preuve
       # qu'on veut voir quand le banc est rouge, et Rails ne photographie un
       # échec qu'en teardown — l'émulation CDP est alors déjà levée, et la
       # capture montre un bureau qui ne prouve rien.
       puts "SHOT 390: #{page.save_screenshot(Rails.root.join('tmp/screenshots/1084-tete-de-ligne-390.png').to_s)}"
-      r = exiger_dans_la_fenetre!(element, 390)
+      r = exiger_dans_la_fenetre!(item, 390)
 
       # La géométrie qui CRÉE le défaut doit être celle qu'on mesure : sans
       # cette garde, un banc qui aurait perdu son déplacement passerait au vert
@@ -196,8 +196,8 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
       assert_equal 390, viewport
       page.execute_script(DEPLACER, find(OUTIL), "justify-center")
 
-      element = ouvrir_le_menu!(OUTIL)
-      r = exiger_dans_la_fenetre!(element, 390)
+      item = ouvrir_le_menu!(OUTIL)
+      r = exiger_dans_la_fenetre!(item, 390)
 
       # C'est LE cas qui départage les deux remèdes, et il mérite d'être gelé :
       # ancré à droite le panneau déborde par la gauche, ancré à gauche il
@@ -218,8 +218,8 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
     visit todoset_path(@set, ancienne: 1)
     assert_selector OUTIL
 
-    element = ouvrir_le_menu!(OUTIL)
-    r = exiger_dans_la_fenetre!(element, 1440)
+    item = ouvrir_le_menu!(OUTIL)
+    r = exiger_dans_la_fenetre!(item, 1440)
 
     # LA non-régression : là où il y a la place, rien ne bouge — le bord droit
     # du panneau reste collé au bord droit du déclencheur, exactement comme
@@ -227,7 +227,7 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
     assert_equal r["declencheurDroite"], r["droite"],
       "au bureau, le panneau ne doit PAS être recalé : bord droit à #{r['droite']} px " \
       "alors que le déclencheur s'arrête à #{r['declencheurDroite']} px"
-    assert_equal "", page.evaluate_script(<<~JS, element).to_s
+    assert_equal "", page.evaluate_script(<<~JS, item).to_s
       ((d) => d.closest('[data-controller~="overflow-menu"]')
                 .querySelector('[data-overflow-menu-target=panel]').style.left)(arguments[0])
     JS
@@ -240,8 +240,8 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
 
     en_mobile do |viewport|
       assert_equal 390, viewport
-      element = ouvrir_le_menu!(BARRE)
-      r = exiger_dans_la_fenetre!(element, 390)
+      item = ouvrir_le_menu!(BARRE)
+      r = exiger_dans_la_fenetre!(item, 390)
 
       assert_equal r["declencheurDroite"], r["droite"],
         "le ··· de la barre permanente tient dans l'écran sans aide : il ne doit pas bouger " \

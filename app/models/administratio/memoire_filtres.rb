@@ -13,24 +13,24 @@ module Administratio::MemoireFiltres
   module_function
 
   # Les filtres retenus pour ce hub et cette liste ({} si rien).
-  def lire(session, hub, liste)
-    memoire = session[SESSION]
-    return {} unless memoire.is_a?(Hash)
-    retenus = memoire.dig(hub.id.to_s, liste.to_s)
-    retenus.is_a?(Hash) ? LegacyPathRedirect.current_params(retenus).slice(*CLES) : {}
+  def lire(session, hub, list)
+    memory = session[SESSION]
+    return {} unless memory.is_a?(Hash)
+    retained = memory.dig(hub.id.to_s, list.to_s)
+    retained.is_a?(Hash) ? LegacyPathRedirect.current_params(retained).slice(*CLES) : {}
   end
 
   # Retient ces filtres (seules les clés connues, sans valeur vide, chaque valeur
   # plafonnée à LONGUEUR_MAX caractères) ; aucun
   # filtre : la liste est oubliée.
-  def retenir(session, hub, liste, filtres)
-    filtres = LegacyPathRedirect.current_params(filtres.to_h.stringify_keys).slice(*CLES).select { |_, v| v.is_a?(String) && v.present? }
+  def retenir(session, hub, list, filters)
+    filters = LegacyPathRedirect.current_params(filters.to_h.stringify_keys).slice(*CLES).select { |_, v| v.is_a?(String) && v.present? }
                      .transform_values { |v| v.first(LONGUEUR_MAX) }
-    memoire = session[SESSION].is_a?(Hash) ? session[SESSION].deep_dup : {}
-    par_hub = memoire[hub.id.to_s].is_a?(Hash) ? memoire[hub.id.to_s] : {}
-    if filtres.empty? then par_hub.delete(liste.to_s) else par_hub[liste.to_s] = filtres end
-    memoire[hub.id.to_s] = par_hub
-    session[SESSION] = memoire
-    filtres
+    memory = session[SESSION].is_a?(Hash) ? session[SESSION].deep_dup : {}
+    by_hub = memory[hub.id.to_s].is_a?(Hash) ? memory[hub.id.to_s] : {}
+    if filters.empty? then by_hub.delete(list.to_s) else by_hub[list.to_s] = filters end
+    memory[hub.id.to_s] = by_hub
+    session[SESSION] = memory
+    filters
   end
 end

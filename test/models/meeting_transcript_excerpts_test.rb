@@ -29,102 +29,102 @@ class MeetingTranscriptExcerptsTest < ActiveSupport::TestCase
   # qu'au milieu et vers la fin — exactement la forme mesurée sur la réunion
   # « Visio avec Coralie Haddadi » (1 h 36, 215 répliques).
   def transcript_ouverture_creuse
-    lignes = []
-    seconde = 0.0
+    rows = []
+    second = 0.0
     30.times do |i|
-      lignes << ligne("speaker_0", "Oui.", seconde)
-      seconde += 12
-      lignes << ligne("speaker_1", "Bribe #{i}.", seconde)
-      seconde += 12
+      rows << ligne("speaker_0", "Oui.", second)
+      second += 12
+      rows << ligne("speaker_1", "Bribe #{i}.", second)
+      second += 12
     end
     # Le milieu et la fin : c'est LÀ que la voix A se nomme.
-    lignes << ligne("speaker_0", "Chez nous, on a Camille aussi, et c'est elle qui suit la pépinière depuis mars.", seconde)
-    seconde += 40
+    rows << ligne("speaker_0", "Chez nous, on a Camille aussi, et c'est elle qui suit la pépinière depuis mars.", second)
+    second += 40
     30.times do |i|
-      lignes << ligne("speaker_1", "Bribe tardive #{i}.", seconde)
-      seconde += 12
-      lignes << ligne("speaker_0", "Ok.", seconde)
-      seconde += 12
+      rows << ligne("speaker_1", "Bribe tardive #{i}.", second)
+      second += 12
+      rows << ligne("speaker_0", "Ok.", second)
+      second += 12
     end
-    lignes << ligne("speaker_0", "Je récapitule : je m'occupe du devis d'irrigation et Camille reprend le calendrier de greffe.", seconde)
-    lignes
+    rows << ligne("speaker_0", "Je récapitule : je m'occupe du devis d'irrigation et Camille reprend le calendrier de greffe.", second)
+    rows
   end
 
-  def ligne(locuteur, texte, debut)
-    { "speaker" => locuteur, "text" => texte, "start" => debut, "end" => debut + 8.0 }
+  def ligne(speaker, text, start)
+    { "speaker" => speaker, "text" => text, "start" => start, "end" => start + 8.0 }
   end
 
-  def deposer(lignes)
-    MeetingTranscript.deposer_json!(entry: @entry, by: @orga, contenu: lignes)
+  def deposer(rows)
+    MeetingTranscript.deposer_json!(entry: @entry, by: @orga, contenu: rows)
   end
 
   test "les extraits retenus sont les répliques LONGUES, pas les cinq premières" do
     transcript = deposer(transcript_ouverture_creuse)
-    extraits = transcript.extraits_pour("speaker_0")
+    excerpts = transcript.extraits_pour("speaker_0")
 
-    assert_equal 5, extraits.size
-    textes = extraits.map { |e| e["text"] }
-    assert_includes textes, "Chez nous, on a Camille aussi, et c'est elle qui suit la pépinière depuis mars."
-    assert_includes textes, "Je récapitule : je m'occupe du devis d'irrigation et Camille reprend le calendrier de greffe."
+    assert_equal 5, excerpts.size
+    texts = excerpts.map { |e| e["text"] }
+    assert_includes texts, "Chez nous, on a Camille aussi, et c'est elle qui suit la pépinière depuis mars."
+    assert_includes texts, "Je récapitule : je m'occupe du devis d'irrigation et Camille reprend le calendrier de greffe."
 
     # LA CONTRE-ÉPREUVE de la règle : « les cinq premières » ne retiendrait que
     # des « Oui. » — cinq fois le même rien.
-    cinq_premieres = transcript.lines.select { |l| l["speaker"] == "speaker_0" }.first(5).map { |l| l["text"] }
-    assert_equal [ "Oui." ] * 5, cinq_premieres
-    refute_equal cinq_premieres, textes, "la règle retomberait sur le défaut d'avant"
+    five_first = transcript.lines.select { |l| l["speaker"] == "speaker_0" }.first(5).map { |l| l["text"] }
+    assert_equal [ "Oui." ] * 5, five_first
+    refute_equal five_first, texts, "la règle retomberait sur le défaut d'avant"
   end
 
   test "les extraits COUVRENT la réunion, ils ne se serrent pas au début" do
     transcript = deposer(transcript_ouverture_creuse)
-    extraits = transcript.extraits_pour("speaker_0")
+    excerpts = transcript.extraits_pour("speaker_0")
 
-    duree = transcript.lines.last["end"] - transcript.lines.first["start"]
-    couverture = extraits.last["start"] - extraits.first["start"]
-    assert_operator couverture, :>=, duree * 2 / 3.0,
+    duration = transcript.lines.last["end"] - transcript.lines.first["start"]
+    cover = excerpts.last["start"] - excerpts.first["start"]
+    assert_operator cover, :>=, duration * 2 / 3.0,
                     "les extraits couvrent moins des deux tiers de la réunion"
 
     # Et ils sont dans l'ordre du transcript : un écran qui saute d'un bout à
     # l'autre ne se lit pas.
-    rangs = extraits.map { |e| e["rang"] }
-    assert_equal rangs.sort, rangs
+    ranks = excerpts.map { |e| e["rang"] }
+    assert_equal ranks.sort, ranks
   end
 
   test "une réplique de trois mots ne chasse pas une réplique parlante de sa tranche" do
-    lignes = [
+    rows = [
       ligne("speaker_0", "Bonjour.", 0),
       ligne("speaker_0", "On peut commencer par le devis d'irrigation des trois planches du nord ?", 10),
       ligne("speaker_0", "Oui.", 30),
       ligne("speaker_0", "Le goutte-à-goutte revient à 2 400 € posé, pose et raccord compris.", 40)
     ]
-    transcript = deposer(lignes)
-    extraits = transcript.extraits_pour("speaker_0", limite: 2)
+    transcript = deposer(rows)
+    excerpts = transcript.extraits_pour("speaker_0", limite: 2)
 
-    assert_equal 2, extraits.size
+    assert_equal 2, excerpts.size
     assert_equal [ "On peut commencer par le devis d'irrigation des trois planches du nord ?",
                    "Le goutte-à-goutte revient à 2 400 € posé, pose et raccord compris." ],
-                 extraits.map { |e| e["text"] }
+                 excerpts.map { |e| e["text"] }
   end
 
   test "les extraits ne sont PAS tronqués — on lit la phrase entière" do
-    longue = "Je reprends depuis le début parce que ce n'est pas clair : " \
+    long = "Je reprends depuis le début parce que ce n'est pas clair : " \
              "la pépinière-école produit les porte-greffes, Camille greffe en février, " \
              "et c'est seulement en avril qu'on sait combien de plants partent en jardin-forêt."
-    assert_operator longue.length, :>, MeetingTranscript::EXCERPT_LENGTH
+    assert_operator long.length, :>, MeetingTranscript::EXCERPT_LENGTH
 
-    transcript = deposer([ ligne("speaker_0", "Oui.", 0), ligne("speaker_0", longue, 10) ])
-    extraits = transcript.extraits_pour("speaker_0", limite: 1)
+    transcript = deposer([ ligne("speaker_0", "Oui.", 0), ligne("speaker_0", long, 10) ])
+    excerpts = transcript.extraits_pour("speaker_0", limite: 1)
 
-    assert_equal [ longue ], extraits.map { |e| e["text"] }
-    refute_includes extraits.first["text"], "…"
+    assert_equal [ long ], excerpts.map { |e| e["text"] }
+    refute_includes excerpts.first["text"], "…"
   end
 
   test "moins de répliques que d'extraits demandés : on rend ce qu'il y a, sans doublon" do
     transcript = deposer([ ligne("speaker_0", "Une seule phrase, et c'est tout.", 0),
                            ligne("speaker_1", "Moi aussi.", 10) ])
-    extraits = transcript.extraits_pour("speaker_0")
+    excerpts = transcript.extraits_pour("speaker_0")
 
-    assert_equal 1, extraits.size
-    assert_equal extraits.map { |e| e["rang"] }.uniq, extraits.map { |e| e["rang"] }
+    assert_equal 1, excerpts.size
+    assert_equal excerpts.map { |e| e["rang"] }.uniq, excerpts.map { |e| e["rang"] }
   end
 
   test "une voix inconnue ne rend rien plutôt que de lever" do
@@ -134,21 +134,21 @@ class MeetingTranscriptExcerptsTest < ActiveSupport::TestCase
 
   test "chaque extrait porte ses bornes, quand la ligne en a — et rien quand elle n'en a pas" do
     transcript = deposer(transcript_ouverture_creuse)
-    extrait = transcript.extraits_pour("speaker_0").first
-    assert extrait["start"].present?
-    assert extrait["end"].present?
+    excerpt = transcript.extraits_pour("speaker_0").first
+    assert excerpt["start"].present?
+    assert excerpt["end"].present?
 
-    sans_temps = MeetingTranscript.deposer_json!(entry: @entry, by: @orga,
+    without_time = MeetingTranscript.deposer_json!(entry: @entry, by: @orga,
       contenu: [ { "speaker" => "speaker_0", "text" => "Un transcript déposé à la main n'a pas d'horodatage." } ])
-    assert_nil sans_temps.extraits_pour("speaker_0").first["start"]
+    assert_nil without_time.extraits_pour("speaker_0").first["start"]
   end
 
   test "la voix expose ses extraits — c'est le transcript qui sait les choisir" do
     transcript = deposer(transcript_ouverture_creuse)
-    voix = transcript.speakers.find_by(label: "speaker_0")
+    voice = transcript.speakers.find_by(label: "speaker_0")
 
-    assert_equal transcript.extraits_pour("speaker_0"), voix.extraits
+    assert_equal transcript.extraits_pour("speaker_0"), voice.extraits
     # La colonne d'UN extrait survit : la pastille et l'API s'en servent encore.
-    assert voix.excerpt.present?
+    assert voice.excerpt.present?
   end
 end

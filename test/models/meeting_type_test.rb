@@ -16,9 +16,9 @@ class MeetingTypeTest < ActiveSupport::TestCase
 
   test "le nom est unique PAR HUB" do
     @hub.meeting_types.create!(name: "Semisto Day")
-    doublon = @hub.meeting_types.build(name: "Semisto Day")
-    assert_not doublon.valid?
-    assert_includes doublon.errors.attribute_names, :name
+    duplicate = @hub.meeting_types.build(name: "Semisto Day")
+    assert_not duplicate.valid?
+    assert_includes duplicate.errors.attribute_names, :name
 
     # Le même nom reste libre dans un AUTRE hub — le référentiel est scopé.
     assert hubs(:catalunya).meeting_types.build(name: "Semisto Day").valid?
@@ -26,9 +26,9 @@ class MeetingTypeTest < ActiveSupport::TestCase
 
   test "supprimer un type détype les réunions sans les supprimer" do
     user = users(:one)
-    projet = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: user)
-    schedule = projet.install_tool!(kind: "schedule", name: "Agenda", creator: user).root_recording
-    recording = Recording.compose!(bucket: projet, creator: user, parent: schedule,
+    project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: user)
+    schedule = project.install_tool!(kind: "schedule", name: "Agenda", creator: user).root_recording
+    recording = Recording.compose!(bucket: project, creator: user, parent: schedule,
                                    recordable: ScheduleEntry.new(starts_at: 3.days.from_now),
                                    title: "Semisto Day — automne")
     type = @hub.meeting_types.create!(name: "Semisto Day")

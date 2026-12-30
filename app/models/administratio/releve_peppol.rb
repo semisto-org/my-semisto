@@ -16,14 +16,14 @@ class Administratio::RelevePeppol
 
     # Le message de l'écran, comme le flash v1.
     def message
-      cle = "flash.administratio_peppol_invoices"
+      key = "flash.administratio_peppol_invoices"
       case etat
-      when :non_configure then I18n.t("#{cle}.non_configure")
-      when :injoignable then I18n.t("#{cle}.recommand_injoignable")
+      when :non_configure then I18n.t("#{key}.non_configure")
+      when :injoignable then I18n.t("#{key}.recommand_injoignable")
       else
-        texte = I18n.t("#{cle}.recommand_recuperees", count: recuperees)
-        texte += " #{I18n.t("#{cle}.erreurs", count: erreurs)}" if erreurs.positive?
-        texte
+        text = I18n.t("#{key}.recommand_recuperees", count: recuperees)
+        text += " #{I18n.t("#{key}.erreurs", count: erreurs)}" if erreurs.positive?
+        text
       end
     end
   end
@@ -49,5 +49,5 @@ class Administratio::RelevePeppol
 
   private
 
-  def resultat(etat) = Resultat.new(etat: etat, recuperees: 0, erreurs: 0)
+  def resultat(state) = Resultat.new(etat: state, recuperees: 0, erreurs: 0)
 end

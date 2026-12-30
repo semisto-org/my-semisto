@@ -48,9 +48,9 @@ class PingConversation < ApplicationRecord
   # oublie au troisième. Elle ne part que si une ligne a bougé — marquer lue une
   # conversation dont on n'est pas participant ne doit réveiller personne.
   def mark_read_for(user)
-    touchees = ping_participants.where(user: user).update_all(last_read_at: Time.current)
-    Notification.broadcast_count_to(user, hub) if touchees.positive?
-    touchees
+    touched = ping_participants.where(user: user).update_all(last_read_at: Time.current)
+    Notification.broadcast_count_to(user, hub) if touched.positive?
+    touched
   end
 
   # ── #871 — la frontière des « nouveaux messages » ────────────────────────────
@@ -76,11 +76,11 @@ class PingConversation < ApplicationRecord
   def unread_boundary_id(messages:, since:, viewer:)
     return nil if since.nil?
 
-    ordonnes = messages.sort_by(&:created_at)
-    index = ordonnes.index { |m| m.created_at > since && m.creator_id != viewer.id }
+    ordered = messages.sort_by(&:created_at)
+    index = ordered.index { |m| m.created_at > since && m.creator_id != viewer.id }
     return nil if index.nil? || index.zero?
 
-    ordonnes[index].id
+    ordered[index].id
   end
 
   def unread_for?(user)

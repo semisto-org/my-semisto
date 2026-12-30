@@ -23,18 +23,18 @@ class VatLookup
   CACHE_TTL = 1.day
 
   def self.call(vat_number, vies: ViesClient.new, recommand: nil)
-    numero = NumeroTva.normalize(vat_number)
-    return nil unless numero && NumeroTva.valid?(numero)
+    number = NumeroTva.normalize(vat_number)
+    return nil unless number && NumeroTva.valid?(number)
 
-    key = [ "vat_lookup/v1", numero ]
-    Rails.cache.read(key) || new(numero, vies: vies, recommand: recommand).to_h.tap do |data|
+    key = [ "vat_lookup/v1", number ]
+    Rails.cache.read(key) || new(number, vies: vies, recommand: recommand).to_h.tap do |data|
       # Une source muette ne se garde pas : on réessaiera au prochain passage.
       Rails.cache.write(key, data, expires_in: CACHE_TTL) unless data[:found].nil? || data[:peppol].nil?
     end
   end
 
-  def initialize(numero, vies:, recommand:)
-    @numero = numero
+  def initialize(number, vies:, recommand:)
+    @numero = number
     @vies = vies
     @recommand = recommand
   end

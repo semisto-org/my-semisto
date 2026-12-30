@@ -80,7 +80,7 @@ class ConceptioAnnotationsTest < ActionDispatch::IntegrationTest
   test "the panel filters open, resolved and mine" do
     open_rec = compose_annotation(body: "Ouvert")
     compose_annotation(body: "Résolu", resolved: true)
-    autre = Recording.compose!(bucket: @design, creator: users(:two), parent: @scene,
+    other = Recording.compose!(bucket: @design, creator: users(:two), parent: @scene,
                                recordable: Annotation.new(body: "D'un autre", x: 0.5, y: 0.5), title: nil)
 
     get conception_annotations_path(design_id: @design.id)
@@ -89,7 +89,7 @@ class ConceptioAnnotationsTest < ActionDispatch::IntegrationTest
 
     get conception_annotations_path(design_id: @design.id, filter: "mine")
     assert_select "[data-testid^=annotation-row-]", count: 2
-    assert_select "[data-testid=annotation-row-#{autre.id}]", count: 0
+    assert_select "[data-testid=annotation-row-#{other.id}]", count: 0
   end
 
   test "the canonical page and the API serve the annotation like any recordable" do
@@ -112,13 +112,13 @@ class ConceptioAnnotationsTest < ActionDispatch::IntegrationTest
   # des deux trous d'écriture que l'issue nommait — ici, il est bouché.
   test "annotations of a coordinated design are read, never written" do
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
-    autre.project_memberships.find_or_create_by!(user: users(:two))
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    other.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est écrit par son membre ; la personne connectée ne l'est
     # pas, et c'est précisément la question du banc.
     scene, rec = ecrire_en_tant_que(users(:two)) do
-      s = Recording.compose!(bucket: autre, creator: users(:two), recordable: Concept.new, title: "Concept")
-      [ s, Recording.compose!(bucket: autre, creator: users(:two), parent: s,
+      s = Recording.compose!(bucket: other, creator: users(:two), recordable: Concept.new, title: "Concept")
+      [ s, Recording.compose!(bucket: other, creator: users(:two), parent: s,
                               recordable: Annotation.new(body: "Secret", x: 0.5, y: 0.5), title: nil) ]
     end
 
@@ -150,14 +150,14 @@ class ConceptioAnnotationsTest < ActionDispatch::IntegrationTest
   # partout**. C'est la question 1 de la règle écrite en tête de
   # `ConceptionEditorRole`.
   test "ni membre ni porteur du grant, les annotations sont un 404" do
-    etranger = User.create!(email_address: "etranger.annot@terranova.test", password: "password", full_name: "Éric Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
-    scene = Recording.compose!(bucket: autre, creator: users(:two), recordable: Concept.new, title: "Concept")
-    rec = Recording.compose!(bucket: autre, creator: users(:two), parent: scene,
+    foreign = User.create!(email_address: "etranger.annot@terranova.test", password: "password", full_name: "Éric Étranger")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    scene = Recording.compose!(bucket: other, creator: users(:two), recordable: Concept.new, title: "Concept")
+    rec = Recording.compose!(bucket: other, creator: users(:two), parent: scene,
                              recordable: Annotation.new(body: "Secret", x: 0.5, y: 0.5), title: nil)
 
-    sign_in_as etranger
+    sign_in_as foreign
     post switch_hub_path(@hub)
     get conception_annotation_path(rec)
     assert_response :not_found

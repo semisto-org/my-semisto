@@ -104,8 +104,8 @@ class SalesInvoiceLine < ApplicationRecord
   def advance_revenue_acceptable
     return if advance_revenue_id.blank? && advance_revenue.nil?
     r = advance_revenue
-    autre_client = r && r.contact_id && sales_invoice&.contact_id && r.contact_id != sales_invoice.contact_id
-    errors.add(:advance_revenue, :invalid) if r.nil? || r.hub_id != sales_invoice&.hub_id || autre_client
+    other_client = r && r.contact_id && sales_invoice&.contact_id && r.contact_id != sales_invoice.contact_id
+    errors.add(:advance_revenue, :invalid) if r.nil? || r.hub_id != sales_invoice&.hub_id || other_client
   end
 
   def compute_amount

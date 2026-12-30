@@ -283,15 +283,15 @@ wanted.each do |label, size|
       #
       # Corollaire, appris au même endroit : borner en `vw` AGGRAVE le défaut,
       # puisque le viewport élargi élargit le `vw`. On borne en `rem`.
-      largeur = measured.dig("viewport", "w")
+      width = measured.dig("viewport", "w")
       doc     = measured["docScrollWidth"]
-      alarmes = []
-      alarmes << "viewport ÉLARGI à #{largeur} px (demandé #{size[0]})" if largeur != size[0]
-      alarmes << "document plus large que le viewport (#{doc} > #{largeur})" if doc.to_i > largeur.to_i
-      alarmes << "défilement latéral #{measured['scrollX_after_scroll']}" if measured["scrollX_after_scroll"].to_i > 0
-      etat = alarmes.empty? ? "OK" : "⚠️  " + alarmes.join(" · ")
-      puts "#{slug} #{label}: #{largeur}px — #{etat}"
-      (report[slug] ||= {}).dig(label)&.store("alarmes", alarmes)
+      alarms = []
+      alarms << "viewport ÉLARGI à #{width} px (demandé #{size[0]})" if width != size[0]
+      alarms << "document plus large que le viewport (#{doc} > #{width})" if doc.to_i > width.to_i
+      alarms << "défilement latéral #{measured['scrollX_after_scroll']}" if measured["scrollX_after_scroll"].to_i > 0
+      state = alarms.empty? ? "OK" : "⚠️  " + alarms.join(" · ")
+      puts "#{slug} #{label}: #{width}px — #{state}"
+      (report[slug] ||= {}).dig(label)&.store("alarmes", alarms)
       shoot(d, File.join(OUT, "#{slug}-#{label}.png"))
     end
   ensure

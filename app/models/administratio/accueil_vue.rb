@@ -46,7 +46,7 @@ class Administratio::AccueilVue
 
   # Un écran de la lentille (v2 s'il est refait, v1 sinon), avec la structure
   # regardée et l'exercice : pour les liens que composent les autres vues.
-  def lien(chemin, **args) = v1(chemin, **args)
+  def lien(path, **args) = v1(path, **args)
 
   # La plage de l'exercice choisi (nil : tous), la même règle que
   # `Administratio::Exercice#exercice_periode` : l'exercice propre de la
@@ -54,37 +54,37 @@ class Administratio::AccueilVue
   def exercice_periode
     return nil unless annee
     @exercice_periode ||= begin
-      propre = structure && hub.fiscal_years.where(structure_id: structure.id)
+      own = structure && hub.fiscal_years.where(structure_id: structure.id)
                                .where("EXTRACT(YEAR FROM starts_on) = ?", annee).first
-      propre ? propre.range : Date.new(annee).all_year
+      own ? own.range : Date.new(annee).all_year
     end
   end
 
   # Les années proposées, de la première activité à l'année en cours (comme
   # `exercice_annees`), avec leur statut (clôturée quand TOUS ses exercices le sont).
   def exercices
-    premieres = [
+    first = [
       hub.fiscal_years.minimum(:starts_on),
       hub.expenses.minimum(Arel.sql("COALESCE(invoice_date, created_at::date)")),
       hub.revenues.minimum(Arel.sql("COALESCE(date, created_at::date)")),
       hub.transactions.minimum(:date)
     ].compact.map(&:year)
-    fin = [ @today.year, hub.fiscal_years.maximum(:starts_on)&.year, annee ].compact.max
-    debut = [ premieres.min || fin, annee || fin ].min
-    statuts = statuts_exercices
-    (debut..fin).to_a.reverse.map { |a| { annee: a, cloture: statuts[a] == "closed" } }
+    finish = [ @today.year, hub.fiscal_years.maximum(:starts_on)&.year, annee ].compact.max
+    start = [ first.min || finish, annee || finish ].min
+    statuses = statuts_exercices
+    (start..finish).to_a.reverse.map { |a| { annee: a, cloture: statuses[a] == "closed" } }
   end
 
   private
 
   attr_reader :today
 
-  def poser_periode(cle)
+  def poser_periode(key)
     @range = exercice_periode || today.all_year
     @year = annee || today.year
     @trimestre_courant = VatReturn::Quarter.of(today)
     @trimestre_courant = nil unless @range.cover?(today)
-    @trimestre = @trimestre_courant if @trimestre_courant && VatReturn::Quarter.from_key(cle) == @trimestre_courant
+    @trimestre = @trimestre_courant if @trimestre_courant && VatReturn::Quarter.from_key(key) == @trimestre_courant
     @range = @trimestre.range if @trimestre
   end
 
@@ -109,7 +109,7 @@ class Administratio::AccueilVue
   end
 
   def barre
-    groupes = [
+    groups = [
       [ :argent, [ [ :transactions, :administratio_transactions_path ],
                    [ :reconciliation, :administratio_reconciliation_path, :rapprocher ],
                    [ :caisse, :administratio_caisse_path ] ] ],
@@ -130,15 +130,15 @@ class Administratio::AccueilVue
                      [ :budgets, :administratio_budget_path ],
                      [ :subsidies, :administratio_subsidies_path ] ] ]
     ]
-    compteurs = compteurs_barre
+    counters = compteurs_barre
     {
       accueil: { cle: "overview", libelle: t("barre.entrees.overview"),
                  url: structure ? "#{ACCUEIL_V2}?structure_id=#{structure.id}" : ACCUEIL_V2 },
-      groupes: groupes.map do |cle, entrees|
-        { cle: cle.to_s, libelle: t("barre.groupes.#{cle}"),
-          entrees: entrees.map do |entree, chemin, badge|
-            n = badge && compteurs[badge].to_i
-            { cle: entree.to_s, libelle: t("barre.entrees.#{entree}"), url: v1(chemin), badge: n&.positive? ? n : nil }
+      groupes: groups.map do |key, entries|
+        { cle: key.to_s, libelle: t("barre.groupes.#{key}"),
+          entrees: entries.map do |entry, path, badge|
+            n = badge && counters[badge].to_i
+            { cle: entry.to_s, libelle: t("barre.entrees.#{entry}"), url: v1(path), badge: n&.positive? ? n : nil }
           end }
       end,
       reglages: [ { cle: "structures", libelle: t("barre.entrees.structures"), url: v1(:administratio_structures_path) },
@@ -150,16 +150,16 @@ class Administratio::AccueilVue
   # Les badges de la barre, comme `administratio_compteurs` (bornés à l'exercice,
   # la boîte Peppol étant une file sans exercice).
   def compteurs_barre
-    periode = exercice_periode
+    period = exercice_periode
     km = MileageClaim.visible_to(user, hub).where(status: "submitted")
-    km = km.where(created_at: periode.first.beginning_of_day..periode.last.end_of_day) if periode
-    requetes = {
-      rapprocher: periode ? hub.transactions.to_reconcile.where(date: periode) : hub.transactions.to_reconcile,
-      a_payer: hub.expenses.where(status: "ready_for_payment").for_period(periode),
+    km = km.where(created_at: period.first.beginning_of_day..period.last.end_of_day) if period
+    queries = {
+      rapprocher: period ? hub.transactions.to_reconcile.where(date: period) : hub.transactions.to_reconcile,
+      a_payer: hub.expenses.where(status: "ready_for_payment").for_period(period),
       km_a_valider: km,
       peppol_a_traiter: hub.billit_invoices.cost.pending
     }
-    requetes.transform_values { |rel| rel.unscope(:order).count }
+    queries.transform_values { |rel| rel.unscope(:order).count }
   end
 
   def periode_json
@@ -179,8 +179,8 @@ class Administratio::AccueilVue
 
   def caisse
     return @caisse if defined?(@caisse)
-    cible = structure || Structure.default_for(hub)
-    @caisse = hub.cash_accounts.caisses.find_by(structure_id: cible&.id)
+    target = structure || Structure.default_for(hub)
+    @caisse = hub.cash_accounts.caisses.find_by(structure_id: target&.id)
   end
 
   def donnees?
@@ -189,39 +189,39 @@ class Administratio::AccueilVue
   end
 
   # `date_sql` est l'une des deux constantes de la v1 (jamais une saisie).
-  def dans(scope, date_sql, plage) = scope.where(Arel.sql(date_sql).between(plage.first..plage.last))
-  def somme(scope, date_sql, plage) = dans(scope, date_sql, plage).sum(:total_incl_vat_cents)
+  def dans(scope, date_sql, range) = scope.where(Arel.sql(date_sql).between(range.first..range.last))
+  def somme(scope, date_sql, range) = dans(scope, date_sql, range).sum(:total_incl_vat_cents)
 
   def indicateurs
-    accueil = service
-    recettes = somme(revenues, REVENUE_DATE, @range)
-    depenses = somme(expenses, EXPENSE_DATE, @range)
+    home = service
+    revenues_list = somme(revenues, REVENUE_DATE, @range)
+    expenses_list = somme(expenses, EXPENSE_DATE, @range)
     a_date = [ @range.last, today ].min
-    avant = (@range.first.prev_year)..(a_date.prev_year)
-    jusque = @range.first..a_date
-    serie_r = accueil.serie_mensuelle(revenues, REVENUE_DATE, @range)
-    serie_d = accueil.serie_mensuelle(expenses, EXPENSE_DATE, @range)
-    au = @range.last < today ? @range.last : nil
+    before = (@range.first.prev_year)..(a_date.prev_year)
+    up_to = @range.first..a_date
+    r_series = home.serie_mensuelle(revenues, REVENUE_DATE, @range)
+    d_series = home.serie_mensuelle(expenses, EXPENSE_DATE, @range)
+    to = @range.last < today ? @range.last : nil
     {
       annee_comparee: @year - 1,
-      recettes: { cents: recettes, ecart: ecart(somme(revenues, REVENUE_DATE, jusque), somme(revenues, REVENUE_DATE, avant)), serie: serie_r },
-      depenses: { cents: depenses, ecart: ecart(somme(expenses, EXPENSE_DATE, jusque), somme(expenses, EXPENSE_DATE, avant)), serie: serie_d },
-      resultat: { cents: recettes - depenses,
+      recettes: { cents: revenues_list, ecart: ecart(somme(revenues, REVENUE_DATE, up_to), somme(revenues, REVENUE_DATE, before)), serie: r_series },
+      depenses: { cents: expenses_list, ecart: ecart(somme(expenses, EXPENSE_DATE, up_to), somme(expenses, EXPENSE_DATE, before)), serie: d_series },
+      resultat: { cents: revenues_list - expenses_list,
                   pot_commun_cents: dans(revenues, REVENUE_DATE, @range).contributions_cents.to_i,
-                  serie: serie_r.zip(serie_d).map { |r, d| r - d } },
+                  serie: r_series.zip(d_series).map { |r, d| r - d } },
       caisse: {
-        cents: caisse ? (au ? caisse.transactions.where(date: ..au).sum(:amount_cents) : caisse.balance_cents) : 0,
-        au: au&.iso8601,
-        serie: caisse ? accueil.solde_mensuel(caisse, @range) : [],
+        cents: caisse ? (to ? caisse.transactions.where(date: ..to).sum(:amount_cents) : caisse.balance_cents) : 0,
+        au: to&.iso8601,
+        serie: caisse ? home.solde_mensuel(caisse, @range) : [],
         url: v1(:administratio_caisse_path)
       }
     }
   end
 
   # Écart relatif en pour cent, arrondi ; nil sans base de comparaison.
-  def ecart(maintenant, avant)
-    return nil unless avant.positive?
-    ((maintenant - avant) * 100.0 / avant).round
+  def ecart(now, before)
+    return nil unless before.positive?
+    ((now - before) * 100.0 / before).round
   end
 
   def service
@@ -231,28 +231,28 @@ class Administratio::AccueilVue
   # ── L'argent en suspens ──────────────────────────────────────────────────
 
   def en_suspens
-    suspens = OutstandingPayments.new(hub: hub, structure: structure, today: today)
+    pending = OutstandingPayments.new(hub: hub, structure: structure, today: today)
     {
-      a_payer: bloc_suspens(suspens.payables, :payables, v1(:administratio_expenses_path, status: "ready_for_payment")),
-      a_encaisser: bloc_suspens(suspens.receivables, :receivables, v1(:administratio_revenues_path, status: "confirmed"))
+      a_payer: bloc_suspens(pending.payables, :payables, v1(:administratio_expenses_path, status: "ready_for_payment")),
+      a_encaisser: bloc_suspens(pending.receivables, :receivables, v1(:administratio_revenues_path, status: "confirmed"))
     }
   end
 
-  def bloc_suspens(resume, cle, url_liste)
+  def bloc_suspens(summary, key, url_list)
     {
-      titre: t("accueil.outstanding.#{cle}.title"),
-      vide: t("accueil.outstanding.#{cle}.empty"),
-      total_cents: resume.total_cents,
-      nombre: resume.count,
-      en_traitement: resume.status_counts["processing"].to_i,
-      en_retard: resume.overdue_count,
-      en_retard_cents: resume.overdue_cents,
-      url: url_liste,
-      autres: resume.more,
-      pieces: resume.shown.map do |item|
+      titre: t("accueil.outstanding.#{key}.title"),
+      vide: t("accueil.outstanding.#{key}.empty"),
+      total_cents: summary.total_cents,
+      nombre: summary.count,
+      en_traitement: summary.status_counts["processing"].to_i,
+      en_retard: summary.overdue_count,
+      en_retard_cents: summary.overdue_cents,
+      url: url_list,
+      autres: summary.more,
+      pieces: summary.shown.map do |item|
         {
           id: item.id,
-          libelle: item.party || item.label || t("accueil.outstanding.#{cle}.unnamed"),
+          libelle: item.party || item.label || t("accueil.outstanding.#{key}.unnamed"),
           detail: item.party ? item.label : nil,
           en_traitement: item.status == "processing",
           echeance: item.due_on.iso8601,
@@ -267,10 +267,10 @@ class Administratio::AccueilVue
   # ── À traiter et échéances ───────────────────────────────────────────────
 
   def a_traiter
-    lignes = service.a_traiter
+    rows = service.a_traiter
     {
       total: service.a_traiter_total,
-      lignes: lignes.map do |l|
+      lignes: rows.map do |l|
         route, args = l.path_params
         {
           cle: l.key.to_s,
@@ -354,11 +354,11 @@ class Administratio::AccueilVue
          # Le journal des pièces n'a pas d'écran v1 : il naît en v2 (A24).
          journal_v2: "/app/administration/journal" }.freeze
 
-  def v1(chemin, **args)
+  def v1(path, **args)
     year = annee || Administratio::Exercice::TOUS
     scope = structure ? { structure_id: structure.id } : {}
-    return "#{V2[chemin]}?#{{ fiscal_year: year, **scope, **args }.to_query}" if V2.key?(chemin)
-    CHEMINS.public_send(chemin, { exercice: year, **scope, **args })
+    return "#{V2[path]}?#{{ fiscal_year: year, **scope, **args }.to_query}" if V2.key?(path)
+    CHEMINS.public_send(path, { exercice: year, **scope, **args })
   end
 
   # L'adresse d'une ligne « à traiter » ou d'une échéance. Un exercice précis
@@ -373,5 +373,5 @@ class Administratio::AccueilVue
   # Une recette aussi.
   def recette_v2(id) = v1(:administratio_revenues_path, record: id)
 
-  def t(cle, **args) = I18n.t("administratio.#{cle}", **args)
+  def t(key, **args) = I18n.t("administratio.#{key}", **args)
 end

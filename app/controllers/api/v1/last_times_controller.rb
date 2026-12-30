@@ -32,8 +32,8 @@ module Api
       def carry
         head :not_found and return if recap.nil?
 
-        reprise = earlier_action.carry_forward!(to: entry, by: Current.user, assignee_id: params[:assignee_id])
-        render json: { meeting_action: serialize_action(reprise, carried: true) }, status: :created
+        resumption = earlier_action.carry_forward!(to: entry, by: Current.user, assignee_id: params[:assignee_id])
+        render json: { meeting_action: serialize_action(resumption, carried: true) }, status: :created
       end
 
       # « Tout garder » : la reprise de chaque tâche encore ouverte des éditions
@@ -42,8 +42,8 @@ module Api
       def carry_all
         head :not_found and return if recap.nil?
 
-        reprises = backlog.keep_all!(by: Current.user)
-        render json: { meeting_actions: reprises.map { |a| serialize_action(a, carried: true) } }, status: :created
+        resumptions = backlog.keep_all!(by: Current.user)
+        render json: { meeting_actions: resumptions.map { |a| serialize_action(a, carried: true) } }, status: :created
       end
 
       # Le tri d'ouverture (2026-12-24) : « Faite » termine la tâche, « Abandonner »

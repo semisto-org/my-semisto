@@ -137,12 +137,12 @@ class FiscalYear < ApplicationRecord
     raise ActiveRecord::RecordInvalid, self if closed?
     transaction do
       lock!
-      bilan = report
-      unless bilan.closable?
+      summary = report
+      unless summary.closable?
         errors.add(:base, :fiscal_year_not_closable)
         raise ActiveRecord::RecordInvalid, self
       end
-      update!(status: "closed", closed_at: Time.current, closed_by: by, closing: bilan.to_snapshot.merge("closed_by" => FinanceAuditEvent.actor_label(by)))
+      update!(status: "closed", closed_at: Time.current, closed_by: by, closing: summary.to_snapshot.merge("closed_by" => FinanceAuditEvent.actor_label(by)))
       event = FinanceAuditEvent.record!(self, "closed", snapshot: closing)
       update_columns(closing: closing.merge("journal_seal" => { "sequence" => event.sequence, "entry_hash" => event.entry_hash }))
     end

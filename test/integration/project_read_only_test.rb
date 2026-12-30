@@ -165,45 +165,45 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   # ── PAR L'API ──────────────────────────────────────────────────────────────
 
   test "l'API rend 200 en lecture avec writable: false, et 403 read_only_project en écriture" do
-    jeton = ApiToken.create!(user: @lecteur, hub: @hub, name: "banc", scopes: %w[projecto])
-    entetes = { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    token = ApiToken.create!(user: @lecteur, hub: @hub, name: "banc", scopes: %w[projecto])
+    headers = { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
 
-    get "/api/v1/projects/#{@projet.id}", headers: entetes
+    get "/api/v1/projects/#{@projet.id}", headers: headers
     assert_response :success
-    corps = JSON.parse(response.body)["project"]
-    assert_equal false, corps["writable"], "il lit, il n'écrit pas — et l'API le DIT"
-    assert_equal "invite_only", corps["access"]
+    body = JSON.parse(response.body)["project"]
+    assert_equal false, body["writable"], "il lit, il n'écrit pas — et l'API le DIT"
+    assert_equal "invite_only", body["access"]
 
     assert_no_difference -> { Recording.count } do
       post "/api/v1/recordings", params: { project_id: @projet.id, type: "Message", parent_id: @board.id, title: "forgé" },
-           headers: entetes
+           headers: headers
     end
     assert_response :forbidden
     assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
   end
 
   test "l'API liste tout le hub avec scope=hub, et rien de plus par défaut" do
-    jeton = ApiToken.create!(user: @lecteur, hub: @hub, name: "banc", scopes: %w[projecto])
-    entetes = { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    token = ApiToken.create!(user: @lecteur, hub: @hub, name: "banc", scopes: %w[projecto])
+    headers = { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
 
-    get "/api/v1/projects", headers: entetes
+    get "/api/v1/projects", headers: headers
     assert_response :success
     ids = JSON.parse(response.body)["projects"].map { |p| p["id"] }
     assert_not_includes ids, @projet.id, "scope=member (défaut) = le comportement d'avant, mot pour mot"
 
-    get "/api/v1/projects", params: { scope: "hub" }, headers: entetes
+    get "/api/v1/projects", params: { scope: "hub" }, headers: headers
     assert_response :success
     assert_includes JSON.parse(response.body)["projects"].map { |p| p["id"] }, @projet.id
 
-    get "/api/v1/projects", params: { scope: "galaxie" }, headers: entetes
+    get "/api/v1/projects", params: { scope: "galaxie" }, headers: headers
     assert_response :unprocessable_content
     assert_equal "scope_unknown", JSON.parse(response.body).dig("error", "code")
   end
 
   test "l'isolation inter-hubs tient : un projet d'un autre hub reste un 404" do
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Horta", kind: "circle",
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Horta", kind: "circle",
                                creator: @proprio, access: "all_access")
-    get project_path(ailleurs, ancienne: 1)
+    get project_path(elsewhere, ancienne: 1)
     assert_response :not_found
   end
 end

@@ -32,10 +32,10 @@ class ApiHubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     get "/api/v1/hub_settings/school_holidays"
     assert_response :success
     c = lire
-    hiver = c["a_venir"].first
+    winter = c["a_venir"].first
     assert_equal({ "du" => "2026-12-21", "au" => "2027-01-03", "libelle" => "Vacances d'hiver", "jours" => 14, "jours_libelle" => "14 jours" },
-                 hiver.except("id"))
-    assert_equal @hub.training_holidays.find_by!(date: Date.new(2026, 12, 21)).id, hiver["id"], "l'id du premier jour"
+                 winter.except("id"))
+    assert_equal @hub.training_holidays.find_by!(date: Date.new(2026, 12, 21)).id, winter["id"], "l'id du premier jour"
     assert_equal [ "2027-02-15" ], c["a_venir"].drop(1).map { |p| p["du"] }
     assert_nil c["a_venir"].last["libelle"]
     assert_equal "1 jour", c["a_venir"].last["jours_libelle"]
@@ -79,12 +79,12 @@ class ApiHubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
 
   test "retirer une période entière depuis son premier jour" do
     TrainingHoliday.create_period!(hub: @hub, starts_on: Date.new(2027, 4, 5), ends_on: Date.new(2027, 4, 10), label: "Printemps")
-    garde = @hub.training_holidays.create!(date: Date.new(2027, 4, 11), label: "Autre")
-    premier = @hub.training_holidays.find_by!(date: Date.new(2027, 4, 5))
-    delete "/api/v1/hub_settings/school_holidays/#{premier.id}", headers: ORIGINE
+    guard = @hub.training_holidays.create!(date: Date.new(2027, 4, 11), label: "Autre")
+    first = @hub.training_holidays.find_by!(date: Date.new(2027, 4, 5))
+    delete "/api/v1/hub_settings/school_holidays/#{first.id}", headers: ORIGINE
     assert_response :success
     assert_equal 6, JSON.parse(response.body)["deleted_count"]
-    assert_equal [ garde.id ], @hub.training_holidays.pluck(:id)
+    assert_equal [ guard.id ], @hub.training_holidays.pluck(:id)
   end
 
   test "un membre non admin est refusé, en lecture comme en écriture" do
@@ -98,9 +98,9 @@ class ApiHubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation : le congé d'un autre hub ne se supprime pas" do
-    autre = hubs(:catalunya).training_holidays.create!(date: Date.new(2027, 4, 6), label: "Setmana Santa")
-    delete "/api/v1/hub_settings/school_holidays/#{autre.id}", headers: ORIGINE
+    other = hubs(:catalunya).training_holidays.create!(date: Date.new(2027, 4, 6), label: "Setmana Santa")
+    delete "/api/v1/hub_settings/school_holidays/#{other.id}", headers: ORIGINE
     assert_response :not_found
-    assert TrainingHoliday.exists?(autre.id)
+    assert TrainingHoliday.exists?(other.id)
   end
 end

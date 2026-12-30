@@ -41,19 +41,19 @@ class OuvrirController < ApplicationController
   end
 
   def ouvrir_projet
-    projet = Project.find_by(id: params[:id])
-    hub = projet && hub_membre(projet.hub_id)
-    return head :not_found unless hub && Project.openable_by(Current.user, hub).exists?(projet.id)
+    project = Project.find_by(id: params[:id])
+    hub = project && hub_membre(project.hub_id)
+    return head :not_found unless hub && Project.openable_by(Current.user, hub).exists?(project.id)
 
     session[:hub_id] = hub.id
     # La carte « Rapports » de l'accueil v2 : l'outil n'a pas de racine, il
     # vit sous le projet (`ProjectsHelper#tool_destination`). Même garde.
     # L'accueil du projet et ses Rapports existent en React (`/app/projects/:id`,
     # `/app/projects/:id/reporting`). Une session Academy garde sa page v1.
-    if projet.kind == "academy"
-      redirect_to params[:to] == "reporting" ? project_reporting_path(projet) : project_path(projet)
+    if project.kind == "academy"
+      redirect_to params[:to] == "reporting" ? project_reporting_path(project) : project_path(project)
     else
-      redirect_to params[:to] == "reporting" ? "/app/projects/#{projet.id}/reporting" : "/app/projects/#{projet.id}"
+      redirect_to params[:to] == "reporting" ? "/app/projects/#{project.id}/reporting" : "/app/projects/#{project.id}"
     end
   end
 
@@ -64,12 +64,12 @@ class OuvrirController < ApplicationController
   # d'un hub qui n'est pas le mien répond 404. La publication reste gardée
   # par le modèle.
   def ouvrir_nouveau_message
-    tableau = Recording.active.find_by(id: params[:id], recordable_type: "MessageBoard")
-    hub = tableau && hub_membre(tableau.bucket&.hub_id)
-    return head :not_found unless hub && Project.accessible_to(Current.user, hub).exists?(tableau.bucket_id)
+    table = Recording.active.find_by(id: params[:id], recordable_type: "MessageBoard")
+    hub = table && hub_membre(table.bucket&.hub_id)
+    return head :not_found unless hub && Project.accessible_to(Current.user, hub).exists?(table.bucket_id)
 
     session[:hub_id] = hub.id
-    redirect_to new_message_board_message_path(tableau)
+    redirect_to new_message_board_message_path(table)
   end
 
   # « Continuer la rédaction » des onglets Messages et Documents v2 : MON brouillon, rouvert
@@ -77,24 +77,24 @@ class OuvrirController < ApplicationController
   # la session). Le brouillon d'un autre, ou d'un hub qui n'est plus le mien,
   # répond 404.
   def ouvrir_brouillon
-    brouillon = Current.user.drafts.find_by(id: params[:id])
-    hub = brouillon && hub_membre(brouillon.hub_id)
+    draft = Current.user.drafts.find_by(id: params[:id])
+    hub = draft && hub_membre(draft.hub_id)
     return head :not_found unless hub
 
     session[:hub_id] = hub.id
-    redirect_to edit_draft_path(brouillon)
+    redirect_to edit_draft_path(draft)
   end
 
   # « Voir le message » d'un rappel de « Mes tâches » né d'un message gardé de côté : le message vit dans le
   # canal d'un hub, que `SavedMessagesController#show` lit dans le hub de la session. Seul MON message gardé
   # s'ouvre, dans l'un de mes hubs ; le message d'un autre, ou d'un hub qui n'est plus le mien, répond 404.
   def ouvrir_message_garde
-    garde = SavedMessage.where(user: Current.user).find_by(id: params[:id])
-    hub = garde && hub_membre(garde.hub_id)
+    guard = SavedMessage.where(user: Current.user).find_by(id: params[:id])
+    hub = guard && hub_membre(guard.hub_id)
     return head :not_found unless hub
 
     session[:hub_id] = hub.id
-    redirect_to saved_message_path(garde)
+    redirect_to saved_message_path(guard)
   end
 
   # Les portes `/open/messagerie/:hub` (les vues « Gardés de côté », « Fils »,
@@ -178,13 +178,13 @@ class OuvrirController < ApplicationController
   # le reste, sa page v1 ou à défaut son projet, comme la page « Tout ».
   def destination(recording)
     # `?intent=`; the former `?geste=` and its French values still work.
-    geste = GESTES_DU_COFFRE[LegacyPathRedirect.current_params(request.query_parameters)["intent"].to_s]
-    if geste && recording.recordable_type == "Vault" && recording.bucket&.writable_by?(Current.user)
-      geste.call(helpers, recording)
+    action = GESTES_DU_COFFRE[LegacyPathRedirect.current_params(request.query_parameters)["intent"].to_s]
+    if action && recording.recordable_type == "Vault" && recording.bucket&.writable_by?(Current.user)
+      action.call(helpers, recording)
     elsif recording.recordable_type == "Retrospective" && (step = params[:step].to_s.presence_in(recording.recordable.steps))
       # La rétro React lit la même étape demandée (`?step=`).
-      chemin = LienV2.app_url_path(recording)
-      "#{chemin}#{chemin.include?('?') ? '&' : '?'}#{{ step: step }.to_query}"
+      path = LienV2.app_url_path(recording)
+      "#{path}#{path.include?('?') ? '&' : '?'}#{{ step: step }.to_query}"
     elsif params[:ancienne].present? && recording.recordable_type == "Upload"
       # « Modifier dans l'ancienne version » de l'écran React d'un fichier (notes à pièce jointe,
       # remplacement de plus de 100 Mo) : la page v1, que `?ancienne=1` garde servie. Le hub est celui
@@ -197,10 +197,10 @@ class OuvrirController < ApplicationController
     elsif recording.recordable_type.in?(%w[Todo Card])
       helpers.my_task_open_path(recording)
     else
-      chemin = helpers.everything_item_path(recording)
+      path = helpers.everything_item_path(recording)
       # Un type sans page propre se replie sur son projet : dont l'accueil est l'écran React, qui
       # renverrait ici (carte « Mis en avant »). `?ancienne=1` garde la page v1 du projet servie : pas de boucle.
-      recording.bucket && chemin == helpers.project_path(recording.bucket) ? helpers.project_path(recording.bucket, ancienne: 1) : chemin
+      recording.bucket && path == helpers.project_path(recording.bucket) ? helpers.project_path(recording.bucket, ancienne: 1) : path
     end
   end
 end

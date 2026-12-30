@@ -82,10 +82,10 @@ class ExperienceCancellationTest < ActionDispatch::IntegrationTest
     get edit_academio_experience_slot_path(@slot)
     assert_redirected_to "/app/academy/experience/#{@slot.id}"
     get "/api/v1/my/academy/experience/#{@slot.id}"
-    retenue = JSON.parse(response.body).dig("academy_experience_date", "session_retenue")
-    assert retenue["annulable"]
-    assert retenue["sous_minimum"], "2 inscrits pour un minimum de 3"
-    assert_equal [ 2, 3 ], retenue.values_at("inscrits", "minimum")
+    retained = JSON.parse(response.body).dig("academy_experience_date", "session_retenue")
+    assert retained["annulable"]
+    assert retained["sous_minimum"], "2 inscrits pour un minimum de 3"
+    assert_equal [ 2, 3 ], retained.values_at("inscrits", "minimum")
 
     refund = Struct.new(:id, :charge, :amount).new("re_1", "ch_1", 6000)
     stub_singleton(Stripe::Refund, :create, ->(*_a) { refund }) do
@@ -102,9 +102,9 @@ class ExperienceCancellationTest < ActionDispatch::IntegrationTest
     assert_not @activity.participant_list_root(creator: @user).recordable.registration_open?
 
     get "/api/v1/my/academy/experience/#{@slot.id}"
-    retenue = JSON.parse(response.body).dig("academy_experience_date", "session_retenue")
-    assert retenue["annulee_le"].present?
-    assert_not retenue["annulable"]
+    retained = JSON.parse(response.body).dig("academy_experience_date", "session_retenue")
+    assert retained["annulee_le"].present?
+    assert_not retained["annulable"]
     # Annuler une seconde fois ne refait rien.
     assert_no_enqueued_emails { post cancel_academio_experience_proposal_path(@proposal) }
 

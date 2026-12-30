@@ -15,11 +15,11 @@ class RevenueResource
   # Audit comptable 2026-10-20 — numéro de pièce (continu par structure et par
   # année ; nil tant que la pièce n'est pas entrée dans les comptes).
   attributes :piece_year, :piece_number
-  attribute(:piece_reference) { |piece| piece.piece_reference }
+  attribute(:piece_reference) { |record| record.piece_reference }
   # 2026-10-21 — l'app est-elle la pièce justificative (comptoir, inscription,
   # cotisation) ? Sinon, la recette attend un justificatif.
   attributes :origine_interne
-  attribute(:justificatif_manquant) { |piece| piece.justificatif_manquant? }
+  attribute(:justificatif_manquant) { |record| record.justificatif_manquant? }
 
   # Lignes multi-taux (HT + taux par ligne) — vide pour une recette mono-taux.
   attribute :lines do |revenue|

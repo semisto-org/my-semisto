@@ -37,8 +37,8 @@ class MessageCategory < ApplicationRecord
   def self.seed_defaults!(bucket)
     return if where(bucket: bucket).exists?
 
-    graine = bucket.respond_to?(:seed_message_categories) ? bucket.seed_message_categories : bucket.hub.seed_message_categories
-    graine.each_with_index do |cat, i|
+    seed = bucket.respond_to?(:seed_message_categories) ? bucket.seed_message_categories : bucket.hub.seed_message_categories
+    seed.each_with_index do |cat, i|
       create!(bucket: bucket, emoji: cat[:emoji], name: cat[:name], position: i)
     end
   end

@@ -10,16 +10,16 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
     @banque = @hub.cash_accounts.create!(name: "Triodos", kind: "bank")
   end
 
-  def credit(montant, date: Date.new(2026, 9, 21), **attrs)
-    @banque.transactions.create!(date: date, amount_euros: montant, direction: "in", **attrs)
+  def credit(amount, date: Date.new(2026, 9, 21), **attrs)
+    @banque.transactions.create!(date: date, amount_euros: amount, direction: "in", **attrs)
   end
 
-  def debit(montant, date: Date.new(2026, 9, 21), **attrs)
-    @banque.transactions.create!(date: date, amount_euros: montant, direction: "out", **attrs)
+  def debit(amount, date: Date.new(2026, 9, 21), **attrs)
+    @banque.transactions.create!(date: date, amount_euros: amount, direction: "out", **attrs)
   end
 
-  def recette(nom, date:, status: "confirmed", payment_method: "bank_transfer", **attrs)
-    @hub.revenues.create!(name: nom, amount_excl_vat_euros: "49", vat_rate: "0", date: date,
+  def recette(name, date:, status: "confirmed", payment_method: "bank_transfer", **attrs)
+    @hub.revenues.create!(name: name, amount_excl_vat_euros: "49", vat_rate: "0", date: date,
                           status: status, payment_method: payment_method,
                           received_at: (status == "received" ? date : nil), **attrs)
   end
@@ -28,43 +28,43 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
     tx = credit("49", counterpart: "BRASSEUR - BOMBO", memo: "Caragana vendu aux Hortifolies")
     recette("Vente comptoir · 1× Caragana", date: Date.new(2025, 11, 18), status: "received")
 
-    proposition = tx.propositions.sole
-    assert_equal :faible, proposition.niveau
-    assert_equal Date.new(2025, 11, 18), proposition.date
-    assert_equal 307, proposition.ecart_jours
-    assert_includes proposition.raisons, "« caragana » dans la communication"
-    assert_includes proposition.alertes, "déjà encaissée le 18/11/2025"
+    proposal = tx.propositions.sole
+    assert_equal :faible, proposal.niveau
+    assert_equal Date.new(2025, 11, 18), proposal.date
+    assert_equal 307, proposal.ecart_jours
+    assert_includes proposal.raisons, "« caragana » dans la communication"
+    assert_includes proposal.alertes, "déjà encaissée le 18/11/2025"
     assert_nil Transaction::Propositions.new(@hub, [ tx ]).evidente(tx)
   end
 
   test "la pièce récente à encaisser passe devant les anciennes du même montant" do
     tx = credit("49", counterpart: "BRASSEUR - BOMBO", memo: "Caragana vendu aux Hortifolies")
-    vieille = recette("Vente comptoir · 1× Caragana", date: Date.new(2025, 11, 18), status: "received")
-    recente = recette("Vente Hortifolies · Caragana", date: Date.new(2026, 9, 19))
+    old = recette("Vente comptoir · 1× Caragana", date: Date.new(2025, 11, 18), status: "received")
+    recent = recette("Vente Hortifolies · Caragana", date: Date.new(2026, 9, 19))
 
-    propositions = tx.propositions
-    assert_equal [ recente, vieille ], propositions.map(&:record)
-    assert_equal :sur, propositions.first.niveau
-    assert_equal 2, propositions.first.ecart_jours
-    assert_equal recente, Transaction::Propositions.new(@hub, [ tx ]).evidente(tx).record
+    proposals = tx.propositions
+    assert_equal [ recent, old ], proposals.map(&:record)
+    assert_equal :sur, proposals.first.niveau
+    assert_equal 2, proposals.first.ecart_jours
+    assert_equal recent, Transaction::Propositions.new(@hub, [ tx ]).evidente(tx).record
   end
 
   test "la référence de la facture dans la communication rend la proposition sûre" do
     tx = debit("742,50", date: Date.new(2026, 10, 19), counterpart: "PEPINIERE DEWIT SRL", memo: "Dewit fact 2026-1187")
-    bonne = @hub.expenses.create!(name: "Plants fruitiers", supplier: "Pépinière Dewit", external_ref: "2026-1187",
+    good = @hub.expenses.create!(name: "Plants fruitiers", supplier: "Pépinière Dewit", external_ref: "2026-1187",
                                   amount_excl_vat_euros: "742,50", vat_rate: "0", status: "processing",
                                   payment_type: "bank_transfer", invoice_date: Date.new(2026, 10, 18))
-    autre = @hub.expenses.create!(name: "Sous-traitance plantation", supplier: "Les Jardins de Léo",
+    other = @hub.expenses.create!(name: "Sous-traitance plantation", supplier: "Les Jardins de Léo",
                                   amount_excl_vat_euros: "742,50", vat_rate: "0", status: "processing",
                                   payment_type: "bank_transfer", invoice_date: Date.new(2026, 9, 27))
 
-    meilleure, seconde = tx.propositions
-    assert_equal bonne, meilleure.record
-    assert meilleure.sur?
-    assert_includes meilleure.raisons, "n° 2026-1187 dans la communication"
-    assert_includes meilleure.raisons, "même contrepartie"
-    assert_equal autre, seconde.record
-    refute seconde.sur?
+    best, second = tx.propositions
+    assert_equal good, best.record
+    assert best.sur?
+    assert_includes best.raisons, "n° 2026-1187 dans la communication"
+    assert_includes best.raisons, "même contrepartie"
+    assert_equal other, second.record
+    refute second.sur?
   end
 
   test "une recette encaissée en espèces est signalée" do
@@ -73,15 +73,15 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
     # d'historique peut l'avoir perdu — elle reste alors proposée, mais signalée.
     recette("Vente comptoir · 1× Caragana", date: Date.new(2026, 9, 21), payment_method: "cash")
       .update_column(:cash_transaction_id, nil)
-    proposition = tx.propositions.sole
-    assert_includes proposition.alertes, "réglée en espèces"
-    refute proposition.sur?
+    proposal = tx.propositions.sole
+    assert_includes proposal.alertes, "réglée en espèces"
+    refute proposal.sur?
   end
 
   test "une pièce déjà rapprochée n'est plus proposée" do
     tx = credit("49")
-    pris = recette("Déjà prise", date: Date.new(2026, 9, 21))
-    credit("49").reconcile_with!(pris)
+    taken = recette("Déjà prise", date: Date.new(2026, 9, 21))
+    credit("49").reconcile_with!(taken)
     assert_empty tx.propositions
   end
 
@@ -108,12 +108,12 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
                                   status: "processing", payment_type: "bank_transfer", invoice_date: Date.new(2026, 9, 20))
     @hub.expenses.create!(name: "Autre chose", supplier: "Brico", amount_excl_vat_euros: "395", vat_rate: "0",
                           status: "processing", payment_type: "bank_transfer", invoice_date: Date.new(2026, 9, 20))
-    proposition = tx.propositions.sole
-    assert_equal loxam, proposition.record
-    assert proposition.approchante?
-    assert_equal 1080, proposition.ecart_cents
-    assert_includes proposition.raisons, "montant proche"
-    refute proposition.sur?
+    proposal = tx.propositions.sole
+    assert_equal loxam, proposal.record
+    assert proposal.approchante?
+    assert_equal 1080, proposal.ecart_cents
+    assert_includes proposal.raisons, "montant proche"
+    refute proposal.sur?
     assert_nil Transaction::Propositions.new(@hub, [ tx ]).evidente(tx)
   end
 
@@ -124,13 +124,13 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
                                                 filed_on: Date.new(2026, 7, 20), balance_cents: 35_617)
     tx = debit("356.17", date: Date.new(2026, 7, 23), counterpart: "Recettes TVA 2026", memo: "101079063165780")
 
-    proposition = tx.propositions.sole
-    assert_equal [ :vat_declaration, declaration ], [ proposition.kind, proposition.record ]
-    assert_equal "Déclaration TVA T2 2026", proposition.titre
-    assert_equal Date.new(2026, 7, 25), proposition.date
-    assert proposition.sur?, proposition.raisons.inspect
-    assert_equal "VatDeclaration", proposition.document_type
-    assert_equal proposition, Transaction::Propositions.new(@hub, [ tx ]).evidente(tx)
+    proposal = tx.propositions.sole
+    assert_equal [ :vat_declaration, declaration ], [ proposal.kind, proposal.record ]
+    assert_equal "Déclaration TVA T2 2026", proposal.titre
+    assert_equal Date.new(2026, 7, 25), proposal.date
+    assert proposal.sur?, proposal.raisons.inspect
+    assert_equal "VatDeclaration", proposal.document_type
+    assert_equal proposal, Transaction::Propositions.new(@hub, [ tx ]).evidente(tx)
 
     tx.reconcile_with!(declaration)
     assert_equal Date.new(2026, 7, 23), declaration.reload.paid_on
@@ -139,41 +139,41 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
   end
 
   test "une restitution de TVA se propose sur un crédit, une déclaration payée plus jamais" do
-    restitution = @hub.vat_declarations.create!(structure: structures(:semisto_asbl), year: 2026, quarter: 1,
+    refund = @hub.vat_declarations.create!(structure: structures(:semisto_asbl), year: 2026, quarter: 1,
                                                 filed_on: Date.new(2026, 4, 20), balance_cents: -12_000,
                                                 restitution_requested: true)
     @hub.vat_declarations.create!(structure: structures(:semisto_asbl), year: 2025, quarter: 4,
                                   filed_on: Date.new(2026, 1, 20), balance_cents: 12_000, paid_on: Date.new(2026, 1, 25))
-    assert_equal [ restitution ], credit("120", date: Date.new(2026, 6, 2), counterpart: "SPF Finances TVA").propositions.map(&:record)
+    assert_equal [ refund ], credit("120", date: Date.new(2026, 6, 2), counterpart: "SPF Finances TVA").propositions.map(&:record)
     assert_empty debit("120").propositions
   end
 
   test "une page entière se note sans requête par mouvement" do
     txs = Array.new(5) { |i| credit("49", memo: "Caragana #{i}") }
     5.times { |i| recette("Vente #{i}", date: Date.new(2026, 9, 1 + i)) }
-    moteur = Transaction::Propositions.new(@hub, txs)
-    requetes = 0
-    compteur = ->(*) { requetes += 1 }
-    ActiveSupport::Notifications.subscribed(compteur, "sql.active_record") do
-      txs.each { moteur.pour(_1) }
+    engine = Transaction::Propositions.new(@hub, txs)
+    queries = 0
+    counter = ->(*) { queries += 1 }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      txs.each { engine.pour(_1) }
     end
-    assert_equal 0, requetes
+    assert_equal 0, queries
   end
 
   # 2026-12-04 — un virement direct pour une inscription (sans lien de paiement,
   # donc sans `Payment` en attente) : l'inscription qui doit encore la somme est
   # proposée dès que le nom de la personne est dans la communication.
-  def inscription(nom, prenom, tarif_cents:, deja_paye_cents: 0, session: "Focus sur mon jardin-forêt 03/2027")
+  def inscription(name, first_name, tarif_cents:, deja_paye_cents: 0, session: "Focus sur mon jardin-forêt 03/2027")
     admin = users(:one)
     @act ||= @hub.projects.create!(name: session, kind: "academy", creator: admin, status: "active", registration_mode: "open",
                                    training_type: @hub.training_types.create!(name: "Focus #{SecureRandom.hex(2)}", color: "#22C55E"))
     @liste ||= @act.install_tool!(kind: "participant_list", name: "Participants", creator: admin).root_recording
     @tarif ||= {}
-    categorie = @tarif[tarif_cents] ||= ParticipantCategory.add_to!(@liste, creator: admin,
+    category = @tarif[tarif_cents] ||= ParticipantCategory.add_to!(@liste, creator: admin,
                                                                     attributes: { label: "Tarif", price_euros: tarif_cents / 100 }).recordable
-    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: nom, email: "#{prenom.downcase}@exemple.org")
+    contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: name, email: "#{first_name.downcase}@exemple.org")
     participant = Recording.compose!(bucket: @act, creator: admin, parent: @liste,
-      recordable: Participant.new(contact: contact, status: "registered", source: "form", participant_category: categorie)).recordable
+      recordable: Participant.new(contact: contact, status: "registered", source: "form", participant_category: category)).recordable
     participant.payments.create!(amount_cents: deja_paye_cents, status: "paid", kind: "deposit") if deja_paye_cents.positive?
     participant
   end
@@ -183,13 +183,13 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
     inscription("Martin", "Paul", tarif_cents: 98_000, deja_paye_cents: 20_000) # même solde, autre nom
     tx = credit("780", date: Date.new(2026, 11, 3), counterpart: "LINA DELCOURT", memo: "lina delcourt-Focus mars 2027")
 
-    proposition = tx.propositions.sole
-    assert_equal lina, proposition.record
-    assert_equal :inscription, proposition.kind
-    assert proposition.sur?
-    assert_includes proposition.raisons, "même contrepartie"
-    assert_includes proposition.raisons, "solde de l'inscription"
-    assert_equal "inscription, 780,00 € dus", proposition.statut
+    proposal = tx.propositions.sole
+    assert_equal lina, proposal.record
+    assert_equal :inscription, proposal.kind
+    assert proposal.sur?
+    assert_includes proposal.raisons, "même contrepartie"
+    assert_includes proposal.raisons, "solde de l'inscription"
+    assert_equal "inscription, 780,00 € dus", proposal.statut
     assert_equal lina, Transaction::Propositions.new(@hub, [ tx ]).evidente(tx).record
   end
 
@@ -203,10 +203,10 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
     tom = inscription("Moreau", "Tom", tarif_cents: 98_000, deja_paye_cents: 10_000)
     tx = credit("440", counterpart: "Tom Moreau", memo: "Tom Moreau - Focus mars 2027")
 
-    proposition = tx.propositions.sole
-    assert_equal tom, proposition.record
-    assert_equal :probable, proposition.niveau
-    assert_includes proposition.raisons, "paiement partiel, 440,00 € resteront dus"
+    proposal = tx.propositions.sole
+    assert_equal tom, proposal.record
+    assert_equal :probable, proposal.niveau
+    assert_includes proposal.raisons, "paiement partiel, 440,00 € resteront dus"
   end
 
   test "deux inscrit·es dans la contrepartie : seule celle dont prénom et nom sont là est sûre" do
@@ -214,9 +214,9 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
     inscription("Collin", "Sarah", tarif_cents: 98_000, deja_paye_cents: 20_000)
     tx = credit("780", counterpart: "DURAND-COLLIN-MARTIN", memo: "CAMILLE DURAND Focus mars 2027")
 
-    meilleure, autre = tx.propositions
-    assert meilleure.sur?
-    refute autre.sur?
+    best, other = tx.propositions
+    assert best.sur?
+    refute other.sur?
     assert_equal camille, Transaction::Propositions.new(@hub, [ tx ]).evidente(tx).record
   end
 
@@ -228,9 +228,9 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
 
   test "un paiement en attente du même montant n'est pas proposé deux fois" do
     lina = inscription("Delcourt", "Lina", tarif_cents: 98_000, deja_paye_cents: 20_000)
-    attente = lina.payments.create!(amount_cents: 78_000, status: "pending", kind: "balance")
-    propositions = credit("780", counterpart: "LINA DELCOURT").propositions
-    assert_equal [ [ :payment, attente ] ], propositions.map { [ _1.kind, _1.record ] }
+    waiting = lina.payments.create!(amount_cents: 78_000, status: "pending", kind: "balance")
+    proposals = credit("780", counterpart: "LINA DELCOURT").propositions
+    assert_equal [ [ :payment, waiting ] ], proposals.map { [ _1.kind, _1.record ] }
   end
 
   test "encaisser une inscription depuis un virement pose le paiement, la recette, et solde l'inscription" do
@@ -240,16 +240,16 @@ class TransactionPropositionsTest < ActiveSupport::TestCase
     assert_difference -> { Payment.count } => 1, -> { Revenue.count } => 1 do
       tx.reconcile_with_registration!(lina)
     end
-    paiement = lina.payments.order(:id).last
-    assert paiement.paid?
-    assert_equal "balance", paiement.kind
-    assert_equal "transfer", paiement.payment_method
+    payment = lina.payments.order(:id).last
+    assert payment.paid?
+    assert_equal "balance", payment.kind
+    assert_equal "transfer", payment.payment_method
     assert_equal 0, lina.expected_cents - lina.paid_cents
-    assert_equal paiement.amount_cents, tx.reload.reconciled_document.total_incl_vat_cents
+    assert_equal payment.amount_cents, tx.reload.reconciled_document.total_incl_vat_cents
     assert_equal @act, tx.reconciled_document.project
 
-    trop = credit("50", counterpart: "LINA DELCOURT")
-    assert_raises(ActiveRecord::RecordInvalid) { trop.reconcile_with_registration!(lina) }
+    too = credit("50", counterpart: "LINA DELCOURT")
+    assert_raises(ActiveRecord::RecordInvalid) { too.reconcile_with_registration!(lina) }
   end
 
   # 2026-12-29: one transfer for a couple's duo and their daughter's seat.

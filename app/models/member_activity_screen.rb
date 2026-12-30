@@ -87,7 +87,7 @@ class MemberActivityScreen
     entry = featured.recordable
     state = my_semisto_session_state(entry, @now)
     index = sessions.index(featured).to_i + 1
-    rdv = my_semisto_session_rdv(entry)
+    appointment = my_semisto_session_rdv(entry)
     {
       id: entry.id,
       state: state.to_s,
@@ -95,7 +95,7 @@ class MemberActivityScreen
       countdown: my_semisto_session_countdown(entry, @now),
       heading: featured.title.present? ? t("my_semisto.academy.featured.heading", n: index, topic: featured.title) : fallback(index),
       dates: my_semisto_session_dates(entry),
-      rdv: rdv && t("my_semisto.academy.featured.rdv", details: rdv),
+      rdv: appointment && t("my_semisto.academy.featured.rdv", details: appointment),
       **session_body(entry)
     }
   end

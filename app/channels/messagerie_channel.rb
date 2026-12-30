@@ -15,11 +15,11 @@ class MessagerieChannel < ApplicationCable::Channel
     hub = current_user.hubs.find_by(id: params[:hub_id])
     return reject if hub.nil?
 
-    flux = conversation(hub)
-    return reject if flux == :refus
+    stream = conversation(hub)
+    return reject if stream == :refus
 
     stream_from Messagerie::Diffusion.personnel(current_user, hub)
-    stream_from flux if flux
+    stream_from stream if stream
   end
 
   private
@@ -28,10 +28,10 @@ class MessagerieChannel < ApplicationCable::Channel
     case params[:lieu].presence
     when nil then nil
     when "canal"
-      salon = Recording.openable_by(current_user, hub).where(recordable_type: "Campfire").where.not(status: "trashed").find_by(id: params[:id])
-      return :refus if salon.nil? || Tool.disabled_kinds_for(hub).include?(salon.tool_kind)
+      channel = Recording.openable_by(current_user, hub).where(recordable_type: "Campfire").where.not(status: "trashed").find_by(id: params[:id])
+      return :refus if channel.nil? || Tool.disabled_kinds_for(hub).include?(channel.tool_kind)
 
-      Messagerie::Diffusion.conversation("canal", salon.id)
+      Messagerie::Diffusion.conversation("canal", channel.id)
     when "direct"
       ping = PingConversation.for_participant(current_user, hub).find_by(id: params[:id])
       ping ? Messagerie::Diffusion.conversation("direct", ping.id) : :refus

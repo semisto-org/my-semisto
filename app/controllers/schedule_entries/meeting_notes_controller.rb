@@ -81,8 +81,8 @@ module ScheduleEntries
     # Chaque refus a SON message — « ce n'est pas un .docx » n'est pas « le
     # fichier est trop lourd », et l'un dit quoi faire quand l'autre dit
     # d'attendre. La note n'est pas touchée.
-    def refus(erreur)
-      @message = t("meeting_notes.import.#{ERREURS.fetch(erreur.class, :erreur_illisible)}")
+    def refus(error)
+      @message = t("meeting_notes.import.#{ERREURS.fetch(error.class, :erreur_illisible)}")
       respond_to do |format|
         format.turbo_stream { render :import_refuse, status: :unprocessable_entity }
         format.any { redirect_to schedule_entry_path(@recording), alert: @message }

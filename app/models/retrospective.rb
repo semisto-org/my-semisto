@@ -131,8 +131,8 @@ class Retrospective < ApplicationRecord
   # leur poser une action leur notifierait le titre d'un projet fermé, voire
   # d'un autre hub. Les deux portes (écran v1 et API) refusent avant d'écrire.
   def foreign_assignee_ids(ids)
-    demandes = Array(ids).reject(&:blank?).map(&:to_i).uniq
-    demandes - recording.bucket.assignable_users.where(id: demandes).pluck(:id)
+    requests = Array(ids).reject(&:blank?).map(&:to_i).uniq
+    requests - recording.bucket.assignable_users.where(id: requests).pluck(:id)
   end
 
   def add_action!(title:, creator:, assignee_ids: [], due_on: nil)
@@ -164,24 +164,24 @@ class Retrospective < ApplicationRecord
   # remplit à la main ; tout reste modifiable.
   def prefill_project_sheet!
     project = recording.bucket
-    feuille = Hash.new { |h, k| h[k] = {} }
-    feuille["client"]["planned"] = project.name
+    sheet = Hash.new { |h, k| h[k] = {} }
+    sheet["client"]["planned"] = project.name
     if project.starts_on || project.ends_on
-      feuille["dates"]["planned"] = [ project.starts_on, project.ends_on ].map { |d| d ? I18n.l(d) : "?" }.join(" → ")
+      sheet["dates"]["planned"] = [ project.starts_on, project.ends_on ].map { |d| d ? I18n.l(d) : "?" }.join(" → ")
     end
     sheets = project.recordings.where(recordable_type: "Timesheet").active.preload(recordable: :user).map(&:recordable)
-    heures = sheets.sum { |t| t.hours.to_f }
-    feuille["hours"]["actual"] = I18n.t("retrospectives.hours_value", count: heures.round(1)) if heures.positive?
+    hours = sheets.sum { |t| t.hours.to_f }
+    sheet["hours"]["actual"] = I18n.t("retrospectives.hours_value", count: hours.round(1)) if hours.positive?
     if project.design?
       report = Financio::ProjectReport.new(project)
-      feuille["budget"]["planned"] = money(report.quote_cents) if report.quote_cents.to_i.positive?
-      feuille["budget"]["actual"] = money(report.invoiced_cents) if report.invoiced_cents.positive?
+      sheet["budget"]["planned"] = money(report.quote_cents) if report.quote_cents.to_i.positive?
+      sheet["budget"]["actual"] = money(report.invoiced_cents) if report.invoiced_cents.positive?
     end
-    equipe = project.members.reject(&:ai?).map(&:display_name).sort
-    feuille["team"]["planned"] = equipe.join(", ") if equipe.any?
-    intervenants = sheets.map(&:user).compact.uniq.reject(&:ai?).map(&:display_name).sort
-    feuille["team"]["actual"] = intervenants.join(", ") if intervenants.any?
-    update!(project_sheet: feuille.to_h)
+    team = project.members.reject(&:ai?).map(&:display_name).sort
+    sheet["team"]["planned"] = team.join(", ") if team.any?
+    speakers = sheets.map(&:user).compact.uniq.reject(&:ai?).map(&:display_name).sort
+    sheet["team"]["actual"] = speakers.join(", ") if speakers.any?
+    update!(project_sheet: sheet.to_h)
   end
 
   private
@@ -194,20 +194,20 @@ class Retrospective < ApplicationRecord
     recording.bucket.assignable_users.find_by(id: id)&.id
   end
 
-  def merge_grid(courant, brut, lignes, colonnes)
-    brut = brut.respond_to?(:to_unsafe_h) ? brut.to_unsafe_h : brut.to_h
-    resultat = courant.deep_dup
-    brut.stringify_keys.slice(*lignes).each do |ligne, cellules|
-      next unless cellules.respond_to?(:to_h)
+  def merge_grid(current, raw, rows, columns)
+    raw = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h
+    result = current.deep_dup
+    raw.stringify_keys.slice(*rows).each do |row, cells|
+      next unless cells.respond_to?(:to_h)
 
-      cellules = cellules.respond_to?(:to_unsafe_h) ? cellules.to_unsafe_h : cellules.to_h
-      resultat[ligne] = resultat.fetch(ligne, {}).merge(cellules.stringify_keys.slice(*colonnes).transform_values(&:to_s))
+      cells = cells.respond_to?(:to_unsafe_h) ? cells.to_unsafe_h : cells.to_h
+      result[row] = result.fetch(row, {}).merge(cells.stringify_keys.slice(*columns).transform_values(&:to_s))
     end
-    resultat
+    result
   end
 
-  def merge_flags(courant, brut)
-    brut = brut.respond_to?(:to_unsafe_h) ? brut.to_unsafe_h : brut.to_h
-    courant.merge(brut.stringify_keys.slice(*CHECKLIST_ITEMS).transform_values { ActiveModel::Type::Boolean.new.cast(_1) || false })
+  def merge_flags(current, raw)
+    raw = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h
+    current.merge(raw.stringify_keys.slice(*CHECKLIST_ITEMS).transform_values { ActiveModel::Type::Boolean.new.cast(_1) || false })
   end
 end

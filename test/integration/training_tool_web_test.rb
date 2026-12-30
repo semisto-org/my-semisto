@@ -119,24 +119,24 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
     root = Academio::SessionTasks.todoset(@activity)
     assert root, "« Activer les tâches » installe l'outil To-dos"
 
-    onglet = participant_list_tasks_path(@list)
+    tab = participant_list_tasks_path(@list)
     post todoset_todos_path(root, retour: "session"),
          params: { todo: { title: "Appeler la salle", due_on: "2026-10-30", assignee_ids: [ "" ] } },
-         headers: { "HTTP_REFERER" => onglet }
-    assert_redirected_to onglet
-    tache = Recording.active.find_by(bucket: @activity, recordable_type: "Todo", title: "Appeler la salle")
-    assert tache
+         headers: { "HTTP_REFERER" => tab }
+    assert_redirected_to tab
+    task = Recording.active.find_by(bucket: @activity, recordable_type: "Todo", title: "Appeler la salle")
+    assert task
 
-    patch todo_path(tache), headers: { "HTTP_REFERER" => onglet }
-    assert_redirected_to onglet
-    assert tache.recordable.reload.completed?
+    patch todo_path(task), headers: { "HTTP_REFERER" => tab }
+    assert_redirected_to tab
+    assert task.recordable.reload.completed?
   end
 
   test "l'Aperçu n'existe que pour une formation" do
-    cercle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @user)
-    cercle.project_memberships.create!(user: @user)
-    liste = cercle.install_tool!(kind: "participant_list", creator: @user).root_recording
-    get participant_list_overview_path(liste)
+    circle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @user)
+    circle.project_memberships.create!(user: @user)
+    list = circle.install_tool!(kind: "participant_list", creator: @user).root_recording
+    get participant_list_overview_path(list)
     assert_response :not_found
   end
 
@@ -161,12 +161,12 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
   # Un outil `participant_list` posé sur un projet NON-academy garde son écran :
   # rien de la formation ne s'y invite.
   test "sur un projet non-academy, l'écran reste le bureau des inscriptions" do
-    cercle = Project.create!(hub: @hub, name: "Cercle jardinage", kind: "circle", creator: @user)
-    cercle.project_memberships.create!(user: @user)
-    liste = cercle.install_tool!(kind: "participant_list", creator: @user).root_recording
+    circle = Project.create!(hub: @hub, name: "Cercle jardinage", kind: "circle", creator: @user)
+    circle.project_memberships.create!(user: @user)
+    list = circle.install_tool!(kind: "participant_list", creator: @user).root_recording
 
     # Une liste vide mène à l'accueil React du projet ; `?ancienne=1` garde la page v1 (voir redirections_react_test).
-    get participant_list_path(liste, ancienne: 1)
+    get participant_list_path(list, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=training-header]", false
     assert_select "[data-testid=activity-registration]", false
@@ -175,11 +175,11 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
 
   # ── ISC-838 — l'accès est l'appartenance au projet ─────────────────────────
   test "un membre du projet SANS grant academio lit la page et bascule une présence" do
-    membre = users(:two)
-    @activity.project_memberships.create!(user: membre)
-    assert_not InterfaceGrant.exists?(user: membre, interface: "academio")
+    member = users(:two)
+    @activity.project_memberships.create!(user: member)
+    assert_not InterfaceGrant.exists?(user: member, interface: "academio")
 
-    sign_in_as membre
+    sign_in_as member
     post switch_hub_path(@hub)
 
     get participant_list_path(@list)

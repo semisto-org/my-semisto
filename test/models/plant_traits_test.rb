@@ -17,9 +17,9 @@ class PlantTraitsTest < ActiveSupport::TestCase
   end
 
   test "la taille vient du catalogue quand personne ne l'a écrite" do
-    trait = PlantTraits.pruning(item(species: species(%w[nov dec])))
-    assert_equal [ "taille en novembre, décembre", :species ], [ trait.value, trait.source ]
-    assert_equal "Fiche espèce :", trait.origin_label
+    line = PlantTraits.pruning(item(species: species(%w[nov dec])))
+    assert_equal [ "taille en novembre, décembre", :species ], [ line.value, line.source ]
+    assert_equal "Fiche espèce :", line.origin_label
   end
 
   # Les mois du catalogue sont écrits de six façons — c'est la réalité des
@@ -29,8 +29,8 @@ class PlantTraitsTest < ActiveSupport::TestCase
       %w[mar apr] => "taille en mars, avril",
       [ 3 ] => "taille en mars",
       [ 11, 12, 1, 2 ] => "taille en novembre, décembre, janvier, février",
-      %w[july august] => "taille en juillet, août" }.each do |raw, attendu|
-      assert_equal attendu, PlantTraits.pruning(item(species: species(raw))).value, raw.inspect
+      %w[july august] => "taille en juillet, août" }.each do |raw, expected|
+      assert_equal expected, PlantTraits.pruning(item(species: species(raw))).value, raw.inspect
     end
   end
 
@@ -43,9 +43,9 @@ class PlantTraitsTest < ActiveSupport::TestCase
 
   test "ce qui est écrit à la main gagne, et le catalogue reste lisible à côté" do
     sp = species(%w[nov dec])
-    saisi = item(pruning: "1/3 des vieux bois chaque hiver", species: sp)
-    assert_equal [ "1/3 des vieux bois chaque hiver", :typed ], [ PlantTraits.pruning(saisi).value, PlantTraits.pruning(saisi).source ]
-    assert_equal "taille en novembre, décembre", PlantTraits.catalogue_pruning(saisi).value,
+    entered = item(pruning: "1/3 des vieux bois chaque hiver", species: sp)
+    assert_equal [ "1/3 des vieux bois chaque hiver", :typed ], [ PlantTraits.pruning(entered).value, PlantTraits.pruning(entered).source ]
+    assert_equal "taille en novembre, décembre", PlantTraits.catalogue_pruning(entered).value,
                  "on doit pouvoir voir ce qu'on a écarté"
   end
 

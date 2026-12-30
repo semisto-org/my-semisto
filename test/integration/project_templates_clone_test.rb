@@ -25,15 +25,15 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @source, creator: @user, parent: board,
                        recordable: Message.new(body: "<div>Bienvenue au cursus.</div>"), title: "Mot d'accueil")
 
-    coffre = @source.install_tool!(kind: "vault", creator: @user).root_recording
-    dossier = Recording.compose!(bucket: @source, creator: @user, parent: coffre,
+    vault = @source.install_tool!(kind: "vault", creator: @user).root_recording
+    folder = Recording.compose!(bucket: @source, creator: @user, parent: vault,
                                  recordable: Vault.new, title: "Supports")
-    Recording.compose!(bucket: @source, creator: @user, parent: dossier,
+    Recording.compose!(bucket: @source, creator: @user, parent: folder,
                        recordable: Document.new(body: "<div>Liste du matériel.</div>"), title: "Fiche technique")
 
     @table = @source.install_tool!(kind: "card_table", creator: @user).root_recording
-    faite = @table.children.where(recordable_type: "CardColumn").find { |c| c.recordable.kind == "done" }
-    Recording.compose!(bucket: @source, creator: @user, parent: faite,
+    done = @table.children.where(recordable_type: "CardColumn").find { |c| c.recordable.kind == "done" }
+    Recording.compose!(bucket: @source, creator: @user, parent: done,
                        recordable: Card.new(content: "<div>Réserver la salle.</div>"), title: "Réserver la salle")
 
     agenda = @source.install_tool!(kind: "schedule", creator: @user).root_recording
@@ -44,9 +44,9 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
                        title: "Journée 1")
 
     todos = @source.install_tool!(kind: "todoset", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @source, creator: @user, parent: todos,
+    list = Recording.compose!(bucket: @source, creator: @user, parent: todos,
                                recordable: Todolist.new, title: "Préparation")
-    Recording.compose!(bucket: @source, creator: @user, parent: liste,
+    Recording.compose!(bucket: @source, creator: @user, parent: list,
                        recordable: Todo.new(notes: "<div>Chez le pépiniériste.</div>", due_on: Date.new(2026, 9, 1)),
                        title: "Commander les plants")
   end
@@ -60,8 +60,8 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to hub_settings_templates_path
 
-    modele = Project.where(is_template: true).order(:id).last
-    assert_equal I18n.t("ui.template_copy_name", name: "Formation type"), modele.name
+    template = Project.where(is_template: true).order(:id).last
+    assert_equal I18n.t("ui.template_copy_name", name: "Formation type"), template.name
 
     @source.reload
     assert_not @source.is_template?, "l'original reste un projet"
@@ -71,10 +71,10 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
   test "le menu porte le geste de copie, et plus la bascule is_template" do
     get project_path(@source, ancienne: 1)
     assert_response :success
-    bouton = css_select("[data-testid=project-save-as-template]").sole
-    formulaire = bouton.ancestors("form").first
-    assert_equal save_as_template_project_path(@source), formulaire["action"]
-    assert formulaire["data-turbo-confirm"].present?
+    button = css_select("[data-testid=project-save-as-template]").sole
+    form = button.ancestors("form").first
+    assert_equal save_as_template_project_path(@source), form["action"]
+    assert form["data-turbo-confirm"].present?
 
     # La bascule d'avant visait `PATCH /projects/:id` avec `is_template`.
     assert_no_match(/name="project\[is_template\]"/, response.body)
@@ -104,16 +104,16 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
     assert_equal "Mot d'accueil", message.title
     assert_match(/Bienvenue au cursus/, message.recordable.body.to_s)
 
-    dossier = clone.recordings.where(recordable_type: "Vault").find { |v| v.title == "Supports" }
-    assert dossier, "le sous-dossier du coffre est rejoué"
+    folder = clone.recordings.where(recordable_type: "Vault").find { |v| v.title == "Supports" }
+    assert folder, "le sous-dossier du coffre est rejoué"
     document = clone.recordings.where(recordable_type: "Document").sole
-    assert_equal dossier, document.parent, "le document reste DANS son dossier"
+    assert_equal folder, document.parent, "le document reste DANS son dossier"
     assert_match(/Liste du matériel/, document.recordable.body.to_s)
 
-    evenement = clone.recordings.where(recordable_type: "ScheduleEntry").sole
-    assert_equal "Journée 1", evenement.title
-    assert_equal Time.zone.local(2026, 9, 12, 9, 0), evenement.recordable.starts_at
-    assert_equal "Les 4 Sources", evenement.recordable.location
+    event = clone.recordings.where(recordable_type: "ScheduleEntry").sole
+    assert_equal "Journée 1", event.title
+    assert_equal Time.zone.local(2026, 9, 12, 9, 0), event.recordable.starts_at
+    assert_equal "Les 4 Sources", event.recordable.location
 
     todo = clone.recordings.where(recordable_type: "Todo").sole
     assert_equal "Commander les plants", todo.title
@@ -127,17 +127,17 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
   test "un événement annulé du modèle n'est pas recopié dans le clone" do
     garnir!
     agenda = @source.tools.find_by(kind: "schedule").root_recording
-    annule = Recording.compose!(bucket: @source, creator: @user, parent: agenda,
+    cancelled = Recording.compose!(bucket: @source, creator: @user, parent: agenda,
                                 recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 20, 9, 0)),
                                 title: "Journée annulée")
-    annule.recordable.cancel!(@user)
+    cancelled.recordable.cancel!(@user)
     @source.update!(is_template: true)
 
     post from_template_projects_path, params: { template_id: @source.id, name: "Cursus 2028" }
     clone = @hub.projects.find_by!(name: "Cursus 2028")
 
-    titres = clone.recordings.where(recordable_type: "ScheduleEntry").pluck(:title)
-    assert_equal [ "Journée 1" ], titres
+    titles = clone.recordings.where(recordable_type: "ScheduleEntry").pluck(:title)
+    assert_equal [ "Journée 1" ], titles
   end
 
   # Parité Basecamp : un modèle propose du travail à faire, il ne prétend pas
@@ -149,8 +149,8 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
     post from_template_projects_path, params: { template_id: @source.id, name: "Cursus 2027" }
     clone = @hub.projects.find_by!(name: "Cursus 2027")
 
-    carte = clone.recordings.where(recordable_type: "Card").sole
-    assert_equal "triage", carte.parent.recordable.kind,
+    card = clone.recordings.where(recordable_type: "Card").sole
+    assert_equal "triage", card.parent.recordable.kind,
       "la carte était en « Terminé » dans le modèle ; elle renaît en Triage"
   end
 
@@ -163,22 +163,22 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
     post from_template_projects_path, params: { template_id: @source.id, name: "Cursus 2027" }
     clone = @hub.projects.find_by!(name: "Cursus 2027")
 
-    titres = clone.recordings.where(recordable_type: "CardColumn").map(&:title)
-    assert_equal 5, titres.size, "quatre colonnes d'installation + celle du modèle, sans doublon"
-    assert_includes titres, "En relecture"
+    titles = clone.recordings.where(recordable_type: "CardColumn").map(&:title)
+    assert_equal 5, titles.size, "quatre colonnes d'installation + celle du modèle, sans doublon"
+    assert_includes titles, "En relecture"
   end
 
   # ── Ce qui n'est PAS copié ──────────────────────────────────────────────────
   test "les personnes du modèle ne sont pas copiées" do
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    @source.project_memberships.find_or_create_by!(user: autre)
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
+    @source.project_memberships.find_or_create_by!(user: other)
     @source.update!(is_template: true)
 
     post from_template_projects_path, params: { template_id: @source.id, name: "Cursus 2027" }
     clone = @hub.projects.find_by!(name: "Cursus 2027")
 
-    assert_not_includes clone.members, autre, "seule la personne qui instancie devient membre"
+    assert_not_includes clone.members, other, "seule la personne qui instancie devient membre"
     assert_includes clone.members, @user
   end
 

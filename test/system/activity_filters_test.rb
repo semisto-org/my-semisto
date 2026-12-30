@@ -43,22 +43,22 @@ class ActivityFiltersSystemTest < ApplicationSystemTestCase
 
     # « pepiniere » sans accent doit trouver « Pépinière-école ».
     js_fill "prf-activity-project-search", "pepiniere"
-    visibles = page.evaluate_script(<<~JS)
+    visible = page.evaluate_script(<<~JS)
       Array.from(document.querySelectorAll('[data-testid=activity-project-list] [data-value]'))
            .filter((r) => !r.hidden).map((r) => r.textContent.trim())
     JS
-    assert_equal [ "Pépinière-école" ], visibles,
+    assert_equal [ "Pépinière-école" ], visible,
       "la recherche replie les accents — sinon elle est un piège pour qui tape vite"
 
     # La ligne porte la pastille de son pôle, à la couleur du pôle.
-    couleur = page.evaluate_script(<<~JS)
+    color = page.evaluate_script(<<~JS)
       (() => {
         const r = Array.from(document.querySelectorAll('[data-testid=activity-project-list] [data-value]'))
                        .find((r) => !r.hidden)
         return getComputedStyle(r.querySelector('span')).backgroundColor
       })()
     JS
-    assert_equal rgb(DashboardHelper::POLE_HEX["nursery"]), couleur
+    assert_equal rgb(DashboardHelper::POLE_HEX["nursery"]), color
 
     # Choisir filtre POUR DE VRAI : le formulaire part au changement.
     js_click "[data-testid=activity-project-list] [data-value='#{@pepiniere.id}']"
@@ -68,10 +68,10 @@ class ActivityFiltersSystemTest < ApplicationSystemTestCase
 
     # Et le bouton refermé garde la pastille : sinon la couleur ne dirait le pôle
     # que dans la liste ouverte, c'est-à-dire jamais.
-    fond = page.evaluate_script(
+    background = page.evaluate_script(
       "getComputedStyle(document.querySelector('[data-testid=activity-project-dot]')).backgroundColor"
     )
-    assert_equal rgb(DashboardHelper::POLE_HEX["nursery"]), fond
+    assert_equal rgb(DashboardHelper::POLE_HEX["nursery"]), background
   end
 
   test "le filtre par personne ne garde qu'un nom, et la croix efface tout" do
@@ -112,17 +112,17 @@ class ActivityFiltersSystemTest < ApplicationSystemTestCase
     "rgb(#{r}, #{g}, #{b})"
   end
 
-  def projet(nom, pole: nil)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user,
+  def projet(name, pole: nil)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user,
                         pole: (@hub.poles.find_by(canonical_key: pole) if pole))
     p.project_memberships.find_or_create_by!(user: @user)
     p
   end
 
-  def evenement(projet, titre, acteur)
-    board = (@boards ||= {})[projet.id] ||=
-      projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    Recording.compose!(bucket: projet, creator: acteur, parent: board, recordable: Message.new, title: titre)
-             .record_event!(actor: acteur, action: "created")
+  def evenement(project, title, actor)
+    board = (@boards ||= {})[project.id] ||=
+      project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    Recording.compose!(bucket: project, creator: actor, parent: board, recordable: Message.new, title: title)
+             .record_event!(actor: actor, action: "created")
   end
 end

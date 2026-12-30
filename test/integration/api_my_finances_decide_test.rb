@@ -86,15 +86,15 @@ class ApiMyFinancesDecideTest < ActionDispatch::IntegrationTest
   test "l'export du budget ne laisse passer aucune formule" do
     financio_grant!(@user)
     pole = financio_pole!(@hub, "formule", "=HYPERLINK(\"x\")")
-    depense = @hub.expenses.create!(name: "Piège", category: "@SUM(A1)", amount_excl_vat_cents: 10_000, vat_rate: "0", status: "paid",
+    expense = @hub.expenses.create!(name: "Piège", category: "@SUM(A1)", amount_excl_vat_cents: 10_000, vat_rate: "0", status: "paid",
                                     invoice_date: Date.current - 2, structure: Structure.default_for(@hub))
-    depense.pole_ids = [ pole.id ]
+    expense.pole_ids = [ pole.id ]
     get financio_budget_path(format: :csv)
     assert_response :success
-    ligne = response.body.lines.find { _1.include?("HYPERLINK") }
-    assert ligne, "la ligne du pôle piégé est exportée"
-    cellules = ligne.parse_csv(col_sep: ";")
-    assert_equal "'=HYPERLINK(\"x\")", cellules[0]
-    assert_equal "'@SUM(A1)", cellules[2]
+    row = response.body.lines.find { _1.include?("HYPERLINK") }
+    assert row, "la ligne du pôle piégé est exportée"
+    cells = row.parse_csv(col_sep: ";")
+    assert_equal "'=HYPERLINK(\"x\")", cells[0]
+    assert_equal "'@SUM(A1)", cells[2]
   end
 end

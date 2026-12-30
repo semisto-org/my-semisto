@@ -34,10 +34,10 @@ class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
 
   # Un envoi direct comme le fait l'écran : réserver, puis poser les octets.
-  def envoi(nom = "plan.pdf", octets = "%PDF-1.4 plan", type: "application/pdf", user: @moi, hub: @hub, poser: true)
-    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
-    blob.upload(StringIO.new(octets)) if poser
+  def envoi(name = "plan.pdf", bytes = "%PDF-1.4 plan", type: "application/pdf", user: @moi, hub: @hub, poser: true)
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: name, byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
+    blob.upload(StringIO.new(bytes)) if poser
     blob.signed_id
   end
 
@@ -58,15 +58,15 @@ class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
       ecrire_salon(files: [ a, b ])
     end
     assert_response :created
-    fichier = json.dig("message", "fichiers", 0)
-    assert_equal "plan.pdf", fichier["nom"]
-    assert_equal "pdf", fichier["genre"]
-    assert_match %r{\A/rails/active_storage/}, fichier["url"]
-    assert_includes fichier["telechargement"], "disposition=attachment"
+    file = json.dig("message", "fichiers", 0)
+    assert_equal "plan.pdf", file["nom"]
+    assert_equal "pdf", file["genre"]
+    assert_match %r{\A/rails/active_storage/}, file["url"]
+    assert_includes file["telechargement"], "disposition=attachment"
 
     get "/api/v1/my/messaging/channels/#{@salon.id}"
-    genres = json["messages"].flat_map { |m| m["fichiers"].map { _1["genre"] } }
-    assert_equal %w[pdf image], genres
+    kinds = json["messages"].flat_map { |m| m["fichiers"].map { _1["genre"] } }
+    assert_equal %w[pdf image], kinds
   end
 
   # Chrome annonce sa note `audio/webm;codecs=opus`. Le service Disk compare le type
@@ -74,16 +74,16 @@ class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
   # les octets de toute note vocale. Ici, le vrai trajet de l'écran, PUT compris.
   test "une note vocale annoncée avec son codec s'envoie en entier, puis part dans un message direct" do
     [ "audio/webm;codecs=opus", "audio/mp4; codecs=mp4a.40.2", "audio/ogg; codecs=opus" ].each do |type|
-      octets = "OggS #{type}"
+      bytes = "OggS #{type}"
       post "/api/v1/direct_uploads", headers: ORIGINE, as: :json,
-           params: { filename: "voice-note", byte_size: octets.bytesize, checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type }
+           params: { filename: "voice-note", byte_size: bytes.bytesize, checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type }
       assert_response :created
-      reservation = json
-      put reservation["upload_url"], params: octets, headers: reservation["headers"]
+      booking = json
+      put booking["upload_url"], params: bytes, headers: booking["headers"]
       assert_response :no_content, "les octets de #{type} sont refusés"
-      assert_equal type.split(";").first, reservation["content_type"]
+      assert_equal type.split(";").first, booking["content_type"]
 
-      ecrire_ping(voice_note: reservation["signed_id"])
+      ecrire_ping(voice_note: booking["signed_id"])
       assert_response :created, response.body
       assert json.dig("message", "note_vocale").present?
     end
@@ -113,16 +113,16 @@ class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
   end
 
   test "un signed_id d'une autre personne, d'un autre hub, hors API ou jamais envoyé n'attache rien" do
-    ailleurs = Hub.where.not(id: @hub.id).first!
-    brut = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "x.txt").signed_id
-    refus = {
+    elsewhere = Hub.where.not(id: @hub.id).first!
+    raw = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "x.txt").signed_id
+    refusal = {
       envoi(user: @autre) => "invalid_signed_id",
-      envoi(hub: ailleurs) => "invalid_signed_id",
-      brut => "invalid_signed_id",
+      envoi(hub: elsewhere) => "invalid_signed_id",
+      raw => "invalid_signed_id",
       "n-importe-quoi" => "invalid_signed_id",
       envoi(poser: false) => "upload_incomplete"
     }
-    refus.each do |signed_id, code|
+    refusal.each do |signed_id, code|
       assert_no_difference -> { CampfireLine.count + PingMessage.count + ActiveStorage::Attachment.count } do
         ecrire_salon(rich_body: "<p>Avec</p>", files: [ signed_id ])
         assert_response :unprocessable_content
@@ -149,13 +149,13 @@ class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
     get url
     assert_includes [ 200, 302 ], response.status
 
-    tiers = User.create!(email_address: "tiers-fichiers@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
-    Membership.create!(user: tiers, hub: @hub, role: "member")
-    autre_conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, tiers ])
-    autre_conv.ping_messages.create!(creator: @autre, body: "Privé")
-    get "/api/v1/my/messaging/pings/#{autre_conv.id}"
+    third_party = User.create!(email_address: "tiers-fichiers@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
+    Membership.create!(user: third_party, hub: @hub, role: "member")
+    other_conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, third_party ])
+    other_conv.ping_messages.create!(creator: @autre, body: "Privé")
+    get "/api/v1/my/messaging/pings/#{other_conv.id}"
     assert_response :not_found
-    post "/api/v1/my/messaging/pings/#{autre_conv.id}/messages", params: { files: [ envoi("b.pdf") ] }, headers: ORIGINE, as: :json
+    post "/api/v1/my/messaging/pings/#{other_conv.id}/messages", params: { files: [ envoi("b.pdf") ] }, headers: ORIGINE, as: :json
     assert_response :not_found
 
     @salon.update_columns(status: "trashed")
@@ -165,20 +165,20 @@ class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
 
   test "un message ancien, chargé par before : son adresse ne porte pas d'échéance et tient des jours" do
     ecrire_salon(files: [ envoi("haie.png", "PNG octets", type: "image/png") ])
-    ancien = json.dig("message", "id")
+    former = json.dig("message", "id")
     blob = ActiveStorage::Blob.find_by!(filename: "haie.png")
     30.times { |i| ecrire_salon(rich_body: "<p>Ligne #{i}</p>") }
 
     get "/api/v1/my/messaging/channels/#{@salon.id}"
-    assert_not_includes json["messages"].map { _1["id"] }, ancien
+    assert_not_includes json["messages"].map { _1["id"] }, former
     get "/api/v1/my/messaging/channels/#{@salon.id}?before=#{json["messages"].first["id"]}"
-    fichier = json["messages"].find { _1["id"] == ancien }["fichiers"].first
+    file = json["messages"].find { _1["id"] == former }["fichiers"].first
     helpers = Rails.application.routes.url_helpers
-    assert_equal helpers.rails_blob_path(blob, disposition: "inline", only_path: true), fichier["url"]
-    assert_equal helpers.rails_blob_path(blob, disposition: "attachment", only_path: true), fichier["telechargement"]
+    assert_equal helpers.rails_blob_path(blob, disposition: "inline", only_path: true), file["url"]
+    assert_equal helpers.rails_blob_path(blob, disposition: "attachment", only_path: true), file["telechargement"]
 
     travel 3.days do
-      get fichier["url"]
+      get file["url"]
       assert_response :redirect
     end
   end
@@ -197,9 +197,9 @@ class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
     Notification.where(recipient: @autre).delete_all
     @salon.recordable.update_columns(last_activity_at: nil)
     Current.set(user: @moi, hub: @hub) do
-      ligne = @salon.recordable.lines.new(creator: @moi, suite_d_envoi: true)
-      ligne.attachment.attach(ActiveStorage::Blob.find_by!(filename: "b.pdf"))
-      ligne.save!
+      row = @salon.recordable.lines.new(creator: @moi, suite_d_envoi: true)
+      row.attachment.attach(ActiveStorage::Blob.find_by!(filename: "b.pdf"))
+      row.save!
     end
     assert_equal 0, Notification.where(recipient: @autre).count
     Current.set(user: @moi, hub: @hub) { @salon.recordable.lines.create!(creator: @moi, body: "Coucou") }
@@ -207,17 +207,17 @@ class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
   end
 
   test "bornes : 200 Mo par message, 25 Mo pour une note vocale" do
-    gros = ->(nom, taille, type = "application/pdf") { envoi(nom, type: type).tap { ActiveStorage::Blob.find_signed!(_1).update_columns(byte_size: taille) } }
-    ecrire_ping(files: [ gros.("a.pdf", 120.megabytes), gros.("b.pdf", 90.megabytes) ])
+    big = ->(name, size, type = "application/pdf") { envoi(name, type: type).tap { ActiveStorage::Blob.find_signed!(_1).update_columns(byte_size: size) } }
+    ecrire_ping(files: [ big.("a.pdf", 120.megabytes), big.("b.pdf", 90.megabytes) ])
     assert_response :unprocessable_content
     assert_equal "too_large_total", json.dig("error", "code")
 
-    ecrire_ping(voice_note: gros.("voice-note.webm", 26.megabytes, "audio/webm"))
+    ecrire_ping(voice_note: big.("voice-note.webm", 26.megabytes, "audio/webm"))
     assert_response :unprocessable_content
     assert_equal "voice_note_too_large", json.dig("error", "code")
     assert_equal 0, PingMessage.where(creator: @moi).count
 
-    ecrire_ping(files: [ gros.("c.pdf", 100.megabytes), gros.("d.pdf", 100.megabytes) ])
+    ecrire_ping(files: [ big.("c.pdf", 100.megabytes), big.("d.pdf", 100.megabytes) ])
     assert_response :created
   end
 end

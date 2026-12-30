@@ -13,9 +13,9 @@ module Api
     class MyAcademySessionsController < TrainingToolController
       def show
         list = session_list!
-        lecture = !list.bucket.writable_by?(Current.user)
+        reading = !list.bucket.writable_by?(Current.user)
         page = ::Academio::PageSession.new(list)
-        render json: AcademySessionResource.new(page, params: { lecture: lecture, base_url: request.base_url }).serialize
+        render json: AcademySessionResource.new(page, params: { lecture: reading, base_url: request.base_url }).serialize
       end
 
       # L'onglet « Aperçu » (v1 `ParticipantLists::OverviewsController#show`) :
@@ -24,14 +24,14 @@ module Api
       def apercu
         list = session_list!
         activity = list.bucket
-        seances = visible_recordings.active
+        class_sessions = visible_recordings.active
                                     .where(recordable_type: "ScheduleEntry", bucket_id: activity.id)
                                     .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
                                     .where("se.starts_at IS NOT NULL")
                                     .order(Arel.sql("se.starts_at ASC"))
                                     .preload(:recordable)
                                     .to_a
-        page = Apercu.new(list, activity, ::Academio::SessionHeader.new(list), seances,
+        page = Apercu.new(list, activity, ::Academio::SessionHeader.new(list), class_sessions,
                           activity.tools.find_by(kind: "schedule")&.root_recording,
                           !activity.writable_by?(Current.user))
         render json: AcademySessionApercuResource.new(page).serialize
@@ -42,9 +42,9 @@ module Api
       # pour une heure. Sans Calendrier, rien à ajouter : 404.
       def seance_nouvelle
         list = session_list!
-        calendrier = calendrier!(list.bucket)
-        debut = Time.current.change(min: 0) + 1.hour # v1 `ScheduleEntryComposition#default_start`
-        render_seance(list, calendrier, nil, ScheduleEntry.new(starts_at: debut, ends_at: debut + 1.hour))
+        calendar = calendrier!(list.bucket)
+        start = Time.current.change(min: 0) + 1.hour # v1 `ScheduleEntryComposition#default_start`
+        render_seance(list, calendar, nil, ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour))
       end
 
       # Modifier une séance (v1 `schedule_entries#edit`) : une séance de CETTE
@@ -82,9 +82,9 @@ module Api
       # written through /projects/:id/program_items.
       def program
         list = session_list!
-        seances = visible_recordings.active.where(recordable_type: "ScheduleEntry", bucket_id: list.bucket_id)
+        class_sessions = visible_recordings.active.where(recordable_type: "ScheduleEntry", bucket_id: list.bucket_id)
                                     .preload(:recordable).sort_by { |r| r.recordable.starts_at || Time.zone.at(0) }
-        render json: AcademySessionProgramResource.call(::Academio::PageSession.new(list), ::Academio::SessionProgram.new(list.bucket, seances: seances),
+        render json: AcademySessionProgramResource.call(::Academio::PageSession.new(list), ::Academio::SessionProgram.new(list.bucket, seances: class_sessions),
                                                         writable: list.bucket.writable_by?(Current.user))
       end
 
@@ -111,9 +111,9 @@ module Api
       Apercu = Data.define(:list, :activity, :header, :seances, :calendrier, :lecture)
       Seance = Data.define(:list, :activity, :header, :calendrier, :recording, :entry, :lecture)
 
-      def render_seance(list, calendrier, recording, entry)
+      def render_seance(list, calendar, recording, entry)
         activity = list.bucket
-        page = Seance.new(list, activity, ::Academio::SessionHeader.new(list), calendrier, recording, entry,
+        page = Seance.new(list, activity, ::Academio::SessionHeader.new(list), calendar, recording, entry,
                           !activity.writable_by?(Current.user))
         render json: AcademySeanceResource.new(page).serialize
       end

@@ -46,11 +46,11 @@ module MyBarHelper
   # `current_event_button_test`).
   MY_BAR_REUNION_MARGE = 10.minutes
 
-  def my_bar_reunion_a_venir(maintenant = Time.current)
+  def my_bar_reunion_a_venir(now = Time.current)
     return unless respond_to?(:current_event_windows)
 
     current_event_windows
-      .select { |f| f.starts_at.in_time_zone.to_date == maintenant.in_time_zone.to_date && maintenant < f.starts_at + MY_BAR_REUNION_MARGE }
+      .select { |f| f.starts_at.in_time_zone.to_date == now.in_time_zone.to_date && now < f.starts_at + MY_BAR_REUNION_MARGE }
       .min_by(&:starts_at)
   end
 end

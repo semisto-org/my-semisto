@@ -22,10 +22,10 @@ class SavedMessagesController < ApplicationController
     return nil if message.nil?
 
     if message.is_a?(CampfireLine)
-      salon = openable_recordings.where(recordable_type: "Campfire", recordable_id: message.campfire_id).where.not(status: "trashed").first
-      return nil unless salon
+      channel = openable_recordings.where(recordable_type: "Campfire", recordable_id: message.campfire_id).where.not(status: "trashed").first
+      return nil unless channel
 
-      message.dans_le_flux? ? Messagerie::Liens.salon(salon, message: message.id) : Messagerie::Liens.fil("channel", salon, message.thread_parent_id)
+      message.dans_le_flux? ? Messagerie::Liens.salon(channel, message: message.id) : Messagerie::Liens.fil("channel", channel, message.thread_parent_id)
     else
       conversation = PingConversation.for_participant(Current.user, current_hub).find_by(id: message.ping_conversation_id)
       return nil unless conversation

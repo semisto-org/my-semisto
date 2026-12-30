@@ -32,10 +32,10 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
 
   test "le formulaire de dépense propose les taux du hub, pas la liste belge" do
     @hub.update!(vat_rates_text: "0, 4, 21")
-    cles = options(DEPENSES)["taux"].map { _1["cle"] }
-    assert_includes cles, "4"
-    assert_not_includes cles, "6"
-    assert_includes cles, "exempt", "la clé universelle est toujours là"
+    keys = options(DEPENSES)["taux"].map { _1["cle"] }
+    assert_includes keys, "4"
+    assert_not_includes keys, "6"
+    assert_includes keys, "exempt", "la clé universelle est toujours là"
   end
 
   test "les catégories actives alimentent les deux formulaires, par sorte, sans celles d'un autre hub" do
@@ -45,15 +45,15 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
     @hub.finance_categories.create!(label: "Obsolète", kind: "expense", position: 3, enabled: false)
     hubs(:catalunya).finance_categories.create!(label: "Secret d'un autre hub", kind: "both")
 
-    depenses = options(DEPENSES)["categories"]
-    assert_includes depenses, "Loyer"
-    assert_includes depenses, "Divers"
-    [ "Subsides", "Obsolète", "Secret d'un autre hub" ].each { assert_not_includes depenses, _1 }
+    expenses = options(DEPENSES)["categories"]
+    assert_includes expenses, "Loyer"
+    assert_includes expenses, "Divers"
+    [ "Subsides", "Obsolète", "Secret d'un autre hub" ].each { assert_not_includes expenses, _1 }
 
-    recettes = options(RECETTES)["categories"]
-    assert_includes recettes, "Subsides"
-    assert_includes recettes, "Divers"
-    [ "Loyer", "Obsolète", "Secret d'un autre hub" ].each { assert_not_includes recettes, _1 }
+    revenues = options(RECETTES)["categories"]
+    assert_includes revenues, "Subsides"
+    assert_includes revenues, "Divers"
+    [ "Loyer", "Obsolète", "Secret d'un autre hub" ].each { assert_not_includes revenues, _1 }
   end
 
   test "une catégorie hors référentiel reste acceptée à la saisie" do
@@ -76,12 +76,12 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
   end
 
   test "les notes riches : le formulaire rend le HTML, l'enregistrement le garde (gras, liste), le texte brut reste accepté" do
-    piece = @hub.expenses.create!(name: "Godets", amount_excl_vat_euros: "10", vat_rate: "0", status: "paid", structure: @asbl,
+    record = @hub.expenses.create!(name: "Godets", amount_excl_vat_euros: "10", vat_rate: "0", status: "paid", structure: @asbl,
                                   payment_type: "bank_transfer", invoice_date: Date.current)
-    patch "#{DEPENSES}/#{piece.id}", params: { notes_html: "<div><strong>Important</strong><ul><li>un</li></ul></div>" }, as: :json, headers: MEME_ORIGINE
+    patch "#{DEPENSES}/#{record.id}", params: { notes_html: "<div><strong>Important</strong><ul><li>un</li></ul></div>" }, as: :json, headers: MEME_ORIGINE
     assert_response :success
-    assert_includes piece.reload.notes.body.to_html, "<strong>Important</strong>"
-    v = valeurs(DEPENSES, id: piece.id)
+    assert_includes record.reload.notes.body.to_html, "<strong>Important</strong>"
+    v = valeurs(DEPENSES, id: record.id)
     assert_includes v["notes_html"], "<strong>Important</strong>"
 
     revenue = @hub.revenues.create!(name: "Atelier", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed", structure: @asbl,
@@ -107,10 +107,10 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
   end
 
   test "les justificatifs joints sont listés dans le formulaire d'édition, un par pièce" do
-    piece = @hub.expenses.create!(name: "Facture fournisseur", amount_excl_vat_euros: "100", vat_rate: "21", status: "paid", structure: @asbl,
+    record = @hub.expenses.create!(name: "Facture fournisseur", amount_excl_vat_euros: "100", vat_rate: "21", status: "paid", structure: @asbl,
                                   payment_type: "bank_transfer", invoice_date: Date.current)
-    %w[facture.pdf preuve.pdf].each { |nom| piece.documents.attach(io: StringIO.new("x"), filename: nom, content_type: "application/pdf") }
-    assert_equal %w[facture.pdf preuve.pdf], valeurs(DEPENSES, id: piece.id)["justificatifs"].pluck("nom")
+    %w[facture.pdf preuve.pdf].each { |name| record.documents.attach(io: StringIO.new("x"), filename: name, content_type: "application/pdf") }
+    assert_equal %w[facture.pdf preuve.pdf], valeurs(DEPENSES, id: record.id)["justificatifs"].pluck("nom")
 
     revenue = @hub.revenues.create!(name: "Formation", amount_excl_vat_euros: "100", vat_rate: "0", status: "confirmed", structure: @asbl,
                                     payment_method: "bank_transfer", date: Date.current)
@@ -138,8 +138,8 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
   end
 
   test "une recette d'un autre hub ne s'ouvre pas dans le formulaire de recette (404)" do
-    ailleurs = hubs(:catalunya).revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft", date: Date.current)
-    get "#{RECETTES}/form", params: { id: ailleurs.id }
+    elsewhere = hubs(:catalunya).revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft", date: Date.current)
+    get "#{RECETTES}/form", params: { id: elsewhere.id }
     assert_response :not_found
   end
 
@@ -149,31 +149,31 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
   IMAGE_RELATIVE = %(<p>Avant</p><img src="pomme.png">).freeze
 
   def sgid_d_un_autre_hub
-    ailleurs = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "paid",
+    elsewhere = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "paid",
                                                  payment_type: "bank_transfer", invoice_date: Date.current)
     blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
-    ailleurs.notes = %(<action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>)
-    ailleurs.save!
+    elsewhere.notes = %(<action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>)
+    elsewhere.save!
     blob.attachable_sgid
   end
 
-  def verifie_notes_assainies(piece, url)
+  def verifie_notes_assainies(record, url)
     sgid = sgid_d_un_autre_hub
-    patch "#{url}/#{piece.id}", params: { notes_html: PIEGE + %(<action-text-attachment sgid="#{sgid}"></action-text-attachment>) },
+    patch "#{url}/#{record.id}", params: { notes_html: PIEGE + %(<action-text-attachment sgid="#{sgid}"></action-text-attachment>) },
                                 as: :json, headers: MEME_ORIGINE
     assert_response :success
-    piece.reload
-    assert_empty piece.notes.body.attachments, "le fichier d'un autre hub ne s'attache pas"
-    [ piece.notes.to_s, valeurs(url, id: piece.id)["notes_html"] ].each do |html|
-      %w[<script onclick onerror secret.txt].each { |motif| assert_not_includes html, motif }
+    record.reload
+    assert_empty record.notes.body.attachments, "le fichier d'un autre hub ne s'attache pas"
+    [ record.notes.to_s, valeurs(url, id: record.id)["notes_html"] ].each do |html|
+      %w[<script onclick onerror secret.txt].each { |reason| assert_not_includes html, reason }
       assert_includes html, "<strong>gras</strong>"
     end
   end
 
   test "dépense : les notes riches sont assainies et le fichier d'un autre hub est retiré" do
-    piece = @hub.expenses.create!(name: "Godets", amount_excl_vat_euros: "10", vat_rate: "0", status: "paid", structure: @asbl,
+    record = @hub.expenses.create!(name: "Godets", amount_excl_vat_euros: "10", vat_rate: "0", status: "paid", structure: @asbl,
                                   payment_type: "bank_transfer", invoice_date: Date.current)
-    verifie_notes_assainies(piece, DEPENSES)
+    verifie_notes_assainies(record, DEPENSES)
   end
 
   test "recette : les notes riches sont assainies et le fichier d'un autre hub est retiré" do
@@ -187,26 +187,26 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
                              payment_type: "bank_transfer", notes_html: PIEGE }, as: :json, headers: MEME_ORIGINE
     assert_response :created
     html = @hub.expenses.order(:id).last.notes.to_s
-    %w[<script onclick onerror].each { |motif| assert_not_includes html, motif }
+    %w[<script onclick onerror].each { |reason| assert_not_includes html, reason }
     assert_includes html, "<strong>gras</strong>"
   end
 
   test "dépense : des notes que l'éditeur ne sait pas garder sont signalées et ne s'écrasent pas depuis l'écran (422 notes_not_editable)" do
-    piece = @hub.expenses.create!(name: "Godets", amount_excl_vat_euros: "10", vat_rate: "0", status: "paid", structure: @asbl,
+    record = @hub.expenses.create!(name: "Godets", amount_excl_vat_euros: "10", vat_rate: "0", status: "paid", structure: @asbl,
                                   payment_type: "bank_transfer", invoice_date: Date.current, notes: "<p>Avant</p>")
-    assert valeurs(DEPENSES, id: piece.id)["notes_editable"]
-    ActionText::RichText.where(record: piece, name: "notes").update_all(body: IMAGE_RELATIVE)
-    v = valeurs(DEPENSES, id: piece.id)
+    assert valeurs(DEPENSES, id: record.id)["notes_editable"]
+    ActionText::RichText.where(record: record, name: "notes").update_all(body: IMAGE_RELATIVE)
+    v = valeurs(DEPENSES, id: record.id)
     assert_equal false, v["notes_editable"]
     assert_not_includes v["notes_html"], "<script"
 
-    patch "#{DEPENSES}/#{piece.id}", params: { name: "Godets bis", notes_html: "<p>Écrasé</p>" }, as: :json, headers: MEME_ORIGINE
+    patch "#{DEPENSES}/#{record.id}", params: { name: "Godets bis", notes_html: "<p>Écrasé</p>" }, as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "notes_not_editable", response.parsed_body.dig("error", "code")
-    assert_equal "Godets", piece.reload.name, "rien n'est écrit"
-    assert_includes piece.notes.body.to_html, "pomme.png"
+    assert_equal "Godets", record.reload.name, "rien n'est écrit"
+    assert_includes record.notes.body.to_html, "pomme.png"
 
-    patch "#{DEPENSES}/#{piece.id}", params: { name: "Godets bis" }, as: :json, headers: MEME_ORIGINE
+    patch "#{DEPENSES}/#{record.id}", params: { name: "Godets bis" }, as: :json, headers: MEME_ORIGINE
     assert_response :success, "sans les notes, le reste se modifie"
   end
 

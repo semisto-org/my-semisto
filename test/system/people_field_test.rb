@@ -15,8 +15,8 @@ class PeopleFieldTest < ApplicationSystemTestCase
     Membership.find_or_create_by!(user: @moi, hub: @hub).update!(role: "admin")
     @moi.update!(full_name: "Michael Brasseur")
 
-    @gens = [ "Maïlys Vanloo", "Mohammad Weberling", "Nadia Nouvelle" ].each_with_index.map do |nom, i|
-      u = User.create!(email_address: "p#{i}-876@terranova.test", password: "password-876-1234", full_name: nom)
+    @gens = [ "Maïlys Vanloo", "Mohammad Weberling", "Nadia Nouvelle" ].each_with_index.map do |name, i|
+      u = User.create!(email_address: "p#{i}-876@terranova.test", password: "password-876-1234", full_name: name)
       Membership.create!(user: u, hub: @hub, role: "member")
       u
     end
@@ -25,9 +25,9 @@ class PeopleFieldTest < ApplicationSystemTestCase
     @projet.project_memberships.find_or_create_by!(user: @moi)
     @gens.each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
     todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @moi).root_recording
-    liste = Recording.compose!(bucket: @projet, creator: @moi, parent: todoset,
+    list = Recording.compose!(bucket: @projet, creator: @moi, parent: todoset,
                                recordable: Todolist.new, title: "Chantier")
-    @todo = Recording.compose!(bucket: @projet, creator: @moi, parent: liste,
+    @todo = Recording.compose!(bucket: @projet, creator: @moi, parent: list,
                                recordable: Todo.new, title: "Tailler les pommiers")
   end
 
@@ -63,12 +63,12 @@ class PeopleFieldTest < ApplicationSystemTestCase
   # On VISE PAR LE TEXTE parce que la liste peut se re-remplir entre l'attente
   # et le geste — le champ perd le focus, le filtre se vide, les quatre options
   # reviennent — et le sélecteur seul deviendrait ambigu.
-  def choisir!(champ, filtre, attendu, jetons_vises)
-    champ.send_keys(filtre)
-    assert_selector "[data-testid='todo-assignees-list'] [role=option]", count: 1, text: attendu,
+  def choisir!(field, filter, expected, aimed_tokens)
+    field.send_keys(filter)
+    assert_selector "[data-testid='todo-assignees-list'] [role=option]", count: 1, text: expected,
                     wait: ATTENTE_SERVEUR
-    js_click "[data-testid='todo-assignees-list'] [role=option]", text: attendu, evenement: "mousedown"
-    assert_selector "[data-testid='todo-assignees-field'] [data-token]", count: jetons_vises,
+    js_click "[data-testid='todo-assignees-list'] [role=option]", text: expected, evenement: "mousedown"
+    assert_selector "[data-testid='todo-assignees-field'] [data-token]", count: aimed_tokens,
                     wait: ATTENTE_SERVEUR
   end
 
@@ -81,19 +81,19 @@ class PeopleFieldTest < ApplicationSystemTestCase
     assert_selector "[data-testid='todo-assignees-input']", wait: ATTENTE_SERVEUR
     screenshot_fullpage("876-tache-assignes")
 
-    champ = find("[data-testid='todo-assignees-input']")
-    champ.click
+    field = find("[data-testid='todo-assignees-input']")
+    field.click
 
     # #1085 — le libellé affiché est le PRÉNOM ; on l'attend donc, et non plus le
     # nom de famille. Ce que ce test doit continuer de prouver, c'est qu'on TROUVE
     # la personne : la frappe reste sans accent (ISC-630).
-    choisir!(champ, "mailys", "Maïlys", 1)
+    choisir!(field, "mailys", "Maïlys", 1)
     # …et par le NOM DE FAMILLE — « Weberling » n'est plus affiché nulle part depuis
     # #1085, et c'est LA condition posée par Michael le 2026-09-03 en arbitrant
     # le prénom seul : sans elle, on ne peut plus chercher quelqu'un dont on
     # n'a que le nom en tête. Rouge tant que `data-search` ne porte pas le nom
     # complet — le filtre n'interrogeait que le libellé affiché.
-    choisir!(champ, "Weberling", "Mohammad", 2)
+    choisir!(field, "Weberling", "Mohammad", 2)
     assert_selector "[data-testid='todo-assignees-field'] [data-token]", count: 2
 
     js_submit "[data-testid='todo-assignees-submit']"
@@ -106,19 +106,19 @@ class PeopleFieldTest < ApplicationSystemTestCase
   test "« Assigné à » : au clavier, ↓ puis Entrée choisit l'option filtrée" do
     sign_in_as @moi
     visit todo_path(@todo, ancienne: 1)
-    champ = find("[data-testid='todo-assignees-input']", wait: ATTENTE_SERVEUR)
-    champ.click
-    champ.send_keys("mailys")
+    field = find("[data-testid='todo-assignees-input']", wait: ATTENTE_SERVEUR)
+    field.click
+    field.send_keys("mailys")
     assert_selector "[data-testid='todo-assignees-list'] [role=option]", count: 1, text: "Maïlys", wait: ATTENTE_SERVEUR
-    champ.send_keys(:arrow_down, :enter)
+    field.send_keys(:arrow_down, :enter)
     assert_selector "[data-testid='todo-assignees-field'] [data-token]", count: 1, wait: ATTENTE_SERVEUR
   end
 
   # Saisie déterministe dans le combobox : on pose la valeur et on émet `input`,
   # exactement ce que fait une frappe. Le clavier headless perd des caractères —
   # le « @ » d'une adresse en particulier (même cause que `js_fill`).
-  def tape(selector, texte)
-    page.execute_script(<<~JS, find(selector), texte)
+  def tape(selector, text)
+    page.execute_script(<<~JS, find(selector), text)
       const el = arguments[0]
       el.focus()
       el.value = arguments[1]

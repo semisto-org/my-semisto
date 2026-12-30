@@ -12,17 +12,17 @@ class Transaction::RecherchePieces
     def solde? = record.is_a?(Expense) ? record.paid? : record.received?
   end
 
-  def initialize(hub, transaction, recherche)
+  def initialize(hub, transaction, search)
     @hub = hub
     @tx = transaction
-    @recherche = recherche.to_s.strip
+    @recherche = search.to_s.strip
   end
 
   def resultats
     return [] if @recherche.blank?
 
-    pieces = @tx.debit? ? depenses : recettes
-    pieces.map { resultat(_1) }
+    records = @tx.debit? ? depenses : recettes
+    records.map { resultat(_1) }
           .sort_by { [ _1.solde? ? 1 : 0, _1.ecart_jours || 99_999 ] }
           .first(LIMITE)
   end
@@ -33,9 +33,9 @@ class Transaction::RecherchePieces
 
   # « 742,50 », « 742.50 », « 742 » → des centimes ; nil si ce n'est pas un montant.
   def montant_cents
-    texte = @recherche.delete(" €").tr(",", ".")
-    return nil unless texte.match?(/\A\d+(\.\d{1,2})?\z/)
-    (BigDecimal(texte) * 100).to_i
+    text = @recherche.delete(" €").tr(",", ".")
+    return nil unless text.match?(/\A\d+(\.\d{1,2})?\z/)
+    (BigDecimal(text) * 100).to_i
   end
 
   def ouvertes(klass)
@@ -60,13 +60,13 @@ class Transaction::RecherchePieces
     condition.preload(:contact).order(date: :desc).limit(200)
   end
 
-  def resultat(piece)
-    depense = piece.is_a?(Expense)
-    date = depense ? (piece.invoice_date || piece.created_at.to_date) : (piece.date || piece.created_at.to_date)
-    tiers = depense ? (piece.supplier_contact&.display_name.presence || piece.supplier.presence) : piece.contact&.display_name.presence
-    kind = depense ? :expense : :revenue
-    Resultat.new(kind:, record: piece, titre: piece.name.presence || "–", date:, ecart_jours: (@tx.date - date).to_i.abs,
-                 tiers:, statut: I18n.t("administratio.reconciliation.statut.#{kind}.#{piece.status}", default: piece.status),
-                 montant_cents: piece.total_incl_vat_cents, ecart_cents: piece.total_incl_vat_cents - @tx.amount_cents.abs)
+  def resultat(record)
+    expense = record.is_a?(Expense)
+    date = expense ? (record.invoice_date || record.created_at.to_date) : (record.date || record.created_at.to_date)
+    third_party = expense ? (record.supplier_contact&.display_name.presence || record.supplier.presence) : record.contact&.display_name.presence
+    kind = expense ? :expense : :revenue
+    Resultat.new(kind:, record: record, titre: record.name.presence || "–", date:, ecart_jours: (@tx.date - date).to_i.abs,
+                 tiers: third_party, statut: I18n.t("administratio.reconciliation.statut.#{kind}.#{record.status}", default: record.status),
+                 montant_cents: record.total_incl_vat_cents, ecart_cents: record.total_incl_vat_cents - @tx.amount_cents.abs)
   end
 end

@@ -62,18 +62,18 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque geste exige un jeton" do
-    routes_du_triage(@design).each do |verbe, chemin, params|
-      public_send(verbe, chemin, params: params)
-      assert_response :unauthorized, "#{verbe.upcase} #{chemin} doit refuser sans jeton"
+    routes_du_triage(@design).each do |verb, path, params|
+      public_send(verb, path, params: params)
+      assert_response :unauthorized, "#{verb.upcase} #{path} doit refuser sans jeton"
     end
   end
 
   test "chaque geste exige le scope projecto" do
     planto = { "Authorization" => "Bearer #{ApiToken.create!(user: @admin, hub: @hub, name: 'p', scopes: %w[planto]).raw_token}" }
 
-    routes_du_triage(@design).each do |verbe, chemin, params|
-      public_send(verbe, chemin, params: params, headers: planto)
-      assert_response :forbidden, "#{verbe.upcase} #{chemin} doit refuser un jeton sans projecto"
+    routes_du_triage(@design).each do |verb, path, params|
+      public_send(verb, path, params: params, headers: planto)
+      assert_response :forbidden, "#{verb.upcase} #{path} doit refuser un jeton sans projecto"
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
     end
   end
@@ -81,52 +81,52 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   # ISC-4 — l'isolation inter-hubs, route par route. Un projet d'un autre hub
   # n'existe pas : jamais 403, qui confirmerait son existence.
   test "ISC-4 : chaque geste rend 404 sur un projet d'un autre hub" do
-    routes_du_triage(@ailleurs).each do |verbe, chemin, params|
-      public_send(verbe, chemin, params: params, headers: @auth)
-      assert_response :not_found, "#{verbe.upcase} #{chemin} doit répondre 404 hors du hub"
+    routes_du_triage(@ailleurs).each do |verb, path, params|
+      public_send(verb, path, params: params, headers: @auth)
+      assert_response :not_found, "#{verb.upcase} #{path} doit répondre 404 hors du hub"
     end
     assert_equal "offer", @ailleurs.reload.design_phase, "rien n'a bougé dans l'autre hub"
     assert_nil @ailleurs.design_outcome
   end
 
   test "un projet qui n'est pas un design n'a pas ces gestes" do
-    cercle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @admin)
-    post "/api/v1/projects/#{cercle.id}/design_hold", headers: @auth
+    circle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @admin)
+    post "/api/v1/projects/#{circle.id}/design_hold", headers: @auth
     assert_response :not_found
   end
 
   # ── Lecture : la fiche design complète ─────────────────────────────────────
 
   test "le bloc design rend TOUT ce que lit le triage" do
-    contact_porteur = contact(nom: "Dupont")
-    ProjectHolder.create!(project: @design, contact: contact_porteur, primary: true, position: 0)
+    bearer_contact = contact(nom: "Dupont")
+    ProjectHolder.create!(project: @design, contact: bearer_contact, primary: true, position: 0)
     @design.update!(design_next_step: "Relancer le client", design_area_m2: 2500.5,
                     design_received_on: Date.new(2026, 3, 1), design_planted_on: Date.new(2026, 11, 15))
     devis(version: 1, status: "draft")
-    dernier = devis(version: 2, status: "sent", sent_on: Date.new(2026, 8, 10))
+    last = devis(version: 2, status: "sent", sent_on: Date.new(2026, 8, 10))
 
     get "/api/v1/projects/#{@design.id}", headers: @auth
     assert_response :success
-    bloc = JSON.parse(response.body).dig("project", "design")
+    block = JSON.parse(response.body).dig("project", "design")
 
-    assert_equal "offer", bloc["phase"]
-    assert_equal "2026-03-01", bloc["received_on"]
-    assert_equal "Relancer le client", bloc["next_step"]
-    assert_equal "2500.5", bloc["area_m2"].to_s
-    assert_equal "2026-11-15", bloc["planted_on"]
-    assert_nil bloc["on_hold_since"]
-    assert_nil bloc["outcome"]
-    assert_nil bloc["closed_on"]
+    assert_equal "offer", block["phase"]
+    assert_equal "2026-03-01", block["received_on"]
+    assert_equal "Relancer le client", block["next_step"]
+    assert_equal "2500.5", block["area_m2"].to_s
+    assert_equal "2026-11-15", block["planted_on"]
+    assert_nil block["on_hold_since"]
+    assert_nil block["outcome"]
+    assert_nil block["closed_on"]
 
-    assert_equal [ contact_porteur.id ], bloc["holders"].map { |h| h["contact_id"] }
-    assert_equal "Dupont", bloc["holders"].first["name"]
-    assert_equal true, bloc["holders"].first["primary"]
+    assert_equal [ bearer_contact.id ], block["holders"].map { |h| h["contact_id"] }
+    assert_equal "Dupont", block["holders"].first["name"]
+    assert_equal true, block["holders"].first["primary"]
 
     # LA VERSION LA PLUS HAUTE, comme la pastille de l'écran « Demandes ».
-    assert_equal 2, bloc.dig("latest_quote", "version")
-    assert_equal "sent", bloc.dig("latest_quote", "status")
-    assert_equal "2026-08-10", bloc.dig("latest_quote", "sent_on")
-    assert_equal dernier.recording.id, bloc.dig("latest_quote", "id")
+    assert_equal 2, block.dig("latest_quote", "version")
+    assert_equal "sent", block.dig("latest_quote", "status")
+    assert_equal "2026-08-10", block.dig("latest_quote", "sent_on")
+    assert_equal last.recording.id, block.dig("latest_quote", "id")
   end
 
   # `design_received_date` : la saisie prime, `created_at` dépanne — l'écran ne
@@ -138,28 +138,28 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
 
   test "sans devis, latest_quote vaut null plutôt que d'être absent" do
     get "/api/v1/projects/#{@design.id}", headers: @auth
-    bloc = JSON.parse(response.body).dig("project", "design")
-    assert bloc.key?("latest_quote")
-    assert_nil bloc["latest_quote"]
+    block = JSON.parse(response.body).dig("project", "design")
+    assert block.key?("latest_quote")
+    assert_nil block["latest_quote"]
   end
 
   test "le bloc design apparaît aussi dans la liste" do
     get "/api/v1/projects", headers: @auth
-    ligne = JSON.parse(response.body)["projects"].find { |p| p["id"] == @design.id }
-    assert_equal "offer", ligne.dig("design", "phase")
-    assert ligne["design"].key?("holders")
+    row = JSON.parse(response.body)["projects"].find { |p| p["id"] == @design.id }
+    assert_equal "offer", row.dig("design", "phase")
+    assert row["design"].key?("holders")
   end
 
   # ── Filtre : reconstituer la page « Demandes » ─────────────────────────────
 
   test "design_phase filtre la liste sur les phases demandées" do
-    chantier = creer_design("En travaux", phase: "implementation")
+    worksite = creer_design("En travaux", phase: "implementation")
 
     get "/api/v1/projects", params: { design_phase: "reception,offer" }, headers: @auth
     assert_response :success
     ids = JSON.parse(response.body)["projects"].map { |p| p["id"] }
     assert_includes ids, @design.id
-    assert_not_includes ids, chantier.id
+    assert_not_includes ids, worksite.id
   end
 
   # Un design importé sans phase EST une demande en Réception : c'est déjà la
@@ -183,9 +183,9 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/projects", params: { design_dropped: "true" }, headers: @auth
     assert_response :success
-    ligne = JSON.parse(response.body)["projects"].find { |p| p["id"] == @design.id }
-    assert ligne, "un projet classé sans suite doit se retrouver"
-    assert_equal "no_reply", ligne.dig("design", "outcome")
+    row = JSON.parse(response.body)["projects"].find { |p| p["id"] == @design.id }
+    assert row, "un projet classé sans suite doit se retrouver"
+    assert_equal "no_reply", row.dig("design", "outcome")
 
     # …et il n'est plus dans la liste vivante.
     get "/api/v1/projects", headers: @auth
@@ -251,9 +251,9 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
     patch "/api/v1/projects/#{@design.id}",
           params: { design_next_step: "ok", design_area_m2: "999" }, headers: @auth_coord
     assert_response :forbidden
-    corps = JSON.parse(response.body)
-    assert_equal "coordination_read_only", corps.dig("error", "code")
-    assert_includes corps.dig("error", "fields"), "design_area_m2"
+    body = JSON.parse(response.body)
+    assert_equal "coordination_read_only", body.dig("error", "code")
+    assert_includes body.dig("error", "fields"), "design_area_m2"
 
     @design.reload
     assert_nil @design.design_area_m2
@@ -284,8 +284,8 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   test "un design créé par l'API naît avec son outil « Conception »" do
     post "/api/v1/projects", params: { name: "Neuf", kind: "design", tools: %w[todoset] }, headers: @auth
     assert_response :created
-    projet = Project.find(JSON.parse(response.body)["project"]["id"])
-    assert_equal "Concept", projet.tools.find_by!(kind: "plan").root_recording.recordable_type
+    project = Project.find(JSON.parse(response.body)["project"]["id"])
+    assert_equal "Concept", project.tools.find_by!(kind: "plan").root_recording.recordable_type
   end
 
   # ── Transition de phase ────────────────────────────────────────────────────
@@ -313,10 +313,10 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
            "la transition doit être inscrite à l'activité"
 
     # Le gabarit de la phase, appliqué à l'entrée.
-    liste = @design.recordings.active.where(recordable_type: "Todolist")
+    list = @design.recordings.active.where(recordable_type: "Todolist")
                    .find_by(title: Project.design_phase_label("pre_design"))
-    assert liste, "le gabarit de la phase doit être appliqué"
-    assert_equal [ "Visiter le terrain" ], liste.children.active.map(&:title)
+    assert list, "le gabarit de la phase doit être appliqué"
+    assert_equal [ "Visiter le terrain" ], list.children.active.map(&:title)
   end
 
   test "une phase inconnue rend 422 et ne compose rien" do
@@ -347,10 +347,10 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
     post "/api/v1/projects/#{@design.id}/design_hold",
          params: { reason: "Permis en attente", since: "2026-07-01" }, headers: @auth
     assert_response :success
-    bloc = JSON.parse(response.body).dig("project", "design")
-    assert_equal "2026-07-01", bloc["on_hold_since"]
-    assert_equal "Permis en attente", bloc["on_hold_reason"]
-    assert_equal "offer", bloc["phase"], "la veille est un drapeau À CÔTÉ de la phase"
+    block = JSON.parse(response.body).dig("project", "design")
+    assert_equal "2026-07-01", block["on_hold_since"]
+    assert_equal "Permis en attente", block["on_hold_reason"]
+    assert_equal "offer", block["phase"], "la veille est un drapeau À CÔTÉ de la phase"
 
     # Relu par la porte de lecture : un geste qui n'est pas relisible n'a rien fait.
     get "/api/v1/projects/#{@design.id}", headers: @auth
@@ -406,12 +406,12 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "un chantier commencé ne se classe pas sans suite" do
-    chantier = creer_design("En mise en œuvre", phase: "implementation")
+    worksite = creer_design("En mise en œuvre", phase: "implementation")
 
-    post "/api/v1/projects/#{chantier.id}/design_outcome", params: { outcome: "declined" }, headers: @auth
+    post "/api/v1/projects/#{worksite.id}/design_outcome", params: { outcome: "declined" }, headers: @auth
     assert_response :unprocessable_content
     assert_equal "not_a_request", JSON.parse(response.body).dig("error", "code")
-    assert_equal "active", chantier.reload.status
+    assert_equal "active", worksite.reload.status
   end
 
   test "un motif de classement inconnu est refusé" do
@@ -428,52 +428,52 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   # ── Porteurs ───────────────────────────────────────────────────────────────
 
   test "poser un porteur, puis le retirer" do
-    premier = contact(nom: "Premier")
+    first = contact(nom: "Premier")
     second = contact(nom: "Second")
 
-    post "/api/v1/projects/#{@design.id}/holders", params: { contact_id: premier.id }, headers: @auth
+    post "/api/v1/projects/#{@design.id}/holders", params: { contact_id: first.id }, headers: @auth
     assert_response :created
-    porteurs = JSON.parse(response.body).dig("project", "design", "holders")
-    assert_equal true, porteurs.first["primary"], "le premier porteur est le porteur principal"
-    assert_equal 0, porteurs.first["position"]
+    holders = JSON.parse(response.body).dig("project", "design", "holders")
+    assert_equal true, holders.first["primary"], "le premier porteur est le porteur principal"
+    assert_equal 0, holders.first["position"]
 
     post "/api/v1/projects/#{@design.id}/holders", params: { contact_id: second.id }, headers: @auth
     assert_response :created
-    porteurs = JSON.parse(response.body).dig("project", "design", "holders")
-    assert_equal [ true, false ], porteurs.map { |h| h["primary"] }
-    assert_equal 1, porteurs.last["position"]
+    holders = JSON.parse(response.body).dig("project", "design", "holders")
+    assert_equal [ true, false ], holders.map { |h| h["primary"] }
+    assert_equal 1, holders.last["position"]
 
-    id_a_retirer = porteurs.last["id"]
-    delete "/api/v1/projects/#{@design.id}/holders/#{id_a_retirer}", headers: @auth
+    id_to_remove = holders.last["id"]
+    delete "/api/v1/projects/#{@design.id}/holders/#{id_to_remove}", headers: @auth
     assert_response :success
-    assert_equal [ premier.id ], JSON.parse(response.body).dig("project", "design", "holders").map { |h| h["contact_id"] }
+    assert_equal [ first.id ], JSON.parse(response.body).dig("project", "design", "holders").map { |h| h["contact_id"] }
   end
 
   test "un porteur déjà là est nommé, pas rendu en invalid" do
-    deja = contact(nom: "Deja")
-    ProjectHolder.create!(project: @design, contact: deja, primary: true, position: 0)
+    already = contact(nom: "Deja")
+    ProjectHolder.create!(project: @design, contact: already, primary: true, position: 0)
 
-    post "/api/v1/projects/#{@design.id}/holders", params: { contact_id: deja.id }, headers: @auth
+    post "/api/v1/projects/#{@design.id}/holders", params: { contact_id: already.id }, headers: @auth
     assert_response :unprocessable_content
     assert_equal "already_there", JSON.parse(response.body).dig("error", "code")
     assert_equal 1, @design.project_holders.count
   end
 
   test "un contact d'un autre hub n'existe pas pour ce projet" do
-    etranger = Contact.create!(hub: @autre_hub, kind: "person", first_name: "Cat", last_name: "Alan")
+    foreign = Contact.create!(hub: @autre_hub, kind: "person", first_name: "Cat", last_name: "Alan")
 
-    post "/api/v1/projects/#{@design.id}/holders", params: { contact_id: etranger.id }, headers: @auth
+    post "/api/v1/projects/#{@design.id}/holders", params: { contact_id: foreign.id }, headers: @auth
     assert_response :not_found
     assert_equal 0, @design.project_holders.count
   end
 
   test "retirer un porteur qui n'est pas de ce projet rend 404" do
-    autre_design = creer_design("Autre", phase: "offer")
-    porteur = ProjectHolder.create!(project: autre_design, contact: contact(nom: "Ailleurs"), primary: true, position: 0)
+    other_design = creer_design("Autre", phase: "offer")
+    bearer = ProjectHolder.create!(project: other_design, contact: contact(nom: "Ailleurs"), primary: true, position: 0)
 
-    delete "/api/v1/projects/#{@design.id}/holders/#{porteur.id}", headers: @auth
+    delete "/api/v1/projects/#{@design.id}/holders/#{bearer.id}", headers: @auth
     assert_response :not_found
-    assert porteur.reload.persisted?
+    assert bearer.reload.persisted?
   end
 
   # Désigner un porteur n'est PAS un geste de coordination : c'est un fait du
@@ -504,15 +504,15 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
     # lui qui taisait `design_phase` tout en l'acceptant.
     patch_summary = spec.dig("paths", "/projects/{id}", "patch", "summary")
     assert_match "use_phase_transitions", patch_summary
-    noms = spec.dig("paths", "/projects/{id}", "patch", "parameters").map { |p| p["name"] }
-    assert_equal %w[design_area_m2 design_next_step design_received_on], (noms & %w[design_next_step design_received_on design_area_m2]).sort
-    assert_not_includes noms, "design_phase"
+    names = spec.dig("paths", "/projects/{id}", "patch", "parameters").map { |p| p["name"] }
+    assert_equal %w[design_area_m2 design_next_step design_received_on], (names & %w[design_next_step design_received_on design_area_m2]).sort
+    assert_not_includes names, "design_phase"
 
     # Et le bloc design du schéma rend bien tout ce que la lecture promet.
-    proprietes = spec.dig("components", "schemas", "Project", "properties", "design", "properties").keys
+    properties = spec.dig("components", "schemas", "Project", "properties", "design", "properties").keys
     assert_equal %w[area_m2 closed_on holders kind latest_quote next_step on_hold_reason on_hold_since
                     outcome outcome_note phase planted_on project_type quote_cents received_on].sort,
-                 proprietes.sort
+                 properties.sort
   end
 
   private
@@ -521,8 +521,8 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
     { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "t-#{user.id}", scopes: %w[projecto]).raw_token}" }
   end
 
-  def creer_design(nom, phase:)
-    Project.create!(hub: @hub, name: nom, kind: "design", creator: @admin,
+  def creer_design(name, phase:)
+    Project.create!(hub: @hub, name: name, kind: "design", creator: @admin,
                     access: "invite_only", design_phase: phase)
   end
 
@@ -542,11 +542,11 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   def gabarit_de_phase(phase, taches:)
     template = Project.create!(hub: @hub, name: "Gabarit design", kind: "design",
                                creator: @admin, is_template: true)
-    liste = Recording.compose!(bucket: template, creator: @admin, recordable: Todolist.new,
+    list = Recording.compose!(bucket: template, creator: @admin, recordable: Todolist.new,
                                title: Project.design_phase_label(phase))
-    taches.each_with_index do |titre, i|
-      Recording.compose!(bucket: template, creator: @admin, parent: liste,
-                         recordable: Todo.new, title: titre, position: i)
+    taches.each_with_index do |title, i|
+      Recording.compose!(bucket: template, creator: @admin, parent: list,
+                         recordable: Todo.new, title: title, position: i)
     end
     template
   end

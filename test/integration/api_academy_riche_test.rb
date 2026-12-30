@@ -26,17 +26,17 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def fichier(nom = "plan.png")
-    ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: nom, content_type: "image/png")
+  def fichier(name = "plan.png")
+    ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: name, content_type: "image/png")
   end
 
   def balise(blob) = %(<action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>)
 
   # Un envoi direct comme le fait l'écran : réserver, puis poser les octets.
-  def envoi(nom = "carte.txt", octets = "texte", type: "text/plain", user: @moi, hub: @hub)
-    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
-    blob.upload(StringIO.new(octets))
+  def envoi(name = "carte.txt", bytes = "texte", type: "text/plain", user: @moi, hub: @hub)
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: name, byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
+    blob.upload(StringIO.new(bytes))
     blob.signed_id
   end
 
@@ -49,13 +49,13 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
     @type.update!(notes: "<div>Voir #{balise(fichier)}</div>")
     get "/api/v1/my/academy/types/#{@type.id}"
     assert_response :success
-    fiche = JSON.parse(response.body).fetch("academy_type")
-    assert fiche["notes_editable"]
-    source = Nokogiri::HTML5.fragment(fiche["notes_source_html"])
+    record = JSON.parse(response.body).fetch("academy_type")
+    assert record["notes_editable"]
+    source = Nokogiri::HTML5.fragment(record["notes_source_html"])
     assert_equal "plan.png", source.at_css("action-text-attachment")["filename"]
 
     patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json,
-          params: { notes: fiche["notes_source_html"] + %(<action-text-attachment signed-id="#{envoi}"></action-text-attachment>) }
+          params: { notes: record["notes_source_html"] + %(<action-text-attachment signed-id="#{envoi}"></action-text-attachment>) }
     assert_response :success
     assert_equal %w[plan.png carte.txt], pieces(@type.notes)
 
@@ -84,18 +84,18 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
     @type.update!(notes: "<p>x</p>")
     ActionText::RichText.where(record: @type, name: "notes").update_all(body: DIVISEUR)
     get "/api/v1/my/academy/types/#{@type.id}"
-    fiche = JSON.parse(response.body).fetch("academy_type")
-    assert fiche["notes_editable"]
-    assert_includes fiche["notes_source_html"], "vnd.actiontext"
+    record = JSON.parse(response.body).fetch("academy_type")
+    assert record["notes_editable"]
+    assert_includes record["notes_source_html"], "vnd.actiontext"
   end
 
   test "type : des notes avec une image d'adresse relative restent en lecture" do
     @type.update!(notes: "<p>x</p>")
     ActionText::RichText.where(record: @type, name: "notes").update_all(body: %(<img src="pomme.png">))
     get "/api/v1/my/academy/types/#{@type.id}"
-    fiche = JSON.parse(response.body).fetch("academy_type")
-    assert_equal false, fiche["notes_editable"]
-    assert_nil fiche["notes_source_html"]
+    record = JSON.parse(response.body).fetch("academy_type")
+    assert_equal false, record["notes_editable"]
+    assert_nil record["notes_source_html"]
   end
 
   test "type : sans le grant academio, l'écriture est refusée" do
@@ -108,46 +108,46 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
   # ── Message d'un email du workflow ────────────────────────────────────────
 
   test "workflow : le message d'un email garde ses fichiers, en prend un neuf, en retire un" do
-    etape = @type.workflow_steps.create!(title: "Infos", phase: "before", anchor: "first_day", offset_days: -7, at_time: "09:00")
-    action = etape.actions.create!(kind: "email", title: "Infos", subject: "On se voit", body: "<p>Le plan #{balise(fichier)}</p>", recipients: %w[participants])
+    step = @type.workflow_steps.create!(title: "Infos", phase: "before", anchor: "first_day", offset_days: -7, at_time: "09:00")
+    action = step.actions.create!(kind: "email", title: "Infos", subject: "On se voit", body: "<p>Le plan #{balise(fichier)}</p>", recipients: %w[participants])
     get "/api/v1/my/academy/types/#{@type.id}/workflow"
-    lue = JSON.parse(response.body).dig("academy_workflow", "phases").flat_map { _1["etapes"] }.flat_map { _1["actions"] }.sole
-    assert lue["message_editable"]
-    assert_includes lue["message_source_html"], "plan.png"
+    read = JSON.parse(response.body).dig("academy_workflow", "phases").flat_map { _1["etapes"] }.flat_map { _1["actions"] }.sole
+    assert read["message_editable"]
+    assert_includes read["message_source_html"], "plan.png"
 
-    ecrire = ->(corps) {
-      patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{etape.id}", headers: ORIGINE, as: :json,
-            params: { actions: [ { id: action.id, kind: "email", title: "Infos", subject: "On se voit", recipients: %w[participants], body: corps } ] }
+    write = ->(body) {
+      patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{step.id}", headers: ORIGINE, as: :json,
+            params: { actions: [ { id: action.id, kind: "email", title: "Infos", subject: "On se voit", recipients: %w[participants], body: body } ] }
     }
-    ecrire.call(lue["message_source_html"] + %(<action-text-attachment signed-id="#{envoi}"></action-text-attachment>))
+    write.call(read["message_source_html"] + %(<action-text-attachment signed-id="#{envoi}"></action-text-attachment>))
     assert_response :success
     assert_equal %w[plan.png carte.txt], pieces(action.reload.body)
 
-    ecrire.call("<p>Sans fichier</p>")
+    write.call("<p>Sans fichier</p>")
     assert_response :success
     assert_equal [], pieces(action.reload.body)
   end
 
   test "workflow : le fichier d'une autre action ne passe pas par le sgid d'une autre" do
-    etape = @type.workflow_steps.create!(title: "Infos", phase: "before", anchor: "first_day", offset_days: -7, at_time: "09:00")
-    voisine = etape.actions.create!(kind: "email", title: "A", subject: "A", body: "<p>A #{balise(fichier('voisin.png'))}</p>", recipients: %w[participants])
-    cible = etape.actions.create!(kind: "email", title: "B", subject: "B", body: "<p>B</p>", recipients: %w[participants])
-    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{etape.id}", headers: ORIGINE, as: :json,
-          params: { actions: [ { id: cible.id, kind: "email", title: "B", subject: "B", recipients: %w[participants], body: "<p>B</p>#{balise(voisine.body.body.attachables.first)}" } ] }
+    step = @type.workflow_steps.create!(title: "Infos", phase: "before", anchor: "first_day", offset_days: -7, at_time: "09:00")
+    neighbour = step.actions.create!(kind: "email", title: "A", subject: "A", body: "<p>A #{balise(fichier('voisin.png'))}</p>", recipients: %w[participants])
+    target = step.actions.create!(kind: "email", title: "B", subject: "B", body: "<p>B</p>", recipients: %w[participants])
+    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{step.id}", headers: ORIGINE, as: :json,
+          params: { actions: [ { id: target.id, kind: "email", title: "B", subject: "B", recipients: %w[participants], body: "<p>B</p>#{balise(neighbour.body.body.attachables.first)}" } ] }
     assert_response :success
-    assert_equal [], pieces(cible.reload.body), "seules les pièces de CETTE action se gardent"
-    assert_equal %w[voisin.png], pieces(voisine.body)
+    assert_equal [], pieces(target.reload.body), "seules les pièces de CETTE action se gardent"
+    assert_equal %w[voisin.png], pieces(neighbour.body)
   end
 
   test "workflow : la forme indexée des actions ne contourne pas la garde des pièces" do
-    etape = @type.workflow_steps.create!(title: "Infos", phase: "before", anchor: "first_day", offset_days: -7, at_time: "09:00")
-    voisine = etape.actions.create!(kind: "email", title: "A", subject: "A", body: "<p>A #{balise(fichier('voisin.png'))}</p>", recipients: %w[participants])
-    cible = etape.actions.create!(kind: "email", title: "B", subject: "B", body: "<p>B</p>", recipients: %w[participants])
-    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{etape.id}", headers: ORIGINE, as: :json,
-          params: { actions: { "0" => { id: cible.id, kind: "email", title: "B", subject: "B", recipients: %w[participants], body: "<p>B</p>#{balise(voisine.body.body.attachables.first)}" } } }
+    step = @type.workflow_steps.create!(title: "Infos", phase: "before", anchor: "first_day", offset_days: -7, at_time: "09:00")
+    neighbour = step.actions.create!(kind: "email", title: "A", subject: "A", body: "<p>A #{balise(fichier('voisin.png'))}</p>", recipients: %w[participants])
+    target = step.actions.create!(kind: "email", title: "B", subject: "B", body: "<p>B</p>", recipients: %w[participants])
+    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{step.id}", headers: ORIGINE, as: :json,
+          params: { actions: { "0" => { id: target.id, kind: "email", title: "B", subject: "B", recipients: %w[participants], body: "<p>B</p>#{balise(neighbour.body.body.attachables.first)}" } } }
     assert_response :success
-    assert_equal [], pieces(cible.reload.body), "la forme indexée suit la même garde que le tableau"
-    assert_equal %w[voisin.png], pieces(voisine.body)
+    assert_equal [], pieces(target.reload.body), "la forme indexée suit la même garde que le tableau"
+    assert_equal %w[voisin.png], pieces(neighbour.body)
   end
 
   # ── Notes d'un contact ────────────────────────────────────────────────────
@@ -199,34 +199,34 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
   end
 
   test "contact d'un autre hub : introuvable" do
-    ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Ailleurs", last_name: "Exemple")
-    patch "/api/v1/my/academy/contacts/#{ailleurs.id}", headers: ORIGINE, as: :json, params: { contact: { notes: "<p>Volé</p>" } }
+    elsewhere = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Ailleurs", last_name: "Exemple")
+    patch "/api/v1/my/academy/contacts/#{elsewhere.id}", headers: ORIGINE, as: :json, params: { contact: { notes: "<p>Volé</p>" } }
     assert_response :not_found
   end
 
   # ── Notes d'une idée du carnet ────────────────────────────────────────────
 
   test "idée : le formulaire offre les notes avec leurs fichiers, l'écriture les garde, en ajoute et en retire" do
-    idee = @hub.idea_notes.create!(title: "Greffe", notes: "<div>Voir #{balise(fichier)}</div>")
-    get "/api/v1/my/academy/ideas/#{idee.id}"
+    idea = @hub.idea_notes.create!(title: "Greffe", notes: "<div>Voir #{balise(fichier)}</div>")
+    get "/api/v1/my/academy/ideas/#{idea.id}"
     assert_response :success
     f = JSON.parse(response.body).dig("academy_idee", "idee")
     assert f["notes_editable"]
     assert_equal "plan.png", Nokogiri::HTML5.fragment(f["notes_source_html"]).at_css("action-text-attachment")["filename"]
 
-    patch "/api/v1/academio/ideas/#{idee.id}", headers: ORIGINE, as: :json,
+    patch "/api/v1/academio/ideas/#{idea.id}", headers: ORIGINE, as: :json,
           params: { notes: f["notes_source_html"] + %(<action-text-attachment signed-id="#{envoi}"></action-text-attachment>), content: "" }
     assert_response :success
-    assert_equal %w[plan.png carte.txt], pieces(idee.notes)
+    assert_equal %w[plan.png carte.txt], pieces(idea.notes)
 
-    patch "/api/v1/academio/ideas/#{idee.id}", headers: ORIGINE, as: :json, params: { notes: "<p>Sans fichier</p>", content: "" }
+    patch "/api/v1/academio/ideas/#{idea.id}", headers: ORIGINE, as: :json, params: { notes: "<p>Sans fichier</p>", content: "" }
     assert_response :success
-    assert_equal [], pieces(idee.notes)
+    assert_equal [], pieces(idea.notes)
   end
 
   test "idée : le fichier d'une autre personne ou d'un autre hub ne s'attache pas" do
-    idee = @hub.idea_notes.create!(title: "Greffe", notes: "<p>x</p>")
-    patch "/api/v1/academio/ideas/#{idee.id}", headers: ORIGINE, as: :json,
+    idea = @hub.idea_notes.create!(title: "Greffe", notes: "<p>x</p>")
+    patch "/api/v1/academio/ideas/#{idea.id}", headers: ORIGINE, as: :json,
           params: { notes: %(<p>x</p><action-text-attachment signed-id="#{envoi(user: users(:two))}"></action-text-attachment>) }
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", erreur
@@ -237,19 +237,19 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
   end
 
   test "idée : des notes avec une image d'adresse relative restent telles quelles, 422 notes_not_editable" do
-    idee = @hub.idea_notes.create!(title: "Greffe", notes: "<p>Avant</p>")
-    ActionText::RichText.where(record: idee, name: "notes").update_all(body: VIDEO)
-    get "/api/v1/my/academy/ideas/#{idee.id}"
+    idea = @hub.idea_notes.create!(title: "Greffe", notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: idea, name: "notes").update_all(body: VIDEO)
+    get "/api/v1/my/academy/ideas/#{idea.id}"
     f = JSON.parse(response.body).dig("academy_idee", "idee")
     assert_equal false, f["notes_editable"]
     assert_nil f["notes_source_html"]
 
-    patch "/api/v1/academio/ideas/#{idee.id}", headers: ORIGINE, as: :json, params: { title: "Greffe bis", notes: "<p>Écrasé</p>" }
+    patch "/api/v1/academio/ideas/#{idea.id}", headers: ORIGINE, as: :json, params: { title: "Greffe bis", notes: "<p>Écrasé</p>" }
     assert_response :unprocessable_content
     assert_equal "notes_not_editable", erreur
-    assert_equal "Greffe", idee.reload.title, "rien n'est écrit"
-    assert_includes idee.notes.to_s, "pomme.png"
-    patch "/api/v1/academio/ideas/#{idee.id}", headers: ORIGINE, as: :json, params: { title: "Greffe bis" }
+    assert_equal "Greffe", idea.reload.title, "rien n'est écrit"
+    assert_includes idea.notes.to_s, "pomme.png"
+    patch "/api/v1/academio/ideas/#{idea.id}", headers: ORIGINE, as: :json, params: { title: "Greffe bis" }
     assert_response :success, "sans le champ notes, le reste se modifie"
   end
 
@@ -270,15 +270,15 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
   end
 
   test "workflow : le message d'une action avec une image d'adresse relative reste tel quel, 422 body_not_editable" do
-    etape = @type.workflow_steps.create!(title: "Infos", phase: "before", anchor: "first_day", offset_days: -7, at_time: "09:00")
-    action = etape.actions.create!(kind: "email", title: "Infos", subject: "On se voit", body: "<p>Le plan</p>", recipients: %w[participants])
+    step = @type.workflow_steps.create!(title: "Infos", phase: "before", anchor: "first_day", offset_days: -7, at_time: "09:00")
+    action = step.actions.create!(kind: "email", title: "Infos", subject: "On se voit", body: "<p>Le plan</p>", recipients: %w[participants])
     ActionText::RichText.where(record: action, name: "body").update_all(body: VIDEO)
-    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{etape.id}", headers: ORIGINE, as: :json,
+    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{step.id}", headers: ORIGINE, as: :json,
           params: { actions: [ { id: action.id, kind: "email", title: "Infos", subject: "On se voit", recipients: %w[participants], body: "<p>Écrasé</p>" } ] }
     assert_response :unprocessable_content
     assert_equal "body_not_editable", erreur
     assert_includes action.reload.body.to_s, "pomme.png"
-    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{etape.id}", headers: ORIGINE, as: :json,
+    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{step.id}", headers: ORIGINE, as: :json,
           params: { actions: [ { id: action.id, kind: "email", title: "Infos", subject: "Autre objet", recipients: %w[participants] } ] }
     assert_response :success, "sans le champ body, l'action se modifie"
     assert_includes action.reload.body.to_s, "pomme.png"

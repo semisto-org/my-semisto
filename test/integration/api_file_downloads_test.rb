@@ -105,21 +105,21 @@ class ApiFileDownloadsTest < ActionDispatch::IntegrationTest
     # An Academy session is the one kind of project a hub member cannot read
     # without being invited (`Project.readable_in_hub`).
     academy = Project.create!(hub: @hub, name: "Session fermée", kind: "academy", access: "invite_only", creator: @user)
-    coffre = Recording.compose!(bucket: academy, creator: @user, recordable: Vault.new, title: "Docs")
-    fichier = upload_in(coffre, "document.pdf", "application/pdf")
+    vault = Recording.compose!(bucket: academy, creator: @user, recordable: Vault.new, title: "Docs")
+    file = upload_in(vault, "document.pdf", "application/pdf")
 
-    autre = ApiToken.create!(user: users(:two), hub: @hub, name: "autre", scopes: %w[projecto])
-    entetes = { "Authorization" => "Bearer #{autre.raw_token}" }
+    other = ApiToken.create!(user: users(:two), hub: @hub, name: "autre", scopes: %w[projecto])
+    headers = { "Authorization" => "Bearer #{other.raw_token}" }
 
-    get "/api/v1/recordings/#{fichier.id}", headers: entetes
+    get "/api/v1/recordings/#{file.id}", headers: headers
     assert_response :not_found
     assert_not_includes response.body, "download_url"
 
-    get "/api/v1/vaults/#{coffre.id}", params: { recursive: true }, headers: entetes
+    get "/api/v1/vaults/#{vault.id}", params: { recursive: true }, headers: headers
     assert_response :not_found
 
-    get "/api/v1/recordings", params: { type: "Upload" }, headers: entetes
-    assert_not_includes response.parsed_body["recordings"].map { |r| r["id"] }, fichier.id
+    get "/api/v1/recordings", params: { type: "Upload" }, headers: headers
+    assert_not_includes response.parsed_body["recordings"].map { |r| r["id"] }, file.id
   end
 
   # ── Rich-text attachments of a document ────────────────────────────────────
@@ -150,7 +150,7 @@ class ApiFileDownloadsTest < ActionDispatch::IntegrationTest
   # ── GET /vaults/{id} ───────────────────────────────────────────────────────
 
   test "a vault lists its sub-folders and items, without descending by default" do
-    lien = CloudLink.post!(@vault, creator: @user, url: "https://drive.google.com/x", service: "google_drive",
+    link = CloudLink.post!(@vault, creator: @user, url: "https://drive.google.com/x", service: "google_drive",
                                    notes: nil, title: "Plan Drive")
 
     get "/api/v1/vaults/#{@vault.id}", headers: @auth
@@ -160,7 +160,7 @@ class ApiFileDownloadsTest < ActionDispatch::IntegrationTest
     assert_equal @vault.id, vault["id"]
     assert_equal [ "Offre" ], vault["folders"].map { |f| f["title"] }
     assert_not vault["folders"].first.key?("items"), "a non-recursive listing does not open sub-folders"
-    item = vault["items"].find { |i| i["id"] == lien.id }
+    item = vault["items"].find { |i| i["id"] == link.id }
     assert_equal "https://drive.google.com/x", item.dig("cloud_link", "url")
     assert_equal false, response.parsed_body["truncated"]
   end
@@ -171,13 +171,13 @@ class ApiFileDownloadsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/vaults/#{@vault.id}", params: { recursive: true }, headers: @auth
     assert_response :success
-    offre = response.parsed_body.dig("vault", "folders").find { |f| f["id"] == @offre.id }
+    offer = response.parsed_body.dig("vault", "folders").find { |f| f["id"] == @offre.id }
 
-    assert_equal [ @pdf.id ], offre["items"].map { |i| i["id"] }
-    assert offre["items"].first.dig("file", "download_url").present?
-    sol = offre["folders"].find { |f| f["id"] == analyses.id }
-    assert_equal [ "avatar.png" ], sol["items"].map { |i| i.dig("file", "filename") }
-    assert_equal photo.recordable.file.blob.checksum, sol["items"].first.dig("file", "checksum")
+    assert_equal [ @pdf.id ], offer["items"].map { |i| i["id"] }
+    assert offer["items"].first.dig("file", "download_url").present?
+    ground = offer["folders"].find { |f| f["id"] == analyses.id }
+    assert_equal [ "avatar.png" ], ground["items"].map { |i| i.dig("file", "filename") }
+    assert_equal photo.recordable.file.blob.checksum, ground["items"].first.dig("file", "checksum")
   end
 
   test "trashed items stay out of the tree" do

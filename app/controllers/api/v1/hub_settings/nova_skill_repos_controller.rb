@@ -10,13 +10,13 @@ module Api
       # est un secret qui finit dans un journal.
       class NovaSkillReposController < BaseController
         def index
-          repos = NovaSkillRepo.where(hub_id: [ current_hub.id, nil ]).order(Arel.sql("hub_id NULLS FIRST"), :created_at)
-          render json: { nova_skill_repos: repos.map { |r| repo_json(r) } }
+          rest = NovaSkillRepo.where(hub_id: [ current_hub.id, nil ]).order(Arel.sql("hub_id NULLS FIRST"), :created_at)
+          render json: { nova_skill_repos: rest.map { |r| repo_json(r) } }
         end
 
         def create
-          champs = attrs(:nova_skill_repo, :repo_url, :access_token)
-          repo = current_hub.nova_skill_repos.create!(repo_url: champs[:repo_url], access_token: champs[:access_token],
+          fields = attrs(:nova_skill_repo, :repo_url, :access_token)
+          repo = current_hub.nova_skill_repos.create!(repo_url: fields[:repo_url], access_token: fields[:access_token],
                                                       enabled: true)
           render json: { nova_skill_repo: repo_json(repo) }, status: :created
         end

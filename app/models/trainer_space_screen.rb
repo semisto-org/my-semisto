@@ -65,7 +65,7 @@ class TrainerSpaceScreen
   def hub_ids = @hub_ids ||= trainer_activities.hub_ids
 
   def card(activity, entries, seats)
-    places = trainer_activity_places(activity, entries)
+    seats_list = trainer_activity_places(activity, entries)
     {
       id: activity.id,
       name: activity.name,
@@ -73,7 +73,7 @@ class TrainerSpaceScreen
       status: trainer_activity_status(activity),
       dates: trainer_activity_dates(activity, entries),
       sessions: entries.any? ? t("my_semisto.trainer.seances", count: entries.size) : nil,
-      place: places.first,
+      place: seats_list.first,
       confirmed: t("my_semisto.trainer.confirmed", count: seats&.taken.to_i),
       href: "/app/member/trainer/#{activity.id}"
     }

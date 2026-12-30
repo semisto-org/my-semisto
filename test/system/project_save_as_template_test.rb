@@ -29,8 +29,8 @@ class ProjectSaveAsTemplateTest < ApplicationSystemTestCase
     assert_text I18n.t("ui.template_copy_name", name: "Formation type")
     screenshot_fullpage("809-modeles-adminland")
 
-    modele = @hub.projects.find_by!(is_template: true)
-    assert_equal 1, modele.recordings.where(recordable_type: "Message").count,
+    template = @hub.projects.find_by!(is_template: true)
+    assert_equal 1, template.recordings.where(recordable_type: "Message").count,
       "le modèle emporte le contenu, pas seulement les outils"
 
     # L'original n'a pas bougé : il est toujours sur l'accueil.

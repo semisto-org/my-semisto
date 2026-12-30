@@ -83,9 +83,9 @@ module MailerStylesHelper
           "color:#{COULEURS[:doux]};font-size:14px;line-height:20px;"
   }.freeze
 
-  def tn_mail(cle) = STYLES.fetch(cle)
+  def tn_mail(key) = STYLES.fetch(key)
 
-  def tn_mail_couleur(cle) = COULEURS.fetch(cle)
+  def tn_mail_couleur(key) = COULEURS.fetch(key)
 
   # Le texte de la police, à poser sur le conteneur : les clients qui ignorent
   # l'héritage la reprennent ligne par ligne, d'où le rappel.

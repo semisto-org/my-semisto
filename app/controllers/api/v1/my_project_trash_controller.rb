@@ -8,27 +8,27 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def trash
-        ecran = ecran_du_projet
-        render json: { project_trash: ecran.corbeille } if ecran
+        screen = ecran_du_projet
+        render json: { project_trash: screen.corbeille } if screen
       end
 
       def archived
-        ecran = ecran_du_projet
-        render json: { project_archived: ecran.archives } if ecran
+        screen = ecran_du_projet
+        render json: { project_archived: screen.archives } if screen
       end
 
       private
 
       def ecran_du_projet
-        ecran = CorbeilleDuProjet.trouver(Current.user, params[:project_id])
-        unless ecran
+        screen = CorbeilleDuProjet.trouver(Current.user, params[:project_id])
+        unless screen
           render_not_found
           return nil
         end
 
-        Current.hub = ecran.projet.hub
+        Current.hub = screen.projet.hub
         require_scope!(:projecto)
-        performed? ? nil : ecran
+        performed? ? nil : screen
       end
     end
   end

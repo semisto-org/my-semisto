@@ -14,27 +14,27 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def lire(chemin, params = {})
-    get "/api/v1/my/academy/#{chemin}", params: params
+  def lire(path, params = {})
+    get "/api/v1/my/academy/#{path}", params: params
     assert_response :success
-    JSON.parse(response.body).fetch(chemin == "ideas" ? "academy_idees" : "academy_codes_promo")
+    JSON.parse(response.body).fetch(path == "ideas" ? "academy_idees" : "academy_codes_promo")
   end
 
-  def activite!(nom, hub: @hub)
-    Project.create!(hub: hub, name: nom, kind: "academy", creator: @moi)
+  def activite!(name, hub: @hub)
+    Project.create!(hub: hub, name: name, kind: "academy", creator: @moi)
   end
 
   test "idées : les plus récentes d'abord, aperçu des notes, liens React, onglets" do
-    vieille = @hub.idea_notes.create!(title: "Visite d'une forêt comestible", content: "En mai, chez un voisin", category: "Visite", tags: %w[printemps])
-    vieille.update_column(:updated_at, 2.days.ago)
-    neuve = @hub.idea_notes.create!(title: "Atelier greffe", category: "Atelier", tags: %w[hiver arbres])
+    old = @hub.idea_notes.create!(title: "Visite d'une forêt comestible", content: "En mai, chez un voisin", category: "Visite", tags: %w[printemps])
+    old.update_column(:updated_at, 2.days.ago)
+    new = @hub.idea_notes.create!(title: "Atelier greffe", category: "Atelier", tags: %w[hiver arbres])
 
     a = lire("ideas")
-    assert_equal [ neuve.id, vieille.id ], a["idees"].map { |i| i["id"] }
+    assert_equal [ new.id, old.id ], a["idees"].map { |i| i["id"] }
     assert_equal 2, a["total"]
-    visite = a["idees"].last
-    assert_equal({ "id" => vieille.id, "titre" => "Visite d'une forêt comestible", "categorie" => "Visite", "tags" => %w[printemps],
-                   "apercu" => "En mai, chez un voisin", "modifier" => "/app/academy/ideas/#{vieille.id}" }, visite)
+    visit = a["idees"].last
+    assert_equal({ "id" => old.id, "titre" => "Visite d'une forêt comestible", "categorie" => "Visite", "tags" => %w[printemps],
+                   "apercu" => "En mai, chez un voisin", "modifier" => "/app/academy/ideas/#{old.id}" }, visit)
     assert_equal %w[Atelier Visite], a["filtres"]["categories"]
     assert_equal %w[arbres hiver printemps], a["filtres"]["tags"]
     assert_equal "/app/academy/ideas/new", a["actions"]["nouvelle"]
@@ -46,10 +46,10 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     @hub.idea_notes.create!(title: "Visite d'une forêt comestible", category: "Visite", tags: %w[printemps])
     @hub.idea_notes.create!(title: "Atelier greffe", category: "Atelier", tags: %w[hiver])
 
-    cherche = lire("ideas", q: "foret")
-    assert_equal [ "Visite d'une forêt comestible" ], cherche["idees"].map { |i| i["titre"] }
-    assert_equal [ "foret" ], cherche["mots"]
-    assert_equal 2, cherche["total"], "le total reste celui du carnet"
+    searched = lire("ideas", q: "foret")
+    assert_equal [ "Visite d'une forêt comestible" ], searched["idees"].map { |i| i["titre"] }
+    assert_equal [ "foret" ], searched["mots"]
+    assert_equal 2, searched["total"], "le total reste celui du carnet"
     assert_equal [ "Atelier greffe" ], lire("ideas", category: "atelier")["idees"].map { |i| i["titre"] }
     assert_equal "Atelier", lire("ideas", category: "atelier")["filtres"]["categorie"]
     assert_equal [ "Visite d'une forêt comestible" ], lire("ideas", tag: "printemps")["idees"].map { |i| i["titre"] }
@@ -58,28 +58,28 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
 
   test "codes promo : actifs d'abord, réduction, état, activités, validité, utilisations" do
     focus = activite!("Focus forêt comestible")
-    actif = @hub.promo_codes.create!(code: "FOCUS790", label: "Anciens", discount_kind: "price", amount_cents: 79_000, max_uses: 10,
+    active = @hub.promo_codes.create!(code: "FOCUS790", label: "Anciens", discount_kind: "price", amount_cents: 79_000, max_uses: 10,
                                      ends_on: Date.new(2027, 3, 31), activity_ids: [ focus.id ])
-    inactif = @hub.promo_codes.create!(code: "VIEUX", discount_kind: "percent", percent_off: 10, active: false)
-    liste = focus.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
-    [ "registered", "cancelled" ].each do |statut|
+    inactive = @hub.promo_codes.create!(code: "VIEUX", discount_kind: "percent", percent_off: 10, active: false)
+    list = focus.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
+    [ "registered", "cancelled" ].each do |status|
       contact = @hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Exemple", email: "alice#{SecureRandom.hex(3)}@exemple.org")
-      Recording.compose!(bucket: focus, creator: @moi, parent: liste,
-                         recordable: Participant.new(contact: contact, status: statut, source: "manual", promo_code: actif), title: "Alice")
+      Recording.compose!(bucket: focus, creator: @moi, parent: list,
+                         recordable: Participant.new(contact: contact, status: status, source: "manual", promo_code: active), title: "Alice")
     end
 
     a = lire("promo-codes")
-    assert_equal [ actif.id, inactif.id ], a["codes"].map { |c| c["id"] }
+    assert_equal [ active.id, inactive.id ], a["codes"].map { |c| c["id"] }
     c = a["codes"].first
     assert_equal "FOCUS790", c["code"]
-    assert_equal actif.summary, c["reduction"]
+    assert_equal active.summary, c["reduction"]
     assert_equal [ "valid", "Actif" ], c.values_at("etat", "etat_libelle")
     assert_equal [ "Focus forêt comestible" ], c["activites"]
     assert_equal "Anciens", c["libelle"]
     assert_match(/jusqu'au/, c["validite"])
     assert_equal 1, c["utilisations"], "une inscription annulée ne compte pas"
     assert_equal "1 / 10 utilisations", c["utilisations_libelle"]
-    assert_equal "/app/academy/settings/promo-codes/#{actif.id}", c["modifier"]
+    assert_equal "/app/academy/settings/promo-codes/#{active.id}", c["modifier"]
     v = a["codes"].last
     assert_equal [ "inactive", "Désactivé" ], v.values_at("etat", "etat_libelle")
     assert_nil v["validite"]
@@ -94,8 +94,8 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     @hub.promo_codes.create!(code: "SECRET", discount_kind: "percent", percent_off: 10)
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
     InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
-    %w[ideas promo-codes].each do |chemin|
-      get "/api/v1/my/academy/#{chemin}"
+    %w[ideas promo-codes].each do |path|
+      get "/api/v1/my/academy/#{path}"
       assert_response :forbidden
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
       refute_includes response.body, "greffe"
@@ -105,8 +105,8 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
 
   test "un jeton sans le scope academio : 403, même avec le grant" do
     token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[projecto])
-    %w[ideas promo-codes].each do |chemin|
-      get "/api/v1/my/academy/#{chemin}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    %w[ideas promo-codes].each do |path|
+      get "/api/v1/my/academy/#{path}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
       assert_response :forbidden
     end
   end
@@ -127,8 +127,8 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
 
   # ── Le formulaire d'une idée (noter, modifier) ──────────────────────────
 
-  def idee_json(chemin)
-    get "/api/v1/my/academy/ideas/#{chemin}"
+  def idee_json(path)
+    get "/api/v1/my/academy/ideas/#{path}"
     assert_response :success
     JSON.parse(response.body).fetch("academy_idee")
   end
@@ -144,77 +144,77 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
   end
 
   test "formulaire d'idée : une idée d'avant l'éditeur riche reprend son texte brut en paragraphes, échappé" do
-    idee = @hub.idea_notes.create!(title: "Idée", category: "Visite", tags: %w[mai], content: "Première ligne\nseconde <b>ligne</b>\n\nAutre paragraphe")
-    f = idee_json(idee.id)["idee"]
-    assert_equal [ idee.id, "Idée", "Visite", %w[mai], true ], f.values_at("id", "titre", "categorie", "tags", "notes_editable")
+    idea = @hub.idea_notes.create!(title: "Idée", category: "Visite", tags: %w[mai], content: "Première ligne\nseconde <b>ligne</b>\n\nAutre paragraphe")
+    f = idee_json(idea.id)["idee"]
+    assert_equal [ idea.id, "Idée", "Visite", %w[mai], true ], f.values_at("id", "titre", "categorie", "tags", "notes_editable")
     assert_includes f["notes_source_html"], "<p>Première ligne<br>seconde &lt;b&gt;ligne&lt;/b&gt;</p>"
     assert_includes f["notes_source_html"], "<p>Autre paragraphe</p>"
   end
 
   test "formulaire d'idée : l'idée d'un autre hub n'existe pas, et sans le grant academio c'est 403" do
-    ailleurs = hubs(:catalunya).idea_notes.create!(title: "Ailleurs")
-    get "/api/v1/my/academy/ideas/#{ailleurs.id}"
+    elsewhere = hubs(:catalunya).idea_notes.create!(title: "Ailleurs")
+    get "/api/v1/my/academy/ideas/#{elsewhere.id}"
     assert_response :not_found
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
-    %w[new 1].each do |fin|
-      get "/api/v1/my/academy/ideas/#{fin}"
+    %w[new 1].each do |finish|
+      get "/api/v1/my/academy/ideas/#{finish}"
       assert_response :forbidden
     end
   end
 
   # ── Le formulaire d'un code promo (créer, modifier) ──────────────────────
 
-  def code_json(chemin)
-    get "/api/v1/my/academy/promo-codes/#{chemin}"
+  def code_json(path)
+    get "/api/v1/my/academy/promo-codes/#{path}"
     assert_response :success
     JSON.parse(response.body).fetch("academy_code_promo")
   end
 
   test "formulaire de code : un code neuf est vide ; les activités proposables sont les sessions actives du hub" do
-    seance = activite!("Focus sur ton jardin-forêt")
+    class_session = activite!("Focus sur ton jardin-forêt")
     activite!("Ailleurs", hub: hubs(:catalunya))
     activite!("Modèle").update_column(:is_template, true)
     f = code_json("new")
     assert_nil f["code"]
-    assert_equal [ { "id" => seance.id, "nom" => "Focus sur ton jardin-forêt" } ], f["activites_proposables"]
+    assert_equal [ { "id" => class_session.id, "nom" => "Focus sur ton jardin-forêt" } ], f["activites_proposables"]
     assert_equal "/app/academy/settings/promo-codes", f["retour"]
     assert_equal %w[promo_codes gift_vouchers], f["sous_onglets"].map { |o| o["cle"] }
   end
 
   test "formulaire de code : les trois façons de réduire se relisent dans leur champ, en euros saisissables" do
-    seance = activite!("Focus")
-    prix = @hub.promo_codes.create!(code: "FOCUS790", discount_kind: "price", amount_cents: 79_000, activity_ids: [ seance.id ],
+    class_session = activite!("Focus")
+    price = @hub.promo_codes.create!(code: "FOCUS790", discount_kind: "price", amount_cents: 79_000, activity_ids: [ class_session.id ],
                                     starts_on: Date.new(2027, 3, 1), ends_on: Date.new(2027, 3, 31), max_uses: 10, label: "Anciens")
-    retire = @hub.promo_codes.create!(code: "MOINS15", discount_kind: "amount", amount_cents: 1_550)
-    pourcent = @hub.promo_codes.create!(code: "DIX", discount_kind: "percent", percent_off: 10, active: false)
+    removed = @hub.promo_codes.create!(code: "MOINS15", discount_kind: "amount", amount_cents: 1_550)
+    percent = @hub.promo_codes.create!(code: "DIX", discount_kind: "percent", percent_off: 10, active: false)
 
-    f = code_json(prix.id)
+    f = code_json(price.id)
     assert_equal 0, f["utilisations"]
-    assert_equal({ "id" => prix.id, "code" => "FOCUS790", "libelle" => "Anciens", "genre" => "price", "pourcentage" => "",
+    assert_equal({ "id" => price.id, "code" => "FOCUS790", "libelle" => "Anciens", "genre" => "price", "pourcentage" => "",
                    "montant_retire" => "", "prix_cible" => "790", "du" => "2027-03-01", "au" => "2027-03-31",
-                   "max_utilisations" => "10", "actif" => true, "activites" => [ seance.id ], "supprimable" => true }, f["code"])
-    assert_equal [ "15.50", "" ], code_json(retire.id)["code"].values_at("montant_retire", "prix_cible")
-    assert_equal [ "10", false ], code_json(pourcent.id)["code"].values_at("pourcentage", "actif")
+                   "max_utilisations" => "10", "actif" => true, "activites" => [ class_session.id ], "supprimable" => true }, f["code"])
+    assert_equal [ "15.50", "" ], code_json(removed.id)["code"].values_at("montant_retire", "prix_cible")
+    assert_equal [ "10", false ], code_json(percent.id)["code"].values_at("pourcentage", "actif")
   end
 
   test "formulaire de code : un code déjà servi ne se supprime pas, un code d'un autre hub n'existe pas, sans grant c'est 403" do
-    seance = activite!("Focus")
-    code = @hub.promo_codes.create!(code: "SERVI", discount_kind: "percent", percent_off: 10, activity_ids: [ seance.id ])
-    liste = seance.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
-    cat = Recording.compose!(bucket: seance, creator: @moi, parent: liste, recordable: ParticipantCategory.new(label: "Participation", price_cents: 10_000)).recordable
+    class_session = activite!("Focus")
+    code = @hub.promo_codes.create!(code: "SERVI", discount_kind: "percent", percent_off: 10, activity_ids: [ class_session.id ])
+    list = class_session.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
+    cat = Recording.compose!(bucket: class_session, creator: @moi, parent: list, recordable: ParticipantCategory.new(label: "Participation", price_cents: 10_000)).recordable
     contact = @hub.contacts.people.create!(first_name: "Ana", last_name: "Lopez")
-    Recording.compose!(bucket: seance, creator: @moi, parent: liste,
+    Recording.compose!(bucket: class_session, creator: @moi, parent: list,
                        recordable: Participant.new(contact: contact, participant_category: cat, status: "registered", promo_code: code, discount_cents: 1_000))
     f = code_json(code.id)
     assert_equal [ false, 1 ], [ f["code"]["supprimable"], f["utilisations"] ]
 
-    ailleurs = hubs(:catalunya).promo_codes.create!(code: "AILLEURS", discount_kind: "percent", percent_off: 10)
-    get "/api/v1/my/academy/promo-codes/#{ailleurs.id}"
+    elsewhere = hubs(:catalunya).promo_codes.create!(code: "AILLEURS", discount_kind: "percent", percent_off: 10)
+    get "/api/v1/my/academy/promo-codes/#{elsewhere.id}"
     assert_response :not_found
 
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
-    %w[new 1].each do |fin|
-      get "/api/v1/my/academy/promo-codes/#{fin}"
+    %w[new 1].each do |finish|
+      get "/api/v1/my/academy/promo-codes/#{finish}"
       assert_response :forbidden
     end
   end

@@ -35,37 +35,37 @@ class ConditionsGeneralesActivitesTest < ActiveSupport::TestCase
       "La prise de photos par un·e participant·e nécessite l'accord préalable des personnes concernées. Ces clichés sont strictement réservés à un usage privé et ne peuvent en aucun cas être publiés sur les réseaux sociaux ni sur tout autre support." ]
   ].freeze
 
-  def corps_de_larticle(titre)
-    section = I18n.t("public.legal.terms.sections", locale: :fr).find { |s| s[:title] == titre }
-    assert section, "article « #{titre} » introuvable dans public.legal.terms.sections"
+  def corps_de_larticle(title)
+    section = I18n.t("public.legal.terms.sections", locale: :fr).find { |s| s[:title] == title }
+    assert section, "article « #{title} » introuvable dans public.legal.terms.sections"
     section[:body]
   end
 
-  CLAUSES.each do |issue, titre, ancienne, attendue|
-    test "##{issue} — l'article « #{titre} » porte la clause reformulée" do
-      corps = corps_de_larticle(titre)
-      assert_includes corps, attendue,
-                      "la clause de ##{issue} manque à l'article « #{titre} » — corps actuel : #{corps}"
-      assert_not_includes corps, ancienne,
-                          "l'ancienne clause de ##{issue} est encore là dans l'article « #{titre} »"
+  CLAUSES.each do |issue, title, former, expected|
+    test "##{issue} — l'article « #{title} » porte la clause reformulée" do
+      body = corps_de_larticle(title)
+      assert_includes body, expected,
+                      "la clause de ##{issue} manque à l'article « #{title} » — corps actuel : #{body}"
+      assert_not_includes body, former,
+                          "l'ancienne clause de ##{issue} est encore là dans l'article « #{title} »"
     end
   end
 
   test "aucune ancienne clause ne survit ailleurs dans config/locales" do
-    contenus = Dir.glob(Rails.root.join("config/locales/**/*.yml")).sort.to_h do |f|
+    contents = Dir.glob(Rails.root.join("config/locales/**/*.yml")).sort.to_h do |f|
       [ f.delete_prefix("#{Rails.root}/"), File.read(f, encoding: "UTF-8") ]
     end
 
-    survivances = CLAUSES.flat_map do |issue, _titre, ancienne, _attendue|
-      contenus.filter_map do |fichier, texte|
-        "#{fichier} porte encore l'ancienne clause de ##{issue} : « #{ancienne} »" if texte.include?(ancienne)
+    remnants = CLAUSES.flat_map do |issue, _title, former, _expected|
+      contents.filter_map do |file, text|
+        "#{file} porte encore l'ancienne clause de ##{issue} : « #{former} »" if text.include?(former)
       end
     end
 
-    assert_empty survivances, <<~MSG
-      #{survivances.size} ancienne(s) clause(s) des conditions générales encore présente(s).
+    assert_empty remnants, <<~MSG
+      #{remnants.size} ancienne(s) clause(s) des conditions générales encore présente(s).
       Un texte contractuel qui vit à deux endroits finit par se contredire :
-      #{survivances.join("\n")}
+      #{remnants.join("\n")}
     MSG
   end
 
@@ -75,9 +75,9 @@ class ConditionsGeneralesActivitesTest < ActiveSupport::TestCase
   # désigne plus le bon texte.
   test "la version des CGV persistée correspond à la date affichée dans la modale" do
     version = Public::InscriptionsController::TERMS_VERSION
-    attendue = I18n.l(Date.parse(version), format: :long, locale: :fr)
+    expected = I18n.l(Date.parse(version), format: :long, locale: :fr)
 
-    assert_equal "Dernière mise à jour : #{attendue}",
+    assert_equal "Dernière mise à jour : #{expected}",
                  I18n.t("public.legal.terms.updated", locale: :fr),
                  "TERMS_VERSION (#{version}) et `public.legal.terms.updated` ne désignent pas le même jour — " \
                  "bumpe les deux ensemble quand le contenu de public.legal.* change."

@@ -14,15 +14,15 @@ class GrowthModelTest < ActiveSupport::TestCase
   end
 
   test "la croissance est monotone" do
-    valeurs = (0..30).map { |y| GrowthModel.maturity_fraction(y, 25) }
-    valeurs.each_cons(2) { |a, b| assert_operator b, :>=, a, "le jardin ne rétrécit jamais" }
+    values = (0..30).map { |y| GrowthModel.maturity_fraction(y, 25) }
+    values.each_cons(2) { |a, b| assert_operator b, :>=, a, "le jardin ne rétrécit jamais" }
   end
 
   test "un arbre lent est loin derrière une vivace au même âge" do
-    arbre = GrowthModel.maturity_fraction(5, 25)
-    vivace = GrowthModel.maturity_fraction(5, 2)
-    assert_operator vivace, :>, arbre
-    assert_operator arbre, :<, 0.35, "à 5 ans un arbre de 25 ans de maturité est encore jeune"
+    tree = GrowthModel.maturity_fraction(5, 25)
+    perennial = GrowthModel.maturity_fraction(5, 2)
+    assert_operator perennial, :>, tree
+    assert_operator tree, :<, 0.35, "à 5 ans un arbre de 25 ans de maturité est encore jeune"
   end
 
   test "un délai de maturité absent ne fait pas exploser le modèle" do
@@ -73,12 +73,12 @@ class GrowthModelTest < ActiveSupport::TestCase
                                      maturity_years: 12, production_start_year: 4)
     variety = Plant::Variety.create!(species: species, latin_name: "'Reinette'", maturity_years: 8)
 
-    par_variete = PlantGrowth.maturity(strata: "canopy", species: species, variety: variety)
-    assert_equal [ 8, :variety ], [ par_variete.years, par_variete.source ]
-    assert_not par_variete.indicative?, "une valeur saisie n'est pas indicative"
+    by_variety = PlantGrowth.maturity(strata: "canopy", species: species, variety: variety)
+    assert_equal [ 8, :variety ], [ by_variety.years, by_variety.source ]
+    assert_not by_variety.indicative?, "une valeur saisie n'est pas indicative"
 
-    par_espece = PlantGrowth.maturity(strata: "canopy", species: species, variety: nil)
-    assert_equal [ 12, :species ], [ par_espece.years, par_espece.source ]
+    by_species = PlantGrowth.maturity(strata: "canopy", species: species, variety: nil)
+    assert_equal [ 12, :species ], [ by_species.years, by_species.source ]
 
     # La variété ne porte pas l'année de production : on retombe sur l'espèce.
     production = PlantGrowth.production_start(strata: "canopy", species: species, variety: variety)
@@ -86,36 +86,36 @@ class GrowthModelTest < ActiveSupport::TestCase
   end
 
   test "sans donnée, le défaut de strate s'applique ET se déclare indicatif" do
-    defaut = PlantGrowth.maturity(strata: "shrub", species: nil, variety: nil)
-    assert_equal [ 5, :strata_default ], [ defaut.years, defaut.source ]
-    assert defaut.indicative?, "un défaut doit se signaler — le modèle reste indicatif"
+    default = PlantGrowth.maturity(strata: "shrub", species: nil, variety: nil)
+    assert_equal [ 5, :strata_default ], [ default.years, default.source ]
+    assert default.indicative?, "un défaut doit se signaler — le modèle reste indicatif"
 
-    inconnue = PlantGrowth.maturity(strata: "strate_inventée", species: nil, variety: nil)
-    assert_equal 5, inconnue.years, "une strate inconnue ne fait pas planter la simulation"
+    unknown = PlantGrowth.maturity(strata: "strate_inventée", species: nil, variety: nil)
+    assert_equal 5, unknown.years, "une strate inconnue ne fait pas planter la simulation"
   end
 
   test "la vitesse de croissance de Planto module le défaut, en deux langues" do
     genus = Plant::Genus.create!(latin_name: "Sambucus")
-    rapide = Plant::Species.create!(genus: genus, latin_name: "Sambucus nigra", growth_rate: "Rapide")
-    lente = Plant::Species.create!(genus: genus, latin_name: "Sambucus racemosa", growth_rate: "slow-start")
+    quick = Plant::Species.create!(genus: genus, latin_name: "Sambucus nigra", growth_rate: "Rapide")
+    slow = Plant::Species.create!(genus: genus, latin_name: "Sambucus racemosa", growth_rate: "slow-start")
 
-    vite = PlantGrowth.maturity(strata: "shrub", species: rapide, variety: nil)
-    lent = PlantGrowth.maturity(strata: "shrub", species: lente, variety: nil)
+    vite = PlantGrowth.maturity(strata: "shrub", species: quick, variety: nil)
+    the_slow = PlantGrowth.maturity(strata: "shrub", species: slow, variety: nil)
 
     assert_equal :growth_rate, vite.source
     assert_operator vite.years, :<, 5
-    assert_operator lent.years, :>, 5
+    assert_operator the_slow.years, :>, 5
     assert vite.indicative?, "dérivée d'une vitesse, la valeur reste indicative"
   end
 
   test "la largeur adulte vient de Planto, ou du défaut de strate" do
     genus = Plant::Genus.create!(latin_name: "Corylus")
-    mesuree = Plant::Species.create!(genus: genus, latin_name: "Corylus avellana",
+    measured = Plant::Species.create!(genus: genus, latin_name: "Corylus avellana",
                                      spread_min_cm: 300, spread_max_cm: 500)
-    assert_in_delta 4.0, PlantGrowth.adult_spread_m(strata: "shrub", species: mesuree), 0.001
+    assert_in_delta 4.0, PlantGrowth.adult_spread_m(strata: "shrub", species: measured), 0.001
     assert_in_delta 1.5, PlantGrowth.adult_spread_m(strata: "shrub", species: nil), 0.001
 
-    une_seule = Plant::Species.create!(genus: genus, latin_name: "Corylus maxima", spread_max_cm: 600)
-    assert_in_delta 6.0, PlantGrowth.adult_spread_m(strata: "shrub", species: une_seule), 0.001
+    one_single = Plant::Species.create!(genus: genus, latin_name: "Corylus maxima", spread_max_cm: 600)
+    assert_in_delta 6.0, PlantGrowth.adult_spread_m(strata: "shrub", species: one_single), 0.001
   end
 end

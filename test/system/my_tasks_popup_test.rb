@@ -21,9 +21,9 @@ class MyTasksPopupTest < ApplicationSystemTestCase
     sign_in_as @user
   end
 
-  def tache(titre)
+  def tache(title)
     rec = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
-                             recordable: Todo.new, title: titre)
+                             recordable: Todo.new, title: title)
     rec.recordable.assignees << @user
     rec
   end
@@ -36,7 +36,7 @@ class MyTasksPopupTest < ApplicationSystemTestCase
 
   test "la popup s'ouvre par-dessus la page, et on y travaille sans la quitter" do
     ouvrir_popup
-    depart = current_path
+    departure = current_path
 
     assert_selector "[data-testid=my-tasks-project-name]", text: @projet.name
     assert_selector "[data-testid=my-tasks-sublist]", text: "Plantation"
@@ -47,18 +47,18 @@ class MyTasksPopupTest < ApplicationSystemTestCase
     within("[data-testid=my-task]", match: :first) { find("[data-testid=my-task-complete]").click }
     assert_selector "[data-testid=my-task]", count: 1
     assert_selector "[data-testid=my-tasks-popup]", visible: true
-    assert_equal depart, current_path, "la page de fond n'a pas bougé"
+    assert_equal departure, current_path, "la page de fond n'a pas bougé"
 
     # Basculer d'onglet : toujours dans la popup.
     find("[data-testid=my-tasks-tab-assigned]").click
     assert_selector "[data-testid=my-tasks-tab-assigned][aria-current=page]"
     assert_selector "[data-testid=my-tasks-popup]", visible: true
-    assert_equal depart, current_path
+    assert_equal departure, current_path
   end
 
   test "les tâches terminées se déplient dans la popup" do
-    fini = tache("Déjà fait")
-    fini.recordable.complete!(by: @user)
+    finished = tache("Déjà fait")
+    finished.recordable.complete!(by: @user)
 
     ouvrir_popup
     find("[data-testid=my-tasks-show-completed]").click

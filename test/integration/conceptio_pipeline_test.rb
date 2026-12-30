@@ -99,9 +99,9 @@ class ConceptioPipelineTest < ActionDispatch::IntegrationTest
   # 479 plants commandés dans la palette. Les deux nombres se lisent désormais
   # l'un sous l'autre : l'intention (saisie) et la composition (dérivée du plan).
   test "la ligne annonce le prévu de la palette sous les plants composés" do
-    [ 3, 5 ].each_with_index do |prevu, i|
+    [ 3, 5 ].each_with_index do |planned, i|
       Recording.compose!(bucket: @project, creator: @user, title: "Specimen #{i}",
-                         recordable: PaletteItem.new(name: "Ribes nigrum #{i}", strata: "shrub", quantity: prevu))
+                         recordable: PaletteItem.new(name: "Ribes nigrum #{i}", strata: "shrub", quantity: planned))
     end
 
     get conceptio_designs_path

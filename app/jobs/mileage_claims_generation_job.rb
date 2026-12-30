@@ -31,10 +31,10 @@ class MileageClaimsGenerationJob < ApplicationJob
   private
 
   def generate_for_hub(hub, on:)
-    limite, periode = window(hub, on)
+    limit, period = window(hub, on)
 
-    lignes_par_membre(hub, limite).each do |user, lignes|
-      MileageClaim.generate_for!(hub: hub, user: user, timesheets: lignes, period: periode)
+    lignes_par_membre(hub, limit).each do |user, rows|
+      MileageClaim.generate_for!(hub: hub, user: user, timesheets: rows, period: period)
     end
   end
 
@@ -42,21 +42,21 @@ class MileageClaimsGenerationJob < ApplicationJob
   # période de la note.
   def window(hub, on)
     zone = ActiveSupport::TimeZone[hub.timezone.presence || "UTC"] || Time.zone
-    aujourdhui = zone.parse(on.to_s)&.to_date || on
-    mois = aujourdhui.prev_month
-    [ mois.end_of_month, mois.strftime("%Y-%m") ]
+    today = zone.parse(on.to_s)&.to_date || on
+    month = today.prev_month
+    [ month.end_of_month, month.strftime("%Y-%m") ]
   end
 
   # Les lignes remboursables du hub, groupées par membre. On passe par les
   # `Recording` pour rester dans le périmètre du hub — un `Timesheet` ne connaît
   # pas son hub, c'est son recording qui le porte via son bucket.
-  def lignes_par_membre(hub, limite)
+  def lignes_par_membre(hub, limit)
     recordings = Recording.active.where(recordable_type: "Timesheet")
                           .where(bucket_id: hub.projects.select(:id))
                           .preload(:bucket, recordable: :user)
 
     recordings.filter_map { |r| r.recordable }
-              .select { |t| t.kilometers.to_i.positive? && t.mileage_claim_id.nil? && t.worked_on && t.worked_on <= limite }
+              .select { |t| t.kilometers.to_i.positive? && t.mileage_claim_id.nil? && t.worked_on && t.worked_on <= limit }
               .group_by(&:user)
               .reject { |user, _| user.nil? }
   end

@@ -107,9 +107,9 @@ class TrainingLocation < ApplicationRecord
   def place_later = VenueGeocodeJob.perform_later(hub_id, id)
 
   def types_compatibles_du_hub
-    ajoutes = compatible_training_type_ids - Array(compatible_training_type_ids_in_database).map(&:to_i)
-    return if ajoutes.empty? || hub.nil?
-    return if hub.training_types.where(id: ajoutes).count == ajoutes.size
+    added = compatible_training_type_ids - Array(compatible_training_type_ids_in_database).map(&:to_i)
+    return if added.empty? || hub.nil?
+    return if hub.training_types.where(id: added).count == added.size
 
     errors.add(:compatible_training_type_ids, :foreign)
   end

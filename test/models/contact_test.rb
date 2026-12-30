@@ -96,17 +96,17 @@ class ContactTest < ActiveSupport::TestCase
   end
 
   test "ISC-1104 — replis en cascade, et jamais d'espace orphelin" do
-    sans_nom = @hub.contacts.create!(kind: "person", first_name: "Arnaud")
-    assert_equal "Arnaud", sans_nom.display_name
-    assert_equal "Arnaud", sans_nom.nom_civil
+    without_name = @hub.contacts.create!(kind: "person", first_name: "Arnaud")
+    assert_equal "Arnaud", without_name.display_name
+    assert_equal "Arnaud", without_name.nom_civil
 
-    sans_prenom = @hub.contacts.create!(kind: "person", last_name: "Girardin")
-    assert_equal "GIRARDIN", sans_prenom.display_name
-    assert_equal "Girardin", sans_prenom.nom_civil
+    without_first_name = @hub.contacts.create!(kind: "person", last_name: "Girardin")
+    assert_equal "GIRARDIN", without_first_name.display_name
+    assert_equal "Girardin", without_first_name.nom_civil
 
-    anonyme = @hub.contacts.create!(kind: "person", email: "x@example.com")
-    assert_equal "x@example.com", anonyme.display_name
-    assert_equal "x@example.com", anonyme.nom_civil
+    anonymous = @hub.contacts.create!(kind: "person", email: "x@example.com")
+    assert_equal "x@example.com", anonymous.display_name
+    assert_equal "x@example.com", anonymous.nom_civil
   end
 
   test "ISC-1104 — une organisation garde sa raison sociale telle quelle" do
@@ -120,8 +120,8 @@ class ContactTest < ActiveSupport::TestCase
     @hub.contacts.create!(kind: "person", first_name: "Arnaud", last_name: "bauwens")
     @hub.contacts.create!(kind: "person", first_name: "Zoé", last_name: "Aubry")
 
-    noms = @hub.contacts.people.tries_par_nom_affiche.map(&:nom_civil)
-    assert_equal [ "Arnaud bauwens", "Arnaud GIRARDIN", "Zoé Aubry" ], noms,
+    names = @hub.contacts.people.tries_par_nom_affiche.map(&:nom_civil)
+    assert_equal [ "Arnaud bauwens", "Arnaud GIRARDIN", "Zoé Aubry" ], names,
                  "le tri porte sur la chaîne affichée, en minuscules — la casse n'y change rien"
   end
 

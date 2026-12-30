@@ -450,11 +450,11 @@ module ConceptioHelper
     return nil if seconds.nil? || seconds < 1
 
     total = seconds.round
-    heures, reste = total.divmod(3600)
-    minutes, secondes = reste.divmod(60)
-    return format("%d:%02d:%02d", heures, minutes, secondes) if heures.positive?
+    hours, remainder = total.divmod(3600)
+    minutes, seconds_list = remainder.divmod(60)
+    return format("%d:%02d:%02d", hours, minutes, seconds_list) if hours.positive?
 
-    format("%d:%02d", minutes, secondes)
+    format("%d:%02d", minutes, seconds_list)
   end
 
   # ISC-930 (#1051) — le LOSANGE d'une épingle posée à la main, dans les unités

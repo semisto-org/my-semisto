@@ -15,18 +15,18 @@ module Api
         q = params[:q].to_s.strip
         categories = notes.categories_employees
         tags = notes.tags_employes
-        categorie = categories.find { |c| c.casecmp?(params[:category].to_s) }
+        category = categories.find { |c| c.casecmp?(params[:category].to_s) }
         tag = tags.find { |t| t == params[:tag].to_s }
 
         scope = notes
         scope = scope.recherche(q) if q.present?
-        scope = scope.de_categorie(categorie) if categorie
+        scope = scope.de_categorie(category) if category
         scope = scope.taguees(tag) if tag
-        idees = scope.with_rich_text_notes.order(updated_at: :desc).to_a
+        ideas = scope.with_rich_text_notes.order(updated_at: :desc).to_a
 
         render json: AcademyIdeesResource.new(
-          AcademyIdeesResource::Page.new(idees: idees, total: notes.count, q: q, categories: categories, tags: tags,
-                                         categorie: categorie, tag: tag)
+          AcademyIdeesResource::Page.new(idees: ideas, total: notes.count, q: q, categories: categories, tags: tags,
+                                         categorie: category, tag: tag)
         ).serialize
       end
 
@@ -40,9 +40,9 @@ module Api
 
       private
 
-      def formulaire(idee)
+      def formulaire(idea)
         notes = Current.hub.idea_notes
-        page = AcademyIdeeResource::Page.new(idee: idee, categories: notes.categories_employees, tags: notes.tags_employes)
+        page = AcademyIdeeResource::Page.new(idee: idea, categories: notes.categories_employees, tags: notes.tags_employes)
         AcademyIdeeResource.new(page).serialize
       end
     end

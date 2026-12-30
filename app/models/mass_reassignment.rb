@@ -56,9 +56,9 @@ class MassReassignment
   def apply!
     raise ArgumentError, "réassignation invalide" unless valid?
 
-    ASSIGNABLE.each_with_object({}) do |(nom, spec), touches|
+    ASSIGNABLE.each_with_object({}) do |(name, spec), keys|
       ids = scope_for(spec).pluck(:id)
-      touches[nom] = ids.empty? ? 0 : apply_to(spec, ids)
+      keys[name] = ids.empty? ? 0 : apply_to(spec, ids)
     end
   end
 
@@ -88,20 +88,20 @@ class MassReassignment
       # existante est la même assignation, transmise. Une insertion aveugle
       # violerait l'unicité là où la cible est DÉJÀ assignée — dans ce cas, on
       # retire simplement le doublon.
-      deja = spec[:join].where(user_id: target.id).pluck(spec[:key])
-      doublons = spec[:join].where(id: ids).where(spec[:key] => deja)
-      transferables = spec[:join].where(id: ids).where.not(id: doublons.select(:id))
-      n = transferables.update_all(user_id: target.id)
-      n + doublons.delete_all
+      already = spec[:join].where(user_id: target.id).pluck(spec[:key])
+      duplicates = spec[:join].where(id: ids).where(spec[:key] => already)
+      transferable = spec[:join].where(id: ids).where.not(id: duplicates.select(:id))
+      n = transferable.update_all(user_id: target.id)
+      n + duplicates.delete_all
     when "add"
       # On AJOUTE la cible à côté de la personne, sans rien retirer.
-      lignes = spec[:join].where(id: ids).pluck(spec[:key])
-      deja = spec[:join].where(user_id: target.id, spec[:key] => lignes).pluck(spec[:key])
-      a_creer = lignes - deja
-      return 0 if a_creer.empty?
+      rows = spec[:join].where(id: ids).pluck(spec[:key])
+      already = spec[:join].where(user_id: target.id, spec[:key] => rows).pluck(spec[:key])
+      to_create = rows - already
+      return 0 if to_create.empty?
 
-      spec[:join].insert_all(a_creer.map { |id| { spec[:key] => id, "user_id" => target.id } })
-      a_creer.size
+      spec[:join].insert_all(to_create.map { |id| { spec[:key] => id, "user_id" => target.id } })
+      to_create.size
     end
   end
 end

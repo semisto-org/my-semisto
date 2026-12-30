@@ -9,8 +9,8 @@ require "test_helper"
 class MileageClaimsNotScheduledTest < ActiveSupport::TestCase
   test "le job des notes de frais kilométriques n'est programmé dans aucun environnement" do
     config = YAML.safe_load_file(Rails.root.join("config/recurring.yml"), aliases: true)
-    programmes = config.values.compact.flat_map { |taches| taches.values.map { _1["class"] } }
-    assert_includes programmes, "StripeMonthlyFeesJob", "le fichier est bien celui des tâches récurrentes"
-    assert_not_includes programmes, "MileageClaimsGenerationJob"
+    programs = config.values.compact.flat_map { |tasks| tasks.values.map { _1["class"] } }
+    assert_includes programs, "StripeMonthlyFeesJob", "le fichier est bien celui des tâches récurrentes"
+    assert_not_includes programs, "MileageClaimsGenerationJob"
   end
 end

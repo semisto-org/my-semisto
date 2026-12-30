@@ -27,8 +27,8 @@ namespace :legacy do
     Current.hub = hub if defined?(Current) && Current.respond_to?(:hub=)
     puts "[legacy:notion_attachments] hub=#{hub.slug} creator=#{creator.email_address}"
 
-    importer = Legacy::NotionAttachmentsImporter.new(hub: hub, creator: creator)
-    report = importer.run
+    import = Legacy::NotionAttachmentsImporter.new(hub: hub, creator: creator)
+    report = import.run
 
     puts JSON.pretty_generate(report.to_h)
   end

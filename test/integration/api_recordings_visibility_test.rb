@@ -116,13 +116,13 @@ class ApiRecordingsVisibilityTest < ActionDispatch::IntegrationTest
                    parent_id: @board.id, title: "Ma contribution" },
          headers: @member_auth
     assert_response :created
-    sien = JSON.parse(response.body)["recording"]["id"]
+    own = JSON.parse(response.body)["recording"]["id"]
 
     # #793 — la correction porte sur SON message : depuis cette issue, réécrire
     # celui d'un autre est refusé (créateur ou admin du hub, relevé
     # 02-messageboard §« Edit a message »). Ce test mesure la VISIBILITÉ ouverte
     # par l'adhésion, pas le droit de réécrire ce qu'un autre a écrit.
-    patch "/api/v1/recordings/#{sien}", params: { title: "Ma contribution (révisée)" },
+    patch "/api/v1/recordings/#{own}", params: { title: "Ma contribution (révisée)" },
           headers: @member_auth
     assert_response :success
 

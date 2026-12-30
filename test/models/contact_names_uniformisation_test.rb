@@ -13,55 +13,55 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
 
   test "la simulation n'écrit rien — ni les valeurs, ni updated_at" do
     c = creer("GIRARDIN", "Arnaud")
-    avant = c.updated_at
+    before = c.updated_at
 
-    lignes = ContactNamesUniformisation.rapport(hubs: Hub.where(id: @hub.id))
+    rows = ContactNamesUniformisation.rapport(hubs: Hub.where(id: @hub.id))
 
     c.reload
     assert_equal "GIRARDIN", c.first_name
     assert_equal "Arnaud", c.last_name
-    assert_equal avant.to_i, c.updated_at.to_i, "la simulation ne doit pas toucher updated_at"
-    ligne = lignes.find { |l| l.id == c.id }
-    assert_equal "redressée", ligne.etat
-    assert_equal "Arnaud", ligne.prenom_apres
-    assert_equal "Girardin", ligne.nom_apres
+    assert_equal before.to_i, c.updated_at.to_i, "la simulation ne doit pas toucher updated_at"
+    row = rows.find { |l| l.id == c.id }
+    assert_equal "redressée", row.etat
+    assert_equal "Arnaud", row.prenom_apres
+    assert_equal "Girardin", row.nom_apres
   end
 
   # ── ISC-1100 / ISC-1101 — l'écriture ─────────────────────────────────────
 
   test "l'écriture redresse les fiches inversées et recase les cassées" do
-    inversee = creer("GIRARDIN", "Arnaud")
-    cassee   = creer("Alain", "PEETERS")
-    juste    = creer("Christian", "Aubry")
+    reversed = creer("GIRARDIN", "Arnaud")
+    broken   = creer("Alain", "PEETERS")
+    right    = creer("Christian", "Aubry")
 
     ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
 
-    assert_equal [ "Arnaud", "Girardin" ], [ inversee.reload.first_name, inversee.last_name ]
-    assert_equal [ "Alain", "Peeters" ], [ cassee.reload.first_name, cassee.last_name ]
-    assert_equal [ "Christian", "Aubry" ], [ juste.reload.first_name, juste.last_name ]
+    assert_equal [ "Arnaud", "Girardin" ], [ reversed.reload.first_name, reversed.last_name ]
+    assert_equal [ "Alain", "Peeters" ], [ broken.reload.first_name, broken.last_name ]
+    assert_equal [ "Christian", "Aubry" ], [ right.reload.first_name, right.last_name ]
   end
 
   test "une fiche ambiguë n'est PAS redressée, et ressort dans le rapport" do
-    ambigue = creer("PEETERS", "LEROUX")
+    ambiguous = creer("PEETERS", "LEROUX")
 
-    lignes = ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
+    rows = ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
 
-    ambigue.reload
+    ambiguous.reload
     # La casse se répare, l'ORDRE non : c'est le travail manuel qui reste.
-    assert_equal [ "Peeters", "Leroux" ], [ ambigue.first_name, ambigue.last_name ]
-    ligne = lignes.find { |l| l.id == ambigue.id }
-    assert ligne.ambigu?, "la fiche doit être signalée ambiguë"
-    assert_match "##{ambigue.id}", ContactNamesUniformisation.ambigues_to_text(lignes)
+    assert_equal [ "Peeters", "Leroux" ], [ ambiguous.first_name, ambiguous.last_name ]
+    row = rows.find { |l| l.id == ambiguous.id }
+    assert row.ambigu?, "la fiche doit être signalée ambiguë"
+    assert_match "##{ambiguous.id}", ContactNamesUniformisation.ambigues_to_text(rows)
   end
 
   test "un contact organisation n'est jamais touché par la passe" do
     org = @hub.contacts.create!(kind: "organisation", organisation_name: "NATAGORA", first_name: "DUPONT")
 
-    lignes = ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
+    rows = ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
 
     assert_equal "DUPONT", org.reload.first_name
     assert_equal "NATAGORA", org.organisation_name
-    assert_nil lignes.find { |l| l.id == org.id }, "la passe ne parcourt que les personnes"
+    assert_nil rows.find { |l| l.id == org.id }, "la passe ne parcourt que les personnes"
   end
 
   # ── Idempotence ──────────────────────────────────────────────────────────
@@ -72,9 +72,9 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
     creer("Marie-Claire", "Van den Berg")
 
     ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
-    secondes = ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
+    seconds = ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
 
-    assert_equal 0, secondes.count(&:change?), "second passage : aucune fiche ne doit changer"
+    assert_equal 0, seconds.count(&:change?), "second passage : aucune fiche ne doit changer"
   end
 
   # ── Le lexique du CRM (ISC-1100, règle 2) ────────────────────────────────
@@ -83,22 +83,22 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
     # « Martin » est un prénom ET un nom de famille, et le CRM porte les deux.
     creer("Martin", "Dubois")
     creer("Sophie", "Martin")
-    suspecte = creer("Dupont", "Martin")
+    suspect = creer("Dupont", "Martin")
 
     ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
 
-    assert_equal [ "Dupont", "Martin" ], [ suspecte.reload.first_name, suspecte.last_name ],
+    assert_equal [ "Dupont", "Martin" ], [ suspect.reload.first_name, suspect.last_name ],
                  "Martin figure des deux côtés : ne rien inverser"
   end
 
   test "le lexique d'un hub ne décide jamais du CRM d'un autre hub" do
     # « Maëlle » n'est un prénom que dans le hub wallon.
     @hub.contacts.create!(kind: "person", first_name: "Maëlle", last_name: "Dubois")
-    etrangere = @autre_hub.contacts.create!(kind: "person", first_name: "Peeters", last_name: "Maëlle")
+    foreign = @autre_hub.contacts.create!(kind: "person", first_name: "Peeters", last_name: "Maëlle")
 
     ContactNamesUniformisation.perform!(hubs: Hub.where(id: @autre_hub.id))
 
-    assert_equal [ "Peeters", "Maëlle" ], [ etrangere.reload.first_name, etrangere.last_name ],
+    assert_equal [ "Peeters", "Maëlle" ], [ foreign.reload.first_name, foreign.last_name ],
                  "aucune fuite inter-hubs : le lexique wallon n'existe pas ici"
   end
 
@@ -114,13 +114,13 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
   end
 
   test "corriger un contact lié à un membre resynchronise Member#name" do
-    membre = Member.for_email!("arnaud.girardin@example.com", name: "GIRARDIN Arnaud")
+    member = Member.for_email!("arnaud.girardin@example.com", name: "GIRARDIN Arnaud")
     c = creer("GIRARDIN", "Arnaud", email: "arnaud.girardin@example.com")
-    c.update!(member: membre)
+    c.update!(member: member)
 
     ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
 
-    assert_equal "Arnaud Girardin", membre.reload.name, "Member#name porte le nom CIVIL (#1063, ISC-969)"
+    assert_equal "Arnaud Girardin", member.reload.name, "Member#name porte le nom CIVIL (#1063, ISC-969)"
   end
 
   # ── Le rapport ───────────────────────────────────────────────────────────
@@ -130,18 +130,18 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
     creer("Alain", "PEETERS")
     creer("PEETERS", "LEROUX")
 
-    lignes = ContactNamesUniformisation.rapport(hubs: Hub.where(id: @hub.id))
-    texte = ContactNamesUniformisation.to_text(lignes)
+    rows = ContactNamesUniformisation.rapport(hubs: Hub.where(id: @hub.id))
+    text = ContactNamesUniformisation.to_text(rows)
 
-    assert_match "capitales", texte
-    assert_match "redressée", texte
-    assert_match "recasée", texte
-    assert_match(/1 ambiguë\(s\)/, texte)
+    assert_match "capitales", text
+    assert_match "redressée", text
+    assert_match "recasée", text
+    assert_match(/1 ambiguë\(s\)/, text)
   end
 
   private
 
-  def creer(prenom, nom, email: nil)
-    @hub.contacts.create!(kind: "person", first_name: prenom, last_name: nom, email: email)
+  def creer(first_name, name, email: nil)
+    @hub.contacts.create!(kind: "person", first_name: first_name, last_name: name, email: email)
   end
 end

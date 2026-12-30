@@ -53,9 +53,9 @@ class Academio::LiensReactTest < ActiveSupport::TestCase
   end
 
   test "l'activité d'une session mène à sa session React, sinon à son projet React" do
-    avec = Struct.new(:training_root, :id)
-    assert_equal "/app/academy/sessions/9/overview", L.session_ou_projet(avec.new(Struct.new(:id).new(9), 11))
-    assert_equal "/app/projects/11", L.session_ou_projet(avec.new(nil, 11))
+    with = Struct.new(:training_root, :id)
+    assert_equal "/app/academy/sessions/9/overview", L.session_ou_projet(with.new(Struct.new(:id).new(9), 11))
+    assert_equal "/app/projects/11", L.session_ou_projet(with.new(nil, 11))
   end
 
   # Ce que l'API Academy construit encore avec une route Rails : des fichiers (CSV, blobs)
@@ -64,26 +64,26 @@ class Academio::LiensReactTest < ActiveSupport::TestCase
   V1 = /\b(?:academio_\w+|[a-z_]*project|participant_list(?:_\w+)?|schedule_entry|edit_schedule_entry|new_schedule_schedule_entry|administratio_\w+|contacto_\w+)_(?:path|url)\b/
 
   test "aucun sérialiseur ni contrôleur de l'API Academy ne construit un lien vers une page v1" do
-    fichiers = Dir[Rails.root.join("app/serializers/academy_*.rb")] + Dir[Rails.root.join("app/controllers/api/v1/my_academy_*.rb")]
-    assert_operator fichiers.size, :>, 40
-    fautes = fichiers.flat_map do |f|
-      File.readlines(f).each_with_index.filter_map do |ligne, i|
-        code = ligne.chomp.sub(/#(?!\{).*\z/, "")
-        trouves = code.scan(V1).reject { |m| AUTORISEES.include?(m) }
-        "#{Pathname.new(f).relative_path_from(Rails.root)}:#{i + 1} #{trouves.join(", ")}" if trouves.any?
+    files = Dir[Rails.root.join("app/serializers/academy_*.rb")] + Dir[Rails.root.join("app/controllers/api/v1/my_academy_*.rb")]
+    assert_operator files.size, :>, 40
+    mistakes = files.flat_map do |f|
+      File.readlines(f).each_with_index.filter_map do |row, i|
+        code = row.chomp.sub(/#(?!\{).*\z/, "")
+        found = code.scan(V1).reject { |m| AUTORISEES.include?(m) }
+        "#{Pathname.new(f).relative_path_from(Rails.root)}:#{i + 1} #{found.join(", ")}" if found.any?
       end
     end
-    assert_empty fautes, "des liens vers une page v1 : passe par Academio::LiensReact"
+    assert_empty mistakes, "des liens vers une page v1 : passe par Academio::LiensReact"
   end
 
   test "aucune chaîne de ces fichiers ne pointe vers une page v1 en dur" do
-    fichiers = Dir[Rails.root.join("app/serializers/academy_*.rb")] + Dir[Rails.root.join("app/controllers/api/v1/my_academy_*.rb")] +
+    files = Dir[Rails.root.join("app/serializers/academy_*.rb")] + Dir[Rails.root.join("app/controllers/api/v1/my_academy_*.rb")] +
                [ Rails.root.join("app/models/academio/liens_react.rb").to_s ]
-    fautes = fichiers.flat_map do |f|
-      File.readlines(f).each_with_index.filter_map do |ligne, i|
-        "#{Pathname.new(f).relative_path_from(Rails.root)}:#{i + 1}" if ligne.chomp.sub(/#(?!\{).*\z/, "").match?(%r{"/(?:academio|participant_lists|schedule_entries|projects|administratio)/})
+    mistakes = files.flat_map do |f|
+      File.readlines(f).each_with_index.filter_map do |row, i|
+        "#{Pathname.new(f).relative_path_from(Rails.root)}:#{i + 1}" if row.chomp.sub(/#(?!\{).*\z/, "").match?(%r{"/(?:academio|participant_lists|schedule_entries|projects|administratio)/})
       end
     end
-    assert_empty fautes
+    assert_empty mistakes
   end
 end

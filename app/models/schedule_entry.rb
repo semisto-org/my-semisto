@@ -124,23 +124,23 @@ class ScheduleEntry < ApplicationRecord
   # nouveaux organisateurs parmi les participants, à l'écran, et l'auteur a pu
   # les en retirer (2026-10-28) : les remettre ici défairait son geste.
   def designate_organizers!(ids, add_as_participants: true)
-    avant = organizer_ids
+    before = organizer_ids
     # #876 — LA GARDE, au modèle. `User.where(id: voulus)` acceptait n'importe
     # quel identifiant : un POST forgé désignait organisateur quelqu'un d'un
     # AUTRE hub, ou Nova. Filtrer la liste PROPOSÉE ne suffit pas — une liste
     # d'écran n'est pas un contrôle d'accès. Posée ici, la règle couvre toutes
     # les portes : écran, API, console, import.
-    voulus = designatable_ids(ids)
-    return [] if avant.sort == voulus.sort
+    wanted = designatable_ids(ids)
+    return [] if before.sort == wanted.sort
 
-    self.organizers = User.where(id: voulus)
-    nouveaux = User.where(id: voulus - avant).to_a
-    mark_imminent_organizers_reminded!(nouveaux)
-    add_organizers_as_participants!(nouveaux) if add_as_participants
+    self.organizers = User.where(id: wanted)
+    new = User.where(id: wanted - before).to_a
+    mark_imminent_organizers_reminded!(new)
+    add_organizers_as_participants!(new) if add_as_participants
     # G1 (ISC-1084) — même raison que pour les participants : un organisateur
     # est un invité de l'événement Google, la liste qui bouge se pousse.
     enqueue_google_calendar_sync
-    nouveaux
+    new
   end
 
   # Michael, 2026-10-21 : « les organisateurs de réunions oublient régulièrement
@@ -149,9 +149,9 @@ class ScheduleEntry < ApplicationRecord
   # peut toujours se retirer des participants ensuite, et seul un organisateur
   # qui ARRIVE est ajouté — réenregistrer la fiche ne remet pas quelqu'un qui
   # s'en est retiré, et retirer un organisateur ne touche pas aux participants.
-  private def add_organizers_as_participants!(nouveaux)
-    manquants = nouveaux.reject { |u| participant_ids.include?(u.id) }
-    self.participants += manquants if manquants.any?
+  private def add_organizers_as_participants!(new)
+    missing = new.reject { |u| participant_ids.include?(u.id) }
+    self.participants += missing if missing.any?
   end
 
   # #876 — les identifiants RECEVABLES, parmi ceux demandés : des humains du hub
@@ -164,13 +164,13 @@ class ScheduleEntry < ApplicationRecord
   # Sans recording (entrée non encore composée), rien n'est recevable : on ne
   # devine pas le hub.
   def designatable_ids(ids)
-    voulus = Array(ids).reject(&:blank?).map(&:to_i).uniq
-    return [] if voulus.empty?
+    wanted = Array(ids).reject(&:blank?).map(&:to_i).uniq
+    return [] if wanted.empty?
 
-    projet = recording&.bucket
-    return [] unless projet
+    project = recording&.bucket
+    return [] unless project
 
-    projet.hub.users.where(id: voulus, kind: "human").pluck(:id)
+    project.hub.users.where(id: wanted, kind: "human").pluck(:id)
   end
 
   # ISC-1058 (#1167) — CE QUE LE SÉLECTEUR DE PORTEUR DOIT OFFRIR : tous les
@@ -187,13 +187,13 @@ class ScheduleEntry < ApplicationRecord
   # Renvoie les NOUVEAUX (pour les abonner au fil : un commentaire prévient
   # toujours le cercle de la réunion, et l'abonnement tient ce cercle à jour).
   def designate_participants!(ids)
-    avant = participant_ids
+    before = participant_ids
     self.participants = User.where(id: designatable_ids(ids))
     # G1 (ISC-1084) — la liste d'invités a bougé : le miroir Google doit le
     # savoir, et `sendUpdates=all` préviendra les intéressés. Posé ICI et pas au
     # contrôleur : l'écran, l'API et la console désignent tous par cette porte.
-    enqueue_google_calendar_sync if participant_ids.sort != avant.sort
-    User.where(id: participant_ids - avant).to_a
+    enqueue_google_calendar_sync if participant_ids.sort != before.sort
+    User.where(id: participant_ids - before).to_a
   end
 
   # Product rule: comments on a meeting always notify participants and
@@ -235,8 +235,8 @@ class ScheduleEntry < ApplicationRecord
   def organized_by?(user)
     return false if user.blank?
 
-    designes = organizer_ids
-    return designes.include?(user.id) if designes.any?
+    designated = organizer_ids
+    return designated.include?(user.id) if designated.any?
 
     fallback_organizer?(user)
   end
@@ -286,12 +286,12 @@ class ScheduleEntry < ApplicationRecord
   # Réactiver les retrouve intacts — une destruction se demande, elle ne se
   # déduit pas d'un réglage.
   def set_meeting_mode!(enabled, user)
-    voulu = ActiveModel::Type::Boolean.new.cast(enabled) || false
+    wanted = ActiveModel::Type::Boolean.new.cast(enabled) || false
     ensure_not_cancelled!
     ensure_organizer!(user)
-    raise MeetingRunning, "la réunion est en cours" if !voulu && meeting_running?
+    raise MeetingRunning, "la réunion est en cours" if !wanted && meeting_running?
 
-    update!(meeting_mode: voulu)
+    update!(meeting_mode: wanted)
     self
   end
 
@@ -380,10 +380,10 @@ class ScheduleEntry < ApplicationRecord
   # — c'est le cas que la naissance du to-do rattrape en silence (une réunion ne
   # s'arrête pas parce qu'un projet n'a pas de To-dos).
   def meeting_todolist!(creator:)
-    projet = recording&.bucket
-    raise MeetingAction::NoTodolist if projet.nil?
+    project = recording&.bucket
+    raise MeetingAction::NoTodolist if project.nil?
 
-    todoset = projet.tools.find_by(kind: "todoset")&.root_recording
+    todoset = project.tools.find_by(kind: "todoset")&.root_recording
     raise MeetingAction::NoTodolist if todoset.nil?
 
     meeting_todolist_existante(todoset) || composer_liste_de_reunion(todoset, creator)
@@ -476,8 +476,8 @@ class ScheduleEntry < ApplicationRecord
     rec = recording or return
 
     rec.record_event!(actor: actor, action: action, details: { reason: reason }.compact)
-    destinataires = (participants.to_a | organizers.to_a) - [ actor ]
-    rec.notify!(kind: kind, actor: actor, recipients: destinataires) if destinataires.any?
+    recipients = (participants.to_a | organizers.to_a) - [ actor ]
+    rec.notify!(kind: kind, actor: actor, recipients: recipients) if recipients.any?
   end
 
   # Le refus RÉCIPROQUE : sur un événement annulé, aucun geste de réunion. Une
@@ -548,13 +548,13 @@ class ScheduleEntry < ApplicationRecord
     raise MeetingStateError, "la réunion est déjà démarrée" if meeting_started_at.present?
     raise MeetingStateError, "cette réunion n'est pas passée" unless meeting_past?
 
-    debut = started_at.presence || starts_at
-    fin = ended_at.presence || plausible_meeting_end(debut)
-    raise MeetingStateError, "il manque les horaires de la réunion" if debut.blank? || fin.blank?
-    raise MeetingStateError, "la fin précède le début" if fin <= debut
-    raise MeetingStateError, "une réunion ne se termine pas dans le futur" if fin > Time.current
+    start = started_at.presence || starts_at
+    finish = ended_at.presence || plausible_meeting_end(start)
+    raise MeetingStateError, "il manque les horaires de la réunion" if start.blank? || finish.blank?
+    raise MeetingStateError, "la fin précède le début" if finish <= start
+    raise MeetingStateError, "une réunion ne se termine pas dans le futur" if finish > Time.current
 
-    update!(meeting_started_at: debut, meeting_ended_at: fin,
+    update!(meeting_started_at: start, meeting_ended_at: finish,
             current_agenda_item: nil, current_agenda_item_since: nil)
     broadcast_projection!
     broadcast_meeting_live!
@@ -619,16 +619,16 @@ class ScheduleEntry < ApplicationRecord
   # sans heure de fin qui a commencé ce matin compte comme passée : c'est bien
   # ce qu'on veut rattraper.
   def meeting_past?
-    borne = ends_at.presence || starts_at
-    borne.present? && borne < Time.current
+    bound = ends_at.presence || starts_at
+    bound.present? && bound < Time.current
   end
 
   # La fin PLAUSIBLE, quand personne n'en propose une : l'heure de fin prévue de
   # l'événement, à défaut une heure après le début. Jamais « maintenant » — une
   # réunion d'août ne s'est pas terminée aujourd'hui.
-  private def plausible_meeting_end(debut)
-    return ends_at if ends_at.present? && debut.present? && ends_at > debut
-    debut.present? ? debut + 1.hour : nil
+  private def plausible_meeting_end(start)
+    return ends_at if ends_at.present? && start.present? && ends_at > start
+    start.present? ? start + 1.hour : nil
   end
 
   # ISC-810 — l'édition PRÉCÉDENTE / SUIVANTE du même type dans le hub, bornée à
@@ -691,23 +691,23 @@ class ScheduleEntry < ApplicationRecord
   def create_meeting_link!(user, force: false)
     ensure_not_cancelled!
     raise NotOrganizerError, "il faut être une personne pour obtenir un lien de visio" unless can_create_meeting_link?(user)
-    ancien = meeting_url
-    raise MeetingLinkError, "un lien de visio est déjà là" if ancien.present? && !force
+    former = meeting_url
+    raise MeetingLinkError, "un lien de visio est déjà là" if former.present? && !force
     # REMPLACER une salle qui existe change la porte de tout le monde : c'est
     # un geste d'organisation, pas d'accès. Organisateurs, créateur·ice de
     # l'événement ou admin du hub seulement.
-    raise NotOrganizerError, "seuls les organisateurs remplacent le lien de visio" if ancien.present? && !can_replace_meeting_link?(user)
+    raise NotOrganizerError, "seuls les organisateurs remplacent le lien de visio" if former.present? && !can_replace_meeting_link?(user)
 
     url = GoogleMeet.creer_espace!
     # Remplacer plutôt qu'ajouter quand on refait le lien à dessein : deux
     # adresses dans le même champ Lieu, personne ne sait plus laquelle est la
     # bonne. Le séparateur « · » est celui de la fiche.
-    lieu = location.to_s
+    venue = location.to_s
     self.location =
-      if ancien.present? && lieu.include?(ancien)
-        lieu.sub(ancien, url)
+      if former.present? && venue.include?(former)
+        venue.sub(former, url)
       else
-        [ lieu.strip.presence, url ].compact.join(" · ")
+        [ venue.strip.presence, url ].compact.join(" · ")
       end
     save!
     url
@@ -789,8 +789,8 @@ class ScheduleEntry < ApplicationRecord
     return false unless participant || organized_by?(user)
     return true if participant
 
-    projet = recording&.bucket
-    projet.present? && ProjectWriteGuarded.writable?(projet, user)
+    project = recording&.bucket
+    project.present? && ProjectWriteGuarded.writable?(project, user)
   end
 
   # Décision Michael, 2026-09-29 (PR #1406) — LES PROPOSITIONS SE FERMENT avec
@@ -821,11 +821,11 @@ class ScheduleEntry < ApplicationRecord
   def postpone_target(viewer)
     return nil unless meeting_type_id && viewer
 
-    apres = [ Time.current, starts_at ].compact.max
+    after = [ Time.current, starts_at ].compact.max
     visible = Recording.visible_to(viewer, meeting_type.hub).active.where(recordable_type: "ScheduleEntry")
     ScheduleEntry.not_cancelled.where(meeting_mode: true, meeting_type_id: meeting_type_id)
                  .where.not(id: id).where.not(recurrence_role: "series")
-                 .where("schedule_entries.starts_at > ?", apres)
+                 .where("schedule_entries.starts_at > ?", after)
                  .where(id: visible.select(:recordable_id))
                  .order(:starts_at, :id).first
   end
@@ -908,10 +908,10 @@ class ScheduleEntry < ApplicationRecord
     ensure_organizer!(user)
     raise MeetingStateError, "aucun point n'est en cours" if current_agenda_item.nil?
 
-    courant = current_agenda_item
-    return courant.cover!(user) if courant.point?
+    current = current_agenda_item
+    return current.cover!(user) if current.point?
 
-    courant.confirm_pause!(user)
+    current.confirm_pause!(user)
   end
 
   # Le curseur avance au premier point NON TRAITÉ en aval — et non plus
@@ -921,10 +921,10 @@ class ScheduleEntry < ApplicationRecord
   # Une pause confirmée terminée n'est plus candidate ; les autres le restent.
   def advance_to_next_uncovered!(user)
     ensure_meeting!
-    depuis = current_agenda_item&.position
-    suivant = AgendaItem.ordered.uncovered.where(schedule_entry_id: id)
-                        .where("position > ?", depuis).first
-    move_to_agenda_item!(suivant, user)
+    from = current_agenda_item&.position
+    following = AgendaItem.ordered.uncovered.where(schedule_entry_id: id)
+                        .where("position > ?", from).first
+    move_to_agenda_item!(following, user)
   end
 
   # ── Relevé d'actions (ISC-813/814, T5 Réunions) ─────────────────────────────
@@ -1044,8 +1044,8 @@ class ScheduleEntry < ApplicationRecord
   # qui était vraiment là), sinon tous les invités — la meilleure hypothèse
   # quand personne n'était sur la page. L'organisateur décoche ce qu'il veut.
   def group_timesheet_default_ids
-    presents = meeting_presences.attended.pluck(:user_id)
-    presents.any? ? presents : participant_ids
+    present = meeting_presences.attended.pluck(:user_id)
+    present.any? ? present : participant_ids
   end
 
   # La durée PRÉREMPLIE, en heures : 150 min → 2,5. Arrondie au quart d'heure,
@@ -1098,11 +1098,11 @@ class ScheduleEntry < ApplicationRecord
   # La porte des deux gestes : qui, et pour qui. En portée :self, la liste ne
   # peut contenir que la personne elle-même.
   private def ensure_timesheet_scope!(by, ids)
-    portee = group_timesheet_scope_for(by)
-    raise NotOrganizerError, "seuls les organisateurs, les admins du hub et les participants pointent les heures" if portee.nil?
-    raise NotOrganizerError, "un participant ne pointe que ses propres heures" if portee == :self && ids.any? && ids.uniq != [ by.id ]
+    reach = group_timesheet_scope_for(by)
+    raise NotOrganizerError, "seuls les organisateurs, les admins du hub et les participants pointent les heures" if reach.nil?
+    raise NotOrganizerError, "un participant ne pointe que ses propres heures" if reach == :self && ids.any? && ids.uniq != [ by.id ]
 
-    portee
+    reach
   end
 
   # LE GESTE. Tout ou rien : une transaction, aucune ligne partielle si une
@@ -1112,31 +1112,31 @@ class ScheduleEntry < ApplicationRecord
   # défaut : un appelant qui l'ignore pointe exactement comme avant.
   def compose_group_timesheets!(by:, hours:, description: nil, people: [])
     raise NotOrganizerError, "seuls les organisateurs pointent les heures de la réunion" if by.nil? || by.ai?
-    lignes = Array(people).uniq { |p| p[:user_id].to_i }
-    ids = lignes.map { |l| l[:user_id].to_i }
+    rows = Array(people).uniq { |p| p[:user_id].to_i }
+    ids = rows.map { |l| l[:user_id].to_i }
     ensure_timesheet_scope!(by, ids)
     raise MeetingStateError, "la réunion n'est pas terminée" unless group_timesheets_available?
 
-    projet = recording&.bucket
-    raise TimeTrackingDisabledError, "le suivi du temps est désactivé sur ce projet" unless projet&.time_tracking_enabled?
+    project = recording&.bucket
+    raise TimeTrackingDisabledError, "le suivi du temps est désactivé sur ce projet" unless project&.time_tracking_enabled?
 
-    raise GroupTimesheetError, "aucune personne cochée" if lignes.empty?
+    raise GroupTimesheetError, "aucune personne cochée" if rows.empty?
 
-    intrus = ids - designatable_ids(ids)
-    raise GroupTimesheetError, "hors du hub : #{intrus.join(', ')}" if intrus.any?
+    intruder = ids - designatable_ids(ids)
+    raise GroupTimesheetError, "hors du hub : #{intruder.join(', ')}" if intruder.any?
 
-    gens = User.where(id: ids).index_by(&:id)
-    jour = group_timesheet_day
+    people_list = User.where(id: ids).index_by(&:id)
+    day = group_timesheet_day
     note = description.presence
 
     transaction do
-      lignes.map do |ligne|
+      rows.map do |row|
         Timesheet.compose_for!(
-          project: projet, creator: by,
-          sheet: Timesheet.new(user: gens.fetch(ligne[:user_id].to_i), worked_on: jour, hours: hours,
-                               billable: ligne[:billable] != false,
-                               beyond_package: ligne[:beyond_package] == true,
-                               kilometers: ligne[:kilometers].presence || 0,
+          project: project, creator: by,
+          sheet: Timesheet.new(user: people_list.fetch(row[:user_id].to_i), worked_on: day, hours: hours,
+                               billable: row[:billable] != false,
+                               beyond_package: row[:beyond_package] == true,
+                               kilometers: row[:kilometers].presence || 0,
                                # ISC-1448 — la ligne sait d'où elle vient.
                                description: note, schedule_entry: self)
         )
@@ -1164,13 +1164,13 @@ class ScheduleEntry < ApplicationRecord
   # Les lignes du repli se rattachent à la première correction (elles reçoivent
   # l'id), si bien que le repli ne sert qu'une fois par ligne.
   def group_timesheets_logged
-    projet = recording&.bucket
-    jour = group_timesheet_day
-    return Timesheet.none if projet.nil? || jour.nil?
+    project = recording&.bucket
+    day = group_timesheet_day
+    return Timesheet.none if project.nil? || day.nil?
 
-    base = Timesheet.joins(:recording).merge(Recording.active).where(recordings: { bucket_id: projet.id })
+    base = Timesheet.joins(:recording).merge(Recording.active).where(recordings: { bucket_id: project.id })
     base.where(schedule_entry_id: id)
-        .or(base.where(schedule_entry_id: nil, worked_on: jour, description: group_timesheet_default_note))
+        .or(base.where(schedule_entry_id: nil, worked_on: day, description: group_timesheet_default_note))
         .order(:id)
   end
 
@@ -1200,54 +1200,54 @@ class ScheduleEntry < ApplicationRecord
   # lui laquelle était la bonne.
   def update_group_timesheets!(by:, hours:, description: nil, people: [])
     raise NotOrganizerError, "seuls les organisateurs corrigent les heures de la réunion" if by.nil? || by.ai?
-    lignes = Array(people).uniq { |p| p[:user_id].to_i }
-    ids = lignes.map { |l| l[:user_id].to_i }
-    portee = ensure_timesheet_scope!(by, ids)
+    rows = Array(people).uniq { |p| p[:user_id].to_i }
+    ids = rows.map { |l| l[:user_id].to_i }
+    reach = ensure_timesheet_scope!(by, ids)
     raise MeetingStateError, "la réunion n'est pas terminée" unless group_timesheets_available?
 
-    projet = recording&.bucket
-    raise TimeTrackingDisabledError, "le suivi du temps est désactivé sur ce projet" unless projet&.time_tracking_enabled?
+    project = recording&.bucket
+    raise TimeTrackingDisabledError, "le suivi du temps est désactivé sur ce projet" unless project&.time_tracking_enabled?
 
-    raise GroupTimesheetError, "aucune personne cochée" if lignes.empty?
+    raise GroupTimesheetError, "aucune personne cochée" if rows.empty?
 
-    intrus = ids - designatable_ids(ids)
-    raise GroupTimesheetError, "hors du hub : #{intrus.join(', ')}" if intrus.any?
+    intruder = ids - designatable_ids(ids)
+    raise GroupTimesheetError, "hors du hub : #{intruder.join(', ')}" if intruder.any?
 
-    gens = User.where(id: ids).index_by(&:id)
-    jour = group_timesheet_day
+    people_list = User.where(id: ids).index_by(&:id)
+    day = group_timesheet_day
     note = description.presence
-    existantes = group_timesheets_logged.includes(:recording).group_by(&:user_id)
+    existing = group_timesheets_logged.includes(:recording).group_by(&:user_id)
     # Portée :self : sa ligne seule, jamais celles des autres (ni corrigées ni jetées).
-    existantes = existantes.slice(by.id) if portee == :self
+    existing = existing.slice(by.id) if reach == :self
 
     transaction do
       updated = []
       created = []
-      lignes.each do |ligne|
-        user_id = ligne[:user_id].to_i
-        if (feuille = existantes[user_id]&.first)
-          attributs = { hours: hours, billable: ligne[:billable] != false,
-                        beyond_package: ligne[:beyond_package] == true,
+      rows.each do |row|
+        user_id = row[:user_id].to_i
+        if (sheet = existing[user_id]&.first)
+          attributes = { hours: hours, billable: row[:billable] != false,
+                        beyond_package: row[:beyond_package] == true,
                         description: note, schedule_entry: self }
           # #749 — le verrou anti-double-remboursement, le même que le tiroir :
           # une ligne déjà ramassée par une note de frais garde ses kilomètres.
-          attributs[:kilometers] = ligne[:kilometers].presence || 0 unless feuille.mileage_claim_id?
-          feuille.update!(attributs)
+          attributes[:kilometers] = row[:kilometers].presence || 0 unless sheet.mileage_claim_id?
+          sheet.update!(attributes)
           # Le titre du recording porte les heures : il mentirait après coup.
-          feuille.recording.update!(title: feuille.recording_title)
-          updated << feuille.recording
+          sheet.recording.update!(title: sheet.recording_title)
+          updated << sheet.recording
         else
           created << Timesheet.compose_for!(
-            project: projet, creator: by,
-            sheet: Timesheet.new(user: gens.fetch(user_id), worked_on: jour, hours: hours,
-                                 billable: ligne[:billable] != false,
-                                 beyond_package: ligne[:beyond_package] == true,
-                                 kilometers: ligne[:kilometers].presence || 0,
+            project: project, creator: by,
+            sheet: Timesheet.new(user: people_list.fetch(user_id), worked_on: day, hours: hours,
+                                 billable: row[:billable] != false,
+                                 beyond_package: row[:beyond_package] == true,
+                                 kilometers: row[:kilometers].presence || 0,
                                  description: note, schedule_entry: self)
           )
         end
       end
-      trashed = existantes.except(*ids).values.flatten.map { |feuille| feuille.recording.trash! }
+      trashed = existing.except(*ids).values.flatten.map { |sheet| sheet.recording.trash! }
       { updated: updated, created: created, trashed: trashed }
     end
   end
@@ -1285,13 +1285,13 @@ class ScheduleEntry < ApplicationRecord
   # ligne montrée en trop est une seconde de lecture ; celui d'une ligne
   # manquante est la suppression qu'on regrette.
   def timesheets_presumes
-    projet = recording&.bucket
-    jour = group_timesheet_day
-    return Timesheet.none if projet.nil? || jour.nil?
+    project = recording&.bucket
+    day = group_timesheet_day
+    return Timesheet.none if project.nil? || day.nil?
 
     Timesheet.joins(:recording).merge(Recording.active)
-             .where(recordings: { bucket_id: projet.id })
-             .where(schedule_entry_id: nil, worked_on: jour)
+             .where(recordings: { bucket_id: project.id })
+             .where(schedule_entry_id: nil, worked_on: day)
              .preload(:user, :recording).order(:id)
   end
 
@@ -1445,9 +1445,9 @@ class ScheduleEntry < ApplicationRecord
   # l'empreinte du texte qui tranche, comme pour `nova_minutes?`.
   def write_minutes_by_hand!(user, html)
     ensure_meeting!
-    avant = minutes_digest
+    before = minutes_digest
     update!(minutes: html)
-    update_columns(minutes_edited_by_id: user&.id, minutes_edited_at: Time.current) if minutes_digest != avant
+    update_columns(minutes_edited_by_id: user&.id, minutes_edited_at: Time.current) if minutes_digest != before
     # ISC-1091 (#1173) — le résumé de Nova parlait de l'ANCIEN compte rendu.
     # Le garder ferait raconter à « La dernière fois » une réunion qui n'est plus
     # celle qui est écrite. On l'efface : le repli déterministe reprend la main
@@ -1495,11 +1495,11 @@ class ScheduleEntry < ApplicationRecord
   #
   # Un résumé corrigé À LA MAIN n'est plus jamais écrasé par un service (Nova, la
   # routine quotidienne) : `false`, comme pour un texte vide.
-  def write_recap_summary!(texte)
-    return false if texte.blank?
+  def write_recap_summary!(text)
+    return false if text.blank?
     return false if recap_summary_by_hand?
 
-    update_columns(recap_summary: texte.to_s.strip, recap_summary_at: Time.current)
+    update_columns(recap_summary: text.to_s.strip, recap_summary_at: Time.current)
   end
 
   def forget_recap_summary!
@@ -1520,16 +1520,16 @@ class ScheduleEntry < ApplicationRecord
 
   # Une personne corrige le résumé : sa main se signe, et ni Nova ni la routine
   # ne le réécrivent ensuite. Le vider rend la main à la routine.
-  def write_recap_summary_by_hand!(user, texte)
+  def write_recap_summary_by_hand!(user, text)
     raise MeetingStateError, "no minutes" unless minutes?
 
-    texte = texte.to_s.strip
-    return forget_recap_summary! if texte.empty?
-    raise RecapSummaryTooLong if texte.length > RECAP_SUMMARY_MAX
+    text = text.to_s.strip
+    return forget_recap_summary! if text.empty?
+    raise RecapSummaryTooLong if text.length > RECAP_SUMMARY_MAX
 
-    maintenant = Time.current
-    update_columns(recap_summary: texte, recap_summary_at: maintenant,
-                   recap_summary_edited_by_id: user&.id, recap_summary_edited_at: maintenant)
+    now = Time.current
+    update_columns(recap_summary: text, recap_summary_at: now,
+                   recap_summary_edited_by_id: user&.id, recap_summary_edited_at: now)
   end
 
   def recap_summary_by_hand? = recap_summary_edited_at.present? && recap_summary?
@@ -1562,10 +1562,10 @@ class ScheduleEntry < ApplicationRecord
   # présents : c'est précisément à qui n'était pas là que le CR sert le plus.
   def notify_minutes!(actor:)
     rec = recording or return
-    destinataires = (participants.to_a + organizers.to_a).uniq - [ actor ]
-    return if destinataires.empty?
+    recipients = (participants.to_a + organizers.to_a).uniq - [ actor ]
+    return if recipients.empty?
 
-    rec.notify!(kind: "meeting_minutes", actor: actor, recipients: destinataires)
+    rec.notify!(kind: "meeting_minutes", actor: actor, recipients: recipients)
   end
   # ── Transcript (ISC-816/824/825, T7 Réunions) ───────────────────────────────
   # UN transcript par réunion (D8), quelle que soit sa provenance : transcrit
@@ -1630,8 +1630,8 @@ class ScheduleEntry < ApplicationRecord
   # l'appelant distingue par `page` avant l'appel s'il veut dire « elle existe ».
   # Rend le recording du Document.
   def create_page!(by:, title: nil, body: nil)
-    if (existante = page)
-      return existante.recording
+    if (existing = page)
+      return existing.recording
     end
 
     page_recording = Recording.compose!(
@@ -1682,12 +1682,12 @@ class ScheduleEntry < ApplicationRecord
   validate :facilitators_of_the_hub, if: :will_save_change_to_facilitator_ids?
 
   def facilitators_of_the_hub
-    ajoutes = facilitator_ids - Array(attribute_in_database(:facilitator_ids)).map(&:to_i)
-    return if ajoutes.empty?
+    added = facilitator_ids - Array(attribute_in_database(:facilitator_ids)).map(&:to_i)
+    return if added.empty?
 
     hub_id = recording&.bucket&.hub_id || (@activity_for_validation && Project.where(id: @activity_for_validation).pick(:hub_id))
     return if hub_id.nil?
-    return if (ajoutes - Contact.where(hub_id: hub_id, id: ajoutes).pluck(:id)).empty?
+    return if (added - Contact.where(hub_id: hub_id, id: added).pluck(:id)).empty?
 
     errors.add(:facilitator_ids, :other_hub, message: I18n.t("errors.schedule_entry.facilitators_other_hub", default: "ne sont pas des contacts de ce hub"))
   end
@@ -1725,8 +1725,8 @@ class ScheduleEntry < ApplicationRecord
     return true if meeting_running?
     return false if starts_at.nil?
 
-    fin = ends_at || (starts_at + 2.hours)
-    now.between?(starts_at - PRESENCE_AVANT, fin + PRESENCE_APRES)
+    finish = ends_at || (starts_at + 2.hours)
+    now.between?(starts_at - PRESENCE_AVANT, finish + PRESENCE_APRES)
   end
 
   # ── G1 Phase 14 (ISC-1084, #1172) — LE MIROIR GOOGLE, DÉCLENCHÉ AU MODÈLE ────
@@ -1816,11 +1816,11 @@ class ScheduleEntry < ApplicationRecord
   # il porte donc l'identifiant Google et le hub en clair. Sans jumeau Google,
   # rien à faire.
   private def enqueue_google_calendar_removal
-    identifiant = google_event_id
-    return if identifiant.blank? || @google_sync_hub_id.blank? || !@google_sync_enabled
+    identifier = google_event_id
+    return if identifier.blank? || @google_sync_hub_id.blank? || !@google_sync_enabled
 
     GoogleCalendarSyncJob.perform_later("delete", nil,
-                                        hub_id: @google_sync_hub_id, google_event_id: identifiant)
+                                        hub_id: @google_sync_hub_id, google_event_id: identifier)
   end
 
   # ── Rappels (ISC-168) ─────────────────────────────────────────────────────────
@@ -1842,12 +1842,12 @@ class ScheduleEntry < ApplicationRecord
   # exact sous CE todoset ensuite — une liste écrite à la main sous ce nom est
   # adoptée (on lui pose la colonne) plutôt que doublée.
   private def meeting_todolist_existante(todoset)
-    par_colonne = Recording.active.where(recordable_type: "Todolist",
+    by_column = Recording.active.where(recordable_type: "Todolist",
                                          recordable_id: Todolist.where(schedule_entry_id: id).select(:id)).first
-    return par_colonne if par_colonne
+    return by_column if by_column
 
-    par_titre = todoset.children.active.where(recordable_type: "Todolist", title: [ meeting_todolist_title, meeting_todolist_title(separateur: " \u2014 ") ]).first
-    par_titre&.tap { |l| l.recordable.update!(schedule_entry_id: id) }
+    by_title = todoset.children.active.where(recordable_type: "Todolist", title: [ meeting_todolist_title, meeting_todolist_title(separateur: " \u2014 ") ]).first
+    by_title&.tap { |l| l.recordable.update!(schedule_entry_id: id) }
   end
 
   private def composer_liste_de_reunion(todoset, creator)

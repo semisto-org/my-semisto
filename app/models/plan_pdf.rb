@@ -94,9 +94,9 @@ class PlanPdf
       canvas.opacity(fill_alpha: 1.0).stroke_color(*rgb).line_width(1.2)
       canvas.polygon(*points.flatten).stroke
 
-      centre = centroid(points)
+      center = centroid(points)
       canvas.fill_color(0.2, 0.2, 0.2).font("Helvetica", size: 9)
-      canvas.text(safe(patch.name), at: [ centre[0] - patch.name.to_s.length * 2.2, centre[1] ])
+      canvas.text(safe(patch.name), at: [ center[0] - patch.name.to_s.length * 2.2, center[1] ])
     end
   end
 
@@ -147,8 +147,8 @@ class PlanPdf
   def plant_legend
     @plant_legend ||= @markers.filter_map { |r| r.recordable.palette_item }
                               .group_by(&:display_name)
-                              .map { |nom, items| [ nom, items.size ] }
-                              .sort_by { |nom, count| [ -count, nom.to_s ] }
+                              .map { |name, items| [ name, items.size ] }
+                              .sort_by { |name, count| [ -count, name.to_s ] }
   end
 
   # La barre d'échelle : la preuve visuelle qu'on peut mesurer. Sa longueur est
@@ -177,14 +177,14 @@ class PlanPdf
     canvas.text(safe(@design.name), at: [ x + 14, y + CARTOUCHE_H - 42 ])
 
     canvas.font("Helvetica", size: 9).fill_color(0.35, 0.35, 0.35)
-    lignes = [
+    rows = [
       I18n.t("conceptio.plan_pdf.scale", denominator: scale_denominator),
       I18n.t("conceptio.plan_pdf.area", area: ActiveSupport::NumberHelper.number_to_rounded(@concept.width_m.to_f * @concept.height_m.to_f, precision: 0)),
       I18n.t("conceptio.plan_pdf.printed_on", date: I18n.l(Date.current, format: :long)),
       @version_label.presence
     ].compact
-    lignes.each_with_index do |ligne, i|
-      canvas.text(safe(ligne), at: [ x + 14, y + CARTOUCHE_H - 60 - i * 12 ])
+    rows.each_with_index do |row, i|
+      canvas.text(safe(row), at: [ x + 14, y + CARTOUCHE_H - 60 - i * 12 ])
     end
 
     # La légende des calques, à droite du cartouche.
@@ -204,12 +204,12 @@ class PlanPdf
     canvas.fill_color(0.35, 0.35, 0.35).font("Helvetica", size: 9, variant: :bold)
     canvas.text(safe(I18n.t("conceptio.plan_pdf.plants_legend")), at: [ x + frame_w - 470, y + CARTOUCHE_H - 19 ])
     canvas.font("Helvetica", size: 8)
-    plant_legend.first(6).each_with_index do |(nom, count), i|
-      canvas.text(safe("#{nom} (#{count})"), at: [ x + frame_w - 470, y + CARTOUCHE_H - 32 - i * 10 ])
+    plant_legend.first(6).each_with_index do |(name, count), i|
+      canvas.text(safe("#{name} (#{count})"), at: [ x + frame_w - 470, y + CARTOUCHE_H - 32 - i * 10 ])
     end
-    reste = plant_legend.size - 6
-    return unless reste.positive?
-    canvas.text(safe(I18n.t("conceptio.plan_pdf.plants_more", count: reste)),
+    remainder = plant_legend.size - 6
+    return unless remainder.positive?
+    canvas.text(safe(I18n.t("conceptio.plan_pdf.plants_more", count: remainder)),
                 at: [ x + frame_w - 470, y + CARTOUCHE_H - 32 - 6 * 10 ])
   end
 

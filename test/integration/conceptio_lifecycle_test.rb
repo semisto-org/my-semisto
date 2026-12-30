@@ -18,8 +18,8 @@ class ConceptioLifecycleTest < ActionDispatch::IntegrationTest
   test "the phase gesture records history, denormalizes and applies the template" do
     template = Project.create!(hub: @hub, name: "Gabarit design", kind: "design", creator: @user, is_template: true, access: "all_access")
     todoset = template.install_tool!(kind: "todoset", creator: @user).root_recording
-    liste = Recording.compose!(bucket: template, creator: @user, parent: todoset, recordable: Todolist.new, title: "Offre")
-    Recording.compose!(bucket: template, creator: @user, parent: liste, recordable: Todo.new, title: "Chiffrer la palette", position: 0)
+    list = Recording.compose!(bucket: template, creator: @user, parent: todoset, recordable: Todolist.new, title: "Offre")
+    Recording.compose!(bucket: template, creator: @user, parent: list, recordable: Todo.new, title: "Chiffrer la palette", position: 0)
 
     assert_difference -> { PhaseTransition.count }, 1 do
       post project_phase_transitions_path(@design),
@@ -79,8 +79,8 @@ class ConceptioLifecycleTest < ActionDispatch::IntegrationTest
   end
 
   test "the lens filters by phase with live counters" do
-    offre = Project.create!(hub: @hub, name: "Design en offre", kind: "design", creator: @user, access: "all_access")
-    Recording.compose!(bucket: offre, creator: @user,
+    offer = Project.create!(hub: @hub, name: "Design en offre", kind: "design", creator: @user, access: "all_access")
+    Recording.compose!(bucket: offer, creator: @user,
                        recordable: PhaseTransition.new(from_phase: "reception", to_phase: "offer"), title: nil)
 
     # Depuis la scission Demandes / Projets, Réception et Offre vivent sur
@@ -95,7 +95,7 @@ class ConceptioLifecycleTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=request-row]", count: 2
     assert_select "[data-testid=requests-section-offer] [data-testid=request-name]", text: "Design en offre"
 
-    chantier = Project.create!(hub: @hub, name: "Chantier en design", kind: "design", creator: @user,
+    worksite = Project.create!(hub: @hub, name: "Chantier en design", kind: "design", creator: @user,
                                access: "all_access", design_phase: "detailed_design")
     get conceptio_designs_path
     assert_select "[data-testid=phase-chip-all]", text: /1/
@@ -106,7 +106,7 @@ class ConceptioLifecycleTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=design-row]", count: 1
     # #1060 — le nom du chantier n'est plus un `h2` de carte mais le lien de sa
     # ligne : le tableau porte un seul en-tête, celui de la colonne.
-    assert_select "[data-testid=design-row-link]", text: chantier.name
+    assert_select "[data-testid=design-row-link]", text: worksite.name
   end
 
   # T9 (ISC-508, D1) — les axes conservés de l'import legacy s'affichent sur la
@@ -159,34 +159,34 @@ class ConceptioLifecycleTest < ActionDispatch::IntegrationTest
   # Le test disait 404 aux deux ; il dit maintenant oui à l'un, non à l'autre.
   test "sur un chantier coordonné : la phase passe, la surface du terrain non" do
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
-    autre.project_memberships.find_or_create_by!(user: users(:two))
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    other.project_memberships.find_or_create_by!(user: users(:two))
 
     # #1170 — ce geste-ci PASSE alors que l'auteur n'est pas membre : c'est
     # l'exception gouvernée d'ISC-950, déclarée par
     # `ProjectWriteGuarded.geste_gouverne_ailleurs` dans le contrôleur.
     assert_difference -> { PhaseTransition.count }, 1 do
-      post project_phase_transitions_path(autre), params: { phase_transition: { to_phase: "offer" } }
+      post project_phase_transitions_path(other), params: { phase_transition: { to_phase: "offer" } }
     end
-    assert_equal "offer", autre.reload.design_phase
+    assert_equal "offer", other.reload.design_phase
 
-    patch project_design_path(autre), params: { project: { design_area_m2: "1" } }
+    patch project_design_path(other), params: { project: { design_area_m2: "1" } }
     assert_not response.successful?
     assert_equal I18n.t("conceptio.editor.roles.coordination_read_only"), flash[:alert]
-    assert_nil autre.reload.design_area_m2
+    assert_nil other.reload.design_area_m2
   end
 
   test "sans grant, les deux routes du cycle de vie restent en 404" do
-    etranger = User.create!(email_address: "etranger.cycle@terranova.test", password: "password", full_name: "Éric Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    foreign = User.create!(email_address: "etranger.cycle@terranova.test", password: "password", full_name: "Éric Étranger")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
 
-    sign_in_as etranger
+    sign_in_as foreign
     post switch_hub_path(@hub)
-    post project_phase_transitions_path(autre), params: { phase_transition: { to_phase: "offer" } }
+    post project_phase_transitions_path(other), params: { phase_transition: { to_phase: "offer" } }
     assert_response :not_found
-    patch project_design_path(autre), params: { project: { design_next_step: "Piraté" } }
+    patch project_design_path(other), params: { project: { design_next_step: "Piraté" } }
     assert_response :not_found
-    assert_predicate autre.reload.design_next_step, :blank?
+    assert_predicate other.reload.design_next_step, :blank?
   end
 end

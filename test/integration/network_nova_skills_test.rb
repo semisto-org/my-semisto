@@ -47,9 +47,9 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     repo = NovaSkillRepo.create!(hub: nil, repo_url: "https://github.com/semisto/nova-skills")
     connecter_admin_de_hub
 
-    [ network_nova_skills_path, new_network_nova_skill_path, edit_network_nova_skill_path(global, ancienne: 1) ].each do |chemin|
-      get chemin
-      assert_redirected_to root_path, chemin
+    [ network_nova_skills_path, new_network_nova_skill_path, edit_network_nova_skill_path(global, ancienne: 1) ].each do |path|
+      get path
+      assert_redirected_to root_path, path
     end
 
     get "/api/v1/network/nova_skills"
@@ -73,7 +73,7 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     repo = NovaSkillRepo.create!(hub: nil, repo_url: "https://github.com/semisto/nova-skills")
     auth = jeton
 
-    ecritures = [
+    writings = [
       -> { get "/api/v1/network/nova_skills", headers: auth },
       -> { post "/api/v1/network/nova_skills", params: { nova_skill: { title: "Par jeton", body: "<p>x</p>" } }, headers: auth },
       -> { patch "/api/v1/network/nova_skills/#{global.id}", params: { nova_skill: { title: "Par jeton" } }, headers: auth },
@@ -82,8 +82,8 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
       -> { delete "/api/v1/network/nova_skill_repos/#{repo.id}", headers: auth }
     ]
     assert_no_difference [ "NovaSkill.count", "NovaSkillRepo.count" ] do
-      ecritures.each do |geste|
-        geste.call
+      writings.each do |action|
+        action.call
         assert_response :forbidden
         assert_equal "screen_only", corps.dig("error", "code")
       end
@@ -121,12 +121,12 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/network/nova_skills"
     assert_response :success
-    savoirs = corps.dig("network_nova", "skills")
-    assert_equal [ "Comment fonctionne Terranova", "Savoir en pause" ], savoirs.map { |s| s["title"] }
-    assert_equal [ true, false ], savoirs.map { |s| s["enabled"] }
-    assert_equal "Toujours", savoirs.first["usage"]
-    assert_includes savoirs.first["body_html"], "Un savoir."
-    assert_nil savoirs.first["v1_edit_url"]
+    knowledge = corps.dig("network_nova", "skills")
+    assert_equal [ "Comment fonctionne Terranova", "Savoir en pause" ], knowledge.map { |s| s["title"] }
+    assert_equal [ true, false ], knowledge.map { |s| s["enabled"] }
+    assert_equal "Toujours", knowledge.first["usage"]
+    assert_includes knowledge.first["body_html"], "Un savoir."
+    assert_nil knowledge.first["v1_edit_url"]
     assert_equal NovaSkill::MAX_BODY, corps.dig("network_nova", "max_body")
   end
 
@@ -187,12 +187,12 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     connecter_superadmin
 
     get "/api/v1/network/nova_skills"
-    liste = corps.dig("network_nova", "skills").first
-    assert_not liste.key?("v1_edit_url"), "plus de renvoi vers l'ancienne interface"
-    assert_includes liste["body_source_html"], %(filename="note.txt")
+    list = corps.dig("network_nova", "skills").first
+    assert_not list.key?("v1_edit_url"), "plus de renvoi vers l'ancienne interface"
+    assert_includes list["body_source_html"], %(filename="note.txt")
 
     patch "/api/v1/network/nova_skills/#{skill.id}", as: :json, headers: ecran,
-          params: { nova_skill: { title: "Avec pièce", body: liste["body_source_html"].sub("Voir.", "Voir aussi.") } }
+          params: { nova_skill: { title: "Avec pièce", body: list["body_source_html"].sub("Voir.", "Voir aussi.") } }
     assert_response :success
     assert_equal 1, skill.reload.body.body.attachments.size, "la pièce déjà jointe est gardée"
     assert_includes skill.body.to_s, "Voir aussi."
@@ -226,19 +226,19 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
   # --- L'isolation, dans le sens hub → réseau --------------------------------
 
   test "l'écran réseau ne lit ni n'écrit le savoir d'un hub" do
-    du_hub = NovaSkill.create!(hub: @hub, title: "Tarifs de la pépinière", body: "<p>12 €.</p>")
+    of_the_hub = NovaSkill.create!(hub: @hub, title: "Tarifs de la pépinière", body: "<p>12 €.</p>")
     connecter_superadmin
 
     get "/api/v1/network/nova_skills"
-    assert_not_includes corps.dig("network_nova", "skills").map { |s| s["id"] }, du_hub.id
+    assert_not_includes corps.dig("network_nova", "skills").map { |s| s["id"] }, of_the_hub.id
 
-    patch "/api/v1/network/nova_skills/#{du_hub.id}", as: :json, headers: ecran, params: { nova_skill: { title: "Détourné" } }
+    patch "/api/v1/network/nova_skills/#{of_the_hub.id}", as: :json, headers: ecran, params: { nova_skill: { title: "Détourné" } }
     assert_response :not_found
-    delete "/api/v1/network/nova_skills/#{du_hub.id}", headers: ecran
+    delete "/api/v1/network/nova_skills/#{of_the_hub.id}", headers: ecran
     assert_response :not_found
-    get edit_network_nova_skill_path(du_hub, ancienne: 1)
+    get edit_network_nova_skill_path(of_the_hub, ancienne: 1)
     assert_response :not_found
-    assert_equal "Tarifs de la pépinière", du_hub.reload.title
+    assert_equal "Tarifs de la pépinière", of_the_hub.reload.title
   end
 
   test "un hub_id ou un kind glissés dans les paramètres ne fabriquent pas une ligne de hub" do
@@ -291,11 +291,11 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
   end
 
   test "le dépôt d'un hub ne se retire pas depuis le réseau" do
-    du_hub = NovaSkillRepo.create!(hub: @hub, repo_url: "https://github.com/wallonie/skills")
+    of_the_hub = NovaSkillRepo.create!(hub: @hub, repo_url: "https://github.com/wallonie/skills")
     connecter_superadmin
-    delete "/api/v1/network/nova_skill_repos/#{du_hub.id}", headers: ecran
+    delete "/api/v1/network/nova_skill_repos/#{of_the_hub.id}", headers: ecran
     assert_response :not_found
-    assert NovaSkillRepo.exists?(du_hub.id)
+    assert NovaSkillRepo.exists?(of_the_hub.id)
   end
 
   # --- L'entrée depuis l'accueil de /network ---------------------------------
@@ -328,9 +328,9 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
   test "l'adresse se range sans espaces autour : la valeur stockée est celle que le doublon compare" do
     repo = NovaSkillRepo.create!(hub: nil, repo_url: "  https://github.com/semisto/nova-skills \n")
     assert_equal "https://github.com/semisto/nova-skills", repo.reload.repo_url
-    doublon = NovaSkillRepo.new(hub: nil, repo_url: " https://github.com/semisto/nova-skills/ ")
-    assert_not doublon.valid?
-    assert_includes doublon.errors[:base], "Ce dépôt est déjà enregistré."
+    duplicate = NovaSkillRepo.new(hub: nil, repo_url: " https://github.com/semisto/nova-skills/ ")
+    assert_not duplicate.valid?
+    assert_includes duplicate.errors[:base], "Ce dépôt est déjà enregistré."
   end
 
   test "le même dépôt ne s'enregistre pas deux fois : « Ce dépôt est déjà enregistré. »" do
@@ -355,16 +355,16 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
 
   test "un fichier envoyé pour la session se joint au corps d'un savoir du réseau (sans hub dans la requête)" do
     connecter_superadmin
-    octets = "%PDF-1.4 savoir"
+    bytes = "%PDF-1.4 savoir"
     post "/api/v1/direct_uploads", as: :json, headers: ecran,
-         params: { filename: "guide.pdf", byte_size: octets.bytesize, checksum: Digest::MD5.base64digest(octets), content_type: "application/pdf" }
+         params: { filename: "guide.pdf", byte_size: bytes.bytesize, checksum: Digest::MD5.base64digest(bytes), content_type: "application/pdf" }
     assert_response :created, response.body
-    reservation = corps
-    put reservation["upload_url"], params: octets, headers: reservation["headers"]
+    booking = corps
+    put booking["upload_url"], params: bytes, headers: booking["headers"]
     assert_response :no_content
 
     post "/api/v1/network/nova_skills", as: :json, headers: ecran,
-         params: { title: "Avec pièce", body: %(<p>Voir.</p><action-text-attachment signed-id="#{reservation["signed_id"]}"></action-text-attachment>) }
+         params: { title: "Avec pièce", body: %(<p>Voir.</p><action-text-attachment signed-id="#{booking["signed_id"]}"></action-text-attachment>) }
     assert_response :created, response.body
     assert_equal 1, NovaSkill.find(corps.dig("nova_skill", "id")).body.body.attachments.size
   end

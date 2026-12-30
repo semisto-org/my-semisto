@@ -210,13 +210,13 @@ class AgendaItem < ApplicationRecord
     raise ArgumentError, PAUSE_NON_COUVRABLE if pause?
 
     garde_utilisateur!(user)
-    etait_courant = schedule_entry.current_agenda_item_id == id
+    was_current = schedule_entry.current_agenda_item_id == id
     transaction do
       # Une seule diffusion quand le curseur bouge aussi : `move_to_agenda_item!`
       # rejoue déjà la section entière pour tout le monde (D6).
-      skip_broadcast! if etait_courant
+      skip_broadcast! if was_current
       update!(covered_at: Time.current, covered_by: user)
-      schedule_entry.advance_to_next_uncovered!(user) if etait_courant
+      schedule_entry.advance_to_next_uncovered!(user) if was_current
     end
     self
   end
@@ -231,11 +231,11 @@ class AgendaItem < ApplicationRecord
     raise ArgumentError, "seule une pause se confirme" unless pause?
 
     garde_utilisateur!(user)
-    etait_courant = schedule_entry.current_agenda_item_id == id
+    was_current = schedule_entry.current_agenda_item_id == id
     transaction do
-      skip_broadcast! if etait_courant
+      skip_broadcast! if was_current
       update!(covered_at: Time.current, covered_by: user)
-      schedule_entry.advance_to_next_uncovered!(user) if etait_courant
+      schedule_entry.advance_to_next_uncovered!(user) if was_current
     end
     self
   end
@@ -259,15 +259,15 @@ class AgendaItem < ApplicationRecord
     garde_utilisateur!(user)
     raise NotOrganizer unless schedule_entry.organized_by?(user)
 
-    cible = schedule_entry.postpone_target(user)
-    raise AgendaProposal::NoNextMeeting, schedule_entry.meeting_type unless cible
+    target = schedule_entry.postpone_target(user)
+    raise AgendaProposal::NoNextMeeting, schedule_entry.meeting_type unless target
 
-    existante = postponed_proposal
-    return existante if existante
+    existing = postponed_proposal
+    return existing if existing
 
     Current.set(user: nil) do
       AgendaProposal.create!(
-        schedule_entry: cible, author: user, postponed_from: schedule_entry, postponed_at: Time.current,
+        schedule_entry: target, author: user, postponed_from: schedule_entry, postponed_at: Time.current,
         title: display_title.to_s.truncate(AgendaProposal::TITLE_MAX),
         description: description_text.presence&.truncate(AgendaProposal::DESCRIPTION_MAX)
       )

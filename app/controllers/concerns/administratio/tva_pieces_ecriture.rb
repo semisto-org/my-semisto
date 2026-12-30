@@ -20,46 +20,46 @@ module Administratio::TvaPiecesEcriture
 
   private
 
-  def appliquer_en_ligne(piece, field, brut)
+  def appliquer_en_ligne(record, field, raw)
     case field
-    when "contrepartie" then appliquer_contrepartie(piece, brut.to_s.squish)
-    when "vat_number"   then appliquer_numero_tva(piece, brut)
+    when "contrepartie" then appliquer_contrepartie(record, raw.to_s.squish)
+    when "vat_number"   then appliquer_numero_tva(record, raw)
     else super
     end
   end
 
-  def appliquer_contrepartie(piece, nom)
-    contact = nom.present? ? contact_nomme(nom) : nil
-    if piece.is_a?(Expense)
-      piece.update!(supplier_contact: contact, supplier: contact&.display_name || nom)
+  def appliquer_contrepartie(record, name)
+    contact = name.present? ? contact_nomme(name) : nil
+    if record.is_a?(Expense)
+      record.update!(supplier_contact: contact, supplier: contact&.display_name || name)
     else
-      contact ||= current_hub.contacts.create!(kind: "organisation", organisation_name: nom) if nom.present?
-      piece.update!(contact: contact)
+      contact ||= current_hub.contacts.create!(kind: "organisation", organisation_name: name) if name.present?
+      record.update!(contact: contact)
     end
   end
 
   # Le contact dont le nom affiché est exactement la saisie (casse et espaces mis
   # à part) : organisation d'abord, puis personne.
-  def contact_nomme(nom)
-    cle = nom.downcase
-    current_hub.contacts.where("LOWER(TRIM(organisation_name)) = ?", cle).order(:id).first ||
-      current_hub.contacts.where("LOWER(TRIM(CONCAT_WS(' ', first_name, last_name))) = ?", cle).order(:id).first
+  def contact_nomme(name)
+    key = name.downcase
+    current_hub.contacts.where("LOWER(TRIM(organisation_name)) = ?", key).order(:id).first ||
+      current_hub.contacts.where("LOWER(TRIM(CONCAT_WS(' ', first_name, last_name))) = ?", key).order(:id).first
   end
 
-  def appliquer_numero_tva(piece, brut)
-    numero = NumeroTva.normalize(brut)
-    return refuser(piece, "vat_number", :invalid) if numero && !NumeroTva.valid?(numero)
-    contact = piece.is_a?(Expense) ? piece.supplier_contact : piece.contact
-    if contact.nil? && piece.is_a?(Expense) && piece.supplier.present?
-      contact = current_hub.contacts.create!(kind: "organisation", organisation_name: piece.supplier.squish)
-      piece.update!(supplier_contact: contact)
+  def appliquer_numero_tva(record, raw)
+    number = NumeroTva.normalize(raw)
+    return refuser(record, "vat_number", :invalid) if number && !NumeroTva.valid?(number)
+    contact = record.is_a?(Expense) ? record.supplier_contact : record.contact
+    if contact.nil? && record.is_a?(Expense) && record.supplier.present?
+      contact = current_hub.contacts.create!(kind: "organisation", organisation_name: record.supplier.squish)
+      record.update!(supplier_contact: contact)
     end
-    return refuser(piece, "vat_number", :contrepartie_requise) unless contact
-    contact.update!(vat_number: numero)
+    return refuser(record, "vat_number", :contrepartie_requise) unless contact
+    contact.update!(vat_number: number)
   end
 
-  def refuser(piece, field, cle)
-    piece.errors.add(field.to_sym, I18n.t("administratio.tva.pieces.erreurs.#{cle}"))
-    raise ActiveRecord::RecordInvalid, piece
+  def refuser(record, field, key)
+    record.errors.add(field.to_sym, I18n.t("administratio.tva.pieces.erreurs.#{key}"))
+    raise ActiveRecord::RecordInvalid, record
   end
 end

@@ -39,11 +39,11 @@ class MeetingTranscriptTest < ActiveSupport::TestCase
   end
 
   test "les horodatages voyagent quand la source en a, et manquent sans mentir quand elle n'en a pas" do
-    avec = MeetingTranscript.parse([ { "speaker" => "A", "text" => "bonjour", "start" => 1.5, "end" => 3.0 } ])
-    assert_equal 1.5, avec.first["start"]
+    with = MeetingTranscript.parse([ { "speaker" => "A", "text" => "bonjour", "start" => 1.5, "end" => 3.0 } ])
+    assert_equal 1.5, with.first["start"]
 
-    sans = MeetingTranscript.parse(macwhisper)
-    assert_not sans.first.key?("start")
+    without = MeetingTranscript.parse(macwhisper)
+    assert_not without.first.key?("start")
   end
 
   test "un tableau enveloppé dans un objet passe aussi — les exports en font parfois autant" do
@@ -124,10 +124,10 @@ class MeetingTranscriptTest < ActiveSupport::TestCase
     transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: macwhisper)
     transcript.speakers.find_by(label: "Michael").attribuer!(@deux.id)
 
-    lignes = transcript.reload.resolved_lines
-    assert_equal @deux.display_name, lignes.first["speaker_name"]
-    assert_equal "Mohammad", lignes.second["speaker_name"], "une voix non attribuée garde son étiquette"
-    assert_equal @deux.id, lignes.first["user_id"]
+    rows = transcript.reload.resolved_lines
+    assert_equal @deux.display_name, rows.first["speaker_name"]
+    assert_equal "Mohammad", rows.second["speaker_name"], "une voix non attribuée garde son étiquette"
+    assert_equal @deux.id, rows.first["user_id"]
   end
 
   # #1110 (ISC-1020) — la présence DISTINGUE, elle ne RETIRE plus. La règle et
@@ -172,7 +172,7 @@ class MeetingTranscriptTest < ActiveSupport::TestCase
   private
 
   def deposer_audio
-    fichier = Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/voice-note.webm"), "audio/webm")
-    MeetingTranscript.deposer_audio!(entry: @entry, by: @un, fichier: fichier)
+    file = Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/voice-note.webm"), "audio/webm")
+    MeetingTranscript.deposer_audio!(entry: @entry, by: @un, fichier: file)
   end
 end

@@ -66,9 +66,9 @@ class FinancioCalculsTest < ActionDispatch::IntegrationTest
   test "Trésorerie : les charges courantes montrent les six mois qui font la moyenne, et disent ce qu'elles contiennent" do
     cell = finances("treasury").dig("projection", "rows").find { _1["key"] == "running" }["cells"].first
     assert cell["calcul"], "la case des charges courantes doit se détailler"
-    texte = cell["calcul"].to_json
-    assert_match(/÷ 6 mois/, texte)
-    assert_match(/freelances/, texte)
+    text = cell["calcul"].to_json
+    assert_match(/÷ 6 mois/, text)
+    assert_match(/freelances/, text)
     shown = cell["value"].delete("−").strip
     assert cell.dig("calcul", "result", "value").end_with?(shown), "le détail doit retomber sur #{shown}"
   end

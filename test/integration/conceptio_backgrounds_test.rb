@@ -54,20 +54,20 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to project_conception_editor_path(@design)
 
-    fond = concept.backgrounds.last
-    assert_equal "vue drone automne", fond.name, "le nom se pré-remplit du fichier, sans son extension"
-    assert fond.image.attached?
-    assert_equal fond.id, concept.default_background_id, "le premier fond devient le défaut"
+    background = concept.backgrounds.last
+    assert_equal "vue drone automne", background.name, "le nom se pré-remplit du fichier, sans son extension"
+    assert background.image.attached?
+    assert_equal background.id, concept.default_background_id, "le premier fond devient le défaut"
   end
 
   test "un second téléversement s'ajoute sans toucher au premier ni au défaut" do
     upload!("automne.jpg")
-    premier = concept.default_background_id
+    first = concept.default_background_id
 
     assert_difference -> { concept.backgrounds.count }, 1 do
       upload!("ete.jpg")
     end
-    assert_equal premier, concept.default_background_id, "ajouter ne redéfinit jamais le défaut tout seul"
+    assert_equal first, concept.default_background_id, "ajouter ne redéfinit jamais le défaut tout seul"
   end
 
   test "un formulaire vide le dit au lieu de créer un fond sans image" do
@@ -190,25 +190,25 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
   # ── ISC-1375 : la pose ──────────────────────────────────────────────────
   test "poser un fond rend un JSON et le transform suit, sans toucher à la scène" do
     a, = deux_fonds!
-    avant = [ concept.width_m, concept.height_m, concept.calibration ]
+    before = [ concept.width_m, concept.height_m, concept.calibration ]
 
     patch conception_background_path(a),
           params: { pose: { scale: 0.5, dx: 0.25, dy: -0.1, rotation: 90 } }.to_json,
           headers: { "CONTENT_TYPE" => "application/json" }
 
     assert_response :ok
-    corps = JSON.parse(response.body)
-    assert_in_delta 0.5, corps.dig("pose", "scale"), 0.0001
-    assert_in_delta 0.25, corps.dig("pose", "dx"), 0.0001
-    assert_in_delta 90.0, corps["rotation"], 0.0001
-    assert_includes corps["transform"], "translate(400.0 -90.0)"
+    body = JSON.parse(response.body)
+    assert_in_delta 0.5, body.dig("pose", "scale"), 0.0001
+    assert_in_delta 0.25, body.dig("pose", "dx"), 0.0001
+    assert_in_delta 90.0, body["rotation"], 0.0001
+    assert_includes body["transform"], "translate(400.0 -90.0)"
 
-    assert_equal avant, [ concept.width_m, concept.height_m, concept.calibration ],
+    assert_equal before, [ concept.width_m, concept.height_m, concept.calibration ],
                  "poser le fond ne recalcule RIEN de la scène : les plants ne bougent pas"
 
     get project_conception_editor_path(@design)
-    assert_select '[data-testid="background-image"]' do |elements|
-      assert_equal a.reload.svg_transform, elements.first["transform"]
+    assert_select '[data-testid="background-image"]' do |items|
+      assert_equal a.reload.svg_transform, items.first["transform"]
     end
   end
 
@@ -280,17 +280,17 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
         headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :success
 
-    fonds = JSON.parse(response.body).dig("recording", "concept", "backgrounds")
-    assert_equal [ a.id, b.id ], fonds.map { |f| f["id"] }
-    assert_equal [ "Drone automne 2025", "Drone été 2026" ], fonds.map { |f| f["name"] }
-    assert_equal [ true, false ], fonds.map { |f| f["default"] }
-    assert_in_delta 0.8, fonds.first.dig("pose", "scale"), 0.0001
-    assert_in_delta 12.0, fonds.first.dig("pose", "rotation"), 0.0001
+    backgrounds = JSON.parse(response.body).dig("recording", "concept", "backgrounds")
+    assert_equal [ a.id, b.id ], backgrounds.map { |f| f["id"] }
+    assert_equal [ "Drone automne 2025", "Drone été 2026" ], backgrounds.map { |f| f["name"] }
+    assert_equal [ true, false ], backgrounds.map { |f| f["default"] }
+    assert_in_delta 0.8, backgrounds.first.dig("pose", "scale"), 0.0001
+    assert_in_delta 12.0, backgrounds.first.dig("pose", "rotation"), 0.0001
     # `source(:display)` : la variante allégée quand le fichier est analysable,
     # l'original sinon (le repli documenté — un JPEG tronqué ne doit pas rendre
     # un 500). La fixture d'ici n'est pas une vraie image : on vérifie donc que
     # l'URL est bien une URL ActiveStorage, et le banc d'orientation prouve la
     # variante sur une vraie ortho.
-    assert_match %r{\A/rails/active_storage/}, fonds.first["display_url"]
+    assert_match %r{\A/rails/active_storage/}, backgrounds.first["display_url"]
   end
 end

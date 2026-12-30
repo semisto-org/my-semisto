@@ -152,8 +152,8 @@ class AcademyMailer < ApplicationMailer
     @installment = installment
     @days = Academio::InstallmentDebits::ALERT_AFTER_DAYS
     @name = @participant.contact&.nom_civil.to_s
-    chemin = @participant.recording && LienV2.page_de_session(@participant.recording)
-    @url = chemin && root_url.chomp("/") + LienV2::BASE + chemin
+    path = @participant.recording && LienV2.page_de_session(@participant.recording)
+    @url = path && root_url.chomp("/") + LienV2::BASE + path
     mail(to: ACADEMY_INBOX,
          subject: t("echeancier.mail.alert.subject", days: @days, name: @name, activity: @activity.name))
   end

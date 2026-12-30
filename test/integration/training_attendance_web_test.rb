@@ -87,9 +87,9 @@ class TrainingAttendanceWebTest < ActionDispatch::IntegrationTest
   # ISC-838 — la garde n'est pas le grant mais l'appartenance au PROJET : un
   # membre du projet SANS grant saisit les présences ; un non-membre reçoit 404.
   test "a project member without the academio grant may open and toggle the matrix" do
-    membre = users(:two)
-    @activity.project_memberships.create!(user: membre)
-    sign_in_as membre
+    member = users(:two)
+    @activity.project_memberships.create!(user: member)
+    sign_in_as member
     post switch_hub_path(@hub)
 
     get participant_list_attendance_path(@list)
@@ -99,7 +99,7 @@ class TrainingAttendanceWebTest < ActionDispatch::IntegrationTest
       post toggle_participant_list_attendance_path(@list),
            params: { schedule_entry_recording_id: @session1.id, participant_recording_id: @bob.id }
     end
-    assert_nil InterfaceGrant.find_by(user: membre, interface: "academio", hub: @hub),
+    assert_nil InterfaceGrant.find_by(user: member, interface: "academio", hub: @hub),
                "la bascule a réussi sans aucun grant `academio`"
   end
 
@@ -137,10 +137,10 @@ class TrainingAttendanceWebTest < ActionDispatch::IntegrationTest
   # Un outil `participant_list` posé sur un CERCLE n'est pas une formation : il
   # garde exactement l'écran qu'il avait, sans sous-page Présences.
   test "a participant_list on a non-academy project has no attendance sub-page" do
-    cercle = Project.create!(hub: @hub, name: "Cercle jardinage", kind: "circle", creator: @user)
-    cercle.project_memberships.create!(user: @user)
-    liste = cercle.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    get participant_list_attendance_path(liste)
+    circle = Project.create!(hub: @hub, name: "Cercle jardinage", kind: "circle", creator: @user)
+    circle.project_memberships.create!(user: @user)
+    list = circle.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    get participant_list_attendance_path(list)
     assert_response :not_found
   end
 

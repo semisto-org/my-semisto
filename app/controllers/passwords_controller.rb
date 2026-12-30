@@ -72,8 +72,8 @@ class PasswordsController < ApplicationController
       @user = Member.find_by_password_reset_token(params[:token])
       return if @user&.signs_in_on_its_own?
 
-      @user, etat = User.resolve_invitation_token(params[:token])
-      case etat
+      @user, state = User.resolve_invitation_token(params[:token])
+      case state
       when :valid then @activation = true # l'écran accueille au lieu de « modifier »
       when :expired then render :expired
       when :used then redirect_to new_session_path, notice: t("flash.passwords.already_active")

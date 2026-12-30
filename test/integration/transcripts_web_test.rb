@@ -54,12 +54,12 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le même JSON déposé en FICHIER passe par la même porte (formulaire multipart)" do
-    fichier = Tempfile.new([ "transcript", ".json" ])
-    fichier.write(macwhisper.to_json)
-    fichier.rewind
+    file = Tempfile.new([ "transcript", ".json" ])
+    file.write(macwhisper.to_json)
+    file.rewind
     connecter(@lecteur)
     post schedule_entry_transcript_path(@recording), params: {
-      transcript_file: Rack::Test::UploadedFile.new(fichier.path, "application/json")
+      transcript_file: Rack::Test::UploadedFile.new(file.path, "application/json")
     }
 
     assert_redirected_to schedule_entry_path(@recording)
@@ -87,21 +87,21 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
   # secret ») ; ce qu'on garde ici, c'est qu'il ne s'y DÉPOSE rien. Le refus vient
   # du modèle (`MeetingTranscript` inclut `ProjectWriteGuarded`), pas de l'écran.
   test "hors d'accès, on ne dépose rien — même si l'événement se lit" do
-    ferme, cachee = ecrire_en_tant_que(@orga) do
-      projet = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
+    closed, hidden = ecrire_en_tant_que(@orga) do
+      project = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
                                creator: @orga, access: "invite_only")
-      projet.project_memberships.find_or_create_by!(user: @orga)
-      schedule = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-      [ projet, Recording.compose!(bucket: projet, creator: @orga, parent: schedule,
+      project.project_memberships.find_or_create_by!(user: @orga)
+      schedule = project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
+      [ project, Recording.compose!(bucket: project, creator: @orga, parent: schedule,
         recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Bureau") ]
     end
 
     connecter(@lecteur)
     assert_no_difference -> { MeetingTranscript.count } do
-      post schedule_entry_transcript_path(cachee), params: { transcript_json: macwhisper.to_json }
+      post schedule_entry_transcript_path(hidden), params: { transcript_json: macwhisper.to_json }
     end
     assert_response :forbidden
-    assert_not ferme.writable_by?(@lecteur)
+    assert_not closed.writable_by?(@lecteur)
   end
 
   # ── Les modales (D14) ───────────────────────────────────────────────────────
@@ -115,11 +115,11 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
     get audio_file_schedule_entry_transcript_path(@recording)
     assert_response :redirect
 
-    autre_hub = hubs(:catalunya)
-    intrus = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
-    Membership.find_or_create_by!(user: intrus, hub: autre_hub) { |m| m.role = "admin" }
-    sign_in_as intrus
-    post switch_hub_path(autre_hub)
+    other_hub = hubs(:catalunya)
+    intruder = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
+    Membership.find_or_create_by!(user: intruder, hub: other_hub) { |m| m.role = "admin" }
+    sign_in_as intruder
+    post switch_hub_path(other_hub)
     get audio_file_schedule_entry_transcript_path(@recording)
     assert_response :not_found
   end
@@ -129,20 +129,20 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
   test "attribuer UNE seule voix persiste, et rend le compteur rédigé" do
     transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @orga, contenu: macwhisper)
     transcript.update!(source: "server")
-    voix = transcript.speakers.first
+    voice = transcript.speakers.first
 
     connecter(@lecteur)
     patch voices_schedule_entry_transcript_path(@recording),
-          params: { voices: { voix.id.to_s => @orga.id } }, as: :json
+          params: { voices: { voice.id.to_s => @orga.id } }, as: :json
 
     assert_response :success
-    corps = JSON.parse(response.body)
-    assert_equal 1, corps["attributed"]
-    assert_equal 2, corps["total"]
-    assert_equal "1 voix sur 2 attribuée", corps["counter"]
-    assert_equal [ { "id" => voix.id, "label" => "speaker_0", "name" => @orga.display_name,
-                     "attributed" => true, "recognized" => false } ], corps["voices"]
-    assert_equal @orga.id, voix.reload.user_id
+    body = JSON.parse(response.body)
+    assert_equal 1, body["attributed"]
+    assert_equal 2, body["total"]
+    assert_equal "1 voix sur 2 attribuée", body["counter"]
+    assert_equal [ { "id" => voice.id, "label" => "speaker_0", "name" => @orga.display_name,
+                     "attributed" => true, "recognized" => false } ], body["voices"]
+    assert_equal @orga.id, voice.reload.user_id
     assert_nil transcript.speakers.second.user_id
   end
 
@@ -150,12 +150,12 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
     transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @orga, contenu: macwhisper)
     transcript.update!(source: "server")
     transcript.speakers.first.update!(embedding: [ 1.0, 0.2, 0.1, 0.0 ])
-    voix = transcript.speakers.to_a
+    voice = transcript.speakers.to_a
 
     connecter(@lecteur)
     assert_difference -> { VoicePrint.where(hub: @hub).count }, 1 do
       patch voices_schedule_entry_transcript_path(@recording),
-            params: { voices: { voix.first.id.to_s => @orga.id, voix.second.id.to_s => @lecteur.id } }
+            params: { voices: { voice.first.id.to_s => @orga.id, voice.second.id.to_s => @lecteur.id } }
     end
 
     assert_redirected_to voices_schedule_entry_transcript_path(@recording)
@@ -166,11 +166,11 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
 
   test "attribuer une voix à quelqu'un hors du hub est refusé, nommément" do
     transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @orga, contenu: macwhisper)
-    intrus = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
+    intruder = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
 
     connecter(@lecteur)
     patch voices_schedule_entry_transcript_path(@recording),
-          params: { voices: { transcript.speakers.first.id.to_s => intrus.id } }
+          params: { voices: { transcript.speakers.first.id.to_s => intruder.id } }
 
     assert_redirected_to schedule_entry_path(@recording)
     assert_equal I18n.t("meeting_transcript.erreur_participant"), flash[:alert]
@@ -185,10 +185,10 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
     get download_schedule_entry_transcript_path(@recording)
 
     assert_response :success
-    lignes = JSON.parse(response.body)
-    assert_equal 2, lignes.size
-    assert_equal @orga.display_name, lignes.first["speaker_name"]
-    assert_equal "On attaque la parcelle sud.", lignes.first["text"]
+    rows = JSON.parse(response.body)
+    assert_equal 2, rows.size
+    assert_equal @orga.display_name, rows.first["speaker_name"]
+    assert_equal "On attaque la parcelle sud.", rows.first["text"]
   end
 
   private

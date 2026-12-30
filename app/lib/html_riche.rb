@@ -9,8 +9,8 @@
 module HtmlRiche
   module_function
 
-  def assaini(riche)
-    html = riche.respond_to?(:body) ? riche.body&.to_html : riche
+  def assaini(rich)
+    html = rich.respond_to?(:body) ? rich.body&.to_html : rich
     return "" if html.blank?
 
     criblage.sanitize(html.to_s, tags: liste.sanitizer_allowed_tags, attributes: liste.sanitizer_allowed_attributes).to_s.strip

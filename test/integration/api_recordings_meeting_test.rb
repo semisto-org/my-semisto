@@ -104,8 +104,8 @@ class ApiRecordingsMeetingTest < ActionDispatch::IntegrationTest
   end
 
   test "un meeting_type_id d'un AUTRE hub ne pose rien — l'isolation tient par l'API" do
-    intrus = hubs(:catalunya).meeting_types.create!(name: "Semisto Day")
-    patch "/api/v1/recordings/#{@recording.id}", params: { meeting_type_id: intrus.id },
+    intruder = hubs(:catalunya).meeting_types.create!(name: "Semisto Day")
+    patch "/api/v1/recordings/#{@recording.id}", params: { meeting_type_id: intruder.id },
           headers: auth(@organisateur)
     assert_response :success
     assert_nil @entry.reload.meeting_type_id
@@ -138,10 +138,10 @@ class ApiRecordingsMeetingTest < ActionDispatch::IntegrationTest
   end
 
   test "sans organisateur désigné, un tiers qui a accès mais n'a pas créé reçoit 403 organizers_only" do
-    tiers = User.create!(email_address: "tiers-api@example.com", password: "password", full_name: "Tiers")
-    @hub.memberships.create!(user: tiers, role: "member")
+    third_party = User.create!(email_address: "tiers-api@example.com", password: "password", full_name: "Tiers")
+    @hub.memberships.create!(user: third_party, role: "member")
 
-    post "/api/v1/recordings/#{orpheline.id}/meeting_held", headers: auth(tiers)
+    post "/api/v1/recordings/#{orpheline.id}/meeting_held", headers: auth(third_party)
     assert_response :forbidden
     assert_equal "organizers_only", JSON.parse(response.body).dig("error", "code")
     assert_nil orpheline.recordable.reload.meeting_started_at
@@ -162,22 +162,22 @@ class ApiRecordingsMeetingTest < ActionDispatch::IntegrationTest
   end
 
   test "sans organisateur désigné, un admin du hub démarre — et le compte rendu suit la même notion" do
-    a_venir = Recording.compose!(bucket: @project, creator: @participant, parent: @schedule,
+    upcoming = Recording.compose!(bucket: @project, creator: @participant, parent: @schedule,
                                  recordable: ScheduleEntry.new(starts_at: 2.days.from_now),
                                  title: "Point d'équipe")
 
-    post "/api/v1/recordings/#{a_venir.id}/meeting_start", headers: auth(@organisateur) # admin du hub
+    post "/api/v1/recordings/#{upcoming.id}/meeting_start", headers: auth(@organisateur) # admin du hub
     assert_response :success
 
     # `POST /recordings/{id}/minutes` gardait la règle EN DOUBLE ; elle appelle
     # désormais le même prédicat que le reste (#1010).
-    post "/api/v1/recordings/#{a_venir.id}/minutes", headers: auth(@organisateur)
+    post "/api/v1/recordings/#{upcoming.id}/minutes", headers: auth(@organisateur)
     assert_response :conflict, "la réunion n'est pas terminée — un refus d'ÉTAT, pas de personne"
     assert_equal "meeting_wrong_state", JSON.parse(response.body).dig("error", "code")
 
-    post "/api/v1/recordings/#{a_venir.id}/meeting_end", headers: auth(@organisateur)
+    post "/api/v1/recordings/#{upcoming.id}/meeting_end", headers: auth(@organisateur)
     assert_response :success
-    post "/api/v1/recordings/#{a_venir.id}/minutes", headers: auth(@participant) # le créateur
+    post "/api/v1/recordings/#{upcoming.id}/minutes", headers: auth(@participant) # le créateur
     assert_response :accepted
   end
 
@@ -233,7 +233,7 @@ class ApiRecordingsMeetingTest < ActionDispatch::IntegrationTest
 
   test "reprendre une réunion terminée trop tôt : elle redevient en cours, le démarrage reste" do
     @entry.start_meeting!(@organisateur)
-    debut = @entry.reload.meeting_started_at
+    start = @entry.reload.meeting_started_at
     @entry.end_meeting!(@organisateur)
 
     post "/api/v1/recordings/#{@recording.id}/meeting_resume", headers: auth(@participant)
@@ -245,7 +245,7 @@ class ApiRecordingsMeetingTest < ActionDispatch::IntegrationTest
     assert_response :success
     @entry.reload
     assert @entry.meeting_running?
-    assert_equal debut.to_i, @entry.meeting_started_at.to_i
+    assert_equal start.to_i, @entry.meeting_started_at.to_i
 
     post "/api/v1/recordings/#{@recording.id}/meeting_resume", headers: auth(admin)
     assert_response :unprocessable_content

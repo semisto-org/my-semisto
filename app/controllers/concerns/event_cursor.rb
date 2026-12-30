@@ -39,13 +39,13 @@ module EventCursor
   def next_event_cursor(events, limit)
     return nil if events.size < limit
 
-    dernier = events.last
-    return nil unless dernier
+    last = events.last
+    return nil unless last
 
-    { at: dernier.created_at.iso8601(6), id: dernier.id,
+    { at: last.created_at.iso8601(6), id: last.id,
       # Le jour de la frontière : la tranche suivante s'en sert pour ne PAS
       # réafficher l'étiquette d'une journée coupée en deux (AC 4).
-      day: dernier.created_at.to_date.iso8601 }
+      day: last.created_at.to_date.iso8601 }
   end
 
   # Les paramètres à repasser au cadre suivant : le curseur ET tous les filtres.

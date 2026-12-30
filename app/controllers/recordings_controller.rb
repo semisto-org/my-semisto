@@ -84,10 +84,10 @@ class RecordingsController < ApplicationController
       list = openable_recordings.where(recordable_type: Recording::TODO_CONTAINER_TYPES)
                                .find(params[:destination_parent_id])
       recording.move_to_list!(list, actor: Current.user)
-      retour = params[:retour] == "todoset" && source_set&.recordable_type == "Todoset" &&
+      back = params[:retour] == "todoset" && source_set&.recordable_type == "Todoset" &&
                todoset_return_path(source_set, q: params[:q].presence, display: params[:display].presence,
                                         completed: params[:completed].presence)
-      redirect_to retour || recording_destination(recording),
+      redirect_to back || recording_destination(recording),
                   notice: t("flash.recordings.moved", target: list.title)
       return
     end
@@ -100,10 +100,10 @@ class RecordingsController < ApplicationController
     # « retour » ramènerait sur l'écran To-dos du mauvais projet.
     source_set = recording.parent
     recording.move_to_project!(target, actor: Current.user)
-    retour = params[:retour] == "todoset" && source_set&.recordable_type == "Todoset" &&
+    back = params[:retour] == "todoset" && source_set&.recordable_type == "Todoset" &&
              todoset_return_path(source_set, q: params[:q].presence, display: params[:display].presence,
                                       completed: params[:completed].presence)
-    redirect_to retour || recording_destination(recording),
+    redirect_to back || recording_destination(recording),
                 notice: t("flash.recordings.moved", target: target.name)
   end
 
@@ -256,12 +256,12 @@ class RecordingsController < ApplicationController
   # (`visible_recording!`), jamais en chemin : un chemin soumis serait une
   # redirection ouverte.
   def timesheet_return_path
-    evenement = begin
+    event = begin
       params[:evenement].presence && visible_recording!("ScheduleEntry", params[:evenement])
     rescue ActiveRecord::RecordNotFound
       nil
     end
-    return schedule_entry_path(evenement) if evenement
+    return schedule_entry_path(event) if event
 
     my_timesheets_path(params.permit(:from, :to, :preset).to_h.compact_blank)
   end
@@ -275,14 +275,14 @@ class RecordingsController < ApplicationController
     return unless recording&.recordable_type&.start_with?("Playbook")
 
     hub = recording.bucket.hub
-    permis = if action_name == "restore"
+    allowed = if action_name == "restore"
       Playbook.gestionnaire?(Current.user, hub)
     elsif recording.recordable_type == "PlaybookPage"
       recording.recordable.editable_by?(Current.user)
     else
       Playbook.gestionnaire?(Current.user, hub)
     end
-    head :forbidden unless permis
+    head :forbidden unless allowed
   end
 
   def playbook_trash_return_path(recording)

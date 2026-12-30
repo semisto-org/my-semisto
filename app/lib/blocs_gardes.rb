@@ -31,7 +31,7 @@ module BlocsGardes
   }.freeze
 
   # Le bloc est-il dans un bloc refusé (donc gardé tel quel avec lui) ?
-  def self.dans_un_bloc?(noeud) = noeud.ancestors.any? { |a| a.element? && EditeurRiche::REFUSEES.include?(a.name) }
+  def self.dans_un_bloc?(node) = node.ancestors.any? { |a| a.element? && EditeurRiche::REFUSEES.include?(a.name) }
 
   # Les blocs refusés de premier niveau d'un fragment (sans ceux qu'ils contiennent).
   def self.exterieurs(fragment)
@@ -46,31 +46,31 @@ module BlocsGardes
     source = rich_text&.body&.to_html.to_s
     return {} unless source.match?(motif)
 
-    exterieurs(Nokogiri::HTML5.fragment(source)).each_with_object(Hash.new { |h, k| h[k] = [] }) do |noeud, blocs|
-      html = noeud.to_html
-      blocs[cle_de(html)] << html
+    exterieurs(Nokogiri::HTML5.fragment(source)).each_with_object(Hash.new { |h, k| h[k] = [] }) do |node, blocks|
+      html = node.to_html
+      blocks[cle_de(html)] << html
     end.to_h
   end
 
   # Remplace chaque bloc refusé de premier niveau par son jeton (le fragment est modifié).
   def self.jetonner(fragment)
-    exterieurs(fragment).each do |noeud|
-      jeton = fragment.document.create_element(TAG, "cle" => cle_de(noeud.to_html), "genre" => GENRES.fetch(noeud.name))
-      noeud.replace(jeton)
+    exterieurs(fragment).each do |node|
+      token = fragment.document.create_element(TAG, "cle" => cle_de(node.to_html), "genre" => GENRES.fetch(node.name))
+      node.replace(token)
     end
     fragment
   end
 
   # La réserve des exemplaires que le retour du client peut reprendre : une copie de
   # l'inventaire, que `retirer_bruts` puis `restituer` entament à tour de rôle.
-  def self.reserve(blocs) = (blocs || {}).transform_values(&:dup)
+  def self.reserve(blocks) = (blocks || {}).transform_values(&:dup)
 
   # L'union de plusieurs inventaires (une série et son occurrence : même famille) : pour
   # chaque clé, le plus grand nombre d'exemplaires d'UN des corps, jamais la somme (la
   # somme laisserait dupliquer un bloc que les deux portent).
-  def self.reunir(*inventaires)
-    inventaires.compact.each_with_object({}) do |inventaire, tous|
-      inventaire.each { |cle, htmls| tous[cle] = htmls if htmls.size > (tous[cle]&.size || 0) }
+  def self.reunir(*inventories)
+    inventories.compact.each_with_object({}) do |inventory, all|
+      inventory.each { |key, htmls| all[key] = htmls if htmls.size > (all[key]&.size || 0) }
     end
   end
 
@@ -80,9 +80,9 @@ module BlocsGardes
   # blocs d'un autre espace de noms (`<svg><iframe>`, `<math>`) sont vus par `css` comme
   # les autres.
   def self.retirer_bruts(fragment, reserve = {})
-    exterieurs(fragment).each do |noeud|
-      html = reserve[cle_de(noeud.to_html)]&.shift
-      html ? noeud.replace(Nokogiri::HTML5.fragment(html)) : noeud.remove
+    exterieurs(fragment).each do |node|
+      html = reserve[cle_de(node.to_html)]&.shift
+      html ? node.replace(Nokogiri::HTML5.fragment(html)) : node.remove
     end
     fragment
   end
@@ -91,9 +91,9 @@ module BlocsGardes
   # leur nœud d'origine, les autres (inconnu, falsifié, d'un autre enregistrement, ou dont
   # l'exemplaire a déjà servi) sont retirés. `reserve` : la même que `retirer_bruts`.
   def self.restituer(fragment, reserve)
-    fragment.css(TAG).each do |jeton|
-      html = reserve[jeton["cle"].to_s]&.shift
-      html ? jeton.replace(Nokogiri::HTML5.fragment(html)) : jeton.remove
+    fragment.css(TAG).each do |token|
+      html = reserve[token["cle"].to_s]&.shift
+      html ? token.replace(Nokogiri::HTML5.fragment(html)) : token.remove
     end
     fragment
   end

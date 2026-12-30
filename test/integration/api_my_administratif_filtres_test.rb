@@ -5,7 +5,7 @@ require "test_helper"
 class ApiMyAdministratifFiltresTest < ActionDispatch::IntegrationTest
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
-  def chemin(liste) = "/api/v1/my/administration/filters/#{liste}"
+  def chemin(list) = "/api/v1/my/administration/filters/#{list}"
 
   setup do
     @user = users(:one)
@@ -64,9 +64,9 @@ class ApiMyAdministratifFiltresTest < ActionDispatch::IntegrationTest
 
   test "la mémoire est celle du hub courant : un autre hub ne la voit pas" do
     put chemin("expenses"), params: { filtres: { q: "terreau" } }, as: :json, headers: MEME_ORIGINE
-    autre = hubs(:catalunya)
-    InterfaceGrant.create!(user: @user, interface: "administratio", hub: autre)
-    post switch_hub_path(autre)
+    other = hubs(:catalunya)
+    InterfaceGrant.create!(user: @user, interface: "administratio", hub: other)
+    post switch_hub_path(other)
     get chemin("expenses")
     assert_equal({}, response.parsed_body["filtres"])
   end

@@ -78,21 +78,21 @@ class SemosOutletScreen
   end
 
   # Un bon, comme `my_semisto/semos_outlets/_redemptions` le montre.
-  def self.voucher_json(bon)
+  def self.voucher_json(voucher)
     {
-      code: bon.code,
-      title: bon.title,
-      quantity: bon.quantity,
-      pole: bon.outlet.pole.label,
-      outlet_id: bon.outlet_id,
-      created_on: bon.created_at.to_date,
-      date_text: I18n.l(bon.created_at.to_date, format: "%-d %B %Y"),
-      amount_cents: bon.amount_cents,
-      status: bon.status,
-      status_label: I18n.t("my_semisto.semos_outlets.statuses.#{bon.status}"),
-      promo_codes: bon.promo_codes.sort_by(&:id).map do |promo|
+      code: voucher.code,
+      title: voucher.title,
+      quantity: voucher.quantity,
+      pole: voucher.outlet.pole.label,
+      outlet_id: voucher.outlet_id,
+      created_on: voucher.created_at.to_date,
+      date_text: I18n.l(voucher.created_at.to_date, format: "%-d %B %Y"),
+      amount_cents: voucher.amount_cents,
+      status: voucher.status,
+      status_label: I18n.t("my_semisto.semos_outlets.statuses.#{voucher.status}"),
+      promo_codes: voucher.promo_codes.sort_by(&:id).map do |promo|
         { code: promo.code, used: promo.uses_count.positive?,
-          label: I18n.t("my_semisto.semos_outlets.promo_code", activity: bon.outlet.training_type&.name, amount: euros(promo.amount_cents)) }
+          label: I18n.t("my_semisto.semos_outlets.promo_code", activity: voucher.outlet.training_type&.name, amount: euros(promo.amount_cents)) }
       end
     }
   end

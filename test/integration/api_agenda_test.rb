@@ -30,9 +30,9 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["agenda"]
   end
 
-  def evenement(titre, jour: @lundi + 2, participant: nil, organisateur: nil, projet: @projet, parent: @agenda, **attrs)
+  def evenement(title, jour: @lundi + 2, participant: nil, organisateur: nil, projet: @projet, parent: @agenda, **attrs)
     entry = ScheduleEntry.new(starts_at: jour.in_time_zone.change(hour: 10), ends_at: jour.in_time_zone.change(hour: 12), **attrs)
-    r = Recording.compose!(bucket: projet, creator: @moi, parent: parent, title: titre, recordable: entry)
+    r = Recording.compose!(bucket: projet, creator: @moi, parent: parent, title: title, recordable: entry)
     entry.schedule_entry_participants.create!(user: participant) if participant
     entry.organizers << organisateur if organisateur
     r
@@ -43,58 +43,58 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     evenement("Trop tôt", jour: @lundi - 3)
     evenement("Trop tard", jour: @lundi + 9)
 
-    corps = lire
-    assert_equal [ "Taille des fruitiers" ], corps["evenements"].map { _1["title"] }
-    e = corps["evenements"].first
+    body = lire
+    assert_equal [ "Taille des fruitiers" ], body["evenements"].map { _1["title"] }
+    e = body["evenements"].first
     assert_equal @hub.id, e["hub_id"]
     assert_equal "Les 4 Sources", e["location"]
     assert_equal "Verger", e["project"]
     assert e["openable"]
     assert e["can_write"], "un membre du projet déplace l'événement"
-    assert_equal [ "transversal" ], corps["poles"].map { _1["key"] }
-    assert_equal e["pole"], corps["poles"].first["key"]
+    assert_equal [ "transversal" ], body["poles"].map { _1["key"] }
+    assert_equal e["pole"], body["poles"].first["key"]
   end
 
   test "people_count : organisateurs et participants sans doublon (le « +N » des avatars, #381)" do
     r = evenement("Chantier collectif")
     entry = r.recordable
-    gens = (1..6).map { |i| User.create!(email_address: "personne#{i}@exemple.org", password: "secret-123456", first_name: "P#{i}", last_name: "Exemple") }
-    entry.organizers << gens[0] << gens[1]
+    people = (1..6).map { |i| User.create!(email_address: "personne#{i}@exemple.org", password: "secret-123456", first_name: "P#{i}", last_name: "Exemple") }
+    entry.organizers << people[0] << people[1]
     # Cinq participants, dont l'un est aussi organisateur.
-    [ gens[1], gens[2], gens[3], gens[4], gens[5] ].each { entry.schedule_entry_participants.create!(user: _1) }
+    [ people[1], people[2], people[3], people[4], people[5] ].each { entry.schedule_entry_participants.create!(user: _1) }
 
     e = lire["evenements"].find { _1["title"] == "Chantier collectif" }
     assert_equal 2, e["organizers"].size
     assert_equal 5, e["participants"]
     assert_equal 6, e["people_count"]
     # Les visages de la vignette : organisateurs d'abord, sans doublon.
-    assert_equal gens.map(&:display_name), e["people"]
+    assert_equal people.map(&:display_name), e["people"]
   end
 
   test "people : un événement sans organisateur montre ses participants" do
     r = evenement("Chantier collectif")
-    gens = (1..2).map { |i| User.create!(email_address: "venue#{i}@exemple.org", password: "secret-123456", first_name: "V#{i}", last_name: "Exemple") }
-    gens.each { r.recordable.schedule_entry_participants.create!(user: _1) }
+    people = (1..2).map { |i| User.create!(email_address: "venue#{i}@exemple.org", password: "secret-123456", first_name: "V#{i}", last_name: "Exemple") }
+    people.each { r.recordable.schedule_entry_participants.create!(user: _1) }
 
     e = lire["evenements"].find { _1["title"] == "Chantier collectif" }
     assert_empty e["organizers"]
-    assert_equal gens.map(&:display_name), e["people"]
+    assert_equal people.map(&:display_name), e["people"]
   end
 
   test "pôles : clé canonique partagée, pôle propre au hub avec sa pastille, sinon Transversal" do
     academy = @hub.poles.find_or_create_by!(canonical_key: "academy") { _1.label = "Academy" }
     academy.update!(enabled: true)
-    propre = @hub.poles.create!(label: "Jardin des 4 Sources", enabled: true)
+    own = @hub.poles.create!(label: "Jardin des 4 Sources", enabled: true)
     @projet.update!(pole: academy)
     evenement("Atelier greffe")
-    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @moi, pole: propre)
-    autre.project_memberships.create!(user: @moi)
-    agenda = autre.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
-    evenement("Semis", projet: autre, parent: agenda)
+    other = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @moi, pole: own)
+    other.project_memberships.create!(user: @moi)
+    agenda = other.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
+    evenement("Semis", projet: other, parent: agenda)
 
-    corps = lire
-    assert_equal [ "academy", "pole-#{propre.id}" ], corps["poles"].map { _1["key"] }
-    assert_equal "Jardin des 4 Sources", corps["poles"].last["label"]
+    body = lire
+    assert_equal [ "academy", "pole-#{own.id}" ], body["poles"].map { _1["key"] }
+    assert_equal "Jardin des 4 Sources", body["poles"].last["label"]
   end
 
   test "mon agenda : je participe ou j'organise, pas les autres" do
@@ -103,15 +103,15 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     evenement("Pas moi", participant: @autre)
 
     assert_equal 3, lire["evenements"].size
-    moi = lire(scope: "moi")["evenements"]
-    assert_equal [ "J'organise", "J'y vais" ].sort, moi.map { _1["title"] }.sort
-    assert moi.find { _1["title"] == "J'y vais" }["mine"]
-    assert moi.find { _1["title"] == "J'organise" }["organizes"]
+    me = lire(scope: "moi")["evenements"]
+    assert_equal [ "J'organise", "J'y vais" ].sort, me.map { _1["title"] }.sort
+    assert me.find { _1["title"] == "J'y vais" }["mine"]
+    assert me.find { _1["title"] == "J'organise" }["organizes"]
   end
 
   test "les occurrences d'une série, jamais sa règle" do
-    regle = evenement("Les midis (règle)")
-    regle.recordable.update_columns(recurrence_role: "series")
+    rule = evenement("Les midis (règle)")
+    rule.recordable.update_columns(recurrence_role: "series")
     evenement("Les midis", recurrence_role: "instance")
     assert_equal [ "Les midis" ], lire["evenements"].map { _1["title"] }
   end
@@ -129,8 +129,8 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     session = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "planned", registration_mode: "closed",
                               creator: @autre, access: "invite_only", training_type: type)
     session.project_memberships.create!(user: @autre)
-    calendrier = Current.set(user: @autre, hub: @hub) { session.install_tool!(kind: "schedule", name: "Calendrier", creator: @autre).root_recording }
-    r = Current.set(user: @autre, hub: @hub) { evenement("Séance 1", projet: session, parent: calendrier) }
+    calendar = Current.set(user: @autre, hub: @hub) { session.install_tool!(kind: "schedule", name: "Calendrier", creator: @autre).root_recording }
+    r = Current.set(user: @autre, hub: @hub) { evenement("Séance 1", projet: session, parent: calendar) }
 
     e = lire["evenements"].find { _1["id"] == r.id }
     assert e, "la séance de vitrine doit passer dans l'agenda"
@@ -146,48 +146,48 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     session = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "planned", registration_mode: "closed",
                               creator: @autre, access: "invite_only", training_type: type)
     session.project_memberships.create!(user: @autre)
-    calendrier = Current.set(user: @autre, hub: @hub) { session.install_tool!(kind: "schedule", name: "Calendrier", creator: @autre).root_recording }
-    r = Current.set(user: @autre, hub: @hub) { evenement("Séance 1", projet: session, parent: calendrier) }
+    calendar = Current.set(user: @autre, hub: @hub) { session.install_tool!(kind: "schedule", name: "Calendrier", creator: @autre).root_recording }
+    r = Current.set(user: @autre, hub: @hub) { evenement("Séance 1", projet: session, parent: calendar) }
 
     e = lire["evenements"].find { _1["id"] == r.id }
     assert_nil e["website_url"]
   end
 
   test "rien d'un hub dont je ne suis pas membre" do
-    ailleurs = hubs(:catalunya)
+    elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    ailleurs.memberships.create!(user: @autre, role: "admin")
-    Current.set(user: @autre, hub: ailleurs) do
-      projet = Project.create!(hub: ailleurs, name: "Ailleurs", kind: "circle", creator: @autre, access: "all_access")
-      projet.project_memberships.create!(user: @autre)
-      agenda = projet.install_tool!(kind: "schedule", name: "Agenda", creator: @autre).root_recording
-      evenement("Pas pour moi", projet: projet, parent: agenda, participant: @moi)
+    elsewhere.memberships.create!(user: @autre, role: "admin")
+    Current.set(user: @autre, hub: elsewhere) do
+      project = Project.create!(hub: elsewhere, name: "Ailleurs", kind: "circle", creator: @autre, access: "all_access")
+      project.project_memberships.create!(user: @autre)
+      agenda = project.install_tool!(kind: "schedule", name: "Agenda", creator: @autre).root_recording
+      evenement("Pas pour moi", projet: project, parent: agenda, participant: @moi)
     end
-    ailleurs.training_holidays.create!(date: @lundi + 1, label: "Vacances d'ailleurs")
+    elsewhere.training_holidays.create!(date: @lundi + 1, label: "Vacances d'ailleurs")
 
-    corps = lire
-    assert_not_includes corps["evenements"].map { _1["title"] }, "Pas pour moi"
-    assert_not_includes corps["conges"].map { _1["label"] }, "Vacances d'ailleurs"
-    assert_not_includes corps["hubs"].map { _1["id"] }, ailleurs.id
+    body = lire
+    assert_not_includes body["evenements"].map { _1["title"] }, "Pas pour moi"
+    assert_not_includes body["conges"].map { _1["label"] }, "Vacances d'ailleurs"
+    assert_not_includes body["hubs"].map { _1["id"] }, elsewhere.id
 
-    annee = lire(end: (@lundi + 365).iso8601, period: "annee", scope: "moi")
-    assert_empty annee["evenements"], "la vue Année suit la même règle"
-    assert_equal 0, annee["total"]
+    year = lire(end: (@lundi + 365).iso8601, period: "annee", scope: "moi")
+    assert_empty year["evenements"], "la vue Année suit la même règle"
+    assert_equal 0, year["total"]
   end
 
   test "congés scolaires en plages, et anniversaires des membres" do
     TrainingHoliday.create_period!(hub: @hub, starts_on: @lundi, ends_on: @lundi + 4, label: "Congé d'automne")
-    jour = @lundi + 3
-    @autre.update!(birthday_day: jour.day, birthday_month: jour.month)
+    day = @lundi + 3
+    @autre.update!(birthday_day: day.day, birthday_month: day.month)
 
-    corps = lire
-    assert_equal [ { "hub_id" => @hub.id, "du" => @lundi.iso8601, "au" => (@lundi + 4).iso8601, "label" => "Congé d'automne" } ], corps["conges"]
-    assert_includes corps["anniversaires"], { "date" => jour.iso8601, "name" => @autre.display_name }
+    body = lire
+    assert_equal [ { "hub_id" => @hub.id, "du" => @lundi.iso8601, "au" => (@lundi + 4).iso8601, "label" => "Congé d'automne" } ], body["conges"]
+    assert_includes body["anniversaires"], { "date" => day.iso8601, "name" => @autre.display_name }
   end
 
   test "la période est bornée, et une période à l'envers est refusée" do
-    corps = lire(end: (@lundi + 400).iso8601)
-    assert_equal (@lundi + 62).iso8601, corps["fin"]
+    body = lire(end: (@lundi + 400).iso8601)
+    assert_equal (@lundi + 62).iso8601, body["fin"]
 
     get "/api/v1/agenda", params: { start: @lundi.iso8601, end: (@lundi - 1).iso8601 }
     assert_response :unprocessable_entity
@@ -203,29 +203,29 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     evenement("Les midis", jour: @lundi + 2, recurrence_role: "instance")
     evenement("Trop loin", jour: @lundi + 400)
 
-    corps = lire(end: (@lundi + 400).iso8601, period: "annee", show: "events_tasks")
-    assert_equal (@lundi + 365).iso8601, corps["fin"]
-    assert corps["annee"]
-    assert_equal "events", corps["show"]
-    assert_equal [ "Semisto Fest" ], corps["evenements"].map { _1["title"] }
-    assert_empty corps["taches"]
+    body = lire(end: (@lundi + 400).iso8601, period: "annee", show: "events_tasks")
+    assert_equal (@lundi + 365).iso8601, body["fin"]
+    assert body["annee"]
+    assert_equal "events", body["show"]
+    assert_equal [ "Semisto Fest" ], body["evenements"].map { _1["title"] }
+    assert_empty body["taches"]
     assert_equal "tasks", @moi.reload.view_preference("general"), "l'année n'écrase pas le choix Événements / Tâches"
   end
 
   test "la vue Année garde les séries annuelles et trimestrielles, écarte les fréquentes, et total suit la même règle" do
     { "Semisto Fest" => [ "yearly", {} ], "Semisto Day" => [ "monthly_custom", { "interval" => 3 } ],
       "Point mensuel" => [ "monthly_custom", { "interval" => 1 } ], "Cercle" => [ "monthly", {} ],
-      "Les midis" => [ "weekly", {} ] }.each do |titre, (regle, config)|
-      serie = evenement(titre, recurrence: regle, recurrence_config: config, recurrence_role: "series").recordable
-      evenement(titre, jour: @lundi + 30, recurrence_role: "instance", series_id: serie.id)
+      "Les midis" => [ "weekly", {} ] }.each do |title, (rule, config)|
+      series = evenement(title, recurrence: rule, recurrence_config: config, recurrence_role: "series").recordable
+      evenement(title, jour: @lundi + 30, recurrence_role: "instance", series_id: series.id)
     end
     evenement("Salon")
 
-    annee = { end: (@lundi + 365).iso8601, period: "annee" }
-    assert_equal [ "Salon", "Semisto Day", "Semisto Fest" ], lire(annee)["evenements"].map { _1["title"] }.sort
-    filtre = lire(annee.merge(q: "Salon"))
-    assert_equal [ "Salon" ], filtre["evenements"].map { _1["title"] }
-    assert_equal 3, filtre["total"], "les réunions que l'année ne montre jamais ne comptent pas comme masquées"
+    year = { end: (@lundi + 365).iso8601, period: "annee" }
+    assert_equal [ "Salon", "Semisto Day", "Semisto Fest" ], lire(year)["evenements"].map { _1["title"] }.sort
+    filter = lire(year.merge(q: "Salon"))
+    assert_equal [ "Salon" ], filter["evenements"].map { _1["title"] }
+    assert_equal 3, filter["total"], "les réunions que l'année ne montre jamais ne comptent pas comme masquées"
   end
 
   test "sans session : 401" do
@@ -236,10 +236,10 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
 
   # ── Parité du calendrier v1 : tâches, personne, recherche, projets, « À venir », en cours, flux ──
 
-  def tache(titre, jour: @lundi + 1, assignes: [], projet: @projet, termine: false, createur: @moi)
-    liste = Recording.compose!(bucket: projet, creator: createur, parent: projet.tools.find_by(kind: "todoset")&.root_recording || projet.install_tool!(kind: "todoset", name: "To-dos", creator: createur).root_recording,
-                               recordable: Todolist.new, title: "Liste #{titre}")
-    r = Recording.compose!(bucket: projet, creator: createur, parent: liste, recordable: Todo.new(due_on: jour, completed: termine), title: titre)
+  def tache(title, jour: @lundi + 1, assignes: [], projet: @projet, termine: false, createur: @moi)
+    list = Recording.compose!(bucket: projet, creator: createur, parent: projet.tools.find_by(kind: "todoset")&.root_recording || projet.install_tool!(kind: "todoset", name: "To-dos", creator: createur).root_recording,
+                               recordable: Todolist.new, title: "Liste #{title}")
+    r = Recording.compose!(bucket: projet, creator: createur, parent: list, recordable: Todo.new(due_on: jour, completed: termine), title: title)
     assignes.each { |u| r.recordable.assignees << u }
     r
   end
@@ -250,20 +250,20 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     tache("Déjà fait", termine: true)
     tache("Trop tard", jour: @lundi + 20)
 
-    corps = lire
-    assert_equal "events_tasks", corps["show"]
-    assert_equal [ "Réunion" ], corps["evenements"].map { _1["title"] }
-    assert_equal [ "Commander les greffons" ], corps["taches"].map { _1["title"] }
-    assert_equal t.id, corps["taches"].first["id"]
-    assert_equal (@lundi + 1).iso8601, corps["taches"].first["due_on"]
-    assert_equal @hub.id, corps["taches"].first["hub_id"]
+    body = lire
+    assert_equal "events_tasks", body["show"]
+    assert_equal [ "Réunion" ], body["evenements"].map { _1["title"] }
+    assert_equal [ "Commander les greffons" ], body["taches"].map { _1["title"] }
+    assert_equal t.id, body["taches"].first["id"]
+    assert_equal (@lundi + 1).iso8601, body["taches"].first["due_on"]
+    assert_equal @hub.id, body["taches"].first["hub_id"]
 
     assert_empty lire(show: "events")["taches"]
 
-    seules = lire(show: "tasks")
-    assert_empty seules["evenements"]
-    assert_equal 1, seules["taches"].size
-    assert_equal "tasks", seules["show"]
+    only = lire(show: "tasks")
+    assert_empty only["evenements"]
+    assert_equal 1, only["taches"].size
+    assert_equal "tasks", only["show"]
   end
 
   test "le choix Événements / Tâches se retient par personne, comme sur l'écran v1" do
@@ -276,17 +276,17 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
 
   test "les tâches ne s'élargissent pas : un projet où je n'ai pas de rôle, ou rangé, n'y entre pas" do
     memberships(:one_wallonie).update_column(:role, "member")
-    prive = Project.create!(hub: @hub, name: "Chez les autres", kind: "circle", creator: @autre, access: "invite_only")
-    prive.project_memberships.create!(user: @autre)
-    Current.set(user: @autre, hub: @hub) { tache("Pas la mienne", projet: prive, createur: @autre) }
+    private = Project.create!(hub: @hub, name: "Chez les autres", kind: "circle", creator: @autre, access: "invite_only")
+    private.project_memberships.create!(user: @autre)
+    Current.set(user: @autre, hub: @hub) { tache("Pas la mienne", projet: private, createur: @autre) }
     ranges = Project.create!(hub: @hub, name: "Rangé", kind: "circle", creator: @moi)
     ranges.project_memberships.create!(user: @moi)
     tache("Dans un projet rangé", projet: ranges)
     ranges.archive!
     tache("La mienne")
 
-    titres = lire(show: "tasks")["taches"].map { _1["title"] }
-    assert_equal [ "La mienne" ], titres
+    titles = lire(show: "tasks")["taches"].map { _1["title"] }
+    assert_equal [ "La mienne" ], titles
   end
 
   test "le filtre par personne : ses événements (participante ou organisatrice) et ses tâches, et il remplace « moi »" do
@@ -296,24 +296,24 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     tache("Tâche de Louis", assignes: [ @autre ])
     tache("Tâche de moi", assignes: [ @moi ])
 
-    corps = lire(person_id: @autre.id, show: "events_tasks", scope: "moi")
-    assert_equal [ "Chez Louis", "Louis organise" ], corps["evenements"].map { _1["title"] }.sort
-    assert_equal [ "Tâche de Louis" ], corps["taches"].map { _1["title"] }
-    assert_equal "all", corps["scope"]
-    assert_equal @autre.id, corps["personne_id"]
+    body = lire(person_id: @autre.id, show: "events_tasks", scope: "moi")
+    assert_equal [ "Chez Louis", "Louis organise" ], body["evenements"].map { _1["title"] }.sort
+    assert_equal [ "Tâche de Louis" ], body["taches"].map { _1["title"] }
+    assert_equal "all", body["scope"]
+    assert_equal @autre.id, body["personne_id"]
   end
 
   test "une personne d'un autre hub, ou inconnue, ne filtre rien (jamais un filtre qui ment)" do
-    etranger = User.create!(email_address: "etranger@exemple.org", password: "secret-123456", first_name: "E", last_name: "T")
-    ailleurs = hubs(:catalunya)
-    ailleurs.memberships.create!(user: etranger, role: "member") unless ailleurs.memberships.exists?(user: etranger)
+    foreign = User.create!(email_address: "etranger@exemple.org", password: "secret-123456", first_name: "E", last_name: "T")
+    elsewhere = hubs(:catalunya)
+    elsewhere.memberships.create!(user: foreign, role: "member") unless elsewhere.memberships.exists?(user: foreign)
     memberships(:one_catalunya).delete
     evenement("Visible", participant: @autre)
 
-    [ etranger.id, 0, "abc" ].each do |id|
-      corps = lire(person_id: id)
-      assert_nil corps["personne_id"]
-      assert_equal [ "Visible" ], corps["evenements"].map { _1["title"] }
+    [ foreign.id, 0, "abc" ].each do |id|
+      body = lire(person_id: id)
+      assert_nil body["personne_id"]
+      assert_equal [ "Visible" ], body["evenements"].map { _1["title"] }
     end
   end
 
@@ -327,96 +327,96 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
 
   test "projets et favoris : seulement des projets que je lis, et le total dit ce que la vue cache" do
     evenement("Du verger")
-    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @moi)
-    autre.project_memberships.create!(user: @moi, starred: true)
-    agenda = autre.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
-    evenement("Du potager", projet: autre, parent: agenda)
+    other = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @moi)
+    other.project_memberships.create!(user: @moi, starred: true)
+    agenda = other.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
+    evenement("Du potager", projet: other, parent: agenda)
 
-    assert_equal [ "Du potager" ], lire(project_ids: [ autre.id ])["evenements"].map { _1["title"] }
+    assert_equal [ "Du potager" ], lire(project_ids: [ other.id ])["evenements"].map { _1["title"] }
     assert_equal [ "Du potager" ], lire(starred: "1")["evenements"].map { _1["title"] }
-    corps = lire(project_ids: [ autre.id ])
-    assert_equal 2, corps["total"]
+    body = lire(project_ids: [ other.id ])
+    assert_equal 2, body["total"]
     assert_equal 2, lire["total"]
 
     # Un projet d'un hub que je ne vois pas : ignoré, la vue reste vide plutôt que d'y toucher.
     memberships(:one_catalunya).delete
-    ailleurs = hubs(:catalunya)
-    projet_etranger = Project.create!(hub: ailleurs, name: "Chez eux", kind: "circle", creator: @autre, access: "all_access")
-    corps = lire(project_ids: [ projet_etranger.id ])
-    assert_empty corps["evenements"]
-    assert_not_includes corps["evenements"].map { _1["project_id"] }, projet_etranger.id
+    elsewhere = hubs(:catalunya)
+    foreign_project = Project.create!(hub: elsewhere, name: "Chez eux", kind: "circle", creator: @autre, access: "all_access")
+    body = lire(project_ids: [ foreign_project.id ])
+    assert_empty body["evenements"]
+    assert_not_includes body["evenements"].map { _1["project_id"] }, foreign_project.id
   end
 
   test "les choix des filtres : les gens de mes hubs et les projets que je lis, rien d'un autre hub" do
-    ailleurs = hubs(:catalunya)
+    elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    etranger = Project.create!(hub: ailleurs, name: "Chez eux", kind: "circle", creator: @autre, access: "all_access")
-    Current.set(user: @autre, hub: ailleurs) { etranger.install_tool!(kind: "schedule", name: "Agenda", creator: @autre) }
+    foreign = Project.create!(hub: elsewhere, name: "Chez eux", kind: "circle", creator: @autre, access: "all_access")
+    Current.set(user: @autre, hub: elsewhere) { foreign.install_tool!(kind: "schedule", name: "Agenda", creator: @autre) }
     @projet.project_memberships.find_by(user: @moi).update!(starred: true)
 
     get "/api/v1/agenda/filters"
     assert_response :success
-    filtres = JSON.parse(response.body)["filtres"]
-    assert_includes filtres["personnes"].map { _1["id"] }, @autre.id
-    verger = filtres["projets"].find { _1["id"] == @projet.id }
-    assert verger["favori"]
-    assert_equal @hub.id, verger["hub_id"]
-    assert_not_includes filtres["projets"].map { _1["id"] }, etranger.id
+    filters = JSON.parse(response.body)["filtres"]
+    assert_includes filters["personnes"].map { _1["id"] }, @autre.id
+    orchard = filters["projets"].find { _1["id"] == @projet.id }
+    assert orchard["favori"]
+    assert_equal @hub.id, orchard["hub_id"]
+    assert_not_includes filters["projets"].map { _1["id"] }, foreign.id
   end
 
   test "« À venir » : à partir d'aujourd'hui, les trois groupes, sans les annulés, sous les mêmes filtres" do
-    aujourdhui = Date.current
-    fin_semaine = aujourdhui.end_of_week(:monday)
-    evenement("Cette semaine", jour: aujourdhui, participant: @moi)
-    evenement("La suivante", jour: fin_semaine + 2)
-    evenement("Plus tard", jour: fin_semaine + 20)
-    annule = evenement("Annulé", jour: aujourdhui)
-    annule.recordable.update!(cancelled_at: Time.current)
-    evenement("Hier", jour: aujourdhui - 1)
+    today = Date.current
+    week_end = today.end_of_week(:monday)
+    evenement("Cette semaine", jour: today, participant: @moi)
+    evenement("La suivante", jour: week_end + 2)
+    evenement("Plus tard", jour: week_end + 20)
+    cancelled = evenement("Annulé", jour: today)
+    cancelled.recordable.update!(cancelled_at: Time.current)
+    evenement("Hier", jour: today - 1)
 
-    corps = lire
-    av = corps["a_venir"]
+    body = lire
+    av = body["a_venir"]
     assert_equal [ "Cette semaine" ], av["cette_semaine"].map { _1["title"] }
     assert_equal [ "La suivante" ], av["semaine_prochaine"].map { _1["title"] }
     assert_equal [ "Plus tard" ], av["plus_tard"].map { _1["title"] }
-    assert_equal aujourdhui.iso8601, av["cette_semaine"].first["jour"]
+    assert_equal today.iso8601, av["cette_semaine"].first["jour"]
 
     # Il obéit aux filtres de l'écran, et ne dépend pas de la période affichée.
-    moi = lire(scope: "moi", start: (@lundi + 30).iso8601, end: (@lundi + 36).iso8601)
-    assert_equal [ "Cette semaine" ], moi["a_venir"].values.flatten.map { _1["title"] }
+    me = lire(scope: "moi", start: (@lundi + 30).iso8601, end: (@lundi + 36).iso8601)
+    assert_equal [ "Cette semaine" ], me["a_venir"].values.flatten.map { _1["title"] }
     assert_empty lire(show: "tasks")["a_venir"].values.flatten
   end
 
   test "« Plus tard » n'en garde que quatre" do
-    fin_semaine = Date.current.end_of_week(:monday)
-    6.times { |i| evenement("Loin #{i}", jour: fin_semaine + 15 + i) }
+    week_end = Date.current.end_of_week(:monday)
+    6.times { |i| evenement("Loin #{i}", jour: week_end + 15 + i) }
     assert_equal 4, lire["a_venir"]["plus_tard"].size
   end
 
   test "l'événement en cours ressort ; un événement fini ou annulé non" do
-    maintenant = Time.current
-    en_cours = evenement("En ce moment")
-    en_cours.recordable.update_columns(starts_at: maintenant - 30.minutes, ends_at: maintenant + 30.minutes)
-    fini = evenement("Fini")
-    fini.recordable.update_columns(starts_at: maintenant - 3.hours, ends_at: maintenant - 2.hours)
-    corps = get_semaine_courante
-    assert corps.find { _1["title"] == "En ce moment" }["en_cours"]
-    assert_not corps.find { _1["title"] == "En ce moment" }["reunion_en_cours"]
-    assert_not corps.find { _1["title"] == "Fini" }["en_cours"]
+    now = Time.current
+    in_progress = evenement("En ce moment")
+    in_progress.recordable.update_columns(starts_at: now - 30.minutes, ends_at: now + 30.minutes)
+    finished = evenement("Fini")
+    finished.recordable.update_columns(starts_at: now - 3.hours, ends_at: now - 2.hours)
+    body = get_semaine_courante
+    assert body.find { _1["title"] == "En ce moment" }["en_cours"]
+    assert_not body.find { _1["title"] == "En ce moment" }["reunion_en_cours"]
+    assert_not body.find { _1["title"] == "Fini" }["en_cours"]
   end
 
   test "une réunion démarrée est « réunion en cours », même toute la journée et avant sa fenêtre" do
-    maintenant = Time.current
-    demarree = evenement("Réunion démarrée", jour: @lundi + 3, all_day: true, meeting_mode: true)
-    demarree.recordable.update_columns(meeting_started_at: maintenant)
+    now = Time.current
+    started = evenement("Réunion démarrée", jour: @lundi + 3, all_day: true, meeting_mode: true)
+    started.recordable.update_columns(meeting_started_at: now)
     close = evenement("Réunion close", jour: @lundi + 3, all_day: true, meeting_mode: true)
-    close.recordable.update_columns(meeting_started_at: maintenant - 2.hours, meeting_ended_at: maintenant - 1.hour)
+    close.recordable.update_columns(meeting_started_at: now - 2.hours, meeting_ended_at: now - 1.hour)
 
-    corps = lire["evenements"]
-    live = corps.find { _1["title"] == "Réunion démarrée" }
+    body = lire["evenements"]
+    live = body.find { _1["title"] == "Réunion démarrée" }
     assert live["reunion_en_cours"]
     assert_not live["en_cours"]
-    assert_not corps.find { _1["title"] == "Réunion close" }["reunion_en_cours"]
+    assert_not body.find { _1["title"] == "Réunion close" }["reunion_en_cours"]
   end
 
   def get_semaine_courante
@@ -426,17 +426,17 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
 
   test "l'abonnement iCal de chaque hub suit les filtres, et le flux répond avec le jeton" do
     evenement("Dans le flux")
-    corps = lire(q: "flux", project_ids: [ @projet.id ], show: "events_tasks")
-    abo = corps["abonnements"].find { _1["hub_id"] == @hub.id }
+    body = lire(q: "flux", project_ids: [ @projet.id ], show: "events_tasks")
+    abo = body["abonnements"].find { _1["hub_id"] == @hub.id }
     assert abo
     uri = URI.parse(abo["url"])
     assert_equal "/calendar/feed", uri.path
-    requete = Rack::Utils.parse_nested_query(uri.query)
-    assert_equal @hub.id.to_s, requete["hub_id"]
-    assert_equal "flux", requete["q"]
-    assert_equal "events_tasks", requete["show"]
-    assert_equal [ @projet.id.to_s ], requete["project_ids"]
-    assert_equal "everyone", requete["scope"]
+    query = Rack::Utils.parse_nested_query(uri.query)
+    assert_equal @hub.id.to_s, query["hub_id"]
+    assert_equal "flux", query["q"]
+    assert_equal "events_tasks", query["show"]
+    assert_equal [ @projet.id.to_s ], query["project_ids"]
+    assert_equal "everyone", query["scope"]
 
     delete session_path
     get abo["url"]
@@ -445,20 +445,20 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
   end
 
   test "l'abonnement « ce qui me concerne » le dit au flux, et un hub sans projet filtré n'a pas de lien" do
-    corps = lire(scope: "moi")
-    assert_equal "mine", Rack::Utils.parse_nested_query(URI.parse(corps["abonnements"].first["url"]).query)["scope"]
+    body = lire(scope: "moi")
+    assert_equal "mine", Rack::Utils.parse_nested_query(URI.parse(body["abonnements"].first["url"]).query)["scope"]
 
-    sans = lire(project_ids: [ 0 ])
-    assert_empty sans["abonnements"]
+    without = lire(project_ids: [ 0 ])
+    assert_empty without["abonnements"]
   end
 
   test "pas d'abonnement pour un hub dont la personne filtrée n'est pas membre" do
     # users(:two) n'est que dans Wallonie ; moi, dans Wallonie et Catalunya.
     assert_not Membership.exists?(user_id: @autre.id, hub_id: hubs(:catalunya).id)
 
-    corps = lire(person_id: @autre.id)
-    assert_equal @autre.id, corps["personne_id"]
-    assert_equal [ @hub.id ], corps["abonnements"].map { _1["hub_id"] }
+    body = lire(person_id: @autre.id)
+    assert_equal @autre.id, body["personne_id"]
+    assert_equal [ @hub.id ], body["abonnements"].map { _1["hub_id"] }
 
     assert_includes lire["abonnements"].map { _1["hub_id"] }, hubs(:catalunya).id
   end
@@ -466,8 +466,8 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
   test "le jeton iCal permanent ne sort que pour la session de l'écran, jamais pour un jeton Bearer" do
     assert_not_empty lire["abonnements"]
 
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "cli")
-    get "/api/v1/agenda", params: { start: @lundi.iso8601, end: (@lundi + 6).iso8601 }, headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "cli")
+    get "/api/v1/agenda", params: { start: @lundi.iso8601, end: (@lundi + 6).iso8601 }, headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :success
     assert_equal [], JSON.parse(response.body)["agenda"]["abonnements"]
     assert_not_includes response.body, "calendar/feed"
@@ -476,8 +476,8 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
   test "les clés de pôle de chaque hub, pour y poser les pastilles allumées dans le flux" do
     academy = @hub.poles.find_or_create_by!(canonical_key: "academy") { _1.label = "Academy" }
     academy.update!(enabled: true)
-    corps = lire
-    poles = corps["abonnements"].find { _1["hub_id"] == @hub.id }["poles"]
+    body = lire
+    poles = body["abonnements"].find { _1["hub_id"] == @hub.id }["poles"]
     assert_equal academy.id.to_s, poles["academy"]
     assert_equal "none", poles["transversal"]
   end

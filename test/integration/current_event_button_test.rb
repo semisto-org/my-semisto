@@ -73,16 +73,16 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_select "[data-testid=current-event-dock]"
-    assert_select "a[data-testid=current-event-link][href=?]", schedule_entry_path(recording) do |liens|
-      lien = liens.first
-      assert_nil lien["hidden"], "la fenêtre en cours est rendue VISIBLE, pas masquée"
+    assert_select "a[data-testid=current-event-link][href=?]", schedule_entry_path(recording) do |links|
+      link = links.first
+      assert_nil link["hidden"], "la fenêtre en cours est rendue VISIBLE, pas masquée"
       # ISC-1275 — le nom accessible dit CE QUI est en cours, titre compris.
-      assert_equal "En cours : Chantier à la pépinière", lien["aria-label"]
+      assert_equal "En cours : Chantier à la pépinière", link["aria-label"]
       # ISC-1276 — le libellé vient de `config/locales/fr.yml`, pas d'une chaîne
       # en dur : on le compare à la clé, jamais au texte recopié.
-      assert_includes lien.text, I18n.t("current_event.label")
-      assert_includes lien.text, "Chantier à la pépinière"
-      assert_equal "live", lien["data-state"]
+      assert_includes link.text, I18n.t("current_event.label")
+      assert_includes link.text, "Chantier à la pépinière"
+      assert_equal "live", link["data-state"]
     end
   end
 
@@ -101,15 +101,15 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
     recording = evenement(debut: 10.minutes.from_now, fin: 70.minutes.from_now, titre: "Réunion de 12h10")
 
     get root_path(ancienne: 1)
-    assert_select "a[data-testid=current-event-link][href=?]", schedule_entry_path(recording) do |liens|
-      lien = liens.first
-      assert_nil lien["hidden"], "la fenêtre est ouverte 20 minutes avant"
-      assert_equal "soon", lien["data-state"]
-      assert_equal "Bientôt : Réunion de 12h10", lien["aria-label"]
-      assert_equal "En cours : Réunion de 12h10", lien["data-aria-live"],
+    assert_select "a[data-testid=current-event-link][href=?]", schedule_entry_path(recording) do |links|
+      link = links.first
+      assert_nil link["hidden"], "la fenêtre est ouverte 20 minutes avant"
+      assert_equal "soon", link["data-state"]
+      assert_equal "Bientôt : Réunion de 12h10", link["aria-label"]
+      assert_equal "En cours : Réunion de 12h10", link["data-aria-live"],
         "le libellé « En cours » est déjà rendu pour que l'horloge locale bascule seule"
-      assert_select lien, "[data-testid=current-event-soon]", text: I18n.t("current_event.soon")
-      assert_select lien, "[data-testid=current-event-live]", text: I18n.t("current_event.label")
+      assert_select link, "[data-testid=current-event-soon]", text: I18n.t("current_event.soon")
+      assert_select link, "[data-testid=current-event-live]", text: I18n.t("current_event.label")
     end
   end
 
@@ -130,8 +130,8 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
 
     get root_path(ancienne: 1)
     assert_response :success
-    assert_select "a[data-testid=current-event-link][href=?]", schedule_entry_path(recording) do |liens|
-      assert_equal "hidden", liens.first["hidden"], "hors fenêtre, le lien ne s'affiche pas"
+    assert_select "a[data-testid=current-event-link][href=?]", schedule_entry_path(recording) do |links|
+      assert_equal "hidden", links.first["hidden"], "hors fenêtre, le lien ne s'affiche pas"
     end
   end
 
@@ -151,10 +151,10 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
 
     get my_events_tray_path
     assert_response :success
-    en_cours = css_select("[data-testid=tray-row][data-ongoing]")
-    assert_equal 1, en_cours.size, "seul l'événement commencé ressort"
-    assert_includes en_cours.first.text, "Réunion en cours"
-    assert_select en_cours.first, "[data-testid=tray-row-ongoing]", text: /En cours/
+    in_progress = css_select("[data-testid=tray-row][data-ongoing]")
+    assert_equal 1, in_progress.size, "seul l'événement commencé ressort"
+    assert_includes in_progress.first.text, "Réunion en cours"
+    assert_select in_progress.first, "[data-testid=tray-row-ongoing]", text: /En cours/
   end
 
   test "le calendrier fait ressortir l'événement en cours, en agenda comme en grille" do
@@ -183,9 +183,9 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
     get root_path(ancienne: 1)
     assert_response :success
 
-    visibles = css_select("a[data-testid=current-event-link]").reject { |a| a["hidden"] }
-    assert_equal 1, visibles.size, "trois événements en cours, un seul bouton"
-    assert_equal schedule_entry_path(recent), visibles.first["href"]
+    visible = css_select("a[data-testid=current-event-link]").reject { |a| a["hidden"] }
+    assert_equal 1, visible.size, "trois événements en cours, un seul bouton"
+    assert_equal schedule_entry_path(recent), visible.first["href"]
     # Les trois sont bien rendus : c'est l'ARBITRAGE qui est prouvé, pas un
     # filtre qui en aurait écarté deux.
     assert_select "a[data-testid=current-event-link]", 3
@@ -222,16 +222,16 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # `application.css`. Un token éclairci casse la mesure au lieu de la laisser
   # mentir. L'app n'a qu'un thème (clair) — il n'y en a donc qu'un à mesurer.
   test "le texte et le point d'état contrastent assez avec la pastille" do
-    pastille = token("feuille-200")
-    barre = token("bar")
+    badge = token("feuille-200")
+    bar = token("bar")
 
-    assert_operator contraste(barre, pastille), :>=, 4.5,
+    assert_operator contraste(bar, badge), :>=, 4.5,
       "« En cours » à l'encre de la barre sur la pastille feuille : seuil WCAG AA pour du texte"
-    assert_operator contraste(token("feuille-600"), pastille), :>=, 3.0,
+    assert_operator contraste(token("feuille-600"), badge), :>=, 3.0,
       "le point d'état est un objet graphique : seuil WCAG 1.4.11"
-    assert_operator contraste("#ffffff", barre), :>=, 4.5,
+    assert_operator contraste("#ffffff", bar), :>=, 4.5,
       "« Bientôt » en blanc sur la barre (pastille translucide) : seuil AA"
-    assert_operator contraste(pastille, barre), :>=, 3.0,
+    assert_operator contraste(badge, bar), :>=, 3.0,
       "le point « Bientôt » et la pastille « En cours » se détachent de la barre"
   end
 
@@ -257,22 +257,22 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # règle d'accès pour toute l'app vaut mieux qu'un `exists?` de moins.
   test "le rendu du bouton ne fait QU'UN aller-retour vers le calendrier, et le coût est constant" do
     get root_path(ancienne: 1) # première visite : caches de schéma et de vue chauds
-    sans_evenement, _ = mesurer { get root_path(ancienne: 1) }
+    without_event, _ = mesurer { get root_path(ancienne: 1) }
 
     evenement(titre: "Première")
     evenement(debut: 5.minutes.ago, fin: 40.minutes.from_now, titre: "Deuxième")
     evenement(debut: 2.hours.from_now, fin: 3.hours.from_now, titre: "Troisième")
-    avec_evenements, requetes = mesurer { get root_path(ancienne: 1) }
+    with_events, queries = mesurer { get root_path(ancienne: 1) }
 
     assert_select "[data-testid=current-event-dock]", 1, "le décor doit bien rendre le bouton"
 
-    calendrier = requetes.count { |sql| sql.include?("schedule_entries") }
-    assert_equal 1, calendrier,
+    calendar = queries.count { |sql| sql.include?("schedule_entries") }
+    assert_equal 1, calendar,
       "trois fenêtres dans la journée, UNE requête — sinon c'est un N+1 sur chaque page de l'app"
 
-    assert_equal sans_evenement, avec_evenements,
+    assert_equal without_event, with_events,
       "le coût du bouton ne dépend pas du nombre d'événements du jour " \
-      "(#{sans_evenement} sans, #{avec_evenements} avec trois)"
+      "(#{without_event} sans, #{with_events} avec trois)"
   end
 
   private
@@ -300,15 +300,15 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # (même constat que `ping_unread_counts_test`). Rend le compte ET le SQL, pour
   # qu'une mesure puisse dire QUELLES requêtes, pas seulement combien.
   def mesurer
-    requetes = []
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
+    queries = []
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
       next if charge[:name] == "SCHEMA" ||
               charge[:sql].to_s.match?(/\A\s*(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)/i)
-      requetes << charge[:sql].to_s
+      queries << charge[:sql].to_s
     end
     yield
-    [ requetes.size, requetes ]
+    [ queries.size, queries ]
   ensure
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
   end
 end

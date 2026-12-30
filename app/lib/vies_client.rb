@@ -33,12 +33,12 @@ class ViesClient
   # nil quand VIES ne répond pas ; un Result `valid: false` quand le numéro
   # n'existe pas.
   def lookup(vat_number)
-    numero = NumeroTva.normalize(vat_number)
-    return nil unless numero && NumeroTva.valid?(numero)
+    number = NumeroTva.normalize(vat_number)
+    return nil unless number && NumeroTva.valid?(number)
 
-    country = numero[0, 2]
+    country = number[0, 2]
     country = "EL" if country == "GR" # VIES dit EL pour la Grèce
-    uri = URI.parse("#{BASE_URL}/#{country}/vat/#{URI.encode_www_form_component(numero[2..])}")
+    uri = URI.parse("#{BASE_URL}/#{country}/vat/#{URI.encode_www_form_component(number[2..])}")
     payload = fetch(uri)
     if retryable?(payload)
       sleep(@pause)
@@ -46,7 +46,7 @@ class ViesClient
     end
     return nil if payload.nil? || retryable?(payload)
 
-    build(payload, numero[0, 2])
+    build(payload, number[0, 2])
   end
 
   # « Rue de la Forêt 1\n5530 Yvoir » → rue, code postal, ville. La dernière ligne

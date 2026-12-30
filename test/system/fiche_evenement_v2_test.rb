@@ -62,11 +62,11 @@ class FicheEvenementV2Test < ApplicationSystemTestCase
     assert_selector "h1", text: "Chantier participatif", wait: ATTENTE_SERVEUR
     page.current_window.resize_to(1280, 900)
     assert_not deborde?, "la fiche déborde à 1280 px"
-    [ 390, 320 ].each do |largeur|
-      en_mobile(largeur: largeur, hauteur: 700) do
+    [ 390, 320 ].each do |width|
+      en_mobile(largeur: width, hauteur: 700) do
         visit "/app/events/#{@event.id}"
         assert_selector "[data-testid=event-registrations]", wait: ATTENTE_SERVEUR
-        assert_not deborde?, "la fiche déborde à #{largeur} px"
+        assert_not deborde?, "la fiche déborde à #{width} px"
       end
     end
   end

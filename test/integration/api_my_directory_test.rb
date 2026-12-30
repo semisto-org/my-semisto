@@ -37,8 +37,8 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
 
   # Le point d'une commune, tel que le flux de géocodage l'a gardé (géocodé sur
   # le seul nom de la commune, hors requête).
-  def commune!(nom, lat, lng)
-    CommunePosition.create!(key: CommunePosition.key_of(nom), name: nom, latitude: lat, longitude: lng, geocoded_at: Time.current)
+  def commune!(name, lat, lng)
+    CommunePosition.create!(key: CommunePosition.key_of(name), name: name, latitude: lat, longitude: lng, geocoded_at: Time.current)
   end
 
   def membre(name, city: "", visible: true, expertise: [], lat: nil, lng: nil, **attrs)
@@ -51,11 +51,11 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
     membre("Ali Exemple", city: "Les 4 Sources, Yvoir", expertise: [ "greffe", "Mares" ], lat: 50.32, lng: 4.88)
     membre("Discret Absent", city: "Wavre", visible: false)
     membre("Élise Accent")
-    noms = lire["membres"].map { _1["nom"] }
-    assert_includes noms, "Zoé Fictive"
-    assert_includes noms, "Camille Essai"
-    assert_not_includes noms, "Discret Absent"
-    assert_equal noms, Member.where(visible_in_directory: true).where.not(email: [ nil, "" ]).order(:name).pluck(:name)
+    names = lire["membres"].map { _1["nom"] }
+    assert_includes names, "Zoé Fictive"
+    assert_includes names, "Camille Essai"
+    assert_not_includes names, "Discret Absent"
+    assert_equal names, Member.where(visible_in_directory: true).where.not(email: [ nil, "" ]).order(:name).pluck(:name)
   end
 
   test "un visage : lettre, commune (jamais l'adresse), position, compétences ; les compteurs et les compétences populaires" do
@@ -79,16 +79,16 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
     total = Member.where(visible_in_directory: true).where.not(email: [ nil, "" ]).count
     assert_equal total, d["stats"]["membres"]
     assert_operator d["stats"]["communes"], :>=, 2
-    greffe = d["populaires"].find { _1["cle"] == "greffe" }
-    assert_equal 2, greffe["nombre"]
+    registry = d["populaires"].find { _1["cle"] == "greffe" }
+    assert_equal 2, registry["nombre"]
     assert_equal({ "id" => @member.id, "commune" => "Namur", "cle_commune" => "namur", "position" => [ 50.46, 4.87 ] }, d["moi"])
     assert_equal "yvoir", ali["cle_commune"]
   end
 
   PRECIS = %w[50.466912 4.867531 50.472345 4.873456 50.327891 4.881234 50.611111 5.522222 50.4669 50.4723 4.8675 4.8735 50.3279 4.8812].freeze
 
-  def sans_coordonnees_precises!(corps, ou)
-    PRECIS.each { assert_not_includes corps, _1, "une coordonnée précise sort de #{ou}" }
+  def sans_coordonnees_precises!(body, either)
+    PRECIS.each { assert_not_includes body, _1, "une coordonnée précise sort de #{either}" }
   end
 
   test "la position est celle de la commune géocodée sur son nom : rien des coordonnées des membres ne sort" do
@@ -120,19 +120,19 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
 
   test "un membre seul dans sa commune sort au point de la commune, sans rapport avec le sien" do
     commune!("Gembloux", 50.5614, 4.6983)
-    seul = membre("Seul Fictif", city: "Rue du Bois 12, Gembloux", lat: 50.611111, lng: 5.522222)
+    single = membre("Seul Fictif", city: "Rue du Bois 12, Gembloux", lat: 50.611111, lng: 5.522222)
     get "/api/v1/my/directory"
     sans_coordonnees_precises!(response.body, "l'annuaire")
-    assert_equal [ 50.56, 4.70 ], body["directory"]["membres"].find { _1["id"] == seul.id }["position"]
+    assert_equal [ 50.56, 4.70 ], body["directory"]["membres"].find { _1["id"] == single.id }["position"]
   end
 
   test "sans ville, ou commune pas encore géocodée : pas d'épingle, même avec des coordonnées" do
-    sans_ville = membre("Sans Ville", lat: 50.611111, lng: 5.522222)
-    inconnue = membre("Commune Inconnue", city: "Nulle-part-sur-Meuse", lat: 50.327891, lng: 4.881234)
+    without_city = membre("Sans Ville", lat: 50.611111, lng: 5.522222)
+    unknown = membre("Commune Inconnue", city: "Nulle-part-sur-Meuse", lat: 50.327891, lng: 4.881234)
     CommunePosition.create!(key: "introuvable", name: "Introuvable", geocoded_at: Time.current)
-    introuvable = membre("Ville Introuvable", city: "Introuvable", lat: 50.472345, lng: 4.873456)
+    not_found = membre("Ville Introuvable", city: "Introuvable", lat: 50.472345, lng: 4.873456)
     d = lire
-    [ sans_ville, inconnue, introuvable ].each do |m|
+    [ without_city, unknown, not_found ].each do |m|
       assert_nil d["membres"].find { _1["id"] == m.id }["position"], "#{m.name} a une épingle"
     end
     sans_coordonnees_precises!(response.body, "l'annuaire")
@@ -140,12 +140,12 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
 
   test "rendre un membre visible ou invisible ne déplace pas le point de sa commune" do
     commune!("Namur", 50.4628, 4.8682)
-    autre = membre("Autre Fictif", city: "Namur", lat: 50.499999, lng: 4.899999)
-    avant = lire["membres"].find { _1["id"] == @member.id }["position"]
-    autre.update!(visible_in_directory: false)
-    apres = lire["membres"].find { _1["id"] == @member.id }["position"]
-    assert_equal [ 50.46, 4.87 ], avant
-    assert_equal avant, apres
+    other = membre("Autre Fictif", city: "Namur", lat: 50.499999, lng: 4.899999)
+    before = lire["membres"].find { _1["id"] == @member.id }["position"]
+    other.update!(visible_in_directory: false)
+    after = lire["membres"].find { _1["id"] == @member.id }["position"]
+    assert_equal [ 50.46, 4.87 ], before
+    assert_equal before, after
   end
 
   test "une page vue ne géocode jamais : aucun appel sortant" do
@@ -202,10 +202,10 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
 
   test "les activités suivies : celles où le membre est inscrit, pas celles qu'il coordonne" do
     noe = membre("Noé Fictif", city: "Namur")
-    suivie = Project.create!(hub: @hub, name: "Taille douce des fruitiers", kind: "academy", creator: @user, academy_status: "confirmed")
-    liste = suivie.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    followed = Project.create!(hub: @hub, name: "Taille douce des fruitiers", kind: "academy", creator: @user, academy_status: "confirmed")
+    list = followed.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
     contact = Contact.create!(hub: @hub, member: noe, kind: "person", first_name: "Noé", last_name: "Fictif", email: noe.email)
-    Recording.compose!(bucket: suivie, creator: @user, parent: liste, recordable: Participant.new(contact: contact, status: "registered"), title: "Noé")
+    Recording.compose!(bucket: followed, creator: @user, parent: list, recordable: Participant.new(contact: contact, status: "registered"), title: "Noé")
     Project.create!(hub: @hub, name: "Une autre activité", kind: "academy", creator: @user, academy_status: "confirmed")
     get "/api/v1/my/directory/#{noe.id}"
     assert_equal [ "Taille douce des fruitiers" ], body.dig("member", "activites").map { _1["nom"] }
@@ -215,11 +215,11 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
   test "« Envoyer des Semos » quand les deux ont un portefeuille ouvert dans le même hub" do
     @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 10, 1)))
     SemosAccount.ensure_for!(@hub)
-    autre = User.create!(email_address: "noe.semos@exemple.org", password: "password")
-    autre.member.update!(name: "Noé Semos", visible_in_directory: true)
-    Membership.create!(user: autre, hub: @hub, role: "member")
-    [ @member, autre.member ].each { Semos::Wallet.activate!(_1, accepted_version: SemosCharter::VERSION) }
-    get "/api/v1/my/directory/#{autre.member.id}"
+    other = User.create!(email_address: "noe.semos@exemple.org", password: "password")
+    other.member.update!(name: "Noé Semos", visible_in_directory: true)
+    Membership.create!(user: other, hub: @hub, role: "member")
+    [ @member, other.member ].each { Semos::Wallet.activate!(_1, accepted_version: SemosCharter::VERSION) }
+    get "/api/v1/my/directory/#{other.member.id}"
     assert_equal true, body.dig("member", "semos")
   end
 
@@ -231,10 +231,10 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/directory/#{@member.id}"
     assert_response :forbidden
 
-    sans = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
-    @hub.memberships.create!(user: sans, role: "member")
-    sans.update_columns(member_id: nil)
-    sign_in_as sans
+    without = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
+    @hub.memberships.create!(user: without, role: "member")
+    without.update_columns(member_id: nil)
+    sign_in_as without
     get "/api/v1/my/directory"
     assert_response :not_found
     assert_equal "no_member", body.dig("error", "code")
@@ -243,22 +243,22 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/directory"
     assert_response :unauthorized
 
-    jeton = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
-    get "/api/v1/my/directory", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    token = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    get "/api/v1/my/directory", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_equal "insufficient_scope", body.dig("error", "code")
   end
 
   test "en prise d'identité : l'annuaire se lit même pour un non-membre, sans invitation" do
-    cible = users(:two)
-    cible.member.update!(visible_in_directory: false, directory_invite_snoozed_at: nil)
-    cible.member.member_enrollments.destroy_all
+    target = users(:two)
+    target.member.update!(visible_in_directory: false, directory_invite_snoozed_at: nil)
+    target.member.member_enrollments.destroy_all
     @user.update!(superadmin: true)
     post switch_hub_path(@hub)
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
-    assert_equal cible, ImpersonationSession.order(:id).last.target_user
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
+    assert_equal target, ImpersonationSession.order(:id).last.target_user
     d = lire
     assert_not d["invitation_annuaire"]
-    assert_equal cible.member.id, d["moi"]["id"]
+    assert_equal target.member.id, d["moi"]["id"]
   end
 end

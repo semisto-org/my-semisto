@@ -28,12 +28,12 @@ class UserNameBackfill
   # Découpe « Prénom Nom » au premier espace. Rendu : [prénom, nom] — chacun
   # `nil` plutôt que `""` quand il manque, pour qu'une moitié absente soit
   # absente et pas vide (aucun espace orphelin ne peut alors se reformer).
-  def self.split(nom_complet)
-    brut = nom_complet.to_s.strip.squeeze(" ")
-    return [ nil, nil ] if brut.blank?
+  def self.split(full_name)
+    raw = full_name.to_s.strip.squeeze(" ")
+    return [ nil, nil ] if raw.blank?
 
-    prenom, _, reste = brut.partition(" ")
-    [ prenom.presence, reste.strip.presence ]
+    first_name, _, remainder = raw.partition(" ")
+    [ first_name.presence, remainder.strip.presence ]
   end
 
   # Applique la reprise. Rend le rapport (un `Ligne` par compte examiné).
@@ -43,39 +43,39 @@ class UserNameBackfill
   def self.rapport = new.rapport
 
   # Le rapport rendu en texte, une ligne par compte : c'est ce qu'on colle.
-  def self.to_text(lignes)
-    return "(aucun compte)" if lignes.empty?
+  def self.to_text(rows)
+    return "(aucun compte)" if rows.empty?
 
-    lignes.map { |l|
-      ancien = l.ancien.presence || "∅"
-      "#{ancien.ljust(28)} → #{(l.prenom || '∅').ljust(16)} / #{(l.nom || '∅').ljust(20)} [#{l.etat}]"
+    rows.map { |l|
+      former = l.ancien.presence || "∅"
+      "#{former.ljust(28)} → #{(l.prenom || '∅').ljust(16)} / #{(l.nom || '∅').ljust(20)} [#{l.etat}]"
     }.join("\n")
   end
 
   def perform!
-    lignes = rapport
-    lignes.each do |ligne|
-      next unless ligne.etat == "repris"
+    rows = rapport
+    rows.each do |row|
+      next unless row.etat == "repris"
       connection.update(
         ActiveRecord::Base.sanitize_sql_array(
-          [ "UPDATE users SET first_name = ?, last_name = ? WHERE id = ?", ligne.prenom, ligne.nom, ligne.id ]
+          [ "UPDATE users SET first_name = ?, last_name = ? WHERE id = ?", row.prenom, row.nom, row.id ]
         ),
         "reprise-noms"
       )
     end
-    lignes
+    rows
   end
 
   def rapport
     rows.map do |row|
-      prenom, nom = self.class.split(row["name"])
-      deja = row["first_name"].present? || row["last_name"].present?
+      first_name, name = self.class.split(row["name"])
+      already = row["first_name"].present? || row["last_name"].present?
       Ligne.new(
         id: row["id"], email: row["email_address"], ancien: row["name"],
-        prenom: deja ? row["first_name"] : prenom,
-        nom: deja ? row["last_name"] : nom,
-        etat: if deja then "déjà posé (intact)"
-              elsif prenom.nil? then "sans nom (rien à reprendre)"
+        prenom: already ? row["first_name"] : first_name,
+        nom: already ? row["last_name"] : name,
+        etat: if already then "déjà posé (intact)"
+              elsif first_name.nil? then "sans nom (rien à reprendre)"
               else "repris"
               end
       )

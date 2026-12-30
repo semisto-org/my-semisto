@@ -26,10 +26,10 @@ class ParticipantListsController < ApplicationController
     # d'identité, un cadre Turbo, un gabarit, le projet du Builder et un outil éteint ou masqué par le hub (l'écran
     # React y répondrait 404).
     if !@activity.is_template? && !turbo_frame_request?
-      vide = @list.children.active.none?
-      if vide || LienV2.page_de_participants(@list)
+      empty = @list.children.active.none?
+      if empty || LienV2.page_de_participants(@list)
         # `collect` (le lien « Encaisser » d'une ligne) ne voyage que s'il est un identifiant.
-        return if redirige_ecran_du_hub_vers_react(id: @list.id, projet: @activity.id, donnees: (vide ? nil : 1),
+        return if redirige_ecran_du_hub_vers_react(id: @list.id, projet: @activity.id, donnees: (empty ? nil : 1),
                                                    collect: params[:collect].to_s[/\A\d+\z/])
       end
     end

@@ -49,9 +49,9 @@ class DraftsController < ApplicationController
     # Reprendre un brouillon se fait en React (son composeur, ou la page libre d'un
     # brouillon sans destination). L'éditeur v1 ne garde que ce que l'éditeur de
     # l'app ne sait pas relire (une pièce qui n'est pas un fichier, un filet…).
-    adresse = MesBrouillons.adresse_v2(Current.user, @draft)
+    address = MesBrouillons.adresse_v2(Current.user, @draft)
     # La page libre d'un brouillon sans destination dit son hub (`?hub=` déjà dans l'adresse).
-    return redirect_to("/app#{adresse}") if adresse && request.get?
+    return redirect_to("/app#{address}") if address && request.get?
 
     load_editor
   end

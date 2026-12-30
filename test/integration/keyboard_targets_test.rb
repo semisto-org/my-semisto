@@ -28,10 +28,10 @@ class KeyboardTargetsTest < ActionDispatch::IntegrationTest
   }.freeze
 
   test "chaque écran de liste déclare ses cibles M et F" do
-    ECRANS.each do |kind, attendu|
+    ECRANS.each do |kind, expected|
       recording = @project.install_tool!(kind: kind, name: kind.titleize, creator: @user).root_recording
 
-      get send(attendu[:path], recording, ancienne: 1)
+      get send(expected[:path], recording, ancienne: 1)
       assert_response :success, "#{kind} : l'écran doit s'ouvrir"
 
       assert_select "[data-shortcut=new]", 1,

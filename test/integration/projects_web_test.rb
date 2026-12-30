@@ -52,8 +52,8 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     # `NouveauProjet.test.tsx` (« ?type= » et « la case des timesheets suit le type »).
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    formulaire = JSON.parse(response.body)["new_project"]
-    assert_equal %w[design], formulaire["types_avec_timesheets"]
+    form = JSON.parse(response.body)["new_project"]
+    assert_equal %w[design], form["types_avec_timesheets"]
 
     post projects_path, params: { project: { name: "Cercle pointable", kind: "circle", time_tracking_enabled: "1" } }
     assert Project.find_by(name: "Cercle pointable").time_tracking_enabled?
@@ -69,16 +69,16 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     # Un membre non admin lit le même formulaire (la case des timesheets y est : types_avec_timesheets).
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    formulaire = JSON.parse(response.body)["new_project"]
-    assert_equal %w[design], formulaire["types_avec_timesheets"]
+    form = JSON.parse(response.body)["new_project"]
+    assert_equal %w[design], form["types_avec_timesheets"]
 
     post projects_path, params: { project: { name: "Cercle d'un membre", kind: "circle", time_tracking_enabled: "1" } }
-    projet = Project.find_by(name: "Cercle d'un membre")
-    assert projet.time_tracking_enabled?
+    project = Project.find_by(name: "Cercle d'un membre")
+    assert project.time_tracking_enabled?
 
     # Basculer ensuite reste un geste d'admin (#112).
-    patch project_path(projet), params: { project: { time_tracking_enabled: "0" } }
-    assert projet.reload.time_tracking_enabled?
+    patch project_path(project), params: { project: { time_tracking_enabled: "0" } }
+    assert project.reload.time_tracking_enabled?
   end
 
   test "un projet cercle ne reçoit pas d'outil « Conception »" do
@@ -128,19 +128,19 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
   test "un outil métier se retire s'il est vide, et se refuse s'il porte du travail" do
     project = @hub.projects.create!(name: "Cercle outils", kind: "circle", creator: @user)
     project.project_memberships.create!(user: @user)
-    vide = project.install_tool!(kind: "message_board", name: "Annonces", creator: @user)
-    plein = project.install_tool!(kind: "todoset", name: "To-dos", creator: @user)
-    Recording.compose!(bucket: project, creator: @user, parent: plein.root_recording,
+    empty = project.install_tool!(kind: "message_board", name: "Annonces", creator: @user)
+    full = project.install_tool!(kind: "todoset", name: "To-dos", creator: @user)
+    Recording.compose!(bucket: project, creator: @user, parent: full.root_recording,
                        recordable: Todolist.new, title: "Plantations")
 
     assert_difference -> { project.tools.count }, -1 do
-      delete project_tool_path(project, vide)
+      delete project_tool_path(project, empty)
     end
 
-    delete project_tool_path(project, plein)
-    assert_redirected_to edit_project_tool_path(project, plein)
+    delete project_tool_path(project, full)
+    assert_redirected_to edit_project_tool_path(project, full)
     assert_match(/contient du travail/, flash[:alert])
-    assert project.tools.exists?(plein.id)
+    assert project.tools.exists?(full.id)
   end
 
   # Parité Basecamp — les réglages du projet vivent DANS le menu ••• (overflow),
@@ -170,8 +170,8 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
   test "le formulaire de création expose un picker d'outils" do
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    formulaire = JSON.parse(response.body)["new_project"]
-    kinds = formulaire["outils"].map { _1["kind"] }
+    form = JSON.parse(response.body)["new_project"]
+    kinds = form["outils"].map { _1["kind"] }
     %w[message_board todoset card_table].each { |kind| assert_includes kinds, kind }
   end
 
@@ -247,17 +247,17 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
   # secret dans Terranova » (Michael, 2026-09-09) : l'écran s'OUVRE, en lecture
   # seule et bandeau à l'appui, et c'est l'ÉCRITURE qui reste fermée — au modèle.
   test "l'écran d'un projet invite_only s'ouvre en LECTURE SEULE à un non-membre" do
-    autre = users(:two)
+    other = users(:two)
     project = @hub.projects.create!(name: "Cercle fermé", kind: "circle", creator: @user, access: "invite_only")
     project.project_memberships.create!(user: @user)
 
-    sign_in_as autre
+    sign_in_as other
     post switch_hub_path(@hub)
     get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1
     assert_select "[data-testid=add-tool-trigger]", 0
-    assert_not project.writable_by?(autre)
+    assert_not project.writable_by?(other)
   end
 
   # Un projet-TEMPLATE s'ouvre comme un projet normal : aucun bandeau propre.

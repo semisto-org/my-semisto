@@ -40,9 +40,9 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     nova = nova_api
     assert_equal [ "Tarifs pépinière" ], nova["skills"].map { |k| k["title"] }
     assert_equal 2, nova["templates"].size
-    portees = nova["templates"].map { |k| k["meeting_type"]&.fetch("name") }
-    assert_includes portees, nil, "le gabarit par défaut du hub n'a pas de type de réunion"
-    assert_includes portees, "Semisto Day"
+    reaches = nova["templates"].map { |k| k["meeting_type"]&.fetch("name") }
+    assert_includes reaches, nil, "le gabarit par défaut du hub n'a pas de type de réunion"
+    assert_includes reaches, "Semisto Day"
   end
 
   test "un gabarit de compte rendu se crée, se corrige et se retire" do
@@ -83,9 +83,9 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
   end
 
   test "un savoir d'un autre hub reste introuvable ici" do
-    etranger = NovaSkill.create!(hub: hubs(:catalunya), title: "Savoir voisin", body: "…")
+    foreign = NovaSkill.create!(hub: hubs(:catalunya), title: "Savoir voisin", body: "…")
     connecter @admin
-    get edit_hub_settings_nova_skill_path(etranger)
+    get edit_hub_settings_nova_skill_path(foreign)
     assert_response :not_found
   end
 
@@ -113,12 +113,12 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     NovaSkill.create!(hub: @hub, title: "Brouillon", enabled: false, body: "Pas prêt.")
 
     connecter @admin
-    savoirs = nova_api["skills"].index_by { |k| k["title"] }
+    knowledge = nova_api["skills"].index_by { |k| k["title"] }
 
-    assert_equal [ "Brouillon", "Tarifs pépinière" ], savoirs.keys.sort
-    assert_equal "quand on demande un prix", savoirs["Tarifs pépinière"]["usage"]
-    assert_equal [ false, true ], [ savoirs["Brouillon"]["enabled"], savoirs["Tarifs pépinière"]["enabled"] ]
-    savoirs.each_value { |k| assert_match(/\A\d{4}-\d{2}-\d{2}\z/, k["updated_on"], "chaque savoir dit quand il a bougé") }
+    assert_equal [ "Brouillon", "Tarifs pépinière" ], knowledge.keys.sort
+    assert_equal "quand on demande un prix", knowledge["Tarifs pépinière"]["usage"]
+    assert_equal [ false, true ], [ knowledge["Brouillon"]["enabled"], knowledge["Tarifs pépinière"]["enabled"] ]
+    knowledge.each_value { |k| assert_match(/\A\d{4}-\d{2}-\d{2}\z/, k["updated_on"], "chaque savoir dit quand il a bougé") }
   end
 
   test "les savoirs globaux se lisent ici, sans un seul geste d'édition" do
@@ -126,9 +126,9 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
                                usage: "quand on demande comment ça marche", body: "Tout est un recording.")
 
     connecter @admin
-    globaux = nova_api["network_skills"]
-    assert_equal [ "Comment fonctionne Terranova" ], globaux.map { |k| k["title"] }
-    assert_equal "quand on demande comment ça marche", globaux.first["usage"]
+    the_global = nova_api["network_skills"]
+    assert_equal [ "Comment fonctionne Terranova" ], the_global.map { |k| k["title"] }
+    assert_equal "quand on demande comment ça marche", the_global.first["usage"]
     assert_not_includes nova_api["skills"].map { |k| k["id"] }, global.id, "un savoir global ne se range pas parmi ceux du hub"
     get edit_hub_settings_nova_skill_path(global)
     assert_response :not_found
@@ -185,17 +185,17 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
   end
 
   test "le savoir d'un AUTRE hub ne se corrige ni ne se supprime d'ici" do
-    etranger = NovaSkill.create!(hub: hubs(:catalunya), title: "Savoir voisin", body: "…")
+    foreign = NovaSkill.create!(hub: hubs(:catalunya), title: "Savoir voisin", body: "…")
     connecter @admin
 
-    patch hub_settings_nova_skill_path(etranger), params: { nova_skill: { title: "Détourné" } }
+    patch hub_settings_nova_skill_path(foreign), params: { nova_skill: { title: "Détourné" } }
     assert_response :not_found
 
     assert_no_difference -> { NovaSkill.count } do
-      delete hub_settings_nova_skill_path(etranger)
+      delete hub_settings_nova_skill_path(foreign)
     end
     assert_response :not_found
-    assert_equal "Savoir voisin", etranger.reload.title
+    assert_equal "Savoir voisin", foreign.reload.title
   end
 
   test "un savoir du hub se supprime, et le bouton demande confirmation" do
@@ -243,22 +243,22 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
   # ── Mémoire d'équipe ────────────────────────────────────────────────────────
 
   test "les propositions de Nova s'affichent en tête, se valident ou se refusent" do
-    a_valider = NovaSkill.create!(hub: @hub, title: "Tarif régie", body: "80 €/h", pending: true, enabled: false,
+    to_validate = NovaSkill.create!(hub: @hub, title: "Tarif régie", body: "80 €/h", pending: true, enabled: false,
                                   proposed_by: @membre)
-    a_refuser = NovaSkill.create!(hub: @hub, title: "Rumeur", body: "Passager", pending: true, enabled: false)
+    to_refuse = NovaSkill.create!(hub: @hub, title: "Rumeur", body: "Passager", pending: true, enabled: false)
 
     connecter @admin
     nova = nova_api
     assert_equal [ "Tarif régie", "Rumeur" ], nova["proposals"].map { |k| k["title"] }
     assert_not_includes nova["skills"].map { |k| k["title"] }, "Tarif régie"
 
-    patch approve_hub_settings_nova_skill_path(a_valider)
+    patch approve_hub_settings_nova_skill_path(to_validate)
     assert_redirected_to hub_settings_nova_skills_path
-    assert a_valider.reload.enabled
-    assert_not a_valider.pending
+    assert to_validate.reload.enabled
+    assert_not to_validate.pending
 
     assert_difference -> { NovaSkill.count }, -1 do
-      delete hub_settings_nova_skill_path(a_refuser)
+      delete hub_settings_nova_skill_path(to_refuse)
     end
   end
 

@@ -52,9 +52,9 @@ class ConceptioPanneauxFermablesTest < ActionDispatch::IntegrationTest
   end
 
   test "toute carte qui recouvre le plan se déclare panneau" do
-    fautifs = cartes_flottantes.reject { |n| n.key?("data-canvas-panel") }.map { |n| decrire(n) }
+    faulty = cartes_flottantes.reject { |n| n.key?("data-canvas-panel") }.map { |n| decrire(n) }
 
-    assert_empty fautifs, <<~MSG
+    assert_empty faulty, <<~MSG
       Ces éléments recouvrent le plan (positionnés + empilés + opaques) sans se
       déclarer panneau. Tout panneau qui apparaît sur le plan doit pouvoir être
       masqué (#1193) : ajoute `data-canvas-panel="<nom>"` sur la carte et
@@ -62,42 +62,42 @@ class ConceptioPanneauxFermablesTest < ActionDispatch::IntegrationTest
       Rien d'autre — la fermeture, Échap et le clic sur le plan sont déjà écrits
       une fois pour toutes dans `concept_canvas_controller.js`.
 
-      #{fautifs.join("\n")}
+      #{faulty.join("\n")}
     MSG
   end
 
   test "tout panneau déclaré porte la croix partagée, avec son nom accessible" do
-    sans_croix = panneaux.reject { |n| n.at_css("[data-panel-close]") }.map { |n| decrire(n) }
-    assert_empty sans_croix, "ces panneaux n'ont pas de croix de fermeture (#1193) :\n#{sans_croix.join("\n")}"
+    without_cross = panneaux.reject { |n| n.at_css("[data-panel-close]") }.map { |n| decrire(n) }
+    assert_empty without_cross, "ces panneaux n'ont pas de croix de fermeture (#1193) :\n#{without_cross.join("\n")}"
 
-    libelle = I18n.t("conceptio.editor.panels.close")
-    muettes = panneaux.filter_map do |panneau|
-      croix = panneau.at_css("[data-panel-close]")
-      decrire(panneau) unless croix["aria-label"] == libelle && croix["title"] == libelle
+    label = I18n.t("conceptio.editor.panels.close")
+    muted = panneaux.filter_map do |panel|
+      cross = panel.at_css("[data-panel-close]")
+      decrire(panel) unless cross["aria-label"] == label && cross["title"] == label
     end
-    assert_empty muettes, <<~MSG
+    assert_empty muted, <<~MSG
       La croix de ces panneaux n'annonce pas le même nom accessible (#1193,
       ISC-1226). Le libellé vient de `conceptio.editor.panels.close` — il dit
       aussi le raccourci, parce qu'un geste qu'on ne devine pas est un geste qui
       n'existe pas.
 
-      #{muettes.join("\n")}
+      #{muted.join("\n")}
     MSG
   end
 
   # La croix est une seule ligne de vue : si quelqu'un la recopie à la main, le
   # libellé et le dessin divergeront au premier changement.
   test "la croix est écrite une seule fois, dans le partiel partagé" do
-    recopies = Dir[Rails.root.join("app/views/conceptio/**/*.erb")].reject do |chemin|
-      chemin.end_with?("_panel_close.html.erb")
-    end.select { |chemin| File.read(chemin).include?("data-panel-close") }
+    copies = Dir[Rails.root.join("app/views/conceptio/**/*.erb")].reject do |path|
+      path.end_with?("_panel_close.html.erb")
+    end.select { |path| File.read(path).include?("data-panel-close") }
 
-    assert_empty recopies, <<~MSG
+    assert_empty copies, <<~MSG
       `data-panel-close` ne s'écrit que dans `_panel_close.html.erb` : les huit
       panneaux partagent une croix, pas huit croix qui se ressemblent (#1193).
       Rendre le partiel plutôt que recopier son balisage.
 
-      #{recopies.join("\n")}
+      #{copies.join("\n")}
     MSG
   end
 
@@ -120,10 +120,10 @@ class ConceptioPanneauxFermablesTest < ActionDispatch::IntegrationTest
 
   # La preuve que la garde couvre bien le panneau qui a produit l'issue.
   test "le panneau de sélection est du lot" do
-    noms = panneaux.map { |n| n["data-canvas-panel"] }
-    assert_includes noms, "selection"
-    %w[data-layers sketch survey view-settings version-composer annotation-composer scale-panel].each do |nom|
-      assert_includes noms, nom, "le panneau « #{nom} » de l'inventaire de #1193 n'est plus déclaré"
+    names = panneaux.map { |n| n["data-canvas-panel"] }
+    assert_includes names, "selection"
+    %w[data-layers sketch survey view-settings version-composer annotation-composer scale-panel].each do |name|
+      assert_includes names, name, "le panneau « #{name} » de l'inventaire de #1193 n'est plus déclaré"
     end
   end
 
@@ -143,7 +143,7 @@ class ConceptioPanneauxFermablesTest < ActionDispatch::IntegrationTest
       end
     end
 
-    def decrire(noeud)
-      "<#{noeud.name} data-testid=#{noeud["data-testid"].inspect} class=#{noeud["class"].to_s.tr("\n", " ").squeeze(" ").strip[0, 120].inspect}>"
+    def decrire(node)
+      "<#{node.name} data-testid=#{node["data-testid"].inspect} class=#{node["class"].to_s.tr("\n", " ").squeeze(" ").strip[0, 120].inspect}>"
     end
 end

@@ -66,10 +66,10 @@ class ApiAcademyGiftVouchersTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/gift-vouchers", headers: academio_headers
     page = JSON.parse(response.body)["academy_gift_vouchers"]
     assert_includes page["lien_entreprises"], "/gift-vouchers/#{@hub.slug}/business"
-    commande = page["commandes"].first
-    assert_equal [ "Fictive SRL", 5, 10, "ordered" ], commande.values_at("entreprise", "bons", "remise_pourcentage", "etat")
-    assert commande["erreur_facture"].present?
-    assert_equal [ { "type" => "Semaine Focus", "places" => 1, "quantite" => 5, "prix_cents" => 88_200 } ], commande["lignes"]
+    command = page["commandes"].first
+    assert_equal [ "Fictive SRL", 5, 10, "ordered" ], command.values_at("entreprise", "bons", "remise_pourcentage", "etat")
+    assert command["erreur_facture"].present?
+    assert_equal [ { "type" => "Semaine Focus", "places" => 1, "quantite" => 5, "prix_cents" => 88_200 } ], command["lignes"]
     assert page["bons"].all? { _1["commande_id"] == order.id }
 
     structures(:semisto_asbl).update!(iban: "BE68 5390 0754 7034", address: "Rue de la Forêt 1\n5530 Yvoir")

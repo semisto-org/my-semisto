@@ -125,8 +125,8 @@ module Conception
     def scene_of(recording)
       parent = recording.parent
       return parent.recordable if parent&.recordable_type == "Concept"
-      grand = parent&.parent
-      grand&.recordable if grand&.recordable_type == "Concept"
+      large = parent&.parent
+      large&.recordable if large&.recordable_type == "Concept"
     end
 
     # Le panneau reste ouvert après une écriture : on vient d'y saisir un numéro,

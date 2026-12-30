@@ -118,15 +118,15 @@ class AccueilsTest < ActionDispatch::IntegrationTest
     end
     activity.update!(access_contact_ids: [ contact.id ])
     schedule = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
-    premier = Date.new(Date.current.year + 1, 3, 8)
-    [ premier, premier + 4 ].each do |jour|
+    first = Date.new(Date.current.year + 1, 3, 8)
+    [ first, first + 4 ].each do |day|
       Recording.compose!(bucket: activity, creator: @moi, parent: schedule, title: "Séance",
-                         recordable: ScheduleEntry.new(starts_at: jour.in_time_zone.change(hour: 9),
-                                                       ends_at: jour.in_time_zone.change(hour: 17)))
+                         recordable: ScheduleEntry.new(starts_at: day.in_time_zone.change(hour: 9),
+                                                       ends_at: day.in_time_zone.change(hour: 17)))
     end
-    annulee = Recording.compose!(bucket: activity, creator: @moi, parent: schedule, title: "Annulée",
-                                 recordable: ScheduleEntry.new(starts_at: (premier + 30).in_time_zone))
-    annulee.recordable.update_columns(cancelled_at: Time.current)
+    cancelled = Recording.compose!(bucket: activity, creator: @moi, parent: schedule, title: "Annulée",
+                                 recordable: ScheduleEntry.new(starts_at: (first + 30).in_time_zone))
+    cancelled.recordable.update_columns(cancelled_at: Time.current)
     accueil_membre
     assert_select "[data-testid=accueil-attend] h2", text: I18n.t("my_semisto.home.waiting.title")
     assert_select "[data-testid=accueil-billet]", text: /Focus sur mon jardin-forêt/ do
@@ -138,11 +138,11 @@ class AccueilsTest < ActionDispatch::IntegrationTest
 
   # ── Les nouvelles du mois (étape 4b) ─────────────────────────────────────
 
-  def nouvelle(titre, corps, categorie: "Nouvelles du mois", hub: @hub, il_y_a: 0)
+  def nouvelle(title, body, categorie: "Nouvelles du mois", hub: @hub, il_y_a: 0)
     qg = hub.ensure_hq!(@moi)
     board = (qg.tools.find_by(kind: "message_board") || qg.install_tool!(kind: "message_board", name: "Fil", creator: @moi)).root_recording
     cat = MessageCategory.find_by(bucket: qg, name: categorie) || MessageCategory.append(qg, { name: categorie }, by: MessageCategory::SYSTEME)
-    rec = Recording.compose!(bucket: qg, creator: @moi, parent: board, recordable: Message.new(body: corps), title: titre)
+    rec = Recording.compose!(bucket: qg, creator: @moi, parent: board, recordable: Message.new(body: body), title: title)
     rec.recordable.categorize!(cat)
     rec.update_columns(created_at: il_y_a.days.ago)
     rec
@@ -170,15 +170,15 @@ class AccueilsTest < ActionDispatch::IntegrationTest
     nouvelle("Septembre au verger", "<p>La récolte des noix.</p>", il_y_a: 30)
     nouvelle("Octobre en forêt", "<p>Les plantations commencent.</p>", il_y_a: 1)
     nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
-    derniere = nouvelles_de_l_accueil
-    assert_equal "Octobre en forêt", derniere["title"]
-    assert_match(/Les plantations commencent/, derniere["lead"])
+    last = nouvelles_de_l_accueil
+    assert_equal "Octobre en forêt", last["title"]
+    assert_match(/Les plantations commencent/, last["lead"])
   end
 
   test "une nouvelle mise à la corbeille quitte l'accueil, la précédente revient" do
     nouvelle("Septembre au verger", "<p>La récolte des noix.</p>", il_y_a: 30)
-    octobre = nouvelle("Octobre en forêt", "<p>Les plantations commencent.</p>", il_y_a: 1)
-    octobre.update!(status: "trashed")
+    october = nouvelle("Octobre en forêt", "<p>Les plantations commencent.</p>", il_y_a: 1)
+    october.update!(status: "trashed")
     assert_equal "Septembre au verger", nouvelles_de_l_accueil["title"]
   end
 
@@ -188,20 +188,20 @@ class AccueilsTest < ActionDispatch::IntegrationTest
   end
 
   test "seuls les QG des hubs où l'on est membre comptent" do
-    ailleurs = Hub.create!(name: "Semisto Ailleurs", slug: "ailleurs-4b", currency: "EUR")
-    nouvelle("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: ailleurs)
+    elsewhere = Hub.create!(name: "Semisto Ailleurs", slug: "ailleurs-4b", currency: "EUR")
+    nouvelle("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: elsewhere)
     assert_nil MySemisto::NouvellesDuMois.pour(@moi.member)
   end
 
   test "une nouvelle longue est coupée sur l'accueil, avec « Lire la suite » vers la page entière" do
-    longue = nouvelle("Octobre en forêt", "<p>#{"Les plantations commencent au verger. " * 40}</p><p>Fin du message.</p>")
-    derniere = nouvelles_de_l_accueil
-    assert derniere["lead"].end_with?("…"), "une nouvelle longue est coupée sur l'accueil"
-    assert_no_match(/Fin du message/, derniere["lead"])
-    assert_equal "/app/news/#{longue.id}", derniere["url"], "« Lire la suite » mène à la page entière"
+    long = nouvelle("Octobre en forêt", "<p>#{"Les plantations commencent au verger. " * 40}</p><p>Fin du message.</p>")
+    last = nouvelles_de_l_accueil
+    assert last["lead"].end_with?("…"), "une nouvelle longue est coupée sur l'accueil"
+    assert_no_match(/Fin du message/, last["lead"])
+    assert_equal "/app/news/#{long.id}", last["url"], "« Lire la suite » mène à la page entière"
 
     accueil_membre
-    get "/my/news/#{longue.id}"
+    get "/my/news/#{long.id}"
     assert_response :success
     assert_select "[data-testid=nouvelle] h1", "Octobre en forêt"
     assert_select "[data-testid=nouvelle]", text: /Fin du message/
@@ -214,13 +214,13 @@ class AccueilsTest < ActionDispatch::IntegrationTest
   end
 
   test "la page d'une nouvelle est fermée à qui n'est pas membre de son hub" do
-    ailleurs = Hub.create!(name: "Semisto Ailleurs", slug: "ailleurs-4b-page", currency: "EUR")
-    hors = nouvelle("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: ailleurs)
-    autre_cat = nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
+    elsewhere = Hub.create!(name: "Semisto Ailleurs", slug: "ailleurs-4b-page", currency: "EUR")
+    outside = nouvelle("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: elsewhere)
+    other_cat = nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
     accueil_membre
-    get "/my/news/#{hors.id}"
+    get "/my/news/#{outside.id}"
     assert_response :not_found
-    get "/my/news/#{autre_cat.id}"
+    get "/my/news/#{other_cat.id}"
     assert_response :not_found
   end
 end

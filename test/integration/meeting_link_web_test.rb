@@ -21,10 +21,10 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
     @entry = editer!("Semisto Day — automne", 2.days.from_now)
   end
 
-  def editer!(titre, debut, fin = nil, lieu: "Les 4 Sources — grande salle")
+  def editer!(title, start, finish = nil, lieu: "Les 4 Sources — grande salle")
     recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
-                                   recordable: ScheduleEntry.new(starts_at: debut, ends_at: fin, location: lieu),
-                                   title: titre)
+                                   recordable: ScheduleEntry.new(starts_at: start, ends_at: finish, location: lieu),
+                                   title: title)
     entry = recording.recordable
     entry.designate_organizers!([ @orga.id ])
     entry.designate_participants!([ @orga.id, @lecteur.id ])
@@ -50,13 +50,13 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1451 — la visio s'éteint quand la réunion est terminée ──────────────
 
   test "ISC-1451 — « Rejoindre » se rend avant la fin, plus après ; la valeur reste en base" do
-    hier = editer!("CA de rentrée", 1.day.ago.change(hour: 9), 1.day.ago.change(hour: 11),
+    yesterday = editer!("CA de rentrée", 1.day.ago.change(hour: 9), 1.day.ago.change(hour: 11),
                    lieu: "Salle du bas · #{MEET}")
     connecter @orga
 
-    hier.start_meeting!(@orga)
-    hier.end_meeting!(@orga)
-    assert_equal MEET, hier.reload.meeting_url
+    yesterday.start_meeting!(@orga)
+    yesterday.end_meeting!(@orga)
+    assert_equal MEET, yesterday.reload.meeting_url
   end
 
   test "sans configuration Google, un POST forgé refuse proprement — aucune exception" do
@@ -161,8 +161,8 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
     @entry.start_meeting!(@orga)
     avec_google_configure do
       connecter @orga
-      [ 0, nil ].each do |valeur|
-        stub_singleton(GoogleMeet, :presents, ->(_url) { valeur }) do
+      [ 0, nil ].each do |value|
+        stub_singleton(GoogleMeet, :presents, ->(_url) { value }) do
           get count_schedule_entry_meet_presence_path(@entry.recording, slot: "banner")
         end
         assert_response :success
@@ -176,11 +176,11 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
     avec_google_configure do
       connecter @orga
 
-      appels = 0
-      stub_singleton(GoogleMeet, :presents, ->(_url) { appels += 1 }) do
+      calls = 0
+      stub_singleton(GoogleMeet, :presents, ->(_url) { calls += 1 }) do
         get count_schedule_entry_meet_presence_path(@entry.recording)
       end
-      assert_equal 0, appels
+      assert_equal 0, calls
       assert_select "[data-testid=meet-presence-count]", 0
     end
 
@@ -202,12 +202,12 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
 
   def sans_google(&block) = avec_env(IDENTIFIANTS.keys.index_with { nil }, &block)
 
-  def avec_env(valeurs)
-    avant = valeurs.keys.index_with { |cle| ENV[cle] }
-    valeurs.each { |cle, valeur| valeur.nil? ? ENV.delete(cle) : ENV[cle] = valeur }
+  def avec_env(values)
+    before = values.keys.index_with { |key| ENV[key] }
+    values.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
     yield
   ensure
-    avant.each { |cle, valeur| valeur.nil? ? ENV.delete(cle) : ENV[cle] = valeur }
+    before.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
   end
 
   def avec_google(url = MEET, &block)

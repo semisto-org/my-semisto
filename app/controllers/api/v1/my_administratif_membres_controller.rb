@@ -34,9 +34,9 @@ module Api
 
       def index
         structure = structure_demandee
-        vue = ::Administratio::MembresVue.new(hub: current_hub, user: Current.user, structure: structure,
+        view = ::Administratio::MembresVue.new(hub: current_hub, user: Current.user, structure: structure,
                                               type: params[:membership_type], cotisation: params[:fee_status])
-        render json: { administratif_membres: cadre(structure, exercice_demande).merge(vue.as_json) }
+        render json: { administratif_membres: cadre(structure, exercice_demande).merge(view.as_json) }
       end
 
       def show
@@ -48,30 +48,30 @@ module Api
       def champ
         field = params[:field].to_s
         return refus(field, "Champ non modifiable") unless CHAMPS.include?(field)
-        brut = params[:value].to_s.strip
+        raw = params[:value].to_s.strip
         message =
           if field == "address"
             if @enrollment.member.address.to_s.include?("\n") then I18n.t("administratio.members.tableau.adresse_fiche")
-            elsif !@enrollment.member.update(address: brut) then @enrollment.member.errors.full_messages.to_sentence
+            elsif !@enrollment.member.update(address: raw) then @enrollment.member.errors.full_messages.to_sentence
             end
           else
-            date = (brut.presence && Date.iso8601(brut) rescue :invalide)
+            date = (raw.presence && Date.iso8601(raw) rescue :invalide)
             if date == :invalide || date.nil? then I18n.t("errors.messages.invalid")
             elsif !@enrollment.update(joined_on: date) then @enrollment.errors.messages_for(:joined_on).to_sentence.presence || @enrollment.errors.full_messages.to_sentence
             end
           end
         return refus(field, "#{I18n.t("administratio.members.tableau.colonnes.#{field}")} : #{message}") if message
         @enrollment.reload
-        compte = User.exists?(member_id: @enrollment.member_id)
-        render json: { ligne: ::Administratio::MembresVue.ligne(@enrollment, compte) }
+        account = User.exists?(member_id: @enrollment.member_id)
+        render json: { ligne: ::Administratio::MembresVue.ligne(@enrollment, account) }
       end
 
       # Les adresses du membre (v1 `edit_emails`) : une secondaire ajoutée reçoit
       # un lien et ne sert qu'une fois confirmée depuis sa boîte.
       def ajouter_adresse
-        adresse = @enrollment.member.secondary_emails.build(email: params[:email].to_s)
-        return render_error("invalid", :unprocessable_content, messages: adresse.errors.full_messages, champs: { "email" => adresse.errors.full_messages }) unless adresse.save
-        adresse.send_confirmation!
+        address = @enrollment.member.secondary_emails.build(email: params[:email].to_s)
+        return render_error("invalid", :unprocessable_content, messages: address.errors.full_messages, champs: { "email" => address.errors.full_messages }) unless address.save
+        address.send_confirmation!
         render json: { membre: fiche }, status: :created
       end
 
@@ -81,15 +81,15 @@ module Api
       end
 
       def renvoyer_adresse
-        adresse = find_member_email(@enrollment.member)
-        adresse.send_confirmation! unless adresse.confirmed?
+        address = find_member_email(@enrollment.member)
+        address.send_confirmation! unless address.confirmed?
         render json: { membre: fiche }
       end
 
       def adresse_principale
-        adresse = find_member_email(@enrollment.member)
-        return render_error("not_confirmed", :unprocessable_content, messages: [ I18n.t("adresses_secondaires.flash.not_confirmed") ]) unless adresse.confirmed?
-        adresse.make_primary!
+        address = find_member_email(@enrollment.member)
+        return render_error("not_confirmed", :unprocessable_content, messages: [ I18n.t("adresses_secondaires.flash.not_confirmed") ]) unless address.confirmed?
+        address.make_primary!
         render json: { membre: fiche }
       end
 

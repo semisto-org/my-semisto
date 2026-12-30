@@ -52,9 +52,9 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   test "les activités rangées En cours, À venir, Passées, et leurs cartes" do
-    en_cours = enroll(create_activity("Taille des petits fruits", Date.new(2026, 11, 3), Date.new(2026, 11, 5)))
-    add_session(en_cours, "Jour 1", Time.zone.local(2026, 11, 3, 9))
-    add_session(en_cours, "Jour 2", Time.zone.local(2026, 11, 4, 9))
+    in_progress = enroll(create_activity("Taille des petits fruits", Date.new(2026, 11, 3), Date.new(2026, 11, 5)))
+    add_session(in_progress, "Jour 1", Time.zone.local(2026, 11, 3, 9))
+    add_session(in_progress, "Jour 2", Time.zone.local(2026, 11, 4, 9))
     enroll(create_activity("Récolte des noix", Date.new(2027, 1, 20), Date.new(2027, 1, 20)))
     enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
     enroll(create_activity("Greffer ses fruitiers", Date.new(2025, 3, 15), Date.new(2025, 3, 15), academy_status: "done"))
@@ -72,15 +72,15 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Annulée", "Greffer ses fruitiers" ], past, "la plus récente d'abord"
     assert_not_includes a.to_json, "Pas pour moi"
 
-    carte = a["sections"].first["activities"].sole
-    assert_equal en_cours.id, carte["id"]
-    assert_equal "confirmed", carte.dig("status", "key")
-    assert_equal I18n.t("academio.status.confirmed"), carte.dig("status", "label")
-    assert_equal "2 sessions", carte["sessions"]
-    assert_nil carte["documents"]
-    assert_equal false, carte["album"]
-    assert_equal "/app/member/activities/#{en_cours.id}", carte["href"]
-    assert_match(/\A3 nov\.\s–\s4 nov\.\s2026\z/, carte["dates"], "les bornes des sessions, comme la v1")
+    card = a["sections"].first["activities"].sole
+    assert_equal in_progress.id, card["id"]
+    assert_equal "confirmed", card.dig("status", "key")
+    assert_equal I18n.t("academio.status.confirmed"), card.dig("status", "label")
+    assert_equal "2 sessions", card["sessions"]
+    assert_nil card["documents"]
+    assert_equal false, card["album"]
+    assert_equal "/app/member/activities/#{in_progress.id}", card["href"]
+    assert_match(/\A3 nov\.\s–\s4 nov\.\s2026\z/, card["dates"], "les bornes des sessions, comme la v1")
     assert_equal "cancelled", a["sections"].last["activities"].first.dig("status", "key")
   end
 
@@ -96,8 +96,8 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   test "le formateur sans inscription est envoyé sur l'Espace formateur, avec une inscription il reste ici" do
-    menee = create_activity("Module greffe", Date.new(2026, 11, 20), Date.new(2026, 11, 20))
-    menee.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    led = create_activity("Module greffe", Date.new(2026, 11, 20), Date.new(2026, 11, 20))
+    led.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
     a = lire
     assert_equal "/app/member/trainer", a["trainer_space"]
     assert_equal [], a["sections"]
@@ -114,10 +114,10 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "not_a_member", body.dig("error", "code")
 
-    sans = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
-    @hub.memberships.create!(user: sans, role: "member")
-    sans.update_columns(member_id: nil)
-    sign_in_as sans
+    without = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
+    @hub.memberships.create!(user: without, role: "member")
+    without.update_columns(member_id: nil)
+    sign_in_as without
     get "/api/v1/my/activities"
     assert_response :not_found
     assert_equal "no_member", body.dig("error", "code")
@@ -126,8 +126,8 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/activities"
     assert_response :unauthorized
 
-    jeton = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
-    get "/api/v1/my/activities", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    token = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    get "/api/v1/my/activities", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_equal "insufficient_scope", body.dig("error", "code")
   end
@@ -150,12 +150,12 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
   test "la fiche : en-tête et progression, session vedette, infos pratiques, frise, documents, inscription" do
     a = enroll(create_activity("Taille des petits fruits", Date.new(2026, 11, 1), Date.new(2026, 11, 20)))
     a.update!(photo_album_url: "https://photos.exemple.org/album")
-    passee = add_session(a, "Les outils", Time.zone.local(2026, 11, 1, 9))
-    vedette = add_session(a, "Tailler les groseilliers", Time.zone.local(2026, 11, 6, 10))
-    vedette.recordable.update!(meeting_point: "Parking de la gare", day_program: "9h accueil, 10h taille", meals_info: "Repas bio partagé", packing_list: "Bottes\nGants", notes: "<p>On taille <strong>ensemble</strong>.</p>")
+    past = add_session(a, "Les outils", Time.zone.local(2026, 11, 1, 9))
+    featured = add_session(a, "Tailler les groseilliers", Time.zone.local(2026, 11, 6, 10))
+    featured.recordable.update!(meeting_point: "Parking de la gare", day_program: "9h accueil, 10h taille", meals_info: "Repas bio partagé", packing_list: "Bottes\nGants", notes: "<p>On taille <strong>ensemble</strong>.</p>")
     add_session(a, "Récolter", Time.zone.local(2026, 11, 20, 10))
     add_document(a, "Programme")
-    add_document(a, "Fiche taille", entry: vedette.recordable)
+    add_document(a, "Fiche taille", entry: featured.recordable)
 
     f = fiche(a)
     assert_nil f["trainer_space"]
@@ -181,7 +181,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal [ 1, 2, 3 ], f["sessions"].map { _1["index"] }
     assert_equal %w[past next upcoming], f["sessions"].map { _1.dig("pill", "key") }
     assert_equal [ "Passée", "Prochaine", "À venir" ], f["sessions"].map { _1.dig("pill", "label") }
-    assert_equal passee.recordable.id, f["sessions"].first["id"]
+    assert_equal past.recordable.id, f["sessions"].first["id"]
     assert_nil f["sessions"].first["practical"], "aucun bloc rempli, aucune infos pratiques"
 
     assert_equal [ "Programme" ], f["general_documents"].map { _1["name"] }
@@ -207,8 +207,8 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Camille Essai" ], f["participants"].map { _1["name"] }
 
     # Défense en profondeur : les coordonnées des autres ne sortent jamais vers un jeton.
-    jeton = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
-    get "/api/v1/my/activities/#{a.id}", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    token = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    get "/api/v1/my/activities/#{a.id}", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     assert_nil body.dig("member_activity", "participants")
   end
@@ -226,15 +226,15 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   test "la fiche : une activité d'un autre est introuvable ; le formateur seul est renvoyé vers sa page" do
-    autre = create_activity("Pas pour moi", Date.new(2026, 11, 10), Date.new(2026, 11, 10))
-    get "/api/v1/my/activities/#{autre.id}"
+    other = create_activity("Pas pour moi", Date.new(2026, 11, 10), Date.new(2026, 11, 10))
+    get "/api/v1/my/activities/#{other.id}"
     assert_response :not_found
 
-    autre.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
-    assert_equal({ "id" => autre.id, "trainer_space" => "/app/member/trainer/#{autre.id}" }, fiche(autre))
+    other.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    assert_equal({ "id" => other.id, "trainer_space" => "/app/member/trainer/#{other.id}" }, fiche(other))
 
     @member.member_enrollments.destroy_all
-    get "/api/v1/my/activities/#{autre.id}"
+    get "/api/v1/my/activities/#{other.id}"
     assert_response :forbidden
   end
 
@@ -248,7 +248,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
 
   test "l'avis : le formulaire sur une session commencée, l'envoi, puis l'avis rendu non modifiable" do
     a = enroll(create_activity("Taille des petits fruits", Date.new(2026, 11, 1), Date.new(2026, 11, 20)))
-    passee = add_session(a, "Les outils", Time.zone.local(2026, 11, 1, 9)).recordable
+    past = add_session(a, "Les outils", Time.zone.local(2026, 11, 1, 9)).recordable
     future = add_session(a, "Récolter", Time.zone.local(2026, 11, 20, 10)).recordable
 
     f = fiche(a)
@@ -257,37 +257,37 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     avis(a, future, rating: 5, would_recommend: true)
     assert_response :unprocessable_content
     assert_equal "future_session", body.dig("error", "code")
-    avis(a, passee, rating: 6, would_recommend: true)
+    avis(a, past, rating: 6, would_recommend: true)
     assert_equal "invalid_rating", body.dig("error", "code")
-    avis(a, passee, rating: 4)
+    avis(a, past, rating: 4)
     assert_equal "recommend_required", body.dig("error", "code")
-    autre = add_session(create_activity("Autre", Date.new(2026, 11, 1), Date.new(2026, 11, 1)), "Ailleurs", Time.zone.local(2026, 11, 1, 9)).recordable
-    avis(a, autre, rating: 4, would_recommend: true)
+    other = add_session(create_activity("Autre", Date.new(2026, 11, 1), Date.new(2026, 11, 1)), "Ailleurs", Time.zone.local(2026, 11, 1, 9)).recordable
+    avis(a, other, rating: 4, would_recommend: true)
     assert_equal "invalid_session", body.dig("error", "code")
     assert_equal 0, SessionFeedback.count
 
-    avis(a, passee, rating: 4, would_recommend: false, comment: "Trop court")
+    avis(a, past, rating: 4, would_recommend: false, comment: "Trop court")
     assert_response :created
     assert_equal "Merci, ton avis a bien été enregistré.", body["notice"]
-    retour = body.dig("member_activity", "sessions").first["feedback"]
-    assert_equal({ "state" => "done", "rating" => 4, "would_recommend" => false, "comment" => "Trop court" }, retour)
+    back = body.dig("member_activity", "sessions").first["feedback"]
+    assert_equal({ "state" => "done", "rating" => 4, "would_recommend" => false, "comment" => "Trop court" }, back)
     fb = SessionFeedback.sole
-    assert_equal [ passee.id, 4, false ], [ fb.schedule_entry_id, fb.rating, fb.would_recommend ]
+    assert_equal [ past.id, 4, false ], [ fb.schedule_entry_id, fb.rating, fb.would_recommend ]
     assert_equal @member.id, fb.contact.member_id
 
-    avis(a, passee, rating: 5, would_recommend: true)
+    avis(a, past, rating: 5, would_recommend: true)
     assert_response :conflict
     assert_equal "duplicate", body.dig("error", "code")
     assert_equal 1, SessionFeedback.count
   end
 
   test "l'avis : réservé aux inscrit·es ; refusé en prise d'identité" do
-    menee = create_activity("Module greffe", Date.new(2026, 11, 1), Date.new(2026, 11, 1))
-    entree = add_session(menee, "Greffe", Time.zone.local(2026, 11, 1, 9)).recordable
+    led = create_activity("Module greffe", Date.new(2026, 11, 1), Date.new(2026, 11, 1))
+    the_entry = add_session(led, "Greffe", Time.zone.local(2026, 11, 1, 9)).recordable
     enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
-    menee.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
-    assert_nil fiche(menee).dig("featured", "feedback"), "un formateur non inscrit ne donne pas d'avis"
-    avis(menee, entree, rating: 5, would_recommend: true)
+    led.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    assert_nil fiche(led).dig("featured", "feedback"), "un formateur non inscrit ne donne pas d'avis"
+    avis(led, the_entry, rating: 5, would_recommend: true)
     assert_response :not_found
 
     a = enroll(create_activity("Taille", Date.new(2026, 11, 1), Date.new(2026, 11, 1)))
@@ -344,14 +344,14 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal "Ton trajet a été mis à jour.", body["notice"]
     assert_equal "Liège (4000), France", body.dig("member_activity", "carpooling", "mine", "place")
     assert_equal "seeking", body.dig("member_activity", "carpooling", "mine", "status", "key")
-    moi = MySemisto::MemberParticipant.for(@member, a)
-    assert_equal %w[seeking Liège 4000 FR], [ moi.carpooling, moi.departure_city, moi.departure_postal_code, moi.departure_country ]
+    me = MySemisto::MemberParticipant.for(@member, a)
+    assert_equal %w[seeking Liège 4000 FR], [ me.carpooling, me.departure_city, me.departure_postal_code, me.departure_country ]
 
-    moi.update!(departure_country: "Espagne")
+    me.update!(departure_country: "Espagne")
     assert_equal "BE", fiche(a).dig("carpooling", "mine", "country"), "un pays hors liste retombe sur la Belgique, comme le select v1"
     trajet(a, carpooling: "seeking", departure_city: "Liège", departure_postal_code: "4000", departure_country: "BE")
     assert_response :success
-    assert_equal "BE", moi.reload.departure_country
+    assert_equal "BE", me.reload.departure_country
 
     trajet(a, carpooling: "taxi")
     assert_response :unprocessable_content
@@ -359,19 +359,19 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     trajet(a, carpooling: "offering", departure_country: "US")
     assert_response :unprocessable_content
     assert_equal "invalid_country", body.dig("error", "code")
-    assert_equal "seeking", moi.reload.carpooling, "un refus n'écrit rien"
+    assert_equal "seeking", me.reload.carpooling, "un refus n'écrit rien"
   end
 
   test "le covoiturage : absent d'une activité passée et pour un non-inscrit" do
-    passee = enroll(create_activity("Greffer", Date.new(2026, 10, 1), Date.new(2026, 10, 1)))
-    assert_nil fiche(passee)["carpooling"]
-    menee = create_activity("Module greffe", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
+    past = enroll(create_activity("Greffer", Date.new(2026, 10, 1), Date.new(2026, 10, 1)))
+    assert_nil fiche(past)["carpooling"]
+    led = create_activity("Module greffe", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
     enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
-    menee.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
-    assert_nil fiche(menee)["carpooling"]
-    trajet(menee, carpooling: "offering")
+    led.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    assert_nil fiche(led)["carpooling"]
+    trajet(led, carpooling: "offering")
     assert_response :not_found
-    contacter(menee, participant_id: passager(menee, "Dominique", carpooling: "offering").id, message: "Bonjour")
+    contacter(led, participant_id: passager(led, "Dominique", carpooling: "offering").id, message: "Bonjour")
     assert_response :not_found
   end
 
@@ -379,15 +379,15 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     a = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
     dominique = passager(a, "Dominique", carpooling: "offering")
     sacha = passager(a, "Sacha", carpooling: "seeking", email: nil)
-    ailleurs = passager(create_activity("Autre", Date.new(2026, 11, 8), Date.new(2026, 11, 8)), "Alex", carpooling: "offering")
-    moi = MySemisto::MemberParticipant.for(@member, a)
+    elsewhere = passager(create_activity("Autre", Date.new(2026, 11, 8), Date.new(2026, 11, 8)), "Alex", carpooling: "offering")
+    me = MySemisto::MemberParticipant.for(@member, a)
 
     contacter(a, participant_id: dominique.id, message: "  ")
     assert_response :unprocessable_content
     assert_equal "empty_message", body.dig("error", "code")
-    sans_covoit = passager(a, "Noa", carpooling: "none")
-    [ ailleurs, sacha, moi, sans_covoit ].each do |cible|
-      contacter(a, participant_id: cible.id, message: "Bonjour")
+    without_carpool = passager(a, "Noa", carpooling: "none")
+    [ elsewhere, sacha, me, without_carpool ].each do |target|
+      contacter(a, participant_id: target.id, message: "Bonjour")
       assert_response :not_found
     end
     assert_no_enqueued_emails { contacter(a, participant_id: "1 OR 1=1", message: "Bonjour") }
@@ -395,7 +395,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
 
     assert_enqueued_email_with MySemistoMailer, :carpooling_message,
                                params: nil,
-                               args: [ { activity: a, from_participant: moi, to_participant: dominique, reply_to: @member.email, message: "Je passe par Namur" } ] do
+                               args: [ { activity: a, from_participant: me, to_participant: dominique, reply_to: @member.email, message: "Je passe par Namur" } ] do
       contacter(a, participant_id: dominique.id, message: " Je passe par Namur ")
     end
     assert_response :accepted
@@ -423,10 +423,10 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
   test "le relais : un geste de l'écran, jamais d'un jeton ; 10 messages par 10 minutes" do
     a = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
     dominique = passager(a, "Dominique", carpooling: "offering")
-    jeton = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    token = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
     assert_no_enqueued_emails do
       post "/api/v1/my/activities/#{a.id}/carpooling/contact", params: { participant_id: dominique.id, message: "Bonjour" },
-                                                               headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
+                                                               headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
     end
     assert_response :forbidden
     assert_equal "screen_only", body.dig("error", "code")
@@ -447,12 +447,12 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
   # ── Les gestes du formateur (dépôt, retrait, album : `can_upload?`) ──
 
   # Réservé comme le fait l'écran : pour MOI, dans mon hub courant (`POST /direct_uploads` sans X-Hub-Id).
-  def televerser(nom = "programme.txt", octets = "Programme fictif")
+  def televerser(name = "programme.txt", bytes = "Programme fictif")
     get "/api/v1/me"
     hub = Hub.find(body.dig("me", "current_hub", "id"))
-    blob = ApiDirectUpload.reserve!(user: @user, hub: hub, filename: nom, byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
-    blob.upload(StringIO.new(octets))
+    blob = ApiDirectUpload.reserve!(user: @user, hub: hub, filename: name, byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: "text/plain")
+    blob.upload(StringIO.new(bytes))
     blob.signed_id
   end
 
@@ -500,9 +500,9 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/activities/#{a.id}/documents", params: { files: [ "pas-un-signed-id" ] }, headers: ORIGINE, as: :json
     assert_equal "invalid_signed_id", body.dig("error", "code")
 
-    autre = create_activity("Autre", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
-    etranger = add_document(autre, "Ailleurs")
-    delete "/api/v1/my/activities/#{a.id}/documents/#{etranger.recording.id}", headers: ORIGINE
+    other = create_activity("Autre", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
+    foreign = add_document(other, "Ailleurs")
+    delete "/api/v1/my/activities/#{a.id}/documents/#{foreign.recording.id}", headers: ORIGINE
     assert_response :not_found
     delete "/api/v1/my/activities/#{a.id}/documents/#{doc.recording.id}", headers: ORIGINE
     assert_response :success
@@ -521,18 +521,18 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     patch "/api/v1/my/activities/#{a.id}/sessions/#{j1.id}/album", params: { photo_album_url: "" }, headers: ORIGINE, as: :json
     assert_response :success
     assert_nil j1.reload.photo_album_url
-    autre_session = add_session(autre, "Ailleurs", Time.zone.local(2026, 11, 8, 9)).recordable
-    patch "/api/v1/my/activities/#{a.id}/sessions/#{autre_session.id}/album", params: { photo_album_url: "" }, headers: ORIGINE, as: :json
+    other_session = add_session(other, "Ailleurs", Time.zone.local(2026, 11, 8, 9)).recordable
+    patch "/api/v1/my/activities/#{a.id}/sessions/#{other_session.id}/album", params: { photo_album_url: "" }, headers: ORIGINE, as: :json
     assert_response :not_found
   end
 
   test "les gestes du formateur : pas pour un·e inscrit·e ni un simple accès ; oui pour le formateur seul ; refusés en prise d'identité" do
-    inscrite = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
-    formateur_lecteur!(inscrite)
-    assert_nil fiche(inscrite)["trainer_tools"], "un inscrit qui forme aussi n'a pas le dépôt (AC-2)"
-    entree = add_session(inscrite, "Accueil", Time.zone.local(2026, 11, 8, 9)).recordable
-    assert_nil fiche(inscrite).dig("featured", "album_input")
-    patch "/api/v1/my/activities/#{inscrite.id}/sessions/#{entree.id}/album", params: { photo_album_url: "" }, headers: ORIGINE, as: :json
+    registered = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    formateur_lecteur!(registered)
+    assert_nil fiche(registered)["trainer_tools"], "un inscrit qui forme aussi n'a pas le dépôt (AC-2)"
+    entry = add_session(registered, "Accueil", Time.zone.local(2026, 11, 8, 9)).recordable
+    assert_nil fiche(registered).dig("featured", "album_input")
+    patch "/api/v1/my/activities/#{registered.id}/sessions/#{entry.id}/album", params: { photo_album_url: "" }, headers: ORIGINE, as: :json
     assert_response :not_found
 
     accedee = create_activity("Lecture", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
@@ -541,9 +541,9 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/activities/#{accedee.id}/documents", params: { files: [ televerser ] }, headers: ORIGINE, as: :json
     assert_response :not_found
 
-    seul = create_activity("Module greffe", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
-    seul.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
-    post "/api/v1/my/activities/#{seul.id}/documents", params: { files: [ televerser ] }, headers: ORIGINE, as: :json
+    single = create_activity("Module greffe", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
+    single.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    post "/api/v1/my/activities/#{single.id}/documents", params: { files: [ televerser ] }, headers: ORIGINE, as: :json
     assert_response :created, "l'Espace formateur dépose par la même porte"
 
     a = formateur_lecteur!(create_activity("Taille", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
@@ -565,13 +565,13 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     # B n'est pas dans l'équipe du projet : l'activité est ouverte à tout le hub, sinon l'écriture
     # de son avis est refusée (403 `read_only_project`) avant même la règle qu'on mesure ici.
     a.update!(access: "all_access")
-    passee = add_session(a, "Les outils", Time.zone.local(2026, 11, 1, 9)).recordable
+    past = add_session(a, "Les outils", Time.zone.local(2026, 11, 1, 9)).recordable
     add_session(a, "Récolter", Time.zone.local(2026, 11, 20, 10)) # la fiche ne liste les sessions qu'à partir de deux
-    autre_user = users(:two)
-    enroll(a, member: autre_user.member)
+    other_user = users(:two)
+    enroll(a, member: other_user.member)
 
-    sign_in_as autre_user
-    avis(a, passee, rating: 5, would_recommend: true, comment: "SECRET-DE-B")
+    sign_in_as other_user
+    avis(a, past, rating: 5, would_recommend: true, comment: "SECRET-DE-B")
     assert_response :created
 
     sign_in_as @user

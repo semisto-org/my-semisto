@@ -96,9 +96,9 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
 
     post projects_path(return_to: "academio"),
          params: { project: { name: "Greffe de printemps", kind: "academy" } }
-    cree = Project.order(:id).last
+    created = Project.order(:id).last
     # Refonte, étape 6 — une session s'ouvre sur son Aperçu.
-    assert_redirected_to "/app/academy/sessions/#{cree.training_root.id}/overview"
+    assert_redirected_to "/app/academy/sessions/#{created.training_root.id}/overview"
 
     # La provenance ne détourne QUE ce qui la concerne.
     post projects_path(return_to: "academio"),
@@ -131,8 +131,8 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
 
   test "la page d'une activité liste ses sessions et organise la suivante" do
     @activity.update!(training_type: taille)
-    formatrice = taille.hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
-    taille.update!(trainer_ids: [ formatrice.id ])
+    trainer = taille.hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
+    taille.update!(trainer_ids: [ trainer.id ])
 
     get academio_activity_path(taille)
     assert_redirected_to "/app/academy/types/#{taille.id}/sessions" # sessions et « Organiser une session » : api_my_academy_type_sessions_test
@@ -145,7 +145,7 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
          params: { project: { name: "Taille d'hiver", kind: "academy", training_type_id: taille.id } }
     session = Project.order(:id).last
     assert_equal taille, session.training_type
-    assert_equal [ formatrice.id ], session.facilitator_ids
+    assert_equal [ trainer.id ], session.facilitator_ids
   end
 
   test "la fiche ouverte depuis la page de l'activité y ramène" do
@@ -154,14 +154,14 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation : une activité d'un autre hub ne s'ouvre pas et ne s'attache pas" do
-    ailleurs = hubs(:catalunya).training_types.create!(name: "Poda", color: TrainingType::COLORS.first)
-    get academio_activity_path(ailleurs)
+    elsewhere = hubs(:catalunya).training_types.create!(name: "Poda", color: TrainingType::COLORS.first)
+    get academio_activity_path(elsewhere)
     assert_response :not_found
 
-    get new_project_path(kind: "academy", return_to: "academio", training_type_id: ailleurs.id)
+    get new_project_path(kind: "academy", return_to: "academio", training_type_id: elsewhere.id)
     assert_select "input[name='project[training_type_id]']", 0
     post projects_path(return_to: "academio"),
-         params: { project: { name: "Poda", kind: "academy", training_type_id: ailleurs.id } }
+         params: { project: { name: "Poda", kind: "academy", training_type_id: elsewhere.id } }
     assert_nil Project.order(:id).last.training_type
   end
 end

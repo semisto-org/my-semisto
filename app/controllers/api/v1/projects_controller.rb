@@ -48,13 +48,13 @@ module Api
         # les timesheets (Michael, 2026-10-28, `projects/new` en v1). Basculer
         # ensuite reste un geste d'admin du hub (`update`).
 
-        attributs = project_params.to_h
+        attributes = project_params.to_h
         # La description garde ses fichiers joints comme à la correction : un
         # fichier neuf est le mien et celui de ce hub, un sgid n'entre jamais.
-        if attributs[:description].present?
-          attributs[:description] = CorpsRicheAvecPieces.resoudre(attributs[:description].to_s, user: Current.user, hub: Current.hub)
+        if attributes[:description].present?
+          attributes[:description] = CorpsRicheAvecPieces.resoudre(attributes[:description].to_s, user: Current.user, hub: Current.hub)
         end
-        project = current_hub.projects.new(attributs.merge(creator: Current.user))
+        project = current_hub.projects.new(attributes.merge(creator: Current.user))
         project.save!
         project.project_memberships.find_or_create_by!(user: Current.user)
         install_tools(project)
@@ -130,33 +130,33 @@ module Api
         if params[:icon].present? && params[:remove_icon].present? && ActiveModel::Type::Boolean.new.cast(params[:remove_icon])
           return render_error("icon_conflict", :unprocessable_content)
         end
-        attributs = update_params.to_h
+        attributes = update_params.to_h
         # Ranger le projet (v1 : le select « Dossier » des réglages) : le dossier se cherche DANS le hub
         # courant, l'id d'un autre hub est un 404 et ne range rien ; un identifiant vide sort le projet de son dossier.
         # C'est un réglage : les admins du projet et du hub seulement, comme le select de la v1 (`gerer`).
-        if attributs.key?("folder_id")
+        if attributes.key?("folder_id")
           return render_error("project_admins_only", :forbidden) unless project.manageable_by?(Current.user)
 
-          attributs["folder_id"] = attributs["folder_id"].present? ? Current.hub.folders.find(attributs["folder_id"]).id : nil
+          attributes["folder_id"] = attributes["folder_id"].present? ? Current.hub.folders.find(attributes["folder_id"]).id : nil
         end
-        exiger_corps_relisible!("description_not_editable", "description", attributs.key?(:description), project.description)
+        exiger_corps_relisible!("description_not_editable", "description", attributes.key?(:description), project.description)
         # La description garde ses fichiers joints (l'éditeur de l'app) : les pièces
         # gardées, neuves ou retirées passent par la même porte que les messages.
-        if attributs[:description].present?
+        if attributes[:description].present?
           @champ_refuse = "description"
-          attributs[:description] = CorpsRicheAvecPieces.resoudre(attributs[:description].to_s, user: Current.user, hub: Current.hub,
+          attributes[:description] = CorpsRicheAvecPieces.resoudre(attributes[:description].to_s, user: Current.user, hub: Current.hub,
                                                                   existants: CorpsRicheAvecPieces.sgids_de(project.description))
         end
         @champ_refuse = "icon"
-        attributs[:icon] = ApiDirectUpload.blob_for!(params[:icon], user: Current.user, hub: Current.hub) if params[:icon].present?
-        retirer_image = ActiveModel::Type::Boolean.new.cast(params[:remove_icon]) && project.icon.attached?
+        attributes[:icon] = ApiDirectUpload.blob_for!(params[:icon], user: Current.user, hub: Current.hub) if params[:icon].present?
+        remove_image = ActiveModel::Type::Boolean.new.cast(params[:remove_icon]) && project.icon.attached?
 
-        ancien_nom = project.name
-        project.update!(attributs)
-        project.icon.purge if retirer_image
+        former_name = project.name
+        project.update!(attributes)
+        project.icon.purge if remove_image
         # Parité interface ↔ API — le renommage laisse sa trace dans l'activité,
         # comme à l'écran (`Project#record_rename!`, `project_renamed`).
-        project.record_rename!(from: ancien_nom, actor: Current.user)
+        project.record_rename!(from: former_name, actor: Current.user)
         render json: ProjectResource.new(project.reload).serialize
       rescue ApiDirectUpload::Refused => e
         render_error(e.code, :unprocessable_content, field: @champ_refuse || "icon")
@@ -193,10 +193,10 @@ module Api
         access = ConceptionWriteAccess.new(user: Current.user, hub: Current.hub, design_id: project.id)
         return true unless access.coordination_only?
 
-        refuses = update_params.keys.map(&:to_s) - ConceptionWriteAccess::COORDINATION_FIELDS
-        return true if refuses.empty?
+        refused = update_params.keys.map(&:to_s) - ConceptionWriteAccess::COORDINATION_FIELDS
+        return true if refused.empty?
 
-        render_error("coordination_read_only", :forbidden, fields: refuses)
+        render_error("coordination_read_only", :forbidden, fields: refused)
         false
       end
 
@@ -237,9 +237,9 @@ module Api
       end
 
       def requested_scope
-        valeur = params[:scope].presence&.to_s || "member"
-        render_error("scope_unknown", :unprocessable_content, scope: valeur, known: PROJECT_SCOPES) unless PROJECT_SCOPES.include?(valeur)
-        valeur
+        value = params[:scope].presence&.to_s || "member"
+        render_error("scope_unknown", :unprocessable_content, scope: value, known: PROJECT_SCOPES) unless PROJECT_SCOPES.include?(value)
+        value
       end
 
       # 404 (et non 403) sur un projet d'un autre hub OU invisible : on ne confirme
@@ -321,7 +321,7 @@ module Api
                                   :design_project_type, :design_kind,
                                   :design_next_step, :design_received_on, :design_area_m2, :design_quote_euros,
                                   :access, :starts_on, :ends_on, :nova_watch, :folder_id)
-        %i[starts_on ends_on].each { |cle| permitted[cle] = nil if permitted.key?(cle) && permitted[cle].blank? }
+        %i[starts_on ends_on].each { |key| permitted[key] = nil if permitted.key?(key) && permitted[key].blank? }
         permitted
       end
     end

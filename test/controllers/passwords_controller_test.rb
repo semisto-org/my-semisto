@@ -117,18 +117,18 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran « ce lien a expiré » porte la carte, et son bouton est dedans" do
-    jeton = @user.invitation_token
+    token = @user.invitation_token
     # Dans le fuseau du hub, comme le modèle : `travel` ajoute 10 jours de
     # 24 h, si bien qu'à moins de 10 jours du passage à l'heure d'hiver le
     # lien restait valide une heure de plus et le test rougissait.
     travel_to Time.zone.now + User::INVITATION_TOKEN_EXPIRES_IN + 1.minute
 
-    get edit_password_path(jeton)
+    get edit_password_path(token)
     assert_response :success
     assert_select CARTE, 1
     assert_select "#{CARTE} button[autofocus][data-testid=resend-invitation][aria-describedby=invitation_expiree_explication]", 1
     assert_select "p#invitation_expiree_explication", /#{Regexp.escape(@user.email_address)}/
-    assert_select "#{CARTE} form[method=post][action=?]", resend_password_path(jeton)
+    assert_select "#{CARTE} form[method=post][action=?]", resend_password_path(token)
     assert_select "h1", I18n.t("ui.invitation_expired_title")
     assert_select "a[href=?]", new_session_path, { count: 1 }, "l'écran offre un retour vers la connexion (ISC-1231)"
     assert_no_scaffolding
@@ -176,10 +176,10 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
 
   test "l'adresse montrée n'est pas lue : seul le mot de passe change" do
     token = @user.invitation_token
-    adresse = @user.email_address
+    address = @user.email_address
     put password_path(token), params: { email_address: "autre@exemple.org", password: "une phrase solide", password_confirmation: "une phrase solide" }
     assert_redirected_to %r{/session/new\?.*with=password}
-    assert_equal adresse, @user.reload.email_address
+    assert_equal address, @user.reload.email_address
     assert @user.authenticate("une phrase solide")
   end
 

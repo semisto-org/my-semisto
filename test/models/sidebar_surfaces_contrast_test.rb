@@ -61,31 +61,31 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
   # `.tn-ping-circle--unread { background-color: … }` — et on résout son
   # `var(--color-…)`. Effet de bord voulu : une couleur écrite en dur dans cette
   # règle fait rougir le banc au lieu d'y passer inaperçue.
-  def declaration_css(selecteur, propriete)
+  def declaration_css(selector, property)
     @tokens_css ||= TOKENS_CSS.read
-    corps = @tokens_css[/^#{Regexp.escape(selecteur)}\s*\{(.*?)\}/m, 1]
-    raise "sélecteur #{selecteur} introuvable dans #{TOKENS_CSS}" if corps.nil?
+    body = @tokens_css[/^#{Regexp.escape(selector)}\s*\{(.*?)\}/m, 1]
+    raise "sélecteur #{selector} introuvable dans #{TOKENS_CSS}" if body.nil?
 
-    valeur = corps[/^\s*#{Regexp.escape(propriete)}:\s*([^;]+);/, 1]
-    raise "#{selecteur} ne déclare pas #{propriete}" if valeur.nil?
+    value = body[/^\s*#{Regexp.escape(property)}:\s*([^;]+);/, 1]
+    raise "#{selector} ne déclare pas #{property}" if value.nil?
 
-    valeur.strip
+    value.strip
   end
 
   # La couleur d'une déclaration, exigée SOUS FORME DE TOKEN nommé.
-  def couleur_css(selecteur, propriete)
-    valeur = declaration_css(selecteur, propriete)
-    nom = valeur[/var\(--color-([\w-]+)\)/, 1]
-    raise "#{selecteur} { #{propriete}: #{valeur} } n'est pas un token nommé" if nom.nil?
+  def couleur_css(selector, property)
+    value = declaration_css(selector, property)
+    name = value[/var\(--color-([\w-]+)\)/, 1]
+    raise "#{selector} { #{property}: #{value} } n'est pas un token nommé" if name.nil?
 
-    token(nom)
+    token(name)
   end
 
   # Une teinte posée en TRANSPARENCE (`bg-humus-50/40`) ne vaut pas la teinte :
   # on compose sur le blanc pour mesurer ce que l'œil reçoit vraiment.
   def sur_blanc(hex, alpha)
-    canaux = rgb(hex).map { |c| ((c * 255 * alpha) + (255 * (1 - alpha))).round }
-    format("#%02x%02x%02x", *canaux)
+    channels = rgb(hex).map { |c| ((c * 255 * alpha) + (255 * (1 - alpha))).round }
+    format("#%02x%02x%02x", *channels)
   end
 
   test "chaque surface du panneau blanc reste perceptible" do
@@ -99,44 +99,44 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
       "panneau blanc sur la page (canvas)" => [ BLANC, token("canvas") ]
     }
 
-    releve = couples.map do |quoi, (a, b)|
-      ecart = contraste(a, b)
-      [ quoi, a, b, ecart ]
+    statement = couples.map do |what, (a, b)|
+      gap = contraste(a, b)
+      [ what, a, b, gap ]
     end
 
     # Le relevé, IMPRIMÉ : c'est ce qui va dans la PR, et il vient du calcul.
     puts "\n  couple                                                      A         B        écart"
-    releve.each { |quoi, a, b, e| puts format("  %-58s %-9s %-9s %5.2f:1", quoi, a, b, e) }
+    statement.each { |what, a, b, e| puts format("  %-58s %-9s %-9s %5.2f:1", what, a, b, e) }
 
-    releve.each do |quoi, _a, _b, ecart|
+    statement.each do |what, _a, _b, gap|
       # Le panneau contre la page est le SEUL couple sous le seuil, et c'est
       # assumé : ce n'est pas sa teinte qui le sépare de la page mais son filet
       # de gauche et son ombre portée. On le mesure quand même — pour que le
       # chiffre soit dit, pas caché.
-      next if quoi.start_with?("panneau blanc sur la page")
+      next if what.start_with?("panneau blanc sur la page")
 
-      assert_operator ecart, :>=, SEUIL_SURFACE,
-        "#{quoi} : #{ecart}:1 — sous le seuil de perceptibilité #{SEUIL_SURFACE}"
+      assert_operator gap, :>=, SEUIL_SURFACE,
+        "#{what} : #{gap}:1 — sous le seuil de perceptibilité #{SEUIL_SURFACE}"
     end
   end
 
   test "le texte des deux camps de bulles reste lisible" do
-    courant = token("loam-700")
-    fort    = token("loam-800")
+    current = token("loam-700")
+    strong    = token("loam-800")
 
     couples = {
-      "corps sur bulle reçue"  => [ token("loam-100"), fort ],
-      "corps sur bulle envoyée" => [ BLANC, fort ],
-      "méta sur bulle reçue"   => [ token("loam-100"), courant ],
-      "méta sur bulle envoyée"  => [ BLANC, courant ]
+      "corps sur bulle reçue"  => [ token("loam-100"), strong ],
+      "corps sur bulle envoyée" => [ BLANC, strong ],
+      "méta sur bulle reçue"   => [ token("loam-100"), current ],
+      "méta sur bulle envoyée"  => [ BLANC, current ]
     }
 
-    releve = couples.map { |quoi, (fond, encre)| [ quoi, fond, encre, contraste(fond, encre) ] }
+    statement = couples.map { |what, (background, ink)| [ what, background, ink, contraste(background, ink) ] }
     puts "\n  texte                     fond      encre     écart"
-    releve.each { |quoi, f, e, r| puts format("  %-24s %-9s %-9s %6.2f:1", quoi, f, e, r) }
+    statement.each { |what, f, e, r| puts format("  %-24s %-9s %-9s %6.2f:1", what, f, e, r) }
 
-    releve.each do |quoi, _f, _e, ecart|
-      assert_operator ecart, :>=, SEUIL_TEXTE, "#{quoi} : #{ecart}:1, seuil #{SEUIL_TEXTE}"
+    statement.each do |what, _f, _e, gap|
+      assert_operator gap, :>=, SEUIL_TEXTE, "#{what} : #{gap}:1, seuil #{SEUIL_TEXTE}"
     end
   end
 
@@ -167,43 +167,43 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
     # Le FOND d'abord, et jugé tout de suite : c'est LUI le défaut de #1056, et
     # une régression doit se lire « 1,06:1, sous le seuil » plutôt que se perdre
     # derrière une déclaration voisine manquante.
-    fond = couleur_css(".tn-ping-circle--unread", "background-color")
-    ecart_fond = contraste(fond, BLANC)
-    assert_operator ecart_fond, :>=, SEUIL_APPEL_FOND,
-      "fond du jeton non lu #{fond} : #{ecart_fond}:1 — sous le seuil d'appel #{SEUIL_APPEL_FOND}. " \
+    background = couleur_css(".tn-ping-circle--unread", "background-color")
+    background_gap = contraste(background, BLANC)
+    assert_operator background_gap, :>=, SEUIL_APPEL_FOND,
+      "fond du jeton non lu #{background} : #{background_gap}:1 — sous le seuil d'appel #{SEUIL_APPEL_FOND}. " \
       "C'est le défaut de #1056 mot pour mot : à 1,06:1 Michael a dû SUPPOSER lequel des cinq jetons l'attendait."
 
-    survol  = couleur_css(".tn-ping-circle--unread:hover", "background-color")
-    trait   = declaration_css(".tn-ping-circle--unread", "border-bottom")
-    encre   = token(trait[/var\(--color-([\w-]+)\)/, 1].to_s)
+    hover  = couleur_css(".tn-ping-circle--unread:hover", "background-color")
+    line   = declaration_css(".tn-ping-circle--unread", "border-bottom")
+    ink   = token(line[/var\(--color-([\w-]+)\)/, 1].to_s)
 
     # Le trait n'est pas qu'une couleur : un filet d'1 px ne dit pas ce que dit
     # un filet de 3. La largeur est lue et gardée avec le reste.
-    assert_operator trait[/(\d+)px/, 1].to_i, :>=, 3,
-      "le trait du marqueur d'appel est retombé sous 3 px : #{trait}"
+    assert_operator line[/(\d+)px/, 1].to_i, :>=, 3,
+      "le trait du marqueur d'appel est retombé sous 3 px : #{line}"
 
-    releve = [
-      [ "fond du jeton non lu (règle CSS) sur le panneau",  fond,   BLANC,             SEUIL_APPEL_FOND ],
-      [ "fond au SURVOL (règle CSS) sur le panneau",        survol, BLANC,             SEUIL_APPEL_FOND ],
-      [ "trait bas du jeton (règle CSS) sur le panneau",    encre,  BLANC,             SEUIL_APPEL_TRAIT ],
+    statement = [
+      [ "fond du jeton non lu (règle CSS) sur le panneau",  background,   BLANC,             SEUIL_APPEL_FOND ],
+      [ "fond au SURVOL (règle CSS) sur le panneau",        hover, BLANC,             SEUIL_APPEL_FOND ],
+      [ "trait bas du jeton (règle CSS) sur le panneau",    ink,  BLANC,             SEUIL_APPEL_TRAIT ],
       [ "badge du compte (brand-600) sur le panneau",       token("brand-600"), BLANC, SEUIL_APPEL_BADGE ],
       [ "chiffre du badge (blanc) sur le badge",            BLANC, token("brand-600"), SEUIL_APPEL_BADGE ]
-    ].map { |quoi, a, b, seuil| [ quoi, a, b, contraste(a, b), seuil ] }
+    ].map { |what, a, b, threshold| [ what, a, b, contraste(a, b), threshold ] }
 
     puts "\n  marqueur du ping non lu                              A         B        écart   seuil"
-    releve.each { |quoi, a, b, e, s| puts format("  %-51s %-9s %-9s %5.2f:1  %5.2f", quoi, a, b, e, s) }
+    statement.each { |what, a, b, e, s| puts format("  %-51s %-9s %-9s %5.2f:1  %5.2f", what, a, b, e, s) }
 
-    releve.each do |quoi, _a, _b, ecart, seuil|
-      assert_operator ecart, :>=, seuil, "#{quoi} : #{ecart}:1 — sous le seuil #{seuil} de son registre"
+    statement.each do |what, _a, _b, gap, threshold|
+      assert_operator gap, :>=, threshold, "#{what} : #{gap}:1 — sous le seuil #{threshold} de son registre"
     end
 
     # L'ANTI-SONDE. Le fond d'avant (#1037) était `humus-50`, et comme la règle
     # est LUE, y revenir fait rougir la ligne « fond du jeton non lu » ci-dessus.
     # On garde quand même la mesure nue : elle dit POURQUOI 1,06:1 ne suffit pas.
-    avant = contraste(token("humus-50"), BLANC)
+    before = contraste(token("humus-50"), BLANC)
     puts format("  %-51s %-9s %-9s %5.2f:1  %5.2f  (refusé)", "AVANT #1056 — fond humus-50 sur le panneau",
-                token("humus-50"), BLANC, avant, SEUIL_APPEL_FOND)
-    assert_operator avant, :<, SEUIL_APPEL_FOND,
+                token("humus-50"), BLANC, before, SEUIL_APPEL_FOND)
+    assert_operator before, :<, SEUIL_APPEL_FOND,
       "humus-50 repasserait le seuil d'appel : le cliquet ne garde plus rien"
 
     # Et le trait d'avant, le jaune pâle littéral qui n'était même pas un token.
@@ -212,18 +212,18 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
   end
 
   test "les teintes du panneau ne sont plus posées en transparence" do
-    releve = [
+    statement = [
       [ "section « Nouveautés », avant (humus-50 à 40 %)", sur_blanc(token("humus-50"), 0.40) ],
       [ "bulle d'explication, avant (humus-50 à 60 %)",    sur_blanc(token("humus-50"), 0.60) ],
       [ "les deux, après (humus-50 plein)",                token("humus-50") ]
-    ].map { |quoi, hex| [ quoi, hex, contraste(hex, BLANC) ] }
+    ].map { |what, hex| [ what, hex, contraste(hex, BLANC) ] }
 
     puts "\n  teinte du panneau sur blanc                        composée   écart"
-    releve.each { |quoi, hex, e| puts format("  %-49s %-10s %5.2f:1", quoi, hex, e) }
+    statement.each { |what, hex, e| puts format("  %-49s %-10s %5.2f:1", what, hex, e) }
 
-    avant_40, avant_60, apres = releve.map(&:last)
-    assert_operator apres, :>=, SEUIL_SURFACE, "la teinte pleine ne se voit pas non plus"
-    assert_operator avant_40, :<, SEUIL_SURFACE, "la version à 40 % se voyait : rien à corriger ?"
-    assert_operator avant_60, :<, apres, "la version à 60 % ne gagne rien à passer au plein"
+    before40, before60, after = statement.map(&:last)
+    assert_operator after, :>=, SEUIL_SURFACE, "la teinte pleine ne se voit pas non plus"
+    assert_operator before40, :<, SEUIL_SURFACE, "la version à 40 % se voyait : rien à corriger ?"
+    assert_operator before60, :<, after, "la version à 60 % ne gagne rien à passer au plein"
   end
 end

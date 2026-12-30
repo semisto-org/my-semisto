@@ -36,45 +36,45 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
   end
 
   test "un fichier non prévisualisable garde son lien et n'ouvre aucun aperçu" do
-    texte = attach_upload("sample.txt", "text/plain")
+    text = attach_upload("sample.txt", "text/plain")
 
     get vault_path(@vault, ancienne: 1)
     assert_response :success
-    assert_select "a[href=?]", upload_path(texte), text: "sample.txt"
+    assert_select "a[href=?]", upload_path(text), text: "sample.txt"
     assert_select "button[data-testid=vault-preview]", 0
   end
 
   test "un fichier au milieu du coffre porte les deux flèches, vers ses voisins" do
-    premier = attach_upload("avatar.png", "image/png")
-    milieu  = attach_upload("document.pdf", "application/pdf")
-    dernier = attach_upload("sample.txt", "text/plain")
+    first = attach_upload("avatar.png", "image/png")
+    middle  = attach_upload("document.pdf", "application/pdf")
+    last = attach_upload("sample.txt", "text/plain")
 
-    get upload_path(milieu, ancienne: 1)
+    get upload_path(middle, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=upload-neighbours]", 1
-    assert_select "a[data-testid=upload-prev][href=?]", upload_path(premier), 1
-    assert_select "a[data-testid=upload-next][href=?]", upload_path(dernier), 1
+    assert_select "a[data-testid=upload-prev][href=?]", upload_path(first), 1
+    assert_select "a[data-testid=upload-next][href=?]", upload_path(last), 1
   end
 
   test "le premier fichier n'a pas de précédent, le dernier pas de suivant" do
-    premier = attach_upload("avatar.png", "image/png")
-    dernier = attach_upload("document.pdf", "application/pdf")
+    first = attach_upload("avatar.png", "image/png")
+    last = attach_upload("document.pdf", "application/pdf")
 
-    get upload_path(premier, ancienne: 1)
+    get upload_path(first, ancienne: 1)
     assert_response :success
     assert_select "a[data-testid=upload-prev]", 0
-    assert_select "a[data-testid=upload-next][href=?]", upload_path(dernier), 1
+    assert_select "a[data-testid=upload-next][href=?]", upload_path(last), 1
 
-    get upload_path(dernier, ancienne: 1)
+    get upload_path(last, ancienne: 1)
     assert_response :success
-    assert_select "a[data-testid=upload-prev][href=?]", upload_path(premier), 1
+    assert_select "a[data-testid=upload-prev][href=?]", upload_path(first), 1
     assert_select "a[data-testid=upload-next]", 0
   end
 
   test "un fichier seul dans son dossier ne rend aucune flèche" do
-    seul = attach_upload("avatar.png", "image/png")
+    single = attach_upload("avatar.png", "image/png")
 
-    get upload_path(seul, ancienne: 1)
+    get upload_path(single, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=upload-neighbours]", 0
   end
@@ -84,9 +84,9 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
   # la flèche promet « la ligne d'à côté », pas « un fichier ailleurs ».
   test "les flèches ne franchissent pas la frontière du dossier" do
     attach_upload("avatar.png", "image/png")            # dans le coffre racine
-    sous_dossier = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
+    subfolder = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                                       recordable: Vault.new, title: "Chantier nord")
-    range = attach_upload("document.pdf", "application/pdf", parent: sous_dossier)
+    range = attach_upload("document.pdf", "application/pdf", parent: subfolder)
 
     get upload_path(range, ancienne: 1)
     assert_response :success
@@ -96,15 +96,15 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
   # L'ordre des flèches est celui de la LISTE : même source (`VaultOrdering`),
   # donc la flèche « suivant » mène à la ligne d'en dessous, et pas ailleurs.
   test "l'ordre des voisins suit l'ordre d'affichage du coffre" do
-    trois = [ "avatar.png", "document.pdf", "sample.txt" ].map { |f| attach_upload(f, "application/octet-stream") }
+    three = [ "avatar.png", "document.pdf", "sample.txt" ].map { |f| attach_upload(f, "application/octet-stream") }
 
     get vault_path(@vault, ancienne: 1)
-    liste = css_select("a[data-testid=vault-item-title]").map { |a| a["href"] }
-    assert_equal trois.map { |r| upload_path(r) }, liste
+    list = css_select("a[data-testid=vault-item-title]").map { |a| a["href"] }
+    assert_equal three.map { |r| upload_path(r) }, list
 
-    get upload_path(trois[1], ancienne: 1)
-    assert_select "a[data-testid=upload-prev][href=?]", upload_path(trois[0]), 1
-    assert_select "a[data-testid=upload-next][href=?]", upload_path(trois[2]), 1
+    get upload_path(three[1], ancienne: 1)
+    assert_select "a[data-testid=upload-prev][href=?]", upload_path(three[0]), 1
+    assert_select "a[data-testid=upload-next][href=?]", upload_path(three[2]), 1
   end
 
   # « La totale » ne monte pas la lightbox : le titre y mène à la page du fichier
@@ -121,26 +121,26 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
   # #651 — le bloc de références croisées, hérité par le fil de commentaires :
   # la page d'un fichier le rend comme les autres pages de recordable.
   test "la page d'un fichier rend le bloc Références croisées quand il y en a" do
-    fichier = attach_upload("avatar.png", "image/png")
+    file = attach_upload("avatar.png", "image/png")
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     message = Recording.compose!(bucket: @project, creator: @user, parent: board,
                                  recordable: Message.new(body: "Voir le plan"), title: "Plan du chantier")
-    RecordingReference.create!(source_recording: message, target_recording: fichier)
+    RecordingReference.create!(source_recording: message, target_recording: file)
 
-    get upload_path(fichier, ancienne: 1)
+    get upload_path(file, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=recording-references] [data-testid=recording-reference]", minimum: 1
   end
 
   # Isolation hub : un fichier d'un autre hub reste introuvable, flèches comprises.
   test "un fichier d'un autre hub est introuvable" do
-    autre_projet = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @user)
-    coffre = autre_projet.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
-    fichier = Recording.compose!(bucket: autre_projet, creator: @user, parent: coffre,
+    other_project = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @user)
+    vault = other_project.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    file = Recording.compose!(bucket: other_project, creator: @user, parent: vault,
                                  recordable: Upload.new, title: "secret.png")
 
     # Hub courant = wallonie → le fichier de catalunya est hors de portée (404).
-    get upload_path(fichier, ancienne: 1)
+    get upload_path(file, ancienne: 1)
     assert_response :not_found
   end
 

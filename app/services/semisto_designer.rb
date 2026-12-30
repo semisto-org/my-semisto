@@ -28,8 +28,8 @@ module SemistoDesigner
   # d'un autre site, ou sans numéro de carte, → nil.
   def self.map_id_from(url)
     uri = URI.parse(url.to_s.strip)
-    hotes = [ URI.parse(base_url).host, *HOSTS ].compact.map(&:downcase)
-    return nil unless uri.is_a?(URI::HTTP) && hotes.include?(uri.host.to_s.downcase)
+    hosts = [ URI.parse(base_url).host, *HOSTS ].compact.map(&:downcase)
+    return nil unless uri.is_a?(URI::HTTP) && hosts.include?(uri.host.to_s.downcase)
 
     uri.path.to_s[%r{\A/maps/(\d+)(?:/|\z)}, 1]&.to_i
   rescue URI::InvalidURIError

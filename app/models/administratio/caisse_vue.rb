@@ -28,20 +28,20 @@ class Administratio::CaisseVue
   def caisse = @caisse ||= CashAccount.caisse_for(hub, structure: structure)
 
   def as_json(*)
-    tous = caisse.transactions
-    mouvements = periode ? tous.where(date: periode) : tous
-    total = mouvements.count
-    solde = tous.sum(:amount_cents)
-    clotures = Administratio::MouvementLigne.clotures(hub)
+    all = caisse.transactions
+    transactions = periode ? all.where(date: periode) : all
+    total = transactions.count
+    balance = all.sum(:amount_cents)
+    closings = Administratio::MouvementLigne.clotures(hub)
     {
       caisse: { id: caisse.id, nom: caisse.name, structure_id: caisse.structure_id },
-      solde: { cents: solde, entrees: tous.credits.sum(:amount_cents), sorties: tous.debits.sum(:amount_cents).abs, negatif: solde.negative? },
+      solde: { cents: balance, entrees: all.credits.sum(:amount_cents), sorties: all.debits.sum(:amount_cents).abs, negatif: balance.negative? },
       periode: periode && { du: periode.first.iso8601, au: periode.last.iso8601 },
-      totaux: { nombre: total, entrees: mouvements.credits.sum(:amount_cents),
-                sorties: mouvements.debits.sum(:amount_cents).abs, net: mouvements.sum(:amount_cents) },
+      totaux: { nombre: total, entrees: transactions.credits.sum(:amount_cents),
+                sorties: transactions.debits.sum(:amount_cents).abs, net: transactions.sum(:amount_cents) },
       colonnes: Administratio::DepensesVue.colonnes_json(Administratio::TableColumns.for(user, TABLE), TABLE),
-      lignes: mouvements.recent.includes(:cash_account, :reconciled_document).limit(@plafond)
-                        .map { |tx| Administratio::MouvementLigne.as_json(tx, clotures) },
+      lignes: transactions.recent.includes(:cash_account, :reconciled_document).limit(@plafond)
+                        .map { |tx| Administratio::MouvementLigne.as_json(tx, closings) },
       plafond: @plafond,
       tronque: total > @plafond,
       clotures: hub.fiscal_years.closed.where(structure_id: caisse.structure_id).order(:starts_on)

@@ -46,11 +46,11 @@ class SeedsTest < ActiveSupport::TestCase
   end
 
   test "db:seed aboutit sur une base vierge et annonce ce qu'il a créé" do
-    sortie = semer
+    output = semer
 
-    TYPES_ATTENDUS.each do |nom, klass|
-      assert_operator klass.count, :>, 0, "le seed n'a créé aucun #{nom}"
-      assert_match(/#{nom}\s+\d+/, sortie, "le relevé final ne compte pas les #{nom}")
+    TYPES_ATTENDUS.each do |name, klass|
+      assert_operator klass.count, :>, 0, "le seed n'a créé aucun #{name}"
+      assert_match(/#{name}\s+\d+/, output, "le relevé final ne compte pas les #{name}")
     end
 
     hub = hub_de_demarrage
@@ -62,20 +62,20 @@ class SeedsTest < ActiveSupport::TestCase
     semer
 
     hub = hub_de_demarrage
-    defaut = hub.structures.find_by(default: true)
-    assert defaut, "le hub n'a pas de structure par défaut"
-    assert_equal [ defaut.id ], hub.member_enrollments.pluck(:structure_id).uniq
+    default = hub.structures.find_by(default: true)
+    assert default, "le hub n'a pas de structure par défaut"
+    assert_equal [ default.id ], hub.member_enrollments.pluck(:structure_id).uniq
   end
 
   test "rejouer le seed ne lève rien et ne duplique rien" do
     semer
-    premiers = decompte
+    first = decompte
 
-    sortie = semer
+    output = semer
 
-    assert_equal premiers, decompte, "un second passage a modifié les décomptes"
-    TYPES_ATTENDUS.each_key do |nom|
-      assert_match(/#{nom}\s+\d+\s+\(\+0\)/, sortie, "le relevé n'annonce pas « +0 » pour les #{nom}")
+    assert_equal first, decompte, "un second passage a modifié les décomptes"
+    TYPES_ATTENDUS.each_key do |name|
+      assert_match(/#{name}\s+\d+\s+\(\+0\)/, output, "le relevé n'annonce pas « +0 » pour les #{name}")
     end
   end
 
@@ -85,11 +85,11 @@ class SeedsTest < ActiveSupport::TestCase
     hub = hub_de_demarrage
     assert_operator hub.users.where(kind: "human").count, :>=, 2, "un seul humain : rien à regarder"
 
-    cercle = hub.projects.find_by(name: "Cercle interne")
-    assert cercle, "le projet de démarrage manque"
-    assert_operator cercle.tools.count, :>=, 3, "le projet de démarrage n'est pas outillé"
-    assert_operator cercle.recordings.where(recordable_type: "Message").count, :>, 0
-    assert_operator cercle.recordings.where(recordable_type: "Todo").count, :>, 0
+    circle = hub.projects.find_by(name: "Cercle interne")
+    assert circle, "le projet de démarrage manque"
+    assert_operator circle.tools.count, :>=, 3, "le projet de démarrage n'est pas outillé"
+    assert_operator circle.recordings.where(recordable_type: "Message").count, :>, 0
+    assert_operator circle.recordings.where(recordable_type: "Todo").count, :>, 0
     assert_operator CampfireLine.count, :>, 0
   end
 
@@ -106,13 +106,13 @@ class SeedsTest < ActiveSupport::TestCase
 
     # Un hub tout neuf, sans structure : exactement l'état dans lequel le seed
     # cassé créait sa première adhésion.
-    neuf = Hub.create!(name: "Hub sans structure")
-    assert_empty neuf.structures
+    new = Hub.create!(name: "Hub sans structure")
+    assert_empty new.structures
 
-    adhesion = MemberEnrollment.new(member: Member.first, hub: neuf)
+    membership = MemberEnrollment.new(member: Member.first, hub: new)
 
-    assert_not adhesion.valid?
-    assert_includes adhesion.errors.attribute_names, :structure
+    assert_not membership.valid?
+    assert_includes membership.errors.attribute_names, :structure
   end
 
   private
@@ -128,8 +128,8 @@ class SeedsTest < ActiveSupport::TestCase
   # transactionnel sous PostgreSQL, `CASCADE` règle l'ordre des clés étrangères,
   # et le rollback de fin de test rend les fixtures au banc.
   def vider_la_base!
-    connexion = ActiveRecord::Base.connection
-    tables = (connexion.tables - HORS_TRONCATURE).map { |t| connexion.quote_table_name(t) }
-    connexion.execute("TRUNCATE #{tables.join(', ')} CASCADE")
+    connection = ActiveRecord::Base.connection
+    tables = (connection.tables - HORS_TRONCATURE).map { |t| connection.quote_table_name(t) }
+    connection.execute("TRUNCATE #{tables.join(', ')} CASCADE")
   end
 end

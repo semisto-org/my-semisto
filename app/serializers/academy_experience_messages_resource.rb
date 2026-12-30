@@ -10,8 +10,8 @@ module AcademyExperienceMessagesResource
   Fils = Struct.new(:lignes)
   Fil = Struct.new(:relais, :messages)
 
-  def self.entete(relais)
-    { id: relais.id, inscrit: relais.participant_name, session: relais.project.name, formateur: relais.trainer&.name }
+  def self.entete(relay)
+    { id: relay.id, inscrit: relay.participant_name, session: relay.project.name, formateur: relay.trainer&.name }
   end
 
   class FilsResource
@@ -22,13 +22,13 @@ module AcademyExperienceMessagesResource
 
     attribute :fils do |p|
       p.lignes.map do |l|
-        dernier = l[:dernier]
+        last = l[:dernier]
         AcademyExperienceMessagesResource.entete(l[:relais]).merge(
-          extrait: dernier.body.to_s.squish.truncate(140),
-          a_repondre: dernier.to_trainer?,
+          extrait: last.body.to_s.squish.truncate(140),
+          a_repondre: last.to_trainer?,
           messages: l[:nombre],
           messages_libelle: I18n.t("my_semisto.experience.registrants.messages", count: l[:nombre]),
-          dernier_le: dernier.created_at.iso8601,
+          dernier_le: last.created_at.iso8601,
           url: "#{RACINE}/#{l[:relais].id}"
         )
       end
@@ -43,20 +43,20 @@ module AcademyExperienceMessagesResource
 
     attribute(:fil) { |p| AcademyExperienceMessagesResource.entete(p.relais) }
 
-    def coordination(nom)
-      return I18n.t("my_semisto.experience.messages.from_coordination") if nom.blank?
+    def coordination(name)
+      return I18n.t("my_semisto.experience.messages.from_coordination") if name.blank?
 
-      I18n.t("academio.experience.conversations.by_coordination", name: nom)
+      I18n.t("academio.experience.conversations.by_coordination", name: name)
     end
 
     attribute :messages do |p|
-      inscrit = p.relais.participant_name
-      formateur = p.relais.trainer&.name
+      registered = p.relais.participant_name
+      trainer = p.relais.trainer&.name
       p.messages.map do |m|
-        de = if m.to_trainer? then inscrit
+        de = if m.to_trainer? then registered
         # Sans nom d'auteur, « Coordination Semisto » (la v1 écrit un tiret, que la v2 n'emploie pas).
         elsif m.by_coordination? then coordination(m.author&.display_name)
-        else formateur.to_s
+        else trainer.to_s
         end
         {
           id: m.id, sens: m.direction, de: de, coordination: m.by_coordination?, objet: m.subject.presence, corps: m.body.to_s,
@@ -69,10 +69,10 @@ module AcademyExperienceMessagesResource
     # Répondre : seulement un fil ouvert, vers un inscrit qui a une adresse.
     attribute :reponse do |p|
       r = p.relais
-      refus = if r.participant_email.blank? then I18n.t("my_semisto.experience.messages.no_email")
+      refusal = if r.participant_email.blank? then I18n.t("my_semisto.experience.messages.no_email")
       elsif !r.open? then I18n.t("academio.experience.conversations.closed")
       end
-      { possible: refus.nil?, refus: refus }
+      { possible: refusal.nil?, refus: refusal }
     end
 
     attribute(:liens) { |_| { fils: RACINE } }

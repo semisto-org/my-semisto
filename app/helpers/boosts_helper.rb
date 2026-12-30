@@ -47,23 +47,23 @@ module BoostsHelper
   #   • recording sans titre → le titre de son PARENT (un commentaire porte le
   #     nom de ce qu'il commente), sinon son type humanisé.
   def boostable_title(boostable)
-    brut =
+    raw =
       case boostable
       when CampfireLine then boostable.campfire&.recording&.title
       when PingMessage  then boostable.ping_conversation&.title_for(Current.user)
       else boostable.try(:title).presence || boostable.try(:parent)&.title
       end
 
-    (brut.presence || boostable_type_label(boostable)).to_s.strip.truncate(TITRE_MAX, omission: "…")
+    (raw.presence || boostable_type_label(boostable)).to_s.strip.truncate(TITRE_MAX, omission: "…")
   end
 
   # Le type humanisé FR, en sourdine au-dessus du titre : « commentaire »,
   # « message de chat ». Sans lui, la carte d'un commentaire et celle du message
   # qu'il commente porteraient le même titre sans qu'on puisse les distinguer.
   def boostable_type_label(boostable)
-    brut = boostable.is_a?(Recording) ? boostable.recordable_type.to_s : boostable.class.name
-    cle = brut.underscore
-    t("activerecord.models.#{cle}", default: cle.humanize(capitalize: false))
+    raw = boostable.is_a?(Recording) ? boostable.recordable_type.to_s : boostable.class.name
+    key = raw.underscore
+    t("activerecord.models.#{key}", default: key.humanize(capitalize: false))
   end
 
   # L'EXTRAIT — quelques mots du contenu, pour reconnaître l'élément sans
@@ -75,14 +75,14 @@ module BoostsHelper
   # texte du corps riche (posé par `mirror_rich_body_into_body`) : reconnaître
   # une ligne de chat ou un ping ne coûte aucune requête ActionText.
   def boostable_excerpt(boostable)
-    texte =
+    text =
       case boostable
       when Recording then recording_excerpt_source(boostable)
       else boostable.try(:body).to_s.squish.presence
       end
-    return nil if texte.blank?
+    return nil if text.blank?
 
-    texte.truncate(EXTRAIT_MAX, separator: " ", omission: "…")
+    text.truncate(EXTRAIT_MAX, separator: " ", omission: "…")
   end
 
   private

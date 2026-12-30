@@ -11,13 +11,13 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        projet = AccueilDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
-        Current.hub = projet.hub
+        project = AccueilDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
-        return render_error("project_admins_only", :forbidden) unless projet.manageable_by?(Current.user)
+        return render_error("project_admins_only", :forbidden) unless project.manageable_by?(Current.user)
 
-        render json: { project_settings: ReglagesDuProjet.new(Current.user, projet).as_json }
+        render json: { project_settings: ReglagesDuProjet.new(Current.user, project).as_json }
       end
     end
   end

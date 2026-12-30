@@ -37,8 +37,8 @@ module NoteVocaleDuCorps
 
   # Une note que le modèle refuse malgré tout (`HasVoiceNote`) : 422 sur le champ
   # de la note, jamais un 500. Toute autre erreur de validation remonte.
-  def refus_de_validation_de_la_note(erreur)
-    raise erreur unless erreur.record.errors.include?(:voice_note)
+  def refus_de_validation_de_la_note(error)
+    raise error unless error.record.errors.include?(:voice_note)
 
     render_error("invalid_voice_note", :unprocessable_content, field: "voice_note")
   end

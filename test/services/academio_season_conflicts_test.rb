@@ -18,14 +18,14 @@ class AcademioSeasonConflictsTest < ActiveSupport::TestCase
   end
 
   test "même lieu : seulement si les heures se chevauchent" do
-    matin = seance(academy("Taille", location: @lieu), @day, 9, 12)
+    morning = seance(academy("Taille", location: @lieu), @day, 9, 12)
     aprem = seance(academy("Greffe", location: @lieu), @day, 13, 17)
-    assert_empty Academio::SeasonConflicts.for([ matin, aprem ], hub: @hub)
+    assert_empty Academio::SeasonConflicts.for([ morning, aprem ], hub: @hub)
 
-    journee = seance(academy("Visite", location: @lieu), @day, nil, nil, all_day: true)
-    conflicts = Academio::SeasonConflicts.for([ matin, aprem, journee ], hub: @hub)
-    assert_equal %i[location location], conflicts[journee.id].map(&:kind)
-    assert_equal [ "Visite" ], conflicts[matin.id].map(&:detail)
+    day = seance(academy("Visite", location: @lieu), @day, nil, nil, all_day: true)
+    conflicts = Academio::SeasonConflicts.for([ morning, aprem, day ], hub: @hub)
+    assert_equal %i[location location], conflicts[day.id].map(&:kind)
+    assert_equal [ "Visite" ], conflicts[morning.id].map(&:detail)
   end
 
   test "le lieu écrit sur la séance prime sur celui de la session, sauf un lien de visio" do
@@ -39,9 +39,9 @@ class AcademioSeasonConflictsTest < ActiveSupport::TestCase
 
   test "un congé du hub ne compte plus comme conflit (visible sur la frise seulement)" do
     TrainingHoliday.create_period!(hub: @hub, starts_on: @day + 1, label: "Pont")
-    deux_jours = seance(academy("Focus"), @day, nil, nil, all_day: true, ends: @day + 1)
+    two_days = seance(academy("Focus"), @day, nil, nil, all_day: true, ends: @day + 1)
 
-    assert_empty Academio::SeasonConflicts.for([ deux_jours ], hub: @hub)
+    assert_empty Academio::SeasonConflicts.for([ two_days ], hub: @hub)
   end
 
   private

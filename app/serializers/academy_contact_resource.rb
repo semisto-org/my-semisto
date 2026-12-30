@@ -17,9 +17,9 @@ class AcademyContactResource
     # dans_le_perimetre : ids => Set des ids que la fiche Academy peut ouvrir
     # (une organisation liée hors de l'annuaire n'a pas de fiche ici).
     def fiche(contact, participations:, facilitations:, dans_le_perimetre:)
-      personne = contact.person?
-      liees = personne ? contact.linked_organisations.order(:organisation_name).to_a : contact.linked_people.order(:last_name, :first_name).to_a
-      ouvrables = dans_le_perimetre.call(liees.map(&:id))
+      person = contact.person?
+      linked = person ? contact.linked_organisations.order(:organisation_name).to_a : contact.linked_people.order(:last_name, :first_name).to_a
+      working = dans_le_perimetre.call(linked.map(&:id))
       recording = contact.recording
 
       {
@@ -33,24 +33,24 @@ class AcademyContactResource
             email: contact.email.presence,
             telephone: contact.phone.presence,
             tva: contact.vat_number.presence,
-            linkedin: personne ? UrlWeb.sure(contact.linkedin_url) : nil, # durcissement : http(s) seulement, l'écran en fait un lien
-            region: personne ? contact.region.presence : nil,
-            derniere_visite: personne ? derniere_visite(contact) : nil,
+            linkedin: person ? UrlWeb.sure(contact.linkedin_url) : nil, # durcissement : http(s) seulement, l'écran en fait un lien
+            region: person ? contact.region.presence : nil,
+            derniere_visite: person ? derniere_visite(contact) : nil,
             stage: stage(contact),
             adhesion_declinee: adhesion_declinee(contact),
             etiquettes: contact.tags.map(&:name).sort_by(&:downcase),
             liees: {
-              titre: I18n.t(personne ? "ui.organisations_liees" : "ui.personnes_liees"),
-              contacts: liees.map { |c| { id: c.id, nom: c.display_name, url: ouvrables.include?(c.id) ? "/app/academy/contacts/#{c.id}" : nil } }
+              titre: I18n.t(person ? "ui.organisations_liees" : "ui.personnes_liees"),
+              contacts: linked.map { |c| { id: c.id, nom: c.display_name, url: working.include?(c.id) ? "/app/academy/contacts/#{c.id}" : nil } }
             },
             notes_html: html(contact.notes, "h1" => "h3", "h2" => "h3"),
             modifier_url: "/app/academy/contacts/#{contact.id}/edit"
           },
           historique: {
             suivies: participations.map { |pa| participation(pa) },
-            animees: facilitations.map do |projet|
-              { id: projet.id, nom: projet.name, url: AcademyActivitiesResource.lien_session(projet),
-                du: projet.academy_first_day&.iso8601, au: projet.academy_last_day&.iso8601 }
+            animees: facilitations.map do |project|
+              { id: project.id, nom: project.name, url: AcademyActivitiesResource.lien_session(project),
+                du: project.academy_first_day&.iso8601, au: project.academy_last_day&.iso8601 }
             end
           },
           bookmarked: recording ? recording.bookmarked?(Current.user) : false,
@@ -88,7 +88,7 @@ class AcademyContactResource
     # pré-remplis, les étiquettes du contact, ses organisations liées et celles
     # qu'on peut lier (une personne seulement), les notes en HTML.
     def formulaire_edition(contact, organisations:, etiquettes_du_hub:)
-      personne = contact.person?
+      person = contact.person?
       {
         academy_contact_form: {
           onglets: AcademyActivitiesResource.onglets,
@@ -122,8 +122,8 @@ class AcademyContactResource
           # les notes se modifient en v1.
           notes_editable: EditeurRiche.relisible_avec_pieces?(contact.notes),
           notes_source_html: (CorpsRicheAvecPieces.source_html(contact.notes) if EditeurRiche.relisible_avec_pieces?(contact.notes)),
-          organisations: personne ? organisations.map { |o| { id: o.id, nom: o.display_name } } : [],
-          organisations_liees: personne ? contact.linked_organisations.pluck(:id) : [],
+          organisations: person ? organisations.map { |o| { id: o.id, nom: o.display_name } } : [],
+          organisations_liees: person ? contact.linked_organisations.pluck(:id) : [],
           etiquettes_du_hub: etiquettes_du_hub
         }
       }
@@ -161,23 +161,23 @@ class AcademyContactResource
     end
 
     def echeance(inst)
-      etat = inst.state(Date.current)
+      state = inst.state(Date.current)
       {
         id: inst.id,
         montant_cents: inst.amount_cents,
         echeance: inst.due_on&.iso8601,
         libelle: inst.label.presence,
-        etat: etat.to_s,
-        etat_libelle: etat == :partial ? I18n.t("echeancier.state.partial", amount: euros(inst.remaining_cents)) : I18n.t("echeancier.state.#{etat}")
+        etat: state.to_s,
+        etat_libelle: state == :partial ? I18n.t("echeancier.state.partial", amount: euros(inst.remaining_cents)) : I18n.t("echeancier.state.#{state}")
       }
     end
 
     # `AcademioHelper#academio_collect_path`.
     def encaisser_url(pa)
-      racine = pa.project.training_root
-      return Academio::LiensReact.projet(pa.project.id) unless racine
+      root = pa.project.training_root
+      return Academio::LiensReact.projet(pa.project.id) unless root
 
-      Academio::LiensReact.session(racine.id) + "?collect=#{pa.recording.id}"
+      Academio::LiensReact.session(root.id) + "?collect=#{pa.recording.id}"
     end
 
     def evenement(e)
@@ -187,13 +187,13 @@ class AcademyContactResource
     # `contacts/_last_seen` : la plus récente des deux traces, « Jamais » pour
     # qui a un accès sans être jamais venu ; rien du tout sans accès.
     def derniere_visite(contact)
-      membre = membre_effectif(contact)
-      return nil unless membre
+      member = membre_effectif(contact)
+      return nil unless member
 
-      vu = [ membre.last_seen_at, membre.user&.last_seen_at ].compact.max
-      if vu
-        { le: vu.iso8601, libelle: I18n.t("ui.contacts_last_seen_ago", time: time_ago_in_words(vu)) }
-      elsif membre.user.present? || membre.portal_reachable?
+      seen = [ member.last_seen_at, member.user&.last_seen_at ].compact.max
+      if seen
+        { le: seen.iso8601, libelle: I18n.t("ui.contacts_last_seen_ago", time: time_ago_in_words(seen)) }
+      elsif member.user.present? || member.portal_reachable?
         { le: nil, libelle: I18n.t("ui.contacts_last_seen_never") }
       end
     end
@@ -201,9 +201,9 @@ class AcademyContactResource
     def stage(contact)
       return nil unless contact.internship_invited?
 
-      membre = contact.member
-      if membre&.internship_available?
-        I18n.t("internships.contact.status_available", date: I18n.l(membre.internship_available_since.to_date, format: "%-d %b %Y"))
+      member = contact.member
+      if member&.internship_available?
+        I18n.t("internships.contact.status_available", date: I18n.l(member.internship_available_since.to_date, format: "%-d %b %Y"))
       else
         I18n.t("internships.contact.status_invited")
       end
@@ -212,11 +212,11 @@ class AcademyContactResource
     # Epic #355 (P4) : le choix le plus récent d'une inscription par formulaire,
     # effacé si la personne est devenue membre entre-temps.
     def adhesion_declinee(contact)
-      choix = contact.participants.where(source: "form").order(:created_at).last
-      return nil if choix.nil? || choix.membership_opt_in?
+      choice = contact.participants.where(source: "form").order(:created_at).last
+      return nil if choice.nil? || choice.membership_opt_in?
       return nil if contact.member&.member_enrollments&.exists?(hub: contact.hub)
 
-      I18n.t("ui.adhesion_declinee_le", date: I18n.l(choix.created_at.to_date, format: "%-d %b %Y"))
+      I18n.t("ui.adhesion_declinee_le", date: I18n.l(choice.created_at.to_date, format: "%-d %b %Y"))
     end
 
     def membre_effectif(contact)
@@ -231,11 +231,11 @@ class AcademyContactResource
     def euros(cents) = ActiveSupport::NumberHelper.number_to_currency(cents / 100.0, unit: "€", format: "%n %u", separator: ",", delimiter: " ")
 
     # Le rendu d'ActionText, assaini ; les titres descendent sous ceux de la page.
-    def html(rich_text, titres = {})
+    def html(rich_text, titles = {})
       return nil if rich_text.blank? || rich_text.body.blank?
 
       fragment = Nokogiri::HTML5.fragment(rich_text.to_s)
-      titres.each { |de, vers| fragment.css(de).each { _1.name = vers } }
+      titles.each { |de, to| fragment.css(de).each { _1.name = to } }
       fragment.to_html
     end
 

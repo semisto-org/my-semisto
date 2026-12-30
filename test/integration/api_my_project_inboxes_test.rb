@@ -21,20 +21,20 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
     @projet = projet("Cercle IT")
   end
 
-  def projet(nom, membres: [ @moi ], hub: @hub)
+  def projet(name, membres: [ @moi ], hub: @hub)
     Current.set(user: @autre, hub: hub) do
-      p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @autre, access: "invite_only")
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, access: "invite_only")
       ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       @inbox = p.install_tool!(kind: "inbox", name: "Transferts", creator: @autre).root_recording
       p
     end
   end
 
-  def transfert(titre, from_name: "Client Fictif", from_email: "client@exemple.org", corps: "Bonjour, voici le devis.", inbox: @inbox)
+  def transfert(title, from_name: "Client Fictif", from_email: "client@exemple.org", corps: "Bonjour, voici le devis.", inbox: @inbox)
     Current.set(user: @autre, hub: inbox.bucket.hub) do
       Recording.compose!(bucket: inbox.bucket, creator: @autre, parent: inbox,
-                         recordable: InboxForward.new(from_name: from_name, from_email: from_email, subject: titre, body: corps),
-                         title: titre)
+                         recordable: InboxForward.new(from_name: from_name, from_email: from_email, subject: title, body: corps),
+                         title: title)
     end
   end
 
@@ -49,22 +49,22 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
   end
 
   test "la liste : l'adresse de transfert, puis chaque e-mail, le plus récent d'abord" do
-    ancien = transfert("Devis haie fruitière")
-    ancien.update_column(:created_at, 2.days.ago)
+    former = transfert("Devis haie fruitière")
+    former.update_column(:created_at, 2.days.ago)
     recent = transfert("Plan de la forêt comestible", from_name: nil, corps: "Le plan " + ("long " * 60))
     Current.set(user: @moi, hub: @hub) { recent.comment!(creator: @moi, body: "Vu.") }
 
-    donnees = liste
+    data = liste
     assert_response :success
-    assert_equal @inbox.recordable.inbound_address, donnees.dig("inbox", "address")
-    assert_equal [ recent.id, ancien.id ], donnees["forwards"].map { _1["id"] }
-    premier = donnees["forwards"].first
-    assert_equal "client@exemple.org", premier["from"]
-    assert_equal @autre.display_name, premier["forwarded_by"]
-    assert_equal 1, premier["comments_count"]
-    assert_operator premier["snippet"].length, :<=, ProjectInbox::SNIPPET_LENGTH
-    assert_equal "Client Fictif", donnees["forwards"].last["from"]
-    assert_equal true, donnees.dig("project", "writable")
+    assert_equal @inbox.recordable.inbound_address, data.dig("inbox", "address")
+    assert_equal [ recent.id, former.id ], data["forwards"].map { _1["id"] }
+    first = data["forwards"].first
+    assert_equal "client@exemple.org", first["from"]
+    assert_equal @autre.display_name, first["forwarded_by"]
+    assert_equal 1, first["comments_count"]
+    assert_operator first["snippet"].length, :<=, ProjectInbox::SNIPPET_LENGTH
+    assert_equal "Client Fictif", data["forwards"].last["from"]
+    assert_equal true, data.dig("project", "writable")
   end
 
   test "le lecteur : corps, expéditeur, pièces jointes, fil, et l'ouvrir le marque lu" do
@@ -73,31 +73,31 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
     Current.set(user: @autre, hub: @hub) { f.comment!(creator: @autre, body: "À regarder.") }
 
     assert_difference -> { f.reads.where(user: @moi).count }, 1 do
-      donnees = lecteur(f)
+      data = lecteur(f)
       assert_response :success
-      fw = donnees["forward"]
+      fw = data["forward"]
       assert_equal "Devis haie fruitière", fw["title"]
       assert_equal "Client Fictif", fw["from_name"]
       assert_equal "client@exemple.org", fw["from_email"]
       assert_includes fw["body_html"], "voici le devis"
       assert_equal [ "devis.pdf" ], fw["attachments"].map { _1["name"] }
       assert_match %r{/rails/active_storage/}, fw["attachments"].first["url"]
-      assert_equal @inbox.id, donnees.dig("inbox", "id")
-      assert_equal true, donnees["can_reply"]
-      assert_equal [ "internal" ], donnees["commentaires"].map { _1["nature"] }
+      assert_equal @inbox.id, data.dig("inbox", "id")
+      assert_equal true, data["can_reply"]
+      assert_equal [ "internal" ], data["commentaires"].map { _1["nature"] }
     end
   end
 
   test "répondre n'est offert ni sans expéditeur connu, ni à qui lit seulement" do
-    sans = transfert("Sans adresse", from_email: nil)
-    assert_equal false, lecteur(sans)["can_reply"]
+    without = transfert("Sans adresse", from_email: nil)
+    assert_equal false, lecteur(without)["can_reply"]
 
-    lu = projet("Standard fermé", membres: [])
+    read = projet("Standard fermé", membres: [])
     f = transfert("Devis")
-    donnees = lecteur(f, lu)
+    data = lecteur(f, read)
     assert_response :success
-    assert_equal false, donnees["can_reply"]
-    assert_equal false, donnees.dig("project", "writable")
+    assert_equal false, data["can_reply"]
+    assert_equal false, data.dig("project", "writable")
   end
 
   test "la réponse à l'expéditeur passe par la spine, avec kind reply" do
@@ -113,10 +113,10 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
   test "hors du projet, à la corbeille, ou hub étranger : 404" do
     f = transfert("Devis")
     inbox = @inbox
-    ailleurs = projet("Autre cercle")
-    get "/api/v1/my/projects/#{ailleurs.id}/inboxes/#{inbox.id}"
+    elsewhere = projet("Autre cercle")
+    get "/api/v1/my/projects/#{elsewhere.id}/inboxes/#{inbox.id}"
     assert_response :not_found
-    get "/api/v1/my/projects/#{ailleurs.id}/inbox_forwards/#{f.id}"
+    get "/api/v1/my/projects/#{elsewhere.id}/inbox_forwards/#{f.id}"
     assert_response :not_found
 
     secret = projet("Secret", hub: hubs(:catalunya), membres: [])

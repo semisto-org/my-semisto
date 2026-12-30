@@ -31,10 +31,10 @@ class ReportsBlankStatesTest < ActionDispatch::IntegrationTest
   # exercé par aucun test tant que la section dort : c'est le prix assumé du
   # masquage, et il est dit ici plutôt que constaté six mois plus tard.
   test "Mission Control est masqué, même quand des aiguilles existent" do
-    calme = Project.create!(hub: @hub, name: "Aaa calme", kind: "circle", creator: @user)
-    calme.needle_updates.create!(person: @user, status: "on_track")
-    alerte = Project.create!(hub: @hub, name: "Zzz alerte", kind: "circle", creator: @user)
-    alerte.needle_updates.create!(person: @user, status: "concerned")
+    calm = Project.create!(hub: @hub, name: "Aaa calme", kind: "circle", creator: @user)
+    calm.needle_updates.create!(person: @user, status: "on_track")
+    alert = Project.create!(hub: @hub, name: "Zzz alerte", kind: "circle", creator: @user)
+    alert.needle_updates.create!(person: @user, status: "concerned")
 
     get reports_path(ancienne: 1)
     assert_response :success
@@ -52,22 +52,22 @@ class ReportsBlankStatesTest < ActionDispatch::IntegrationTest
 
     get reports_path(ancienne: 1)
 
-    assert_select "[data-testid=hilltop-blank]", 1 do |noeuds|
-      assert_equal I18n.t("ui.hilltop_blank"), noeuds.first.text.strip
+    assert_select "[data-testid=hilltop-blank]", 1 do |nodes|
+      assert_equal I18n.t("ui.hilltop_blank"), nodes.first.text.strip
     end
     assert_no_match I18n.t("ui.hilltop_window"), response.body,
       "la légende de l'état plein ne doit pas tenir lieu d'état vide"
   end
 
   test "Hilltop peuplé montre ses collines et sa légende" do
-    projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
-    projet.project_memberships.create!(user: @user)
-    todoset = projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = Recording.compose!(bucket: projet, creator: @user, parent: todoset,
+    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    project.project_memberships.create!(user: @user)
+    todoset = project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    list = Recording.compose!(bucket: project, creator: @user, parent: todoset,
                                recordable: Todolist.new(tracked_on_hill: true, hill_position: 40),
                                title: "Préparer le verger")
-    Recording.compose!(bucket: projet, creator: @user, parent: liste,
-                       recordable: HillChartSnapshot.new(positions: { liste.id.to_s => 40 }), title: "Point")
+    Recording.compose!(bucket: project, creator: @user, parent: list,
+                       recordable: HillChartSnapshot.new(positions: { list.id.to_s => 40 }), title: "Point")
 
     get reports_path(ancienne: 1)
 

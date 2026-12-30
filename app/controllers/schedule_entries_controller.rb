@@ -84,9 +84,9 @@ class ScheduleEntriesController < ApplicationController
   # double clic et sous deux onglets. Les trois refus (annulé, non-organisateur,
   # réunion en cours) vivent au MODÈLE ; ici on ne fait que les traduire.
   def meeting_mode
-    voulu = ActiveModel::Type::Boolean.new.cast(params[:enabled]) || false
-    @entry.set_meeting_mode!(voulu, Current.user)
-    notice = voulu ? t("flash.schedule_entries.meeting_mode_on") : t("flash.schedule_entries.meeting_mode_off")
+    wanted = ActiveModel::Type::Boolean.new.cast(params[:enabled]) || false
+    @entry.set_meeting_mode!(wanted, Current.user)
+    notice = wanted ? t("flash.schedule_entries.meeting_mode_on") : t("flash.schedule_entries.meeting_mode_off")
     redirect_to schedule_entry_path(@recording), notice: notice
   end
 
@@ -95,9 +95,9 @@ class ScheduleEntriesController < ApplicationController
   # s'ouvre prérempli à ce jour (9 h par défaut), parité Basecamp art. 1120.
   def new
     @schedule = visible_recording!("Schedule", params[:schedule_id])
-    cible = cible_du_composer_react(@schedule) if composer_react_possible?
-    return if cible && redirige_vers_react(hub: current_hub.id, target_project_id: cible, date: date_du_composer_react,
-                                                       return_to: calendar_path(project_ids: [ cible ]))
+    target = cible_du_composer_react(@schedule) if composer_react_possible?
+    return if target && redirige_vers_react(hub: current_hub.id, target_project_id: target, date: date_du_composer_react,
+                                                       return_to: calendar_path(project_ids: [ target ]))
 
     @entry = ScheduleEntry.new(starts_at: start_for(params[:date]))
     @members = @schedule.bucket.people_candidates # #876
@@ -125,14 +125,14 @@ class ScheduleEntriesController < ApplicationController
     combine_date_time!(params[:schedule_entry], :starts_at, :ends_at) # #252 — composant date+heure du DS
     # Résolu AVANT toute écriture : un projet cible refusé (404) ne doit pas
     # laisser derrière lui des horaires enregistrés à moitié.
-    cible = requested_target_project(@recording)
+    target = requested_target_project(@recording)
     # Le geste entier (portée récurrente, déménagement, trace, notifications)
     # vit dans `ScheduleEntryComposition#update_schedule_entry!` depuis la parité
     # interface ↔ API : l'API l'emprunte tel quel.
-    update_schedule_entry!(@recording, @entry, scope: recurring_scope, cible: cible)
-    @schedule_recording = @recording.parent if cible
+    update_schedule_entry!(@recording, @entry, scope: recurring_scope, cible: target)
+    @schedule_recording = @recording.parent if target
     redirect_to schedule_path(@schedule_recording, start: @entry.starts_at&.strftime("%Y-%m-%d")),
-                notice: cible ? t("flash.schedule_entries.moved", project: cible.name) : t("flash.schedule_entries.updated")
+                notice: target ? t("flash.schedule_entries.moved", project: target.name) : t("flash.schedule_entries.updated")
   end
 
   # Delete honouring the recurring scope (ISC-171). Deleting/archiving the
@@ -184,10 +184,10 @@ class ScheduleEntriesController < ApplicationController
   # sans lui, le champ présélectionnerait un autre projet et « Enregistrer »
   # déménagerait l'événement sans que personne l'ait demandé.
   def move_target_projects
-    possibles = Project.accessible_to(Current.user, current_hub)
+    possible = Project.accessible_to(Current.user, current_hub)
                        .active.where(is_template: false)
                        .with_calendar.includes(:pole).order(:name).to_a
-    ([ @recording.bucket ] | possibles).compact
+    ([ @recording.bucket ] | possible).compact
   end
 
   def set_entry

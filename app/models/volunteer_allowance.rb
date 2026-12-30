@@ -89,14 +89,14 @@ class VolunteerAllowance < ApplicationRecord
 
   def within_bareme
     return if on.nil? || amount_cents.to_i <= 0 || days.to_i <= 0
-    forfait = BaremeVolontariat.forfait(on.year)
-    return errors.add(:on, :bareme_unknown, year: on.year) unless forfait
+    flat_rate = BaremeVolontariat.forfait(on.year)
+    return errors.add(:on, :bareme_unknown, year: on.year) unless flat_rate
 
-    jour = (forfait[:jour] * 100).to_i
-    errors.add(:amount_cents, :over_day, max: format_eur(jour * days)) if amount_cents > jour * days
-    annuel = ((special_category ? forfait[:an_majore] : forfait[:an]) * 100).to_i
+    day = (flat_rate[:jour] * 100).to_i
+    errors.add(:amount_cents, :over_day, max: format_eur(day * days)) if amount_cents > day * days
+    yearly = ((special_category ? flat_rate[:an_majore] : flat_rate[:an]) * 100).to_i
     total = same_person_allowances.sum(:amount_cents) + amount_cents
-    errors.add(:amount_cents, :over_year, max: format_eur(annuel), total: format_eur(total)) if total > annuel
+    errors.add(:amount_cents, :over_year, max: format_eur(yearly), total: format_eur(total)) if total > yearly
     km = same_person_kilometers
     if km > BaremeVolontariat::KM_CUMUL_MAX
       errors.add(:base, :over_km, km: km.round, max: BaremeVolontariat::KM_CUMUL_MAX)
@@ -107,8 +107,8 @@ class VolunteerAllowance < ApplicationRecord
   # elle serait refusée (et le refus perdu dans `after_create`). On le dit avant.
   def exercice_ouvert
     return if on.nil?
-    annee = FiscalYear.closed_covering(structure_id || Structure.default_for(hub)&.id, on) or return
-    errors.add(:base, :fiscal_year_closed, label: annee.label, structure: annee.structure.name)
+    year = FiscalYear.closed_covering(structure_id || Structure.default_for(hub)&.id, on) or return
+    errors.add(:base, :fiscal_year_closed, label: year.label, structure: year.structure.name)
   end
 
   def format_eur(cents)
@@ -116,20 +116,20 @@ class VolunteerAllowance < ApplicationRecord
   end
 
   def create_payment_expense!
-    depense = hub.expenses.create!(
+    expense = hub.expenses.create!(
       name: I18n.t("administratio.volunteers.allowance.expense_name", name: volunteer_label, date: I18n.l(on, format: "%d/%m/%Y")),
       supplier: volunteer_label, amount_excl_vat_cents: amount_cents, vat_rate: "exempt", billing_zone: "belgium",
       expense_type: "services_and_goods", category: EXPENSE_CATEGORY, structure: structure,
       status: "ready_for_payment", payment_type: "reimbursement", invoice_date: on
     )
-    update_column(:expense_id, depense.id)
+    update_column(:expense_id, expense.id)
   end
 
   # Retirer un défraiement supprime sa dépense : pas dans un exercice clôturé
   # (le refus de la dépense serait perdu dans `after_destroy`), ni une fois payé.
   def ensure_unpaid
-    if (annee = FiscalYear.closed_covering(structure_id, on))
-      errors.add(:base, :fiscal_year_closed, label: annee.label, structure: annee.structure.name)
+    if (year = FiscalYear.closed_covering(structure_id, on))
+      errors.add(:base, :fiscal_year_closed, label: year.label, structure: year.structure.name)
       throw :abort
     end
     return unless paid_or_reconciled?
@@ -138,8 +138,8 @@ class VolunteerAllowance < ApplicationRecord
   end
 
   def destroy_payment_expense
-    return unless expense_id && (depense = Expense.find_by(id: expense_id))
-    depense.deletion_reason = I18n.t("administratio.volunteers.allowance.deletion_reason") if depense.respond_to?(:deletion_reason=)
-    depense.destroy!
+    return unless expense_id && (expense = Expense.find_by(id: expense_id))
+    expense.deletion_reason = I18n.t("administratio.volunteers.allowance.deletion_reason") if expense.respond_to?(:deletion_reason=)
+    expense.destroy!
   end
 end

@@ -49,10 +49,10 @@ module ScheduleEntries
                            alert: t("flash.event_registrations.thanks_missing")
       end
 
-      cibles = @form.registrations.to_thank.to_a
-      cibles.each { |reg| EventRegistrationMailer.thank_you(reg, subject: subject, body: body).deliver_later }
+      targets = @form.registrations.to_thank.to_a
+      targets.each { |reg| EventRegistrationMailer.thank_you(reg, subject: subject, body: body).deliver_later }
       redirect_to schedule_entry_registrations_path(@recording),
-                  notice: t("flash.event_registrations.thanked", count: cibles.size)
+                  notice: t("flash.event_registrations.thanked", count: targets.size)
     end
 
     def destroy

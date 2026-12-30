@@ -14,8 +14,8 @@ class MesHeuresParProjetTest < ActionDispatch::IntegrationTest
     @autre = projet("Verger de Namur", kind: "design")
   end
 
-  def projet(nom, kind:, access: "invite_only")
-    p = Project.create!(hub: @hub, name: nom, kind: kind, creator: users(:one), access: access,
+  def projet(name, kind:, access: "invite_only")
+    p = Project.create!(hub: @hub, name: name, kind: kind, creator: users(:one), access: access,
                         time_tracking_enabled: true)
     p.project_memberships.find_or_create_by!(user: @user)
     p
@@ -74,12 +74,12 @@ class MesHeuresParProjetTest < ActionDispatch::IntegrationTest
   test "pas de lien vers un Reporting qui refuserait la porte" do
     # Un gabarit garde ses heures dans la requête, mais `readable_in_hub` ne
     # l'ouvre à personne : la ligne reste, le lien non.
-    gabarit = projet("Gabarit design", kind: "design")
-    heure(gabarit, hours: 2, billable: false)
-    gabarit.update_columns(is_template: true)
+    template = projet("Gabarit design", kind: "design")
+    heure(template, hours: 2, billable: false)
+    template.update_columns(is_template: true)
 
     get my_timesheets_path(ancienne: 1)
-    assert_empty ligne(gabarit).css("[data-testid=projet-reporting]")
+    assert_empty ligne(template).css("[data-testid=projet-reporting]")
   end
 
   test "sans heure, pas de tableau par projet" do

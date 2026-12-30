@@ -46,17 +46,17 @@ class TypographyTest < ApplicationSystemTestCase
       [ project_path(@project), "projet" ],
       [ my_tasks_path(ancienne: 1), "mes tâches" ],
       [ my_bookmarks_path(ancienne: 1), "mes bookmarks" ],
-      [ my_activity_path(ancienne: 1), "mon activité" ] ].each do |chemin, nom|
-      visit chemin
-      titres = familles_des_titres
-      assert_operator titres.size, :>=, 1, "#{nom} : aucun titre visible — l'écran est-il rendu ?"
-      titres.each do |t|
+      [ my_activity_path(ancienne: 1), "mon activité" ] ].each do |path, name|
+      visit path
+      titles = familles_des_titres
+      assert_operator titles.size, :>=, 1, "#{name} : aucun titre visible — l'écran est-il rendu ?"
+      titles.each do |t|
         unless t["grand_titre"]
           refute_match(/Garamond/i, t["family"],
-            "#{nom} : #{t["tag"]} « #{t["text"]} » est en serif (#{t["family"]}) sans être le grand titre")
+            "#{name} : #{t["tag"]} « #{t["text"]} » est en serif (#{t["family"]}) sans être le grand titre")
         end
         assert_equal "normal", t["style"],
-          "#{nom} : #{t["tag"]} « #{t["text"]} » est encore en italique"
+          "#{name} : #{t["tag"]} « #{t["text"]} » est encore en italique"
       end
     end
   end
@@ -69,7 +69,7 @@ class TypographyTest < ApplicationSystemTestCase
     # le panneau vient de s'ouvrir, c'est-à-dire de se rendre.
     js_click "[data-testid=tray-toggle-bookmarks]"
     assert_selector "[data-testid=tray-bookmarks] h3", wait: ATTENTE_SERVEUR
-    releve = sur_le_noeud_vivant!("titre du panneau des favoris") do
+    statement = sur_le_noeud_vivant!("titre du panneau des favoris") do
       page.evaluate_script(<<~JS, find("[data-testid=tray-bookmarks] h3", match: :first))
         (() => {
           const s = getComputedStyle(arguments[0])
@@ -77,9 +77,9 @@ class TypographyTest < ApplicationSystemTestCase
         })()
       JS
     end
-    refute_match(/Garamond/i, releve["family"], "le panneau reste en serif")
-    assert_equal "normal", releve["style"], "le titre du panneau reste en italique"
-    assert_operator releve["weight"].to_i, :>=, 600, "le titre du panneau doit être franc"
+    refute_match(/Garamond/i, statement["family"], "le panneau reste en serif")
+    assert_equal "normal", statement["style"], "le titre du panneau reste en italique"
+    assert_operator statement["weight"].to_i, :>=, 600, "le titre du panneau doit être franc"
   end
 
   test "la serif n'est plus déclarée nulle part dans la feuille de style" do

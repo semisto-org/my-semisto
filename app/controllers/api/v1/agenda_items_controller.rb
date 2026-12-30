@@ -76,9 +76,9 @@ module Api
       def postpone
         item = entry.agenda_items.find(params[:id])
         proposal = item.postpone!(Current.user)
-        cible = proposal.schedule_entry
+        target = proposal.schedule_entry
         render json: { agenda_item: serialize(item),
-                       postponed_to: { recording_id: cible.recording&.id, title: cible.recording&.title, starts_at: cible.starts_at } }
+                       postponed_to: { recording_id: target.recording&.id, title: target.recording&.title, starts_at: target.starts_at } }
       rescue ArgumentError
         render_error("pause_not_postponable", :unprocessable_content)
       end

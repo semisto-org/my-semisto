@@ -103,20 +103,20 @@ module Api
       end
 
       def accorder_lentille
-        lentille = params.require(:lentille).to_s
-        return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::GERABLES_DEPUIS_LE_HUB) unless gerable?(lentille)
+        lens = params.require(:lentille).to_s
+        return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::GERABLES_DEPUIS_LE_HUB) unless gerable?(lens)
 
-        grant = InterfaceGrant.accorder_depuis_hub(hub: current_hub, user: @membership.user, interface: lentille, par: Current.user)
+        grant = InterfaceGrant.accorder_depuis_hub(hub: current_hub, user: @membership.user, interface: lens, par: Current.user)
         return render_error("already_granted", :unprocessable_content, messages: grant.errors.full_messages) unless grant.persisted?
 
         render json: { personne: personne }, status: :created
       end
 
       def retirer_lentille
-        lentille = params[:lentille].to_s
-        return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::GERABLES_DEPUIS_LE_HUB) unless gerable?(lentille)
+        lens = params[:lentille].to_s
+        return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::GERABLES_DEPUIS_LE_HUB) unless gerable?(lens)
 
-        grant = InterfaceGrant.gouverne_par(current_hub, @membership.user, lentille)
+        grant = InterfaceGrant.gouverne_par(current_hub, @membership.user, lens)
         return render_error("not_granted", :not_found) if grant.nil?
 
         grant.retirer_depuis_hub!(par: Current.user)
@@ -177,7 +177,7 @@ module Api
         @membership = current_hub.memberships.find(params[:id])
       end
 
-      def gerable?(lentille) = InterfaceGrant::GERABLES_DEPUIS_LE_HUB.include?(lentille)
+      def gerable?(lens) = InterfaceGrant::GERABLES_DEPUIS_LE_HUB.include?(lens)
 
       def personne = vue.personne(current_hub.memberships.includes(user: :interface_grants).find(@membership.id))
     end

@@ -23,12 +23,12 @@ class Administratio::ReconciliationController < Administratio::BaseController
     @accounts = current_hub.cash_accounts.ordered
     @vue = params[:vue].presence_in(VUES) || "a_traiter"
     # 2026-10-22 — la file, les onglets et leurs compteurs suivent l'exercice de la barre.
-    mouvements = par_exercice(current_hub.transactions)
-    base = mouvements.to_reconcile
+    transactions = par_exercice(current_hub.transactions)
+    base = transactions.to_reconcile
 
     @count_open    = base.count
-    @count_done    = mouvements.where.not(reconciled_document_id: nil).count
-    @count_ignored = mouvements.ignored_manual.count
+    @count_done    = transactions.where.not(reconciled_document_id: nil).count
+    @count_ignored = transactions.ignored_manual.count
     @total_open_cents = base.sum("ABS(amount_cents)")
 
     @months = base.distinct.pluck(Arel.sql("date_trunc('month', date)::date")).compact.sort.reverse
@@ -41,9 +41,9 @@ class Administratio::ReconciliationController < Administratio::BaseController
     case @vue
     when "a_traiter" then file_a_traiter(filtrer(base))
     when "ecartes"
-      @rows = paginate(filtrer(mouvements.ignored_manual).recent).includes(:cash_account)
+      @rows = paginate(filtrer(transactions.ignored_manual).recent).includes(:cash_account)
     when "rapproches"
-      @rows = paginate(filtrer(mouvements.where.not(reconciled_document_id: nil)).recent)
+      @rows = paginate(filtrer(transactions.where.not(reconciled_document_id: nil)).recent)
                 .includes(:cash_account, :reconciled_document)
     end
   end
@@ -63,11 +63,11 @@ class Administratio::ReconciliationController < Administratio::BaseController
   # La file : tous les mouvements filtrés, notés en une passe (quatre requêtes pour
   # toutes les candidates), les évidents d'abord, puis par date. Paginée en mémoire.
   def file_a_traiter(scope)
-    tous = scope.recent.includes(:cash_account).to_a
-    @moteur = Transaction::Propositions.new(current_hub, tous)
-    prets, reste = tous.partition { @moteur.evidente(_1) }
-    @ready_count = prets.size
-    file = prets + reste
+    all = scope.recent.includes(:cash_account).to_a
+    @moteur = Transaction::Propositions.new(current_hub, all)
+    ready, remainder = all.partition { @moteur.evidente(_1) }
+    @ready_count = ready.size
+    file = ready + remainder
     @filtered_count = file.size
     @pages = [ (file.size.to_f / PER_PAGE).ceil, 1 ].max
     @page = params[:page].to_i.clamp(1, @pages)
@@ -76,8 +76,8 @@ class Administratio::ReconciliationController < Administratio::BaseController
     # Le mouvement choisi : celui de l'adresse ; s'il vient d'être traité, celui
     # qui le suivait dans la file (`suivant`) ; sinon le premier.
     ids = @file.map(&:id)
-    choisi = [ params[:tx], params[:suivant] ].map(&:to_i).find { ids.include?(_1) }
-    @selected = choisi ? @file.find { _1.id == choisi } : @file.first
+    chosen = [ params[:tx], params[:suivant] ].map(&:to_i).find { ids.include?(_1) }
+    @selected = chosen ? @file.find { _1.id == chosen } : @file.first
     return unless @selected
 
     index = @file.index(@selected)

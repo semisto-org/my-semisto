@@ -15,8 +15,8 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     @verger = projet("Verger")
   end
 
-  def projet(nom, hub: @hub, suivi: true)
-    p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @moi, time_tracking_enabled: suivi)
+  def projet(name, hub: @hub, suivi: true)
+    p = Project.create!(hub: hub, name: name, kind: "circle", creator: @moi, time_tracking_enabled: suivi)
     p.project_memberships.find_or_create_by!(user: @moi)
     p
   end
@@ -49,21 +49,21 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     assert_equal 25_000, r.dig("ratio", "value_cents")
     assert_equal [ b.id, a.id ], [ r["entries"].first["id"], r["entries"].last["id"] ]
     assert_equal 3, r["entries"].size
-    premiere = r["entries"].first
-    assert_equal [ "2026-11-10", "beyond_package", 12, false, "Taille" ], premiere.values_at("worked_on", "nature", "kilometers", "kilometers_locked", "description")
-    assert_equal({ "id" => @verger.id, "name" => "Verger" }, premiere["project"])
-    assert_equal "/timesheets/#{b.id}/edit", premiere["edit_url"]
-    assert premiere["trashable"]
+    first = r["entries"].first
+    assert_equal [ "2026-11-10", "beyond_package", 12, false, "Taille" ], first.values_at("worked_on", "nature", "kilometers", "kilometers_locked", "description")
+    assert_equal({ "id" => @verger.id, "name" => "Verger" }, first["project"])
+    assert_equal "/timesheets/#{b.id}/edit", first["edit_url"]
+    assert first["trashable"]
     assert_equal "/api/v1/my/timesheets/export?from=2026-01-01&preset=year&to=2026-11-18", r["csv_url"]
   end
 
   test "une ligne reprise dans une note de frais : ni ses kilomètres ni la corbeille" do
-    ligne = heure(hours: 2, kilometers: 30)
-    ligne.recordable.update!(mileage_claim: MileageClaim.create!(
+    row = heure(hours: 2, kilometers: 30)
+    row.recordable.update!(mileage_claim: MileageClaim.create!(
       hub: @hub, user: @moi, structure: structures(:semisto_asbl),
       period: Date.current.strftime("%Y-%m"), kilometers: 30, sequence_number: 1))
-    entree = lire["entries"].first
-    assert_equal [ true, false ], entree.values_at("kilometers_locked", "trashable")
+    entry = lire["entries"].first
+    assert_equal [ true, false ], entry.values_at("kilometers_locked", "trashable")
   end
 
   test "l'export CSV : la plage demandée, mes lignes seulement, les colonnes de la v1" do
@@ -76,71 +76,71 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "text/csv", response.media_type
     assert_includes response.headers["Content-Disposition"], "timesheets-2026-11-01-2026-11-18.csv"
-    lignes = CSV.parse(response.body)
-    assert_equal %w[Date Projet Heures Facturable Hors_forfait Kilometres Phase Description], lignes.first
-    assert_equal [ [ "2026-11-03", "Verger", "1.5", "oui", "oui", "12", nil, "Taille" ] ], lignes.drop(1)
+    rows = CSV.parse(response.body)
+    assert_equal %w[Date Projet Heures Facturable Hors_forfait Kilometres Phase Description], rows.first
+    assert_equal [ [ "2026-11-03", "Verger", "1.5", "oui", "oui", "12", nil, "Taille" ] ], rows.drop(1)
 
     get "/api/v1/my/timesheets/export", params: { preset: "year" }
     assert_equal 2, CSV.parse(response.body).size - 1
   end
 
   test "l'export CSV ne laisse passer aucune formule : projet, phase et note commencent par une apostrophe" do
-    formule = projet("=HYPERLINK(\"https://exemple.org\";\"clic\")")
-    ligne = heure(hours: 1, project: formule)
-    ligne.recordable.update!(phase: "+SUM(1;2)", description: "@SUM(A1)")
+    formula = projet("=HYPERLINK(\"https://exemple.org\";\"clic\")")
+    row = heure(hours: 1, project: formula)
+    row.recordable.update!(phase: "+SUM(1;2)", description: "@SUM(A1)")
 
     get "/api/v1/my/timesheets/export", params: { preset: "year" }
-    cellules = CSV.parse(response.body).drop(1).first
-    assert_equal "'=HYPERLINK(\"https://exemple.org\";\"clic\")", cellules[1]
-    assert_equal [ "'+SUM(1;2)", "'@SUM(A1)" ], cellules.values_at(6, 7)
-    assert_equal [ "1.0", "oui" ], cellules.values_at(2, 3)
+    cells = CSV.parse(response.body).drop(1).first
+    assert_equal "'=HYPERLINK(\"https://exemple.org\";\"clic\")", cells[1]
+    assert_equal [ "'+SUM(1;2)", "'@SUM(A1)" ], cells.values_at(6, 7)
+    assert_equal [ "1.0", "oui" ], cells.values_at(2, 3)
   end
 
   test "le formulaire : les projets où je peux pointer, groupés par type ; mes lignes du jour" do
-    potager = projet("Potager")
+    vegetable_garden = projet("Potager")
     projet("Sans suivi", suivi: false)
     projet("Ailleurs", hub: hubs(:catalunya))
     range = projet("Rangé")
     range.update_column(:status, "archived")
-    du_jour = heure(hours: 2, project: potager, billable: false)
+    of_the_day = heure(hours: 2, project: vegetable_garden, billable: false)
     heure(hours: 3, worked_on: Date.yesterday)
 
     get "/api/v1/my/timesheets/form"
     assert_response :success
     f = JSON.parse(response.body)["timesheet_form"]
-    noms = f["groups"].flat_map { |g| g["projects"].map { |p| p["name"] } }
-    assert_includes noms, "Potager"
-    assert_includes noms, "Verger"
-    assert_empty noms & [ "Sans suivi", "Ailleurs", "Rangé" ]
+    names = f["groups"].flat_map { |g| g["projects"].map { |p| p["name"] } }
+    assert_includes names, "Potager"
+    assert_includes names, "Verger"
+    assert_empty names & [ "Sans suivi", "Ailleurs", "Rangé" ]
     assert_equal "2026-11-18", f["today"]
     assert_equal Timesheet::NOTE_MAX, f["note_max"]
     assert_equal SemistoDesigner::TIME_ENTRIES_URL, f["designer_url"]
-    assert_equal [ { "id" => du_jour.id, "project" => "Potager", "hours" => 2.0, "nature" => "volunteer" } ], f["today_entries"]
+    assert_equal [ { "id" => of_the_day.id, "project" => "Potager", "hours" => 2.0, "nature" => "volunteer" } ], f["today_entries"]
   end
 
   test "saisir, corriger et jeter par l'API de l'écran : un refus nomme son champ" do
-    origine = { "Origin" => "http://www.example.com" }
-    post "/api/v1/timesheets", params: { project_id: @verger.id, worked_on: "2026-11-18", hours: "0", billable: false }, headers: origine
+    origin = { "Origin" => "http://www.example.com" }
+    post "/api/v1/timesheets", params: { project_id: @verger.id, worked_on: "2026-11-18", hours: "0", billable: false }, headers: origin
     assert_response :unprocessable_content
     assert_equal [ "hours" ], JSON.parse(response.body).dig("error", "fields")
     # Le libellé français de la colonne, comme la v1, jamais « Hours … ».
     assert_match(/\AHeures : /, JSON.parse(response.body).dig("error", "messages").first)
 
-    post "/api/v1/timesheets", params: { project_id: @verger.id, worked_on: "2026-11-18", hours: "1.5", billable: false }, headers: origine
+    post "/api/v1/timesheets", params: { project_id: @verger.id, worked_on: "2026-11-18", hours: "1.5", billable: false }, headers: origin
     assert_response :created
     id = JSON.parse(response.body).dig("recording", "id") || JSON.parse(response.body).dig("recordings", "id")
     id ||= Recording.where(recordable_type: "Timesheet").order(:id).last.id
 
-    patch "/api/v1/timesheets/#{id}", params: { hours: "2.25" }, headers: origine
+    patch "/api/v1/timesheets/#{id}", params: { hours: "2.25" }, headers: origin
     assert_response :success
     assert_equal 2.25, lire["entries"].first["hours"]
 
-    patch "/api/v1/timesheets/#{id}", params: { worked_on: "" }, headers: origine
+    patch "/api/v1/timesheets/#{id}", params: { worked_on: "" }, headers: origin
     assert_response :unprocessable_content
     assert_equal [ "worked_on" ], JSON.parse(response.body).dig("error", "fields")
     assert_match(/\ADate : /, JSON.parse(response.body).dig("error", "messages").first)
 
-    delete "/api/v1/recordings/#{id}", headers: origine
+    delete "/api/v1/recordings/#{id}", headers: origin
     assert_response :no_content
     assert_empty lire["entries"]
   end
@@ -151,10 +151,10 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
 
     assert_equal [ "2026-11-01", "month" ], lire(preset: "month").values_at("from", "preset")
     assert_equal "2026-10-01", lire(preset: "quarter")["from"]
-    tout = lire(preset: "all")
-    assert_equal [ "2024-05-06", 3.0 ], [ tout["from"], tout.dig("ratio", "total_hours") ]
-    libre = lire(from: "2026-11-01", to: "2026-11-05")
-    assert_equal [ "2026-11-01", "2026-11-05", nil, 1 ], [ libre["from"], libre["to"], libre["preset"], libre["entries"].size ]
+    all = lire(preset: "all")
+    assert_equal [ "2024-05-06", 3.0 ], [ all["from"], all.dig("ratio", "total_hours") ]
+    free = lire(from: "2026-11-01", to: "2026-11-05")
+    assert_equal [ "2026-11-01", "2026-11-05", nil, 1 ], [ free["from"], free["to"], free["preset"], free["entries"].size ]
     assert_equal "2026-01-01", lire(from: "pas-une-date")["from"]
     # Au-delà de 128 caractères, `Date.iso8601` lève un ArgumentError nu : ignoré aussi.
     assert_equal [ "2026-01-01", "2026-11-18" ], lire(from: "1" * 300, to: "2" * 300).values_at("from", "to")
@@ -166,35 +166,35 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
   end
 
   test "le Reporting ne s'offre pas sur un projet que je ne peux pas lire (un gabarit)" do
-    gabarit = projet("Gabarit")
-    gabarit.update_column(:is_template, true)
-    heure(hours: 2, project: gabarit)
+    template = projet("Gabarit")
+    template.update_column(:is_template, true)
+    heure(hours: 2, project: template)
     heure(hours: 1)
 
-    lignes = lire["by_project"].index_by { |p| p["name"] }
-    assert_equal [ "Gabarit", "Verger" ], lignes.keys.sort
-    assert_nil lignes["Gabarit"]["reporting_url"]
-    assert_equal "/projects/#{@verger.id}/reporting", lignes["Verger"]["reporting_url"]
+    rows = lire["by_project"].index_by { |p| p["name"] }
+    assert_equal [ "Gabarit", "Verger" ], rows.keys.sort
+    assert_nil rows["Gabarit"]["reporting_url"]
+    assert_equal "/projects/#{@verger.id}/reporting", rows["Verger"]["reporting_url"]
   end
 
   test "le résumé par projet, le plus chargé d'abord ; une période vide le dit sans 0 %" do
-    potager = projet("Potager")
+    vegetable_garden = projet("Potager")
     heure(hours: 1)
-    heure(hours: 3, project: potager, billable: false)
+    heure(hours: 3, project: vegetable_garden, billable: false)
 
     r = lire
     assert_equal [ "Potager", "Verger" ], r["by_project"].map { |p| p["name"] }
     assert_equal [ 3.0, 0.0, 0.0, 3.0 ], r["by_project"].first.values_at("hours", "within_package_hours", "beyond_package_hours", "volunteer_hours")
     assert(r["by_project"].all? { |p| p.key?("reporting_url") })
 
-    vide = lire(from: "2020-01-01", to: "2020-01-31")
-    assert_nil vide.dig("ratio", "share")
-    assert_empty vide["entries"]
+    empty = lire(from: "2020-01-01", to: "2020-01-31")
+    assert_nil empty.dig("ratio", "share")
+    assert_empty empty["entries"]
   end
 
   test "sans projecto : 403 ; sans session : 401" do
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "sans-projecto", scopes: %w[academio])
-    get "/api/v1/my/timesheets/report", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "sans-projecto", scopes: %w[academio])
+    get "/api/v1/my/timesheets/report", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     delete session_path
     get "/api/v1/my/timesheets/report"

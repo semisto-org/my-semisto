@@ -28,10 +28,10 @@ class MeetingChannelTest < ActionCable::Channel::TestCase
   end
 
   test "un recording invisible est rejeté" do
-    prive = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
+    private = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
                             creator: @orga, access: "invite_only")
-    agenda_prive = prive.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    cache = Recording.compose!(bucket: prive, creator: @orga, parent: agenda_prive,
+    agenda_private = private.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    cache = Recording.compose!(bucket: private, creator: @orga, parent: agenda_private,
                                recordable: ScheduleEntry.new(starts_at: 1.day.from_now),
                                title: "Réunion du comité")
     stub_connection current_user: @lecteur
@@ -42,15 +42,15 @@ class MeetingChannelTest < ActionCable::Channel::TestCase
 
   test "démarrer, passer à un point, le terminer et terminer la réunion diffusent un signal" do
     Current.user = @orga
-    premier = @entry.agenda_items.create!(title: "Météo", position: 1)
+    first = @entry.agenda_items.create!(title: "Météo", position: 1)
     second = @entry.agenda_items.create!(title: "Budget", position: 2)
-    flux = @entry.meeting_live_stream
+    stream = @entry.meeting_live_stream
 
-    assert_broadcast_on(flux, type: "changed") { @entry.start_meeting!(@orga) }
-    assert_broadcast_on(flux, type: "changed") { @entry.move_to_agenda_item!(premier, @orga) }
-    assert_broadcast_on(flux, type: "changed") { @entry.finish_current_agenda_item!(@orga) }
+    assert_broadcast_on(stream, type: "changed") { @entry.start_meeting!(@orga) }
+    assert_broadcast_on(stream, type: "changed") { @entry.move_to_agenda_item!(first, @orga) }
+    assert_broadcast_on(stream, type: "changed") { @entry.finish_current_agenda_item!(@orga) }
     assert_equal second.id, @entry.reload.current_agenda_item_id
-    assert_broadcast_on(flux, type: "changed") { @entry.end_meeting!(@orga) }
+    assert_broadcast_on(stream, type: "changed") { @entry.end_meeting!(@orga) }
   ensure
     Current.reset
   end
@@ -58,15 +58,15 @@ class MeetingChannelTest < ActionCable::Channel::TestCase
   test "une tâche de la réunion ajoutée, puis cochée dans son projet, diffuse un signal" do
     Current.user = @orga
     @project.install_tool!(kind: "todoset", name: "Tâches", creator: @orga)
-    flux = @entry.meeting_live_stream
+    stream = @entry.meeting_live_stream
 
     action = nil
-    assert_broadcast_on(flux, type: "changed") do
+    assert_broadcast_on(stream, type: "changed") do
       action = @entry.meeting_actions.create!(body: "Envoyer le devis", created_by: @orga)
     end
     todo = action.reload.todo_recording&.recordable
     assert todo, "la tâche naît avec l'action"
-    assert_broadcast_on(flux, type: "changed") { todo.complete!(by: @orga) }
+    assert_broadcast_on(stream, type: "changed") { todo.complete!(by: @orga) }
   ensure
     Current.reset
   end
@@ -76,9 +76,9 @@ class MeetingChannelTest < ActionCable::Channel::TestCase
   # prévenait que la page v1, et l'arrivée d'une personne non plus.
   test "une proposition de point déposée pendant la réunion diffuse un signal" do
     Current.user = @orga
-    flux = @entry.meeting_live_stream
+    stream = @entry.meeting_live_stream
 
-    assert_broadcast_on(flux, type: "changed") do
+    assert_broadcast_on(stream, type: "changed") do
       @entry.agenda_proposals.create!(title: "Le budget du printemps", author: @lecteur)
     end
   ensure

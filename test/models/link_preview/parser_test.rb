@@ -47,8 +47,8 @@ class LinkPreview::ParserTest < ActiveSupport::TestCase
   test "un charset Latin-1 annoncé (en-tête ou <meta>) est respecté" do
     html = "<title>Conçois ton jardin-forêt</title>".encode("ISO-8859-1").b
     assert_equal "Conçois ton jardin-forêt", LinkPreview::Parser.new(html, base: "https://exemple.org/", charset: "iso-8859-1").meta[:title]
-    avec_meta = (%(<meta charset="iso-8859-1">) + "<title>Forêt</title>".encode("ISO-8859-1")).b
-    assert_equal "Forêt", LinkPreview::Parser.new(avec_meta, base: "https://exemple.org/").meta[:title]
+    with_meta = (%(<meta charset="iso-8859-1">) + "<title>Forêt</title>".encode("ISO-8859-1")).b
+    assert_equal "Forêt", LinkPreview::Parser.new(with_meta, base: "https://exemple.org/").meta[:title]
     # Ni l'un ni l'autre, et pas de l'UTF-8 valide : repli Windows-1252.
     assert_equal "Conçois ton jardin-forêt", LinkPreview::Parser.new(html, base: "https://exemple.org/").meta[:title]
   end

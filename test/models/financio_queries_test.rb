@@ -203,19 +203,19 @@ class FinancioQueriesTest < ActiveSupport::TestCase
   end
 
   test "une facture partagée entre deux chantiers ne compte que pour sa part ventilée" do
-    chapelle = Project.create!(hub: @hub, name: "Chapelle", kind: "design", creator: @user, access: "all_access", design_phase: "implementation")
-    verger = Project.create!(hub: @hub, name: "Verger", kind: "design", creator: @user, access: "all_access", design_phase: "implementation")
+    chapel = Project.create!(hub: @hub, name: "Chapelle", kind: "design", creator: @user, access: "all_access", design_phase: "implementation")
+    orchard = Project.create!(hub: @hub, name: "Verger", kind: "design", creator: @user, access: "all_access", design_phase: "implementation")
     @hub.revenues.create!(name: "Facture commune", amount_excl_vat_cents: 100_000, vat_rate: "0", status: "received", date: @today,
-                          allocations_attributes: [ { project_id: chapelle.id, amount_cents: 70_000 }, { project_id: verger.id, amount_cents: 30_000 } ])
+                          allocations_attributes: [ { project_id: chapel.id, amount_cents: 70_000 }, { project_id: orchard.id, amount_cents: 30_000 } ])
     @hub.revenues.create!(name: "Brouillon", amount_excl_vat_cents: 50_000, vat_rate: "0", status: "draft", date: @today,
-                          allocations_attributes: [ { project_id: verger.id, amount_cents: 50_000 } ])
-    financio_timesheet!(chapelle, user: @user, hours: 1, on: @today)
-    financio_timesheet!(verger, user: @user, hours: 1, on: @today)
+                          allocations_attributes: [ { project_id: orchard.id, amount_cents: 50_000 } ])
+    financio_timesheet!(chapel, user: @user, hours: 1, on: @today)
+    financio_timesheet!(orchard, user: @user, hours: 1, on: @today)
 
     rows = Financio::DesignPortfolio.new(scope).rows.index_by(&:project)
-    assert_equal [ 70_000, 70_000 ], [ rows[chapelle].invoiced_cents, rows[chapelle].received_cents ]
-    assert_equal 30_000, rows[verger].invoiced_cents # le brouillon n'entre pas
-    report = Financio::ProjectReport.new(verger)
+    assert_equal [ 70_000, 70_000 ], [ rows[chapel].invoiced_cents, rows[chapel].received_cents ]
+    assert_equal 30_000, rows[orchard].invoiced_cents # le brouillon n'entre pas
+    report = Financio::ProjectReport.new(orchard)
     assert_equal [ 30_000, 30_000, 1 ], [ report.invoiced_cents, report.received_cents, report.revenues.count ]
   end
 
@@ -287,8 +287,8 @@ class FinancioQueriesTest < ActiveSupport::TestCase
   test "une formation, ses recettes et dépenses ; un m² de design, avec ou sans taux de référence" do
     training = Project.create!(hub: @hub, name: "Cursus", kind: "academy", creator: @user, access: "all_access")
     @hub.revenues.create!(name: "Inscriptions", amount_excl_vat_cents: 300_000, vat_rate: "0", status: "received", date: @today, project: training)
-    salle = @hub.expenses.create!(name: "Salle", amount_excl_vat_cents: 100_000, vat_rate: "0", status: "paid", invoice_date: @today)
-    salle.allocations.create!(project: training, amount_cents: 100_000)
+    room = @hub.expenses.create!(name: "Salle", amount_excl_vat_cents: 100_000, vat_rate: "0", status: "paid", invoice_date: @today)
+    room.allocations.create!(project: training, amount_cents: 100_000)
     row = Financio::UnitCosts.new(scope).trainings.find { _1.project == training }
     assert_equal 300_000, row.revenues_cents
     assert_equal 100_000, row.expenses_cents

@@ -41,8 +41,8 @@ module MyTasksHelper
   def my_tasks_sublist_path(recording)
     if recording.recordable_type == "Card"
       card_table_path(recording.root_recording) if recording.root_recording
-    elsif (liste = recording.ancestor_todolist)
-      todolist_path(liste)
+    elsif (list = recording.ancestor_todolist)
+      todolist_path(list)
     end
   end
 
@@ -69,20 +69,20 @@ module MyTasksHelper
     return react if react
 
     parent = recording.parent
-    liste = recording.ancestor_todolist
-    unless !termine && liste && parent && Recording::TODO_CONTAINER_TYPES.include?(parent.recordable_type)
+    list = recording.ancestor_todolist
+    unless !termine && list && parent && Recording::TODO_CONTAINER_TYPES.include?(parent.recordable_type)
       return todo_path(recording)
     end
 
     edition = { edition: recording.id, anchor: "edition-#{recording.id}" }
     # Les « Tâches libres » vivent dans une liste système cachée : leur écran
     # est celui de l'outil Tâches, pas une page de liste.
-    if liste.recordable.loose? && liste.parent
-      todoset_path(liste.parent, **edition)
+    if list.recordable.loose? && list.parent
+      todoset_path(list.parent, **edition)
     else
       # Sans écran React (second outil Tâches, outil éteint) la page de liste v1 est servie ; `ancienne: 1`
       # la garde servie même si la liste redirigeait un jour.
-      todolist_path(liste, **edition, ancienne: 1)
+      todolist_path(list, **edition, ancienne: 1)
     end
   end
 

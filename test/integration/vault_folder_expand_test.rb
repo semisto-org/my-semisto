@@ -58,9 +58,9 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
 
   # Ce qui est à la corbeille n'est plus dans le dossier.
   test "l'aperçu ignore ce qui est à la corbeille" do
-    jete = Recording.compose!(bucket: @projet, creator: @user, parent: @dossier,
+    discarded = Recording.compose!(bucket: @projet, creator: @user, parent: @dossier,
                               recordable: Document.new, title: "Ancien devis")
-    jete.trash!
+    discarded.trash!
 
     get apercu_vault_path(@dossier)
     assert_select "[data-testid=vault-apercu-item]", 0
@@ -73,19 +73,19 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
   # ce qui reste borné est l'ÉCRITURE. Ce qui n'a PAS changé : un projet d'un
   # autre hub, et un projet à la corbeille, restent invisibles à tout le monde.
   test "l'aperçu d'un dossier d'un projet fermé se LIT, sans s'écrire" do
-    ferme = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
+    closed = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                             access: "invite_only", creator: users(:two))
-    ferme.project_memberships.find_or_create_by!(user: users(:two))
-    dossier = ecrire_en_tant_que(users(:two)) do
-      vault = ferme.install_tool!(kind: "vault", name: "Docs", creator: users(:two)).root_recording
-      Recording.compose!(bucket: ferme, creator: users(:two), parent: vault,
+    closed.project_memberships.find_or_create_by!(user: users(:two))
+    folder = ecrire_en_tant_que(users(:two)) do
+      vault = closed.install_tool!(kind: "vault", name: "Docs", creator: users(:two)).root_recording
+      Recording.compose!(bucket: closed, creator: users(:two), parent: vault,
                          recordable: Vault.new, title: "Privé")
     end
     Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
-    get apercu_vault_path(dossier)
+    get apercu_vault_path(folder)
     assert_response :success
-    assert_not ferme.writable_by?(@user)
+    assert_not closed.writable_by?(@user)
   end
 
   # Le nom continue de mener DANS le dossier : ouvrir en place ne remplace pas

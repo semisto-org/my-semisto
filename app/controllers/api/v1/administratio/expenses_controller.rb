@@ -97,9 +97,9 @@ module Api
             pole_id: current_hub.poles,
             structure_id: current_hub.structures,
             project_id: current_hub.projects
-          }.filter_map do |param, relation|
+          }.filter_map do |param, relationship|
             id = params[param]
-            param if id.present? && !relation.exists?(id: id)
+            param if id.present? && !relationship.exists?(id: id)
           end
           pole_ids = Array(params[:pole_ids]).compact_blank.map(&:to_s).uniq
           foreign << :pole_ids if pole_ids.any? && current_hub.poles.where(id: pole_ids).count != pole_ids.size

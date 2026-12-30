@@ -36,20 +36,20 @@ module Transcription
       # une coupe derrière la précédente ; on la borne plutôt que de boucler.
       window = window.to_f.clamp(0.0, target / 2.0)
 
-      coupes = []
+      cut = []
       position = 0.0
       # Tant que le reste dépasse ce qu'une tranche peut tenir, on coupe ; le
       # reste final (≤ cible + fenêtre) devient la dernière tranche telle
       # quelle — une queue de 5 minutes n'a pas à faire une tranche à elle
       # seule ni à en rallonger une au-delà de la borne.
       while duration - position > target + window
-        cible = position + target
-        coupes << (silence_pour(silences, cible, window) || cible)
-        position = coupes.last
+        the_target = position + target
+        cut << (silence_pour(silences, the_target, window) || the_target)
+        position = cut.last
       end
 
-      [ 0.0, *coupes, duration ].each_cons(2).with_index.map do |(debut, fin), index|
-        { "index" => index, "start" => debut, "end" => fin }
+      [ 0.0, *cut, duration ].each_cons(2).with_index.map do |(start, finish), index|
+        { "index" => index, "start" => start, "end" => finish }
       end
     end
 
@@ -57,14 +57,14 @@ module Transcription
     # à durée égale, le plus proche de la cible. Aucun silence dans la fenêtre :
     # nil, et la coupe tombe sur la cible (mieux vaut un mot coupé qu'une
     # tranche hors borne).
-    def silence_pour(silences, cible, window)
-      candidats = Array(silences).map { |s| [ s[0].to_f, s[1].to_f ] }.select do |debut, fin|
-        fin > debut && ((debut + fin) / 2.0).between?(cible - window, cible + window)
+    def silence_pour(silences, target, window)
+      candidates = Array(silences).map { |s| [ s[0].to_f, s[1].to_f ] }.select do |the_start, the_finish|
+        the_finish > the_start && ((the_start + the_finish) / 2.0).between?(target - window, target + window)
       end
-      return nil if candidats.empty?
+      return nil if candidates.empty?
 
-      debut, fin = candidats.min_by { |d, f| [ -(f - d), ((d + f) / 2.0 - cible).abs ] }
-      (debut + fin) / 2.0
+      start, finish = candidates.min_by { |d, f| [ -(f - d), ((d + f) / 2.0 - target).abs ] }
+      (start + finish) / 2.0
     end
 
     # La sortie de `ffmpeg -af silencedetect` (sur stderr), telle quelle :
@@ -75,12 +75,12 @@ module Transcription
     # → [[897.31, 898.02], …]. Un `silence_start` sans `silence_end` (silence
     # qui court jusqu'à la fin du fichier) est ignoré : on ne coupe pas dedans.
     def silences_from(stderr)
-      debuts = []
-      stderr.to_s.each_line.each_with_object([]) do |ligne, paires|
-        if (m = ligne.match(/silence_start:\s*(-?\d+(?:\.\d+)?)/))
-          debuts << m[1].to_f
-        elsif (m = ligne.match(/silence_end:\s*(-?\d+(?:\.\d+)?)/)) && (debut = debuts.shift)
-          paires << [ debut, m[1].to_f ]
+      starts = []
+      stderr.to_s.each_line.each_with_object([]) do |row, pairs|
+        if (m = row.match(/silence_start:\s*(-?\d+(?:\.\d+)?)/))
+          starts << m[1].to_f
+        elsif (m = row.match(/silence_end:\s*(-?\d+(?:\.\d+)?)/)) && (start = starts.shift)
+          pairs << [ start, m[1].to_f ]
         end
       end
     end

@@ -95,21 +95,21 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", json.dig("error", "code")
 
-    vide = ApiDirectUpload.reserve!(user: @user, hub: @hub, filename: "x.txt", byte_size: 3, checksum: OpenSSL::Digest::MD5.base64digest("abc"), content_type: "text/plain")
-    put BASE, params: { id: @pad.id, body: %(<p>x</p><action-text-attachment signed-id="#{vide.signed_id}"></action-text-attachment>) }, headers: ORIGIN, as: :json
+    empty = ApiDirectUpload.reserve!(user: @user, hub: @hub, filename: "x.txt", byte_size: 3, checksum: OpenSSL::Digest::MD5.base64digest("abc"), content_type: "text/plain")
+    put BASE, params: { id: @pad.id, body: %(<p>x</p><action-text-attachment signed-id="#{empty.signed_id}"></action-text-attachment>) }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal "upload_incomplete", json.dig("error", "code")
     assert_equal @before, @pad.reload.body.body.to_html, "a refusal writes nothing"
 
     # The sgid of a file that is not in THIS note is dropped without a word.
-    etranger = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
-    put BASE, params: { id: @pad.id, body: %(<p>ok</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }, headers: ORIGIN, as: :json
+    foreign = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
+    put BASE, params: { id: @pad.id, body: %(<p>ok</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>) }, headers: ORIGIN, as: :json
     assert_response :success
     assert_equal [], pieces(@pad)
 
     # Another one's tab: 404.
-    autre = Note.add_tab!(@autre, @hub, title: "Privée")
-    put BASE, params: { id: autre.id, body: "<p>volé</p>" }, headers: ORIGIN, as: :json
+    other = Note.add_tab!(@autre, @hub, title: "Privée")
+    put BASE, params: { id: other.id, body: "<p>volé</p>" }, headers: ORIGIN, as: :json
     assert_response :not_found
   end
 
@@ -189,9 +189,9 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
     ActionText::RichText.where(record: @pad).update_all(body: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>))
     assert @pad.reload.editable_in_app?
     get BASE, as: :json
-    corps = tab(@pad.id)["body"]
-    assert_includes corps, "horizontal-divider"
-    put BASE, params: { id: @pad.id, body: corps.sub("Avant", "Après") }, headers: ORIGIN, as: :json
+    body = tab(@pad.id)["body"]
+    assert_includes body, "horizontal-divider"
+    put BASE, params: { id: @pad.id, body: body.sub("Avant", "Après") }, headers: ORIGIN, as: :json
     assert_response :success
     assert_equal 1, @pad.reload.body.body.attachments.size
     assert_includes @pad.body.body.to_html, "Après"
@@ -204,16 +204,16 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
       "remote image without a type" => %(<p>x</p><action-text-attachment url="https://exemple.org/pomme.png"></action-text-attachment>),
       "relative img" => %(<p>x</p><img src="pomme.png">),
       "data: img" => %(<p>x</p><img src="data:image/png;base64,AAAA">)
-    }.each do |cas, html|
+    }.each do |item, html|
       ActionText::RichText.where(record: @pad, name: "body").update_all(body: html)
       before = @pad.reload.body.body.to_html
       get BASE, as: :json
       assert_response :success
-      assert_equal false, tab(@pad.id)["editable_here"], cas
+      assert_equal false, tab(@pad.id)["editable_here"], item
       put BASE, params: { id: @pad.id, body: "<p>écrasé</p>" }, headers: ORIGIN, as: :json
-      assert_response :unprocessable_content, cas
-      assert_equal "not_editable_here", json.dig("error", "code"), cas
-      assert_equal before, @pad.reload.body.body.to_html, cas
+      assert_response :unprocessable_content, item
+      assert_equal "not_editable_here", json.dig("error", "code"), item
+      assert_equal before, @pad.reload.body.body.to_html, item
     end
   end
 

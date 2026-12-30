@@ -82,10 +82,10 @@ class ConceptAlertsTest < ActiveSupport::TestCase
   # Une espèce qui dépasse le plafond à elle seule est la ligne à corriger : on
   # la nomme, et on ne redit pas la même chose au niveau de la strate.
   test "a single species above the ceiling is named, and does not double the strata alert" do
-    gourmand = compose_item(strata: "herbaceous", quantity: 400) # 4/m² → au-dessus de 3
+    greedy = compose_item(strata: "herbaceous", quantity: 400) # 4/m² → au-dessus de 3
     alerts = engine.alerts.select { |a| a.rule == "density" }
     assert_equal 1, alerts.size
-    assert_equal "#{gourmand.recordable.palette_item.display_name} : 4/m² pour ce seul specimen, " \
+    assert_equal "#{greedy.recordable.palette_item.display_name} : 4/m² pour ce seul specimen, " \
                  "au-dessus de la plage 0,3–3 (Herbacée).", alerts.first.message
   end
 
@@ -103,26 +103,26 @@ class ConceptAlertsTest < ActiveSupport::TestCase
   # d'analyse pendant qu'on compose trois cents comestibles ailleurs.
   test "a soil sample flagged as polluted raises a blocking project alert" do
     compose_item(strata: "herbaceous", quantity: 100)
-    sain = SoilSample.new(location_label: "Haut de parcelle", depth_cm: 30, lab_status: "received")
-    pollue = SoilSample.new(location_label: "Bord de voirie", depth_cm: 30, lab_status: "received",
+    healthy = SoilSample.new(location_label: "Haut de parcelle", depth_cm: 30, lab_status: "received")
+    polluted = SoilSample.new(location_label: "Bord de voirie", depth_cm: 30, lab_status: "received",
                             pollutant_flag: true)
 
     assert_empty engine.alerts.select { |a| a.rule == "soil" }
 
-    moteur = ConceptAlerts.new(concept: @scene.recordable.reload, patches: [ @patch_rec ],
+    the_engine = ConceptAlerts.new(concept: @scene.recordable.reload, patches: [ @patch_rec ],
                                items_by_patch: { @patch_rec.id => items_of_patch },
-                               soil_samples: [ sain, pollue ])
-    alertes = moteur.alerts.select { |a| a.rule == "soil" }
-    assert_equal 1, alertes.size, "seul l'échantillon marqué parle"
-    assert_equal "blocking", alertes.first.level
+                               soil_samples: [ healthy, polluted ])
+    alerts = the_engine.alerts.select { |a| a.rule == "soil" }
+    assert_equal 1, alerts.size, "seul l'échantillon marqué parle"
+    assert_equal "blocking", alerts.first.level
     assert_equal "Sol suspecté pollué : Bord de voirie (résultats reçus). À lever avant de planter du comestible.",
-                 alertes.first.message
+                 alerts.first.message
 
     # C'est une alerte de PROJET : elle ne colle pas sa pastille sur un patch.
-    assert_nil alertes.first.patch_recording
-    assert_nil moteur.worst_for(@patch_rec.id)
-    assert_equal alertes, moteur.project_alerts
-    assert_equal 1, moteur.counts["blocking"]
+    assert_nil alerts.first.patch_recording
+    assert_nil the_engine.worst_for(@patch_rec.id)
+    assert_equal alerts, the_engine.project_alerts
+    assert_equal 1, the_engine.counts["blocking"]
   end
 
   test "a zero-quantity line and a strata without range stay silent" do

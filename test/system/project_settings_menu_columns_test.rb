@@ -51,9 +51,9 @@ class ProjectSettingsMenuColumnsTest < ApplicationSystemTestCase
     ouvrir_le_menu!
 
     m = mesurer
-    gauche, droite = m["colonnes"]
-    assert_operator droite["x"], :>, gauche["x"], "les deux colonnes doivent être côte à côte : #{m.inspect}"
-    assert_equal gauche["y"], droite["y"], "les deux colonnes doivent partir du même haut : #{m.inspect}"
+    left, right = m["colonnes"]
+    assert_operator right["x"], :>, left["x"], "les deux colonnes doivent être côte à côte : #{m.inspect}"
+    assert_equal left["y"], right["y"], "les deux colonnes doivent partir du même haut : #{m.inspect}"
     assert_operator m["bas"], :<=, m["barre"], "le panneau passe sous la My Bar : #{m.inspect}"
 
     capturer_cadre!(Rails.root.join("tmp", "screenshots", "project-settings-columns-portable.png").to_s,

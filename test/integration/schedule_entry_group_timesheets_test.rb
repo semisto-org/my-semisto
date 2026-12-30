@@ -48,7 +48,7 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
 
   def payload(people:, hours: "2.5", description: "Semisto Day — automne")
     { hours: hours, description: description,
-      people: people.to_h { |id, champs| [ id.to_s, { "selected" => "1" }.merge(champs) ] } }
+      people: people.to_h { |id, fields| [ id.to_s, { "selected" => "1" }.merge(fields) ] } }
   end
 
   # ── QUI, et QUAND ───────────────────────────────────────────────────────────
@@ -175,8 +175,8 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
     get new_schedule_entry_group_timesheet_path(@recording)
     assert_response :success
 
-    [ @orga, @invite, @tiers ].each do |personne|
-      assert_select "[data-testid=group-timesheets-km-label-#{personne.id}]", text: "Trajet · km"
+    [ @orga, @invite, @tiers ].each do |person|
+      assert_select "[data-testid=group-timesheets-km-label-#{person.id}]", text: "Trajet · km"
     end
     assert_select "[data-testid=group-timesheets-km-help]", text: /Kilomètres aller-retour, pas des heures/
     assert_select "label[for=group-timesheets-hours]", text: "Durée (h), pour tout le monde"
@@ -195,20 +195,20 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
 
-    lignes = lignes_du_projet.index_by(&:user_id)
-    assert_equal [ @orga.id, @invite.id, @tiers.id ].sort, lignes.keys.sort
-    lignes.each_value do |ligne|
-      assert_equal 2.5, ligne.hours.to_f
-      assert_equal @entry.group_timesheet_day, ligne.worked_on
-      assert_equal "Semisto Day — automne", ligne.description
-      assert_equal @orga.id, ligne.recording.creator_id, "le lot est composé par l'organisateur"
-      assert_equal @project.id, ligne.recording.bucket_id
+    rows = lignes_du_projet.index_by(&:user_id)
+    assert_equal [ @orga.id, @invite.id, @tiers.id ].sort, rows.keys.sort
+    rows.each_value do |row|
+      assert_equal 2.5, row.hours.to_f
+      assert_equal @entry.group_timesheet_day, row.worked_on
+      assert_equal "Semisto Day — automne", row.description
+      assert_equal @orga.id, row.recording.creator_id, "le lot est composé par l'organisateur"
+      assert_equal @project.id, row.recording.bucket_id
     end
-    assert_equal 18, lignes[@invite.id].kilometers
-    assert_equal 42, lignes[@tiers.id].kilometers
-    assert lignes[@invite.id].billable?
-    assert_not lignes[@tiers.id].billable?
-    assert_equal "#{@tiers.display_name} · 2.5 h", lignes[@tiers.id].recording.title
+    assert_equal 18, rows[@invite.id].kilometers
+    assert_equal 42, rows[@tiers.id].kilometers
+    assert rows[@invite.id].billable?
+    assert_not rows[@tiers.id].billable?
+    assert_equal "#{@tiers.display_name} · 2.5 h", rows[@tiers.id].recording.title
   end
 
   test "les décochés ne sont pas pointés" do
@@ -277,21 +277,21 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
   end
 
   test "une réunion à 23 h à Bruxelles se pointe le bon jour, pas le lendemain UTC" do
-    debut = ActiveSupport::TimeZone["Europe/Brussels"].parse(4.days.ago.strftime("%Y-%m-%d 23:00"))
-    rec = composer_reunion(starts_at: debut, ends_at: debut + 1.hour, titre: "Veillée")
+    start = ActiveSupport::TimeZone["Europe/Brussels"].parse(4.days.ago.strftime("%Y-%m-%d 23:00"))
+    rec = composer_reunion(starts_at: start, ends_at: start + 1.hour, titre: "Veillée")
     entry = rec.recordable
     entry.designate_organizers!([ @orga.id ])
     entry.designate_participants!([ @invite.id ])
 
-    assert_equal debut.in_time_zone("Europe/Brussels").to_date, entry.group_timesheet_day
+    assert_equal start.in_time_zone("Europe/Brussels").to_date, entry.group_timesheet_day
 
     connecter @orga
     post schedule_entry_group_timesheet_path(rec),
          params: { hours: "1", description: "Veillée", people: { @invite.id.to_s => { "selected" => "1" } } }
     assert_response :success
 
-    ligne = lignes_du_projet.find_by(user_id: @invite.id)
-    assert_equal debut.in_time_zone("Europe/Brussels").to_date, ligne.worked_on
+    row = lignes_du_projet.find_by(user_id: @invite.id)
+    assert_equal start.in_time_zone("Europe/Brussels").to_date, row.worked_on
   end
 
   # ── ISC-1237 (#1242) — le hors forfait, PAR PERSONNE ────────────────────────
@@ -301,12 +301,12 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
     get new_schedule_entry_group_timesheet_path(@recording)
     assert_response :success
 
-    [ @orga, @invite, @tiers ].each do |personne|
-      assert_select "[data-testid=group-timesheets-beyond-#{personne.id}]", 1
-      assert_select "[data-testid=group-timesheets-beyond-#{personne.id}][checked]", 0
+    [ @orga, @invite, @tiers ].each do |person|
+      assert_select "[data-testid=group-timesheets-beyond-#{person.id}]", 1
+      assert_select "[data-testid=group-timesheets-beyond-#{person.id}][checked]", 0
       # Chaque personne a SON contrôleur : la case de l'un ne suit pas le
       # segment de l'autre.
-      assert_select "[data-controller~='timesheet-nature'] [data-testid=group-timesheets-beyond-#{personne.id}]", 1
+      assert_select "[data-controller~='timesheet-nature'] [data-testid=group-timesheets-beyond-#{person.id}]", 1
     end
   end
 
@@ -322,12 +322,12 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
          })
     assert_response :success
 
-    lignes = lignes_du_projet.index_by(&:user_id)
-    assert_not lignes[@orga.id].beyond_package?
-    assert lignes[@invite.id].beyond_package?
-    assert lignes[@invite.id].billable?, "hors forfait RESTE facturable"
-    assert_not lignes[@tiers.id].billable?
-    assert_not lignes[@tiers.id].beyond_package?
+    rows = lignes_du_projet.index_by(&:user_id)
+    assert_not rows[@orga.id].beyond_package?
+    assert rows[@invite.id].beyond_package?
+    assert rows[@invite.id].billable?, "hors forfait RESTE facturable"
+    assert_not rows[@tiers.id].billable?
+    assert_not rows[@tiers.id].beyond_package?
   end
 
   test "un refus garde les cases cochées telles quelles" do
@@ -366,9 +366,9 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=group-timesheets-submit][value=?]", "Enregistrer les corrections"
     # Cochés = les trois pointés ; durée = celle des lignes (toutes égales) ;
     # km / nature / hors forfait par personne, tels qu'en base.
-    [ @orga, @invite, @tiers ].each do |personne|
-      assert_select "[data-testid=group-timesheets-check-#{personne.id}][checked]"
-      assert_select "[data-testid=group-timesheets-km-#{personne.id}][value=?]", "2"
+    [ @orga, @invite, @tiers ].each do |person|
+      assert_select "[data-testid=group-timesheets-check-#{person.id}][checked]"
+      assert_select "[data-testid=group-timesheets-km-#{person.id}][value=?]", "2"
     end
     assert_select "[data-testid=group-timesheets-hours][value=?]", "2.5"
     assert_select "[data-testid=group-timesheets-note][value=?]", "Semisto Day — automne"
@@ -388,7 +388,7 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
 
   test "ISC-1449 — un second envoi avec les km corrigés MET À JOUR les lignes, jamais dupliquées" do
     premier_pointage!
-    ids_avant = lignes_du_projet.order(:id).pluck(:id)
+    ids_before = lignes_du_projet.order(:id).pluck(:id)
 
     assert_no_difference -> { lignes_du_projet.count } do
       post schedule_entry_group_timesheet_path(@recording), params: payload(hours: "3", people: {
@@ -398,18 +398,18 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
       })
     end
     assert_response :success
-    assert_equal ids_avant, lignes_du_projet.order(:id).pluck(:id), "les MÊMES lignes, corrigées"
+    assert_equal ids_before, lignes_du_projet.order(:id).pluck(:id), "les MÊMES lignes, corrigées"
 
-    lignes = lignes_du_projet.index_by(&:user_id)
-    assert_equal [ 3.0, 3.0, 3.0 ], lignes.values.map { |l| l.hours.to_f }
-    assert_equal 0, lignes[@orga.id].kilometers
-    assert_equal 18, lignes[@invite.id].kilometers
-    assert_equal 42, lignes[@tiers.id].kilometers
-    assert_not lignes[@invite.id].beyond_package?, "le hors forfait se retire aussi"
-    assert lignes[@tiers.id].billable?, "Semos → Facturable, corrigé"
-    assert lignes[@tiers.id].beyond_package?
-    assert_equal "#{@tiers.display_name} · 3.0 h", lignes[@tiers.id].recording.title, "le titre suit les heures"
-    lignes.each_value { |l| assert_equal @entry.id, l.schedule_entry_id, "rattachée à la réunion" }
+    rows = lignes_du_projet.index_by(&:user_id)
+    assert_equal [ 3.0, 3.0, 3.0 ], rows.values.map { |l| l.hours.to_f }
+    assert_equal 0, rows[@orga.id].kilometers
+    assert_equal 18, rows[@invite.id].kilometers
+    assert_equal 42, rows[@tiers.id].kilometers
+    assert_not rows[@invite.id].beyond_package?, "le hors forfait se retire aussi"
+    assert rows[@tiers.id].billable?, "Semos → Facturable, corrigé"
+    assert rows[@tiers.id].beyond_package?
+    assert_equal "#{@tiers.display_name} · 3.0 h", rows[@tiers.id].recording.title, "le titre suit les heures"
+    rows.each_value { |l| assert_equal @entry.id, l.schedule_entry_id, "rattachée à la réunion" }
 
     assert_match "3 lignes mises à jour.", response.body
   end
@@ -419,7 +419,7 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
     surprise = User.create!(email_address: "cinq@example.com", full_name: "Cinq Aubépine", password: "password")
     Membership.find_or_create_by!(user: surprise, hub: @hub) { |m| m.role = "member" }
     @entry.designate_participants!([ @orga.id, @invite.id, @tiers.id, surprise.id ])
-    ligne_tiers = lignes_du_projet.find_by(user_id: @tiers.id)
+    third_party_row = lignes_du_projet.find_by(user_id: @tiers.id)
 
     assert_difference -> { lignes_du_projet.count }, 1 do
       post schedule_entry_group_timesheet_path(@recording), params: {
@@ -432,11 +432,11 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
 
-    assert_equal "trashed", ligne_tiers.recording.reload.status, "décochée → sa ligne est à la corbeille, pas détruite"
-    assert Timesheet.exists?(ligne_tiers.id)
-    nouvelle = lignes_du_projet.find_by(user_id: surprise.id)
-    assert_equal 7, nouvelle.kilometers
-    assert_equal @entry.id, nouvelle.schedule_entry_id
+    assert_equal "trashed", third_party_row.recording.reload.status, "décochée → sa ligne est à la corbeille, pas détruite"
+    assert Timesheet.exists?(third_party_row.id)
+    new = lignes_du_projet.find_by(user_id: surprise.id)
+    assert_equal 7, new.kilometers
+    assert_equal @entry.id, new.schedule_entry_id
     assert_match "2 lignes mises à jour, 1 ajoutée, 1 mise à la corbeille.", response.body
 
     # Et la modale rouverte ne propose plus la ligne jetée comme existante.
@@ -449,9 +449,9 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
     # Lignes d'AVANT la colonne : sans `schedule_entry_id`, retrouvées par le
     # titre. La correction les rattache ET change la note ; la modale suivante
     # les retrouve par l'id — plus besoin du titre.
-    [ @orga, @invite ].each do |personne|
+    [ @orga, @invite ].each do |person|
       Timesheet.compose_for!(project: @project, creator: @orga,
-                             sheet: Timesheet.new(user: personne, worked_on: @entry.group_timesheet_day,
+                             sheet: Timesheet.new(user: person, worked_on: @entry.group_timesheet_day,
                                                   hours: 2.5, kilometers: 2, description: "Semisto Day — automne"))
     end
     assert lignes_du_projet.all? { |l| l.schedule_entry_id.nil? }
@@ -474,13 +474,13 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
 
   test "ISC-1449 — une correction invalide ne touche à RIEN (transaction)" do
     premier_pointage!
-    avant = lignes_du_projet.order(:id).map { |l| [ l.hours.to_f, l.kilometers ] }
+    before = lignes_du_projet.order(:id).map { |l| [ l.hours.to_f, l.kilometers ] }
 
     post schedule_entry_group_timesheet_path(@recording), params: payload(hours: "3", people: {
       @orga.id => { "kilometers" => "-5" }, @invite.id => { "kilometers" => "18" }, @tiers.id => {}
     })
     assert_response :unprocessable_content
-    assert_equal avant, lignes_du_projet.order(:id).map { |l| [ l.hours.to_f, l.kilometers ] }
+    assert_equal before, lignes_du_projet.order(:id).map { |l| [ l.hours.to_f, l.kilometers ] }
   end
 
   test "après l'envoi, chacun retrouve SA ligne dans « Mes heures »" do

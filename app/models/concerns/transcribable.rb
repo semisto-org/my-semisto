@@ -92,8 +92,8 @@ module Transcribable
   # l'assemblage recoud.
   def slices_in_order
     slice_plan.filter_map do |tranche|
-      acquise = slices[tranche["index"].to_s]
-      acquise && tranche.merge(acquise)
+      acquired = slices[tranche["index"].to_s]
+      acquired && tranche.merge(acquired)
     end
   end
 
@@ -168,8 +168,8 @@ module Transcribable
   # n'affiche pas « translation missing » à Michael un dimanche soir.
   def failure_key
     code = error_code.to_s
-    suffixe = FAILURE_CODES.include?(code) ? code : "inconnu"
-    "#{self.class.failure_i18n_scope}.#{suffixe}"
+    suffix = FAILURE_CODES.include?(code) ? code : "inconnu"
+    "#{self.class.failure_i18n_scope}.#{suffix}"
   end
 
   private

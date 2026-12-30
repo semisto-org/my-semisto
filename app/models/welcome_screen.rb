@@ -33,9 +33,9 @@ class WelcomeScreen
   # est partagé avec les autres réglages du hub (politique de devis, calques
   # WalOnMap) — l'écraser les emporterait.
   def self.store!(hub, enabled)
-    valeur = ActiveModel::Type::Boolean.new.cast(enabled) ? true : false
-    hub.update!(settings: (hub.settings || {}).merge(KEY => { "enabled" => valeur }))
-    valeur
+    value = ActiveModel::Type::Boolean.new.cast(enabled) ? true : false
+    hub.update!(settings: (hub.settings || {}).merge(KEY => { "enabled" => value }))
+    value
   end
 
   # Les hubs qui ont allumé. Requête SQL et non un `select` en Ruby : c'est le

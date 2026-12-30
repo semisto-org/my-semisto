@@ -27,10 +27,10 @@ module Api
 
       def create
         hub = chosen_hub
-        carnet = Carnet.propose(member: @carnets.member, hub: hub, attributes: params.permit(*Carnet::EDITABLE_ATTRIBUTES))
-        return render_invalid(carnet) unless carnet.persisted?
+        notebook = Carnet.propose(member: @carnets.member, hub: hub, attributes: params.permit(*Carnet::EDITABLE_ATTRIBUTES))
+        return render_invalid(notebook) unless notebook.persisted?
 
-        render json: { notebooks: @carnets.as_json, proposal_id: carnet.id, message: I18n.t("carnets.proposals.flash.sent") }, status: :created
+        render json: { notebooks: @carnets.as_json, proposal_id: notebook.id, message: I18n.t("carnets.proposals.flash.sent") }, status: :created
       end
 
       def manuscript

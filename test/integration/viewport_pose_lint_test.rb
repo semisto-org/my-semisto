@@ -56,29 +56,29 @@ class ViewportPoseLintTest < ActiveSupport::TestCase
 
   def self.bancs = Dir.glob(Rails.root.join("test/system/**/*.rb")).sort
 
-  def code_seul(chemin)
-    File.readlines(chemin).reject { |ligne| ligne.match?(COMMENTAIRE_RUBY) }
+  def code_seul(path)
+    File.readlines(path).reject { |row| row.match?(COMMENTAIRE_RUBY) }
   end
 
-  def poses(chemin)
-    code_seul(chemin).each_with_index.filter_map do |ligne, i|
-      commande = COMMANDES.find { |c| ligne.include?(c) }
-      "#{commande} (l. ~#{i + 1})" if commande
+  def poses(path)
+    code_seul(path).each_with_index.filter_map do |row, i|
+      command = COMMANDES.find { |c| row.include?(c) }
+      "#{command} (l. ~#{i + 1})" if command
     end
   end
 
   test "aucun banc de test/system ne pose le viewport à la main" do
-    coupables = self.class.bancs.filter_map do |chemin|
-      relatif = chemin.sub("#{Rails.root}/", "")
-      next if EXCEPTIONS.key?(relatif)
+    offenders = self.class.bancs.filter_map do |path|
+      relative = path.sub("#{Rails.root}/", "")
+      next if EXCEPTIONS.key?(relative)
 
-      trouvees = poses(chemin)
-      "#{relatif} — #{trouvees.join(', ')}" unless trouvees.empty?
+      found = poses(path)
+      "#{relative} — #{found.join(', ')}" unless found.empty?
     end
 
-    assert_empty coupables, <<~MSG
+    assert_empty offenders, <<~MSG
       ces bancs posent le viewport eux-mêmes, hors du socle :
-      #{coupables.join("\n")}
+      #{offenders.join("\n")}
 
       Une pose à la main ne porte AUCUNE des quatre parades écrites dans
       `ApplicationSystemTestCase` :
@@ -111,27 +111,27 @@ class ViewportPoseLintTest < ActiveSupport::TestCase
     # commande dans leur note de tête), mais il vaut mieux le prouver sur une
     # source fabriquée que de le déduire d'un compte : c'est la définition
     # qu'on protège ici, pas l'état du corpus.
-    fabrique = Rails.root.join("tmp", "viewport_pose_lint_#{Process.pid}_#{rand(1 << 24)}.rb")
-    FileUtils.mkdir_p(fabrique.dirname)
-    File.write(fabrique, <<~RUBY)
+    factory = Rails.root.join("tmp", "viewport_pose_lint_#{Process.pid}_#{rand(1 << 24)}.rb")
+    FileUtils.mkdir_p(factory.dirname)
+    File.write(factory, <<~RUBY)
       # Avant #1358, ce banc écrivait `Emulation.setDeviceMetricsOverride` ici même.
       def en_390
         en_mobile { oui }
       end
     RUBY
 
-    assert_empty poses(fabrique.to_s),
+    assert_empty poses(factory.to_s),
       "la commande citée en commentaire est encore comptée : la neutralisation Ruby a lâché"
 
-    File.write(fabrique, <<~RUBY)
+    File.write(factory, <<~RUBY)
       def en_390
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390)
       end
     RUBY
 
-    assert_equal [ "setDeviceMetricsOverride (l. ~2)" ], poses(fabrique.to_s),
+    assert_equal [ "setDeviceMetricsOverride (l. ~2)" ], poses(factory.to_s),
       "un appel RÉEL n'est pas attrapé — le cliquet ne garde rien"
   ensure
-    FileUtils.rm_f(fabrique)
+    FileUtils.rm_f(factory)
   end
 end

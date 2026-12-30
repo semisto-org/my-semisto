@@ -45,8 +45,8 @@ class ToolsReorderWebTest < ActionDispatch::IntegrationTest
 
   test "a hub member who is not a project member cannot reorder" do
     sign_out
-    non_member = users(:two) # member of Wallonie, NOT a member of @project
-    sign_in_as non_member
+    not_member = users(:two) # member of Wallonie, NOT a member of @project
+    sign_in_as not_member
     post switch_hub_path(@hub)
 
     patch reorder_project_tools_path(@project), params: {

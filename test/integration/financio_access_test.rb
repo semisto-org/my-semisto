@@ -74,8 +74,8 @@ class FinancioAccessTest < ActionDispatch::IntegrationTest
 
     account.transactions.update_all(date: Date.current - 65)
     get OVERVIEW, as: :json
-    fraicheur = JSON.parse(response.body).dig("finances_overview", "frame", "freshness")
-    assert_equal "stale", fraicheur["state"]
-    assert_includes fraicheur["title"], I18n.l(Date.current - 65, format: :long)
+    freshness = JSON.parse(response.body).dig("finances_overview", "frame", "freshness")
+    assert_equal "stale", freshness["state"]
+    assert_includes freshness["title"], I18n.l(Date.current - 65, format: :long)
   end
 end

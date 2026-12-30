@@ -57,30 +57,30 @@ class TodoAddedNotificationsTest < ActionDispatch::IntegrationTest
   # Une tâche posée dans un GROUPE a bien été ajoutée à la liste : n'en être
   # informé qu'en suivant le sous-groupe serait une chausse-trappe.
   test "une tâche dans un groupe prévient les abonnés du groupe ET de la liste" do
-    groupe = Recording.compose!(bucket: @project, creator: @auteur, parent: @liste,
+    group = Recording.compose!(bucket: @project, creator: @auteur, parent: @liste,
                                 recordable: TodoGroup.new, title: "Verger")
     @liste.subscribe!(@abonne)
-    suiveur_du_groupe = User.create!(email_address: "groupe@terranova.test", full_name: "Gaël Groupe",
+    group_follower = User.create!(email_address: "groupe@terranova.test", full_name: "Gaël Groupe",
                                      kind: "human", password: "password")
-    Membership.find_or_create_by!(user: suiveur_du_groupe, hub: @hub) { |m| m.role = "member" }
-    @project.project_memberships.create!(user: suiveur_du_groupe)
-    groupe.subscribe!(suiveur_du_groupe)
+    Membership.find_or_create_by!(user: group_follower, hub: @hub) { |m| m.role = "member" }
+    @project.project_memberships.create!(user: group_follower)
+    group.subscribe!(group_follower)
 
     assert_difference -> { Notification.where(kind: "todo_added").count }, 2 do
-      post todolist_todos_path(groupe), params: { todo: { title: "Pailler les pommiers" } }
+      post todolist_todos_path(group), params: { todo: { title: "Pailler les pommiers" } }
     end
     assert_equal 1, ajouts(@abonne).count
-    assert_equal 1, ajouts(suiveur_du_groupe).count
+    assert_equal 1, ajouts(group_follower).count
   end
 
   test "une personne abonnée aux deux n'est prévenue qu'une fois" do
-    groupe = Recording.compose!(bucket: @project, creator: @auteur, parent: @liste,
+    group = Recording.compose!(bucket: @project, creator: @auteur, parent: @liste,
                                 recordable: TodoGroup.new, title: "Verger")
     @liste.subscribe!(@abonne)
-    groupe.subscribe!(@abonne)
+    group.subscribe!(@abonne)
 
     assert_difference -> { ajouts(@abonne).count }, 1 do
-      post todolist_todos_path(groupe), params: { todo: { title: "Pailler" } }
+      post todolist_todos_path(group), params: { todo: { title: "Pailler" } }
     end
   end
 

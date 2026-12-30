@@ -70,12 +70,12 @@ module CadreHelper
   # sur le portail, le hub partout ailleurs (`Cadre::Navigation::MODES`).
   def cadre_mode = cadre_dans_le_portail? ? :membre : :hub
 
-  def cadre_icone(cle, size: 16)
-    chemins = CADRE_ICONES.fetch(cle.to_sym)
+  def cadre_icone(key, size: 16)
+    paths = CADRE_ICONES.fetch(key.to_sym)
     content_tag(:svg, width: size, height: size, viewBox: "0 0 24 24", fill: "none",
                 stroke: "currentColor", "stroke-width": "2",
                 "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true") do
-      safe_join(chemins.split(" M").each_with_index.map { |d, i| tag.path(d: i.zero? ? d : "M#{d}") })
+      safe_join(paths.split(" M").each_with_index.map { |d, i| tag.path(d: i.zero? ? d : "M#{d}") })
     end
   end
 end

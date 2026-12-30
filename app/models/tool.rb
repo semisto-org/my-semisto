@@ -149,9 +149,9 @@ class Tool < ApplicationRecord
   # vide) : `fetch` seul rendrait `nil` là où l'on attend le défaut. D'où le
   # passage explicite par la présence de la valeur.
   def setting(key)
-    defaut = SETTING_DEFAULTS.dig(kind, key.to_s)
-    valeur = settings.is_a?(Hash) ? settings[key.to_s] : nil
-    valeur.nil? ? defaut : valeur
+    default = SETTING_DEFAULTS.dig(kind, key.to_s)
+    value = settings.is_a?(Hash) ? settings[key.to_s] : nil
+    value.nil? ? default : value
   end
 
   # Le Calendrier de cette instance mêle-t-il les tâches datées aux événements ?
@@ -181,8 +181,8 @@ class Tool < ApplicationRecord
     attrs = attrs.to_h.stringify_keys.slice(*INSTANCE_FIELDS)
     attrs["name"] = attrs["name"].presence if attrs.key?("name")
     attrs.delete("url") unless url_kind?
-    reglages = cast_settings(settings)
-    attrs["settings"] = self.settings.merge(reglages) if reglages.any?
+    settings_list = cast_settings(settings)
+    attrs["settings"] = self.settings.merge(settings_list) if settings_list.any?
     return false unless update(attrs)
 
     # 2026-10-28 — l'onglet et le titre de sa page disent le même nom : un
@@ -194,12 +194,12 @@ class Tool < ApplicationRecord
   # Les réglages arrivent en cases à cocher : « présent » vaut vrai. On ne lit
   # que les clés déclarées pour ce type — un jsonb qui mélangerait `"0"`,
   # `false` et `nil` pour dire la même chose serait illisible six mois plus tard.
-  def cast_settings(brut)
-    brut = brut.to_unsafe_h if brut.respond_to?(:to_unsafe_h)
-    return {} unless brut.is_a?(Hash) && setting_keys.any?
+  def cast_settings(raw)
+    raw = raw.to_unsafe_h if raw.respond_to?(:to_unsafe_h)
+    return {} unless raw.is_a?(Hash) && setting_keys.any?
 
-    brut = brut.stringify_keys
-    setting_keys.filter_map { |cle| [ cle, ActiveModel::Type::Boolean.new.cast(brut[cle]) ] if brut.key?(cle) }.to_h
+    raw = raw.stringify_keys
+    setting_keys.filter_map { |key| [ key, ActiveModel::Type::Boolean.new.cast(raw[key]) ] if raw.key?(key) }.to_h
   end
 
   # #808 — on ne retire que ce dont personne ne se sert : un lien externe à tout
@@ -219,10 +219,10 @@ class Tool < ApplicationRecord
   def empty?
     return true if root_recording.nil?
 
-    enfants = root_recording.children.active
-    return enfants.none? unless kind == "card_table"
+    children = root_recording.children.active
+    return children.none? unless kind == "card_table"
 
-    Recording.where(parent_id: enfants.select(:id)).active.none?
+    Recording.where(parent_id: children.select(:id)).active.none?
   end
 
   # Le nom affiché : l'override POSÉ SUR CETTE INSTANCE, sinon le nom par défaut
@@ -253,13 +253,13 @@ class Tool < ApplicationRecord
   def designer_map_id = SemistoDesigner.map_id_from(url)
 
   def designer_card
-    carte = settings.is_a?(Hash) ? settings["designer"] : nil
-    carte.is_a?(Hash) ? carte : nil
+    card = settings.is_a?(Hash) ? settings["designer"] : nil
+    card.is_a?(Hash) ? card : nil
   end
 
   def designer_card_stale?
-    lue = Time.zone.parse(designer_card&.dig("fetched_at").to_s) rescue nil
-    lue.nil? || lue < DESIGNER_CARD_TTL.ago
+    read = Time.zone.parse(designer_card&.dig("fetched_at").to_s) rescue nil
+    read.nil? || read < DESIGNER_CARD_TTL.ago
   end
 
   # Une demande au plus par période : dix rendus de la page ne lancent pas dix
@@ -267,15 +267,15 @@ class Tool < ApplicationRecord
   def refresh_designer_card_later
     return unless kind == "designer_map" && SemistoDesigner.configured?
 
-    demandee = Time.zone.parse(settings.to_h["designer_requested_at"].to_s) rescue nil
-    return if demandee && demandee > 5.minutes.ago
+    requested = Time.zone.parse(settings.to_h["designer_requested_at"].to_s) rescue nil
+    return if requested && requested > 5.minutes.ago
 
     update_column(:settings, settings.to_h.merge("designer_requested_at" => Time.current.iso8601))
     DesignerMapRefreshJob.perform_later(self)
   end
 
-  def store_designer_card!(carte)
-    update_column(:settings, settings.to_h.merge("designer" => carte.merge("fetched_at" => Time.current.iso8601)))
+  def store_designer_card!(card)
+    update_column(:settings, settings.to_h.merge("designer" => card.merge("fetched_at" => Time.current.iso8601)))
   end
 
   # Tools lay out in columns (left→right) and positions (top→bottom) on the

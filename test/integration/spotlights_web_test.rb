@@ -46,11 +46,11 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
 
   test "le ··· de types différents porte « Mettre en avant »" do
     { "message" => message_path(@message), "tâche" => todo_path(@todo) }
-      .each do |quoi, chemin|
-      get chemin
+      .each do |what, path|
+      get path
       assert_response :success
       assert_select "[data-testid=spine-spotlight]", { count: 1 },
-                    "le ··· d'un #{quoi} devrait porter « Mettre en avant »"
+                    "le ··· d'un #{what} devrait porter « Mettre en avant »"
     end
   end
 
@@ -77,9 +77,9 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une personne hors du projet ne se voit pas proposer le geste" do
-    hors = User.create!(email_address: "hors-projet@example.com", password: "password-secrete")
-    Membership.create!(user: hors, hub: @hub, role: "member")
-    connecte(hors)
+    outside = User.create!(email_address: "hors-projet@example.com", password: "password-secrete")
+    Membership.create!(user: outside, hub: @hub, role: "member")
+    connecte(outside)
 
     get message_path(@message)
     assert_response :success, "le projet est all_access : la personne le VOIT"
@@ -87,9 +87,9 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un PATCH forgé par une personne hors du projet est refusé" do
-    hors = User.create!(email_address: "forge@example.com", password: "password-secrete")
-    Membership.create!(user: hors, hub: @hub, role: "member")
-    connecte(hors)
+    outside = User.create!(email_address: "forge@example.com", password: "password-secrete")
+    Membership.create!(user: outside, hub: @hub, role: "member")
+    connecte(outside)
 
     patch spotlight_recording_path(@message)
     assert_response :forbidden
@@ -126,11 +126,11 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=project-spotlights]", 1
 
-    titres = css_select("[data-testid=spotlight-row] [data-testid=spotlight-link]").map { |a| a.text.strip }
-    assert_equal 3, titres.size
-    assert_match(/Chantier taille/, titres[0])
-    assert_match(/Commander les tuteurs/, titres[1])
-    assert_match(/Point météo/, titres[2])
+    titles = css_select("[data-testid=spotlight-row] [data-testid=spotlight-link]").map { |a| a.text.strip }
+    assert_equal 3, titles.size
+    assert_match(/Chantier taille/, titles[0])
+    assert_match(/Commander les tuteurs/, titles[1])
+    assert_match(/Point météo/, titles[2])
   end
 
   test "chaque raccourci mène à L'ÉLÉMENT, jamais à la page du projet" do
@@ -156,14 +156,14 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
     @message.spotlight!(by: @membre)
     get project_path(@project, ancienne: 1)
 
-    corps = response.body
-    onglets = corps.index('data-testid="project-tabs"')
-    section = corps.index('data-testid="project-spotlights"')
-    fil = corps.index('id="projet-activite"')
+    body = response.body
+    tabs = body.index('data-testid="project-tabs"')
+    section = body.index('data-testid="project-spotlights"')
+    thread = body.index('id="projet-activite"')
 
-    assert onglets && section && fil, "les trois repères doivent être présents"
-    assert onglets < section, "la section suit les onglets"
-    assert section < fil, "…et précède le fil"
+    assert tabs && section && thread, "les trois repères doivent être présents"
+    assert tabs < section, "la section suit les onglets"
+    assert section < thread, "…et précède le fil"
   end
 
   test "un élément archivé quitte la section" do
@@ -177,23 +177,23 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   # #1170 — le décor est écrit par le membre du projet fermé ; la personne
   # connectée ne l'est pas, et c'est la question du banc.
   test "un projet qu'on ne voit pas ne montre jamais ses mis en avant" do
-    ferme = Project.create!(hub: @hub, name: "Confidentiel", kind: "circle", creator: @admin, access: "invite_only")
-    ferme.project_memberships.find_or_create_by!(user: @admin)
+    closed = Project.create!(hub: @hub, name: "Confidentiel", kind: "circle", creator: @admin, access: "invite_only")
+    closed.project_memberships.find_or_create_by!(user: @admin)
     ecrire_en_tant_que(@admin) do
-      board = Recording.compose!(bucket: ferme, creator: @admin, recordable: MessageBoard.new, title: "Annonces")
-      secret = Recording.compose!(bucket: ferme, creator: @admin, parent: board,
+      board = Recording.compose!(bucket: closed, creator: @admin, recordable: MessageBoard.new, title: "Annonces")
+      secret = Recording.compose!(bucket: closed, creator: @admin, parent: board,
                                   recordable: Message.new, title: "Secret")
       secret.spotlight!(by: @admin)
     end
 
     # @membre n'est pas membre de ce projet-là. La section lit à travers
     # `visible_to` : la fuite ne peut pas passer par un post-filtrage oublié.
-    assert_empty Recording.visible_to(@membre, @hub).where(bucket_id: ferme.id).spotlighted
+    assert_empty Recording.visible_to(@membre, @hub).where(bucket_id: closed.id).spotlighted
 
     # #1170 — la PAGE s'ouvre désormais (« pas de projet secret »), en lecture
     # seule. Ce que ce banc garde : la section « Mis en avant » lit à travers
     # `visible_to`, qui n'a pas bougé — elle ne fuit donc sur aucune autre page.
-    get project_path(ferme, ancienne: 1)
+    get project_path(closed, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1
   end
@@ -258,12 +258,12 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
     # 2026-09-02, on y accède par le lien « Activité »). Le partial, lui, vit
     # toujours, et la page d'un dossier (écran React) en sert la même phrase par
     # son API : c'est là qu'on la lit. Ranger le projet dans un dossier est le seul ajout.
-    dossier = @hub.folders.create!(name: "Chantiers")
-    @project.update!(folder: dossier)
+    folder = @hub.folders.create!(name: "Chantiers")
+    @project.update!(folder: folder)
 
-    get "/api/v1/my/folders/#{dossier.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
+    get "/api/v1/my/folders/#{folder.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    textes = JSON.parse(response.body).dig("my_folder", "activite").map { |a| a["texte"] }
-    assert(textes.any? { |t| t.match?(/a mis en avant/) }, textes.inspect)
+    texts = JSON.parse(response.body).dig("my_folder", "activite").map { |a| a["texte"] }
+    assert(texts.any? { |t| t.match?(/a mis en avant/) }, texts.inspect)
   end
 end

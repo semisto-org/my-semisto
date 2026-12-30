@@ -16,18 +16,18 @@ module Api
 
         def index
           project = accessible_projects.find(params[:project_id])
-          lies = project.project_groups.pluck(:group_id).to_set
-          derivees = project.project_memberships.derivees.pluck(:user_id).to_set
+          linked = project.project_groups.pluck(:group_id).to_set
+          derived = project.project_memberships.derivees.pluck(:user_id).to_set
 
           groups = Current.hub.groups.order(:name).preload(:users).map { |group|
             {
               id: group.id, name: group.name, handle: group.handle,
-              linked: lies.include?(group.id),
+              linked: linked.include?(group.id),
               members: group.users.size,
               # « combien de ses membres sont là PAR un groupe » : la seule
               # lecture honnête — une invitée en propre reste directe, même
               # quand ce groupe l'apporte aussi.
-              derived_here: group.users.count { |u| derivees.include?(u.id) }
+              derived_here: group.users.count { |u| derived.include?(u.id) }
             }
           }
           render json: { groups: groups }
@@ -38,23 +38,23 @@ module Api
           return if performed? || !admin!
           group = Current.hub.groups.find(params.require(:group_id))
 
-          lien = ProjectGroup.lier!(project: project, group: group)
-          render json: { linked: lien.group_id, project_id: lien.project_id,
+          link = ProjectGroup.lier!(project: project, group: group)
+          render json: { linked: link.group_id, project_id: link.project_id,
                          members: project.reload.member_ids.size }, status: :created
         end
 
         def destroy
           project = accessible_projects.find(params[:project_id])
           return if performed? || !admin!
-          lien = project.project_groups.find_by(group_id: params[:id])
-          return render_error("group_not_linked", :not_found) unless lien
+          link = project.project_groups.find_by(group_id: params[:id])
+          return render_error("group_not_linked", :not_found) unless link
 
           # Le refus du dernier humain vient du MODÈLE (`ProjectGroup`) : l'API
           # le traduit, elle ne le réécrit pas.
-          return head :no_content if lien.destroy
+          return head :no_content if link.destroy
 
           render_error("last_human_member", :unprocessable_content,
-                       message: lien.errors.full_messages.to_sentence)
+                       message: link.errors.full_messages.to_sentence)
         end
 
         private

@@ -1,18 +1,18 @@
 # Factures d'achat Peppol (2026-10-21) — petits libellés de l'écran.
 module AdministratioPeppolHelper
   # « 3 jours avant la facture », « le même jour », « 2 mois après la facture ».
-  def peppol_ecart(date_piece, date_facture)
-    return nil unless date_piece && date_facture
+  def peppol_ecart(record_date, invoice_date)
+    return nil unless record_date && invoice_date
 
-    jours = (date_facture - date_piece).to_i
-    return t("administratio.peppol_invoices.ecart.meme_jour") if jours.zero?
+    days = (invoice_date - record_date).to_i
+    return t("administratio.peppol_invoices.ecart.meme_jour") if days.zero?
 
-    sens = jours.positive? ? "avant" : "apres"
-    n = jours.abs
+    direction = days.positive? ? "avant" : "apres"
+    n = days.abs
     if n < 45
-      t("administratio.peppol_invoices.ecart.#{sens}", count: n)
+      t("administratio.peppol_invoices.ecart.#{direction}", count: n)
     else
-      t("administratio.peppol_invoices.ecart.mois_#{sens}", count: (n / 30.4).round)
+      t("administratio.peppol_invoices.ecart.mois_#{direction}", count: (n / 30.4).round)
     end
   end
 

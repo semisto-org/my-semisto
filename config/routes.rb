@@ -1124,15 +1124,15 @@ end
   # Le rappel de « Mes tâches » né d'un message gardé rouvre le message : il faut
   # retrouver la marque pour savoir dans quel canal (cf. `SavedMessagesController`).
   get "messaging/saved/:id", to: "saved_messages#show", as: :saved_message, constraints: { id: /\d+/ }
-  { "channels" => :salon, "pings" => :ping }.each do |segment, lieu|
+  { "channels" => :salon, "pings" => :ping }.each do |segment, venue|
     get "messaging/#{segment}/:id", constraints: { id: /\d+/ }, as: nil,
-        to: redirect { |params, req| Messagerie::Liens.depuis_messaging(req.params, lieu: lieu == :salon ? :salon : :direct, id: params[:id]) }
-    %w[search older].each do |suite|
-      get "messaging/#{segment}/:id/#{suite}", constraints: { id: /\d+/ }, as: nil,
-          to: redirect { |params, req| Messagerie::Liens.depuis_messaging(req.params, lieu: lieu == :salon ? :salon : :direct, id: params[:id]) }
+        to: redirect { |params, req| Messagerie::Liens.depuis_messaging(req.params, lieu: venue == :salon ? :salon : :direct, id: params[:id]) }
+    %w[search older].each do |rest|
+      get "messaging/#{segment}/:id/#{rest}", constraints: { id: /\d+/ }, as: nil,
+          to: redirect { |params, req| Messagerie::Liens.depuis_messaging(req.params, lieu: venue == :salon ? :salon : :direct, id: params[:id]) }
     end
     get "messaging/#{segment}/:id/threads/:fil", constraints: { id: /\d+/, fil: /\d+/ }, as: nil,
-        to: redirect { |params, req| Messagerie::Liens.depuis_messaging(req.params, lieu: lieu == :salon ? :salon : :direct, id: params[:id], fil: params[:fil]) }
+        to: redirect { |params, req| Messagerie::Liens.depuis_messaging(req.params, lieu: venue == :salon ? :salon : :direct, id: params[:id], fil: params[:fil]) }
   end
   # « En ligne » (2026-10-14) : le battement d'un onglet ouvert, qui répond
   # lesquelles des personnes affichées sont en ligne (cf. PresencesController).
@@ -3747,7 +3747,7 @@ end
   get "/:ancien(/*reste)", format: false,
       constraints: { ancien: Regexp.union(Adresse::ANCIENS_CHEMINS_DU_PORTAIL) },
       to: redirect { |params, request|
-        chemin = [ "/my", params[:ancien], params[:reste] ].compact.join("/")
-        request.query_string.present? ? "#{chemin}?#{request.query_string}" : chemin
+        path = [ "/my", params[:ancien], params[:reste] ].compact.join("/")
+        request.query_string.present? ? "#{path}?#{request.query_string}" : path
       }
 end

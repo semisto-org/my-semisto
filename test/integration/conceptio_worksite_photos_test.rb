@@ -55,8 +55,8 @@ class ConceptioWorksitePhotosTest < ActionDispatch::IntegrationTest
     # #1325 — le fond est devenu une ligne de liste, et la photo de chantier
     # montre celui PAR DÉFAUT : c'est un document partagé, il ne dépend pas de
     # qui le regarde.
-    fond = @scene.add_background!({ io: StringIO.new("jpeg"), filename: "plan.jpg", content_type: "image/jpeg" })
-    fond.rotate!(degrees: 242.4)
+    background = @scene.add_background!({ io: StringIO.new("jpeg"), filename: "plan.jpg", content_type: "image/jpeg" })
+    background.rotate!(degrees: 242.4)
     @scene.link_album!(id: "album-123", name: "Chantier 2026")
 
     get project_worksite_photos_path(@design)
@@ -65,8 +65,8 @@ class ConceptioWorksitePhotosTest < ActionDispatch::IntegrationTest
     # le chercher en `viewbox` ne matche rien.
     assert_select "[data-testid=worksite-plan][viewBox='0 0 1600 900']", 1,
                   "le plan doit avoir le format de la scène, sinon il déforme les patches"
-    assert_select "[data-testid=worksite-background]", 1 do |elements|
-      assert_includes elements.first["transform"], "rotate(242.4 800.0 450.0)",
+    assert_select "[data-testid=worksite-background]", 1 do |items|
+      assert_includes items.first["transform"], "rotate(242.4 800.0 450.0)",
                       "le fond suit l'orientation calée dans l'éditeur"
     end
   end
@@ -81,9 +81,9 @@ class ConceptioWorksitePhotosTest < ActionDispatch::IntegrationTest
   end
 
   test "le centre est la MÉDIANE, pas la moyenne — une photo prise sur la route ne déplace pas le jardin" do
-    medias = [ media("a", lat: 50.3280, lng: 4.8800), media("b", lat: 50.3281, lng: 4.8801),
+    media_list = [ media("a", lat: 50.3280, lng: 4.8800), media("b", lat: 50.3281, lng: 4.8801),
                media("c", lat: 50.3282, lng: 4.8802), media("loin", lat: 50.5000, lng: 5.2000) ]
-    album = WorksiteAlbum.new(concept: @scene, medias: medias)
+    album = WorksiteAlbum.new(concept: @scene, medias: media_list)
 
     assert_in_delta 50.32815, album.center[:lat], 0.00001
     assert_in_delta 4.88015, album.center[:lng], 0.00001
@@ -92,23 +92,23 @@ class ConceptioWorksitePhotosTest < ActionDispatch::IntegrationTest
   test "les épingles se placent en fractions de scène, autour du centre" do
     # Scène de 40 m de large : +10 m à l'est = le quart droit. À 50,33° de
     # latitude, un degré de longitude fait ~71 km ⇒ 10 m ≈ 0,000141°.
-    medias = [ media("ouest", lat: 50.3281, lng: 4.8801 - 0.000141),
+    media_list = [ media("ouest", lat: 50.3281, lng: 4.8801 - 0.000141),
                media("centre", lat: 50.3281, lng: 4.8801),
                media("est", lat: 50.3281, lng: 4.8801 + 0.000141) ]
-    pins = WorksiteAlbum.new(concept: @scene, medias: medias).pins
+    pins = WorksiteAlbum.new(concept: @scene, medias: media_list).pins
 
-    centre = pins.find { |p| p.media.id == "centre" }
-    est = pins.find { |p| p.media.id == "est" }
-    assert_in_delta 0.5, centre.x, 0.02
-    assert_in_delta 0.5, centre.y, 0.02
-    assert_operator est.x, :>, centre.x, "l'est est à droite"
-    assert_in_delta 0.75, est.x, 0.03, "10 m à l'est sur une scène de 40 m = un quart vers la droite"
+    center = pins.find { |p| p.media.id == "centre" }
+    is = pins.find { |p| p.media.id == "est" }
+    assert_in_delta 0.5, center.x, 0.02
+    assert_in_delta 0.5, center.y, 0.02
+    assert_operator is.x, :>, center.x, "l'est est à droite"
+    assert_in_delta 0.75, is.x, 0.03, "10 m à l'est sur une scène de 40 m = un quart vers la droite"
   end
 
   test "un média hors de la scène est COMPTÉ, pas escamoté" do
-    medias = [ media("a", lat: 50.3281, lng: 4.8801), media("b", lat: 50.3281, lng: 4.8802),
+    media_list = [ media("a", lat: 50.3281, lng: 4.8801), media("b", lat: 50.3281, lng: 4.8802),
                media("loin", lat: 50.4000, lng: 5.0000) ]
-    album = WorksiteAlbum.new(concept: @scene, medias: medias)
+    album = WorksiteAlbum.new(concept: @scene, medias: media_list)
 
     assert_equal 2, album.pins.size
     assert_equal 1, album.out_of_frame, "on dit qu'il en manque un — sinon le calage semble parfait"
@@ -149,8 +149,8 @@ class ConceptioWorksitePhotosTest < ActionDispatch::IntegrationTest
                                      "exifInfo" => { "description" => "IMG_7636.HEIC" } })
     assert_nil media.caption
 
-    vraie = client.send(:to_media, { "id" => "2", "type" => "IMAGE", "originalFileName" => "IMG_1.HEIC",
+    yes = client.send(:to_media, { "id" => "2", "type" => "IMAGE", "originalFileName" => "IMG_1.HEIC",
                                      "exifInfo" => { "description" => "La haie après taille" } })
-    assert_equal "La haie après taille", vraie.caption
+    assert_equal "La haie après taille", yes.caption
   end
 end

@@ -80,7 +80,7 @@ module Api
           raw
         end
 
-        def entier?(valeur) = valeur.is_a?(Integer) ? valeur >= 0 : valeur.is_a?(String) && valeur.match?(/\A\d+\z/)
+        def entier?(value) = value.is_a?(Integer) ? value >= 0 : value.is_a?(String) && value.match?(/\A\d+\z/)
 
         def serialize(recording)
           pack = recording.recordable

@@ -37,9 +37,9 @@ module Magnific
     def download(url)
       uri = URI(url)
       raise Error, "Magnific : adresse d'image refusée" unless uri.is_a?(URI::HTTPS)
-      reponse = http(uri).request(Net::HTTP::Get.new(uri))
-      raise Error, "Magnific : image HTTP #{reponse.code}" unless reponse.is_a?(Net::HTTPSuccess)
-      reponse.body
+      answer = http(uri).request(Net::HTTP::Get.new(uri))
+      raise Error, "Magnific : image HTTP #{answer.code}" unless answer.is_a?(Net::HTTPSuccess)
+      answer.body
     rescue SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError => e
       raise Error, "Magnific injoignable (#{e.class})"
     end
@@ -56,9 +56,9 @@ module Magnific
         req["content-type"] = "application/json"
         req.body = payload.to_json
       end
-      reponse = http(uri).request(req)
-      raise Error, "Magnific : HTTP #{reponse.code} #{reponse.body.to_s.first(200)}" unless reponse.is_a?(Net::HTTPSuccess)
-      JSON.parse(reponse.body.to_s)
+      answer = http(uri).request(req)
+      raise Error, "Magnific : HTTP #{answer.code} #{answer.body.to_s.first(200)}" unless answer.is_a?(Net::HTTPSuccess)
+      JSON.parse(answer.body.to_s)
     rescue JSON::ParserError
       raise Error, "Magnific : réponse illisible"
     rescue SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError => e

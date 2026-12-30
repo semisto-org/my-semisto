@@ -41,12 +41,12 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
       [ @sans_pole, Message.new, "Programme d'automne", @user, Time.current.middle_of_day - 3.hours ],
       [ @projet, Message.new, "Stock de godets", @user, 9.days.ago.middle_of_day ]
     ]
-    scene.each do |projet, recordable, titre, acteur, quand|
-      board = (@boards ||= {})[projet.id] ||=
-        projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-      r = Recording.compose!(bucket: projet, creator: acteur, parent: board, recordable: recordable, title: titre)
-      r.record_event!(actor: acteur, action: "created")
-      Event.where(target: r).update_all(created_at: quand)
+    scene.each do |project, recordable, title, actor, at_time|
+      board = (@boards ||= {})[project.id] ||=
+        project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+      r = Recording.compose!(bucket: project, creator: actor, parent: board, recordable: recordable, title: title)
+      r.record_event!(actor: actor, action: "created")
+      Event.where(target: r).update_all(created_at: at_time)
     end
   end
 
@@ -69,20 +69,20 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=activity-day]", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=date-chip]"
 
-    large = page.evaluate_script(GEOMETRIE)
-    assert_operator large["chipDroite"], :<=, large["corpsGauche"],
+    wide = page.evaluate_script(GEOMETRIE)
+    assert_operator wide["chipDroite"], :<=, wide["corpsGauche"],
       "sur écran large, les activités du jour se lisent À DROITE de la pastille"
     # L'infobulle porte la date COMPLÈTE : la pastille abrège par construction.
-    assert_equal I18n.l(Date.current, format: :long_with_weekday), large["titre"]
+    assert_equal I18n.l(Date.current, format: :long_with_weekday), wide["titre"]
 
     screenshot_responsive("1030-apres-activite")
 
     en_mobile do |viewport|
       assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
-      etroit = page.evaluate_script(GEOMETRIE)
-      assert_operator etroit["chipBas"], :<=, etroit["corpsHaut"],
+      narrow = page.evaluate_script(GEOMETRIE)
+      assert_operator narrow["chipBas"], :<=, narrow["corpsHaut"],
         "en étroit, la pastille reprend sa place AU-DESSUS du bloc"
-      assert_operator etroit["corpsGauche"], :<, 40,
+      assert_operator narrow["corpsGauche"], :<, 40,
         "…et le bloc reprend toute la largeur, il ne reste pas en colonne de droite"
       puts "SHOT mobile: #{page.save_screenshot(Rails.root.join('tmp/screenshots/1030-apres-activite-390.png').to_s)}"
     end
@@ -93,8 +93,8 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
     visit activity_feed_path
     assert_selector "[data-testid=activity-day]", wait: ATTENTE_SERVEUR
 
-    debordement = page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
-    assert debordement <= 0, "débordement de #{debordement} px au bureau"
+    overflow = page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    assert overflow <= 0, "débordement de #{overflow} px au bureau"
 
     en_mobile do |viewport|
       assert_equal 390, viewport
@@ -110,7 +110,7 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
     visit activity_feed_path
     assert_selector "[data-testid=wrapup-project-pill]", wait: ATTENTE_SERVEUR
 
-    mesures = page.evaluate_script(<<~JS)
+    measures = page.evaluate_script(<<~JS)
       (() => {
         const lu = (sel) => {
           const p = document.querySelector(sel)
@@ -123,13 +123,13 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
       })()
     JS
 
-    assert mesures["pole"], "le projet du pôle In Situ doit avoir sa pastille"
-    assert mesures["neutre"], "le projet sans pôle doit avoir la sienne"
-    assert_not_equal mesures["pole"]["fond"], mesures["neutre"]["fond"],
+    assert measures["pole"], "le projet du pôle In Situ doit avoir sa pastille"
+    assert measures["neutre"], "le projet sans pôle doit avoir la sienne"
+    assert_not_equal measures["pole"]["fond"], measures["neutre"]["fond"],
       "la pastille d'un projet à pôle ne se confond pas avec la neutre"
-    assert_not_equal "rgb(255, 255, 255)", mesures["pole"]["texte"],
+    assert_not_equal "rgb(255, 255, 255)", measures["pole"]["texte"],
       "sur un fond doux, l'encre est sombre — pas le blanc de la pastille neutre"
-    assert_equal "32px", mesures["pole"]["radius"], "c'est la MÊME pastille, pas une seconde forme"
+    assert_equal "32px", measures["pole"]["radius"], "c'est la MÊME pastille, pas une seconde forme"
 
     # L'étoile est celle de la personne qui regarde : ce projet est étoilé par
     # elle, et il ouvre le résumé. On mesure DANS UNE JOURNÉE — le fil en compte
@@ -148,15 +148,15 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=activity-day]", wait: ATTENTE_SERVEUR
 
     assert_selector "[data-testid=activity-actor-avatars]", minimum: 1
-    visages = page.evaluate_script(
+    faces = page.evaluate_script(
       "document.querySelectorAll('[data-testid=activity-actor-avatars] span[title]').length"
     )
-    assert_operator visages, :>=, 2, "deux personnes ont bougé aujourd'hui — on voit deux visages"
+    assert_operator faces, :>=, 2, "deux personnes ont bougé aujourd'hui — on voit deux visages"
 
-    glyphes = page.evaluate_script(
+    glyphs = page.evaluate_script(
       "document.querySelectorAll('[data-testid=wrapup-item-icon] svg').length"
     )
-    lignes = page.evaluate_script("document.querySelectorAll('[data-testid=wrapup-item]').length")
-    assert_equal lignes, glyphes, "une icône par ligne, aucun trou"
+    rows = page.evaluate_script("document.querySelectorAll('[data-testid=wrapup-item]').length")
+    assert_equal rows, glyphs, "une icône par ligne, aucun trou"
   end
 end

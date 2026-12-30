@@ -26,11 +26,11 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
-  def proposer(slot, titre, prenom:, montrer_email: false)
+  def proposer(slot, title, prenom:, montrer_email: false)
     contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
-    formateur = ExperienceTrainer.for_contact!(hub: @hub, contact: contact)
-    @hub.experience_proposals.create!(experience_slot: slot, experience_trainer: formateur, experience_agreement: @convention,
-                                      agreement_accepted_at: Time.current, title: titre, summary: "Une journée au jardin.",
+    trainer = ExperienceTrainer.for_contact!(hub: @hub, contact: contact)
+    @hub.experience_proposals.create!(experience_slot: slot, experience_trainer: trainer, experience_agreement: @convention,
+                                      agreement_accepted_at: Time.current, title: title, summary: "Une journée au jardin.",
                                       program: "10h théorie, 11h pratique", max_participants: 14, billing_name: "#{prenom} Exemple",
                                       billing_number: "BE0000000000", show_email: montrer_email,
                                       planned_costs: [ { label: "Porte-greffes", amount_euros: "42,50" }, { label: "", amount_euros: "3" } ])
@@ -128,10 +128,10 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation : les dates d'un autre hub ne se lisent pas" do
-    ailleurs = hubs(:catalunya)
-    type = ailleurs.training_types.create!(name: "Experiència", experience: true)
-    sienne = ailleurs.experience_slots.create!(training_type: type, date: Date.new(2026, 11, 14), start_time: "09:30", end_time: "15:30")
-    get "/api/v1/my/academy/experience/#{sienne.id}"
+    elsewhere = hubs(:catalunya)
+    type = elsewhere.training_types.create!(name: "Experiència", experience: true)
+    own = elsewhere.experience_slots.create!(training_type: type, date: Date.new(2026, 11, 14), start_time: "09:30", end_time: "15:30")
+    get "/api/v1/my/academy/experience/#{own.id}"
     assert_response :not_found
     get "/api/v1/my/academy/experience", params: { year: 2026 }
     assert_equal [ @nov.id ], JSON.parse(response.body).dig("academy_experience", "dates").map { |d| d["id"] }

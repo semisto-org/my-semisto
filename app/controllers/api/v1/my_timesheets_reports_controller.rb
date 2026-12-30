@@ -27,14 +27,14 @@ module Api
       # (pour ne pas pointer deux fois), et le renvoi vers Terranova pour les
       # projets de design (2026-11-17).
       def form
-        groupes = MyTimesheetsReport.trackable_projects(Current.user, Current.hub)
+        groups = MyTimesheetsReport.trackable_projects(Current.user, Current.hub)
           .group_by { |p| I18n.t("enums.project_kind.#{p.kind}", default: p.kind.to_s.humanize) }
-          .sort_by { |libelle, _| libelle.to_s.downcase }
+          .sort_by { |label, _| label.to_s.downcase }
         render json: { timesheet_form: {
           today: Date.current.iso8601,
           note_max: Timesheet::NOTE_MAX,
           designer_url: SemistoDesigner::TIME_ENTRIES_URL,
-          groups: groupes.map { |libelle, projets| { label: libelle, projects: projets.map { |p| { id: p.id, name: p.name } } } },
+          groups: groups.map { |label, projects| { label: label, projects: projects.map { |p| { id: p.id, name: p.name } } } },
           today_entries: MyTimesheetsReport.todays_timesheets(Current.user, Current.hub).map do |ts|
             { id: ts.recording.id, project: ts.recording.bucket&.name, hours: ts.hours.to_f,
               nature: ts.billable ? (ts.beyond_package ? "beyond_package" : "billable") : "volunteer" }

@@ -308,8 +308,8 @@ class MissionsMembre
 
   def feed_item(item)
     name = ->(m) { m ? (m.first_name.presence || m.display_name) : t("missions.updates.someone") }
-    phrase = t("missions.together.feed.#{item.kind}_html", name: name.call(item.member), other: name.call(item.other), mission: COUPURE)
-    before, after = ActionController::Base.helpers.strip_tags(phrase).split(COUPURE, 2)
+    sentence = t("missions.together.feed.#{item.kind}_html", name: name.call(item.member), other: name.call(item.other), mission: COUPURE)
+    before, after = ActionController::Base.helpers.strip_tags(sentence).split(COUPURE, 2)
     {
       kind: item.kind,
       before: CGI.unescapeHTML(before.to_s),

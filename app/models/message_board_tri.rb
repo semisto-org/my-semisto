@@ -6,11 +6,11 @@ module MessageBoardTri
   TRIS = %w[newest latest_comment alpha].freeze
 
   # Un tri inconnu retombe sur le défaut, comme la v1.
-  def self.normaliser(tri) = TRIS.include?(tri) ? tri : "newest"
+  def self.normaliser(sort) = TRIS.include?(sort) ? sort : "newest"
 
   # `scope` : des recordings de messages (`recordings`). Le tri est celui de `tri` (normalisé).
-  def self.trier(scope, tri)
-    case normaliser(tri)
+  def self.trier(scope, sort)
+    case normaliser(sort)
     when "latest_comment"
       # Le fil le plus récemment animé d'abord ; un message sans commentaire est
       # daté de lui-même, sinon il tomberait tout en bas quoi qu'il arrive.

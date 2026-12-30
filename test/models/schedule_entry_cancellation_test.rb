@@ -50,8 +50,8 @@ class ScheduleEntryCancellationTest < ActiveSupport::TestCase
   test "annuler deux fois est refusé — l'état ne se repose pas" do
     entry = compose.recordable
     entry.cancel!(@user)
-    erreur = assert_raises(ScheduleEntry::MeetingStateError) { entry.cancel!(@autre) }
-    assert_match(/déjà annulé/, erreur.message)
+    error = assert_raises(ScheduleEntry::MeetingStateError) { entry.cancel!(@autre) }
+    assert_match(/déjà annulé/, error.message)
     assert_equal @user, entry.reload.cancelled_by
   end
 
@@ -77,17 +77,17 @@ class ScheduleEntryCancellationTest < ActiveSupport::TestCase
   end
 
   test "un PARENT DE SÉRIE ne s'annule pas : on annule une occurrence, jamais la règle" do
-    serie = compose(recurrence: "weekly", recurrence_role: "series").recordable
-    erreur = assert_raises(ScheduleEntry::MeetingStateError) { serie.cancel!(@user) }
-    assert_match(/série/, erreur.message)
+    series = compose(recurrence: "weekly", recurrence_role: "series").recordable
+    error = assert_raises(ScheduleEntry::MeetingStateError) { series.cancel!(@user) }
+    assert_match(/série/, error.message)
   end
 
   test "une OCCURRENCE annulée se détache de sa série, pour survivre à requeue_instances" do
-    serie = compose(recurrence: "weekly", recurrence_role: "series").recordable
+    series = compose(recurrence: "weekly", recurrence_role: "series").recordable
     occurrence = Recording.compose!(
       bucket: @project, creator: @user, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 9.days.from_now, recurrence: "weekly",
-                                    recurrence_role: "instance", series_id: serie.id),
+                                    recurrence_role: "instance", series_id: series.id),
       title: "Semisto Day — automne"
     ).recordable
     assert occurrence.instance?
@@ -115,17 +115,17 @@ class ScheduleEntryCancellationTest < ActiveSupport::TestCase
   end
 
   test "les scopes : ScheduleEntry.cancelled / .not_cancelled et la face spine" do
-    vivant = compose.recordable
-    annule = compose(starts_at: 3.days.from_now).recordable
-    annule.cancel!(@user)
+    live = compose.recordable
+    cancelled = compose(starts_at: 3.days.from_now).recordable
+    cancelled.cancel!(@user)
 
-    assert_includes ScheduleEntry.cancelled, annule
-    assert_not_includes ScheduleEntry.cancelled, vivant
-    assert_includes ScheduleEntry.not_cancelled, vivant
+    assert_includes ScheduleEntry.cancelled, cancelled
+    assert_not_includes ScheduleEntry.cancelled, live
+    assert_includes ScheduleEntry.not_cancelled, live
 
     spine = Recording.without_cancelled_events
-    assert_includes spine, vivant.recording
-    assert_not_includes spine, annule.recording
+    assert_includes spine, live.recording
+    assert_not_includes spine, cancelled.recording
     # Le filtre ne mord QUE sur les événements : les autres recordables passent.
     assert_includes spine, @schedule
   end
@@ -181,15 +181,15 @@ class ScheduleEntryCancellationTest < ActiveSupport::TestCase
 
   test "une édition annulée n'est ni « la dernière fois » ni la suivante" do
     type = MeetingType.create!(hub: @hub, name: "Semisto Day")
-    passee = compose(starts_at: 10.days.ago).recordable
-    passee.update!(meeting_type: type)
-    courante = compose(starts_at: 1.day.from_now).recordable
-    courante.update!(meeting_type: type)
+    past = compose(starts_at: 10.days.ago).recordable
+    past.update!(meeting_type: type)
+    current = compose(starts_at: 1.day.from_now).recordable
+    current.update!(meeting_type: type)
 
-    assert_equal passee, courante.previous_meeting(@user)
-    passee.cancel!(@user)
-    assert_nil courante.previous_meeting(@user)
-    passee.reinstate!(@user)
-    assert_equal passee, courante.previous_meeting(@user)
+    assert_equal past, current.previous_meeting(@user)
+    past.cancel!(@user)
+    assert_nil current.previous_meeting(@user)
+    past.reinstate!(@user)
+    assert_equal past, current.previous_meeting(@user)
   end
 end

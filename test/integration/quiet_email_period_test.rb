@@ -32,9 +32,9 @@ class QuietEmailPeriodTest < ActionDispatch::IntegrationTest
     InterfaceGrant.find_or_create_by!(user: @admin, interface: "administratio", hub: @hub)
   end
 
-  def ancienne_adhesion!(nom, email)
-    membre = Member.create!(name: nom, email: email, locale: "fr")
-    @hub.member_enrollments.create!(member: membre, structure: @hub.structures.first,
+  def ancienne_adhesion!(name, email)
+    member = Member.create!(name: name, email: email, locale: "fr")
+    @hub.member_enrollments.create!(member: member, structure: @hub.structures.first,
                                     membership_type: "adherent", joined_on: Date.new(2023, 1, 1))
   end
 
@@ -55,13 +55,13 @@ class QuietEmailPeriodTest < ActionDispatch::IntegrationTest
   test "période calme : un LOT d'invitations se tait, et tout le monde entre quand même" do
     travel_to PENDANT do
       connecte
-      autre = User.create!(email_address: "lot-calme@example.com", full_name: "Lot Calme", password: "secret123")
-      @hub.memberships.create!(user: autre, role: "member")
+      other = User.create!(email_address: "lot-calme@example.com", full_name: "Lot Calme", password: "secret123")
+      @hub.memberships.create!(user: other, role: "member")
       assert_no_emails do
         post project_people_path(@project),
-             params: { user_ids: [ autre.id ], emails: [ "nouvelle-calme@example.com" ], role: "member" }
+             params: { user_ids: [ other.id ], emails: [ "nouvelle-calme@example.com" ], role: "member" }
       end
-      assert @project.members.exists?(autre.id)
+      assert @project.members.exists?(other.id)
       assert @project.members.exists?(User.find_by(email_address: "nouvelle-calme@example.com").id)
     end
   end

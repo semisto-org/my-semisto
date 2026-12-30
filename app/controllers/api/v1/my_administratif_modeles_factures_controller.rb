@@ -19,11 +19,11 @@ module Api
       def index
         structures = current_hub.structures.ordered
         poles = current_hub.poles.where(enabled: true).order(:position)
-        modeles = current_hub.invoice_email_templates.includes(:rich_text_body).index_by { [ _1.structure_id, _1.pole_id ] }
+        templates = current_hub.invoice_email_templates.includes(:rich_text_body).index_by { [ _1.structure_id, _1.pole_id ] }
         render json: { administratif_modeles_factures: cadre(structure_demandee, exercice_demande).merge(
           structures: structures.map do |s|
-            { id: s.id, nom: s.name, modele: modele_json(modeles[[ s.id, nil ]]),
-              poles: poles.map { |p| { id: p.id, nom: p.label, modele: modele_json(modeles[[ s.id, p.id ]]) } } }
+            { id: s.id, nom: s.name, modele: modele_json(templates[[ s.id, nil ]]),
+              poles: poles.map { |p| { id: p.id, nom: p.label, modele: modele_json(templates[[ s.id, p.id ]]) } } }
           end,
           defaut: { subject: InvoiceEmailTemplate.default_subject, body: InvoiceEmailTemplate.default_body },
           variables: InvoiceEmailTemplate::VARIABLES
@@ -35,14 +35,14 @@ module Api
       # et son aperçu sur une facture type.
       def show
         structure, pole = perimetre
-        propre = current_hub.invoice_email_templates.find_by(structure: structure, pole: pole)
-        herite = pole && current_hub.invoice_email_templates.find_by(structure: structure, pole: nil)
-        source = propre || herite
+        own = current_hub.invoice_email_templates.find_by(structure: structure, pole: pole)
+        inherited = pole && current_hub.invoice_email_templates.find_by(structure: structure, pole: nil)
+        source = own || inherited
         render json: { modele: {
-          structure_id: structure.id, pole_id: pole&.id, propre: propre.present?,
+          structure_id: structure.id, pole_id: pole&.id, propre: own.present?,
           subject: source&.subject || InvoiceEmailTemplate.default_subject,
           body: source&.body&.body&.to_html || InvoiceEmailTemplate.default_body,
-          apercu: apercu(structure, pole, propre || InvoiceEmailTemplate.new(subject: source&.subject || InvoiceEmailTemplate.default_subject,
+          apercu: apercu(structure, pole, own || InvoiceEmailTemplate.new(subject: source&.subject || InvoiceEmailTemplate.default_subject,
                                                                               body: source&.body&.body&.to_html || InvoiceEmailTemplate.default_body))
         } }
       end
@@ -50,18 +50,18 @@ module Api
       # L'aperçu d'un texte pas encore enregistré.
       def apercu_texte
         structure, pole = perimetre
-        modele = InvoiceEmailTemplate.new(subject: params[:subject].to_s, body: params[:body].to_s)
-        render json: { apercu: apercu(structure, pole, modele) }
+        template = InvoiceEmailTemplate.new(subject: params[:subject].to_s, body: params[:body].to_s)
+        render json: { apercu: apercu(structure, pole, template) }
       end
 
       def upsert
         structure, pole = perimetre
-        modele = current_hub.invoice_email_templates.find_by(structure: structure, pole: pole) ||
+        template = current_hub.invoice_email_templates.find_by(structure: structure, pole: pole) ||
                  current_hub.invoice_email_templates.new(structure: structure, pole: pole)
-        if modele.update(subject: params[:subject], body: params[:body])
-          render json: { modele: modele_json(modele) }
+        if template.update(subject: params[:subject], body: params[:body])
+          render json: { modele: modele_json(template) }
         else
-          render_error("invalid", :unprocessable_content, messages: modele.errors.full_messages, champs: modele.errors.to_hash.transform_keys(&:to_s))
+          render_error("invalid", :unprocessable_content, messages: template.errors.full_messages, champs: template.errors.to_hash.transform_keys(&:to_s))
         end
       end
 
@@ -87,14 +87,14 @@ module Api
         [ structure, pole ]
       end
 
-      def modele_json(modele)
-        modele && { id: modele.id, subject: modele.subject, body: modele.body&.body&.to_html.to_s, updated_at: modele.updated_at }
+      def modele_json(template)
+        template && { id: template.id, subject: template.subject, body: template.body&.body&.to_html.to_s, updated_at: template.updated_at }
       end
 
-      def apercu(structure, pole, modele)
-        facture = exemple(structure, pole)
-        rendu = InvoiceEmailTemplate.render(facture, modele)
-        { subject: rendu[:subject], html: rendu[:html], facture: facture.persisted? ? facture.label : nil }
+      def apercu(structure, pole, template)
+        invoice = exemple(structure, pole)
+        render = InvoiceEmailTemplate.render(invoice, template)
+        { subject: render[:subject], html: render[:html], facture: invoice.persisted? ? invoice.label : nil }
       end
 
       # La dernière facture émise du périmètre, sinon une fictive (comme la v1).
@@ -105,12 +105,12 @@ module Api
       end
 
       def fictive(structure, pole)
-        facture = current_hub.sales_invoices.new(structure: structure, pole: pole, title: I18n.t("administratio.invoice_emails.sample.title"),
+        invoice = current_hub.sales_invoices.new(structure: structure, pole: pole, title: I18n.t("administratio.invoice_emails.sample.title"),
                                                  number: structure.next_invoice_number, issue_date: Date.current,
                                                  due_date: Date.current + SalesInvoice::PAYMENT_DAYS, buyer_name: I18n.t("administratio.invoice_emails.sample.client"))
-        facture.lines.build(description: facture.title, quantity: 1, unit_price_cents: 100_000, vat_rate: "21")
-        facture.valid? # calcule les totaux
-        facture
+        invoice.lines.build(description: invoice.title, quantity: 1, unit_price_cents: 100_000, vat_rate: "21")
+        invoice.valid? # calcule les totaux
+        invoice
       end
     end
   end

@@ -9,18 +9,18 @@ module Api
       def index
         return render_error("invalid_range", :unprocessable_entity) if %i[start end].any? { params[_1].present? && date(params[_1]).nil? }
 
-        debut = date(params[:start]) || Date.current.beginning_of_week(:monday)
-        fin = date(params[:end]) || (debut + 6)
-        return render_error("invalid_range", :unprocessable_entity) if fin < debut
+        start = date(params[:start]) || Date.current.beginning_of_week(:monday)
+        finish = date(params[:end]) || (start + 6)
+        return render_error("invalid_range", :unprocessable_entity) if finish < start
 
-        annee = params[:period].to_s == "year"
-        agenda = AgendaPersonnel.new(Current.user, debut: debut, fin: fin, scope: params[:scope].to_s, show: params[:show].to_s,
+        year = params[:period].to_s == "year"
+        agenda = AgendaPersonnel.new(Current.user, debut: start, fin: finish, scope: params[:scope].to_s, show: params[:show].to_s,
                                      person_id: params[:person_id].to_s, q: params[:q].to_s,
                                      project_ids: params.permit(project_ids: [])[:project_ids].to_a.first(300), starred: params[:starred].present?,
                                      avec_abonnements: screen_session?,
-                                     visio_notes: @current_api_token.scope?(:projecto, Current.hub), annee: annee, mail_hubs: mail_hubs)
+                                     visio_notes: @current_api_token.scope?(:projecto, Current.hub), annee: year, mail_hubs: mail_hubs)
         # Comme l'écran v1 : le choix Événements / Tâches se retient, par personne (jamais depuis l'année, qui l'impose).
-        Current.user.remember_view_preference!("general", agenda.show) if !annee && AgendaPersonnel::SHOWS.include?(params[:show].to_s)
+        Current.user.remember_view_preference!("general", agenda.show) if !year && AgendaPersonnel::SHOWS.include?(params[:show].to_s)
         render json: { agenda: agenda.as_json }
       end
 
@@ -38,9 +38,9 @@ module Api
         screen_session? ? Current.user.memberships.includes(:hub).map(&:hub) : [ Current.hub ].select { |hub| @current_api_token.scope?(:mail, hub) }
       end
 
-      def date(valeur)
-        jour = Date.iso8601(valeur.to_s) if valeur.present?
-        jour if jour && (1900..2200).cover?(jour.year) # une année absurde n'atteint pas la base
+      def date(value)
+        day = Date.iso8601(value.to_s) if value.present?
+        day if day && (1900..2200).cover?(day.year) # une année absurde n'atteint pas la base
       rescue Date::Error
         nil
       end

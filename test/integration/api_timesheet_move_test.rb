@@ -26,7 +26,7 @@ class ApiTimesheetMoveTest < ActionDispatch::IntegrationTest
   def code = JSON.parse(response.body).dig("error", "code")
 
   test "un admin déplace la ligne, ses commentaires suivent, et le geste est journalisé" do
-    commentaire = @ligne.comment!(creator: @admin, body: "<div>Pas le bon projet</div>")
+    comment = @ligne.comment!(creator: @admin, body: "<div>Pas le bon projet</div>")
 
     assert_difference -> { Event.where(target: @ligne, action: "moved").count }, 1 do
       deplacer!
@@ -34,7 +34,7 @@ class ApiTimesheetMoveTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal @cible.id, @ligne.reload.bucket_id
-    assert_equal @cible.id, commentaire.reload.bucket_id
+    assert_equal @cible.id, comment.reload.bucket_id
     event = Event.where(target: @ligne, action: "moved").last
     assert_equal @admin, event.actor
     assert_equal @cible.id, event.bucket_id
@@ -52,8 +52,8 @@ class ApiTimesheetMoveTest < ActionDispatch::IntegrationTest
   test "un membre non admin est refusé" do
     @depart.project_memberships.create!(user: @membre)
     @cible.project_memberships.create!(user: @membre)
-    jeton = ApiToken.create!(user: @membre, hub: @hub, name: "membre")
-    deplacer!(headers: { "Authorization" => "Bearer #{jeton.raw_token}" })
+    token = ApiToken.create!(user: @membre, hub: @hub, name: "membre")
+    deplacer!(headers: { "Authorization" => "Bearer #{token.raw_token}" })
     assert_response :forbidden
     assert_equal "admins_only", code
     assert_equal @depart.id, @ligne.reload.bucket_id
@@ -77,18 +77,18 @@ class ApiTimesheetMoveTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet d'un autre hub est introuvable" do
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @admin,
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @admin,
                                time_tracking_enabled: true)
-    deplacer!(vers: ailleurs)
+    deplacer!(vers: elsewhere)
     assert_response :not_found
     assert_equal @depart.id, @ligne.reload.bucket_id
   end
 
   test "une ligne sortie d'une réunion s'en détache en changeant de projet" do
     agenda = @depart.install_tool!(kind: "schedule", name: "Agenda", creator: @admin).root_recording
-    reunion = Recording.compose!(bucket: @depart, creator: @admin, parent: agenda, title: "CA",
+    meeting = Recording.compose!(bucket: @depart, creator: @admin, parent: agenda, title: "CA",
                                  recordable: ScheduleEntry.new(starts_at: 1.day.ago, ends_at: 1.day.ago + 1.hour))
-    @ligne.recordable.update_columns(schedule_entry_id: reunion.recordable.id)
+    @ligne.recordable.update_columns(schedule_entry_id: meeting.recordable.id)
 
     deplacer!
     assert_response :success

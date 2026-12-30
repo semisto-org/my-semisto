@@ -46,31 +46,31 @@ class FilSuiviTest < ActionDispatch::IntegrationTest
 
   test "répondre dans le fil le fait suivre de nouveau" do
     ThreadUnfollow.unfollow!(@moi, @racine)
-    entetes = { "Authorization" => "Bearer #{ApiToken.create!(user: @moi, hub: @hub, name: "fils", scopes: %w[projecto]).raw_token}" }
-    post "/api/v1/recordings/#{@salon.id}/lines", params: { body: "Finalement jeudi", thread_parent_id: @racine.id }, headers: entetes, as: :json
+    headers = { "Authorization" => "Bearer #{ApiToken.create!(user: @moi, hub: @hub, name: "fils", scopes: %w[projecto]).raw_token}" }
+    post "/api/v1/recordings/#{@salon.id}/lines", params: { body: "Finalement jeudi", thread_parent_id: @racine.id }, headers: headers, as: :json
     assert_response :created
     assert_not ThreadUnfollow.unfollowed?(@moi, @racine)
   end
 
   test "dans un message direct aussi" do
     ping = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    racine = ping.ping_messages.create!(creator: @autre, body: "Le devis ?")
-    ping.ping_messages.create!(creator: @moi, body: "Demain", thread_parent: racine)
-    ThreadUnfollow.unfollow!(@moi, racine)
-    assert ThreadUnfollow.unfollowed?(@moi, racine)
-    reponse = ping.ping_messages.create!(creator: @autre, body: "Merci", thread_parent: racine, also_in_channel: false)
-    assert_not_includes reponse.notification_recipients, @moi
+    root = ping.ping_messages.create!(creator: @autre, body: "Le devis ?")
+    ping.ping_messages.create!(creator: @moi, body: "Demain", thread_parent: root)
+    ThreadUnfollow.unfollow!(@moi, root)
+    assert ThreadUnfollow.unfollowed?(@moi, root)
+    answer = ping.ping_messages.create!(creator: @autre, body: "Merci", thread_parent: root, also_in_channel: false)
+    assert_not_includes answer.notification_recipients, @moi
   end
 
   test "API : ne plus suivre puis suivre de nouveau" do
-    entetes = { "Authorization" => "Bearer #{ApiToken.create!(user: @moi, hub: @hub, name: "fils", scopes: %w[projecto]).raw_token}" }
-    reponse = @racine.thread_replies.first
-    post "/api/v1/thread_unfollows", params: { kind: "campfire", id: @salon.id, message_id: reponse.id }, headers: entetes, as: :json
+    headers = { "Authorization" => "Bearer #{ApiToken.create!(user: @moi, hub: @hub, name: "fils", scopes: %w[projecto]).raw_token}" }
+    answer = @racine.thread_replies.first
+    post "/api/v1/thread_unfollows", params: { kind: "campfire", id: @salon.id, message_id: answer.id }, headers: headers, as: :json
     assert_response :created
     assert_equal @racine.id, response.parsed_body["thread_root_id"]
     assert ThreadUnfollow.unfollowed?(@moi, @racine)
 
-    delete "/api/v1/thread_unfollows", params: { kind: "campfire", id: @salon.id, message_id: @racine.id }, headers: entetes, as: :json
+    delete "/api/v1/thread_unfollows", params: { kind: "campfire", id: @salon.id, message_id: @racine.id }, headers: headers, as: :json
     assert_response :success
     assert_equal true, response.parsed_body["following"]
     assert_not ThreadUnfollow.unfollowed?(@moi, @racine)

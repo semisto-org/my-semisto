@@ -26,9 +26,9 @@ module Api
         # si bien qu'un champ rich text comme `body` resterait à plat et serait
         # perdu en silence.
         def attrs(key, *fields)
-          a_plat = params.permit(*fields)
-          enveloppe = params[key].respond_to?(:permit) ? params[key].permit(*fields) : {}
-          a_plat.merge(enveloppe)
+          flat = params.permit(*fields)
+          envelope = params[key].respond_to?(:permit) ? params[key].permit(*fields) : {}
+          flat.merge(envelope)
         end
 
         def user_json(user)

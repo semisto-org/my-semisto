@@ -115,7 +115,7 @@ class TnFormBuilderTest < ActionView::TestCase
     # et porte lui-même le name du champ.
     assert_equal 1, doc.css("lexxy-editor[name='contact[notes]']").size
     # Le contrat du partial : la barre est le FRÈRE posé AVANT l'éditeur.
-    editeur = doc.css("lexxy-editor").first
-    assert_equal "lexxy-toolbar", editeur.previous_element&.name
+    editor = doc.css("lexxy-editor").first
+    assert_equal "lexxy-toolbar", editor.previous_element&.name
   end
 end

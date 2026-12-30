@@ -25,24 +25,24 @@ class PlaybookEdition
   # Le chapitre à modifier (admins) : titre, présentation, co-auteurs, rang.
   def chapitre(recording)
     c = recording.recordable
-    rangs = Playbook.chapitres(hub).map(&:id)
-    coauteurs = c.coauthorships.includes(:user).map(&:user)
+    ranks = Playbook.chapitres(hub).map(&:id)
+    coauthors = c.coauthorships.includes(:user).map(&:user)
     {
       id: recording.id,
       titre: recording.title,
       lien: "/app/playbook/chapters/#{recording.id}",
       description: texte_riche(c.description),
       v1: CHEMINS.edit_playbook_chapter_path(recording),
-      coauteurs: coauteurs.map { personne(_1) },
-      candidats: (membres - coauteurs).map { personne(_1) },
-      rang: { position: rangs.index(recording.id).to_i + 1, total: rangs.size }
+      coauteurs: coauthors.map { personne(_1) },
+      candidats: (membres - coauthors).map { personne(_1) },
+      rang: { position: ranks.index(recording.id).to_i + 1, total: ranks.size }
     }
   end
 
   # Le formulaire d'une nouvelle page : l'auteur proposé est la personne.
-  def nouvelle_page(chapitre_recording)
+  def nouvelle_page(recording_chapter)
     {
-      chapitre: { id: chapitre_recording.id, titre: chapitre_recording.title, lien: "/app/playbook/chapters/#{chapitre_recording.id}" },
+      chapitre: { id: recording_chapter.id, titre: recording_chapter.title, lien: "/app/playbook/chapters/#{recording_chapter.id}" },
       **reglages_communs,
       auteurs: [ user.id ]
     }
@@ -50,12 +50,12 @@ class PlaybookEdition
 
   def page(recording)
     page = recording.recordable
-    chapitre = recording.parent
+    chapter = recording.parent
     {
       id: recording.id,
       titre: recording.title,
       lien: "/app/playbook/pages/#{recording.id}",
-      chapitre: { id: chapitre.id, titre: chapitre.title, lien: "/app/playbook/chapters/#{chapitre.id}" },
+      chapitre: { id: chapter.id, titre: chapter.title, lien: "/app/playbook/chapters/#{chapter.id}" },
       corps: texte_riche(page.body),
       v1: CHEMINS.edit_playbook_page_path(recording),
       statut: page.status,
@@ -69,12 +69,12 @@ class PlaybookEdition
   # La corbeille du Playbook (admins) : chapitres et pages supprimés, sans
   # limite de temps.
   def corbeille
-    jetes = Playbook.recordings(hub, %w[PlaybookPage PlaybookChapter])
+    discarded = Playbook.recordings(hub, %w[PlaybookPage PlaybookChapter])
                     .where(status: "trashed").includes(:parent).order(trashed_at: :desc, id: :desc)
     {
       intro: t("playbook.corbeille_intro"),
       vide: t("playbook.corbeille_vide"),
-      elements: jetes.map do |r|
+      elements: discarded.map do |r|
         {
           id: r.id,
           titre: r.title,

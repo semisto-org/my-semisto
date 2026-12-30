@@ -47,12 +47,12 @@ class PublicPlanMapTest < ActionDispatch::IntegrationTest
   # ── PUBLIER ──────────────────────────────────────────────────────────────
 
   test "la timeline propose « Publier » sur les versions NOMMÉES seulement" do
-    nommee = version!(kind: "named", title: "V1 — avant plantation")
+    named = version!(kind: "named", title: "V1 — avant plantation")
     auto = version!(kind: "auto", title: "Avant restauration")
 
     get conception_versions_path(design_id: @design.id)
     assert_response :success
-    assert_select "[data-testid=version-publish-#{nommee.id}]"
+    assert_select "[data-testid=version-publish-#{named.id}]"
     assert_select "[data-testid=version-publish-#{auto.id}]", false,
                   "un enregistrement automatique n'est pas un état qu'on publie"
   end
@@ -113,10 +113,10 @@ class PublicPlanMapTest < ActionDispatch::IntegrationTest
 
   test "quelqu'un d'un autre hub ne voit pas le design — 404, jamais 403" do
     version = version!(kind: "named", title: "V1")
-    etranger = users(:two)
-    Membership.find_or_create_by!(user: etranger, hub: hubs(:catalunya)).update!(role: "admin")
+    foreign = users(:two)
+    Membership.find_or_create_by!(user: foreign, hub: hubs(:catalunya)).update!(role: "admin")
     reset!
-    sign_in_as etranger
+    sign_in_as foreign
     post switch_hub_path(hubs(:catalunya))
 
     assert_no_difference -> { PlanPublication.count } do
@@ -307,19 +307,19 @@ class PublicPlanMapTest < ActionDispatch::IntegrationTest
     # ── LA TENTATIVE QUI COMPTE : publier la version d'un AUTRE projet sous
     # un slug qu'on choisit. Le bucket est autorisé, la version ne l'est pas —
     # c'est exactement la forme que prendrait une fuite inter-hubs ici.
-    autre_hub = hubs(:catalunya)
-    autre_design = Project.create!(hub: autre_hub, name: "Chantier voisin", kind: "design",
+    other_hub = hubs(:catalunya)
+    other_design = Project.create!(hub: other_hub, name: "Chantier voisin", kind: "design",
                                    creator: @user, access: "all_access")
-    autre_scene = Recording.compose!(bucket: autre_design, creator: @user,
+    other_scene = Recording.compose!(bucket: other_design, creator: @user,
                                      recordable: Concept.new(width_m: 5, height_m: 5), title: "Concept")
-    autre_version = Recording.compose!(bucket: autre_design, creator: @user, parent: autre_scene,
+    other_version = Recording.compose!(bucket: other_design, creator: @user, parent: other_scene,
                                        recordable: DesignVersion.new(kind: "named", snapshot: { "secret" => "voisin" }, metrics: {}),
                                        title: "V1 voisine")
 
     assert_no_difference -> { PlanPublication.count } do
       post "/api/v1/recordings", headers: auth, as: :json, params: {
         project_id: @design.id, parent_id: @scene.id, type: "PlanPublication",
-        title: "Vol de plan", design_version_id: autre_version.id, slug: "le-plan-du-voisin"
+        title: "Vol de plan", design_version_id: other_version.id, slug: "le-plan-du-voisin"
       }
     end
     assert_response :unprocessable_entity

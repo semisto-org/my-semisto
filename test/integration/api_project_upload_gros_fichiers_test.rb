@@ -30,27 +30,27 @@ class ApiProjectUploadGrosFichiersTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def code = json.dig("error", "code")
 
-  def projet(nom)
+  def projet(name)
     Current.set(user: @autre, hub: @hub) do
-      p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @autre, access: "invite_only")
+      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @autre, access: "invite_only")
       [ @autre, @moi ].each { |m| p.project_memberships.find_or_create_by!(user: m) }
       @coffre = p.install_tool!(kind: "vault", creator: @autre).root_recording
       p
     end
   end
 
-  def fichier(projet, nom)
-    Current.set(user: @autre, hub: projet.hub) do
-      r = Recording.compose!(bucket: projet, creator: @autre, parent: @coffre, recordable: Upload.new, title: nom)
-      r.recordable.file.attach(io: StringIO.new("plan"), filename: nom, content_type: "application/pdf")
+  def fichier(project, name)
+    Current.set(user: @autre, hub: project.hub) do
+      r = Recording.compose!(bucket: project, creator: @autre, parent: @coffre, recordable: Upload.new, title: name)
+      r.recordable.file.attach(io: StringIO.new("plan"), filename: name, content_type: "application/pdf")
       r.recordable.save!
       r
     end
   end
 
-  def reserver(taille, purpose: USAGE, checksum: "abc")
+  def reserver(size, purpose: USAGE, checksum: "abc")
     post "/api/v1/direct_uploads", as: :json, headers: entetes,
-         params: { filename: "chantier.mp4", byte_size: taille, checksum: checksum, content_type: "video/mp4", purpose: purpose }.compact
+         params: { filename: "chantier.mp4", byte_size: size, checksum: checksum, content_type: "video/mp4", purpose: purpose }.compact
   end
 
   # Un blob réellement envoyé (octets d'un PNG), réservé par `ApiDirectUpload.reserve!`.
@@ -92,9 +92,9 @@ class ApiProjectUploadGrosFichiersTest < ActionDispatch::IntegrationTest
   end
 
   test "la session du portail n'a pas cet usage : 422 invalid_purpose" do
-    membre = Member.create!(email: "camille.gros@exemple.org", name: "Camille Gros", locale: "fr", portal_enabled: true)
-    MemberEnrollment.create!(member: membre, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
-    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(membre) }
+    member = Member.create!(email: "camille.gros@exemple.org", name: "Camille Gros", locale: "fr", portal_enabled: true)
+    MemberEnrollment.create!(member: member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
+    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(member) }
     assert cookies[:my_semisto_session].present?
 
     reserver(ApiDirectUpload::MAX_BYTES + 1)
@@ -124,13 +124,13 @@ class ApiProjectUploadGrosFichiersTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
     p = projet("Verger")
     f = fichier(p, "plan.pdf")
-    cours = envoyer(purpose: "training_document")
+    course = envoyer(purpose: "training_document")
 
-    post "#{base(p)}/#{f.id}/replace", params: { signed_id: cours }, headers: ORIGINE, as: :json
+    post "#{base(p)}/#{f.id}/replace", params: { signed_id: course }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", code
 
-    post base(p), params: { vault_id: @coffre.id, signed_ids: [ cours ] }, headers: ORIGINE, as: :json
+    post base(p), params: { vault_id: @coffre.id, signed_ids: [ course ] }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "no_file_added", code
     assert_equal "invalid_signed_id", json["failures"].first["code"]
@@ -141,8 +141,8 @@ class ApiProjectUploadGrosFichiersTest < ActionDispatch::IntegrationTest
     signed = envoyer
     blob = ApiDirectUpload.blob_for!(signed, user: @moi, hub: @hub, purpose: USAGE)
     assert_equal "plan.png", blob.filename.to_s
-    [ nil, "training_document", "expense_receipt" ].each do |autre|
-      error = assert_raises(ApiDirectUpload::Refused) { ApiDirectUpload.blob_for!(signed, user: @moi, hub: @hub, purpose: autre) }
+    [ nil, "training_document", "expense_receipt" ].each do |other|
+      error = assert_raises(ApiDirectUpload::Refused) { ApiDirectUpload.blob_for!(signed, user: @moi, hub: @hub, purpose: other) }
       assert_equal "invalid_signed_id", error.code
     end
   end
@@ -151,10 +151,10 @@ class ApiProjectUploadGrosFichiersTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
     p = projet("Verger")
     f = fichier(p, "plan.pdf")
-    reserve = lambda do |par, hub|
+    reserve = lambda do |by, hub|
       ActiveStorage::Blob.create_and_upload!(
         io: StringIO.new(PNG), filename: "x.png", content_type: "image/png",
-        metadata: { ApiDirectUpload::MARKER => { "user_id" => par.id, "hub_id" => hub.id, "purpose" => USAGE } }
+        metadata: { ApiDirectUpload::MARKER => { "user_id" => by.id, "hub_id" => hub.id, "purpose" => USAGE } }
       ).signed_id
     end
 

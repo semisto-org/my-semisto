@@ -23,20 +23,20 @@ class WrapupStarredFirstTest < ApplicationSystemTestCase
     visit activity_feed_path(vue: "resume")
 
     assert_selector "[data-testid=activity-wrapup]", wait: ATTENTE_SERVEUR
-    pilules = page.all("[data-testid=wrapup-project-pill]").map(&:text)
-    assert_equal "Zonage du verger", pilules.first,
+    pills = page.all("[data-testid=wrapup-project-pill]").map(&:text)
+    assert_equal "Zonage du verger", pills.first,
       "l'étoile passe devant l'alphabet — sinon « Ateliers » ouvrait le résumé"
     screenshot_fullpage("803-resume-projets-etoiles-en-tete")
   end
 
   private
 
-  def creer_projet(nom, titre, starred: false)
-    projet = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user)
-    projet.project_memberships.find_or_create_by!(user: @user) { |m| m.starred = starred }
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    Recording.compose!(bucket: projet, creator: @user, parent: board, recordable: Message.new, title: titre)
+  def creer_projet(name, title, starred: false)
+    project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user)
+    project.project_memberships.find_or_create_by!(user: @user) { |m| m.starred = starred }
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    Recording.compose!(bucket: project, creator: @user, parent: board, recordable: Message.new, title: title)
              .record_event!(actor: @user, action: "created")
-    projet
+    project
   end
 end

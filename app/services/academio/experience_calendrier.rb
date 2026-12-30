@@ -28,8 +28,8 @@ module Academio
 
     # Les années qui portent des dates, plus l'année en cours et la suivante.
     def annees
-      faites = hub.experience_slots.pluck(Arel.sql("DISTINCT EXTRACT(YEAR FROM date)::int"))
-      (faites + [ Date.current.year, Date.current.year + 1, annee ]).uniq.sort
+      done = hub.experience_slots.pluck(Arel.sql("DISTINCT EXTRACT(YEAR FROM date)::int"))
+      (done + [ Date.current.year, Date.current.year + 1, annee ]).uniq.sort
     end
 
     # Ouvrir d'un geste les deuxièmes samedis : seulement pour l'année en cours
@@ -41,11 +41,11 @@ module Academio
     # endroit. Le lieu d'office est les Jardins d'ici, et la date proposée le
     # prochain deuxième samedi libre (test du 2026-10-12).
     def modele
-      derniere = hub.experience_slots.order(:created_at).last
+      last = hub.experience_slots.order(:created_at).last
       hub.experience_slots.new(
-        training_type_id: derniere&.training_type_id || types.first&.id,
-        training_location_id: ExperienceSlot.default_location(hub)&.id || derniere&.training_location_id,
-        start_time: derniere&.start_time || "09:30", end_time: derniere&.end_time || "15:30",
+        training_type_id: last&.training_type_id || types.first&.id,
+        training_location_id: ExperienceSlot.default_location(hub)&.id || last&.training_location_id,
+        start_time: last&.start_time || "09:30", end_time: last&.end_time || "15:30",
         date: prochain_deuxieme_samedi_libre
       )
     end
@@ -58,13 +58,13 @@ module Academio
     end
 
     def prochain_deuxieme_samedi_libre
-      prises = hub.experience_slots.upcoming.pluck(:date).to_set
-      mois = Date.current.beginning_of_month
+      taken = hub.experience_slots.upcoming.pluck(:date).to_set
+      month = Date.current.beginning_of_month
       24.times do
-        date = ExperienceSlot.second_saturday(mois.year, mois.month)
-        return date if ExperienceSlot.openable?(date) && !prises.include?(date)
+        date = ExperienceSlot.second_saturday(month.year, month.month)
+        return date if ExperienceSlot.openable?(date) && !taken.include?(date)
 
-        mois = mois.next_month
+        month = month.next_month
       end
       nil
     end

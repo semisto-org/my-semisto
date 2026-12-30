@@ -41,12 +41,12 @@ module Api
         def find_type = Current.hub.training_types.find(params[:id])
 
         def type_params(type = nil)
-          attributs = params.permit(*TrainingType::EDITABLE_ATTRIBUTES)
-          if attributs[:notes].present?
-            attributs[:notes] = CorpsRicheAvecPieces.resoudre(attributs[:notes].to_s, user: Current.user, hub: Current.hub,
+          attributes = params.permit(*TrainingType::EDITABLE_ATTRIBUTES)
+          if attributes[:notes].present?
+            attributes[:notes] = CorpsRicheAvecPieces.resoudre(attributes[:notes].to_s, user: Current.user, hub: Current.hub,
                                                               existants: CorpsRicheAvecPieces.sgids_de(type&.notes))
           end
-          attributs
+          attributes
         end
 
         def serialize(type)

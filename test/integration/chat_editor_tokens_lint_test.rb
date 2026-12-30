@@ -28,12 +28,12 @@ class ChatEditorTokensLintTest < ActiveSupport::TestCase
   COULEUR_EN_DUR = /#\h{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(/
 
   test "aucune couleur n'est écrite à la main dans la feuille de l'éditeur de chat" do
-    regles = File.read(FEUILLE).gsub(COMMENTAIRE, "")
-    fautives = regles.lines.filter_map { |l| l.strip if l.match?(COULEUR_EN_DUR) }
+    rules = File.read(FEUILLE).gsub(COMMENTAIRE, "")
+    faulty = rules.lines.filter_map { |l| l.strip if l.match?(COULEUR_EN_DUR) }
 
-    assert_empty fautives, <<~MSG
+    assert_empty faulty, <<~MSG
       Couleur en dur dans app/assets/stylesheets/chat_editor.css :
-        #{fautives.join("\n  ")}
+        #{faulty.join("\n  ")}
       Remède : passer par un token (`var(--color-loam-100)`, `var(--color-white)`,
       `var(--shadow-modal)`). Leur filet est `rgb(233,182,15)` sur fond
       `rgb(252,249,231)` — c'est LEUR jaune, il n'entre pas ici.
@@ -43,11 +43,11 @@ class ChatEditorTokensLintTest < ActiveSupport::TestCase
   # Le pendant positif : la feuille DOIT s'appuyer sur les tokens, sinon le test
   # ci-dessus resterait vert sur un fichier vidé de toute couleur.
   test "la feuille habille bien Lexxy avec nos tokens" do
-    regles = File.read(FEUILLE).gsub(COMMENTAIRE, "")
+    rules = File.read(FEUILLE).gsub(COMMENTAIRE, "")
 
-    assert_match(/--lexxy-color-ink:\s*var\(--color-loam-800\)/, regles,
+    assert_match(/--lexxy-color-ink:\s*var\(--color-loam-800\)/, rules,
       "les variables de Lexxy doivent être remappées sur la palette Loam")
-    assert_operator regles.scan(/var\(--color-[a-z]+-?\d*\)/).size, :>=, 15,
+    assert_operator rules.scan(/var\(--color-[a-z]+-?\d*\)/).size, :>=, 15,
       "une feuille sans tokens n'habille rien"
   end
 end

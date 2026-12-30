@@ -20,16 +20,16 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
   def corps = JSON.parse(response.body)
 
   test "un membre non admin : 403 en lecture comme en révocation, le jeton reste actif" do
-    jeton = ApiToken.create!(user: @admin, hub: @hub, name: "outil (essai)")
+    token = ApiToken.create!(user: @admin, hub: @hub, name: "outil (essai)")
     sign_in_as @membre
     post switch_hub_path(@hub)
-    %w[simple nova nova_usage api_tokens].each do |ecran|
-      get "#{BASE}/#{ecran}"
-      assert_response :forbidden, ecran
+    %w[simple nova nova_usage api_tokens].each do |screen|
+      get "#{BASE}/#{screen}"
+      assert_response :forbidden, screen
     end
-    delete "#{BASE}/api_tokens/#{jeton.id}", headers: MEME_ORIGINE
+    delete "#{BASE}/api_tokens/#{token.id}", headers: MEME_ORIGINE
     assert_response :forbidden
-    assert_nil jeton.reload.revoked_at
+    assert_nil token.reload.revoked_at
   end
 
   test "simple : la navigation et l'état des cinq réglages, comme les écrans v1" do
@@ -40,17 +40,17 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
     get "#{BASE}/simple"
     assert_response :success
     s = corps["hub_simple_settings"]
-    entrees = s["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/hub/settings/language", entrees["language"]
-    assert_equal "/app/hub/settings/finances", entrees["finances"]
-    assert_equal "/app/hub/settings/taxes", entrees["taxes"]
-    assert_equal "/app/hub/settings/welcome-screen", entrees["welcome_screen"]
-    assert_equal "/app/hub/settings/google-calendar", entrees["google"]
-    assert_equal "/app/hub/settings/nova", entrees["nova"]
-    assert_equal "/app/hub/settings/api-tokens", entrees["jetons"]
-    assert_equal "/app/school-holidays", entrees["conges"]
+    entries = s["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    assert_equal "/app/hub/settings/language", entries["language"]
+    assert_equal "/app/hub/settings/finances", entries["finances"]
+    assert_equal "/app/hub/settings/taxes", entries["taxes"]
+    assert_equal "/app/hub/settings/welcome-screen", entries["welcome_screen"]
+    assert_equal "/app/hub/settings/google-calendar", entries["google"]
+    assert_equal "/app/hub/settings/nova", entries["nova"]
+    assert_equal "/app/hub/settings/api-tokens", entries["jetons"]
+    assert_equal "/app/school-holidays", entries["conges"]
     # Sans la lentille administratio, la tuile mène à l'écran de hub (voir `HubReglagesVue#url_categories_financieres`).
-    assert_equal "/app/hub/settings/finance-categories", entrees["finance_categories"]
+    assert_equal "/app/hub/settings/finance-categories", entries["finance_categories"]
 
     assert_equal "fr", s["language"]["current"]
     assert_includes s["language"]["choices"].map { |c| c["key"] }, "fr"
@@ -80,12 +80,12 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
 
   test "finances : un taux horaire illisible, nul, négatif ou hors bornes est refusé en 422 nommé, rien n'est écrit" do
     ::Financio::Settings.update!(@hub, "reference_hourly_rate_cents" => 8500)
-    [ "abc", "0", "-50", "1 250" ].each do |saisie|
-      patch "/api/v1/hub_settings/finances", params: { safety_months: "3", reference_hourly_rate_euros: saisie }, headers: MEME_ORIGINE, as: :json
-      assert_response :unprocessable_content, saisie
-      assert_equal "invalid_hourly_rate", corps.dig("error", "code"), saisie
-      assert_match "de 1 € à 1 000 €", corps.dig("error", "messages").first, saisie
-      assert_equal 8500, ::Financio::Settings.reference_hourly_rate_cents(@hub.reload), saisie
+    [ "abc", "0", "-50", "1 250" ].each do |input|
+      patch "/api/v1/hub_settings/finances", params: { safety_months: "3", reference_hourly_rate_euros: input }, headers: MEME_ORIGINE, as: :json
+      assert_response :unprocessable_content, input
+      assert_equal "invalid_hourly_rate", corps.dig("error", "code"), input
+      assert_match "de 1 € à 1 000 €", corps.dig("error", "messages").first, input
+      assert_equal 8500, ::Financio::Settings.reference_hourly_rate_cents(@hub.reload), input
     end
 
     patch "/api/v1/hub_settings/finances", params: { safety_months: "4,5", reference_hourly_rate_euros: "1 000" }, headers: MEME_ORIGINE, as: :json
@@ -99,17 +99,17 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "finances : le seuil de sécurité se donne par demi-mois, dans les bornes ; « abc » est refusé" do
-    [ "abc", "4,3", "0", "30" ].each do |saisie|
-      patch "/api/v1/hub_settings/finances", params: { safety_months: saisie }, headers: MEME_ORIGINE, as: :json
-      assert_response :unprocessable_content, saisie
-      assert_equal "invalid_safety_months", corps.dig("error", "code"), saisie
+    [ "abc", "4,3", "0", "30" ].each do |input|
+      patch "/api/v1/hub_settings/finances", params: { safety_months: input }, headers: MEME_ORIGINE, as: :json
+      assert_response :unprocessable_content, input
+      assert_equal "invalid_safety_months", corps.dig("error", "code"), input
     end
     assert_equal 3.0, ::Financio::Settings.safety_months(@hub.reload)
   end
 
   test "fiscalité : retirer un taux qu'une pièce porte encore est refusé, en le nommant ; la pièce reste modifiable" do
     @hub.update!(vat_rates_text: "0, 6, 21")
-    piece = @hub.expenses.create!(name: "Achat de plants (essai)", amount_excl_vat_euros: "100", vat_rate: "6", status: "paid",
+    record = @hub.expenses.create!(name: "Achat de plants (essai)", amount_excl_vat_euros: "100", vat_rate: "6", status: "paid",
                                   payment_type: "bank_transfer", invoice_date: Date.current, expense_type: "merchandise")
 
     patch "/api/v1/hub_settings/fiscality", params: { vat_rates_text: "0, 21" }, headers: MEME_ORIGINE, as: :json
@@ -117,7 +117,7 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "invalid", corps.dig("error", "code")
     assert_match "le taux 6 % : 1 pièce ou produit du hub le porte encore", corps.dig("error", "messages").join(" ")
     assert_equal %w[0 6 21], @hub.reload.vat_rates
-    assert piece.reload.update(name: "Achat de plants, corrigé (essai)"), piece.errors.full_messages.to_sentence
+    assert record.reload.update(name: "Achat de plants, corrigé (essai)"), record.errors.full_messages.to_sentence
 
     patch "/api/v1/hub_settings/fiscality", params: { vat_rates_text: "0, 6, 12, 21" }, headers: MEME_ORIGINE, as: :json
     assert_response :success, "ajouter un taux reste libre"
@@ -125,13 +125,13 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
 
   test "fiscalité : retirer un taux qu'un produit de la boutique porte encore est refusé" do
     @hub.update!(vat_rates_text: "0, 6, 12, 21")
-    produit = @hub.shop_products.create!(name: "Confiture de sureau (essai)", price_euros: "5", vat_rate: "12")
+    product = @hub.shop_products.create!(name: "Confiture de sureau (essai)", price_euros: "5", vat_rate: "12")
 
     patch "/api/v1/hub_settings/fiscality", params: { vat_rates_text: "0, 6, 21" }, headers: MEME_ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_match "le taux 12 % : 1 pièce ou produit du hub le porte encore", corps.dig("error", "messages").join(" ")
     assert_equal %w[0 6 12 21], @hub.reload.vat_rates
-    assert produit.reload.valid?, produit.errors.full_messages.to_sentence
+    assert product.reload.valid?, product.errors.full_messages.to_sentence
   end
 
   test "fiscalité : une virgule entre deux chiffres (« 5,5 ») est refusée plutôt que lue comme deux taux" do
@@ -171,11 +171,11 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "nova_usage : la consommation du hub courant, ventilée, jamais celle d'un autre hub" do
-    ici = Project.create!(hub: @hub, name: "Forêt comestible d'Yvoir (essai)", kind: "circle", creator: @admin)
-    ailleurs = Project.create!(hub: @autre_hub, name: "Bosc Català (essai)", kind: "circle", creator: @admin)
-    evenement_nova(hub: @hub, project: ici, web_search: 7, task: "drafting")
-    evenement_nova(hub: @hub, project: ici, created_at: 2.days.ago)
-    evenement_nova(hub: @autre_hub, project: ailleurs)
+    here = Project.create!(hub: @hub, name: "Forêt comestible d'Yvoir (essai)", kind: "circle", creator: @admin)
+    elsewhere = Project.create!(hub: @autre_hub, name: "Bosc Català (essai)", kind: "circle", creator: @admin)
+    evenement_nova(hub: @hub, project: here, web_search: 7, task: "drafting")
+    evenement_nova(hub: @hub, project: here, created_at: 2.days.ago)
+    evenement_nova(hub: @autre_hub, project: elsewhere)
 
     get "#{BASE}/nova_usage"
     assert_response :success
@@ -194,9 +194,9 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
 
   test "nova_usage : la plage de dates filtre, s'inverse si besoin et se plafonne" do
     recent = Project.create!(hub: @hub, name: "Chantier récent (essai)", kind: "circle", creator: @admin)
-    vieux = Project.create!(hub: @hub, name: "Vieux chantier (essai)", kind: "circle", creator: @admin)
+    old = Project.create!(hub: @hub, name: "Vieux chantier (essai)", kind: "circle", creator: @admin)
     evenement_nova(hub: @hub, project: recent, created_at: 2.days.ago)
-    evenement_nova(hub: @hub, project: vieux, created_at: 90.days.ago)
+    evenement_nova(hub: @hub, project: old, created_at: 90.days.ago)
 
     get "#{BASE}/nova_usage", params: { start_date: 7.days.ago.to_date.iso8601, end_date: Date.current.iso8601 }
     u = corps["hub_nova_usage"]
@@ -215,47 +215,47 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "api_tokens : ceux du hub seulement, sans secret ; la révocation marche, dans le hub seulement" do
-    jeton = ApiToken.create!(user: @membre, hub: @hub, name: "outil (essai)")
-    ailleurs = ApiToken.create!(user: @membre, hub: @autre_hub, name: "ailleurs (essai)")
+    token = ApiToken.create!(user: @membre, hub: @hub, name: "outil (essai)")
+    elsewhere = ApiToken.create!(user: @membre, hub: @autre_hub, name: "ailleurs (essai)")
 
     get "#{BASE}/api_tokens"
     assert_response :success
     j = corps["hub_api_tokens"]
-    noms = j["tokens"].map { |x| x["name"] }
-    assert_includes noms, "outil (essai)"
-    assert_not_includes noms, "ailleurs (essai)"
-    assert_not_includes response.body, jeton.token_digest
-    ligne = j["tokens"].find { |x| x["id"] == jeton.id }
-    assert_equal @membre.full_name, ligne["owner"]
-    assert_equal "Jamais utilisé", ligne["last_used"]
-    assert_equal false, ligne["revoked"]
+    names = j["tokens"].map { |x| x["name"] }
+    assert_includes names, "outil (essai)"
+    assert_not_includes names, "ailleurs (essai)"
+    assert_not_includes response.body, token.token_digest
+    row = j["tokens"].find { |x| x["id"] == token.id }
+    assert_equal @membre.full_name, row["owner"]
+    assert_equal "Jamais utilisé", row["last_used"]
+    assert_equal false, row["revoked"]
 
-    delete "#{BASE}/api_tokens/#{jeton.id}", headers: MEME_ORIGINE
+    delete "#{BASE}/api_tokens/#{token.id}", headers: MEME_ORIGINE
     assert_response :success
     assert_equal true, corps["token"]["revoked"]
-    assert jeton.reload.revoked_at.present?
+    assert token.reload.revoked_at.present?
 
-    delete "#{BASE}/api_tokens/#{ailleurs.id}", headers: MEME_ORIGINE
+    delete "#{BASE}/api_tokens/#{elsewhere.id}", headers: MEME_ORIGINE
     assert_response :not_found
-    assert_nil ailleurs.reload.revoked_at
+    assert_nil elsewhere.reload.revoked_at
   end
 
   test "api_tokens : dit quand chaque jeton a servi pour la dernière fois, ou qu'il n'a jamais servi" do
-    servi = ApiToken.create!(user: @membre, hub: @hub, name: "Script", scopes: %w[projecto])
-    servi.update_column(:last_used_at, 3.hours.ago)
-    jamais = ApiToken.create!(user: @membre, hub: @hub, name: "Jamais", scopes: %w[projecto])
+    served = ApiToken.create!(user: @membre, hub: @hub, name: "Script", scopes: %w[projecto])
+    served.update_column(:last_used_at, 3.hours.ago)
+    never = ApiToken.create!(user: @membre, hub: @hub, name: "Jamais", scopes: %w[projecto])
 
     get "#{BASE}/api_tokens"
-    lignes = corps["hub_api_tokens"]["tokens"].index_by { |x| x["id"] }
-    assert_match(/Dernière utilisation : il y a environ 3 heures/, lignes[servi.id]["last_used"])
-    assert_equal "Jamais utilisé", lignes[jamais.id]["last_used"]
+    rows = corps["hub_api_tokens"]["tokens"].index_by { |x| x["id"] }
+    assert_match(/Dernière utilisation : il y a environ 3 heures/, rows[served.id]["last_used"])
+    assert_equal "Jamais utilisé", rows[never.id]["last_used"]
   end
 
   test "révoquer : une requête d'une autre origine avec le cookie est refusée" do
-    jeton = ApiToken.create!(user: @membre, hub: @hub, name: "outil (essai)")
-    delete "#{BASE}/api_tokens/#{jeton.id}", headers: { "Origin" => "https://ailleurs.example" }
+    token = ApiToken.create!(user: @membre, hub: @hub, name: "outil (essai)")
+    delete "#{BASE}/api_tokens/#{token.id}", headers: { "Origin" => "https://ailleurs.example" }
     assert_response :forbidden
-    assert_nil jeton.reload.revoked_at
+    assert_nil token.reload.revoked_at
   end
 
   # --- Adminland (v1 `/adminland`, tableau de bord) ----------------------------

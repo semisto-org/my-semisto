@@ -38,12 +38,12 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
 
     post administratio_finance_categories_path, params: { finance_category: { label: "Matériel", kind: "expense" } }
     category = @hub.finance_categories.find_by!(label: "Matériel")
-    piece = expense!("Matériel")
+    record = expense!("Matériel")
 
     patch administratio_finance_category_path(category), params: { finance_category: { label: "Outillage", kind: "expense" } }
     assert_redirected_to administratio_finance_categories_path
     assert_match "1 pièce a suivi", flash[:notice]
-    assert_equal "Outillage", piece.reload.category
+    assert_equal "Outillage", record.reload.category
 
     patch administratio_finance_category_path(category), params: { finance_category: { enabled: false } }
     assert_not category.reload.enabled?
@@ -54,19 +54,19 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
     assert FinanceCategory.exists?(category.id)
     assert_match "pièce", flash[:alert]
 
-    cible = @hub.add_finance_category!(label: "Fournitures", kind: "expense")
-    delete administratio_finance_category_path(category), params: { replace_with: cible.id }
+    target = @hub.add_finance_category!(label: "Fournitures", kind: "expense")
+    delete administratio_finance_category_path(category), params: { replace_with: target.id }
     assert_not FinanceCategory.exists?(category.id)
-    assert_equal "Fournitures", piece.reload.category
+    assert_equal "Fournitures", record.reload.category
   end
 
   test "les libellés hors liste s'ajoutent à la liste ou se rattachent" do
     sign_in_member
-    cible = @hub.add_finance_category!(label: "Fournitures", kind: "expense")
+    target = @hub.add_finance_category!(label: "Fournitures", kind: "expense")
     a = expense!("Petit matos")
     expense!("Graines")
 
-    post merge_administratio_finance_categories_path, params: { from: "Petit matos", into: cible.id }
+    post merge_administratio_finance_categories_path, params: { from: "Petit matos", into: target.id }
     assert_equal "Fournitures", a.reload.category
 
     post administratio_finance_categories_path, params: { finance_category: { label: "Graines", kind: "expense" } }
@@ -109,8 +109,8 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
 
   test "l'API : lister avec l'usage, renommer (les pièces suivent), déplacer, supprimer" do
     category = @hub.add_finance_category!(label: "Matériel", kind: "expense")
-    autre = @hub.add_finance_category!(label: "Fournitures", kind: "expense")
-    piece = expense!("Matériel")
+    other = @hub.add_finance_category!(label: "Fournitures", kind: "expense")
+    record = expense!("Matériel")
     expense!("Hors liste")
 
     get "/api/v1/administratio/categories", headers: @auth
@@ -122,20 +122,20 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
     patch "/api/v1/administratio/categories/#{category.id}", headers: @auth, as: :json, params: { label: "Outillage" }
     assert_response :success
     assert_equal 1, response.parsed_body["moved"]
-    assert_equal "Outillage", piece.reload.category
+    assert_equal "Outillage", record.reload.category
 
-    patch "/api/v1/administratio/categories/#{autre.id}/move", headers: @auth, as: :json, params: { direction: "up" }
+    patch "/api/v1/administratio/categories/#{other.id}/move", headers: @auth, as: :json, params: { direction: "up" }
     assert_equal %w[Fournitures Outillage], @hub.finance_categories.ordered.pluck(:label)
 
     delete "/api/v1/administratio/categories/#{category.id}", headers: @auth
     assert_response :unprocessable_content
 
-    delete "/api/v1/administratio/categories/#{category.id}", headers: @auth, params: { replace_with: autre.id }
+    delete "/api/v1/administratio/categories/#{category.id}", headers: @auth, params: { replace_with: other.id }
     assert_response :success
     assert_equal "deleted", response.parsed_body["result"]
-    assert_equal "Fournitures", piece.reload.category
+    assert_equal "Fournitures", record.reload.category
 
-    post "/api/v1/administratio/categories/merge", headers: @auth, as: :json, params: { from: "Hors liste", into: autre.id }
+    post "/api/v1/administratio/categories/merge", headers: @auth, as: :json, params: { from: "Hors liste", into: other.id }
     assert_equal 1, response.parsed_body["moved"]
   end
 

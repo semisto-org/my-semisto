@@ -27,12 +27,12 @@ class UploadsController < ApplicationController
   # ne le retrouve.
   def update
     recording = visible_recording!("Upload", params[:id])
-    champs = params.require(:upload).permit(:title, :caption, :notes)
+    fields = params.require(:upload).permit(:title, :caption, :notes)
 
     Recording.transaction do
-      titre = champs[:title].to_s.strip
-      recording.update!(title: titre) if titre.present?
-      recording.recordable.update!(caption: champs[:caption], notes: champs[:notes])
+      title = fields[:title].to_s.strip
+      recording.update!(title: title) if title.present?
+      recording.recordable.update!(caption: fields[:caption], notes: fields[:notes])
     end
     recording.record_event!(actor: Current.user, action: "updated")
     redirect_to upload_path(recording), notice: t("flash.uploads.updated")
@@ -60,19 +60,19 @@ class UploadsController < ApplicationController
   # tels quels — il n'y a donc pas deux mécaniques d'upload à tenir.
   def create
     vault = visible_recording!("Vault", params[:vault_id])
-    entrees = fichiers_recus
-    return redirect_to(chemin_retour_coffre(vault), alert: t("flash.uploads.none")) if entrees.empty?
+    entries = fichiers_recus
+    return redirect_to(chemin_retour_coffre(vault), alert: t("flash.uploads.none")) if entries.empty?
 
-    poses, echecs = deposer(vault, entrees)
+    set, failures = deposer(vault, entries)
 
     # L'ÉCHEC D'UN FICHIER N'AVALE PAS LES AUTRES : onze photos passées et une
     # trop lourde, c'est onze photos posées et un message qui nomme la douzième.
     # Le contraire — tout annuler — ferait recommencer un travail déjà fait.
-    if echecs.any?
+    if failures.any?
       redirect_to chemin_retour_coffre(vault),
-                  alert: t("flash.uploads.partial", ok: poses.size, echecs: echecs.join(" · "))
+                  alert: t("flash.uploads.partial", ok: set.size, echecs: failures.join(" · "))
     else
-      redirect_to chemin_retour_coffre(vault), notice: t("flash.uploads.added_count", count: poses.size)
+      redirect_to chemin_retour_coffre(vault), notice: t("flash.uploads.added_count", count: set.size)
     end
   end
 
@@ -87,14 +87,14 @@ class UploadsController < ApplicationController
   # s'arrête au coffre : depuis le dernier fichier d'un dossier, on ne saute pas
   # dans un autre dossier, parce que la flèche promet « la ligne d'à côté ».
   def voisins(upload)
-    dossier = upload.parent
-    return [ nil, nil ] unless dossier&.recordable_type == "Vault"
+    folder = upload.parent
+    return [ nil, nil ] unless folder&.recordable_type == "Vault"
 
-    freres = VaultOrdering.apply(dossier.children.active.where(recordable_type: "Upload")).to_a
-    rang = freres.index { |r| r.id == upload.id }
-    return [ nil, nil ] unless rang
+    siblings = VaultOrdering.apply(folder.children.active.where(recordable_type: "Upload")).to_a
+    rank = siblings.index { |r| r.id == upload.id }
+    return [ nil, nil ] unless rank
 
-    [ (freres[rang - 1] if rang.positive?), freres[rang + 1] ]
+    [ (siblings[rank - 1] if rank.positive?), siblings[rank + 1] ]
   end
 
   # Les fichiers postés, quelle que soit la porte. `Array()` sur un champ unique
@@ -105,24 +105,24 @@ class UploadsController < ApplicationController
     (Array(charge[:files]) + Array(charge[:file]) + Array(charge[:signed_ids])).reject(&:blank?)
   end
 
-  def deposer(vault, entrees)
-    poses = []
-    echecs = []
+  def deposer(vault, entries)
+    set = []
+    failures = []
 
-    entrees.each do |entree|
+    entries.each do |entry|
       # Chaque fichier dans SA transaction : un échec ne laisse pas derrière lui
       # un Upload sans fichier, qui occuperait le coffre en promettant un
       # document qu'on ne pourrait jamais ouvrir.
       Recording.transaction do
         recording = Recording.compose!(
           bucket: vault.bucket, creator: Current.user, parent: vault,
-          recordable: Upload.new(caption: params[:upload][:caption]), title: nom_de(entree)
+          recordable: Upload.new(caption: params[:upload][:caption]), title: nom_de(entry)
         )
-        recording.recordable.file.attach(entree)
+        recording.recordable.file.attach(entry)
         recording.recordable.save!
         recording.reload.update!(title: recording.recordable.file.filename.to_s)
         recording.record_event!(actor: Current.user, action: "created")
-        poses << recording
+        set << recording
       end
     rescue Project::ReadOnlyAccess
       # #1170 (ISC-1072) — CE N'EST PAS L'ÉCHEC D'UN FICHIER, C'EST LE REFUS DU
@@ -133,26 +133,26 @@ class UploadsController < ApplicationController
       # 403 de `ApplicationController`.
       raise
     rescue StandardError => e
-      echecs << t("flash.uploads.failed_one", name: nom_de(entree), reason: raison(e))
+      failures << t("flash.uploads.failed_one", name: nom_de(entry), reason: raison(e))
     end
 
-    [ poses, echecs ]
+    [ set, failures ]
   end
 
   # Le nom AVANT attachement : un fichier posté porte son `original_filename`, un
   # `signed_id` ne porte rien tant qu'on ne l'a pas résolu. Le titre définitif est
   # relu du blob après coup — c'est lui qui fait foi.
-  def nom_de(entree)
-    return entree.original_filename if entree.respond_to?(:original_filename)
+  def nom_de(entry)
+    return entry.original_filename if entry.respond_to?(:original_filename)
 
-    ActiveStorage::Blob.find_signed(entree)&.filename.to_s.presence || t("ui.fichier")
+    ActiveStorage::Blob.find_signed(entry)&.filename.to_s.presence || t("ui.fichier")
   rescue StandardError
     t("ui.fichier")
   end
 
-  def raison(erreur)
-    return erreur.record.errors.full_messages.to_sentence if erreur.respond_to?(:record) && erreur.record
+  def raison(error)
+    return error.record.errors.full_messages.to_sentence if error.respond_to?(:record) && error.record
 
-    erreur.message.truncate(120)
+    error.message.truncate(120)
   end
 end

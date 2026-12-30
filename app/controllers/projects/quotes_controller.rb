@@ -149,7 +149,7 @@ module Projects
       items = @design.recordings.active.where(recordable_type: "PaletteItem")
                      .preload(:recordable).map(&:recordable)
                      .reject(&:discarded?)
-      retenus = items.map { |item| [ item, composed[item.id] || item.quantity.to_i ] }
+      retained = items.map { |item| [ item, composed[item.id] || item.quantity.to_i ] }
                      .select { |_item, qty| qty.positive? }
                      .sort_by { |item, _qty| [ PaletteItem::STRATA.index(item.strata) || 99, item.display_name.to_s ] }
 
@@ -157,10 +157,10 @@ module Projects
       # specimen n'en porte pas. Sans ça le devis sortait à 0 € : 3 specimens sur
       # 611 portaient un prix en production, contre 1 386 lots sur 1 386.
       pricing = QuotePricing.new(hub: @design.hub,
-                                 availability: NurseryAvailability.for(retenus.map(&:first), hub: @design.hub))
+                                 availability: NurseryAvailability.for(retained.map(&:first), hub: @design.hub))
       @pricing_coefficient = pricing.coefficient
 
-      retenus.map do |item, qty|
+      retained.map do |item, qty|
         price = pricing.for(item)
         { description: item.quote_description, quantity: qty,
           # « 200 plant » : l'unité s'accorde à la quantité, comme partout

@@ -76,15 +76,15 @@ class MyTasksController < ApplicationController
   def create
     @quick = QuickTask.new(user: Current.user, hub: current_hub, **quick_params)
     if @quick.save
-      reprise = reprise_de(@quick)
+      resumption = reprise_de(@quick)
       if params[:popup].present?
         # La popup n'a pas de layout, donc pas de toast : elle rend elle-même
         # son compte rendu, lien compris (`my_tasks/_quick_add`).
         flash[:quick_task] = compte_rendu(@quick)
-        return redirect_to my_tasks_popup_path(retour_popup.merge(reprise))
+        return redirect_to my_tasks_popup_path(retour_popup.merge(resumption))
       end
 
-      redirect_to my_tasks_path(reprise), notice: compte_rendu(@quick)["text"]
+      redirect_to my_tasks_path(resumption), notice: compte_rendu(@quick)["text"]
     else
       @onglet = :mine
       charger_mes_taches
@@ -98,8 +98,8 @@ class MyTasksController < ApplicationController
   # (`TaskMove`). Même retour que la flèche ↑ : depuis la popup, son contenu.
   def move
     recording = visible_recordings.find(params[:id])
-    liste = TaskMove.new(user: Current.user, hub: current_hub).move_todo!(recording, params[:destination])
-    revenir_apres_deplacement(t("my_tasks.move.done", place: TaskMove.label_for(liste)), todo_path(recording))
+    list = TaskMove.new(user: Current.user, hub: current_hub).move_todo!(recording, params[:destination])
+    revenir_apres_deplacement(t("my_tasks.move.done", place: TaskMove.label_for(list)), todo_path(recording))
   rescue TaskMove::Refused, Project::ReadOnlyAccess, ArgumentError
     revenir_apres_deplacement(t("my_tasks.move.refused"), nil, refus: true)
   end
@@ -109,8 +109,8 @@ class MyTasksController < ApplicationController
   # Le filtre de la page v1, tel que l'écran React le lit : un texte court, ou rien (jamais un tableau forgé).
   def filtre_emporte = (params[:q].is_a?(String) ? params[:q].strip.first(100).presence : nil)
 
-  def revenir_apres_deplacement(texte, chemin, refus: false)
-    flash[:task_moved] = { "text" => texte, "path" => chemin, "refused" => refus }.compact
+  def revenir_apres_deplacement(text, path, refus: false)
+    flash[:task_moved] = { "text" => text, "path" => path, "refused" => refus }.compact
     return redirect_to my_tasks_popup_path(retour_popup) if params[:popup].present?
 
     redirect_to my_tasks_path(retour_popup.except(:tab))
@@ -123,19 +123,19 @@ class MyTasksController < ApplicationController
   # Ce que l'écran dit après coup — et ce qu'il garde pour la ligne suivante :
   # la même destination, le même projet ou la même réunion.
   def compte_rendu(quick)
-    texte, chemin =
+    text, path =
       case quick.destination
       when "project"
         [ t("my_tasks.quick.done_project", project: quick.project.name), todo_path(quick.result) ]
       when "meeting"
-        entree = quick.meeting
-        cle = quick.result.is_a?(AgendaItem) ? "done_agenda_item" : "done_proposal"
-        [ t("my_tasks.quick.#{cle}", meeting: entree.recording.title,
-            date: l(entree.starts_at.to_date, format: "%-d %b")), schedule_entry_path(entree.recording) ]
+        entry = quick.meeting
+        key = quick.result.is_a?(AgendaItem) ? "done_agenda_item" : "done_proposal"
+        [ t("my_tasks.quick.#{key}", meeting: entry.recording.title,
+            date: l(entry.starts_at.to_date, format: "%-d %b")), schedule_entry_path(entry.recording) ]
       else
         [ t("my_tasks.quick.done_reminder"), nil ]
       end
-    { "text" => texte, "path" => chemin }.compact
+    { "text" => text, "path" => path }.compact
   end
 
   # La ligne suivante part réglée comme celle-ci : même destination, même
@@ -160,8 +160,8 @@ class MyTasksController < ApplicationController
     # arrow ↑ next to a task to move it here. » C'est une liste CHOISIE, pas un
     # tri.
     @up_next = filtrer(UpNextItem.recordings_for(Current.user, current_hub))
-    a_suivre = @up_next.map(&:id).to_set
-    @recordings = recs.reject { |r| a_suivre.include?(r.id) }
+    to_follow = @up_next.map(&:id).to_set
+    @recordings = recs.reject { |r| to_follow.include?(r.id) }
 
     # #784 — GROUPEMENT PROJET → LISTE, celui de Basecamp. Le groupement par
     # échéance (`overdue`/`today`/`upcoming`/`no_date`) disparaît : question de
@@ -170,8 +170,8 @@ class MyTasksController < ApplicationController
     # est plus utile qu'un titre de groupe (on lit la date de CETTE tâche-là).
     @groupes = grouper(@recordings)
     @groupes_a_suivre = grouper(@up_next)
-    rappels = PersonalReminder.for_owner(Current.user, current_hub).preload(:saved_message)
-    @rappels = filtrer_rappels(rappels.open.ordered.to_a)
+    reminders = PersonalReminder.for_owner(Current.user, current_hub).preload(:saved_message)
+    @rappels = filtrer_rappels(reminders.open.ordered.to_a)
     @quick ||= QuickTask.new(user: Current.user, hub: current_hub, **reprise_du_formulaire)
     charger_terminees if params[:completed] == "1"
   end
@@ -188,14 +188,14 @@ class MyTasksController < ApplicationController
 
   def charger_confiees
     @q = params[:q].to_s.strip
-    requete = MyTasksQuery.new(Current.user, current_hub)
-    paires = filtrer_paires(requete.delegated_pairs)
+    query = MyTasksQuery.new(Current.user, current_hub)
+    pairs = filtrer_paires(query.delegated_pairs)
 
     # Groupé par personne : la question qu'on se pose devant cet écran est
     # « qu'est-ce que j'attends d'Untel ? », pas « qu'est-ce qui traîne ».
-    @par_personne = par_personne(paires) { |r| [ r.recordable.due_on ? 0 : 1, r.recordable.due_on || Date.current ] }
-    @total = paires.size
-    charger_confiees_terminees(requete) if params[:completed] == "1"
+    @par_personne = par_personne(pairs) { |r| [ r.recordable.due_on ? 0 : 1, r.recordable.due_on || Date.current ] }
+    @total = pairs.size
+    charger_confiees_terminees(query) if params[:completed] == "1"
   end
 
   # ISC-881 — le dépliant des terminées de « Ce que j'ai confié », le MÊME geste
@@ -206,22 +206,22 @@ class MyTasksController < ApplicationController
   #
   # La plus récemment achevée en tête : c'est la nouvelle du jour, pas la plus
   # ancienne. La définition de « terminé » reste dans `MyTasksQuery`.
-  def charger_confiees_terminees(requete)
-    @confiees_terminees = filtrer_paires(requete.completed_delegated_pairs)
+  def charger_confiees_terminees(query)
+    @confiees_terminees = filtrer_paires(query.completed_delegated_pairs)
     @par_personne_terminees = par_personne(@confiees_terminees) { |r| -(r.recordable.completed_at&.to_i || 0) }
   end
 
   # Le filtre porte AUSSI sur la personne : la question posée à cet écran est
   # « qu'est-ce que j'attends de Louis ? », et son nom est le titre du groupe.
-  def filtrer_paires(paires)
-    return paires if @q.blank?
-    paires.select { |personne, r| correspond?(r) || contient?(personne.display_name) }
+  def filtrer_paires(pairs)
+    return pairs if @q.blank?
+    pairs.select { |person, r| correspond?(r) || contient?(person.display_name) }
   end
 
-  def par_personne(paires, &tri)
-    paires.group_by { |personne, _| personne }
-          .transform_values { |couples| couples.map(&:last).sort_by(&tri) }
-          .sort_by { |personne, _| personne.display_name.to_s }
+  def par_personne(pairs, &sort)
+    pairs.group_by { |person, _| person }
+          .transform_values { |couples| couples.map(&:last).sort_by(&sort) }
+          .sort_by { |person, _| person.display_name.to_s }
   end
 
   # Projet → sous-groupe → tâches. Le sous-groupe nomme l'ENDROIT exact de la
@@ -229,12 +229,12 @@ class MyTasksController < ApplicationController
   # carte. Un titre de projet seul ne dit pas où aller la chercher.
   def grouper(recordings)
     recordings.group_by { |r| r.bucket }
-              .sort_by { |projet, _| projet.name.to_s.downcase }
-              .map do |projet, dedans|
-                sous = dedans.group_by { |r| sous_groupe(r) }
-                             .sort_by { |libelle, _| libelle.to_s.downcase }
-                             .map { |libelle, lignes| [ libelle, lignes.sort_by { |r| [ r.recordable.due_on ? 0 : 1, r.recordable.due_on || Date.current ] } ] }
-                [ projet, sous ]
+              .sort_by { |project, _| project.name.to_s.downcase }
+              .map do |project, inside|
+                under = inside.group_by { |r| sous_groupe(r) }
+                             .sort_by { |label, _| label.to_s.downcase }
+                             .map { |label, rows| [ label, rows.sort_by { |r| [ r.recordable.due_on ? 0 : 1, r.recordable.due_on || Date.current ] } ] }
+                [ project, under ]
               end
   end
 
@@ -255,9 +255,9 @@ class MyTasksController < ApplicationController
     recordings.select { |r| correspond?(r) }
   end
 
-  def filtrer_rappels(rappels)
-    return rappels if @q.blank?
-    rappels.select { |r| contient?(r.title) }
+  def filtrer_rappels(reminders)
+    return reminders if @q.blank?
+    reminders.select { |r| contient?(r.title) }
   end
 
   # Après une création, le formulaire se rouvre réglé comme on l'a laissé.
@@ -271,8 +271,8 @@ class MyTasksController < ApplicationController
   end
 
   # Personne ne tape « clôture » dans un champ de filtre : on tape « cloture ».
-  def contient?(texte)
-    I18n.transliterate(texte.to_s).downcase.include?(I18n.transliterate(@q).downcase)
+  def contient?(text)
+    I18n.transliterate(text.to_s).downcase.include?(I18n.transliterate(@q).downcase)
   end
 
   # La même requête que l'email hebdomadaire — un seul endroit où se trouve la

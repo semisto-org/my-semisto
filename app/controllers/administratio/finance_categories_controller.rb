@@ -67,9 +67,9 @@ class Administratio::FinanceCategoriesController < Administratio::BaseController
   # « Catégorie renommée. 12 pièces suivent ; 3 pièces d'un exercice clôturé
   # gardent l'ancien libellé. »
   def notice_for(outcome, key, **opts)
-    phrases = [ t("administratio.finance_categories.flash.#{key}", **opts) ]
-    phrases << t("administratio.finance_categories.flash.moved", count: outcome.moved) if outcome.moved.positive?
-    phrases << t("administratio.finance_categories.flash.kept", count: outcome.kept) if outcome.kept.positive?
-    phrases.join(" ")
+    sentences = [ t("administratio.finance_categories.flash.#{key}", **opts) ]
+    sentences << t("administratio.finance_categories.flash.moved", count: outcome.moved) if outcome.moved.positive?
+    sentences << t("administratio.finance_categories.flash.kept", count: outcome.kept) if outcome.kept.positive?
+    sentences.join(" ")
   end
 end

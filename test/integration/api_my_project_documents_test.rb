@@ -27,24 +27,24 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
   end
 
-  def projet(nom, membres: [ @moi ], hub: @hub)
+  def projet(name, membres: [ @moi ], hub: @hub)
     Current.set(user: @autre, hub: hub) do
-      p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @autre, access: "invite_only")
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, access: "invite_only")
       ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       @coffre = p.install_tool!(kind: "vault", creator: @autre).root_recording
       p
     end
   end
 
-  def dossier(projet, titre, parent: @coffre)
-    Current.set(user: @autre, hub: projet.hub) do
-      Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Vault.new, title: titre)
+  def dossier(project, title, parent: @coffre)
+    Current.set(user: @autre, hub: project.hub) do
+      Recording.compose!(bucket: project, creator: @autre, parent: parent, recordable: Vault.new, title: title)
     end
   end
 
-  def document(projet, titre, corps: "<p>Le plan de plantation.</p>", parent: @coffre)
-    Current.set(user: @autre, hub: projet.hub) do
-      Document.post!(parent, creator: @autre, title: titre, body: corps, notify: "none")
+  def document(project, title, corps: "<p>Le plan de plantation.</p>", parent: @coffre)
+    Current.set(user: @autre, hub: project.hub) do
+      Document.post!(parent, creator: @autre, title: title, body: corps, notify: "none")
     end
   end
 
@@ -84,19 +84,19 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
 
   test "hors d'un coffre visible, à la corbeille ou dans un dossier à la corbeille : 404" do
     p = projet("Verger")
-    jete = document(p, "Jeté")
-    Current.set(user: @autre, hub: @hub) { jete.trash! }
-    get "#{base(p)}/#{jete.id}"
+    discarded = document(p, "Jeté")
+    Current.set(user: @autre, hub: @hub) { discarded.trash! }
+    get "#{base(p)}/#{discarded.id}"
     assert_response :not_found
 
-    sous = dossier(p, "Archives")
-    cache = document(p, "Caché", parent: sous)
-    Current.set(user: @autre, hub: @hub) { sous.trash! }
+    under = dossier(p, "Archives")
+    cache = document(p, "Caché", parent: under)
+    Current.set(user: @autre, hub: @hub) { under.trash! }
     get "#{base(p)}/#{cache.id}"
     assert_response :not_found
 
-    autre = projet("Ailleurs", membres: [ @moi ])
-    d = document(autre, "Pas d'ici")
+    other = projet("Ailleurs", membres: [ @moi ])
+    d = document(other, "Pas d'ici")
     get "#{base(p)}/#{d.id}"
     assert_response :not_found
   end
@@ -114,8 +114,8 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     get "#{base(p)}/new", params: { vault_id: plans.id }
     assert_equal plans.id, JSON.parse(response.body).dig("document_composer", "vault", "id")
 
-    ailleurs = projet("Ailleurs")
-    get "#{base(p)}/new", params: { vault_id: ailleurs.tools.find_by(kind: "vault").root_recording.id }
+    elsewhere = projet("Ailleurs")
+    get "#{base(p)}/new", params: { vault_id: elsewhere.tools.find_by(kind: "vault").root_recording.id }
     assert_response :not_found
   end
 
@@ -227,8 +227,8 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
   # corps rendu de la page vient du même point unique que le v1 (`active_storage/blobs/_blob`), donc ces
   # sondes gardent d'un coup tous les documents. Elles portent sur les CLASSES et les `href` : le corps passe
   # par le désinfectant d'ActionText, qui retire les `data-*`.
-  def document_avec_piece(p, nom, type, supprimer: false)
-    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture(nom).open, filename: nom, content_type: type)
+  def document_avec_piece(p, name, type, supprimer: false)
+    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture(name).open, filename: name, content_type: type)
     d = document(p, "Carte du bar", corps: %(<div>Voici la carte.</div><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
     blob.service.delete(blob.key) if supprimer
     [ d, blob, Nokogiri::HTML5.fragment(lire(p, d).dig("document", "body_html")) ]
@@ -236,24 +236,24 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
 
   test "un PDF joint est rendu en aperçu dans le corps de la page, et son nom mène au fichier" do
     p = projet("Verger")
-    _d, blob, corps = document_avec_piece(p, "document.pdf", "application/pdf")
+    _d, blob, body = document_avec_piece(p, "document.pdf", "application/pdf")
 
-    assert_equal 1, corps.css("figure.attachment--preview img.attachment__pdf-page").size
-    lien = corps.css("a.attachment__preview-link").first
-    assert lien.present?, "l'aperçu ouvre le PDF"
-    legende = corps.css("figcaption a.attachment__link").first
-    assert legende.present?, "le nom du fichier doit être un lien"
-    assert_equal lien["href"], legende["href"]
-    assert_includes legende["href"], "/rails/active_storage/blobs/"
-    assert_includes legende["href"], blob.filename.to_s
-    assert_includes legende.text, "document.pdf"
+    assert_equal 1, body.css("figure.attachment--preview img.attachment__pdf-page").size
+    link = body.css("a.attachment__preview-link").first
+    assert link.present?, "l'aperçu ouvre le PDF"
+    caption = body.css("figcaption a.attachment__link").first
+    assert caption.present?, "le nom du fichier doit être un lien"
+    assert_equal link["href"], caption["href"]
+    assert_includes caption["href"], "/rails/active_storage/blobs/"
+    assert_includes caption["href"], blob.filename.to_s
+    assert_includes caption.text, "document.pdf"
   end
 
   test "le lien d'une pièce jointe de la page est résolvable" do
     p = projet("Verger")
-    _d, _blob, corps = document_avec_piece(p, "document.pdf", "application/pdf")
+    _d, _blob, body = document_avec_piece(p, "document.pdf", "application/pdf")
 
-    get corps.css("figcaption a.attachment__link").first["href"]
+    get body.css("figcaption a.attachment__link").first["href"]
     assert_response :redirect # ActiveStorage redirige vers le service de stockage
     follow_redirect!
     assert_response :success
@@ -267,39 +267,39 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     assert_equal [ href_image ], image.css("a.attachment__preview-link").map { _1["href"] }
     assert_equal [ href_image ], image.css("figcaption a.attachment__link").map { _1["href"] }
 
-    _d, blob_texte, texte = document_avec_piece(p, "sample.txt", "text/plain")
-    href_texte = rails_blob_path(blob_texte, disposition: :inline, only_path: true)
-    assert_equal 1, texte.css("figure.attachment--file").size
-    assert_equal 0, texte.css("figure.attachment--file img").size
-    assert_equal [ href_texte ], texte.css("figcaption a.attachment__link").map { _1["href"] }
+    _d, blob_text, text = document_avec_piece(p, "sample.txt", "text/plain")
+    href_text = rails_blob_path(blob_text, disposition: :inline, only_path: true)
+    assert_equal 1, text.css("figure.attachment--file").size
+    assert_equal 0, text.css("figure.attachment--file img").size
+    assert_equal [ href_text ], text.css("figcaption a.attachment__link").map { _1["href"] }
   end
 
   test "un blob absent du disque ne casse pas la page : la pièce se dégrade, le texte autour ne bouge pas" do
     p = projet("Verger")
-    _d, _blob, corps = document_avec_piece(p, "document.pdf", "application/pdf", supprimer: true)
+    _d, _blob, body = document_avec_piece(p, "document.pdf", "application/pdf", supprimer: true)
 
-    assert_equal 1, corps.css("figcaption .attachment__unavailable").size
-    assert_equal 0, corps.css("a.attachment__link").size
-    assert_equal 0, corps.css("figure.attachment--preview").size
-    assert_includes corps.text, "Voici la carte."
-    assert_equal "document.pdf", corps.css("figcaption .attachment__name").text.strip
+    assert_equal 1, body.css("figcaption .attachment__unavailable").size
+    assert_equal 0, body.css("a.attachment__link").size
+    assert_equal 0, body.css("figure.attachment--preview").size
+    assert_includes body.text, "Voici la carte."
+    assert_equal "document.pdf", body.css("figcaption .attachment__name").text.strip
   end
 
   test "le filtre des pièces ne se contourne pas : figure Trix, balise en majuscules, url javascript" do
     p = projet("Verger")
     d = document(p, "Le plan")
-    etranger = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
-    sgid = etranger.attachable_sgid
-    contournements = {
+    foreign = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
+    sgid = foreign.attachable_sgid
+    workarounds = {
       "figure data-trix-attachment" => %(<p>a</p><figure data-trix-attachment='{"sgid":"#{sgid}","contentType":"image/png"}'></figure>),
       "balise en majuscules" => %(<p>b</p><ACTION-TEXT-ATTACHMENT sgid="#{sgid}"></ACTION-TEXT-ATTACHMENT>),
       "url javascript" => %(<p>c</p><action-text-attachment url="javascript:alert(1)" content-type="image/png"></action-text-attachment>)
     }
-    contournements.each do |cas, corps|
-      patch "#{base(p)}/#{d.id}", params: { body: corps }, headers: ORIGINE, as: :json
-      assert_response :success, cas
-      assert_equal 0, d.reload.recordable.body.body.attachments.size, "#{cas} : aucune pièce attachée"
-      assert_not_includes d.recordable.body.to_s, "secret.png", cas
+    workarounds.each do |item, body|
+      patch "#{base(p)}/#{d.id}", params: { body: body }, headers: ORIGINE, as: :json
+      assert_response :success, item
+      assert_equal 0, d.reload.recordable.body.body.attachments.size, "#{item} : aucune pièce attachée"
+      assert_not_includes d.recordable.body.to_s, "secret.png", item
     end
   end
 
@@ -320,8 +320,8 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
   end
 
   test "un hub dont je ne suis pas membre : 404 ; sans session : 401" do
-    ailleurs = hubs(:catalunya)
-    p = projet("Secret", hub: ailleurs, membres: [])
+    elsewhere = hubs(:catalunya)
+    p = projet("Secret", hub: elsewhere, membres: [])
     d = document(p, "Confidentiel")
     memberships(:one_catalunya).delete
     get "#{base(p)}/#{d.id}"
@@ -335,8 +335,8 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
 
   # ── La note vocale du corps (v1 `shared/_voice_recorder`) ────────────────────
 
-  def note_vocale(nom = "voice-note.webm", octets: "OggS audio", type: "audio/webm", user: @moi, hub: @hub)
-    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
+  def note_vocale(name = "voice-note.webm", octets: "OggS audio", type: "audio/webm", user: @moi, hub: @hub)
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: name, byte_size: octets.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
     blob.upload(StringIO.new(octets))
     blob.signed_id
@@ -351,15 +351,15 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     assert r.recordable.voice_note.attached?
     assert_not_nil lire(p, r).dig("document", "note_vocale")
 
-    ancienne = r.recordable.voice_note.blob.id
+    former = r.recordable.voice_note.blob.id
     patch "#{base(p)}/#{r.id}", params: { voice_note: note_vocale("autre.webm", octets: "OggS autre") }, headers: ORIGINE, as: :json
     assert_response :success
-    assert_not_equal ancienne, r.recordable.reload.voice_note.blob.id
+    assert_not_equal former, r.recordable.reload.voice_note.blob.id
 
     patch "#{base(p)}/#{r.id}", params: { title: "Parlé encore" }, headers: ORIGINE, as: :json
     assert r.recordable.reload.voice_note.attached?, "sans clé de note, elle ne bouge pas"
 
-    blob_retire = r.recordable.reload.voice_note.blob
+    blob_removed = r.recordable.reload.voice_note.blob
     # Retirer la note se fait dans la transaction de la correction : le blob se purge APRÈS elle
     # (`purge_later`), pas dedans (une transaction annulée ne détruirait pas un fichier).
     assert_enqueued_with(job: ActiveStorage::PurgeJob) do
@@ -367,7 +367,7 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
     assert_not r.recordable.reload.voice_note.attached?
-    assert ActiveStorage::Blob.exists?(blob_retire.id), "le fichier n'est pas détruit dans la transaction : la file s'en charge"
+    assert ActiveStorage::Blob.exists?(blob_removed.id), "le fichier n'est pas détruit dans la transaction : la file s'en charge"
     assert_nil lire(p, r).dig("document", "note_vocale")
   end
 
@@ -398,10 +398,10 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
   test "des octets de PDF annoncés audio/webm et nommés .webm : refusés par le contenu, à la publication comme à la correction, sans rien écrire" do
     p = projet("Verger")
     pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
-    faux = -> { note_vocale("voice-note.webm", octets: pdf, type: "audio/webm") }
+    no = -> { note_vocale("voice-note.webm", octets: pdf, type: "audio/webm") }
 
     assert_no_difference [ -> { Recording.where(recordable_type: "Document").count }, -> { DocumentVersion.count } ] do
-      post base(p), params: { vault_id: @coffre.id, title: "Faux son", body: "<p>x</p>", notify: "none", voice_note: faux.call },
+      post base(p), params: { vault_id: @coffre.id, title: "Faux son", body: "<p>x</p>", notify: "none", voice_note: no.call },
                     headers: ORIGINE, as: :json
     end
     assert_response :unprocessable_content
@@ -412,7 +412,7 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     assert_response :created
     d = Recording.find(JSON.parse(response.body).dig("document", "id"))
     assert_no_difference [ -> { Recording.count }, -> { DocumentVersion.count } ] do
-      patch "#{base(p)}/#{d.id}", params: { body: "<p>Après.</p>", voice_note: faux.call }, headers: ORIGINE, as: :json
+      patch "#{base(p)}/#{d.id}", params: { body: "<p>Après.</p>", voice_note: no.call }, headers: ORIGINE, as: :json
     end
     assert_response :unprocessable_content
     assert_equal "invalid_voice_note", erreur

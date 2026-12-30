@@ -39,7 +39,7 @@ class MonActivite
 
   def as_json(*)
     {
-      jours: @jours.each_with_index.map { |jour, index| jour(jour, suite: @continuation && index.zero?) },
+      jours: @jours.each_with_index.map { |day, index| jour(day, suite: @continuation && index.zero?) },
       suite: @suite && { cursor_at: @suite[:at], cursor_id: @suite[:id], after_day: @suite[:day] }
     }
   end
@@ -60,51 +60,51 @@ class MonActivite
 
   def chemins = (@chemins ||= Chemins.new)
 
-  def jour(jour, suite:)
+  def jour(day, suite:)
     {
-      date: jour[:date].iso8601,
-      aujourdhui: jour[:date] == Date.current,
+      date: day[:date].iso8601,
+      aujourdhui: day[:date] == Date.current,
       # Une journée coupée par la frontière de tranche : ni badge ni silence
       # (ils ont été dits par la tranche précédente), comme `my_activity/_timeline`.
       suite: suite,
-      silence: suite ? 0 : jour[:silence].to_i,
-      entrees: jour[:subjects].map { |groupe| entree(groupe) }
+      silence: suite ? 0 : day[:silence].to_i,
+      entrees: day[:subjects].map { |group| entree(group) }
     }
   end
 
   # Un sujet : un événement seul, plusieurs gestes sur le même élément, ou une
   # fournée (créations consécutives du même type, même projet).
-  def entree(groupe)
-    dernier = groupe.first
-    fournee = groupe.size > 1 && dernier.action.to_s == "created"
-    titre = aides.activity_target_title(dernier)
-    phrase =
-      if fournee
-        "#{I18n.t("activity.actions.created")} #{I18n.t("ui.my_activity_batch", count: groupe.size)}"
-      elsif groupe.size > 1
-        [ aides.activity_group_label(groupe), (titre.present? ? "« #{titre} »" : nil) ].compact.join(" ")
+  def entree(group)
+    last = group.first
+    batch = group.size > 1 && last.action.to_s == "created"
+    title = aides.activity_target_title(last)
+    sentence =
+      if batch
+        "#{I18n.t("activity.actions.created")} #{I18n.t("ui.my_activity_batch", count: group.size)}"
+      elsif group.size > 1
+        [ aides.activity_group_label(group), (title.present? ? "« #{title} »" : nil) ].compact.join(" ")
       else
-        texte(aides.activity_summary(dernier))
+        texte(aides.activity_summary(last))
       end
     {
-      id: "e#{dernier.id}",
-      at: dernier.created_at.iso8601,
-      heure: aides.send(:activity_time_label, dernier.created_at),
-      phrase: phrase,
-      contexte: aides.activity_context_label(dernier).presence,
-      extrait: aides.send(:activity_excerpt, dernier)&.truncate(EXTRAIT_MAX, separator: " "),
+      id: "e#{last.id}",
+      at: last.created_at.iso8601,
+      heure: aides.send(:activity_time_label, last.created_at),
+      phrase: sentence,
+      contexte: aides.activity_context_label(last).presence,
+      extrait: aides.send(:activity_excerpt, last)&.truncate(EXTRAIT_MAX, separator: " "),
       # Une fournée n'a pas de lien d'ensemble : chacun de ses éléments porte le sien.
-      lien: fournee ? nil : lien(dernier),
-      elements: fournee ? elements(groupe) : []
+      lien: batch ? nil : lien(last),
+      elements: batch ? elements(group) : []
     }
   end
 
-  def elements(groupe)
-    groupe.filter_map do |e|
-      titre = aides.activity_target_title(e)
-      next if titre.blank?
+  def elements(group)
+    group.filter_map do |e|
+      title = aides.activity_target_title(e)
+      next if title.blank?
 
-      { id: "e#{e.id}", titre: titre, coche: aides.send(:activity_todo_checked?, e.target) ? true : false, lien: lien(e) }
+      { id: "e#{e.id}", titre: title, coche: aides.send(:activity_todo_checked?, e.target) ? true : false, lien: lien(e) }
     end
   end
 
@@ -112,13 +112,13 @@ class MonActivite
   # chemin même de la frise v1 (`activity_item_path`). Le fil ne parle que du hub de la session,
   # donc ce chemin s'ouvre tel quel, et il couvre ce que la porte /ouvrir ne
   # couvre pas : un élément archivé, une fiche de l'annuaire (Contacto).
-  def lien(evenement)
-    cible = evenement.target
-    app = cible.is_a?(Recording) ? LienV2.app_path(cible) : nil
+  def lien(event)
+    target = event.target
+    app = target.is_a?(Recording) ? LienV2.app_path(target) : nil
     return { app: app } if app
 
-    chemin = chemins.activity_item_path(evenement)
-    chemin ? { v1: chemin } : nil
+    path = chemins.activity_item_path(event)
+    path ? { v1: path } : nil
   end
 
   # `activity_summary` rend un fragment HTML (le titre en italique) : le texte

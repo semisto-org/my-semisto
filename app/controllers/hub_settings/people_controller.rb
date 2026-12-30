@@ -22,18 +22,18 @@ module HubSettings
     # s'agissait.
     def create
       # Le geste vit dans `HubInvitation` (#812) : l'API l'appelle aussi.
-      resultat = HubInvitation.new(hub: current_hub, by: Current.user, role: params[:role], note: params[:note])
+      result = HubInvitation.new(hub: current_hub, by: Current.user, role: params[:role], note: params[:note])
                               .inviter!(invitee_rows)
-      invites, ajoutes = resultat.invites, resultat.ajoutes
+      guests, added = result.invites, result.ajoutes
 
-      touches = invites + ajoutes
-      return redirect_to(hub_settings_people_path, alert: t("flash.people.none_invited")) if touches.empty?
+      keys = guests + added
+      return redirect_to(hub_settings_people_path, alert: t("flash.people.none_invited")) if keys.empty?
 
       # L'étape « et maintenant, dans quels projets ? ». Chez Basecamp elle suit
       # l'invitation immédiatement : quelqu'un ajouté au hub sans projet ouvre une
       # application vide et ne sait pas quoi en faire.
-      redirect_to new_hub_settings_invitation_assignment_path(user_ids: touches.map(&:id)),
-                  notice: t(invites.any? ? "flash.people.invited_count" : "flash.people.added", count: invites.size)
+      redirect_to new_hub_settings_invitation_assignment_path(user_ids: keys.map(&:id)),
+                  notice: t(guests.any? ? "flash.people.invited_count" : "flash.people.added", count: guests.size)
     end
 
     def role
@@ -127,16 +127,16 @@ module HubSettings
     # postent encore, et casser un appelant pour changer un écran serait payer
     # deux fois.
     def invitee_rows
-      brutes = params[:invitees]
-      lignes =
-        case brutes
-        when ActionController::Parameters then brutes.values
-        when Array then brutes
+      raw = params[:invitees]
+      rows =
+        case raw
+        when ActionController::Parameters then raw.values
+        when Array then raw
         end
-      champs = HubInvitation::CHAMPS # #1063 — `name` toléré, cf. `HubInvitation#assign_name`
-      return Array(lignes).map { |l| l.respond_to?(:permit) ? l.permit(*champs) : l } if lignes.present?
+      fields = HubInvitation::CHAMPS # #1063 — `name` toléré, cf. `HubInvitation#assign_name`
+      return Array(rows).map { |l| l.respond_to?(:permit) ? l.permit(*fields) : l } if rows.present?
 
-      [ params.fetch(:user, {}).permit(*champs) ]
+      [ params.fetch(:user, {}).permit(*fields) ]
     end
 
     def role_param

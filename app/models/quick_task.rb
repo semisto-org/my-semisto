@@ -62,13 +62,13 @@ class QuickTask
   # verrait le calendrier du hub entier.
   def meetings
     @meetings ||= begin
-      visibles = Recording.visible_to(user, hub).active.where(recordable_type: "ScheduleEntry")
-      miennes = ScheduleEntryParticipant.where(user_id: user.id).pluck(:schedule_entry_id) +
+      visible = Recording.visible_to(user, hub).active.where(recordable_type: "ScheduleEntry")
+      mine = ScheduleEntryParticipant.where(user_id: user.id).pluck(:schedule_entry_id) +
                 ScheduleEntryOrganizer.where(user_id: user.id).pluck(:schedule_entry_id) +
-                visibles.where(creator_id: user.id).pluck(:recordable_id)
+                visible.where(creator_id: user.id).pluck(:recordable_id)
       ScheduleEntry.not_cancelled.where(meeting_mode: true).where.not(recurrence_role: "series")
                    .where(starts_at: Time.current..MEETING_HORIZON.from_now)
-                   .where(id: visibles.select(:recordable_id)).where(id: miennes.uniq)
+                   .where(id: visible.select(:recordable_id)).where(id: mine.uniq)
                    .preload(recording: :bucket).order(:starts_at, :id).limit(MEETING_LIMIT * 2)
                    .select { |e| organizes?(e) || e.proposable_by?(user) }
                    .first(MEETING_LIMIT)
@@ -118,8 +118,8 @@ class QuickTask
 
   def creer_la_tache
     todoset = project.tools.enabled.find_by(kind: "todoset").root_recording
-    liste = todoset.loose_todolist!(creator: user)
-    TodoComposer.add!(liste, creator: user, attrs: { title: title, due_on: due_on, assignee_ids: [ user.id ] })
+    list = todoset.loose_todolist!(creator: user)
+    TodoComposer.add!(list, creator: user, attrs: { title: title, due_on: due_on, assignee_ids: [ user.id ] })
   end
 
   def poser_le_point

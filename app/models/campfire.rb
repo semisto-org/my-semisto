@@ -87,9 +87,9 @@ class Campfire < ApplicationRecord
     # peut pas mener à un écran que le hub ne propose plus.
     return [] unless Tool.hub_offers?("campfire", hub)
 
-    projets = Project.where(status: statut, hub_id: hub.id, is_template: false)
+    projects = Project.where(status: statut, hub_id: hub.id, is_template: false)
                      .where(id: ProjectMembership.where(user_id: user.id).select(:project_id))
-    Tool.where(kind: "campfire", enabled: true, project_id: projets)
+    Tool.where(kind: "campfire", enabled: true, project_id: projects)
         .joins("INNER JOIN recordings ON recordings.id = tools.root_recording_id " \
                "AND recordings.recordable_type = 'Campfire' AND recordings.status = 'active'")
         .pluck(Arel.sql("recordings.recordable_id"))
@@ -109,14 +109,14 @@ class Campfire < ApplicationRecord
   # clé absente aussi bien que sur un zéro, et une carte sans salon ne doit pas
   # porter d'entrée.
   def self.unread_counts_by_tool_for(user, tools)
-    salons = Array(tools).select do |t|
+    channels = Array(tools).select do |t|
       t.kind == "campfire" && t.root_recording&.recordable_type == "Campfire"
     end
-    return {} if user.nil? || salons.empty?
+    return {} if user.nil? || channels.empty?
 
-    par_salon = unread_line_counts_for(user, salons.map { |t| t.root_recording.recordable_id })
-    salons.each_with_object({}) do |t, acc|
-      n = par_salon[t.root_recording.recordable_id].to_i
+    by_channel = unread_line_counts_for(user, channels.map { |t| t.root_recording.recordable_id })
+    channels.each_with_object({}) do |t, acc|
+      n = by_channel[t.root_recording.recordable_id].to_i
       acc[t.id] = n if n.positive?
     end
   end

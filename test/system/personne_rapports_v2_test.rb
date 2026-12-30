@@ -13,16 +13,16 @@ class PersonneRapportsV2Test < ApplicationSystemTestCase
     Current.set(user: @autre, hub: @hub) do
       @projet = Project.create!(hub: @hub, name: "Verger des Sources, forêt comestible du plateau", kind: "circle", creator: @autre)
       [ @moi, @autre ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-      tableau = @projet.install_tool!(kind: "message_board", creator: @autre).root_recording
+      table = @projet.install_tool!(kind: "message_board", creator: @autre).root_recording
       Event.where(bucket: @projet).delete_all
-      [ [ "Plan de taille des pommiers hautes tiges", 2.hours ], [ "Haie fruitière", 20.days ] ].each do |titre, il_y_a|
-        r = Recording.compose!(bucket: @projet, creator: @autre, parent: tableau, recordable: Message.new(body: "Texte."), title: titre)
+      [ [ "Plan de taille des pommiers hautes tiges", 2.hours ], [ "Haie fruitière", 20.days ] ].each do |title, it_y_a|
+        r = Recording.compose!(bucket: @projet, creator: @autre, parent: table, recordable: Message.new(body: "Texte."), title: title)
         Event.where(target: r).delete_all
-        Event.create!(bucket: @projet, target: r, actor: @autre, action: "created", details: {}).update_columns(created_at: il_y_a.ago)
+        Event.create!(bucket: @projet, target: r, actor: @autre, action: "created", details: {}).update_columns(created_at: it_y_a.ago)
       end
       todoset = @projet.install_tool!(kind: "todoset", creator: @autre).root_recording
-      liste = Recording.compose!(bucket: @projet, creator: @autre, parent: todoset, recordable: Todolist.new, title: "Plantation")
-      @todo = Recording.compose!(bucket: @projet, creator: @autre, parent: liste,
+      list = Recording.compose!(bucket: @projet, creator: @autre, parent: todoset, recordable: Todolist.new, title: "Plantation")
+      @todo = Recording.compose!(bucket: @projet, creator: @autre, parent: list,
                                  recordable: Todo.new(due_on: Date.current - 2), title: "Tailler les groseilliers avant la montée de sève")
       @todo.recordable.assignees << @autre
     end
@@ -35,8 +35,8 @@ class PersonneRapportsV2Test < ApplicationSystemTestCase
   end
 
   # Le setter natif puis « input » : React ne voit pas une valeur posée par Capybara.
-  def ecrire_dans_react(selecteur, texte)
-    page.execute_script(<<~JS, find(selecteur), texte)
+  def ecrire_dans_react(selector, text)
+    page.execute_script(<<~JS, find(selector), text)
       const [champ, valeur] = arguments
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(champ), "value").set
       setter.call(champ, valeur)
@@ -49,9 +49,9 @@ class PersonneRapportsV2Test < ApplicationSystemTestCase
   test "de l'activité de la personne à ses tâches, et retour ; le filtre garde le hub" do
     sign_in_as @moi
     bascule_sur_le_hub!
-    nom = @autre.display_name
+    name = @autre.display_name
     visit "/app/people/#{@autre.id}/activity?hub=#{@hub.id}"
-    assert_selector "h1", text: "Ce que #{nom} a fait récemment", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Ce que #{name} a fait récemment", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=mon-activite-entree]", count: 2
 
     # La période de la v1 : 30 jours par défaut ; sur 7 jours, la haie d'il y a 20 jours sort du fil.
@@ -67,29 +67,29 @@ class PersonneRapportsV2Test < ApplicationSystemTestCase
     assert_current_path(/q=Haie/)
 
     js_click("[data-testid=activite-personne-taches]")
-    assert_selector "h1", text: "Les tâches de #{nom}", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Les tâches de #{name}", wait: ATTENTE_SERVEUR
     within("[data-testid=taches-personne-item]") do
       assert_selector "a[href='/app/projects/#{@projet.id}/todos/#{@todo.id}']", text: "Tailler les groseilliers"
       assert_selector "[data-testid=taches-personne-echeance]", text: "En retard"
     end
 
     js_click("[data-testid=taches-personne-activite]")
-    assert_selector "h1", text: "Ce que #{nom} a fait récemment", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Ce que #{name} a fait récemment", wait: ATTENTE_SERVEUR
   end
 
   test "ni l'activité ni les tâches ne débordent à 1280, 390 et 320 px" do
     sign_in_as @moi
     bascule_sur_le_hub!
-    [ 1280, 390, 320 ].each do |largeur|
-      en_mobile(largeur: largeur, hauteur: 900) do
+    [ 1280, 390, 320 ].each do |width|
+      en_mobile(largeur: width, hauteur: 900) do
         visit "/app/people/#{@autre.id}/activity?hub=#{@hub.id}"
         assert_selector "[data-testid=mon-activite-entree]", count: 2, wait: ATTENTE_SERVEUR
-        assert_not deborde?, "l'activité déborde à #{largeur} px"
-        screenshot_fullpage "personne-activite-#{largeur}"
+        assert_not deborde?, "l'activité déborde à #{width} px"
+        screenshot_fullpage "personne-activite-#{width}"
         visit "/app/people/#{@autre.id}/tasks?hub=#{@hub.id}"
         assert_selector "[data-testid=taches-personne-item]", wait: ATTENTE_SERVEUR
-        assert_not deborde?, "les tâches débordent à #{largeur} px"
-        screenshot_fullpage "personne-taches-#{largeur}"
+        assert_not deborde?, "les tâches débordent à #{width} px"
+        screenshot_fullpage "personne-taches-#{width}"
       end
     end
   end

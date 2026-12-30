@@ -19,22 +19,22 @@ module Api
       end
 
       def create
-        liste_ids = colline.listes.map { |l| l.id.to_s }
-        positions = positions_params.slice(*liste_ids)
+        list_ids = colline.listes.map { |l| l.id.to_s }
+        positions = positions_params.slice(*list_ids)
         HillChartSnapshot.record!(colline.todoset, actor: Current.user, dragged: positions, note: params[:note],
                                                    notify: params[:notify], notify_user_ids: notify_user_ids)
         render json: { hill_chart: colline_neuve.as_json }, status: :created
       end
 
       def track
-        liste = colline.liste!(params[:id])
-        liste.recordable.track_on_hill!(colline.todoset)
+        list = colline.liste!(params[:id])
+        list.recordable.track_on_hill!(colline.todoset)
         render json: { hill_chart: colline_neuve.as_json }
       end
 
       def untrack
-        liste = colline.liste!(params[:id])
-        liste.recordable.untrack_on_hill!
+        list = colline.liste!(params[:id])
+        list.recordable.untrack_on_hill!
         render json: { hill_chart: colline_neuve.as_json }
       end
 

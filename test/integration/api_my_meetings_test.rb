@@ -23,9 +23,9 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     @entry.designate_participants!([ @orga.id, @membre.id ])
   end
 
-  def reunion(titre, quand, **attrs)
-    Recording.compose!(bucket: @project, creator: @orga, parent: @schedule, title: titre,
-                       recordable: ScheduleEntry.new(starts_at: quand.change(hour: 9), ends_at: quand.change(hour: 11), meeting_type: @type, **attrs))
+  def reunion(title, at_time, **attrs)
+    Recording.compose!(bucket: @project, creator: @orga, parent: @schedule, title: title,
+                       recordable: ScheduleEntry.new(starts_at: at_time.change(hour: 9), ends_at: at_time.change(hour: 11), meeting_type: @type, **attrs))
   end
 
   def lire(id = @rec.id)
@@ -78,19 +78,19 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   test "training_location: the project's training location with coordinates, else null; never one of another hub" do
     assert_nil lire["training_location"], "no training location on the project"
 
-    lieu = @hub.training_locations.create!(name: "Verger des Tilleuls", address: "Rue du Verger 12, 5000 Namur")
-    @project.update!(training_location: lieu)
+    venue = @hub.training_locations.create!(name: "Verger des Tilleuls", address: "Rue du Verger 12, 5000 Namur")
+    @project.update!(training_location: venue)
     assert_nil lire["training_location"], "a training location without coordinates draws no map"
 
-    lieu.update!(latitude: "50.466900", longitude: "4.867500")
+    venue.update!(latitude: "50.466900", longitude: "4.867500")
     assert_equal({ "name" => "Verger des Tilleuls", "address" => "Rue du Verger 12, 5000 Namur", "latitude" => 50.4669, "longitude" => 4.8675 }, lire["training_location"])
 
-    lieu.update!(address: "")
+    venue.update!(address: "")
     assert_nil lire.dig("training_location", "address"), "a blank address is null, not an empty line"
 
     # A row from another hub (the model refuses it, an old row could still carry it): it never leaks.
-    ailleurs = hubs(:catalunya).training_locations.create!(name: "Mas des Oliviers", address: "Carrer Major 3", latitude: 41.4, longitude: 2.17)
-    @project.update_column(:training_location_id, ailleurs.id)
+    elsewhere = hubs(:catalunya).training_locations.create!(name: "Mas des Oliviers", address: "Carrer Major 3", latitude: 41.4, longitude: 2.17)
+    @project.update_column(:training_location_id, elsewhere.id)
     assert_nil lire["training_location"]
     refute_includes response.body, "Mas des Oliviers"
     refute_includes response.body, "Carrer Major"
@@ -104,12 +104,12 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     sign_in_as @orga
     post switch_hub_path(@hub)
     # A project member who is not invited stays out of the point-owner picker.
-    collegue = User.create!(email_address: "collegue-odj@exemple.org", password: "secret-123456", first_name: "Cole", last_name: "Gue")
-    @project.project_memberships.create!(user: collegue)
+    colleague = User.create!(email_address: "collegue-odj@exemple.org", password: "secret-123456", first_name: "Cole", last_name: "Gue")
+    @project.project_memberships.create!(user: colleague)
     m = lire
     assert m["can_organize"]
     assert_equal [ @orga.id, @membre.id ].sort, m["owner_options"].map { |o| o["id"] }.sort
-    refute_includes m["owner_options"].map { |o| o["id"] }, collegue.id
+    refute_includes m["owner_options"].map { |o| o["id"] }, colleague.id
 
     Current.set(user: @orga) { @entry.update!(cancelled_at: Time.current) }
     m = lire
@@ -140,13 +140,13 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
   test "a todo born from an action says where it lives and links to its project" do
     Current.set(user: @orga, hub: @hub) do
-      bureau = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "all_access")
-      bureau.project_memberships.create!(user: @orga)
-      todoset = bureau.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
-      liste = Recording.compose!(bucket: bureau, creator: @orga, parent: todoset, recordable: Todolist.new, title: "Suivis")
+      desktop = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "all_access")
+      desktop.project_memberships.create!(user: @orga)
+      todoset = desktop.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
+      list = Recording.compose!(bucket: desktop, creator: @orga, parent: todoset, recordable: Todolist.new, title: "Suivis")
       a = @entry.meeting_actions.create!(body: "Relancer la commune", created_by: @orga)
-      a.promote!(by: @orga, todolist_recording_id: liste.id)
-      @bureau = bureau
+      a.promote!(by: @orga, todolist_recording_id: list.id)
+      @bureau = desktop
     end
     action = lire["actions"].sole
     assert_equal "todo_open", action["state"]
@@ -158,11 +158,11 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
   test "a writer gets their own note to rewrite, the people and where a task can go; a cancelled event offers none" do
     Current.set(user: @orga, hub: @hub) do
-      bureau = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "invite_only")
-      [ @orga, @membre ].each { |u| bureau.project_memberships.create!(user: u) }
-      todoset = bureau.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
-      @liste = Recording.compose!(bucket: bureau, creator: @orga, parent: todoset, recordable: Todolist.new, title: "Suivis")
-      @bureau = bureau
+      desktop = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "invite_only")
+      [ @orga, @membre ].each { |u| desktop.project_memberships.create!(user: u) }
+      todoset = desktop.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
+      @liste = Recording.compose!(bucket: desktop, creator: @orga, parent: todoset, recordable: Todolist.new, title: "Suivis")
+      @bureau = desktop
       @entry.meeting_notes.create!(user: @orga, body: "<div>Les notes de l'orga</div>")
     end
 
@@ -191,12 +191,12 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
   test "an assignee who cannot open the project of the task is named" do
     Current.set(user: @orga, hub: @hub) do
-      bureau = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "invite_only")
-      bureau.project_memberships.create!(user: @orga)
-      todoset = bureau.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
-      liste = Recording.compose!(bucket: bureau, creator: @orga, parent: todoset, recordable: Todolist.new, title: "Suivis")
+      desktop = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "invite_only")
+      desktop.project_memberships.create!(user: @orga)
+      todoset = desktop.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
+      list = Recording.compose!(bucket: desktop, creator: @orga, parent: todoset, recordable: Todolist.new, title: "Suivis")
       a = @entry.meeting_actions.create!(body: "Relancer la commune", created_by: @orga)
-      a.promote!(by: @orga, todolist_recording_id: liste.id)
+      a.promote!(by: @orga, todolist_recording_id: list.id)
       a.assign!([ @membre.id ])
     end
     sign_in_as @orga
@@ -242,11 +242,11 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   test "the working HTML of the minutes and of my note is sanitized before it reaches an editor" do
-    piege = %(<div>Bon<script>alert(1)</script><img src="x" onerror="alert(2)"><a href="javascript:alert(3)">lien</a><strong>gras</strong></div>)
+    trap = %(<div>Bon<script>alert(1)</script><img src="x" onerror="alert(2)"><a href="javascript:alert(3)">lien</a><strong>gras</strong></div>)
     Current.set(user: @orga) do
-      @entry.update!(minutes: piege, meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
+      @entry.update!(minutes: trap, meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
     end
-    Current.set(user: @membre) { @entry.meeting_notes.create!(user: @membre, body: piege) }
+    Current.set(user: @membre) { @entry.meeting_notes.create!(user: @membre, body: trap) }
 
     m = lire
     [ m.dig("minutes_gestures", "source"), m.dig("my_note", "html") ].each do |html|
@@ -273,19 +273,19 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_equal "Réunion terminée, de 09:30 à 11:05", m["ended_times"]
     assert_equal [ [ "Le tableau de bord", true ], [ "Le dossier partagé", false ] ], m["type_links"].map { |l| l.values_at("label", "internal") }
 
-    dernier = m["last_time"]
-    assert_equal "/app/meetings/#{@avant.id}", dernier.dig("previous", "url")
-    assert_equal [ "Le cursus est lancé." ], dernier["summary_paragraphs"]
-    assert dernier["minutes"]
-    assert dernier["can_carry"], "whoever writes in the project carries an open task forward"
-    assert_equal 2, dernier["total"]
-    bilans = dernier["tallies"].index_by { |t| t["owner"] }
-    assert_equal "1 faite sur 1", bilans[@orga.display_name]["count_label"]
-    assert_nil bilans[@orga.display_name]["open_label"]
-    assert_equal "aucune faite sur 1", bilans[@membre.display_name]["count_label"]
-    assert_equal "1 ouverte", bilans[@membre.display_name]["open_label"]
-    assert_equal [ [ "Écrire le protocole d'accueil", "Encore ouverte" ] ], bilans[@membre.display_name]["actions"].map { |a| a.values_at("body", "state_label") }
-    assert_equal [ [ @ouverte.id, @membre.display_name, false ] ], dernier["outstanding"].map { |a| a.values_at("id", "owner", "carried") }
+    last = m["last_time"]
+    assert_equal "/app/meetings/#{@avant.id}", last.dig("previous", "url")
+    assert_equal [ "Le cursus est lancé." ], last["summary_paragraphs"]
+    assert last["minutes"]
+    assert last["can_carry"], "whoever writes in the project carries an open task forward"
+    assert_equal 2, last["total"]
+    summaries = last["tallies"].index_by { |t| t["owner"] }
+    assert_equal "1 faite sur 1", summaries[@orga.display_name]["count_label"]
+    assert_nil summaries[@orga.display_name]["open_label"]
+    assert_equal "aucune faite sur 1", summaries[@membre.display_name]["count_label"]
+    assert_equal "1 ouverte", summaries[@membre.display_name]["open_label"]
+    assert_equal [ [ "Écrire le protocole d'accueil", "Encore ouverte" ] ], summaries[@membre.display_name]["actions"].map { |a| a.values_at("body", "state_label") }
+    assert_equal [ [ @ouverte.id, @membre.display_name, false ] ], last["outstanding"].map { |a| a.values_at("id", "owner", "carried") }
 
     post "/api/v1/recordings/#{@rec.id}/last_time/carry/#{@ouverte.id}", headers: { "Origin" => "http://www.example.com" }, as: :json
     assert_response :created
@@ -317,11 +317,11 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   test "the comment thread with its separators, and the boosts, through the doors every recording has" do
-    origine = { "Origin" => "http://www.example.com" }
+    origin = { "Origin" => "http://www.example.com" }
     Current.set(user: @orga) do
       @entry.update!(meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
     end
-    post "/api/v1/recordings/#{@rec.id}/comments", params: { body: "<div>On reporte <strong>le budget</strong><script>alert(1)</script></div>" }, headers: origine, as: :json
+    post "/api/v1/recordings/#{@rec.id}/comments", params: { body: "<div>On reporte <strong>le budget</strong><script>alert(1)</script></div>" }, headers: origin, as: :json
     assert_response :created
     m = lire
     c = m["comments"].sole
@@ -334,55 +334,55 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_equal [ "Pendant la réunion", "Après la réunion" ], m["thread_separators"].map { |sep| sep["label"] }
     assert_equal @entry.meeting_ended_at.iso8601(3), m["thread_separators"].last["at"]
 
-    post "/api/v1/recordings/#{@rec.id}/boost", params: { content: "🎉" }, headers: origine, as: :json
+    post "/api/v1/recordings/#{@rec.id}/boost", params: { content: "🎉" }, headers: origin, as: :json
     assert_response :created
-    post "/api/v1/recordings/#{@rec.id}/boost", params: { content: "Bravo" }, headers: origine, as: :json
+    post "/api/v1/recordings/#{@rec.id}/boost", params: { content: "Bravo" }, headers: origin, as: :json
     Current.set(user: @orga) { @rec.boost!(booster: @orga, content: "👍") }
     m = lire
     assert m["can_boost"]
     assert_equal [ [ "🎉", true ], [ "Bravo", true ], [ "👍", false ] ], m["boosts"].map { |b| b.values_at("content", "mine") }
 
     bravo = m["boosts"].find { |b| b["content"] == "Bravo" }
-    delete "/api/v1/recordings/#{@rec.id}/boost", params: { boost_id: bravo["id"] }, headers: origine, as: :json
+    delete "/api/v1/recordings/#{@rec.id}/boost", params: { boost_id: bravo["id"] }, headers: origin, as: :json
     assert_response :no_content
     assert_equal [ "🎉", "👍" ], lire["boosts"].map { |b| b["content"] }, "boost_id removes that boost of mine"
 
-    orga_boost = lire["boosts"].find { |b| b["content"] == "👍" }
-    delete "/api/v1/recordings/#{@rec.id}/boost", params: { boost_id: orga_boost["id"] }, headers: origine, as: :json
+    boost_organization = lire["boosts"].find { |b| b["content"] == "👍" }
+    delete "/api/v1/recordings/#{@rec.id}/boost", params: { boost_id: boost_organization["id"] }, headers: origin, as: :json
     assert_response :not_found, "someone else's boost is not mine to remove"
   end
 
   test "each comment carries what its ••• menu reads, and the subscribers block sits under the thread" do
-    origine = { "Origin" => "http://www.example.com" }
-    dehors = User.create!(email_address: "dehors@exemple.org", password: "secret-123456", first_name: "Paul", last_name: "Dehors")
-    @hub.memberships.create!(user: dehors, role: "member")
+    origin = { "Origin" => "http://www.example.com" }
+    outside = User.create!(email_address: "dehors@exemple.org", password: "secret-123456", first_name: "Paul", last_name: "Dehors")
+    @hub.memberships.create!(user: outside, role: "member")
     nova = User.create!(email_address: "nova-reunion@exemple.org", full_name: "Nova", kind: "ai", password: SecureRandom.hex(16))
     @hub.memberships.create!(user: nova, role: "member")
     @project.project_memberships.create!(user: nova)
     Current.set(user: @orga) { @rec.comment!(creator: @orga, body: "<div>Ordre du jour envoyé.</div>") }
-    post "/api/v1/recordings/#{@rec.id}/comments", params: { body: "<div>Merci</div>" }, headers: origine, as: :json
+    post "/api/v1/recordings/#{@rec.id}/comments", params: { body: "<div>Merci</div>" }, headers: origin, as: :json
     assert_response :created
 
     m = lire
-    du_orga, le_mien = m["comments"]
-    assert_not du_orga["can_edit"], "on ne corrige que son commentaire"
-    assert_not du_orga["can_trash"]
-    assert le_mien["can_edit"]
-    assert le_mien["can_trash"]
-    assert le_mien["can_boost"]
-    assert_not le_mien["bookmarked"]
-    assert_includes le_mien["notified"], @orga.display_name
-    assert_not_includes le_mien["notified"], @membre.display_name, "l'auteur n'est jamais compté parmi les prévenus"
+    organization, mine = m["comments"]
+    assert_not organization["can_edit"], "on ne corrige que son commentaire"
+    assert_not organization["can_trash"]
+    assert mine["can_edit"]
+    assert mine["can_trash"]
+    assert mine["can_boost"]
+    assert_not mine["bookmarked"]
+    assert_includes mine["notified"], @orga.display_name
+    assert_not_includes mine["notified"], @membre.display_name, "l'auteur n'est jamais compté parmi les prévenus"
 
-    post "/api/v1/recordings/#{du_orga["id"]}/bookmark", headers: origine, as: :json
-    post "/api/v1/recordings/#{du_orga["id"]}/boost", params: { content: "👏" }, headers: origine, as: :json
-    patch "/api/v1/recordings/#{du_orga["id"]}", params: { body: "<div>Réécrit</div>" }, headers: origine, as: :json
+    post "/api/v1/recordings/#{organization["id"]}/bookmark", headers: origin, as: :json
+    post "/api/v1/recordings/#{organization["id"]}/boost", params: { content: "👏" }, headers: origin, as: :json
+    patch "/api/v1/recordings/#{organization["id"]}", params: { body: "<div>Réécrit</div>" }, headers: origin, as: :json
     assert_response :forbidden
-    du_orga = lire["comments"].first
-    assert du_orga["bookmarked"]
-    assert_equal [ [ "👏", true ] ], du_orga["boosts"].map { |b| b.values_at("content", "mine") }
+    organization = lire["comments"].first
+    assert organization["bookmarked"]
+    assert_equal [ [ "👏", true ] ], organization["boosts"].map { |b| b.values_at("content", "mine") }
 
-    patch "/api/v1/recordings/#{le_mien["id"]}", params: { body: "<div>Merci beaucoup</div>" }, headers: origine, as: :json
+    patch "/api/v1/recordings/#{mine["id"]}", params: { body: "<div>Merci beaucoup</div>" }, headers: origin, as: :json
     assert_response :success
     assert_includes lire["comments"].last["body_html"], "Merci beaucoup"
 
@@ -398,21 +398,21 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_equal @project.mentionable_users.reject(&:ai?).map(&:id).sort, ids.sort, "la pièce fermée : qui peut voir la réunion"
     assert_not_includes ids, nova.id, "Nova ne lit aucune notification"
     assert_includes ids, @orga.id
-    assert_not_includes ids, dehors.id, "invite_only : personne du dehors"
+    assert_not_includes ids, outside.id, "invite_only : personne du dehors"
     assert sub["candidates"].find { |c| c["id"] == @orga.id }["locked"]
     assert sub["candidates"].find { |c| c["id"] == @membre.id }["locked"]
 
-    post "/api/v1/recordings/#{@rec.id}/subscription", params: { user_id: dehors.id }, headers: origine, as: :json
+    post "/api/v1/recordings/#{@rec.id}/subscription", params: { user_id: outside.id }, headers: origin, as: :json
     assert_response :forbidden
     assert_equal "not_subscribable", JSON.parse(response.body).dig("error", "code")
-    assert_not @rec.subscribed?(dehors)
+    assert_not @rec.subscribed?(outside)
 
-    delete "/api/v1/recordings/#{@rec.id}/subscription", params: { user_id: @orga.id }, headers: origine, as: :json
+    delete "/api/v1/recordings/#{@rec.id}/subscription", params: { user_id: @orga.id }, headers: origin, as: :json
     assert_response :forbidden
     assert_equal "always_notified", JSON.parse(response.body).dig("error", "code")
     assert lire["subscription"]["candidates"].find { |c| c["id"] == @orga.id }["subscribed"]
 
-    delete "/api/v1/recordings/#{@rec.id}/subscription", headers: origine, as: :json
+    delete "/api/v1/recordings/#{@rec.id}/subscription", headers: origin, as: :json
     assert_response :forbidden
     assert_equal "always_notified", JSON.parse(response.body).dig("error", "code")
     assert lire["subscription"]["subscribed"], "a participant stays notified"
@@ -429,40 +429,40 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   test "the agenda proposals: who proposes, who decides, where a postponement lands" do
-    origine = { "Origin" => "http://www.example.com" }
-    prochaine = reunion("Réunion d'équipe : décembre", 5.days.from_now)
-    suivante = reunion("Réunion d'équipe : janvier", 30.days.from_now)
-    [ prochaine, suivante ].each do |r|
+    origin = { "Origin" => "http://www.example.com" }
+    following = reunion("Réunion d'équipe : décembre", 5.days.from_now)
+    the_following = reunion("Réunion d'équipe : janvier", 30.days.from_now)
+    [ following, the_following ].each do |r|
       r.recordable.designate_organizers!([ @orga.id ])
       r.recordable.designate_participants!([ @orga.id, @membre.id ])
     end
 
-    m = lire(prochaine.id)["proposals"]
+    m = lire(following.id)["proposals"]
     assert m["can_propose"], "a participant proposes"
     assert_not m["can_decide"]
     assert_nil m["closed_notice"]
     assert_equal [], m["items"]
 
-    post "/api/v1/recordings/#{prochaine.id}/agenda_proposals", params: { title: "Le local à vélos", description: "Deux lignes." }, headers: origine, as: :json
+    post "/api/v1/recordings/#{following.id}/agenda_proposals", params: { title: "Le local à vélos", description: "Deux lignes." }, headers: origin, as: :json
     assert_response :created
-    item = lire(prochaine.id).dig("proposals", "items").sole
+    item = lire(following.id).dig("proposals", "items").sole
     assert_equal [ "Le local à vélos", "Deux lignes.", @membre.display_name, true ], item.values_at("title", "description", "author", "mine")
 
     sign_in_as @orga
     post switch_hub_path(@hub)
-    m = lire(prochaine.id)["proposals"]
+    m = lire(following.id)["proposals"]
     assert m["can_decide"]
     assert m["can_accept"]
     assert_not m.dig("items", 0, "mine")
     assert_match(/« Réunion d'équipe : janvier »/, m["postpone_to"])
     assert_nil m["postpone_unavailable"]
 
-    post "/api/v1/recordings/#{prochaine.id}/agenda_proposals/#{item["id"]}/postpone", headers: origine, as: :json
+    post "/api/v1/recordings/#{following.id}/agenda_proposals/#{item["id"]}/postpone", headers: origin, as: :json
     assert_response :success
-    assert_equal [], lire(prochaine.id).dig("proposals", "items")
-    reportee = lire(suivante.id).dig("proposals", "items").sole
-    assert_match(/\Areporté du /, reportee["postponed_from"])
-    m = lire(suivante.id)["proposals"]
+    assert_equal [], lire(following.id).dig("proposals", "items")
+    postponed = lire(the_following.id).dig("proposals", "items").sole
+    assert_match(/\Areporté du /, postponed["postponed_from"])
+    m = lire(the_following.id)["proposals"]
     assert_nil m["postpone_to"]
     assert_equal "Aucune prochaine réunion « Réunion d'équipe » n'est planifiée : planifie-la d'abord pour y reporter ce point.", m["postpone_unavailable"]
 
@@ -489,16 +489,16 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   test "the Google Meet offer: to anyone who sees the event, only while it has no link and is neither cancelled nor ended" do
-    a_venir = reunion("Réunion d'équipe : décembre", 3.days.from_now, location: "Salle du verger")
-    assert_equal({ "available" => GoogleMeet::Config.available? }, lire(a_venir.id)["meeting_link_offer"],
+    upcoming = reunion("Réunion d'équipe : décembre", 3.days.from_now, location: "Salle du verger")
+    assert_equal({ "available" => GoogleMeet::Config.available? }, lire(upcoming.id)["meeting_link_offer"],
                  "a participant who is not an organizer is offered the button")
 
-    a_venir.recordable.update!(location: "Salle du verger · https://meet.google.com/abc-defg-hij")
-    assert_nil lire(a_venir.id)["meeting_link_offer"], "never a second link from the page"
+    upcoming.recordable.update!(location: "Salle du verger · https://meet.google.com/abc-defg-hij")
+    assert_nil lire(upcoming.id)["meeting_link_offer"], "never a second link from the page"
 
-    a_venir.recordable.update!(location: "Salle du verger")
-    Current.set(user: @orga) { a_venir.recordable.cancel!(@orga) }
-    assert_nil lire(a_venir.id)["meeting_link_offer"], "a cancelled event offers no room"
+    upcoming.recordable.update!(location: "Salle du verger")
+    Current.set(user: @orga) { upcoming.recordable.cancel!(@orga) }
+    assert_nil lire(upcoming.id)["meeting_link_offer"], "a cancelled event offers no room"
 
     @entry.update!(location: "Salle du verger", meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
     assert_nil lire["meeting_link_offer"], "nor does a meeting that has ended"
@@ -511,52 +511,52 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     @entry.update!(minutes: "<div>Décisions : on garde l'enveloppe.</div>")
     assert_equal({ "link" => nil }, lire.dig("minutes_gestures", "public_link"))
 
-    origine = { "Origin" => "http://www.example.com" }
-    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origine, as: :json
+    origin = { "Origin" => "http://www.example.com" }
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origin, as: :json
     assert_response :created
-    lien = lire.dig("minutes_gestures", "public_link", "link")
-    assert_equal true, lien["active"]
-    assert_equal "/public/#{@rec.reload.public_link.token}", lien["path"]
+    link = lire.dig("minutes_gestures", "public_link", "link")
+    assert_equal true, link["active"]
+    assert_equal "/public/#{@rec.reload.public_link.token}", link["path"]
 
-    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: false }, headers: origine, as: :json
+    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: false }, headers: origin, as: :json
     assert_response :success
     assert_equal false, lire.dig("minutes_gestures", "public_link", "link", "active")
   end
 
   test "the public link API refuses what the screen does not offer: a read-only reader, an event without minutes" do
-    origine = { "Origin" => "http://www.example.com" }
+    origin = { "Origin" => "http://www.example.com" }
     @entry.update!(meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
-    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origine, as: :json
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origin, as: :json
     assert_response :unprocessable_content
     assert_equal "not_shareable", JSON.parse(response.body).dig("error", "code")
 
     @entry.update!(minutes: "<div>Décisions.</div>")
     @project.project_memberships.find_by!(user: @membre).destroy!
-    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origine, as: :json
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origin, as: :json
     assert_response :not_found, "a reader who no longer writes in the project does not reach it"
     assert_nil @rec.reload.public_link
   end
 
   test "re-activating a public link checks again that there is something to show (422 not_shareable)" do
-    origine = { "Origin" => "http://www.example.com" }
+    origin = { "Origin" => "http://www.example.com" }
     @entry.update!(minutes: "<div>Décisions.</div>", meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
-    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origine, as: :json
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origin, as: :json
     assert_response :created
-    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: false }, headers: origine, as: :json
+    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: false }, headers: origin, as: :json
     assert_response :success
 
     @entry.reload.update!(minutes: "")
-    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: true }, headers: origine, as: :json
+    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: true }, headers: origin, as: :json
     assert_response :unprocessable_content
     assert_equal "not_shareable", JSON.parse(response.body).dig("error", "code")
     assert_not @rec.reload.public_link.active
   end
 
   test "during an impersonation, a public link is neither created nor re-activated (403 impersonation_refused)" do
-    origine = { "Origin" => "http://www.example.com" }
+    origin = { "Origin" => "http://www.example.com" }
     @entry.update!(minutes: "<div>Décisions.</div>", meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
-    lien = PublicLink.publish!(@rec, creator: @membre, include_comments: false)
-    lien.deactivate!
+    link = PublicLink.publish!(@rec, creator: @membre, include_comments: false)
+    link.deactivate!
 
     @orga.update!(superadmin: true)
     sign_in_as @orga
@@ -564,15 +564,15 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     post network_impersonations_path, params: { user_id: @membre.id, hub_id: @hub.id }
     assert_equal @membre, ImpersonationSession.order(:id).last.target_user
 
-    lien.destroy!
-    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origine, as: :json
+    link.destroy!
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origin, as: :json
     assert_response :forbidden
     assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
     assert_equal I18n.t("public_links.impersonation_refused"), JSON.parse(response.body).dig("error", "message")
     assert_nil @rec.reload.public_link
 
     PublicLink.publish!(@rec, creator: @membre, include_comments: false).deactivate!
-    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: true }, headers: origine, as: :json
+    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: true }, headers: origin, as: :json
     assert_response :forbidden
     assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
     assert_not @rec.reload.public_link.active
@@ -580,18 +580,18 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
   test "« N en ligne »: read from Google only inside the window of a meeting with a Google Meet link" do
     meet = "https://meet.google.com/abc-defg-hij"
-    en_cours = reunion("Réunion d'équipe : décembre", Time.current, location: "Salle · #{meet}")
-    en_cours.recordable.update!(starts_at: 10.minutes.ago, ends_at: 50.minutes.from_now)
+    in_progress = reunion("Réunion d'équipe : décembre", Time.current, location: "Salle · #{meet}")
+    in_progress.recordable.update!(starts_at: 10.minutes.ago, ends_at: 50.minutes.from_now)
     stub_singleton(GoogleMeet::Config, :available?, -> { true }) do
       stub_singleton(GoogleMeet, :presents, ->(url) { url == meet ? 3 : nil }) do
-        assert_equal true, lire(en_cours.id)["meet_presence"]
-        get "/api/v1/my/meetings/#{en_cours.id}/meet_presence"
+        assert_equal true, lire(in_progress.id)["meet_presence"]
+        get "/api/v1/my/meetings/#{in_progress.id}/meet_presence"
         assert_response :success
         assert_equal({ "count" => 3 }, JSON.parse(response.body)["meet_presence"])
 
-        plus_tard = reunion("Réunion d'équipe : janvier", 20.days.from_now, location: "Salle · #{meet}")
-        assert_equal false, lire(plus_tard.id)["meet_presence"]
-        get "/api/v1/my/meetings/#{plus_tard.id}/meet_presence"
+        later = reunion("Réunion d'équipe : janvier", 20.days.from_now, location: "Salle · #{meet}")
+        assert_equal false, lire(later.id)["meet_presence"]
+        get "/api/v1/my/meetings/#{later.id}/meet_presence"
         assert_equal({ "count" => nil }, JSON.parse(response.body)["meet_presence"], "no reading at Google outside the window")
       end
     end
@@ -615,9 +615,9 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     m = lire
     assert_equal({ "id" => page.id, "title" => page.title, "url" => "/app/projects/#{@project.id}/documents/document/#{page.id}", "excerpt" => nil }, m.dig("event", "page"))
     Current.set(user: @orga) { page.recordable.update!(body: "<div>#{"Programme du chantier participatif. " * 8}</div>") }
-    extrait = lire.dig("event", "page", "excerpt")
-    assert_equal 140, extrait.length
-    assert extrait.start_with?("Programme du chantier participatif.")
+    excerpt = lire.dig("event", "page", "excerpt")
+    assert_equal 140, excerpt.length
+    assert excerpt.start_with?("Programme du chantier participatif.")
     refute m.dig("event", "can_create_page")
     # Fixture event is 2 days ago → enabled but closed: strip still present.
     r = m.dig("event", "registrations")
@@ -639,18 +639,18 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     form.update!(enabled: true)
 
     # Un projet sur invitation où @membre n'est pas : il le LIT (ISC-1071), sans y écrire.
-    ferme, evenement = Current.set(user: @orga, hub: @hub) do
-      projet = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "invite_only")
-      projet.project_memberships.create!(user: @orga)
-      agenda = projet.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-      ev = Recording.compose!(bucket: projet, creator: @orga, parent: agenda, title: "Portes ouvertes",
+    closed, event = Current.set(user: @orga, hub: @hub) do
+      project = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "invite_only")
+      project.project_memberships.create!(user: @orga)
+      agenda = project.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+      ev = Recording.compose!(bucket: project, creator: @orga, parent: agenda, title: "Portes ouvertes",
                               recordable: ScheduleEntry.new(starts_at: 3.days.from_now.change(hour: 9)))
       ev.recordable.create_registration_form!(enabled: true)
-      [ projet, ev ]
+      [ project, ev ]
     end
-    refute ferme.writable_by?(@membre)
-    assert Recording.openable_by(@membre, @hub).exists?(evenement.id)
-    e = lire(evenement.id)["event"]
+    refute closed.writable_by?(@membre)
+    assert Recording.openable_by(@membre, @hub).exists?(event.id)
+    e = lire(event.id)["event"]
     assert_nil e["registrations"], "a reader sees no registrations"
     refute e["can_create_page"]
     refute e["can_cancel"], "a reader does not cancel"
@@ -687,12 +687,12 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
       point = @entry.agenda_items.create!(title: "Budget", position: 0)
       pause = @entry.agenda_items.create!(kind: "pause", duration_minutes: 10, position: 1)
       AgendaNote.write!(agenda_item: point, user: @orga, html: "<div>À garder</div>")
-      bureau = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "all_access")
-      bureau.project_memberships.create!(user: @orga)
-      todoset = bureau.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
-      liste = Recording.compose!(bucket: bureau, creator: @orga, parent: todoset, recordable: Todolist.new, title: "Suivis")
+      desktop = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "all_access")
+      desktop.project_memberships.create!(user: @orga)
+      todoset = desktop.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
+      list = Recording.compose!(bucket: desktop, creator: @orga, parent: todoset, recordable: Todolist.new, title: "Suivis")
       a = @entry.meeting_actions.create!(body: "Relancer la commune", created_by: @orga)
-      a.promote!(by: @orga, todolist_recording_id: liste.id)
+      a.promote!(by: @orga, todolist_recording_id: list.id)
       a.write_todo_description!("<div>Appeler <strong>lundi</strong></div>")
       a.add_todo_subtask!("Trouver le numéro", by: @orga)
     end
@@ -709,18 +709,18 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_equal false, a.dig("detail", "subtasks").first["completed"]
 
     @entry.update_columns(meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 1.hour)
-    ne = lire["next_edition"]
-    assert_equal [ @hub.id, @project.id ], [ ne["hub_id"], ne["project_id"] ]
-    assert_nil ne["known"], "no later edition: the button is offered"
-    assert_includes ne["hint"], "Réunion d'équipe"
+    no = lire["next_edition"]
+    assert_equal [ @hub.id, @project.id ], [ no["hub_id"], no["project_id"] ]
+    assert_nil no["known"], "no later edition: the button is offered"
+    assert_includes no["hint"], "Réunion d'équipe"
   end
 
   test "next edition: an existing later edition is named instead of offering a duplicate, and nothing outside meeting mode" do
     @entry.update_columns(meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 1.hour)
-    suivante = reunion("Réunion d'équipe : décembre", 9.days.from_now)
-    ne = lire["next_edition"]
-    assert_equal "/app/meetings/#{suivante.id}", ne.dig("known", "url")
-    assert_equal I18n.l(suivante.recordable.starts_at.to_date, format: :long_with_weekday), ne.dig("known", "date_label")
+    following = reunion("Réunion d'équipe : décembre", 9.days.from_now)
+    no = lire["next_edition"]
+    assert_equal "/app/meetings/#{following.id}", no.dig("known", "url")
+    assert_equal I18n.l(following.recordable.starts_at.to_date, format: :long_with_weekday), no.dig("known", "date_label")
 
     @entry.update_columns(meeting_mode: false)
     assert_nil lire["next_edition"], "the v1 block is for meeting mode only"
@@ -730,19 +730,19 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
   test "clock: a running meeting gives its start and planned duration, its current point gives since when" do
     Current.set(user: @orga) do
-      premier = @entry.agenda_items.create!(title: "Budget", duration_minutes: 25, position: 0)
+      first = @entry.agenda_items.create!(title: "Budget", duration_minutes: 25, position: 0)
       @entry.agenda_items.create!(title: "Verger", duration_minutes: 30, position: 1)
       @entry.update_columns(meeting_started_at: 42.minutes.ago, meeting_ended_at: nil)
-      @entry.move_to_agenda_item!(premier, @orga)
+      @entry.move_to_agenda_item!(first, @orga)
     end
     m = lire
     assert_equal "running", m["status"]
     assert_equal 120, m["planned_minutes"]
     assert_in_delta 42.minutes.ago.to_f, Time.zone.parse(m["started_at"]).to_f, 5
-    courant, autre = m["agenda"]
-    assert_equal "current", courant["state"]
-    assert courant["current_since"].present?
-    assert_nil autre["current_since"]
+    current, other = m["agenda"]
+    assert_equal "current", current["state"]
+    assert current["current_since"].present?
+    assert_nil other["current_since"]
   end
 
   test "clock: nothing outside a running meeting" do
@@ -772,10 +772,10 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
   test "group timesheet: the organizers of an ended meeting, prefilled like the v1 modal" do
     @project.update!(time_tracking_enabled: true)
-    propre = lire["group_timesheet"]
-    assert_equal "self", propre["scope"], "a participant who does not organize logs their own line only"
-    assert_equal [ @membre.id ], propre["people"].map { |p| p["id"] }
-    assert_equal true, propre["people"].first["checked"]
+    own = lire["group_timesheet"]
+    assert_equal "self", own["scope"], "a participant who does not organize logs their own line only"
+    assert_equal [ @membre.id ], own["people"].map { |p| p["id"] }
+    assert_equal true, own["people"].first["checked"]
 
     sign_in_as @orga
     post switch_hub_path(@hub)
@@ -798,8 +798,8 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     g = lire["group_timesheet"]
     assert_equal true, g["correction"]
     assert_equal 1.5, g["hours"]
-    ligne = g["people"].find { |p| p["id"] == @membre.id }
-    assert_equal [ true, true, 12, false ], [ ligne["logged"], ligne["checked"], ligne["kilometers"], ligne["billable"] ]
+    row = g["people"].find { |p| p["id"] == @membre.id }
+    assert_equal [ true, true, 12, false ], [ row["logged"], row["checked"], row["kilometers"], row["billable"] ]
     assert_equal false, g["people"].find { |p| p["id"] == @orga.id }["checked"], "in correction, only the logged are ticked"
   end
 
@@ -812,10 +812,10 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
   # ── Le menu de la fiche (v1 `shared/_recording_management`) ────────────────
 
-  def projet_avec_calendrier(nom, hub: @hub, **attrs)
-    projet = Project.create!(hub: hub, name: nom, kind: "circle", creator: @orga, access: "all_access", **attrs)
-    projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga)
-    projet
+  def projet_avec_calendrier(name, hub: @hub, **attrs)
+    project = Project.create!(hub: hub, name: name, kind: "circle", creator: @orga, access: "all_access", **attrs)
+    project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga)
+    project
   end
 
   test "menu: the page says which gestures are offered, and who was notified" do
@@ -829,15 +829,15 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   test "calendrier unique : move_targets ne propose plus rien, et move est refusé en le nommant" do
-    verger = projet_avec_calendrier("Verger commun")
+    orchard = projet_avec_calendrier("Verger commun")
     qg = @hub.ensure_hq!(@orga)
 
     get "/api/v1/my/meetings/#{@rec.id}/move_targets"
     assert_response :success
     assert_equal [], JSON.parse(response.body)["projects"]
 
-    [ verger.id, qg.id ].each do |cible|
-      patch "/api/v1/my/meetings/#{@rec.id}/move", params: { target_project_id: cible }, as: :json, headers: ORIGIN
+    [ orchard.id, qg.id ].each do |target|
+      patch "/api/v1/my/meetings/#{@rec.id}/move", params: { target_project_id: target }, as: :json, headers: ORIGIN
       assert_response :unprocessable_content
       assert_equal "not_movable", JSON.parse(response.body).dig("error", "code")
     end
@@ -845,16 +845,16 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   test "move: an event of another hub or outside the reader's reach is a 404" do
-    autre = hubs(:catalunya)
-    projet = Project.create!(hub: autre, name: "Autre hub", kind: "circle", creator: @orga, access: "all_access")
-    schedule = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    rec = Recording.compose!(bucket: projet, creator: @orga, parent: schedule, title: "Ailleurs",
+    other = hubs(:catalunya)
+    project = Project.create!(hub: other, name: "Autre hub", kind: "circle", creator: @orga, access: "all_access")
+    schedule = project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
+    rec = Recording.compose!(bucket: project, creator: @orga, parent: schedule, title: "Ailleurs",
                              recordable: ScheduleEntry.new(starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour))
     get "/api/v1/my/meetings/#{rec.id}/move_targets"
     assert_response :not_found
     patch "/api/v1/my/meetings/#{rec.id}/move", params: { target_project_id: @project.id }, as: :json, headers: ORIGIN
     assert_response :not_found
-    assert_equal projet.id, rec.reload.bucket_id
+    assert_equal project.id, rec.reload.bucket_id
   end
 
   test "archive and restore through the spine are read back by the page, and the spotlight toggles" do
@@ -873,9 +873,9 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   # ISC-1457→1459 : « Heures pointées », en lecture, pour tout lecteur de la fiche.
-  def pointer!(personne, entry: nil, jour: @entry.group_timesheet_day, hours: 2.5, **champs)
-    Timesheet.compose_for!(project: @project, creator: personne,
-                           sheet: Timesheet.new(user: personne, worked_on: jour, hours: hours, schedule_entry: entry, **champs))
+  def pointer!(person, entry: nil, jour: @entry.group_timesheet_day, hours: 2.5, **fields)
+    Timesheet.compose_for!(project: @project, creator: person,
+                           sheet: Timesheet.new(user: person, worked_on: jour, hours: hours, schedule_entry: entry, **fields))
   end
 
   test "heures pointees: a past event shows its attached lines apart from the presumed ones, to any reader who is not an organizer" do
@@ -921,9 +921,9 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_equal true, h["linked_in_participants"]
     assert_equal [], h["linked"]
     assert_equal 2, h["count"]
-    par_nom = h["people"].index_by { |p| p["user_id"] }
-    assert_equal [ 1, 0 ], [ par_nom[@membre.id]["timesheets"].size, par_nom[@orga.id]["timesheets"].size ]
-    assert_equal false, par_nom[passant.id]["invited"], "who logged hours without being on the list is « aussi là »"
+    by_name = h["people"].index_by { |p| p["user_id"] }
+    assert_equal [ 1, 0 ], [ by_name[@membre.id]["timesheets"].size, by_name[@orga.id]["timesheets"].size ]
+    assert_equal false, by_name[passant.id]["invited"], "who logged hours without being on the list is « aussi là »"
 
     pointer!(@orga, hours: 4, description: "Ailleurs")
     h = lire["timesheets"]
@@ -945,10 +945,10 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   test "heures pointees: never a line from another project" do
-    autre = Project.create!(hub: @hub, name: "Autre", kind: "circle", creator: @orga, access: "invite_only")
-    [ @orga, @membre ].each { |u| autre.project_memberships.create!(user: u) }
+    other = Project.create!(hub: @hub, name: "Autre", kind: "circle", creator: @orga, access: "invite_only")
+    [ @orga, @membre ].each { |u| other.project_memberships.create!(user: u) }
     @entry.update_columns(meeting_mode: false, starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11))
-    Timesheet.compose_for!(project: autre, creator: @membre,
+    Timesheet.compose_for!(project: other, creator: @membre,
                            sheet: Timesheet.new(user: @membre, worked_on: @entry.group_timesheet_day, hours: 9, description: "Chez les autres"))
 
     h = lire["timesheets"]
@@ -959,25 +959,25 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   # ── « Cette réunion a eu lieu » (v1 `meeting_held`) ──────────────────────────
 
   test "the held gesture is offered to organizers on a past meeting nobody started, with the planned hours" do
-    passe = reunion("Réunion d'équipe : septembre", 5.days.ago)
-    assert_nil lire(passe.id)["held_defaults"], "a plain member is not offered it"
-    assert_equal false, lire(passe.id)["can_record_past_meeting"]
+    past = reunion("Réunion d'équipe : septembre", 5.days.ago)
+    assert_nil lire(past.id)["held_defaults"], "a plain member is not offered it"
+    assert_equal false, lire(past.id)["can_record_past_meeting"]
 
-    passe.recordable.designate_organizers!([ @membre.id ])
-    m = lire(passe.id)
+    past.recordable.designate_organizers!([ @membre.id ])
+    m = lire(past.id)
     assert_equal true, m["can_record_past_meeting"]
-    assert_equal [ passe.recordable.starts_at.strftime("%Y-%m-%dT%H:%M"), passe.recordable.ends_at.strftime("%Y-%m-%dT%H:%M") ],
+    assert_equal [ past.recordable.starts_at.strftime("%Y-%m-%dT%H:%M"), past.recordable.ends_at.strftime("%Y-%m-%dT%H:%M") ],
                  m["held_defaults"].values_at("started_at", "ended_at")
 
     # Ni démarrée, ni annulée, ni à venir : le geste se tait.
-    passe.recordable.update_columns(meeting_started_at: 5.days.ago)
-    assert_equal false, lire(passe.id)["can_record_past_meeting"]
-    passe.recordable.update_columns(meeting_started_at: nil)
-    passe.recordable.update_columns(cancelled_at: Time.current)
-    assert_equal false, lire(passe.id)["can_record_past_meeting"], "an event cancelled is not recorded as held"
-    futur = reunion("Réunion d'équipe : demain", 2.days.from_now)
-    futur.recordable.designate_organizers!([ @membre.id ])
-    assert_equal false, lire(futur.id)["can_record_past_meeting"]
+    past.recordable.update_columns(meeting_started_at: 5.days.ago)
+    assert_equal false, lire(past.id)["can_record_past_meeting"]
+    past.recordable.update_columns(meeting_started_at: nil)
+    past.recordable.update_columns(cancelled_at: Time.current)
+    assert_equal false, lire(past.id)["can_record_past_meeting"], "an event cancelled is not recorded as held"
+    future = reunion("Réunion d'équipe : demain", 2.days.from_now)
+    future.recordable.designate_organizers!([ @membre.id ])
+    assert_equal false, lire(future.id)["can_record_past_meeting"]
   end
 
   # ── Le compte rendu d'un événement ordinaire reste lisible ───────────────────
@@ -990,28 +990,28 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/recordings/#{@rec.id}/public_link", headers: ORIGIN, as: :json
     assert_response :success
-    chemin = lire.dig("minutes", "public_link", "link", "path")
-    assert_match(%r{\A/}, chemin)
+    path = lire.dig("minutes", "public_link", "link", "path")
+    assert_match(%r{\A/}, path)
 
     # À venir, en mode réunion (le défaut) : le compte rendu écrit d'avance se lit.
     Current.set(user: @orga) { @entry.update_columns(meeting_mode: true, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 1.hour, meeting_started_at: nil, meeting_ended_at: nil) }
     m = lire
     assert_equal "upcoming", m["status"]
     assert_includes m.dig("minutes", "html"), "décidé"
-    assert_equal chemin, m.dig("minutes", "public_link", "link", "path")
+    assert_equal path, m.dig("minutes", "public_link", "link", "path")
 
     # En cours : idem.
     Current.set(user: @orga) { @entry.update_columns(starts_at: 1.hour.ago, ends_at: 1.hour.from_now, meeting_started_at: 30.minutes.ago) }
     m = lire
     assert_equal "running", m["status"]
     assert_includes m.dig("minutes", "html"), "décidé"
-    assert_equal chemin, m.dig("minutes", "public_link", "link", "path")
+    assert_equal path, m.dig("minutes", "public_link", "link", "path")
 
     # Terminée : la section du compte rendu porte le lien, pas `minutes`.
     Current.set(user: @orga) { @entry.update_columns(meeting_ended_at: 1.minute.ago) }
     m = lire
     assert_includes m.dig("minutes", "html"), "décidé"
     assert_nil m.dig("minutes", "public_link")
-    assert_equal chemin, m.dig("minutes_gestures", "public_link", "link", "path")
+    assert_equal path, m.dig("minutes_gestures", "public_link", "link", "path")
   end
 end

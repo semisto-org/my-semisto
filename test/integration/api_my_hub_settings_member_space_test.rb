@@ -84,14 +84,14 @@ class ApiMyHubSettingsMemberSpaceTest < ActionDispatch::IntegrationTest
 
   test "Semos outlets: pending vouchers carry the amount and the cancel question; closed ones their date" do
     open_semos!
-    bon = Semos::Purchase.buy!(member: @member, outlet: @plant, quantity: 2)
+    voucher = Semos::Purchase.buy!(member: @member, outlet: @plant, quantity: 2)
     done = Semos::Purchase.buy!(member: @member, outlet: @plant, quantity: 1)
     Semos::Purchase.honor!(done, actor: @admin)
     get "#{BASE}/semos-outlets"
     s = json["hub_reglages_semos_outlets"]
     assert_equal true, s["open"]
     pending = s["pending"].sole
-    assert_equal [ bon.code, 2, "Godet", "Pépinière-école", "3 Semos" ], pending.values_at("code", "quantity", "title", "pole", "amount_label")
+    assert_equal [ voucher.code, 2, "Godet", "Pépinière-école", "3 Semos" ], pending.values_at("code", "quantity", "title", "pole", "amount_label")
     assert_equal "Annuler ce bon ? 3 Semos sont rendus à One, et le mouvement inverse apparaît dans son historique.", pending["cancel_confirm"]
     closed = s["closed"].sole
     assert_equal "honored", closed["status"]
@@ -195,23 +195,23 @@ class ApiMyHubSettingsMemberSpaceTest < ActionDispatch::IntegrationTest
     assert_not SemosOutlet.exists?(title: "Intrus")
 
     open_semos!
-    bon = Semos::Purchase.buy!(member: @member, outlet: @plant, quantity: 1)
+    voucher = Semos::Purchase.buy!(member: @member, outlet: @plant, quantity: 1)
     sign_in_as users(:one)
     post switch_hub_path(@other_hub)
-    patch "/api/v1/hub_settings/semos_redemptions/#{bon.id}/honor", headers: SAME_ORIGIN, as: :json
+    patch "/api/v1/hub_settings/semos_redemptions/#{voucher.id}/honor", headers: SAME_ORIGIN, as: :json
     assert_response :not_found
-    assert bon.reload.pending?
+    assert voucher.reload.pending?
   end
 
   test "honor then cancel: a closed voucher is refused with the model's message" do
     open_semos!
-    bon = Semos::Purchase.buy!(member: @member, outlet: @plant, quantity: 1)
-    patch "/api/v1/hub_settings/semos_redemptions/#{bon.id}/honor", headers: SAME_ORIGIN, as: :json
+    voucher = Semos::Purchase.buy!(member: @member, outlet: @plant, quantity: 1)
+    patch "/api/v1/hub_settings/semos_redemptions/#{voucher.id}/honor", headers: SAME_ORIGIN, as: :json
     assert_response :success
-    patch "/api/v1/hub_settings/semos_redemptions/#{bon.id}/cancel", headers: SAME_ORIGIN, as: :json
+    patch "/api/v1/hub_settings/semos_redemptions/#{voucher.id}/cancel", headers: SAME_ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal [ I18n.t("semos.purchase.errors.not_pending") ], json["error"]["messages"]
-    assert bon.reload.honored?
+    assert voucher.reload.honored?
   end
 
   test "Marketplace: the screen reads candidates, moderators, cap; the API writes them" do

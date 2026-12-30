@@ -74,33 +74,33 @@ class SpineManagementCompletenessTest < ActionDispatch::IntegrationTest
 
   test "tout recordable à page dédiée est classé : outil, géré, ou en attente avec sa raison" do
     classes = TOOL_ROOTS + MANAGED + NOT_MANAGED.keys + PENDING.keys
-    orphelins = EverythingHelper::DEEP_LINKED_TYPES.keys - classes
+    orphaned = EverythingHelper::DEEP_LINKED_TYPES.keys - classes
 
-    assert_empty orphelins,
-      "recordables non classés : #{orphelins.join(', ')} — dis si leur page porte le ••• de " \
+    assert_empty orphaned,
+      "recordables non classés : #{orphaned.join(', ')} — dis si leur page porte le ••• de " \
       "gestion (MANAGED), si c'est un outil (TOOL_ROOTS), pourquoi elle ne le porte pas " \
       "(NOT_MANAGED), ou pourquoi pas encore (PENDING)."
   end
 
   test "les types déclarés gérés le sont vraiment" do
-    manquants = MANAGED.reject { |type| manages?(type) }
+    missing = MANAGED.reject { |type| manages?(type) }
 
-    assert_empty manquants,
-      "déclarés gérés mais leur vue ne rend pas shared/recording_management : #{manquants.join(', ')}"
+    assert_empty missing,
+      "déclarés gérés mais leur vue ne rend pas shared/recording_management : #{missing.join(', ')}"
   end
 
   test "les types déclarés en attente ne le sont plus une fois migrés" do
     # Filet inverse : quand on migre un écran, on doit le sortir de PENDING —
     # sinon la liste des dettes devient du décor.
-    migres = (PENDING.keys + NOT_MANAGED.keys).select { |type| manages?(type) }
+    migrated = (PENDING.keys + NOT_MANAGED.keys).select { |type| manages?(type) }
 
-    assert_empty migres,
-      "ces types portent désormais la gestion : reclasse-les en MANAGED (#{migres.join(', ')})"
+    assert_empty migrated,
+      "ces types portent désormais la gestion : reclasse-les en MANAGED (#{migrated.join(', ')})"
   end
 
   test "chaque exception et chaque dette porte une raison écrite" do
-    muettes = NOT_MANAGED.merge(PENDING).reject { |_type, reason| reason.to_s.strip.length > 10 }
-    assert_empty muettes.keys,
-      "une exception sans raison est un oubli déguisé : #{muettes.keys.join(', ')}"
+    muted = NOT_MANAGED.merge(PENDING).reject { |_type, reason| reason.to_s.strip.length > 10 }
+    assert_empty muted.keys,
+      "une exception sans raison est un oubli déguisé : #{muted.keys.join(', ')}"
   end
 end

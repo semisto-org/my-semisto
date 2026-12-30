@@ -36,28 +36,28 @@ class UserMergeCompletenessTest < ActiveSupport::TestCase
     expected = references_to(User)
     covered = (UserMerge::MOVES.keys + UserMerge::DISCARDS + UserMerge::SPECIALS).sort
 
-    manquantes = expected - covered
-    assert_empty manquantes,
-      "références vers User sans stratégie dans UserMerge : #{manquantes.join(', ')} — " \
+    missing = expected - covered
+    assert_empty missing,
+      "références vers User sans stratégie dans UserMerge : #{missing.join(', ')} — " \
       "déclare-les dans MOVES (réécrite, avec dedupe: si un index unique l'exige), " \
       "DISCARDS (meurt avec l'absorbé, en le justifiant) ou SPECIALS (mécanique dédiée)."
 
-    fantomes = covered - expected
-    assert_empty fantomes,
-      "stratégies UserMerge pour des références qui n'existent plus : #{fantomes.join(', ')}"
+    ghosts = covered - expected
+    assert_empty ghosts,
+      "stratégies UserMerge pour des références qui n'existent plus : #{ghosts.join(', ')}"
   end
 
   test "toute référence vers members porte une stratégie de fusion" do
     expected = references_to(Member)
     covered = (UserMerge::MEMBER_MOVES.keys + UserMerge::MEMBER_SPECIALS).sort
 
-    manquantes = expected - covered
-    assert_empty manquantes,
-      "références vers Member sans stratégie dans UserMerge : #{manquantes.join(', ')} — " \
+    missing = expected - covered
+    assert_empty missing,
+      "références vers Member sans stratégie dans UserMerge : #{missing.join(', ')} — " \
       "déclare-les dans MEMBER_MOVES ou MEMBER_SPECIALS."
 
-    fantomes = covered - expected
-    assert_empty fantomes,
-      "stratégies UserMerge pour des références Member qui n'existent plus : #{fantomes.join(', ')}"
+    ghosts = covered - expected
+    assert_empty ghosts,
+      "stratégies UserMerge pour des références Member qui n'existent plus : #{ghosts.join(', ')}"
   end
 end

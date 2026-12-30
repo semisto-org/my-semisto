@@ -38,21 +38,21 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
-  def inscrire(prenom, email)
-    personne = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Inscrite", email: email)
+  def inscrire(first_name, email)
+    person = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Inscrite", email: email)
     Recording.compose!(bucket: @activity, creator: @moi, parent: @list,
-                       recordable: Participant.new(contact: personne, status: "registered"), title: personne.display_name).recordable
+                       recordable: Participant.new(contact: person, status: "registered"), title: person.display_name).recordable
   end
 
   test "la liste : le fil le plus récent d'abord, « à répondre », le nombre de messages, l'extrait" do
     noe = inscrire("Noé", "noe@exemple.org")
-    autre = ExperienceRelay.for_participant(noe)
+    other = ExperienceRelay.for_participant(noe)
     travel 1.hour
-    autre.experience_messages.create!(hub: @hub, direction: "to_participant", body: "Bienvenue à la journée.")
+    other.experience_messages.create!(hub: @hub, direction: "to_participant", body: "Bienvenue à la journée.")
     get "/api/v1/my/academy/experience/messages"
     assert_response :success
     m = JSON.parse(response.body)["academy_experience_messages"]
-    assert_equal [ autre.id, @relay.id ], m["fils"].map { |f| f["id"] }
+    assert_equal [ other.id, @relay.id ], m["fils"].map { |f| f["id"] }
     lou = m["fils"].last
     assert_equal({ "inscrit" => @relay.participant_name, "session" => @activity.name, "formateur" => "Julien GREFFEUR", "extrait" => "Faut-il des gants ?",
                    "a_repondre" => true, "messages" => 1, "messages_libelle" => "1 message", "url" => "/app/academy/experience/messages/#{@relay.id}" },

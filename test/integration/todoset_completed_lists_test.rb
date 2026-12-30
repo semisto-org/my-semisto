@@ -19,14 +19,14 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
     tache(@terminee, "Protéger les jeunes plants", completed: true)
   end
 
-  def liste(titre)
+  def liste(title)
     Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
-                       recordable: Todolist.new, title: titre)
+                       recordable: Todolist.new, title: title)
   end
 
-  def tache(liste, titre, completed: false)
-    rec = Recording.compose!(bucket: @project, creator: @user, parent: liste,
-                             recordable: Todo.new, title: titre)
+  def tache(list, title, completed: false)
+    rec = Recording.compose!(bucket: @project, creator: @user, parent: list,
+                             recordable: Todo.new, title: title)
     rec.recordable.complete!(by: @user) if completed
     rec
   end
@@ -48,8 +48,8 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
   end
 
   test "le compte est juste quand plusieurs listes sont terminées" do
-    seconde = liste("Automne")
-    tache(seconde, "Ramasser les feuilles", completed: true)
+    second = liste("Automne")
+    tache(second, "Ramasser les feuilles", completed: true)
 
     get todoset_path(@todoset, ancienne: 1)
     assert_select "[data-testid=completed-lists-toggle]", text: /Afficher les 2 listes terminées/
@@ -61,14 +61,14 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
     get todoset_path(@todoset, ancienne: 1)
     assert_select "h2 a", { text: "Hiver", count: 1 }, "la préférence doit survivre à la requête suivante"
 
-    autre_set = @project.install_tool!(kind: "todoset", name: "Autre", creator: @user).root_recording
-    terminee_ailleurs = Recording.compose!(bucket: @project, creator: @user, parent: autre_set,
+    other_set = @project.install_tool!(kind: "todoset", name: "Autre", creator: @user).root_recording
+    finished_elsewhere = Recording.compose!(bucket: @project, creator: @user, parent: other_set,
                                            recordable: Todolist.new, title: "Ailleurs terminée")
-    t = Recording.compose!(bucket: @project, creator: @user, parent: terminee_ailleurs,
+    t = Recording.compose!(bucket: @project, creator: @user, parent: finished_elsewhere,
                            recordable: Todo.new, title: "Fini")
     t.recordable.complete!(by: @user)
 
-    get todoset_path(autre_set, ancienne: 1)
+    get todoset_path(other_set, ancienne: 1)
     assert_select "h2 a", text: "Ailleurs terminée", count: 0,
       message: "le réglage d'un todoset ne décide pas pour un autre"
   end
@@ -76,10 +76,10 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
   # Une liste VIDE n'est pas « terminée » : rien n'y a été fait, et la masquer
   # ferait disparaître celle qu'on vient de créer avant de la remplir.
   test "une liste vide reste visible" do
-    vide = liste("Toute neuve")
+    empty = liste("Toute neuve")
     get todoset_path(@todoset, ancienne: 1)
     assert_select "h2 a", text: "Toute neuve"
-    assert_not_nil vide
+    assert_not_nil empty
   end
 
   test "sans aucune liste terminée, aucune bascule" do

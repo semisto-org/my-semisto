@@ -31,8 +31,8 @@ class MySemistoBridgesController < ApplicationController
   # un chemin du portail, jamais un hôte externe.
   def retour_sur
     raw = params[:retour].to_s
-    portail = my_semisto_path("/")
-    return portail unless raw == "/my" || (raw.start_with?("/my/", "/my?") && !raw.include?(".."))
+    portal = my_semisto_path("/")
+    return portal unless raw == "/my" || (raw.start_with?("/my/", "/my?") && !raw.include?(".."))
 
     raw
   end

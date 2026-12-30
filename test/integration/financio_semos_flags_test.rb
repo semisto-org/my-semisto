@@ -51,9 +51,9 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
   test "Finances › Semos montre la ligne retenue ; valider la libère et prévient la personne" do
     sign_in_reviewer
     get "/api/v1/my/finances/semos", as: :json
-    a_relire = JSON.parse(response.body).dig("finances_semos", "flags", "to_review")
-    assert_equal [ @flag.id ], a_relire.map { _1["id"] }
-    assert_match(/14 h pointées le 14 octobre 2026/, a_relire.sole["reason"])
+    to_reread = JSON.parse(response.body).dig("finances_semos", "flags", "to_review")
+    assert_equal [ @flag.id ], to_reread.map { _1["id"] }
+    assert_match(/14 h pointées le 14 octobre 2026/, to_reread.sole["reason"])
 
     assert_enqueued_email_with MySemistoMailer, :semos_flag_reviewed, params: nil, args: [ { flag_id: @flag.id, member: members(:one_member) } ] do
       patch financio_clear_semos_flag_path(@flag)
@@ -174,7 +174,7 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
     financio_grant!(owner)
     token = ApiToken.create!(user: owner, hub: @hub, name: "test", scopes: %w[projecto financio])
     auth = { "Authorization" => "Bearer #{token.raw_token}" }
-    refus = I18n.t("semos.flags.errors.own_flag").upcase_first
+    refusal = I18n.t("semos.flags.errors.own_flag").upcase_first
 
     get "/api/v1/financio/semos/flags", headers: auth
     assert_equal [ true ], JSON.parse(response.body)["semos_flags"].map { _1["own"] }
@@ -182,7 +182,7 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
     assert_no_enqueued_emails do
       patch "/api/v1/financio/semos/flags/#{@flag.id}/clear", headers: auth
       assert_response :forbidden
-      assert_equal [ "own_flag", refus ], JSON.parse(response.body)["error"].values_at("code", "message")
+      assert_equal [ "own_flag", refusal ], JSON.parse(response.body)["error"].values_at("code", "message")
 
       # le refus passe avant le mot manquant : rien à corriger, la ligne n'est pas à soi
       patch "/api/v1/financio/semos/flags/#{@flag.id}/reject", headers: auth
@@ -196,12 +196,12 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
     sign_in_as owner
     post switch_hub_path(@hub)
     get "/api/v1/my/finances/semos", as: :json
-    mienne = JSON.parse(response.body).dig("finances_semos", "flags", "to_review").sole
-    assert_equal [ @flag.id, true ], mienne.values_at("id", "own")
+    mine = JSON.parse(response.body).dig("finances_semos", "flags", "to_review").sole
+    assert_equal [ @flag.id, true ], mine.values_at("id", "own")
 
     patch financio_clear_semos_flag_path(@flag)
     assert_response :forbidden
-    assert_equal refus, response.body
+    assert_equal refusal, response.body
     patch financio_reject_semos_flag_path(@flag), params: { note: "Tout va bien" }
     assert_response :forbidden
     assert_equal [ "pending", nil ], [ @flag.reload.status, @flag.reviewed_by ]
@@ -242,9 +242,9 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
     clear_enqueued_jobs
     Semos::Control.run!(on: Date.current)
     flag = SemosFlag.sole
-    destinataires = enqueued_jobs.map { _1["arguments"] }.select { _1[0..1] == %w[SemosMailer flags_to_review] }
+    recipients = enqueued_jobs.map { _1["arguments"] }.select { _1[0..1] == %w[SemosMailer flags_to_review] }
                                  .map { _1.dig(3, "args", 0, "user", "_aj_globalid") }
-    assert_equal [ @reviewer.to_global_id.to_s ], destinataires
+    assert_equal [ @reviewer.to_global_id.to_s ], recipients
     assert_equal "pending", flag.status
   end
   test "si la personne est seule au groupe de pilotage, le courrier va aux admins du hub, sans elle" do
@@ -254,9 +254,9 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
     SemosFlag.delete_all
     clear_enqueued_jobs
     Semos::Control.run!(on: Date.current)
-    destinataires = enqueued_jobs.map { _1["arguments"] }.select { _1[0..1] == %w[SemosMailer flags_to_review] }
+    recipients = enqueued_jobs.map { _1["arguments"] }.select { _1[0..1] == %w[SemosMailer flags_to_review] }
                                  .map { _1.dig(3, "args", 0, "user", "_aj_globalid") }
-    assert_equal [ @reviewer.to_global_id.to_s ], destinataires
+    assert_equal [ @reviewer.to_global_id.to_s ], recipients
     job = enqueued_jobs.map { _1["arguments"] }.find { _1[0..1] == %w[SemosMailer flags_to_review] }
     assert job.dig(3, "args", 0, "fallback")
 

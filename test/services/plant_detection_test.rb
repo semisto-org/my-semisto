@@ -39,8 +39,8 @@ class PlantDetectionTest < ActiveSupport::TestCase
 
     private
 
-    def note(nom)
-      @appels << nom
+    def note(name)
+      @appels << name
       yield
     end
   end
@@ -60,9 +60,9 @@ class PlantDetectionTest < ActiveSupport::TestCase
     @pommier = palette("Malus domestica", "Pommier", "canopy")
   end
 
-  def palette(latin, commun, strate)
+  def palette(latin, shared, layer)
     Recording.compose!(bucket: @design, creator: @user,
-                       recordable: PaletteItem.new(name: latin, common_name: commun, strata: strate),
+                       recordable: PaletteItem.new(name: latin, common_name: shared, strata: layer),
                        title: latin).recordable
   end
 
@@ -82,27 +82,27 @@ class PlantDetectionTest < ActiveSupport::TestCase
   end
 
   # `reponses` accepte des Hash (réponse rendue) ou des exceptions (levées).
-  def avec_api(reponses, client: ClientDeSonde.new)
-    corps = []
-    file = Array(reponses).dup
+  def avec_api(answers, client: ClientDeSonde.new)
+    the_body = []
+    file = Array(answers).dup
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) do
       stub_singleton(NovaBrain, :api_key, -> { "cle-de-test" }) do
         # Les pauses de réessai ne servent à rien ici et coûteraient 2 s par run.
         stub_singleton(NovaBrain, :pause_before_retry, ->(_a) { nil }) do
           stub_singleton(NovaBrain, :request, ->(_key, body, **_kw) {
-            corps << Marshal.load(Marshal.dump(body))
-            suivante = file.shift
-            raise suivante if suivante.is_a?(Exception) || (suivante.is_a?(Class) && suivante <= Exception)
+            the_body << Marshal.load(Marshal.dump(body))
+            following = file.shift
+            raise following if following.is_a?(Exception) || (following.is_a?(Class) && following <= Exception)
 
-            suivante
-          }) { yield corps, client }
+            following
+          }) { yield the_body, client }
         end
       end
     end
-    corps
+    the_body
   end
 
-  def detecter(media_a_lire = media) = PlantDetection.run(media: media_a_lire, concept: @scene, actor: @user)
+  def detecter(media_to_read = media) = PlantDetection.run(media: media_to_read, concept: @scene, actor: @user)
 
   # ══ 1. Le chemin nominal ══════════════════════════════════════════════════
 
@@ -121,26 +121,26 @@ class PlantDetectionTest < ActiveSupport::TestCase
     end
 
     assert_equal 2, detection["plants"].size
-    matchee, libre = detection["plants"]
-    assert_equal @cassis.id, matchee["palette_item_id"]
-    assert_equal "shrub", matchee["palette_strata"], "la strate voyage avec la détection, pas en requête d'affichage"
-    assert_equal "high", matchee["confidence"]
-    assert_nil matchee["placed_marker_id"], "une détection n'a rien posé sur le plan"
-    assert_nil libre["palette_item_id"], "hors palette = dit tel quel, jamais raccroché de force"
+    matched, free = detection["plants"]
+    assert_equal @cassis.id, matched["palette_item_id"]
+    assert_equal "shrub", matched["palette_strata"], "la strate voyage avec la détection, pas en requête d'affichage"
+    assert_equal "high", matched["confidence"]
+    assert_nil matched["placed_marker_id"], "une détection n'a rien posé sur le plan"
+    assert_nil free["palette_item_id"], "hors palette = dit tel quel, jamais raccroché de force"
 
     # La persistance est clée par l'identifiant IMMICH — le seul contrat.
-    ecrit = @scene.reload.album_detection_for("photo-1")
-    assert_equal detection, ecrit
-    assert_equal @user.id, ecrit["by"]
-    assert_equal NovaBrain::MODEL, ecrit["model"]
-    assert Time.zone.parse(ecrit["at"]).present?
+    written = @scene.reload.album_detection_for("photo-1")
+    assert_equal detection, written
+    assert_equal @user.id, written["by"]
+    assert_equal NovaBrain::MODEL, written["model"]
+    assert Time.zone.parse(written["at"]).present?
 
-    evenement = NovaUsageEvent.order(:id).last
-    assert_equal PlantDetection::TASK, evenement.task, "Adminland doit pouvoir isoler la ligne"
-    assert_equal @hub.id, evenement.hub_id
-    assert_equal @design.id, evenement.project_id
-    assert_equal @user.id, evenement.user_id
-    assert evenement.cost_usd.positive?, "un appel qui a consommé des tokens a un coût"
+    event = NovaUsageEvent.order(:id).last
+    assert_equal PlantDetection::TASK, event.task, "Adminland doit pouvoir isoler la ligne"
+    assert_equal @hub.id, event.hub_id
+    assert_equal @design.id, event.project_id
+    assert_equal @user.id, event.user_id
+    assert event.cost_usd.positive?, "un appel qui a consommé des tokens a un coût"
   end
 
   test "relancer REMPLACE la détection au lieu d'en empiler une seconde" do
@@ -162,42 +162,42 @@ class PlantDetectionTest < ActiveSupport::TestCase
   # ══ 2. Ce qui part dans la requête (ISC-1400) ═════════════════════════════
 
   test "la requête ne porte QUE la photo et la palette — ni GPS, ni personne, ni projet" do
-    corps = avec_api([ reponse_outil({ "plants" => [] }) ]) { detecter }
-    envoye = corps.first
-    texte = JSON.generate(envoye.except(:messages)) +
-            JSON.generate(envoye[:messages].map { |m| Array(m[:content]).map { |b| b.is_a?(Hash) ? b.except(:source) : b } })
+    body = avec_api([ reponse_outil({ "plants" => [] }) ]) { detecter }
+    sent = body.first
+    text = JSON.generate(sent.except(:messages)) +
+            JSON.generate(sent[:messages].map { |m| Array(m[:content]).map { |b| b.is_a?(Hash) ? b.except(:source) : b } })
 
-    assert_not_includes texte, "50.328", "aucune latitude ne doit partir"
-    assert_not_includes texte, "4.880", "aucune longitude ne doit partir"
-    assert_not_includes texte, "Beauvechain", "le nom du projet n'a rien à faire dans la requête"
-    assert_not_includes texte, "Michael", "ni la légende, qui peut nommer quelqu'un"
-    assert_not_includes texte, @user.display_name.to_s, "ni le nom de la personne qui déclenche"
+    assert_not_includes text, "50.328", "aucune latitude ne doit partir"
+    assert_not_includes text, "4.880", "aucune longitude ne doit partir"
+    assert_not_includes text, "Beauvechain", "le nom du projet n'a rien à faire dans la requête"
+    assert_not_includes text, "Michael", "ni la légende, qui peut nommer quelqu'un"
+    assert_not_includes text, @user.display_name.to_s, "ni le nom de la personne qui déclenche"
 
-    assert_includes texte, "Ribes nigrum", "la palette, elle, EST le vocabulaire demandé"
-    assert_includes texte, "##{@cassis.id}"
+    assert_includes text, "Ribes nigrum", "la palette, elle, EST le vocabulaire demandé"
+    assert_includes text, "##{@cassis.id}"
   end
 
   test "un seul tour, un seul outil, demandé par l'invite et non forcé" do
-    corps = avec_api([ reponse_outil({ "plants" => [] }) ]) { detecter }
-    envoye = corps.first
+    body = avec_api([ reponse_outil({ "plants" => [] }) ]) { detecter }
+    sent = body.first
 
-    assert_equal 1, corps.size, "un appel structuré ne boucle pas"
-    assert_equal [ "report_plants" ], envoye[:tools].map { |t| t[:name] }
+    assert_equal 1, body.size, "un appel structuré ne boucle pas"
+    assert_equal [ "report_plants" ], sent[:tools].map { |t| t[:name] }
     # Sonnet 5.5 refuse l'outil forcé (400) et `thinking: disabled` (400).
-    assert_nil envoye[:tool_choice], "tool_choice forcé = 400 sur Sonnet 5.5 : l'invite demande l'outil"
-    assert_equal NovaBrain::MODEL, envoye[:model]
-    assert_nil envoye[:output_config], "aucun effort envoyé : between_tools exige high ou moins, le défaut"
-    assert_equal({ type: "between_tools" }, envoye[:thinking], "le réglage le plus bas de Sonnet 5.5, pas disabled")
-    invite = envoye[:messages].first[:content].first[:text]
-    assert_includes invite, "appelant l'outil report_plants"
+    assert_nil sent[:tool_choice], "tool_choice forcé = 400 sur Sonnet 5.5 : l'invite demande l'outil"
+    assert_equal NovaBrain::MODEL, sent[:model]
+    assert_nil sent[:output_config], "aucun effort envoyé : between_tools exige high ou moins, le défaut"
+    assert_equal({ type: "between_tools" }, sent[:thinking], "le réglage le plus bas de Sonnet 5.5, pas disabled")
+    guest = sent[:messages].first[:content].first[:text]
+    assert_includes guest, "appelant l'outil report_plants"
   end
 
   test "l'image part en bloc borné, et l'aperçu est demandé avant la miniature" do
     client = ClientDeSonde.new
-    corps = avec_api([ reponse_outil({ "plants" => [] }) ], client: client) { detecter }
-    blocs = corps.first[:messages].first[:content]
+    body = avec_api([ reponse_outil({ "plants" => [] }) ], client: client) { detecter }
+    blocks = body.first[:messages].first[:content]
 
-    image = blocs.find { |b| b[:type] == "image" }
+    image = blocks.find { |b| b[:type] == "image" }
     assert image, "la photo doit vraiment partir"
     assert_equal "base64", image[:source][:type]
     assert_operator Base64.strict_decode64(image[:source][:data]).bytesize, :<=, NovaFiles::MAX_IMAGE_BYTES
@@ -212,36 +212,36 @@ class PlantDetectionTest < ActiveSupport::TestCase
     # Et le client lui-même n'a pas gagné de verbe d'écriture : le seul non-GET
     # de tout le fichier est la RECHERCHE `/api/search/metadata`, qui lit.
     source = File.read(Rails.root.join("app/lib/immich_client.rb"))
-    verbes = source.scan(/Net::HTTP::(\w+)/).flatten.uniq.sort
-    assert_equal %w[Get Post], verbes, "un Put/Patch/Delete ici serait une écriture dans Immich"
-    chemins_post = source.scan(/^\s*(?:body = )?post\("([^"]+)"/).flatten.uniq
-    assert_equal [ "/api/search/metadata" ], chemins_post, "le seul POST toléré est une recherche"
+    verbs = source.scan(/Net::HTTP::(\w+)/).flatten.uniq.sort
+    assert_equal %w[Get Post], verbs, "un Put/Patch/Delete ici serait une écriture dans Immich"
+    post_paths = source.scan(/^\s*(?:body = )?post\("([^"]+)"/).flatten.uniq
+    assert_equal [ "/api/search/metadata" ], post_paths, "le seul POST toléré est une recherche"
   end
 
   # ══ 3. Les échecs, typés ══════════════════════════════════════════════════
 
   test "529 puis 200 : le réessai de NovaBrain suffit, et la détection aboutit" do
-    surcharge = NovaBrain::ApiError.new(529, "overloaded")
+    override = NovaBrain::ApiError.new(529, "overloaded")
     detection = nil
-    corps = avec_api([ surcharge, reponse_outil({ "plants" => [] }) ]) { detection = detecter }
+    body = avec_api([ override, reponse_outil({ "plants" => [] }) ]) { detection = detecter }
 
-    assert_equal 2, corps.size, "un 529 est passager : on rejoue une fois"
+    assert_equal 2, body.size, "un 529 est passager : on rejoue une fois"
     assert detection.present?
     assert @scene.reload.album_detection_for("photo-1").present?
   end
 
   test "400 : exception typée, et RIEN n'est persisté" do
-    erreur = assert_raises(PlantDetection::ModelUnavailable) do
+    error = assert_raises(PlantDetection::ModelUnavailable) do
       avec_api([ NovaBrain::ApiError.new(400, "bad request") ]) { detecter }
     end
-    assert_includes erreur.message, "400"
+    assert_includes error.message, "400"
     assert_empty @scene.reload.album_detections, "une détection ratée ne doit pas se lire demain comme « aucune plante »"
   end
 
   test "une réponse sans appel d'outil est un échec, pas une liste vide" do
-    muette = { "stop_reason" => "end_turn", "usage" => { "input_tokens" => 10, "output_tokens" => 2 },
+    muted = { "stop_reason" => "end_turn", "usage" => { "input_tokens" => 10, "output_tokens" => 2 },
                "content" => [ { "type" => "text", "text" => "je ne sais pas" } ] }
-    assert_raises(PlantDetection::ModelUnavailable) { avec_api([ muette ]) { detecter } }
+    assert_raises(PlantDetection::ModelUnavailable) { avec_api([ muted ]) { detecter } }
     assert_empty @scene.reload.album_detections
   end
 
@@ -274,15 +274,15 @@ class PlantDetectionTest < ActiveSupport::TestCase
   # ══ 4. On ne fait jamais confiance à la sortie brute ══════════════════════
 
   test "un identifiant de palette inventé est ÉCARTÉ, jamais suivi" do
-    etranger = Project.create!(hub: @hub, name: "Autre chantier", kind: "design",
+    foreign = Project.create!(hub: @hub, name: "Autre chantier", kind: "design",
                                creator: @user, access: "all_access")
-    ailleurs = Recording.compose!(bucket: etranger, creator: @user,
+    elsewhere = Recording.compose!(bucket: foreign, creator: @user,
                                   recordable: PaletteItem.new(name: "Corylus avellana", strata: "shrub"),
                                   title: "Corylus avellana").recordable
 
     detection = nil
     avec_api([ reponse_outil({ "plants" => [
-      { "latin_name" => "Corylus avellana", "confidence" => "high", "palette_item_ref" => ailleurs.id },
+      { "latin_name" => "Corylus avellana", "confidence" => "high", "palette_item_ref" => elsewhere.id },
       { "latin_name" => "Rosa canina", "confidence" => "high", "palette_item_ref" => 999_999 }
     ] }) ]) { detection = detecter }
 
@@ -291,19 +291,19 @@ class PlantDetectionTest < ActiveSupport::TestCase
   end
 
   test "confiance hors liste, bbox hors cadre, liste trop longue : tout est ramené dans ses bornes" do
-    trop = Array.new(PlantDetection::MAX_PLANTS + 5) do |i|
+    too = Array.new(PlantDetection::MAX_PLANTS + 5) do |i|
       { "latin_name" => "Espece #{i}", "confidence" => "absolue",
         "bbox" => { "x" => 0.9, "y" => 0.9, "w" => 1.7, "h" => -2 } }
     end
 
     detection = nil
-    avec_api([ reponse_outil({ "plants" => trop }) ]) { detection = detecter }
+    avec_api([ reponse_outil({ "plants" => too }) ]) { detection = detecter }
 
     assert_equal PlantDetection::MAX_PLANTS, detection["plants"].size
     assert_equal [ "low" ], detection["plants"].map { |p| p["confidence"] }.uniq,
                  "une confiance inconnue devient la plus basse, jamais la plus haute"
-    boite = detection["plants"].first["bbox"]
-    assert_nil boite, "une hauteur négative ne dessine rien : on préfère pas de boîte à une fausse boîte"
+    box = detection["plants"].first["bbox"]
+    assert_nil box, "une hauteur négative ne dessine rien : on préfère pas de boîte à une fausse boîte"
   end
 
   test "une boîte qui déborde du cadre est ROGNÉE, pas jetée — une plante coupée par le bord existe" do
@@ -313,9 +313,9 @@ class PlantDetectionTest < ActiveSupport::TestCase
         "bbox" => { "x" => 0.8, "y" => 0.7, "w" => 0.9, "h" => 0.8 } }
     ] }) ]) { detection = detecter }
 
-    boite = detection["plants"].first["bbox"]
-    assert_in_delta 0.2, boite["w"], 0.0001
-    assert_in_delta 0.3, boite["h"], 0.0001
+    box = detection["plants"].first["bbox"]
+    assert_in_delta 0.2, box["w"], 0.0001
+    assert_in_delta 0.3, box["h"], 0.0001
   end
 
   test "une entrée sans aucun nom est écartée : elle ne dirait rien à personne" do
@@ -329,7 +329,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
   end
 
   test "le nom latin libre est raccroché au CATALOGUE quand l'espèce y est" do
-    espece = Plant::Species.create!(genus: Plant::Genus.create!(latin_name: "Corylus"),
+    species = Plant::Species.create!(genus: Plant::Genus.create!(latin_name: "Corylus"),
                                     latin_name: "Corylus avellana")
 
     detection = nil
@@ -337,7 +337,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
       { "latin_name" => "Corylus avellana 'Merveille de Bollwiller'", "confidence" => "medium" }
     ] }) ]) { detection = detecter }
 
-    assert_equal espece.id, detection["plants"].first["species_id"],
+    assert_equal species.id, detection["plants"].first["species_id"],
                  "le binôme fait foi : le cultivar n'a pas de fiche, l'espèce oui"
   end
 end

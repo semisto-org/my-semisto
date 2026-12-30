@@ -122,15 +122,15 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   end
 
   test "pointer à une AUTRE date crée la ligne à cette date-là" do
-    hier = Date.current - 1
+    yesterday = Date.current - 1
 
     assert_difference -> { Timesheet.count }, 1 do
       post my_timesheets_entry_path,
-           params: { project_id: @project.id, timesheet: { worked_on: hier, hours: "1.5" } },
+           params: { project_id: @project.id, timesheet: { worked_on: yesterday, hours: "1.5" } },
            headers: entete_panneau
     end
 
-    assert_equal hier, Timesheet.order(:created_at).last.worked_on
+    assert_equal yesterday, Timesheet.order(:created_at).last.worked_on
   end
 
   test "une date vide ne crée rien et revient dans le panneau" do
@@ -347,11 +347,11 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   end
 
   test "des heures nulles ou vides ne créent rien et gardent la saisie" do
-    [ "0", "" ].each do |valeur|
+    [ "0", "" ].each do |value|
       assert_no_difference -> { Timesheet.count } do
         post my_timesheets_entry_path,
              params: { project_id: @project.id,
-                       timesheet: { worked_on: Date.current, hours: valeur, kilometers: "42" } },
+                       timesheet: { worked_on: Date.current, hours: value, kilometers: "42" } },
              headers: entete_panneau
       end
 
@@ -377,11 +377,11 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet d'un autre hub est un 404, pas une ligne" do
-    ailleurs = projet!(name: "Bosc Català", hub: @autre_hub)
+    elsewhere = projet!(name: "Bosc Català", hub: @autre_hub)
 
     assert_no_difference -> { Timesheet.count } do
       post my_timesheets_entry_path,
-           params: { project_id: ailleurs.id, timesheet: { worked_on: Date.current, hours: "2" } },
+           params: { project_id: elsewhere.id, timesheet: { worked_on: Date.current, hours: "2" } },
            headers: entete_panneau
     end
     assert_response :not_found
@@ -392,20 +392,20 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   # garde. Tester avec users(:one), admin de Wallonie, aurait rendu vert un test
   # qui ne prouvait rien.
   test "un projet du hub auquel je n'ai pas accès est un 404" do
-    prive = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", creator: @user,
+    private = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", creator: @user,
                             time_tracking_enabled: true, access: "invite_only")
-    prive.project_memberships.where(user: @autre).destroy_all
+    private.project_memberships.where(user: @autre).destroy_all
     assert_not Membership.exists?(user: @autre, hub: @hub, role: "admin"), "le témoin doit être un simple membre"
 
     sign_in_as @autre
     post switch_hub_path(@hub)
 
     get my_timesheets_tray_path
-    assert_select "[data-testid=tray-timesheet-project] option[value=?]", prive.id.to_s, 0
+    assert_select "[data-testid=tray-timesheet-project] option[value=?]", private.id.to_s, 0
 
     assert_no_difference -> { Timesheet.count } do
       post my_timesheets_entry_path,
-           params: { project_id: prive.id, timesheet: { worked_on: Date.current, hours: "2" } },
+           params: { project_id: private.id, timesheet: { worked_on: Date.current, hours: "2" } },
            headers: entete_panneau
     end
     assert_response :not_found
@@ -432,21 +432,21 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   # vraiment un chantier. Sans le correctif, le groupe « Design » est absent.
   test "un chantier créé à l'écran est proposé au pointage sans geste d'admin" do
     post projects_path, params: { project: { name: "Jardin-forêt des Griants", kind: "design" } }
-    chantier = Project.find_by!(name: "Jardin-forêt des Griants")
-    assert chantier.design?
+    worksite = Project.find_by!(name: "Jardin-forêt des Griants")
+    assert worksite.design?
 
     get my_timesheets_tray_path
 
-    groupes = css_select("[data-testid=tray-timesheet-project] optgroup").map { |g| g["label"] }
-    assert_includes groupes, I18n.t("enums.project_kind.design"),
+    groups = css_select("[data-testid=tray-timesheet-project] optgroup").map { |g| g["label"] }
+    assert_includes groups, I18n.t("enums.project_kind.design"),
       "le groupe des chantiers manque au sélecteur — c'est le défaut de #1284"
-    assert_select "[data-testid=tray-timesheet-project] option[value=?]", chantier.id.to_s, 1
+    assert_select "[data-testid=tray-timesheet-project] option[value=?]", worksite.id.to_s, 1
 
     # Et pointer dessus aboutit vraiment : le sélecteur ne propose pas un projet
     # que le serveur refuserait ensuite (`timesheets#create` applique la même règle).
     assert_difference "Timesheet.count", 1 do
       post my_timesheets_entry_path,
-           params: { project_id: chantier.id, timesheet: { worked_on: Date.current, hours: "2" } },
+           params: { project_id: worksite.id, timesheet: { worked_on: Date.current, hours: "2" } },
            headers: entete_panneau
     end
   end
@@ -460,23 +460,23 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   test "les projets sont groupés par type, alphabétiques dans chaque groupe" do
     zebre  = projet!(name: "Zèbre")
     abeille = projet!(name: "Abeille")
-    formation = projet!(name: "Cursus 2026", kind: "academy")
+    training = projet!(name: "Cursus 2026", kind: "academy")
 
     get my_timesheets_tray_path
 
-    groupes = css_select("[data-testid=tray-timesheet-project] optgroup").map { |g| g["label"] }
-    assert_equal groupes.sort_by(&:downcase), groupes, "les groupes sont alphabétiques"
-    assert_includes groupes, I18n.t("enums.project_kind.circle")
-    assert_includes groupes, I18n.t("enums.project_kind.academy")
+    groups = css_select("[data-testid=tray-timesheet-project] optgroup").map { |g| g["label"] }
+    assert_equal groups.sort_by(&:downcase), groups, "les groupes sont alphabétiques"
+    assert_includes groups, I18n.t("enums.project_kind.circle")
+    assert_includes groups, I18n.t("enums.project_kind.academy")
 
-    dans = ->(kind) { css_select(%([data-testid=tray-timesheet-project] optgroup[label="#{I18n.t("enums.project_kind.#{kind}")}"] option)).map(&:text) }
-    cercle = dans.call("circle")
-    assert_equal cercle.sort_by(&:downcase), cercle, "alphabétique dans le groupe"
-    assert_operator cercle.index("Abeille"), :<, cercle.index("Zèbre")
+    within = ->(kind) { css_select(%([data-testid=tray-timesheet-project] optgroup[label="#{I18n.t("enums.project_kind.#{kind}")}"] option)).map(&:text) }
+    circle = within.call("circle")
+    assert_equal circle.sort_by(&:downcase), circle, "alphabétique dans le groupe"
+    assert_operator circle.index("Abeille"), :<, circle.index("Zèbre")
 
     # Le projet de formation est dans SON groupe, pas mélangé aux cercles.
-    assert_not_includes cercle, formation.name
-    assert_includes dans.call("academy"), "Cursus 2026"
+    assert_not_includes circle, training.name
+    assert_includes within.call("academy"), "Cursus 2026"
   end
 
   # `Project.accessible_to` ne regarde pas le statut : un projet archivé restait
@@ -497,11 +497,11 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet à la CORBEILLE n'est pas proposé non plus" do
-    jete = projet!(name: "Chantier jeté")
-    jete.update!(status: "trashed")
+    discarded = projet!(name: "Chantier jeté")
+    discarded.update!(status: "trashed")
 
     get my_timesheets_tray_path
-    assert_select "[data-testid=tray-timesheet-project] option[value=?]", jete.id.to_s, 0
+    assert_select "[data-testid=tray-timesheet-project] option[value=?]", discarded.id.to_s, 0
   end
 
   # ── Le sélecteur enrichi ───────────────────────────────────────────────────
@@ -536,10 +536,10 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   test "le bouton du sélecteur n'écrit plus de chevron : celui du registre suffit" do
     get my_timesheets_tray_path
 
-    bouton = css_select("[data-testid=tray-timesheet-project-button]").sole
-    assert_includes bouton["class"].to_s.split, "select-sm",
+    button = css_select("[data-testid=tray-timesheet-project-button]").sole
+    assert_includes button["class"].to_s.split, "select-sm",
       "le bouton a quitté le registre des champs — c'est son chevron de fond qui partirait avec"
-    assert_empty bouton.css("svg"), "le chevron du balisage est toujours là (deux chevrons, ISC-917)"
+    assert_empty button.css("svg"), "le chevron du balisage est toujours là (deux chevrons, ISC-917)"
 
     # Sans JS, c'est le `<select>` natif qui a la main, et il porte le sien —
     # peint par la même classe, donc au même endroit.
@@ -555,10 +555,10 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     get activity_feed_path
     assert_response :success
 
-    boutons = css_select("[data-select-search-target=button]")
-    assert_operator boutons.size, :>=, 1, "l'écran ne rend plus de bouton `select-search` : le banc ne garde rien"
-    boutons.each do |bouton|
-      assert_empty bouton.css("svg"),
+    buttons = css_select("[data-select-search-target=button]")
+    assert_operator buttons.size, :>=, 1, "l'écran ne rend plus de bouton `select-search` : le banc ne garde rien"
+    buttons.each do |button|
+      assert_empty button.css("svg"),
         "un bouton `select-search` réécrit un chevron par-dessus celui de `.select-sm` (ISC-917)"
     end
   end
@@ -648,19 +648,19 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
 
   test "j'édite mes heures — date comprise" do
     ts = pointer!(hours: 2, kilometers: 5, billable: true)
-    avant_hier = Date.current - 2
+    before_yesterday = Date.current - 2
 
     get edit_timesheet_path(ts.recording, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=timesheet-edit-form]", 1
 
     patch timesheet_path(ts.recording),
-          params: { timesheet: { worked_on: avant_hier, hours: "3.5", kilometers: "18",
+          params: { timesheet: { worked_on: before_yesterday, hours: "3.5", kilometers: "18",
                                  billable: "0", description: "Taille des pommiers", phase: "Entretien" } }
     assert_redirected_to my_timesheets_path
 
     ts.reload
-    assert_equal avant_hier, ts.worked_on
+    assert_equal before_yesterday, ts.worked_on
     assert_equal 3.5, ts.hours.to_f
     assert_equal 18, ts.kilometers
     assert_not ts.billable?
@@ -681,14 +681,14 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   end
 
   test "les heures d'autrui sont un 404, en lecture comme en écriture" do
-    sienne = pointer!(user: @autre)
+    own = pointer!(user: @autre)
 
-    get edit_timesheet_path(sienne.recording, ancienne: 1)
+    get edit_timesheet_path(own.recording, ancienne: 1)
     assert_response :not_found
 
-    patch timesheet_path(sienne.recording), params: { timesheet: { hours: "99" } }
+    patch timesheet_path(own.recording), params: { timesheet: { hours: "99" } }
     assert_response :not_found
-    assert_equal 2.0, sienne.reload.hours.to_f
+    assert_equal 2.0, own.reload.hours.to_f
   end
 
   # #749 — le verrou anti-double-remboursement.
@@ -772,10 +772,10 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
 
   test "l'admin du hub garde le droit de faire le ménage" do
     # `users(:one)` est admin de wallonie : la ligne d'un membre lui reste jetable.
-    sienne = pointer!(user: @autre)
+    own = pointer!(user: @autre)
 
-    patch trash_recording_path(sienne.recording)
-    assert_equal "trashed", sienne.recording.reload.status
+    patch trash_recording_path(own.recording)
+    assert_equal "trashed", own.recording.reload.status
   end
 
   test "une ligne reprise dans une note de frais ne se supprime plus" do
@@ -891,9 +891,9 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     get my_timesheets_path(ancienne: 1)
     assert_response :success
 
-    natures = css_select("[data-testid=timesheet-nature]").map { |n| n.text.strip }
+    kinds = css_select("[data-testid=timesheet-nature]").map { |n| n.text.strip }
     # Pastilles de la grille façon Airtable (2026-10-24) : mêmes trois valeurs.
-    assert_equal %w[benevole facturable hors_forfait].map { |cle| I18n.t("ui.mes_heures_natures.#{cle}") }.sort, natures.sort
+    assert_equal %w[benevole facturable hors_forfait].map { |key| I18n.t("ui.mes_heures_natures.#{key}") }.sort, kinds.sort
   end
 
   # 2026-11-17 (Michael) : la modale dit que les heures des projets de design

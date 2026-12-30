@@ -23,12 +23,12 @@ class VoicePrintTest < ActiveSupport::TestCase
   # ── Le mécanisme ────────────────────────────────────────────────────────────
 
   test "le cosinus sépare la même voix des autres, avec la marge mesurée au spike" do
-    meme = VoicePrint.cosine(voix_a1, voix_a2)
-    autre = VoicePrint.cosine(voix_a1, voix_b)
+    same = VoicePrint.cosine(voix_a1, voix_a2)
+    other = VoicePrint.cosine(voix_a1, voix_b)
 
-    assert meme > 0.95, "même voix attendue très proche, mesuré #{meme}"
-    assert autre < 0.5, "voix différente attendue lointaine, mesuré #{autre}"
-    assert (meme - autre) > 0.2, "marge insuffisante — le mécanisme D16 ne tient pas"
+    assert same > 0.95, "même voix attendue très proche, mesuré #{same}"
+    assert other < 0.5, "voix différente attendue lointaine, mesuré #{other}"
+    assert (same - other) > 0.2, "marge insuffisante — le mécanisme D16 ne tient pas"
   end
 
   test "l'incomparable vaut 0, jamais une exception : une empreinte muette n'est pas une panne" do
@@ -54,8 +54,8 @@ class VoicePrintTest < ActiveSupport::TestCase
     VoicePrint.enroll!(user: @un, hub: @wallonie, embedding: voix_a1)
     VoicePrint.enroll!(user: @deux, hub: @wallonie, embedding: voix_b)
 
-    personne, score = VoicePrint.recognize(voix_a2, hub: @wallonie)
-    assert_equal @un, personne
+    person, score = VoicePrint.recognize(voix_a2, hub: @wallonie)
+    assert_equal @un, person
     assert score > VoicePrint.threshold
 
     assert_nil VoicePrint.recognize([ -1.0, 0.0, 0.0, 0.0 ], hub: @wallonie),

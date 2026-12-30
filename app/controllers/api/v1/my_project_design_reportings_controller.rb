@@ -13,16 +13,16 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        projet = RapportDesignDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
-        Current.hub = projet.hub
+        project = RapportDesignDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
 
         # Comme l'écran v1 : l'offre acceptée vient de la carte du Designer, lue
         # en arrière-plan ; une lecture périmée en redemande une, jamais pendant
         # la réponse.
-        projet.tools.where(kind: "designer_map", enabled: true).each { _1.refresh_designer_card_later if _1.designer_card_stale? }
-        render json: { project_design_reporting: RapportDesignDuProjet.new(Current.user, projet).as_json }
+        project.tools.where(kind: "designer_map", enabled: true).each { _1.refresh_designer_card_later if _1.designer_card_stale? }
+        render json: { project_design_reporting: RapportDesignDuProjet.new(Current.user, project).as_json }
       end
     end
   end

@@ -14,12 +14,12 @@ class Administratio::ProduitsVue
   end
 
   def as_json(*)
-    produits = hub.shop_products.ordered.to_a
+    products = hub.shop_products.ordered.to_a
     {
       colonnes: D.colonnes_json(Administratio::TableColumns.for(user, TABLE), TABLE),
-      lignes: produits.map { |p| self.class.ligne(p) },
-      total: produits.size,
-      totaux: { stock: produits.sum { |p| p.stock_quantity.to_i }, value: produits.sum { |p| self.class.valeur(p) } },
+      lignes: products.map { |p| self.class.ligne(p) },
+      total: products.size,
+      totaux: { stock: products.sum { |p| p.stock_quantity.to_i }, value: products.sum { |p| self.class.valeur(p) } },
       options: self.class.options(hub)
     }
   end

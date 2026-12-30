@@ -27,41 +27,41 @@ class LinkAffordanceTest < ApplicationSystemTestCase
   # INTERMÉDIAIRE (mesuré : rgb(43,112,186) au lieu de rgb(35,119,210)). On ne
   # dort pas — on relit jusqu'à ce que deux lectures consécutives s'accordent.
   def style_stabilise(el)
-    precedent = nil
+    previous = nil
     12.times do
-      actuel = page.evaluate_script(<<~JS, el)
+      current = page.evaluate_script(<<~JS, el)
         (() => {
           const s = getComputedStyle(arguments[0])
           return { color: s.color, decoration: s.textDecorationLine, outline: s.outlineWidth }
         })()
       JS
-      return actuel if actuel == precedent
-      precedent = actuel
+      return current if current == previous
+      previous = current
       sleep 0.05
     end
-    precedent
+    previous
   end
 
   # Le survol réel : `hover` CSS ne se simule pas en posant une classe. On amène
   # le pointeur sur l'élément et on relève ce que le navigateur applique.
-  def releve_au_survol(selecteur)
-    el = find(selecteur, match: :first)
+  def releve_au_survol(selector)
+    el = find(selector, match: :first)
     scroll_to el, align: :center
     el.hover
     style_stabilise(el)
   end
 
-  def assert_affordance(releve, ou)
-    assert_equal LINK, releve["color"], "#{ou} : le lien doit devenir bleu au survol"
-    assert_includes releve["decoration"].to_s, "underline", "#{ou} : le lien doit se souligner au survol"
+  def assert_affordance(statement, either)
+    assert_equal LINK, statement["color"], "#{either} : le lien doit devenir bleu au survol"
+    assert_includes statement["decoration"].to_s, "underline", "#{either} : le lien doit se souligner au survol"
   end
 
   test "un lien PORTANT un utilitaire de couleur reçoit quand même l'affordance" do
     # C'est LE cas qui échoue quand la règle est écrite dans une couche.
     visit root_path(ancienne: 1)
-    lien = "a[class*='text-loam-'], a[class*='text-brand-']"
-    assert_selector lien, match: :first
-    assert_affordance releve_au_survol(lien), "lien à utilitaire de couleur (accueil)"
+    link = "a[class*='text-loam-'], a[class*='text-brand-']"
+    assert_selector link, match: :first
+    assert_affordance releve_au_survol(link), "lien à utilitaire de couleur (accueil)"
   end
 
   test "l'affordance vaut sur plusieurs écrans" do
@@ -69,11 +69,11 @@ class LinkAffordanceTest < ApplicationSystemTestCase
       [ project_path(@project), "projet" ],
       [ my_tasks_path(ancienne: 1), "mes tâches" ],
       [ my_activity_path(ancienne: 1), "mon activité" ],
-      [ my_bookmarks_path(ancienne: 1), "mes bookmarks" ] ].each do |chemin, nom|
-      visit chemin
-      cible = "main a:not([role]):not(.btn)"
-      next unless has_selector?(cible, match: :first, wait: ATTENTE_SERVEUR)
-      assert_affordance releve_au_survol(cible), nom
+      [ my_bookmarks_path(ancienne: 1), "mes bookmarks" ] ].each do |path, name|
+      visit path
+      target = "main a:not([role]):not(.btn)"
+      next unless has_selector?(target, match: :first, wait: ATTENTE_SERVEUR)
+      assert_affordance releve_au_survol(target), name
     end
   end
 
@@ -88,7 +88,7 @@ class LinkAffordanceTest < ApplicationSystemTestCase
     # mesure porte sur UN nœud précis, et `document.activeElement === arguments[0]`
     # n'aurait plus de sens si le `find` se refaisait entre le focus et la lecture.
     # Le geste rejoué ne pose qu'un focus et deux Tab — rien qui parte deux fois.
-    releve = sur_le_noeud_vivant!("premier lien de contenu, au focus clavier") do
+    statement = sur_le_noeud_vivant!("premier lien de contenu, au focus clavier") do
       el = find("main a:not([role]):not(.btn)", match: :first)
       scroll_to el, align: :center
       page.execute_script("arguments[0].focus()", el)
@@ -99,9 +99,9 @@ class LinkAffordanceTest < ApplicationSystemTestCase
              "le Tab n'est pas revenu sur le lien — la mesure ne dirait rien"
       style_stabilise(el)
     end
-    assert_equal LINK, releve["color"], "informer la souris et oublier le clavier ne fait que la moitié du travail"
-    assert_includes releve["decoration"].to_s, "underline"
-    refute_equal "0px", releve["outline"], "l'anneau de focus existant ne doit pas être dégradé"
+    assert_equal LINK, statement["color"], "informer la souris et oublier le clavier ne fait que la moitié du travail"
+    assert_includes statement["decoration"].to_s, "underline"
+    refute_equal "0px", statement["outline"], "l'anneau de focus existant ne doit pas être dégradé"
   end
 
   test "les entrées de menu et les onglets gardent leur traitement propre" do
@@ -109,8 +109,8 @@ class LinkAffordanceTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
     %w[menuitem tab button].each do |role|
       next unless has_selector?("a[role=#{role}]", match: :first, wait: 1)
-      releve = releve_au_survol("a[role=#{role}]")
-      refute_equal LINK, releve["color"], "a[role=#{role}] n'est pas un lien de contenu"
+      statement = releve_au_survol("a[role=#{role}]")
+      refute_equal LINK, statement["color"], "a[role=#{role}] n'est pas un lien de contenu"
     end
   end
 end

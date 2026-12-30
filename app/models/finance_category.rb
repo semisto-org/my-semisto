@@ -59,8 +59,8 @@ class FinanceCategory < ApplicationRecord
   end
 
   def self.system_label?(label)
-    texte = label.to_s.strip
-    system_labels.any? { |s| s.casecmp?(texte) }
+    text = label.to_s.strip
+    system_labels.any? { |s| s.casecmp?(text) }
   end
 
   def system? = self.class.system_label?(label_in_database || label)
@@ -70,22 +70,22 @@ class FinanceCategory < ApplicationRecord
   # requête groupée par table, casse et espaces ignorés (le libellé est tapé).
   def self.usage_for(hub)
     usage = Hash.new { |h, k| h[k] = { expenses: 0, revenues: 0, label: nil } }
-    { expenses: hub.expenses, revenues: hub.revenues }.each do |cle, scope|
-      cle_sql = Arel.sql("LOWER(TRIM(category))")
-      scope.where.not(category: [ nil, "" ]).group(cle_sql)
-           .pluck(cle_sql, Arel.sql("MIN(TRIM(category))"), Arel.sql("COUNT(*)"))
-           .each do |cle_libelle, libelle, n|
-        next if cle_libelle.blank?
-        usage[cle_libelle][cle] += n
-        usage[cle_libelle][:label] ||= libelle
+    { expenses: hub.expenses, revenues: hub.revenues }.each do |key, scope|
+      sql_key = Arel.sql("LOWER(TRIM(category))")
+      scope.where.not(category: [ nil, "" ]).group(sql_key)
+           .pluck(sql_key, Arel.sql("MIN(TRIM(category))"), Arel.sql("COUNT(*)"))
+           .each do |label_key, label, n|
+        next if label_key.blank?
+        usage[label_key][key] += n
+        usage[label_key][:label] ||= label
       end
     end
     usage
   end
 
   def self.pieces_scopes(hub, label)
-    cle = label.to_s.strip.downcase
-    [ hub.expenses, hub.revenues ].map { |scope| scope.where("LOWER(TRIM(category)) = ?", cle) }
+    key = label.to_s.strip.downcase
+    [ hub.expenses, hub.revenues ].map { |scope| scope.where("LOWER(TRIM(category)) = ?", key) }
   end
 
   def self.pieces_count(hub, label) = pieces_scopes(hub, label).sum(&:count)
@@ -96,10 +96,10 @@ class FinanceCategory < ApplicationRecord
   def self.reassign_pieces!(hub, from:, to:)
     moved = kept = 0
     pieces_scopes(hub, from).each do |scope|
-      scope.find_each do |piece|
-        if piece.fiscal_locked?
+      scope.find_each do |record|
+        if record.fiscal_locked?
           kept += 1
-        elsif piece.update(category: to)
+        elsif record.update(category: to)
           moved += 1
         else
           kept += 1
@@ -114,10 +114,10 @@ class FinanceCategory < ApplicationRecord
   def modify!(attrs)
     attrs = attrs.to_h.symbolize_keys.slice(:label, :kind, :enabled)
     transaction do
-      ancien = label
+      former = label
       update!(attrs)
-      next Outcome.none if ancien == label
-      self.class.reassign_pieces!(hub, from: ancien, to: label)
+      next Outcome.none if former == label
+      self.class.reassign_pieces!(hub, from: former, to: label)
     end
   end
 
@@ -152,16 +152,16 @@ class FinanceCategory < ApplicationRecord
   # Monter ou descendre d'un cran parmi les catégories du même état (actives
   # entre elles, archivées entre elles), puis renuméroter toute la liste.
   def move!(direction)
-    toutes = hub.finance_categories.ordered.to_a
-    soeurs = toutes.each_index.select { |i| toutes[i].enabled == enabled }
-    rang = soeurs.index { |i| toutes[i].id == id }
-    voisin = direction.to_s == "up" ? rang - 1 : rang + 1
-    return false if voisin.negative? || voisin >= soeurs.size
+    all = hub.finance_categories.ordered.to_a
+    sisters = all.each_index.select { |i| all[i].enabled == enabled }
+    rank = sisters.index { |i| all[i].id == id }
+    neighbour = direction.to_s == "up" ? rank - 1 : rank + 1
+    return false if neighbour.negative? || neighbour >= sisters.size
 
-    a, b = soeurs[rang], soeurs[voisin]
-    toutes[a], toutes[b] = toutes[b], toutes[a]
+    a, b = sisters[rank], sisters[neighbour]
+    all[a], all[b] = all[b], all[a]
     transaction do
-      toutes.each_with_index { |c, pos| c.update_columns(position: pos) unless c.position == pos }
+      all.each_with_index { |c, pos| c.update_columns(position: pos) unless c.position == pos }
     end
     true
   end

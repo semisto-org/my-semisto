@@ -13,28 +13,28 @@ class DigestMailerTest < ActionMailer::TestCase
   end
 
   test "le résumé porte l'activité de la veille, projets étoilés en tête" do
-    ateliers = projet_avec_activite("Ateliers", "Programme d'automne")
-    zonage   = projet_avec_activite("Zonage du verger", "Rotation 2027", starred: true)
+    workshops = projet_avec_activite("Ateliers", "Programme d'automne")
+    zoning   = projet_avec_activite("Zonage du verger", "Rotation 2027", starred: true)
     hier!
 
     assert_empty Notification.unread.where(recipient: @user), "le mail doit partir SANS notification non lue"
 
     mail = DigestMailer.daily(@user)
-    corps = mail.html_part ? mail.html_part.body.to_s : mail.body.to_s
+    body = mail.html_part ? mail.html_part.body.to_s : mail.body.to_s
 
     assert_equal [ @user.email_address ], mail.to
     # Le corps est du HTML : l'apostrophe y est échappée, on compare donc au même
     # échappement plutôt qu'à la chaîne nue.
-    assert_includes corps, ERB::Util.html_escape("Programme d'automne")
-    assert_includes corps, "Rotation 2027"
-    assert_operator corps.index(zonage.name), :<, corps.index(ateliers.name),
+    assert_includes body, ERB::Util.html_escape("Programme d'automne")
+    assert_includes body, "Rotation 2027"
+    assert_operator body.index(zoning.name), :<, body.index(workshops.name),
       "le projet étoilé passe devant l'alphabet — sinon « Ateliers » ouvrirait le résumé"
   end
 
   test "aucune activité la veille : aucun mail, même avec des notifications non lues" do
-    projet = projet_avec_activite("Cercle IT", "Migration du serveur") # activité d'AUJOURD'HUI
+    project = projet_avec_activite("Cercle IT", "Migration du serveur") # activité d'AUJOURD'HUI
     Notification.create!(recipient: @user, actor: @auteur, kind: "mention",
-                         recording: projet.recordings.first, read_at: nil)
+                         recording: project.recordings.first, read_at: nil)
 
     assert DailyDigest.new(user: @user).empty?
     assert_nil DigestMailer.daily(@user).subject
@@ -69,16 +69,16 @@ class DigestMailerTest < ActionMailer::TestCase
     hier!
 
     mail = DigestMailer.daily(@user)
-    corps = mail.html_part ? mail.html_part.body.to_s : mail.body.to_s
-    assert_includes corps, hubs(:wallonie).name
-    assert_includes corps, hubs(:catalunya).name
+    body = mail.html_part ? mail.html_part.body.to_s : mail.body.to_s
+    assert_includes body, hubs(:wallonie).name
+    assert_includes body, hubs(:catalunya).name
   end
 
   test "l'activité d'un projet fermé dont on n'est pas membre reste dehors" do
-    prive = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
+    private = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                             creator: @auteur, access: "invite_only")
-    board = prive.install_tool!(kind: "message_board", name: "Annonces", creator: @auteur).root_recording
-    Recording.compose!(bucket: prive, creator: @auteur, parent: board, recordable: Message.new, title: "Secret")
+    board = private.install_tool!(kind: "message_board", name: "Annonces", creator: @auteur).root_recording
+    Recording.compose!(bucket: private, creator: @auteur, parent: board, recordable: Message.new, title: "Secret")
            .record_event!(actor: @auteur, action: "created")
     hier!
 
@@ -89,20 +89,20 @@ class DigestMailerTest < ActionMailer::TestCase
   private
 
   # Un projet, un message — donc de l'activité — et l'appartenance de @user.
-  def projet_avec_activite(nom, titre, starred: false, hub: @hub)
-    projet = Project.create!(hub: hub, name: nom, kind: "circle", creator: @auteur)
-    projet.project_memberships.find_or_create_by!(user: @user) { |m| m.starred = starred }
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @auteur).root_recording
-    message = Recording.compose!(bucket: projet, creator: @auteur, parent: board, recordable: Message.new, title: titre)
+  def projet_avec_activite(name, title, starred: false, hub: @hub)
+    project = Project.create!(hub: hub, name: name, kind: "circle", creator: @auteur)
+    project.project_memberships.find_or_create_by!(user: @user) { |m| m.starred = starred }
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @auteur).root_recording
+    message = Recording.compose!(bucket: project, creator: @auteur, parent: board, recordable: Message.new, title: title)
     message.record_event!(actor: @auteur, action: "created")
-    projet
+    project
   end
 
   # Toute l'activité déjà produite bascule à HIER, midi — l'heure évite les bords
   # de journée et les sauts d'heure d'été, qui feraient tomber un `1.day.ago` nu
   # dans l'avant-veille une fois par an.
   def hier!
-    veille = Time.zone.yesterday
-    Event.update_all(created_at: Time.zone.local(veille.year, veille.month, veille.day, 12, 0))
+    eve = Time.zone.yesterday
+    Event.update_all(created_at: Time.zone.local(eve.year, eve.month, eve.day, 12, 0))
   end
 end

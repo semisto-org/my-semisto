@@ -42,7 +42,7 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
   teardown { CityGeocoder.transport = nil }
 
   def body = JSON.parse(response.body)
-  def ecrire(verbe, chemin, params = {}) = send(verbe, chemin, params: params, headers: MEME_ORIGINE, as: :json)
+  def ecrire(verb, path, params = {}) = send(verb, path, params: params, headers: MEME_ORIGINE, as: :json)
 
   def lire
     get "/api/v1/my/profile"
@@ -50,10 +50,10 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
     body["member_profile"]
   end
 
-  def envoi(octets, nom: "photo.png", type: "image/png", user: @user)
-    blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: nom, byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
-    blob.upload(StringIO.new(octets))
+  def envoi(bytes, nom: "photo.png", type: "image/png", user: @user)
+    blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: nom, byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
+    blob.upload(StringIO.new(bytes))
     blob.signed_id
   end
 
@@ -200,10 +200,10 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "not_a_member", body.dig("error", "code")
 
-    sans = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
-    @hub.memberships.create!(user: sans, role: "member")
-    sans.update_columns(member_id: nil)
-    sign_in_as sans
+    without = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
+    @hub.memberships.create!(user: without, role: "member")
+    without.update_columns(member_id: nil)
+    sign_in_as without
     get "/api/v1/my/profile"
     assert_response :not_found
     assert_equal "no_member", body.dig("error", "code")
@@ -212,25 +212,25 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/profile"
     assert_response :unauthorized
 
-    jeton = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
-    get "/api/v1/my/profile", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    token = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    get "/api/v1/my/profile", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_equal "insufficient_scope", body.dig("error", "code")
   end
 
   test "un jeton ne change pas l'e-mail, l'identifiant de connexion : 403 screen_only, rien n'est enregistré" do
-    jeton = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
-    entetes = { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
-    avant = @member.email
-    patch "/api/v1/my/profile", params: { email: "ailleurs@exemple.org", phone: "+32 470 99 99 99" }, headers: entetes, as: :json
+    token = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    headers = { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    before = @member.email
+    patch "/api/v1/my/profile", params: { email: "ailleurs@exemple.org", phone: "+32 470 99 99 99" }, headers: headers, as: :json
     assert_response :forbidden
     assert_equal "screen_only", body.dig("error", "code")
     @member.reload
-    assert_equal avant, @member.email
+    assert_equal before, @member.email
     assert_not_equal "+32 470 99 99 99", @member.phone, "rien de la requête n'est enregistré"
 
     # La même adresse (casse comprise) et les autres champs restent ouverts au jeton.
-    patch "/api/v1/my/profile", params: { email: " #{avant.upcase} ", phone: "+32 470 99 99 99" }, headers: entetes, as: :json
+    patch "/api/v1/my/profile", params: { email: " #{before.upcase} ", phone: "+32 470 99 99 99" }, headers: headers, as: :json
     assert_response :success
     assert_equal "+32 470 99 99 99", @member.reload.phone
 
@@ -241,14 +241,14 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
   end
 
   test "en prise d'identité : le profil de la personne se lit et se corrige, comme en v1" do
-    cible = users(:two)
-    cible.member.member_enrollments.destroy_all
+    target = users(:two)
+    target.member.member_enrollments.destroy_all
     @user.update!(superadmin: true)
     post switch_hub_path(@hub)
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
-    assert_equal cible.member.id, lire["id"]
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
+    assert_equal target.member.id, lire["id"]
     ecrire :patch, "/api/v1/my/profile", phone: "+32 472 22 22 22"
     assert_response :success
-    assert_equal "+32 472 22 22 22", cible.member.reload.phone
+    assert_equal "+32 472 22 22 22", target.member.reload.phone
   end
 end

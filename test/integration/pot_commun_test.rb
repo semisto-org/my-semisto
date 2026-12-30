@@ -19,13 +19,13 @@ class PotCommunTest < ActionDispatch::IntegrationTest
                                 access: "invite_only", starts_on: Date.new(2026, 11, 14))
     [ @admin, @member ].each { |u| @activity.project_memberships.create!(user: u) }
     @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
-    tarif = Recording.compose!(bucket: @activity, creator: @admin, parent: @list,
+    rate = Recording.compose!(bucket: @activity, creator: @admin, parent: @list,
                                recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 60_000),
                                title: "Plein tarif").recordable
     contact = @hub.contacts.create!(kind: "person", first_name: "Ada", last_name: "Martin", email: "ada@example.com")
     pa = Recording.compose!(bucket: @activity, creator: @admin, parent: @list,
                             recordable: Participant.new(contact: contact, status: "confirmed", source: "manual",
-                                                        participant_category: tarif), title: "Ada").recordable
+                                                        participant_category: rate), title: "Ada").recordable
     pa.payments.create!(amount_cents: 60_000, status: "paid", kind: "full", paid_at: Time.zone.local(2026, 11, 1, 10))
     @hub.expenses.create!(name: "Formateur", amount_excl_vat_euros: "200", vat_rate: "0", payment_type: "bank_transfer",
                           status: "paid", invoice_date: Date.new(2026, 11, 15), project: @activity)
@@ -99,20 +99,20 @@ class PotCommunTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @admin, hub: @hub, interface: "academio", granted_by: @admin)
     InterfaceGrant.create!(user: @member, hub: @hub, interface: "academio", granted_by: @admin)
     admin = jeton(@admin, %w[projecto academio])
-    membre = jeton(@member, %w[projecto academio])
+    member = jeton(@member, %w[projecto academio])
 
     get "/api/v1/academio/activities/#{@activity.id}", headers: admin
     assert_equal({ "status" => "open", "common_pot_cents" => 20_000, "rate_percent" => 50 },
                  json.dig("activity", "finances", "contribution").slice("status", "common_pot_cents", "rate_percent"))
 
-    post "/api/v1/academio/activities/#{@activity.id}/closing", headers: membre # grant academio : il peut clôturer
+    post "/api/v1/academio/activities/#{@activity.id}/closing", headers: member # grant academio : il peut clôturer
     assert_response :created
     assert_equal "closed", json.dig("finances", "contribution", "status")
 
     post "/api/v1/academio/activities/#{@activity.id}/closing", headers: admin
     assert_response :conflict
 
-    delete "/api/v1/academio/activities/#{@activity.id}/closing", headers: membre
+    delete "/api/v1/academio/activities/#{@activity.id}/closing", headers: member
     assert_response :forbidden
     assert @activity.reload.contribution_closing
 
@@ -129,10 +129,10 @@ class PotCommunTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/hub_settings/poles/#{@academy.id}/contribution_rules", params: { rate_percent: 40, effective_from: "2027-09-01" }, headers: admin
     assert_response :created
-    nouvelle = json.dig("contribution_rule", "id")
+    new = json.dig("contribution_rule", "id")
     post "/api/v1/hub_settings/poles/#{@academy.id}/contribution_rules", params: { rate_percent: 140, effective_from: "2028-01-01" }, headers: admin
     assert_response :unprocessable_content
-    delete "/api/v1/hub_settings/poles/#{@academy.id}/contribution_rules/#{nouvelle}", headers: admin
+    delete "/api/v1/hub_settings/poles/#{@academy.id}/contribution_rules/#{new}", headers: admin
     assert_response :no_content
 
     post "/api/v1/hub_settings/poles/#{@academy.id}/contribution_rules", params: { rate_percent: 10, effective_from: "2028-01-01" },
@@ -150,8 +150,8 @@ class PotCommunTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
 
     get "/api/v1/openapi", headers: admin
-    %w[/academio/activities/{activity_id}/closing /financio/pots /hub_settings/poles/{pole_id}/contribution_rules].each do |chemin|
-      assert json["paths"].key?(chemin), "#{chemin} absent de l'OpenAPI servi"
+    %w[/academio/activities/{activity_id}/closing /financio/pots /hub_settings/poles/{pole_id}/contribution_rules].each do |path|
+      assert json["paths"].key?(path), "#{path} absent de l'OpenAPI servi"
     end
   end
 

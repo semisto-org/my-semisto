@@ -102,13 +102,13 @@ module Financio
     # « D'où vient ce chiffre ? » — les pièces d'une catégorie sur la période,
     # les plus grosses d'abord (`kind` : :revenues ou :expenses).
     def pieces(kind, category)
-      relation = scope.public_send(kind == :revenues ? :revenues_in : :expenses_in, range)
-      relation = if category == UNCLASSIFIED
-        relation.where("TRIM(COALESCE(category, '')) = ''")
+      relationship = scope.public_send(kind == :revenues ? :revenues_in : :expenses_in, range)
+      relationship = if category == UNCLASSIFIED
+        relationship.where("TRIM(COALESCE(category, '')) = ''")
       else
-        relation.where("TRIM(category) = ?", category)
+        relationship.where("TRIM(category) = ?", category)
       end
-      relation.order(amount_excl_vat_cents: :desc)
+      relationship.order(amount_excl_vat_cents: :desc)
     end
 
     private

@@ -7,26 +7,26 @@ class LinkPreview::FetcherTest < ActiveSupport::TestCase
   PAGE = ->(type) { type == "text/html" }
 
   def fetcher(dns = {}, &transport)
-    appels = []
+    calls = []
     f = LinkPreview::Fetcher.new(
-      resolveur: ->(hote) { dns.fetch(hote, [ "93.184.216.34" ]) },
-      transport: ->(uri, ip, _max) { appels << [ uri.to_s, ip ]; (transport || ->(*) { HTML.call }).call(uri, ip) }
+      resolveur: ->(host) { dns.fetch(host, [ "93.184.216.34" ]) },
+      transport: ->(uri, ip, _max) { calls << [ uri.to_s, ip ]; (transport || ->(*) { HTML.call }).call(uri, ip) }
     )
-    [ f, appels ]
+    [ f, calls ]
   end
 
   def refuse(url, dns = {}, &transport)
-    f, appels = fetcher(dns, &transport)
+    f, calls = fetcher(dns, &transport)
     assert_raises(LinkPreview::Fetcher::Refus, url) { f.get(url, accepte: PAGE, max_octets: 1000) }
-    appels
+    calls
   end
 
   test "une page publique passe, et la connexion vise l'adresse VÉRIFIÉE" do
-    f, appels = fetcher
-    reponse = f.get("https://exemple.org/page", accepte: PAGE, max_octets: 1000)
-    assert_equal "text/html", reponse.content_type
-    assert_equal "utf-8", reponse.charset
-    assert_equal [ [ "https://exemple.org/page", "93.184.216.34" ] ], appels
+    f, calls = fetcher
+    answer = f.get("https://exemple.org/page", accepte: PAGE, max_octets: 1000)
+    assert_equal "text/html", answer.content_type
+    assert_equal "utf-8", answer.charset
+    assert_equal [ [ "https://exemple.org/page", "93.184.216.34" ] ], calls
   end
 
   test "localhost, 10.x, 192.168.x, 172.16.x, 169.254.x et ::1 sont refusés AVANT toute connexion" do
@@ -52,12 +52,12 @@ class LinkPreview::FetcherTest < ActiveSupport::TestCase
   end
 
   test "un nom hors des limites DNS est refusé AVANT toute résolution (CVE-2026-80213)" do
-    resolus = []
-    f = LinkPreview::Fetcher.new(resolveur: ->(hote) { resolus << hote; [ "93.184.216.34" ] }, transport: ->(*) { HTML.call })
+    resolved = []
+    f = LinkPreview::Fetcher.new(resolveur: ->(host) { resolved << host; [ "93.184.216.34" ] }, transport: ->(*) { HTML.call })
     [ "http://#{"a" * 64}.exemple.org/", "http://#{([ "abc" ] * 70).join(".")}.org/" ].each do |url|
       assert_raises(LinkPreview::Fetcher::Refus, url) { f.get(url, accepte: PAGE, max_octets: 1000) }
     end
-    assert_empty resolus
+    assert_empty resolved
     assert f.get("https://#{"a" * 63}.exemple.org/", accepte: PAGE, max_octets: 1000)
   end
 
@@ -69,17 +69,17 @@ class LinkPreview::FetcherTest < ActiveSupport::TestCase
   end
 
   test "une redirection vers le réseau interne est refusée" do
-    appels = refuse("https://exemple.org/court", { "exemple.org" => [ "93.184.216.34" ], "interne.test" => [ "10.0.0.9" ] }) do |uri, _ip|
+    calls = refuse("https://exemple.org/court", { "exemple.org" => [ "93.184.216.34" ], "interne.test" => [ "10.0.0.9" ] }) do |uri, _ip|
       uri.host == "exemple.org" ? [ 302, { "location" => "http://interne.test/secret" }, "" ] : HTML.call
     end
-    assert_equal [ "https://exemple.org/court" ], appels.map(&:first)
+    assert_equal [ "https://exemple.org/court" ], calls.map(&:first)
   end
 
   test "trois redirections au plus" do
-    appels = refuse("https://exemple.org/0") do |uri, _ip|
+    calls = refuse("https://exemple.org/0") do |uri, _ip|
       [ 301, { "location" => "/#{uri.path[1..].to_i + 1}" }, "" ]
     end
-    assert_equal 4, appels.size
+    assert_equal 4, calls.size
   end
 
   test "un type de contenu inattendu est refusé, et le corps est borné" do

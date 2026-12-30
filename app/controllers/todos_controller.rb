@@ -84,11 +84,11 @@ class TodosController < ApplicationController
       return redirect_to todoset_path(todoset), alert: t("flash.todos.bulk_trash_needs_confirmation")
     end
 
-    cible = visible_recording!(Recording::TODO_CONTAINER_TYPES, params[:target_id]) if op == "move"
-    lot = TodoBulk.new(selection: selection, actor: Current.user)
-    count = lot.call(op, assignee_ids: params[:assignee_ids], due_on: params[:due_on],
-                         days: params[:days], target: cible)
-    avertir_absents(lot.absents)
+    target = visible_recording!(Recording::TODO_CONTAINER_TYPES, params[:target_id]) if op == "move"
+    batch = TodoBulk.new(selection: selection, actor: Current.user)
+    count = batch.call(op, assignee_ids: params[:assignee_ids], due_on: params[:due_on],
+                         days: params[:days], target: target)
+    avertir_absents(batch.absents)
 
     redirect_to todoset_path(todoset), notice: t("flash.todos.bulk_#{op}", count: count)
   end
@@ -273,13 +273,13 @@ class TodosController < ApplicationController
   # rapport. `poser_avertissement_absence` tranche sur la réponse réelle.
   def avertir_si_absents(todo) = avertir_absents(TodoComposer.absent_assignees(todo))
 
-  def avertir_absents(absents)
-    return if absents.empty?
+  def avertir_absents(absent)
+    return if absent.empty?
 
     @avertissement_absence = t("flash.todos.assignee_away",
-                               names: absents.map(&:display_name).to_sentence,
-                               count: absents.size,
-                               on: l(absents.first.away_return_on, format: :short))
+                               names: absent.map(&:display_name).to_sentence,
+                               count: absent.size,
+                               on: l(absent.first.away_return_on, format: :short))
   end
 
   # Posé seulement si la réponse REDIRIGE. `flash[:alert]` coexiste alors avec le

@@ -84,16 +84,16 @@ module Public
       return {} unless raw.respond_to?(:to_unsafe_h) || raw.is_a?(Hash)
 
       raw = raw.to_unsafe_h if raw.respond_to?(:to_unsafe_h)
-      raw.to_h.each_with_object({}) do |(kind_id, by_places), acc|
-        next unless by_places.is_a?(Hash)
+      raw.to_h.each_with_object({}) do |(kind_id, by_seats), acc|
+        next unless by_seats.is_a?(Hash)
 
-        acc[kind_id.to_s] = by_places.to_h.slice("1", "2").transform_values { |q| [ q.to_i, 0 ].max }
+        acc[kind_id.to_s] = by_seats.to_h.slice("1", "2").transform_values { |q| [ q.to_i, 0 ].max }
       end
     end
 
     def items(quantities)
-      quantities.flat_map do |kind_id, by_places|
-        by_places.map { |places, quantity| { kind_id: kind_id, places: places, quantity: quantity } }
+      quantities.flat_map do |kind_id, by_seats|
+        by_seats.map { |seats, quantity| { kind_id: kind_id, places: seats, quantity: quantity } }
       end
     end
 

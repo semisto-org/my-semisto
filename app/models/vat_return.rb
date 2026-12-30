@@ -196,11 +196,11 @@ class VatReturn
   # [{ key:, level: :bloque | :a_verifier }]. « bloque » = la pièce figure dans un
   # contrôle qui empêche la déclaration d'être prête ; « à vérifier » = elle passe,
   # mais une information attendue manque (n° TVA d'un fournisseur européen…).
-  def piece_issues(piece)
-    piece.is_a?(Expense) ? expense_issues(piece) : revenue_issues(piece)
+  def piece_issues(record)
+    record.is_a?(Expense) ? expense_issues(record) : revenue_issues(record)
   end
 
-  def piece_issue?(piece) = piece_issues(piece).any?
+  def piece_issue?(record) = piece_issues(record).any?
 
   def all_period_revenues
     @all_period_revenues ||= scoped(hub.revenues).for_period(range)
@@ -244,7 +244,7 @@ class VatReturn
   def contact_vat_number(contact) = contact&.vat_number
 
   # Périmètre structure : appliqué partout où des pièces entrent dans les calculs.
-  def scoped(relation) = structure ? relation.where(structure_id: structure.id) : relation
+  def scoped(relationship) = structure ? relationship.where(structure_id: structure.id) : relationship
 
   def positive(cents) = [ cents.to_i, 0 ].max
 

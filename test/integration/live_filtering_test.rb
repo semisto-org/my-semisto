@@ -38,10 +38,10 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
 
   test "To-dos : la frappe re-rend le frame des listes, qui porte les résultats" do
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Chantier")
-    Recording.compose!(bucket: @project, creator: @user, parent: liste, recordable: Todo.new, title: "Étaler le paillage")
-    Recording.compose!(bucket: @project, creator: @user, parent: liste, recordable: Todo.new, title: "Commander les greffons")
+    Recording.compose!(bucket: @project, creator: @user, parent: list, recordable: Todo.new, title: "Étaler le paillage")
+    Recording.compose!(bucket: @project, creator: @user, parent: list, recordable: Todo.new, title: "Commander les greffons")
 
     get todoset_path(todoset, q: "paillage", ancienne: 1)
     assert_response :success
@@ -52,9 +52,9 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
 
   test "Docs et fichiers : le frame porte la liste filtrée du coffre" do
     vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    [ "Plan de plantation", "Devis clôture" ].each do |titre|
+    [ "Plan de plantation", "Devis clôture" ].each do |title|
       rec = Recording.compose!(bucket: @project, creator: @user, parent: vault,
-                               recordable: Document.new, title: titre)
+                               recordable: Document.new, title: title)
       rec.recordable.update!(body: "<div>texte</div>")
     end
 
@@ -79,9 +79,9 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
 
   test "Mes tâches : le frame embrasse « À suivre » ET les groupes, sur les deux onglets" do
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Chantier")
-    recording = Recording.compose!(bucket: @project, creator: @user, parent: liste,
+    recording = Recording.compose!(bucket: @project, creator: @user, parent: list,
                                    recordable: Todo.new, title: "Poser la clôture")
     Current.set(user: @user) { recording.recordable.assignees << @user }
 
@@ -103,8 +103,8 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     post message_board_messages_path(board), params: { message: { title: "Compte-rendu", body: "<div>notes</div>" } }
     post message_board_messages_path(board), params: { message: { title: "Point météo", body: "<div>sec</div>" } }
-    epingle = Recording.where(recordable_type: "Message").order(:created_at).first
-    epingle.recordable.update!(pinned_at: Time.current)
+    pinned = Recording.where(recordable_type: "Message").order(:created_at).first
+    pinned.recordable.update!(pinned_at: Time.current)
 
     get message_board_path(board, ancienne: 1, q: "compte")
     assert_response :success
@@ -137,9 +137,9 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
   # prouver — le rendu est le même gabarit plein pour tous.
   test "une requête de frame reçoit le frame, prêt à être extrait" do
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Chantier")
-    Recording.compose!(bucket: @project, creator: @user, parent: liste, recordable: Todo.new, title: "Étaler le paillage")
+    Recording.compose!(bucket: @project, creator: @user, parent: list, recordable: Todo.new, title: "Étaler le paillage")
 
     get todoset_path(todoset, q: "paillage"), headers: { "Turbo-Frame" => "todoset-resultats" }
     assert_response :success

@@ -27,9 +27,9 @@ class ConceptioCrownTest < ApplicationSystemTestCase
                                                       vertices: [ [ 0.18, 0.2 ], [ 0.78, 0.2 ], [ 0.78, 0.72 ], [ 0.18, 0.72 ] ]))
   end
 
-  def palette(latin, commun, strata)
-    Recording.compose!(bucket: @design, creator: @user, title: commun,
-                       recordable: PaletteItem.new(name: latin, common_name: commun, strata: strata)).recordable
+  def palette(latin, shared, strata)
+    Recording.compose!(bucket: @design, creator: @user, title: shared,
+                       recordable: PaletteItem.new(name: latin, common_name: shared, strata: strata)).recordable
   end
 
   def plant(item, x:, y:, number:, diameter_cm: nil, parent: nil)
@@ -39,9 +39,9 @@ class ConceptioCrownTest < ApplicationSystemTestCase
   end
 
   test "trois houppiers de strates différentes se dessinent à leur vraie taille" do
-    grand = plant(@noyer, x: 0.32, y: 0.45, number: 1, diameter_cm: 800)
-    moyen = plant(@noisetier, x: 0.46, y: 0.45, number: 2, diameter_cm: 400)
-    petit = plant(@ciboulette, x: 0.55, y: 0.45, number: 3, diameter_cm: 60)
+    large = plant(@noyer, x: 0.32, y: 0.45, number: 1, diameter_cm: 800)
+    average = plant(@noisetier, x: 0.46, y: 0.45, number: 2, diameter_cm: 400)
+    small = plant(@ciboulette, x: 0.55, y: 0.45, number: 3, diameter_cm: 60)
     # Le quatrième est enfant du PATCH : l'autre famille de marqueurs, dessinée
     # par l'autre branche de la vue — la capture montre donc les deux.
     plant(@noisetier, x: 0.66, y: 0.45, number: 4, diameter_cm: 500, parent: @patch)
@@ -51,21 +51,21 @@ class ConceptioCrownTest < ApplicationSystemTestCase
 
     # 8 m / 2 × 20 px/m = 80 ; 4 m → 40 ; 0,6 m → 6. Les trois tailles sont
     # celles du terrain, pas trois pastilles identiques.
-    assert_selector "[data-marker-id='#{grand.id}'] circle[data-testid=marker-crown][r='80']"
-    assert_selector "[data-marker-id='#{moyen.id}'] circle[data-testid=marker-crown][r='40']"
-    assert_selector "[data-marker-id='#{petit.id}'] circle[data-testid=marker-crown][r='6']"
+    assert_selector "[data-marker-id='#{large.id}'] circle[data-testid=marker-crown][r='80']"
+    assert_selector "[data-marker-id='#{average.id}'] circle[data-testid=marker-crown][r='40']"
+    assert_selector "[data-marker-id='#{small.id}'] circle[data-testid=marker-crown][r='6']"
     # Chacun porte la couleur de SA strate (#1275), couronne comprise.
-    assert_selector "[data-marker-id='#{grand.id}'] circle[data-testid=marker-crown].fill-strata-canopy"
-    assert_selector "[data-marker-id='#{petit.id}'] circle[data-testid=marker-crown].fill-strata-herbaceous"
+    assert_selector "[data-marker-id='#{large.id}'] circle[data-testid=marker-crown].fill-strata-canopy"
+    assert_selector "[data-marker-id='#{small.id}'] circle[data-testid=marker-crown].fill-strata-herbaceous"
 
     # La couronne ne prend pas le pointeur : c'est le plant qu'on attrape.
-    sous_le_houppier = <<~JS
-      (() => { const c = document.querySelector("[data-marker-id='#{grand.id}'] circle[data-testid=marker-crown]");
+    under_crown = <<~JS
+      (() => { const c = document.querySelector("[data-marker-id='#{large.id}'] circle[data-testid=marker-crown]");
         const r = c.getBoundingClientRect();
         const el = document.elementFromPoint(r.x + 4, r.y + r.height / 2);
         return el?.closest("[data-testid=marker-crown]") ? "houppier" : "pas le houppier" })()
     JS
-    assert_equal "pas le houppier", page.evaluate_script(sous_le_houppier)
+    assert_equal "pas le houppier", page.evaluate_script(under_crown)
 
     page.save_screenshot("tmp/houppiers.png")
   end

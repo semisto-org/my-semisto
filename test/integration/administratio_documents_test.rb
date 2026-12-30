@@ -55,14 +55,14 @@ class AdministratioDocumentsTest < ActionDispatch::IntegrationTest
 
   test "le contrôle TVA « sans justificatif » ne compte que les dépenses à zéro pièce" do
     attach(@expense, "facture.pdf")
-    sans_piece = @hub.expenses.create!(name: "Sans pièce", amount_excl_vat_euros: "50",
+    without_record = @hub.expenses.create!(name: "Sans pièce", amount_excl_vat_euros: "50",
                                        vat_rate: "21", status: "paid", invoice_date: Date.current)
     @expense.update!(invoice_date: Date.current)
 
     quarter = VatReturn.quarters_for(@hub).first
     checks = VatReturn.new(@hub, quarter).completeness_checks
     missing = checks.find { |c| c[:key] == :missing_documents }
-    assert_includes missing[:items], sans_piece
+    assert_includes missing[:items], without_record
     assert_not_includes missing[:items], @expense
   end
 end

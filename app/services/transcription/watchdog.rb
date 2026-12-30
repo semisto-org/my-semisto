@@ -74,11 +74,11 @@ module Transcription
     # Le balayage. Rend les transcriptions RAMASSÉES, pour que l'appelant puisse
     # les journaliser.
     def balayer!(now: Time.current)
-      morts = modeles.flat_map { |modele| modele.en_cours.to_a }
+      dead = modeles.flat_map { |template| template.en_cours.to_a }
                      .select { |transcript| mort?(transcript, now: now) }
-      morts.each { |transcript| ramasser!(transcript) }
+      dead.each { |transcript| ramasser!(transcript) }
       liberer_serrure_orpheline!
-      morts
+      dead
     end
 
     def mort?(transcript, now: Time.current)
@@ -117,9 +117,9 @@ module Transcription
     def vivant?(job) = job.failed_execution.blank?
 
     def detail_de(transcript)
-      acquis = transcript.slices_total.positive? ? " Tranches acquises : #{transcript.slices_done_count}/#{transcript.slices_total}." : ""
+      acquired = transcript.slices_total.positive? ? " Tranches acquises : #{transcript.slices_done_count}/#{transcript.slices_total}." : ""
       "Aucun job vivant pour ce transcript. En cours depuis #{transcript.processing_elapsed_seconds} s " \
-        "(plafond #{transcript.processing_allowance.round} s).#{acquis}"
+        "(plafond #{transcript.processing_allowance.round} s).#{acquired}"
     end
 
     # La serrure ORPHELINE : prise, alors qu'aucun job vivant ne peut la rendre.

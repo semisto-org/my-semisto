@@ -14,8 +14,8 @@ module AgendaItemsHelper
   # 45 min → « prévues ».
   def agenda_total_label(entry)
     total = entry.agenda_total_minutes
-    accord = total >= 60 ? total / 60 : total
-    out = t("agenda.total.prevu", count: accord, total: agenda_minutes(total))
+    agreement = total >= 60 ? total / 60 : total
+    out = t("agenda.total.prevu", count: agreement, total: agenda_minutes(total))
     pause = entry.agenda_pause_minutes
     out += " " + t("agenda.total.dont_pause", pause: agenda_minutes(pause)) if pause.positive?
     event = entry.event_duration_minutes
@@ -39,9 +39,9 @@ module AgendaItemsHelper
   def agenda_point_tone(entry, item)
     return "" if item.duration_minutes.blank? || entry.current_agenda_item_since.blank?
 
-    ecoule = ((Time.current - entry.current_agenda_item_since) / 60).floor
-    return "agenda-depassement" if ecoule > item.duration_minutes
-    return "agenda-alerte" if ecoule >= [ item.duration_minutes - 5, 0 ].max
+    elapsed = ((Time.current - entry.current_agenda_item_since) / 60).floor
+    return "agenda-depassement" if elapsed > item.duration_minutes
+    return "agenda-alerte" if elapsed >= [ item.duration_minutes - 5, 0 ].max
     ""
   end
 

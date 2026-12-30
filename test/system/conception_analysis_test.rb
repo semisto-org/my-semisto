@@ -54,9 +54,9 @@ class ConceptionAnalysisSystemTest < ApplicationSystemTestCase
     { "methodology" => "methodology-steps",
       "interview" => "interview-notes",
       "observations" => "observation-list",
-      "soil" => "soil-list" }.each do |onglet, repere|
-      js_click("[data-testid=analysis-tab-#{onglet}]")
-      assert_selector "[data-testid=#{repere}]"
+      "soil" => "soil-list" }.each do |tab, landmark|
+      js_click("[data-testid=analysis-tab-#{tab}]")
+      assert_selector "[data-testid=#{landmark}]"
       assert_selector "[data-testid=perma-toolbar]"
     end
 

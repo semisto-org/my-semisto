@@ -12,9 +12,9 @@ module GoogleMeet
     # `refresh_token`).
     def post_form(url, params)
       uri = URI(url)
-      requete = Net::HTTP::Post.new(uri)
-      requete.set_form_data(params)
-      executer(uri, requete)
+      query = Net::HTTP::Post.new(uri)
+      query.set_form_data(params)
+      executer(uri, query)
     end
 
     # Le POST JSON des appels d'API, porteur du jeton d'accès.
@@ -22,35 +22,35 @@ module GoogleMeet
     def get_json(url, params = {}, bearer:)
       uri = URI(url)
       uri.query = URI.encode_www_form(params) if params.any?
-      requete = Net::HTTP::Get.new(uri)
-      requete["authorization"] = "Bearer #{bearer}"
-      executer(uri, requete)
+      query = Net::HTTP::Get.new(uri)
+      query["authorization"] = "Bearer #{bearer}"
+      executer(uri, query)
     end
 
     def post_json(url, body, bearer:)
       uri = URI(url)
-      requete = Net::HTTP::Post.new(uri)
-      requete["authorization"] = "Bearer #{bearer}"
-      requete["content-type"] = "application/json"
-      requete.body = body.to_json
-      executer(uri, requete)
+      query = Net::HTTP::Post.new(uri)
+      query["authorization"] = "Bearer #{bearer}"
+      query["content-type"] = "application/json"
+      query.body = body.to_json
+      executer(uri, query)
     end
 
     private
 
-    def executer(uri, requete)
+    def executer(uri, query)
       http = Net::HTTP.new(uri.host, uri.port)
       http.use_ssl = uri.scheme == "https"
       http.open_timeout = OPEN_TIMEOUT
       http.read_timeout = READ_TIMEOUT
-      reponse = http.request(requete)
+      answer = http.request(query)
       # Le message d'erreur ne reprend JAMAIS la requête : celle de l'échange
       # de jeton porte le secret client et le jeton de rafraîchissement.
-      raise ApiError.new(detail(reponse), code: refus(reponse)) unless reponse.is_a?(Net::HTTPSuccess)
+      raise ApiError.new(detail(answer), code: refus(answer)) unless answer.is_a?(Net::HTTPSuccess)
 
-      JSON.parse(reponse.body.to_s)
+      JSON.parse(answer.body.to_s)
     rescue JSON::ParserError
-      raise ApiError, "réponse illisible de Google (#{reponse&.code})"
+      raise ApiError, "réponse illisible de Google (#{answer&.code})"
     rescue SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout => e
       raise ApiError, "Google injoignable (#{e.class})"
     end
@@ -58,26 +58,26 @@ module GoogleMeet
     # Ce que Google dit de son refus, borné : `error_description` (OAuth) ou
     # `error.message` (API), sinon le statut. Tronqué — un corps d'erreur peut
     # être long, et il finit dans un flash.
-    def detail(reponse)
-      corps = JSON.parse(reponse.body.to_s)
-      message = corps["error_description"].presence ||
-                corps.dig("error", "message").presence ||
-                (corps["error"].is_a?(String) ? corps["error"] : nil)
-      "#{reponse.code} #{message.presence || reponse.message}".truncate(200)
+    def detail(answer)
+      body = JSON.parse(answer.body.to_s)
+      message = body["error_description"].presence ||
+                body.dig("error", "message").presence ||
+                (body["error"].is_a?(String) ? body["error"] : nil)
+      "#{answer.code} #{message.presence || answer.message}".truncate(200)
     rescue JSON::ParserError
-      "#{reponse.code} #{reponse.message}"
+      "#{answer.code} #{answer.message}"
     end
 
     # Le SLUG du refus, quand Google en donne un : `invalid_grant` côté OAuth,
     # `PERMISSION_DENIED` / `ACCESS_TOKEN_SCOPE_INSUFFICIENT` côté API. C'est
     # lui, et pas le texte anglais, qui permet au client de traduire le refus en
     # geste à refaire.
-    def refus(reponse)
-      corps = JSON.parse(reponse.body.to_s)
-      return corps["error"] if corps["error"].is_a?(String)
+    def refus(answer)
+      body = JSON.parse(answer.body.to_s)
+      return body["error"] if body["error"].is_a?(String)
 
-      corps.dig("error", "status").presence ||
-        corps.dig("error", "details")&.filter_map { |d| d["reason"] }&.first
+      body.dig("error", "status").presence ||
+        body.dig("error", "details")&.filter_map { |d| d["reason"] }&.first
     rescue JSON::ParserError
       nil
     end

@@ -66,8 +66,8 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     assert_equal 0, @activity.workflow_runs.count, "lire l'onglet ne lance rien"
     assert_equal "Concepteur·rice de forêts comestibles", w.dig("type", "nom")
     assert_equal "/app/academy/types/#{@type.id}/workflow", w.dig("type", "workflow_url")
-    onglet = w.dig("entete", "onglets").find { |o| o["cle"] == "workflow" }
-    assert_equal "/app/academy/sessions/#{@list.id}/workflow", onglet["url"]
+    tab = w.dig("entete", "onglets").find { |o| o["cle"] == "workflow" }
+    assert_equal "/app/academy/sessions/#{@list.id}/workflow", tab["url"]
     assert_equal "/app/academy/sessions/#{@list.id}/settings", w.dig("entete", "reglages"), "Réglages est en v2 (#48)"
     assert_equal %w[coordination trainers communication administration], w["roles"].map { |r| r["cle"] }
     assert_includes w["personnes"].map { |p| p["id"] }, @moi.id
@@ -91,10 +91,10 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     assert_equal "À : Participant·es inscrit·es", email["detail"]
     assert_match(/ · 9h\z/, email["quand"])
     assert_equal({ "envoyer" => nil, "decaler" => true, "passer" => true, "retablir" => false }, email["gestes"])
-    tache = w["phases"].first["echeances"].sole
-    assert_equal "Tâche", tache["genre_libelle"]
-    assert_equal "À faire", tache["statut_libelle"]
-    assert tache["tache_id"], "la tâche créée s'ouvre"
+    task = w["phases"].first["echeances"].sole
+    assert_equal "Tâche", task["genre_libelle"]
+    assert_equal "À faire", task["statut_libelle"]
+    assert task["tache_id"], "la tâche créée s'ouvre"
   end
 
   test "un email à relire : aperçu nettoyé avec le prénom d'exemple, et « Envoyer » par la porte existante" do
@@ -126,18 +126,18 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
   end
 
   def decor_ferme!
-    fermee = Project.create!(hub: @hub, name: "Fermée", kind: "academy", academy_status: "confirmed", registration_mode: "closed",
+    closed = Project.create!(hub: @hub, name: "Fermée", kind: "academy", academy_status: "confirmed", registration_mode: "closed",
                              creator: @autre, access: "invite_only", training_type: @type)
-    fermee.project_memberships.create!(user: @autre)
-    @liste_fermee = fermee.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "academy", academy_status: "confirmed",
+    closed.project_memberships.create!(user: @autre)
+    @liste_fermee = closed.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "academy", academy_status: "confirmed",
                                registration_mode: "closed", creator: @autre, access: "invite_only")
-    ailleurs.project_memberships.create!(user: @autre)
-    @liste_ailleurs = ailleurs.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
-    cercle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @autre)
-    cercle.project_memberships.create!(user: @autre)
-    cercle.project_memberships.create!(user: @moi)
-    @liste_cercle = cercle.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
+    elsewhere.project_memberships.create!(user: @autre)
+    @liste_ailleurs = elsewhere.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
+    circle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @autre)
+    circle.project_memberships.create!(user: @autre)
+    circle.project_memberships.create!(user: @moi)
+    @liste_cercle = circle.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
   end
 
   test "aucun grant academio n'est demandé, mais un outil éteint dans le hub ferme l'onglet" do

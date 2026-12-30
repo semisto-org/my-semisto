@@ -13,9 +13,9 @@ module HubSettings
     end
 
     def update
-      etat = WelcomeScreen.store!(current_hub, params[:enabled])
+      state = WelcomeScreen.store!(current_hub, params[:enabled])
       redirect_to hub_settings_welcome_screen_path,
-                  notice: t(etat ? "welcome.settings.turned_on" : "welcome.settings.turned_off")
+                  notice: t(state ? "welcome.settings.turned_on" : "welcome.settings.turned_off")
     end
   end
 end

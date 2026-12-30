@@ -58,10 +58,10 @@ class Administratio::EcheancierVue
   # Les échéances groupées par mois, dans l'ordre du calendrier ; celles sans
   # date (un conseil inchangé) à la fin, sous « Sans date ».
   def mois
-    calendar.items.group_by { |i| i.due_on&.beginning_of_month }.map do |debut, items|
+    calendar.items.group_by { |i| i.due_on&.beginning_of_month }.map do |start, items|
       {
-        cle: debut ? debut.strftime("%Y-%m") : "sans-date",
-        libelle: debut ? I18n.l(debut, format: "%B %Y").capitalize : t("no_date"),
+        cle: start ? start.strftime("%Y-%m") : "sans-date",
+        libelle: start ? I18n.l(start, format: "%B %Y").capitalize : t("no_date"),
         echeances: items.map { |i| echeance(i) }
       }
     end
@@ -115,9 +115,9 @@ class Administratio::EcheancierVue
   end
 
   def ecartees
-    lignes = AdministrativeDeadline.where(structure_id: structure.id, year: AdministrativeDeadline::ALWAYS, status: "not_applicable").index_by(&:key)
-    calendar.excluded_keys.map do |cle|
-      { cle: cle, libelle: t("excluded.labels.#{cle}"), ligne_id: lignes[cle]&.id }
+    rows = AdministrativeDeadline.where(structure_id: structure.id, year: AdministrativeDeadline::ALWAYS, status: "not_applicable").index_by(&:key)
+    calendar.excluded_keys.map do |key|
+      { cle: key, libelle: t("excluded.labels.#{key}"), ligne_id: rows[key]&.id }
     end
   end
 
@@ -138,5 +138,5 @@ class Administratio::EcheancierVue
     end
   end
 
-  def t(cle, **args) = I18n.t("administratio.deadlines.#{cle}", **args)
+  def t(key, **args) = I18n.t("administratio.deadlines.#{key}", **args)
 end

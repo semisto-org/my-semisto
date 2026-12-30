@@ -72,9 +72,9 @@ class NovaSkill < ApplicationRecord
   def self.minutes_template_for(hub, meeting_type = nil)
     return nil if hub.nil?
 
-    portee = enabled.gabarits.where(hub_id: hub.id)
-    (meeting_type && portee.find_by(meeting_type_id: meeting_type.id)) ||
-      portee.find_by(meeting_type_id: nil)
+    reach = enabled.gabarits.where(hub_id: hub.id)
+    (meeting_type && reach.find_by(meeting_type_id: meeting_type.id)) ||
+      reach.find_by(meeting_type_id: nil)
   end
 
   # Le corps tel qu'il part dans le prompt. `to_plain_text` suffit : les marqueurs

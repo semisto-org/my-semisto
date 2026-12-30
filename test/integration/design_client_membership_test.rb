@@ -35,26 +35,26 @@ class DesignClientMembershipTest < ActionDispatch::IntegrationTest
   end
 
   test "a billed design client becomes an adherent member for one year, free of charge" do
-    emise_le = Date.new(2026, 3, 12)
+    issued = Date.new(2026, 3, 12)
 
     assert_difference -> { MemberEnrollment.count }, 1 do
-      facture(on: emise_le)
+      facture(on: issued)
     end
 
     member = Member.find_by(email: "claire@example.org")
     enrollment = member.member_enrollments.find_by(hub: @hub)
     assert_equal "adherent", enrollment.membership_type
-    assert_equal emise_le, enrollment.joined_on, "l'année court depuis la FACTURE, pas depuis aujourd'hui"
+    assert_equal issued, enrollment.joined_on, "l'année court depuis la FACTURE, pas depuis aujourd'hui"
     assert_equal @structure.id, enrollment.structure_id, "on adhère à l'ASBL qui a facturé"
 
     fee = enrollment.membership_fees.sole
     assert_equal "offered_design_client", fee.source
     assert_equal 0, fee.amount_cents
     assert_equal "paid", fee.status
-    assert_equal emise_le, fee.starts_on
-    assert_equal emise_le + 1.year - 1.day, fee.ends_on
-    assert enrollment.in_good_standing?(emise_le + 300)
-    assert_not enrollment.in_good_standing?(emise_le + 400)
+    assert_equal issued, fee.starts_on
+    assert_equal issued + 1.year - 1.day, fee.ends_on
+    assert enrollment.in_good_standing?(issued + 300)
+    assert_not enrollment.in_good_standing?(issued + 400)
   end
 
   test "the contact is linked to the member, and the welcome mail goes out" do

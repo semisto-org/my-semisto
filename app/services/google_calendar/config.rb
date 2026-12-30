@@ -71,6 +71,6 @@ module GoogleCalendar
     def fingerprint = GoogleMeet::Config.fingerprint
 
     # Le caviardage, partagé : ce sont les mêmes secrets.
-    def caviarder(texte) = GoogleMeet::Config.caviarder(texte)
+    def caviarder(text) = GoogleMeet::Config.caviarder(text)
   end
 end

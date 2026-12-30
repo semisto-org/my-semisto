@@ -23,26 +23,26 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
   end
 
-  def projet(nom = "Chantier", hub: @hub)
-    p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @autre)
+  def projet(name = "Chantier", hub: @hub)
+    p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre)
     p.project_memberships.create!(user: @autre)
     p.project_memberships.create!(user: @moi).update_column(:created_at, 3.days.ago)
     p
   end
 
   def salon(p, nom: "Chat")
-    outil = p.install_tool!(kind: "campfire", name: nom, creator: @autre)
-    outil.update!(settings: { "auto_subscribe" => false })
-    outil.root_recording.subscriptions.destroy_all
-    outil.root_recording
+    tool = p.install_tool!(kind: "campfire", name: nom, creator: @autre)
+    tool.update!(settings: { "auto_subscribe" => false })
+    tool.root_recording.subscriptions.destroy_all
+    tool.root_recording
   end
 
   def ligne(recording, corps: "Coucou")
     recording.recordable.lines.create!(creator: @autre, body: corps)
   end
 
-  def groupe(nom, hub: @hub)
-    conv = PingConversation.create!(hub: hub, name: nom)
+  def groupe(name, hub: @hub)
+    conv = PingConversation.create!(hub: hub, name: name)
     [ @moi, @autre ].each { |u| conv.ping_participants.create!(user: u) }
     conv
   end
@@ -53,7 +53,7 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
 
   def compte_requetes
     n = 0
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
       next if charge[:name] == "SCHEMA"
       next if charge[:sql].to_s.match?(/\A\s*(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)/i)
 
@@ -62,11 +62,11 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
     yield
     n
   ensure
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
   end
 
-  def lire(**entetes)
-    get "/api/v1/my/reading-queue", headers: { "X-Hub-Id" => @hub.id.to_s }.merge(entetes)
+  def lire(**headers)
+    get "/api/v1/my/reading-queue", headers: { "X-Hub-Id" => @hub.id.to_s }.merge(headers)
     assert_response :success
     JSON.parse(response.body)["reading_queue"]
   end
@@ -144,37 +144,37 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
     2.times { |i| poster(groupe("Petit #{i}")) }
     ligne(salon(projet("Petit chat")))
     lire # préchauffage : schéma chargé
-    petite = compte_requetes { lire }
+    small = compte_requetes { lire }
 
     6.times { |i| poster(groupe("Encore #{i}")) }
     7.times { |i| ligne(salon(projet("Chat #{i}")), corps: "L#{i}") }
-    grande = compte_requetes { lire }
+    large = compte_requetes { lire }
 
-    assert_operator grande - petite, :<=, 12, "le coût ne doit pas suivre le nombre de lignes"
+    assert_operator large - small, :<=, 12, "le coût ne doit pas suivre le nombre de lignes"
   end
 
   test "le hub est celui de X-Hub-Id : rien d'un autre hub ne fuit" do
-    ailleurs = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @moi, hub: ailleurs) { |m| m.role = "member" }
-    Membership.find_or_create_by!(user: @autre, hub: ailleurs) { |m| m.role = "member" }
+    elsewhere = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @moi, hub: elsewhere) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @autre, hub: elsewhere) { |m| m.role = "member" }
     poster(groupe("Wallonie seulement"))
-    secret = PingConversation.create!(hub: ailleurs, name: "Huerta secrète")
+    secret = PingConversation.create!(hub: elsewhere, name: "Huerta secrète")
     [ @moi, @autre ].each { |u| secret.ping_participants.create!(user: u) }
     poster(secret, corps: "Con mucho gusto")
 
-    chez_nous = lire("X-Hub-Id" => @hub.id.to_s)
-    assert_equal [ "Wallonie seulement" ], chez_nous["conversations"].map { _1["nom"] }
+    at_us = lire("X-Hub-Id" => @hub.id.to_s)
+    assert_equal [ "Wallonie seulement" ], at_us["conversations"].map { _1["nom"] }
     assert_not_includes response.body, "Huerta"
 
-    chez_eux = lire("X-Hub-Id" => ailleurs.id.to_s)
-    assert_equal [ "Huerta secrète" ], chez_eux["conversations"].map { _1["nom"] }
+    at_them = lire("X-Hub-Id" => elsewhere.id.to_s)
+    assert_equal [ "Huerta secrète" ], at_them["conversations"].map { _1["nom"] }
     assert_not_includes response.body, "Wallonie seulement"
   end
 
   test "un hub dont je ne suis pas membre est refusé" do
-    ailleurs = hubs(:catalunya)
+    elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    get "/api/v1/my/reading-queue", headers: { "X-Hub-Id" => ailleurs.id.to_s }
+    get "/api/v1/my/reading-queue", headers: { "X-Hub-Id" => elsewhere.id.to_s }
     assert_includes [ 403, 404, 422 ], response.status
   end
 
@@ -186,8 +186,8 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
 
   test "un jeton Bearer sans le scope projecto : 403" do
     reset!
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
-    get "/api/v1/my/reading-queue", headers: { "Authorization" => "Bearer #{jeton}" }
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
+    get "/api/v1/my/reading-queue", headers: { "Authorization" => "Bearer #{token}" }
     assert_response :forbidden
   end
 end

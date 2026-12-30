@@ -16,12 +16,12 @@ class HubExportTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def garnir!(hub, nom, titre)
-    projet = Project.create!(hub: hub, name: nom, kind: "circle", creator: @admin, access: "all_access")
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
-    Recording.compose!(bucket: projet, creator: @admin, parent: board,
-                       recordable: Message.new(body: "<div>#{titre}</div>"), title: titre)
-    projet
+  def garnir!(hub, name, title)
+    project = Project.create!(hub: hub, name: name, kind: "circle", creator: @admin, access: "all_access")
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
+    Recording.compose!(bucket: project, creator: @admin, parent: board,
+                       recordable: Message.new(body: "<div>#{title}</div>"), title: title)
+    project
   end
 
   def entrees(export)
@@ -33,12 +33,12 @@ class HubExportTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def contenu(export, nom)
+  def contenu(export, name)
     Tempfile.create([ "export", ".zip" ]) do |f|
       f.binmode
       f.write(export.archive.download)
       f.flush
-      Zip::File.open(f.path) { |zip| return zip.read(nom).force_encoding("UTF-8") }
+      Zip::File.open(f.path) { |zip| return zip.read(name).force_encoding("UTF-8") }
     end
   end
 
@@ -55,16 +55,16 @@ class HubExportTest < ActionDispatch::IntegrationTest
     assert export.archive.attached?
     assert_equal 4, export.recordings_count, "deux tableaux de messages + deux messages"
 
-    noms = entrees(export)
-    assert_includes noms, "index.html", "une porte d'entrée à la racine"
-    assert noms.any? { |n| n.match?(%r{\Aprojets/\d+-verger-nord/index\.html\z}) }
-    assert noms.any? { |n| n.match?(%r{\Aprojets/\d+-cursus-2027/index\.html\z}) }
+    names = entrees(export)
+    assert_includes names, "index.html", "une porte d'entrée à la racine"
+    assert names.any? { |n| n.match?(%r{\Aprojets/\d+-verger-nord/index\.html\z}) }
+    assert names.any? { |n| n.match?(%r{\Aprojets/\d+-cursus-2027/index\.html\z}) }
 
-    racine = contenu(export, "index.html")
-    assert_includes racine, "Verger nord"
-    assert_includes racine, "Cursus 2027"
+    root = contenu(export, "index.html")
+    assert_includes root, "Verger nord"
+    assert_includes root, "Cursus 2027"
 
-    page = noms.find { |n| n.include?("plan-de-plantation") }
+    page = names.find { |n| n.include?("plan-de-plantation") }
     assert page, "le message a sa page"
     assert_includes contenu(export, page), "Plan de plantation"
   end
@@ -78,49 +78,49 @@ class HubExportTest < ActionDispatch::IntegrationTest
     export = @hub.hub_exports.create!(requester: @admin)
     HubExportJob.perform_now(export.id)
 
-    noms = entrees(export.reload).join("\n")
-    corps = noms.split("\n").select { |n| n.end_with?(".html") }.map { |n| contenu(export, n) }.join("\n")
+    names = entrees(export.reload).join("\n")
+    body = names.split("\n").select { |n| n.end_with?(".html") }.map { |n| contenu(export, n) }.join("\n")
 
-    assert_no_match(/horta/i, noms)
-    assert_no_match(/Secret catalan/, corps)
-    assert_match(/verger-nord/, noms)
+    assert_no_match(/horta/i, names)
+    assert_no_match(/Secret catalan/, body)
+    assert_match(/verger-nord/, names)
   end
 
   test "les projets ARCHIVÉS sont dans l'archive, la corbeille non" do
     garnir!(@hub, "Actif", "Message actif")
     range = garnir!(@hub, "Range", "Message rangé")
     range.update!(status: "archived")
-    jete = garnir!(@hub, "Jete", "Message jeté")
-    jete.update!(status: "trashed")
+    discarded = garnir!(@hub, "Jete", "Message jeté")
+    discarded.update!(status: "trashed")
 
     export = @hub.hub_exports.create!(requester: @admin)
     HubExportJob.perform_now(export.id)
 
-    noms = entrees(export.reload).join("\n")
-    assert_match(/-actif\//, noms)
-    assert_match(/-range\//, noms, "un projet rangé fait partie de ce que l'association a produit")
-    assert_no_match(/-jete\//, noms, "ce qu'on a jeté ne ressort pas")
+    names = entrees(export.reload).join("\n")
+    assert_match(/-actif\//, names)
+    assert_match(/-range\//, names, "un projet rangé fait partie de ce que l'association a produit")
+    assert_no_match(/-jete\//, names, "ce qu'on a jeté ne ressort pas")
   end
 
   test "un recording mis à la corbeille ne sort pas de l'archive" do
-    projet = garnir!(@hub, "Verger nord", "Gardé")
-    board = projet.tools.find_by(kind: "message_board").root_recording
-    jete = Recording.compose!(bucket: projet, creator: @admin, parent: board,
+    project = garnir!(@hub, "Verger nord", "Gardé")
+    board = project.tools.find_by(kind: "message_board").root_recording
+    discarded = Recording.compose!(bucket: project, creator: @admin, parent: board,
                               recordable: Message.new, title: "Jeté à la corbeille")
-    jete.update!(status: "trashed")
+    discarded.update!(status: "trashed")
 
     export = @hub.hub_exports.create!(requester: @admin)
     HubExportJob.perform_now(export.id)
 
-    noms = entrees(export.reload).join("\n")
-    assert_match(/garde/, noms)
-    assert_no_match(/jete-a-la-corbeille/, noms)
+    names = entrees(export.reload).join("\n")
+    assert_match(/garde/, names)
+    assert_no_match(/jete-a-la-corbeille/, names)
   end
 
   test "les pièces jointes voyagent avec leur projet" do
-    projet = garnir!(@hub, "Verger nord", "Plan de plantation")
-    coffre = projet.install_tool!(kind: "vault", creator: @admin).root_recording
-    upload = Recording.compose!(bucket: projet, creator: @admin, parent: coffre,
+    project = garnir!(@hub, "Verger nord", "Plan de plantation")
+    vault = project.install_tool!(kind: "vault", creator: @admin).root_recording
+    upload = Recording.compose!(bucket: project, creator: @admin, parent: vault,
                                 recordable: Upload.new, title: "Plan cadastral")
     upload.recordable.file.attach(io: StringIO.new("des octets"), filename: "cadastre.txt", content_type: "text/plain")
 
@@ -129,9 +129,9 @@ class HubExportTest < ActionDispatch::IntegrationTest
 
     export.reload
     assert_equal 1, export.attachments_count
-    fichier = entrees(export).find { |n| n.include?("/fichiers/") && n.end_with?("cadastre.txt") }
-    assert fichier, "le fichier est dans le dossier « fichiers » de son projet"
-    assert_equal "des octets", contenu(export, fichier)
+    file = entrees(export).find { |n| n.include?("/fichiers/") && n.end_with?("cadastre.txt") }
+    assert file, "le fichier est dans le dossier « fichiers » de son projet"
+    assert_equal "des octets", contenu(export, file)
   end
 
   # ── Le cycle de vie ─────────────────────────────────────────────────────────
@@ -216,11 +216,11 @@ class HubExportTest < ActionDispatch::IntegrationTest
   end
 
   test "l'export d'un autre hub est introuvable depuis celui-ci" do
-    etranger = @autre_hub.hub_exports.create!(requester: @admin, status: "ready")
+    foreign = @autre_hub.hub_exports.create!(requester: @admin, status: "ready")
 
     # `find` sur `current_hub.hub_exports` lève RecordNotFound, que Rails rend en
     # 404 dans le banc — c'est la réponse qui compte, pas l'exception.
-    get hub_settings_export_path(etranger)
+    get hub_settings_export_path(foreign)
     assert_response :not_found
   end
 end

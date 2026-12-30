@@ -12,12 +12,12 @@ module Cadre
     Entree  = Data.define(:key, :libelle, :chemin, :couleur, :icone, :prefixes) do
       # Un préfixe qui finit par « / » se lit EXACT (une racine : « / », « /my/ ») ;
       # les autres couvrent aussi leurs sous-pages.
-      def active?(courant)
+      def active?(current)
         prefixes.any? do |p|
           if p.end_with?("/")
-            courant == p || courant == p.chomp("/")
+            current == p || current == p.chomp("/")
           else
-            courant == p || courant.start_with?("#{p}/")
+            current == p || current.start_with?("#{p}/")
           end
         end
       end
@@ -61,11 +61,11 @@ module Cadre
     # Le logo et le titre mènent à l'accueil du mode : celui de My Semisto (la
     # racine du portail) ou celui du hub (la page des projets). Ils remplacent
     # les entrées « Accueil » et « Projets ».
-    def accueil(pour = mode)
-      pour == :membre ? @portail.call("/") : routes.root_path
+    def accueil(for_whom = mode)
+      for_whom == :membre ? @portail.call("/") : routes.root_path
     end
 
-    def titre(pour = mode) = "cadre.titres.#{pour}"
+    def titre(for_whom = mode) = "cadre.titres.#{for_whom}"
 
     # L'interrupteur « Membre / Hub » : seulement pour qui a les deux mondes,
     # un compte dans un hub ET un espace membre. Un membre sans compte n'a que
@@ -74,8 +74,8 @@ module Cadre
 
     # L'infobulle de chaque côté de l'interrupteur. 2026-10-28 (Michael) — le
     # côté hub porte le nom du hub courant (« Semisto Wallonie »).
-    def aide(pour)
-      return I18n.t("cadre.interrupteur.membre_aide") if pour == :membre
+    def aide(for_whom)
+      return I18n.t("cadre.interrupteur.membre_aide") if for_whom == :membre
       hub&.name.presence || I18n.t("cadre.interrupteur.hub_aide")
     end
 
@@ -125,22 +125,22 @@ module Cadre
 
     def espace
       return [] unless member&.portal_reachable?
-      adherent = member.asbl_member?
+      the_member = member.asbl_member?
       # 2026-10-28 — plus d'entrée « Accueil » : le logo y mène.
       [
-        (portail_entree(:directory, "/directory", "my_semisto.nav.directory") if adherent),
+        (portail_entree(:directory, "/directory", "my_semisto.nav.directory") if the_member),
         # 2026-10-28 (Michael) — « Mes formations » est l'espace des participant·es ;
         # le formateur a le sien, l'Espace formateur, et ne garde « Mes
         # formations » que s'il y a aussi une inscription.
-        (portail_entree(:academy, "/academy", "my_semisto.nav.academy") if adherent && formations?),
-        (portail_entree(:trainer, "/trainer", "my_semisto.nav.trainer") if adherent && formateur?),
+        (portail_entree(:academy, "/academy", "my_semisto.nav.academy") if the_member && formations?),
+        (portail_entree(:trainer, "/trainer", "my_semisto.nav.trainer") if the_member && formateur?),
         # 2026-10-23 — les carnets écrits par des membres, à télécharger.
-        (portail_entree(:carnets, "/notebooks", "my_semisto.nav.carnets") if adherent),
+        (portail_entree(:carnets, "/notebooks", "my_semisto.nav.carnets") if the_member),
         # 2026-10-28 — la marketplace des membres.
-        (portail_entree(:marketplace, "/marketplace", "my_semisto.nav.marketplace") if adherent),
+        (portail_entree(:marketplace, "/marketplace", "my_semisto.nav.marketplace") if the_member),
         # 2026-11-03 — les missions bénévoles des Food Forest Heroes.
-        (portail_entree(:missions, "/missions", "my_semisto.nav.missions") if adherent),
-        (portail_entree(:experience, "/experience", "my_semisto.nav.experience") if adherent && ExperienceTrainer.for_member(member).exists?),
+        (portail_entree(:missions, "/missions", "my_semisto.nav.missions") if the_member),
+        (portail_entree(:experience, "/experience", "my_semisto.nav.experience") if the_member && ExperienceTrainer.for_member(member).exists?),
         # 2026-10-28 (Michael) — « Mes Semos » quitte la liste : le solde vit
         # dans le pied, à côté de la photo de profil (`#semos_wallet`).
         # Étape 8 — la base végétale est gelée (`Plant::Gel`) : elle quitte la
@@ -176,26 +176,26 @@ module Cadre
     # React (`/app/tools`) ; l'entrée y mène directement.
     def outils_equipe
       return [] unless equipe?
-      chemin = "/app/tools"
-      [ Entree.new(:outils_equipe, "cadre.entrees.outils_equipe", chemin, COULEURS[:outils], :outils_equipe, [ chemin ]) ]
+      path = "/app/tools"
+      [ Entree.new(:outils_equipe, "cadre.entrees.outils_equipe", path, COULEURS[:outils], :outils_equipe, [ path ]) ]
     end
 
     # Une app gelée (`Interface::FROZEN_SHELLS`) quitte la barre comme elle a
     # quitté le sélecteur ; son adresse directe l'ouvre toujours.
-    def apps(cles, section)
-      (cles - Interface::FROZEN_SHELLS).select { |k| accessible?(k) }.map { |k| app_entree(k, section) }
+    def apps(keys, section)
+      (keys - Interface::FROZEN_SHELLS).select { |k| accessible?(k) }.map { |k| app_entree(k, section) }
     end
 
-    def app_entree(cle, section)
-      chemin = Interface.path(cle)
-      Entree.new(cle.to_sym, "interface.#{cle}", chemin, COULEURS[section], cle.to_sym, [ chemin ])
+    def app_entree(key, section)
+      path = Interface.path(key)
+      Entree.new(key.to_sym, "interface.#{key}", path, COULEURS[section], key.to_sym, [ path ])
     end
 
-    def portail_entree(cle, sub, libelle)
-      chemin = @portail.call(sub)
-      prefixe = chemin
-      couleur = MySemistoHelper::MY_SEMISTO_NAV.find { |i| i[:key] == cle }&.dig(:color) || COULEURS[:espace]
-      Entree.new(cle, libelle, chemin, couleur, cle, [ prefixe ])
+    def portail_entree(key, sub, label)
+      path = @portail.call(sub)
+      prefix = path
+      color = MySemistoHelper::MY_SEMISTO_NAV.find { |i| i[:key] == key }&.dig(:color) || COULEURS[:espace]
+      Entree.new(key, label, path, color, key, [ prefix ])
     end
 
     def formateur?
@@ -214,9 +214,9 @@ module Cadre
 
     # Les droits « par hub » se lisent contre le hub courant ; dans le portail,
     # qui n'en a pas, contre celui que la session de l'app retient.
-    def accessible?(cle)
+    def accessible?(key)
       return false unless user
-      Current.set(hub: hub || Current.hub) { Interface.accessible?(cle, user) }
+      Current.set(hub: hub || Current.hub) { Interface.accessible?(key, user) }
     end
   end
 end

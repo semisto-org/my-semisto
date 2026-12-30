@@ -13,8 +13,8 @@ class MemberMergeTest < ActiveSupport::TestCase
   test "la fiche sans compte rejoint la personne ; son adresse devient secondaire et ouvre la porte" do
     contact = @hub.contacts.create!(kind: "person", first_name: "One", email: "one.perso@exemple.org", member: @absorber)
     @hub.member_enrollments.find_or_create_by!(member: @garder) { |e| e.membership_type = "adherent"; e.joined_on = Date.current }
-    autre = @hub.member_enrollments.create!(member: @absorber, membership_type: "adherent", joined_on: Date.current)
-    autre.membership_fees.create!(hub: @hub, source: "paid_online", status: "paid", amount_cents: 2000,
+    other = @hub.member_enrollments.create!(member: @absorber, membership_type: "adherent", joined_on: Date.current)
+    other.membership_fees.create!(hub: @hub, source: "paid_online", status: "paid", amount_cents: 2000,
                                   starts_on: Date.current, ends_on: Date.current + 1.year - 1.day)
 
     MemberMerge.new(survivor: @garder, absorbed: @absorber).perform!
@@ -42,9 +42,9 @@ class MemberMergeTest < ActiveSupport::TestCase
   test "la liste des doublons regroupe par nom, accents et ordre ignorés, et garde la fiche qui a un compte" do
     @garder.update!(name: "Antoine Fontainas")
     @absorber.update!(name: "FONTAINAS Antoine")
-    groupe = AdressesDoublons.groupes.find { _1.cle == "antoine fontainas" }
-    assert_equal @garder, groupe.garder
-    assert_equal [ @absorber ], groupe.absorber
-    assert_match "absorber : ##{@absorber.id} one.perso@exemple.org", AdressesDoublons.to_text([ groupe ])
+    group = AdressesDoublons.groupes.find { _1.cle == "antoine fontainas" }
+    assert_equal @garder, group.garder
+    assert_equal [ @absorber ], group.absorber
+    assert_match "absorber : ##{@absorber.id} one.perso@exemple.org", AdressesDoublons.to_text([ group ])
   end
 end

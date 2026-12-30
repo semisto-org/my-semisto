@@ -3,32 +3,32 @@
 # porte un mouvement dans la file.
 module AdministratioRapprochementHelper
   # « 2 jours avant le mouvement », « 10 mois avant le mouvement », « le même jour ».
-  def rapprochement_ecart(date_piece, date_mouvement)
-    return nil unless date_piece && date_mouvement
+  def rapprochement_ecart(record_date, transaction_date)
+    return nil unless record_date && transaction_date
 
-    jours = (date_mouvement - date_piece).to_i
-    return t("administratio.reconciliation.ecart.meme_jour") if jours.zero?
+    days = (transaction_date - record_date).to_i
+    return t("administratio.reconciliation.ecart.meme_jour") if days.zero?
 
-    sens = jours.positive? ? "avant" : "apres"
-    n = jours.abs
+    direction = days.positive? ? "avant" : "apres"
+    n = days.abs
     if n < 45
-      t("administratio.reconciliation.ecart.#{sens}", count: n)
+      t("administratio.reconciliation.ecart.#{direction}", count: n)
     elsif n < 365
-      t("administratio.reconciliation.ecart.mois_#{sens}", count: (n / 30.4).round)
+      t("administratio.reconciliation.ecart.mois_#{direction}", count: (n / 30.4).round)
     else
-      t("administratio.reconciliation.ecart.an_#{sens}", count: n / 365)
+      t("administratio.reconciliation.ecart.an_#{direction}", count: n / 365)
     end
   end
 
   # L'indice d'un mouvement dans la file : [libellé, ton] où ton ∈ sur/piste/faible/aucune.
-  def rapprochement_indice(moteur, tx)
-    propositions = moteur.pour(tx)
-    return [ t("administratio.reconciliation.deux_volets.indice.sur"), :sur ] if moteur.evidente(tx)&.sur?
+  def rapprochement_indice(engine, tx)
+    proposals = engine.pour(tx)
+    return [ t("administratio.reconciliation.deux_volets.indice.sur"), :sur ] if engine.evidente(tx)&.sur?
 
-    pistes = propositions.reject(&:faible?).size
-    if pistes.positive?
-      [ t("administratio.reconciliation.deux_volets.indice.pistes", count: pistes), :piste ]
-    elsif propositions.any?
+    tracks = proposals.reject(&:faible?).size
+    if tracks.positive?
+      [ t("administratio.reconciliation.deux_volets.indice.pistes", count: tracks), :piste ]
+    elsif proposals.any?
       [ t("administratio.reconciliation.deux_volets.indice.faibles"), :faible ]
     else
       [ t("administratio.reconciliation.deux_volets.indice.aucune"), :aucune ]
@@ -42,19 +42,19 @@ module AdministratioRapprochementHelper
     aucune: "bg-loam-100 text-loam-500"
   }.freeze
 
-  def rapprochement_ton(ton) = RAPPROCHEMENT_TONS.fetch(ton)
+  def rapprochement_ton(tone) = RAPPROCHEMENT_TONS.fetch(tone)
 
   # L'action d'une proposition : chemin + paramètres du bouton.
-  def rapprochement_action(tx, proposition)
-    case proposition.kind
-    when :km then [ reconcile_km_administratio_transaction_path(tx), { claim_id: proposition.record.id },
+  def rapprochement_action(tx, proposal)
+    case proposal.kind
+    when :km then [ reconcile_km_administratio_transaction_path(tx), { claim_id: proposal.record.id },
                     t("administratio.reconciliation.deux_volets.payer_rapprocher") ]
-    when :payment then [ reconcile_inscription_administratio_transaction_path(tx), { payment_id: proposition.record.id },
+    when :payment then [ reconcile_inscription_administratio_transaction_path(tx), { payment_id: proposal.record.id },
                          t("administratio.reconciliation.deux_volets.encaisser_rapprocher") ]
-    when :inscription then [ reconcile_inscription_administratio_transaction_path(tx), { participant_id: proposition.record.id },
+    when :inscription then [ reconcile_inscription_administratio_transaction_path(tx), { participant_id: proposal.record.id },
                              t("administratio.reconciliation.deux_volets.encaisser_rapprocher") ]
     else [ reconcile_administratio_transaction_path(tx),
-           { document_type: proposition.document_type, document_id: proposition.record.id },
+           { document_type: proposal.document_type, document_id: proposal.record.id },
            t("administratio.reconciliation.deux_volets.rapprocher") ]
     end
   end

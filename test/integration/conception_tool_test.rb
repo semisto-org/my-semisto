@@ -87,11 +87,11 @@ class ConceptionToolTest < ActionDispatch::IntegrationTest
     @hub.contacts.create!(first_name: "Camille", last_name: "Dupont", email: "camille@exemple.be")
     @hub.contacts.create!(kind: "organisation", organisation_name: "Pépinière du Ry")
 
-    %w[Camil dupon Pépin exemple.be].each do |frappe|
-      get candidates_project_holders_path(@design), params: { q: frappe }
+    %w[Camil dupon Pépin exemple.be].each do |keystroke|
+      get candidates_project_holders_path(@design), params: { q: keystroke }
       assert_response :success
       labels = JSON.parse(response.body)["contacts"].map { |c| c["label"] }
-      assert_equal 1, labels.size, "« #{frappe} » aurait dû trouver exactement un contact"
+      assert_equal 1, labels.size, "« #{keystroke} » aurait dû trouver exactement un contact"
     end
   end
 
@@ -118,11 +118,11 @@ class ConceptionToolTest < ActionDispatch::IntegrationTest
   # LA GARDE. Le typeahead lit le CRM du hub : il doit tomber exactement là où
   # tombe la page. Sur un projet qui n'existe pas pour moi, 404 — jamais une liste.
   test "le typeahead tombe en 404 sur un projet qui n'est pas le mien" do
-    autre = Project.create!(hub: @hub, name: "Jardin d'un autre", kind: "design",
+    other = Project.create!(hub: @hub, name: "Jardin d'un autre", kind: "design",
                             creator: @designer, access: "invite_only")
     @hub.contacts.create!(first_name: "Camille", last_name: "Dupont")
 
-    get candidates_project_holders_path(autre), params: { q: "Camille" }
+    get candidates_project_holders_path(other), params: { q: "Camille" }
     assert_response :not_found
   end
 
@@ -136,8 +136,8 @@ class ConceptionToolTest < ActionDispatch::IntegrationTest
 
     get project_conception_path(@design)
     follow_redirect!
-    rendus = css_select("[data-testid=holder-select] option").map(&:text).reject(&:blank?)
-    assert_equal [ "Alice MARTIN", "Bernard DEWALLE", "GIRARDIN ARNAUD" ], rendus # #1176 (ISC-1104)
+    rendered = css_select("[data-testid=holder-select] option").map(&:text).reject(&:blank?)
+    assert_equal [ "Alice MARTIN", "Bernard DEWALLE", "GIRARDIN ARNAUD" ], rendered # #1176 (ISC-1104)
   end
 
   # ── ISC-846 (Phase 2) : l'analyse est une sous-page DE L'OUTIL ────────────
@@ -161,15 +161,15 @@ class ConceptionToolTest < ActionDispatch::IntegrationTest
     # Le shell : la barre permanente de Projecto et le fil qui remonte au projet
     # puis à la page de l'outil — jamais la lentille.
     assert_select "[data-testid=perma-toolbar]", 1
-    liens = css_select("[data-testid=perma-crumbs] a")
-    assert_equal project_path(@design), liens.first["href"],
+    links = css_select("[data-testid=perma-crumbs] a")
+    assert_equal project_path(@design), links.first["href"],
       "le premier maillon du fil est le PROJET, pas Design Labs"
 
     assert_select "[data-testid=analysis-tabs]", 1
-    %w[site methodology interview observations soil].each do |onglet|
-      assert_select "[data-testid=analysis-tab-#{onglet}][href=?]",
-                    project_analysis_path(@design, tab: onglet), { count: 1 },
-                    "l'onglet #{onglet} manque ou pointe encore la lentille"
+    %w[site methodology interview observations soil].each do |tab|
+      assert_select "[data-testid=analysis-tab-#{tab}][href=?]",
+                    project_analysis_path(@design, tab: tab), { count: 1 },
+                    "l'onglet #{tab} manque ou pointe encore la lentille"
     end
   end
 
@@ -214,14 +214,14 @@ class ConceptionToolTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre sans grant ouvre les devis et le suivi dans le shell Projecto" do
-    [ project_quotes_path(@design), project_follow_up_path(@design) ].each do |chemin|
-      get chemin
+    [ project_quotes_path(@design), project_follow_up_path(@design) ].each do |path|
+      get path
       assert_response :success
 
       assert_select "[data-testid=perma-toolbar]", 1
-      liens = css_select("[data-testid=perma-crumbs] a")
-      assert_equal project_path(@design), liens.first["href"],
-        "le premier maillon du fil est le PROJET, pas Design Labs (#{chemin})"
+      links = css_select("[data-testid=perma-crumbs] a")
+      assert_equal project_path(@design), links.first["href"],
+        "le premier maillon du fil est le PROJET, pas Design Labs (#{path})"
     end
   end
 
@@ -232,22 +232,22 @@ class ConceptionToolTest < ActionDispatch::IntegrationTest
     assert_difference -> { Quote.count }, 1 do
       post project_quotes_path(@design), params: { title: "Devis jardin-forêt", vat_rate: "21" }
     end
-    devis = @design.recordings.active.where(recordable_type: "Quote").order(:id).last
-    assert_redirected_to project_quote_path(@design, devis)
+    quote = @design.recordings.active.where(recordable_type: "Quote").order(:id).last
+    assert_redirected_to project_quote_path(@design, quote)
 
-    get project_quote_path(@design, devis)
+    get project_quote_path(@design, quote)
     assert_response :success
 
     assert_difference -> { QuoteLine.count }, 1 do
-      post project_quote_lines_path(@design, devis),
+      post project_quote_lines_path(@design, quote),
            params: { description: "Plantation", quantity: "3", unit: "jour", unit_price: "450" }
     end
 
-    patch project_quote_path(@design, devis), params: { transition: "send" }
-    assert_equal "sent", devis.recordable.reload.status
+    patch project_quote_path(@design, quote), params: { transition: "send" }
+    assert_equal "sent", quote.recordable.reload.status
 
     assert_difference -> { Quote.count }, 1 do
-      post new_version_project_quote_path(@design, devis)
+      post new_version_project_quote_path(@design, quote)
     end
   end
 
@@ -287,11 +287,11 @@ class ConceptionToolTest < ActionDispatch::IntegrationTest
 
   # ── ISC-844 : les refus ───────────────────────────────────────────────────
   test "un non-membre d'un invite_only tombe en 404" do
-    intrus = User.create!(email_address: "intrus-1014@terranova.test",
+    intruder = User.create!(email_address: "intrus-1014@terranova.test",
                           password: "password-intrus-1014", full_name: "Intrus")
-    Membership.create!(user: intrus, hub: @hub, role: "member")
+    Membership.create!(user: intruder, hub: @hub, role: "member")
 
-    sign_in_as intrus
+    sign_in_as intruder
     post switch_hub_path(@hub)
 
     get project_conception_path(@design)
@@ -329,24 +329,24 @@ class ConceptionToolTest < ActionDispatch::IntegrationTest
   end
 
   test "un design d'un autre hub tombe en 404" do
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Secret", kind: "design",
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Secret", kind: "design",
                                creator: users(:two), access: "all_access")
 
-    get project_conception_path(ailleurs)
+    get project_conception_path(elsewhere)
     assert_response :not_found
-    post project_phase_transitions_path(ailleurs), params: { phase_transition: { to_phase: "offer" } }
+    post project_phase_transitions_path(elsewhere), params: { phase_transition: { to_phase: "offer" } }
     assert_response :not_found
-    get project_analysis_path(ailleurs)
+    get project_analysis_path(elsewhere)
     assert_response :not_found
-    patch project_site_analysis_path(ailleurs), params: { section: "climate", field: "rain", value: "x" }
+    patch project_site_analysis_path(elsewhere), params: { section: "climate", field: "rain", value: "x" }
     assert_response :not_found
     # ISC-847 — l'aval ne fuit pas davantage entre hubs, y compris sur un projet
     # `all_access` : c'est le HUB qui borne, avant toute question d'accès.
-    get project_quotes_path(ailleurs)
+    get project_quotes_path(elsewhere)
     assert_response :not_found
-    get project_follow_up_path(ailleurs)
+    get project_follow_up_path(elsewhere)
     assert_response :not_found
-    get project_plan_pdf_path(ailleurs)
+    get project_plan_pdf_path(elsewhere)
     assert_response :not_found
   end
 

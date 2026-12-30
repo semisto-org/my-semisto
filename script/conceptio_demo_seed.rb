@@ -42,9 +42,9 @@ scene.update!(width_m: 60, height_m: 40,
 # grille cachée est justement ce que le vrai appel produirait, et le jardin de
 # démonstration doit se remonter hors ligne.
 if scene.geo["grid"].blank?
-  grille = Array.new(24) { |r| Array.new(24) { |c| 151.0 + (23 - r) * 0.24 + Math.sin(c / 3.0) * 0.35 } }
+  grid = Array.new(24) { |r| Array.new(24) { |c| 151.0 + (23 - r) * 0.24 + Math.sin(c / 3.0) * 0.35 } }
   scene.update!(geo: scene.geo.merge("anchor" => { "x" => 185_400.0, "y" => 108_900.0 },
-                                     "grid" => grille, "fetched_at" => Time.current.iso8601))
+                                     "grid" => grid, "fetched_at" => Time.current.iso8601))
 end
 
 # ── La palette : douze specimens, rattachés au catalogue ──────────────────
@@ -162,26 +162,26 @@ patch_recordings = PATCHES.map do |spec|
     bucket: design, creator: user, parent: scene_recording, title: spec[:nom],
     recordable: Patch.new(name: spec[:nom], color: spec[:couleur], state: spec[:etat], vertices: spec[:sommets]))
 
-  spec[:lignes].each do |latin, quantite|
+  spec[:lignes].each do |latin, quantity|
     item = by_latin[latin]
     next if item.nil?
-    deja = recording.children.active.where(recordable_type: "PatchItem").preload(:recordable)
+    already = recording.children.active.where(recordable_type: "PatchItem").preload(:recordable)
                     .any? { |r| r.recordable.palette_item_id == item.id }
-    next if deja
+    next if already
     Recording.compose!(bucket: design, creator: user, parent: recording, title: nil,
-                       recordable: PatchItem.new(palette_item: item, quantity: quantite))
+                       recordable: PatchItem.new(palette_item: item, quantity: quantity))
   end
   recording
 end
 
 # ── Marqueurs : les arbres du verger haut sont posés au plan ──────────────
-verger = patch_recordings.first
-if verger.children.active.where(recordable_type: "PlantMarker").none?
+orchard = patch_recordings.first
+if orchard.children.active.where(recordable_type: "PlantMarker").none?
   chataignier = by_latin["Castanea sativa"]
-  pommier = by_latin["Malus domestica"]
-  [ [ chataignier, 4, 0.14, 0.16 ], [ pommier, 6, 0.14, 0.30 ] ].each do |item, nombre, x0, y0|
-    nombre.times do |i|
-      Recording.compose!(bucket: design, creator: user, parent: verger, title: nil,
+  apple_tree = by_latin["Malus domestica"]
+  [ [ chataignier, 4, 0.14, 0.16 ], [ apple_tree, 6, 0.14, 0.30 ] ].each do |item, number, x0, y0|
+    number.times do |i|
+      Recording.compose!(bucket: design, creator: user, parent: orchard, title: nil,
                          recordable: PlantMarker.new(number: i + 1, x: x0 + (i % 3) * 0.09,
                                                      y: y0 + (i / 3) * 0.07,
                                                      palette_item: item, species_name: item.name,
@@ -227,11 +227,11 @@ TRAME = [
   [ "observation/releve/plan-subjectif", "todo", "Relevé topographique fin à faire au niveau laser" ],
   [ "observation/promenade-sensible/captation", "todo", "Photos du printemps à refaire, celles d'hiver ne montrent rien" ]
 ].freeze
-TRAME.each do |cle, statut, note|
+TRAME.each do |key, status, note|
   next if design.recordings.active.where(recordable_type: "MethodologyItem").preload(:recordable)
-                .any? { |r| r.recordable.node_key == cle }
-  Recording.compose!(bucket: design, creator: user, title: "Méthodologie #{cle}",
-                     recordable: MethodologyItem.new(node_key: cle, status: statut, notes: note))
+                .any? { |r| r.recordable.node_key == key }
+  Recording.compose!(bucket: design, creator: user, title: "Méthodologie #{key}",
+                     recordable: MethodologyItem.new(node_key: key, status: status, notes: note))
 end
 
 if design.recordings.active.where(recordable_type: "Interview").none?
@@ -251,9 +251,9 @@ end
 if design.recordings.active.where(recordable_type: "ObservationNote").none?
   [ [ "Fourmilière importante au pied du merisier — signe de sol sec et bien drainé.", 50.3281, 4.8792 ],
     [ "Traces de chevreuil le long de la haie nord : protection obligatoire sur les jeunes plants.", 50.3285, 4.8801 ],
-    [ "Ancien tas de fumier repéré au coin nord-est, terre très noire sur 4 m².", nil, nil ] ].each_with_index do |(texte, lat, lng), i|
+    [ "Ancien tas de fumier repéré au coin nord-est, terre très noire sur 4 m².", nil, nil ] ].each_with_index do |(text, lat, lng), i|
     Recording.compose!(bucket: design, creator: user, title: "Note de terrain #{i + 1}",
-                       recordable: ObservationNote.new(body: texte, captured_at: (12 - i).days.ago,
+                       recordable: ObservationNote.new(body: text, captured_at: (12 - i).days.ago,
                                                        latitude: lat, longitude: lng))
   end
 end
@@ -261,11 +261,11 @@ end
 if design.recordings.active.where(recordable_type: "SoilSample").none?
   [ [ 30, "Haut de parcelle", "received", false, { "ph" => "6,2", "matiere_organique" => "3,1 %", "argile" => "18 %", "cec" => "11,4" } ],
     [ 60, "Bas de parcelle", "sent", false, {} ],
-    [ 30, "Bord de voirie", "received", true, { "ph" => "7,4", "plomb" => "148 mg/kg", "zinc" => "310 mg/kg" } ] ].each_with_index do |(profondeur, lieu, statut, pollue, resultats), i|
+    [ 30, "Bord de voirie", "received", true, { "ph" => "7,4", "plomb" => "148 mg/kg", "zinc" => "310 mg/kg" } ] ].each_with_index do |(depth, venue, status, polluted, results), i|
     Recording.compose!(bucket: design, creator: user, title: "Échantillon #{i + 1}",
-                       recordable: SoilSample.new(depth_cm: profondeur, location_label: lieu,
-                                                  lab_status: statut, pollutant_flag: pollue,
-                                                  results: resultats))
+                       recordable: SoilSample.new(depth_cm: depth, location_label: venue,
+                                                  lab_status: status, pollutant_flag: polluted,
+                                                  results: results))
   end
 end
 
@@ -282,10 +282,10 @@ if design.recordings.active.where(recordable_type: "Quote").none?
     [ "Consoude officinale — éclats de racine", 60, "plants", 320 ],
     [ "Préparation du sol à la dent d'ameublement", 1, "forfait", 68000 ],
     [ "Plantation encadrée (2 journées, 3 personnes)", 6, "journées-homme", 24000 ],
-    [ "Paillage BRF — fourniture et épandage", 24, "m³", 4200 ] ].each_with_index do |(libelle, qte, unite, prix), i|
-    Recording.compose!(bucket: design, creator: user, parent: quote_recording, title: libelle,
-                       recordable: QuoteLine.new(description: libelle, quantity: qte, unit: unite,
-                                                 unit_price_cents: prix, position: i))
+    [ "Paillage BRF — fourniture et épandage", 24, "m³", 4200 ] ].each_with_index do |(label, qte, unit, price), i|
+    Recording.compose!(bucket: design, creator: user, parent: quote_recording, title: label,
+                       recordable: QuoteLine.new(description: label, quantity: qte, unit: unit,
+                                                 unit_price_cents: price, position: i))
   end
 end
 
@@ -305,14 +305,14 @@ end
 
 # ── Le suivi de vie : le verger haut est planté ───────────────────────────
 if design.recordings.active.where(recordable_type: "PlantRecord").none?
-  marqueurs = verger.children.active.where(recordable_type: "PlantMarker").preload(:recordable).first(6)
+  markers = orchard.children.active.where(recordable_type: "PlantMarker").preload(:recordable).first(6)
   design.update!(design_planted_on: Date.new(Date.current.year - 2, 11, 18))
-  marqueurs.each_with_index do |marqueur, i|
-    statut = i == 4 ? "dead" : (i == 3 ? "struggling" : "alive")
-    record = Recording.compose!(bucket: design, creator: user, title: marqueur.recordable.species_name,
-                                recordable: PlantRecord.new(plant_marker_id: marqueur.recordable_id,
-                                                            palette_item_id: marqueur.recordable.palette_item_id,
-                                                            status: statut,
+  markers.each_with_index do |marker, i|
+    status = i == 4 ? "dead" : (i == 3 ? "struggling" : "alive")
+    record = Recording.compose!(bucket: design, creator: user, title: marker.recordable.species_name,
+                                recordable: PlantRecord.new(plant_marker_id: marker.recordable_id,
+                                                            palette_item_id: marker.recordable.palette_item_id,
+                                                            status: status,
                                                             health_score: [ 100, 95, 88, 45, 0, 92 ][i],
                                                             notes: [ "Reprise franche", "Belle pousse", "Un peu chétif",
                                                                      "Concurrence de la prairie, à dégager", "Sec de l'été 2025, à remplacer",

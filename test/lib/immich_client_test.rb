@@ -24,11 +24,11 @@ class ImmichClientTest < ActiveSupport::TestCase
       { "id" => "2", "albumName" => "Élagage",    "assetCount" => 7 }
     ]
 
-    noms = ClientDeSonde.new(charge).albums.map { |a| a[:name] }
+    names = ClientDeSonde.new(charge).albums.map { |a| a[:name] }
 
     # « école » avant « Élagage » : transliteration puis casse — sans elle, les
     # accents partiraient en fin de liste et la casse ferait deux paquets.
-    assert_equal [ "Beauvechain", "école", "Élagage", "Zinnia" ], noms
+    assert_equal [ "Beauvechain", "école", "Élagage", "Zinnia" ], names
   end
 
   test "le tri ne perd ni l'identifiant ni le compte de médias" do

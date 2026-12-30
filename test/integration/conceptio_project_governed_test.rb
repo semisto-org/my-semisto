@@ -147,20 +147,20 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
     assert_difference -> { Quote.count }, 1 do
       post project_quotes_path(@design), params: { title: "Devis Beauvechain", vat_rate: "21" }
     end
-    devis = @design.recordings.active.where(recordable_type: "Quote").order(:id).last
+    quote = @design.recordings.active.where(recordable_type: "Quote").order(:id).last
     assert_response :see_other
 
-    get project_quote_path(@design, devis)
+    get project_quote_path(@design, quote)
     assert_response :success
 
     assert_difference -> { QuoteLine.count }, 1 do
-      post project_quote_lines_path(@design, devis),
+      post project_quote_lines_path(@design, quote),
            params: { description: "Plantation", quantity: "3", unit_price: "120" }
     end
     assert_response :see_other
 
     assert_difference -> { Quote.count }, 1 do
-      post new_version_project_quote_path(@design, devis)
+      post new_version_project_quote_path(@design, quote)
     end
     assert_response :see_other
   end
@@ -184,9 +184,9 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
       "ces contrôleurs servent encore une route `/conceptio/designs/:design_id/…` : " \
       "tout ce qui est par design vit dans le projet depuis la Phase 4 (ISC-848/849)"
 
-    chemins = Rails.application.routes.routes.map { |r| r.path.spec.to_s }
+    paths = Rails.application.routes.routes.map { |r| r.path.spec.to_s }
                    .select { |c| c.start_with?("/conceptio/designs/:design_id/") }
-    assert_empty chemins, "aucune route de la lentille ne porte plus `:design_id`"
+    assert_empty paths, "aucune route de la lentille ne porte plus `:design_id`"
   end
 
   # ── ISC-934 — la lentille reste le tableau de bord des designers ───────────
@@ -194,9 +194,9 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
   test "les trois écrans transversaux restent refusés à un membre sans grant" do
     connecter(@membre)
 
-    [ conceptio_requests_path, conceptio_designs_path, conceptio_settings_path ].each do |chemin|
-      get chemin
-      assert_redirected_to root_path, "#{chemin} est transversal : il garde le grant (ISC-934)"
+    [ conceptio_requests_path, conceptio_designs_path, conceptio_settings_path ].each do |path|
+      get path
+      assert_redirected_to root_path, "#{path} est transversal : il garde le grant (ISC-934)"
       assert_equal I18n.t("flash.tenancy.interface_denied"), flash[:alert],
         "le message de refus reste celui d'aujourd'hui"
     end
@@ -236,10 +236,10 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
   # que ce banc-ci doit continuer de dire : la porte s'ouvre EN LECTURE, et pas
   # d'un millimètre de plus.
   test "un porteur du grant non-membre COORDONNE : il lit le chantier, il ne l'écrit pas" do
-    porteur = User.create!(email_address: "porteuse@exemple.be", password: "password", full_name: "Perrine Porteuse")
-    Membership.create!(user: porteur, hub: @hub, role: "member")
-    InterfaceGrant.create!(user: porteur, hub: @hub, interface: "conceptio")
-    connecter(porteur)
+    bearer = User.create!(email_address: "porteuse@exemple.be", password: "password", full_name: "Perrine Porteuse")
+    Membership.create!(user: bearer, hub: @hub, role: "member")
+    InterfaceGrant.create!(user: bearer, hub: @hub, interface: "conceptio")
+    connecter(bearer)
 
     # Le grant ouvre la LENTILLE — et, depuis #1059, les chantiers qu'elle liste.
     get conceptio_designs_path
@@ -250,16 +250,16 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=request-name]", text: "Beauvechain"
 
-    lectures, ecritures = surfaces_par_design.partition { |nom, _| LECTURES.include?(nom) }
+    readings, writings = surfaces_par_design.partition { |name, _| LECTURES.include?(name) }
 
-    lectures.each do |nom, requete|
-      requete.call
-      assert_response :success, "#{nom} : la coordination ouvre ce chantier en lecture (ISC-949)"
+    readings.each do |name, query|
+      query.call
+      assert_response :success, "#{name} : la coordination ouvre ce chantier en lecture (ISC-949)"
     end
 
-    ecritures.each do |nom, requete|
-      requete.call
-      assert_not response.successful?, "#{nom} : la coordination ne donne aucune écriture (ISC-950)"
+    writings.each do |name, query|
+      query.call
+      assert_not response.successful?, "#{name} : la coordination ne donne aucune écriture (ISC-950)"
     end
   end
 
@@ -267,23 +267,23 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
   LECTURES = [ "éditeur", "plan PDF", "analyse", "suivi", "photos de chantier", "devis", "export palette" ].freeze
 
   test "un non-membre sans grant reçoit 404, jamais un refus" do
-    etranger = User.create!(email_address: "etranger@exemple.be", password: "password", full_name: "Éric Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
-    connecter(etranger)
+    foreign = User.create!(email_address: "etranger@exemple.be", password: "password", full_name: "Éric Étranger")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
+    connecter(foreign)
 
-    surfaces_par_design.each do |nom, requete|
-      requete.call
+    surfaces_par_design.each do |name, query|
+      query.call
       assert_response :not_found,
-        "#{nom} : un non-membre d'un `invite_only` ne doit pas apprendre que le design existe"
+        "#{name} : un non-membre d'un `invite_only` ne doit pas apprendre que le design existe"
     end
   end
 
   test "un utilisateur d'un autre hub reçoit 404" do
     connecter(@designer, hub: hubs(:catalunya)) # admin des DEUX hubs, actif sur l'autre
 
-    surfaces_par_design.each do |nom, requete|
-      requete.call
-      assert_response :not_found, "#{nom} : aucune fuite inter-hubs, même pour un admin"
+    surfaces_par_design.each do |name, query|
+      query.call
+      assert_response :not_found, "#{name} : aucune fuite inter-hubs, même pour un admin"
     end
   end
 
@@ -327,8 +327,8 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
         patch: { vertices: [ [ 0.1, 0.1 ], [ 0.4, 0.1 ], [ 0.4, 0.4 ] ].to_json }
       }
     end
-    pose = Recording.where(recordable_type: "Patch").order(:id).last
-    assert_redirected_to project_conception_editor_path(@design, selected: pose.id)
+    set = Recording.where(recordable_type: "Patch").order(:id).last
+    assert_redirected_to project_conception_editor_path(@design, selected: set.id)
 
     assert_difference -> { CanvasFeature.count }, 1 do
       post conception_canvas_features_path, params: {
@@ -336,8 +336,8 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
         canvas_feature: { kind: "animal", points: [ [ 0.5, 0.5 ] ].to_json }
       }
     end
-    element = Recording.where(recordable_type: "CanvasFeature").order(:id).last
-    assert_redirected_to project_conception_editor_path(@design, feature: element.id)
+    item = Recording.where(recordable_type: "CanvasFeature").order(:id).last
+    assert_redirected_to project_conception_editor_path(@design, feature: item.id)
 
     assert_difference -> { Annotation.count }, 1 do
       post conception_annotations_path, params: {
@@ -345,8 +345,8 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
         annotation: { body: "Le châtaignier ira là ?", x: "0.42", y: "0.31" }
       }
     end
-    fil = Recording.where(recordable_type: "Annotation").order(:id).last
-    assert_redirected_to project_conception_editor_path(@design, annotation: fil.id)
+    thread = Recording.where(recordable_type: "Annotation").order(:id).last
+    assert_redirected_to project_conception_editor_path(@design, annotation: thread.id)
 
     assert_difference -> { SketchLayer.count }, 1 do
       post conception_sketch_layers_path,
@@ -444,11 +444,11 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
     # 2026-10-27 (Michael) — « Stagiaires » : transversal lui aussi (les
     # contacts invités du hub), aucun design n'y est résolu. 2026-10-28 —
     # « Reporting » (le portefeuille du Design Lab) : transversal aussi.
-    transversaux = [ Conceptio::HomeController, Conceptio::RequestsController,
+    cross_cutting = [ Conceptio::HomeController, Conceptio::RequestsController,
                      Conceptio::DesignsController, Conceptio::SettingsController,
                      Conceptio::InternsController, Conceptio::ReportingController ]
 
-    assert_equal transversaux.map(&:name).sort, controleurs_de_la_lentille.map(&:name).sort,
+    assert_equal cross_cutting.map(&:name).sort, controleurs_de_la_lentille.map(&:name).sort,
       "Conceptio est une LENTILLE DE COORDINATION : Demandes, Projets, Réglages, " \
       "et la racine (ISC-849). Tout le reste vit dans le projet."
   end
@@ -462,8 +462,8 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
   # de son propre plan —, et le refus tomberait AVANT le scoping projet.
   test "tout contrôleur du canvas est gardé par le projet, jamais par un grant" do
     canvas = Rails.application.routes.routes.filter_map { |route|
-      chemin = route.path.spec.to_s
-      next unless chemin.start_with?("/conception/")
+      path = route.path.spec.to_s
+      next unless path.start_with?("/conception/")
       "#{route.defaults[:controller]}_controller".camelize.constantize
     }.uniq
 
@@ -511,30 +511,30 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
   # hub voisin — ne bougent pas d'une ligne.
   test "un porteur du grant non-membre LIT le canvas et n'y écrit rien" do
     meubler_la_scene!
-    porteur = User.create!(email_address: "porteur-canvas@exemple.be", password: "password",
+    bearer = User.create!(email_address: "porteur-canvas@exemple.be", password: "password",
                            full_name: "Pauline Porteuse")
-    Membership.create!(user: porteur, hub: @hub, role: "member")
-    InterfaceGrant.create!(user: porteur, hub: @hub, interface: "conceptio")
-    connecter(porteur)
+    Membership.create!(user: bearer, hub: @hub, role: "member")
+    InterfaceGrant.create!(user: bearer, hub: @hub, interface: "conceptio")
+    connecter(bearer)
 
     get conceptio_designs_path
     assert_response :success, "le grant ouvre la lentille — et, depuis #1059, les chantiers qu'elle liste"
 
-    lectures, ecritures = gestes_du_canvas.partition { |nom, _| LECTURES_DU_CANVAS.include?(nom) }
+    readings, writings = gestes_du_canvas.partition { |name, _| LECTURES_DU_CANVAS.include?(name) }
 
-    lectures.each do |nom, requete|
-      requete.call
-      assert_response :success, "#{nom} : la coordination lit le canvas (ISC-949)"
+    readings.each do |name, query|
+      query.call
+      assert_response :success, "#{name} : la coordination lit le canvas (ISC-949)"
     end
 
     assert_no_difference [ -> { Patch.count }, -> { CanvasFeature.count }, -> { Annotation.count },
                            -> { SketchLayer.count }, -> { PatchItem.count }, -> { PlantMarker.count },
                            -> { DesignVersion.count } ] do
-      ecritures.each do |nom, requete|
-        requete.call
-        assert_not response.successful?, "#{nom} : la coordination n'écrit pas (ISC-950)"
+      writings.each do |name, query|
+        query.call
+        assert_not response.successful?, "#{name} : la coordination n'écrit pas (ISC-950)"
         assert_not_equal 404, response.status,
-          "#{nom} : le refus dit « tu ne l'écris pas », pas « ça n'existe pas » — " \
+          "#{name} : le refus dit « tu ne l'écris pas », pas « ça n'existe pas » — " \
           "règle en tête de `ConceptionEditorRole`"
       end
     end
@@ -547,15 +547,15 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
 
   test "un non-membre sans grant reçoit 404 sur les gestes du canvas, jamais un refus" do
     meubler_la_scene!
-    etranger = User.create!(email_address: "etranger-canvas@exemple.be", password: "password",
+    foreign = User.create!(email_address: "etranger-canvas@exemple.be", password: "password",
                             full_name: "Édouard Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
-    connecter(etranger)
+    Membership.create!(user: foreign, hub: @hub, role: "member")
+    connecter(foreign)
 
-    gestes_du_canvas.each do |nom, requete|
-      requete.call
+    gestes_du_canvas.each do |name, query|
+      query.call
       assert_response :not_found,
-        "#{nom} : un non-membre d'un `invite_only` ne doit pas apprendre que le design existe"
+        "#{name} : un non-membre d'un `invite_only` ne doit pas apprendre que le design existe"
     end
   end
 
@@ -563,9 +563,9 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
     meubler_la_scene!
     connecter(@designer, hub: hubs(:catalunya)) # admin des DEUX hubs, actif sur l'autre
 
-    gestes_du_canvas.each do |nom, requete|
-      requete.call
-      assert_response :not_found, "#{nom} : aucune fuite inter-hubs, même pour un admin"
+    gestes_du_canvas.each do |name, query|
+      query.call
+      assert_response :not_found, "#{name} : aucune fuite inter-hubs, même pour un admin"
     end
   end
 
@@ -707,8 +707,8 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
   # table de routage — la seule liste qui ne peut pas mentir.
   def controleurs_de_la_lentille
     Rails.application.routes.routes.filter_map { |route|
-      chemin = route.path.spec.to_s
-      next unless chemin == "/conceptio(.:format)" || chemin.start_with?("/conceptio/")
+      path = route.path.spec.to_s
+      next unless path == "/conceptio(.:format)" || path.start_with?("/conceptio/")
       "#{route.defaults[:controller]}_controller".camelize.constantize
     }.uniq
   end
@@ -720,8 +720,8 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
   RESOLUTION_PAR_PARAMETRE = /design_recording!\(|hub_design_projects\.find\(/
   def controleurs_par_parametre
     controleurs_de_la_lentille.select do |klass|
-      fichier = Object.const_source_location(klass.name)&.first
-      fichier.present? && File.read(fichier).match?(RESOLUTION_PAR_PARAMETRE)
+      file = Object.const_source_location(klass.name)&.first
+      file.present? && File.read(file).match?(RESOLUTION_PAR_PARAMETRE)
     end
   end
 
@@ -740,7 +740,7 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
   # retirée d'ici parce qu'elle a changé d'URL, c'est la garantie qu'on cesse de
   # vérifier au moment précis où elle bouge.
   def surfaces_par_design
-    devis = @design.recordings.active.where(recordable_type: "Quote").order(:id).last
+    quote = @design.recordings.active.where(recordable_type: "Quote").order(:id).last
     {
       "éditeur" => -> { get project_conception_editor_path(@design) },
       "plan PDF" => -> { get project_plan_pdf_path(@design) },
@@ -754,7 +754,7 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
       "écriture du suivi" => -> { post project_follow_up_entries_path(@design), params: { entry: "visit", kind: "seasonal" } },
       "photos de chantier" => -> { get project_worksite_photos_path(@design) },
       "devis" => -> { get project_quotes_path(@design) },
-      "ligne de devis" => -> { post project_quote_lines_path(@design, devis || 0), params: { description: "x" } },
+      "ligne de devis" => -> { post project_quote_lines_path(@design, quote || 0), params: { description: "x" } },
       "export palette" => -> { get project_palette_export_path(@design, format: :csv) }
     }
   end
@@ -763,8 +763,8 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
   # lus dans la table de routage — la seule liste qui ne peut pas mentir.
   def controleurs_par_design
     Rails.application.routes.routes.filter_map { |route|
-      chemin = route.path.spec.to_s
-      next unless chemin.start_with?("/conceptio/designs/:design_id/")
+      path = route.path.spec.to_s
+      next unless path.start_with?("/conceptio/designs/:design_id/")
       "#{route.defaults[:controller]}_controller".camelize.constantize
     }.uniq
   end

@@ -125,8 +125,8 @@ module BasesDeTest
 
     # L'état d'un worktree, tel que `git worktree list --porcelain` le décrit.
     Etat = Struct.new(:chemin, :branche, :principal, :verrou, :verrouille, keyword_init: true) do
-      def agent?(motif_chemin)
-        chemin.to_s.match?(motif_chemin) || branche.to_s.match?(MOTIF_BRANCHE)
+      def agent?(path_reason)
+        chemin.to_s.match?(path_reason) || branche.to_s.match?(MOTIF_BRANCHE)
       end
     end
 
@@ -140,9 +140,9 @@ module BasesDeTest
       def quelque_chose_a_dire? = supprimes.any? || echecs.any?
 
       def resume
-        morceaux = [ "[worktrees] #{supprimes.size} worktree(s) d'agent terminé(s) retiré(s)" ]
-        morceaux << "#{echecs.size} refus (notés dans #{BasesDeTest.fichier_journal})" if echecs.any?
-        morceaux.join(" · ")
+        chunks = [ "[worktrees] #{supprimes.size} worktree(s) d'agent terminé(s) retiré(s)" ]
+        chunks << "#{echecs.size} refus (notés dans #{BasesDeTest.fichier_journal})" if echecs.any?
+        chunks.join(" · ")
       end
     end
 
@@ -155,8 +155,8 @@ module BasesDeTest
     end
 
     def self.motif_chemin
-      motif = ENV["TN_MOTIF_WORKTREE_AGENT"]
-      motif.present? ? Regexp.new(motif) : MOTIF_CHEMIN_DEFAUT
+      reason = ENV["TN_MOTIF_WORKTREE_AGENT"]
+      reason.present? ? Regexp.new(reason) : MOTIF_CHEMIN_DEFAUT
     rescue RegexpError
       MOTIF_CHEMIN_DEFAUT
     end
@@ -167,11 +167,11 @@ module BasesDeTest
     # RAISON d'un refus de `worktree remove`, et cette raison est la seule chose
     # qui rend le refus exploitable dans le journal.
     def self.git(*args, chdir: nil, erreurs: false)
-      commande = [ "git" ]
-      commande.concat([ "-C", chdir.to_s ]) if chdir
-      commande.concat(args.map(&:to_s))
-      sortie = IO.popen(commande, err: erreurs ? [ :child, :out ] : File::NULL, &:read)
-      [ $?&.success? || false, texte(sortie) ]
+      command = [ "git" ]
+      command.concat([ "-C", chdir.to_s ]) if chdir
+      command.concat(args.map(&:to_s))
+      output = IO.popen(command, err: erreurs ? [ :child, :out ] : File::NULL, &:read)
+      [ $?&.success? || false, texte(output) ]
     rescue StandardError => e
       [ false, e.message.to_s ]
     end
@@ -182,27 +182,27 @@ module BasesDeTest
     # lève alors `Encoding::CompatibilityError`… depuis le ramasse-miettes, donc
     # au démarrage de TOUTE suite. Vu à la première exécution réelle : le décor
     # exact du bogue qu'on n'a pas le droit d'avoir ici.
-    def self.texte(sortie) = sortie.to_s.dup.force_encoding(Encoding::UTF_8).scrub
+    def self.texte(output) = output.to_s.dup.force_encoding(Encoding::UTF_8).scrub
     private_class_method :texte
 
     # `git worktree list --porcelain` : des blocs séparés par une ligne vide.
     # Le PREMIER bloc est toujours le répertoire de travail principal.
-    def self.lire(depot)
-      ok, sortie = git("worktree", "list", "--porcelain", chdir: depot)
+    def self.lire(upload)
+      ok, output = git("worktree", "list", "--porcelain", chdir: upload)
       return [] unless ok
 
-      blocs = sortie.split(/\n{2,}/).reject { |b| b.strip.empty? }
-      blocs.each_with_index.filter_map do |bloc, index|
-        chemin = bloc[/^worktree (.+)$/, 1]
-        next if chemin.nil?
+      blocks = output.split(/\n{2,}/).reject { |b| b.strip.empty? }
+      blocks.each_with_index.filter_map do |block, index|
+        path = block[/^worktree (.+)$/, 1]
+        next if path.nil?
 
-        verrouille = bloc.match?(/^locked(\s|$)/)
+        locked = block.match?(/^locked(\s|$)/)
         Etat.new(
-          chemin: chemin,
-          branche: bloc[%r{^branch refs/heads/(.+)$}, 1],
+          chemin: path,
+          branche: block[%r{^branch refs/heads/(.+)$}, 1],
           principal: index.zero?,
-          verrou: bloc[/^locked (.+)$/, 1],
-          verrouille: verrouille
+          verrou: block[/^locked (.+)$/, 1],
+          verrouille: locked
         )
       end
     end
@@ -211,11 +211,11 @@ module BasesDeTest
     # `nil` (et non `[]`) quand la sonde n'a rien pu dire : l'appelant DOIT
     # distinguer « personne » de « je ne sais pas ».
     def self.cwd_occupes
-      sortie = texte(IO.popen([ "lsof", "-d", "cwd", "-F", "n", "-w" ], err: File::NULL, &:read))
-      chemins = sortie.lines.filter_map { |ligne| ligne.chomp[1..] if ligne.start_with?("n") }
+      output = texte(IO.popen([ "lsof", "-d", "cwd", "-F", "n", "-w" ], err: File::NULL, &:read))
+      paths = output.lines.filter_map { |row| row.chomp[1..] if row.start_with?("n") }
       # Il y a toujours au moins un processus avec un cwd — le nôtre. Une liste
       # vide veut dire que `lsof` n'a rien pu lire, pas que la machine est vide.
-      chemins.empty? ? nil : chemins.uniq
+      paths.empty? ? nil : paths.uniq
     rescue StandardError
       nil
     end
@@ -233,26 +233,26 @@ module BasesDeTest
       true # dans le doute, on le déclare vivant : le doute protège
     end
 
-    def self.pid_du_verrou(raison) = raison.to_s[MOTIF_PID_VERROU, 1]
+    def self.pid_du_verrou(reason) = reason.to_s[MOTIF_PID_VERROU, 1]
 
-    def self.occupe?(chemin, cwds)
-      reel = (File.realpath(chemin) rescue chemin)
-      cwds.any? { |cwd| cwd == chemin || cwd == reel || cwd.start_with?("#{chemin}/", "#{reel}/") }
+    def self.occupe?(path, cwds)
+      actual = (File.realpath(path) rescue path)
+      cwds.any? { |cwd| cwd == path || cwd == actual || cwd.start_with?("#{path}/", "#{actual}/") }
     end
 
-    def self.propre?(chemin)
-      ok, sortie = git("status", "--porcelain", "--untracked-files=all", chdir: chemin)
-      ok && sortie.strip.empty?
+    def self.propre?(path)
+      ok, output = git("status", "--porcelain", "--untracked-files=all", chdir: path)
+      ok && output.strip.empty?
     end
 
     # Voir la règle 5. Deux questions, dans cet ordre, et la seconde n'existe
     # que parce que la première se trompe d'un côté précis.
-    def self.tout_pousse?(chemin)
-      ok, sortie = git("log", "--format=%H", "HEAD", "--not", "--remotes", chdir: chemin)
+    def self.tout_pousse?(path)
+      ok, output = git("log", "--format=%H", "HEAD", "--not", "--remotes", chdir: path)
       return false unless ok      # un git muet protège
-      return true if sortie.strip.empty?
+      return true if output.strip.empty?
 
-      deja_applique?(chemin)
+      deja_applique?(path)
     end
 
     # ── La deuxième chance, et le piège qu'elle désamorce ─────────────────────
@@ -278,43 +278,43 @@ module BasesDeTest
     # le worktree reste. Vérifié le 2026-09-16 : les 11 worktrees réellement
     # porteurs de travail inédit, dont les ~3000 lignes de B4 (`agent-b4-1184`),
     # sortent tous `+` et restent protégés.
-    def self.deja_applique?(chemin)
-      amont = branche_amont(chemin)
+    def self.deja_applique?(path)
+      amont = branche_amont(path)
       return false if amont.nil?
 
-      ok_fusions, fusions = git("log", "--format=%H", "HEAD", "--not", "--remotes", "--merges", chdir: chemin)
-      return false unless ok_fusions && fusions.strip.empty?
+      ok_merges, merges = git("log", "--format=%H", "HEAD", "--not", "--remotes", "--merges", chdir: path)
+      return false unless ok_merges && merges.strip.empty?
 
-      ok, sortie = git("cherry", amont, "HEAD", chdir: chemin)
+      ok, output = git("cherry", amont, "HEAD", chdir: path)
       return false unless ok
 
-      lignes = sortie.lines.map(&:strip).reject(&:empty?)
-      lignes.any? && lignes.all? { |ligne| ligne.start_with?("-") }
+      rows = output.lines.map(&:strip).reject(&:empty?)
+      rows.any? && rows.all? { |row| row.start_with?("-") }
     end
 
     # La branche par défaut de la remote, telle que le dépôt la connaît — pas
     # `origin/main` en dur : un dépôt dont la branche par défaut change (ou dont
     # la remote s'appelle autrement) doit faire ÉCHOUER la deuxième chance, donc
     # protéger, plutôt que de comparer à une référence inventée.
-    def self.branche_amont(chemin)
-      ok, sortie = git("symbolic-ref", "--short", "refs/remotes/origin/HEAD", chdir: chemin)
-      return sortie.strip if ok && sortie.strip.present?
+    def self.branche_amont(path)
+      ok, output = git("symbolic-ref", "--short", "refs/remotes/origin/HEAD", chdir: path)
+      return output.strip if ok && output.strip.present?
 
-      ok, _sortie = git("rev-parse", "--verify", "--quiet", "origin/main", chdir: chemin)
+      ok, _output = git("rev-parse", "--verify", "--quiet", "origin/main", chdir: path)
       ok ? "origin/main" : nil
     end
 
     # Le plus récent des trois signes de vie disponibles. `nil` si aucun n'est
     # lisible — auquel cas la règle 6 protège.
-    def self.dernier_signe_de_vie(chemin)
+    def self.dernier_signe_de_vie(path)
       dates = []
-      ok, sortie = git("log", "-1", "--format=%ct", "HEAD", chdir: chemin)
-      dates << Time.at(Integer(sortie.strip)) if ok && sortie.strip.match?(/\A\d+\z/)
+      ok, output = git("log", "-1", "--format=%ct", "HEAD", chdir: path)
+      dates << Time.at(Integer(output.strip)) if ok && output.strip.match?(/\A\d+\z/)
 
-      _ok_dir, dossier_git = git("rev-parse", "--absolute-git-dir", chdir: chemin)
-      index = File.join(dossier_git.strip, "index") unless dossier_git.strip.empty?
+      _ok_dir, git_folder = git("rev-parse", "--absolute-git-dir", chdir: path)
+      index = File.join(git_folder.strip, "index") unless git_folder.strip.empty?
       dates << File.mtime(index) if index && File.exist?(index)
-      dates << File.mtime(chemin) if File.exist?(chemin)
+      dates << File.mtime(path) if File.exist?(path)
 
       dates.max
     rescue StandardError
@@ -335,41 +335,41 @@ module BasesDeTest
       raise ArgumentError, "sonde des processus indisponible" if cwds.nil?
 
       heures ||= heures_de_grace
-      motif = motif_chemin
-      fenetre = heures * 3600
+      reason = motif_chemin
+      pane = heures * 3600
 
-      (etats || lire(depot)).map do |etat|
-        Verdict.new(chemin: etat.chemin, branche: etat.branche, ramassable: false, a_deverrouiller: false)
-          .tap { |v| statuer(v, etat, motif, cwds, maintenant, fenetre) }
+      (etats || lire(depot)).map do |state|
+        Verdict.new(chemin: state.chemin, branche: state.branche, ramassable: false, a_deverrouiller: false)
+          .tap { |v| statuer(v, state, reason, cwds, maintenant, pane) }
       end
     end
 
     # L'ordre des refus est celui du coût : on écarte d'abord ce qui ne coûte
     # rien à décider (chemin, verrou), avant de payer des `git` par worktree.
-    def self.statuer(verdict, etat, motif, cwds, maintenant, fenetre)
-      pid = pid_du_verrou(etat.verrou)
+    def self.statuer(verdict, state, reason, cwds, now, pane)
+      pid = pid_du_verrou(state.verrou)
 
-      return verdict.motif = "répertoire de travail principal" if etat.principal
-      return verdict.motif = "pas un worktree d'agent" unless etat.agent?(motif)
-      return verdict.motif = "le chemin a déjà disparu" unless Dir.exist?(etat.chemin)
+      return verdict.motif = "répertoire de travail principal" if state.principal
+      return verdict.motif = "pas un worktree d'agent" unless state.agent?(reason)
+      return verdict.motif = "le chemin a déjà disparu" unless Dir.exist?(state.chemin)
 
-      if etat.verrouille
-        return verdict.motif = "verrou sans pid lisible : #{etat.verrou.to_s.strip.presence || '(sans raison)'}" if pid.nil?
+      if state.verrouille
+        return verdict.motif = "verrou sans pid lisible : #{state.verrou.to_s.strip.presence || '(sans raison)'}" if pid.nil?
         return verdict.motif = "session en vol (verrou, pid #{pid} vivant)" if pid_vivant?(pid)
       end
 
-      return verdict.motif = "session en vol (un processus y a son cwd)" if occupe?(etat.chemin, cwds)
-      return verdict.motif = "arbre sale (modifications ou fichiers non suivis)" unless propre?(etat.chemin)
-      return verdict.motif = "travail non poussé sur une remote" unless tout_pousse?(etat.chemin)
+      return verdict.motif = "session en vol (un processus y a son cwd)" if occupe?(state.chemin, cwds)
+      return verdict.motif = "arbre sale (modifications ou fichiers non suivis)" unless propre?(state.chemin)
+      return verdict.motif = "travail non poussé sur une remote" unless tout_pousse?(state.chemin)
 
-      signe = dernier_signe_de_vie(etat.chemin)
-      return verdict.motif = "dernier signe de vie illisible" if signe.nil?
-      return verdict.motif = "actif il y a moins de #{(fenetre / 3600).round} h" if (maintenant - signe) < fenetre
+      sign = dernier_signe_de_vie(state.chemin)
+      return verdict.motif = "dernier signe de vie illisible" if sign.nil?
+      return verdict.motif = "actif il y a moins de #{(pane / 3600).round} h" if (now - sign) < pane
 
       verdict.ramassable = true
-      verdict.a_deverrouiller = etat.verrouille
+      verdict.a_deverrouiller = state.verrouille
       verdict.motif = "terminé : propre, entièrement poussé, sans session, inactif depuis " \
-                      "#{((maintenant - signe) / 3600).floor} h#{" (verrou d'un pid mort : #{pid})" if etat.verrouille}"
+                      "#{((now - sign) / 3600).floor} h#{" (verrou d'un pid mort : #{pid})" if state.verrouille}"
     end
     private_class_method :statuer
 
@@ -384,24 +384,24 @@ module BasesDeTest
         return Rapport.new(examines: 0, candidats: [], supprimes: [], echecs: [], abandon: e.message)
       end
 
-      candidats = verdicts.select(&:ramassable)
+      candidates = verdicts.select(&:ramassable)
       # À sec (`script/purge_bases_test.rb`) : on juge, on rend le verdict, et
       # on n'écrit RIEN — ni dans le journal, ni sur le disque. Un rapport qu'on
       # relance dix fois ne doit pas remplir le journal de trente-cinq lignes
       # à chaque fois.
-      return Rapport.new(examines: verdicts.size, candidats: candidats, supprimes: [], echecs: [], abandon: nil) if sec
+      return Rapport.new(examines: verdicts.size, candidats: candidates, supprimes: [], echecs: [], abandon: nil) if sec
 
       tracer(verdicts, maintenant, heures || heures_de_grace)
 
-      supprimes, echecs = [], []
-      candidats.each do |verdict|
-        raison = retirer(depot, verdict)
-        if raison.nil?
-          supprimes << verdict.chemin
+      deleted, failures = [], []
+      candidates.each do |verdict|
+        reason = retirer(depot, verdict)
+        if reason.nil?
+          deleted << verdict.chemin
           BasesDeTest.journaliser("  worktree retiré : #{verdict.chemin} — #{verdict.motif}", maintenant: maintenant)
         else
-          echecs << [ verdict.chemin, raison ]
-          BasesDeTest.journaliser("  worktree gardé (git a refusé) : #{verdict.chemin} — #{raison}", maintenant: maintenant)
+          failures << [ verdict.chemin, reason ]
+          BasesDeTest.journaliser("  worktree gardé (git a refusé) : #{verdict.chemin} — #{reason}", maintenant: maintenant)
         end
       end
 
@@ -413,15 +413,15 @@ module BasesDeTest
       # travail étaient vivants.
       git("worktree", "prune", chdir: depot)
 
-      Rapport.new(examines: verdicts.size, candidats: candidats, supprimes: supprimes, echecs: echecs, abandon: nil)
+      Rapport.new(examines: verdicts.size, candidats: candidates, supprimes: deleted, echecs: failures, abandon: nil)
     end
 
     # `remove` NU. Le refus de git est le dernier verrou, et il relit le disque
     # à l'instant du geste — pas l'état qu'on a mesuré dix secondes plus tôt.
-    def self.retirer(depot, verdict)
-      git("worktree", "unlock", verdict.chemin, chdir: depot) if verdict.a_deverrouiller
+    def self.retirer(upload, verdict)
+      git("worktree", "unlock", verdict.chemin, chdir: upload) if verdict.a_deverrouiller
 
-      ok, detail = git("worktree", "remove", verdict.chemin, chdir: depot, erreurs: true)
+      ok, detail = git("worktree", "remove", verdict.chemin, chdir: upload, erreurs: true)
       return nil if ok && !Dir.exist?(verdict.chemin)
 
       detail.to_s.lines.first.to_s.strip.presence ||
@@ -429,14 +429,14 @@ module BasesDeTest
     end
     private_class_method :retirer
 
-    def self.tracer(verdicts, maintenant, heures)
-      retenus = verdicts.count(&:ramassable)
+    def self.tracer(verdicts, now, hours)
+      retained = verdicts.count(&:ramassable)
       BasesDeTest.journaliser(
-        "worktrees : #{verdicts.size} examinés, #{retenus} terminés (fenêtre #{heures} h)",
-        maintenant: maintenant
+        "worktrees : #{verdicts.size} examinés, #{retained} terminés (fenêtre #{hours} h)",
+        maintenant: now
       )
       verdicts.reject(&:ramassable).each do |v|
-        BasesDeTest.journaliser("  worktree épargné : #{v.chemin} — #{v.motif}", maintenant: maintenant)
+        BasesDeTest.journaliser("  worktree épargné : #{v.chemin} — #{v.motif}", maintenant: now)
       end
     end
     private_class_method :tracer

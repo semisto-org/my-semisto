@@ -38,29 +38,29 @@ class BackgroundTintContrastTest < ActiveSupport::TestCase
   end
 
   test "chaque teinte de la palette reste lisible sous le texte de l'app" do
-    releve = User::BACKGROUND_TINTS.map do |cle, couleur|
-      courant = contraste(couleur, TEXTE_COURANT)
-      fort    = contraste(couleur, TEXTE_FORT)
+    statement = User::BACKGROUND_TINTS.map do |key, color|
+      current = contraste(color, TEXTE_COURANT)
+      strong    = contraste(color, TEXTE_FORT)
 
-      assert_operator courant, :>=, SEUIL_TEXTE,
-        "teinte « #{cle} » (#{couleur}) : #{courant}:1 sous le texte courant, seuil #{SEUIL_TEXTE}"
-      assert_operator fort, :>=, SEUIL_TEXTE,
-        "teinte « #{cle} » (#{couleur}) : #{fort}:1 sous le texte fort, seuil #{SEUIL_TEXTE}"
+      assert_operator current, :>=, SEUIL_TEXTE,
+        "teinte « #{key} » (#{color}) : #{current}:1 sous le texte courant, seuil #{SEUIL_TEXTE}"
+      assert_operator strong, :>=, SEUIL_TEXTE,
+        "teinte « #{key} » (#{color}) : #{strong}:1 sous le texte fort, seuil #{SEUIL_TEXTE}"
 
-      [ cle, couleur, courant, fort ]
+      [ key, color, current, strong ]
     end
 
     # Le relevé, imprimé : c'est ce qui va dans la PR, et il vient du calcul —
     # pas d'un tableau recopié à la main qui se désynchronise au premier ajout.
     puts "\n  teinte    hex       vs texte  vs fort"
-    releve.each { |cle, hex, c, f| puts format("  %-9s %-9s %6.2f:1 %6.2f:1", cle, hex, c, f) }
+    statement.each { |key, hex, c, f| puts format("  %-9s %-9s %6.2f:1 %6.2f:1", key, hex, c, f) }
   end
 
   test "chaque teinte laisse les surfaces blanches se détacher du fond" do
-    User::BACKGROUND_TINTS.each do |cle, couleur|
-      ecart = contraste(couleur, SURFACE)
-      assert_operator ecart, :>=, SEUIL_SURFACE,
-        "teinte « #{cle} » (#{couleur}) : #{ecart}:1 contre une carte blanche — la structure s'efface"
+    User::BACKGROUND_TINTS.each do |key, color|
+      gap = contraste(color, SURFACE)
+      assert_operator gap, :>=, SEUIL_SURFACE,
+        "teinte « #{key} » (#{color}) : #{gap}:1 contre une carte blanche — la structure s'efface"
     end
   end
 
@@ -81,20 +81,20 @@ class BackgroundTintContrastTest < ActiveSupport::TestCase
   SEUIL_PASTILLE = 4.5
 
   test "l'encre de chaque pôle reste lisible sur le fond doux de sa pastille" do
-    aide = Class.new { include DashboardHelper }.new
+    help = Class.new { include DashboardHelper }.new
 
-    releve = DashboardHelper::POLE_HEX.merge("aucun" => "#5b5781").map do |cle, teinte|
-      fond = aide.flatten_on_white(teinte, DashboardHelper::PILL_ALPHA)
-      encre = aide.readable_ink(teinte)
-      mesure = contraste(encre, fond)
+    statement = DashboardHelper::POLE_HEX.merge("aucun" => "#5b5781").map do |key, tint|
+      background = help.flatten_on_white(tint, DashboardHelper::PILL_ALPHA)
+      ink = help.readable_ink(tint)
+      measure = contraste(ink, background)
 
-      assert_operator mesure, :>=, SEUIL_PASTILLE,
-        "pôle « #{cle} » : #{mesure}:1 entre l'encre #{encre} et le fond #{fond}, seuil #{SEUIL_PASTILLE}"
-      [ cle, teinte, encre, fond, mesure, contraste(teinte, fond) ]
+      assert_operator measure, :>=, SEUIL_PASTILLE,
+        "pôle « #{key} » : #{measure}:1 entre l'encre #{ink} et le fond #{background}, seuil #{SEUIL_PASTILLE}"
+      [ key, tint, ink, background, measure, contraste(tint, background) ]
     end
 
     puts "\n  pôle       teinte    encre     fond      lu      (brut)"
-    releve.each { |c, t, e, f, m, brut| puts format("  %-10s %-9s %-9s %-9s %5.2f:1 %5.2f:1", c, t, e, f, m, brut) }
+    statement.each { |c, t, e, f, m, raw| puts format("  %-10s %-9s %-9s %-9s %5.2f:1 %5.2f:1", c, t, e, f, m, raw) }
   end
 
   # Et l'encre reste RECONNAISSABLE : assombrir jusqu'au noir passerait le
@@ -102,19 +102,19 @@ class BackgroundTintContrastTest < ActiveSupport::TestCase
   # seul, et deux pôles voisins deviendraient indiscernables au premier coup
   # d'œil sur une pastille pâle.
   test "l'encre assombrie garde la teinte de son pôle" do
-    aide = Class.new { include DashboardHelper }.new
+    help = Class.new { include DashboardHelper }.new
 
-    DashboardHelper::POLE_HEX.each do |cle, teinte|
-      encre = aide.readable_ink(teinte)
-      assert_operator luminance(encre), :>, 0.005,
-        "pôle « #{cle} » : l'encre #{encre} est virtuellement noire, la couleur ne dit plus rien"
+    DashboardHelper::POLE_HEX.each do |key, tint|
+      ink = help.readable_ink(tint)
+      assert_operator luminance(ink), :>, 0.005,
+        "pôle « #{key} » : l'encre #{ink} est virtuellement noire, la couleur ne dit plus rien"
     end
   end
 
   test "aucune teinte de la palette n'est sombre" do
-    User::BACKGROUND_TINTS.each do |cle, couleur|
-      assert_operator luminance(couleur), :>=, 0.80,
-        "teinte « #{cle} » (#{couleur}) : trop sombre pour une app à surfaces blanches"
+    User::BACKGROUND_TINTS.each do |key, color|
+      assert_operator luminance(color), :>=, 0.80,
+        "teinte « #{key} » (#{color}) : trop sombre pour une app à surfaces blanches"
     end
   end
 end

@@ -83,13 +83,13 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
     visit upload_path(@image, ancienne: 1)
     assert_selector "[data-testid=upload-replace]", wait: ATTENTE_SERVEUR
 
-    en_mobile do |largeur|
-      assert_equal 390, largeur, "l'émulation CDP a bien pris (resize_window, lui, ment)"
+    en_mobile do |width|
+      assert_equal 390, width, "l'émulation CDP a bien pris (resize_window, lui, ment)"
 
-      mesures = mesurer_la_page
-      assert_operator mesures["scrollWidth"], :<=, mesures["clientWidth"] + TOLERANCE,
-                      "la page déborde de #{mesures['scrollWidth'] - mesures['clientWidth']} px " \
-                      "à #{largeur} px — coupables : #{mesures['coupables'].inspect}"
+      measures = mesurer_la_page
+      assert_operator measures["scrollWidth"], :<=, measures["clientWidth"] + TOLERANCE,
+                      "la page déborde de #{measures['scrollWidth'] - measures['clientWidth']} px " \
+                      "à #{width} px — coupables : #{measures['coupables'].inspect}"
 
       page.execute_script("window.scrollTo(200, 0)")
       assert_equal 0, page.evaluate_script("window.scrollX").to_i,
@@ -107,18 +107,18 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
     visit upload_path(@image, ancienne: 1)
     assert_selector "[data-testid=tray-toggle-timesheets]", wait: ATTENTE_SERVEUR
 
-    en_mobile do |largeur|
+    en_mobile do |width|
       # Le tiroir est DÉSIGNABLE au doigt — c'est déjà une mesure : avant #1269
       # il vivait à `left: 410`, hors de l'écran, et Capybara ne le trouvait pas.
       ouvrir_le_tiroir_des_heures
-      cadre = rectangle("[data-testid=tray-panel-timesheets]")
-      assert_operator cadre["left"], :>=, -TOLERANCE,
-                      "le panneau sort par la gauche (left: #{cadre['left']})"
-      assert_operator cadre["right"], :<=, largeur + TOLERANCE,
-                      "le panneau sort par la droite (right: #{cadre['right']} pour #{largeur} px d'écran)"
-      assert_operator cadre["width"], :>, 200,
+      frame = rectangle("[data-testid=tray-panel-timesheets]")
+      assert_operator frame["left"], :>=, -TOLERANCE,
+                      "le panneau sort par la gauche (left: #{frame['left']})"
+      assert_operator frame["right"], :<=, width + TOLERANCE,
+                      "le panneau sort par la droite (right: #{frame['right']} pour #{width} px d'écran)"
+      assert_operator frame["width"], :>, 200,
                       "un panneau qui tient dans l'écran en se réduisant à la largeur de son onglet " \
-                      "ne serait pas une correction (width: #{cadre['width']})"
+                      "ne serait pas une correction (width: #{frame['width']})"
 
       assert_empty debordements_de_la_barre,
                    "la My Bar sort de l'écran, tiroir OUVERT"
@@ -136,12 +136,12 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
 
     ouvrir_le_tiroir_des_heures
     assert_selector "[data-testid=tray-panel-timesheets]:modal", wait: ATTENTE_SERVEUR
-    panneau = rectangle("[data-testid=tray-panel-timesheets]")
-    ecran   = page.evaluate_script("document.documentElement.clientWidth").to_i
+    panel = rectangle("[data-testid=tray-panel-timesheets]")
+    screen   = page.evaluate_script("document.documentElement.clientWidth").to_i
 
-    assert_in_delta 512, panneau["width"], 2,
+    assert_in_delta 512, panel["width"], 2,
                     "au bureau la modale vaut 32 rem, pas les 320 px du panneau ancré"
-    assert_in_delta ecran - panneau["right"], panneau["left"], 2,
+    assert_in_delta screen - panel["right"], panel["left"], 2,
                     "la modale doit être centrée dans l'écran"
   end
 
@@ -167,10 +167,10 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
     # sous charge de batterie) : il ne doit jamais masquer le premier, d'où
     # l'assertion de position qui le précède.
     def ouvrir_le_tiroir_des_heures
-      onglet = rectangle("[data-testid=tray-toggle-timesheets]")
-      ecran = page.evaluate_script("document.documentElement.clientWidth").to_i
-      assert_operator onglet["right"], :<=, ecran + TOLERANCE,
-                      "l'onglet « Mes heures » est hors de l'écran (right: #{onglet['right']}) — " \
+      tab = rectangle("[data-testid=tray-toggle-timesheets]")
+      screen = page.evaluate_script("document.documentElement.clientWidth").to_i
+      assert_operator tab["right"], :<=, screen + TOLERANCE,
+                      "l'onglet « Mes heures » est hors de l'écran (right: #{tab['right']}) — " \
                       "il n'y a pas de doigt qui l'atteigne"
 
       find("[data-testid=tray-toggle-timesheets]").click
@@ -212,10 +212,10 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
       JS
     end
 
-    def rectangle(selecteur)
+    def rectangle(selector)
       page.evaluate_script(<<~JS)
         (() => {
-          const r = document.querySelector('#{selecteur}').getBoundingClientRect()
+          const r = document.querySelector('#{selector}').getBoundingClientRect()
           return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width) }
         })()
       JS

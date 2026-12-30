@@ -19,15 +19,15 @@ class PublicInscriptionTest < ApplicationSystemTestCase
   end
 
   test "le formulaire public d'inscription se rend et se soumet" do
-    jour = Date.current + 30
+    day = Date.current + 30
     Recording.compose!(bucket: @activity, creator: @user,
-      recordable: ScheduleEntry.new(starts_at: jour.in_time_zone.change(hour: 9), ends_at: jour.in_time_zone.change(hour: 17)))
+      recordable: ScheduleEntry.new(starts_at: day.in_time_zone.change(hour: 9), ends_at: day.in_time_zone.change(hour: 17)))
     visit public_inscription_path(@token)
     assert_selector "[data-testid=inscription-form]"
     assert_text "Initiation à la forêt-jardin"
     assert_text "Tarif plein"
     # Rappel des sessions en tête + note téléphone + bloc contact.
-    assert_selector "[data-testid=activity-sessions]", text: I18n.l(jour, format: "%-d %B %Y")
+    assert_selector "[data-testid=activity-sessions]", text: I18n.l(day, format: "%-d %B %Y")
     assert_text I18n.t("public.inscription.phone_note")
     assert_selector "[data-testid=contact-block]", text: "formations@semisto.org"
     screenshot_fullpage("academio-inscription-publique")
@@ -83,10 +83,10 @@ class PublicInscriptionTest < ApplicationSystemTestCase
   end
 
   test "pack Duo : réduction affichée, accompagnant·e révélé·e, 2 participants créés" do
-    plein = ParticipantCategory.find_by(label: "Tarif plein")
+    full = ParticipantCategory.find_by(label: "Tarif plein")
     pack = Recording.compose!(bucket: @activity, creator: @user, parent: @list_rec,
       recordable: TrainingPack.new(name: "Duo", price_cents: 20000, deposit_cents: 5000)).recordable
-    pack.training_pack_items.create!(participant_category: plein, quantity: 2)
+    pack.training_pack_items.create!(participant_category: full, quantity: 2)
 
     visit public_inscription_path(@token)
     assert_selector "[data-testid=pack-discount]", text: "17"
@@ -110,8 +110,8 @@ class PublicInscriptionTest < ApplicationSystemTestCase
     marie = Participant.joins(:contact).find_by(contacts: { first_name: "Marie" })
     assert_not_nil camille
     assert_not_nil marie, "l'accompagnante du Duo est un vrai Participant"
-    assert_equal plein.id, camille.participant_category_id
-    assert_equal plein.id, marie.participant_category_id
+    assert_equal full.id, camille.participant_category_id
+    assert_equal full.id, marie.participant_category_id
     assert_equal 20000, camille.payments.last.amount_cents
   end
 

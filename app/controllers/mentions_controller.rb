@@ -77,8 +77,8 @@ class MentionsController < ApplicationController
         # invite_only : les groupes restent offerts, bornés aux JOIGNABLES.
         groups = Current.hub.groups.to_a
                    .select { |g| "#{g.name} #{g.handle}".downcase.include?(filter) }
-                   .filter_map { |g| joignables = g.users.to_a & members
-                                     group_prompt_item(g, count: joignables.size) unless joignables.empty? }
+                   .filter_map { |g| attachable = g.users.to_a & members
+                                     group_prompt_item(g, count: attachable.size) unless attachable.empty? }
         people += groups
       end
       people.sort_by { |i| i[:name].to_s.downcase }

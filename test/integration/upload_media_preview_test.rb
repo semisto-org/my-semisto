@@ -26,15 +26,15 @@ class UploadMediaPreviewTest < ActionDispatch::IntegrationTest
 
   test "un fichier audio rend un lecteur natif, et plus jamais « Aperçu indisponible »" do
     TYPES_AUDIO.each do |type|
-      fichier = attach_upload("note.mp3", type)
+      file = attach_upload("note.mp3", type)
 
-      get upload_path(fichier, ancienne: 1)
+      get upload_path(file, ancienne: 1)
       assert_response :success
 
-      assert_select "[data-testid=upload-preview] audio[data-testid=upload-audio]", 1 do |(lecteur)|
-        assert lecteur.attributes.key?("controls"), "#{type} : le lecteur doit porter `controls`"
-        assert_equal "metadata", lecteur["preload"], "#{type} : `preload=metadata`"
-        assert_equal rails_blob_path(fichier.recordable.file, disposition: "inline"), lecteur["src"],
+      assert_select "[data-testid=upload-preview] audio[data-testid=upload-audio]", 1 do |(reader)|
+        assert reader.attributes.key?("controls"), "#{type} : le lecteur doit porter `controls`"
+        assert_equal "metadata", reader["preload"], "#{type} : `preload=metadata`"
+        assert_equal rails_blob_path(file.recordable.file, disposition: "inline"), reader["src"],
                      "#{type} : la source est le blob servi en inline"
       end
       assert_select "[data-testid=upload-video]", 0
@@ -44,18 +44,18 @@ class UploadMediaPreviewTest < ActionDispatch::IntegrationTest
 
   test "un fichier vidéo rend un lecteur vidéo borné en hauteur comme l'image" do
     TYPES_VIDEO.each do |type|
-      fichier = attach_upload("note.mp3", type)
+      file = attach_upload("note.mp3", type)
 
-      get upload_path(fichier, ancienne: 1)
+      get upload_path(file, ancienne: 1)
       assert_response :success
 
-      assert_select "[data-testid=upload-preview] video[data-testid=upload-video]", 1 do |(lecteur)|
-        assert lecteur.attributes.key?("controls"), "#{type} : le lecteur doit porter `controls`"
-        assert lecteur.attributes.key?("playsinline"), "#{type} : `playsinline` (iOS ne prend pas le plein écran)"
-        assert_equal "metadata", lecteur["preload"]
-        assert_equal rails_blob_path(fichier.recordable.file, disposition: "inline"), lecteur["src"]
-        assert_includes lecteur["class"], "max-h-[32rem]", "#{type} : même plafond de hauteur que l'image"
-        assert_includes lecteur["class"], "w-full", "#{type} : largeur fluide"
+      assert_select "[data-testid=upload-preview] video[data-testid=upload-video]", 1 do |(reader)|
+        assert reader.attributes.key?("controls"), "#{type} : le lecteur doit porter `controls`"
+        assert reader.attributes.key?("playsinline"), "#{type} : `playsinline` (iOS ne prend pas le plein écran)"
+        assert_equal "metadata", reader["preload"]
+        assert_equal rails_blob_path(file.recordable.file, disposition: "inline"), reader["src"]
+        assert_includes reader["class"], "max-h-[32rem]", "#{type} : même plafond de hauteur que l'image"
+        assert_includes reader["class"], "w-full", "#{type} : largeur fluide"
       end
       assert_select "[data-testid=upload-audio]", 0
       assert_no_match(/Aperçu indisponible/, response.body)
@@ -63,17 +63,17 @@ class UploadMediaPreviewTest < ActionDispatch::IntegrationTest
   end
 
   test "la barre de vitesse porte ses trois taux, en français, un seul par bouton" do
-    fichier = attach_upload("note.mp3", "audio/mp4")
+    file = attach_upload("note.mp3", "audio/mp4")
 
-    get upload_path(fichier, ancienne: 1)
+    get upload_path(file, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=upload-playback-rate]", 1
     assert_select "[data-testid=upload-playback-rate] button[data-playback-rate-target=button]", 3
-    %w[×1 ×1,5 ×2].each_with_index do |libelle, i|
-      taux = [ "1", "1.5", "2" ][i]
-      assert_select "button[data-testid=?][data-rate=?]", "playback-rate-#{taux.tr('.', '-')}", taux, 1,
-                    "le bouton #{libelle} porte son taux"
+    %w[×1 ×1,5 ×2].each_with_index do |label, i|
+      rate = [ "1", "1.5", "2" ][i]
+      assert_select "button[data-testid=?][data-rate=?]", "playback-rate-#{rate.tr('.', '-')}", rate, 1,
+                    "le bouton #{label} porte son taux"
     end
     # La virgule décimale française, pas le point anglais.
     assert_select "button[data-testid=playback-rate-1-5]", text: "×1,5"
@@ -89,17 +89,17 @@ class UploadMediaPreviewTest < ActionDispatch::IntegrationTest
   # la révèle. Le `hidden` est posé sur un conteneur SANS classe d'affichage :
   # une utilitaire `flex` l'emporterait sur la règle `[hidden]` du navigateur.
   test "sans JavaScript, le lecteur natif suffit et la barre de vitesse reste cachée" do
-    fichier = attach_upload("note.mp3", "audio/mp4")
+    file = attach_upload("note.mp3", "audio/mp4")
 
-    get upload_path(fichier, ancienne: 1)
+    get upload_path(file, ancienne: 1)
     assert_response :success
 
-    lecteur = css_select("audio[data-testid=upload-audio]").first
-    assert lecteur.attributes.key?("controls"), "le lecteur est pilotable sans une ligne de JS"
+    reader = css_select("audio[data-testid=upload-audio]").first
+    assert reader.attributes.key?("controls"), "le lecteur est pilotable sans une ligne de JS"
 
-    barre = css_select("[data-testid=upload-playback-rate]").first
-    assert barre.attributes.key?("hidden"), "la barre de vitesse arrive cachée"
-    assert_not_includes barre["class"].to_s.split, "flex",
+    bar = css_select("[data-testid=upload-playback-rate]").first
+    assert bar.attributes.key?("hidden"), "la barre de vitesse arrive cachée"
+    assert_not_includes bar["class"].to_s.split, "flex",
                         "aucune classe d'affichage sur le porteur de `hidden` — elle annulerait la règle du navigateur"
     assert_select "[data-controller~=playback-rate]", 1, "le contrôleur qui révèle la barre est bien déclaré"
   end
@@ -134,8 +134,8 @@ class UploadMediaPreviewTest < ActionDispatch::IntegrationTest
   end
 
   test "la ligne « Type » des métadonnées garde le content_type brut" do
-    fichier = attach_upload("note.mp3", "audio/mp4")
-    get upload_path(fichier, ancienne: 1)
+    file = attach_upload("note.mp3", "audio/mp4")
+    get upload_path(file, ancienne: 1)
     assert_select "dd", text: "audio/mp4", count: 1
   end
 

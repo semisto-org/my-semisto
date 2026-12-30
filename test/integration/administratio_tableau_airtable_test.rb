@@ -32,11 +32,11 @@ class AdministratioTableauAirtableTest < ActionDispatch::IntegrationTest
   # ── Colonnes ───────────────────────────────────────────────────────────────
   test "les colonnes se réordonnent et se masquent, retenues pour la personne" do
     recette
-    ordre = %w[name date] + (Administratio::TableColumns::TABLES["revenues"][:columns] - %w[name date])
-    patch administratio_table_columns_path("revenues"), params: { order: ordre, hidden: %w[category name] }, as: :json
+    order = %w[name date] + (Administratio::TableColumns::TABLES["revenues"][:columns] - %w[name date])
+    patch administratio_table_columns_path("revenues"), params: { order: order, hidden: %w[category name] }, as: :json
     assert_response :no_content
     prefs = @user.reload.view_preference("administratio:columns:revenues")
-    assert_equal ordre, prefs["order"]
+    assert_equal order, prefs["order"]
     assert_equal %w[category], prefs["hidden"], "le libellé ne se masque pas"
 
     # Dépenses : un choix à part.
@@ -47,8 +47,8 @@ class AdministratioTableauAirtableTest < ActionDispatch::IntegrationTest
   end
 
   test "sans JavaScript, le menu envoie les cases cochées ; une table inconnue est refusée" do
-    ordre = Administratio::TableColumns::TABLES["expenses"][:columns]
-    patch administratio_table_columns_path("expenses"), params: { order: ordre, visible: ordre - %w[poles] }
+    order = Administratio::TableColumns::TABLES["expenses"][:columns]
+    patch administratio_table_columns_path("expenses"), params: { order: order, visible: order - %w[poles] }
     assert_redirected_to administratio_expenses_path
     assert_equal %w[poles], @user.reload.view_preference("administratio:columns:expenses")["hidden"]
     patch administratio_table_columns_path("users"), params: { order: [] }, as: :json
@@ -56,11 +56,11 @@ class AdministratioTableauAirtableTest < ActionDispatch::IntegrationTest
   end
 
   test "une colonne ajoutée plus tard reprend sa place par défaut" do
-    ancien = %w[total_incl_vat date number allocation pole amount_excl_vat category name client vat_rate status received_at payment_method piece]
-    colonnes = Administratio::TableColumns.new("revenues", { "order" => ancien + %w[inconnue], "hidden" => [] })
+    former = %w[total_incl_vat date number allocation pole amount_excl_vat category name client vat_rate status received_at payment_method piece]
+    columns = Administratio::TableColumns.new("revenues", { "order" => former + %w[inconnue], "hidden" => [] })
     assert_equal %w[total_incl_vat date number allocation pole amount_excl_vat category name client project vat_rate status
-                    received_at payment_method piece], colonnes.all
-    assert_equal [], colonnes.hidden
+                    received_at payment_method piece], columns.all
+    assert_equal [], columns.hidden
   end
 
   # ── Édition en ligne des nouveaux champs ───────────────────────────────────
@@ -125,9 +125,9 @@ class AdministratioTableauAirtableTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_equal 2, rev.reload.allocations.count
 
-    autre = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "design", creator: @user)
+    other = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "design", creator: @user)
     ex = depense
-    patch champ_administratio_expense_path(ex), params: { field: "project_id", value: autre.id }, headers: STREAM
+    patch champ_administratio_expense_path(ex), params: { field: "project_id", value: other.id }, headers: STREAM
     assert_response :not_found
   end
 

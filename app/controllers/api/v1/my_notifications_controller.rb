@@ -24,8 +24,8 @@ module Api
           return render_error("invalid_ids", :unprocessable_entity)
         end
 
-        marque = mine.marquer_lues!(ids: ids)
-        render json: { marked_read: marque }
+        mark = mine.marquer_lues!(ids: ids)
+        render json: { marked_read: mark }
       end
 
       private

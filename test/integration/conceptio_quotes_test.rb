@@ -139,9 +139,9 @@ class ConceptioQuotesTest < ActionDispatch::IntegrationTest
     # Deux patches composent le même specimen : la quantité maître est leur SOMME.
     Recording.compose!(bucket: @design, creator: @user, parent: patch, title: nil,
                        recordable: PatchItem.new(palette_item: item.recordable, quantity: 180))
-    autre = Recording.compose!(bucket: @design, creator: @user, parent: concept, title: "Lisière",
+    other = Recording.compose!(bucket: @design, creator: @user, parent: concept, title: "Lisière",
                                recordable: Patch.new(name: "Lisière", vertices: [ [ 0.6, 0.6 ], [ 0.9, 0.6 ], [ 0.9, 0.9 ] ]))
-    Recording.compose!(bucket: @design, creator: @user, parent: autre, title: nil,
+    Recording.compose!(bucket: @design, creator: @user, parent: other, title: nil,
                        recordable: PatchItem.new(palette_item: item.recordable, quantity: 120))
 
     get new_project_quote_path(@design, from: "palette")
@@ -219,7 +219,7 @@ class ConceptioQuotesTest < ActionDispatch::IntegrationTest
     ProjectHolder.create!(project: @design, contact: contact, primary: true)
     recording = create_quote
     patch project_quote_path(@design, recording), params: { transition: "send" }
-    premier_envoi = recording.recordable.reload.sent_on
+    first_sending = recording.recordable.reload.sent_on
 
     get project_quote_path(@design, recording)
     assert_select "[data-testid=send-quote]", 1, "un devis envoyé doit pouvoir repartir"
@@ -229,7 +229,7 @@ class ConceptioQuotesTest < ActionDispatch::IntegrationTest
       assert_enqueued_emails 1 do
         patch project_quote_path(@design, recording), params: { transition: "send" }
       end
-      assert_equal premier_envoi, recording.recordable.reload.sent_on,
+      assert_equal first_sending, recording.recordable.reload.sent_on,
                    "la date du PREMIER envoi fait courir la validité"
     end
   end
@@ -254,9 +254,9 @@ class ConceptioQuotesTest < ActionDispatch::IntegrationTest
   # AUCUNE ligne, non : le porteur recevrait 0,00 € et un bouton pour accepter,
   # qui déposerait une recette à zéro dans Administratio.
   test "envoyer un devis vide demande confirmation, un devis chiffré non" do
-    vide = Recording.compose!(bucket: @design, creator: @user, title: "Devis vide",
+    empty = Recording.compose!(bucket: @design, creator: @user, title: "Devis vide",
                               recordable: Quote.new(version: 9, status: "draft", vat_rate: "21"))
-    get project_quote_path(@design, vide)
+    get project_quote_path(@design, empty)
     assert_select "[data-testid=send-quote][data-turbo-confirm*='0,00 €']", 1
 
     get project_quote_path(@design, create_quote)
@@ -313,14 +313,14 @@ class ConceptioQuotesTest < ActionDispatch::IntegrationTest
   end
 
   test "un devis d'un autre hub reste invisible" do
-    autre_hub = hubs(:catalunya)
-    autre_user = users(:two)
-    Membership.find_or_create_by!(user: autre_user, hub: autre_hub).update!(role: "admin")
-    InterfaceGrant.find_or_create_by!(user: autre_user, hub: autre_hub, interface: "conceptio")
+    other_hub = hubs(:catalunya)
+    other_user = users(:two)
+    Membership.find_or_create_by!(user: other_user, hub: other_hub).update!(role: "admin")
+    InterfaceGrant.find_or_create_by!(user: other_user, hub: other_hub, interface: "conceptio")
     recording = create_quote
 
-    sign_in_as autre_user
-    post switch_hub_path(autre_hub)
+    sign_in_as other_user
+    post switch_hub_path(other_hub)
     get project_quote_path(@design, recording)
     assert_response :not_found
   end

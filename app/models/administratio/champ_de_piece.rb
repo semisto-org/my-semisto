@@ -8,18 +8,18 @@
 class Administratio::ChampDePiece
   MONTANTS = %w[amount_excl_vat total_incl_vat].freeze
 
-  def initialize(piece, hub:)
-    @piece, @hub = piece, hub
+  def initialize(record, hub:)
+    @piece, @hub = record, hub
   end
 
   attr_reader :piece
 
-  def appliquer!(field, brut)
+  def appliquer!(field, raw)
     case field
-    when *MONTANTS then montant!(field, brut)
-    when "project_id" then projet!(brut)
-    when "supplier_contact_id" then fournisseur!(brut)
-    else piece.update!(field => valeur(field, brut))
+    when *MONTANTS then montant!(field, raw)
+    when "project_id" then projet!(raw)
+    when "supplier_contact_id" then fournisseur!(raw)
+    else piece.update!(field => valeur(field, raw))
     end
   end
 
@@ -28,51 +28,51 @@ class Administratio::ChampDePiece
   # ventilation unique qui portait tout le HT le suit. Plusieurs taux : les
   # lignes font foi, refusé ici (la cellule est figée). Les milliers se lisent
   # (« 12.345,67 », « 1 234,56 ») : `MontantSaisi`.
-  def montant!(field, brut)
-    cents = MontantSaisi.cents(brut)
+  def montant!(field, raw)
+    cents = MontantSaisi.cents(raw)
     if cents.nil? || piece.multi_rate?
-      cle = piece.multi_rate? ? "administratio.liste.en_ligne.multi_taux" : "administratio.liste.en_ligne.montant_invalide"
-      refuser!(field, I18n.t(cle))
+      key = piece.multi_rate? ? "administratio.liste.en_ligne.multi_taux" : "administratio.liste.en_ligne.montant_invalide"
+      refuser!(field, I18n.t(key))
     end
-    ancien_ht = piece.amount_excl_vat_cents
+    former_ht = piece.amount_excl_vat_cents
     allocations = piece.allocations.to_a # chargées : l'autosave verra le montant changé
     unique = allocations.size == 1 ? allocations.first : nil
     piece.assign_attributes(vat_included: field == "total_incl_vat", amount_euros: BigDecimal(cents) / 100)
     piece.valid? # calcule HT / TVA / TTC (`compute_totals`), sans rien écrire
-    unique.amount_cents = piece.amount_excl_vat_cents if unique && unique.amount_cents == ancien_ht && piece.amount_excl_vat_cents >= 0
+    unique.amount_cents = piece.amount_excl_vat_cents if unique && unique.amount_cents == former_ht && piece.amount_excl_vat_cents >= 0
     piece.save!
   end
 
   # Le projet de la ventilation : UN projet porte tout le HT ; « Aucun projet »
   # retire la ventilation. Plusieurs projets se répartissent depuis la fiche.
-  def projet!(brut)
+  def projet!(raw)
     allocations = piece.allocations.to_a
     refuser!(:project_id, I18n.t("administratio.liste.en_ligne.plusieurs_projets")) if allocations.size > 1
-    projet = brut.presence && @hub.projects.find(brut)
-    attributs = if projet.nil? then allocations.map { |a| { id: a.id, _destroy: "1" } }
-    elsif allocations.first then [ { id: allocations.first.id, project_id: projet.id } ]
-    else [ { project_id: projet.id, amount_cents: [ piece.amount_excl_vat_cents.to_i, 0 ].max } ]
+    project = raw.presence && @hub.projects.find(raw)
+    attributes = if project.nil? then allocations.map { |a| { id: a.id, _destroy: "1" } }
+    elsif allocations.first then [ { id: allocations.first.id, project_id: project.id } ]
+    else [ { project_id: project.id, amount_cents: [ piece.amount_excl_vat_cents.to_i, 0 ].max } ]
     end
-    piece.update!(allocations_attributes: attributs)
+    piece.update!(allocations_attributes: attributes)
   end
 
   # Le nom affiché du fournisseur (`supplier`) suit le contact choisi, comme sur
   # la page TVA : la liste lit d'abord ce nom.
-  def fournisseur!(brut)
-    contact = (id = valeur("supplier_contact_id", brut)) && @hub.contacts.find(id)
+  def fournisseur!(raw)
+    contact = (id = valeur("supplier_contact_id", raw)) && @hub.contacts.find(id)
     piece.update!(supplier_contact: contact, supplier: contact&.display_name.to_s)
   end
 
-  def valeur(field, brut)
+  def valeur(field, raw)
     case field
-    when "category" then brut.to_s.strip # colonne NOT NULL, vide = ""
-    when "payment_date", "received_at", "invoice_date", "date" then brut.presence && Date.iso8601(brut.to_s)
-    when "name" then brut.to_s.strip
-    when "pole_id" then brut.presence && @hub.poles.find(brut).id
-    when "pole_ids" then @hub.poles.where(id: Array(brut).compact_blank).pluck(:id)
+    when "category" then raw.to_s.strip # colonne NOT NULL, vide = ""
+    when "payment_date", "received_at", "invoice_date", "date" then raw.presence && Date.iso8601(raw.to_s)
+    when "name" then raw.to_s.strip
+    when "pole_id" then raw.presence && @hub.poles.find(raw).id
+    when "pole_ids" then @hub.poles.where(id: Array(raw).compact_blank).pluck(:id)
     # 2026-11-01 : le client / fournisseur : un contact DU HUB, ou aucun.
-    when "contact_id", "supplier_contact_id" then brut.presence && @hub.contacts.find(brut).id
-    else brut
+    when "contact_id", "supplier_contact_id" then raw.presence && @hub.contacts.find(raw).id
+    else raw
     end
   rescue Date::Error
     refuser!(field, :invalid)
@@ -81,10 +81,10 @@ class Administratio::ChampDePiece
   # Le libellé de la COLONNE (« Statut : … »), pas le nom anglais de l'attribut ;
   # une erreur portée par un autre champ garde son message complet.
   def self.message(record, field)
-    attribut = field == "pole_ids" ? :poles : field.to_sym
-    propres = record.errors.messages_for(attribut)
-    return record.errors.full_messages.to_sentence if propres.empty?
-    "#{I18n.t("administratio.liste.en_ligne.champs.#{field}")} : #{propres.to_sentence}"
+    attribute = field == "pole_ids" ? :poles : field.to_sym
+    own = record.errors.messages_for(attribute)
+    return record.errors.full_messages.to_sentence if own.empty?
+    "#{I18n.t("administratio.liste.en_ligne.champs.#{field}")} : #{own.to_sentence}"
   end
 
   private

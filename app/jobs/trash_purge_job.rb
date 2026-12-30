@@ -63,11 +63,11 @@ class TrashPurgeJob < ApplicationJob
   # entièrement, l'élément reste intact à la corbeille et sera retenté la nuit
   # suivante — ce qui est juste si le défaut a été corrigé entre-temps, et
   # rapporté de nouveau sinon.
-  def detruire(element)
-    element.destroy
+  def detruire(item)
+    item.destroy
   rescue StandardError => e
     Rails.error.report(e, handled: true, severity: :error, source: "trash_purge_job",
-                          context: { element_type: element.class.name, element_id: element.id,
-                                     recordable_type: element.try(:recordable_type) }.compact)
+                          context: { element_type: item.class.name, element_id: item.id,
+                                     recordable_type: item.try(:recordable_type) }.compact)
   end
 end

@@ -34,26 +34,26 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
 
     get PATH, params: { q: "doublon" }
     assert_response :success
-    ligne = corps.dig("people_merges", "results").sole
-    assert_equal @absorbe.id, ligne["id"]
-    assert_equal [ { "id" => @hub.id, "name" => @hub.name } ], ligne["hubs"]
-    assert_equal false, ligne["hors_portee"]
+    row = corps.dig("people_merges", "results").sole
+    assert_equal @absorbe.id, row["id"]
+    assert_equal [ { "id" => @hub.id, "name" => @hub.name } ], row["hubs"]
+    assert_equal false, row["hors_portee"]
   end
 
   test "la liste ne nomme jamais un compte d'un autre hub, ni les autres hubs d'un compte du hub" do
-    etranger = User.create!(email_address: "ailleurs-hub@exemple.org", password: "password", full_name: "Camille Ailleurs")
-    Membership.create!(user: etranger, hub: @autre_hub, role: "member")
+    foreign = User.create!(email_address: "ailleurs-hub@exemple.org", password: "password", full_name: "Camille Ailleurs")
+    Membership.create!(user: foreign, hub: @autre_hub, role: "member")
     Membership.create!(user: @absorbe, hub: @autre_hub, role: "member")
 
     get PATH, params: { q: "Camille" }
     ids = corps.dig("people_merges", "results").map { |r| r["id"] }
     assert_includes ids, @absorbe.id
-    assert_not_includes ids, etranger.id
-    ligne = corps.dig("people_merges", "results").find { |r| r["id"] == @absorbe.id }
-    assert_equal [ @hub.id ], ligne["hubs"].map { |h| h["id"] }, "l'autre hub n'est pas nommé"
-    assert ligne["hors_portee"], "mais le compte est signalé hors de portée d'un admin de hub"
+    assert_not_includes ids, foreign.id
+    row = corps.dig("people_merges", "results").find { |r| r["id"] == @absorbe.id }
+    assert_equal [ @hub.id ], row["hubs"].map { |h| h["id"] }, "l'autre hub n'est pas nommé"
+    assert row["hors_portee"], "mais le compte est signalé hors de portée d'un admin de hub"
 
-    get PATH, params: { ids: "#{@survivant.id},#{etranger.id}" }
+    get PATH, params: { ids: "#{@survivant.id},#{foreign.id}" }
     assert_equal [ @survivant.id ], corps.dig("people_merges", "results").map { |r| r["id"] }
   end
 
@@ -98,30 +98,30 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
   end
 
   test "un compte d'un autre hub, ou inconnu, est un 404" do
-    etranger = User.create!(email_address: "ailleurs-404@exemple.org", password: "password", full_name: "Ève Ailleurs")
-    Membership.create!(user: etranger, hub: @autre_hub, role: "member")
-    post PATH, params: { survivor_id: @survivant.id, absorbed_id: etranger.id }, as: :json, headers: ecran
+    foreign = User.create!(email_address: "ailleurs-404@exemple.org", password: "password", full_name: "Ève Ailleurs")
+    Membership.create!(user: foreign, hub: @autre_hub, role: "member")
+    post PATH, params: { survivor_id: @survivant.id, absorbed_id: foreign.id }, as: :json, headers: ecran
     assert_response :not_found
     post PATH, params: { survivor_id: @survivant.id, absorbed_id: 0 }, as: :json, headers: ecran
     assert_response :not_found
   end
 
   test "un admin fusionne deux comptes mono-hub" do
-    absorbe_id = @absorbe.id
+    absorbed_id = @absorbe.id
     assert_difference -> { User.count }, -1 do
       fusionner
     end
     assert_response :success
     assert_equal true, corps["merged"]
     assert corps["message"].present?
-    assert_nil User.find_by(id: absorbe_id)
+    assert_nil User.find_by(id: absorbed_id)
   end
 
   test "pendant une prise d'identité, la fusion est refusée (impersonation_refused)" do
     @admin.update!(superadmin: true)
-    cible = users(:two)
-    Membership.find_or_create_by!(user: cible, hub: @hub) { |m| m.role = "admin" }.update!(role: "admin")
-    post "/api/v1/network/impersonations", params: { user_id: cible.id, hub_id: @hub.id }, as: :json, headers: ecran
+    target = users(:two)
+    Membership.find_or_create_by!(user: target, hub: @hub) { |m| m.role = "admin" }.update!(role: "admin")
+    post "/api/v1/network/impersonations", params: { user_id: target.id, hub_id: @hub.id }, as: :json, headers: ecran
     assert_response :created
 
     assert_no_difference -> { User.count } do
@@ -150,9 +150,9 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
   end
 
   test "Changer de hub : un jeton Bearer n'a pas ce geste (screen_only)" do
-    jeton = ApiToken.create!(user: @admin, hub: @hub, name: "test", scopes: %w[projecto])
+    token = ApiToken.create!(user: @admin, hub: @hub, name: "test", scopes: %w[projecto])
     sign_out
-    put "/api/v1/my/current_hub", params: { hub_id: @hub.id }, as: :json, headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    put "/api/v1/my/current_hub", params: { hub_id: @hub.id }, as: :json, headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "screen_only", corps.dig("error", "code")
   end

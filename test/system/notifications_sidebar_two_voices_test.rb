@@ -33,10 +33,10 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
     assert_selector "[data-testid=notifications-sidebar]", visible: true, wait: 5
   end
 
-  def capture(nom)
+  def capture(name)
     dir = Rails.root.join("tmp", "captures-1037")
     FileUtils.mkdir_p(dir)
-    page.save_screenshot(dir.join("#{nom}.png").to_s)
+    page.save_screenshot(dir.join("#{name}.png").to_s)
   end
 
   # Ce que le navigateur peint vraiment, pour une ligne donnée.
@@ -74,9 +74,9 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
   JS
 
   test "le lanceur porte « Il y a du nouveau » quand il y a du nouveau" do
-    projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording
-    rec = Recording.compose!(bucket: projet, creator: @autre, parent: board,
+    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording
+    rec = Recording.compose!(bucket: project, creator: @autre, parent: board,
                              recordable: Message.new, title: "Point météo")
     Notification.create!(recipient: @moi, actor: @autre, recording: rec, kind: "comment")
 
@@ -97,9 +97,9 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
   # ISC-902 — ce que le blanc aurait pu casser : la section « Nouveautés » et la
   # ligne non lue qu'elle porte. Deux fonds égaux = un non-lu qui ne se voit plus.
   test "une notification non lue se détache encore de sa section" do
-    projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording
-    rec = Recording.compose!(bucket: projet, creator: @autre, parent: board,
+    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording
+    rec = Recording.compose!(bucket: project, creator: @autre, parent: board,
                              recordable: Message.new, title: "Point météo")
     Notification.create!(recipient: @moi, actor: @autre, recording: rec, kind: "comment")
 
@@ -109,7 +109,7 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
     assert_selector "[data-testid=notif-item]", wait: ATTENTE_SERVEUR
     capture("panneau-non-lu")
 
-    fonds = page.evaluate_script(<<~JS)
+    backgrounds = page.evaluate_script(<<~JS)
       (() => {
         const section = document.querySelector("[data-testid=notif-section-new-for-you]")
         const item = section.querySelector("[data-testid=notif-item]")
@@ -120,11 +120,11 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
         }
       })()
     JS
-    puts "\n  section « Nouveautés » : #{fonds['section']} · ligne non lue : #{fonds['item']} · panneau : #{fonds['panneau']}"
+    puts "\n  section « Nouveautés » : #{backgrounds['section']} · ligne non lue : #{backgrounds['item']} · panneau : #{backgrounds['panneau']}"
 
-    assert_equal "rgb(255, 255, 255)", fonds["panneau"]
-    assert_equal "rgb(253, 248, 238)", fonds["section"], "humus-50 PLEIN, et non plus à 40 %"
-    assert_equal "rgb(255, 255, 255)", fonds["item"], "la ligne non lue reste blanche…"
-    assert_not_equal fonds["section"], fonds["item"], "…et se détache donc de sa section"
+    assert_equal "rgb(255, 255, 255)", backgrounds["panneau"]
+    assert_equal "rgb(253, 248, 238)", backgrounds["section"], "humus-50 PLEIN, et non plus à 40 %"
+    assert_equal "rgb(255, 255, 255)", backgrounds["item"], "la ligne non lue reste blanche…"
+    assert_not_equal backgrounds["section"], backgrounds["item"], "…et se détache donc de sa section"
   end
 end
