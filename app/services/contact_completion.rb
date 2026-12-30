@@ -12,13 +12,15 @@ class ContactCompletion
     tvcablenet.be orange.fr wanadoo.fr free.fr laposte.net sfr.fr neuf.fr bbox.fr numericable.fr ziggo.nl kpnmail.nl pt.lu
     posteo.net posteo.de riseup.net mailo.com zaclys.net ik.me infomaniak.com web.de t-online.de libero.it bluewin.ch
   ].to_set.freeze
+  # hotmail.de, yahoo.it, aol.fr…, and those that only forward.
+  PROVIDERS = /\A(gmail|hotmail|outlook|live|yahoo|gmx|aol|msn)\.[a-z.]+\z|\A(lilo\.org|passmail\.net|duck\.com|privaterelay\.appleid\.com)\z/
   COUNTRIES = { "belgique" => "BE", "belgie" => "BE", "belgium" => "BE", "france" => "FR", "luxembourg" => "LU", "suisse" => "CH", "pays-bas" => "NL", "allemagne" => "DE" }.freeze
   MESSAGES = 3 # the last emails read per person
   NEWCOMERS = 300
 
   def self.domain_of(email)
     domain = email.to_s.downcase[/@([^@\s]+)\z/, 1]
-    domain unless domain.nil? || PUBLIC_DOMAINS.include?(domain)
+    domain unless domain.nil? || PUBLIC_DOMAINS.include?(domain) || domain.match?(PROVIDERS)
   end
 
   def initialize(hub) = @hub = hub
@@ -63,7 +65,11 @@ class ContactCompletion
   def mail_contacts = @mail_contacts ||= MailContacts.new(@hub)
 
   def addresses(contact) = [ contact.email, *contact.other_emails.map(&:email) ].compact_blank.map(&:downcase)
-  def domains(contact) = addresses(contact).filter_map { self.class.domain_of(_1) }.uniq
+  def domains(contact) = addresses(contact).filter_map { self.class.domain_of(_1) }.uniq - own_domains
+
+  # The team's own: it is not an organisation to find, nor somebody to add.
+  def own_domains = @own_domains ||= @hub.mailboxes.confirmed.pluck(:email_address).filter_map { self.class.domain_of(_1) }.uniq
+  def ours?(name) = own_domains.any? { |d| ContactDoublons.mots_de(name).include?(d.split(".").first) }
 
   # Domain → the only organisation that has it: on its own card, else on the
   # card of a person linked to it alone. Two organisations for a domain: we don't guess.
@@ -137,13 +143,23 @@ class ContactCompletion
       next if contact.city.present? || contact.postal_code.present?
 
       if (registration = departures[contact.id])
-        row("place", contact, registration.departure_city.downcase.squish, source: "registration", seen_on: registration.created_at.to_date,
-            details: { postal_code: registration.departure_postal_code.squish, city: registration.departure_city.squish, country: country(registration.departure_country) })
+        code, city = departure(registration)
+        next if city.blank?
+
+        row("place", contact, city.downcase, source: "registration", seen_on: registration.created_at.to_date,
+            details: { postal_code: code, city: city, country: country(registration.departure_country) })
       elsif (signature = signature_of(contact)) && signature[:city].present?
         row("place", contact, signature[:city].downcase, source: "mail", evidence: signature[:mailbox], seen_on: signature[:on],
             details: { postal_code: "", city: signature[:city], country: "" })
       end
     end
+  end
+
+  # Some write the town where the postal code goes, or their street.
+  def departure(registration)
+    code, city = [ registration.departure_postal_code, registration.departure_city ].map { _1.to_s.squish }
+    code, city = city, code if city.match?(/\A\d+\z/)
+    [ code.match?(/\A[A-Z\d][A-Z\d -]{2,9}\z/i) && code.match?(/\d/) ? code : "", city.match?(/\A\d+\z/) ? "" : city ]
   end
 
   def departures
@@ -159,13 +175,21 @@ class ContactCompletion
                               .where.not(last_inbound_at: nil).where.not(last_outbound_at: nil).where.not(correspondent_email: [ nil, "" ])
     emails = threads.group("LOWER(correspondent_email)").order(Arel.sql("MAX(last_message_at) DESC")).limit(NEWCOMERS).pluck(Arel.sql("LOWER(correspondent_email)"))
     emails -= (people + groups).flat_map { addresses(_1) }
+    emails.reject! { |email| own_domains.include?(self.class.domain_of(email)) || !mail_contacts.outsider?(email) }
     signatures = read_signatures(emails)
     emails.filter_map do |email|
-      signature = signatures[email]
-      next if signature.nil? || !mail_contacts.outsider?(email)
+      next if (signature = signatures[email]).nil?
 
-      row("new_contact", nil, email, source: "mail", evidence: signature[:mailbox], seen_on: signature[:on],
-          details: signature.slice(:first_name, :last_name, :organisation, :phone, :city).transform_values(&:to_s).merge(email: email))
+      origin = { source: "mail", evidence: signature[:mailbox], seen_on: signature[:on] }
+      alike = mail_contacts.likely(signature.values_at(:first_name, :last_name).compact.join(" "))
+      if alike.any?
+        # The same name on one card: another address of theirs, not a second card.
+        card = people.find { _1.id == alike.first[:id] } if alike.one?
+        next card && row("email", card, email, **origin, details: { email: email })
+      end
+
+      signature[:organisation] ||= organisation_by_domain[self.class.domain_of(email)]&.organisation_name
+      row("new_contact", nil, email, **origin, details: %i[first_name last_name organisation phone city].index_with { signature[_1].to_s }.merge(email: email))
     end
   end
 
@@ -188,6 +212,7 @@ class ContactCompletion
     boxes = shared_mailboxes.to_h { [ _1.id, _1.name ] }
     messages.group_by { _1.from_email.downcase }.transform_values do |list|
       list.map { |m| Mailboxes::Signature.new(name: m.from_name, text: Mailboxes::TextBody.new(m.body_text).text).to_h.compact_blank }
+          .each { |found| found.delete(:organisation) if ours?(found[:organisation]) }
           .reduce { |best, older| older.merge(best) }
           .merge(mailbox: boxes[list.first.mailbox_id], on: list.first.sent_at.to_date)
     end

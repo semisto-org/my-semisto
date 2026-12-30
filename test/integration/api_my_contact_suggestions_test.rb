@@ -97,16 +97,41 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
   end
 
   test "a newcomer is somebody we answered, never a newsletter, a machine nor the team" do
-    arrive("helene@exemple.org", "Hélène Marchal", SIGNED, answered: true)
-    arrive("jamais@exemple.org", "Sans Réponse", "x")
-    arrive("no-reply@exemple.org", "Robot", "x", answered: true)
+    arrive("helene@exemple.test", "Hélène Marchal", SIGNED, answered: true)
+    arrive("jamais@exemple.test", "Sans Réponse", "x")
+    arrive("no-reply@exemple.test", "Robot", "x", answered: true)
     arrive(@me.email_address, "Moi", "x", answered: true)
     row = rows("new_contact").sole
-    assert_equal "helene@exemple.org", row["details"]["email"]
+    assert_equal "helene@exemple.test", row["details"]["email"]
 
     assert_difference("Contact.count", 2) { write "accept", items: [ { id: row["id"] } ] }
-    card = Contact.personne_par_email(@hub, "helene@exemple.org")
+    card = Contact.personne_par_email(@hub, "helene@exemple.test")
     assert_equal [ "Hélène", [ "École des Tilleuls" ] ], [ card.first_name, card.linked_organisations.map(&:organisation_name) ]
+  end
+
+  test "somebody who has a card under another address gets the address, not a second card" do
+    helene = person("Hélène", "Marchal", "helene@exemple.test")
+    arrive("h.marchal@ecole.exemple.test", "MARCHAL Hélène", "Bonjour", answered: true)
+    assert_empty rows("new_contact")
+    assert_no_difference("Contact.count") { write "accept", items: [ { id: rows("email", contact: helene).sole["id"] } ] }
+    assert_equal helene, Contact.personne_par_email(@hub, "h.marchal@ecole.exemple.test")
+    assert_empty rows("email")
+  end
+
+  test "a newcomer takes the organisation of their domain, and every field can be corrected" do
+    organisation("École Exemple", "info@ecole.exemple.test")
+    arrive("paul@ecole.exemple.test", "Paul Durand", "Bonjour", answered: true)
+    details = rows("new_contact").sole["details"]
+    assert_equal "École Exemple", details["organisation"]
+    assert_equal %w[city email first_name last_name organisation phone], details.keys.sort
+  end
+
+  test "the team is no organisation to find" do
+    own = ContactCompletion.domain_of(@mailbox.email_address)
+    lea = person("Léa", "Durand", "lea@#{own}")
+    arrive("zoe@#{own}", "Zoé Lambert", "Bonjour", answered: true)
+    assert_empty rows("organisation", contact: lea)
+    assert_empty rows("new_contact")
   end
 
   test "a personal mailbox is never read, and an email stays with the Mail space" do
@@ -132,6 +157,12 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
     lea.update!(city: "Namur")
     write "accept", items: [ { id: row["id"] } ]
     assert_equal [ "Namur", "" ], lea.reload.values_at(:city, :postal_code)
+  end
+
+  test "a town written where the postal code goes is put back" do
+    lea = person("Léa", "Durand")
+    Participant.create!(contact: lea, departure_city: "4500", departure_postal_code: "Huy", departure_country: "Belgique")
+    assert_equal({ "city" => "Huy", "postal_code" => "4500", "country" => "BE" }, rows("place", contact: lea).sole["details"])
   end
 
   test "what was set aside never comes back" do
