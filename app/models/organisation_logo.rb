@@ -79,12 +79,15 @@ module OrganisationLogo
     # `no_touching`: finding a logo is not news about the contact, the « Mise à
     # jour » order of the list must not move. A search can last half a minute: when
     # someone chose or removed the logo in the meantime, their choice stands (false).
+    # The picture is analysed before it is attached: the job that would otherwise do
+    # it later touches the contact, out of reach of `no_touching`.
     def store!(contact, png, source:, unless_chosen_since: nil)
       contact.with_lock do
         next false if unless_chosen_since && locked?(contact) && choice(contact) != unless_chosen_since
 
         Contact.no_touching do
           blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new(png), filename: "logo.png", content_type: "image/png")
+          blob.analyze
           contact.logo.attach(blob)
         end
         contact.update_columns(logo_source: source)

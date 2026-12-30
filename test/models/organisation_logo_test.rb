@@ -59,7 +59,7 @@ class OrganisationLogoTest < ActiveSupport::TestCase
     assert_equal "website", contact.logo_source
     assert_equal [ 200, 80 ], size(contact)
     assert_not_includes @asked, "https://atelier.exemple.org/img/logo-partner.png"
-    assert_equal before.to_i, contact.updated_at.to_i, "un logo trouvé ne remonte pas la fiche dans la liste"
+    assert_equal before, contact.updated_at, "un logo trouvé ne remonte pas la fiche dans la liste"
     assert_match %r{\A/rails/active_storage/blobs/proxy/}, OrganisationLogo.url(contact)
   end
 
