@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../../app/App";
-import type { Formateurs, Identite, Lieux, Participants, Reseau } from "../../../api/academyAnnuaire";
+import type { Formateurs, Identite, Participants, Reseau } from "../../../api/academyAnnuaire";
 import { repondreSommaireVide } from "../../../test/sommaireVide";
 
 const me = (grants: string[]) => ({
@@ -64,11 +64,6 @@ const FORMATEURS: Formateurs = {
   }],
 };
 
-const LIEUX: Lieux = {
-  ...CADRE, actions: { ajouter: "/app/academy/settings/venues?new=1" },
-  lieux: [{ id: 3, nom: "Ferme d'Ahinvaux", prochaine: null, a_venir: 0, passees: 1, fiche_url: "/app/academy/settings/venues/3" }],
-};
-
 const reseau = (q = ""): Reseau => ({
   ...CADRE, total: 1, page: 1, pages: 1, actions: { ajouter: "/app/academy/contacts/new" },
   filtres: { q, tag_id: null, etiquettes: [{ id: 4, nom: "lieu de formation" }] },
@@ -100,7 +95,6 @@ function stub({ grants = ["academio"], statut = 200 }: { grants?: string[]; stat
         return ok({ academy_annuaire: { ...PARTICIPANTS, page: nombre("page") ?? 1, filtres: { ...PARTICIPANTS.filtres, q: p.get("q") ?? "", type_id: nombre("type_id"), session_id: nombre("session_id") } } });
       }
       if (url.includes("/directory/trainers")) return ok({ academy_annuaire: FORMATEURS });
-      if (url.includes("/directory/venues")) return ok({ academy_annuaire: LIEUX });
       if (url.includes("/directory/network")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
         const r = reseau(q);
@@ -235,16 +229,6 @@ describe("Academy, Annuaire", () => {
     expect(ligne).toHaveTextContent("Taille");
     expect(screen.getByRole("link", { name: "Ajouter un·e formateur·rice" })).toHaveAttribute("href", "/academy/contacts/new?role=facilitator");
     expect(screen.getByTestId("formateurs-compte")).toHaveTextContent("1 formateur·rice");
-  });
-
-  it("Lieux : la prochaine session, l'historique et la fiche du lieu (v1)", async () => {
-    stub();
-    renderPage("/academy/directory/venues");
-    const ligne = (await screen.findAllByTestId("lieu"))[0]!;
-    expect(within(ligne).getByTestId("lieu-prochaine")).toHaveTextContent("Aucune à venir");
-    expect(within(ligne).getByTestId("lieu-sessions")).toHaveTextContent("rien à venir · 1 passée");
-    expect(within(ligne).getByRole("link", { name: /Fiche du lieu\s*Ferme d'Ahinvaux/ })).toHaveAttribute("href", "/academy/settings/venues/3");
-    expect(screen.getByRole("link", { name: "Nouveau lieu" })).toHaveAttribute("href", "/academy/settings/venues?new=1");
   });
 
   it("Réseau Academy : la recherche montre les autres contacts du hub ; Ajouter à Academy annonce et place le focus sur la personne", async () => {

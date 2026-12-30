@@ -55,7 +55,16 @@ export function Nouvelle() {
         <Page
           d={donnees.data}
           chargement={donnees.isPlaceholderData}
-          choisirType={(id) => setParams(id ? { type: String(id) } : {}, { replace: true })}
+          choisirType={(id) =>
+            setParams(
+              (before) => {
+                // The venue chosen in the directory stays while the type changes.
+                const venue = before.get("venue");
+                return { ...(id ? { type: String(id) } : {}), ...(venue ? { venue } : {}) };
+              },
+              { replace: true },
+            )
+          }
         />
       ) : donnees.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
@@ -205,7 +214,10 @@ function Formulaire({
     fin: j?.fin ?? "17:00",
   });
   const [journees, setJournees] = useState<Rangee[]>(() => (f.journees.length ? f.journees.map(nouvelleRangee) : [nouvelleRangee()]));
-  const [lieu, setLieu] = useState<number | null>(f.lieu_id);
+  // « Choisir ce lieu » in the directory comes with the venue.
+  const [params] = useSearchParams();
+  const asked = d.lieux.find((l) => String(l.id) === params.get("venue"));
+  const [lieu, setLieu] = useState<number | null>(asked?.id ?? f.lieu_id);
   const [animateurs, setAnimateurs] = useState<number[]>(f.animateur_ids);
   const [prix, setPrix] = useState(f.prix ?? "");
   const [acompte, setAcompte] = useState(f.acompte ?? "");

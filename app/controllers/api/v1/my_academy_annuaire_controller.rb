@@ -1,12 +1,13 @@
 module Api
   module V1
     # v2 : l'onglet « Annuaire » de l'Academy en React (`/app/academy/directory/…`),
-    # dans le hub courant : Participant·es, Formateur·rices, Lieux et Réseau Academy.
+    # dans le hub courant : Participant·es, Formateur·rices et Réseau Academy (les
+    # Lieux ont leur contrôleur, `MyAcademyVenuesController`).
     #
     # Chaque liste lit EXACTEMENT ce que lit son écran v1, par le même concern
     # (`Academio::ContactsDirectory` : participants, pagination de 60, indicateurs
     # calculés en lot) : `Academio::ParticipantsController#index`,
-    # `FacilitatorsController#index`, `VenuesController#index`,
+    # `FacilitatorsController#index`,
     # `ContactsController#index` (avec sa recherche « hors annuaire ») et son
     # geste `add_to_academy`. La garde est celle de la lentille v1
     # (`InterfaceController`, `User#granted?("academio")`) : le scope `academio`
@@ -61,18 +62,6 @@ module Api
         paginate_contacts(current_hub.contacts.where(id: ids).includes(:member).tries_par_nom_affiche)
 
         render json: AcademyAnnuaireResource.formateurs(contexte, sessions: sessions, types: types)
-      end
-
-      # GET /my/academy/directory/venues : `Academio::VenuesController#index`.
-      def lieux
-        lieux = current_hub.training_locations.order(:name).to_a
-        sessions = accessible_projects.where(kind: "academy", is_template: false, status: %w[active archived])
-                                      .where(training_location_id: lieux.map(&:id))
-                                      .includes(:training_type).to_a
-                                      .then { |liste| Project.preload_academy_session_bounds(liste) }
-                                      .group_by(&:training_location_id)
-
-        render json: AcademyAnnuaireResource.lieux(lieux: lieux, sessions: sessions)
       end
 
       # GET /my/academy/directory/network : `Academio::ContactsController#index`.

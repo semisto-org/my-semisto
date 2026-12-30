@@ -15,6 +15,8 @@ declare module "*/vendor/javascript/leaflet.js" {
   }
   export interface Marker extends Layer {
     on(event: string, fn: () => void): this;
+    getLatLng(): { lat: number; lng: number };
+    setLatLng(at: LatLngTuple): this;
     getElement(): HTMLElement | undefined;
   }
   export interface LayerGroup extends Layer {
@@ -23,7 +25,8 @@ declare module "*/vendor/javascript/leaflet.js" {
   export interface Map {
     attributionControl: { setPrefix(prefix: string | false): unknown };
     setView(center: LatLngTuple, zoom: number): this;
-    fitBounds(bounds: LatLngBounds, options?: { padding?: [number, number]; maxZoom?: number }): this;
+    fitBounds(bounds: LatLngBounds, options?: { padding?: [number, number]; paddingTopLeft?: [number, number]; paddingBottomRight?: [number, number]; maxZoom?: number }): this;
+    panInside(at: LatLngTuple, options?: { paddingTopLeft?: [number, number]; paddingBottomRight?: [number, number] }): this;
     panTo(center: LatLngTuple): this;
     panBy(offset: [number, number], options?: { animate?: boolean }): this;
     invalidateSize(): this;
@@ -41,7 +44,7 @@ declare module "*/vendor/javascript/leaflet.js" {
   export function tileLayer(url: string, options?: { attribution?: string; maxZoom?: number }): Layer;
   export function layerGroup(): LayerGroup;
   export function divIcon(options: { className?: string; html?: string; iconSize?: [number, number]; iconAnchor?: [number, number] }): unknown;
-  export function marker(at: LatLngTuple, options?: { icon?: unknown; keyboard?: boolean; title?: string; riseOnHover?: boolean; zIndexOffset?: number }): Marker;
+  export function marker(at: LatLngTuple, options?: { icon?: unknown; keyboard?: boolean; title?: string; riseOnHover?: boolean; zIndexOffset?: number; draggable?: boolean; autoPan?: boolean }): Marker;
   export function latLngBounds(points: LatLngTuple[]): LatLngBounds;
   export const control: { zoom(options?: { position?: string; zoomInTitle?: string; zoomOutTitle?: string }): Layer };
 }

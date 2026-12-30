@@ -48,6 +48,7 @@ class OpenapiGenerator
                        "(POST/PATCH /administratio/expenses|revenues). 422 invalid_upload | invalid_purpose | too_large (#{ApiDirectUpload::MAX_BYTES / 1.megabyte} MB, " \
                        "#{ApiDirectUpload::PURPOSES.map { |k, v| "#{v / 1.megabyte} MB for purpose #{k}" }.join(", ")}); " \
                        "a file reserved with a purpose attaches only to that use (training_document: POST /my/activities/{id}/documents; " \
+                       "venue_photo, team only: POST/PATCH /academio/locations and .../{id}/photos; " \
                        "project_upload, team only, up to the v1 cap: POST /my/projects/{id}/uploads and .../uploads/{id}/replace, POST /my/library/uploads and /my/library/uploads/{id}/version); " \
                        "on the piece, 422 invalid_signed_id (not reserved by you for this hub) | upload_incomplete (bytes not PUT yet). " \
                        "The member-space session (portal magic link, often with NO user) reserves too, in the name of the MEMBER and only with a `purpose` " \
@@ -4012,9 +4013,26 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/directory/venues" => { "get" => {
-        "summary" => "Academy « Annuaire › Lieux » in the current hub, as the v1 /academio/people/venues screen reads it. Requires academio. " \
-                     "onglets, sous_onglets, actions {ajouter (v2 url, the Réglages › Lieux form)}, lieux [{id, nom, prochaine {id, nom, url, du, au} or null, a_venir, passees, fiche_url (v2)}]; " \
-                     "sessions counted are the academy sessions (active or archived) the bearer can access."
+        "summary" => "Academy « Annuaire › Lieux »: the venues of the current hub, to decide where an activity takes place. Requires academio. " \
+                     "academy_venues {onglets, sous_onglets, locating (true while an address is still being placed on the map), " \
+                     "venues [{id, name, kind, address, town, point [lat, lng] or null, capacity, has_room, has_forest_garden, has_accommodation, has_kitchen, " \
+                     "has_public_transport (true, false, or null when nobody wrote it down), room_details, forest_garden_details, accommodation_details, kitchen_details, " \
+                     "public_transport_details, pricing, cover_url, photos_count, upcoming_count, past_count, next_session}], " \
+                     "sessions [{id, name, starts_on, ends_on, url, people, needs_accommodation, venue_id}] (upcoming, neither cancelled nor done)}; " \
+                     "sessions are those the bearer can access. Choose a venue with PATCH /projects/{id}/training {training_location_id}."
+      } },
+      "/my/academy/directory/venues/{id}" => { "get" => {
+        "summary" => "One venue of the current hub. Requires academio. academy_venues {venue {the fields of the list, plus country, website_url, day_notes_html, booking_contact, " \
+                     "old_photo_urls, photos [{id, caption, thumb_url, url}] (the cover first), compatible_type_ids, history [{id, name, starts_on, ends_on, url, upcoming, cancelled, people}]}, " \
+                     "types, sessions (as in the list), attached_sessions (those a deletion would detach)}. Write with /academio/locations.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/directory/venues/new" => { "get" => {
+        "summary" => "What the form of a new venue needs: academy_venues {types [{id, name, color}]}. Requires academio."
+      } },
+      "/my/academy/directory/venues/geocode" => { "get" => {
+        "summary" => "Where an address is: {point: [lat, lng]} or null when unknown (OpenStreetMap). Requires academio. 429 too_many_requests beyond 20 a minute.",
+        "parameters" => [ { "name" => "address", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
       "/my/academy/directory/network" => { "get" => {
         "summary" => "Academy « Annuaire › Réseau Academy » in the current hub, as the v1 /academio/contacts screen reads it. Requires academio. " \

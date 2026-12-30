@@ -7,7 +7,7 @@ module Academio
     self.interface_key = "academio"
 
     def index
-      redirige_vers_react # la liste des lieux est en React (`/app/academy/settings/venues`)
+      redirige_vers_react # la liste des lieux est en React (`/app/academy/directory/venues`)
     end
 
     def create
@@ -21,7 +21,7 @@ module Academio
     # galerie, site web) — trop riche pour la ligne inline.
     def edit
       @location = current_hub.training_locations.find(params[:id])
-      redirige_vers_react(id: @location.id) # la fiche est en React (`/app/academy/settings/venues/:id`)
+      redirige_vers_react(id: @location.id) # la fiche est en React (`/app/academy/directory/venues/:id`)
     end
 
     def update

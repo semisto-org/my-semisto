@@ -20,6 +20,14 @@ const PATHS = {
   // A picture: a frame, the sun, a hill.
   image:
     "M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 16.5l4.5-4.5 4 4 2.5-2.5 5 4.5M15.5 9.25h.01",
+  camera:
+    "M4 8h3.2l1.6-2.5h6.4L16.8 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 16.5a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5z",
+  // What a venue offers: a room (a table and its screen), a bed, a pot, a tree, a bus.
+  room: "M4 4.5h16v10H4zM12 14.5V20M8 20h8M12 4.5V3",
+  bed: "M3 19v-13M3 16h18M21 19v-5.5a2.5 2.5 0 0 0-2.5-2.5H11v5M7 13a1.75 1.75 0 1 0 0-3.5A1.75 1.75 0 0 0 7 13z",
+  pot: "M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM3 10h18M9 6.5V4M12 6.5V4M15 6.5V4",
+  tree: "M12 21v-8M12 16l3-2.5M12 3.5a5 5 0 0 0-4.6 3A4.25 4.25 0 0 0 8 15h8a4.25 4.25 0 0 0 .6-8.5A5 5 0 0 0 12 3.5z",
+  bus: "M6 4h12a1.5 1.5 0 0 1 1.5 1.5V17h-15V5.5A1.5 1.5 0 0 1 6 4zM4.5 11.5h15M7 17v2.5M17 17v2.5M8 14.25h.01M16 14.25h.01",
   // « Envoyés »: a paper plane.
   plane: "M20.5 3.5L10.5 13.5M20.5 3.5l-6 17-4-7-7-4z",
   // « Transférer » : an arrow that stops at a bar, into another mailbox.

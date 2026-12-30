@@ -12,11 +12,21 @@ class TrainingLocation < ApplicationRecord
   has_many :projects, dependent: :nullify
   has_many :experience_slots, dependent: :nullify
 
+  # The photos and their captions, the cover first (Michael, 2026-12-30).
+  has_many :photos, -> { order(:position, :id) }, class_name: "TrainingLocationPhoto",
+                                                  inverse_of: :training_location, dependent: :destroy
+
+  # What a venue offers: true, false, or nil when nobody wrote it down yet.
+  FACTS = %i[has_room has_forest_garden has_accommodation has_kitchen has_public_transport].freeze
+
   # Ce que l'écran (ligne inline + fiche enrichie) et l'API laissent écrire — une
   # seule liste, deux portes.
   EDITABLE_ATTRIBUTES = [
     :name, :address, :description, :capacity, :has_accommodation,
     :latitude, :longitude, :location_type, :country, :website_url, :photo_gallery,
+    :has_room, :has_forest_garden, :has_kitchen, :has_public_transport,
+    :room_details, :forest_garden_details, :accommodation_details, :kitchen_details,
+    :public_transport_details, :pricing, :booking_contact,
     { compatible_training_type_ids: [] }
   ].freeze
 
@@ -54,7 +64,47 @@ class TrainingLocation < ApplicationRecord
 
   def coordinates? = latitude.present? && longitude.present?
 
+  # ── On the map ─────────────────────────────────────────────────────────────
+  # The point follows the address by itself: a changed address drops the old
+  # point, and the job finds the new one. A point sent with the address, dragged
+  # by hand, always wins. Nothing here ever blocks saving.
+  scope :to_place, -> { where.not(address: "").where("latitude IS NULL OR longitude IS NULL") }
+
+  before_validation { self.address = address.to_s.squish }
+  before_save :forget_the_old_point, if: -> { persisted? && will_save_change_to_address? }
+  after_commit :place_later, on: %i[create update], if: -> { saved_change_to_address? && address.present? && !coordinates? }
+
+  # The full address, then only its town when the street is unknown.
+  # → [latitude, longitude] or nil.
+  def self.locate(address, pause: CityGeocoder.pause)
+    point = CityGeocoder.call(address)
+    town = address.to_s[TOWN]&.strip
+    return point if point || town.blank? || town == address.to_s.strip
+
+    sleep pause if pause.positive?
+    CityGeocoder.call(town)
+  end
+
+  # « 5530 Yvoir » in « Rue des Tilleuls 1, 5530 Yvoir, Belgique ».
+  TOWN = /\b(?:[A-Z]{1,2}-)?\d{4,5}\s+[[:alpha:]][^,\d(]*/
+
+  # The town alone, as the cards say it: after the postcode, otherwise the last
+  # part of the address that is not a country.
+  def town
+    found = address[TOWN]&.sub(/\A\S+\s+(?:[A-Z]{2}\s+)?/, "")
+    found ||= address.split(",").map(&:strip).reject { |part| part.blank? || COUNTRIES.include?(part.downcase) }.last if address.include?(",")
+    found&.strip.presence
+  end
+
+  COUNTRIES = %w[belgique belgium belgië france pays-bas nederland luxembourg allemagne suisse].freeze
+
   private
+
+  def forget_the_old_point
+    self.latitude = self.longitude = nil unless will_save_change_to_latitude? || will_save_change_to_longitude?
+  end
+
+  def place_later = VenueGeocodeJob.perform_later(hub_id, id)
 
   def types_compatibles_du_hub
     ajoutes = compatible_training_type_ids - Array(compatible_training_type_ids_in_database).map(&:to_i)

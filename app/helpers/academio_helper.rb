@@ -15,7 +15,7 @@ module AcademioHelper
     ideas: { icon: "lightbulb" },
     reporting: { icon: "bar-chart", subs: %i[finances filling channels] },
     documents: { icon: "folder" },
-    # Places stay under Annuaire (`venues`). The page itself remains at /app/academy/settings/venues.
+    # Places stay under Annuaire (`venues`). The screens are at /app/academy/directory/venues.
     settings: { icon: "settings", subs: %i[promo_codes gift_vouchers] }
   }.freeze
   ACADEMIO_ACCENT = "#b01a19".freeze # la grenade du pôle Academy

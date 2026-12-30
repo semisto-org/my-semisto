@@ -111,7 +111,7 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
 
     InterfaceGrant.create!(user: @admin, interface: "academio", hub: @hub)
     get academio_locations_path
-    assert_redirected_to "/app/academy/settings/venues" # l'onglet Congés a disparu de la barre React
+    assert_redirected_to "/app/academy/directory/venues" # l'onglet Congés a disparu de la barre React
   end
 
   test "le calendrier global teinte les jours de congés et les annonce dans l'agenda" do

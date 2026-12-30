@@ -25,7 +25,9 @@ class ApiDirectUpload
   # (`MyProjectUploadsController`), jamais à une autre pièce.
   PURPOSES = {
     "training_document" => TrainingDocument::MAX_FILE_BYTES,
-    PROJECT_UPLOAD_PURPOSE => Upload::STANDALONE_MAX_BYTES
+    PROJECT_UPLOAD_PURPOSE => Upload::STANDALONE_MAX_BYTES,
+    # A photo of an Academy venue (2026-12-30): the team only.
+    "venue_photo" => TrainingLocationPhoto::MAX_BYTES
   }.freeze
 
   # Les usages qu'une session du PORTAIL (un membre, souvent sans `User`) peut

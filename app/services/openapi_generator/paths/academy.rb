@@ -94,6 +94,11 @@ class OpenapiGenerator
           param("has_accommodation", type: "boolean"), param("latitude", type: "number"), param("longitude", type: "number"),
           param("location_type"), param("country"), param("website_url"),
           param("photo_gallery", description: "One URL per line."),
+          *%w[has_room has_forest_garden has_kitchen has_public_transport].map { |f| param(f, type: "boolean", description: "Empty = not known yet.") },
+          *%w[room_details forest_garden_details accommodation_details kitchen_details public_transport_details].map { |f| param(f) },
+          param("pricing", description: "One tariff per line, « Petite salle : 140 € »."), param("booking_contact"),
+          param("photos", type: "array", items: { "type" => "object" },
+                          description: "The WHOLE ordered list, cover first: [{id | image (signed_id reserved with purpose venue_photo), caption}]. A photo left out is removed. 422 invalid_signed_id | not_an_image | too_large | too_many_photos (#{TrainingLocationPhoto::MAX_PER_VENUE})."),
           param("compatible_training_type_ids[]", type: "array", items: { "type" => "integer" })
         ]
         idea_fields = [ param("title"), param("notes", description: "HTML (rich text); supersedes the legacy plain-text content"),
@@ -156,6 +161,10 @@ class OpenapiGenerator
           },
           "/academio/locations" => {
             "post" => { "summary" => "Create a training location of the hub (scope academio).", "parameters" => location_fields }
+          },
+          "/academio/locations/{id}/photos" => {
+            "post" => { "summary" => "Add one photo to a training location, after the others (scope academio). Same refusals as `photos`.",
+                        "parameters" => [ id_param, param("image", required: true, description: "signed_id reserved with purpose venue_photo"), param("caption") ] }
           },
           "/academio/locations/{id}" => {
             "patch" => { "summary" => "Update a training location (address, capacity, accommodation, coordinates, compatible types, gallery…).",

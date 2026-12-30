@@ -135,17 +135,7 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/contacts/new?role=facilitator", a["actions"]["ajouter"]
   end
 
-  test "lieux : sessions à venir et passées, fiche du lieu et ajout dans Réglages › Lieux (v2)" do
-    a = lire(:venues)
-    lieu = a["lieux"].sole
-    assert_equal "Ferme d'Ahinvaux", lieu["nom"]
-    assert_equal "Focus forêt comestible", lieu["prochaine"]["nom"]
-    assert_equal [ 1, 1 ], [ lieu["a_venir"], lieu["passees"] ]
-    assert_equal "/app/academy/settings/venues/#{@lieu.id}", lieu["fiche_url"]
-    assert_equal "/app/academy/settings/venues?new=1", a["actions"]["ajouter"]
-  end
-
-  test "une session datée seulement par ses séances : prochaine des formateur·rices et des lieux, filtre des participant·es" do
+  test "une session datée seulement par ses séances : prochaine des formateur·rices, filtre des participant·es" do
     du = Date.current + 90
     au = du + 4
     seances = session_par_seances!("Focus par séances", du, au)
@@ -156,9 +146,6 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
 
     animatrice = lire(:trainers)["personnes"].sole
     assert_equal [ "Focus par séances", du.iso8601, au.iso8601 ], animatrice["prochaine"].values_at("nom", "du", "au")
-
-    lieu = lire(:venues)["lieux"].sole
-    assert_equal [ "Focus par séances", du.iso8601, au.iso8601 ], lieu["prochaine"].values_at("nom", "du", "au")
 
     filtre = lire(:participants)["filtres"]["sessions"].find { |s| s["id"] == seances.id }
     assert_equal du.iso8601, filtre["du"], "le filtre de session affiche la date des séances"
@@ -263,8 +250,6 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
 
     assert_empty lire(:participants)["personnes"]
     assert_empty lire(:trainers)["personnes"]
-    assert_equal [ "Ferme d'Ahinvaux" ], lire(:venues)["lieux"].map { |l| l["nom"] }
-    assert_equal [ 1, 1 ], lire(:venues)["lieux"].sole.values_at("a_venir", "passees")
     assert_empty lire(:network)["contacts"]
     assert_equal 0, lire(:network, q: "Jordi")["hors_annuaire"]["total"]
   end

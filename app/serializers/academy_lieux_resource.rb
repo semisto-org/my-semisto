@@ -1,7 +1,7 @@
 # v2 : Réglages › Lieux de l'Academy (`GET /api/v1/my/academy/settings/locations`),
 # la liste de `::Academio::LocationsController#index`. L'ajout passe par la porte
 # existante `POST /api/v1/academio/locations` ; la fiche d'un lieu (édition,
-# suppression) est l'écran v2 `/app/academy/settings/venues/:id`.
+# suppression) est l'écran v2 `/app/academy/directory/venues/:id/edit`.
 class AcademyLieuxResource
   include Alba::Resource
 
@@ -21,7 +21,7 @@ class AcademyLieuxResource
       type: l.location_type.presence,
       capacite: l.capacity,
       hebergement: l.has_accommodation ? true : false,
-      url: "/app/academy/settings/venues/#{l.id}"
+      url: "/app/academy/directory/venues/#{l.id}"
     }
   end
 end
