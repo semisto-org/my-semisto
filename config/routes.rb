@@ -3320,6 +3320,10 @@ end
       post "my/contacts/:id/bookmark", to: "my_contacts#bookmark", constraints: { id: /\d+/ }
       delete "my/contacts/:id/bookmark", to: "my_contacts#unbookmark", constraints: { id: /\d+/ }
       # v2 (C3) : les doublons et la fusion de contacts.
+      get "my/contacts/suggestions", to: "my_contact_suggestions#index"
+      post "my/contacts/suggestions/refresh", to: "my_contact_suggestions#refresh"
+      post "my/contacts/suggestions/accept", to: "my_contact_suggestions#accept"
+      post "my/contacts/suggestions/dismiss", to: "my_contact_suggestions#dismiss"
       get "my/contacts/doublons", to: "my_contacts#doublons"
       get "my/contacts/fusion", to: "my_contacts#comparaison"
       post "my/contacts/fusion", to: "my_contacts#fusionner"

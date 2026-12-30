@@ -1,4 +1,7 @@
 production:
+  contact_completion: # 2026-12-30: what is missing on the contacts and that we already know (« À compléter »)
+    class: ContactCompletionJob
+    schedule: every day at 4:20am
   contact_request_follow_ups: # 2026-12-24 — CRM: the owner of an offer without news for 14 days is told to call
     class: ContactRequestFollowUpJob
     schedule: every day at 8:15am

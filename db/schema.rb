@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -771,6 +771,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_190000) do
     t.index ["hub_id"], name: "index_contact_requests_on_hub_id"
     t.index ["owner_id"], name: "index_contact_requests_on_owner_id"
     t.index ["pole_id"], name: "index_contact_requests_on_pole_id"
+  end
+
+  create_table "contact_suggestions", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.bigint "contact_id"
+    t.bigint "organisation_id"
+    t.bigint "decided_by_id"
+    t.string "kind", null: false
+    t.string "key", null: false
+    t.jsonb "details", default: {}, null: false
+    t.string "source", null: false
+    t.string "evidence", default: "", null: false
+    t.date "seen_on"
+    t.string "status", default: "pending", null: false
+    t.datetime "decided_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_contact_suggestions_on_contact_id"
+    t.index ["decided_by_id"], name: "index_contact_suggestions_on_decided_by_id"
+    t.index ["hub_id", "key"], name: "index_contact_suggestions_on_hub_id_and_key", unique: true
+    t.index ["hub_id", "status"], name: "index_contact_suggestions_on_hub_id_and_status"
+    t.index ["hub_id"], name: "index_contact_suggestions_on_hub_id"
+    t.index ["organisation_id"], name: "index_contact_suggestions_on_organisation_id"
   end
 
   create_table "contact_tags", force: :cascade do |t|
@@ -5199,6 +5222,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_190000) do
   add_foreign_key "contact_requests", "poles", on_delete: :nullify
   add_foreign_key "contact_requests", "users", column: "creator_id", on_delete: :nullify
   add_foreign_key "contact_requests", "users", column: "owner_id", on_delete: :nullify
+  add_foreign_key "contact_suggestions", "contacts", column: "organisation_id", on_delete: :cascade
+  add_foreign_key "contact_suggestions", "contacts", on_delete: :cascade
+  add_foreign_key "contact_suggestions", "hubs", on_delete: :cascade
+  add_foreign_key "contact_suggestions", "users", column: "decided_by_id", on_delete: :nullify
   add_foreign_key "contact_tags", "contacts"
   add_foreign_key "contact_tags", "tags"
   add_foreign_key "contact_tasks", "contacts", on_delete: :cascade

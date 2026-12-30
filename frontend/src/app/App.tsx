@@ -10,6 +10,7 @@ import { Doublons as ContactsDoublons } from "../pages/contacts/Doublons";
 import { Fusion as ContactsFusion } from "../pages/contacts/Fusion";
 import { Requests as ContactRequests } from "../pages/contacts/Requests";
 import { FollowUps as ContactFollowUps } from "../pages/contacts/FollowUps";
+import { ToComplete as ContactsToComplete } from "../pages/contacts/ToComplete";
 import { NetworkList, NetworkLists } from "../pages/contacts/NetworkList";
 import { Dashboard as ContactDashboard } from "../pages/contacts/Dashboard";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
@@ -470,6 +471,7 @@ export const routes = [
       { path: "contacts/nouveau", element: <NouveauContact /> },
       { path: "contacts/requests", element: <ContactRequests /> },
       { path: "contacts/follow-ups", element: <ContactFollowUps /> },
+      { path: "contacts/to-complete", element: <ContactsToComplete /> },
       { path: "contacts/lists", element: <NetworkLists /> },
       { path: "contacts/dashboard", element: <ContactDashboard /> },
       { path: "contacts/lists/:id", element: <NetworkList /> },
