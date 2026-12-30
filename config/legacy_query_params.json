@@ -65,19 +65,99 @@
     "vue": "view"
   },
   "values": {
-    "record": {
-      "nouveau": "new",
-      "nouvelle": "new"
+    "filter": {
+      "miennes": "mine"
     },
-    "mode": {
-      "annexe": "annex",
-      "modifier": "edit"
+    "filters": {
+      "aucun": "none"
+    },
+    "fiscal_year": {
+      "tous": "all"
+    },
+    "group": {
+      "projet": "project"
     },
     "intent": {
       "nouveau": "new",
       "nouveau_document": "new_document",
       "nouveau_lien": "new_link",
-      "telecharger": "download"
+      "telecharger": "download",
+      "payer": "pay",
+      "corriger": "correct",
+      "registre": "registry",
+      "adresses": "addresses"
+    },
+    "mode": {
+      "annexe": "annex",
+      "modifier": "edit"
+    },
+    "period": {
+      "annee": "year"
+    },
+    "pole_id": {
+      "aucun": "none"
+    },
+    "receipt": {
+      "manquant": "missing"
+    },
+    "record": {
+      "nouveau": "new",
+      "nouvelle": "new"
+    },
+    "return_to": {
+      "activite": "activity"
+    },
+    "roles": {
+      "fournisseur": "supplier",
+      "les_deux": "both"
+    },
+    "scope": {
+      "tout": "all",
+      "moi": "mine"
+    },
+    "sort": {
+      "nom": "name",
+      "maj": "updated",
+      "recents": "recent",
+      "taille": "size",
+      "manuel": "manual",
+      "depenses": "expenses",
+      "recettes": "revenues",
+      "a_payer": "to_pay",
+      "derniere": "latest"
+    },
+    "status": {
+      "ecartes": "ignored",
+      "rapproches": "reconciled",
+      "traites": "completed"
+    },
+    "tab": {
+      "fiche": "details",
+      "commentaires": "comments",
+      "activite": "activity",
+      "acces": "access",
+      "depenses": "expenses",
+      "recettes": "revenues"
+    },
+    "type": {
+      "tout": "all",
+      "dossiers": "folders",
+      "fichiers": "files",
+      "liens": "links"
+    },
+    "view": {
+      "semaine": "week",
+      "mois": "month",
+      "annee": "year",
+      "toutes": "all",
+      "confiees": "delegated",
+      "terminees": "completed",
+      "miens": "mine",
+      "tous": "all",
+      "a_traiter": "to_process",
+      "traitees": "processed",
+      "ecartes": "ignored",
+      "rapproches": "reconciled"
     }
   }
 }

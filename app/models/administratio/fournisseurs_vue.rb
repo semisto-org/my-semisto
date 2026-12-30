@@ -62,7 +62,7 @@ class Administratio::FournisseursVue
       actifs: requete.present? || roles.any?,
       options: {
         roles: AdministratioFournisseur::ROLES.map { |r| { cle: r, libelle: I18n.t("administratio.fournisseurs.role.#{r}") } },
-        tris: AdministratioFournisseur::TRIS.keys.map { |t| { cle: t, libelle: I18n.t("administratio.fournisseurs.colonnes.#{t}") } }
+        tris: AdministratioFournisseur::TRIS.keys.map { |t| { cle: t, libelle: I18n.t("administratio.fournisseurs.colonnes.#{AdministratioFournisseur::SORTED_COLUMNS.fetch(t)}") } }
       }
     }
   end

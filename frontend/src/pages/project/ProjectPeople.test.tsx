@@ -111,7 +111,7 @@ function stub(d: ProjectPeople = DATA(), answers: Record<string, [unknown, numbe
         return json({ muted: false });
       }
       if (method === "POST" && url.endsWith("/my/messaging/pings")) return json({ conversation: { lieu: "direct", id: 55 } }, 201);
-      if (url.includes("/my/projects?view=")) return json({ my_projects: { vue: "miens", hubs: [], projets: [] } });
+      if (url.includes("/my/projects?view=")) return json({ my_projects: { vue: "mine", hubs: [], projets: [] } });
       return json({}, 404);
     }),
   );

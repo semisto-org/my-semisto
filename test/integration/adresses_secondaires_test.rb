@@ -102,7 +102,7 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
 
     # La page des adresses est la section « Adresses e-mail » du tiroir de la fiche (écran React).
     get edit_emails_administratio_member_path(enrollment)
-    assert_redirected_to "/app/administration/members?intent=adresses&record=#{enrollment.id}"
+    assert_redirected_to "/app/administration/members?intent=addresses&record=#{enrollment.id}"
     perform_enqueued_jobs do
       post add_email_administratio_member_path(enrollment), params: { member_email: { email: "sans.compte.perso@exemple.org" } }
     end

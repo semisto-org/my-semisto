@@ -267,8 +267,8 @@ describe("Administratif, Rapprochement", () => {
 
   it("Écartés : remettre dans la file ; un exercice clôturé ne bouge plus", async () => {
     const calls = stub({ apres: { ignored: { ...DISMISSED, movements: [DISMISSED.movements[1]!] } as List } });
-    renderPage("/administration/reconciliation?status=ecartes");
-    const list = await screen.findByTestId("ecartes");
+    renderPage("/administration/reconciliation?status=ignored");
+    const list = await screen.findByTestId("ignored");
     expect(calls.some((a) => a.url.includes("view=ignored"))).toBe(true);
     // Jamais `disabled` : le bouton garde le focus, dit pourquoi, et ne part pas.
     const frozen = within(list).getByRole("button", { name: displayName("Remettre dans la file", "Virement interne") });
@@ -287,8 +287,8 @@ describe("Administratif, Rapprochement", () => {
 
   it("Rapprochés : défaire remet le mouvement dans la file, le focus passe à la rangée suivante", async () => {
     const calls = stub({ apres: { reconciled: { ...RECONCILED, movements: [RECONCILED.movements[1]!] } as List } });
-    renderPage("/administration/reconciliation?status=rapproches");
-    const list = await screen.findByTestId("rapproches");
+    renderPage("/administration/reconciliation?status=reconciled");
+    const list = await screen.findByTestId("reconciled");
     expect(within(list).getByRole("link", { name: "Plants de haie" }).getAttribute("href")).toBe("/administration/expenses?record=71");
     fireEvent.click(within(list).getByRole("button", { name: displayName("Défaire le rapprochement", "Ferme Exemple") }));
     await waitFor(() => expect(calls.some((a) => a.method === "DELETE" && a.url.endsWith("/administratio/transactions/11/reconcile"))).toBe(true));

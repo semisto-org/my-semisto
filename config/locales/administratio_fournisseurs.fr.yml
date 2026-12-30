@@ -28,9 +28,9 @@ fr:
         jamais_titre: "Membre de l'ASBL, sans cotisation en ordre"
       semos: "%{montant} Semos"
       role:
-        fournisseur: "Fournisseur"
+        supplier: "Fournisseur"
         client: "Client"
-        les_deux: "Fournisseur et client"
+        both: "Fournisseur et client"
       sans_contact: "Nom tapé, sans fiche contact"
       resume: "%{depenses} dépensés · %{recettes} encaissés (HTVA)"
       vide:

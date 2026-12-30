@@ -145,7 +145,7 @@ function serve({ nouveau: fresh = NEW, edition: editing = EDIT }: { nouveau?: Ev
           agenda: {
             debut: "2026-12-08",
             fin: "2026-12-14",
-            scope: "tout",
+            scope: "all",
             date: "2026-12-10",
             hubs: [{ id: 1, name: "Semisto Wallonie" }],
             poles: [],

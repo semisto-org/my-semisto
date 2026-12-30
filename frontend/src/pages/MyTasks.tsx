@@ -31,7 +31,7 @@ import { RowActions, NewTask } from "./MyTasksActions";
 //   • Assignées par moi : par personne ;
 //   • Terminées : les plus récentes.
 // « Toutes » se groupe par échéance (la maquette) ou par projet puis liste, avec la
-// pastille du pôle (le groupement de la v1) : `?group=projet`.
+// pastille du pôle (le groupement de la v1) : `?group=project`.
 // Les rappels sont des post-it en haut de « Ma journée » et « Toutes », qui
 // s'ouvrent dans un tiroir avec leurs détails (MyReminders.tsx).
 // Cocher et étoiler passent par les gestes de la spine (api/myTasks.ts). Les
@@ -43,12 +43,12 @@ const Announcement = createContext<(message: string) => void>(() => {});
 // Ouvrir un rappel dans son tiroir (le post-it, ou sa ligne dans « Terminées »).
 const OpenReminder = createContext<(r: Reminder) => void>(() => {});
 
-type View = "jour" | "toutes" | "confiees" | "terminees";
+type View = "day" | "all" | "delegated" | "completed";
 const VIEWS: { id: View; label: string }[] = [
-  { id: "jour", label: "Ma journée" },
-  { id: "toutes", label: "Toutes" },
-  { id: "confiees", label: "Assignées par moi" },
-  { id: "terminees", label: "Terminées" },
+  { id: "day", label: "Ma journée" },
+  { id: "all", label: "Toutes" },
+  { id: "delegated", label: "Assignées par moi" },
+  { id: "completed", label: "Terminées" },
 ];
 
 type Row = { kind: "tache"; t: Task } | { kind: "rappel"; r: Reminder };
@@ -65,16 +65,16 @@ const subtleClass = "m-0 text-courant text-texte-discret";
 
 export function MyTasks() {
   const [params, setParams] = useSearchParams();
-  const view = (VIEWS.find((v) => v.id === params.get("view"))?.id ?? "jour") as View;
+  const view = (VIEWS.find((v) => v.id === params.get("view"))?.id ?? "day") as View;
   // Le groupement de « Toutes » : par échéance (défaut) ou par projet puis liste.
-  const byProject = params.get("group") === "projet";
+  const byProject = params.get("group") === "project";
   const [text, setText] = useState(() => params.get("q") ?? "");
   const [hub, setHub] = useState<string>("");
   const [project, setProject] = useState("");
 
   const open = useOpen();
-  const finished = useFinished(view === "terminees");
-  const entrusted = useEntrusted(view === "confiees");
+  const finished = useFinished(view === "completed");
+  const entrusted = useEntrusted(view === "delegated");
 
   const hubs: HubRef[] = open.data?.hubs ?? [];
   const date = open.data?.date ?? new Date().toISOString().slice(0, 10);
@@ -189,9 +189,9 @@ export function MyTasks() {
       <SegmentedControl
         label="Vues de mes tâches"
         valeur={view}
-        onChange={(id) => setParams(id === "jour" ? {} : { view: id }, { replace: true })}
+        onChange={(id) => setParams(id === "day" ? {} : { view: id }, { replace: true })}
         choix={VIEWS.map((v) => {
-          const n = !open.data ? null : v.id === "jour" ? nbTasks.filter((l) => dayIs(l, date)).length : v.id === "toutes" ? nbTasks.length : null;
+          const n = !open.data ? null : v.id === "day" ? nbTasks.filter((l) => dayIs(l, date)).length : v.id === "all" ? nbTasks.length : null;
           return {
             valeur: v.id,
             ariaLabel: n === null ? undefined : `${v.label}, ${n} ${n > 1 ? "tâches" : "tâche"}`,
@@ -207,7 +207,7 @@ export function MyTasks() {
 
       <div className="flex flex-1 flex-wrap items-center gap-2.5 md:justify-end" role="search">
           <SearchInput id="filtre-texte" label="Filtrer" placeholder="Filtrer" value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 basis-full sm:max-w-48 sm:basis-0" />
-          {(view === "jour" || view === "toutes") && hubs.length > 1 && (
+          {(view === "day" || view === "all") && hubs.length > 1 && (
             <>
               <label className="sr-only" htmlFor="filtre-hub">
                 Hub
@@ -222,18 +222,18 @@ export function MyTasks() {
               </select>
             </>
           )}
-          {view === "toutes" && (
+          {view === "all" && (
             <SegmentedControl
               label="Grouper les tâches"
-              valeur={byProject ? "projet" : "echeance"}
-              onChange={(id) => setParams(id === "projet" ? { view: "toutes", group: "projet" } : { view: "toutes" }, { replace: true })}
+              valeur={byProject ? "project" : "deadline"}
+              onChange={(id) => setParams(id === "project" ? { view: "all", group: "project" } : { view: "all" }, { replace: true })}
               choix={[
-                { valeur: "echeance", libelle: "Par échéance" },
-                { valeur: "projet", libelle: "Par projet" },
+                { valeur: "deadline", libelle: "Par échéance" },
+                { valeur: "project", libelle: "Par projet" },
               ]}
             />
           )}
-          {(view === "jour" || view === "toutes") && (
+          {(view === "day" || view === "all") && (
             <>
               <label className="sr-only" htmlFor="filtre-projet">
                 Projet
@@ -251,7 +251,7 @@ export function MyTasks() {
 
       <MondayEmail announce={setAnnouncement} />
 
-      {view === "jour" || view === "toutes" ? (
+      {view === "day" || view === "all" ? (
         open.isPending ? (
           <Loading />
         ) : open.isError ? (
@@ -272,7 +272,7 @@ export function MyTasks() {
               announce={setAnnouncement}
             />
             )}
-            {view === "jour" ? (
+            {view === "day" ? (
               <MyDay lignes={day} date={date} hubName={hubName} total={nbTasks.length} />
             ) : byProject ? (
               <ByProject lignes={filteredTasks} date={date} hubName={hubName} />
@@ -281,7 +281,7 @@ export function MyTasks() {
             )}
           </>
         )
-      ) : view === "confiees" ? (
+      ) : view === "delegated" ? (
         entrusted.isPending ? (
           <Loading />
         ) : entrusted.isError ? (

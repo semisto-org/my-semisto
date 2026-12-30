@@ -33,7 +33,7 @@ class DossiersDesProjets
   # des projets), l'activité du dossier seul, la porte de ses archivés.
   def page(dossier)
     projets = visibles.where(folder_id: dossier.id)
-    lignes = ProjetsPersonnels.new(user, vue: "tous").lignes_du_hub(hub, projets).sort_by { |l| l[:name].downcase }
+    lignes = ProjetsPersonnels.new(user, vue: "all").lignes_du_hub(hub, projets).sort_by { |l| l[:name].downcase }
     {
       dossier: entete(dossier).merge(projets_total: lignes.size),
       hub: { id: hub.id, name: hub.name },

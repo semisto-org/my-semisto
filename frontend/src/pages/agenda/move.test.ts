@@ -128,7 +128,7 @@ describe("déplacement d'un événement sur la grille", () => {
     const agenda: Agenda = {
       debut: "2026-11-30",
       fin: "2026-12-06",
-      scope: "tout",
+      scope: "all",
       show: "events",
       date: "2026-12-02",
       personne_id: null,

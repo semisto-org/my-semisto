@@ -47,7 +47,7 @@ function stub(tools: Tool[], refusal: Record<string, [unknown, number]> = {}, ou
       if (r) return json(...r);
       if (url.endsWith("/my/projects/7/settings")) return json({ project_settings: SETTINGS(tools, outsideTabs) });
       if (method === "PATCH" || method === "DELETE") return method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : json({ tool: { id: 1 } });
-      if (url.includes("/my/projects?view=")) return json({ my_projects: { vue: "miens", hubs: [], projets: [] } });
+      if (url.includes("/my/projects?view=")) return json({ my_projects: { vue: "mine", hubs: [], projets: [] } });
       return json({}, 404);
     }),
   );

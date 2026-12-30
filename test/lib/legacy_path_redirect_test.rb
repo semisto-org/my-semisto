@@ -109,6 +109,17 @@ class LegacyPathRedirectTest < ActiveSupport::TestCase
     assert_equal 200, status
   end
 
+  test "the former values of a parameter become English too, lists included" do
+    assert_equal "view=week&sort=to_pay&q=semaine", LegacyPathRedirect.current_query("vue=semaine&tri=a_payer&q=semaine")
+    assert_equal "roles%5B%5D=client&roles%5B%5D=both", LegacyPathRedirect.current_query("roles%5B%5D=client&roles%5B%5D=les_deux")
+    assert_equal({ "roles" => %w[client both], "view" => "all" }, LegacyPathRedirect.current_params("roles" => %w[client les_deux], "vue" => "tous"))
+  end
+
+  # A former value that is also a current one would be rewritten for ever.
+  test "no translated value is itself a former one" do
+    LegacyPathRedirect::QUERY["values"].each { |name, words| assert_empty words.keys & words.values, name }
+  end
+
   test "no documented query parameter still has a former name" do
     names = LegacyPathRedirect::QUERY["names"]
     old = OpenapiGenerator.call.deep_stringify_keys["paths"].flat_map do |path, operations|

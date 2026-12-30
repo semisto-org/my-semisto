@@ -108,10 +108,10 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     b.update_columns(updated_at: 1.day.ago)
 
     assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], noms(lire)
-    assert_equal "maj", lire["filtres"]["tri"]
+    assert_equal "updated", lire["filtres"]["tri"]
     assert_equal [ "Zoé ABEILLE", "Yves BOURDON" ], noms(lire(tri: "nom", sens: "asc"))
     assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], noms(lire(tri: "nom", sens: "desc"))
-    assert_equal "maj", lire(tri: "n'importe quoi")["filtres"]["tri"]
+    assert_equal "updated", lire(tri: "n'importe quoi")["filtres"]["tri"]
   end
 
   test "60 par page, la page demandée bornée" do

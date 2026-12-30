@@ -237,7 +237,7 @@ function Content({
     });
   };
 
-  const sort = (key: "nom" | "maj") => {
+  const sort = (key: "name" | "updated") => {
     const active = f.tri === key;
     const next = active && f.sens === "asc" ? "desc" : "asc";
     return {
@@ -247,7 +247,7 @@ function Content({
       arrow: active ? (f.sens === "desc" ? "▾" : "▴") : "",
     };
   };
-  const header = (key: "nom" | "maj", label: string) => {
+  const header = (key: "name" | "updated", label: string) => {
     const t = sort(key);
     return (
       <Link
@@ -265,11 +265,11 @@ function Content({
   const cards = !people && !table;
   const other = people ? "organisation" : "person";
   const headers = [
-    { libelle: header("nom", "Contact"), tri: sort("nom").aria },
+    { libelle: header("name", "Contact"), tri: sort("name").aria },
     ...(people ? [{ libelle: "Organisations" }] : [{ libelle: "Site web" }, { libelle: "Personnes" }]),
     { libelle: "Étiquettes" },
     ...(people ? [{ libelle: "Accès My Semisto" }, { libelle: "Dernière connexion" }] : []),
-    { libelle: header("maj", "Mise à jour"), tri: sort("maj").aria, right: true },
+    { libelle: header("updated", "Mise à jour"), tri: sort("updated").aria, right: true },
     { libelle: <span className="sr-only">Aperçu</span> },
   ];
 
@@ -352,8 +352,8 @@ function Content({
                 Trier par
                 {(
                   [
-                    ["nom", "nom", "asc"],
-                    ["maj", "mise à jour", "desc"],
+                    ["name", "nom", "asc"],
+                    ["updated", "mise à jour", "desc"],
                   ] as const
                 ).map(([key, label, direction]) => (
                   <Link

@@ -16,7 +16,7 @@ module Api
       def index
         projets = projets_de_la_lentille
         choisi = projets.find { |p| p.id == params[:session_id].to_i } if params[:session_id].present?
-        miennes = params[:filter] == "miennes"
+        miennes = params[:filter] == "mine"
         blocs = (choisi ? [ choisi ] : projets).filter_map { |p| bloc(p, choisi:, miennes:) }
         render json: AcademyTachesResource.new(
           { projets: projets, choisi: choisi, miennes: miennes, blocs: blocs, personnes: personnes }

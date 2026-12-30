@@ -168,9 +168,9 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
     get academio_documents_path
     assert_redirected_to "/app/academy/documents"
     get academio_documents_path(sort: "manual", type: "uploads", file_type: "PDF")
-    assert_redirected_to "/app/academy/documents?#{{ extension: "pdf", sort: "manuel", type: "fichiers" }.to_query}"
+    assert_redirected_to "/app/academy/documents?#{{ extension: "pdf", sort: "manual", type: "files" }.to_query}"
     get academio_documents_path(sort: "name", type: "folders")
-    assert_redirected_to "/app/academy/documents?#{{ sort: "nom", type: "dossiers" }.to_query}"
+    assert_redirected_to "/app/academy/documents?#{{ sort: "name", type: "folders" }.to_query}"
     # Le tri par défaut, un tri ou un type inconnu, une extension qui n'en est pas, un tableau forgé : rien ne voyage.
     [ { sort: "kind" }, { sort: "n-importe-quoi" }, { type: "autre" }, { file_type: "../etc" }, { file_type: [ "pdf" ] }, { q: "plan" } ].each do |params|
       get academio_documents_path(**params)

@@ -5,7 +5,7 @@
 <% c = f.contact %>
 <% periode = { structure_id: @filter_structure&.id, annee: @annee || "" }.compact %>
 <% url = c ? administratio_fournisseur_path(c, periode) : par_nom_administratio_fournisseurs_path(periode.merge(nom: f.nom)) %>
-<% role = if f.fournisseur? && f.client? then :les_deux elsif f.client? then :client else :fournisseur end %>
+<% role = if f.fournisseur? && f.client? then :both elsif f.client? then :client else :supplier end %>
 <%= render layout: "administratio/tiroir_piece",
       locals: { labelledby: "fournisseur-tiroir-title", testid: "fournisseur-tiroir", piece_id: c&.id, url: url } do %>
   <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">

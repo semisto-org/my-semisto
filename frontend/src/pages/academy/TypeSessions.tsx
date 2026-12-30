@@ -105,7 +105,7 @@ function Content({ page, titre: title }: { page: PageType; titre: RefObject<HTML
           </li>
         )}
         <li>
-          <AppLink url={`${page.liens.fiche}?return_to=activite`} className={linkClass}>
+          <AppLink url={`${page.liens.fiche}?return_to=activity`} className={linkClass}>
             Modifier la fiche
           </AppLink>
         </li>

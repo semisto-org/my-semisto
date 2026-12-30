@@ -52,11 +52,11 @@ const failureReason = (code: string) =>
         ? "tu n'as pas accès à ce dossier"
         : "envoi interrompu, réessaie";
 
-type Sort = "nom" | "recents" | "taille";
+type Sort = "name" | "recent" | "size";
 const SORTS: { valeur: Sort; libelle: string }[] = [
-  { valeur: "nom", libelle: "Nom" },
-  { valeur: "recents", libelle: "Récents" },
-  { valeur: "taille", libelle: "Taille" },
+  { valeur: "name", libelle: "Nom" },
+  { valeur: "recent", libelle: "Récents" },
+  { valeur: "size", libelle: "Taille" },
 ];
 
 export function Library() {
@@ -99,7 +99,7 @@ function FolderPage({ data }: { data: LibraryFolder }) {
   const [refusal, setRefusal] = useState<string | null>(null);
   const [fresh, setNew] = useState<Set<number>>(new Set());
   const [params, setParams] = useSearchParams();
-  const sort: Sort = SORTS.some((t) => t.valeur === params.get("sort")) ? (params.get("sort") as Sort) : "nom";
+  const sort: Sort = SORTS.some((t) => t.valeur === params.get("sort")) ? (params.get("sort") as Sort) : "name";
   const [term, setTerm] = useState("");
   const [deferredTerm, setDeferredTerm] = useState("");
   const announcement = useReceivedAnnouncement();
@@ -156,7 +156,7 @@ function FolderPage({ data }: { data: LibraryFolder }) {
 
   const changeSort = (t: Sort) => {
     const continuation = new URLSearchParams(params);
-    if (t === "nom") continuation.delete("sort");
+    if (t === "name") continuation.delete("sort");
     else continuation.set("sort", t);
     setParams(continuation, { replace: true });
   };
@@ -759,8 +759,8 @@ const weight = (i: LibraryItem) => i.file?.byte_size ?? (i.contents ? i.contents
 export function sortBy(items: LibraryItem[], sort: Sort): LibraryItem[] {
   const byName = (a: LibraryItem, b: LibraryItem) => a.title.localeCompare(b.title, "fr", { sensitivity: "base", numeric: true });
   const copy = [ ...items ];
-  if (sort === "recents") return copy.sort((a, b) => (a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : byName(a, b)));
-  if (sort === "taille") return copy.sort((a, b) => weight(b) - weight(a) || byName(a, b));
+  if (sort === "recent") return copy.sort((a, b) => (a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : byName(a, b)));
+  if (sort === "size") return copy.sort((a, b) => weight(b) - weight(a) || byName(a, b));
   return copy.sort(byName);
 }
 

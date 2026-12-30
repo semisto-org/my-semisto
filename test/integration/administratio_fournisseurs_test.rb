@@ -30,7 +30,7 @@ class AdministratioFournisseursTest < ActionDispatch::IntegrationTest
     get par_nom_administratio_fournisseurs_path(nom: "Notion Labs")
     assert_redirected_to administratio_fournisseur_path(@notion)
     get administratio_fournisseur_path(@notion, annee: "")
-    assert_redirected_to "/app/administration/suppliers?contact=#{@notion.id}&fiscal_year=tous"
+    assert_redirected_to "/app/administration/suppliers?contact=#{@notion.id}&fiscal_year=all"
   end
 
   # 2026-12-10 : la LISTE (`suppliers#index`) est l'écran React. Ses lectures sont prouvées par
@@ -45,7 +45,7 @@ class AdministratioFournisseursTest < ActionDispatch::IntegrationTest
   # La redirection (filtres, rôles, structure et contact du hub seulement) l'est par `redirections_react_test.rb`.
   test "la liste des fournisseurs mène à l'écran React avec ses filtres" do
     get administratio_fournisseurs_path(annee: "", q: "goog", roles: %w[client les_deux], tri: "derniere", sens: "asc", piece: @notion.id)
-    assert_redirected_to "/app/administration/suppliers?contact=#{@notion.id}&direction=asc&fiscal_year=tous&q=goog&sort=derniere&roles%5B%5D=client&roles%5B%5D=les_deux"
+    assert_redirected_to "/app/administration/suppliers?contact=#{@notion.id}&direction=asc&fiscal_year=all&q=goog&sort=latest&roles%5B%5D=client&roles%5B%5D=both"
   end
 
   test "un contact d'un autre hub reste introuvable" do

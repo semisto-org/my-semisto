@@ -54,7 +54,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_not l["tronque"]
     assert_equal({ "depenses" => 11_500, "recettes" => 0, "a_payer" => 12_100 }, l["totaux"])
     brico = l["lignes"].find { _1["contact_id"] == @brico.id }
-    assert_equal [ "c#{@brico.id}", "Brico Exemple", "fournisseur", 2, 10_500, 12_100, "BE0123456749", "compta@brico.exemple.org", "Liège" ],
+    assert_equal [ "c#{@brico.id}", "Brico Exemple", "supplier", 2, 10_500, 12_100, "BE0123456749", "compta@brico.exemple.org", "Liège" ],
                  [ brico["cle"], brico["name"], brico.dig("role", "cle"), brico["pieces"], brico["depenses"], brico["a_payer"],
                    brico["vat_number"], brico["email"], brico["city"] ]
     papeterie = l["lignes"].find { _1["name"] == "Papeterie Exemple" }
@@ -130,7 +130,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     get "#{URL}/#{@brico.id}"
     assert_response :success
     f = JSON.parse(response.body)["fournisseur"]
-    assert_equal [ @brico.id, "Brico Exemple", "les_deux" ], [ f["contact_id"], f["nom"], f.dig("role", "cle") ]
+    assert_equal [ @brico.id, "Brico Exemple", "both" ], [ f["contact_id"], f["nom"], f.dig("role", "cle") ]
     assert_equal [ 12_100, 1, 5_000, 1, 12_100 ], f["chiffres"].values_at("depenses_ttc", "depenses_nb", "recettes_ttc", "recettes_nb", "a_payer")
     assert_equal({ "vat_number" => "BE0123456749", "email" => "compta@brico.exemple.org", "phone" => "+32 4 000 00 00", "adresse" => "Rue des Saules 4, 4000 Liège, BE" }, f["facturation"])
     assert_equal %w[recette depense], f["pieces"].map { _1["type"] }
@@ -174,7 +174,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     recette(contact: @brico)
 
     f = fiche(@brico.id, exercice: "tous")
-    assert_equal "les_deux", f.dig("role", "cle")
+    assert_equal "both", f.dig("role", "cle")
     assert_equal [ 24_200, 2, 5_000, 1 ], f["chiffres"].values_at("depenses_ttc", "depenses_nb", "recettes_ttc", "recettes_nb")
     assert_equal({ "depenses" => 2, "recettes" => 1 }, f["pieces_total"])
     assert_equal %w[depense depense recette].sort, f["pieces"].map { _1["type"] }.sort
@@ -214,9 +214,9 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     a_payer = URI.parse(f.dig("liens", "a_payer"))
     assert_equal "/app/administration/expenses", a_payer.path
     q = Rack::Utils.parse_query(a_payer.query)
-    assert_equal [ "Brico Exemple", "tous", "ready_for_payment" ], q.values_at("q", "fiscal_year", "status")
+    assert_equal [ "Brico Exemple", "all", "ready_for_payment" ], q.values_at("q", "fiscal_year", "status")
     sans = Rack::Utils.parse_query(URI.parse(f.dig("liens", "sans_justificatif")).query)
-    assert_equal [ "Brico Exemple", "tous", "manquant" ], sans.values_at("q", "fiscal_year", "receipt")
+    assert_equal [ "Brico Exemple", "all", "missing" ], sans.values_at("q", "fiscal_year", "receipt")
   end
 
   test "les chiffres de la période portent aussi le HT des dépenses et des recettes (pour « dont TVA » et « HTVA »)" do
@@ -263,7 +263,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal 9, f["pieces"].size, "plus seulement les 8 dernières"
     assert_equal 9, f.dig("pieces_total", "depenses")
     assert_match %r{\A/app/administration/expenses\?.*q=Brico\+Exemple}, f.dig("liens", "depenses")
-    assert_match(/fiscal_year=tous/, f.dig("liens", "depenses"))
+    assert_match(/fiscal_year=all/, f.dig("liens", "depenses"))
   end
 
   test "les mouvements à son nom qui attendent une pièce sont proposés au rapprochement, ceux qui soldent ses pièces sont rapprochés" do
@@ -395,7 +395,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal "Google", noms.call(tri: "a_payer").first
     assert_equal [ "Ana Client", "Google", "Notion Labs" ], noms.call(tri: "derniere")
     assert_equal [ "Notion Labs", "Google", "Ana Client" ], noms.call(tri: "derniere", sens: "asc")
-    assert_equal [ "derniere", "desc" ], lire(exercice: "tous", tri: "derniere")["filtres"].values_at("tri", "sens")
+    assert_equal [ "latest", "desc" ], lire(exercice: "tous", tri: "derniere")["filtres"].values_at("tri", "sens")
   end
 
   test "le filtre rôles accepte plusieurs rôles à la fois, un rôle inconnu ne filtre rien" do
@@ -408,7 +408,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal [ "Ana Client" ], lire(exercice: "tous", roles: [ "client" ])["lignes"].map { _1["name"] }
     l = lire(exercice: "tous", roles: %w[client les_deux])
     assert_equal 2, l["total"]
-    assert_equal %w[client les_deux], l.dig("filtres", "roles")
+    assert_equal %w[client both], l.dig("filtres", "roles")
     assert_equal 3, lire(exercice: "tous", roles: [ "inconnu" ])["total"]
   end
 

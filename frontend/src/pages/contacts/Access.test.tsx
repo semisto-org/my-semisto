@@ -136,7 +136,7 @@ function stub({ acces: access = ACTIVE, takeover = 201, apres: after = access }:
 }
 
 function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/contacts/5?tab=acces"] });
+  const router = createMemoryRouter(routes, { initialEntries: ["/contacts/5?tab=access"] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />

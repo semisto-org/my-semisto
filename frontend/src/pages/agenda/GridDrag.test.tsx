@@ -39,7 +39,7 @@ function agendaOf(events: Event[]): Agenda {
   return {
     debut: DAYS[0]!,
     fin: DAYS[6]!,
-    scope: "tout",
+    scope: "all",
     show: "events",
     date: "2026-12-02",
     personne_id: null,

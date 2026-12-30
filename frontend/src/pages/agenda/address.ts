@@ -3,7 +3,7 @@ import type { Poster, AgendaFilters } from "../../api/agenda";
 // L'état de l'Agenda vit dans l'adresse : on peut partager « le mois de décembre, la semaine de Louis, les
 // pôles Academy et Design ». Rien n'est lu sans être borné.
 
-export type View = "semaine" | "mois" | "annee";
+export type View = "week" | "month" | "year";
 
 const MAX_PROJECTS = 300;
 const POSTERS: Poster[] = ["events", "tasks", "events_tasks"];
@@ -30,11 +30,11 @@ export function readAddress(p: URLSearchParams): AddressState {
     .filter((k) => /^[a-z0-9-]{1,40}$/.test(k));
   return {
     // La semaine est la vue par défaut (décision du 14/12, #381, comme la maquette v2) ; le mois se choisit (`vue=mois`).
-    vue: p.get("view") === "mois" ? "mois" : p.get("view") === "annee" ? "annee" : "semaine",
+    vue: p.get("view") === "month" ? "month" : p.get("view") === "year" ? "year" : "week",
     date,
     filtres: {
       // Une personne choisie remplace « Ce qui me concerne » : un seul filtre, deux portes.
-      scope: p.get("scope") === "moi" && !person ? "moi" : "tout",
+      scope: p.get("scope") === "mine" && !person ? "mine" : "all",
       // null = omit from the API call; AgendaPersonnel defaults to events_tasks (or the remembered preference).
       show: show && POSTERS.includes(show) ? show : null,
       personne: person,

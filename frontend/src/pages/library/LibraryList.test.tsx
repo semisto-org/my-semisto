@@ -150,7 +150,7 @@ describe("Bibliothèque, petites règles", () => {
 
   it("résume et trie", () => {
     expect(summary([])).toBe("Ce dossier est vide.");
-    expect(sortBy(ITEMS, "recents").map((i) => i.id)).toEqual([41, 40, 31, 30]);
-    expect(sortBy(ITEMS, "nom").map((i) => i.title)).toEqual(["Affiche.jpg", "Archives", "Budget.pdf", "PV"]);
+    expect(sortBy(ITEMS, "recent").map((i) => i.id)).toEqual([41, 40, 31, 30]);
+    expect(sortBy(ITEMS, "name").map((i) => i.title)).toEqual(["Affiche.jpg", "Archives", "Budget.pdf", "PV"]);
   });
 });

@@ -9,7 +9,8 @@
 # Les montants sont en cents. Les libellés sont ceux de la v1 (i18n), sauf ceux
 # qui portaient un tiret cadratin : l'écran v2 écrit les siens.
 class AdministratifTvaResource
-  ONGLETS = %w[depenses recettes shop].freeze
+  ONGLETS = %w[expenses revenues shop].freeze
+  LABEL_KEYS = { "expenses" => "depenses", "revenues" => "recettes", "shop" => "shop" }.freeze
   # Ce que l'écran v1 liste au plus sous chaque contrôle de complétude.
   APERCU_CONTROLE = 20
 
@@ -196,16 +197,16 @@ class AdministratifTvaResource
   end
 
   def pieces_json
-    listes = { "depenses" => @vat.pieces_expenses, "recettes" => @vat.pieces_revenues, "shop" => @vat.pieces_shop }
+    listes = { "expenses" => @vat.pieces_expenses, "revenues" => @vat.pieces_revenues, "shop" => @vat.pieces_shop }
     lignes = listes.fetch(@onglet)
     lignes = lignes.select { |p| @vat.piece_issue?(p) } if @a_corriger
     {
       onglet: @onglet, a_corriger: @a_corriger, colonnes: @colonnes,
       onglets: listes.map do |cle, liste|
-        { cle: cle, libelle: tr("administratio.tva.pieces.onglets.#{cle}"), nombre: liste.size, a_corriger: liste.count { |p| @vat.piece_issue?(p) } }
+        { cle: cle, libelle: tr("administratio.tva.pieces.onglets.#{LABEL_KEYS.fetch(cle)}"), nombre: liste.size, a_corriger: liste.count { |p| @vat.piece_issue?(p) } }
       end,
       lignes: lignes.map { |p| piece(p) },
-      vide: (@a_corriger ? tr("administratio.tva.pieces.vide_a_corriger") : tr("administratio.tva.pieces.vide.#{@onglet}") if lignes.empty?)
+      vide: (@a_corriger ? tr("administratio.tva.pieces.vide_a_corriger") : tr("administratio.tva.pieces.vide.#{LABEL_KEYS.fetch(@onglet)}") if lignes.empty?)
     }
   end
 

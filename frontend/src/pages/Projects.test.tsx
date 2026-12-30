@@ -25,7 +25,7 @@ const project = (id: number, name: string, extra: Partial<Project> = {}): Projec
 });
 
 const MINE: MyProjects = {
-  vue: "miens",
+  vue: "mine",
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
   types: [{ key: "circle", label: "Standard" }, { key: "design", label: "Design" }],
   dossiers: [],
@@ -40,7 +40,7 @@ const MINE: MyProjects = {
 
 const ALL: MyProjects = {
   ...MINE,
-  vue: "tous",
+  vue: "all",
   projets: [...MINE.projets, project(5, "Pépinière-école", { member: false, read_only: true })],
 };
 
@@ -75,7 +75,7 @@ function stub(answers: { me?: typeof ME; mine?: MyProjects | null; all?: MyProje
         for (const list of [mine?.projets ?? [], all.projets]) for (const p of list) if (p.id === id) p.starred = init.method === "PATCH";
         return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
       }
-      const data = url.includes("view=tous") ? all : mine;
+      const data = url.includes("view=all") ? all : mine;
       if (!data) return Promise.resolve(new Response("{}", { status: 500 }));
       return Promise.resolve(new Response(JSON.stringify({ my_projects: data }), { status: 200 }));
     }),
@@ -102,7 +102,7 @@ describe("Projets", () => {
     const calls = stub();
     renderPage("/projects");
     const pinned = await screen.findByRole("region", { name: "Épinglés" });
-    expect(calls.some((a) => a.url.endsWith("/my/projects?view=miens"))).toBe(true);
+    expect(calls.some((a) => a.url.endsWith("/my/projects?view=mine"))).toBe(true);
     expect(within(pinned).getByRole("link", { name: "Verger des Sources" })).toHaveAttribute("href", "/projects/1");
     expect(within(pinned).getByText("Academy")).toBeInTheDocument();
     const other = screen.getByRole("region", { name: "Les autres" });
@@ -147,9 +147,9 @@ describe("Projets", () => {
 
   it("tous les projets : la vue part dans la requête, lecture seule marquée, pas d'épingle hors de mes projets", async () => {
     const calls = stub();
-    renderPage("/projects?view=tous");
+    renderPage("/projects?view=all");
     const card = (await screen.findByRole("link", { name: "Pépinière-école" })).closest("li")!;
-    expect(calls.some((a) => a.url.endsWith("/my/projects?view=tous"))).toBe(true);
+    expect(calls.some((a) => a.url.endsWith("/my/projects?view=all"))).toBe(true);
     expect(within(card).getByText("Lecture seule")).toBeInTheDocument();
     const mine = screen.getByRole("link", { name: "Forêt comestible d'Erpent" }).closest("li")!;
     expect(within(mine).getByText("Membre")).toBeInTheDocument();
@@ -298,7 +298,7 @@ describe("Projets", () => {
 
   it("pas de « Ranger dans… » sur un projet archivé, en lecture seule, ou sans dossier dans son hub", async () => {
     stub({ dossiers: [FOLDERS[1]!] });
-    renderPage("/projects?view=tous");
+    renderPage("/projects?view=all");
     await screen.findByRole("link", { name: "Pépinière-école" });
     expect(screen.queryByRole("button", { name: /Ranger Pépinière-école/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Ranger Ancien chantier/ })).toBeNull();
@@ -416,7 +416,7 @@ describe("Projets", () => {
   it("l'annuaire : mes projets restent en tête dans leur groupe", async () => {
     const all: MyProjects = {
       ...WITH_HOME,
-      vue: "tous",
+      vue: "all",
       dossiers: [{ id: 11, hub_id: 1, name: "Vergers", icon: null }],
       projets: [
         project(1, "Zone humide", { folder_id: 11 }),
@@ -425,7 +425,7 @@ describe("Projets", () => {
       ],
     };
     stub({ all });
-    renderPage("/projects?view=tous");
+    renderPage("/projects?view=all");
     const group = await screen.findByRole("region", { name: /Vergers/ });
     const links = within(group).getAllByRole("link").map((a) => a.textContent);
     expect(links.indexOf("Zone humide")).toBeLessThan(links.indexOf("Allée des noyers"));
@@ -435,7 +435,7 @@ describe("Projets", () => {
   it("l'annuaire : « Tous les projets » range par dossier (alphabétique fr) puis par type, avec le compte, sans bandeaux", async () => {
     const all: MyProjects = {
       ...WITH_HOME,
-      vue: "tous",
+      vue: "all",
       dossiers: [
         { id: 11, hub_id: 1, name: "Vergers", icon: "🍎" },
         { id: 13, hub_id: 1, name: "Dossier vide", icon: null },
@@ -451,7 +451,7 @@ describe("Projets", () => {
       ],
     };
     stub({ all });
-    renderPage("/projects?view=tous");
+    renderPage("/projects?view=all");
     await screen.findByRole("link", { name: "Pépinière-école" });
     const groups = screen.getAllByTestId("annuaire-groupe");
     // Europe before Vergers (alpha fr), regardless of API order; empty folder omitted.

@@ -84,7 +84,7 @@ function stub(state: { reglages?: ProjectSettings; refus?: [unknown, number]; ec
         return json({ tool: { id: toolId } });
       }
       if (method === "POST" && url.endsWith("/projects/7/trash")) return Promise.resolve(new Response(null, { status: 204 }));
-      if (url.includes("/my/projects?view=")) return json({ my_projects: { vue: "miens", hubs: [], projets: [] } });
+      if (url.includes("/my/projects?view=")) return json({ my_projects: { vue: "mine", hubs: [], projets: [] } });
       return json({}, 404);
     }),
   );
