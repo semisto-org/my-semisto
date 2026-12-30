@@ -20,7 +20,7 @@ class OrganisationLogo::Finder
 
   def self.picture?(type) = type.start_with?("image/") || type.in?(%w[application/octet-stream binary/octet-stream])
 
-  def initialize(fetcher: LinkPreview.fetcher)
+  def initialize(fetcher: OrganisationLogo.fetcher)
     @fetcher = fetcher
   end
 

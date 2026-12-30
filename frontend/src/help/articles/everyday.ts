@@ -12,8 +12,10 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
       {
         title: "Ce que tu y trouves",
         points: [
-          "La semaine du collectif : les réunions, les activités et les événements des prochains jours.",
-          "« Ce qui t'attend » : tes tâches du jour, les mentions et les rappels qui te concernent.",
+          "Ta prochaine réunion du jour, avec le bouton pour la rejoindre dès une heure avant.",
+          "« À faire aujourd'hui » : cinq tâches au plus (en retard, du jour, puis celles que tu suis), à cocher sur place.",
+          "« On t'attend » : ce que quelqu'un t'a demandé et que tu n'as pas encore ouvert.",
+          "« La semaine chez Semisto » : les événements du collectif, du lundi au dimanche.",
           "Les nouvelles du mois et les personnes à contacter dans le hub.",
         ],
       },
@@ -27,9 +29,10 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
     ],
     tour: [
       step(PAGE_TITLE, "Bonjour", "L'accueil s'ouvre sur toi. Il change selon le moment de la journée et ton rôle dans le hub."),
-      step(['[data-testid="accueil-calendrier-semaine"]'], "La semaine chez Semisto", "Les événements des jours qui viennent. Clique sur l'un d'eux pour ouvrir sa page."),
-      step(['main section[aria-label="Ce qui t\'attend"]'], "Ce qui t'attend", "Tes tâches, tes mentions et tes rappels, rassemblés pour ne rien laisser passer."),
-      step(['main section[aria-label="Maintenant"]'], "En ce moment", "Ce qui est en cours : une réunion qui a démarré, une activité du jour."),
+      step(['[data-testid="home-next-meeting"]'], "Ta prochaine réunion", "La réunion du jour qui vient, ou celle qui a commencé : rejoins la visio ou ouvre l'ordre du jour."),
+      step(['[data-testid="home-today-tasks"]'], "À faire aujourd'hui", "Coche une tâche sans quitter la page. Un deuxième clic la rouvre."),
+      step(['[data-testid="home-waiting"]'], "On t'attend", "Une mention, une tâche confiée, un email à relire : ouvre la ligne et elle disparaît d'ici."),
+      step(['[data-testid="home-week"]'], "La semaine chez Semisto", "Les événements du collectif. Clique sur l'un d'eux pour l'ouvrir."),
       step(['[data-testid="accueil-hub-admins-1"]', '[data-testid^="accueil-hub-admins"]'], "À qui t'adresser", "Les admins du hub, à contacter pour un accès, un réglage ou une question."),
     ],
   },

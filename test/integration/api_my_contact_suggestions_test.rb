@@ -134,7 +134,51 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
     assert_empty rows("new_contact")
   end
 
-  test "a personal mailbox is never read, and an email stays with the Mail space" do
+  test "one's own mailbox is read when its owner asks, and what it says is theirs alone" do
+    helene = person("Hélène", "Marchal", "helene@exemple.test")
+    write "refresh", own_mailbox: true
+    assert_equal "no_own_mailbox", json.dig("error", "code") || json["code"] || json["error"]
+
+    mine = create_mailbox("moi@exemple.org", owner: @me)
+    arrive("helene@exemple.test", "Hélène Marchal", SIGNED, mailbox: mine)
+    arrive("paul@exemple.test", "Paul Petit", "Bonjour", mailbox: mine, answered: true)
+    write "refresh", own_mailbox: true
+    list = json["contact_suggestions"]
+    assert_equal "moi@exemple.org", list["own_mailbox"]
+    own = list["rows"].select { _1["own"] }
+    assert_equal %w[new_contact organisation phone place], own.map { _1["kind"] }.sort
+    assert_equal own.size, rows.count { _1["own"] }, "looking again in the shared ones leaves them"
+    ContactCompletionJob.perform_now
+    assert_equal own.size, ContactSuggestion.where(mailbox: mine).count
+
+    # A colleague with the same lenses sees and decides nothing of it.
+    other = users(:two)
+    %w[contacto mail].each { |i| InterfaceGrant.find_or_create_by!(user: other, hub: @hub, interface: i) { |g| g.granted_by = @me } }
+    sign_in_as other
+    post switch_hub_path(@hub)
+    get "/api/v1/my/contacts/suggestions"
+    assert_empty json["contact_suggestions"]["rows"].select { _1["own"] }
+    assert_nil json["contact_suggestions"]["own_mailbox"]
+    write "accept", items: own.map { { id: _1["id"] } }
+    assert_equal 0, json["accepted"]
+
+    sign_in_as @me
+    post switch_hub_path(@hub)
+    write "accept", items: own.map { { id: _1["id"] } }
+    assert_equal 4, json["accepted"]
+    assert_equal "Namur", helene.reload.city
+    assert_difference("ContactSuggestion.count", -4) { mine.destroy! }
+  end
+
+  test "what the shared mailboxes already say is not proposed twice" do
+    helene = person("Hélène", "Marchal", "helene@exemple.test")
+    arrive("helene@exemple.test", "Hélène Marchal", SIGNED)
+    arrive("helene@exemple.test", "Hélène Marchal", SIGNED, mailbox: create_mailbox("moi@exemple.org", owner: @me))
+    write "refresh", own_mailbox: true
+    assert_equal [ false ], json["contact_suggestions"]["rows"].select { _1.dig("contact", "id") == helene.id }.map { _1["own"] }.uniq
+  end
+
+  test "a personal mailbox is never read by itself, and an email stays with the Mail space" do
     helene = person("Hélène", "Marchal", "helene@exemple.test")
     arrive("helene@exemple.test", "Hélène Marchal", SIGNED, mailbox: create_mailbox("moi@exemple.org", owner: @me))
     assert_empty rows("phone", contact: helene)

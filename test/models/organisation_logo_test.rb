@@ -23,6 +23,14 @@ class OrganisationLogoTest < ActiveSupport::TestCase
 
   teardown { LinkPreview.fetcher = @before }
 
+  test "without a fetcher set, as in production, the search uses the real one" do
+    LinkPreview.fetcher = nil
+    assert_kind_of LinkPreview::Fetcher, OrganisationLogo.fetcher
+    # A private address: refused before anything leaves the machine.
+    assert_nil OrganisationLogo::Finder.new.call("http://127.0.0.1")
+    assert_raises(OrganisationLogo::Unreadable) { OrganisationLogo.choose_from_url!(organisation!, "http://127.0.0.1/logo.png") }
+  end
+
   # A drawing of `width` × `height` in the middle of see-through margins.
   def png(width, height, colour: [ 40, 120, 60 ], margin: 0)
     Vips::Image.black(width, height, bands: 4).new_from_image([ *colour, 255 ])

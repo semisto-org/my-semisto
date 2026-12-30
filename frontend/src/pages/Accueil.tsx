@@ -1,25 +1,24 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError } from "../api/client";
-import { useHome, type Home, type HomeEvent, type HomeHubAdmins, type HomeNewcomer, type HomeTask } from "../api/home";
+import { useHome, type Home, type HomeHubAdmins, type HomeNewcomer } from "../api/home";
 import { estSessionMembreSeule, useMe } from "../api/me";
 import { useOuvrirDirect } from "../api/messagerie";
 import { useMesProjets } from "../api/myProjects";
 import { useNow } from "../app/MyBar";
-import { clock, eventEnd, isOngoing, startsSoon } from "../app/myBar/time";
-import { echeance, ecartEnJours, heure, ilYa, jourCourt, jourDe, jourEcheance } from "../lib/dates";
-import { ouvrirMention, ouvrirRecording } from "../lib/v1";
+import { dateLongue, ilYa, jourEcheance } from "../lib/dates";
 import { Avatar } from "../ui/Avatar";
 import { classesBouton, FOCUS } from "../ui/Button";
-import { Card, HighlightCard, StatTile } from "../ui/Card";
-import { Chip } from "../ui/Chip";
-import { Icon } from "../ui/Icon";
-import { Breadcrumb, TextLink } from "../ui/Navigation";
+import { Card } from "../ui/Card";
+import { TextLink } from "../ui/Navigation";
 import { Skeleton } from "../ui/Retours";
-import { useEcranLarge } from "../lib/ecranLarge";
-import { BlocsCoordination } from "./accueil/BlocsCoordination";
+import { AdministratifATraiter, SessionsAVenir, useAdministratifATraiter } from "./accueil/BlocsCoordination";
 import { BlocsRole } from "./accueil/BlocsRole";
-import { CalendrierDeLaSemaine } from "./accueil/CalendrierDeLaSemaine";
+import { NextMeeting, nextMeeting } from "./accueil/NextMeeting";
+import { HubPill } from "./accueil/parts";
+import { TodayTasks } from "./accueil/TodayTasks";
+import { WaitingOnYou } from "./accueil/WaitingOnYou";
+import { WeekStrip } from "./accueil/WeekStrip";
 import { InvitationAnnuaire } from "./membre/InvitationAnnuaire";
 import { MissionsFooter, NotebooksCard, SemosCard } from "./membre/espaceCards";
 import { lienMessagerie } from "./messagerie/Fil";
@@ -33,19 +32,9 @@ import { PersonnesActives } from "./projet/BandeauxAccueil";
 // Multi-hubs : pas de hub courant. Tout est fusionné ; quand la personne a
 // plusieurs hubs, chaque ligne porte le nom du sien.
 
-// The eyebrow of the mockup: green, 900, uppercase. Vert-action on a white card,
-// vert-action-fort on the canvas, where #3d7d42 falls under 4.5:1 (DESIGN.md, Do).
-const surtitre = "m-0 mb-2.5 text-secondaire font-black uppercase tracking-widest";
-const surtitreCarte = `${surtitre} text-vert-action`;
-const surtitreCanevas = `${surtitre} text-vert-action-fort`;
 const titreSection = "m-0 mb-4 text-h2 font-black leading-tight text-encre";
-const ligneNue = `flex min-h-11 items-center gap-3.5 py-3 text-encre no-underline ${FOCUS}`;
-const ligneBase = `${ligneNue} border-t border-encre/10 first:border-t-0`;
-const ligne = `${ligneBase} hover:bg-canevas`;
 const discret = "m-0 text-courant text-texte-discret";
 const lienFort = "mt-2.5 inline-flex min-h-11 items-center text-corps";
-// « Rejoindre » a video call: the vert-action gesture (DESIGN.md, « Secondary »), 44 px on a phone.
-const rejoindre = `${classesBouton("create")} max-md:h-11 no-underline`;
 
 // La fête d'arrivée passe avant le chargement : elle ne dépend d'aucune donnée.
 export function Accueil() {
@@ -68,7 +57,7 @@ function AccueilCorps() {
   // Portal has no team projects API: skip the query.
   const mesProjets = useMesProjets("miens", { enabled: !portail });
   const now = useNow();
-  const ecranLarge = useEcranLarge();
+  const toProcess = useAdministratifATraiter();
 
   useEffect(() => {
     if (home.data?.vers_designs) window.location.replace("/my/designs");
@@ -91,25 +80,20 @@ function AccueilCorps() {
   const prenom = me.data ? me.data.first_name || me.data.name : null;
   const nomDuHub = hubNamer(h);
   const personnesActives = portail ? [] : (mesProjets.data?.accueil.actifs ?? []);
-  // Numbered eyebrows: only the phone week list still carries one (« 1 · Ta semaine »).
-  // Agir stays on the page without a heading; « La vie du hub » keeps its h2 but no
-  // numbered surtitre; Mes Semos / Carnets are sibling cards without a numbered
-  // wrapper; the week grid's eyebrow has no index. From md up, the week is the
-  // hourly grid of the whole collective, always shown; on a phone, the list of my week.
-  // The hub week grid reads /agenda, a team API: not for a portal session.
-  const grille = ecranLarge && !portail;
-  const ongoing = (h.semaine ?? []).find((e) => isOngoing(e, now)) ?? null;
+  const meeting = nextMeeting(h.semaine, h.date, now);
+  const waiting = h.agir?.waiting ?? [];
+  const hasSide = waiting.length > 0 || toProcess.lignes.length > 0;
   const admins = h.hub?.admins ?? null;
 
   return (
-    <div className="flex max-w-page flex-col gap-10 pb-10">
+    <div className="flex max-w-page flex-col gap-4 pb-10 md:gap-6">
       <header>
-        <Breadcrumb items={[{ libelle: "Accueil" }]} />
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
-            <h1 id={TITRE_ACCUEIL} tabIndex={-1} className="m-0 text-h1-mobile font-black leading-tight tracking-tight text-encre focus:outline-none md:text-h1">
+            <h1 id={TITRE_ACCUEIL} tabIndex={-1} className="m-0 text-[28px] font-black leading-tight tracking-tight text-encre focus:outline-none md:text-h1">
               {prenom ? `Bonjour ${prenom}` : "Bonjour"}
             </h1>
+            <p className="m-0 mt-1 text-corps text-texte-discret first-letter:uppercase md:text-base">{dateLongue(h.date)}</p>
           </div>
           {/* Quiet hub pulse: top-right of Accueil, beside the greeting. */}
           <PersonnesActives actifs={personnesActives} nomDuHub={nomDuHub} />
@@ -118,27 +102,28 @@ function AccueilCorps() {
 
       <InvitationAnnuaire ouverte={h.invitation_annuaire === true} />
 
-      {grille && (
-        <CalendrierDeLaSemaine
-          aujourdhui={h.date}
-          surtitre={
-            <Surtitre id="t-semaine" onCard>
-              Cette semaine chez Semisto
-            </Surtitre>
-          }
-        />
+      {/* The day (tasks, requests, the collective's week) is team work: the portal has none. */}
+      {!portail && (
+        <>
+          <div className={`grid grid-cols-1 items-start gap-4 md:gap-5 ${hasSide ? "lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]" : ""}`}>
+            <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+              {meeting && <NextMeeting event={meeting} now={now} hub={nomDuHub(meeting.hub_id)} />}
+              <TodayTasks home={h} hubName={nomDuHub} />
+            </div>
+            {hasSide && (
+              <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+                <WaitingOnYou waiting={waiting} others={h.agir?.waiting_others ?? 0} hubName={nomDuHub} />
+                {toProcess.lignes.length > 0 && <AdministratifATraiter {...toProcess} />}
+              </div>
+            )}
+          </div>
+          <WeekStrip today={h.date} />
+        </>
       )}
-
-      {ongoing && <NowCard event={ongoing} />}
-
-      {/* « Agir » (tasks, mentions, messages) is team work: the portal has none. */}
-      {!portail && <Agir home={h} nomDuHub={nomDuHub} />}
 
       <BlocsRole />
 
-      <BlocsCoordination />
-
-      {!grille && h.semaine && <Semaine home={h} nomDuHub={nomDuHub} rang={1} now={now} />}
+      <SessionsAVenir />
 
       {h.hub && <VieDuHub home={h} nomDuHub={nomDuHub} />}
       {(h.toi || me.data?.espace_membre === true) && (
@@ -167,249 +152,7 @@ function hubNamer(h: Home) {
 
 type NomDuHub = ReturnType<typeof hubNamer>;
 
-function HubPill({ nom }: { nom: string | null }) {
-  if (!nom) return null;
-  return (
-    <>
-      {" "}
-      <Chip className="ml-1 py-0">{nom}</Chip>
-    </>
-  );
-}
-
-function Surtitre({ rang, onCard, id, children }: { rang?: number; onCard: boolean; id?: string; children: ReactNode }) {
-  return (
-    <p id={id} className={onCard ? surtitreCarte : surtitreCanevas}>
-      {/* The number is visual pacing only: screen readers navigate by headings. */}
-      {rang != null && <span aria-hidden="true">{rang} · </span>}
-      {children}
-    </p>
-  );
-}
-
-// A section that is itself a white card (its eyebrow keeps the lighter green).
-function CardSection({ id, rang, eyebrow, titre, children }: { id: string; rang: number; eyebrow: string; titre: string; children: ReactNode }) {
-  return (
-    <Card aria-labelledby={id}>
-      <Surtitre rang={rang} onCard>
-        {eyebrow}
-      </Surtitre>
-      <h2 id={id} className={titreSection}>
-        {titre}
-      </h2>
-      {children}
-    </Card>
-  );
-}
-
-// A key figure: the pastel `StatTile` as a link.
-function Tuile({ to, href, nombre, libelle, detail, rang }: { to?: string; href?: string; nombre: number; libelle: string; detail?: string | null; rang: 1 | 2 | 3 }) {
-  const tuile = (
-    <StatTile
-      rang={rang}
-      valeur={nombre}
-      legende={
-        <>
-          <span className="block font-bold text-encre">{libelle}</span>
-          {detail && <span className="block">{detail}</span>}
-        </>
-      }
-    />
-  );
-  const props = { "aria-label": [nombre, libelle, detail].filter(Boolean).join(" "), className: `block min-w-0 rounded-carte no-underline hover:shadow-carte-douce ${FOCUS}` };
-  return to ? (
-    <Link to={to} {...props}>
-      {tuile}
-    </Link>
-  ) : (
-    <a href={href} {...props}>
-      {tuile}
-    </a>
-  );
-}
-
 const pluriel = (n: number, un: string, plusieurs: string) => (n > 1 ? plusieurs : un);
-
-// ── Maintenant (téléphone) ──────────────────────────────────────────────────
-// The Mobile mockup opens on the event under way, with « Rejoindre ». On a
-// desktop, My Bar already carries it.
-function NowCard({ event }: { event: HomeEvent }) {
-  return (
-    <section aria-label="Maintenant" className="md:hidden">
-      <HighlightCard surtitre={`Maintenant · jusqu'à ${clock(eventEnd(event).toISOString())}`} valeur={<span className="text-h2">{event.title}</span>}>
-        {event.video_url && (
-          <a href={event.video_url} target="_blank" rel="noreferrer noopener" aria-label={`Rejoindre la visio « ${event.title} »`} className={`${rejoindre} mt-3`}>
-            <Icon name="visio" size={16} />
-            Rejoindre
-          </a>
-        )}
-      </HighlightCard>
-    </section>
-  );
-}
-
-// ── Agir ────────────────────────────────────────────────────────────────────
-// No visible heading: the tiles and the task list name themselves. The region
-// keeps the name screen readers used to reach through the old h2.
-function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
-  const a = home.agir;
-  if (!a) {
-    return (
-      <section aria-label="Ce qui t'attend">
-        <Card>
-          <p className="m-0 text-texte-discret">Rien d'urgent. Profite de ta journée.</p>
-        </Card>
-      </section>
-    );
-  }
-
-  const premiereMention = a.mentions[0];
-  let tuileMentions: ReactNode = null;
-  if (a.mentions_non_lues > 0) {
-    const detailMention = premiereMention?.title ? `dans ${premiereMention.title}` : null;
-    if (a.mentions_non_lues === 1 && premiereMention) {
-      tuileMentions = <Tuile href={ouvrirMention(premiereMention.id)} rang={3} nombre={1} libelle="mention" detail={detailMention} />;
-    } else {
-      tuileMentions = <Tuile to="/notifications" rang={3} nombre={a.mentions_non_lues} libelle="mentions" detail={detailMention} />;
-    }
-  }
-  const stats =
-    a.messages_non_lus > 0 || a.taches_pour_aujourdhui > 0 || a.mentions_non_lues > 0 ? (
-      <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-2.5 sm:gap-5">
-        {a.messages_non_lus > 0 && (
-          <Tuile
-            to="/messaging"
-            rang={1}
-            nombre={a.messages_non_lus}
-            libelle={pluriel(a.messages_non_lus, "message non lu", "messages non lus")}
-            detail={a.messages_directs > 0 ? `dont ${a.messages_directs} ${pluriel(a.messages_directs, "message direct", "messages directs")}` : null}
-          />
-        )}
-        {a.taches_pour_aujourdhui > 0 && (
-          <Tuile
-            to="/my/tasks"
-            rang={2}
-            nombre={a.taches_pour_aujourdhui}
-            libelle={pluriel(a.taches_pour_aujourdhui, "tâche pour aujourd'hui", "tâches pour aujourd'hui")}
-            detail={a.taches_en_retard > 0 ? `${a.taches_en_retard} en retard` : null}
-          />
-        )}
-        {tuileMentions}
-      </div>
-    ) : null;
-  return (
-    <section aria-label="Ce qui t'attend">
-      {stats}
-
-      <Card className="py-2">
-        {a.taches_du_jour.length === 0 && a.mentions.length === 0 && <p className="m-0 py-3 text-texte-discret">Rien d'urgent.</p>}
-        {a.taches_du_jour.map((t) => (
-          <LigneTache key={t.id} tache={t} aujourdhui={home.date} hub={nomDuHub(t.hub_id)} />
-        ))}
-        {a.mentions.map((m) => {
-          const contenu = (
-            <>
-              <Avatar name={m.actor ?? "?"} />
-              <div className="min-w-0 flex-1">
-                <p className="m-0 font-bold">
-                  {m.actor ?? "Quelqu'un"} t'a mentionné·e
-                  <HubPill nom={nomDuHub(m.hub_id)} />
-                </p>
-                {m.title && <p className={`${discret} truncate`}>{m.title}</p>}
-              </div>
-              <span className={discret}>{ilYa(m.created_at)}</span>
-            </>
-          );
-          return m.recording_id || m.mail_conversation_id || m.mail_review_id ? (
-            <a key={`m${m.id}`} href={ouvrirMention(m.id)} className={ligne}>
-              {contenu}
-            </a>
-          ) : (
-            <div key={`m${m.id}`} className={ligneBase}>
-              {contenu}
-            </div>
-          );
-        })}
-        <p className={`${discret} flex flex-wrap items-center gap-x-1 border-t border-encre/10`}>
-          {a.autres_taches > 0 ? `Et ${a.autres_taches} ${pluriel(a.autres_taches, "autre tâche ouverte", "autres tâches ouvertes")} · ` : ""}
-          <TextLink to="/my/tasks" className="inline-flex min-h-11 items-center">
-            Mes tâches
-          </TextLink>
-        </p>
-      </Card>
-    </section>
-  );
-}
-
-function LigneTache({ tache, aujourdhui, hub }: { tache: HomeTask; aujourdhui: string; hub: string | null }) {
-  const enRetard = tache.due_on !== null && ecartEnJours(tache.due_on, aujourdhui) < 0;
-  const etiquette = tache.due_on ? echeance(tache.due_on, aujourdhui) : "À suivre";
-  return (
-    <a href={ouvrirRecording(tache.id)} className={ligne}>
-      <span aria-hidden="true" className="h-5 w-5 flex-none rounded-md border-2 border-filet-champ" />
-      <div className="min-w-0 flex-1">
-        <p className="m-0 font-bold">
-          {tache.title}
-          <HubPill nom={hub} />
-        </p>
-        {tache.project && <p className={`${discret} truncate`}>{tache.project}</p>}
-      </div>
-      <Chip tone={enRetard ? "danger" : "success"} className="flex-none">
-        {enRetard && <span className="sr-only">En retard : </span>}
-        {etiquette}
-      </Chip>
-    </a>
-  );
-}
-
-// ── 2. Ta semaine ───────────────────────────────────────────────────────────
-// « Visio · 45 min » for a video call, else the place (or the project), then
-// « tu es inscrit·e » when registered through the event's form.
-function eventDetail(e: HomeEvent): string | null {
-  const ou = e.video_url ? ["Visio", e.duration_minutes ? `${e.duration_minutes} min` : null].filter(Boolean).join(" · ") : e.location || e.project;
-  return [ou, e.registered ? "tu es inscrit·e" : null].filter(Boolean).join(" · ") || null;
-}
-
-function Semaine({ home, nomDuHub, rang, now }: { home: Home; nomDuHub: NomDuHub; rang: number; now: Date }) {
-  return (
-    <CardSection id="t-semaine" rang={rang} eyebrow="Ta semaine" titre="Agenda">
-      <ul className="m-0 list-none p-0">
-        {(home.semaine ?? []).map((e) => {
-          const detail = eventDetail(e);
-          // « Rejoindre » from an hour before the start until the end, today only (the My Bar's rule).
-          const joinable = e.video_url && !e.cancelled && !e.all_day && jourDe(e.starts_at) === home.date && startsSoon(e, now);
-          return (
-            <li key={e.id} className="flex items-center gap-3 border-t border-encre/10 first:border-t-0">
-              <a href={ouvrirRecording(e.id)} className={`${ligneNue} min-w-0 flex-1 hover:bg-canevas`}>
-                <span className="w-16 flex-none text-courant font-black text-encre-douce">
-                  {jourCourt(e.starts_at, home.date)}
-                  <br />
-                  {e.all_day ? "Journée" : heure(e.starts_at)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={`block text-h3-carte font-bold ${e.cancelled ? "text-texte-discret line-through" : ""}`}>
-                    {e.cancelled ? `Annulé : ${e.title}` : e.title}
-                    <HubPill nom={nomDuHub(e.hub_id)} />
-                  </span>
-                  {detail && <span className={`${discret} block truncate`}>{detail}</span>}
-                </span>
-              </a>
-              {joinable && (
-                <a href={e.video_url!} target="_blank" rel="noreferrer noopener" aria-label={`Rejoindre la visio « ${e.title} »`} className={`${rejoindre} flex-none`}>
-                  <Icon name="visio" size={14} />
-                  Rejoindre
-                </a>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <TextLink to="/agenda" className={lienFort}>
-        Tout l'agenda
-      </TextLink>
-    </CardSection>
-  );
-}
 
 // ── 4. La vie du hub ────────────────────────────────────────────────────────
 function VieDuHub({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
@@ -429,7 +172,7 @@ function VieDuHub({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
           <Card as="article" aria-labelledby="t-hub-nouvelle">
             <h3 id="t-hub-nouvelle" className="m-0 text-2xl font-black leading-tight tracking-tight text-encre-douce">
               {news.titre}
-              <HubPill nom={nomDuHub(news.hub_id)} />
+              <HubPill name={nomDuHub(news.hub_id)} />
             </h3>
             <p className={`${discret} mt-2`}>
               {news.auteur ? `Par ${news.auteur} · ` : ""}
