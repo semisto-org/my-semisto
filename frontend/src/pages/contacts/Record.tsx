@@ -25,7 +25,7 @@ import { ContactBookedAccess, ArianeContacts, useContactLens } from "./Shared";
 // l'Accès (C4, admins du hub : `Access.tsx`). En tête :
 // Modifier, Fusionner (v2, la fiche présélectionnée) et Supprimer (confirmé dans la page).
 
-type Tab = "relation" | "fiche" | "academy" | "commentaires" | "activite" | "acces";
+type Tab = "relationship" | "details" | "academy" | "comments" | "activity" | "access";
 
 const sectionTitleClass = "m-0 text-sm font-semibold uppercase tracking-wide text-texte-discret";
 const textLinkClass = `inline-flex min-h-11 items-center text-prune underline underline-offset-2 ${focus}`;
@@ -83,21 +83,21 @@ function Content({ d, titre: title }: { d: CrmContactRecord; titre: React.RefObj
   const { hash } = useLocation();
   const relation = useRelationship(c.id);
   const tabs: { cle: Tab; libelle: string }[] = [
-    { cle: "relation", libelle: "Relation" },
-    { cle: "fiche", libelle: "Fiche" },
+    { cle: "relationship", libelle: "Relation" },
+    { cle: "details", libelle: "Fiche" },
     ...(d.academy ? [{ cle: "academy" as const, libelle: "Academy" }] : []),
     ...(d.commentable
       ? [
-          { cle: "commentaires" as const, libelle: "Commentaires" },
-          { cle: "activite" as const, libelle: "Activité" },
+          { cle: "comments" as const, libelle: "Commentaires" },
+          { cle: "activity" as const, libelle: "Activité" },
         ]
       : []),
-    ...(d.onglet_acces ? [{ cle: "acces" as const, libelle: "Accès" }] : []),
+    ...(d.onglet_acces ? [{ cle: "access" as const, libelle: "Accès" }] : []),
   ];
   // Un lien vers un commentaire (`#comment-<id>`) ouvre l'onglet qui les montre,
-  // même sans `?tab=commentaires`.
-  const request = params.get("tab") ?? (linkToAComment(hash) ? "commentaires" : null);
-  const active: Tab = tabs.find((o) => o.cle === request)?.cle ?? "relation";
+  // même sans `?tab=comments`.
+  const request = params.get("tab") ?? (linkToAComment(hash) ? "comments" : null);
+  const active: Tab = tabs.find((o) => o.cle === request)?.cle ?? "relationship";
   const role = relation.data?.organisations[0];
 
   return (
@@ -138,7 +138,7 @@ function Content({ d, titre: title }: { d: CrmContactRecord; titre: React.RefObj
           {tabs.map((o) => (
             <li key={o.cle} className="flex-none">
               <Link
-                to={o.cle === "relation" ? "?" : `?tab=${o.cle}`}
+                to={o.cle === "relationship" ? "?" : `?tab=${o.cle}`}
                 replace
                 aria-current={o.cle === active ? "true" : undefined}
                 data-testid={`onglet-${o.cle}`}
@@ -153,13 +153,13 @@ function Content({ d, titre: title }: { d: CrmContactRecord; titre: React.RefObj
         </ul>
       </nav>
 
-      {active === "relation" && <RelationshipTab d={d} />}
-      {active === "fiche" && <Identity d={d} />}
+      {active === "relationship" && <RelationshipTab d={d} />}
+      {active === "details" && <Identity d={d} />}
       {active === "academy" && d.academy && <History h={d.academy} />}
-      {active === "commentaires" && <Comments d={d} />}
-      {active === "activite" &&
+      {active === "comments" && <Comments d={d} />}
+      {active === "activity" &&
         (d.activite.length > 0 ? <Activity activite={d.activite} /> : <p className="m-0 text-encre-douce">Aucune activité pour l'instant.</p>)}
-      {active === "acces" && d.onglet_acces && <Access id={c.id} />}
+      {active === "access" && d.onglet_acces && <Access id={c.id} />}
     </>
   );
 }

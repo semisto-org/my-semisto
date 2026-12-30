@@ -25,7 +25,7 @@ module Api
         render_error("invalid", :unprocessable_content, messages: [ e.message ])
       end
 
-      # GET /my/administration/peppol?view=a_traiter|traitees
+      # GET /my/administration/peppol?view=to_process|processed
       def show
         cadre = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande).cadre
         render json: { administratif_peppol: cadre.merge(vue.as_json) }

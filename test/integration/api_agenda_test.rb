@@ -299,7 +299,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     corps = lire(person_id: @autre.id, show: "events_tasks", scope: "moi")
     assert_equal [ "Chez Louis", "Louis organise" ], corps["evenements"].map { _1["title"] }.sort
     assert_equal [ "Tâche de Louis" ], corps["taches"].map { _1["title"] }
-    assert_equal "tout", corps["scope"]
+    assert_equal "all", corps["scope"]
     assert_equal @autre.id, corps["personne_id"]
   end
 

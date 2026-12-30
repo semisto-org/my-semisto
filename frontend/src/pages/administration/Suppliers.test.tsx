@@ -20,10 +20,10 @@ const LABELS: Record<string, string> = {
   membre: "Membre cotisant", semos: "Semos", vat_number: "N° de TVA", email: "E-mail", city: "Ville",
 };
 
-const ROLE = { fournisseur: { cle: "fournisseur", libelle: "Fournisseur" }, client: { cle: "client", libelle: "Client" }, les_deux: { cle: "les_deux", libelle: "Les deux" } };
+const ROLE = { supplier: { cle: "supplier", libelle: "Fournisseur" }, client: { cle: "client", libelle: "Client" }, both: { cle: "both", libelle: "Les deux" } };
 
 const row = (key: string, name: string, extra: Partial<SupplierRow> = {}): SupplierRow => ({
-  cle: key, contact_id: key.startsWith("c") ? Number(key.slice(1)) : null, name, role: ROLE.fournisseur, pieces: 2, depenses: 10_000, depenses_nb: 2,
+  cle: key, contact_id: key.startsWith("c") ? Number(key.slice(1)) : null, name, role: ROLE.supplier, pieces: 2, depenses: 10_000, depenses_nb: 2,
   recettes: 0, recettes_nb: 0, a_payer: 0, derniere: "2026-11-20", membre: null, semos: null, vat_number: null, email: null, city: null,
   page: key.startsWith("c") ? `/app/contacts/${key.slice(1)}` : null, ...extra,
 });
@@ -38,8 +38,8 @@ const LIST: SupplierList = {
   filtres: {
     q: null, roles: [], tri: null, sens: null, actifs: false,
     options: {
-      roles: [ROLE.fournisseur, ROLE.client, ROLE.les_deux],
-      tris: [{ cle: "depenses", libelle: "Dépenses HTVA" }, { cle: "recettes", libelle: "Recettes HTVA" }, { cle: "a_payer", libelle: "À payer" }, { cle: "derniere", libelle: "Dernière pièce" }],
+      roles: [ROLE.supplier, ROLE.client, ROLE.both],
+      tris: [{ cle: "expenses", libelle: "Dépenses HTVA" }, { cle: "revenues", libelle: "Recettes HTVA" }, { cle: "to_pay", libelle: "À payer" }, { cle: "latest", libelle: "Dernière pièce" }],
     },
   },
   colonnes: {
@@ -51,7 +51,7 @@ const LIST: SupplierList = {
     libelles: LABELS,
   },
   lignes: [
-    row("c3", "Pépinière Exemple", { role: ROLE.les_deux, recettes: 5_000, recettes_nb: 1, a_payer: 12_100, vat_number: "BE0123456749", membre: { etat: "en_ordre", jusquau: "2027-03-31" }, semos: -250 }),
+    row("c3", "Pépinière Exemple", { role: ROLE.both, recettes: 5_000, recettes_nb: 1, a_payer: 12_100, vat_number: "BE0123456749", membre: { etat: "en_ordre", jusquau: "2027-03-31" }, semos: -250 }),
     row("n:Papeterie Exemple", "Papeterie Exemple", { pieces: 1, depenses: 1_000, depenses_nb: 1 }),
   ],
   total: 2,
@@ -62,7 +62,7 @@ const LIST: SupplierList = {
 };
 
 const RECORD: SupplierRecord = {
-  contact_id: 3, nom: "Pépinière Exemple", role: ROLE.les_deux, premiere_piece: "2026-02-03", derniere_piece: "2026-11-20",
+  contact_id: 3, nom: "Pépinière Exemple", role: ROLE.both, premiere_piece: "2026-02-03", derniere_piece: "2026-11-20",
   chiffres: { depenses_ttc: 12_100, depenses_ht: 10_000, depenses_nb: 2, recettes_ttc: 5_000, recettes_ht: 4_132, recettes_nb: 1, a_payer: 12_100, a_payer_nb: 2, a_encaisser: 0, sans_justificatif: 1 },
   facturation: { vat_number: "BE0123456749", email: "compta@pepiniere.exemple.org", phone: "+32 4 000 00 00", adresse: "Rue des Saules 4, 4000 Liège, BE" },
   contact: {
@@ -91,12 +91,12 @@ const RECORD: SupplierRecord = {
     par_categorie: [{ libelle: "Plants", cents: 10_000, nb: 1 }, { libelle: "Sans catégorie", cents: 5_000, nb: 2 }],
   },
   mouvements: {
-    a_rapprocher: { total: 1, lignes: [{ id: 41, date: "2026-11-21", contrepartie: "PEPINIERE EXEMPLE SPRL", libelle: "Facture 12", compte: "Triodos", montant_cents: -12_100, url: "/app/administration/reconciliation?record=41&fiscal_year=tous" }] },
+    a_rapprocher: { total: 1, lignes: [{ id: 41, date: "2026-11-21", contrepartie: "PEPINIERE EXEMPLE SPRL", libelle: "Facture 12", compte: "Triodos", montant_cents: -12_100, url: "/app/administration/reconciliation?record=41&fiscal_year=all" }] },
     rapproches: { total: 0, lignes: [] },
   },
   annees: [2026, 2025],
-  liens: { page: "/app/contacts/3", depenses: "/app/administration/expenses?q=P%C3%A9pini%C3%A8re+Exemple&fiscal_year=tous", recettes: "/app/administration/revenues?q=P%C3%A9pini%C3%A8re+Exemple&fiscal_year=tous",
-    a_payer: "/app/administration/expenses?fiscal_year=tous&q=P%C3%A9pini%C3%A8re+Exemple&status=ready_for_payment", sans_justificatif: "/app/administration/expenses?fiscal_year=tous&receipt=manquant&q=P%C3%A9pini%C3%A8re+Exemple" },
+  liens: { page: "/app/contacts/3", depenses: "/app/administration/expenses?q=P%C3%A9pini%C3%A8re+Exemple&fiscal_year=all", recettes: "/app/administration/revenues?q=P%C3%A9pini%C3%A8re+Exemple&fiscal_year=all",
+    a_payer: "/app/administration/expenses?fiscal_year=all&q=P%C3%A9pini%C3%A8re+Exemple&status=ready_for_payment", sans_justificatif: "/app/administration/expenses?fiscal_year=all&receipt=missing&q=P%C3%A9pini%C3%A8re+Exemple" },
 };
 import { findDialog } from "../../test/waitFor";
 
@@ -124,7 +124,7 @@ function stub({
       if (tableOfContents) return tableOfContents;
       if (url.includes("/my/administration/columns/")) return ok({ colonnes: list.colonnes });
       if (url.includes("/my/administration/suppliers/by-name"))
-        return ok({ fournisseur: { ...RECORD, contact_id: null, nom: "Papeterie Exemple", role: ROLE.fournisseur, facturation: null, contact: null, liens: { ...RECORD.liens, page: null }, mouvements: { a_rapprocher: { total: 0, lignes: [] }, rapproches: { total: 0, lignes: [] } } } });
+        return ok({ fournisseur: { ...RECORD, contact_id: null, nom: "Papeterie Exemple", role: ROLE.supplier, facturation: null, contact: null, liens: { ...RECORD.liens, page: null }, mouvements: { a_rapprocher: { total: 0, lignes: [] }, rapproches: { total: 0, lignes: [] } } } });
       if (/\/my\/administration\/suppliers\/\d+/.test(url)) return pendingRecord ? new Promise(() => {}) : ok({ fournisseur: RECORD });
       if (url.includes("/my/administration/suppliers")) return ok({ administratif_fournisseurs: filtered && url.includes("q=") ? filtered : list });
       return ok({});
@@ -201,15 +201,15 @@ describe("Administratif, Fournisseurs", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "papet" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "Client" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Les deux" }));
-    fireEvent.change(screen.getByLabelText("Trier par"), { target: { value: "a_payer" } });
+    fireEvent.change(screen.getByLabelText("Trier par"), { target: { value: "to_pay" } });
     fireEvent.change(screen.getByLabelText("Sens"), { target: { value: "asc" } });
     expect(calls.length).toBe(before);
     fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
     await waitFor(() => expect(router.state.location.search).toContain("q=papet"));
     const p = new URLSearchParams(router.state.location.search);
-    expect([p.get("fiscal_year"), p.getAll("roles[]"), p.get("sort"), p.get("direction")]).toEqual(["2026", ["client", "les_deux"], "a_payer", "asc"]);
+    expect([p.get("fiscal_year"), p.getAll("roles[]"), p.get("sort"), p.get("direction")]).toEqual(["2026", ["client", "both"], "to_pay", "asc"]);
     await waitFor(() =>
-      expect(calls.some((a) => a.url.includes("/my/administration/suppliers?") && a.url.includes("roles%5B%5D=client") && a.url.includes("roles%5B%5D=les_deux") && a.url.includes("sort=a_payer"))).toBe(true),
+      expect(calls.some((a) => a.url.includes("/my/administration/suppliers?") && a.url.includes("roles%5B%5D=client") && a.url.includes("roles%5B%5D=both") && a.url.includes("sort=to_pay"))).toBe(true),
     );
   });
 
@@ -241,13 +241,13 @@ describe("Administratif, Fournisseurs", () => {
 
   it("le tiroir : le téléphone du contact (lien tel:), les indicateurs d'aujourd'hui mènent à leur liste, la TVA et le HTVA se lisent", async () => {
     stub();
-    renderPage("/administration/suppliers?contact=3&fiscal_year=tous");
+    renderPage("/administration/suppliers?contact=3&fiscal_year=all");
     const record = await screen.findByTestId("fiche-fournisseur");
     expect(within(record).getByRole("link", { name: "+32 4 000 00 00" })).toHaveAttribute("href", "tel:+3240000000");
     const toPay = within(record).getByRole("link", { name: /2 factures à payer/ });
     expect(toPay.getAttribute("href")).toContain("status=ready_for_payment");
     expect(toPay.getAttribute("href")).toContain("/administration/expenses?");
-    expect(within(record).getByRole("link", { name: "1 dépense sans justificatif." }).getAttribute("href")).toContain("receipt=manquant");
+    expect(within(record).getByRole("link", { name: "1 dépense sans justificatif." }).getAttribute("href")).toContain("receipt=missing");
     expect(within(record).getByTestId("fournisseur-dont-tva")).toHaveTextContent(/dont 21,00\s?€ de TVA/);
     expect(within(record).getByTestId("fournisseur-recettes-htva")).toHaveTextContent(/41,32\s?€ HTVA/);
   });
@@ -273,7 +273,7 @@ describe("Administratif, Fournisseurs", () => {
   // Ce que montrait la page v1 d'un fournisseur (suppliers#show, redirigée vers ce tiroir).
   it("le tiroir porte la ventilation par année, par pôle et par catégorie de la page v1", async () => {
     stub();
-    renderPage("/administration/suppliers?contact=3&fiscal_year=tous");
+    renderPage("/administration/suppliers?contact=3&fiscal_year=all");
     const record = await screen.findByTestId("fiche-fournisseur");
     const period = within(record).getByTestId("fournisseur-par-periode");
     expect(within(period).getByRole("heading", { name: "Par année" })).toBeInTheDocument();
@@ -297,7 +297,7 @@ describe("Administratif, Fournisseurs", () => {
     expect(within(nav).getByRole("link", { name: "2026" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "2025" })).toHaveAttribute("href", "/administration/suppliers?contact=3&fiscal_year=2025");
     fireEvent.click(within(nav).getByRole("link", { name: "Tout" }));
-    await waitFor(() => expect(router.state.location.search).toContain("fiscal_year=tous"));
+    await waitFor(() => expect(router.state.location.search).toContain("fiscal_year=all"));
     cleanup();
     vi.unstubAllGlobals();
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
@@ -323,7 +323,7 @@ describe("Administratif, Fournisseurs", () => {
     const [transaction] = within(waiting).getAllByTestId("fournisseur-mouvement");
     expect(transaction).toHaveTextContent("PEPINIERE EXEMPLE SPRL");
     expect(transaction).toHaveTextContent("Triodos · Facture 12");
-    expect(within(transaction!).getByRole("link", { name: /Rapprocher/ })).toHaveAttribute("href", "/administration/reconciliation?record=41&fiscal_year=tous");
+    expect(within(transaction!).getByRole("link", { name: /Rapprocher/ })).toHaveAttribute("href", "/administration/reconciliation?record=41&fiscal_year=all");
     expect(within(record).getByTestId("fournisseur-mouvements-rapproches")).toHaveTextContent("Aucun mouvement bancaire rapproché sur cette période.");
   });
 

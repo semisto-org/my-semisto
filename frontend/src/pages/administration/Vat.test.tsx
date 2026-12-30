@@ -77,14 +77,14 @@ const VAT: Vat = {
     intervat: { pret: true, manques: [], url: "/api/v1/administratio/vat/intervat?quarter=2026-T3&structure_id=1" },
   },
   pieces: {
-    onglet: "depenses", a_corriger: false,
+    onglet: "expenses", a_corriger: false,
     colonnes: {
       table: "tva_depenses",
       ordre: ["repere", "date", "name", "contrepartie", "vat_number", "vat_rate", "billing_zone", "supply_nature", "eu_vat_rate", "expense_type", "category", "poles", "status", "piece", "ht", "tva", "ttc", "numero"],
       masquees: [], requises: ["repere", "name"], defaut: true,
       libelles: { repere: "État", date: "Date", name: "Libellé", contrepartie: "Fournisseur", vat_number: "N° TVA", vat_rate: "Taux TVA", billing_zone: "Zone", supply_nature: "Nature", eu_vat_rate: "Autoliquidation", expense_type: "Type", category: "Catégorie", poles: "Pôles", status: "Statut", piece: "Pièce", ht: "HT", tva: "TVA", ttc: "TTC", numero: "N° pièce" },
     },
-    onglets: [{ cle: "depenses", libelle: "Dépenses", nombre: 2, a_corriger: 1 }, { cle: "recettes", libelle: "Recettes", nombre: 1, a_corriger: 0 }, { cle: "shop", libelle: "Ventes shop", nombre: 0, a_corriger: 0 }],
+    onglets: [{ cle: "expenses", libelle: "Dépenses", nombre: 2, a_corriger: 1 }, { cle: "revenues", libelle: "Recettes", nombre: 1, a_corriger: 0 }, { cle: "shop", libelle: "Ventes shop", nombre: 0, a_corriger: 0 }],
     lignes: [
       expense(1, "Plants de haie", { manques: [{ cle: "missing_document", niveau: "bloque", libelle: "Sans justificatif", aide: "Aucun justificatif joint : ouvre la pièce pour l'ajouter.", champs: [] }] }),
       expense(2, "Google Workspace", {
@@ -167,8 +167,8 @@ describe("Administratif, TVA du trimestre", () => {
   });
 
   it("l'adresse garde les noms de la v1 ; l'API lit `trimestre`", () => {
-    expect(vatQuery(new URLSearchParams("quarter=2026-T3&structure_id=1&fiscal_year=2026&record=depense-1&tab=recettes"))).toBe(
-      "/my/administration/vat?structure_id=1&fiscal_year=2026&quarter=2026-T3&tab=recettes",
+    expect(vatQuery(new URLSearchParams("quarter=2026-T3&structure_id=1&fiscal_year=2026&record=depense-1&tab=revenues"))).toBe(
+      "/my/administration/vat?structure_id=1&fiscal_year=2026&quarter=2026-T3&tab=revenues",
     );
   });
 
@@ -395,13 +395,13 @@ describe("Administratif, TVA du trimestre", () => {
       gestes: { corriger_pieces: true, deposer: false },
       depot: { ...VAT.depot!, regularisations: { ...VAT.depot!.regularisations, modifiables: false } },
       pieces: {
-        ...VAT.pieces, onglet: "recettes",
+        ...VAT.pieces, onglet: "revenues",
         colonnes: { ...VAT.pieces.colonnes, table: "tva_recettes", ordre: ["repere", "date", "name", "contrepartie", "legal_rubric", "pole", "status", "piece", "ttc"] },
         lignes: [revenue(5, "Inscription atelier")],
       },
     };
     stub({ tva: vat });
-    renderPage("/administration/vat?quarter=2026-T3&structure_id=1&tab=recettes");
+    renderPage("/administration/vat?quarter=2026-T3&structure_id=1&tab=revenues");
     await screen.findByTestId("synthese");
     const block = screen.getByTestId("regularisations");
     expect(within(block).queryByRole("button", { name: /Retirer/ })).toBeNull();
@@ -499,7 +499,7 @@ describe("Administratif, TVA du trimestre", () => {
     expect(screen.getByTestId("pieces-vide")).toHaveTextContent("Aucune vente shop dans ce trimestre.");
     const tabs = screen.getByRole("navigation", { name: "Sorte de pièces" });
     expect(within(tabs).getByRole("link", { name: /Dépenses/ })).toHaveAttribute("href", "/administration/vat?quarter=2026-T3&structure_id=1");
-    expect(within(tabs).getByRole("link", { name: /Recettes/ })).toHaveAttribute("href", "/administration/vat?quarter=2026-T3&structure_id=1&tab=recettes");
+    expect(within(tabs).getByRole("link", { name: /Recettes/ })).toHaveAttribute("href", "/administration/vat?quarter=2026-T3&structure_id=1&tab=revenues");
     expect(screen.getByRole("link", { name: "À corriger seulement" })).toHaveAttribute("href", "/administration/vat?quarter=2026-T3&structure_id=1&tab=shop&to_fix=1");
     const list = screen.getByRole("navigation", { name: "Listes du trimestre" });
     expect(within(list).getByRole("link", { name: "Dépenses du trimestre" })).toHaveAttribute("href", "/administration/expenses?quarter=2026-T3");

@@ -187,7 +187,7 @@ function Content({ data }: { data: Data }) {
               Demander l'accès
             </a>
           )}
-          <Link to="/projects?view=tous" className={`${underlinedLinkClass} inline-flex min-h-11 items-center text-ton-attention`}>
+          <Link to="/projects?view=all" className={`${underlinedLinkClass} inline-flex min-h-11 items-center text-ton-attention`}>
             Tous les projets
           </Link>
         </div>

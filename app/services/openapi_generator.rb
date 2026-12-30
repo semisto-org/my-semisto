@@ -907,7 +907,7 @@ class OpenapiGenerator
       "/my/tasks/choices" => { "get" => { "summary" => "What quick create and « Déplacer » offer, hub by hub: projects where a to-do can be born (QuickTask#projects), upcoming meetings where I can add or propose a point (organizes says which), and move destinations (TaskMove#destinations: « project:<id> » for the project's loose to-dos, « list:<recording id> » for a list or group)." } },
       "/my/tasks/{id}/move" => { "patch" => { "summary" => "Move one of my to-dos (TaskMove#move_todo!) to a destination offered by /my/tasks/choices, in the hub of X-Hub-Id. 422 move_refused otherwise. Scope projecto." } },
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
-      "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between start and end (YYYY-MM-DD, at most 62 days; 366 with period=annee, the year view: events only whatever show says, nothing remembered, without the occurrences of series that come back every month or more often, birthdays empty, and annee true in the answer), scope tout|moi, pole legend, school holidays and birthdays. Filters of the v1 calendar: show (events|tasks|events_tasks, remembered per person; dated to-dos come back as taches), person_id (a member of my hubs; replaces scope moi), q (title contains), project_ids[] and starred (only projects I can read). Also total (events the filters hide are total minus evenements), a_venir {cette_semaine, semaine_prochaine, plus_tard} (from today, same filters, no cancelled event) invitations and invitations_a_venir (same groups; the meetings accepted from an email, for those who open its mailbox: {id, title, starts_at, ends_at, all_day, location, video_url, organizer, tentative, hub_id, mailbox, personal, url}; empty without the mail scope, for a year and under the filters project_ids and starred) and abonnements (the iCal feed of each hub under the same filters; the permanent token is only returned to the screen session, an empty list for a Bearer token). Each event carries can_write (true when the bearer writes in the event's project, the same door as Modifier; the week grid is draggable only then), organizers (names), participants (count), people_count (distinct organizers and participants), people (their names, organizers first, without duplicates: the faces of the week tile), en_cours (clock window; never an all-day event), reunion_en_cours (meeting started and not finished, including all-day and before the planned window), ended (marked over before its planned end) and video_url (the meeting's video link, only while it can be joined and only for an event the reader may open; read in the event's notes only with the projecto scope, else from its location alone; null otherwise)." } },
+      "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between start and end (YYYY-MM-DD, at most 62 days; 366 with period=year, the year view: events only whatever show says, nothing remembered, without the occurrences of series that come back every month or more often, birthdays empty, and annee true in the answer), scope tout|moi, pole legend, school holidays and birthdays. Filters of the v1 calendar: show (events|tasks|events_tasks, remembered per person; dated to-dos come back as taches), person_id (a member of my hubs; replaces scope moi), q (title contains), project_ids[] and starred (only projects I can read). Also total (events the filters hide are total minus evenements), a_venir {cette_semaine, semaine_prochaine, plus_tard} (from today, same filters, no cancelled event) invitations and invitations_a_venir (same groups; the meetings accepted from an email, for those who open its mailbox: {id, title, starts_at, ends_at, all_day, location, video_url, organizer, tentative, hub_id, mailbox, personal, url}; empty without the mail scope, for a year and under the filters project_ids and starred) and abonnements (the iCal feed of each hub under the same filters; the permanent token is only returned to the screen session, an empty list for a Bearer token). Each event carries can_write (true when the bearer writes in the event's project, the same door as Modifier; the week grid is draggable only then), organizers (names), participants (count), people_count (distinct organizers and participants), people (their names, organizers first, without duplicates: the faces of the week tile), en_cours (clock window; never an all-day event), reunion_en_cours (meeting started and not finished, including all-day and before the planned window), ended (marked over before its planned end) and video_url (the meeting's video link, only while it can be joined and only for an event the reader may open; read in the event's notes only with the projecto scope, else from its location alone; null otherwise)." } },
       "/my/bar" => { "get" => { "summary" => "The « My Bar » summary, the personal bar at the bottom of the team screens: date, tasks {today, overdue, week} " \
                                              "(the buckets of « Mes tâches », all hubs merged: today is « Ma journée », overdue, due today or starred), " \
                                              "events (« Mon agenda », scope moi, events only, today and the next 6 days, all hubs merged, same rows as /agenda), " \
@@ -916,7 +916,7 @@ class OpenapiGenerator
                                              "hours_today (my hours logged today in the current hub; null without the projecto scope). " \
                                              "The portal session is refused (member_session_only)." } },
       "/agenda/filters" => { "get" => { "summary" => "The choices of the agenda filters: personnes (members of my hubs) and projets (the projects I can read, with hub, pole key, archived, favori)." } },
-      "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot; kind_key and featured per row; `types` (Project::KINDS order, for the directory groups) and `accueil` {qg, mis_en_avant, actifs, modeles, recents} (the v1 home bands, hub by hub, on the accessible_to rule; recents = up to ten projects I opened, newest first, not pinned, not the HQ nor featured: {id, name, hub_id})." } },
+      "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: view mine (member, default) or all (everything readable, read_only flagged), with pole, pin, last activity and news dot; kind_key and featured per row; `types` (Project::KINDS order, for the directory groups) and `accueil` {qg, mis_en_avant, actifs, modeles, recents} (the v1 home bands, hub by hub, on the accessible_to rule; recents = up to ten projects I opened, newest first, not pinned, not the HQ nor featured: {id, name, hub_id})." } },
       "/my/projects/new" => { "get" => { "summary" => "The « Nouveau projet » form of the current hub (v1 projects#new): hub {id, name}, plusieurs_hubs, types [{value, label}] " \
                                                    "(Project::FORM_KINDS), type_par_defaut, types_avec_timesheets (kinds born with time tracking ticked), outils " \
                                                    "[{kind, label}] (the picker, all ticked by default), outils_toujours (kinds always sent, never offered), modeles " \
@@ -2538,7 +2538,7 @@ class OpenapiGenerator
           { "name" => "q", "in" => "query", "required" => false, "description" => "Search in every field (the Academy search).", "schema" => { "type" => "string" } },
           { "name" => "tag_id", "in" => "query", "required" => false, "description" => "A tag of this hub.", "schema" => { "type" => "integer" } },
           { "name" => "access", "in" => "query", "required" => false, "description" => "Persons only: on = ASBL member, off = the rest.", "schema" => { "type" => "string", "enum" => %w[on off] } },
-          { "name" => "sort", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[nom maj] } },
+          { "name" => "sort", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[name updated] } },
           { "name" => "direction", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[asc desc] } },
           { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } }
         ]
@@ -2560,7 +2560,7 @@ class OpenapiGenerator
           { "name" => "q", "in" => "query", "required" => false, "description" => "Search in every field (the Academy search).", "schema" => { "type" => "string" } },
           { "name" => "tag_id", "in" => "query", "required" => false, "description" => "A tag of this hub.", "schema" => { "type" => "integer" } },
           { "name" => "access", "in" => "query", "required" => false, "description" => "Persons only: on = ASBL member, off = the rest.", "schema" => { "type" => "string", "enum" => %w[on off] } },
-          { "name" => "sort", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[nom maj] } },
+          { "name" => "sort", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[name updated] } },
           { "name" => "direction", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[asc desc] } }
         ],
         "responses" => { "200" => { "description" => "The CSV file.", "content" => { "text/csv" => { "schema" => { "type" => "string" } } } } }
@@ -2731,7 +2731,7 @@ class OpenapiGenerator
         "parameters" => [
           { "name" => "structure_id", "in" => "query", "required" => false, "description" => "A structure of this hub; any other id selects none.",
             "schema" => { "type" => "integer" } },
-          { "name" => "fiscal_year", "in" => "query", "required" => false, "description" => "A year, or « tous »; the remembered one, else the current year, when absent.",
+          { "name" => "fiscal_year", "in" => "query", "required" => false, "description" => "A year, or « all »; the remembered one, else the current year, when absent.",
             "schema" => { "type" => "string" } },
           { "name" => "period", "in" => "query", "required" => false, "description" => "A quarter key (YYYY-TN) inside the exercice, to read that quarter only.",
             "schema" => { "type" => "string" } }
@@ -2841,7 +2841,7 @@ class OpenapiGenerator
       "/my/administration/suppliers" => { "get" => {
         "summary" => "The Administratif suppliers directory in the current hub (one row per counterpart: a contact of the hub, or a name typed on expenses), " \
                      "filtered like the v1 /administratio/fournisseurs screen (same parameter names: q, roles[], tri, sens). The period is the chosen exercice " \
-                     "(the structure's own fiscal year when it has one, else the calendar year; none for « tous »). Requires administratio (403 insufficient_scope otherwise). " \
+                     "(the structure's own fiscal year when it has one, else the calendar year; none for « all »). Requires administratio (403 insufficient_scope otherwise). " \
                      "administratif_fournisseurs {contexte, barre (as /my/administration/home), filtres {q, roles, tri, sens, actifs, options {roles, tris}}, " \
                      "colonnes {table: suppliers, ordre, masquees, requises, defaut, libelles}, lignes [{cle, contact_id, name, role {cle, libelle}, pieces, " \
                      "depenses, depenses_nb, recettes, recettes_nb (excl. VAT, cents), a_payer (incl. VAT), derniere, membre {etat (en_ordre|echue), jusquau} or null, " \
@@ -3161,7 +3161,7 @@ class OpenapiGenerator
       "/my/administration/transactions" => { "get" => {
         "summary" => "The shell of the Administratif movements screen (the ledger): administratif_mouvements {contexte, barre, colonnes {table: transactions, ordre, " \
                      "masquees, requises, defaut, libelles}}. The rows, tabs, totals, cell, entry, ignore and restore are /administratio/transactions. " \
-                     "fiscal_year (a year, or tous) is remembered as on the v1 screen. Requires administratio (403 insufficient_scope otherwise).",
+                     "fiscal_year (a year, or all) is remembered as on the v1 screen. Requires administratio (403 insufficient_scope otherwise).",
         "parameters" => %w[structure_id fiscal_year].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
       "/my/administration/transactions/{id}" => { "get" => {
@@ -3407,12 +3407,12 @@ class OpenapiGenerator
       # v2 (A11) : les factures d'achat Peppol à traiter (lentille administratio).
       "/my/administration/peppol" => { "get" => {
         "summary" => "The purchase invoices received by Peppol in the current hub, as the v1 /administratio/peppol-invoices screen lists them (sales invoices never). " \
-                     "Requires administratio (403 insufficient_scope otherwise). administratif_peppol {contexte, barre (as /my/administration/home), vue (a_traiter|traitees), " \
+                     "Requires administratio (403 insufficient_scope otherwise). administratif_peppol {contexte, barre (as /my/administration/home), vue (to_process|processed), " \
                      "compteurs {a_traiter, traitees}, colonnes {table (peppol_a_traiter|peppol_traitees), ordre, masquees, requises, defaut, libelles}, " \
-                     "lignes (a_traiter: [{id, date, fournisseur, tva, numero, objet, ttc_cents, note_de_credit, paiement {payee, libelle}, pdf}]; " \
-                     "traitees: [{id, date, nom, fournisseur, numero, statut {cle, libelle}, par, traitee_le, ttc_cents, note_de_credit, depense {id, nom, url} or null, remettre}]), " \
+                     "lignes (to_process: [{id, date, fournisseur, tva, numero, objet, ttc_cents, note_de_credit, paiement {payee, libelle}, pdf}]; " \
+                     "processed: [{id, date, nom, fournisseur, numero, statut {cle, libelle}, par, traitee_le, ttc_cents, note_de_credit, depense {id, nom, url} or null, remettre}]), " \
                      "total, plafond, tronque, totaux {ttc_cents}, liens}.",
-        "parameters" => [ { "name" => "view", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[a_traiter traitees] } } ]
+        "parameters" => [ { "name" => "view", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[to_process processed] } } ]
       } },
       "/my/administration/peppol/{id}" => { "get" => {
         "summary" => "One purchase invoice of the current hub for the drawer; 404 for another hub or a sales invoice. facture {id, nom, statut, date, numero, objet, communication, " \
@@ -3729,7 +3729,7 @@ class OpenapiGenerator
       # v2 (A7) : la Caisse d'Administratif (lentille administratio).
       "/my/administration/cash" => { "get" => {
         "summary" => "The cash box (caisse) of ONE structure of the current hub, like the v1 /administratio/cash screen: structure_id (the hub's default " \
-                     "structure when absent or not in this hub), fiscal_year (a year, or tous). The caisse is created on demand as in v1. Requires administratio " \
+                     "structure when absent or not in this hub), fiscal_year (a year, or all). The caisse is created on demand as in v1. Requires administratio " \
                      "(403 insufficient_scope otherwise). administratif_caisse {contexte, barre (as /my/administration/home), caisse {id, nom, structure_id}, " \
                      "solde {cents, entrees, sorties, negatif} (all dates, signed sum in cents), periode {du, au} or null, " \
                      "totaux {nombre, entrees, sorties, net} (the exercice), colonnes {table: caisse, ordre, masquees, requises, defaut, libelles}, " \
@@ -3745,7 +3745,7 @@ class OpenapiGenerator
       "/my/administration/mileage" => { "get" => {
         "summary" => "The Administratif mileage claims of the current hub as the v1 /administratio/mileage_claims table shows them: an admin of the hub sees every " \
                      "claim, a member only theirs. The period is the chosen exercice (the structure's own fiscal year when it has one, else the calendar year; " \
-                     "none for « tous »), a claim being placed at its creation date; the structure does not filter claims, as in v1. Requires administratio " \
+                     "none for « all »), a claim being placed at its creation date; the structure does not filter claims, as in v1. Requires administratio " \
                      "(403 insufficient_scope otherwise). administratif_frais_km {contexte, barre (as /my/administration/home), filtres {status}, " \
                      "onglets [{cle, libelle, nombre}] (counted on the exercice), colonnes {table: mileage_claims, ordre, masquees, requises, defaut, libelles}, " \
                      "lignes [{id, reference, requester, period, journey, kilometers, rate_cents, amount_cents, status {cle, libelle}, expense {id, name} or null, " \
@@ -4548,11 +4548,11 @@ class OpenapiGenerator
                        "destinations [{id, nom}] (those the bearer can write to), personnes [{id, nom}] (the hub's people, to assign a task), " \
                        "projets [{id, nom, couleur, du, au, ouvrir {libelle, url} or null (session tab only; no « Ouvrir le projet »), " \
                        "date, projet {id, name, hub_id, archived, read_only, outils}, todoset (the same shape as GET /my/projects/{project_id}/todoset) or null}]. " \
-                       "Without a session, a project with nothing to show is left out; filter=miennes keeps the tasks assigned to the bearer. " \
+                       "Without a session, a project with nothing to show is left out; filter=mine keeps the tasks assigned to the bearer. " \
                        "Checking and adding in a list go through PATCH /recordings/{id} and POST /todolists/{id}/todos, with the project's hub in X-Hub-Id.",
           "parameters" => [
             { "name" => "session_id", "in" => "query", "required" => false, "description" => "One project of the list (unknown ids are ignored).", "schema" => { "type" => "integer" } },
-            { "name" => "filter", "in" => "query", "required" => false, "description" => "miennes: only the bearer's tasks.", "schema" => { "type" => "string", "enum" => [ "miennes" ] } }
+            { "name" => "filter", "in" => "query", "required" => false, "description" => "mine: only the bearer's tasks.", "schema" => { "type" => "string", "enum" => [ "mine" ] } }
           ]
         },
         "post" => {
@@ -4603,7 +4603,7 @@ class OpenapiGenerator
       "/my/administration/vat" => { "get" => {
         "summary" => "The VAT quarter of Administratif, as the v1 /administratio/vat screen shows and computes it (VatReturn, amounts in cents). " \
                      "Requires administratio (403 insufficient_scope otherwise). Filters: structure_id (another hub's is ignored: the hub's default structure), " \
-                     "fiscal_year (a year, or tous; default the current year; a trimestre of another year brings its year), quarter (2026-T3), " \
+                     "fiscal_year (a year, or all; default the current year; a trimestre of another year brings its year), quarter (2026-T3), " \
                      "tab (depenses|recettes|shop), to_fix=1. tva {sous_titre, filtres {structures, structure_id, exercice, exercices [{annee, cloture}], " \
                      "trimestres [{cle, libelle}], trimestre {cle, libelle, debut, fin, echeance}}, franchise {titre, aide} or null, " \
                      "verrou {exercice, message} or null (a closed fiscal year covers the quarter), synthese {recettes_ht, recettes_ttc, depenses_ht, " \
@@ -4645,7 +4645,7 @@ class OpenapiGenerator
       "/my/administration/volunteers" => { "get" => {
         "summary" => "The yearly nominative list of volunteer allowances, as the v1 /administratio/volunteers screen (VolontariatAnnuel, BaremeVolontariat). " \
                      "Requires administratio (403 insufficient_scope otherwise). A hub admin sees every person; a member only their own mileage claims and allowances. " \
-                     "structure_id (another hub's is ignored), fiscal_year (a year; tous: the current year). administratif_volontaires {contexte, barre, annee, sous_titre, " \
+                     "structure_id (another hub's is ignored), fiscal_year (a year; all: the current year). administratif_volontaires {contexte, barre, annee, sous_titre, " \
                      "bareme {km_voiture, km_voiture_du, km_voiture_au, taux_hub_cents, taux_hub_au_dessus, forfait {jour_cents, an_cents, an_majore_cents, velo} or null, " \
                      "forfait_inconnu, km_cumul_max, cumul}, obligations [text], totaux {personnes, km, montant_cents, forfait_cents, paiements}, colonnes {table: volunteers, ...}, " \
                      "lignes [{cle, nom, email, paiements, forfait_cents, km, montant_cents, controles [{cle (tarif|plafond_annuel|cumul|km|ok), libelle, ton}]}], vide, csv (v1 export), " \
@@ -4678,7 +4678,7 @@ class OpenapiGenerator
         "get" => {
           "summary" => "The administrative deadlines of ONE structure for ONE fiscal year, as the v1 /administratio/deadlines screen computes them " \
                        "(AdministrativeCalendar). Requires administratio (403 insufficient_scope otherwise). structure_id (another hub's is ignored: the hub's " \
-                       "default structure), fiscal_year (a year; tous or none: the remembered one, else the current year). echeancier {contexte, barre (the " \
+                       "default structure), fiscal_year (a year; all or none: the remembered one, else the current year). echeancier {contexte, barre (the " \
                        "Administratif shell), structure {id, nom} or null, exercice {annee, libelle, du, au}, sous_titre, aucune_structure (message when the hub " \
                        "has no structure, else null), franchise (VAT exemption note) or null, compteurs {faites, a_faire, en_retard, sans_objet, progression}, " \
                        "prochaine {id, titre, echeance} or null, mois [{cle (YYYY-MM or sans-date), libelle, echeances [{id, cle, periode, titre, detail, aide, " \

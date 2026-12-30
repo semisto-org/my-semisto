@@ -30,7 +30,7 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompar
 
 export function Projects() {
   const [params, setParams] = useSearchParams();
-  const view: ProjectView = params.get("view") === "tous" ? "tous" : "miens";
+  const view: ProjectView = params.get("view") === "all" ? "all" : "mine";
   const query = useMyProjects(view);
   const [hubsOff, setHubsOff] = useState<Set<number>>(new Set());
   const [announcement, setAnnouncement] = useState("");
@@ -80,11 +80,11 @@ export function Projects() {
   // vivent sur `/` (Accueil), plus ici.
   const home = data?.accueil;
   const hubOn = <T extends { hub_id: number }>(l: T[] | undefined) => (l ?? []).filter((x) => !hubsOff.has(x.hub_id));
-  const banners = view === "miens";
+  const banners = view === "mine";
   const qgs = banners ? hubOn(home?.qg) : [];
   const featured = banners ? hubOn(home?.mis_en_avant) : [];
   const onTop = new Set([...qgs, ...featured].map((p) => p.id));
-  const templates = view === "miens" ? hubOn(home?.modeles) : [];
+  const templates = view === "mine" ? hubOn(home?.modeles) : [];
   const recent = banners ? hubOn(home?.recents) : [];
   const pinned = visible.filter((p) => p.starred && !p.archived && !onTop.has(p.id));
   const active = visible.filter((p) => !p.starred && !p.archived && !onTop.has(p.id));
@@ -159,7 +159,7 @@ export function Projects() {
 
   const chooseView = (v: ProjectView) => {
     const next = new URLSearchParams(params);
-    if (v === "miens") next.delete("view");
+    if (v === "mine") next.delete("view");
     else next.set("view", v);
     setParams(next, { replace: true });
   };
@@ -237,8 +237,8 @@ export function Projects() {
         valeur={view}
         onChange={chooseView}
         choix={[
-          { valeur: "miens", libelle: "Mes projets" },
-          { valeur: "tous", libelle: "Tous les projets" },
+          { valeur: "mine", libelle: "Mes projets" },
+          { valeur: "all", libelle: "Tous les projets" },
         ]}
       />
 
@@ -338,10 +338,10 @@ export function Projects() {
           </button>
         </div>
       ) : visible.length === 0 && qgs.length === 0 && featured.length === 0 ? (
-        <EmptyState vue={view} seeAll={() => chooseView("tous")} />
+        <EmptyState vue={view} seeAll={() => chooseView("all")} />
       ) : (
         <>
-          {view === "tous" ? (
+          {view === "all" ? (
             <DirectoryGroups
               projets={visible.filter((p) => !p.archived)}
               dossiers={(data?.dossiers ?? []).filter((f) => !hubsOff.has(f.hub_id))}
@@ -417,7 +417,7 @@ function DirectoryGroups({ projets: projects, dossiers: folders, types, hubName,
 }
 
 function EmptyState({ vue: view, seeAll }: { vue: ProjectView; seeAll: () => void }) {
-  if (view === "tous") return <p className="m-0 text-encre-douce">Aucun projet à afficher.</p>;
+  if (view === "all") return <p className="m-0 text-encre-douce">Aucun projet à afficher.</p>;
   // L'état vide de l'accueil v1 : la phrase chaleureuse du design et son geste (« Nouveau projet »), plus la porte
   // vers « Tous les projets », où l'on voit ce que le hub ouvre à chacun.
   return (
@@ -690,11 +690,11 @@ function Card({ p, hubName, vue: view, togglePinned, busy, filing }: { p: Projec
           </div>
         )}
 
-        {(hub || p.read_only || p.archived || (view === "tous" && (p.member || p.ouvert))) && (
+        {(hub || p.read_only || p.archived || (view === "all" && (p.member || p.ouvert))) && (
           <p className="m-0 flex flex-wrap gap-2">
-            {view === "tous" && p.member && <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-bold text-ton-succes">Membre</span>}
+            {view === "all" && p.member && <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-bold text-ton-succes">Membre</span>}
             {hub && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">{hub}</span>}
-            {view === "tous" && !p.member && !p.archived && p.ouvert && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Ouvert à tous</span>}
+            {view === "all" && !p.member && !p.archived && p.ouvert && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Ouvert à tous</span>}
             {p.read_only && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Lecture seule</span>}
             {p.archived && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivé</span>}
           </p>

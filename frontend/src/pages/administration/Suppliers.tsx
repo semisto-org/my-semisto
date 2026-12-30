@@ -34,9 +34,9 @@ import { SideDrawer } from "../../ui/Drawer";
 const linkClass = `font-bold text-prune underline ${focus}`;
 
 const ROLES: Record<string, string> = {
-  fournisseur: "bg-encre/7 text-encre-douce",
+  supplier: "bg-encre/7 text-encre-douce",
   client: "bg-tuile-pousse text-ton-succes",
-  les_deux: "bg-tuile-lavande text-prune",
+  both: "bg-tuile-lavande text-prune",
 };
 
 const toDate = (iso: string) => {
@@ -308,7 +308,7 @@ function definitions(list: SupplierList, params: URLSearchParams, cell: Cells): 
         </Link>
       ),
     },
-    role: { render: (f) => <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${ROLES[f.role.cle] ?? ROLES.fournisseur}`}>{f.role.libelle}</span> },
+    role: { render: (f) => <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${ROLES[f.role.cle] ?? ROLES.supplier}`}>{f.role.libelle}</span> },
     pieces: { right: true, render: (f) => String(f.pieces) },
     depenses: { right: true, render: (f) => (f.depenses_nb ? euros(f.depenses) : null), total: euros(t.depenses) },
     recettes: { right: true, render: (f) => (f.recettes_nb ? euros(f.recettes) : null), total: euros(t.recettes) },
@@ -425,7 +425,7 @@ function RecordView({
     <article className="flex flex-col" data-testid="fiche-fournisseur">
       <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
-          <span className={`rounded-full px-2 py-0.5 font-bold ${ROLES[record.role.cle] ?? ROLES.fournisseur}`}>{record.role.libelle}</span>
+          <span className={`rounded-full px-2 py-0.5 font-bold ${ROLES[record.role.cle] ?? ROLES.supplier}`}>{record.role.libelle}</span>
           {record.contact_id === null && <span>Nom tapé sur des pièces</span>}
           <span className="ml-auto">
             <Close onClose={onClose} />
@@ -587,7 +587,7 @@ function NavPeriod({ annees: years, recordYear }: { annees: number[]; recordYear
   const [params] = useSearchParams();
   // Sans exercice dans l'adresse, la fiche a quand même été lue sur une année : c'est elle qu'on marque.
   const current = params.get("fiscal_year") ?? (recordYear ? String(recordYear) : null);
-  const choice: [string, string][] = [["tous", "Tout"], ...years.slice(0, 5).map((a): [string, string] => [String(a), String(a)])];
+  const choice: [string, string][] = [["all", "Tout"], ...years.slice(0, 5).map((a): [string, string] => [String(a), String(a)])];
   if (years.length === 0) return null;
   return (
     <nav aria-label="Période du fournisseur" data-testid="fournisseur-periode" className="mt-3 flex flex-wrap gap-1">

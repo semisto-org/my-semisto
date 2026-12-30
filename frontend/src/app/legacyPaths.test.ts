@@ -66,6 +66,8 @@ describe("the addresses of the screens", () => {
     expect(currentSearchFor("?record=12&mode=modifier")).toBe("?record=12&mode=edit");
     expect(currentSearchFor("?piece=3&record=4")).toBe("?record=4");
     expect(currentSearchFor("?record=12&q=a%20b")).toBe("?record=12&q=a%20b");
+    expect(currentSearchFor("?vue=semaine&q=semaine")).toBe("?view=week&q=semaine");
+    expect(currentSearchFor("?roles[]=client&roles[]=les_deux")).toBe("?roles%5B%5D=client&roles%5B%5D=both");
     expect(currentSearchFor("")).toBe("");
     expect(currentAddressFor("/projets/4/messages?tableau=9#fin")).toBe("/projects/4/messages?board=9#fin");
   });

@@ -71,7 +71,7 @@ class MyBar
   private
 
   def agenda
-    @agenda ||= AgendaPersonnel.new(user, debut: today, fin: today + (DAYS - 1), scope: "moi", show: "events", visio_notes: @projecto)
+    @agenda ||= AgendaPersonnel.new(user, debut: today, fin: today + (DAYS - 1), scope: "mine", show: "events", visio_notes: @projecto)
   end
 
   def countable?(event) = !event[:all_day] && !event[:cancelled]

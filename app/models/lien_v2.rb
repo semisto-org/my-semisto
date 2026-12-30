@@ -133,12 +133,12 @@ module LienV2
     "/projects/#{projet.id}/participants/#{racine.id}"
   end
 
-  # La fiche d'un contact range ses commentaires dans un onglet (`?tab=commentaires`) : sans lui,
+  # La fiche d'un contact range ses commentaires dans un onglet (`?tab=comments`) : sans lui,
   # l'ancre viserait un onglet qui ne les montre pas.
   def self.ancrer_commentaire(chemin, commentaire)
     return nil if chemin.nil? || chemin.include?("#")
 
-    chemin = "#{chemin}?tab=commentaires" if commentaire.parent&.recordable_type == "Contact" && !chemin.include?("?")
+    chemin = "#{chemin}?tab=comments" if commentaire.parent&.recordable_type == "Contact" && !chemin.include?("?")
     "#{chemin}#comment-#{commentaire.id}"
   end
 

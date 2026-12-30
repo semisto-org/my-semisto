@@ -136,10 +136,10 @@ export type Vat = Pick<AdministrationHome, "contexte" | "barre"> & {
     intervat: { pret: boolean; manques: string[]; url: string };
   } | null;
   pieces: {
-    onglet: "depenses" | "recettes" | "shop";
+    onglet: "expenses" | "revenues" | "shop";
     a_corriger: boolean;
     colonnes: Columns;
-    onglets: { cle: "depenses" | "recettes" | "shop"; libelle: string; nombre: number; a_corriger: number }[];
+    onglets: { cle: "expenses" | "revenues" | "shop"; libelle: string; nombre: number; a_corriger: number }[];
     lignes: RecordItem[];
     vide: string | null;
   };

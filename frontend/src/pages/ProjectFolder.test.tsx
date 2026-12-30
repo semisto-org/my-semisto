@@ -55,7 +55,7 @@ function stub({ page = PAGE, statut: status = 200, ecriture: writing = 200 }: { 
         return method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : ok({ folder: { id: 12 } });
       }
       if (url.includes("/star")) return ok({});
-      if (url.includes("/my/projects")) return ok({ my_projects: { vue: "miens", hubs: [], projets: [] } });
+      if (url.includes("/my/projects")) return ok({ my_projects: { vue: "mine", hubs: [], projets: [] } });
       if (url.endsWith("/my/folders")) return ok({ my_folders: { dossiers: [] } });
       return ok({ error: { code: "not_found" } }, 404);
     }),

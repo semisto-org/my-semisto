@@ -47,21 +47,21 @@ import { FileInLibrary } from "./FileInLibrary";
 const buttonClass =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold no-underline focus-visible:outline-2 focus-visible:outline-prune md:min-h-9";
 
-export type Sort = "type" | "nom" | "recents" | "manuel";
+export type Sort = "type" | "name" | "recent" | "manual";
 const SORTS: [Sort, string][] = [
   ["type", "Par type"],
-  ["nom", "Par nom"],
-  ["recents", "Récents"],
-  ["manuel", "Rangés à la main"],
+  ["name", "Par nom"],
+  ["recent", "Récents"],
+  ["manual", "Rangés à la main"],
 ];
 
 // Les types du filtre : la valeur de `?type=` et le genre d'élément qu'elle garde.
 const TYPES: [string, string, VaultItem["recordable_type"] | "Vault" | null][] = [
-  ["tout", "Tout", null],
-  ["dossiers", "Dossiers", "Vault"],
+  ["all", "Tout", null],
+  ["folders", "Dossiers", "Vault"],
   ["documents", "Documents", "Document"],
-  ["fichiers", "Fichiers", "Upload"],
-  ["liens", "Liens cloud", "CloudLink"],
+  ["files", "Fichiers", "Upload"],
+  ["links", "Liens cloud", "CloudLink"],
 ];
 
 export const extensionOf = (name: string | null | undefined) => (name ? (/\.([a-z0-9]{1,12})$/i.exec(name)?.[1]?.toLowerCase() ?? null) : null);
@@ -87,9 +87,9 @@ const byRank = (a: Row, b: Row) => RANK[a.r.recordable_type] - RANK[b.r.recordab
 export function sortBy(rows: Row[], sort: Sort): Row[] {
   const copy = [...rows];
   if (sort === "type") return copy;
-  if (sort === "manuel")
+  if (sort === "manual")
     return copy.sort((a, b) => (a.r.position ?? Number.MAX_SAFE_INTEGER) - (b.r.position ?? Number.MAX_SAFE_INTEGER) || byName(a, b));
-  if (sort === "nom") return copy.sort((a, b) => byRank(a, b) || byName(a, b));
+  if (sort === "name") return copy.sort((a, b) => byRank(a, b) || byName(a, b));
   return copy.sort((a, b) => byRank(a, b) || (a.r.created_at < b.r.created_at ? 1 : a.r.created_at > b.r.created_at ? -1 : b.r.id - a.r.id));
 }
 
@@ -139,7 +139,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, avis
   const requestSort = params.get("sort");
   const sort: Sort = SORTS.some(([t]) => t === requestSort) ? (requestSort as Sort) : "type";
   const requestType = params.get("type");
-  const chosenType = TYPES.find(([t]) => t === requestType)?.[0] ?? "tout";
+  const chosenType = TYPES.find(([t]) => t === requestType)?.[0] ?? "all";
   const requestFile = params.get("extension");
   const [filter, setFilter] = useState("");
   const [hasFilter, setToFilter] = useState(false);
@@ -155,7 +155,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, avis
   const selectionTrigger = useRef<HTMLButtonElement>(null);
   const selectionBar = useRef<HTMLDivElement>(null);
 
-  const projects = useMyProjects("tous");
+  const projects = useMyProjects("all");
   const row = projects.data?.projets.find((p) => p.id === projectId) ?? null;
   const hubId = row?.hub_id ?? null;
   const record = useProjectRecord(projectId, hubId);
@@ -274,10 +274,10 @@ export function Documents({ projetId: imposedProject, base, enTete: header, avis
     focusAfter.current = null;
     button?.focus();
   }, [rows]);
-  const canFile = writable && sort === "manuel" && hubId !== null && current !== null;
+  const canFile = writable && sort === "manual" && hubId !== null && current !== null;
   const move = (id: number, targetId: number, button: string | null) => {
     if (!canFile || !current || id === targetId || file.isPending) return;
-    const order = sortBy(all, "manuel").map((l) => l.r.id);
+    const order = sortBy(all, "manual").map((l) => l.r.id);
     const de = order.indexOf(id);
     const to = order.indexOf(targetId);
     if (de < 0 || to < 0) return;
@@ -535,7 +535,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, avis
           <SegmentedControl
             label="Afficher"
             valeur={chosenType}
-            onChange={(t) => changeParam("type", t === "tout" ? null : t)}
+            onChange={(t) => changeParam("type", t === "all" ? null : t)}
             choix={TYPES.map(([t, label]) => ({ valeur: t, libelle: label }))}
           />
           {extensions.length > 0 && (

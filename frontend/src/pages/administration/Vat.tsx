@@ -320,7 +320,7 @@ function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
               return (
                 <li key={o.cle} className="flex-none">
                   <Link
-                    to={withIt(params, { tab: o.cle === "depenses" ? null : o.cle, record: null })}
+                    to={withIt(params, { tab: o.cle === "expenses" ? null : o.cle, record: null })}
                     aria-current={current ? "page" : undefined}
                     className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
                       current ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"

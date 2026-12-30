@@ -24,7 +24,7 @@ const project = (id: number, name: string): Project => ({
 });
 
 const MINE: MyProjects = {
-  vue: "miens",
+  vue: "mine",
   hubs: [{ id: 1, name: "Semisto Wallonie" }],
   types: [{ key: "circle", label: "Standard" }],
   dossiers: [],

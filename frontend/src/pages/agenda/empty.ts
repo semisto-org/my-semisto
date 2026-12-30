@@ -6,7 +6,7 @@ export function emptyWeek(data: Agenda, events: Event[], tasks: DatedTask[]): bo
 }
 
 export function emptyWeekMessage(data: Agenda): string {
-  if (data.scope === "moi") return "Rien à ton agenda cette semaine.";
+  if (data.scope === "mine") return "Rien à ton agenda cette semaine.";
   if (data.show === "tasks") return "Aucune tâche datée cette semaine.";
   if (data.show === "events_tasks") return "Rien de prévu cette semaine.";
   return "Aucun événement cette semaine.";

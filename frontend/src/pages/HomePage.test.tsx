@@ -19,7 +19,7 @@ const ME = {
 // Minimal /my/projects payload so Accueil can read `accueil.actifs` without a 404.
 function myStubProjects(home: Home, active: ProjectHome["actifs"] = []): MyProjects {
   return {
-    vue: "miens",
+    vue: "mine",
     hubs: home.hubs,
     types: [],
     dossiers: [],
@@ -488,7 +488,7 @@ describe("Accueil", () => {
 
 describe("Accueil : « La semaine chez Semisto » en une bande", () => {
   const AGENDA = {
-    debut: "2026-11-30", fin: "2026-12-06", scope: "tout", show: "events", date: "2026-11-30", personne_id: null, q: null, favoris: false,
+    debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events", date: "2026-11-30", personne_id: null, q: null, favoris: false,
     hubs: [{ id: 1, name: "Semisto Wallonie" }],
     poles: [{ key: "transversal", label: "Transversal", color: "#5b5781" }],
     evenements: [
@@ -530,7 +530,7 @@ describe("Accueil : « La semaine chez Semisto » en une bande", () => {
     const days = within(card).getAllByText(/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) /);
     expect(days).toHaveLength(7);
     expect(event.closest("ol > li")).toHaveTextContent("mardi 1 décembre");
-    expect(urls.some((u) => u.includes("start=2026-11-30&end=2026-12-06&scope=tout"))).toBe(true);
+    expect(urls.some((u) => u.includes("start=2026-11-30&end=2026-12-06&scope=all"))).toBe(true);
     expect(within(card).getByRole("link", { name: "Ouvrir l'agenda" })).toHaveAttribute("href", "/agenda");
   });
 

@@ -258,14 +258,14 @@ describe("Administratif, Frais kilométriques", () => {
 
   it("les anciennes pages « Modifier » et « Marquer payée » ouvrent le tiroir sur le geste, quand la personne peut le faire", async () => {
     stub();
-    renderPage("/administration/mileage?record=1&intent=corriger");
+    renderPage("/administration/mileage?record=1&intent=correct");
     let f = await screen.findByTestId("fiche-note-km");
     expect(within(f).getByRole("form", { name: "Corriger la note" })).toBeInTheDocument();
 
     cleanup();
     vi.unstubAllGlobals();
     stub({ note: record({ status: "approved", can: { edit: false, decide: false, pay: true, delete: false, edit_fields: [] } }) });
-    renderPage("/administration/mileage?record=1&intent=payer");
+    renderPage("/administration/mileage?record=1&intent=pay");
     f = await screen.findByTestId("fiche-note-km");
     expect(within(f).getByRole("form", { name: "Marquer la note payée" })).toBeInTheDocument();
 
@@ -273,14 +273,14 @@ describe("Administratif, Frais kilométriques", () => {
     cleanup();
     vi.unstubAllGlobals();
     stub({ note: record({ can: { edit: false, decide: false, pay: false, delete: false, edit_fields: [] } }) });
-    renderPage("/administration/mileage?record=1&intent=payer");
+    renderPage("/administration/mileage?record=1&intent=pay");
     f = await screen.findByTestId("fiche-note-km");
     expect(within(f).queryByRole("form")).toBeNull();
   });
 
   it("le geste du lien est retiré de l'adresse une fois pris : recharger ne rouvre pas le formulaire", async () => {
     stub();
-    const router = renderPage("/administration/mileage?record=1&intent=corriger");
+    const router = renderPage("/administration/mileage?record=1&intent=correct");
     const f = await screen.findByTestId("fiche-note-km");
     expect(within(f).getByRole("form", { name: "Corriger la note" })).toBeInTheDocument();
     await waitFor(() => expect(router.state.location.search).toBe("?record=1"));

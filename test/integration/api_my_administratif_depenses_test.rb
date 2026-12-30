@@ -99,7 +99,7 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Avec pôle" ], l["lignes"].map { |r| r["name"] }
     assert_equal [ "Pépinière-école" ], l["lignes"].first["poles"].map { |p| p["nom"] }
     assert_equal [ "Sans pôle" ], lire(pole_id: "aucun")["lignes"].map { |r| r["name"] }
-    assert_includes l.dig("filtres", "options", "poles").map { |p| p["cle"] }, "aucun"
+    assert_includes l.dig("filtres", "options", "poles").map { |p| p["cle"] }, "none"
 
     cle = VatReturn::Quarter.of(Date.current).key
     assert_equal cle, lire(quarter: cle).dig("filtres", "quarter")

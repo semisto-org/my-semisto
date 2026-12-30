@@ -60,7 +60,7 @@ const HOME: AdministrationHome = {
   },
   a_traiter: {
     total: 3,
-    lignes: [{ cle: "depenses_sans_justificatif", libelle: "Dépenses sans justificatif", indice: null, ton: "a_faire", nombre: 3, montant_cents: 4_000, url: "/app/administration/expenses?receipt=manquant" }],
+    lignes: [{ cle: "depenses_sans_justificatif", libelle: "Dépenses sans justificatif", indice: null, ton: "a_faire", nombre: 3, montant_cents: 4_000, url: "/app/administration/expenses?receipt=missing" }],
   },
   echeances: [{ cle: "tva", date: "2027-01-20", titre: "Déclaration TVA T4 2026", detail: "Semisto ASBL", jours: 5, url: "/app/administration/vat?fiscal_year=2026" }],
   recentes: {
@@ -154,7 +154,7 @@ describe("Administratif, accueil", () => {
     expect(within(screen.getByTestId("suspens-a-encaisser")).getByText("Aucune recette en attente.")).toBeInTheDocument();
 
     const row = screen.getByTestId("ligne-depenses_sans_justificatif");
-    expect(row).toHaveAttribute("href", "/administration/expenses?receipt=manquant");
+    expect(row).toHaveAttribute("href", "/administration/expenses?receipt=missing");
     expect(within(row).getByText("Dépenses sans justificatif")).toBeInTheDocument();
     expect(screen.getByText("3 éléments demandent un geste")).toBeInTheDocument();
 

@@ -45,7 +45,7 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
     assert_equal({ "expenses_excl_vat_cents" => 11_500, "revenues_excl_vat_cents" => 0, "to_pay_cents" => 12_100 }, corps["totals"])
 
     brico = lignes.find { |l| l["contact_id"] == @brico.id }
-    assert_equal [ "Brico Exemple", "fournisseur", 2, 10_500, 12_705, 12_100, "compta@brico.exemple.org" ],
+    assert_equal [ "Brico Exemple", "supplier", 2, 10_500, 12_705, 12_100, "compta@brico.exemple.org" ],
                  brico.values_at("name", "role", "expenses_count", "expenses_excl_vat_cents", "expenses_incl_vat_cents", "to_pay_cents", "email")
     papeterie = lignes.find { |l| l["name"] == "Papeterie Exemple" }
     assert_nil papeterie["contact_id"]
@@ -97,7 +97,7 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
     get "/api/v1/administratio/suppliers/#{@brico.id}", headers: @auth
     assert_response :success
     f = response.parsed_body["supplier"]
-    assert_equal [ @brico.id, "Brico Exemple", "les_deux", 12_100, 12_100, 1, 5_000, 1 ],
+    assert_equal [ @brico.id, "Brico Exemple", "both", 12_100, 12_100, 1, 5_000, 1 ],
                  f.values_at("contact_id", "name", "role", "expenses_incl_vat_cents", "to_pay_cents", "expenses_count",
                              "revenues_incl_vat_cents", "revenues_count")
     assert_equal "compta@brico.exemple.org", f.dig("contact", "email")

@@ -23,7 +23,7 @@ class AdministratioMileageClaimsTest < ApplicationSystemTestCase
 
   test "la liste rend les statuts, le total et les onglets" do
     sign_in_as @user
-    visit "/app/administration/mileage?fiscal_year=tous"
+    visit "/app/administration/mileage?fiscal_year=all"
 
     assert_selector "table tbody tr", count: 3
     assert_text "À valider"
@@ -37,7 +37,7 @@ class AdministratioMileageClaimsTest < ApplicationSystemTestCase
   # cherche un bouton « Nouvelle note » qui n'existe plus.
   test "la liste annonce la génération automatique et n'offre plus de saisie manuelle" do
     sign_in_as @user
-    visit "/app/administration/mileage?fiscal_year=tous"
+    visit "/app/administration/mileage?fiscal_year=all"
 
     assert_text I18n.t("administratio.mileage_claims.auto_notice")
     assert_no_text "Nouvelle note"

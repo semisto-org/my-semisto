@@ -23,7 +23,7 @@ const ME = {
 const LIST = { my_drafts: { hubs: [{ id: 1, name: "Semisto Wallonie" }], brouillons: [] } };
 const PROJECTS = {
   my_projects: {
-    vue: "miens",
+    vue: "mine",
     hubs: [{ id: 1, name: "Semisto Wallonie" }],
     projets: [
       { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "project", pole: null, resume: null, archived: false, hq: false, member: true, starred: false, read_only: false, membres: [], membres_total: 0, derniere_activite: "2026-12-01T10:00:00Z", nouveau: false },

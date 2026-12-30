@@ -36,7 +36,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
   test "mes projets par défaut : ceux dont je suis membre, avec mes hubs" do
     projet("Ouvert à tous", access: "all_access")
     corps = lire
-    assert_equal "miens", corps["vue"]
+    assert_equal "mine", corps["vue"]
     assert_includes noms(corps), "Verger"
     assert_not_includes noms(corps), "Ouvert à tous"
     v = corps["projets"].find { _1["name"] == "Verger" }
@@ -145,7 +145,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "une vue inconnue retombe sur mes projets" do
-    assert_equal "miens", lire(vue: "n-importe")["vue"]
+    assert_equal "mine", lire(vue: "n-importe")["vue"]
   end
 
   # ── L'annuaire des projets (`projects#directory` en v1) : dossiers, types, badges ──────────────

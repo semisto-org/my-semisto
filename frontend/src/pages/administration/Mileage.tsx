@@ -346,7 +346,7 @@ function Close({ onClose }: { onClose: () => void }) {
   );
 }
 
-type Action = null | "refuser" | "payer" | "corriger" | "supprimer";
+type Action = null | "reject" | "pay" | "correct" | "delete";
 
 function RecordView({
   note,
@@ -364,10 +364,10 @@ function RecordView({
   onDeleted: (id: number, reference: string) => void;
 }) {
   const client = useQueryClient();
-  // `?intent=corriger` ou `?intent=payer` (les anciennes pages « Modifier » et « Marquer payée ») ouvre le formulaire du
+  // `?intent=correct` ou `?intent=pay` (les anciennes pages « Modifier » et « Marquer payée ») ouvre le formulaire du
   // geste, mais seulement si la personne peut le faire : sinon le tiroir s'ouvre sur la note, comme un lien partagé.
   const [gesture, setAction] = useState<Action>(() =>
-    initialAction === "corriger" && note.can.edit ? "corriger" : initialAction === "payer" && note.can.pay ? "payer" : null,
+    initialAction === "correct" && note.can.edit ? "correct" : initialAction === "pay" && note.can.pay ? "pay" : null,
   );
   // Le geste du lien est pris à l'ouverture : il quitte l'adresse (remplacée, sans nouvelle entrée d'historique),
   // pour que recharger la page ne rouvre pas le formulaire.
@@ -469,11 +469,11 @@ function RecordView({
               </button>
               <button
                 ref={(b) => {
-                  buttons.current.refuser = b;
+                  buttons.current.reject = b;
                 }}
                 type="button"
-                aria-expanded={gesture === "refuser"}
-                onClick={() => toggle("refuser")}
+                aria-expanded={gesture === "reject"}
+                onClick={() => toggle("reject")}
                 className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
                 Refuser
               </button>
@@ -482,11 +482,11 @@ function RecordView({
           {note.can.pay && (
             <button
               ref={(b) => {
-                buttons.current.payer = b;
+                buttons.current.pay = b;
               }}
               type="button"
-              aria-expanded={gesture === "payer"}
-              onClick={() => toggle("payer")}
+              aria-expanded={gesture === "pay"}
+              onClick={() => toggle("pay")}
               className={`${buttonClass} bg-encre text-white hover:bg-encre-douce`}>
               Marquer payée
             </button>
@@ -494,11 +494,11 @@ function RecordView({
           {note.can.edit && (
             <button
               ref={(b) => {
-                buttons.current.corriger = b;
+                buttons.current.correct = b;
               }}
               type="button"
-              aria-expanded={gesture === "corriger"}
-              onClick={() => toggle("corriger")}
+              aria-expanded={gesture === "correct"}
+              onClick={() => toggle("correct")}
               className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
               Corriger
             </button>
@@ -506,11 +506,11 @@ function RecordView({
           {note.can.delete && (
             <button
               ref={(b) => {
-                buttons.current.supprimer = b;
+                buttons.current.delete = b;
               }}
               type="button"
-              aria-expanded={gesture === "supprimer"}
-              onClick={() => toggle("supprimer")}
+              aria-expanded={gesture === "delete"}
+              onClick={() => toggle("delete")}
               className={`${buttonClass} border-2 border-alerte bg-white text-alerte`}
             >
               Supprimer
@@ -528,23 +528,23 @@ function RecordView({
       </header>
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
-        {gesture === "refuser" && (
-          <RefusalForm envoi={sending} onCancel={() => close("refuser")} onSend={(reason) => act("refuser", () => refuse(note.id, reason), "Note refusée.", "La note n'a pas pu être refusée. Réessaie.")} />
+        {gesture === "reject" && (
+          <RefusalForm envoi={sending} onCancel={() => close("reject")} onSend={(reason) => act("reject", () => refuse(note.id, reason), "Note refusée.", "La note n'a pas pu être refusée. Réessaie.")} />
         )}
-        {gesture === "payer" && (
+        {gesture === "pay" && (
           <PaymentForm
             note={note}
             envoi={sending}
             errorId={error ? `${titleId}-erreur` : null}
-            onCancel={() => close("payer")}
-            onSend={(date) => act("payer", () => pay(note.id, date), "Note payée : la dépense de remboursement est enregistrée.", "Le paiement n'a pas pu être enregistré. Réessaie.")}
+            onCancel={() => close("pay")}
+            onSend={(date) => act("pay", () => pay(note.id, date), "Note payée : la dépense de remboursement est enregistrée.", "Le paiement n'a pas pu être enregistré. Réessaie.")}
           />
         )}
-        {gesture === "supprimer" && (
+        {gesture === "delete" && (
           <DeletionForm
             note={note}
             envoi={sending}
-            onCancel={() => close("supprimer")}
+            onCancel={() => close("delete")}
             onSend={async (reason) => {
               if (sending) return;
               setSending(true);
@@ -559,12 +559,12 @@ function RecordView({
             }}
           />
         )}
-        {gesture === "corriger" && (
+        {gesture === "correct" && (
           <FormCorrection
             note={note}
             envoi={sending}
-            onCancel={() => close("corriger")}
-            onSend={(fields) => act("corriger", () => correct(note.id, fields), "Note corrigée.", "La correction n'a pas pu être enregistrée. Réessaie.")}
+            onCancel={() => close("correct")}
+            onSend={(fields) => act("correct", () => correct(note.id, fields), "Note corrigée.", "La correction n'a pas pu être enregistrée. Réessaie.")}
           />
         )}
 

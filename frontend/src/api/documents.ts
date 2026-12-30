@@ -10,7 +10,7 @@ import { api } from "./client";
 //   · GET /recordings/:id : un parent, pour remonter le fil d'Ariane jusqu'à
 //     la racine d'un coffre DE CE PROJET (sinon le dossier est introuvable) ;
 //   · GET /drafts : mes brouillons du hub, pour « Continuer la rédaction… ».
-// Le hub du projet vient de la liste des projets (useMesProjets("tous")).
+// Le hub du projet vient de la liste des projets (useMesProjets("all")).
 
 export type FileItem = { filename: string; content_type: string | null; byte_size: number };
 

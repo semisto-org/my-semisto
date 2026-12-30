@@ -312,7 +312,7 @@ class LegacyPathRedirect
       renamed = QUERY["names"].fetch(name, name)
       next if renamed != name && params.key?(renamed)
 
-      current[renamed] = value.is_a?(String) ? QUERY["values"].dig(renamed, value) || value : value
+      current[renamed] = value.is_a?(Array) ? value.map { |v| current_value(renamed, v) } : current_value(renamed, value)
     end
   end
 
@@ -327,10 +327,12 @@ class LegacyPathRedirect
       renamed = QUERY["names"].fetch(name, name)
       next if renamed != name && names.include?(renamed + suffix)
 
-      value = QUERY["values"].dig(renamed, value) || value
+      value = current_value(renamed, value)
       value.nil? ? renamed + suffix : "#{renamed}#{suffix}=#{value}"
     end.join("&")
   end
+
+  def self.current_value(name, value) = QUERY["values"].dig(name, value) || value
 
   def initialize(app)
     @app = app

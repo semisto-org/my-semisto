@@ -142,7 +142,7 @@ export function GuardView({ hubId, statut: status }: { hubId: number | null; sta
 
   const tabs: [GuardStatus, string, string][] = [
     ["open", "À traiter", viewLink("gardes", hubId)],
-    ["completed", "Traités", viewLink("gardes", hubId, "status=traites")],
+    ["completed", "Traités", viewLink("gardes", hubId, "status=completed")],
   ];
 
   return (

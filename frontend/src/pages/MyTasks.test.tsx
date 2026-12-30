@@ -169,7 +169,7 @@ describe("Mes tâches", () => {
 
   it("Toutes : groupées par échéance, avec le hub quand on en a plusieurs", async () => {
     stub();
-    renderPage("/my/tasks?view=toutes");
+    renderPage("/my/tasks?view=all");
     await screen.findByRole("region", { name: "Sans échéance" });
     const names = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
     expect(names).toEqual(["Mes rappels", "En retard", "Aujourd'hui", "Cette semaine", "Plus tard", "Sans échéance"]);
@@ -180,7 +180,7 @@ describe("Mes tâches", () => {
 
   it("un seul hub : ni étiquette ni filtre de hub", async () => {
     stub({ ouvertes: { ...OPEN, hubs: [{ id: 1, name: "Semisto Wallonie" }], taches: OPEN.taches.map((t) => ({ ...t, hub_id: 1 })) } });
-    renderPage("/my/tasks?view=toutes");
+    renderPage("/my/tasks?view=all");
     await screen.findByRole("region", { name: "Sans échéance" });
     expect(screen.queryByText("Semisto Wallonie")).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Hub" })).not.toBeInTheDocument();
@@ -188,7 +188,7 @@ describe("Mes tâches", () => {
 
   it("les filtres texte, hub et projet se combinent", async () => {
     stub();
-    renderPage("/my/tasks?view=toutes");
+    renderPage("/my/tasks?view=all");
     await screen.findByRole("region", { name: "Sans échéance" });
     fireEvent.change(screen.getByRole("combobox", { name: "Hub" }), { target: { value: "2" } });
     expect(screen.getByText("Relire l'article")).toBeInTheDocument();
@@ -203,7 +203,7 @@ describe("Mes tâches", () => {
 
   it("cocher une tâche passe par la spine avec le hub de la ligne", async () => {
     const calls = stub();
-    renderPage("/my/tasks?view=toutes");
+    renderPage("/my/tasks?view=all");
     fireEvent.click(await screen.findByRole("button", { name: "Marquer « Relire l'article » comme faite" }));
     await waitFor(() => expect(calls.some((a) => a.method === "PATCH")).toBe(true));
     const patch = calls.find((a) => a.method === "PATCH")!;
@@ -225,7 +225,7 @@ describe("Mes tâches", () => {
 
   it("l'étoile ajoute à ma journée ou l'en retire", async () => {
     const calls = stub();
-    renderPage("/my/tasks?view=toutes");
+    renderPage("/my/tasks?view=all");
     const add = await screen.findByRole("button", { name: "Ajouter « Trier les graines » à ma journée" });
     expect(add).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(add);
@@ -240,7 +240,7 @@ describe("Mes tâches", () => {
     // Arrivée directe par l'adresse : sous Node 24, un changement de vue dans
     // jsdom fait construire à React Router un Request avec l'AbortSignal de
     // jsdom, que undici refuse (le navigateur, lui, n'a pas ce problème).
-    renderPage("/my/tasks?view=confiees");
+    renderPage("/my/tasks?view=delegated");
     expect(await screen.findByRole("button", { name: "Assignées par moi" })).toHaveAttribute("aria-pressed", "true");
     const group = await screen.findByRole("region", { name: "Julie Collin" });
     expect(within(group).getByText("Tondre la prairie")).toBeInTheDocument();
@@ -252,7 +252,7 @@ describe("Mes tâches", () => {
 
   it("le filtre ignore les accents", async () => {
     stub();
-    renderPage("/my/tasks?view=toutes");
+    renderPage("/my/tasks?view=all");
     await screen.findByRole("region", { name: "Sans échéance" });
     fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer" }), { target: { value: "pepiniere" } });
     expect(screen.getByText("Appeler la pépinière")).toBeInTheDocument();
@@ -261,7 +261,7 @@ describe("Mes tâches", () => {
 
   it("après avoir coché, le focus passe à la case suivante et c'est annoncé", async () => {
     stub();
-    renderPage("/my/tasks?view=toutes");
+    renderPage("/my/tasks?view=all");
     const first = await screen.findByRole("button", { name: "Marquer « Confirmer les outils » comme faite" });
     fireEvent.click(first);
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("« Confirmer les outils » est faite."));
@@ -270,7 +270,7 @@ describe("Mes tâches", () => {
 
   it("Terminées : les plus récentes, barrées", async () => {
     stub();
-    renderPage("/my/tasks?view=terminees");
+    renderPage("/my/tasks?view=completed");
     const group = await screen.findByRole("region", { name: "Les plus récentes" });
     expect(within(group).getByText("Envoyer le devis").closest("p")).toHaveClass("line-through");
   });
@@ -299,7 +299,7 @@ describe("Mes tâches", () => {
 
   it("le filtre `?q=` de l'ancienne adresse est lu, et filtre aussi les terminées", async () => {
     stub();
-    renderPage("/my/tasks?view=terminees&q=zzz");
+    renderPage("/my/tasks?view=completed&q=zzz");
     expect(await screen.findByText("Aucune tâche terminée ne correspond à ce filtre.")).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Filtrer" })).toHaveValue("zzz");
     fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer" }), { target: { value: "devis" } });
@@ -308,7 +308,7 @@ describe("Mes tâches", () => {
 
   it("le filtre texte s'applique aux tâches assignées par moi", async () => {
     stub();
-    renderPage("/my/tasks?view=confiees&q=prairie");
+    renderPage("/my/tasks?view=delegated&q=prairie");
     expect(await screen.findByText("Tondre la prairie")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer" }), { target: { value: "inconnu" } });
     expect(await screen.findByText("Aucune tâche confiée ne correspond à ce filtre.")).toBeInTheDocument();

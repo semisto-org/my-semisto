@@ -84,7 +84,7 @@ export function withFilters(screen: Screen, params: URLSearchParams, changements
   const p = new URLSearchParams(base.split("?")[1] ?? "");
   // Dès qu'un filtre est présent, le marqueur n'a plus de raison d'être.
   if (RETAINED_KEYS.some((c) => p.get(c))) return withIt(screen.base, p, { [MARKER]: null });
-  return withIt(screen.base, p, { [MARKER]: "aucun" });
+  return withIt(screen.base, p, { [MARKER]: "none" });
 }
 
 // La mémoire des filtres, côté React. Une adresse qui porte des filtres (ou le
@@ -526,7 +526,7 @@ export function Filters({ screen, liste: list }: { screen: Screen; liste: Record
           Filtrer
         </button>
         <Link
-          to={withFilters(screen, params, { receipt: f.justificatif ? null : "manquant", record: null })}
+          to={withFilters(screen, params, { receipt: f.justificatif ? null : "missing", record: null })}
           aria-current={f.justificatif ? "true" : undefined}
           className={`${buttonClass} border ${f.justificatif ? "border-alerte/40 bg-tuile-rose text-ton-erreur" : "border-encre/10 bg-white text-encre"}`}
         >

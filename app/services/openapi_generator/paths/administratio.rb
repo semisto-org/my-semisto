@@ -984,7 +984,7 @@ class OpenapiGenerator
       def self.administratio_suppliers
         filtres = [ param("structure_id", "integer", "One structure of the hub (404 otherwise); all structures when absent"),
                     param("year", "integer", "Calendar year of the pieces; every year when absent") ]
-        fiche = "supplier {contact_id (null for a typed name), name, role (fournisseur | client | les_deux), year, structure_id, " \
+        fiche = "supplier {contact_id (null for a typed name), name, role (supplier | client | both), year, structure_id, " \
                 "first_piece_on, last_piece_on, years, expenses_incl_vat_cents, expenses_excl_vat_cents, expenses_count, " \
                 "revenues_incl_vat_cents, revenues_excl_vat_cents, revenues_count, to_pay_cents (all periods), to_collect_cents, " \
                 "missing_receipts_count, contact {id, kind, organisation_name, first_name, last_name, vat_number, email, street, " \

@@ -94,7 +94,7 @@ export function Peppol() {
           <Tabs liste={l} />
           {l.lignes.length === 0 ? (
             <div className={`${cardClass} p-6`} data-testid="vide">
-              {l.vue === "traitees" ? (
+              {l.vue === "processed" ? (
                 <p className="m-0 text-encre-douce">Aucune facture traitée pour l'instant.</p>
               ) : (
                 <>
@@ -110,7 +110,7 @@ export function Peppol() {
                   Les {l.plafond.toLocaleString("fr-BE")} factures les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Le total porte sur toutes.
                 </p>
               )}
-              {l.vue === "traitees" ? (
+              {l.vue === "processed" ? (
                 <Table<ProcessedRow>
                   legende="Factures Peppol traitées"
                   colonnes={l.colonnes}
@@ -230,8 +230,8 @@ function RecordEntry({ announce, apres: after }: { announce: (t: string) => void
 function Tabs({ liste: list }: { liste: PeppolList }) {
   const [params] = useSearchParams();
   const tabs = [
-    { cle: "a_traiter", libelle: "À traiter", nombre: list.compteurs.a_traiter },
-    { cle: "traitees", libelle: "Traitées", nombre: list.compteurs.traitees },
+    { cle: "to_process", libelle: "À traiter", nombre: list.compteurs.a_traiter },
+    { cle: "processed", libelle: "Traitées", nombre: list.compteurs.traitees },
   ];
   return (
     <nav aria-label="Vues des factures Peppol" className="-mx-1 overflow-x-auto px-1">
@@ -241,7 +241,7 @@ function Tabs({ liste: list }: { liste: PeppolList }) {
           return (
             <li key={o.cle} className="flex-none">
               <Link
-                to={withIt(params, { view: o.cle === "a_traiter" ? null : o.cle, invoice: null })}
+                to={withIt(params, { view: o.cle === "to_process" ? null : o.cle, invoice: null })}
                 aria-current={current ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
                   current ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"

@@ -307,7 +307,7 @@ describe("Accueil d'un projet", () => {
     // La barre du projet et la section « Personnes du projet » le disent chacune.
     expect(screen.getAllByText("Tout le hub")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Demander l'accès" })).toHaveAttribute("href", "mailto:odile@exemple.org?subject=Acc%C3%A8s");
-    expect(screen.getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projects?view=tous");
+    expect(screen.getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projects?view=all");
     expect(screen.queryByRole("region", { name: "Mis en avant" })).not.toBeInTheDocument();
     // Nothing that writes: star, Chat on, Invite, add tool, template and leave are gone;
     // only « Copier le lien » remains in ···, as in v1.
