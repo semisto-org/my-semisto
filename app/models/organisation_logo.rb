@@ -43,10 +43,11 @@ module OrganisationLogo
     # A site that does not answer leaves the current logo in place.
     def search!(contact)
       site = site_for(contact)
+      before = choice(contact)
       bytes = site && Finder.new.call(site)
-      store!(contact, bytes, source: "website") if bytes
+      found = bytes.present? && store!(contact, bytes, source: "website", unless_chosen_since: before)
       contact.update_columns(logo_checked_at: Time.current)
-      bytes.present?
+      found
     end
 
     # A picture chosen by someone: cleaned like the others (margins, size).
@@ -73,14 +74,21 @@ module OrganisationLogo
 
     private
 
+    def choice(contact) = [ contact.logo_source, contact.logo.attachment&.blob_id ]
+
     # `no_touching`: finding a logo is not news about the contact, the « Mise à
-    # jour » order of the list must not move.
-    def store!(contact, png, source:)
-      Contact.no_touching do
-        blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new(png), filename: "logo.png", content_type: "image/png")
-        contact.logo.attach(blob)
+    # jour » order of the list must not move. A search can last half a minute: when
+    # someone chose or removed the logo in the meantime, their choice stands (false).
+    def store!(contact, png, source:, unless_chosen_since: nil)
+      contact.with_lock do
+        next false if unless_chosen_since && locked?(contact) && choice(contact) != unless_chosen_since
+
+        Contact.no_touching do
+          blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new(png), filename: "logo.png", content_type: "image/png")
+          contact.logo.attach(blob)
+        end
+        contact.update_columns(logo_source: source)
       end
-      contact.update_columns(logo_source: source)
     end
   end
 end

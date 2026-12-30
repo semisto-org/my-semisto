@@ -129,6 +129,29 @@ class OrganisationLogoTest < ActiveSupport::TestCase
     assert_not contact.reload.logo.attached?
   end
 
+  test "a picture chosen while the search is still running is kept ; a search asked for again replaces it" do
+    site!('<header><img class="logo" src="/l.png"></header>')
+    @pages["https://atelier.exemple.org/l.png"] = [ "image/png", two_tones(100, 60) ]
+    contact = organisation!(website_url: "https://atelier.exemple.org")
+    chosen = two_tones(80, 80)
+    slow = Object.new
+    slow.define_singleton_method(:call) do |site|
+      OrganisationLogo.choose!(Contact.find(contact.id), chosen)
+      OrganisationLogo::Finder.allocate.tap { |f| f.send(:initialize) }.call(site)
+    end
+    real = OrganisationLogo::Finder.method(:new)
+    OrganisationLogo::Finder.define_singleton_method(:new) { |*| slow }
+    begin
+      assert_not OrganisationLogo.search!(contact)
+    ensure
+      OrganisationLogo::Finder.define_singleton_method(:new, real)
+    end
+    assert_equal [ "manual", [ 80, 80 ] ], [ contact.reload.logo_source, size(contact) ]
+
+    assert OrganisationLogo.search!(contact)
+    assert_equal [ "website", [ 100, 60 ] ], [ contact.reload.logo_source, size(contact) ]
+  end
+
   test "changing the website drops the logo found on the former one ; a silent site changes nothing" do
     site!('<img class="logo" src="/l.png">')
     @pages["https://atelier.exemple.org/l.png"] = [ "image/png", two_tones(100, 60) ]
