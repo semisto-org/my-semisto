@@ -3390,7 +3390,10 @@ end
       # participant·es, formateur·rices, lieux et Réseau Academy.
       get "my/academy/directory/participants", to: "my_academy_annuaire#participants"
       get "my/academy/directory/trainers", to: "my_academy_annuaire#formateurs"
-      get "my/academy/directory/venues", to: "my_academy_annuaire#lieux"
+      get "my/academy/directory/venues", to: "my_academy_venues#index"
+      get "my/academy/directory/venues/new", to: "my_academy_venues#new"
+      get "my/academy/directory/venues/geocode", to: "my_academy_venues#geocode"
+      get "my/academy/directory/venues/:id", to: "my_academy_venues#show", constraints: { id: /\d+/ }
       get "my/academy/directory/network", to: "my_academy_annuaire#reseau"
       post "my/academy/directory/network/:id/add", to: "my_academy_annuaire#ajouter_au_reseau"
       # v2 : la fiche d'un contact vue depuis l'Academy, sa création et ses commentaires.

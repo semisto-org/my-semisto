@@ -13,7 +13,7 @@ class AcademyActivitiesResource
     tasks: "/app/academy/tasks",
     documents: "/app/academy/documents",
     settings: "/app/academy/settings/promo-codes",
-    locations: "/app/academy/settings/venues",
+    locations: "/app/academy/directory/venues",
     ideas: "/app/academy/ideas",
     promo_codes: "/app/academy/settings/promo-codes",
     gift_vouchers: "/app/academy/gift-vouchers",

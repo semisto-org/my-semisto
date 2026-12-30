@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -4734,6 +4734,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
     t.index ["hub_id"], name: "index_training_holidays_on_hub_id"
   end
 
+  create_table "training_location_photos", force: :cascade do |t|
+    t.bigint "training_location_id", null: false
+    t.string "caption", default: "", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["training_location_id"], name: "index_training_location_photos_on_training_location_id"
+  end
+
   create_table "training_locations", force: :cascade do |t|
     t.string "address", default: "", null: false
     t.integer "capacity"
@@ -4741,7 +4750,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
     t.string "country", default: "", null: false
     t.datetime "created_at", null: false
     t.text "description", default: "", null: false
-    t.boolean "has_accommodation", default: false, null: false
+    t.boolean "has_accommodation"
     t.bigint "hub_id", null: false
     t.decimal "latitude", precision: 10, scale: 6
     t.string "location_type", default: "", null: false
@@ -4750,6 +4759,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
     t.jsonb "photo_gallery", default: [], null: false
     t.datetime "updated_at", null: false
     t.string "website_url", default: "", null: false
+    t.boolean "has_room"
+    t.boolean "has_forest_garden"
+    t.boolean "has_kitchen"
+    t.boolean "has_public_transport"
+    t.string "room_details", default: "", null: false
+    t.string "forest_garden_details", default: "", null: false
+    t.string "accommodation_details", default: "", null: false
+    t.string "kitchen_details", default: "", null: false
+    t.string "public_transport_details", default: "", null: false
+    t.text "pricing", default: "", null: false
+    t.string "booking_contact", default: "", null: false
     t.index ["hub_id", "name"], name: "index_training_locations_on_hub_id_and_name", unique: true
     t.index ["hub_id"], name: "index_training_locations_on_hub_id"
   end
@@ -5736,6 +5756,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
   add_foreign_key "tools", "projects"
   add_foreign_key "tools", "recordings", column: "root_recording_id", on_delete: :nullify
   add_foreign_key "training_holidays", "hubs"
+  add_foreign_key "training_location_photos", "training_locations"
   add_foreign_key "training_locations", "hubs"
   add_foreign_key "training_message_recipients", "participants"
   add_foreign_key "training_message_recipients", "training_messages"

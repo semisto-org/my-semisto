@@ -47,21 +47,26 @@ export function Cadre<T extends Donnees>({
   lentille,
   requete,
   actions,
+  phoneHeader,
   children,
 }: {
   sousOnglet: "participants" | "facilitators" | "venues" | "directory";
   lentille: boolean | null;
   requete: UseQueryResult<T>;
   actions?: (donnees: T) => ReactNode;
+  // A screen with its own header on a phone (the venues): it takes the place of the title and the tabs there.
+  phoneHeader?: ReactNode;
   children: (donnees: T) => ReactNode;
 }) {
+  const wide = phoneHeader ? "max-md:hidden" : "";
   const titre = useRef<HTMLHeadingElement>(null);
   const refuse = lentille === false || (requete.error instanceof ApiError && requete.error.status === 403);
   const donnees = requete.data;
 
   return (
-    <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <div className={`flex min-w-0 max-w-page flex-col ${phoneHeader ? "gap-3.5 md:gap-6" : "gap-6"}`}>
+      {phoneHeader}
+      <header className={`flex flex-wrap items-end justify-between gap-4 ${wide}`}>
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none">
           Academy
         </h1>
@@ -92,7 +97,9 @@ export function Cadre<T extends Donnees>({
         </div>
       ) : donnees ? (
         <>
-          <Onglets onglets={donnees.onglets} sous={donnees.sous_onglets} sousOnglet={sousOnglet} />
+          <div className={wide}>
+            <Onglets onglets={donnees.onglets} sous={donnees.sous_onglets} sousOnglet={sousOnglet} />
+          </div>
           {children(donnees)}
         </>
       ) : null}

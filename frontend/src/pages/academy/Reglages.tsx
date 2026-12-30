@@ -254,7 +254,7 @@ function BlocTypeLieu({ page, occupe, agir, refus }: { page: PageReglages; occup
           </select>
         </label>
         {page.types.length === 0 && page.lieux.length === 0 && (
-          <p className={`${aide} sm:col-span-2`}>Ajoute d'abord des types et des lieux dans les onglets « Types » et « Lieux ».</p>
+          <p className={`${aide} sm:col-span-2`}>Ajoute d'abord des types, dans l'onglet « Types », et des lieux, dans Annuaire › Lieux.</p>
         )}
         <div className="sm:col-span-2">
           <button type="submit" aria-disabled={occupe} className={principal}>

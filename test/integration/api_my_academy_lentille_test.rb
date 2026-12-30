@@ -458,7 +458,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal 24, verger["capacite"]
     assert verger["hebergement"]
     assert_equal "Ferme", verger["type"]
-    assert_equal "/app/academy/settings/venues/#{verger["id"]}", verger["url"]
+    assert_equal "/app/academy/directory/venues/#{verger["id"]}", verger["url"]
     assert_nil l["lieux"].first["adresse"]
     assert_no_match(/Masia/, response.body)
     assert_equal [ [ "promo_codes", "Codes promo", "/app/academy/settings/promo-codes" ], [ "gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers" ] ],

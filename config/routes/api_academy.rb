@@ -29,7 +29,9 @@ namespace :academio do
     get "cost_model", to: "cost_models#show"
     patch "cost_model", to: "cost_models#update"
   end
-  resources :locations, only: %i[create update destroy]
+  resources :locations, only: %i[create update destroy] do
+    post :photos, on: :member, action: :add_photo
+  end
   # Des PÉRIODES, comme l'écran : POST pose une plage, DELETE retire la période
   # entière dont ce jour fait partie.
   resources :holidays, only: %i[index create destroy]

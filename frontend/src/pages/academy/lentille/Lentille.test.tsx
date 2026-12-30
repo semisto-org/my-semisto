@@ -3,10 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../../app/App";
-import type { DocumentsAcademy, FicheLieu, LieuxAcademy, TachesAcademy } from "../../../api/academyLentille";
+import type { DocumentsAcademy, TachesAcademy } from "../../../api/academyLentille";
 import type { TacheProjet } from "../../../api/projectTodoset";
 import { repondreSommaireVide } from "../../../test/sommaireVide";
-import { attendreFocus } from "../../../test/attentes";
 
 // Trois écrans de la lentille Academy : la page Lieux (hors menu Réglages), Tâches, Documents.
 // Chaque vue s'ouvre par son URL (initialEntries).
@@ -30,27 +29,6 @@ const ONGLETS = [
   onglet("documents", "Documents", "/app/academy/documents"),
   onglet("settings", "Réglages", "/app/academy/settings/promo-codes"),
 ];
-
-const LIEUX: LieuxAcademy = {
-  onglets: ONGLETS,
-  sous_onglets: [onglet("promo_codes", "Codes promo", "/app/academy/settings/promo-codes"), onglet("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
-  lieux: [
-    { id: 1, nom: "Atelier", adresse: null, description: null, type: null, capacite: null, hebergement: false, url: "/app/academy/settings/venues/1" },
-    { id: 2, nom: "Verger du Nord", adresse: "Rue des Pommiers 1, 5000 Namur", description: "Accès PMR", type: "Ferme", capacite: 24, hebergement: true, url: "/app/academy/settings/venues/2" },
-  ],
-};
-
-const FICHE_LIEU: FicheLieu = {
-  onglets: ONGLETS,
-  sous_onglets: LIEUX.sous_onglets,
-  lieu: {
-    id: 2, nom: "Verger du Nord", type: "Ferme", adresse: "Rue des Pommiers 1, 5000 Namur", capacite: 24, pays: "Belgique", hebergement: true,
-    latitude: "50.4669", longitude: null, site_web: "", description: "Accès PMR", galerie: ["https://exemple.org/a.jpg", "https://exemple.org/b.jpg"],
-    types_compatibles: [4],
-  },
-  types: [{ id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E" }, { id: 5, nom: "Greffe de fruitiers", couleur: "#EF4444" }],
-  sessions_rattachees: 2,
-};
 
 const tache = (id: number, title: string, extra: Partial<TacheProjet> = {}): TacheProjet => ({
   id, title, completed: false, due_on: null, completable: true, recurrence: null, assignees: [], sous_taches: null, commentaires: 0, notes: false, ...extra,
@@ -97,11 +75,10 @@ type Appel = { url: string; method: string; hub: string | null; body: unknown };
 function stub({
   grants = ["academio"],
   statut = 200,
-  lieux = LIEUX,
   taches = TACHES,
   documents,
   ecriture = 200,
-}: { grants?: string[]; statut?: number; lieux?: LieuxAcademy; taches?: TachesAcademy; documents?: DocumentsAcademy; ecriture?: number } = {}) {
+}: { grants?: string[]; statut?: number; taches?: TachesAcademy; documents?: DocumentsAcademy; ecriture?: number } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -115,13 +92,6 @@ function stub({
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (statut !== 200 && url.includes("/my/academy")) return ok({ error: { code: "insufficient_scope" } }, statut);
-      if (url.endsWith("/my/academy/settings/locations/2")) return ok({ academy_location: FICHE_LIEU });
-      if (url.endsWith("/academio/locations/2") && (method === "PATCH" || method === "DELETE")) {
-        if (ecriture === 422) return ok({ error: { code: "invalid", messages: ["Nom est déjà utilisé"] } }, 422);
-        return method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : ok({ location: { id: 2 } });
-      }
-      if (url.includes("/my/academy/settings/locations")) return ok({ academy_locations: lieux });
-      if (url.endsWith("/academio/locations") && method === "POST") return ok({ location: { id: 3, name: body.name } }, 201);
       if (url.endsWith("/my/academy/tasks/lists") && method === "POST") {
         if (ecriture === 422) return ok({ error: { code: "read_only_project" } }, 403);
         return ok({ liste: { id: 98, title: body.title, project_id: body.project_id, todoset_id: 97 } }, 201);
@@ -160,201 +130,6 @@ function renderPage(entree: string) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-describe("Academy › Réglages › Lieux", () => {
-  it("la liste : fil d'Ariane, Réglages sans l'onglet Lieux, fiche de chaque lieu, lien vers sa fiche", async () => {
-    stub();
-    renderPage("/academy/settings/venues");
-    const verger = await screen.findByRole("link", { name: "Verger du Nord" });
-    expect(verger).toHaveAttribute("href", "/academy/settings/venues/2");
-    const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(fil).toHaveTextContent("Academy›Réglages›Lieux");
-    expect(within(fil).getByText("Lieux")).toHaveAttribute("aria-current", "page");
-    const sections = screen.getByRole("navigation", { name: "Sections de l'Academy" });
-    expect(within(sections).getByRole("link", { name: "Réglages" })).toHaveAttribute("aria-current", "page");
-    expect(within(sections).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/settings/promo-codes");
-    const reglages = screen.getByRole("navigation", { name: "Réglages" });
-    expect(within(reglages).queryByRole("link", { name: "Lieux" })).toBeNull();
-    expect(within(reglages).getAllByRole("link").map((l) => l.textContent)).toEqual(["Codes promo", "Bons-cadeaux"]);
-    expect(screen.getByRole("heading", { level: 2, name: "2 lieux" })).toBeInTheDocument();
-    expect(screen.getByText("Rue des Pommiers 1, 5000 Namur · Accès PMR")).toBeInTheDocument();
-    const fiche = screen.getByRole("list", { name: "Fiche de Verger du Nord" });
-    expect(within(fiche).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Ferme", "24 places", "hébergement"]);
-    expect(screen.queryByRole("list", { name: "Fiche de Atelier" })).toBeNull();
-  });
-
-  it("?new=1 ouvre l'ajout ; un nom manquant le dit, l'ajout l'annonce et rend le focus au bouton", async () => {
-    const appels = stub();
-    renderPage("/academy/settings/venues?new=1");
-    const nom = await screen.findByRole("textbox", { name: "Nom" });
-    await waitFor(() => expect(document.activeElement).toBe(nom));
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter le lieu" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Donne un nom au lieu.");
-    expect(nom).toHaveAttribute("aria-invalid", "true");
-    expect(appels.some((a) => a.method === "POST")).toBe(false);
-
-    fireEvent.change(nom, { target: { value: "  Ferme des Exemples " } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Adresse" }), { target: { value: "Chemin 2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter le lieu" }));
-    await waitFor(() => expect(screen.getAllByRole("status")[0]).toHaveTextContent("Lieu « Ferme des Exemples » ajouté."));
-    const post = appels.find((a) => a.method === "POST")!;
-    expect(post.url).toBe("/api/v1/academio/locations");
-    expect(post.body).toEqual({ name: "Ferme des Exemples", address: "Chemin 2", description: "" });
-    expect(screen.queryByRole("textbox", { name: "Nom" })).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ajouter un lieu" })));
-  });
-
-  it("sans lieu : l'état vide offre l'ajout", async () => {
-    stub({ lieux: { ...LIEUX, lieux: [] } });
-    renderPage("/academy/settings/venues");
-    expect(await screen.findByRole("heading", { name: "Aucun lieu de formation" })).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "Ajouter un lieu" })[1]!);
-    expect(await screen.findByRole("textbox", { name: "Nom" })).toBeInTheDocument();
-  });
-
-  it("sans la lentille : accès réservé, et aucune requête", async () => {
-    const appels = stub({ grants: [] });
-    renderPage("/academy/settings/venues");
-    expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/academy"))).toBe(false);
-  });
-
-  it("un 403 du serveur : accès réservé", async () => {
-    stub({ statut: 403 });
-    renderPage("/academy/settings/venues");
-    expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
-  });
-});
-
-describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
-  it("la fiche : le fil, les champs de la v1 pré-remplis, rien ne part avant le bouton, puis la liste l'annonce et rend le focus à sa ligne", async () => {
-    const appels = stub();
-    const router = renderPage("/academy/settings/venues");
-    fireEvent.click(await screen.findByRole("link", { name: "Verger du Nord" }));
-    expect(await screen.findByRole("form", { name: "Fiche du lieu" })).toBeInTheDocument();
-    const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(fil).toHaveTextContent("Academy›Réglages›Lieux›Verger du Nord");
-    expect(within(fil).getByRole("link", { name: "Lieux" })).toHaveAttribute("href", "/academy/settings/venues");
-    // Une cible d'au moins 44 px, même pour un mot court.
-    expect(within(fil).getByRole("link", { name: "Lieux" })).toHaveClass("min-h-11", "min-w-11");
-    expect(within(fil).getByText("Verger du Nord")).toHaveAttribute("aria-current", "page");
-    expect(screen.getByLabelText("Nom")).toHaveValue("Verger du Nord");
-    expect(screen.getByLabelText("Type de lieu")).toHaveValue("Ferme");
-    expect(screen.getByLabelText("Capacité")).toHaveValue("24");
-    expect(screen.getByRole("checkbox", { name: "Hébergement sur place" })).toBeChecked();
-    expect(screen.getByLabelText("Latitude")).toHaveValue("50.4669");
-    expect(screen.getByLabelText("Galerie (URLs)")).toHaveValue("https://exemple.org/a.jpg\nhttps://exemple.org/b.jpg");
-    const types = screen.getByRole("group", { name: "Types d'activité adaptés" });
-    expect(within(types).getByRole("checkbox", { name: "Concevoir sa forêt comestible" })).toBeChecked();
-
-    fireEvent.change(screen.getByLabelText("Capacité"), { target: { value: "30" } });
-    fireEvent.click(within(types).getByRole("checkbox", { name: "Greffe de fruitiers" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Hébergement sur place" }));
-    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
-
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/settings/venues"));
-    const patch = appels.find((a) => a.method === "PATCH")!;
-    expect(patch.url).toBe("/api/v1/academio/locations/2");
-    expect(patch.body).toEqual({
-      name: "Verger du Nord", location_type: "Ferme", address: "Rue des Pommiers 1, 5000 Namur", capacity: 30, country: "Belgique",
-      has_accommodation: false, latitude: "50.4669", longitude: "", website_url: "", description: "Accès PMR",
-      photo_gallery: "https://exemple.org/a.jpg\nhttps://exemple.org/b.jpg", compatible_training_type_ids: [4, 5],
-    });
-    await attendreFocus("link", { name: "Verger du Nord" });
-    expect(screen.getAllByRole("status").some((s) => s.textContent === "Lieu de formation mis à jour.")).toBe(true);
-    expect(router.state.location.state).toBeNull();
-  });
-
-  it("la fiche : un nom vide ou une capacité qui n'est pas un nombre se disent, le focus y va, rien ne part", async () => {
-    const appels = stub();
-    renderPage("/academy/settings/venues/2");
-    const nom = await screen.findByLabelText("Nom");
-    fireEvent.change(nom, { target: { value: " " } });
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    expect(nom).toHaveFocus();
-    expect(nom).toHaveAttribute("aria-invalid", "true");
-    expect(nom).toHaveAccessibleDescription("Donne un nom au lieu.");
-    fireEvent.change(nom, { target: { value: "Verger" } });
-    fireEvent.change(screen.getByLabelText("Capacité"), { target: { value: "douze" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    expect(screen.getByLabelText("Capacité")).toHaveFocus();
-    expect(screen.getByLabelText("Capacité")).toHaveAttribute("aria-invalid", "true");
-    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
-  });
-
-  it("la fiche : une virgule devient un point ; une coordonnée qui n'est pas un décimal ou sort de ses bornes se dit, le focus y va, rien ne part", async () => {
-    const appels = stub();
-    const router = renderPage("/academy/settings/venues/2");
-    const latitude = await screen.findByLabelText("Latitude");
-    const longitude = screen.getByLabelText("Longitude");
-    expect(latitude).not.toHaveAttribute("inputmode");
-    expect(longitude).not.toHaveAttribute("inputmode");
-
-    fireEvent.change(latitude, { target: { value: "abc" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    expect(latitude).toHaveFocus();
-    expect(latitude).toHaveAttribute("aria-invalid", "true");
-    expect(latitude).toHaveAccessibleDescription(/entre -90 et 90/);
-
-    fireEvent.change(latitude, { target: { value: "50,4669" } });
-    fireEvent.change(longitude, { target: { value: "-181" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    expect(longitude).toHaveFocus();
-    expect(longitude).toHaveAccessibleDescription(/entre -180 et 180/);
-    expect(latitude).not.toHaveAttribute("aria-invalid");
-    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
-
-    fireEvent.change(longitude, { target: { value: " -4,8675 " } });
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/settings/venues"));
-    expect(appels.find((a) => a.method === "PATCH")!.body).toMatchObject({ latitude: "50.4669", longitude: "-4.8675" });
-  });
-
-  it("la fiche : un refus du serveur est dit, le résumé prend le focus, la saisie reste", async () => {
-    stub({ ecriture: 422 });
-    renderPage("/academy/settings/venues/2");
-    fireEvent.change(await screen.findByLabelText("Nom"), { target: { value: "Atelier" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Nom est déjà utilisé");
-    await waitFor(() => expect(alerte).toHaveFocus());
-    expect(screen.getByLabelText("Nom")).toHaveValue("Atelier");
-  });
-
-  it("supprimer : la confirmation annonce le prix, Annuler rend le focus, confirmer revient à la liste qui l'annonce", async () => {
-    const appels = stub();
-    const router = renderPage("/academy/settings/venues/2");
-    const supprimer = await screen.findByRole("button", { name: "Supprimer" });
-    fireEvent.click(supprimer);
-    const titre = await screen.findByRole("heading", { name: "Supprimer « Verger du Nord » ?" });
-    await waitFor(() => expect(titre).toHaveFocus());
-    expect(screen.getByText("2 activités s'y tiennent et perdront leur lieu. Le lieu ne pourra pas être récupéré.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await attendreFocus("button", { name: "Supprimer" });
-    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
-
-    fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Supprimer le lieu" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/settings/venues"));
-    expect(appels.find((a) => a.method === "DELETE")!.url).toBe("/api/v1/academio/locations/2");
-    await attendreFocus("heading", { level: 1, name: "Academy" });
-    expect(screen.getAllByRole("status").some((s) => s.textContent === "Lieu de formation supprimé.")).toBe(true);
-  });
-
-  it("un lieu d'un autre hub (404) : introuvable, pas de formulaire ; sans la lentille : aucune requête", async () => {
-    stub({ statut: 404 });
-    renderPage("/academy/settings/venues/2");
-    expect(await screen.findByRole("heading", { name: "Introuvable" })).toBeInTheDocument();
-    expect(screen.queryByRole("form")).toBeNull();
-    cleanup();
-    vi.unstubAllGlobals();
-    const appels = stub({ grants: [] });
-    renderPage("/academy/settings/venues/2");
-    expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/academy"))).toBe(false);
-  });
 });
 
 describe("Academy › Tâches", () => {

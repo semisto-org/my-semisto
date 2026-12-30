@@ -54,10 +54,6 @@ export type Formateur = {
 
 export type Formateurs = Cadre & Pages & { actions: { ajouter: string }; personnes: Formateur[] };
 
-export type Lieu = { id: number; nom: string; prochaine: SessionCourte | null; a_venir: number; passees: number; fiche_url: string };
-
-export type Lieux = Cadre & { actions: { ajouter: string }; lieux: Lieu[] };
-
 export type ContactReseau = {
   contact: Identite;
   etiquettes: string[];
@@ -80,8 +76,8 @@ export type Reseau = Cadre &
     hors_annuaire: HorsAnnuaire | null;
   };
 
-export type VueAnnuaire = "participants" | "trainers" | "venues" | "network";
-type Reponses = { participants: Participants; trainers: Formateurs; venues: Lieux; network: Reseau };
+export type VueAnnuaire = "participants" | "trainers" | "network";
+type Reponses = { participants: Participants; trainers: Formateurs; network: Reseau };
 
 export function useAnnuaire<V extends VueAnnuaire>(vue: V, params: URLSearchParams, enabled = true) {
   const requete = params.toString();

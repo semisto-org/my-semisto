@@ -13,7 +13,7 @@ const paths = screens.flatMap((screen) => ("path" in screen && screen.path && sc
 const ENGLISH_SEGMENTS = new Set(
   `academy account activities activity administration adminland agenda answers api-tokens api_tokens archived-items archives
    assemblies attendance bookmarks boosts budget card card-tables cards cash categories channels chapters charter chatbots chats
-   classes client coda columns contacts convention costs costs-and-budget dashboard day-of deadlines decide decisions design-system
+   classes client coda columns compare contacts convention costs costs-and-budget dashboard day-of deadlines decide decisions design-system
    directory document documents drafts duplicates edit emails engagement events everything expenses experience exports fee-scale
    feed feedback file files finance-categories finances fiscal-years folder folders follow-ups forwards gift-vouchers
    google-calendar governance groups guide herbarium hero-month hill-chart hill-charts history hub hubs ideas impersonations inboxes

@@ -24,6 +24,8 @@ export const TAILLE_MAX_FICHIER_PROJET = 5 * 1024 ** 3;
 export const TAILLES_PAR_USAGE = {
   training_document: 200 * 1024 * 1024,
   project_upload: TAILLE_MAX_FICHIER_PROJET,
+  // A photo of an Academy venue (`TrainingLocationPhoto::MAX_BYTES`), the team only.
+  venue_photo: 15 * 1024 * 1024,
   member_avatar: TAILLE_MAX,
   marketplace_photo: TAILLE_MAX,
   mission_update_photo: TAILLE_MAX,

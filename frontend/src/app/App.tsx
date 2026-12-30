@@ -44,8 +44,6 @@ import { Assemblees as AdministratifAssemblees } from "../pages/administratif/As
 import { Gouvernance as AdministratifGouvernance } from "../pages/administratif/Gouvernance";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
-import { Lieux as AcademyReglagesLieux } from "../pages/academy/lentille/Lieux";
-import { LieuFiche as AcademyLieuFiche } from "../pages/academy/lentille/LieuFiche";
 import { TachesAcademy } from "../pages/academy/lentille/TachesAcademy";
 import { Nouvelle as AcademyNouvelle } from "../pages/academy/nouvelle/Nouvelle";
 import { Fiche as AcademyFicheContact } from "../pages/academy/contacts/Fiche";
@@ -58,7 +56,11 @@ import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkfl
 import { TypeCouts as AcademyTypeCouts } from "../pages/academy/TypeCouts";
 import { TypeSessions as AcademyTypeSessions } from "../pages/academy/TypeSessions";
 import { Formateurs as AcademyFormateurs } from "../pages/academy/annuaire/Formateurs";
-import { Lieux as AcademyLieux } from "../pages/academy/annuaire/Lieux";
+import { Compare as AcademyVenueCompare } from "../pages/academy/venues/Compare";
+import { SettingsVenueRedirect, VenueSpace } from "../pages/academy/venues/VenueSpace";
+import { Venue as AcademyVenue } from "../pages/academy/venues/Venue";
+import { VenueForm as AcademyVenueForm } from "../pages/academy/venues/VenueForm";
+import { Venues as AcademyVenues } from "../pages/academy/venues/Venues";
 import { Participants as AcademyParticipants } from "../pages/academy/annuaire/Participants";
 import { Reseau as AcademyReseau } from "../pages/academy/annuaire/Reseau";
 import { JourJ as AcademyJourJ } from "../pages/academy/JourJ";
@@ -490,7 +492,17 @@ export const routes = [
       { path: "academy/directory", element: <AcademyParticipants /> },
       { path: "academy/directory/participants", element: <Navigate to="/academy/directory" replace /> },
       { path: "academy/directory/trainers", element: <AcademyFormateurs /> },
-      { path: "academy/directory/venues", element: <AcademyLieux /> },
+      {
+        path: "academy/directory/venues",
+        element: <VenueSpace />,
+        children: [
+          { index: true, element: <AcademyVenues /> },
+          { path: "compare", element: <AcademyVenueCompare /> },
+          { path: "new", element: <AcademyVenueForm key="new" /> },
+          { path: ":id", element: <AcademyVenue /> },
+          { path: ":id/edit", element: <AcademyVenueForm key="edit" /> },
+        ],
+      },
       { path: "academy/directory/network", element: <AcademyReseau /> },
       { path: "academy/contacts/new", element: <AcademyNouveauContact /> },
       { path: "academy/contacts/:id", element: <AcademyFicheContact /> },
@@ -521,8 +533,9 @@ export const routes = [
       { path: "academy/sessions/:id", element: <AcademySession /> },
       { path: "academy/tasks", element: <TachesAcademy /> },
       { path: "academy/documents/:dossierId?", element: <DocumentsAcademy /> },
-      { path: "academy/settings/venues", element: <AcademyReglagesLieux /> },
-      { path: "academy/settings/venues/:id", element: <AcademyLieuFiche /> },
+      // The venues have one screen, in the directory (2026-12-30).
+      { path: "academy/settings/venues", element: <SettingsVenueRedirect /> },
+      { path: "academy/settings/venues/:id", element: <SettingsVenueRedirect /> },
       { path: "academy/ideas", element: <AcademyIdees /> },
       { path: "academy/ideas/new", element: <AcademyIdeeFiche /> },
       { path: "academy/ideas/:id", element: <AcademyIdeeFiche /> },

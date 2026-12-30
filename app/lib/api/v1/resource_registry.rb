@@ -518,6 +518,7 @@ module Api
         # (actions `types`/`locations`, pas `index`) et les congés se posent en
         # PÉRIODES, pas jour par jour.
         "TrainingLocation" => "référentiel hub-scopé Academio — lieux de formation ; servi par /academio/locations (lecture + écriture)",
+        "TrainingLocationPhoto" => "photo légendée d'un lieu de formation (2026-12-30), servie et écrite avec son lieu (`photos` de /academio/locations/{id} et /my/academy/directory/venues/{id})",
         "TrainingType"     => "référentiel hub-scopé Academio — types d'activité ; servi par /academio/types (lecture + écriture)",
         "WorkflowStep"     => "référentiel hub-scopé Academio — étapes du workflow d'un type ; servi par /academio/types/{type_id}/workflow (lecture + écriture)",
         "WorkflowAction"   => "tâche, email ou événement d'une étape — servi par /academio/types/{type_id}/workflow (actions de l'étape)",

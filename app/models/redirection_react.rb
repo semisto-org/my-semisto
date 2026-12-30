@@ -170,8 +170,8 @@ module RedirectionReact
     "academio/activities#new" => ->(p, _id) { avec("#{ACADEMY}/sessions/new", p, "type" => "training_type_id") },
     "academio/reporting#show" => ->(_p, _id) { "#{ACADEMY}/reporting/occupancy" },
     "academio/finances#show" => ->(_p, _id) { "#{ACADEMY}/reporting/finances" },
-    "academio/locations#index" => ->(p, _id) { avec("#{ACADEMY}/settings/venues", p, "new") },
-    "academio/locations#edit" => ->(_p, id) { "#{ACADEMY}/settings/venues/#{id}" },
+    "academio/locations#index" => ->(p, _id) { "#{ACADEMY}/directory/venues#{"/new" if p["new"].present?}" },
+    "academio/locations#edit" => ->(_p, id) { "#{ACADEMY}/directory/venues/#{id}/edit" },
     "academio/types#index" => ->(_p, _id) { "#{ACADEMY}/types" },
     "academio/types#new" => ->(_p, _id) { "#{ACADEMY}/types/new" },
     # Le gabarit d'un type : la fiche React (formulaire, modèle de coûts, suppression). `?retour=activite` (ouvert depuis
