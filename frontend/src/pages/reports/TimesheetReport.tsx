@@ -37,7 +37,7 @@ export function TimesheetReport() {
   };
 
   return (
-    <ReportFrame titre="Feuilles de temps" intro="Les heures par personne et par projet, avec la part facturée, hors forfait et bénévole." pret={!!query.data} cle="timesheets" busy={query.isPlaceholderData}>
+    <ReportFrame section="figures" titre="Feuilles de temps" intro="Les heures par personne et par projet, avec la part facturée, hors forfait et bénévole." pret={!!query.data} cle="timesheets" busy={query.isPlaceholderData}>
       {!d || !form ? (
         inFailure(query) ? <Failure quoi="ce rapport" query={query} testId="rapports-echec" /> : null
       ) : (
@@ -76,8 +76,8 @@ export function TimesheetReport() {
           ) : (
             <>
               <RatioHours r={d.ratio} titre="Facturé et bénévole" testId="timesheets-ratio" />
-              <Table titre="Par personne" lignes={d.by_person} testId="timesheets-par-personne" />
-              <Table titre="Par projet" lignes={d.by_project} testId="timesheets-par-projet" />
+              <Table titre="Par personne" colonne="Personne" lignes={d.by_person} testId="timesheets-par-personne" />
+              <Table titre="Par projet" colonne="Projet" lignes={d.by_project} testId="timesheets-par-projet" />
             </>
           )}
         </>
@@ -86,7 +86,7 @@ export function TimesheetReport() {
   );
 }
 
-function Table({ titre: title, lignes: rows, testId }: { titre: string; lignes: TimesheetRow[]; testId: string }) {
+function Table({ titre: title, colonne: column, lignes: rows, testId }: { titre: string; colonne: string; lignes: TimesheetRow[]; testId: string }) {
   return (
     <section className="flex flex-col gap-2" data-testid={testId}>
       <h2 className="m-0 text-lg font-black text-encre">{title}</h2>
@@ -94,11 +94,11 @@ function Table({ titre: title, lignes: rows, testId }: { titre: string; lignes: 
         <p className="m-0 text-encre-douce">Aucune heure sur cette période.</p>
       ) : (
         <div className={`${cardClass} overflow-x-auto p-2`}>
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[460px] text-left text-courant">
             <caption className="sr-only">{title}</caption>
             <thead>
               <tr className="text-texte-discret">
-                <th scope="col" className="px-3 py-2 font-bold">{title}</th>
+                <th scope="col" className="px-3 py-2 font-bold">{column}</th>
                 <th scope="col" className="px-3 py-2 text-right font-bold">Total</th>
                 <th scope="col" className="px-3 py-2 text-right font-bold">Dans le forfait</th>
                 <th scope="col" className="px-3 py-2 text-right font-bold">Hors forfait</th>
@@ -108,7 +108,7 @@ function Table({ titre: title, lignes: rows, testId }: { titre: string; lignes: 
             <tbody>
               {rows.map((l) => (
                 <tr key={l.id} data-testid="timesheets-ligne" className="border-t border-encre/10">
-                  <th scope="row" className="px-3 py-2 font-bold text-encre [overflow-wrap:anywhere]">{l.label}</th>
+                  <th scope="row" className="px-3 py-2 font-bold text-encre">{l.label}</th>
                   <td className="px-3 py-2 text-right">{hours(l.hours)}</td>
                   <td className="px-3 py-2 text-right text-prune">{hours(l.within_package_hours)}</td>
                   <td className="px-3 py-2 text-right text-prune">{hours(l.beyond_package_hours)}</td>

@@ -1,4 +1,4 @@
-// Contacts, library readers, Playbook, reports, "everything", activity,
+// Contacts, library readers, Playbook, team views (tasks, hours), "everything", activity,
 // drafts, bookmarks, hours, team tools, chatbots, welcome tour.
 import {
   BREADCRUMB,
@@ -14,13 +14,17 @@ import {
 
 const contacts = (rest: string) => new RegExp(String.raw`^\/contacts${rest}$`);
 const playbook = (rest: string) => new RegExp(String.raw`^\/playbook${rest}$`);
-const reports = (rest: string) => new RegExp(String.raw`^\/reports${rest}$`);
 const tools = (rest: string) => new RegExp(String.raw`^\/tools${rest}$`);
 
-const REPORTS_NAV = step(
-  ['[data-testid="rapports-nav"]'],
-  "Les autres rapports",
-  "Échéances, retards, débit, heures, frise, finances, collines.",
+const TASKS_NAV = step(
+  ['[data-testid="tasks-tabs"]'],
+  "Les autres vues",
+  "Tes listes, ce qui arrive, ce qui est en retard, ce que personne n'a pris.",
+);
+const FIGURES_NAV = step(
+  ['[data-testid="finances-nav"]'],
+  "Le reste des chiffres",
+  "Chaque onglet répond à une question : l'argent, les pôles, le temps.",
 );
 const PERSON = step(
   ['[data-testid="rapport-personne"]'],
@@ -481,7 +485,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "report-upcoming",
     title: "Ce qui arrive à échéance",
-    matches: [reports("\\/upcoming")],
+    matches: [/^\/tasks\/upcoming$/],
     intro:
       "Le travail ouvert qui arrive à échéance dans les 14 prochains jours, dans les projets que tu peux voir.",
     sections: [
@@ -496,13 +500,13 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
         "Dans l'ordre des dates",
         "Clique sur une ligne pour l'ouvrir.",
       ),
-      REPORTS_NAV,
+      TASKS_NAV,
     ],
   },
   {
     id: "report-late",
     title: "Ce qui est en retard",
-    matches: [reports("\\/overdue")],
+    matches: [/^\/tasks\/overdue$/],
     intro:
       "Le travail dont l'échéance est passée, du plus récent au plus ancien.",
     sections: [
@@ -517,13 +521,13 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
         "Par ancienneté",
         "Commence par ce qui vient de glisser.",
       ),
-      REPORTS_NAV,
+      TASKS_NAV,
     ],
   },
   {
     id: "report-unassigned",
     title: "Ce que personne n'a pris",
-    matches: [reports("\\/unassigned")],
+    matches: [/^\/tasks\/unassigned$/],
     intro:
       "Le travail ouvert sans personne dessus. Un bon point de départ pour une réunion d'équipe.",
     sections: [
@@ -538,13 +542,13 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
         "À répartir",
         "Certaines tâches attendent juste un nom.",
       ),
-      REPORTS_NAV,
+      TASKS_NAV,
     ],
   },
   {
     id: "report-person-tasks",
     title: "Les tâches d'une personne",
-    matches: [reports("\\/tasks"), /^\/people\/\d+\/tasks$/],
+    matches: [/^\/tasks\/people$/, /^\/people\/\d+\/tasks$/],
     intro:
       "Le travail ouvert assigné à une personne, dans les projets que tu peux voir.",
     sections: [
@@ -560,14 +564,14 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
         "Son travail ouvert",
         "Avec le projet et l'échéance.",
       ),
-      REPORTS_NAV,
+      TASKS_NAV,
     ],
   },
   {
     id: "report-person-activity",
     title: "L'activité d'une personne",
     matches: [
-      reports("\\/activity"),
+      /^\/finances\/activity$/,
       /^\/my\/activity$/,
       /^\/people\/\d+\/activity$/,
     ],
@@ -595,31 +599,9 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     ],
   },
   {
-    id: "report-throughput",
-    title: "Le débit",
-    matches: [reports("\\/throughput")],
-    intro:
-      "Le travail créé et le travail terminé. Est-ce qu'on en ouvre plus qu'on n'en finit ?",
-    sections: [
-      section(
-        "Lire le graphique",
-        "Si les créations dépassent longtemps les fins, il est temps de trier.",
-        "Le détail jour par jour est sous le graphique.",
-      ),
-    ],
-    tour: [
-      step(
-        ['[data-testid="debit-graphique"]'],
-        "Créés et terminés",
-        "La tendance compte plus que le chiffre d'un jour.",
-      ),
-      REPORTS_NAV,
-    ],
-  },
-  {
     id: "report-hours",
     title: "Les feuilles de temps",
-    matches: [reports("\\/timesheets")],
+    matches: [/^\/finances\/timesheets$/],
     intro:
       "Les heures de l'équipe, par personne et par projet, avec la part facturée et la part bénévole.",
     sections: [
@@ -647,38 +629,11 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     ],
   },
   {
-    id: "report-timeline",
-    title: "La frise des projets",
-    matches: [reports("\\/timeline")],
-    intro:
-      "Les jalons de tous les projets sur les semaines passées et à venir.",
-    sections: [
-      section(
-        "Se déplacer",
-        "Les flèches avancent de quatre semaines.",
-        "Élargis la fenêtre pour voir jusqu'à six mois.",
-      ),
-    ],
-    tour: [
-      step(
-        ['main [aria-label="Fenêtre de la frise"]'],
-        "La fenêtre",
-        "Avance, recule, reviens à aujourd'hui.",
-      ),
-      step(
-        ['[data-testid="frise"]'],
-        "Les projets",
-        "« Voir les jalons » déplie le détail.",
-      ),
-      REPORTS_NAV,
-    ],
-  },
-  {
     id: "report-finances",
-    title: "Les finances par pôle et par projet",
-    matches: [reports("\\/finances")],
+    title: "Les finances par projet",
+    matches: [/^\/finances\/projects$/],
     intro:
-      "Recettes, dépenses et solde de l'exercice, hors TVA : global, par pôle et par projet.",
+      "Recettes, dépenses et solde de l'exercice, hors TVA, projet par projet.",
     sections: [
       section(
         "Bon à savoir",
@@ -693,55 +648,11 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
         "Compare une année à l'autre.",
       ),
       step(
-        ['[data-testid="finances-par-pole"]'],
-        "Par pôle",
-        "Et par projet, juste après.",
+        ['[data-testid="finances-par-projet"]'],
+        "Par projet",
+        "Le solde de chacun, avec ses recettes et ses dépenses.",
       ),
-      REPORTS_NAV,
-    ],
-  },
-  {
-    id: "report-hills",
-    title: "Les collines",
-    matches: [reports("\\/hill-charts")],
-    intro:
-      "Où en sont les listes suivies sur une colline : on grimpe tant qu'on cherche, on descend quand on sait comment faire.",
-    sections: [
-      section(
-        "La faire vivre",
-        "Déplace le point dans la liste de tâches, avec un mot sur ce qui a changé.",
-      ),
-    ],
-    tour: [
-      step(
-        PAGE_TITLE,
-        "Les collines du hub",
-        "Un point qui ne bouge plus mérite une question.",
-      ),
-      REPORTS_NAV,
-    ],
-  },
-  {
-    id: "reports",
-    title: "Les rapports",
-    matches: [reports("")],
-    intro:
-      "Une synthèse de ce qui se passe dans le hub, avec les projets que tu peux voir.",
-    sections: [
-      section(
-        "Lequel ouvrir ?",
-        "Préparer la semaine : « À venir » et « Non assignés ».",
-        "Faire le ménage : « En retard ».",
-        "Voir où passe le temps : « Feuilles de temps ».",
-      ),
-    ],
-    tour: [
-      REPORTS_NAV,
-      step(
-        ['main ul[aria-label="Heures par projet"]', PAGE_TITLE[1]!],
-        "Les heures par projet",
-        "Une première idée de là où va l'énergie.",
-      ),
+      FIGURES_NAV,
     ],
   },
   {

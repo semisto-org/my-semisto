@@ -154,7 +154,8 @@ module RedirectionReact
   EVENEMENTS = "/app/events".freeze
   TOUT = "/app/everything".freeze
   TACHES = "/app/my/tasks".freeze
-  RAPPORTS = "/app/reports".freeze
+  FIGURES = "/app/finances".freeze
+  COLLECTIVE_TASKS = "/app/tasks".freeze
   AGENDA = "/app/agenda".freeze
   RECHERCHE = "/app/search".freeze
   # Les paramètres d'une liste de pièces (Dépenses, Recettes), les mêmes des deux côtés ;
@@ -517,17 +518,14 @@ module RedirectionReact
     "everything#tasks" => ->(p, _id) { avec("#{TOUT}/tasks", p, "person" => "person_id") },
     "everything#files" => ->(p, _id) { avec("#{TOUT}/files", p, "person" => "person_id") },
     "everything#comments" => ->(p, _id) { avec("#{TOUT}/comments", p, "person" => "person_id") },
-    "reports#index" => ->(_p, _id) { RAPPORTS },
-    "reports#upcoming" => ->(_p, _id) { "#{RAPPORTS}/upcoming" },
-    "reports#overdue" => ->(_p, _id) { "#{RAPPORTS}/overdue" },
-    "reports#unassigned" => ->(_p, _id) { "#{RAPPORTS}/unassigned" },
-    # Le débit : l'écran React offre 7, 30 ou 90 jours (comme la v1) et les trois types ; le reste tombe.
-    "reports#throughput" => ->(p, _id) {
-      bornes = { "days" => (p["days"] if %w[7 30 90].include?(p["days"])), "kind" => (p["kind"] if %w[todo card].include?(p["kind"])) }.compact
-      avec("#{RAPPORTS}/throughput", bornes, "days", "kind")
-    },
+    "reports#index" => ->(_p, _id) { "#{FIGURES}/timesheets" },
+    "reports#upcoming" => ->(_p, _id) { "#{COLLECTIVE_TASKS}/upcoming" },
+    "reports#overdue" => ->(_p, _id) { "#{COLLECTIVE_TASKS}/overdue" },
+    "reports#unassigned" => ->(_p, _id) { "#{COLLECTIVE_TASKS}/unassigned" },
+    # The throughput chart is gone: its address leads to the tasks.
+    "reports#throughput" => ->(_p, _id) { COLLECTIVE_TASKS },
     # Les feuilles de temps : dates, personne et projet sont ceux que la garde a retenus (personne du hub, projet actif du hub).
-    "reports#timesheets" => ->(p, _id) { avec("#{RAPPORTS}/timesheets", p, "from", "to", "person_id", "project_id") },
+    "reports#timesheets" => ->(p, _id) { avec("#{FIGURES}/timesheets", p, "from", "to", "person_id", "project_id") },
     # Mes tâches : `completed=1` ouvre la vue « Terminées » ; « Ce que j'ai confié » est la vue « Assignées par moi »
     # (`completed=1` y déplie « Voir ce qui est fait »). Le filtre `q` est celui que le contrôleur a borné.
     # La v1 montrait toutes les tâches groupées par projet : la vue « Toutes » par projet, ou « Terminées » si `completed=1`.

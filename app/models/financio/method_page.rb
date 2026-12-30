@@ -12,7 +12,7 @@ module Financio
     GLOSSARY = %w[treasury result outstanding reconciliation common contribution semos beyond].freeze
 
     def as_json(*)
-      { frame: frame_json(:method), title: t("#{M}.title"), subtitle: t("#{M}.subtitle"), sources: sources_json, bridge: bridge_json,
+      { frame: frame_json, title: t("#{M}.title"), subtitle: t("#{M}.subtitle"), trust: trust_json, sources: sources_json, bridge: bridge_json,
         conventions: { title: t("#{M}.conventions.title"),
                        items: CONVENTIONS.map { { title: t("#{M}.conventions.#{_1}.title"), body: t("#{M}.conventions.#{_1}.body", months: months) } } },
         shows: { title: t("#{M}.shows.title"), items: SHOWS.map { t("#{M}.shows.#{_1}") } },
@@ -24,6 +24,19 @@ module Financio
     private
 
     def months = financio_decimal(Financio::Settings.safety_months(hub), digits: 1)
+
+    def trust_json
+      return nil if scope.empty?
+
+      overview = Financio::Overview.new(scope)
+      { title: t("financio.home.show.trust.title"),
+        items: [
+          { value: financio_percent(overview.reconciled_ratio), label: t("financio.home.show.trust.reconciled") },
+          { value: freshness.known? ? l(freshness.last_bank_movement_on, format: :short) : "–", label: t("financio.home.show.trust.last_statement") },
+          { value: overview.expenses_without_document_count.to_s, label: t("financio.home.show.trust.missing_documents") },
+          { value: financio_percent(overview.expenses_without_pole_ratio), label: t("financio.home.show.trust.without_pole") }
+        ] }
+    end
 
     def sources_json
       { title: t("#{M}.sources.title"),

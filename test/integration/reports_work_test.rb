@@ -86,19 +86,19 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
     assert_no_match "Prise par Marie", response.body
   end
 
-  # Le rapport « tâches d'une personne » est en React (`/app/reports/tasks`) :
+  # Le rapport « tâches d'une personne » est en React (`/app/tasks/people`) :
   # l'adresse v1 y mène avec la personne choisie ; ses règles (le travail d'une
   # personne, jamais un projet fermé, le porteur par défaut) sont celles de
   # l'API, prouvées par `api_reports_test`.
   test "someone's assignments redirects to the React report, keeping the person" do
     get person_assignments_report_path(person_id: @other.id)
-    assert_redirected_to "/app/reports/tasks?person_id=#{@other.id}"
+    assert_redirected_to "/app/tasks/people?person_id=#{@other.id}"
 
     get person_assignments_report_path
-    assert_redirected_to "/app/reports/tasks"
+    assert_redirected_to "/app/tasks/people"
 
     get person_assignments_report_path(person_id: @other.id, inconnu: "x")
-    assert_redirected_to "/app/reports/tasks?person_id=#{@other.id}"
+    assert_redirected_to "/app/tasks/people?person_id=#{@other.id}"
   end
 
   # §10.2 — la visibilité par projet est le garde-fou de tous les rapports.
@@ -130,17 +130,17 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
   end
 
   # ISC-39 (art. 1161 #8), activité d'une personne : en React
-  # (`/app/reports/activity`), la lecture est `/api/v1/people/:id/activity`
+  # (`/app/finances/activity`), la lecture est `/api/v1/people/:id/activity`
   # (`api_person_activities_test`, qui garde aussi les projets fermés).
   test "someone's activity redirects to the React report, keeping person and period" do
     get person_activity_report_path(person_id: @other.id, days: 7)
-    assert_redirected_to "/app/reports/activity?days=7&person_id=#{@other.id}"
+    assert_redirected_to "/app/finances/activity?days=7&person_id=#{@other.id}"
 
     get person_activity_report_path
-    assert_redirected_to "/app/reports/activity"
+    assert_redirected_to "/app/finances/activity"
 
     get person_activity_report_page_path(person_id: @other.id, cursor_at: "x", cursor_id: 1)
-    assert_redirected_to "/app/reports/activity?person_id=#{@other.id}"
+    assert_redirected_to "/app/finances/activity?person_id=#{@other.id}"
   end
 
   # ISC-39 (art. 1161 #7) — ajoutées / terminées.
@@ -229,15 +229,15 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=total-hours]", text: /0/
   end
 
-  # ISC-39 (art. 1161 #1) : la frise vit en React ; ses barres, jalons et bornes
+  # ISC-39 (art. 1161 #1) : la frise a disparu avec les projets ; ses barres, jalons et bornes
   # se testent par l'API (`api_reports_test.rb`). L'ancienne adresse y mène.
-  test "the old lineup address leads to the React screen, keeping its window" do
+  test "the old lineup address leads to the agenda" do
     get lineup_report_path
 
-    assert_redirected_to "/app/reports/timeline"
+    assert_redirected_to "/app/agenda"
 
     get lineup_report_path(on: "2026-12-09", weeks: 12, inconnu: "x")
 
-    assert_redirected_to "/app/reports/timeline?on=2026-12-09&weeks=12"
+    assert_redirected_to "/app/agenda"
   end
 end

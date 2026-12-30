@@ -36,8 +36,6 @@ class DesignLabsDashboardTabsTest < ActionDispatch::IntegrationTest
 
   test "Finances n'a plus d'onglet Design Lab ; l'ancienne adresse mène au Reporting" do
     financio_grant!(@user)
-    get "/api/v1/my/finances/overview", as: :json
-    assert_not_includes JSON.parse(response.body).dig("finances_overview", "frame", "nav").map { _1["key"] }, "design_lab"
     get "/financio/design-lab"
     assert_redirected_to "/conceptio/reporting"
   end

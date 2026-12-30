@@ -26,7 +26,7 @@ const TEAM = {
   },
 };
 
-const TEAM_MENUS = ["Projets", "Messagerie", "Agenda", "Mes tâches", "Academy", "Administratif", "Finances", "Contacts", "Recherche", "Mon compte", "Outils d'équipe", "Pour toi"];
+const TEAM_MENUS = ["Projets", "Messagerie", "Agenda", "Mes tâches", "Academy", "Administratif", "Chiffres", "Contacts", "Recherche", "Mon compte", "Outils d'équipe", "Pour toi"];
 
 // The portal bar reads the Semos wallet for the avatar: answered at once, so no test waits on it.
 const WALLET = { my_semos: { etat: "portefeuille", aujourdhui: "2026-11-04", portefeuille: { balance_cents: 1200 }, activation: null } };

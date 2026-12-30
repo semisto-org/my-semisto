@@ -64,22 +64,22 @@ function Content({ page }: { page: FinancesUnitCosts }) {
               <tbody className="divide-y divide-encre/7">
                 {trainings.rows.map((r) => (
                   <tr key={r.id} data-testid="finances-training-row">
-                    <th scope="row" className="sticky left-0 z-[1] bg-white py-2 pr-3 text-left align-top font-normal">
+                    <th scope="row" className="sticky left-0 z-[1] bg-white py-2 pr-3 text-left align-middle font-normal">
                       <AppLink url={r.url} className={`inline-flex min-h-11 items-center font-semibold text-encre hover:text-prune ${focus}`}>
                         {r.name}
                       </AppLink>
                       <span className="block text-xs text-texte-discret">{r.totals}</span>
                     </th>
-                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-encre-douce">
+                    <td className="relative px-3 py-2 text-right align-middle tabular-nums text-encre-douce">
                       <Value value={r.participants} calcul={null} />
                     </td>
-                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-encre">
+                    <td className="relative px-3 py-2 text-right align-middle tabular-nums text-encre">
                       <Value {...r.revenue_pp} />
                     </td>
-                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-encre">
+                    <td className="relative px-3 py-2 text-right align-middle tabular-nums text-encre">
                       <Value {...r.cost_pp} />
                     </td>
-                    <td className={`relative py-2 pl-3 text-right align-top font-bold tabular-nums ${r.margin_pp.negative ? "text-ton-erreur" : "text-encre"}`}>
+                    <td className={`relative py-2 pl-3 text-right align-middle font-bold tabular-nums ${r.margin_pp.negative ? "text-ton-erreur" : "text-encre"}`}>
                       <Value value={r.margin_pp.value} calcul={r.margin_pp.calcul} />
                     </td>
                   </tr>
@@ -115,15 +115,15 @@ function Content({ page }: { page: FinancesUnitCosts }) {
               <tbody className="divide-y divide-encre/7">
                 {designs.rows.map((r) => (
                   <tr key={r.id} data-testid="finances-design-m2-row">
-                    <th scope="row" className="sticky left-0 z-[1] bg-white py-2 pr-3 text-left align-top font-normal">
+                    <th scope="row" className="sticky left-0 z-[1] bg-white py-2 pr-3 text-left align-middle font-normal">
                       <AppLink url={r.url} className={`inline-flex min-h-11 items-center font-semibold text-encre hover:text-prune ${focus}`}>
                         {r.name}
                       </AppLink>
                     </th>
-                    <td className="px-3 py-2 text-right align-top tabular-nums text-encre-douce">{r.area}</td>
-                    <td className="px-3 py-2 text-right align-top tabular-nums text-encre-douce">{r.expenses}</td>
-                    <td className="px-3 py-2 text-right align-top tabular-nums text-encre-douce">{r.hours}</td>
-                    <td className="relative py-2 pl-3 text-right align-top font-bold tabular-nums text-encre">
+                    <td className="px-3 py-2 text-right align-middle tabular-nums text-encre-douce">{r.area}</td>
+                    <td className="px-3 py-2 text-right align-middle tabular-nums text-encre-douce">{r.expenses}</td>
+                    <td className="px-3 py-2 text-right align-middle tabular-nums text-encre-douce">{r.hours}</td>
+                    <td className="relative py-2 pl-3 text-right align-middle font-bold tabular-nums text-encre">
                       <Value {...r.per_m2} />
                     </td>
                   </tr>

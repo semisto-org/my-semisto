@@ -60,7 +60,7 @@ class FinancioCalculsTest < ActionDispatch::IntegrationTest
   end
 
   test "En bref : ce qu'on nous doit nomme la facture en retard" do
-    assert_match(/Conférence Province/, calculs(finances("overview").dig("kpis", "outstanding")).to_json)
+    assert_match(/Conférence Province/, calculs(finances("overview").dig("kpis", "to_collect")).to_json)
   end
 
   test "Trésorerie : les charges courantes montrent les six mois qui font la moyenne, et disent ce qu'elles contiennent" do

@@ -23,7 +23,6 @@ const calculation = (title: string, result: string): Calculation => ({
 
 const FRAME: FinancesLedger["frame"] = {
   structure_id: "1", structure_name: "Semisto ASBL", structures: [], empty: false, freshness: { state: "unknown" },
-  nav: [{ key: "ledger", label: "Recettes et dépenses", url: "/app/finances/ledger?structure_id=1", current: true }],
   ask_url: null,
 };
 
@@ -128,7 +127,7 @@ describe("Finances, Recettes et dépenses", () => {
   it("the period, the totals with their details, « pour 100 € », the categories opening their pieces, the team", async () => {
     const urls = stub();
     renderPage("/finances/ledger?structure_id=1&period=ytd");
-    const h1 = await screen.findByRole("heading", { level: 1, name: "Recettes et dépenses" });
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Chiffres: Recettes et dépenses" });
     await waitFor(() => expect(h1).toHaveFocus());
     expect(urls.some((u) => u.endsWith("/my/finances/ledger?structure_id=1&period=ytd"))).toBe(true);
     const periods = screen.getByRole("group", { name: "Période" });

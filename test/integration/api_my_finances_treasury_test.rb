@@ -35,7 +35,6 @@ class ApiMyFinancesTreasuryTest < ActionDispatch::IntegrationTest
     financio_grant!(@user)
     get URL, as: :json
     assert_response :success
-    assert_equal "treasury", page["frame"]["nav"].find { _1["current"] }["key"]
     assert_equal I18n.t("financio.treasury.show.title"), page["title"]
 
     accounts = page["accounts"]

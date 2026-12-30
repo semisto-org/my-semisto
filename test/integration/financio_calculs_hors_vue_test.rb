@@ -78,9 +78,10 @@ class FinancioCalculsHorsVueTest < ActionDispatch::IntegrationTest
       scope = structure_param == "all" ? Financio::Scope.new(hub: @hub, structure: nil) : @scope
       treasury = Financio::Treasury.new(scope, freshness: Financio::Freshness.new(scope))
       overview = Financio::Overview.new(scope)
+      # « Ce qu'on doit » se lit sous Trésorerie, plus sous En bref.
       assert_api_carries("overview", { structure_id: structure_param }, structure_param,
                          [ [ :calcul_disponible, treasury ], [ :calcul_autonomie, treasury ], [ :calcul_resultat, overview ],
-                           [ :calcul_encours, treasury, :receivables ], [ :calcul_encours, treasury, :payables ] ])
+                           [ :calcul_encours, treasury, :receivables ] ])
       calls = [ [ :calcul_disponible, treasury ], [ :calcul_encours, treasury, :receivables ], [ :calcul_encours, treasury, :payables ] ]
       treasury.projection.each_with_index do |row, i|
         # Une case vide (« – ») n'a pas de détail, sauf les deux moyennes.

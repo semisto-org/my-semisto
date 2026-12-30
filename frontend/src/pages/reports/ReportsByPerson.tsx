@@ -70,7 +70,7 @@ export function PersonTaskReport() {
   const query = usePersonTasks(id, null, !pending);
   const who = query.data?.person;
   return (
-    <ReportFrame titre="Tâches d'une personne" intro="Le travail ouvert (to-dos et cartes) qui est assigné à une personne, dans les projets que tu peux voir." pret={!!query.data} cle={`taches-${id ?? "moi"}`}>
+    <ReportFrame section="tasks" titre="Par personne" intro="Le travail ouvert qui est assigné à une personne, dans les projets que tu peux voir." pret={!!query.data} cle={`taches-${id ?? "moi"}`}>
       <PersonChoice id={id} choose={choose} />
       <AbsentPerson absent={absent} />
       {inFailure(query) ? (
@@ -104,7 +104,7 @@ export function PersonActivityReport() {
   const days = periodOf(params.get("days"));
   const target = id ?? me.data?.id ?? null;
   return (
-    <ReportFrame titre="Activité d'une personne" intro="Les messages, commentaires et mises à jour d'une personne, dans les projets que tu peux voir." pret={target !== null} cle={`activite-${target}`}>
+    <ReportFrame section="figures" titre="Activité d'une personne" intro="Les messages, commentaires et mises à jour d'une personne, dans les projets que tu peux voir." pret={target !== null} cle={`activite-${target}`}>
       <PersonChoice id={id} choose={choose} />
       <AbsentPerson absent={absent} />
       {target !== null && !pending && <MyActivity key={String(target)} personne={{ id: target, hubId: null, days, enRapport: true }} />}

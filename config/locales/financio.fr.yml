@@ -9,7 +9,7 @@ fr:
       no_data: "Rien à montrer sur cette période."
     settings:
       title: "Finances"
-      desc: "Les deux réglages de la lentille Finances. Ils ne changent aucune pièce : seulement la façon dont les écrans les lisent."
+      desc: "Les deux réglages de la section Chiffres. Ils ne changent aucune pièce : seulement la façon dont les écrans les lisent."
       safety_label: "Seuil de sécurité (mois de charges courantes)"
       safety_hint: "En dessous, la trésorerie est « tendue » ; la projection qui passe sous ce seuil la rend « à surveiller ». Par défaut : 3 mois."
       rate_label: "Taux horaire de référence du Design Lab (€ HT)"
@@ -20,17 +20,6 @@ fr:
         hourly_rate: "Le taux horaire de référence doit être un montant en euros, de %{min} € à %{max} €. Laisse le champ vide tant qu'il n'est pas fixé."
         safety_months: "Le seuil de sécurité va de 0,5 à 24 mois, par demi-mois."
       updated: "Réglages des Finances enregistrés."
-    nav:
-      label: "Sections de la lentille Finances"
-      home: "En bref"
-      treasury: "Trésorerie"
-      ledger: "Recettes et dépenses"
-      poles: "Pôles"
-      mileage: "Déplacements"
-      semos: "Semos"
-      decide: "Décider"
-      unit_costs: "Coûts et budget"
-      method: "Méthode"
     structures:
       all: "Toutes les structures"
     freshness:
@@ -47,40 +36,68 @@ fr:
       aria: "Courbe de la trésorerie. Aujourd'hui : %{now}."
     home:
       show:
-        title: "Où en est-on ?"
-        subtitle: "Ce qu'on a, ce qui entre, ce qui sort, et ce que ça permet. Montants hors TVA pour le résultat, TTC pour la trésorerie."
+        title: "Chiffres"
+        subtitle: "Au %{date}, hors TVA"
+        subtitle_past: "Exercice %{year}, hors TVA"
         consolidated: "Vue consolidée : les deux ASBL ont des comptes séparés. Un creux chez l'une ne se comble pas par l'autre sans convention entre elles."
         verdict:
-          available: "%{available} disponibles, soit %{months} mois de dépenses courantes."
-          projection_below: "La projection passe sous le seuil de sécurité en %{month} (%{low} pour un seuil de %{threshold})."
-          below_now: "C'est sous le seuil de sécurité de %{safety} mois (%{threshold})."
-          above: "C'est au-dessus du seuil de sécurité de %{safety} mois, et la projection y reste."
+          projection_below: "%{months} mois devant nous, mais la prévision passe sous le seuil de sécurité en %{month}."
+          below_now: "%{months} mois devant nous, sous le seuil de sécurité de %{safety} mois."
+          above: "%{months} mois devant nous, et la prévision reste au-dessus du seuil jusqu'en %{month}."
           ok:
             title: "Trésorerie sereine"
-            chip: "Sereine"
           watch:
             title: "Trésorerie à surveiller"
-            chip: "À surveiller"
           tight:
             title: "Trésorerie tendue"
-            chip: "Tendue"
           unknown:
             title: "Pas encore assez de mouvements"
-            chip: "Inconnue"
             text: "Il faut quelques mois de mouvements bancaires pour estimer l'autonomie et la projection."
         kpi:
           available: "Disponible aujourd'hui"
-          available_sub: "Comptes bancaires, caisse et paiements en ligne"
+          available_sub: "Banque, caisse et paiements en ligne"
           autonomy: "Autonomie"
           months: "%{n} mois"
-          autonomy_sub: "Seuil de sécurité : %{safety} mois (%{threshold})"
-          result: "Résultat %{year} à date"
-          result_sub: "Même période l'an dernier : %{previous}"
-          outstanding: "En cours"
+          autonomy_sub: "Seuil de sécurité : %{safety} mois"
+          result: "Résultat %{year}"
+          result_sub: "%{revenues} de recettes, %{expenses} de dépenses"
           to_collect: "À encaisser"
-          to_pay: "À payer"
-          late: "dont %{amount} en retard de plus de 60 jours"
-          no_late: "Aucune facture en retard de plus de 60 jours"
+          late: "dont %{amount} en retard"
+          no_late: "Aucun retard de plus de 60 jours"
+        poles:
+          title: "Par pôle"
+          pole: "Pôle"
+          revenues: "Recettes"
+          expenses: "Dépenses"
+          result: "Résultat"
+          none: "Frais communs et sans pôle"
+        decide:
+          late:
+            title: "Relancer %{amount} de factures en retard"
+            detail:
+              one: "Une facture, plus de 60 jours"
+              other: "%{count} factures, plus de 60 jours"
+          quotes:
+            title: "Suivre %{amount} de devis envoyés"
+            detail:
+              one: "Un devis attend une réponse"
+              other: "%{count} devis attendent une réponse"
+          documents:
+            title:
+              one: "Retrouver un justificatif"
+              other: "Retrouver %{count} justificatifs"
+            detail: "Dépenses de l'année sans pièce jointe"
+          without_pole:
+            title:
+              one: "Donner un pôle à une dépense"
+              other: "Donner un pôle à %{count} dépenses"
+            detail: "Ou les laisser en frais communs"
+          budget:
+            title: "Préparer le budget %{year}"
+            detail: "Brouillon prêt depuis le réel %{from}"
+        time:
+          title: "Temps de l'équipe en %{month}"
+          others: "Projets sans pôle"
         moves:
           title: "Ce qui a bougé en %{month}"
           title_empty: "Ce qui a bougé"
@@ -90,14 +107,20 @@ fr:
           title: "Recettes et dépenses, mois par mois"
           revenues: "Recettes"
           expenses: "Dépenses"
+          projected: "Prévu"
+          note: "Les mois prévus viennent de la trésorerie, TVA comprise."
           tip: "%{month} : recettes %{revenues}, dépenses %{expenses}"
+          tip_projected: "%{month}, prévu : entrées %{revenues}, sorties %{expenses}"
         trust:
           title: "Peut-on se fier à ces chiffres ?"
-          method: "Comment ils sont calculés →"
           reconciled: "des mouvements bancaires reliés à une pièce"
           last_statement: "dernier mouvement bancaire importé"
           missing_documents: "dépenses de l'année sans justificatif"
           without_pole: "des dépenses de l'année sans pôle"
+    board_sheet:
+      title: "Fiche pour le conseil d'administration"
+      decide: "À décider"
+      footer: "%{structure} · Chiffres au %{date} · My Semisto"
     treasury:
       show:
         title: "Trésorerie"
@@ -426,7 +449,9 @@ fr:
         co2: "≈ %{kg} kg"
         kpi:
           km: "Kilomètres"
-          km_sub: "%{trips} trajets, %{average} km en moyenne"
+          km_sub:
+            one: "1 trajet de %{average} km"
+            other: "%{count} trajets, %{average} km en moyenne"
           cost: "Coût au tarif du hub"
           cost_sub: "%{rate} par km : montant indicatif"
           co2: "CO₂ estimé"
@@ -596,10 +621,10 @@ fr:
     methodology:
       show:
         title: "Comment lire ces chiffres"
-        subtitle: "D'où viennent les montants, comment ils sont calculés, et ce que cette lentille montre et tait."
+        subtitle: "D'où viennent les montants, comment ils sont calculés, et ce que ces écrans montrent et taisent."
         bridge:
           title: "Pourquoi Administratif affiche un autre total"
-          intro: "Les deux lentilles lisent les mêmes pièces, mais ne les comptent pas pareil. Voici, au centime, le chemin du total de la Vue d'ensemble d'Administratif pour %{year} jusqu'aux chiffres de cette lentille."
+          intro: "Administratif et Chiffres lisent les mêmes pièces, mais ne les comptent pas pareil. Voici, au centime, le chemin du total de la Vue d'ensemble d'Administratif pour %{year} jusqu'aux chiffres affichés ici."
           step: "Étape"
           revenues: "Recettes"
           expenses: "Dépenses"
@@ -608,7 +633,7 @@ fr:
             vat: "La TVA"
             unrealized: "Ce qui n'a pas encore eu lieu : recettes en brouillon, dépenses prévues"
             future: "Les pièces datées après aujourd'hui"
-            lens: "Cette lentille, depuis le 1er janvier : hors TVA, réalisé"
+            lens: "Chiffres, depuis le 1er janvier : hors TVA, réalisé"
           note: "Ce n'est pas un écart à corriger : c'est une convention. Le résultat se compare hors TVA, et une pièce qui n'a pas encore eu lieu n'entre que dans la projection de trésorerie."
         sources:
           title: "D'où viennent les chiffres"
@@ -653,7 +678,7 @@ fr:
             title: "La projection"
             body: "Factures émises et reçues à leur échéance, dépenses prévues à leur date, puis les moyennes de recettes et de charges. Une estimation, pas une promesse."
         shows:
-          title: "Ce que la lentille montre, et ce qu'elle tait"
+          title: "Ce que ces écrans montrent, et ce qu'ils taisent"
           names: "Rien n'est caché sur le travail payé : les prestations versées à chaque membre sont visibles par tous, avec le nom, à côté des heures déclarées."
           km: "Les kilomètres de chaque conducteur·ice sont visibles par tous, avec un montant indicatif au tarif du hub."
           readonly: "Rien ne s'y modifie, sauf une dépense prévue qu'on signale soi-même. Les corrections passent par Administratif, avec ses droits propres."

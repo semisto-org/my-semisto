@@ -43,38 +43,27 @@ describe("Rapports du hub", () => {
     vi.unstubAllGlobals();
   });
 
-  it("la synthèse donne le total, les projets liés à leur reporting et la barre des rapports", async () => {
-    stub({ "/reports/overview": { total_hours: 12.5, projects: [{ id: 4, name: "Jardin des Tilleuls", hours: 12.5 }, { id: 5, name: "Verger", hours: 0 }] } });
-    renderPage("/reports");
-    await waitFocus("heading", { level: 1, name: "Rapports" });
-    expect(screen.getByTestId("rapports-total")).toHaveTextContent("12,5 h");
-    const rows = screen.getAllByTestId("rapports-projet");
-    expect(within(rows[0]!).getByRole("link", { name: "Jardin des Tilleuls" })).toHaveAttribute("href", "/projects/4/reporting");
-    const nav = screen.getByTestId("rapports-nav");
-    expect(within(nav).getByRole("link", { name: "À venir" })).toHaveAttribute("href", "/reports/upcoming");
-    expect(within(nav).getByRole("link", { name: "Frise" })).toHaveAttribute("href", "/reports/timeline");
-    expect(within(nav).getByRole("link", { name: "Finances" })).toHaveAttribute("href", "/reports/finances");
-    expect(within(nav).getByRole("link", { name: "Synthèse" })).toHaveAttribute("aria-current", "page");
-  });
-
   it("à venir : le travail daté, ou l'état vide", async () => {
     stub({ "/reports/upcoming": { horizon_days: 14, items: [work(11, "Tailler", { due_on: "2099-03-02", assignees: [{ id: 7, name: "Camille Dubois", display_name: "Camille D." }] })] } });
-    renderPage("/reports/upcoming");
-    await waitFocus("heading", { level: 1, name: "À venir" });
+    renderPage("/tasks/upcoming");
+    await waitFocus("heading", { level: 1, name: "Tâches: À venir" });
+    const tabs = screen.getByTestId("tasks-tabs");
+    expect(within(tabs).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/tasks", "/tasks/upcoming", "/tasks/overdue", "/tasks/unassigned", "/tasks/people"]);
+    expect(within(tabs).getByRole("link", { name: "À venir" })).toHaveAttribute("aria-current", "page");
     const item = screen.getByTestId("rapport-item");
     expect(within(item).getByRole("link", { name: "Tailler" })).toHaveAttribute("href", "/projects/4/todos/11");
     expect(within(item).getByTestId("rapport-echeance")).toHaveTextContent("Pour le 2 mars 2099");
-    expect(within(item).getByText("Camille D.")).toBeInTheDocument();
+    expect(within(item).getByRole("img", { name: "Camille Dubois" })).toBeInTheDocument();
     cleanup();
     stub({ "/reports/upcoming": { horizon_days: 14, items: [] } });
-    renderPage("/reports/upcoming");
+    renderPage("/tasks/upcoming");
     expect(await screen.findByTestId("rapport-vide")).toHaveTextContent("Rien n'arrive à échéance");
   });
 
   it("en retard : groupé par ampleur, les tranches vides ne s'affichent pas", async () => {
     stub({ "/reports/overdue": { total: 2, buckets: { today: [work(1, "Hier")], this_week: [], last_week: [], older: [work(2, "Vieux", { kind: "card", due_on: "2020-01-01" })] } } });
-    renderPage("/reports/overdue");
-    await waitFocus("heading", { level: 1, name: "En retard" });
+    renderPage("/tasks/overdue");
+    await waitFocus("heading", { level: 1, name: "Tâches: En retard" });
     expect(screen.getByTestId("retard-today")).toBeInTheDocument();
     expect(screen.queryByTestId("retard-this_week")).toBeNull();
     const old = within(screen.getByTestId("retard-older"));
@@ -82,40 +71,12 @@ describe("Rapports du hub", () => {
     expect(old.getByTestId("rapport-echeance")).toHaveTextContent("En retard, pour le 1 janvier 2020");
   });
 
-  it("non assignés : dit « Personne » sur chaque ligne", async () => {
+  it("sans personne : dit « Personne » sur chaque ligne", async () => {
     stub({ "/reports/unassigned": { items: [work(3, "Orpheline")] } });
-    renderPage("/reports/unassigned");
-    await waitFocus("heading", { level: 1, name: "Non assignés" });
+    renderPage("/tasks/unassigned");
+    await waitFocus("heading", { level: 1, name: "Tâches: Sans personne" });
     expect(screen.getByText("Personne")).toBeInTheDocument();
   });
-
-  it("débit : totaux, tableau et filtres dans la requête", async () => {
-    const { urls } = stub({ "/reports/throughput": { days: 7, kind: "todo", series: [{ date: "2026-12-01", added: 2, completed: 1 }, { date: "2026-12-02", added: 0, completed: 3 }] } });
-    renderPage("/reports/throughput?days=7&kind=todo");
-    await waitFocus("heading", { level: 1, name: "Débit" });
-    expect(urls[0]).toBe("/api/v1/reports/throughput?days=7&kind=todo");
-    expect(screen.getByTestId("debit-crees")).toHaveTextContent("2");
-    expect(screen.getByTestId("debit-termines")).toHaveTextContent("4");
-    fireEvent.change(screen.getByLabelText("Période"), { target: { value: "90" } });
-    await waitFor(() => expect(urls.at(-1)).toBe("/api/v1/reports/throughput?days=90&kind=todo"));
-  });
-
-  it("débit : un échec après un changement de filtre remplace les anciens chiffres", async () => {
-    const series = { days: 7, kind: "all", series: [{ date: "2026-12-01", added: 2, completed: 1 }] };
-    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
-      const ok = (b: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
-      if (url.endsWith("/me")) return ok({ me: { id: 1, name: "L", first_name: "L", last_name: "M", email: "l@exemple.org", kind: "member", current_hub: { id: 1, name: "H" }, hubs: [], grants: [], apercu_rapports: true } });
-      const tableOfContents = answerEmptyTableOfContents(url);
-      if (tableOfContents) return tableOfContents;
-      return url.includes("days=90") ? ok({ error: { code: "boom" } }, 500) : ok(series);
-    }));
-    renderPage("/reports/throughput?days=7");
-    await waitFocus("heading", { level: 1, name: "Débit" });
-    expect(screen.getByTestId("debit-crees")).toHaveTextContent("2");
-    fireEvent.change(screen.getByLabelText("Période"), { target: { value: "90" } });
-    expect(await screen.findByTestId("rapports-echec", {}, { timeout: 8000 })).toHaveTextContent("Impossible de charger ce rapport");
-    expect(screen.queryByTestId("debit-crees")).not.toBeInTheDocument();
-  }, 15000);
 
   it("timesheets : ratio, tableaux, et « Afficher » pose les filtres dans l'adresse", async () => {
     const { urls } = stub({
@@ -128,8 +89,8 @@ describe("Rapports du hub", () => {
         by_project: [{ id: 4, label: "Jardin des Tilleuls", hours: 4, within_package_hours: 3, beyond_package_hours: 0, volunteer_hours: 1 }],
       },
     });
-    const router = renderPage("/reports/timesheets");
-    await waitFocus("heading", { level: 1, name: "Feuilles de temps" });
+    const router = renderPage("/finances/timesheets");
+    await waitFocus("heading", { level: 1, name: "Chiffres: Feuilles de temps" });
     expect(screen.getByTestId("ratio-part")).toHaveTextContent("75 % facturé");
     expect(within(screen.getByTestId("timesheets-par-personne")).getByTestId("timesheets-ligne")).toHaveTextContent("Camille D.");
     expect(within(screen.getByTestId("timesheets-par-projet")).getByRole("rowheader", { name: "Jardin des Tilleuls" })).toBeInTheDocument();
@@ -156,8 +117,8 @@ describe("Rapports du hub", () => {
       if (tableOfContents) return tableOfContents;
       return url.includes("from=2026-01-01") ? ok({ error: { code: "boom" } }, 500) : ok(report);
     }));
-    renderPage("/reports/timesheets");
-    await waitFocus("heading", { level: 1, name: "Feuilles de temps" });
+    renderPage("/finances/timesheets");
+    await waitFocus("heading", { level: 1, name: "Chiffres: Feuilles de temps" });
     fireEvent.change(screen.getByLabelText("Du"), { target: { value: "2026-01-01" } });
     const show = screen.getByRole("button", { name: "Afficher" });
     show.focus();
@@ -170,32 +131,6 @@ describe("Rapports du hub", () => {
     expect(show).toHaveFocus();
   }, 15000);
 
-  it("débit : « Réessayer » reste monté et focalisé pendant la relance", async () => {
-    const series = { days: 7, kind: "all", series: [{ date: "2026-12-01", added: 2, completed: 1 }] };
-    let attempts90 = 0;
-    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
-      const ok = (b: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
-      if (url.endsWith("/me")) return ok({ me: { id: 1, name: "L", first_name: "L", last_name: "M", email: "l@exemple.org", kind: "member", current_hub: { id: 1, name: "H" }, hubs: [], grants: [], apercu_rapports: true } });
-      const tableOfContents = answerEmptyTableOfContents(url);
-      if (tableOfContents) return tableOfContents;
-      if (!url.includes("days=90")) return ok(series);
-      attempts90 += 1;
-      // Les essais automatiques échouent ; la relance manuelle ne répond jamais.
-      return attempts90 <= 4 ? ok({ error: { code: "boom" } }, 500) : new Promise<Response>(() => {});
-    }));
-    renderPage("/reports/throughput?days=7");
-    await waitFocus("heading", { level: 1, name: "Débit" });
-    fireEvent.change(screen.getByLabelText("Période"), { target: { value: "90" } });
-    expect(await screen.findByTestId("rapports-echec", {}, { timeout: 8000 })).toHaveTextContent("Impossible de charger ce rapport");
-    const retry = screen.getByRole("button", { name: "Réessayer" });
-    retry.focus();
-    fireEvent.click(retry);
-    await waitFor(() => expect(retry).toHaveTextContent("Nouvel essai…"));
-    expect(retry).toBeInTheDocument();
-    expect(retry).toHaveFocus();
-    expect(screen.queryByTestId("debit-crees")).not.toBeInTheDocument();
-  }, 20000);
-
   it("un échec de chargement se dit et se relance", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify({ me: { id: 1, name: "L", first_name: "L", last_name: "M", email: "l@exemple.org", kind: "member", current_hub: { id: 1, name: "H" }, hubs: [], grants: [] } })));
@@ -203,7 +138,7 @@ describe("Rapports du hub", () => {
       if (tableOfContents) return tableOfContents;
       return Promise.resolve(new Response(JSON.stringify({ error: { code: "boom" } }), { status: 500 }));
     }));
-    renderPage("/reports");
-    expect(await screen.findByTestId("rapports-echec", {}, { timeout: 8000 })).toHaveTextContent("Impossible de charger la synthèse");
+    renderPage("/tasks/overdue");
+    expect(await screen.findByTestId("rapports-echec", {}, { timeout: 8000 })).toHaveTextContent("Impossible de charger ce rapport");
   }, 15000);
 });

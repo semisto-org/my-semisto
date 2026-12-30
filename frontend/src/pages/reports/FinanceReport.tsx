@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { useFinances, type FinanceRow } from "../../api/reports";
 import { Failure } from "../../ui/Failure";
 import { SearchableList } from "../../ui/SearchableList";
+import { useFinanceLens } from "../finances/FinancesLayout";
 import { card as cardClass, ReportFrame, inFailure } from "./shared";
 
 // « Finances » (v1 `reports/finance`) : recettes, dépenses et solde de
@@ -21,6 +22,7 @@ const tint = (cents: number) => (cents < 0 ? "text-ton-erreur" : "text-encre");
 export function FinanceReport() {
   const [params, setParams] = useSearchParams();
   const year = /^\d{4}$/.test(params.get("year") ?? "") ? params.get("year")! : undefined;
+  const finance = useFinanceLens() === true;
   const query = useFinances(year);
   const d = query.data;
   // Le sélecteur reste monté après un échec : on garde les dernières années reçues.
@@ -30,7 +32,7 @@ export function FinanceReport() {
   const years = lastYears.current.length > 0 ? lastYears.current : [Number(currentYear)];
 
   return (
-    <ReportFrame titre="Finances" intro="Recettes, dépenses et solde de l'exercice : global, par pôle et par projet. Montants hors TVA." pret={!!d} cle="finances" busy={query.isPlaceholderData}>
+    <ReportFrame section="figures" titre="Par projet" intro="Recettes, dépenses et solde de l'exercice, projet par projet, hors TVA." pret={!!d} cle="finances" busy={query.isPlaceholderData}>
       <SearchableList
         etiquette="Exercice"
         visibleLabel="text-sm font-bold text-encre"
@@ -38,6 +40,7 @@ export function FinanceReport() {
         valeur={currentYear}
         onChoose={(v) => setParams((p) => { const n = new URLSearchParams(p); n.set("year", v); return n; }, { replace: true })}
         testId="finances-annee"
+        className="w-[180px]"
       />
       {inFailure(query) ? (
         <Failure quoi="ce rapport" query={query} testId="rapports-echec" />
@@ -57,8 +60,9 @@ export function FinanceReport() {
               <dd className={`m-0 text-2xl font-black ${tint(d.balance_cents)}`} data-testid="finances-solde">{euros(d.balance_cents)}</dd>
             </div>
           </dl>
-          <Table titre="Par pôle" lignes={d.by_pole} testId="finances-par-pole" />
-          <Table titre="Par projet" lignes={d.by_project} testId="finances-par-projet" />
+          {/* With the finance right, the pôles have their own page next to this one. */}
+          {!finance && <Table titre="Par pôle" colonne="Pôle" lignes={d.by_pole} testId="finances-par-pole" />}
+          <Table titre="Par projet" colonne="Projet" lignes={d.by_project} testId="finances-par-projet" />
           <section className={`${cardClass} p-5`} data-testid="finances-academy">
             <h2 className="m-0 text-lg font-black text-encre">Activités</h2>
             <p className="m-0 mt-1 text-sm text-encre-douce">
@@ -68,21 +72,21 @@ export function FinanceReport() {
               Ouvrir le bilan Academy
             </Link>
           </section>
-          <div className="flex flex-col gap-1 rounded-xl bg-tuile-lavande p-3 text-xs text-encre-douce">
+          {!finance && <div className="flex flex-col gap-1 rounded-xl bg-tuile-lavande p-3 text-xs text-encre-douce">
             <p className="m-0">Une dépense rattachée à plusieurs pôles est répartie à parts égales entre eux, sans quoi la somme des pôles dépasserait le total.</p>
             {d.unallocated_expenses_cents > 0 && (
               <p className="m-0" data-testid="finances-sans-pole">
                 {euros(d.unallocated_expenses_cents)} de dépenses ne sont rattachées à aucun pôle et n'apparaissent donc pas dans la répartition par pôle.
               </p>
             )}
-          </div>
+          </div>}
         </>
       )}
     </ReportFrame>
   );
 }
 
-function Table({ titre: title, lignes: rows, testId }: { titre: string; lignes: FinanceRow[]; testId: string }) {
+function Table({ titre: title, colonne: column, lignes: rows, testId }: { titre: string; colonne: string; lignes: FinanceRow[]; testId: string }) {
   return (
     <section className="flex flex-col gap-2" data-testid={testId}>
       <h2 className="m-0 text-lg font-black text-encre">{title}</h2>
@@ -90,23 +94,23 @@ function Table({ titre: title, lignes: rows, testId }: { titre: string; lignes: 
         <p className={`m-0 ${cardClass} p-5 text-encre-douce`}>Aucune écriture sur cet exercice.</p>
       ) : (
         <div className={`${cardClass} overflow-x-auto p-2`}>
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-sm md:text-courant">
             <caption className="sr-only">{title}</caption>
             <thead>
               <tr className="text-texte-discret">
-                <th scope="col" className="px-3 py-2 font-bold">{title}</th>
-                <th scope="col" className="px-3 py-2 text-right font-bold">Recettes</th>
-                <th scope="col" className="px-3 py-2 text-right font-bold">Dépenses</th>
-                <th scope="col" className="px-3 py-2 text-right font-bold">Solde</th>
+                <th scope="col" className="px-1.5 py-2 md:px-3 font-bold">{column}</th>
+                <th scope="col" className="px-1.5 py-2 md:px-3 whitespace-nowrap text-right font-bold">Recettes</th>
+                <th scope="col" className="px-1.5 py-2 md:px-3 whitespace-nowrap text-right font-bold">Dépenses</th>
+                <th scope="col" className="px-1.5 py-2 md:px-3 whitespace-nowrap text-right font-bold">Solde</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((l, i) => (
                 <tr key={`${l.label}-${i}`} data-testid="finances-ligne" className="border-t border-encre/10">
-                  <th scope="row" className="px-3 py-2 font-bold text-encre [overflow-wrap:anywhere]">{l.label}</th>
-                  <td className="px-3 py-2 text-right text-encre-douce">{euros(l.revenues_cents)}</td>
-                  <td className="px-3 py-2 text-right text-encre-douce">{euros(l.expenses_cents)}</td>
-                  <td className={`px-3 py-2 text-right font-bold ${tint(l.balance_cents)}`}>{euros(l.balance_cents)}</td>
+                  <th scope="row" className="px-1.5 py-2 md:px-3 font-bold text-encre">{l.label}</th>
+                  <td className="px-1.5 py-2 md:px-3 whitespace-nowrap text-right text-encre-douce">{euros(l.revenues_cents)}</td>
+                  <td className="px-1.5 py-2 md:px-3 whitespace-nowrap text-right text-encre-douce">{euros(l.expenses_cents)}</td>
+                  <td className={`px-1.5 py-2 md:px-3 whitespace-nowrap text-right font-bold ${tint(l.balance_cents)}`}>{euros(l.balance_cents)}</td>
                 </tr>
               ))}
             </tbody>

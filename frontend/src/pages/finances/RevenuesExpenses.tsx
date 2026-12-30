@@ -77,7 +77,8 @@ function Content({ page }: { page: FinancesLedger }) {
                       }`}
                       style={{ flex: `${p.share} 1 0%` }}
                     >
-                      {p.share} €
+                      {/* Too narrow for its figure: the legend below gives it. */}
+                      {p.share >= 12 && `${p.share} €`}
                     </div>
                   ))}
                 </div>

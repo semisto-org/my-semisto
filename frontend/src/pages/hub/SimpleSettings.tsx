@@ -177,7 +177,7 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
   };
   return (
     <form onSubmit={submit} className={`${cardClass} flex max-w-xl flex-col gap-4 p-5`} noValidate>
-      <p className="m-0 text-encre-douce">Les deux réglages de la lentille Finances. Ils ne changent aucune pièce : seulement la façon dont les écrans les lisent.</p>
+      <p className="m-0 text-encre-douce">Les deux réglages de la section Chiffres. Ils ne changent aucune pièce : seulement la façon dont les écrans les lisent.</p>
       <Field
         id="finances-months"
         label="Seuil de sécurité (mois de charges courantes)"

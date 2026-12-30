@@ -4,7 +4,7 @@ import { ApiError } from "../../api/client";
 import { useFinancesTreasury, useWithdrawPlannedExpense, type FinancesTreasury, type OutstandingList, type ProjectionCell } from "../../api/finances";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationOnline } from "../../ui/InlineConfirmation";
-import { button as buttonClass, focus } from "../academy/AcademyLayout";
+import { button as buttonClass, focus, AppLink } from "../academy/AcademyLayout";
 import { FinanceFrame, useFinanceLens } from "./FinancesLayout";
 import { PopoverCalculation } from "./CalculationPopover";
 
@@ -28,7 +28,7 @@ export function Treasury() {
 }
 
 function Content({ page }: { page: FinancesTreasury }) {
-  const { accounts, projection, receivables, payables, planned } = page;
+  const { accounts, projection, receivables, payables, planned, chart, moves } = page;
   if (!accounts || !projection || !receivables || !payables || !planned) return null;
   return (
     <>
@@ -60,6 +60,8 @@ function Content({ page }: { page: FinancesTreasury }) {
         </ul>
       </section>
 
+      {chart && <Curve chart={chart} />}
+
       <Projection projection={projection} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -68,6 +70,8 @@ function Content({ page }: { page: FinancesTreasury }) {
       </div>
 
       <Planned planned={planned} structureId={page.frame.structure_id} />
+
+      {moves && <Transactions moves={moves} />}
     </>
   );
 }
@@ -297,6 +301,76 @@ function Planned({ planned, structureId }: { planned: NonNullable<FinancesTreasu
       <p role="status" className="sr-only" data-testid="finances-planned-status">
         {says}
       </p>
+    </section>
+  );
+}
+
+// La courbe, dessinée d'après la géométrie que calcule le serveur (la même que la v1).
+function Curve({ chart }: { chart: NonNullable<FinancesTreasury["chart"]> }) {
+  return (
+    <section className={section} aria-labelledby="finances-chart-title" data-testid="finances-treasury-chart">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <h2 id="finances-chart-title" className="m-0 text-lg font-semibold text-encre">
+          {chart.title}
+        </h2>
+        <div className="flex-1" />
+        <span className="inline-flex items-center gap-2 text-sm text-texte-discret">
+          <span aria-hidden="true" className="h-0.5 w-5 rounded bg-prune" />
+          {chart.real}
+        </span>
+        <span className="inline-flex items-center gap-2 text-sm text-texte-discret">
+          <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-prune" />
+          {chart.projected}
+        </span>
+        {chart.threshold && (
+          <span className="inline-flex items-center gap-2 text-sm text-texte-discret">
+            <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-alerte" />
+            {chart.threshold}
+          </span>
+        )}
+      </div>
+      <svg viewBox={`-20 -10 ${chart.width + 40} ${chart.height + 44}`} className="mt-5 h-auto w-full" role="img" aria-label={chart.aria}>
+        <rect x={chart.projection_x} y={0} width={chart.width - chart.projection_x} height={chart.height} className="fill-tuile-lavande" />
+        <line x1={0} x2={chart.width} y1={chart.zero_y} y2={chart.zero_y} className="stroke-encre/15" strokeWidth={1} />
+        {chart.area && <path d={chart.area} className="fill-prune/10" />}
+        {chart.threshold_y !== null && (
+          <line x1={0} x2={chart.width} y1={chart.threshold_y} y2={chart.threshold_y} className="stroke-alerte" strokeWidth={1.5} strokeDasharray="5 5" />
+        )}
+        {chart.line && <path d={chart.line} fill="none" className="stroke-prune" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />}
+        {chart.projection && <path d={chart.projection} fill="none" className="stroke-prune" strokeWidth={2.5} strokeDasharray="7 6" strokeLinecap="round" />}
+        {chart.now && <circle cx={chart.now.x} cy={chart.now.y} r={5} className="fill-prune stroke-white" strokeWidth={2} />}
+        {chart.labels.map((label, i) => (
+          <text key={i} x={label.x} y={chart.height + 26} textAnchor="middle" fontSize={13} className={label.projected ? "fill-prune" : "fill-texte-discret"}>
+            {label.label}
+          </text>
+        ))}
+      </svg>
+    </section>
+  );
+}
+
+// The biggest movements of the last month that has some.
+function Transactions({ moves }: { moves: NonNullable<FinancesTreasury["moves"]> }) {
+  return (
+    <section className={section} aria-labelledby="finances-moves-title" data-testid="finances-moves">
+      <h2 id="finances-moves-title" className="m-0 text-lg font-semibold text-encre">
+        {moves.title}
+      </h2>
+      {moves.items.length > 0 ? (
+        <ul className="m-0 mt-3 list-none divide-y divide-encre/7 p-0">
+          {moves.items.map((m, i) => (
+            <li key={i} className="flex items-baseline gap-4 py-2.5">
+              <span className={`w-24 flex-none text-right font-semibold tabular-nums sm:w-28 ${m.positive ? "text-encre" : "text-ton-erreur"}`}>{m.amount}</span>
+              <span className="min-w-0 break-words text-sm leading-snug text-encre">{m.label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mb-0 mt-3 text-sm text-texte-discret">{moves.empty}</p>
+      )}
+      <AppLink url={moves.more_url} className={`mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-prune hover:text-encre ${focus}`}>
+        {moves.more}
+      </AppLink>
     </section>
   );
 }

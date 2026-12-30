@@ -32,12 +32,15 @@ export function PopoverCalculation({
   calcul: calculation,
   value,
   align = "right",
+  quiet = false,
   className = "",
   testId,
 }: {
   calcul: Calculation | null;
   value: string;
   align?: "left" | "right";
+  // A big figure: the dotted line only shows on hover and focus.
+  quiet?: boolean;
   className?: string;
   testId?: string;
 }) {
@@ -130,7 +133,7 @@ export function PopoverCalculation({
           setHover(false);
           setBubble(null);
         }}
-        className={`inline-flex min-h-11 min-w-11 items-center ${align === "left" ? "justify-start" : "justify-end"} cursor-pointer rounded-sm text-left underline decoration-filet-champ decoration-dotted underline-offset-4 hover:decoration-prune ${focus} ${className}`}
+        className={`inline-flex min-h-11 min-w-11 items-center ${align === "left" ? "justify-start" : "justify-end"} cursor-pointer rounded-sm text-left underline ${quiet ? "decoration-transparent" : "decoration-filet-champ"} decoration-dotted underline-offset-4 hover:decoration-prune ${focus} ${className}`}
       >
         {value}
         <span className="sr-only">, {calculation.open_label}</span>

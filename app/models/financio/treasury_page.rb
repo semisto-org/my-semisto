@@ -11,6 +11,7 @@
 module Financio
   class TreasuryPage < Screen
     T = "financio.treasury.show".freeze
+    HOME = "financio.home.show".freeze
     LIST_LIMIT = 12
     LATE_DAYS = 60
     # La ligne, l'attribut du mois, le signe, et si elle est en gras (v1).
@@ -29,16 +30,32 @@ module Financio
     end
 
     def as_json(*)
-      json = { frame: frame_json(:treasury), title: t("#{T}.title"), subtitle: t("#{T}.subtitle") }
+      json = { frame: frame_json, title: t("#{T}.title"), subtitle: t("#{T}.subtitle") }
       return json if scope.empty?
 
       json.merge(accounts: accounts_json, projection: projection_json,
-                 receivables: outstanding_json(:receivables), payables: outstanding_json(:payables), planned: planned_json)
+                 receivables: outstanding_json(:receivables), payables: outstanding_json(:payables), planned: planned_json,
+                 chart: chart_json, moves: moves_json)
     end
 
     private
 
     def treasury = @treasury ||= Financio::Treasury.new(scope, freshness: freshness)
+
+    def chart_json
+      geometry = financio_treasury_chart(treasury.series, threshold_cents: treasury.safety_threshold_cents)
+      geometry.merge(title: t("financio.chart.title"), real: t("financio.chart.real"), projected: t("financio.chart.projected"),
+                     threshold: (t("financio.chart.threshold", amount: eur(treasury.safety_threshold_cents)) if geometry[:threshold_y]),
+                     aria: t("financio.chart.aria", now: eur(treasury.available_cents)))
+    end
+
+    def moves_json
+      overview = Financio::Overview.new(scope)
+      month = overview.moves_month
+      { title: month ? t("#{HOME}.moves.title", month: financio_month(month, format: :long)) : t("#{HOME}.moves.title_empty"),
+        items: overview.moves.map { |m| { amount: eur(m.amount_cents, signed: true), positive: m.amount_cents.positive?, label: m.label } },
+        empty: t("#{HOME}.moves.empty"), more: t("#{HOME}.moves.more"), more_url: v2_url(financio_ledger_path(structure_id: structure_param)) }
+    end
 
     def accounts_json
       total = [ treasury.available_cents, 1 ].max

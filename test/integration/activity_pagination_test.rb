@@ -228,7 +228,7 @@ class ActivityPaginationTest < ActionDispatch::IntegrationTest
   end
 
   # --- Rapport « activité d'une personne » -----------------------------------
-  # En React (`/app/reports/activity`) : la pagination par curseur est celle de
+  # En React (`/app/finances/activity`) : la pagination par curseur est celle de
   # `/api/v1/people/:id/activity` (`api_person_activities_test`), et les deux
   # adresses v1 redirigent (`reports_work_test`).
 end

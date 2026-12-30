@@ -1,19 +1,19 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
 import type { FinancesFrame, Periods } from "../../api/finances";
 import { useMe } from "../../api/me";
 import { useAnnouncer } from "../../lib/announce";
 import { useArrivalAnnouncement, useFocusToArrival } from "../project/arrivalAnnouncement";
-import { Breadcrumb, SectionTabs } from "../../ui/Navigation";
+import { SearchableList } from "../../ui/SearchableList";
 import { button as buttonClass, card as cardClass, focus } from "../academy/AcademyLayout";
+import { FiguresHeader } from "./FiguresHeader";
 
-// La coquille de la lentille Finances (v1 `financio/_header`) : l'en-tête et
-// « Poser une question », la navigation de la lentille (les écrans pas encore
-// refaits s'ouvrent en v1, la structure avec), le choix de la structure (des
-// liens, qui se partagent), puis la fraîcheur des chiffres, avant tout chiffre.
-// Elle dit aussi l'accès réservé, le chargement et l'échec.
+// The shell of the « Chiffres » pages that need the finance right: the shared
+// header, the choice of structure when the hub has several, how fresh the figures
+// are (before any figure when they are old), then at the foot how to read them.
+// It also says the reserved access, the loading and the failure.
 
 // Sans le droit, ni requête ni écran (le serveur refuserait de toute façon).
 export function useFinanceLens() {
@@ -27,6 +27,7 @@ export function FinanceFrame<T extends { frame: FinancesFrame; title: string; su
   query,
   children,
   sameEmpty = false,
+  actions,
 }: {
   titre: string;
   lentille: boolean | null;
@@ -34,6 +35,7 @@ export function FinanceFrame<T extends { frame: FinancesFrame; title: string; su
   children: (data: T) => ReactNode;
   // Un écran qui a un sens sans comptes (un formulaire) : rendu même vide.
   sameEmpty?: boolean;
+  actions?: (data: T) => ReactNode;
 }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   const refuse = lens === false || (query.error instanceof ApiError && query.error.status === 403);
@@ -54,29 +56,27 @@ export function FinanceFrame<T extends { frame: FinancesFrame; title: string; su
   }, [structure, query.isPlaceholderData, announce]);
 
   const page = data && !refuse ? data.title : title;
-  // The lens home is a main page: no breadcrumb there.
-  const home = useLocation().pathname.replace(/\/+$/, "") === "/finances";
   return (
-    <div className="flex min-w-0 max-w-page flex-col gap-5">
-      {!home && <Breadcrumb items={[{ libelle: "Reporting financier", to: "/finances" }, { libelle: page }]} />}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
-            {page}
-          </h1>
-          {data && !refuse && <p className="mb-0 mt-1 max-w-3xl text-sm text-texte-discret">{data.subtitle}</p>}
-        </div>
-        {frame?.ask_url && (
-          <a href={frame.ask_url} className={`${buttonClass} border border-prune/20 bg-white text-prune hover:bg-survol-liste`} data-testid="finances-ask">
-            Poser une question
-          </a>
-        )}
-      </header>
+    <div className="flex min-w-0 max-w-page flex-col gap-5 pb-10 md:gap-6">
+      <FiguresHeader
+        page={page === "Chiffres" ? null : page}
+        lead={data && !refuse ? data.subtitle : null}
+        finance={!refuse}
+        h1={h1}
+        actions={
+          frame && (frame.structures.length > 0 || actions) ? (
+            <>
+              <Structures frame={frame} />
+              {!frame.empty && data && actions?.(data)}
+            </>
+          ) : null
+        }
+      />
 
       {refuse ? (
         <div role="alert" className={`${cardClass} p-6`}>
           <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
-          <p className="mb-0 mt-2 text-encre-douce">Finances est réservé aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+          <p className="mb-0 mt-2 text-encre-douce">Ces chiffres sont réservés aux personnes qui y ont accès dans ce hub. Demande-le à un·e admin du hub.</p>
         </div>
       ) : query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
@@ -97,10 +97,9 @@ export function FinanceFrame<T extends { frame: FinancesFrame; title: string; su
         </div>
       ) : data && frame ? (
         <>
-          <Navigation frame={frame} />
-          <Structures frame={frame} />
           <Freshness frame={frame} />
           {(sameEmpty || !frame.empty) && children(data)}
+          <Footer frame={frame} />
         </>
       ) : null}
       <p role="status" className="sr-only" data-testid="finances-status">
@@ -110,63 +109,66 @@ export function FinanceFrame<T extends { frame: FinancesFrame; title: string; su
   );
 }
 
-function Navigation({ frame }: { frame: FinancesFrame }) {
+// A choice of the header, drawn as a white pill. It is the searchable list of the
+// kit without its magnifier: these lists hold a few lines.
+export function PillChoice({ label, options, value, onChoose, testId, className = "" }: { label: string; options: { valeur: string; libelle: string }[]; value: string; onChoose: (value: string) => void; testId: string; className?: string }) {
   return (
-    <SectionTabs
-      label="Sections de la lentille Finances"
-      data-testid="finances-nav"
-      scrollCurrentIntoView
-      items={frame.nav.map((entry) => ({
-        key: entry.key,
-        label: entry.label,
-        url: entry.url,
-        current: entry.current,
-      }))}
+    <SearchableList
+      etiquette={label}
+      options={options}
+      valeur={value}
+      onChoose={onChoose}
+      testId={testId}
+      compact
+      className={`[&>input]:cursor-pointer [&>input]:rounded-full [&>input]:border-encre/15 [&>input]:pl-4 [&>input]:font-bold [&>input+span]:hidden ${className}`}
     />
   );
 }
 
-// Rendu seulement si le hub tient plus d'une structure. Une structure sans
-// comptes reste choisissable (l'écran dit pourquoi il est vide), mais se lit grisée.
+// Shown only when the hub has several structures. One without accounts can still
+// be chosen: the page then says why it is empty.
 function Structures({ frame }: { frame: FinancesFrame }) {
   const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   if (frame.structures.length === 0) return null;
-  const to = (id: string) => {
-    const params = new URLSearchParams(search);
-    params.set("structure_id", id);
-    return `${pathname}?${params}`;
-  };
   return (
-    <div role="group" aria-labelledby="finances-structure-label" className="flex flex-wrap items-center gap-2" data-testid="finances-structures">
-      <span id="finances-structure-label" className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret">
-        Structure
-      </span>
-      {frame.structures.map((s) => {
-        const active = s.id === frame.structure_id;
-        return (
-          <Link
-            key={s.id}
-            to={to(s.id)}
-            aria-current={active ? "true" : undefined}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-sm font-semibold no-underline ${focus} ${
-              active ? "border-encre bg-encre text-white" : `border-encre/10 bg-white hover:border-prune/40 ${s.empty ? "text-texte-discret" : "text-encre"}`
-            }`}
-            data-testid={`finances-structure-${s.id}`}
-          >
-            {s.name}
-            {s.empty && (
-              <span className={`text-xs font-medium ${active ? "text-white/80" : "text-texte-discret"}`}>
-                <span className="sr-only">, </span>vide<span className="sr-only"> : pas encore de comptes pour cette structure</span>
-              </span>
-            )}
-          </Link>
-        );
-      })}
-    </div>
+    <PillChoice
+      label="Structure"
+      options={frame.structures.map((s) => ({ valeur: s.id, libelle: s.empty ? `${s.name} (vide)` : s.name }))}
+      value={frame.structure_id}
+      onChoose={(id) => {
+        const params = new URLSearchParams(search);
+        params.set("structure_id", id);
+        void navigate(`${pathname}?${params}`);
+      }}
+      testId="finances-structures"
+      className="w-[230px] max-w-full max-md:w-full"
+    />
   );
 }
 
-// ISC-1512 : discrète quand les relevés sont à jour, impossible à manquer sinon.
+const footLink = `inline-flex min-h-11 items-center font-bold text-prune underline underline-offset-2 hover:text-encre ${focus}`;
+
+function Footer({ frame }: { frame: FinancesFrame }) {
+  const { pathname } = useLocation();
+  return (
+    <footer className="flex flex-wrap items-center gap-x-5 gap-y-1 text-secondaire text-texte-discret" data-testid="finances-foot">
+      {frame.freshness.state === "fresh" && <p className="m-0" data-testid="finances-fresh">{frame.freshness.text}</p>}
+      {!pathname.endsWith("/method") && (
+        <Link to={`/finances/method?structure_id=${frame.structure_id}`} className={footLink} data-testid="finances-method-link">
+          Comment lire ces chiffres
+        </Link>
+      )}
+      {frame.ask_url && (
+        <a href={frame.ask_url} className={footLink} data-testid="finances-ask">
+          Poser une question
+        </a>
+      )}
+    </footer>
+  );
+}
+
+// ISC-1512: impossible to miss when the statements are old.
 function Freshness({ frame }: { frame: FinancesFrame }) {
   const f = frame.freshness;
   if (f.state === "empty")
@@ -184,13 +186,7 @@ function Freshness({ frame }: { frame: FinancesFrame }) {
         </p>
       </div>
     );
-  if (f.state === "fresh")
-    return (
-      <p className="m-0 text-sm text-texte-discret" data-testid="finances-fresh">
-        {f.text}
-      </p>
-    );
-  return null;
+  return null; // « fresh » is said at the foot of the page
 }
 
 // Le choix de la période (v1 `financio/_period_switcher`) : des liens qui

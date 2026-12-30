@@ -1378,21 +1378,21 @@ end
   get "reports/upcoming", to: "reports#upcoming", as: :upcoming_report
   get "reports/overdue", to: "reports#overdue", as: :overdue_report
   get "reports/unassigned", to: "reports#unassigned", as: :unassigned_report
-  # Les deux rapports « par personne » sont en React (`/app/reports/tasks` et
-  # `/app/reports/activity`) ; les adresses redirigent avec leur `person_id` (et la
+  # Les deux rapports « par personne » sont en React (`/app/tasks/people` et
+  # `/app/finances/activity`) ; les adresses redirigent avec leur `person_id` (et la
   # période), les noms de route restent (la fiche d'une personne s'en sert).
   get "reports/assignments", as: :person_assignments_report,
-                             to: redirect { |_p, req| [ "/app/reports/tasks", req.params.slice("person_id").to_query.presence ].compact.join("?") }
+                             to: redirect { |_p, req| [ "/app/tasks/people", req.params.slice("person_id").to_query.presence ].compact.join("?") }
   get "reports/activity", as: :person_activity_report,
-                          to: redirect { |_p, req| [ "/app/reports/activity", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
+                          to: redirect { |_p, req| [ "/app/finances/activity", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
   get "reports/activity/page", as: :person_activity_report_page, # #802
-                               to: redirect { |_p, req| [ "/app/reports/activity", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
+                               to: redirect { |_p, req| [ "/app/finances/activity", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
   get "reports/throughput", to: "reports#throughput", as: :throughput_report
-  # v2 : la Frise et le rapport Finances vivent en React ; leurs anciennes adresses
-  # (favoris, liens d'e-mail) y mènent, avec leurs filtres.
-  get "reports/finance", to: redirect { |_p, req| [ "/app/reports/finances", req.params.slice("year").to_query.presence ].compact.join("?") }, as: :finance_report
+  # v2: the finance report is « Chiffres » › « Par projet », with its year; the
+  # timeline is gone with the projects, its address leads to the agenda.
+  get "reports/finance", to: redirect { |_p, req| [ "/app/finances/projects", req.params.slice("year").to_query.presence ].compact.join("?") }, as: :finance_report
   get "reports/timesheets", to: "reports#timesheets", as: :timesheets_report
-  get "reports/lineup", to: redirect { |_p, req| [ "/app/reports/timeline", req.params.slice("on", "weeks").to_query.presence ].compact.join("?") }, as: :lineup_report
+  get "reports/lineup", to: redirect("/app/agenda"), as: :lineup_report
   # #772 — « La totale » est un LANCEUR : `/everything` ne montre que quatre
   # cartes, et le contenu vit derrière elles, un écran par carte (relevé du
   # 2026-08-20, VISUAL-SPEC §23 ; décision Michael). Quatre routes nommées plutôt
@@ -1805,6 +1805,8 @@ end
     get "planned-expenses/new", to: finances_v2.("/app/finances/planned-expenses/new"), as: nil
     get "costs-and-budget", to: finances_v2.("/app/finances/costs-and-budget"), as: :unit_costs
     get "budget", to: "unit_costs#budget", as: :budget, defaults: { format: :csv }
+    # « Fiche pour le CA »: the first screen of Chiffres on one page.
+    get "board-sheet", to: "board_sheets#show", as: :board_sheet, defaults: { format: :pdf }
     get "methodology", to: finances_v2.("/app/finances/method"), as: :method
   end
 
