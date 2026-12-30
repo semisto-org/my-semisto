@@ -19,6 +19,9 @@ module Api
         include ContactAttributesWritable
 
         before_action { require_scope!(:contacto) }
+        # A long list is several calls: each site is asked in its own job.
+        LOGOS_MAX = 100
+
         before_action :set_contact, only: %i[show update destroy portal_access]
 
         PAR_PAGE = 100
@@ -32,7 +35,7 @@ module Api
           scope = scope.where(kind: params[:kind]) if Contact::KINDS.include?(params[:kind])
           page = [ params[:page].to_i, 1 ].max
           total = scope.count
-          contacts = scope.tries_par_nom_affiche.includes(:tags, :recording).offset((page - 1) * PAR_PAGE).limit(PAR_PAGE)
+          contacts = scope.tries_par_nom_affiche.includes(:tags, :recording, logo_attachment: :blob).offset((page - 1) * PAR_PAGE).limit(PAR_PAGE)
           render json: { contacts: contacts.map { |c| contact_json(c) }, page: page, per_page: PAR_PAGE, total: total }
         end
 
@@ -75,6 +78,22 @@ module Api
           render json: contact_json(@contact.reload)
         end
 
+        # The websites and logos of many organisations at once. `items`: contact_id,
+        # and `website_url` (its logo is then searched there) and/or `image_url`
+        # (the address of the very picture to keep). Background jobs, one each.
+        def logos
+          items = Array(params[:items]).first(LOGOS_MAX).filter_map { |i| i.permit(:contact_id, :website_url, :image_url) if i.respond_to?(:permit) }
+          found = Current.hub.contacts.organisations.where(id: items.pluck(:contact_id)).index_by { |c| c.id.to_s }
+          refused = []
+          queued = items.count do |item|
+            contact = found[item[:contact_id].to_s]
+            error = contact ? queue_logo(contact, item) : "not_found"
+            refused << { contact_id: item[:contact_id], error: error } if error
+            error.nil?
+          end
+          render json: { queued: queued, refused: refused }, status: :accepted
+        end
+
         # Comme l'écran : la fiche est SUPPRIMÉE (`Contact#destroy`), pas mise à
         # la corbeille. Pour un retrait réversible : `DELETE /recordings/{id}`.
         def destroy
@@ -102,6 +121,20 @@ module Api
 
         private
 
+        # nil when all is well, else why not. Saving a new website queues its search.
+        def queue_logo(contact, item)
+          image_url = item[:image_url].presence
+          contact.website_url = item[:website_url] if item.key?(:website_url)
+          searches = contact.website_url_changed?
+          return "invalid" unless contact.save
+
+          contact.record_update_event!(actor: Current.user, source: "contacto")
+          if image_url then OrganisationLogoJob.perform_later(contact, image_url: image_url)
+          elsif !searches then OrganisationLogoJob.perform_later(contact)
+          end
+          nil
+        end
+
         def set_contact
           return if performed?
 
@@ -113,7 +146,8 @@ module Api
             id: contact.id, recording_id: contact.recording&.id, kind: contact.kind,
             first_name: contact.first_name, last_name: contact.last_name,
             organisation_name: contact.organisation_name, email: contact.email, phone: contact.phone,
-            region: contact.region, linkedin_url: contact.linkedin_url, vat_number: contact.vat_number, notes: contact.notes,
+            region: contact.region, linkedin_url: contact.linkedin_url, website_url: contact.website_url,
+            logo_url: OrganisationLogo.url(contact), vat_number: contact.vat_number, notes: contact.notes,
             internship_invited: contact.internship_invited, internship_available: contact.member&.internship_available || false,
             tags: contact.tags.map(&:name),
             organisation_ids: contact.person? ? contact.linked_organisations.map(&:id) : []

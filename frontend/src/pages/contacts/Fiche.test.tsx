@@ -42,6 +42,9 @@ const FICHE: FicheContactCrm = {
     telephone: "0470 00 00 00",
     tva: null,
     linkedin: "https://www.linkedin.com/in/exemple",
+    site: null,
+    logo_url: null,
+    logo_cherchable: false,
     region: "Namur",
     derniere_visite: null,
     stage: null,
@@ -49,7 +52,7 @@ const FICHE: FicheContactCrm = {
     etiquettes: ["Botanique"],
     liees: {
       titre: "Organisations liées",
-      contacts: [{ id: 20, nom: "Ferme Exemple", url: "/app/contacts/20" }],
+      contacts: [{ id: 20, nom: "Ferme Exemple", url: "/app/contacts/20", logo_url: null }],
     },
     notes_html: "<div>Préfère le <strong>matin</strong></div>",
   },
@@ -155,6 +158,7 @@ const RELATION = {
       id: 20,
       name: "Ferme Exemple",
       url: "/app/contacts/20",
+      logo_url: "/logo-ferme.png",
       role: "Directrice",
       people: 2,
     },
@@ -217,7 +221,11 @@ function stub({
   fiche = 200,
   deleteStatus = 200,
   commentaires = [],
+  contact = {},
+  logo = 200,
 }: {
+  contact?: Partial<FicheContactCrm["contact"]>;
+  logo?: number;
   grants?: string[];
   fiche?: number;
   deleteStatus?: number;
@@ -262,6 +270,10 @@ function stub({
         );
       if (url.endsWith("/my/contacts/5/bookmark"))
         return ok({ bookmarked: method === "POST" });
+      if (url.includes("/my/contacts/5/logo"))
+        return logo === 200
+          ? ok({ logo_url: "/logo-trouve.png" })
+          : ok({ error: { code: "logo_not_found" } }, logo);
       if (url.endsWith("/my/contacts/5/access"))
         return ok({ contact_acces: ACCES });
       if (url.endsWith("/my/contacts/5/relationship"))
@@ -285,7 +297,13 @@ function stub({
         return ok({ task: { ...RELATION.tasks[0], done: true } });
       if (url.endsWith("/my/contacts/5"))
         return fiche === 200
-          ? ok({ contacts_fiche: { ...FICHE, commentaires } })
+          ? ok({
+              contacts_fiche: {
+                ...FICHE,
+                contact: { ...FICHE.contact, ...contact },
+                commentaires,
+              },
+            })
           : ok({ error: { code: "not_found" } }, fiche);
       if (url.endsWith("/my/contacts/9"))
         return ok({
@@ -441,6 +459,62 @@ describe("Contacts, la fiche et son formulaire", () => {
       ),
     ).toBe(true);
   }, 10000);
+
+  it("le logo d'une organisation : cherché sur son site, retiré, et le refus se dit", async () => {
+    const organisation = {
+      nom: "Ferme Exemple",
+      organisation: true,
+      site: "https://ferme.exemple.org",
+      logo_url: "/logo-ferme.png",
+      logo_cherchable: true,
+    };
+    const appels = stub({ contact: organisation });
+    renderPage("/contacts/5");
+    const bouton = await screen.findByRole("button", {
+      name: "Changer le logo",
+    });
+    expect(bouton.querySelector("img")).toHaveAttribute(
+      "src",
+      "/logo-ferme.png",
+    );
+    fireEvent.click(bouton);
+    const tiroir = await screen.findByRole("dialog", { name: "Logo" });
+    fireEvent.click(
+      within(tiroir).getByRole("button", { name: "Chercher sur le site" }),
+    );
+    await waitFor(() =>
+      expect(within(tiroir).getByRole("status")).toHaveTextContent(
+        "Logo trouvé sur le site.",
+      ),
+    );
+    fireEvent.click(within(tiroir).getByRole("button", { name: "Retirer" }));
+    await waitFor(() =>
+      expect(within(tiroir).getByRole("status")).toHaveTextContent(
+        "Logo retiré.",
+      ),
+    );
+    expect(
+      appels
+        .filter((a) => a.url.includes("/logo"))
+        .map((a) => `${a.method} ${a.url}`),
+    ).toEqual([
+      "POST /api/v1/my/contacts/5/logo/search",
+      "DELETE /api/v1/my/contacts/5/logo",
+    ]);
+    cleanup();
+
+    stub({ contact: organisation, logo: 422 });
+    renderPage("/contacts/5");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Changer le logo" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Chercher sur le site" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Aucun logo trouvé sur le site.",
+    );
+  });
 
   it("le signet se pose et se retire depuis l'en-tête, et le dit", async () => {
     const appels = stub();
@@ -598,6 +672,9 @@ describe("Contacts, la fiche et son formulaire", () => {
     fireEvent.change(screen.getByLabelText("Organisation"), {
       target: { value: "Ferme Nouvelle" },
     });
+    fireEvent.change(screen.getByLabelText("Site web"), {
+      target: { value: "https://ferme.exemple.org" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Créer le contact" }));
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/contacts/9"),
@@ -609,6 +686,7 @@ describe("Contacts, la fiche et son formulaire", () => {
     ).toMatchObject({
       kind: "organisation",
       organisation_name: "Ferme Nouvelle",
+      website_url: "https://ferme.exemple.org",
     });
     // Les champs d'une personne ne partent pas pour une organisation.
     expect(

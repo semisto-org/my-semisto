@@ -255,7 +255,7 @@ class HolderContactsTest < ActionDispatch::IntegrationTest
     # définit pas un second.
     assert_not Projects::HolderContactsController.const_defined?(:CONTACT_FIELDS, false)
     assert_not Projects::HolderContactsController.const_defined?(:COORDINATE_FIELDS, false)
-    assert_equal %i[first_name last_name email phone region kind organisation_name notes linkedin_url vat_number
+    assert_equal %i[first_name last_name email phone region kind organisation_name notes linkedin_url website_url vat_number
                     internship_invited send_internship_invitation street postal_code city country],
                  ContactAttributesWritable::CONTACT_FIELDS
   end

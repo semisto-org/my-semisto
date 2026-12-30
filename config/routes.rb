@@ -3314,6 +3314,9 @@ end
       delete "my/contacts/:id", to: "my_contacts#destroy", constraints: { id: /\d+/ }
       delete "my/contacts/:id/emails/:email_id", to: "my_contacts#remove_email", constraints: { id: /\d+/, email_id: /\d+/ }
       post "my/contacts/:id/comments", to: "my_contacts#comment", constraints: { id: /\d+/ }
+      post "my/contacts/:id/logo/search", to: "my_contacts#search_logo", constraints: { id: /\d+/ }
+      put "my/contacts/:id/logo", to: "my_contacts#update_logo", constraints: { id: /\d+/ }
+      delete "my/contacts/:id/logo", to: "my_contacts#remove_logo", constraints: { id: /\d+/ }
       post "my/contacts/:id/bookmark", to: "my_contacts#bookmark", constraints: { id: /\d+/ }
       delete "my/contacts/:id/bookmark", to: "my_contacts#unbookmark", constraints: { id: /\d+/ }
       # v2 (C3) : les doublons et la fusion de contacts.

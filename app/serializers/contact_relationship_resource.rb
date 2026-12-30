@@ -54,9 +54,9 @@ class ContactRelationshipResource
   def organisations
     return [] unless @contact.person?
 
-    @contact.links_as_person.includes(:organisation).sort_by { |l| l.organisation.display_name.downcase }.map do |link|
+    @contact.links_as_person.includes(organisation: { logo_attachment: :blob }).sort_by { |l| l.organisation.display_name.downcase }.map do |link|
       o = link.organisation
-      { id: o.id, name: o.display_name, url: "/app/contacts/#{o.id}", role: link.role.presence, people: o.links_as_organisation.count - 1 }
+      { id: o.id, name: o.display_name, url: "/app/contacts/#{o.id}", logo_url: OrganisationLogo.url(o), role: link.role.presence, people: o.links_as_organisation.count - 1 }
     end
   end
 

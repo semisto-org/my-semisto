@@ -369,7 +369,7 @@ class OpenapiGenerator
                                     "like the Contacto screen, email finds an exact address, kind = person|organisation.",
                        "parameters" => [ body("q"), body("email"), body("kind"), body("page", "integer") ] },
             "post" => { "summary" => "Create a contact card the way Contacto does (scope contacto): contact{kind, first_name, " \
-                                     "last_name, organisation_name, email, phone, region, notes, linkedin_url, vat_number, tag_list, " \
+                                     "last_name, organisation_name, email, phone, region, notes, linkedin_url, website_url (an organisation: its logo is fetched there in the background), vat_number, tag_list, " \
                                      "organisation_ids[], new_organisation_names, internship_invited}. vat_number is tidied (BE0790631657) and " \
                                      "checked (Belgian mod-97 key); an invalid one is a 422. internship_invited (person with an " \
                                      "email) opens the « Stage » section of the person's My Semisto profile; send_internship_invitation: true " \
@@ -384,7 +384,7 @@ class OpenapiGenerator
                        "parameters" => [] }
           },
           "/contacto/contacts/{id}" => {
-            "get" => { "summary" => "Read a contact card (contact id): coordinates, tags, linked organisations.",
+            "get" => { "summary" => "Read a contact card (contact id): coordinates, website_url, logo_url (null until found), tags, linked organisations.",
                        "parameters" => [ id ] },
             "patch" => { "summary" => "Edit a contact card (contact id; same fields as create, tags and linked organisations included)",
                          "parameters" => [ id, body("contact", "object") ] },
