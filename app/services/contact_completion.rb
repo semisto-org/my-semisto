@@ -104,7 +104,7 @@ class ContactCompletion
     row("organisation", person, domain, source: "domain", evidence: domain, details: { name: "" }) if domain
   end
 
-  # lea@martin.be is a family, not an organisation.
+  # lea@martin.exemple.org is a family, not an organisation.
   def named_after?(person, domain)
     root = domain.gsub(/[^a-z]/, "")
     ContactDoublons.mots_de(person.last_name).any? { |word| word.length > 2 && root.include?(word) }
