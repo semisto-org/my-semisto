@@ -1385,13 +1385,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "everything#tasks", everything_tasks_path(person_id: @collegue.id), "/app/everything/tasks?person=#{@collegue.id}" ],
       [ "everything#files", everything_files_path(person_id: @collegue.id), "/app/everything/files?person=#{@collegue.id}" ],
       [ "everything#comments", everything_comments_path(person_id: @collegue.id), "/app/everything/comments?person=#{@collegue.id}" ],
-      [ "reports#index", reports_path, "/app/reports" ],
-      [ "reports#upcoming", upcoming_report_path, "/app/reports/upcoming" ],
-      [ "reports#overdue", overdue_report_path, "/app/reports/overdue" ],
-      [ "reports#unassigned", unassigned_report_path, "/app/reports/unassigned" ],
-      [ "reports#throughput", throughput_report_path(days: 90, kind: "card"), "/app/reports/throughput?days=90&kind=card" ],
+      [ "reports#index", reports_path, "/app/finances/timesheets" ],
+      [ "reports#upcoming", upcoming_report_path, "/app/tasks/upcoming" ],
+      [ "reports#overdue", overdue_report_path, "/app/tasks/overdue" ],
+      [ "reports#unassigned", unassigned_report_path, "/app/tasks/unassigned" ],
+      [ "reports#throughput", throughput_report_path(days: 90, kind: "card"), "/app/tasks" ],
       [ "reports#timesheets", timesheets_report_path(from: "2026-01-01", to: "2026-03-31", person_id: @collegue.id, project_id: @projet_transverse.id),
-        "/app/reports/timesheets?from=2026-01-01&person_id=#{@collegue.id}&project_id=#{@projet_transverse.id}&to=2026-03-31" ],
+        "/app/finances/timesheets?from=2026-01-01&person_id=#{@collegue.id}&project_id=#{@projet_transverse.id}&to=2026-03-31" ],
       [ "my_activity#index", my_activity_path(q: "Plantation"), "/app/my/activity?q=Plantation" ],
       [ "boosts#index", boosts_path, "/app/" ],
       [ "my_bookmarks#index", my_bookmarks_path, "/app/bookmarks" ],
@@ -1622,18 +1622,18 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_equal "text/csv", response.media_type
   end
 
-  test "Rapports : le débit n'emporte que les périodes et les types que l'écran offre ; les feuilles de temps que des dates lues" do
+  test "Rapports : le débit mène aux tâches du collectif ; les feuilles de temps que des dates lues" do
     get throughput_report_path(days: 45, kind: "tout-voir")
-    assert_redirected_to "/app/reports/throughput"
+    assert_redirected_to "/app/tasks"
     get throughput_report_path(days: "7", kind: "todo")
-    assert_redirected_to "/app/reports/throughput?days=7&kind=todo"
+    assert_redirected_to "/app/tasks"
     get throughput_report_path(days: [ "7" ], kind: { x: "card" })
-    assert_redirected_to "/app/reports/throughput"
+    assert_redirected_to "/app/tasks"
 
     get timesheets_report_path(from: "n'importe quoi", to: "2026-03-31")
-    assert_redirected_to "/app/reports/timesheets?to=2026-03-31"
+    assert_redirected_to "/app/finances/timesheets?to=2026-03-31"
     get timesheets_report_path
-    assert_redirected_to "/app/reports/timesheets"
+    assert_redirected_to "/app/finances/timesheets"
   end
 
   test "Tout et Rapports : une personne ou un projet d'un autre hub, ou inconnu, ne s'emporte pas" do
@@ -1652,11 +1652,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/everything/comments"
 
     get timesheets_report_path(person_id: @etranger.id, project_id: @projet_etranger.id)
-    assert_redirected_to "/app/reports/timesheets"
+    assert_redirected_to "/app/finances/timesheets"
     get timesheets_report_path(person_id: @collegue.id, project_id: @projet_etranger.id)
-    assert_redirected_to "/app/reports/timesheets?person_id=#{@collegue.id}"
+    assert_redirected_to "/app/finances/timesheets?person_id=#{@collegue.id}"
     get timesheets_report_path(person_id: 0, project_id: 0)
-    assert_redirected_to "/app/reports/timesheets"
+    assert_redirected_to "/app/finances/timesheets"
   end
 
   test "Recherche : tous les filtres de la v1 s'emportent, dans la langue de l'écran React, bornés et nettoyés" do

@@ -53,15 +53,14 @@ const POUR_TOI: Entry = { label: "Pour toi", icon: "cloche", to: "/notifications
 const ACADEMY: Entry = { label: "Academy", icon: "academy", to: "/academy" };
 // Administratif, de même, à qui a la lentille `administratio` dans ce hub.
 const ADMINISTRATIF: Entry = { label: "Administratif", icon: "administratif", to: "/administration" };
-// Finances, de même, à qui a le droit `financio` dans ce hub.
-const FINANCES: Entry = { label: "Finances", icon: "finances", to: "/finances" };
+// « Chiffres » (finances, hours, activity): who has the `financio` right in this hub, and the accounts that
+// see the hub's reports ahead of the others (`me.apercu_rapports`), who only find there what every member can read.
+const FINANCES: Entry = { label: "Chiffres", icon: "finances", to: "/finances" };
 
 // The shared mailboxes, for who has the `mail` lens in this hub.
 const MAIL: Entry = { label: "Mail", icon: "mail", to: "/mail" };
 // Contacts, de même, à qui a la lentille `contacto` dans ce hub.
 const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
-// « Rapports » : l'aperçu du menu v1, réservé aux mêmes comptes (`me.apercu_rapports`).
-const RAPPORTS: Entry = { label: "Rapports", icon: "sondages", to: "/reports" };
 
 // « Changer de hub » : le sélecteur de la v1 (`/hubs`, lien du menu de saut pour qui a plusieurs hubs).
 const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hubs" };
@@ -243,9 +242,8 @@ function Cadre() {
     ...(me.data?.grants.includes("mail") ? [MAIL] : []),
     ...(me.data?.grants.includes("academio") ? [ACADEMY] : []),
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
-    ...(me.data?.grants.includes("financio") ? [FINANCES] : []),
+    ...(me.data?.grants.includes("financio") || me.data?.apercu_rapports ? [FINANCES] : []),
     ...(me.data?.grants.includes("contacto") ? [CONTACTS] : []),
-    ...(me.data?.apercu_rapports ? [RAPPORTS] : []),
     ...(me.data && me.data.hubs.length > 1 ? [CHANGER_DE_HUB] : []),
   ];
   // Admin du hub courant : même règle que CadreReglages / Adminland (rôle

@@ -12,7 +12,7 @@ module Financio
     end
 
     def as_json(*)
-      { frame: frame_json(:unit_costs), title: t("#{U}.title"), subtitle: t("#{U}.subtitle"),
+      { frame: frame_json, title: t("#{U}.title"), subtitle: t("#{U}.subtitle"),
         no_data: t("financio.common.no_data"), trainings: trainings_json, designs: designs_json, budget: budget_json }
     end
 

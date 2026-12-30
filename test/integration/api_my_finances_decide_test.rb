@@ -34,7 +34,6 @@ class ApiMyFinancesDecideTest < ActionDispatch::IntegrationTest
     get DECIDE, as: :json
     assert_response :success
     page = json["finances_decide"]
-    assert_equal "decide", page["frame"]["nav"].find { _1["current"] }["key"]
     assert_equal I18n.t("financio.decide.show.title"), page["title"]
 
     structure = Structure.default_for(@hub)
@@ -68,7 +67,6 @@ class ApiMyFinancesDecideTest < ActionDispatch::IntegrationTest
     get COSTS, as: :json
     assert_response :success
     page = json["finances_unit_costs"]
-    assert_equal "unit_costs", page["frame"]["nav"].find { _1["current"] }["key"]
 
     structure = Structure.default_for(@hub)
     unit_costs = Financio::UnitCosts.new(Financio::Scope.new(hub: @hub, structure: structure))
@@ -98,14 +96,5 @@ class ApiMyFinancesDecideTest < ActionDispatch::IntegrationTest
     cellules = ligne.parse_csv(col_sep: ";")
     assert_equal "'=HYPERLINK(\"x\")", cellules[0]
     assert_equal "'@SUM(A1)", cellules[2]
-  end
-
-  test "les liens de détail et la navigation ouvrent ces écrans en v2" do
-    financio_grant!(@user)
-    get DECIDE, as: :json
-    nav = json.dig("finances_decide", "frame", "nav").index_by { _1["key"] }
-    structure = Structure.default_for(@hub)
-    assert_equal "/app/finances/decide?structure_id=#{structure.id}", nav["decide"]["url"]
-    assert_equal "/app/finances/costs-and-budget?structure_id=#{structure.id}", nav["unit_costs"]["url"]
   end
 end

@@ -23,7 +23,7 @@ const calcul = (title: string, result: string): Calcul => ({
 
 const FRAME: FinancesDecide["frame"] = {
   structure_id: "1", structure_name: "Semisto ASBL", structures: [], empty: false, freshness: { state: "unknown" },
-  nav: [{ key: "decide", label: "Décider", url: "/app/finances/decide?structure_id=1", current: true }], ask_url: null,
+  ask_url: null,
 };
 
 const DECIDE: FinancesDecide = {
@@ -53,7 +53,7 @@ const DECIDE: FinancesDecide = {
 };
 
 const COSTS: FinancesUnitCosts = {
-  frame: { ...FRAME, nav: [{ key: "unit_costs", label: "Coûts et budget", url: "/app/finances/costs-and-budget?structure_id=1", current: true }] },
+  frame: { ...FRAME },
   title: "Coûts et budget", subtitle: "Ce que coûte ce qu'on fait.", no_data: "Pas encore de chiffres.",
   trainings: {
     title: "Une formation, par participant·e", hint: "Recettes et dépenses.",
@@ -118,7 +118,7 @@ describe("Finances, Décider ensemble", () => {
   it("the signals, each with its level and its moves, and the two gestures", async () => {
     const urls = stub();
     renderPage("/finances/decide?structure_id=1");
-    const h1 = await screen.findByRole("heading", { level: 1, name: "Décider ensemble" });
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Chiffres: Décider ensemble" });
     await waitFor(() => expect(h1).toHaveFocus());
     expect(urls.some((u) => u.endsWith("/my/finances/decide?structure_id=1"))).toBe(true);
     const retard = screen.getByRole("article", { name: "1 facture client a plus de 60 jours : 800 €" });

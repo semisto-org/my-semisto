@@ -41,7 +41,7 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     [ nil, @world[:structure].id, structures(:yggdrasil).id, "all" ].each do |structure_id|
       SCREENS.each_value do |(_, key)|
         page = finances(key, **{ structure_id: structure_id }.compact)
-        assert page.dig("frame", "nav").any?, "#{key} (structure #{structure_id.inspect}) sans navigation"
+        assert page.dig("frame", "structures").any?, "#{key} (structure #{structure_id.inspect}) sans cadre"
       end
     end
   end
@@ -58,15 +58,15 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/finances/planned-expenses/new?structure_id=all"
   end
 
-  test "En bref : la phrase d'état, les quatre chiffres, la courbe" do
+  test "En bref : la phrase d'état, les quatre chiffres, les mois" do
     page = finances("overview")
     assert page.dig("verdict", "text").present?
     assert_match(/\d/, page.dig("kpis", "available", "value"))
     assert page.dig("kpis", "autonomy", "value").present?
     assert page.dig("kpis", "result", "value").present?
     # la conférence confirmée, pas encore encaissée
-    assert_match(/1[[:space:]]000[[:space:]]€/, page.dig("kpis", "outstanding", "to_collect", "value"))
-    assert_match(/\AM/, page.dig("chart", "line"))
+    assert_match(/1[[:space:]]000[[:space:]]€/, page.dig("kpis", "to_collect", "value"))
+    assert_operator page.dig("months", "items").size, :>=, 12
   end
 
   test "Trésorerie : la projection compte la dépense prévue, et la facture en retard est signalée" do

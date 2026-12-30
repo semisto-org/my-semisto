@@ -104,13 +104,10 @@ import { ActiviteDeLaPersonne, MonActivite } from "../pages/MonActivite";
 import { TachesDeLaPersonne } from "../pages/TachesDeLaPersonne";
 import { Signets } from "../pages/Signets";
 import { Tout, ToutEcran } from "../pages/Tout";
-import { Rapports, RapportAVenir, RapportEnRetard, RapportNonAssignes } from "../pages/rapports/Rapports";
+import { RapportAVenir, RapportEnRetard, RapportNonAssignes } from "../pages/rapports/Rapports";
 import { RapportActivitePersonne, RapportTachesPersonne } from "../pages/rapports/RapportsParPersonne";
-import { RapportDebit } from "../pages/rapports/RapportDebit";
 import { RapportTimesheets } from "../pages/rapports/RapportTimesheets";
-import { RapportFrise } from "../pages/rapports/RapportFrise";
 import { RapportFinances } from "../pages/rapports/RapportFinances";
-import { RapportCollines } from "../pages/rapports/RapportCollines";
 import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pages/compte/CompteSecurite";
 import { Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
@@ -323,6 +320,10 @@ export const routes = [
       // « Tâches » du collectif, hors projet : les mêmes écrans, sans projet dans la route.
       // Une carte par liste ; la liste et ses tâches s'ouvrent en modale par-dessus (TachesCartes.tsx).
       { path: "tasks", element: <SectionTaches /> },
+      { path: "tasks/upcoming", element: <RapportAVenir /> },
+      { path: "tasks/overdue", element: <RapportEnRetard /> },
+      { path: "tasks/unassigned", element: <RapportNonAssignes /> },
+      { path: "tasks/people", element: <RapportTachesPersonne /> },
       { path: "tasks/todolists/:todolistId", element: <SectionTaches /> },
       { path: "tasks/todos/:todoId", element: <SectionTaches /> },
       // « Discussions » du collectif, hors projet.
@@ -369,17 +370,6 @@ export const routes = [
       { path: "people/:id/tasks", element: <TachesDeLaPersonne /> },
       { path: "bookmarks", element: <Signets /> },
       { path: "everything", element: <Tout /> },
-      { path: "reports", element: <Rapports /> },
-      { path: "reports/upcoming", element: <RapportAVenir /> },
-      { path: "reports/overdue", element: <RapportEnRetard /> },
-      { path: "reports/unassigned", element: <RapportNonAssignes /> },
-      { path: "reports/tasks", element: <RapportTachesPersonne /> },
-      { path: "reports/activity", element: <RapportActivitePersonne /> },
-      { path: "reports/throughput", element: <RapportDebit /> },
-      { path: "reports/timesheets", element: <RapportTimesheets /> },
-      { path: "reports/timeline", element: <RapportFrise /> },
-      { path: "reports/finances", element: <RapportFinances /> },
-      { path: "reports/hill-charts", element: <RapportCollines /> },
       { path: "everything/:screen", element: <ToutEcran /> },
       { path: "boosts", element: <Navigate to="/" replace /> },
       { path: "boosts/*", element: <Navigate to="/" replace /> },
@@ -560,6 +550,9 @@ export const routes = [
       { path: "finances/decide", element: <FinancesDecider /> },
       { path: "finances/costs-and-budget", element: <FinancesCoutsBudget /> },
       { path: "finances/mileage", element: <FinancesKilometres /> },
+      { path: "finances/projects", element: <RapportFinances /> },
+      { path: "finances/timesheets", element: <RapportTimesheets /> },
+      { path: "finances/activity", element: <RapportActivitePersonne /> },
       { path: "finances/method", element: <FinancesMethode /> },
       { path: "administration", element: <AdministratifAccueil /> },
       { path: "administration/expenses", element: <AdministratifDepenses /> },

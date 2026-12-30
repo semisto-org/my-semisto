@@ -315,27 +315,28 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   },
 ];
 
-const FINANCE_TABS = step(['[data-testid="finances-nav"]'], "Les chapitres", "Trésorerie, recettes et dépenses, pôles, décisions, budget…");
+const FINANCE_TABS = step(['[data-testid="finances-nav"]'], "Les onglets", "Trésorerie, recettes et dépenses, pôles et projets, Semos, temps. Chacun range ses pages juste en dessous.");
 const PERIODS = step(['[data-testid="finances-periods"]'], "La période", "L'année en cours, la précédente ou les 12 derniers mois.");
 
 const FINANCE_ARTICLES: HelpArticle[] = [
   {
     id: "finances-summary",
-    title: "Les finances en bref",
+    title: "Les chiffres en bref",
     matches: [finances("")],
-    intro: "Ce qu'on a, ce qui entre, ce qui sort, et ce que ça permet. Un écran pour comprendre, pas pour encoder.",
+    intro: "Où on en est, en une page : l'argent disponible, le résultat de l'année, les pôles, et ce qui attend une décision.",
     sections: [
-      section("Comment lire", "Le résultat se lit hors TVA, la trésorerie TVA comprise.", "Un chiffre t'intrigue ? « Voir le calcul » montre d'où il vient."),
+      section("Comment lire", "Le résultat se lit hors TVA, la trésorerie TVA comprise.", "Un chiffre t'intrigue ? Clique dessus : son calcul s'ouvre."),
+      section("Préparer un CA", "« Fiche pour le CA » télécharge la même page en PDF, sur une feuille A4."),
       section("Corriger un chiffre", "Ça se passe dans Administratif, sur la pièce concernée."),
     ],
-    tour: [FINANCE_TABS, step(['[data-testid="finances-signals"]'], "Les signaux", "Là où il faut regarder en premier."), step(PAGE_TITLE, "Où en est-on ?", "La réponse courte. Les autres chapitres détaillent.")],
+    tour: [step(['[data-testid="finances-verdict"]'], "La réponse courte", "Combien de mois on a devant nous."), step(['[data-testid="finances-months"]'], "Mois par mois", "Les mois prévus sont plus clairs."), step(['[data-testid="finances-to-decide"]'], "À décider", "Chaque ligne mène à l'écran concerné."), FINANCE_TABS],
   },
   {
     id: "finances-treasury",
     title: "La trésorerie",
     matches: [finances("\\/treasury")],
     intro: "L'argent disponible, compte par compte, et ce qui va entrer et sortir dans les trois prochains mois.",
-    sections: [section("La projection", "Elle tient compte des factures à payer, à encaisser et des dépenses prévues.", "Tu prépares un achat ? Signale-le dans « Décider » : la projection suit.")],
+    sections: [section("La projection", "Elle tient compte des factures à payer, à encaisser et des dépenses prévues.", "Tu prépares un achat ? Signale-le dans « Décider ensemble » : la projection suit.")],
     tour: [FINANCE_TABS, step(PAGE_TITLE, "L'argent qui bouge", "Les montants sont TVA comprise.")],
   },
   {

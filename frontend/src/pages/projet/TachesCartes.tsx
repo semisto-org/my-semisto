@@ -15,6 +15,7 @@ import { focus } from "./ecriture";
 import { GestesDeLOutil } from "./Taches";
 import { TodoDetail } from "./TodoDetail";
 import { TodolistPage } from "./TodolistPage";
+import { TasksTabs } from "./TasksTabs";
 import { COLLECTIF } from "./seauDesTaches";
 
 // La section « Tâches » du collectif (Michael, 2026-12-16) : une carte par liste,
@@ -46,6 +47,7 @@ export function SectionTaches() {
       {reservee ? (
         <>
           <PageHeader title="Tâches" titleRef={titre} />
+          <TasksTabs />
           <p className="m-0 text-encre-douce">Les tâches du collectif sont réservées à ses membres actifs.</p>
         </>
       ) : requete.isPending ? (
@@ -212,6 +214,8 @@ function Cartes({
           </>
         }
       />
+
+      <TasksTabs />
 
       {todoset.listes.length === 0 && !creation ? (
         <EmptyState titre="Pas encore de liste" phrase="Une liste rassemble les tâches d'un même sujet. Crée la première." action={lectureSeule ? undefined : { libelle: "Nouvelle liste", onClick: () => setCreation(true) }} />

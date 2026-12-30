@@ -57,7 +57,6 @@ class ApiMyFinancesSemosTest < ActionDispatch::IntegrationTest
     financio_grant!(@reviewer)
     get URL, as: :json
     assert page["open"]
-    assert_equal "semos", page["frame"]["nav"].find { _1["current"] }["key"]
     assert_equal %w[circulation pot ratio floor], page["kpis"].map { _1["key"] }
     assert page.dig("chain", "ok")
     row = page.dig("flags", "to_review").sole

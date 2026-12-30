@@ -15,7 +15,7 @@ module Financio
     end
 
     def as_json(*)
-      { frame: frame_json(:decide), title: t("#{D}.title"), subtitle: t("#{D}.subtitle"),
+      { frame: frame_json, title: t("#{D}.title"), subtitle: t("#{D}.subtitle"),
         signals: { title: t("#{D}.signals.title"), none: t("#{D}.signals.none"), items: @signals.map { signal_json(_1) } },
         simulator: simulator_json, actions: actions_json }
     end

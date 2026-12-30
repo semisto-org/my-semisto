@@ -33,7 +33,6 @@ class ApiMyFinancesLedgerTest < ActionDispatch::IntegrationTest
     get LEDGER, params: { period: "year_that_does_not_exist" }, as: :json
     assert_response :success
     page = json["finances_ledger"]
-    assert_equal "ledger", page["frame"]["nav"].find { _1["current"] }["key"]
     assert_equal [ "ytd" ], page.dig("periods", "items").select { _1["current"] }.map { _1["key"] }, "une période inconnue se lit « à date »"
     assert_equal %w[revenues expenses result], page["totals"].map { _1["key"] }
     page["totals"].each { |total| assert_equal total["value"], total.dig("calcul", "result", "value"), total["key"] }

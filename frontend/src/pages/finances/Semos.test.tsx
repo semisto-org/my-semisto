@@ -18,7 +18,7 @@ const me = {
 
 const FRAME: FinancesSemos["frame"] = {
   structure_id: "1", structure_name: "Semisto ASBL", structures: [], empty: false, freshness: { state: "unknown" },
-  nav: [{ key: "semos", label: "Les Semos", url: "/app/finances/semos?structure_id=1", current: true }], ask_url: null,
+  ask_url: null,
 };
 
 const PAGE: FinancesSemos = {
@@ -89,7 +89,7 @@ describe("Finances, Les Semos", () => {
   it("the totals, the chain, the months and the pôles, for the whole hub", async () => {
     const calls = stub(PAGE);
     renderPage("/finances/semos?structure_id=1");
-    const h1 = await screen.findByRole("heading", { level: 1, name: "Les Semos" });
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Chiffres: Les Semos" });
     await waitFor(() => expect(h1).toHaveFocus());
     expect(calls.some((c) => c.url.endsWith("/my/finances/semos?structure_id=1"))).toBe(true);
     expect(screen.getByTestId("finances-semos-ratio")).toHaveTextContent("0,8");

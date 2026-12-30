@@ -1,7 +1,7 @@
 # v2 (F1b) : ce que chaque écran Finances en React reçoit de la lentille, comme
 # l'en-tête v1 (`financio/_header`) : la structure choisie et la liste des
-# structures, la fraîcheur des chiffres (avant tout chiffre, ISC-1512), la
-# navigation de la lentille et « Poser une question ». Les écrans s'en
+# structures, la fraîcheur des chiffres (avant tout chiffre, ISC-1512) et
+# « Poser une question ». Les écrans s'en
 # dérivent et ajoutent leurs chiffres ; chaque montant calculé porte son
 # « D'où vient ce chiffre ? » (`calcul_json`, depuis `Financio::Calculs`).
 #
@@ -14,14 +14,8 @@ module Financio
     include FinancioHelper
 
     ALL = "all".freeze
-    # Les sections de la lentille, dans l'ordre de la v1. Celles qui n'ont pas
-    # encore leur écran v2 s'ouvrent en v1, la structure avec.
-    NAV = [
-      [ :home, :financio_root_path ], [ :treasury, :financio_treasury_path ], [ :ledger, :financio_ledger_path ],
-      [ :poles, :financio_poles_path ], [ :mileage, :financio_mileage_path ], [ :semos, :financio_semos_path ],
-      [ :decide, :financio_decide_path ], [ :unit_costs, :financio_unit_costs_path ], [ :method, :financio_method_path ]
-    ].freeze
-    V2 = { home: "/app/finances", treasury: "/app/finances/treasury", ledger: "/app/finances/ledger", poles: "/app/finances/poles", semos: "/app/finances/semos",
+    # The tabs live on the screen (frontend/src/pages/finances/tabs.ts): it opens some of its pages without this lens.
+    V2 = { home: "/app/finances", pieces: "/app/finances/records", treasury: "/app/finances/treasury", ledger: "/app/finances/ledger", poles: "/app/finances/poles", semos: "/app/finances/semos",
            decide: "/app/finances/decide", unit_costs: "/app/finances/costs-and-budget",
            mileage: "/app/finances/mileage", method: "/app/finances/method" }.freeze
     # Les liens que `Financio::Calculs` écrit vers la v1 (ils servent aussi
@@ -51,10 +45,9 @@ module Financio
     def structure_param = @structure ? @structure.id : ALL
     def calculs = @calculs ||= Financio::Calculs.new(structure_param: structure_param)
 
-    def frame_json(current)
+    def frame_json
       { structure_id: structure_param.to_s, structure_name: @structure&.name || t("financio.structures.all"),
         structures: structures_json, empty: @scope.empty?, freshness: freshness_json,
-        nav: NAV.map { |key, helper| nav_json(key, helper, current) },
         ask_url: ask_url }
     end
 
@@ -118,11 +111,6 @@ module Financio
       else
         { state: "unknown" }
       end
-    end
-
-    def nav_json(key, helper, current)
-      url = V2[key] ? "#{V2[key]}?#{{ structure_id: structure_param }.to_query}" : public_send(helper, structure_id: structure_param)
-      { key: key.to_s, label: t("financio.nav.#{key}"), url: url, current: key == current }
     end
 
     def ask_url

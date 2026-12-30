@@ -10,7 +10,7 @@ module Financio
     LABELS = %i[title subtitle name name_placeholder amount amount_hint date pole no_pole structure category no_category explain submit cancel].freeze
 
     def as_json(*)
-      { frame: frame_json(:treasury), labels: LABELS.index_with { t("#{F}.#{_1}") },
+      { frame: frame_json, labels: LABELS.index_with { t("#{F}.#{_1}") },
         created: t("financio.planned_expenses.create.created"),
         default_structure_id: (structure || Structure.default_for(hub))&.id&.to_s,
         min_date: scope.today.iso8601,

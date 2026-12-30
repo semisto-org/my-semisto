@@ -31,7 +31,7 @@ module Financio
       count = relation.count
       pages = [ (count.to_f / PER_PAGE).ceil, 1 ].max
       page = @requested_page.clamp(1, pages)
-      { frame: frame_json(:ledger), title: t("#{P}.title"), subtitle: t("#{P}.subtitle"), periods: periods_json(@ledger.period),
+      { frame: frame_json, title: t("#{P}.title"), subtitle: t("#{P}.subtitle"), periods: periods_json(@ledger.period),
         kinds: KINDS.map { { key: _1, label: t("#{P}.kinds.#{_1}"), current: _1 == @kind } },
         filters: filters_json, summary: t("#{P}.summary", count: count, total: eur(relation.sum(:amount_excl_vat_cents))),
         columns: columns_json, empty: t("financio.common.no_data"),

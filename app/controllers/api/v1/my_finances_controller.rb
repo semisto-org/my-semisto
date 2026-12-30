@@ -8,9 +8,9 @@ module Api
     # `structure_id` (un id du hub, ou "all") ; une structure d'un autre hub ne
     # sélectionne rien d'autre que la structure par défaut du hub.
     class MyFinancesController < Financio::BaseController
-      # GET /my/finances/overview?structure_id=
+      # GET /my/finances/overview?structure_id=&year=
       def overview
-        page = ::Financio::OverviewPage.new(hub: current_hub, structure_id: params[:structure_id])
+        page = ::Financio::OverviewPage.new(hub: current_hub, structure_id: params[:structure_id], year: params[:year])
         render json: { finances_overview: page.as_json }
       end
 

@@ -23,7 +23,7 @@ const calcul = (title: string, result: string): Calcul => ({
 
 const FRAME: FinancesPoles["frame"] = {
   structure_id: "1", structure_name: "Semisto ASBL", structures: [], empty: false, freshness: { state: "unknown" },
-  nav: [{ key: "poles", label: "Pôles", url: "/app/finances/poles?structure_id=1", current: true }], ask_url: null,
+  ask_url: null,
 };
 
 const PERIODS: FinancesPoles["periods"] = { label: "Période", items: [{ key: "ytd", label: "2026 à date", current: true }] };
@@ -106,7 +106,7 @@ describe("Finances, Qui fait vivre quoi", () => {
   it("the waterfall in reading order, the pôle cards, the common costs opening their pieces, the pots", async () => {
     stub(PAGE);
     renderPage("/finances/poles?structure_id=1");
-    const h1 = await screen.findByRole("heading", { level: 1, name: "Qui fait vivre quoi" });
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Chiffres: Qui fait vivre quoi" });
     await waitFor(() => expect(h1).toHaveFocus());
 
     const cascade = screen.getByRole("region", { name: "Graphique : De la contribution des pôles au résultat" });

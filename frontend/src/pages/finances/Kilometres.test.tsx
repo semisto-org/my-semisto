@@ -23,7 +23,7 @@ const calcul = (title: string, result: string): Calcul => ({
 
 const FRAME: FinancesMileage["frame"] = {
   structure_id: "1", structure_name: "Semisto ASBL", structures: [], empty: false, freshness: { state: "unknown" },
-  nav: [{ key: "mileage", label: "Nos kilomètres", url: "/app/finances/mileage?structure_id=1", current: true }], ask_url: null,
+  ask_url: null,
 };
 
 const PERIODS: FinancesMileage["periods"] = {
@@ -63,8 +63,9 @@ const MILEAGE: FinancesMileage = {
 };
 
 const METHOD: FinancesMethod = {
-  frame: { ...FRAME, nav: [{ key: "method", label: "Méthode", url: "/app/finances/method?structure_id=1", current: true }] },
+  frame: { ...FRAME },
   title: "Comment lire ces chiffres", subtitle: "Les sources.",
+  trust: { title: "Peut-on s'y fier ?", items: [{ value: "96 %", label: "des mouvements rapprochés" }] },
   sources: {
     title: "D'où viennent les chiffres",
     items: [
@@ -124,7 +125,7 @@ describe("Finances, Nos kilomètres", () => {
   it("the four figures, the months that read themselves, the missions, the drivers, the shared days", async () => {
     const urls = stub();
     const router = renderPage("/finances/mileage?structure_id=1&period=rolling");
-    const h1 = await screen.findByRole("heading", { level: 1, name: "Nos kilomètres" });
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Chiffres: Nos kilomètres" });
     await waitFor(() => expect(h1).toHaveFocus());
     await screen.findByTestId("finances-km-cost");
     expect(urls.some((u) => u.endsWith("/my/finances/mileage?structure_id=1&period=rolling"))).toBe(true);

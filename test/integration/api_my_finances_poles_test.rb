@@ -30,7 +30,6 @@ class ApiMyFinancesPolesTest < ActionDispatch::IntegrationTest
     financio_grant!(@user)
     get URL, params: { period: "rolling" }, as: :json
     assert_response :success
-    assert_equal "poles", page["frame"]["nav"].find { _1["current"] }["key"]
     bars = page.dig("waterfall", "bars")
     assert_equal %w[outside common result], bars.last(3).map { _1["kind"] }
     # Le détail retombe sur le montant affiché (au signe près, comme en v1).

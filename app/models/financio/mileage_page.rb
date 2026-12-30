@@ -18,7 +18,7 @@ module Financio
     end
 
     def as_json(*)
-      json = { frame: frame_json(:mileage), title: t("#{K}.title"), subtitle: t("#{K}.subtitle"), periods: periods_json(@ledger.period),
+      json = { frame: frame_json, title: t("#{K}.title"), subtitle: t("#{K}.subtitle"), periods: periods_json(@ledger.period),
                empty: (t("#{K}.empty") if @mileage.trips.zero?) }
       return json if @mileage.trips.zero?
 
@@ -34,7 +34,7 @@ module Financio
     def kpis_json
       m = @mileage
       [ { key: "km", label: t("#{K}.kpi.km"), value: km(m.total_km), tone: nil, calcul: nil,
-          sub: t("#{K}.kpi.km_sub", trips: m.trips, average: number_with_delimiter((m.total_km.to_f / m.trips).round, delimiter: " ")) },
+          sub: t("#{K}.kpi.km_sub", count: m.trips, average: number_with_delimiter((m.total_km.to_f / m.trips).round, delimiter: " ")) },
         { key: "cost", label: t("#{K}.kpi.cost"), value: eur(m.cost_cents), tone: "minus", calcul: calcul_json(calculs.calcul_km_cout(m)),
           sub: t("#{K}.kpi.cost_sub", rate: rate) },
         { key: "co2", label: t("#{K}.kpi.co2"), value: t("#{K}.co2", kg: number_with_delimiter(m.co2_kg, delimiter: " ")), tone: nil, calcul: nil,

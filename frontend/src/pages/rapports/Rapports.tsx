@@ -1,54 +1,14 @@
-import { Link } from "react-router";
-import { useAVenir, useEnRetard, useNonAssignes, useSynthese } from "../../api/rapports";
+import { useAVenir, useEnRetard, useNonAssignes } from "../../api/rapports";
 import { Echec, echecInitial } from "../../ui/Echec";
-import { heures } from "../../ui/RatioHeures";
-import { carte, CadreRapport, enEchec, ListeTravail } from "./commun";
+import { CadreRapport, enEchec, ListeTravail } from "./commun";
 
-// Les rapports du hub (v2), d'après la v1 `/reports` : la synthèse (heures par
-// projet), puis un écran par rapport. Lecture seule, avec MES droits.
-
-export function Rapports() {
-  const requete = useSynthese();
-  const d = requete.data;
-  return (
-    <CadreRapport titre="Rapports" intro="Une synthèse de ce qui se passe dans le hub, avec les projets que tu peux voir." pret={!!d} cle="rapports">
-      {echecInitial(requete) ? (
-        <Echec quoi="la synthèse" requete={requete} testId="rapports-echec" />
-      ) : !d ? null : (
-        <>
-          <p className={`m-0 flex flex-col ${carte} p-5`}>
-            <span className="text-3xl font-black text-encre" data-testid="rapports-total">
-              {heures(d.total_hours)}
-            </span>
-            <span className="text-sm text-texte-discret">Heures enregistrées, tous projets</span>
-          </p>
-          <h2 className="m-0 text-lg font-black text-encre">Par projet</h2>
-          {d.projects.length === 0 ? (
-            <p className="m-0 text-encre-douce" data-testid="rapports-aucun-projet">
-              Aucun projet.
-            </p>
-          ) : (
-            <ul className={`m-0 list-none p-0 ${carte} divide-y divide-encre/10`} aria-label="Heures par projet">
-              {d.projects.map((p) => (
-                <li key={p.id} className="flex min-w-0 items-center justify-between gap-3 px-4" data-testid="rapports-projet">
-                  <Link to={`/projects/${p.id}/reporting`} className="inline-flex min-h-11 items-center font-bold text-encre hover:underline focus-visible:outline-2 focus-visible:outline-prune [overflow-wrap:anywhere]">
-                    {p.name}
-                  </Link>
-                  <span className="text-encre-douce">{heures(p.hours)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </CadreRapport>
-  );
-}
+// « Tâches »: the open work of the projects one can read, by date, by delay, and
+// what nobody has taken. Read only, with MY rights.
 
 export function RapportAVenir() {
   const requete = useAVenir(14);
   return (
-    <CadreRapport titre="À venir" intro="Le travail ouvert qui arrive à échéance dans les 14 prochains jours, aujourd'hui compris." pret={!!requete.data} cle="a-venir" occupe={requete.isPlaceholderData}>
+    <CadreRapport section="tasks" titre="À venir" intro="Le travail ouvert qui arrive à échéance dans les 14 prochains jours, aujourd'hui compris." pret={!!requete.data} cle="a-venir" occupe={requete.isPlaceholderData}>
       {enEchec(requete) ? (
         <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" />
       ) : !requete.data ? null : (
@@ -69,7 +29,7 @@ export function RapportEnRetard() {
   const requete = useEnRetard();
   const d = requete.data;
   return (
-    <CadreRapport titre="En retard" intro="Le travail ouvert dont l'échéance est passée, groupé par ampleur du retard." pret={!!d} cle="retards">
+    <CadreRapport section="tasks" titre="En retard" intro="Le travail ouvert dont l'échéance est passée, groupé par ampleur du retard." pret={!!d} cle="retards">
       {echecInitial(requete) ? (
         <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" />
       ) : !d ? null : d.total === 0 ? (
@@ -77,9 +37,7 @@ export function RapportEnRetard() {
       ) : (
         TRANCHES.filter(([k]) => d.buckets[k].length > 0).map(([k, libelle]) => (
           <section key={k} className="flex flex-col gap-2" data-testid={`retard-${k}`}>
-            <h2 className="m-0 text-lg font-black text-encre">
-              {libelle} <span className="font-bold text-texte-discret">({d.buckets[k].length})</span>
-            </h2>
+            <h2 className="m-0 text-lg font-black text-encre">{libelle}</h2>
             <ListeTravail items={d.buckets[k]} vide="" nom={libelle} />
           </section>
         ))
@@ -91,7 +49,7 @@ export function RapportEnRetard() {
 export function RapportNonAssignes() {
   const requete = useNonAssignes();
   return (
-    <CadreRapport titre="Non assignés" intro="Le travail ouvert que personne n'a pris." pret={!!requete.data} cle="non-assignes">
+    <CadreRapport section="tasks" titre="Sans personne" intro="Le travail ouvert que personne n'a pris." pret={!!requete.data} cle="non-assignes">
       {echecInitial(requete) ? (
         <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" />
       ) : !requete.data ? null : (

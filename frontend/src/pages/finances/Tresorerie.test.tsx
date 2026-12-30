@@ -30,10 +30,6 @@ const FRAME: FinancesTreasury["frame"] = {
     { id: "all", name: "Toutes les structures", empty: false },
   ],
   empty: false, freshness: { state: "fresh", text: "Chiffres à jour." },
-  nav: [
-    { key: "home", label: "En bref", url: "/app/finances?structure_id=1", current: false },
-    { key: "treasury", label: "Trésorerie", url: "/app/finances/treasury?structure_id=1", current: true },
-  ],
   ask_url: null,
 };
 
@@ -41,6 +37,12 @@ const cell = (value: string, tone: "strong" | "zero" | "plus" | "minus", explain
 
 const PAGE: FinancesTreasury = {
   frame: FRAME, title: "Trésorerie", subtitle: "L'argent disponible.",
+  chart: {
+    width: 600, height: 200, line: "M0,100 L400,80", area: null, projection: "M400,80 L600,120", projection_x: 400, threshold_y: 150, zero_y: 200,
+    labels: [{ x: 400, label: "déc.", projected: false }, { x: 600, label: "janv.", projected: true }], now: { x: 400, y: 80 },
+    title: "Le solde, mois par mois", real: "Réel", projected: "Prévu", threshold: "Seuil de sécurité", aria: "La trésorerie, mois par mois : 12 000 € aujourd'hui.",
+  },
+  moves: { title: "Derniers mouvements", empty: "Aucun mouvement.", more: "Toutes les pièces", more_url: "/app/finances/records?structure_id=1", items: [{ amount: "+ 250 €", positive: true, label: "Don de décembre" }] },
   accounts: {
     title: "Où est l'argent aujourd'hui", total_label: "Total disponible", total: "37 287 €", calcul: calcul("Disponible aujourd'hui", "37 287 €"),
     items: [{ id: 1, name: "Compte courant", structure: null, balance: "37 287 €", negative: false, bar: 100, last_movement: "Dernier mouvement le 10 novembre 2026" }],
@@ -125,9 +127,12 @@ describe("Finances, Trésorerie", () => {
   it("the accounts, the projection table with its details, the outstanding lists and the planned expenses", async () => {
     stub();
     renderPage("/finances/treasury?structure_id=1");
-    const h1 = await screen.findByRole("heading", { level: 1, name: "Trésorerie" });
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Chiffres: Trésorerie" });
     await waitFor(() => expect(h1).toHaveFocus());
-    expect(screen.getByRole("link", { name: "Trésorerie" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Trésorerie" })).toHaveAttribute("aria-current", "true");
+    const pages = within(screen.getByTestId("finances-pages"));
+    expect(pages.getByRole("link", { name: "Comptes et prévisions" })).toHaveAttribute("aria-current", "page");
+    expect(pages.getByRole("link", { name: "Décider ensemble" })).toHaveAttribute("href", "/finances/decide?structure_id=1");
 
     const table = screen.getByRole("table");
     expect(within(table).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Poste", "décembre 2026", "janvier 2027", "février 2027"]);
@@ -180,6 +185,22 @@ describe("Finances, Trésorerie", () => {
   });
 });
 
+describe("Finances, la courbe et les derniers mouvements", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("the curve is one described image, the last moves link to every document", async () => {
+    stub();
+    renderPage("/finances/treasury?structure_id=1");
+    expect(await screen.findByRole("img", { name: "La trésorerie, mois par mois : 12 000 € aujourd'hui." })).toBeInTheDocument();
+    const moves = screen.getByRole("region", { name: "Derniers mouvements" });
+    expect(within(moves).getByText("Don de décembre")).toBeInTheDocument();
+    expect(within(moves).getByRole("link", { name: "Toutes les pièces" })).toHaveAttribute("href", "/finances/records?structure_id=1");
+  });
+});
+
 describe("Finances, Signaler une dépense prévue", () => {
   afterEach(() => {
     cleanup();
@@ -227,7 +248,7 @@ describe("Finances, Signaler une dépense prévue", () => {
     expect(post?.body).toEqual({ name: "Stand au salon", amount_excl_vat_euros: "1200,50", payment_date: "2026-12-20", structure_id: "1", pole_id: "4", category: "" });
     expect(router.state.location.search).toBe("?structure_id=2");
     await waitFor(() => expect(screen.getByTestId("finances-status")).toHaveTextContent("Dépense prévue signalée : elle entre dans la projection."));
-    expect(screen.getByRole("heading", { level: 1, name: "Trésorerie" })).toHaveFocus();
+    expect(screen.getByRole("heading", { level: 1, name: "Chiffres: Trésorerie" })).toHaveFocus();
   });
 
   it("a server refusal is said in an alert that takes the focus", async () => {

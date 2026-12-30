@@ -33,7 +33,6 @@ class ApiMyFinancesMileageTest < ActionDispatch::IntegrationTest
     get MILEAGE, params: { period: "rolling" }, as: :json
     assert_response :success
     page = json["finances_mileage"]
-    assert_equal "mileage", page["frame"]["nav"].find { _1["current"] }["key"]
     assert_equal [ "rolling" ], page["periods"]["items"].select { _1["current"] }.map { _1["key"] }
     assert_nil page["empty"]
 
@@ -60,7 +59,6 @@ class ApiMyFinancesMileageTest < ActionDispatch::IntegrationTest
     get METHOD, as: :json
     assert_response :success
     page = json["finances_method"]
-    assert_equal "method", page["frame"]["nav"].find { _1["current"] }["key"]
     bank = page.dig("sources", "items").find { _1["key"] == "bank" }
     assert_equal I18n.t("financio.methodology.show.sources.last", date: I18n.l(Date.current - 1, format: :long)), bank["last"]
     rows = page.dig("bridge", "rows").index_by { _1["key"] }
@@ -71,14 +69,5 @@ class ApiMyFinancesMileageTest < ActionDispatch::IntegrationTest
 
     get METHOD, params: { structure_id: structures(:yggdrasil).id }, as: :json
     assert_nil json.dig("finances_method", "bridge")
-  end
-
-  test "la navigation ouvre ces écrans en v2" do
-    financio_grant!(@user)
-    get METHOD, as: :json
-    nav = json.dig("finances_method", "frame", "nav").index_by { _1["key"] }
-    structure = Structure.default_for(@hub)
-    assert_equal "/app/finances/mileage?structure_id=#{structure.id}", nav["mileage"]["url"]
-    assert_equal "/app/finances/method?structure_id=#{structure.id}", nav["method"]["url"]
   end
 end

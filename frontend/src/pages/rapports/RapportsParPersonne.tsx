@@ -70,7 +70,7 @@ export function RapportTachesPersonne() {
   const requete = useTachesDeLaPersonne(id, null, !enAttente);
   const qui = requete.data?.person;
   return (
-    <CadreRapport titre="Tâches d'une personne" intro="Le travail ouvert (to-dos et cartes) qui est assigné à une personne, dans les projets que tu peux voir." pret={!!requete.data} cle={`taches-${id ?? "moi"}`}>
+    <CadreRapport section="tasks" titre="Par personne" intro="Le travail ouvert qui est assigné à une personne, dans les projets que tu peux voir." pret={!!requete.data} cle={`taches-${id ?? "moi"}`}>
       <ChoixPersonne id={id} choisir={choisir} />
       <PersonneAbsente absente={absente} />
       {enEchec(requete) ? (
@@ -104,7 +104,7 @@ export function RapportActivitePersonne() {
   const days = periodeDe(params.get("days"));
   const cible = id ?? me.data?.id ?? null;
   return (
-    <CadreRapport titre="Activité d'une personne" intro="Les messages, commentaires et mises à jour d'une personne, dans les projets que tu peux voir." pret={cible !== null} cle={`activite-${cible}`}>
+    <CadreRapport section="figures" titre="Activité d'une personne" intro="Les messages, commentaires et mises à jour d'une personne, dans les projets que tu peux voir." pret={cible !== null} cle={`activite-${cible}`}>
       <ChoixPersonne id={id} choisir={choisir} />
       <PersonneAbsente absente={absente} />
       {cible !== null && !enAttente && <MonActivite key={String(cible)} personne={{ id: cible, hubId: null, days, enRapport: true }} />}

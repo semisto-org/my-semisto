@@ -16,7 +16,7 @@ module Financio
     end
 
     def as_json(*)
-      json = { frame: frame_json(:ledger), title: t("#{L}.title"), subtitle: t("#{L}.subtitle"), periods: periods_json(@ledger.period) }
+      json = { frame: frame_json, title: t("#{L}.title"), subtitle: t("#{L}.subtitle"), periods: periods_json(@ledger.period) }
       return json if scope.empty?
 
       json.merge(totals: totals_json, hundred: %i[revenues expenses].map { hundred_json(_1) },

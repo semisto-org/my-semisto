@@ -26,9 +26,25 @@ export function Methode() {
 }
 
 function Contenu({ page }: { page: FinancesMethod }) {
-  const { sources, bridge, conventions, shows, accounts, glossary } = page;
+  const { trust, sources, bridge, conventions, shows, accounts, glossary } = page;
   return (
     <>
+      {trust && (
+        <section className="rounded-2xl border border-prune/15 bg-tuile-lavande p-5 sm:p-6" aria-labelledby="finances-trust-title" data-testid="finances-trust">
+          <h2 id="finances-trust-title" className={titre2}>
+            {trust.title}
+          </h2>
+          <dl className="m-0 mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {trust.items.map((item) => (
+              <div key={item.label} className="flex flex-col-reverse">
+                <dt className="text-sm text-encre-douce">{item.label}</dt>
+                <dd className="m-0 text-2xl font-semibold tabular-nums text-encre">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       <section className={section} aria-labelledby="finances-sources-title" data-testid="finances-sources">
         <h2 id="finances-sources-title" className={titre2}>
           {sources.title}

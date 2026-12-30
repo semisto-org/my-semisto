@@ -21,7 +21,7 @@ module Financio
 
     def as_json(*)
       @board = Financio::SemosBoard.new(hub)
-      json = { frame: frame_json(:semos), title: t("#{M}.title"), subtitle: t("#{M}.subtitle"), open: @board.open? }
+      json = { frame: frame_json, title: t("#{M}.title"), subtitle: t("#{M}.subtitle"), open: @board.open? }
       return json.merge(not_open: t("#{M}.not_open")) unless @board.open?
 
       json.merge(kpis: kpis_json, chain: chain_json, flags: flags_json, months: months_json, poles: poles_json, history: history_json)

@@ -3486,14 +3486,18 @@ class OpenapiGenerator
       # v2 (F1b) : la lentille Finances en React, en lecture (scope financio).
       "/my/finances/overview" => {
         "get" => {
-          "summary" => "The Finances overview screen (/app/finances, « En bref »): frame {structure_id (id or all), structure_name, structures [{id, name, empty}] " \
-                       "(only when the hub has several), empty, freshness {state empty|stale|fresh|unknown, title, text}, nav [{key, label, url, current}], ask_url}, " \
-                       "title, subtitle, and unless the structure is empty: verdict {key, title, chip, text, consolidated}, kpis {available, autonomy (gauge), result, " \
-                       "outstanding {to_collect, to_pay, late, late_text}}, chart (SVG geometry and legend), moves, bars, trust. Every computed amount carries " \
+          "summary" => "The first screen of « Chiffres » (/app/finances, « En bref »): frame {structure_id (id or all), structure_name, structures [{id, name, empty}] " \
+                       "(only when the hub has several), empty, freshness {state empty|stale|fresh|unknown, title, text}, ask_url}, title, subtitle, year, years, " \
+                       "and unless the structure is empty: verdict {key ok|watch|tight|unknown, title, text, consolidated}, kpis {available, autonomy, result (negative), " \
+                       "to_collect (late)} each {label, value, sub, calcul}, months {title, revenues, expenses, projected, note, ticks [{label, percent}], items " \
+                       "[{letter, projected, revenues, expenses (percents of the scale), tip}]}, poles {title, columns, rows [{label, color, revenues, expenses, result, " \
+                       "negative}]} or null, decide [{key late|quotes|documents|without_pole|budget, title, detail, url}] (empty for a past year), time {title, rows " \
+                       "[{label, hours, share}]} or null, board_sheet_url (the one-page PDF for the board, opened with the session). Every computed amount carries " \
                        "calcul {title, open_label, lines [{op, label, value, url, hint}], more, more_text, hover_count, hover_more_text, result, note, links [{label, url}], " \
                        "click_hint} (« D'où vient ce chiffre ? »). Amounts come formatted. Requires financio; structure_id all = every structure, " \
-                       "an unknown or foreign id = the hub's default structure.",
-          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+                       "an unknown or foreign id = the hub's default structure; an unknown year reads as the current one.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "year", "in" => "query", "schema" => { "type" => "integer" } } ]
         }
       },
       "/my/finances/treasury" => {
@@ -3504,7 +3508,8 @@ class OpenapiGenerator
                        "hint, strong, cells [{value, tone strong|zero|plus|minus, calcul}]}], threshold {label, cells [{below, text}]} (null without a threshold), " \
                        "method}, receivables and payables {title, total, calcul, empty, items [{id, name, who, due, late, amount}] (12 at most), more}, " \
                        "planned {title, add, empty, withdraw, withdraw_confirm, withdrawn, not_yours, items [{id, due, name, by, amount, mine}]}. mine = the user reported it and it " \
-                       "is still planned: DELETE /financio/planned_expenses/{id} withdraws it. Requires financio.",
+                       "is still planned: DELETE /financio/planned_expenses/{id} withdraws it. " \
+                       "chart (SVG geometry and legend of the balance curve), moves {title, empty, more, more_url, items [{amount, positive, label}]}. Requires financio.",
           "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
         }
       },
@@ -3594,7 +3599,7 @@ class OpenapiGenerator
       },
       "/my/finances/method" => {
         "get" => {
-          "summary" => "The Finances method screen (/app/finances/method, « Comment lire ces chiffres »): frame, title, subtitle, sources {title, items " \
+          "summary" => "The Finances method screen (/app/finances/method, « Comment lire ces chiffres »): frame, title, subtitle, trust (null when empty) {title, items [{value, label}]}, sources {title, items " \
                        "[{key, name, what, state fresh|stale|never, last}]}, bridge (null for an empty structure) {title, intro, note, columns, rows [{key, " \
                        "label, total, revenues, expenses}]}, conventions {title, items [{title, body}]}, shows {title, items}, accounts {title, body}, " \
                        "glossary {title, items [{term, definition}]}. Requires financio.",

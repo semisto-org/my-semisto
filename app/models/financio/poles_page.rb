@@ -18,7 +18,7 @@ module Financio
     end
 
     def as_json(*)
-      json = { frame: frame_json(:poles), title: t("#{S}.title"), subtitle: t("#{S}.subtitle"), periods: periods_json(@ledger.period), pots: pots_json }
+      json = { frame: frame_json, title: t("#{S}.title"), subtitle: t("#{S}.subtitle"), periods: periods_json(@ledger.period), pots: pots_json }
       return json if scope.empty?
 
       json.merge(waterfall: waterfall_json, cards: @poles.cards.map { card_json(_1) }, common: common_json)
