@@ -25,7 +25,7 @@ const lucas = { id: 2, name: "Lucas Delvaux", short_name: "Lucas" };
 
 const conversation = (id: number, o: Partial<MailConversation> = {}): MailConversation => ({
   id, subject: `Sujet ${id}`, snippet: "Extrait", status: "to_handle", waiting_until: null, scheduled_at: null, correspondent: { name: `Personne ${id}`, email: `p${id}@exemple.org` },
-  mailbox: wallonie, assignee: camille, messages_count: 1, has_attachments: false, at: "2026-12-23T15:42:00Z", moving: false, unread: false, comments_count: 0, newsletter: null, bin: null, ...o,
+  mailbox: wallonie, assignee: camille, messages_count: 1, has_attachments: false, at: "2026-12-23T15:42:00Z", moving: false, unread: false, comments_count: 0, bookmarked: false, newsletter: null, bin: null, ...o,
 });
 const message = (id: number, o: Partial<MailMessage> = {}): MailMessage => ({
   id, outgoing: false, at: "2026-12-23T15:42:00Z", from: { name: "Hélène Marchal", email: "helene@ecole.exemple.org" }, to: [{ name: null, email: wallonie.email_address }], cc: [], bcc: [],
@@ -112,6 +112,7 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
       messages = messages.map((m) => ({ ...m, invitations: [answered] }));
       return json({ invitation: answered });
     }
+    if (/\/bookmark$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 403) : json({ bookmarked: call.method === "POST" });
     if (/\/bin$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 422) : json({ conversation: conversation(10, { bin: call.method === "POST" ? { ...binned(), as: call.body?.as as "trash" } : null }) });
     if (/\/transfer$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 409) : json({ conversation: conversation(10, { moving: true, mailbox: academy, assignee: call.body?.assignee_id === 2 ? lucas : camille }) });
     const [, step] = /^\/mail\/reviews(?:\/7(\/ask|\/approve|\/take-back|\/seen)?)?$/.exec(call.url) ?? [];
@@ -596,6 +597,27 @@ describe("Mail", () => {
       expect(calls).toContainEqual({ url: "/mail/conversations/10/bin", method: "POST", body: { as: "trash" } });
       fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
       await waitFor(() => expect(calls).toContainEqual({ url: "/mail/conversations/10/bin", method: "DELETE", body: undefined }));
+    });
+
+    it("puts a bookmark and takes it off, from the button and from the menu of a phone", async () => {
+      const { calls } = open("/mail/conversations/10");
+      const button = await screen.findByRole("button", { name: "Signet" });
+      expect(button).toHaveAttribute("aria-pressed", "false");
+      fireEvent.click(button);
+      expect(await screen.findByText("Conversation dans tes signets")).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("button", { name: "Signet" })).toHaveAttribute("aria-pressed", "true"));
+      fireEvent.click(screen.getAllByRole("button", { name: "Autres actions" })[0]!);
+      fireEvent.click(await screen.findByRole("button", { name: "Retirer le signet" }));
+      expect(await screen.findByText("Signet retiré")).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("button", { name: "Signet" })).toHaveAttribute("aria-pressed", "false"));
+      expect(calls.filter((c) => c.url === "/mail/conversations/10/bookmark").map((c) => c.method)).toEqual(["POST", "DELETE"]);
+    });
+
+    it("says when the bookmark was not kept; an issue of a newsletter has one too", async () => {
+      open("/mail/newsletters/conversations/10", { opened: { newsletter: 70 }, newsletter: letter(), refusal: "impersonation_refused" });
+      fireEvent.click(await screen.findByRole("button", { name: "Signet" }));
+      expect(await screen.findByText("Le signet n'a pas pu être enregistré. Réessaie.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Signet" })).toHaveAttribute("aria-pressed", "false");
     });
 
     it("reports a spam, and says why it could not", async () => {

@@ -72,7 +72,7 @@ function stubFetch() {
       if (u.includes("/recordings/")) return reply({});
       if (u.endsWith("/my/bookmarks"))
         return reply({
-          bookmarks: [{ id: 55, type: "Message", type_label: "Message", title: "Plan de plantation", project: "Verger", project_id: 3, lien: "/projets/3/messages/55" }],
+          bookmarks: [{ bookmark_id: 5, id: 55, detail: null, type: "Message", type_label: "Message", title: "Plan de plantation", project: "Verger", project_id: 3, lien: "/projets/3/messages/55" }],
         });
       if (u.endsWith("/my/timesheets/form")) return reply({ timesheet_form: { today: "2026-12-01", note_max: 200, designer_url: "https://exemple.org", groups: [], today_entries: [{ id: 9, project: "Verger", hours: 2.5, nature: "volunteer" }] } });
       if (u.endsWith("/my/notes") && init.method === "PUT")

@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { ancreDuCommentaire, useAtteindreLeCommentaire } from "../../../lib/atteindreLeCommentaire";
 import { useLocation, useParams } from "react-router";
 import { ApiError } from "../../../api/client";
-import { useCommenterContact, useFicheContact, type FicheContact, type SessionSuivie } from "../../../api/academyContact";
+import { ficheContactKey, useCommenterContact, useFicheContact, type FicheContact, type SessionSuivie } from "../../../api/academyContact";
 import { EditeurDocument, type EditeurHandle } from "../../messagerie/EditeurRiche";
 import { texteDe } from "../../messagerie/riche";
 import { FUSEAU, plageCourte } from "../../../lib/dates";
 import { Avatar } from "../../../ui/Avatar";
 import { bouton, carte, euros, focus, Lien, pluriel, useLentille } from "../annuaire/Cadre";
+import { ContactBookmark } from "../../contacts/ContactBookmark";
 import { AccesReserve, Ariane, Message, OngletsAcademy } from "./Commun";
 
 // La fiche d'un contact vue depuis l'Academy, d'après l'écran v1
@@ -102,9 +103,12 @@ function Contenu({ d, titre }: { d: FicheContact; titre: React.RefObject<HTMLHea
             </h1>
           </div>
         </div>
-        <Lien url={c.modifier_url} className={`${bouton} border border-encre/20 text-encre`}>
-          Modifier
-        </Lien>
+        <div className="flex flex-wrap items-center gap-2">
+          <ContactBookmark path={`/my/academy/contacts/${c.id}`} queryKey={ficheContactKey(c.id)} bookmarked={d.bookmarked} />
+          <Lien url={c.modifier_url} className={`${bouton} border border-encre/20 text-encre`}>
+            Modifier
+          </Lien>
+        </div>
       </header>
 
       <Identite d={d} />

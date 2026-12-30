@@ -97,6 +97,8 @@ export type FicheContactCrm = {
   // L'onglet Accès (C4) : admins du hub, personnes seulement.
   onglet_acces: boolean;
   academy: FicheContact["historique"] | null;
+  /** By me. */
+  bookmarked: boolean;
   commentable: boolean;
   commentaires: CommentaireContact[];
   activite: FicheContact["activite"];

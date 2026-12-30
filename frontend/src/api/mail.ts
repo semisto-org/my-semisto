@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { MailboxColor } from "../mail/colors";
+import { useSetBookmark } from "./bookmarks";
 import { api } from "./client";
 import { homeQueryKey } from "./home";
 
@@ -43,6 +44,8 @@ export type MailConversation = {
   at: string;
   unread: boolean;
   comments_count: number;
+  /** By me. */
+  bookmarked: boolean;
   /** The letter it is an issue of. */
   newsletter: number | null;
   /** In the trash. */
@@ -409,6 +412,13 @@ export function useLeaveNewsletter() {
     mutationFn: (id: number) => api<{ left: string[]; pages: { mailbox: string; url: string }[] }>(`/mail/newsletters/${id}/unsubscribe`, { method: "POST" }),
     onSuccess: () => void refreshMail(client),
   });
+}
+
+/** My own bookmark on it; nobody else sees it. */
+export function useBookmarkMail(id: number) {
+  const client = useQueryClient();
+  return useSetBookmark(`/mail/conversations/${id}`, (bookmarked) =>
+    client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, conversation: { ...o.conversation, bookmarked } }));
 }
 
 export function useMailReadMark() {

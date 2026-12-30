@@ -6,10 +6,12 @@ import { renderPage } from "../test/hubSettings";
 import { repondreSommaireVide } from "../test/sommaireVide";
 
 const signet = (id: number, title: string | null, type_label: string, project: string, lien: string | null = null): Bookmark => ({
+  bookmark_id: id + 100,
   id,
   type: "Message",
   type_label,
   title,
+  detail: null,
   project,
   project_id: 4,
   lien,
@@ -30,7 +32,7 @@ function stub(signets: Bookmark[], { refus = false, disparu = 0 } = {}) {
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (url === "/api/v1/my/bookmarks") return ok({ bookmarks: liste });
-      const m = url.match(/^\/api\/v1\/recordings\/(\d+)\/bookmark$/);
+      const m = url.match(/^\/api\/v1\/my\/bookmarks\/1(\d+)$/);
       if (m && method === "DELETE") {
         if (Number(m[1]) === disparu) {
           // L'élément a disparu entre-temps : 404, et la liste relue ne l'a plus.
@@ -66,6 +68,24 @@ describe("Signets", () => {
     await attendreFocus("heading", { level: 1, name: "Signets" });
   });
 
+  it("un mail dit avec qui et dans quelle boîte, et se retire sans toucher à l'élément de même numéro", async () => {
+    const { calls } = stub([
+      { ...signet(7, "Visite du verger", "Mail", "", "/mail/conversations/7"), bookmark_id: 108, type: "MailConversation", project: null, detail: "Odile Garnier · Wallonie" },
+      signet(7, "Commander du BRF", "Message", "Pépinière"),
+    ]);
+    renderPage("/bookmarks");
+    const lien = await screen.findByRole("link", { name: /Visite du verger/ });
+    expect(lien).toHaveAttribute("href", "/mail/conversations/7");
+    expect(lien).toHaveTextContent("Mail · Odile Garnier · Wallonie");
+    fireEvent.change(screen.getByLabelText("Chercher dans mes signets"), { target: { value: "odile" } });
+    expect(within(screen.getByTestId("signets-liste")).getAllByRole("listitem")).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText("Chercher dans mes signets"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Retirer « Visite du verger » des signets" }));
+    await waitFor(() => expect(screen.queryByRole("link", { name: /Visite du verger/ })).toBeNull());
+    expect(screen.getByRole("link", { name: /Commander du BRF/ })).toBeInTheDocument();
+    expect(calls.filter((c) => c.method === "DELETE").map((c) => c.url)).toEqual(["/api/v1/my/bookmarks/108"]);
+  });
+
   it("la liste se filtre en tapant, sans accents, et dit combien il en reste", async () => {
     stub([signet(7, "Commander du BRF", "Message", "Pépinière"), signet(8, "Taille des pommiers", "Tâche", "Verger"), signet(9, "Réunion", "Événement", "Pépinière")]);
     renderPage("/bookmarks");
@@ -87,8 +107,8 @@ describe("Signets", () => {
     expect(await screen.findByTestId("signets-vide")).toBeInTheDocument();
     await attendreFocus("heading", { level: 1, name: "Signets" });
     expect(calls.filter((c) => c.method !== "GET")).toEqual([
-      { url: "/api/v1/recordings/7/bookmark", method: "DELETE" },
-      { url: "/api/v1/recordings/8/bookmark", method: "DELETE" },
+      { url: "/api/v1/my/bookmarks/107", method: "DELETE" },
+      { url: "/api/v1/my/bookmarks/108", method: "DELETE" },
     ]);
   });
 

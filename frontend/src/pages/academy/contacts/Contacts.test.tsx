@@ -49,6 +49,7 @@ const fiche = (commentaires: FicheContact["commentaires"] = []): FicheContact =>
     ],
     animees: [{ id: 6, nom: "Greffe", url: "/app/academy/sessions/60", du: "2027-02-01", au: null }],
   },
+  bookmarked: false,
   commentable: true,
   commentaires,
   activite: [{ id: 1, acteur: "Léa Martin", action: "a commenté", le: "2026-11-30T10:00:00Z" }],

@@ -59,6 +59,7 @@ const FICHE: FicheContactCrm = {
   },
   onglet_acces: true,
   academy: null,
+  bookmarked: false,
   commentable: true,
   commentaires: [],
   activite: [],
@@ -259,6 +260,8 @@ function stub({
           },
           201,
         );
+      if (url.endsWith("/my/contacts/5/bookmark"))
+        return ok({ bookmarked: method === "POST" });
       if (url.endsWith("/my/contacts/5/acces"))
         return ok({ contact_acces: ACCES });
       if (url.endsWith("/my/contacts/5/relationship"))
@@ -438,6 +441,22 @@ describe("Contacts, la fiche et son formulaire", () => {
       ),
     ).toBe(true);
   }, 10000);
+
+  it("le signet se pose et se retire depuis l'en-tête, et le dit", async () => {
+    const appels = stub();
+    renderPage("/contacts/5");
+    const bouton = await screen.findByRole("button", { name: "Signet" });
+    expect(bouton).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(bouton);
+    expect(await screen.findByText("Signet posé.")).toBeInTheDocument();
+    expect(bouton).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(bouton);
+    expect(await screen.findByText("Signet retiré.")).toBeInTheDocument();
+    expect(bouton).toHaveAttribute("aria-pressed", "false");
+    expect(
+      appels.filter((a) => a.url.endsWith("/bookmark")).map((a) => a.method),
+    ).toEqual(["POST", "DELETE"]);
+  });
 
   it("une autre adresse se retire après confirmation", async () => {
     const appels = stub();

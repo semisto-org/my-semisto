@@ -53,6 +53,7 @@ class ContactFicheResource
           # L'onglet Accès (C4) : admins du hub, personnes seulement, comme en v1.
           onglet_acces: personne && admin,
           academy: academy && historique(academy),
+          bookmarked: recording ? recording.bookmarked?(Current.user) : false,
           commentable: recording.present?,
           commentaires: recording ? recording.comments.includes(:creator, :recordable).map { |c| a.commentaire(c) } : [],
           activite: recording ? recording.events.recent.includes(:actor).limit(20).map { |e| a.evenement(e) } : []

@@ -853,11 +853,11 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     title: "Tes signets",
     matches: [/^\/bookmarks$/],
     intro:
-      "Ce que tu as mis de côté pour y revenir : un message, une tâche, un commentaire.",
+      "Ce que tu as mis de côté pour y revenir : un message, une tâche, un commentaire, un mail, un contact.",
     sections: [
       section(
         "En poser un",
-        "Depuis le menu ••• du contenu. Toi seul·e vois tes signets.",
+        "Depuis le menu ••• du contenu, ou l'icône marque-page d'un mail ou de la fiche d'un contact. Toi seul·e vois tes signets.",
       ),
     ],
     tour: [

@@ -2821,6 +2821,7 @@ end
       # ISC-410 — les vues du matin.
       get "my/timesheets", to: "my#timesheets"
       get "my/bookmarks", to: "my#bookmarks"
+      delete "my/bookmarks/:id", to: "my#remove_bookmark", constraints: { id: /\d+/ }
       # v2 — l'accueil unique (agir, semaine, projets, hub, toi), tous hubs.
       get "home", to: "home#show"
       # v2 : « Mes tâches », tous hubs fusionnés (ouvertes, terminées, confiées).
@@ -3269,6 +3270,8 @@ end
             put    :presence
             delete :presence, action: :leave
             post   :comments, to: "mail_comments#create"
+            post   :bookmark, to: "mail_bookmarks#create"
+            delete :bookmark, to: "mail_bookmarks#destroy"
             post   :transfer, to: "mail_transfers#create"
             post   :bin, to: "mail_bins#create"
             delete :bin, to: "mail_bins#destroy"
@@ -3311,6 +3314,8 @@ end
       delete "my/contacts/:id", to: "my_contacts#destroy", constraints: { id: /\d+/ }
       delete "my/contacts/:id/emails/:email_id", to: "my_contacts#remove_email", constraints: { id: /\d+/, email_id: /\d+/ }
       post "my/contacts/:id/comments", to: "my_contacts#comment", constraints: { id: /\d+/ }
+      post "my/contacts/:id/bookmark", to: "my_contacts#bookmark", constraints: { id: /\d+/ }
+      delete "my/contacts/:id/bookmark", to: "my_contacts#unbookmark", constraints: { id: /\d+/ }
       # v2 (C3) : les doublons et la fusion de contacts.
       get "my/contacts/doublons", to: "my_contacts#doublons"
       get "my/contacts/fusion", to: "my_contacts#comparaison"
@@ -3389,6 +3394,8 @@ end
       get "my/academy/contacts/:id/edit", to: "my_academy_contacts#edit", constraints: { id: /\d+/ }
       patch "my/academy/contacts/:id", to: "my_academy_contacts#update", constraints: { id: /\d+/ }
       post "my/academy/contacts/:id/comments", to: "my_academy_contacts#comment", constraints: { id: /\d+/ }
+      post "my/academy/contacts/:id/bookmark", to: "my_academy_contacts#bookmark", constraints: { id: /\d+/ }
+      delete "my/academy/contacts/:id/bookmark", to: "my_academy_contacts#unbookmark", constraints: { id: /\d+/ }
       # v2 : les présences d'une session (la matrice) et son Jour J.
       get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
       get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"

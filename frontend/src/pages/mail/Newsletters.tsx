@@ -10,6 +10,7 @@ import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS } from "../../ui/Button";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Skeleton, useToast } from "../../ui/Retours";
+import { BookmarkButton } from "./BookmarkButton";
 import { Comment, CommentField, refusal } from "./Comments";
 import { keepNote, readNote } from "./draft";
 import { addressName, listDay, longDate, longDay, sinceMonth, subjectOf } from "./format";
@@ -298,6 +299,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
     <Popover label="Autres actions" className={compact ? round : square} width="w-64" trigger={<Icon name="points" size={compact ? 20 : 15} />}>
       {(close) => (
         <>
+          {compact && <BookmarkButton conversation={conversation} onPicked={close} />}
           <button type="button" className={popoverItem} onClick={() => { close(); mark({ id, read: false }); onLeave(); }}><Icon name="mail" size={16} />Marquer comme non lue</button>
           {onForward && latest && <button type="button" className={popoverItem} onClick={() => { close(); onForward(latest.id); }}><Icon name="forward" size={16} />Faire suivre</button>}
           <button type="button" className={popoverItem} onClick={() => { close(); setAsking("unfile"); }}><Icon name="undo" size={16} />Ce n'est pas une newsletter</button>
@@ -339,6 +341,7 @@ export function Issue({ conversation, newsletter, messages, comments, transfers,
             </div>
             <div className="hidden flex-none items-center gap-2.5 @min-[44rem]/mail:flex">
               <TransferButton conversation={conversation} overview={overview} onTransfer={onTransfer} compact={false} />
+              <BookmarkButton conversation={conversation} />
               <button type="button" aria-label="Ce n'est pas une newsletter" data-hint="Ce n'est pas une newsletter" onClick={() => setAsking("unfile")} className={`${square} ${FOCUS}`}><Icon name="undo" size={15} /></button>
               {more(false)}
             </div>

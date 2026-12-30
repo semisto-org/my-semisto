@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { useBookmarks } from "../../api/bookmarks";
+import { bookmarkMeta, useBookmarks } from "../../api/bookmarks";
 import { ouvrirRecording } from "../../lib/v1";
 import { meta, row } from "./Panel";
 
@@ -17,25 +17,25 @@ export function BookmarksPanel() {
         Impossible de charger tes signets.
       </p>
     );
-  if (bookmarks.data.length === 0) return <p className="m-0 mt-3 text-courant text-texte-discret">Aucun signet pour l'instant. Le marque-page d'un message ou d'un document le garde ici.</p>;
+  if (bookmarks.data.length === 0) return <p className="m-0 mt-3 text-courant text-texte-discret">Aucun signet pour l'instant. Le marque-page d'un message, d'un mail ou d'un contact le garde ici.</p>;
   const rest = bookmarks.data.length - SHOWN;
   return (
     <>
       <ul className="m-0 mt-2 list-none p-0">
         {bookmarks.data.slice(0, SHOWN).map((b) => (
-          <li key={b.id}>
+          <li key={b.bookmark_id}>
             {b.lien ? (
               <Link to={b.lien} className={row}>
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-courant font-bold">{b.title || b.type_label}</b>
-                  <small className={meta}>{[b.type_label, b.project].filter(Boolean).join(" · ")}</small>
+                  <small className={meta}>{bookmarkMeta(b)}</small>
                 </span>
               </Link>
             ) : (
               <a href={ouvrirRecording(b.id)} className={row}>
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-courant font-bold">{b.title || b.type_label}</b>
-                  <small className={meta}>{[b.type_label, b.project].filter(Boolean).join(" · ")}</small>
+                  <small className={meta}>{bookmarkMeta(b)}</small>
                 </span>
               </a>
             )}
