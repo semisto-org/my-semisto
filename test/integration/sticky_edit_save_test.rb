@@ -22,7 +22,7 @@ class StickyEditSaveTest < ActionDispatch::IntegrationTest
                                   recordable: Document.new, title: "Charte")
 
     get edit_document_path(document)
-    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{document.id}/modifier"
+    assert_redirected_to "/app/projects/#{@project.id}/documents/document/#{document.id}/edit"
   end
 
   test "l'édition d'un message mène à l'écran React" do
@@ -31,7 +31,7 @@ class StickyEditSaveTest < ActionDispatch::IntegrationTest
     message = Recording.where(recordable_type: "Message").order(:created_at).last
 
     get edit_message_path(message)
-    assert_redirected_to "/app/projets/#{@project.id}/messages/#{message.id}/modifier"
+    assert_redirected_to "/app/projects/#{@project.id}/messages/#{message.id}/edit"
   end
 
   # Le bouton épinglé n'est pas une décoration : il soumet bien le formulaire —

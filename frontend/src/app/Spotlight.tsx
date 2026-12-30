@@ -9,7 +9,7 @@ import { Icon } from "../ui/Icon";
 
 // Spotlight over the current screen (team shell). Same search as the old page
 // (`GET /api/v1/my/search`), without leaving the route the person was on.
-// `/recherche` is only a deep link: the shell opens this overlay and the query
+// `/search` is only a deep link: the shell opens this overlay and the query
 // stays in the address (`?q=` and the filters a shared link already carried).
 
 const ATTENTE_FRAPPE = 250;

@@ -61,7 +61,7 @@ function stub({ grants = ["academio"], statut = 200, ecriture = [{}, 200] as [un
   return { ecritures };
 }
 
-function renderPage(entree = "/academy/types/4/couts") {
+function renderPage(entree = "/academy/types/4/costs") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>

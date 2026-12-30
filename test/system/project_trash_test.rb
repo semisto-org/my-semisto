@@ -36,7 +36,7 @@ class ProjectTrashTest < ApplicationSystemTestCase
 
     # La page v1 mène à l'écran React de la corbeille du hub : on y arrive par l'adresse v1, comme un signet.
     visit hub_settings_trash_path
-    assert_current_path "/app/hub/reglages/trash", ignore_query: false
+    assert_current_path "/app/hub/settings/trash", ignore_query: false
     assert_selector "[data-testid=trash-project]", count: 1
     assert_text "Verger expérimental"
     screenshot_fullpage("807-adminland-corbeille")

@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 # 2026-10-27 : les factures de vente émises dans Administratif : rendu réel de l'écran React
-# (`/app/administratif/factures`) + captures PR. Le formulaire (lignes, ordre, séparateurs, retrait,
+# (`/app/administration/invoices`) + captures PR. Le formulaire (lignes, ordre, séparateurs, retrait,
 # prix TVAC, client), l'émission, l'envoi et le suivi sont prouvés par `Factures.test.tsx` et
 # `api_my_administratif_factures_test.rb` ; les anciennes pages v1 y mènent
 # (`redirections_react_test.rb`). Le PDF reste servi par Rails.
@@ -22,17 +22,17 @@ class AdministratioSalesInvoicesSystemTest < ApplicationSystemTestCase
 
   test "la liste et la fiche d'un brouillon, puis la fiche de la facture émise" do
     sign_in_as @user
-    visit "/app/administratif/factures"
+    visit "/app/administration/invoices"
     assert_text "Conception de votre jardin-forêt"
     screenshot_responsive("factures-4-liste")
 
     visit administratio_sales_invoice_path(@invoice)
-    assert_current_path(/\/app\/administratif\/factures\?piece=#{@invoice.id}/)
+    assert_current_path(/\/app\/administration\/invoices\?piece=#{@invoice.id}/)
     assert_text "Conception du jardin-forêt (solde)"
     screenshot_responsive("factures-2-fiche-brouillon")
 
     @invoice.issue!(@user)
-    visit "/app/administratif/factures?piece=#{@invoice.id}"
+    visit "/app/administration/invoices?piece=#{@invoice.id}"
     assert_text "Facture 39"
     screenshot_responsive("factures-3-emise")
   end

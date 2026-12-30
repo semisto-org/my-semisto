@@ -34,7 +34,7 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
     # Ce que l'écran montre (actives, archivées, hors liste) est prouvé par
     # `api_my_administratif_reglages_test.rb`.
     get administratio_finance_categories_path
-    assert_redirected_to "/app/administratif/categories"
+    assert_redirected_to "/app/administration/categories"
 
     post administratio_finance_categories_path, params: { finance_category: { label: "Matériel", kind: "expense" } }
     category = @hub.finance_categories.find_by!(label: "Matériel")
@@ -87,7 +87,7 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
     get administratio_deadlines_path(ancienne: 1) # une page v1 encore servie, avec la barre
     assert_select "[data-testid=administratio-tab-finance_categories]"
     get administratio_finance_categories_path
-    assert_redirected_to "/app/administratif/categories"
+    assert_redirected_to "/app/administration/categories"
 
     InterfaceGrant.where(user: @member, interface: "administratio").delete_all
     get administratio_finance_categories_path
@@ -104,7 +104,7 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
 
     grant!(admin, :administratio, hub: @hub)
     get "/hub_settings?ancienne=1"
-    assert_select "a[data-testid=hub-settings-finance-categories-link][href='/app/administratif/categories']"
+    assert_select "a[data-testid=hub-settings-finance-categories-link][href='/app/administration/categories']"
   end
 
   test "l'API : lister avec l'usage, renommer (les pièces suivent), déplacer, supprimer" do

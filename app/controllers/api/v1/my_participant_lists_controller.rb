@@ -2,7 +2,7 @@ module Api
   module V1
     # v2 : la liste d'un outil Participants posé sur un projet qui n'est PAS une session Academy, et la fiche d'une de ses
     # inscriptions (`GET /api/v1/my/participant_lists/:id` et `.../registrations/:registration_id`, `:id` = recording de la
-    # ParticipantList), pour l'écran React `/app/projets/:projet/participants/:liste`. L'outil n'est plus installable
+    # ParticipantList), pour l'écran React `/app/projects/:projet/participants/:liste`. L'outil n'est plus installable
     # (`Tool::UNINSTALLABLE_KINDS`) ; ses inscriptions, tarifs et packs d'avant restent lisibles, avec les gestes de la v1.
     #
     # LA GARDE EST CELLE DE L'ÉCRAN v1 (`ParticipantListsController#show`, `ParticipantsController#edit`), pas celle d'une

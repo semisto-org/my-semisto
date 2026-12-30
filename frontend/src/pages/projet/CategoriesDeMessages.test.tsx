@@ -55,7 +55,7 @@ function stub({ writable = true, refus }: { writable?: boolean; refus?: { statut
   return appels;
 }
 
-function renderPage(entree = "/projets/7/messages/categories?tableau=72") {
+function renderPage(entree = "/projects/7/messages/categories?tableau=72") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -79,7 +79,7 @@ describe("Modifier les catégories d'un tableau de messages", () => {
     expect(lignes).toHaveLength(2);
     expect(within(lignes[0]!).getByLabelText("Nom de la catégorie Annonce")).toHaveValue("Annonce");
     expect(within(lignes[0]!).getByLabelText("Emoji de la catégorie Annonce")).toHaveValue("📢");
-    expect(screen.getByRole("link", { name: /Tableau de messages/ })).toHaveAttribute("href", "/projets/7/messages?tableau=72");
+    expect(screen.getByRole("link", { name: /Tableau de messages/ })).toHaveAttribute("href", "/projects/7/messages?tableau=72");
   });
 
   it("renomme (nom et emoji) et ajoute en fin de liste, par l'API des catégories du tableau", async () => {

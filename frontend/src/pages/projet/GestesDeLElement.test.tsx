@@ -47,10 +47,10 @@ function stub(depart: GestesDuRecording | number, apres?: (etat: GestesDuRecordi
 function rendre(annoncer = vi.fn()) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={["/projets/7/messages/55"]}>
+      <MemoryRouter initialEntries={["/projects/7/messages/55"]}>
         <Routes>
-          <Route path="/projets/7/messages/55" element={<GestesDeLElement recordingId={55} hubId={3} annoncer={annoncer} nom="ce message" />} />
-          <Route path="/projets/:id" element={<p>Accueil du projet cible</p>} />
+          <Route path="/projects/7/messages/55" element={<GestesDeLElement recordingId={55} hubId={3} annoncer={annoncer} nom="ce message" />} />
+          <Route path="/projects/:id" element={<p>Accueil du projet cible</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,

@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'onglet « Tâches » de l'Academy (`/app/academy/taches`), jumeau de
+    # v2 : l'onglet « Tâches » de l'Academy (`/app/academy/tasks`), jumeau de
     # `::Academio::TasksController`. Les to-dos du projet du pôle Academy puis
     # des sessions actives, projet par projet ; les filtres « Toutes / Les
     # miennes » et une session.

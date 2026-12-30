@@ -85,7 +85,7 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
     carte = jours.first["cards"].sole
     assert_equal "Annonce du verger", carte["title"]
     assert_equal "Le verger est planté.", carte["excerpt"]
-    assert_equal({ "app" => "/projets/#{@projet.id}/messages/#{annonce.id}" }, carte["lien"])
+    assert_equal({ "app" => "/projects/#{@projet.id}/messages/#{annonce.id}" }, carte["lien"])
     assert_equal [ "🎉", "Bravo" ], carte["boosts"].map { |b| b["content"] }
     assert_equal @autre.full_name, carte["boosts"].first.dig("booster", "name")
     assert_equal "Vieille nouvelle", jours.last["cards"].sole["title"]

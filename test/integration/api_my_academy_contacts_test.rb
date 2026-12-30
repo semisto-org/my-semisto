@@ -206,7 +206,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_equal "Ajouter un·e formateur·rice", f["titre"]
     assert_equal "facilitator", f["role"]
     assert_includes f["aide"], "formateur·rice"
-    assert_equal "/app/academy/annuaire/formateurs", f["retour"]["url"]
+    assert_equal "/app/academy/directory/trainers", f["retour"]["url"]
     assert_equal "academy, formateur·rice", f["valeurs"]["tag_list"]
     assert_equal [ "Marie", "Exemple Durand" ], f["valeurs"].values_at("first_name", "last_name")
 

@@ -123,7 +123,7 @@ class AcademySessionEmailsResource
 
     def entete(page)
       { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
-        reglages: "/app/academy/sessions/#{page.list.id}/reglages" }
+        reglages: "/app/academy/sessions/#{page.list.id}/settings" }
     end
 
     def email_time(time) = time && I18n.l(time.in_time_zone, format: :training_email)

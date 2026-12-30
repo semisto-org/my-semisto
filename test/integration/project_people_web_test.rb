@@ -36,7 +36,7 @@ class ProjectPeopleWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get project_people_path(@project)
-    assert_redirected_to "/app/projets/#{@project.id}/personnes"
+    assert_redirected_to "/app/projects/#{@project.id}/people"
   end
 
   test "#1283 — le refus de retrait NOMME sa règle au lieu de dire seulement non" do

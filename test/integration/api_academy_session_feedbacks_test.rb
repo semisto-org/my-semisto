@@ -48,7 +48,7 @@ class ApiAcademySessionFeedbacksTest < ActionDispatch::IntegrationTest
     assert_equal [ [ 2, false, "Ne recommande pas", nil ], [ 4, true, "Recommande", "Très concret." ] ],
                  un["retours"].map { |r| r.values_at("rating", "recommend", "recommend_label", "comment") }
     assert_equal "Aucun retour", f["seances"].second["count_label"]
-    assert_equal "/app/academy/sessions/#{@list.id}/retours", f.dig("entete", "onglets").find { |o| o["cle"] == "feedbacks" }["url"]
+    assert_equal "/app/academy/sessions/#{@list.id}/feedback", f.dig("entete", "onglets").find { |o| o["cle"] == "feedbacks" }["url"]
 
     rec = SessionFeedback.last.recording
     assert_equal [ @activity.id, @un.id ], [ rec.bucket_id, rec.parent_id ]

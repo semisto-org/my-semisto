@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : les Subsides d'Administratif (A23), pour l'écran React
-    # `/app/administratif/subsides`, jumeau de `Administratio::SubsidiesController`.
+    # `/app/administration/subsidies`, jumeau de `Administratio::SubsidiesController`.
     #
     #   GET    /my/administratif/subsides?structure_id=          les subsides d'une structure
     #   GET    /my/administratif/subsides/:id                    la fiche du tiroir

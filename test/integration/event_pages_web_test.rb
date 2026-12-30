@@ -60,7 +60,7 @@ class EventPagesWebTest < ActionDispatch::IntegrationTest
     vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     doc = Recording.compose!(bucket: @project, creator: @user, parent: vault, recordable: Document.new, title: "Charte")
     get document_path(doc)
-    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{doc.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/documents/document/#{doc.id}"
 
     # La v1 reste servie pour une session Academy : le retour vit dans le fil de la barre permanente, qui remonte
     # TOUTE la chaîne d'ancêtres : ici « projet › Docs ».

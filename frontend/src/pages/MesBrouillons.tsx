@@ -18,7 +18,7 @@ import { useFocusALArrivee } from "./projet/annonceDArrivee";
 // programmé se déprogramme (il reste alors un brouillon). Le partage pour
 // relecture se demande ici (le lien se copie, il s'ouvre en React). Seule la
 // page « Nouveau brouillon » (sans destination) et la reprise d'un brouillon
-// sans destination ont leur page ici (`/brouillons/nouveau`, `/brouillons/:id`).
+// sans destination ont leur page ici (`/drafts/new`, `/drafts/:id`).
 
 const sansAccents = (t: string) =>
   t
@@ -386,7 +386,7 @@ export function MesBrouillons() {
       )}
       <p className="m-0 text-sm text-texte-discret">
         Un brouillon sans destination s'écrit dans{" "}
-        <Link to="/brouillons/nouveau" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+        <Link to="/drafts/new" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Nouveau brouillon
         </Link>
       </p>

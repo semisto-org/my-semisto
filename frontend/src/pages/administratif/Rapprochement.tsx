@@ -34,7 +34,7 @@ import { Onglets, RAPPROCHEMENT, avec as avecBase, jour, lien, voisine, type Ecr
 // dans la file, un mouvement né d'une pièce en espèces ne se rapproche pas.
 
 const ECRAN: Ecran = {
-  base: "/administratif/rapprochement",
+  base: "/administration/reconciliation",
   singulier: "mouvement",
   pluriel: "mouvements",
   Nom: "Mouvement",
@@ -70,8 +70,8 @@ function ecart(piece: string | null, mouvement: string) {
 
 // La pièce d'une proposition : son tiroir React (dépense, recette), ou l'adresse que l'API donne (la TVA du trimestre).
 function LienPiece({ kind, id, url, children, className }: { kind: string; id: number; url: string | null; children: ReactNode; className: string }) {
-  if (kind === "expense") return <Link to={`/administratif/depenses?piece=${id}`} className={className}>{children}</Link>;
-  if (kind === "revenue") return <Link to={`/administratif/recettes?piece=${id}`} className={className}>{children}</Link>;
+  if (kind === "expense") return <Link to={`/administration/expenses?piece=${id}`} className={className}>{children}</Link>;
+  if (kind === "revenue") return <Link to={`/administration/revenues?piece=${id}`} className={className}>{children}</Link>;
   if (url) return <Lien url={url} className={className}>{children}</Lien>;
   return <span>{children}</span>;
 }
@@ -453,7 +453,7 @@ function Detail({
   // `retour` : le Rapprochement tel qu'il est (compte, mois, recherche), relu au retour.
   const retour = new URLSearchParams(useLocation().search);
   retour.delete("piece");
-  const creer = `/administratif/${sortie ? "depenses" : "recettes"}?${new URLSearchParams({ piece: "nouvelle", depuis: String(m.id), retour: `${RAPPROCHEMENT}${retour.size ? `?${retour}` : ""}` })}`;
+  const creer = `/administration/${sortie ? "expenses" : "revenues"}?${new URLSearchParams({ piece: "nouvelle", depuis: String(m.id), retour: `${RAPPROCHEMENT}${retour.size ? `?${retour}` : ""}` })}`;
   const naviguer = useNavigate();
   // Entrée : la meilleure proposition, seulement quand elle est nette. E : écarter. N : créer la pièce.
   const clavier = useRef<(e: KeyboardEvent) => void>(() => {});

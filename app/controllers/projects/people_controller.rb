@@ -14,14 +14,14 @@ module Projects
     before_action :set_project
     before_action :require_manage!, only: [ :create, :role ]
 
-    # v2 : l'écran « Personnes » est refait en React (`/app/projets/:id/personnes`,
+    # v2 : l'écran « Personnes » est refait en React (`/app/projects/:id/people`,
     # API `GET /api/v1/my/projects/:id/people`). La liste, les rôles, l'ajout, le
     # retrait, les notifications, la bascule d'accès, les groupes (créer, lier,
     # délier), la sourdine et le message à une personne y vivent. La garde de
     # visibilité (`set_project`) passe AVANT : un projet fermé ou d'un autre hub
     # reste un 404, jamais une redirection qui confirmerait son existence.
     def show
-      redirect_to "/app/projets/#{@project.id}/personnes"
+      redirect_to "/app/projects/#{@project.id}/people"
     end
 
     # Inviter dans l'aventure — un LOT de personnes en un geste (#780). Chaque

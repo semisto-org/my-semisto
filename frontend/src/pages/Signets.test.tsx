@@ -57,12 +57,12 @@ describe("Signets", () => {
 
   it("chaque signet mène à l'élément lui-même ; sans titre, son type le nomme", async () => {
     stub([
-      signet(7, "Commander du BRF", "Message", "Jardin des Tilleuls", "/projets/4/messages/7"),
+      signet(7, "Commander du BRF", "Message", "Jardin des Tilleuls", "/projects/4/messages/7"),
       signet(8, null, "Commentaire", "Jardin des Tilleuls"),
     ]);
     renderPage("/bookmarks");
     const lien = await screen.findByRole("link", { name: /Commander du BRF/ });
-    expect(lien).toHaveAttribute("href", "/projets/4/messages/7");
+    expect(lien).toHaveAttribute("href", "/projects/4/messages/7");
     expect(lien).toHaveTextContent("Message · Jardin des Tilleuls");
     expect(screen.getByRole("link", { name: /Commentaire/ })).toHaveAttribute("href", "/ouvrir/recording/8");
     await attendreFocus("heading", { level: 1, name: "Signets" });

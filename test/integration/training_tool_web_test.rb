@@ -58,17 +58,17 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
     base = "/app/academy/sessions/#{@list.id}"
     {
       participant_list_path(@list) => base,
-      participant_list_overview_path(@list) => "#{base}/apercu",
-      participant_list_tasks_path(@list) => "#{base}/taches",
-      participant_list_attendance_path(@list) => "#{base}/presences",
-      participant_list_day_of_path(@list) => "#{base}/jour-j",
-      participant_list_session_feedbacks_path(@list) => "#{base}/retours",
+      participant_list_overview_path(@list) => "#{base}/overview",
+      participant_list_tasks_path(@list) => "#{base}/tasks",
+      participant_list_attendance_path(@list) => "#{base}/attendance",
+      participant_list_day_of_path(@list) => "#{base}/day-of",
+      participant_list_session_feedbacks_path(@list) => "#{base}/feedback",
       participant_list_emails_path(@list) => "#{base}/emails",
       participant_list_finances_path(@list) => "#{base}/finances",
       participant_list_workflow_path(@list) => "#{base}/workflow",
-      participant_list_answers_path(@list) => "#{base}/reponses",
+      participant_list_answers_path(@list) => "#{base}/answers",
       new_participant_list_message_path(@list) => "#{base}/messages/new",
-      edit_project_training_path(@activity) => "#{base}/reglages"
+      edit_project_training_path(@activity) => "#{base}/settings"
     }.each do |v1, react|
       get v1
       assert_redirected_to react, "#{v1} doit mener à #{react}"
@@ -187,7 +187,7 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
 
     # La matrice de présences — sous-page de l'outil depuis ISC-841 — s'ouvre et bascule.
     get participant_list_attendance_path(@list)
-    assert_redirected_to "/app/academy/sessions/#{@list.id}/presences"
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/attendance"
 
     assert_difference -> { Attendance.count }, 1 do
       post toggle_participant_list_attendance_path(@list),

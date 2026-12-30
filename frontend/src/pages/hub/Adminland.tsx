@@ -78,7 +78,7 @@ export function Adminland() {
               <h2 id="adminland-admins-titre" className="m-0 text-lg font-black text-encre">
                 Administrateurs ({d.admins.length})
               </h2>
-              <Lien url="/app/hub/reglages/personnes" className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
+              <Lien url="/app/hub/settings/people" className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
                 Gérer les rôles
               </Lien>
             </div>

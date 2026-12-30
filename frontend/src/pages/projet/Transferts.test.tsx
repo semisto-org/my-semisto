@@ -144,7 +144,7 @@ describe("Les transferts d'e-mails d'un projet", () => {
     stub();
     const ecrire = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: ecrire } });
-    const router = renderPage("/projets/7/inboxes/50");
+    const router = renderPage("/projects/7/inboxes/50");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Transferts d'e-mails" });
     await waitFor(() => expect(h1).toHaveFocus());
     expect(screen.getByRole("textbox", { name: "Adresse de transfert du projet" })).toHaveValue("inbox-abc123@in.exemple.org");
@@ -159,18 +159,18 @@ describe("Les transferts d'e-mails d'un projet", () => {
     expect(lien).toHaveTextContent("Transféré par Julie Exemple");
     expect(lien).toHaveTextContent("2 commentaires");
     fireEvent.click(lien);
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/forwards/61"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/forwards/61"));
   });
 
   it("une boîte vide le dit", async () => {
     stub({ boite: { ...BOITE, forwards: [] } });
-    renderPage("/projets/7/inboxes/50");
+    renderPage("/projects/7/inboxes/50");
     expect(await screen.findByText("Aucun e-mail transféré pour l'instant.")).toBeInTheDocument();
   });
 
   it("le lecteur : transféré par, l'expéditeur, le corps, les pièces jointes, le retour à la boîte", async () => {
     stub();
-    renderPage("/projets/7/forwards/61");
+    renderPage("/projects/7/forwards/61");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
     await waitFor(() => expect(h1).toHaveFocus());
     expect(screen.getByText("Transféré par Julie Exemple")).toBeInTheDocument();
@@ -179,13 +179,13 @@ describe("Les transferts d'e-mails d'un projet", () => {
     const piece = screen.getByRole("link", { name: /devis\.pdf/ });
     expect(piece).toHaveAttribute("href", TRANSFERT.forward.attachments[0]!.url);
     expect(piece).toHaveTextContent("2 Ko");
-    expect(screen.getByRole("link", { name: "Transferts d'e-mails" })).toHaveAttribute("href", "/projets/7/inboxes/50");
+    expect(screen.getByRole("link", { name: "Transferts d'e-mails" })).toHaveAttribute("href", "/projects/7/inboxes/50");
     expect(screen.getByRole("button", { name: "Suivre cet e-mail" })).toBeInTheDocument();
   });
 
   it("répondre à l'expéditeur : le commentaire part avec kind reply, dans le hub du projet", async () => {
     const appels = stub();
-    renderPage("/projets/7/forwards/61");
+    renderPage("/projects/7/forwards/61");
     await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
     const groupe = screen.getByRole("group", { name: "Ce commentaire" });
     expect(within(groupe).getByRole("radio", { name: "Reste interne à l'équipe" })).toBeChecked();
@@ -205,7 +205,7 @@ describe("Les transferts d'e-mails d'un projet", () => {
 
   it("sans expéditeur connu, ou en lecture seule, pas de réponse : un commentaire interne", async () => {
     const appels = stub({ transfert: { ...TRANSFERT, can_reply: false } });
-    renderPage("/projets/7/forwards/61");
+    renderPage("/projects/7/forwards/61");
     await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
     expect(screen.queryByRole("group", { name: "Ce commentaire" })).toBeNull();
     const champ = screen.getByRole("textbox", { name: "Ajouter un commentaire" });
@@ -217,7 +217,7 @@ describe("Les transferts d'e-mails d'un projet", () => {
 
   it("un échec de chargement : « Réessayer » garde le focus pendant l'essai, puis le titre le prend quand l'e-mail arrive", async () => {
     stub({ echecs: 1 });
-    renderPage("/projets/7/forwards/61");
+    renderPage("/projects/7/forwards/61");
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger l'e-mail.");
     const reessayer = screen.getByRole("button", { name: "Réessayer" });
     reessayer.focus();
@@ -228,15 +228,15 @@ describe("Les transferts d'e-mails d'un projet", () => {
 
   it("introuvable : le titre le dit et prend le focus", async () => {
     stub({ statut: 404 });
-    renderPage("/projets/7/forwards/61");
+    renderPage("/projects/7/forwards/61");
     const h1 = await screen.findByRole("heading", { level: 1, name: "E-mail introuvable" });
     await waitFor(() => expect(h1).toHaveFocus());
-    expect(screen.getByRole("link", { name: "Revenir au projet" })).toHaveAttribute("href", "/projets/7");
+    expect(screen.getByRole("link", { name: "Revenir au projet" })).toHaveAttribute("href", "/projects/7");
   });
 
   it("les gestes de la v1 sont portés : signet, copier le lien, historique, mise en avant, déplacer, copier", async () => {
     const appels = stub();
-    renderPage("/projets/7/forwards/61");
+    renderPage("/projects/7/forwards/61");
     await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
     fireEvent.click(await screen.findByRole("button", { name: "Mettre un signet" }));
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/recordings/61/bookmark"))).toBe(true));
@@ -250,7 +250,7 @@ describe("Les transferts d'e-mails d'un projet", () => {
 
   it("archiver puis mettre l'e-mail à la corbeille : /recordings/61/archive, puis DELETE et retour à la boîte", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/forwards/61");
+    const router = renderPage("/projects/7/forwards/61");
     await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
     fireEvent.click(screen.getByRole("button", { name: "Archiver cet e-mail" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/recordings/61/archive"))?.hub).toBe("3"));
@@ -260,12 +260,12 @@ describe("Les transferts d'e-mails d'un projet", () => {
     const confirmation = await screen.findByRole("group", { name: "Mettre cet e-mail à la corbeille ?" });
     fireEvent.click(within(confirmation).getByRole("button", { name: "Mettre cet e-mail à la corbeille" }));
     await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/recordings/61"))).toBe(true));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/inboxes/50"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/inboxes/50"));
   });
 
   it("un e-mail archivé propose « Restaurer cet e-mail »", async () => {
     const appels = stub({ transfert: { ...TRANSFERT, forward: { ...TRANSFERT.forward, status: "archived" } } });
-    renderPage("/projets/7/forwards/61");
+    renderPage("/projects/7/forwards/61");
     await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
     fireEvent.click(screen.getByRole("button", { name: "Restaurer cet e-mail" }));
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/recordings/61/restore"))).toBe(true));
@@ -277,7 +277,7 @@ describe("Les transferts d'e-mails d'un projet", () => {
       transfert: { ...TRANSFERT, project: { ...PROJET, writable: false }, can_reply: false },
       gestes: { ...GESTES, writable: false, movable: false, copyable: false, spotlightable: false, notified: null, bookmarked: true },
     });
-    renderPage("/projets/7/forwards/61");
+    renderPage("/projects/7/forwards/61");
     await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
     expect(await screen.findByRole("button", { name: "Retirer le signet" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copier le lien" })).toBeInTheDocument();

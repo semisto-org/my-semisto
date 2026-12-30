@@ -39,9 +39,9 @@ class ApiMyHubReglagesProjetsTest < ActionDispatch::IntegrationTest
   test "la navigation mène aux écrans v2 des projets et des modèles" do
     get "#{BASE}/projets"
     entrees = corps["hub_reglages_projets"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/hub/reglages/projets", entrees["projets"]
-    assert_equal "/app/hub/reglages/modeles", entrees["modeles"]
-    assert_equal "/app/hub/reglages/modeles-listes", entrees["modeles_listes"]
+    assert_equal "/app/hub/settings/projects", entrees["projets"]
+    assert_equal "/app/hub/settings/templates", entrees["modeles"]
+    assert_equal "/app/hub/settings/list-templates", entrees["modeles_listes"]
   end
 
   test "Projets : ouverts, sur invitation, archivés ; jamais un modèle ni un autre hub" do
@@ -61,7 +61,7 @@ class ApiMyHubReglagesProjetsTest < ActionDispatch::IntegrationTest
     ligne = p["ouverts"].find { |x| x["id"] == @ouvert.id }
     assert_equal [ @admin.display_name ], ligne["membres"].map { |m| m["nom"] }
     assert ligne["archivable"]
-    assert_equal "/app/projets/#{@ouvert.id}/reglages", ligne["reglages_url"]
+    assert_equal "/app/projects/#{@ouvert.id}/settings", ligne["reglages_url"]
   end
 
   test "Projets : un réglage en un geste, l'accès, archiver puis désarchiver" do
@@ -146,8 +146,8 @@ class ApiMyHubReglagesProjetsTest < ActionDispatch::IntegrationTest
     get "#{BASE}/projets"
     assert_response :success
     lignes = corps.dig("hub_reglages_projets", "ouverts") + corps.dig("hub_reglages_projets", "invitation")
-    assert_equal "/app/projets/#{@ouvert.id}/reglages", lignes.find { |x| x["id"] == @ouvert.id }["reglages_url"]
-    assert_equal "/app/projets/#{@invite.id}", lignes.find { |x| x["id"] == @invite.id }["page"]
+    assert_equal "/app/projects/#{@ouvert.id}/settings", lignes.find { |x| x["id"] == @ouvert.id }["reglages_url"]
+    assert_equal "/app/projects/#{@invite.id}", lignes.find { |x| x["id"] == @invite.id }["page"]
 
     get "#{BASE}/types-reunion"
     assert_response :success

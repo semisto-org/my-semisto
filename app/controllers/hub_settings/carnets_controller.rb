@@ -19,7 +19,7 @@ module HubSettings
       redirige_vers_react
     end
 
-    # L'écran React des carnets (`/app/hub/reglages/notebooks`) ouvre sur place le formulaire, le dépôt du PDF, les
+    # L'écran React des carnets (`/app/hub/settings/notebooks`) ouvre sur place le formulaire, le dépôt du PDF, les
     # auteurs et les lecteurs : « Nouveau », « Modifier » et les lecteurs d'un carnet y redirigent, après la garde admin
     # et la recherche du carnet dans le hub. « Modifier » reste servi pour un descriptif que l'éditeur ne sait pas garder.
     def show

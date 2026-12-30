@@ -4,7 +4,7 @@
 class Administratio::StructuresController < Administratio::BaseController
   before_action :set_structure, only: %i[update destroy]
 
-  # La liste des structures est en React (`/app/administratif/structures`) ; ajouter,
+  # La liste des structures est en React (`/app/administration/structures`) ; ajouter,
   # modifier et supprimer (POST, PATCH, DELETE) restent ici et y reviennent.
   def index = redirige_vers_react
 

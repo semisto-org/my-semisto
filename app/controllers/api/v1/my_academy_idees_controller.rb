@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'onglet « Idées » de l'Academy en React (`/app/academy/idees`), dans le
+    # v2 : l'onglet « Idées » de l'Academy en React (`/app/academy/ideas`), dans le
     # hub courant. Les mêmes lectures que l'écran v1 (`Academio::IdeasController#index`) :
     # la recherche plein texte (titre, notes, catégorie, tags), les filtres catégorie
     # et tag, les idées les plus récemment modifiées d'abord. La garde est celle de la

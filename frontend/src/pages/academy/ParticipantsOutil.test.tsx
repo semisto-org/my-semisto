@@ -20,7 +20,7 @@ const ME = {
   },
 };
 
-const FICHE_URL = "/app/projets/11/participants/4/inscriptions";
+const FICHE_URL = "/app/projects/11/participants/4/registrations";
 
 const inscrit = (id: number, nom: string, x: Partial<Inscription> = {}): Inscription => ({
   id, participant_id: id + 1000, nom, fiche: `${FICHE_URL}/${id}`, statut: "registered", statut_libelle: "Inscrit",
@@ -59,7 +59,7 @@ const PAGE: PageSession = {
 
 const FICHE: Registration = {
   id: 101,
-  session: { id: 4, name: "Cercle jardinage", url: "/app/projets/11/participants/4" },
+  session: { id: 4, name: "Cercle jardinage", url: "/app/projects/11/participants/4" },
   outil: { projet: { id: 11, nom: "Cercle jardinage" }, titre: "Participants" },
   writable: true,
   contact: { id: 7, name: "Alice EXEMPLE", first_name: "Alice", last_name: "Exemple", email: "alice@exemple.org", phone: null, region: null, organisations: [], contacts_url: null, can_merge: false },
@@ -121,13 +121,13 @@ describe("Participants d'un projet (ancien outil), liste", () => {
 
   it("lit la liste de l'outil, sous le fil du projet, sans ce qui est propre à une session", async () => {
     const appels = stub();
-    renderPage("/projets/11/participants/4");
+    renderPage("/projects/11/participants/4");
     expect(await screen.findByRole("heading", { level: 1, name: "Participants" })).toBeInTheDocument();
     expect(appels.some((u) => u.endsWith("/api/v1/my/participant_lists/4"))).toBe(true);
     expect(appels.some((u) => u.includes("/my/academy/sessions/"))).toBe(false);
 
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Cercle jardinage" })).toHaveAttribute("href", "/projets/11");
+    expect(within(ariane).getByRole("link", { name: "Cercle jardinage" })).toHaveAttribute("href", "/projects/11");
     expect(within(ariane).getByText("Participants")).toHaveAttribute("aria-current", "page");
 
     // Rien de ce qu'une session seule porte : onglets, prix, lien public, e-mails prévus.
@@ -143,7 +143,7 @@ describe("Participants d'un projet (ancien outil), liste", () => {
 
   it("offre « Inscrire quelqu'un » et « Encaisser » à qui écrit, et rien à qui lit", async () => {
     stub();
-    renderPage("/projets/11/participants/4");
+    renderPage("/projects/11/participants/4");
     expect(await screen.findByRole("button", { name: "Inscrire quelqu'un" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" })).toBeInTheDocument();
     cleanup();
@@ -158,7 +158,7 @@ describe("Participants d'un projet (ancien outil), liste", () => {
         return ok({ academy_session: { ...PAGE, lecture: true, formulaire: null } });
       }),
     );
-    renderPage("/projets/11/participants/4");
+    renderPage("/projects/11/participants/4");
     expect(await screen.findByRole("heading", { level: 1, name: "Participants" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Inscrire quelqu'un" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Encaisser/ })).not.toBeInTheDocument();
@@ -175,7 +175,7 @@ describe("Participants d'un projet (ancien outil), liste", () => {
         return ok({ error: { code: "not_found" } }, 404);
       }),
     );
-    renderPage("/projets/11/participants/4");
+    renderPage("/projects/11/participants/4");
     expect(await screen.findByText("Cette liste est introuvable, ou tu n'y as pas accès.")).toBeInTheDocument();
   });
 
@@ -193,7 +193,7 @@ describe("Participants d'un projet (ancien outil), liste", () => {
         return base(url, init);
       }),
     );
-    renderPage("/projets/11/participants/4");
+    renderPage("/projects/11/participants/4");
     fireEvent.click(await screen.findByRole("button", { name: "Inscrire quelqu'un" }));
     fireEvent.change(await screen.findByLabelText(/E-mail/), { target: { value: "carla@exemple.org" } });
     fireEvent.click(screen.getByRole("button", { name: "Inscrire" }));
@@ -228,7 +228,7 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
 
   it("« Encaisser » refusé en prise d'identité : le message du serveur est dit dans l'alerte du geste", async () => {
     refuserLesEcritures(REFUS_IDENTITE);
-    renderPage("/projets/11/participants/4");
+    renderPage("/projects/11/participants/4");
     fireEvent.click(await screen.findByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
     fireEvent.click(await screen.findByRole("button", { name: "Enregistrer le paiement" }));
     const encaisser = await screen.findByTestId("encaisser");
@@ -239,7 +239,7 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
 
   it("sans texte du serveur, le refus garde sa phrase en français, jamais « Réessaie dans un instant »", async () => {
     refuserLesEcritures();
-    renderPage("/projets/11/participants/4");
+    renderPage("/projects/11/participants/4");
     fireEvent.click(await screen.findByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
     fireEvent.click(await screen.findByRole("button", { name: "Enregistrer le paiement" }));
     const alerte = await within(await screen.findByTestId("encaisser")).findByRole("alert");
@@ -258,7 +258,7 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
         "fetch",
         vi.fn().mockImplementation((url: string, init?: RequestInit) => (init?.method && init.method !== "GET" ? refus(url, init) : lecture(url, init))),
       );
-      renderPage("/projets/11/participants/4");
+      renderPage("/projects/11/participants/4");
       const bruno = (await screen.findAllByTestId("inscrit"))[1]!;
       ouvrirEcheancier(bruno, "Bruno EXEMPLE");
 
@@ -288,7 +288,7 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
         init?.method && init.method !== "GET" ? Promise.resolve(new Response(JSON.stringify({ error: { code: "read_only_project" } }), { status: 403 })) : lecture(url, init),
       ),
     );
-    renderPage("/projets/11/participants/4");
+    renderPage("/projects/11/participants/4");
     const bruno = (await screen.findAllByTestId("inscrit"))[1]!;
     ouvrirEcheancier(bruno, "Bruno EXEMPLE");
     fireEvent.click(within(bruno).getByRole("button", { name: "Envoyer l'échéancier" }));
@@ -297,7 +297,7 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
 
   it("sur la fiche, « Créer un lien de paiement » refusé : le refus s'affiche dans la carte du lien", async () => {
     refuserLesEcritures(REFUS_IDENTITE);
-    renderPage("/projets/11/participants/4/inscriptions/101");
+    renderPage("/projects/11/participants/4/registrations/101");
     fireEvent.click(await screen.findByRole("button", { name: "Créer un lien de paiement" }));
     const carte = screen.getByTestId("lien-paiement");
     await waitFor(() => expect(within(carte).getByRole("alert")).toHaveTextContent(REFUS_IDENTITE));
@@ -313,15 +313,15 @@ describe("Participants d'un projet (ancien outil), fiche d'une inscription", () 
 
   it("lit la fiche par l'API de l'outil, sous le fil du projet et de la liste, avec les mêmes cartes", async () => {
     const appels = stub();
-    renderPage("/projets/11/participants/4/inscriptions/101");
+    renderPage("/projects/11/participants/4/registrations/101");
     expect(await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" })).toBeInTheDocument();
     expect(appels.some((u) => u.endsWith("/api/v1/my/participant_lists/4/registrations/101"))).toBe(true);
 
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Cercle jardinage" })).toHaveAttribute("href", "/projets/11");
-    expect(within(ariane).getByRole("link", { name: "Participants" })).toHaveAttribute("href", "/projets/11/participants/4");
+    expect(within(ariane).getByRole("link", { name: "Cercle jardinage" })).toHaveAttribute("href", "/projects/11");
+    expect(within(ariane).getByRole("link", { name: "Participants" })).toHaveAttribute("href", "/projects/11/participants/4");
     expect(within(ariane).getByText("Alice EXEMPLE")).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Retour aux inscrit·es" })).toHaveAttribute("href", "/projets/11/participants/4");
+    expect(screen.getByRole("link", { name: "Retour aux inscrit·es" })).toHaveAttribute("href", "/projects/11/participants/4");
 
     for (const carte of ["coordonnees", "inscription", "paiements", "lien-paiement", "emails", "reponses"]) {
       expect(screen.getByTestId(carte)).toBeInTheDocument();

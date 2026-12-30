@@ -14,8 +14,8 @@ class Administratio::FournisseurFiche
   CATEGORIES = 6
   MOUVEMENTS = 20
   CHEMINS = Rails.application.routes.url_helpers
-  DEPENSES_V2 = "/app/administratif/depenses".freeze
-  RECETTES_V2 = "/app/administratif/recettes".freeze
+  DEPENSES_V2 = "/app/administration/expenses".freeze
+  RECETTES_V2 = "/app/administration/revenues".freeze
 
   def initialize(fournisseur)
     @f = fournisseur
@@ -49,11 +49,11 @@ class Administratio::FournisseurFiche
       annees: f.annees,
       liens: {
         page: (c && Administratio::LiensReact.contact(c.id)),
-        depenses: Administratio::LiensReact.vers("depenses", q: f.nom, structure_id: f.structure&.id, exercice: f.annee || "tous"),
-        recettes: Administratio::LiensReact.vers("recettes", q: f.nom, structure_id: f.structure&.id, exercice: f.annee || "tous"),
+        depenses: Administratio::LiensReact.vers("expenses", q: f.nom, structure_id: f.structure&.id, exercice: f.annee || "tous"),
+        recettes: Administratio::LiensReact.vers("revenues", q: f.nom, structure_id: f.structure&.id, exercice: f.annee || "tous"),
         # Les indicateurs « Aujourd'hui » portent sur toutes les périodes : leurs listes aussi.
-        a_payer: Administratio::LiensReact.vers("depenses", q: f.nom, structure_id: f.structure&.id, exercice: "tous", status: "ready_for_payment"),
-        sans_justificatif: Administratio::LiensReact.vers("depenses", q: f.nom, structure_id: f.structure&.id, exercice: "tous", justificatif: "manquant")
+        a_payer: Administratio::LiensReact.vers("expenses", q: f.nom, structure_id: f.structure&.id, exercice: "tous", status: "ready_for_payment"),
+        sans_justificatif: Administratio::LiensReact.vers("expenses", q: f.nom, structure_id: f.structure&.id, exercice: "tous", justificatif: "manquant")
       }
     }
   end

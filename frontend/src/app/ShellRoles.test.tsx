@@ -122,7 +122,7 @@ describe("la barre d'une session du portail", () => {
     renderAt("/");
     await within(rail()).findByRole("link", { name: "Missions" });
     await waitFor(() => expect(appels.some((a) => a.endsWith("/me"))).toBe(true));
-    expect(appels.filter((a) => /messagerie|pings|notifications|projects|chats|my\/bar/.test(a))).toEqual([]);
+    expect(appels.filter((a) => /messaging|pings|notifications|projects|chats|my\/bar/.test(a))).toEqual([]);
   });
 
   it("choisit la barre d'après le HTML, avant même la réponse de /me", () => {
@@ -140,9 +140,9 @@ describe("la barre d'une session du portail", () => {
 
   it("ramène une adresse d'équipe tapée à la main à l'accueil", async () => {
     vi.stubGlobal("fetch", repondre(MEMBRE));
-    const router = renderAt("/projets");
+    const router = renderAt("/projects");
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
-    await act(() => router.navigate("/administratif/factures"));
+    await act(() => router.navigate("/administration/invoices"));
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     await act(() => router.navigate("/semos"));
     await waitFor(() => expect(router.state.location.pathname).toBe("/semos"));
@@ -203,7 +203,7 @@ describe("la barre d'une session du portail", () => {
 
   it("garde la coque d'équipe hors de l'impression", async () => {
     vi.stubGlobal("fetch", repondre(EQUIPE));
-    renderAt("/projets");
+    renderAt("/projects");
     await screen.findAllByRole("link", { name: "Projets" });
     for (const nav of screen.getAllByRole("navigation", { name: "Navigation principale", hidden: true })) {
       expect(nav).toHaveClass("print:hidden");
@@ -305,7 +305,7 @@ describe("la barre d'une session du portail", () => {
 describe("les helpers de la session du portail", () => {
   it("ne reconnaît que l'accueil et la profondeur membre", () => {
     for (const ok of ["/", "/member", "/member/missions/hero-month", "/semos/send", "/marketplace/orders/3", "/news/9"]) expect(estEcranMembre(ok), ok).toBe(true);
-    for (const non of ["/projets", "/academy", "/administratif", "/account", "/network/hubs", "/membership"]) expect(estEcranMembre(non), non).toBe(false);
+    for (const non of ["/projects", "/academy", "/administration", "/account", "/network/hubs", "/membership"]) expect(estEcranMembre(non), non).toBe(false);
   });
 
   it("lit la session dans /me, sinon dans le HTML", () => {

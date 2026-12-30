@@ -29,6 +29,6 @@ class DraftShareLinkTest < ApplicationSystemTestCase
 
     # La relecture se lit en React : l'ancienne adresse y renvoie.
     visit shared_draft_path(@draft.reload.share_token)
-    assert_current_path %r{\A/app/brouillons/partage/#{Regexp.escape(@draft.share_token)}}, url: false
+    assert_current_path %r{\A/app/drafts/shared/#{Regexp.escape(@draft.share_token)}}, url: false
   end
 end

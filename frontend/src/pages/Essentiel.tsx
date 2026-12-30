@@ -126,7 +126,7 @@ export function Essentiel() {
           donnees={donnees}
           avecProjets
           lienPeriode={(jours) => garder({ period: String(jours) })}
-          lienFil={`/activity/fil${garder({})}`}
+          lienFil={`/activity/feed${garder({})}`}
         />
       )}
       <p role="status" className="sr-only">

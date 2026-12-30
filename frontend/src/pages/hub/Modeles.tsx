@@ -214,7 +214,7 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
     lancer.mutate(
       { template_id: modele.id, name: nomProjet.trim() },
       {
-        onSuccess: (r) => naviguer(`/projets/${r.project.id}`),
+        onSuccess: (r) => naviguer(`/projects/${r.project.id}`),
         onError: (x) => refus.poser(`Projet pas créé : ${raison(x, "réessaie.")}`),
       },
     );

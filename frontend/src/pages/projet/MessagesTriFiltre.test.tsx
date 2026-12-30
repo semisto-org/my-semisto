@@ -63,7 +63,7 @@ describe("Messages d'un projet : filtre, catégories", () => {
 
   it("pas de « Trier par » : le défaut (message le plus récent) part sans ?tri=", async () => {
     const appels = stub();
-    renderPage("/projets/7/messages");
+    renderPage("/projects/7/messages");
     expect(await screen.findByRole("searchbox", { name: "Filtrer les messages" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Trier par")).toBeNull();
     expect(screen.queryByText("Trier par")).toBeNull();
@@ -74,7 +74,7 @@ describe("Messages d'un projet : filtre, catégories", () => {
 
   it("Filtrer… : la frappe pose ?q= (remplacé), le serveur filtre, l'état vide propose d'effacer", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/messages?tableau=72");
+    const router = renderPage("/projects/7/messages?tableau=72");
     const champ = await screen.findByRole("searchbox", { name: "Filtrer les messages" });
     fireEvent.change(champ, { target: { value: "introuvable" } });
     await waitFor(() => expect(router.state.location.search).toBe("?tableau=72&q=introuvable"));
@@ -91,12 +91,12 @@ describe("Messages d'un projet : filtre, catégories", () => {
 
   it("« Modifier les catégories… » mène à l'écran des catégories du tableau, offert à qui écrit", async () => {
     stub();
-    renderPage("/projets/7/messages?tableau=72");
+    renderPage("/projects/7/messages?tableau=72");
     const lien = await screen.findByRole("link", { name: "Modifier les catégories…" });
-    expect(lien).toHaveAttribute("href", "/projets/7/messages/categories?tableau=72");
+    expect(lien).toHaveAttribute("href", "/projects/7/messages/categories?tableau=72");
     cleanup();
     stub(base({ writable: false }));
-    renderPage("/projets/7/messages");
+    renderPage("/projects/7/messages");
     await screen.findByRole("heading", { level: 1, name: "Verger d'Erpent" });
     await screen.findByRole("group", { name: "Catégories" });
     expect(screen.queryByRole("link", { name: "Modifier les catégories…" })).toBeNull();

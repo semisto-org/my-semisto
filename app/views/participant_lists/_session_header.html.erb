@@ -46,7 +46,7 @@
 
   <% if (today = header.seance_today) %>
     <%# Refonte, étape 6 — le jour d'une séance, l'accueil est à un pouce. %>
-    <%= link_to academy_session_v2_path(list, "jour-j", seance: today.id), class: "btn btn-primary w-full justify-center sm:w-auto",
+    <%= link_to academy_session_v2_path(list, "day-of", seance: today.id), class: "btn btn-primary w-full justify-center sm:w-auto",
           data: { testid: "session-jour-j" } do %>
       <%= dash_icon("check-square", size: 16) %><%= t("academio.jour_j.today") %>
     <% end %>
@@ -79,11 +79,11 @@
     v2 (2026-12) — un onglet dont l'écran existe dans l'app React y mène
     (Aperçu, Inscrit·es, Workflow, Présences, Réglages, Jour J, Documents) ; les autres
     restent en v1 jusqu'à leur écran React, comme `AcademySessionResource.onglets`. %>
-<% tabs = [ [ :overview,   academy_session_v2_path(list, "apercu"), t("academio.session.tabs.overview"), nil, "tab-overview" ],
+<% tabs = [ [ :overview,   academy_session_v2_path(list, "overview"), t("academio.session.tabs.overview"), nil, "tab-overview" ],
             [ :inscrits,   academy_session_v2_path(list), t("academio.session.tabs.inscrits"), nil, "tab-inscrits" ],
             [ :tasks,      participant_list_tasks_path(list), t("academio.session.tabs.tasks"), header.open_tasks_count, "tab-tasks" ],
             [ :workflow,   academy_session_v2_path(list, "workflow"), t("academio.workflow.session.tab"), nil, "tab-workflow" ],
-            [ :attendance, academy_session_v2_path(list, "presences"), t("training.attendance.link"), nil, "open-attendance" ],
+            [ :attendance, academy_session_v2_path(list, "attendance"), t("training.attendance.link"), nil, "open-attendance" ],
             [ :feedbacks,  participant_list_session_feedbacks_path(list), t("training.feedbacks.link"), nil, "open-feedbacks" ],
             [ :documents,  academy_session_v2_path(list, "documents"), t("training.documents.link"), header.documents_count, "open-documents" ],
             [ :emails,     participant_list_emails_path(list), t("training.emails.link"), header.emails_count, "open-emails" ] ] %>
@@ -106,7 +106,7 @@
     <% end %>
   </div>
   <% unless lecture %>
-    <%= link_to t("academio.session.tabs.settings"), academy_session_v2_path(list, "reglages"),
+    <%= link_to t("academio.session.tabs.settings"), academy_session_v2_path(list, "settings"),
           class: "link-plain -mb-px flex-none border-b-2 border-transparent pb-2.5 text-sm text-loam-500 hover:text-brand-700",
           data: { testid: "session-settings-tab" } %>
   <% end %>

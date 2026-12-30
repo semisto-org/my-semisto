@@ -180,7 +180,7 @@ function stub(options: { donnees?: TachesDuProjet; statut?: number; echecEcritur
   return { appels, reparer: () => (statut = 200), liberer: () => liberer() };
 }
 
-function renderPage(entree = "/projets/7/taches") {
+function renderPage(entree = "/projects/7/tasks") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -202,10 +202,10 @@ describe("Tâches d'un projet", () => {
     stub();
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" })).toBeInTheDocument();
-    expect(within(screen.getByRole("main")).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projets");
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projects");
     const onglets = screen.getByRole("navigation", { name: "Onglets du projet" });
-    expect(within(onglets).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/projets/7/messages");
-    expect(within(onglets).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
+    expect(within(onglets).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/projects/7/messages");
+    expect(within(onglets).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projects/7/documents");
     expect(within(onglets).getByRole("link", { name: "Tâches" })).toHaveAttribute("aria-current", "page");
     expect(within(onglets).queryByRole("link", { name: "Activité" })).toBeNull();
     expect(within(onglets).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Messages"]);
@@ -218,7 +218,7 @@ describe("Tâches d'un projet", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Printemps"]);
     expect(within(printemps).getByText("Avant la reprise de végétation.")).toBeInTheDocument();
     expect(within(printemps).getByRole("heading", { level: 3, name: "Semis" })).toBeInTheDocument();
-    expect(within(printemps).getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projets/7/todos/21");
+    expect(within(printemps).getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projects/7/todos/21");
     expect(within(printemps).getByRole("checkbox", { name: "Tailler les pommiers" })).toHaveAttribute("aria-checked", "false");
     expect(within(printemps).getByRole("img", { name: "Assignée à Julie Exemple, Tom Exemple, Zoé Exemple" })).toHaveTextContent("+1");
     expect(within(printemps).getByText("En retard, échéance :").parentElement).toHaveClass("text-ton-erreur");
@@ -226,7 +226,7 @@ describe("Tâches d'un projet", () => {
     expect(within(printemps).getByText("Afficher la tâche faite").closest("details")).not.toHaveAttribute("open");
     expect(screen.queryByRole("heading", { level: 2, name: "Hiver" })).not.toBeInTheDocument();
     // Une liste a sa page v2.
-    expect(within(printemps).getByRole("link", { name: "Printemps" })).toHaveAttribute("href", "/projets/7/todolists/200");
+    expect(within(printemps).getByRole("link", { name: "Printemps" })).toHaveAttribute("href", "/projects/7/todolists/200");
     expect(within(region("Tâches libres")).getByRole("checkbox", { name: "Arroser les semis" })).toBeInTheDocument();
   });
 
@@ -451,7 +451,7 @@ describe("Tâches d'un projet", () => {
     expect(screen.queryByRole("checkbox", { name: "Arroser chaque semaine" })).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Chaque semaine" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Arroser (cette semaine)" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voir la série (Chaque semaine)" })).toHaveAttribute("href", "/projets/7/todos/26");
+    expect(screen.getByRole("link", { name: "Voir la série (Chaque semaine)" })).toHaveAttribute("href", "/projects/7/todos/26");
   });
 
   it("chargement, puis erreur et « Réessayer » qui rend le focus au titre", async () => {
@@ -469,7 +469,7 @@ describe("Tâches d'un projet", () => {
     stub({ statut: 404 });
     renderPage();
     expect(await screen.findByText(/Ce projet est introuvable/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voir mes projets" })).toHaveAttribute("href", "/projets");
+    expect(screen.getByRole("link", { name: "Voir mes projets" })).toHaveAttribute("href", "/projects");
   });
 
   it("vide : sans outil Tâches, ou sans aucune liste", async () => {
@@ -616,7 +616,7 @@ describe("Tâches d'un projet", () => {
       const { menu } = await menuListe("Printemps");
       expect(within(menu).getByRole("menuitem", { name: "Déplacer ou copier la liste Printemps" })).toHaveAttribute(
         "href",
-        "/projets/7/todolists/200#gestes-de-l-element",
+        "/projects/7/todolists/200#gestes-de-l-element",
       );
       expect(within(menu).getByRole("menuitem", { name: "Ajouter un groupe à la liste Printemps" })).toBeInTheDocument();
       // Une seule liste visible (Hiver terminée repliée) : pas d'ordre, comme BoutonsOrdre.

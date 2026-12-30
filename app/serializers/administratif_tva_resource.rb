@@ -1,5 +1,5 @@
 # v2 : la page « TVA » d'Administratif (A13, le trimestre), pour l'écran React
-# `/app/administratif/tva`. Tout ce que l'écran v1 `administratio/tva#show` montre
+# `/app/administration/vat`. Tout ce que l'écran v1 `administratio/tva#show` montre
 # et calcule, sans rien recalculer ici : chaque montant vient de `VatReturn`, au
 # cent, comme la v1 (synthèse, complétude, grilles, ventilation par taux, dont
 # la TVA non déductible, dépôt) ; les pièces du trimestre viennent des mêmes
@@ -35,14 +35,14 @@ class AdministratifTvaResource
       liens: {
         # Tout est en React : les listes du trimestre, le listing annuel des clients et la
         # structure. Le fichier Intervat est un fichier, rendu par Rails (`/api/v1/administratio/vat/intervat`).
-        depenses: "/app/administratif/depenses?#{{ quarter: quarter.key, exercice: quarter.year, structure_id: structure&.id }.compact.to_query}",
-        recettes: "/app/administratif/recettes?#{{ quarter: quarter.key, exercice: quarter.year, structure_id: structure&.id }.compact.to_query}",
-        listing: Administratio::LiensReact.vers("tva/listing", structure_id: structure&.id, annee: quarter.year),
+        depenses: "/app/administration/expenses?#{{ quarter: quarter.key, exercice: quarter.year, structure_id: structure&.id }.compact.to_query}",
+        recettes: "/app/administration/revenues?#{{ quarter: quarter.key, exercice: quarter.year, structure_id: structure&.id }.compact.to_query}",
+        listing: Administratio::LiensReact.vers("vat/listing", structure_id: structure&.id, annee: quarter.year),
         # Retélécharger reprend la restitution demandée au dépôt ; avant le dépôt,
         # un crédit (solde en faveur du hub) peut la demander, comme la case v1.
         intervat: intervat_url(restitution: @vat.declaration&.restitution_requested?),
         intervat_restitution: (intervat_url(restitution: true) if @vat.declaration.nil? && @vat.balance.negative?),
-        structures: "/app/administratif/structures"
+        structures: "/app/administration/structures"
       }
     }
   end

@@ -306,7 +306,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
     ouvrir_le_menu_de_page
     find("[data-testid=todoset-menu-hill-settings]").click
 
-    assert_current_path "/app/projets/#{@set.bucket_id}/taches/hill-chart", wait: ATTENTE_SERVEUR
+    assert_current_path "/app/projects/#{@set.bucket_id}/tasks/hill-chart", wait: ATTENTE_SERVEUR
     assert_selector "h1", text: "Hill Chart", wait: ATTENTE_SERVEUR
   end
 
@@ -316,7 +316,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
     sign_in_as @user
     bascule_sur_le_hub!
     en_mobile do
-      visit "/app/projets/#{@set.bucket_id}/taches/hill-chart"
+      visit "/app/projects/#{@set.bucket_id}/tasks/hill-chart"
       assert_selector "[data-testid=hill-settings-lists] li", count: 2, wait: ATTENTE_SERVEUR
       assert_equal 0, page.evaluate_script(
         "document.documentElement.scrollWidth - document.documentElement.clientWidth"),

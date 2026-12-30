@@ -41,7 +41,7 @@ function renderPage() {
   );
   render(
     <QueryClientProvider client={makeQueryClient()}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/bibliotheque/fichiers/80"] })} />
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/library/files/80"] })} />
     </QueryClientProvider>,
   );
   return postes;

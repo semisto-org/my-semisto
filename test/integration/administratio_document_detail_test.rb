@@ -37,7 +37,7 @@ class AdministratioDocumentDetailTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=document-transaction] [data-testid=compte-logo][data-logo=initiales][aria-label=?]", "Compte courant"
 
     get administratio_expense_path(@expense)
-    assert_redirected_to "/app/administratif/depenses?piece=#{@expense.id}"
+    assert_redirected_to "/app/administration/expenses?piece=#{@expense.id}"
   end
 
   test "la requête turbo-frame rend la fiche en modale" do

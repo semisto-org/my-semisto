@@ -15,11 +15,11 @@ class AcademySessionTachesResource
         academy_session_tasks: {
           id: list.id,
           entete: { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
-                    reglages: "/app/academy/sessions/#{list.id}/reglages" },
+                    reglages: "/app/academy/sessions/#{list.id}/settings" },
           can_write: !lecture && offert,
           can_enable: !lecture && offert && !installe,
           personnes: lecture ? [] : personnes(activity).map { |u| { id: u.id, nom: u.full_name } },
-          outil_url: ("/app/projets/#{activity.id}/taches" if taches[:todoset]),
+          outil_url: ("/app/projects/#{activity.id}/tasks" if taches[:todoset]),
           **taches
         }
       }

@@ -28,7 +28,7 @@ module ParticipantLists
     # La grille : lignes = participants de la formation, colonnes = séances datées
     # en ordre chronologique.
     def show
-      vers_ecran_react(@list, "presences")
+      vers_ecran_react(@list, "attendance")
     end
 
     # Une cellule. Nouvelle → présent ; sinon bascule présent ⇄ absent. On ne

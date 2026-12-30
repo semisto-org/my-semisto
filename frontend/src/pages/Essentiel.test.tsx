@@ -32,7 +32,7 @@ const BASE: Base = {
   messages: [
     {
       recording_id: 10, titre: "Plantation samedi", auteur: JULIE, date: "2026-12-05", extrait: "On plante les fruitiers à 9 h.",
-      commentaires: 2, projet: ERPENT, lien: { app: "/projets/7/messages/10" },
+      commentaires: 2, projet: ERPENT, lien: { app: "/projects/7/messages/10" },
     },
   ],
   evenements: [
@@ -106,7 +106,7 @@ describe("L'essentiel du hub", () => {
 
     const messages = screen.getByTestId("essentiel-messages");
     const lien = within(messages).getByRole("link", { name: /Plantation samedi/ });
-    expect(lien.getAttribute("href")).toBe("/projets/7/messages/10");
+    expect(lien.getAttribute("href")).toBe("/projects/7/messages/10");
     expect(lien.textContent).toContain("Par Julie Dupont");
     expect(lien.textContent).toContain("Forêt comestible d'Erpent");
     expect(lien.textContent).toContain("2 commentaires");
@@ -132,7 +132,7 @@ describe("L'essentiel du hub", () => {
     expect(visibles.length).toBe(8); // les deux dernières sont dans <details>, rendues mais repliées
     const resume = within(groupe).getByText("Voir les 2 autres");
     expect(resume.closest("details")?.hasAttribute("open")).toBe(false);
-    expect(within(groupe).getByRole("link", { name: /Forêt comestible d'Erpent/ }).getAttribute("href")).toBe("/projets/7");
+    expect(within(groupe).getByRole("link", { name: /Forêt comestible d'Erpent/ }).getAttribute("href")).toBe("/projects/7");
   });
 
   it("« Voir les N autres » reste visible et garde le focus une fois ouvert, et dit « Masquer »", async () => {
@@ -167,7 +167,7 @@ describe("L'essentiel du hub", () => {
     fireEvent.click(await screen.findByRole("option", { name: "Tom Lambert" }));
     await waitFor(() => expect(appels.some((u) => u.includes("person_id=3"))).toBe(true));
     // « Voir tout le fil » garde les filtres, la période de l'essentiel n'a pas de sens dans le fil.
-    expect(screen.getByRole("link", { name: "Voir tout le fil" }).getAttribute("href")).toBe("/activity/fil?project_id=8&person_id=3");
+    expect(screen.getByRole("link", { name: "Voir tout le fil" }).getAttribute("href")).toBe("/activity/feed?project_id=8&person_id=3");
 
     fireEvent.click(screen.getByRole("button", { name: "Retirer les filtres" }));
     await waitFor(() => expect(router.state.location.search).toBe("?period=30"));
@@ -214,10 +214,10 @@ describe("Anciennes URLs Activité d'un projet", () => {
 
   it("redirigent vers l'accueil du projet", async () => {
     stub(() => 404);
-    for (const entree of ["/projets/7/activite", "/projets/7/activite/fil"]) {
+    for (const entree of ["/projects/7/activity", "/projects/7/activity/feed"]) {
       cleanup();
       const router = renderPage(entree);
-      await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7"));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7"));
     }
   });
 });

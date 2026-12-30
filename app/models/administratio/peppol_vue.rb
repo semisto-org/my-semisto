@@ -1,4 +1,4 @@
-# v2 : les factures d'achat reçues par Peppol (A11, `/app/administratif/peppol`),
+# v2 : les factures d'achat reçues par Peppol (A11, `/app/administration/peppol`),
 # telles que l'écran v1 `administratio/peppol_invoices` les montre : deux vues
 # (« À traiter », « Traitées ») avec leurs comptes, la file entière dans un
 # tableau (pas de pagination, sous un plafond), et pour une facture (`fiche`)
@@ -172,6 +172,6 @@ class Administratio::PeppolVue
 
   def depense_url(e)
     annee = (e.invoice_date || e.created_at&.to_date)&.year
-    "/app/administratif/depenses?#{{ exercice: annee, piece: e.id }.compact.to_query}"
+    "/app/administration/expenses?#{{ exercice: annee, piece: e.id }.compact.to_query}"
   end
 end

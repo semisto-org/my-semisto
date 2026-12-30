@@ -85,10 +85,10 @@ afterEach(() => {
 describe("Bibliothèque, vue d'un dossier", () => {
   it("résume le dossier, montre la liste des dossiers et celle des fichiers", async () => {
     stub();
-    renderPage("/bibliotheque/dossiers/20");
+    renderPage("/library/folders/20");
     expect(await screen.findByRole("heading", { name: "Gouvernance" })).toBeInTheDocument();
     expect(screen.getByText("2 dossiers · 2 fichiers (2,5 Mo)")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /PV.*2 dossiers · 5 fichiers/ })).toHaveAttribute("href", "/bibliotheque/dossiers/30");
+    expect(screen.getByRole("link", { name: /PV.*2 dossiers · 5 fichiers/ })).toHaveAttribute("href", "/library/folders/30");
     expect(screen.getByRole("link", { name: /Archives.*Vide/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Télécharger Budget.pdf" })).toHaveAttribute("href", "https://exemple.org/dl/40");
     expect(screen.getByText(/PDF · 2,5 Mo · ajouté par Léa le 16 nov/)).toBeInTheDocument();
@@ -96,18 +96,18 @@ describe("Bibliothèque, vue d'un dossier", () => {
 
   it("sur mobile, l'arbre s'ouvre par un bouton et se referme en changeant de dossier", async () => {
     stub();
-    const router = renderPage("/bibliotheque/dossiers/20");
+    const router = renderPage("/library/folders/20");
     const bouton = await screen.findByRole("button", { name: "Parcourir les dossiers" });
     expect(bouton).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(bouton);
     expect(bouton).toHaveAttribute("aria-expanded", "true");
-    await router.navigate("/bibliotheque/corbeille");
+    await router.navigate("/library/trash");
     await waitFor(() => expect(screen.getByRole("button", { name: "Parcourir les dossiers" })).toHaveAttribute("aria-expanded", "false"));
   });
 
   it("l'arbre déplie le chemin du dossier ouvert et le surligne", async () => {
     stub();
-    renderPage("/bibliotheque/dossiers/20");
+    renderPage("/library/folders/20");
     const arbre = await screen.findByRole("navigation", { name: "Dossiers de la Bibliothèque" });
     const courant = await within(arbre).findByRole("link", { name: /Gouvernance/ });
     expect(courant).toHaveAttribute("aria-current", "page");
@@ -119,7 +119,7 @@ describe("Bibliothèque, vue d'un dossier", () => {
 
   it("trie par taille et cherche dans les sous-dossiers", async () => {
     const appels = stub();
-    renderPage("/bibliotheque/dossiers/20");
+    renderPage("/library/folders/20");
     await screen.findByRole("heading", { name: "Gouvernance" });
     fireEvent.click(screen.getByRole("button", { name: "Taille" }));
     const liens = screen.getAllByRole("link", { name: /\.(pdf|jpg)/ }).filter((l) => !l.getAttribute("aria-label"));
@@ -133,7 +133,7 @@ describe("Bibliothèque, vue d'un dossier", () => {
 
   it("un dossier vide devient une zone de dépôt", async () => {
     stub({ ...DOSSIER, items: [] });
-    renderPage("/bibliotheque/dossiers/20");
+    renderPage("/library/folders/20");
     expect(await screen.findByText("Ce dossier est vide.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Glisse des fichiers ici" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "choisis-les sur ton ordinateur" })).toBeInTheDocument();

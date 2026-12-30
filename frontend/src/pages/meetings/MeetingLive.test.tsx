@@ -25,7 +25,7 @@ const BASE: MeetingPage = {
   id: 40,
   title: "Chantier participatif",
   url_v1: "/schedule_entries/40",
-  project: { id: 11, name: "Chantiers", url: "/app/projets/11" },
+  project: { id: 11, name: "Chantiers", url: "/app/projects/11" },
   when_label: "samedi 12 décembre 2026, 9 h 00 à 16 h 00",
   location: "Le verger",
   training_location: null,

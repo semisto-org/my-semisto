@@ -30,7 +30,7 @@ const CHAPITRE: ChapitrePlaybook = {
 const MEMBRES = [{ id: 2, nom: "Léa Martin" }, { id: 3, nom: "Noé Lambert" }, { id: 4, nom: "Iris Dubois" }];
 
 const EDITION_CHAPITRE: EditionChapitre = {
-  id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapitres/10",
+  id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10",
   description: { editable: true, source_html: "<p>Comment nous décidons.</p>" }, v1: "/playbook/chapters/10/edit",
   coauteurs: [{ id: 3, nom: "Noé Lambert" }], candidats: [{ id: 4, nom: "Iris Dubois" }],
   rang: { position: 1, total: 3 },
@@ -42,7 +42,7 @@ const STATUTS = [
   { cle: "published" as const, libelle: "Publiée" },
 ];
 
-const NOUVELLE: NouvellePage = { chapitre: { id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapitres/10" }, statuts: STATUTS, membres: MEMBRES, auteurs: [2] };
+const NOUVELLE: NouvellePage = { chapitre: { id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10" }, statuts: STATUTS, membres: MEMBRES, auteurs: [2] };
 
 const EDITION_PAGE: EditionPage = {
   id: 12, titre: "Nos valeurs", lien: "/app/playbook/pages/12", chapitre: NOUVELLE.chapitre,
@@ -105,7 +105,7 @@ describe("Écrire le Playbook", () => {
       if (url.endsWith("/my/playbook/chapters/10")) return { status: 200, body: { playbook_chapter: CHAPITRE } };
       return undefined;
     });
-    const router = renderPage("/playbook/chapitres/nouveau");
+    const router = renderPage("/playbook/chapters/new");
     await attendreFocus("heading", { level: 1, name: "Nouveau chapitre" });
     fireEvent.click(screen.getByRole("button", { name: "Créer le chapitre" }));
     await waitFor(() => expect(screen.getByRole("textbox", { name: /Titre/ })).toHaveFocus());
@@ -114,14 +114,14 @@ describe("Écrire le Playbook", () => {
 
     fireEvent.change(screen.getByRole("textbox", { name: /Titre/ }), { target: { value: "  Notre gouvernance " } });
     fireEvent.click(screen.getByRole("button", { name: "Créer le chapitre" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/playbook/chapitres/10"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/playbook/chapters/10"));
     expect(ecrits(appels)[0]!.body).toMatchObject({ title: "Notre gouvernance" });
     await waitFor(() => expect(screen.getByText("Le chapitre est créé.")).toBeInTheDocument());
   });
 
   it("nouveau chapitre : un membre qui n'est pas admin ne voit pas le formulaire", async () => {
     stub((url) => (url.endsWith("/my/playbook") ? { status: 200, body: { playbook: { ...ACCUEIL, gestion: false } } } : undefined));
-    renderPage("/playbook/chapitres/nouveau");
+    renderPage("/playbook/chapters/new");
     await attendreFocus("heading", { level: 1, name: "Nouveau chapitre" });
     expect(screen.getByText("Seuls les admins du hub gèrent les chapitres du Playbook.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Créer le chapitre" })).toBeNull();
@@ -133,7 +133,7 @@ describe("Écrire le Playbook", () => {
       if (method === "POST") return { status: 403, body: { error: { code: "impersonation_refused", message: "Écris le Playbook en ton nom propre." } } };
       return undefined;
     });
-    renderPage("/playbook/chapitres/nouveau");
+    renderPage("/playbook/chapters/new");
     await attendreFocus("heading", { level: 1, name: "Nouveau chapitre" });
     fireEvent.change(screen.getByRole("textbox", { name: /Titre/ }), { target: { value: "Outils" } });
     fireEvent.click(screen.getByRole("button", { name: "Créer le chapitre" }));
@@ -156,7 +156,7 @@ describe("Écrire le Playbook", () => {
       }
       return undefined;
     });
-    renderPage("/playbook/chapitres/10/modifier");
+    renderPage("/playbook/chapters/10/edit");
     await attendreFocus("heading", { level: 1, name: "Modifier le chapitre" });
     const section = screen.getByTestId("playbook-coauteurs");
     fireEvent.click(within(section).getByRole("button", { name: "Ajouter" }));
@@ -190,7 +190,7 @@ describe("Écrire le Playbook", () => {
       if (url.endsWith("/my/playbook")) return { status: 200, body: { playbook: ACCUEIL } };
       return undefined;
     });
-    const router = renderPage("/playbook/chapitres/10/modifier");
+    const router = renderPage("/playbook/chapters/10/edit");
     await attendreFocus("heading", { level: 1, name: "Modifier le chapitre" });
     expect(screen.queryByRole("button", { name: "Monter" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Descendre" }));
@@ -214,7 +214,7 @@ describe("Écrire le Playbook", () => {
       if (url.endsWith("/chapters/10")) return { status: 200, body: { playbook_chapter: CHAPITRE } };
       return undefined;
     });
-    renderPage("/playbook/chapitres/10/modifier");
+    renderPage("/playbook/chapters/10/edit");
     await attendreFocus("heading", { level: 1, name: "Modifier le chapitre" });
     expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     expect(screen.getByText(/il reste tel quel/)).toBeInTheDocument();
@@ -229,7 +229,7 @@ describe("Écrire le Playbook", () => {
       if (url.endsWith("/chapters/10/pages") && method === "POST") return { status: 201, body: { lien: "/app/playbook/pages/30", notice: "La page est créée." } };
       return undefined;
     });
-    const router = renderPage("/playbook/chapitres/10/pages/nouvelle");
+    const router = renderPage("/playbook/chapters/10/pages/new");
     await attendreFocus("heading", { level: 1, name: "Nouvelle page" });
     fireEvent.change(screen.getByRole("textbox", { name: /Titre/ }), { target: { value: "Accueillir un stagiaire" } });
     fireEvent.change(screen.getByRole("combobox", { name: "Statut" }), { target: { value: "review" } });
@@ -249,7 +249,7 @@ describe("Écrire le Playbook", () => {
         return { status: 422, body: { error: { code: "invalid", field: "review_on", message: "Cette date est illisible." } } };
       return undefined;
     });
-    renderPage("/playbook/pages/12/modifier");
+    renderPage("/playbook/pages/12/edit");
     await attendreFocus("heading", { level: 1, name: "Modifier la page" });
     expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
@@ -261,7 +261,7 @@ describe("Écrire le Playbook", () => {
 
   it("modifier une page qu'on ne tient pas : le refus est dit, sans formulaire", async () => {
     stub((url) => (url.endsWith("/pages/12/edit") ? { status: 403, body: { error: { code: "forbidden" } } } : undefined));
-    renderPage("/playbook/pages/12/modifier");
+    renderPage("/playbook/pages/12/edit");
     await attendreFocus("heading", { level: 1, name: "Modifier la page" });
     expect(screen.getByText("Seuls les admins du hub et les co-auteurs du chapitre modifient ses pages.")).toBeInTheDocument();
     expect(screen.queryByTestId("playbook-page-form")).toBeNull();
@@ -274,7 +274,7 @@ describe("Écrire le Playbook", () => {
         return { status: 200, body: { playbook_trash: { ...CORBEILLE, elements: CORBEILLE.elements.slice(1) }, notice: "« Ancienne charte » est restauré." } };
       return undefined;
     });
-    renderPage("/playbook/corbeille");
+    renderPage("/playbook/trash");
     await attendreFocus("heading", { level: 1, name: "Corbeille du Playbook" });
     expect(screen.getByTestId("playbook-corbeille")).toHaveTextContent("Page · Notre gouvernance · supprimée le 2 décembre 2026");
     fireEvent.click(screen.getByRole("button", { name: "Restaurer « Ancienne charte »" }));

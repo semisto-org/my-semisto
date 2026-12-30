@@ -203,7 +203,7 @@ function Panneau({ barre }: { barre: BarrePourToi }) {
           Pour toi
         </h2>
         <Link
-          to="/notifications/historique"
+          to="/notifications/history"
           onClick={() => fermer(false)}
           className={`inline-flex min-h-11 flex-none items-center rounded-lg px-2 text-sm font-bold text-prune underline ${focus}`}
         >

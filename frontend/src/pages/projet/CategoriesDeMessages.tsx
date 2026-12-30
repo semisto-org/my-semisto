@@ -114,13 +114,13 @@ function CategoriesDuProjet({ id }: { id: string }) {
     titre.current?.focus();
   }, [pret]);
 
-  const retour = `/projets/${id}/messages${tableauDemande ? `?tableau=${encodeURIComponent(tableauDemande)}` : ""}`;
+  const retour = `/projects/${id}/messages${tableauDemande ? `?tableau=${encodeURIComponent(tableauDemande)}` : ""}`;
   const ecrire = donnees?.projet.writable === true;
 
   return (
     <div className="flex max-w-[760px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={valide ? retour : "/projets"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
+        <Link to={valide ? retour : "/projects"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {tableau?.title ?? "Messages"}
         </Link>
@@ -136,7 +136,7 @@ function CategoriesDuProjet({ id }: { id: string }) {
       {introuvable ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className="font-bold text-prune underline">
+          <Link to="/projects" className="font-bold text-prune underline">
             Voir les projets
           </Link>
         </p>

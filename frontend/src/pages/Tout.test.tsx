@@ -23,7 +23,7 @@ const item = (id: number, extra: Partial<EverythingItem> = {}): EverythingItem =
   created_at: "2026-12-02T10:00:00Z",
   completed: false,
   excerpt: null,
-  lien: { app: `/projets/4/todos/${id}` },
+  lien: { app: `/projects/4/todos/${id}` },
   ...extra,
 });
 
@@ -107,7 +107,7 @@ describe("Tout", () => {
     expect(screen.getByRole("link", { name: "Tout" })).toHaveAttribute("href", "/everything");
     const liste = screen.getByRole("list", { name: "Toutes les tâches" });
     const tache = within(liste).getByRole("link", { name: /Tâche 7/ });
-    expect(tache).toHaveAttribute("href", "/projets/4/todos/7");
+    expect(tache).toHaveAttribute("href", "/projects/4/todos/7");
     expect(tache).toHaveTextContent("Terminée");
     expect(tache).toHaveTextContent("Tâche · Verger des Sources · Préparer le verger · Léa Martin · 2 décembre 2026");
     expect(within(tache).getByTestId("tout-assignes")).toHaveTextContent("Noé Dubois");
@@ -121,7 +121,7 @@ describe("Tout", () => {
   });
 
   it("un message dit sa catégorie et ses commentaires", async () => {
-    stub({ "": [item(5, { type: "Message", type_label: "Message", title: "Plantation", completed: null, category: "Annonce", comments_count: 1, lien: { app: "/projets/4/messages/5" } })] });
+    stub({ "": [item(5, { type: "Message", type_label: "Message", title: "Plantation", completed: null, category: "Annonce", comments_count: 1, lien: { app: "/projects/4/messages/5" } })] });
     renderPage("/everything/messages");
     const lien = await screen.findByRole("link", { name: /Plantation/ });
     expect(lien).toHaveTextContent("Annonce");

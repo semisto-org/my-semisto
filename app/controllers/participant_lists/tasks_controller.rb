@@ -20,7 +20,7 @@ module ParticipantLists
     before_action :set_session
 
     def show
-      vers_ecran_react(@list, "taches")
+      vers_ecran_react(@list, "tasks")
     end
 
     # « Activer les tâches » : installe l'outil To-dos sur une session qui n'en a pas.

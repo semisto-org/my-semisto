@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { MesProjets, Projet } from "../../api/myProjects";
 
-// L'accueil des projets (`/projets`) : « Récemment visités ». « À lire » et les anciens pills de
+// L'accueil des projets (`/projects`) : « Récemment visités ». « À lire » et les anciens pills de
 // l'en-tête (Activité, Calendrier, Tous les projets) ont quitté cette page.
 
 const ME = {
@@ -48,7 +48,7 @@ function stub() {
 }
 
 function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/projets"] });
+  const router = createMemoryRouter(routes, { initialEntries: ["/projects"] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -67,8 +67,8 @@ describe("Projets : récemment visités", () => {
     renderPage();
     const recents = await screen.findByTestId("home-recents");
     expect(within(recents).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
-      ["Forêt comestible d'Erpent", "/projets/2"],
-      ["Verger des Sources", "/projets/1"],
+      ["Forêt comestible d'Erpent", "/projects/2"],
+      ["Verger des Sources", "/projects/1"],
     ]);
     expect(screen.queryByTestId("home-a-lire")).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Raccourcis" })).toBeNull();

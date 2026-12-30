@@ -56,22 +56,22 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
   test "les chemins React de la porte, un par un" do
     p = @projet.id
     attendus = {
-      "Message" => "/app/projets/#{p}/messages/#{@elements['Message'].id}",
-      "MessageBoard" => "/app/projets/#{p}/messages?tableau=#{@elements['MessageBoard'].id}",
-      "Document" => "/app/projets/#{p}/documents/document/#{@elements['Document'].id}",
-      "Vault" => "/app/projets/#{p}/documents/#{@elements['Vault'].id}",
-      "Todo" => "/app/projets/#{p}/todos/#{@elements['Todo'].id}",
-      "Todolist" => "/app/projets/#{p}/todolists/#{@elements['Todolist'].id}",
-      "Todoset" => "/app/projets/#{p}/taches",
-      "HillChartSnapshot" => "/app/projets/#{p}/taches/hill-chart/instantanes/#{@elements['HillChartSnapshot'].id}",
+      "Message" => "/app/projects/#{p}/messages/#{@elements['Message'].id}",
+      "MessageBoard" => "/app/projects/#{p}/messages?tableau=#{@elements['MessageBoard'].id}",
+      "Document" => "/app/projects/#{p}/documents/document/#{@elements['Document'].id}",
+      "Vault" => "/app/projects/#{p}/documents/#{@elements['Vault'].id}",
+      "Todo" => "/app/projects/#{p}/todos/#{@elements['Todo'].id}",
+      "Todolist" => "/app/projects/#{p}/todolists/#{@elements['Todolist'].id}",
+      "Todoset" => "/app/projects/#{p}/tasks",
+      "HillChartSnapshot" => "/app/projects/#{p}/tasks/hill-chart/snapshots/#{@elements['HillChartSnapshot'].id}",
       "ScheduleEntry" => "/app/events/#{@elements['ScheduleEntry'].id}",
-      "Retrospective" => "/app/projets/#{p}/retrospectives/#{@elements['Retrospective'].id}?board=#{@elements['RetrospectiveBoard'].id}",
-      "RetrospectiveBoard" => "/app/projets/#{p}/retrospectives?board=#{@elements['RetrospectiveBoard'].id}",
-      "CardTable" => "/app/projets/#{p}/tableaux/#{@elements['CardTable'].id}",
-      "CardColumn" => "/app/projets/#{p}/colonnes/#{@elements['CardColumn'].id}",
-      "Card" => "/app/projets/#{p}/cartes/#{@elements['Card'].id}",
-      "Questionnaire" => "/app/projets/#{p}",
-      "Question" => "/app/projets/#{p}"
+      "Retrospective" => "/app/projects/#{p}/retrospectives/#{@elements['Retrospective'].id}?board=#{@elements['RetrospectiveBoard'].id}",
+      "RetrospectiveBoard" => "/app/projects/#{p}/retrospectives?board=#{@elements['RetrospectiveBoard'].id}",
+      "CardTable" => "/app/projects/#{p}/card-tables/#{@elements['CardTable'].id}",
+      "CardColumn" => "/app/projects/#{p}/columns/#{@elements['CardColumn'].id}",
+      "Card" => "/app/projects/#{p}/cards/#{@elements['Card'].id}",
+      "Questionnaire" => "/app/projects/#{p}",
+      "Question" => "/app/projects/#{p}"
     }
     attendus.each do |type, chemin|
       get "/ouvrir/recording/#{@elements[type].id}"
@@ -83,7 +83,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     message = @elements["Message"]
     mention = Notification.create!(recipient: @moi, actor: @autre, recording: message, kind: "mention", hub: @hub)
     get "/ouvrir/notification/#{mention.id}"
-    assert_redirected_to "/app/projets/#{@projet.id}/messages/#{message.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/messages/#{message.id}"
     assert mention.reload.read_at
   end
 
@@ -98,15 +98,15 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
   test "le chat d'un projet mène à son canal de la Messagerie" do
     salon = Current.set(user: @moi, hub: @hub) { @projet.install_tool!(kind: "campfire", creator: @moi).root_recording }
     get "/ouvrir/recording/#{salon.id}"
-    assert_redirected_to "/app/messagerie/canal/#{salon.id}"
+    assert_redirected_to "/app/messaging/channel/#{salon.id}"
   end
 
   test "les e-mails mènent à l'écran React, en URL absolue ; sans écran React, à la v1" do
     vue = VueMail.new
     message = @elements["Message"]
-    assert_equal "http://example.org/app/projets/#{@projet.id}/messages/#{message.id}", vue.everything_item_url(message)
+    assert_equal "http://example.org/app/projects/#{@projet.id}/messages/#{message.id}", vue.everything_item_url(message)
     todo = @elements["Todo"]
-    assert_equal "http://example.org/app/projets/#{@projet.id}/todos/#{todo.id}", vue.everything_item_url(todo)
+    assert_equal "http://example.org/app/projects/#{@projet.id}/todos/#{todo.id}", vue.everything_item_url(todo)
 
     agenda = @projet.tools.find_by!(kind: "schedule").root_recording
     assert_equal "http://example.org/schedules/#{agenda.id}", vue.everything_item_url(agenda)
@@ -124,7 +124,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     instantane = @elements["HillChartSnapshot"]
     get hill_chart_snapshot_path(instantane)
-    assert_redirected_to "/app/projets/#{@projet.id}/taches/hill-chart/instantanes/#{instantane.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/tasks/hill-chart/snapshots/#{instantane.id}"
 
     Current.set(user: @moi, hub: @hub) { @projet.tools.find_by(kind: "todoset").update!(enabled: false) }
     get hill_chart_snapshot_path(instantane)
@@ -134,9 +134,9 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
   test "les adresses v1 d'un check-in mènent au projet en React" do
     post switch_hub_path(@hub)
     get questionnaire_path(@elements["Questionnaire"])
-    assert_redirected_to "/app/projets/#{@projet.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}"
     get question_path(@elements["Question"])
-    assert_redirected_to "/app/projets/#{@projet.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}"
   end
 
   # Un second tableau de rétrospective : `Retrospectives` ne lit que `?board=`
@@ -147,7 +147,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
       r = Retrospective.start!(second, creator: @moi, title: "Rétro bis", kind: "end_of_project")
       [ r, Recording.compose!(bucket: @projet, creator: @moi, parent: r, recordable: RetroNote.new(kind: "keep"), title: "Garder le paillage") ]
     end
-    base = "/app/projets/#{@projet.id}/retrospectives"
+    base = "/app/projects/#{@projet.id}/retrospectives"
     get "/ouvrir/recording/#{retro2.id}"
     assert_redirected_to "#{base}/#{retro2.id}?board=#{second.id}"
     get "/ouvrir/recording/#{retro2.id}?step=kiss"
@@ -163,7 +163,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
   test "deux tableaux de messages : le lien nomme le tableau, le message le retrouve seul" do
     second = Current.set(user: @moi, hub: @hub) { @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording }
     get "/ouvrir/recording/#{second.id}"
-    assert_redirected_to "/app/projets/#{@projet.id}/messages?tableau=#{second.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/messages?tableau=#{second.id}"
   end
 
   # Les pages React ne lisent que `TachesDuProjet#todoset` : le premier outil
@@ -218,8 +218,8 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @moi, interface: "administratio", hub: @hub)
     post switch_hub_path(@hub)
     get administratio_overview_path
-    assert_redirected_to "/app/administratif"
+    assert_redirected_to "/app/administration"
     get administratio_overview_path(structure_id: 3, exercice: 2026, period: "2026-T4")
-    assert_redirected_to "/app/administratif?exercice=2026&periode=2026-T4&structure_id=3"
+    assert_redirected_to "/app/administration?exercice=2026&periode=2026-T4&structure_id=3"
   end
 end

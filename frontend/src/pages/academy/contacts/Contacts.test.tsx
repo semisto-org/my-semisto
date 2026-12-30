@@ -18,7 +18,7 @@ const me = (grants: string[]) => ({
 
 const ONGLETS = [
   { cle: "activities", libelle: "Activités", url: "/app/academy" },
-  { cle: "contacts", libelle: "Annuaire", url: "/app/academy/annuaire" },
+  { cle: "contacts", libelle: "Annuaire", url: "/app/academy/directory" },
 ];
 
 const fiche = (commentaires: FicheContact["commentaires"] = []): FicheContact => ({
@@ -60,7 +60,7 @@ const FORMULAIRE: FormulaireContact = {
   titre: "Ajouter un·e formateur·rice",
   role: "facilitator",
   aide: "La fiche entre dans le Réseau Academy avec l'étiquette « formateur·rice » : elle apparaît tout de suite parmi les Formateur·rices.",
-  retour: { libelle: "Formateur·rices", url: "/app/academy/annuaire/formateurs" },
+  retour: { libelle: "Formateur·rices", url: "/app/academy/directory/trainers" },
   valeurs: { kind: "person", organisation_name: "", first_name: "Zoé", last_name: "Exemple", email: "", phone: "", tag_list: "academy, formateur·rice" },
   etiquettes_du_hub: ["academy", "Botanique", "formateur·rice"],
 };
@@ -163,7 +163,7 @@ describe("Academy, fiche d'un contact", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" })).toBeInTheDocument();
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Academy" })).toHaveAttribute("href", "/academy");
-    expect(within(ariane).getByRole("link", { name: "Annuaire" })).toHaveAttribute("href", "/academy/annuaire");
+    expect(within(ariane).getByRole("link", { name: "Annuaire" })).toHaveAttribute("href", "/academy/directory");
     expect(within(ariane).getByText("Alice EXEMPLE")).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("Personne")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "alice@exemple.org" })).toHaveAttribute("href", "mailto:alice@exemple.org");
@@ -259,7 +259,7 @@ describe("Academy, nouveau contact", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Ajouter un·e formateur·rice" })).toBeInTheDocument();
     expect(appels.some((a) => a.url.includes("/my/academy/contacts/new?role=facilitator&q=Zo%C3%A9+Exemple"))).toBe(true);
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Formateur·rices" })).toHaveAttribute("href", "/academy/annuaire/formateurs");
+    expect(within(ariane).getByRole("link", { name: "Formateur·rices" })).toHaveAttribute("href", "/academy/directory/trainers");
     expect(screen.getByLabelText("Prénom")).toHaveValue("Zoé");
     expect(screen.getByLabelText("Nom")).toHaveValue("Exemple");
     expect(screen.getByLabelText("Étiquettes")).toHaveValue("academy, formateur·rice");

@@ -78,7 +78,7 @@ function Travail({ travail: t, personId }: { travail: TravailAssigne; personId: 
     <li className="flex min-w-0 flex-col gap-1 rounded-2xl bg-white px-4 py-3 ring-1 ring-inset ring-encre/10" data-testid="taches-personne-item">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
         {t.kind === "todo" ? (
-          <Link to={`/projets/${t.project.id}/todos/${t.id}`} className={classeTitre}>
+          <Link to={`/projects/${t.project.id}/todos/${t.id}`} className={classeTitre}>
             {titre}
           </Link>
         ) : (
@@ -89,7 +89,7 @@ function Travail({ travail: t, personId }: { travail: TravailAssigne; personId: 
         <span className="text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">{t.kind === "todo" ? "To-do" : "Carte"}</span>
       </div>
       <p className="m-0 text-sm text-encre-douce">
-        <Link to={`/projets/${t.project.id}`} className={`${lien} text-encre-douce underline-offset-2 hover:underline [overflow-wrap:anywhere]`}>
+        <Link to={`/projects/${t.project.id}`} className={`${lien} text-encre-douce underline-offset-2 hover:underline [overflow-wrap:anywhere]`}>
           {t.project.name}
         </Link>
       </p>

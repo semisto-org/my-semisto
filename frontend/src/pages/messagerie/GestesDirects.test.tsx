@@ -134,7 +134,7 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
   it("archiver : la confirmation de la v1, puis la conversation quitte l'écran et la Messagerie l'annonce", async () => {
     const appels = stub();
     const confirmer = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-    const router = renderPage("/messagerie/direct/10");
+    const router = renderPage("/messaging/direct/10");
     await screen.findByRole("heading", { level: 2, name: /Équipe verger/ });
 
     fireEvent.click(within(await menu()).getByRole("menuitem", { name: "Archiver" }));
@@ -143,13 +143,13 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
 
     fireEvent.click(within(await menu()).getByRole("menuitem", { name: "Archiver" }));
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/api/v1/pings/10/archive"))?.method).toBe("POST"));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/messaging"));
     expect(await screen.findByText("Conversation archivée.")).toBeInTheDocument();
   });
 
   it("l'image de couverture : choisir l'applique aussitôt (envoi direct), puis l'en-tête et la colonne la montrent", async () => {
     const appels = stub();
-    renderPage("/messagerie/direct/10");
+    renderPage("/messaging/direct/10");
     await screen.findByRole("heading", { level: 2, name: /Équipe verger/ });
     fireEvent.click(within(await menu()).getByRole("menuitem", { name: "Image de couverture" }));
     const dialogue = screen.getByRole("dialog", { name: "Image de couverture" });
@@ -170,7 +170,7 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
 
   it("l'image de couverture : un fichier qui n'est pas une image est refusé sans rien envoyer ; le refus du serveur se dit", async () => {
     const appels = stub({ refusImage: true });
-    renderPage("/messagerie/direct/10");
+    renderPage("/messaging/direct/10");
     await screen.findByRole("heading", { level: 2, name: /Équipe verger/ });
     fireEvent.click(within(await menu()).getByRole("menuitem", { name: "Image de couverture" }));
     const dialogue = screen.getByRole("dialog", { name: "Image de couverture" });
@@ -188,7 +188,7 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
   it("retirer la couverture : après la confirmation de la v1", async () => {
     const appels = stub({ couverture: COUV });
     const confirmer = vi.spyOn(window, "confirm").mockReturnValue(true);
-    renderPage("/messagerie/direct/10");
+    renderPage("/messaging/direct/10");
     await screen.findByRole("heading", { level: 2, name: /Équipe verger/ });
     fireEvent.click(within(await menu()).getByRole("menuitem", { name: "Image de couverture" }));
     const dialogue = screen.getByRole("dialog", { name: "Image de couverture" });
@@ -202,7 +202,7 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
 
   it("une conversation à deux n'offre pas d'image de couverture", async () => {
     stub();
-    renderPage("/messagerie/direct/9");
+    renderPage("/messaging/direct/9");
     await screen.findByRole("heading", { level: 2, name: /Julie Exemple/ });
     expect(within(await menu()).queryByRole("menuitem", { name: "Image de couverture" })).toBeNull();
   });
@@ -214,7 +214,7 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
         fichier(1, "plan.pdf"),
       ],
     });
-    const router = renderPage("/messagerie/direct/10");
+    const router = renderPage("/messaging/direct/10");
     await screen.findByRole("heading", { level: 2, name: /Équipe verger/ });
     fireEvent.click(within(await menu()).getByRole("menuitem", { name: "Voir tous les fichiers" }));
     const dialogue = screen.getByRole("dialog", { name: "Fichiers de la conversation" });
@@ -225,20 +225,20 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
     expect(within(dialogue).getByText(/Marc Exemple · .* · 2 Ko/)).toBeInTheDocument();
 
     fireEvent.click(within(dialogue).getByRole("button", { name: "Voir le message de photo.jpg" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/direct/10/fil/40"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/messaging/direct/10/thread/40"));
     expect(router.state.location.search).toBe("?message=52");
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    await router.navigate("/messagerie/direct/10");
+    await router.navigate("/messaging/direct/10");
     fireEvent.click(within(await menu()).getByRole("menuitem", { name: "Voir tous les fichiers" }));
     fireEvent.click(await within(screen.getByRole("dialog")).findByRole("button", { name: "Voir le message de plan.pdf" }));
     await waitFor(() => expect(router.state.location.search).toBe("?message=51"));
-    expect(router.state.location.pathname).toBe("/messagerie/direct/10");
+    expect(router.state.location.pathname).toBe("/messaging/direct/10");
   });
 
   it("voir tous les fichiers : aucun fichier", async () => {
     stub();
-    renderPage("/messagerie/direct/10");
+    renderPage("/messaging/direct/10");
     await screen.findByRole("heading", { level: 2, name: /Équipe verger/ });
     fireEvent.click(within(await menu()).getByRole("menuitem", { name: "Voir tous les fichiers" }));
     expect(await within(screen.getByRole("dialog")).findByText("Aucun fichier posté ici.")).toBeInTheDocument();
@@ -246,7 +246,7 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
 
   it("plus de lien vers l'ancienne version", async () => {
     stub();
-    renderPage("/messagerie/direct/10");
+    renderPage("/messaging/direct/10");
     await screen.findByRole("heading", { level: 2, name: /Équipe verger/ });
     expect(screen.queryByRole("link", { name: /ancienne version/i })).toBeNull();
   });

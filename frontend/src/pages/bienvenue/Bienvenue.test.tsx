@@ -18,7 +18,7 @@ const VISITE = {
   meeting_types: [{ id: 4, name: "Semisto Day" }],
 };
 
-function renderPage(entry = "/bienvenue") {
+function renderPage(entry = "/welcome") {
   const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -99,9 +99,9 @@ describe("La visite d'accueil", () => {
 
   it("un écran de la visite qui n'existe pas revient au premier", async () => {
     stubVisite();
-    const router = renderPage("/bienvenue/licorne");
+    const router = renderPage("/welcome/licorne");
     await attendreFocus("heading", { level: 1, name: "Tes projets, Léa" });
-    expect(router.state.location.pathname).toBe("/bienvenue");
+    expect(router.state.location.pathname).toBe("/welcome");
   });
 
   it("éteint (404), la visite n'existe pas : retour à l'accueil", async () => {

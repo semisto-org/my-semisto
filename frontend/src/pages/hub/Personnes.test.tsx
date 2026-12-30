@@ -23,8 +23,8 @@ const personne = (x: Partial<Personne> & Pick<Personne, "membership_id" | "user_
 const BASE: ReglagesPersonnes = {
   hub: { id: 1, nom: "Semisto Wallonie" },
   navigation: [
-    { cle: "hub", libelle: "Le hub", entrees: [{ cle: "general", libelle: "Général", url: "/hub_settings" }, { cle: "conges", libelle: "Congés scolaires", url: "/app/conges-scolaires" }] },
-    { cle: "personnes", libelle: "Personnes", entrees: [{ cle: "personnes", libelle: "Personnes et rôles", url: "/app/hub/reglages/personnes" }, { cle: "groupes", libelle: "Groupes", url: "/app/hub/reglages/groupes" }] },
+    { cle: "hub", libelle: "Le hub", entrees: [{ cle: "general", libelle: "Général", url: "/hub_settings" }, { cle: "conges", libelle: "Congés scolaires", url: "/app/school-holidays" }] },
+    { cle: "personnes", libelle: "Personnes", entrees: [{ cle: "personnes", libelle: "Personnes et rôles", url: "/app/hub/settings/people" }, { cle: "groupes", libelle: "Groupes", url: "/app/hub/settings/groups" }] },
   ],
   personnes: [
     personne({ membership_id: 11, user_id: 1, nom: "Léa Martin", email: "lea@exemple.org", role: "admin", seul_admin: true, moi: true, lentilles: ["administratio"] }),
@@ -68,7 +68,7 @@ function stub({ role = "admin", etat = structuredClone(BASE), reponses = {} as R
   return appels;
 }
 
-function renderPage(chemin = "/hub/reglages/personnes") {
+function renderPage(chemin = "/hub/settings/people") {
   const router = createMemoryRouter(routes, { initialEntries: [chemin] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -94,15 +94,15 @@ describe("Réglages du hub : Personnes et rôles", () => {
     expect(appels.some((a) => a.url.includes("/my/hub/reglages"))).toBe(false);
   });
 
-  it("/hub/reglages mène aux Personnes ; la navigation, le fil d'Ariane, les personnes et leurs lentilles", async () => {
+  it("/hub/settings/people mène aux Personnes ; la navigation, le fil d'Ariane, les personnes et leurs lentilles", async () => {
     stub();
-    const router = renderPage("/hub/reglages");
+    const router = renderPage("/hub/settings/people");
     await screen.findByText("Tom Dupont");
-    expect(router.state.location.pathname).toBe("/hub/reglages/personnes");
+    expect(router.state.location.pathname).toBe("/hub/settings/people");
     expect(screen.getByRole("heading", { level: 1, name: "Personnes et rôles" })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Sections des réglages" });
     expect(within(nav).getByRole("link", { name: "Personnes et rôles" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Groupes" })).toHaveAttribute("href", "/hub/reglages/groupes");
+    expect(within(nav).getByRole("link", { name: "Groupes" })).toHaveAttribute("href", "/hub/settings/groups");
     expect(within(nav).getByRole("link", { name: "Général" })).toHaveAttribute("href", "/hub_settings");
     expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByText("Semisto Wallonie")).toBeInTheDocument();
 
@@ -326,7 +326,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
 
   it("l'étape nomme chaque personne (comme la v1) et pose la pastille du pôle devant chaque projet", async () => {
     stub();
-    renderPage("/hub/reglages/personnes?affecter=2,3");
+    renderPage("/hub/settings/people?affecter=2,3");
     const titre = await screen.findByRole("heading", { name: "Et maintenant, dans quels projets ?" });
     expect(screen.getByText("2 personnes du hub.")).toBeInTheDocument();
     expect(screen.getByText("Coche les projets où mettre Tom Dupont et Zoé Leroy. Tu peux aussi passer cette étape.")).toBeInTheDocument();
@@ -340,7 +340,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
 
   it("l'adresse ?affecter= ignore une personne qui n'est pas du hub", async () => {
     stub();
-    renderPage("/hub/reglages/personnes?affecter=999");
+    renderPage("/hub/settings/people?affecter=999");
     await screen.findByText("Tom Dupont");
     expect(screen.queryByRole("heading", { name: "Et maintenant, dans quels projets ?" })).toBeNull();
   });

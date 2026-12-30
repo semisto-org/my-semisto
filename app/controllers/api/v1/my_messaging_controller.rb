@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : la Messagerie en React (`/app/messagerie`), dans le hub courant (X-Hub-Id,
+    # v2 : la Messagerie en React (`/app/messaging`), dans le hub courant (X-Hub-Id,
     # sinon celui de la session), comme l'écran v1 `/messaging`.
     #
     # Les accès sont ceux de `MessagerieController`, sans en réécrire un :

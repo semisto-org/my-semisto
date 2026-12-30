@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : la TVA du trimestre d'Administratif (`/api/v1/my/administratif/tva`),
-# pour l'écran React `/app/administratif/tva`. Les chiffres sont ceux de la v1,
+# pour l'écran React `/app/administration/vat`. Les chiffres sont ceux de la v1,
 # au cent (`VatReturn`) ; la garde est celle de la v1 (lentille administratio
 # dans le hub) ; les filtres structure, exercice et trimestre passent par l'URL ;
 # une pièce d'un exercice clôturé ne se corrige pas.
@@ -158,7 +158,7 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     assert_equal @structure.id, t.dig("contexte", "structure", "id")
     assert_equal 2026, t.dig("contexte", "exercice")
     tva = t["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "tva" }
-    assert_match %r{\A/app/administratif/tva\?}, tva["url"]
+    assert_match %r{\A/app/administration/vat\?}, tva["url"]
     assert_equal [ "tva_depenses", Administratio::TableColumns::TABLES.dig("tva_depenses", :columns), %w[repere name] ],
                  t["pieces"]["colonnes"].values_at("table", "ordre", "requises")
     assert_equal "Fournisseur", t["pieces"]["colonnes"]["libelles"]["contrepartie"]
@@ -171,7 +171,7 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     c = lire["pieces"]["colonnes"]
     assert_equal "name", c["ordre"].first
     assert_equal %w[numero], c["masquees"], "une colonne requise ne se masque pas"
-    assert_equal "/app/administratif/depenses?exercice=2026&quarter=2026-T3&structure_id=#{@structure.id}", lire["liens"]["depenses"]
+    assert_equal "/app/administration/expenses?exercice=2026&quarter=2026-T3&structure_id=#{@structure.id}", lire["liens"]["depenses"]
   end
 
   test "Intervat : un crédit offre le fichier qui demande la restitution ; après le dépôt, le retéléchargement reprend la restitution demandée" do
@@ -326,7 +326,7 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     d = lire["depot"]["intervat"]
     assert_equal false, d["pret"]
     assert_match "numéro d'entreprise", d["manques"].sole
-    assert_equal "/app/administratif/structures", lire["liens"]["structures"]
+    assert_equal "/app/administration/structures", lire["liens"]["structures"]
   end
 
   # AdministratioTvaFilingTest « l'écran ajoute une régularisation, la montre dans les grilles et la retire ».
@@ -358,8 +358,8 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     connecter(@membre)
     l = lire["liens"]
     base = "exercice=2026&quarter=2026-T3&structure_id=#{@structure.id}"
-    assert_equal [ "/app/administratif/depenses?#{base}", "/app/administratif/recettes?#{base}",
-                   "/app/administratif/tva/listing?annee=2026&structure_id=#{@structure.id}" ], l.values_at("depenses", "recettes", "listing")
+    assert_equal [ "/app/administration/expenses?#{base}", "/app/administration/revenues?#{base}",
+                   "/app/administration/vat/listing?annee=2026&structure_id=#{@structure.id}" ], l.values_at("depenses", "recettes", "listing")
   end
 
   # AdministratioTvaPiecesTest « les trois onglets listent les pièces du trimestre, et ce qui manque à chacune ».

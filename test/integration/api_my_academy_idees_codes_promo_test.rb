@@ -2,7 +2,7 @@ require "test_helper"
 
 # v2 : « Idées » (`GET /api/v1/my/academy/idees`) et « Réglages › Codes promo »
 # (`GET /api/v1/my/academy/codes-promo`) de l'Academy, pour les écrans React
-# `/app/academy/idees` et `/app/academy/reglages/codes-promo`. Les mêmes
+# `/app/academy/ideas` et `/app/academy/settings/promo-codes`. Les mêmes
 # lectures que les écrans v1, la même garde (le grant `academio` dans le hub
 # courant), et rien d'un autre hub.
 class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
@@ -34,12 +34,12 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     assert_equal 2, a["total"]
     visite = a["idees"].last
     assert_equal({ "id" => vieille.id, "titre" => "Visite d'une forêt comestible", "categorie" => "Visite", "tags" => %w[printemps],
-                   "apercu" => "En mai, chez un voisin", "modifier" => "/app/academy/idees/#{vieille.id}" }, visite)
+                   "apercu" => "En mai, chez un voisin", "modifier" => "/app/academy/ideas/#{vieille.id}" }, visite)
     assert_equal %w[Atelier Visite], a["filtres"]["categories"]
     assert_equal %w[arbres hiver printemps], a["filtres"]["tags"]
-    assert_equal "/app/academy/idees/nouvelle", a["actions"]["nouvelle"]
+    assert_equal "/app/academy/ideas/new", a["actions"]["nouvelle"]
     assert_equal "/app/academy/types/{id}/sessions", a["actions"]["activite"]
-    assert_equal "/app/academy/idees", a["onglets"].find { |o| o["cle"] == "ideas" }["url"]
+    assert_equal "/app/academy/ideas", a["onglets"].find { |o| o["cle"] == "ideas" }["url"]
   end
 
   test "idées : recherche sans accents, filtres catégorie (sans la casse) et tag, comme la v1" do
@@ -79,14 +79,14 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     assert_match(/jusqu'au/, c["validite"])
     assert_equal 1, c["utilisations"], "une inscription annulée ne compte pas"
     assert_equal "1 / 10 utilisations", c["utilisations_libelle"]
-    assert_equal "/app/academy/reglages/codes-promo/#{actif.id}", c["modifier"]
+    assert_equal "/app/academy/settings/promo-codes/#{actif.id}", c["modifier"]
     v = a["codes"].last
     assert_equal [ "inactive", "Désactivé" ], v.values_at("etat", "etat_libelle")
     assert_nil v["validite"]
     assert_equal "Jamais utilisé", v["utilisations_libelle"]
     assert_equal %w[promo_codes gift_vouchers], a["sous_onglets"].map { |o| o["cle"] }
-    assert_equal "/app/academy/reglages/codes-promo", a["sous_onglets"].find { |o| o["cle"] == "promo_codes" }["url"]
-    assert_equal "/app/academy/reglages/codes-promo/nouveau", a["actions"]["nouveau"]
+    assert_equal "/app/academy/settings/promo-codes", a["sous_onglets"].find { |o| o["cle"] == "promo_codes" }["url"]
+    assert_equal "/app/academy/settings/promo-codes/new", a["actions"]["nouveau"]
   end
 
   test "sans le grant academio dans ce hub : 403, rien ne sort" do
@@ -139,8 +139,8 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     assert_nil f["idee"]
     assert_equal [ "Atelier" ], f["categories"]
     assert_equal %w[arbres hiver], f["tags_du_carnet"]
-    assert_equal "/app/academy/idees", f["retour"]
-    assert_equal "/app/academy/idees", f["onglets"].find { |o| o["cle"] == "ideas" }["url"]
+    assert_equal "/app/academy/ideas", f["retour"]
+    assert_equal "/app/academy/ideas", f["onglets"].find { |o| o["cle"] == "ideas" }["url"]
   end
 
   test "formulaire d'idée : une idée d'avant l'éditeur riche reprend son texte brut en paragraphes, échappé" do
@@ -177,7 +177,7 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     f = code_json("nouveau")
     assert_nil f["code"]
     assert_equal [ { "id" => seance.id, "nom" => "Focus sur ton jardin-forêt" } ], f["activites_proposables"]
-    assert_equal "/app/academy/reglages/codes-promo", f["retour"]
+    assert_equal "/app/academy/settings/promo-codes", f["retour"]
     assert_equal %w[promo_codes gift_vouchers], f["sous_onglets"].map { |o| o["cle"] }
   end
 

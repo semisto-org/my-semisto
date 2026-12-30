@@ -26,7 +26,7 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
   end
 
   # Les champs, le gabarit et les listes de l'écran « Réglages de la formation » sont
-  # ceux de l'écran React `/app/academy/sessions/:id/reglages`
+  # ceux de l'écran React `/app/academy/sessions/:id/settings`
   # (api_my_academy_reglages_test) ; l'adresse v1 y mène, ou au projet quand la
   # session n'a pas d'outil Formation.
   test "les Réglages v1 mènent à l'écran React" do
@@ -35,7 +35,7 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
 
     liste = @activity.participant_list_root(creator: @user)
     get edit_project_training_path(@activity)
-    assert_redirected_to "/app/academy/sessions/#{liste.id}/reglages"
+    assert_redirected_to "/app/academy/sessions/#{liste.id}/settings"
   end
 
   test "enregistre les détails riches (statut, tarifs en euros→cents, hébergement, checklist)" do

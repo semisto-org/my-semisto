@@ -69,7 +69,7 @@ class DocumentsController < ApplicationController
     # React répondrait 404, la v1 garde « Modifier ».
     return unless recording_du_coffre_lisible_en_react?(@document)
 
-    redirect_to "/app/projets/#{@document.bucket_id}/documents/document/#{@document.id}/modifier"
+    redirect_to "/app/projects/#{@document.bucket_id}/documents/document/#{@document.id}/edit"
   end
 
   def update

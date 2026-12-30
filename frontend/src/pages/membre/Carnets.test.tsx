@@ -200,7 +200,7 @@ describe("Carnets de l'Espace Membre", () => {
     stub({ "/my/notebooks": { status: 200, body: { notebooks: { ...CARNETS, gerer: true, atelier: 3, carnets: [], propositions: [] } } } });
     renderPage("/member/notebooks");
     expect((await screen.findByTestId("carnets-empty")).textContent).toContain("Aucun carnet n'est encore en ligne");
-    expect(screen.getByRole("link", { name: "Gérer les carnets" }).getAttribute("href")).toBe("/hub/reglages/notebooks");
+    expect(screen.getByRole("link", { name: "Gérer les carnets" }).getAttribute("href")).toBe("/hub/settings/notebooks");
     expect(screen.getByTestId("carnets-workshop").textContent).toBe("Atelier des carnets3 en attente");
     expect(screen.queryByTestId("my-proposals")).toBeNull();
   });

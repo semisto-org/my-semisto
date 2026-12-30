@@ -1,5 +1,5 @@
 # v2 (A7) : la Caisse d'Administratif, composée pour l'écran React
-# (`/app/administratif/caisse`), jumelle de l'écran v1
+# (`/app/administration/cash`), jumelle de l'écran v1
 # (`Administratio::CaisseController#show`, `administratio/caisse/show`).
 #
 # Une caisse PAR structure (#405), créée à la demande comme en v1. La carte de
@@ -47,7 +47,7 @@ class Administratio::CaisseVue
       clotures: hub.fiscal_years.closed.where(structure_id: caisse.structure_id).order(:starts_on)
                    .map { |fy| { du: fy.starts_on.iso8601, au: fy.ends_on.iso8601, libelle: fy.label } },
       categories: hub.transactions.where.not(category: [ nil, "" ]).distinct.order(:category).limit(200).pluck(:category),
-      grand_livre_url: Administratio::LiensReact.vers("mouvements", cash_account_id: caisse.id)
+      grand_livre_url: Administratio::LiensReact.vers("transactions", cash_account_id: caisse.id)
     }
   end
 end

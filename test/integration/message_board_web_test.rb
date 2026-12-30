@@ -283,10 +283,10 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     # La page du message est celle de l'app React (#293), et son « Modifier » (offert à l'auteur ou à un admin,
     # pas aux autres) se prouve dans `api_my_project_message_write_test` (`edit` de la page) et `Message.test.tsx`.
     get message_path(recording)
-    assert_redirected_to "/app/projets/#{@project.id}/messages/#{recording.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/messages/#{recording.id}"
 
     get edit_message_path(recording)
-    assert_redirected_to "/app/projets/#{@project.id}/messages/#{recording.id}/modifier"
+    assert_redirected_to "/app/projects/#{@project.id}/messages/#{recording.id}/edit"
 
     question = MessageCategory.find_by!(bucket: @project, name: I18n.t("message_categories.defaults.question"))
     patch message_path(recording), params: { message: { title: "Récolte", message_category_id: question.id, body: "<div>trois semaines</div>" } }

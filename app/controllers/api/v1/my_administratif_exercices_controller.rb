@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 (A21) : les EXERCICES d'une structure (`/app/administratif/exercices`),
+    # v2 (A21) : les EXERCICES d'une structure (`/app/administration/fiscal-years`),
     # jumeaux de l'écran v1 `Administratio::FiscalYearsController` : la liste,
     # la fiche d'un exercice (bilan, contrôles, comptes annuels, annexe,
     # approbation, journal), et les mêmes gestes : clôturer, rouvrir (motif

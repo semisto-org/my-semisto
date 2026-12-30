@@ -63,7 +63,7 @@ export function Prix() {
 
   return (
     <div className="flex max-w-page flex-col gap-6 pb-10">
-      <FilSession id={id} nom={page.data?.entete.session.nom} page="Prix" parent={{ libelle: "Réglages", vers: `/academy/sessions/${id}/reglages` }} />
+      <FilSession id={id} nom={page.data?.entete.session.nom} page="Prix" parent={{ libelle: "Réglages", vers: `/academy/sessions/${id}/settings` }} />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du prix…

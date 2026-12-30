@@ -25,14 +25,14 @@ class AcademioJourJWebTest < ActionDispatch::IntegrationTest
     inscrire("Zoé", "Attente", status: "waitlist")
   end
 
-  # L'écran du Jour J est en React (`/app/academy/sessions/:id/jour-j`, lu par
+  # L'écran du Jour J est en React (`/app/academy/sessions/:id/day-of`, lu par
   # `GET /api/v1/my/academy/sessions/:id/jour_j`, cf. api_my_academy_presences_test) :
   # l'adresse v1 y mène, la séance choisie en paramètre.
   test "l'adresse v1 du Jour J mène à l'écran React, séance conservée" do
     get participant_list_day_of_path(@list)
-    assert_redirected_to "/app/academy/sessions/#{@list.id}/jour-j"
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/day-of"
     get participant_list_day_of_path(@list, seance: @hier.id, autre: "x")
-    assert_redirected_to "/app/academy/sessions/#{@list.id}/jour-j?seance=#{@hier.id}"
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/day-of?seance=#{@hier.id}"
   end
 
   test "un pouce coche une arrivée, en Turbo Stream, et la matrice la voit" do

@@ -47,7 +47,7 @@ class ApiAcademySessionAnswersTest < ActionDispatch::IntegrationTest
     assert_nil a["reponses"][0]["question_posee"]
     assert_nil a["reponses"][1]["reponse"]
     assert_equal "Ton terrain ?", a["reponses"][2]["question_posee"], "the question changed since: say what was asked"
-    assert_equal "/app/academy/sessions/#{@list.id}/reponses", a.dig("entete", "onglets").find { |o| o["cle"] == "answers" }["url"]
+    assert_equal "/app/academy/sessions/#{@list.id}/answers", a.dig("entete", "onglets").find { |o| o["cle"] == "answers" }["url"]
 
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
     assert_equal "/app/academy/types/#{@type.id}", lire["modifier_question"]

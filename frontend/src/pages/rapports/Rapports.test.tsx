@@ -45,35 +45,35 @@ describe("Rapports du hub", () => {
 
   it("la synthèse donne le total, les projets liés à leur reporting et la barre des rapports", async () => {
     stub({ "/reports/overview": { total_hours: 12.5, projects: [{ id: 4, name: "Jardin des Tilleuls", hours: 12.5 }, { id: 5, name: "Verger", hours: 0 }] } });
-    renderPage("/rapports");
+    renderPage("/reports");
     await attendreFocus("heading", { level: 1, name: "Rapports" });
     expect(screen.getByTestId("rapports-total")).toHaveTextContent("12,5 h");
     const lignes = screen.getAllByTestId("rapports-projet");
-    expect(within(lignes[0]!).getByRole("link", { name: "Jardin des Tilleuls" })).toHaveAttribute("href", "/projets/4/reporting");
+    expect(within(lignes[0]!).getByRole("link", { name: "Jardin des Tilleuls" })).toHaveAttribute("href", "/projects/4/reporting");
     const nav = screen.getByTestId("rapports-nav");
-    expect(within(nav).getByRole("link", { name: "À venir" })).toHaveAttribute("href", "/rapports/a-venir");
-    expect(within(nav).getByRole("link", { name: "Frise" })).toHaveAttribute("href", "/rapports/frise");
-    expect(within(nav).getByRole("link", { name: "Finances" })).toHaveAttribute("href", "/rapports/finances");
+    expect(within(nav).getByRole("link", { name: "À venir" })).toHaveAttribute("href", "/reports/upcoming");
+    expect(within(nav).getByRole("link", { name: "Frise" })).toHaveAttribute("href", "/reports/timeline");
+    expect(within(nav).getByRole("link", { name: "Finances" })).toHaveAttribute("href", "/reports/finances");
     expect(within(nav).getByRole("link", { name: "Synthèse" })).toHaveAttribute("aria-current", "page");
   });
 
   it("à venir : le travail daté, ou l'état vide", async () => {
     stub({ "/reports/upcoming": { horizon_days: 14, items: [travail(11, "Tailler", { due_on: "2099-03-02", assignees: [{ id: 7, name: "Camille Dubois", display_name: "Camille D." }] })] } });
-    renderPage("/rapports/a-venir");
+    renderPage("/reports/upcoming");
     await attendreFocus("heading", { level: 1, name: "À venir" });
     const item = screen.getByTestId("rapport-item");
-    expect(within(item).getByRole("link", { name: "Tailler" })).toHaveAttribute("href", "/projets/4/todos/11");
+    expect(within(item).getByRole("link", { name: "Tailler" })).toHaveAttribute("href", "/projects/4/todos/11");
     expect(within(item).getByTestId("rapport-echeance")).toHaveTextContent("Pour le 2 mars 2099");
     expect(within(item).getByText("Camille D.")).toBeInTheDocument();
     cleanup();
     stub({ "/reports/upcoming": { horizon_days: 14, items: [] } });
-    renderPage("/rapports/a-venir");
+    renderPage("/reports/upcoming");
     expect(await screen.findByTestId("rapport-vide")).toHaveTextContent("Rien n'arrive à échéance");
   });
 
   it("en retard : groupé par ampleur, les tranches vides ne s'affichent pas", async () => {
     stub({ "/reports/overdue": { total: 2, buckets: { today: [travail(1, "Hier")], this_week: [], last_week: [], older: [travail(2, "Vieux", { kind: "card", due_on: "2020-01-01" })] } } });
-    renderPage("/rapports/retards");
+    renderPage("/reports/overdue");
     await attendreFocus("heading", { level: 1, name: "En retard" });
     expect(screen.getByTestId("retard-today")).toBeInTheDocument();
     expect(screen.queryByTestId("retard-this_week")).toBeNull();
@@ -84,14 +84,14 @@ describe("Rapports du hub", () => {
 
   it("non assignés : dit « Personne » sur chaque ligne", async () => {
     stub({ "/reports/unassigned": { items: [travail(3, "Orpheline")] } });
-    renderPage("/rapports/non-assignes");
+    renderPage("/reports/unassigned");
     await attendreFocus("heading", { level: 1, name: "Non assignés" });
     expect(screen.getByText("Personne")).toBeInTheDocument();
   });
 
   it("débit : totaux, tableau et filtres dans la requête", async () => {
     const { urls } = stub({ "/reports/throughput": { days: 7, kind: "todo", series: [{ date: "2026-12-01", added: 2, completed: 1 }, { date: "2026-12-02", added: 0, completed: 3 }] } });
-    renderPage("/rapports/debit?days=7&kind=todo");
+    renderPage("/reports/throughput?days=7&kind=todo");
     await attendreFocus("heading", { level: 1, name: "Débit" });
     expect(urls[0]).toBe("/api/v1/reports/throughput?days=7&kind=todo");
     expect(screen.getByTestId("debit-crees")).toHaveTextContent("2");
@@ -109,7 +109,7 @@ describe("Rapports du hub", () => {
       if (sommaire) return sommaire;
       return url.includes("days=90") ? ok({ error: { code: "boom" } }, 500) : ok(serie);
     }));
-    renderPage("/rapports/debit?days=7");
+    renderPage("/reports/throughput?days=7");
     await attendreFocus("heading", { level: 1, name: "Débit" });
     expect(screen.getByTestId("debit-crees")).toHaveTextContent("2");
     fireEvent.change(screen.getByLabelText("Période"), { target: { value: "90" } });
@@ -128,7 +128,7 @@ describe("Rapports du hub", () => {
         by_project: [{ id: 4, label: "Jardin des Tilleuls", hours: 4, within_package_hours: 3, beyond_package_hours: 0, volunteer_hours: 1 }],
       },
     });
-    const router = renderPage("/rapports/timesheets");
+    const router = renderPage("/reports/timesheets");
     await attendreFocus("heading", { level: 1, name: "Feuilles de temps" });
     expect(screen.getByTestId("ratio-part")).toHaveTextContent("75 % facturé");
     expect(within(screen.getByTestId("timesheets-par-personne")).getByTestId("timesheets-ligne")).toHaveTextContent("Camille D.");
@@ -156,7 +156,7 @@ describe("Rapports du hub", () => {
       if (sommaire) return sommaire;
       return url.includes("from=2026-01-01") ? ok({ error: { code: "boom" } }, 500) : ok(rapport);
     }));
-    renderPage("/rapports/timesheets");
+    renderPage("/reports/timesheets");
     await attendreFocus("heading", { level: 1, name: "Feuilles de temps" });
     fireEvent.change(screen.getByLabelText("Du"), { target: { value: "2026-01-01" } });
     const afficher = screen.getByRole("button", { name: "Afficher" });
@@ -183,7 +183,7 @@ describe("Rapports du hub", () => {
       // Les essais automatiques échouent ; la relance manuelle ne répond jamais.
       return essais90 <= 4 ? ok({ error: { code: "boom" } }, 500) : new Promise<Response>(() => {});
     }));
-    renderPage("/rapports/debit?days=7");
+    renderPage("/reports/throughput?days=7");
     await attendreFocus("heading", { level: 1, name: "Débit" });
     fireEvent.change(screen.getByLabelText("Période"), { target: { value: "90" } });
     expect(await screen.findByTestId("rapports-echec", {}, { timeout: 8000 })).toHaveTextContent("Impossible de charger ce rapport");
@@ -203,7 +203,7 @@ describe("Rapports du hub", () => {
       if (sommaire) return sommaire;
       return Promise.resolve(new Response(JSON.stringify({ error: { code: "boom" } }), { status: 500 }));
     }));
-    renderPage("/rapports");
+    renderPage("/reports");
     expect(await screen.findByTestId("rapports-echec", {}, { timeout: 8000 })).toHaveTextContent("Impossible de charger la synthèse");
   }, 15000);
 });

@@ -17,7 +17,7 @@ const me = (grants: string[]) => ({
 
 const LISTE = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" }, groupes: [], reglages: [] },
+  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
   structures: [
     {
       id: 1, nom: "Semisto ASBL", modele: { id: 5, subject: "{document} · {structure}", body: "<p>Bonjour</p>", updated_at: "2026-11-01T10:00:00Z" },
@@ -76,7 +76,7 @@ describe("Administratif, Message des factures", () => {
 
   it("une ligne par structure et par pôle, avec le message qui s'applique", async () => {
     stub();
-    renderPage("/administratif/modeles-factures");
+    renderPage("/administration/invoice-templates");
     const section = (await screen.findByRole("heading", { name: "Semisto ASBL" })).closest("section")!;
     expect(within(section).getByText("Toutes les factures de Semisto ASBL").closest("li")).toHaveTextContent("Message propre");
     expect(within(section).getByText("Factures du pôle Design").closest("li")).toHaveTextContent("Message de la structure");
@@ -85,7 +85,7 @@ describe("Administratif, Message des factures", () => {
 
   it("modifier un message : l'aperçu se relit, l'enregistrement part avec l'objet et le texte", async () => {
     const appels = stub();
-    renderPage("/administratif/modeles-factures?structure=1&pole=4");
+    renderPage("/administration/invoice-templates?structure=1&pole=4");
     const form = await screen.findByTestId("edition-modele");
     expect(within(form).getByTestId("apercu-objet")).toHaveTextContent("Facture 41 · Semisto ASBL");
     fireEvent.change(within(form).getByRole("textbox", { name: "Objet" }), { target: { value: "Facture {numero}" } });
@@ -99,7 +99,7 @@ describe("Administratif, Message des factures", () => {
 
   it("un objet refusé par le serveur : l'erreur est rattachée au champ Objet", async () => {
     stub(["administratio"], true);
-    renderPage("/administratif/modeles-factures?structure=1&pole=4");
+    renderPage("/administration/invoice-templates?structure=1&pole=4");
     const form = await screen.findByTestId("edition-modele");
     const objet = within(form).getByRole("textbox", { name: /Objet/ });
     fireEvent.change(objet, { target: { value: "" } });
@@ -111,7 +111,7 @@ describe("Administratif, Message des factures", () => {
 
   it("revenir au message par défaut : confirmation, puis suppression", async () => {
     const appels = stub();
-    renderPage("/administratif/modeles-factures?structure=1&pole=4");
+    renderPage("/administration/invoice-templates?structure=1&pole=4");
     const form = await screen.findByTestId("edition-modele");
     fireEvent.click(within(form).getByRole("button", { name: "Revenir au message par défaut" }));
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);
@@ -121,7 +121,7 @@ describe("Administratif, Message des factures", () => {
 
   it("sans la lentille : l'accès réservé", async () => {
     stub([]);
-    renderPage("/administratif/modeles-factures");
+    renderPage("/administration/invoice-templates");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
   });
 });

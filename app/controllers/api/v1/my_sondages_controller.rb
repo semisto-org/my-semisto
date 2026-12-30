@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : les Sondages des « Outils d'équipe » en React (`/app/outils/sondages`),
+    # v2 : les Sondages des « Outils d'équipe » en React (`/app/tools/polls`),
     # dans le hub courant. Les mêmes lectures et la même règle que l'écran v1
     # (l'ancien `PollsController`, retiré) : tout membre du hub lit la liste et la fiche d'un
     # sondage ; clôturer, rouvrir et supprimer restent à l'auteur, aux admins du
@@ -25,7 +25,7 @@ module Api
         render json: { sondages: {
           compte: I18n.t("polls.count", count: polls.size),
           sous_titre: I18n.t("polls.subtitle"),
-          actions: { nouveau: "/app/outils/sondages/nouveau", outils: "/app/outils" },
+          actions: { nouveau: "/app/tools/polls/new", outils: "/app/tools" },
           sondages: polls.map { |p| resume(p, counts[p.id].to_i) }
         } }
       end
@@ -117,7 +117,7 @@ module Api
                      { titre_exemple: I18n.t("#{f}.title_placeholder_#{k}"), lignes: I18n.t("#{f}.items_#{k}"),
                        lignes_aide: I18n.t("#{f}.items_hint_#{k}"), ajouter: I18n.t("#{f}.add_#{k}") }
                    end),
-          liens: { retour: poll.persisted? ? "/app/outils/sondages/#{poll.id}" : "/app/outils/sondages", outils: "/app/outils" }
+          liens: { retour: poll.persisted? ? "/app/tools/polls/#{poll.id}" : "/app/tools/polls", outils: "/app/tools" }
         }
       end
 
@@ -144,7 +144,7 @@ module Api
           lignes_libelle: lignes,
           jusqu_au: (I18n.t("polls.until", date: I18n.l(poll.closes_on, format: :short)) if poll.closes_on && poll.open?),
           reponses: reponses, reponses_libelle: I18n.t("polls.answers_count", count: reponses),
-          url: "/app/outils/sondages/#{poll.id}"
+          url: "/app/tools/polls/#{poll.id}"
         }
       end
 
@@ -161,7 +161,7 @@ module Api
           # Le grand bouton de la fiche : « Répondre » ou « Modifier ma réponse ».
           j_ai_repondu: moi.present? && answered.include?(moi),
           gerable: manager?(poll),
-          liens: { modifier: "/app/outils/sondages/#{poll.id}/modifier", outils: "/app/outils" },
+          liens: { modifier: "/app/tools/polls/#{poll.id}/edit", outils: "/app/tools" },
           suppression: { titre: I18n.t("polls.delete_heading", title: poll.title), impact: I18n.t("polls.delete_impact", count: responses.size) },
           dates: (tableau(poll, responses) if poll.dates?),
           questions: (questions(poll, responses) if poll.questions?),

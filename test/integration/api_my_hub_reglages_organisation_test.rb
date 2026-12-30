@@ -30,22 +30,22 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
   test "la navigation mène aux écrans v2 de l'organisation" do
     get "#{BASE}/poles"
     entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/hub/reglages/poles", entrees["poles"]
-    assert_equal "/app/hub/reglages/outils", entrees["outils"]
-    assert_equal "/app/hub/reglages/categories-messages", entrees["categories_messages"]
-    assert_equal "/app/hub/reglages/types-reunion", entrees["types_reunion"]
+    assert_equal "/app/hub/settings/poles", entrees["poles"]
+    assert_equal "/app/hub/settings/tools", entrees["outils"]
+    assert_equal "/app/hub/settings/message-categories", entrees["categories_messages"]
+    assert_equal "/app/hub/settings/meeting-types", entrees["types_reunion"]
   end
 
   test "la tuile des catégories financières : l'écran complet de l'Administratif avec la lentille administratio, l'écran des Réglages sans elle" do
     InterfaceGrant.where(user: @admin, interface: "administratio", hub: @hub).delete_all
     get "#{BASE}/poles"
     entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/hub/reglages/categories-financieres", entrees["finance_categories"]
+    assert_equal "/app/hub/settings/finance-categories", entrees["finance_categories"]
 
     InterfaceGrant.create!(user: @admin, interface: "administratio", hub: @hub, granted_by: @admin)
     get "#{BASE}/poles"
     entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/administratif/categories", entrees["finance_categories"]
+    assert_equal "/app/administration/categories", entrees["finance_categories"]
   end
 
   test "Pôles : créés d'office, avec leurs règles et ce qui se retire" do
@@ -145,7 +145,7 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     assert_equal [ [ "Loyer", "expense" ], [ "Ventes de plants", "revenue" ] ], c["categories"].map { |x| [ x["libelle"], x["cote"] ] }
     assert_equal [ true, false ], c["categories"].map { |x| x["actif"] }
     assert_equal FinanceCategory::KINDS, c["cotes"]
-    assert_equal "/app/hub/reglages/categories-financieres", c["navigation"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "finance_categories" }["url"]
+    assert_equal "/app/hub/settings/finance-categories", c["navigation"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "finance_categories" }["url"]
   end
 
   test "Catégories financières : un membre non admin a un 403, et les écritures restent celles de /hub_settings" do

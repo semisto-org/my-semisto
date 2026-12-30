@@ -51,7 +51,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // ont leur page (`Promouvoir`, `Bareme`).
 
 const ECRAN: Ecran = {
-  base: "/administratif/membres",
+  base: "/administration/members",
   singulier: "membre",
   pluriel: "membres",
   Nom: "Membre",

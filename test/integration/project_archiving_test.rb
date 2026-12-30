@@ -93,7 +93,7 @@ class ProjectArchivingTest < ActionDispatch::IntegrationTest
     range.update!(status: "archived")
 
     get archives_projects_path
-    assert_redirected_to "/app/projets/archives"
+    assert_redirected_to "/app/projects/archives"
 
     get "/api/v1/my/project_archives"
     assert_response :success

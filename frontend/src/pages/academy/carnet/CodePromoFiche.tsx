@@ -13,7 +13,7 @@ import { bouton, carte, ChromeLentille, focus } from "../lentille/Chrome";
 // ramène à la liste, qui annonce l'enregistrement. Un code déjà servi ne se supprime
 // pas (les inscriptions le citent) : on le désactive.
 
-const LISTE = "/academy/reglages/codes-promo";
+const LISTE = "/academy/settings/promo-codes";
 const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
 const etiquette = "text-sm font-bold text-encre";
 const aide = "m-0 text-xs text-texte-discret";

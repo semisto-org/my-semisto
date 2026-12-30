@@ -17,7 +17,7 @@ export function BandeauQG({ projet: p, nomDuHub }: { projet: Projet; nomDuHub: N
   const reste = p.membres_total - p.membres.length;
   return (
     <Link
-      to={`/projets/${p.id}`}
+      to={`/projects/${p.id}`}
       data-testid="home-hq-band"
       className={`group relative flex flex-wrap items-center gap-x-5 gap-y-3 overflow-hidden rounded-carte bg-encre px-6 py-5 text-white no-underline ${focus}`}
     >
@@ -53,7 +53,7 @@ export function MisEnAvant({ projets, nomDuHub }: { projets: Projet[]; nomDuHub:
           return (
             <li key={`${p.hub_id}-${p.id}`}>
               <Link
-                to={`/projets/${p.id}`}
+                to={`/projects/${p.id}`}
                 data-testid={`featured-project-${p.id}`}
                 className={`relative flex min-h-11 items-center gap-3 overflow-hidden rounded-2xl border border-encre/10 bg-white py-3.5 pl-5 pr-4 no-underline ${focus}`}
               >
@@ -116,7 +116,7 @@ export function DepuisUnModele({ modeles, nomDuHub }: { modeles: AccueilDesProje
           return (
             <li key={`${m.hub_id}-${m.id}`}>
               <Link
-                to={`/projets/nouveau?hub=${m.hub_id}&modele=${m.id}`}
+                to={`/projects/new?hub=${m.hub_id}&modele=${m.id}`}
                 className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-encre/14 bg-white px-3 text-[15px] font-bold text-encre no-underline hover:bg-survol-liste ${focus}`}
               >
                 <span className="[overflow-wrap:anywhere]">Utiliser « {m.name} »</span>
@@ -145,7 +145,7 @@ export function RecemmentVisites({ projets, nomDuHub }: { projets: AccueilDesPro
           return (
             <li key={`${p.hub_id}-${p.id}`}>
               <Link
-                to={`/projets/${p.id}`}
+                to={`/projects/${p.id}`}
                 className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/14 bg-white px-4 text-sm font-bold text-encre no-underline hover:border-encre/30 ${focus}`}
               >
                 <span className="[overflow-wrap:anywhere]">{p.name}</span>

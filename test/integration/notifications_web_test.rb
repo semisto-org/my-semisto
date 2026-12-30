@@ -21,7 +21,7 @@ class NotificationsWebTest < ActionDispatch::IntegrationTest
 
     # L'historique est en React : l'adresse v1 y mène, et l'API en rend les lignes.
     get notifications_path
-    assert_redirected_to "/app/notifications/historique"
+    assert_redirected_to "/app/notifications/history"
     get "/api/v1/my/notifications/history"
     assert_response :success
     assert_match "mentionné", response.body

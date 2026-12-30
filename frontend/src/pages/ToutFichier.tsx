@@ -51,7 +51,7 @@ export function LigneFichier({ item }: { item: EverythingItem }) {
       {f.genre === "document" ? "📄" : f.genre === "lien" ? "↗" : "📎"}
     </span>
   );
-  const modifier = f.peut_ecrire && "app" in item.lien && f.genre !== "upload" ? (f.genre === "document" ? `${item.lien.app}/modifier` : item.lien.app) : null;
+  const modifier = f.peut_ecrire && "app" in item.lien && f.genre !== "upload" ? (f.genre === "document" ? `${item.lien.app}/edit` : item.lien.app) : null;
 
   const fermer = () => {
     setOuvert(false);

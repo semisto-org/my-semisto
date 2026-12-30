@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : les Volontaires d'Administratif (`/api/v1/my/administratif/volontaires`),
-# pour l'écran React `/app/administratif/volontaires`. La liste est celle de la
+# pour l'écran React `/app/administration/volunteers`. La liste est celle de la
 # v1 (`VolontariatAnnuel`), la visibilité aussi (un membre ne voit que sa
 # ligne), les plafonds légaux sont tenus par le modèle comme en v1, et les
 # forfaits ne s'enregistrent et ne se retirent que par un admin du hub.
@@ -182,7 +182,7 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
   test "Volontaires figure dans la barre, en v2" do
     connecter(@admin)
     entree = lire["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |x| x["cle"] == "volunteers" }
-    assert_match %r{\A/app/administratif/volontaires\?}, entree["url"]
+    assert_match %r{\A/app/administration/volunteers\?}, entree["url"]
   end
 
   test "un exercice clôturé : ni forfait enregistré, ni forfait retiré, et le refus le dit" do

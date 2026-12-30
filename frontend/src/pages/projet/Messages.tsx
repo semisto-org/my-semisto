@@ -167,7 +167,7 @@ export function Messages() {
       {introuvable ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className="font-bold text-prune underline">
+          <Link to="/projects" className="font-bold text-prune underline">
             Voir les projets
           </Link>
         </p>
@@ -187,7 +187,7 @@ export function Messages() {
       ) : (
         <>
           {donnees.brouillons.length > 0 && (
-            <Brouillons brouillons={donnees.brouillons} lien={(b) => `/projets/${projetId}/messages/nouveau?tableau=${donnees.tableau!.id}&brouillon=${b}`} />
+            <Brouillons brouillons={donnees.brouillons} lien={(b) => `/projects/${projetId}/messages/new?tableau=${donnees.tableau!.id}&brouillon=${b}`} />
           )}
 
           <div role="search" className="flex flex-wrap items-center gap-2">
@@ -254,7 +254,7 @@ export function Messages() {
               ))}
               {donnees.projet.writable && (
                 <Link
-                  to={`/projets/${projetId}/messages/categories${tableauDemande ? `?tableau=${encodeURIComponent(tableauDemande)}` : ""}`}
+                  to={`/projects/${projetId}/messages/categories${tableauDemande ? `?tableau=${encodeURIComponent(tableauDemande)}` : ""}`}
                   className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold text-encre-douce no-underline hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
                 >
                   Modifier les catégories…
@@ -309,13 +309,13 @@ function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | unde
   const tableau = donnees?.tableau ?? null;
   const ecrire = donnees?.projet.writable && tableau;
   const tableaux = donnees?.tableaux ?? [];
-  const base = donnees ? `/projets/${donnees.projet.id}/messages` : "";
+  const base = donnees ? `/projects/${donnees.projet.id}/messages` : "";
   // Un seul tableau : l'onglet s'appelle « Messages ». Plusieurs : un onglet
   // par tableau, à son nom.
   const onglets = tableaux.length > 1 ? tableaux.map((t, i) => ({ ...t, to: i === 0 ? base : `${base}?tableau=${t.id}` })) : [{ id: tableau?.id ?? 0, title: "Messages", to: base }];
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(donnees ? [{ libelle: donnees.projet.name, to: `/projets/${donnees.projet.id}` }] : [])]} />
+      <Breadcrumb items={[{ libelle: "Projets", to: "/projects" }, ...(donnees ? [{ libelle: donnees.projet.name, to: `/projects/${donnees.projet.id}` }] : [])]} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={titre} tabIndex={-1} className="m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] focus:outline-none">
           {donnees?.projet.name ?? "Messages"}
@@ -323,7 +323,7 @@ function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | unde
         {ecrire && (
           <Link
             data-help="page-actions"
-            to={`${base}/nouveau${tableaux[0]?.id === tableau.id ? "" : `?tableau=${tableau.id}`}`}
+            to={`${base}/new${tableaux[0]?.id === tableau.id ? "" : `?tableau=${tableau.id}`}`}
             className={`${bouton} gap-2 bg-vert-action text-white no-underline hover:bg-vert-action-fort`}
           >
             <span aria-hidden="true">+</span>Nouveau message
@@ -449,7 +449,7 @@ function Ligne({ m, coche, basculer }: { m: MessageDuTableau; coche: boolean | n
         <div className="flex flex-wrap items-baseline gap-2">
           <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
             <Link
-              to={`/projets/${projetId}/messages/${m.id}`}
+              to={`/projects/${projetId}/messages/${m.id}`}
               className="text-encre no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune"
             >
               {m.title}

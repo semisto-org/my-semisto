@@ -159,7 +159,7 @@ export function NouveauLienCloud() {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;
-  const retour = c ? lienDuDossierOuDeLaLentille(projetId, c.vault.id, params) : `/projets/${projetId}/documents`;
+  const retour = c ? lienDuDossierOuDeLaLentille(projetId, c.vault.id, params) : `/projects/${projetId}/documents`;
   const refus = requete.error instanceof ApiError ? requete.error : null;
 
   return (
@@ -167,7 +167,7 @@ export function NouveauLienCloud() {
       {!valide || (!c && refus && [403, 404].includes(refus.status)) ? (
         <Introuvable
           h1={h1}
-          lien={valide ? `/projets/${projetId}/documents` : "/projets"}
+          lien={valide ? `/projects/${projetId}/documents` : "/projects"}
           lienLibelle={valide ? "Voir les documents du projet" : "Voir les projets"}
           texte={
             refus?.code === "read_only_project"

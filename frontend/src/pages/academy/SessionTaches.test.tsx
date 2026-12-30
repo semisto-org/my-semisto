@@ -30,13 +30,13 @@ const AVEC: TachesSession = {
       projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
       du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
     },
-    onglets: [onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"), onglet("tasks", "Tâches", "/app/academy/sessions/4/taches")],
-    reglages: "/app/academy/sessions/4/reglages",
+    onglets: [onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"), onglet("tasks", "Tâches", "/app/academy/sessions/4/tasks")],
+    reglages: "/app/academy/sessions/4/settings",
   },
   can_write: true,
   can_enable: false,
   personnes: [{ id: 5, nom: "Julie Exemple" }, { id: 6, nom: "Tom Exemple" }],
-  outil_url: "/app/projets/11/taches",
+  outil_url: "/app/projects/11/tasks",
   date: "2026-12-01",
   projet: { id: 11, name: "Concevoir sa forêt comestible", hub_id: 1, archived: false, read_only: false, outils: {} },
   todoset: {
@@ -84,7 +84,7 @@ function stub({ donnees = AVEC, echec = false }: { donnees?: TachesSession; eche
   return { appels };
 }
 
-function renderPage(entree = "/academy/sessions/4/taches") {
+function renderPage(entree = "/academy/sessions/4/tasks") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>

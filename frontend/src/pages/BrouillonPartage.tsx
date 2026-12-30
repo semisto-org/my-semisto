@@ -35,7 +35,7 @@ export function BrouillonPartage() {
         <p className="m-0 text-encre-douce" data-testid="partage-introuvable">
           Ce lien n'ouvre rien : il n'est plus valable, ou tu n'as pas accès au projet de ce brouillon.
         </p>
-        <Link to="/brouillons" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+        <Link to="/drafts" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Mes brouillons
         </Link>
       </div>
@@ -55,8 +55,8 @@ export function BrouillonPartage() {
       <Link
         to={
           brouillon.kind === "document"
-            ? `/projets/${brouillon.destination.project_id}/documents/${brouillon.destination.id}`
-            : `/projets/${brouillon.destination.project_id}/messages`
+            ? `/projects/${brouillon.destination.project_id}/documents/${brouillon.destination.id}`
+            : `/projects/${brouillon.destination.project_id}/messages`
         }
         className={`inline-flex min-h-11 items-center gap-1 text-sm font-bold text-prune no-underline hover:underline ${focus}`}
         data-testid="partage-destination"

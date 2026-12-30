@@ -90,45 +90,45 @@ describe("Accueil d'un projet", () => {
 
   it("en-tête, description, pôle, retour aux projets, lien vers la v1", async () => {
     const appels = stub();
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     const titre = await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
     expect(appels.some((u) => u.endsWith("/api/v1/my/projects/7/home"))).toBe(true);
     expect(screen.getByText("Plantation participative au printemps.")).toBeInTheDocument();
     expect(screen.getByText("Food Forest Heroes")).toBeInTheDocument();
-    expect(within(titre.closest("header")!).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projets");
+    expect(within(titre.closest("header")!).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projects");
     expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     expect(screen.queryByRole("link", { name: "Réglages du projet" })).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Plus d'actions" }));
     expect(within(screen.getByRole("menu", { name: "Plus d'actions" })).getByRole("menuitem", { name: "Réglages du projet" })).toHaveAttribute(
       "href",
-      "/projets/7/reglages",
+      "/projects/7/settings",
     );
     expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
     expect(screen.queryByText("Archivé")).not.toBeInTheDocument();
 
     const nav = screen.getByRole("navigation", { name: "Outils du projet" });
     expect(within(nav).getByRole("link", { name: "Accueil du projet" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/projets/7/messages");
-    expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projets/7/taches");
-    expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
+    expect(within(nav).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/projects/7/messages");
+    expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projects/7/tasks");
+    expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projects/7/documents");
     expect(within(nav).queryByRole("link", { name: "Activité" })).toBeNull();
     expect(within(nav).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Messages"]);
   });
 
   it("les cartes d'outil : onglets React pour Messages, Tâches, Documents, Tableau de cartes, Rétrospectives ; la v1 pour le reste", async () => {
     stub();
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     const outils = await screen.findByRole("region", { name: "Outils" });
     const lien = (nom: string) => within(outils).getByRole("link", { name: new RegExp(`^${nom}`) });
-    expect(lien("Messages")).toHaveAttribute("href", "/projets/7/messages");
-    expect(lien("Annonces")).toHaveAttribute("href", "/projets/7/messages?tableau=60");
-    expect(lien("Tâches")).toHaveAttribute("href", "/projets/7/taches");
-    expect(lien("Docs et fichiers")).toHaveAttribute("href", "/projets/7/documents");
-    expect(lien("Suivi")).toHaveAttribute("href", "/projets/7/tableaux/40");
+    expect(lien("Messages")).toHaveAttribute("href", "/projects/7/messages");
+    expect(lien("Annonces")).toHaveAttribute("href", "/projects/7/messages?tableau=60");
+    expect(lien("Tâches")).toHaveAttribute("href", "/projects/7/tasks");
+    expect(lien("Docs et fichiers")).toHaveAttribute("href", "/projects/7/documents");
+    expect(lien("Suivi")).toHaveAttribute("href", "/projects/7/card-tables/40");
     expect(lien("Questions")).toHaveAttribute("href", "/ouvrir/recording/80");
-    expect(lien("Reporting")).toHaveAttribute("href", "/projets/7/reporting");
-    expect(lien("Rétrospectives")).toHaveAttribute("href", "/projets/7/retrospectives");
-    expect(lien("Transferts d'e-mails")).toHaveAttribute("href", "/projets/7/inboxes/110");
+    expect(lien("Reporting")).toHaveAttribute("href", "/projects/7/reporting");
+    expect(lien("Rétrospectives")).toHaveAttribute("href", "/projects/7/retrospectives");
+    expect(lien("Transferts d'e-mails")).toHaveAttribute("href", "/projects/7/inboxes/110");
     expect(within(outils).getByTestId("grille-outils")).toHaveClass("grid-cols-1");
     const externe = lien("Carte du terrain");
     expect(within(externe).getByText("↗")).toHaveAttribute("aria-hidden", "true");
@@ -138,7 +138,7 @@ describe("Accueil d'un projet", () => {
 
     expect(within(carte("Messages")).getByText("Plantation samedi")).toBeInTheDocument();
     expect(within(carte("Messages")).getByText("Odile")).toBeInTheDocument();
-    expect(within(carte("Tâches")).getByRole("link", { name: "Préparer le terrain, 1 sur 3 faite" })).toHaveAttribute("href", "/projets/7/todolists/201");
+    expect(within(carte("Tâches")).getByRole("link", { name: "Préparer le terrain, 1 sur 3 faite" })).toHaveAttribute("href", "/projects/7/todolists/201");
     expect(within(carte("Docs et fichiers")).getByText("Aucun document pour l'instant.")).toBeInTheDocument();
     expect(within(carte("Suivi")).getByText("2 cartes")).toBeInTheDocument();
   });
@@ -152,11 +152,11 @@ describe("Accueil d'un projet", () => {
       ],
     });
     stub(donnees);
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     await screen.findByRole("region", { name: "Outils" });
     const messages = carte("Messages");
     const programme = within(messages).getByRole("link", { name: /Programme de samedi/ });
-    expect(programme).toHaveAttribute("href", "/projets/7/messages/101");
+    expect(programme).toHaveAttribute("href", "/projects/7/messages/101");
     expect(within(programme).getByText("nouveau")).toBeInTheDocument();
     expect(within(programme).getByTitle("Odile")).toHaveTextContent("OD");
     expect(within(programme).getByText(/Rendez-vous 9h au parking\./)).toBeInTheDocument();
@@ -165,12 +165,12 @@ describe("Accueil d'un projet", () => {
     expect(within(bilan).queryByText("nouveau")).toBeNull();
     expect(within(bilan).getByText("1 commentaire")).toBeInTheDocument();
     const nouveau = within(messages).getByRole("link", { name: "Nouveau message" });
-    expect(nouveau).toHaveAttribute("href", "/projets/7/messages/nouveau");
+    expect(nouveau).toHaveAttribute("href", "/projects/7/messages/new");
     expect(nouveau).toHaveClass("bg-vert-action", "rounded-icone");
     // 29 px to look at, 45 px to hit.
     expect(nouveau).toHaveClass("after:-inset-y-2");
     // Un second tableau compose dans le sien.
-    expect(within(carte("Annonces")).getByRole("link", { name: "Nouveau message" })).toHaveAttribute("href", "/projets/7/messages/nouveau?tableau=60");
+    expect(within(carte("Annonces")).getByRole("link", { name: "Nouveau message" })).toHaveAttribute("href", "/projects/7/messages/new?tableau=60");
   });
 
   it("la carte Tâches : listes avec progression, « Pour toi » avec l'échéance, « + Nouvelle tâche »", async () => {
@@ -186,22 +186,22 @@ describe("Accueil d'un projet", () => {
       ],
     });
     stub(donnees);
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     await screen.findByRole("region", { name: "Outils" });
     const taches = carte("Tâches");
     // The link says the count; the « 6 / 9 » and the bar are hidden pictures of it.
     const liste = within(taches).getByRole("link", { name: "Logistique, 6 sur 9 faites" });
-    expect(liste).toHaveAttribute("href", "/projets/7/todolists/201");
+    expect(liste).toHaveAttribute("href", "/projects/7/todolists/201");
     expect(within(liste).getByText("6 / 9")).toHaveAttribute("aria-hidden", "true");
     expect(within(liste).getByTestId("todolist-progress")).toHaveAttribute("aria-hidden", "true");
     expect(within(taches).queryByRole("progressbar")).toBeNull();
     const pourToi = within(taches).getByRole("region", { name: "Pour toi" });
     const enRetard = within(pourToi).getByText("En retard d'un jour");
     expect(enRetard).toHaveClass("text-alerte");
-    expect(within(pourToi).getByRole("link", { name: /Confirmer les outils/ })).toHaveAttribute("href", "/projets/7/todos/211");
+    expect(within(pourToi).getByRole("link", { name: /Confirmer les outils/ })).toHaveAttribute("href", "/projects/7/todos/211");
     expect(within(pourToi).getByText("Pour demain")).not.toHaveClass("text-alerte");
     expect(within(pourToi).getByRole("link", { name: "Pailler" })).toBeInTheDocument();
-    expect(within(taches).getByRole("link", { name: "Nouvelle tâche" })).toHaveAttribute("href", "/projets/7/taches");
+    expect(within(taches).getByRole("link", { name: "Nouvelle tâche" })).toHaveAttribute("href", "/projects/7/tasks");
   });
 
   it("la carte Documents : tuiles typées sur les pastels dans l'ordre, qui et quand, « + Nouveau document »", async () => {
@@ -217,37 +217,37 @@ describe("Accueil d'un projet", () => {
       ],
     });
     stub(donnees);
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     await screen.findByRole("region", { name: "Outils" });
     const docs = carte("Docs et fichiers");
     const tuile = (nom: string) => within(docs).getByRole("link", { name: new RegExp(nom) });
-    expect(tuile("Plan de plantation")).toHaveAttribute("href", "/projets/7/documents/document/301");
+    expect(tuile("Plan de plantation")).toHaveAttribute("href", "/projects/7/documents/document/301");
     expect(within(tuile("Plan de plantation")).getByText("Document")).toBeInTheDocument();
     expect(within(tuile("Plan de plantation")).getByText("Modifié hier par Odile")).toBeInTheDocument();
     expect(tuile("Plan de plantation")).toHaveClass("bg-tuile-lavande");
-    expect(tuile("Liste des plants")).toHaveAttribute("href", "/projets/7/documents/fichier/302");
+    expect(tuile("Liste des plants")).toHaveAttribute("href", "/projects/7/documents/file/302");
     expect(within(tuile("Liste des plants")).getByText("PDF")).toBeInTheDocument();
     expect(within(tuile("Liste des plants")).getByText("Hier")).toBeInTheDocument();
     expect(tuile("Liste des plants")).toHaveClass("bg-tuile-ble");
     expect(within(tuile("Journée du 21")).getByText("Photo")).toBeInTheDocument();
     expect(tuile("Journée du 21")).toHaveClass("bg-tuile-rose");
-    expect(tuile("Communication")).toHaveAttribute("href", "/projets/7/documents/304");
+    expect(tuile("Communication")).toHaveAttribute("href", "/projects/7/documents/304");
     expect(within(tuile("Communication")).getByText("Dossier")).toBeInTheDocument();
     expect(within(tuile("Communication")).getByText("7 fichiers")).toBeInTheDocument();
     expect(tuile("Communication")).toHaveClass("bg-tuile-pousse");
     expect(tuile("Carte en ligne")).toHaveClass("bg-tuile-lavande");
-    expect(tuile("Carte en ligne")).toHaveAttribute("href", "/projets/7/documents/lien/305");
-    expect(within(docs).getByRole("link", { name: "Nouveau document" })).toHaveAttribute("href", "/projets/7/documents/nouveau?dossier=30");
+    expect(tuile("Carte en ligne")).toHaveAttribute("href", "/projects/7/documents/link/305");
+    expect(within(docs).getByRole("link", { name: "Nouveau document" })).toHaveAttribute("href", "/projects/7/documents/new?dossier=30");
     expect(docs).toHaveClass("md:col-span-2");
   });
 
   it("la carte Rétrospective : une invitation à préparer la rétrospective", async () => {
     stub();
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     await screen.findByRole("region", { name: "Outils" });
     const retro = carte("Rétrospectives");
     expect(within(retro).getByText(/Prépare la rétrospective du projet/)).toBeInTheDocument();
-    expect(within(retro).getByRole("link", { name: "Préparer la rétrospective" })).toHaveAttribute("href", "/projets/7/retrospectives/new");
+    expect(within(retro).getByRole("link", { name: "Préparer la rétrospective" })).toHaveAttribute("href", "/projects/7/retrospectives/new");
     expect(retro).toHaveClass("bg-tuile-pousse");
   });
 
@@ -255,7 +255,7 @@ describe("Accueil d'un projet", () => {
     const donnees = structuredClone(DONNEES);
     donnees.projet = { ...donnees.projet, read_only: true };
     stub(donnees);
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     const outils = await screen.findByRole("region", { name: "Outils" });
     for (const nom of ["Nouveau message", "Nouvelle tâche", "Nouveau document", "Préparer la rétrospective"]) {
       expect(within(outils).queryByRole("link", { name: nom })).toBeNull();
@@ -264,12 +264,12 @@ describe("Accueil d'un projet", () => {
 
   it("la carte d'un outil Participants mène à son écran quand le serveur donne son chemin, à la v1 sinon", async () => {
     const donnees = structuredClone(DONNEES);
-    donnees.outils.push(outil(12, "participant_list", "Participants", { chemin: "/projets/7/participants/120" }));
+    donnees.outils.push(outil(12, "participant_list", "Participants", { chemin: "/projects/7/participants/120" }));
     donnees.outils.push(outil(13, "participant_list", "Participants d'un gabarit", { chemin: null }));
     stub(donnees);
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     const outils = await screen.findByRole("region", { name: "Outils" });
-    expect(within(outils).getByRole("link", { name: /^Participants$/ })).toHaveAttribute("href", "/projets/7/participants/120");
+    expect(within(outils).getByRole("link", { name: /^Participants$/ })).toHaveAttribute("href", "/projects/7/participants/120");
     expect(within(outils).getByRole("link", { name: /^Participants d'un gabarit/ })).toHaveAttribute("href", "/ouvrir/recording/130");
   });
 
@@ -277,7 +277,7 @@ describe("Accueil d'un projet", () => {
     const donnees = structuredClone(DONNEES);
     donnees.mis_en_avant.push({ id: 301, title: null, type: "Fichier" });
     stub(donnees);
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     const avant = await screen.findByRole("region", { name: "Mis en avant" });
     expect(within(avant).getByRole("link", { name: /Règles du chantier/ })).toHaveAttribute("href", "/ouvrir/recording/300");
     expect(within(avant).getByRole("link", { name: "Fichier" })).toHaveAttribute("href", "/ouvrir/recording/301");
@@ -285,7 +285,7 @@ describe("Accueil d'un projet", () => {
     expect(within(personnes).getByText("Sur invitation")).toBeInTheDocument();
     expect(within(personnes).getByText("Odile")).toBeInTheDocument();
     expect(within(personnes).getByText("Tom")).toBeInTheDocument();
-    expect(within(personnes).getByRole("link", { name: "Voir et gérer les personnes" })).toHaveAttribute("href", "/projets/7/personnes");
+    expect(within(personnes).getByRole("link", { name: "Voir et gérer les personnes" })).toHaveAttribute("href", "/projects/7/people");
   });
 
   it("lecture seule et archivé : pastilles et bandeau, rien à écrire", async () => {
@@ -298,7 +298,7 @@ describe("Accueil d'un projet", () => {
     donnees.chat = { ...donnees.chat, peut_gerer: false };
     donnees.mis_en_avant = [];
     stub(donnees);
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
     expect(screen.getByText("Lecture seule")).toBeInTheDocument();
     expect(screen.getByText("Archivé")).toBeInTheDocument();
@@ -307,7 +307,7 @@ describe("Accueil d'un projet", () => {
     // La barre du projet et la section « Personnes du projet » le disent chacune.
     expect(screen.getAllByText("Tout le hub")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Demander l'accès" })).toHaveAttribute("href", "mailto:odile@exemple.org?subject=Acc%C3%A8s");
-    expect(screen.getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projets?vue=tous");
+    expect(screen.getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projects?vue=tous");
     expect(screen.queryByRole("region", { name: "Mis en avant" })).not.toBeInTheDocument();
     // Nothing that writes: star, Chat on, Invite, add tool, template and leave are gone;
     // only « Copier le lien » remains in ···, as in v1.
@@ -321,15 +321,15 @@ describe("Accueil d'un projet", () => {
 
   it("le ··· regroupe les liens de gestion et les gestes du projet (desktop et téléphone)", async () => {
     stub();
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     const bouton = await screen.findByRole("button", { name: "Plus d'actions" });
     expect(bouton).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("link", { name: "Corbeille" })).not.toBeInTheDocument();
     fireEvent.click(bouton);
     expect(bouton).toHaveAttribute("aria-expanded", "true");
     const menu = within(screen.getByRole("menu", { name: "Plus d'actions" }));
-    expect(menu.getByRole("menuitem", { name: "Corbeille" })).toHaveAttribute("href", "/projets/7/corbeille");
-    expect(menu.getByRole("menuitem", { name: "Éléments archivés" })).toHaveAttribute("href", "/projets/7/elements-archives");
+    expect(menu.getByRole("menuitem", { name: "Corbeille" })).toHaveAttribute("href", "/projects/7/trash");
+    expect(menu.getByRole("menuitem", { name: "Éléments archivés" })).toHaveAttribute("href", "/projects/7/archived-items");
     expect(menu.getByRole("menuitem", { name: "Copier le lien" })).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("menu", { name: "Plus d'actions" }), { key: "Escape" });
     expect(screen.queryByRole("menu", { name: "Plus d'actions" })).not.toBeInTheDocument();
@@ -338,14 +338,14 @@ describe("Accueil d'un projet", () => {
 
   it("introuvable (404) : un message et le retour aux projets", async () => {
     stub(404);
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     expect(await screen.findByText(/Ce projet est introuvable/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voir les projets" })).toHaveAttribute("href", "/projets");
+    expect(screen.getByRole("link", { name: "Voir les projets" })).toHaveAttribute("href", "/projects");
   });
 
   it("une erreur serveur : Réessayer recharge et rend le focus au titre", async () => {
     stub(500);
-    renderPage("/projets/7");
+    renderPage("/projects/7");
     const reessayer = await screen.findByRole("button", { name: "Réessayer" }, { timeout: 5000 });
     fireEvent.click(reessayer);
     const titre = await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });

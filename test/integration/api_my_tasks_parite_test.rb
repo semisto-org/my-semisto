@@ -41,8 +41,8 @@ class ApiMyTasksPariteTest < ActionDispatch::IntegrationTest
     assert_equal @pole.label, ligne.dig("pole", "label")
     assert_equal "#ef9b0d", ligne.dig("pole", "color")
     assert_match(/\A#\h{6}\z/, ligne.dig("pole", "ink"))
-    assert_equal [ @liste.id, "Semis", "/projets/#{@projet.id}/todolists/#{@liste.id}" ], ligne["lieu"].values_at("id", "title", "url")
-    assert_equal "/projets/#{@projet.id}/todos/#{ligne["id"]}", ligne["lien"]
+    assert_equal [ @liste.id, "Semis", "/projects/#{@projet.id}/todolists/#{@liste.id}" ], ligne["lieu"].values_at("id", "title", "url")
+    assert_equal "/projects/#{@projet.id}/todos/#{ligne["id"]}", ligne["lien"]
     assert_equal false, ligne["carte"]
   end
 
@@ -67,7 +67,7 @@ class ApiMyTasksPariteTest < ActionDispatch::IntegrationTest
     assert_equal colonne.recordable.display_name, ligne["colonne"]
     assert_equal table.id, ligne.dig("lieu", "id")
     assert_equal false, ligne["completable"], "une carte n'a pas de case"
-    assert_equal "/projets/#{@projet.id}/cartes/#{carte.id}", ligne["lien"]
+    assert_equal "/projects/#{@projet.id}/cards/#{carte.id}", ligne["lien"]
   end
 
   test "un rappel né d'un message gardé de côté porte l'id de la garde, un rappel ordinaire non" do

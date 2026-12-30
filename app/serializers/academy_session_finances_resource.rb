@@ -18,7 +18,7 @@ class AcademySessionFinancesResource
           entete: {
             session: AcademySessionResource.session(page_session),
             onglets: AcademySessionResource.onglets(page_session, false),
-            reglages: "/app/academy/sessions/#{list.id}/reglages"
+            reglages: "/app/academy/sessions/#{list.id}/settings"
           },
           anything: report.anything?,
           summary: {
@@ -35,7 +35,7 @@ class AcademySessionFinancesResource
           revenues: report.revenue_rows.map { |a| revenue(a) },
           expenses: report.expense_rows.map { |a| expense(a) },
           # Saisir une dépense : l'Administratif v2, pour qui porte son grant.
-          record_expense_url: user&.granted?("administratio", hub: hub) ? "/app/administratif/depenses?piece=nouvelle" : nil
+          record_expense_url: user&.granted?("administratio", hub: hub) ? "/app/administration/expenses?piece=nouvelle" : nil
         }
       }
     end

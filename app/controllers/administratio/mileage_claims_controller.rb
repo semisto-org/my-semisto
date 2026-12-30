@@ -29,7 +29,7 @@ class Administratio::MileageClaimsController < Administratio::BaseController
 
   def index
     @status = params[:status].presence
-    # La liste est l'écran React (`/app/administratif/frais-km`) : mêmes onglets de statut, même exercice (celui
+    # La liste est l'écran React (`/app/administration/mileage`) : mêmes onglets de statut, même exercice (celui
     # que la barre retient), même note ouverte dans le tiroir. Le statut est un statut connu, la note une note
     # que CETTE personne voit (un membre n'ouvre pas celle d'un autre) ; rien d'autre ne voyage.
     redirige_vers_react(status: (@status if MileageClaim::STATUSES.include?(@status)),

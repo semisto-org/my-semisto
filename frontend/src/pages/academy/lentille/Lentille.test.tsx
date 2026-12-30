@@ -23,20 +23,20 @@ const me = (grants: string[]) => ({
 const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url });
 const ONGLETS = [
   onglet("activities", "Activités", "/app/academy"),
-  onglet("tasks", "Tâches", "/app/academy/taches"),
+  onglet("tasks", "Tâches", "/app/academy/tasks"),
   onglet("contacts", "Annuaire", "/academio/participants"),
   onglet("ideas", "Idées", "/academio/ideas"),
   onglet("reporting", "Reporting", "/academio/finances"),
   onglet("documents", "Documents", "/app/academy/documents"),
-  onglet("settings", "Réglages", "/app/academy/reglages/codes-promo"),
+  onglet("settings", "Réglages", "/app/academy/settings/promo-codes"),
 ];
 
 const LIEUX: LieuxAcademy = {
   onglets: ONGLETS,
-  sous_onglets: [onglet("promo_codes", "Codes promo", "/app/academy/reglages/codes-promo"), onglet("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
+  sous_onglets: [onglet("promo_codes", "Codes promo", "/app/academy/settings/promo-codes"), onglet("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
   lieux: [
-    { id: 1, nom: "Atelier", adresse: null, description: null, type: null, capacite: null, hebergement: false, url: "/app/academy/reglages/lieux/1" },
-    { id: 2, nom: "Verger du Nord", adresse: "Rue des Pommiers 1, 5000 Namur", description: "Accès PMR", type: "Ferme", capacite: 24, hebergement: true, url: "/app/academy/reglages/lieux/2" },
+    { id: 1, nom: "Atelier", adresse: null, description: null, type: null, capacite: null, hebergement: false, url: "/app/academy/settings/venues/1" },
+    { id: 2, nom: "Verger du Nord", adresse: "Rue des Pommiers 1, 5000 Namur", description: "Accès PMR", type: "Ferme", capacite: 24, hebergement: true, url: "/app/academy/settings/venues/2" },
   ],
 };
 
@@ -80,7 +80,7 @@ const TACHES: TachesAcademy = {
     },
     {
       id: 7, nom: "Taille des fruitiers", couleur: "#EF4444", du: "2027-01-15", au: "2027-01-16",
-      ouvrir: { libelle: "Ouvrir la session", url: "/app/academy/sessions/3/taches" },
+      ouvrir: { libelle: "Ouvrir la session", url: "/app/academy/sessions/3/tasks" },
       date: "2027-01-10",
       projet: { id: 7, name: "Taille des fruitiers", hub_id: 1, archived: false, read_only: true, outils: {} },
       todoset: {
@@ -165,15 +165,15 @@ afterEach(() => {
 describe("Academy › Réglages › Lieux", () => {
   it("la liste : fil d'Ariane, Réglages sans l'onglet Lieux, fiche de chaque lieu, lien vers sa fiche", async () => {
     stub();
-    renderPage("/academy/reglages/lieux");
+    renderPage("/academy/settings/venues");
     const verger = await screen.findByRole("link", { name: "Verger du Nord" });
-    expect(verger).toHaveAttribute("href", "/academy/reglages/lieux/2");
+    expect(verger).toHaveAttribute("href", "/academy/settings/venues/2");
     const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(fil).toHaveTextContent("Academy›Réglages›Lieux");
     expect(within(fil).getByText("Lieux")).toHaveAttribute("aria-current", "page");
     const sections = screen.getByRole("navigation", { name: "Sections de l'Academy" });
     expect(within(sections).getByRole("link", { name: "Réglages" })).toHaveAttribute("aria-current", "page");
-    expect(within(sections).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/reglages/codes-promo");
+    expect(within(sections).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/settings/promo-codes");
     const reglages = screen.getByRole("navigation", { name: "Réglages" });
     expect(within(reglages).queryByRole("link", { name: "Lieux" })).toBeNull();
     expect(within(reglages).getAllByRole("link").map((l) => l.textContent)).toEqual(["Codes promo", "Bons-cadeaux"]);
@@ -186,7 +186,7 @@ describe("Academy › Réglages › Lieux", () => {
 
   it("?new=1 ouvre l'ajout ; un nom manquant le dit, l'ajout l'annonce et rend le focus au bouton", async () => {
     const appels = stub();
-    renderPage("/academy/reglages/lieux?new=1");
+    renderPage("/academy/settings/venues?new=1");
     const nom = await screen.findByRole("textbox", { name: "Nom" });
     await waitFor(() => expect(document.activeElement).toBe(nom));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter le lieu" }));
@@ -207,7 +207,7 @@ describe("Academy › Réglages › Lieux", () => {
 
   it("sans lieu : l'état vide offre l'ajout", async () => {
     stub({ lieux: { ...LIEUX, lieux: [] } });
-    renderPage("/academy/reglages/lieux");
+    renderPage("/academy/settings/venues");
     expect(await screen.findByRole("heading", { name: "Aucun lieu de formation" })).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Ajouter un lieu" })[1]!);
     expect(await screen.findByRole("textbox", { name: "Nom" })).toBeInTheDocument();
@@ -215,14 +215,14 @@ describe("Academy › Réglages › Lieux", () => {
 
   it("sans la lentille : accès réservé, et aucune requête", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/academy/reglages/lieux");
+    renderPage("/academy/settings/venues");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
     expect(appels.some((a) => a.url.includes("/my/academy"))).toBe(false);
   });
 
   it("un 403 du serveur : accès réservé", async () => {
     stub({ statut: 403 });
-    renderPage("/academy/reglages/lieux");
+    renderPage("/academy/settings/venues");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
   });
 });
@@ -230,12 +230,12 @@ describe("Academy › Réglages › Lieux", () => {
 describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
   it("la fiche : le fil, les champs de la v1 pré-remplis, rien ne part avant le bouton, puis la liste l'annonce et rend le focus à sa ligne", async () => {
     const appels = stub();
-    const router = renderPage("/academy/reglages/lieux");
+    const router = renderPage("/academy/settings/venues");
     fireEvent.click(await screen.findByRole("link", { name: "Verger du Nord" }));
     expect(await screen.findByRole("form", { name: "Fiche du lieu" })).toBeInTheDocument();
     const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(fil).toHaveTextContent("Academy›Réglages›Lieux›Verger du Nord");
-    expect(within(fil).getByRole("link", { name: "Lieux" })).toHaveAttribute("href", "/academy/reglages/lieux");
+    expect(within(fil).getByRole("link", { name: "Lieux" })).toHaveAttribute("href", "/academy/settings/venues");
     // Une cible d'au moins 44 px, même pour un mot court.
     expect(within(fil).getByRole("link", { name: "Lieux" })).toHaveClass("min-h-11", "min-w-11");
     expect(within(fil).getByText("Verger du Nord")).toHaveAttribute("aria-current", "page");
@@ -254,7 +254,7 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
     expect(appels.some((a) => a.method === "PATCH")).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/reglages/lieux"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/settings/venues"));
     const patch = appels.find((a) => a.method === "PATCH")!;
     expect(patch.url).toBe("/api/v1/academio/locations/2");
     expect(patch.body).toEqual({
@@ -269,7 +269,7 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
 
   it("la fiche : un nom vide ou une capacité qui n'est pas un nombre se disent, le focus y va, rien ne part", async () => {
     const appels = stub();
-    renderPage("/academy/reglages/lieux/2");
+    renderPage("/academy/settings/venues/2");
     const nom = await screen.findByLabelText("Nom");
     fireEvent.change(nom, { target: { value: " " } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -286,7 +286,7 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
 
   it("la fiche : une virgule devient un point ; une coordonnée qui n'est pas un décimal ou sort de ses bornes se dit, le focus y va, rien ne part", async () => {
     const appels = stub();
-    const router = renderPage("/academy/reglages/lieux/2");
+    const router = renderPage("/academy/settings/venues/2");
     const latitude = await screen.findByLabelText("Latitude");
     const longitude = screen.getByLabelText("Longitude");
     expect(latitude).not.toHaveAttribute("inputmode");
@@ -308,13 +308,13 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
 
     fireEvent.change(longitude, { target: { value: " -4,8675 " } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/reglages/lieux"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/settings/venues"));
     expect(appels.find((a) => a.method === "PATCH")!.body).toMatchObject({ latitude: "50.4669", longitude: "-4.8675" });
   });
 
   it("la fiche : un refus du serveur est dit, le résumé prend le focus, la saisie reste", async () => {
     stub({ ecriture: 422 });
-    renderPage("/academy/reglages/lieux/2");
+    renderPage("/academy/settings/venues/2");
     fireEvent.change(await screen.findByLabelText("Nom"), { target: { value: "Atelier" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     const alerte = await screen.findByRole("alert");
@@ -325,7 +325,7 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
 
   it("supprimer : la confirmation annonce le prix, Annuler rend le focus, confirmer revient à la liste qui l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/academy/reglages/lieux/2");
+    const router = renderPage("/academy/settings/venues/2");
     const supprimer = await screen.findByRole("button", { name: "Supprimer" });
     fireEvent.click(supprimer);
     const titre = await screen.findByRole("heading", { name: "Supprimer « Verger du Nord » ?" });
@@ -337,7 +337,7 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer le lieu" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/reglages/lieux"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/settings/venues"));
     expect(appels.find((a) => a.method === "DELETE")!.url).toBe("/api/v1/academio/locations/2");
     await attendreFocus("heading", { level: 1, name: "Academy" });
     expect(screen.getAllByRole("status").some((s) => s.textContent === "Lieu de formation supprimé.")).toBe(true);
@@ -345,13 +345,13 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
 
   it("un lieu d'un autre hub (404) : introuvable, pas de formulaire ; sans la lentille : aucune requête", async () => {
     stub({ statut: 404 });
-    renderPage("/academy/reglages/lieux/2");
+    renderPage("/academy/settings/venues/2");
     expect(await screen.findByRole("heading", { name: "Introuvable" })).toBeInTheDocument();
     expect(screen.queryByRole("form")).toBeNull();
     cleanup();
     vi.unstubAllGlobals();
     const appels = stub({ grants: [] });
-    renderPage("/academy/reglages/lieux/2");
+    renderPage("/academy/settings/venues/2");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
     expect(appels.some((a) => a.url.includes("/my/academy"))).toBe(false);
   });
@@ -360,7 +360,7 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
 describe("Academy › Tâches", () => {
   it("projet par projet : titre, dates, liens de session, tâches ; lecture seule sans case ; pas de « Ouvrir le projet »", async () => {
     stub();
-    renderPage("/academy/taches");
+    renderPage("/academy/tasks");
     const equipe = await screen.findByRole("region", { name: "Équipe Academy" });
     expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     expect(within(equipe).getByRole("checkbox", { name: "Réserver la salle" })).toBeInTheDocument();
@@ -375,13 +375,13 @@ describe("Academy › Tâches", () => {
     expect(within(taille).queryByRole("checkbox")).toBeNull();
     expect(within(taille).getByRole("img", { name: "Tâche à faire" })).toBeInTheDocument();
     expect(within(taille).queryByRole("link", { name: /Nouvelle liste/ })).toBeNull();
-    expect(within(taille).getByRole("link", { name: "Ouvrir la session Taille des fruitiers" })).toHaveAttribute("href", "/academy/sessions/3/taches");
+    expect(within(taille).getByRole("link", { name: "Ouvrir la session Taille des fruitiers" })).toHaveAttribute("href", "/academy/sessions/3/tasks");
     expect(screen.getByRole("link", { name: "Toutes" })).toHaveAttribute("aria-current", "page");
   });
 
   it("le filtre de session groupe À venir puis Passées", async () => {
     stub();
-    renderPage("/academy/taches");
+    renderPage("/academy/tasks");
     fireEvent.click(await screen.findByRole("combobox", { name: "Filtrer par session" }));
     const aVenir = screen.getByRole("group", { name: "À venir" });
     const passees = screen.getByRole("group", { name: "Passées" });
@@ -395,7 +395,7 @@ describe("Academy › Tâches", () => {
 
   it("en écriture, l'écran Academy n'offre aucun geste que la v1 n'avait pas : ni cases de sélection, ni notification, ni hill chart, ni lien", async () => {
     stub();
-    renderPage("/academy/taches");
+    renderPage("/academy/tasks");
     const equipe = await screen.findByRole("region", { name: "Équipe Academy" });
     expect(within(equipe).getByRole("checkbox", { name: "Réserver la salle" })).toBeInTheDocument();
     expect(within(equipe).queryByRole("checkbox", { name: /Sélectionner/ })).toBeNull();
@@ -410,17 +410,17 @@ describe("Academy › Tâches", () => {
     const [equipeBloc, ...autres] = TACHES.projets;
     const deuxListes = { ...equipeBloc!, todoset: { ...equipeBloc!.todoset!, listes: [...equipeBloc!.todoset!.listes, { ...equipeBloc!.todoset!.listes[0]!, id: 53, title: "Logistique", taches: [] }] } };
     stub({ taches: { ...TACHES, projets: [deuxListes, ...autres] } });
-    renderPage("/academy/taches");
+    renderPage("/academy/tasks");
     const equipe = await screen.findByRole("region", { name: "Équipe Academy" });
     // Le titre d'une liste ouvre sa page (renommer, décrire, déplacer, copier, archiver, corbeille), une tâche la sienne.
-    expect(within(equipe).getByRole("link", { name: "Communication" })).toHaveAttribute("href", "/projets/5/todolists/52?depuis=academy");
-    expect(within(equipe).getByRole("link", { name: "Publier le programme" })).toHaveAttribute("href", "/projets/5/todos/62?depuis=academy");
+    expect(within(equipe).getByRole("link", { name: "Communication" })).toHaveAttribute("href", "/projects/5/todolists/52?depuis=academy");
+    expect(within(equipe).getByRole("link", { name: "Publier le programme" })).toHaveAttribute("href", "/projects/5/todos/62?depuis=academy");
     // Déplacer / ordre / groupe : menu ··· de la liste (plus de liens à plat).
     fireEvent.click(within(equipe).getByRole("button", { name: "Actions de la liste Communication" }));
     const menu = within(equipe).getByRole("menu", { name: "Actions de la liste Communication" });
     expect(within(menu).getByRole("menuitem", { name: /Déplacer ou copier la liste Communication/ })).toHaveAttribute(
       "href",
-      "/projets/5/todolists/52?depuis=academy#gestes-de-l-element",
+      "/projects/5/todolists/52?depuis=academy#gestes-de-l-element",
     );
     expect(within(menu).getByRole("menuitem", { name: "Monter la liste Communication" })).toBeInTheDocument();
     expect(within(menu).getByRole("menuitem", { name: /Ajouter un groupe à la liste Communication/ })).toBeInTheDocument();
@@ -435,7 +435,7 @@ describe("Academy › Tâches", () => {
 
   it("cocher passe par la porte existante, avec le hub du projet, et l'annonce", async () => {
     const appels = stub();
-    renderPage("/academy/taches");
+    renderPage("/academy/tasks");
     fireEvent.click(await screen.findByRole("checkbox", { name: "Réserver la salle" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")).toMatchObject({ url: "/api/v1/recordings/61", hub: "1", body: { completed: true } }));
     await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "« Réserver la salle » est accomplie.")).toBe(true));
@@ -443,7 +443,7 @@ describe("Academy › Tâches", () => {
 
   it("le filtre de session ne part qu'au bouton « Filtrer »", async () => {
     const appels = stub();
-    renderPage("/academy/taches");
+    renderPage("/academy/tasks");
     const menu = await screen.findByRole("combobox", { name: "Filtrer par session" });
     const avant = appels.filter((a) => a.url.includes("/my/academy/tasks")).length;
     fireEvent.click(menu);
@@ -455,7 +455,7 @@ describe("Academy › Tâches", () => {
 
   it("« Les miennes » lit le filtre de l'URL", async () => {
     const appels = stub({ taches: { ...TACHES, filtre: { miennes: true, session_id: 7 } } });
-    renderPage("/academy/taches?filtre=miennes&session_id=7");
+    renderPage("/academy/tasks?filtre=miennes&session_id=7");
     expect(await screen.findByRole("link", { name: "Les miennes" })).toHaveAttribute("aria-current", "page");
     expect(appels.some((a) => a.url.endsWith("/my/academy/tasks?session_id=7&filtre=miennes"))).toBe(true);
     expect(screen.getByRole("combobox", { name: "Filtrer par session" })).toHaveValue("Taille des fruitiers");
@@ -463,7 +463,7 @@ describe("Academy › Tâches", () => {
 
   it("« Ajouter une tâche » : où, échéance, pour qui ; l'ajout l'annonce et rend le focus", async () => {
     const appels = stub();
-    renderPage("/academy/taches");
+    renderPage("/academy/tasks");
     fireEvent.click(await screen.findByRole("button", { name: "Nouvelle tâche" }));
     const champ = screen.getByRole("textbox", { name: "Tâche" });
     await waitFor(() => expect(document.activeElement).toBe(champ));
@@ -489,7 +489,7 @@ describe("Academy › Tâches", () => {
       ],
     };
     const appels = stub({ taches: sansOutil });
-    renderPage("/academy/taches");
+    renderPage("/academy/tasks");
     const bloc = await screen.findByRole("region", { name: "Session sans outil" });
     expect(within(bloc).getByText("Aucune liste pour l'instant.")).toBeInTheDocument();
     // En lecture seule, aucun geste.
@@ -519,7 +519,7 @@ describe("Academy › Tâches", () => {
   it("« Nouvelle liste » : un refus du serveur se dit sur le champ, la saisie est gardée", async () => {
     const sansOutil: TachesAcademy = { ...TACHES, projets: [{ ...TACHES.projets[0]!, todoset: null }] };
     stub({ taches: sansOutil, ecriture: 422 });
-    renderPage("/academy/taches");
+    renderPage("/academy/tasks");
     fireEvent.click(await screen.findByRole("button", { name: "Nouvelle liste" }));
     const champ = screen.getByRole("textbox", { name: "Nom de la liste" });
     fireEvent.change(champ, { target: { value: "Liste refusée" } });
@@ -531,7 +531,7 @@ describe("Academy › Tâches", () => {
 
   it("rien à faire : le dit", async () => {
     stub({ taches: { ...TACHES, projets: [] } });
-    renderPage("/academy/taches");
+    renderPage("/academy/tasks");
     expect(await screen.findByRole("heading", { name: "Aucune tâche à faire." })).toBeInTheDocument();
   });
 });
@@ -571,7 +571,7 @@ describe("Academy › Documents", () => {
     expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Espace formateur" })).toHaveAttribute("href", "/academy/documents/101");
     expect(within(screen.getByRole("navigation", { name: "Sections de l'Academy" })).getByRole("link", { name: "Documents" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Ouvrir dans le projet" })).toHaveAttribute("href", "/projets/5/documents");
+    expect(screen.getByRole("link", { name: "Ouvrir dans le projet" })).toHaveAttribute("href", "/projects/5/documents");
     expect(screen.queryByText(DOCUMENTS.avis_formateurs)).toBeNull();
   });
 
@@ -580,7 +580,7 @@ describe("Academy › Documents", () => {
     renderPage("/academy/documents/101");
     expect(await screen.findByRole("heading", { level: 2, name: "Espace formateur" })).toBeInTheDocument();
     expect(screen.getByText(DOCUMENTS.avis_formateurs)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ouvrir dans le projet" })).toHaveAttribute("href", "/projets/5/documents/101");
+    expect(screen.getByRole("link", { name: "Ouvrir dans le projet" })).toHaveAttribute("href", "/projects/5/documents/101");
   });
 
   it("quelqu'un qui écrit dans le projet fait naître le dossier des formateur·rices avant d'afficher le coffre", async () => {
@@ -611,10 +611,10 @@ describe("Academy › Documents", () => {
     stub({ documents: DOCUMENTS });
     renderPage("/academy/documents");
     expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projets/5/documents/nouveau?dossier=100&retour=academy");
-    expect(screen.getByRole("link", { name: "Fichiers" })).toHaveAttribute("href", "/projets/5/documents/fichiers/nouveau?dossier=100&retour=academy");
-    expect(screen.getByRole("link", { name: "Lien cloud" })).toHaveAttribute("href", "/projets/5/documents/liens/nouveau?dossier=100&retour=academy");
-    expect(screen.getByRole("link", { name: "Dossier" })).toHaveAttribute("href", "/projets/5/documents/dossiers/nouveau?dossier=100&retour=academy");
+    expect(screen.getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projects/5/documents/new?dossier=100&retour=academy");
+    expect(screen.getByRole("link", { name: "Fichiers" })).toHaveAttribute("href", "/projects/5/documents/files/new?dossier=100&retour=academy");
+    expect(screen.getByRole("link", { name: "Lien cloud" })).toHaveAttribute("href", "/projects/5/documents/links/new?dossier=100&retour=academy");
+    expect(screen.getByRole("link", { name: "Dossier" })).toHaveAttribute("href", "/projects/5/documents/folders/new?dossier=100&retour=academy");
   });
 
   it("sans coffre : la phrase de la v1", async () => {

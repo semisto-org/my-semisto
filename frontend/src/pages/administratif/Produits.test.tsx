@@ -25,7 +25,7 @@ const produit = (id: number, name: string, extra: Partial<LigneProduit> = {}): L
 
 const LISTE: ListeProduits = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" }, groupes: [], reglages: [] },
+  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
   colonnes: { table: "products", ordre: Object.keys(LIBELLES), masquees: ["value", "stock_kind", "description"], requises: ["name"], defaut: true, libelles: LIBELLES },
   lignes: [produit(1, "Pommier Reinette"), produit(2, "Terreau 40 L", { stock: 0, en_stock: false, value: 0, vat_rate: "21 %" })],
   total: 2,
@@ -83,7 +83,7 @@ describe("Administratif, Produits", () => {
 
   it("le catalogue : les colonnes choisies, la rupture dite en texte, le stock et sa valeur en pied", async () => {
     stub();
-    renderPage("/administratif/produits");
+    renderPage("/administration/products");
     const tableau = await screen.findByTestId("tableau");
     const entetes = within(tableau).getAllByRole("columnheader").map((h) => h.textContent).filter((t) => t !== "Ouvrir");
     expect(entetes).toEqual(["Nom", "Référence", "TVA", "Prix TTC", "Stock", "État"]);
@@ -103,7 +103,7 @@ describe("Administratif, Produits", () => {
         return Promise.resolve(new Response(JSON.stringify({ ligne: produit(1, "Pommier Reinette", { price: 123450 }) })));
       },
     });
-    renderPage("/administratif/produits");
+    renderPage("/administration/products");
     await screen.findByTestId("tableau");
     fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByRole("button", { name: /modifier prix ttc/i }));
     const panneau = screen.getByTestId("panneau-cellule");
@@ -129,7 +129,7 @@ describe("Administratif, Produits", () => {
         return Promise.resolve(new Response(JSON.stringify({ produit: produit(3, "Sureau") }), { status: 201 }));
       },
     });
-    const router = renderPage("/administratif/produits");
+    const router = renderPage("/administration/products");
     await screen.findByTestId("tableau");
     fireEvent.click(screen.getByRole("link", { name: "Nouveau produit" }));
     const formulaire = await screen.findByTestId("formulaire-produit");
@@ -163,7 +163,7 @@ describe("Administratif, Produits", () => {
         return Promise.resolve(new Response(null, { status: 204 }));
       },
     });
-    renderPage("/administratif/produits?piece=1");
+    renderPage("/administration/products?piece=1");
     const formulaire = await screen.findByTestId("formulaire-produit");
     expect(within(formulaire).getByRole("textbox", { name: "Nom" })).toHaveValue("Pommier Reinette");
     fireEvent.click(screen.getByRole("button", { name: "Supprimer le produit" }));
@@ -177,13 +177,13 @@ describe("Administratif, Produits", () => {
 
   it("aucun produit : la liste vide le dit", async () => {
     stub({ liste: { ...LISTE, lignes: [], total: 0, totaux: { stock: 0, value: 0 } } });
-    renderPage("/administratif/produits");
+    renderPage("/administration/products");
     expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucun produit");
   });
 
   it("sans la lentille : l'accès réservé, sans requête", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/administratif/produits");
+    renderPage("/administration/products");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
     expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
   });

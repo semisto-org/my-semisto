@@ -1,5 +1,5 @@
 # v2 : le répertoire des FOURNISSEURS d'Administratif en React
-# (`/app/administratif/fournisseurs`), tel que l'écran v1
+# (`/app/administration/suppliers`), tel que l'écran v1
 # `Administratio::SuppliersController#index` le compose : une ligne par
 # contrepartie (un contact du hub, ou un nom tapé sur des dépenses), les mêmes
 # filtres (recherche, rôles, tri par colonne), les totaux du pied sur tout le

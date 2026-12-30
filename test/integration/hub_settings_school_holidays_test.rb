@@ -20,11 +20,11 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     @hub.training_holidays.create!(date: Date.current + 5, label: "Vacances de Pâques")
 
     get hub_settings_root_path(ancienne: 1)
-    assert_select "[data-testid=hub-settings-school-holidays-link][href=?]", "/app/conges-scolaires"
+    assert_select "[data-testid=hub-settings-school-holidays-link][href=?]", "/app/school-holidays"
 
     # La liste est en React : la page v1 y redirige, et l'API dit ce qu'elle affiche.
     get hub_settings_school_holidays_path
-    assert_redirected_to "/app/conges-scolaires"
+    assert_redirected_to "/app/school-holidays"
     get "/api/v1/hub_settings/school_holidays"
     assert_equal [ "Vacances de Pâques" ], JSON.parse(response.body)["conges_scolaires"]["a_venir"].map { |p| p["libelle"] }
   end
@@ -107,11 +107,11 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
 
   test "l'ancienne adresse d'Academy mène à l'écran v2 des congés scolaires, et l'onglet a disparu" do
     get "/academio/holidays"
-    assert_redirected_to "/app/conges-scolaires"
+    assert_redirected_to "/app/school-holidays"
 
     InterfaceGrant.create!(user: @admin, interface: "academio", hub: @hub)
     get academio_locations_path
-    assert_redirected_to "/app/academy/reglages/lieux" # l'onglet Congés a disparu de la barre React
+    assert_redirected_to "/app/academy/settings/venues" # l'onglet Congés a disparu de la barre React
   end
 
   test "le calendrier global teinte les jours de congés et les annonce dans l'agenda" do

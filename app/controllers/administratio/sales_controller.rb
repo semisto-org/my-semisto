@@ -17,7 +17,7 @@ class Administratio::SalesController < Administratio::BaseController
   before_action :set_contacts, only: %i[new create edit update]
 
   def index
-    # La liste est en React (`/app/administratif/ventes`) : l'exercice est retenu par la
+    # La liste est en React (`/app/administration/sales`) : l'exercice est retenu par la
     # session (concern `Exercice`), la vente ouverte est une vente du hub.
     redirige_vers_react(piece: current_hub.shop_sales.find_by(id: params[:piece])&.id)
   end
@@ -46,7 +46,7 @@ class Administratio::SalesController < Administratio::BaseController
     render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
   end
 
-  # La fiche d'une vente est le tiroir React (`/app/administratif/ventes?piece=`) ; le
+  # La fiche d'une vente est le tiroir React (`/app/administration/sales?piece=`) ; le
   # panneau (Turbo Frame) reste servi.
   def show
     return redirige_vers_react(id: @sale.id) unless turbo_frame_request?

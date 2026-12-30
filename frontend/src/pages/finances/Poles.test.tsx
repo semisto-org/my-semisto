@@ -69,7 +69,7 @@ const PAGE: FinancesPoles = {
   ],
   common: {
     title: "Les frais communs, ligne par ligne", hint: "Ce que personne ne facture.", total: "600 €",
-    items: [{ label: "Assurances", value: "600 €", share: "100 % des frais communs", url: "/app/finances/pieces?category=Assurances&kind=expenses&period=ytd&pole=none&structure_id=1" }],
+    items: [{ label: "Assurances", value: "600 €", share: "100 % des frais communs", url: "/app/finances/records?category=Assurances&kind=expenses&period=ytd&pole=none&structure_id=1" }],
   },
 };
 
@@ -132,7 +132,7 @@ describe("Finances, Qui fait vivre quoi", () => {
     const communs = screen.getByRole("region", { name: "Les frais communs, ligne par ligne" });
     expect(within(communs).getByRole("link", { name: /Assurances/ })).toHaveAttribute(
       "href",
-      "/finances/pieces?category=Assurances&kind=expenses&period=ytd&pole=none&structure_id=1",
+      "/finances/records?category=Assurances&kind=expenses&period=ytd&pole=none&structure_id=1",
     );
     const pots = screen.getByRole("region", { name: "Les pots" });
     expect(within(pots).getByText("−50 €")).toHaveClass("text-ton-erreur");

@@ -7,22 +7,22 @@
 <div class="mt-6 grid gap-4 sm:grid-cols-3">
   <%# v2 (C5) : Personnes et Groupes s'ouvrent dans l'app React ; (C7) Finances,
       Fiscalité, Jetons API, Écran d'accueil, Google Agenda et Nova aussi. %>
-  <%= link_to "/app/hub/reglages/personnes", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-people-link" } do %>
+  <%= link_to "/app/hub/settings/people", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-people-link" } do %>
     <div class="text-3xl font-bold"><%= @members_count %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.personnes_roles") %></div>
   <% end %>
-  <%= link_to "/app/hub/reglages/poles", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow" do %>
+  <%= link_to "/app/hub/settings/poles", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow" do %>
     <div class="text-loam-700"><%= nav_icon("compass", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.poles") %></div>
   <% end %>
   <%# #874 — les groupes d'utilisateurs, arrivés d'Adminland. %>
-  <%= link_to "/app/hub/reglages/groupes", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-groups-link" } do %>
+  <%= link_to "/app/hub/settings/groups", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-groups-link" } do %>
     <div class="text-loam-700"><%= nav_icon("users", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.groupes") %></div>
   <% end %>
   <%# v2 : le référentiel se règle dans Administratif › Catégories (React), qui exige le grant
       `administratio` ; l'admin du hub sans ce grant garde l'écran v1, qui n'exigeait que l'admin. %>
-  <%= link_to (Current.user&.granted?("administratio") ? "/app/administratif/categories" : hub_settings_finance_categories_path), class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-finance-categories-link" } do %>
+  <%= link_to (Current.user&.granted?("administratio") ? "/app/administration/categories" : hub_settings_finance_categories_path), class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-finance-categories-link" } do %>
     <div class="text-loam-700"><%= nav_icon("reporting", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("hub_settings.finance_categories.title") %></div>
   <% end %>
@@ -42,7 +42,7 @@
   <%# Semos, phase 7 (D38) — les débouchés des pôles. La tuile dit combien de
       bons attendent d'être remis : c'est le geste qu'on vient y faire. %>
   <% semos_pending = current_hub.semos_redemptions.pending.count %>
-  <%= link_to "/app/hub/reglages/semos-outlets", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-semos-outlets-link" } do %>
+  <%= link_to "/app/hub/settings/semos-outlets", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-semos-outlets-link" } do %>
     <div class="text-loam-700"><%= nav_icon("inbox", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500">
       <%= t("hub_settings.semos_outlets.tile") %>
@@ -52,7 +52,7 @@
   <%# 2026-10-28 — la marketplace des membres : ses modérateurs. La tuile dit
       combien d'annonces attendent une relecture. %>
   <% marketplace_review = current_hub.marketplace_listings.awaiting_review.count %>
-  <%= link_to "/app/hub/reglages/marketplace", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-marketplace-link" } do %>
+  <%= link_to "/app/hub/settings/marketplace", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-marketplace-link" } do %>
     <div class="text-loam-700"><%= nav_icon("users", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500">
       <%= t("marketplace.settings.tile") %>
@@ -62,7 +62,7 @@
   <%# 2026-10-23 — les carnets des membres. La tuile dit combien de brouillons
       attendent d'être mis en ligne. %>
   <% carnets_drafts = current_hub.carnets.drafts.count %>
-  <%= link_to "/app/hub/reglages/notebooks", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-carnets-link" } do %>
+  <%= link_to "/app/hub/settings/notebooks", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-carnets-link" } do %>
     <div class="text-loam-700"><%= nav_icon("document", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500">
       <%= t("carnets.admin.tile") %>
@@ -99,13 +99,13 @@
   <% end %>
   <%# 2026-10-28 : les congés scolaires du hub, affichés sur le calendrier global.
       Leur écran est en React (v2) : la tuile y mène. %>
-  <%= link_to "/app/conges-scolaires", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-school-holidays-link" } do %>
+  <%= link_to "/app/school-holidays", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-school-holidays-link" } do %>
     <div class="text-loam-700"><%= nav_icon("calendar", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("school_holidays.tile") %></div>
   <% end %>
   <%# ISC-1567 — les types de réunion du hub et leurs « Liens utiles ». Voisine
       de Google Agenda : les deux règlent ce qui accompagne un événement. %>
-  <%= link_to "/app/hub/reglages/types-reunion", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-meeting-types-link" } do %>
+  <%= link_to "/app/hub/settings/meeting-types", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-meeting-types-link" } do %>
     <div class="text-loam-700"><%= nav_icon("calendar", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("meeting_type_links.admin.tuile") %></div>
   <% end %>
@@ -124,35 +124,35 @@
   <%# ── #875 — les écrans descendus d'Adminland le 2026-08-27 ─────────────────
       Un hub → ici. Rien n'est refondu au passage : ce sont les mêmes écrans,
       aux mêmes gardes, à une nouvelle adresse. %>
-  <%= link_to "/app/hub/reglages/projets", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-projects-link" } do %>
+  <%= link_to "/app/hub/settings/projects", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-projects-link" } do %>
     <div class="text-loam-700"><%= nav_icon("projects", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.adminland_projets_titre") %></div>
   <% end %>
-  <%= link_to "/app/hub/reglages/modeles", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-templates-link" } do %>
+  <%= link_to "/app/hub/settings/templates", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-templates-link" } do %>
     <div class="text-loam-700"><%= nav_icon("template", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.templates_titre") %></div>
   <% end %>
-  <%= link_to "/app/hub/reglages/modeles-listes", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-todolist-templates-link" } do %>
+  <%= link_to "/app/hub/settings/list-templates", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-todolist-templates-link" } do %>
     <div class="text-loam-700"><%= nav_icon("todoset", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.todolist_templates_title") %></div>
   <% end %>
-  <%= link_to "/app/hub/reglages/trash", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-trash-link" } do %>
+  <%= link_to "/app/hub/settings/trash", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-trash-link" } do %>
     <div class="text-loam-700"><%= nav_icon("trash", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.hub_trash_title") %></div>
   <% end %>
   <%# 2026-10-27 — « Emails envoyés » : le journal pour dépanner un lien de
       connexion jamais reçu (destinataire, type, date, statut ; pas le contenu). %>
-  <%= link_to "/app/hub/reglages/emails", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-email-deliveries-link" } do %>
+  <%= link_to "/app/hub/settings/emails", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-email-deliveries-link" } do %>
     <div class="text-loam-700"><%= nav_icon("inbox", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("email_deliveries.title") %></div>
   <% end %>
-  <%= link_to "/app/hub/reglages/categories-messages", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-message-categories-link" } do %>
+  <%= link_to "/app/hub/settings/message-categories", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-message-categories-link" } do %>
     <div class="text-loam-700"><%= nav_icon("message_board", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.message_categories_title") %></div>
   <% end %>
   <%# #1025 — « Renommer les outils » est devenu « Outils du hub » : on y renomme
       ET on y active/désactive. Le lien suit le nouveau nom de l'écran. %>
-  <%= link_to "/app/hub/reglages/outils", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-tools-link" } do %>
+  <%= link_to "/app/hub/settings/tools", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-tools-link" } do %>
     <div class="text-loam-700"><%= nav_icon("template", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.tools_title") %></div>
   <% end %>
@@ -160,7 +160,7 @@
     <div class="text-loam-700"><%= nav_icon("users", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.reassign_title") %></div>
   <% end %>
-  <%= link_to "/app/hub/reglages/exports", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-exports-link" } do %>
+  <%= link_to "/app/hub/settings/exports", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-exports-link" } do %>
     <div class="font-semibold text-loam-900"><%= t("ui.exports_title") %></div>
     <p class="mt-1 text-sm text-loam-500"><%= t("ui.exports_card_sub") %></p>
   <% end %>

@@ -2,7 +2,7 @@ require "test_helper"
 
 # v2 : la liste d'un ancien outil Participants posé sur un projet qui n'est PAS une session Academy
 # (`GET /api/v1/my/participant_lists/:id`) et la fiche d'une de ses inscriptions
-# (`.../registrations/:registration_id`), pour l'écran React `/app/projets/:projet/participants/:liste`.
+# (`.../registrations/:registration_id`), pour l'écran React `/app/projects/:projet/participants/:liste`.
 # Même garde que les écrans v1 `participant_lists#show` et `participants#edit` (membre du projet, aucun grant),
 # même lecture que ceux d'une session, et jamais plus : rien d'une session Academy, d'un gabarit, d'un autre hub,
 # d'un projet fermé ni d'un outil éteint.
@@ -71,7 +71,7 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     assert_equal 50_000, s.dig("resume", "attendu_cents")
     assert_equal({ "prises" => 2, "capacite" => 8, "libres" => 6, "en_attente_acompte" => 0 }, s["places"].slice("prises", "capacite", "libres", "en_attente_acompte"))
     s["inscriptions"].each do |l|
-      assert_equal "/app/projets/#{@projet.id}/participants/#{@liste.id}/inscriptions/#{l['id']}", l["fiche"]
+      assert_equal "/app/projects/#{@projet.id}/participants/#{@liste.id}/registrations/#{l['id']}", l["fiche"]
     end
     # Ce qu'une session seule porte sort neutre.
     assert_equal [], s["onglets"]
@@ -118,7 +118,7 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     r = corps["registration"]
     assert_equal rec.id, r["id"]
     assert_equal({ "projet" => { "id" => @projet.id, "nom" => "Cercle des inscrits" }, "titre" => @liste.title }, r["outil"])
-    assert_equal "/app/projets/#{@projet.id}/participants/#{@liste.id}", r.dig("session", "url")
+    assert_equal "/app/projects/#{@projet.id}/participants/#{@liste.id}", r.dig("session", "url")
     assert r["writable"]
     assert_equal [ "Nina", "Exemple", "nina@exemple.org" ], r["contact"].values_at("first_name", "last_name", "email")
     assert_equal [ { "id" => @tarif.id, "label" => "Plein tarif" } ], r.dig("options", "categories")

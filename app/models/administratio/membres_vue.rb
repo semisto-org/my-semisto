@@ -1,4 +1,4 @@
-# v2 : les MEMBRES de l'ASBL du hub en React (`/app/administratif/membres`),
+# v2 : les MEMBRES de l'ASBL du hub en React (`/app/administration/members`),
 # tels que l'écran v1 `Administratio::MembersController#index` les compose :
 # toutes les adhésions du hub (la structure de la barre si elle est choisie),
 # triées par nom, filtrées par type et par statut de cotisation (mêmes noms de
@@ -42,14 +42,14 @@ class Administratio::MembresVue
       prochaine_ag: GeneralAssembly.next_for(hub)&.held_on&.iso8601,
       envois: admin? ? envois : nil,
       liens: {
-        nouveau: Administratio::LiensReact.vers("membres", piece: "nouveau"),
-        promouvoir: "#{V2}/promouvoir",
-        bareme: "#{V2}/bareme"
+        nouveau: Administratio::LiensReact.vers("members", piece: "nouveau"),
+        promouvoir: "#{V2}/promote",
+        bareme: "#{V2}/fee-scale"
       }
     }
   end
 
-  V2 = "/app/administratif/membres".freeze
+  V2 = "/app/administration/members".freeze
 
   def admin? = defined?(@admin) ? @admin : (@admin = hub.memberships.exists?(user_id: user.id, role: "admin"))
 

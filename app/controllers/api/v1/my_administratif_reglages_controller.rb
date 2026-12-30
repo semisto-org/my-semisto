@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 (A24) : les Réglages d'Administratif, pour les écrans React
-    # `/app/administratif/structures`, `/categories`, `/coda` et `/journal`,
+    # `/app/administration/structures`, `/categories`, `/coda` et `/journal`,
     # jumeaux des écrans v1 `Administratio::StructuresController`,
     # `FinanceCategoriesController` et `CodaImportsController`, et du journal
     # des pièces de l'API (`administratio/journal`).

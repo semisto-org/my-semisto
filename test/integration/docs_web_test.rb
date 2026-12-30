@@ -180,7 +180,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     # (« prévient des personnes précises ») et `api_my_project_documents_test` (le composeur dit les abonnés
     # et les personnes à choisir). Le composeur v1 reste servi en session Academy (`notify_chooser_web_test`).
     get new_vault_document_path(@vault)
-    assert_redirected_to "/app/projets/#{@project.id}/documents/nouveau?dossier=#{@vault.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/documents/new?dossier=#{@vault.id}"
 
     # Publier en ciblant `other` → seul `other` reçoit la notification.
     assert_difference -> { Notification.where(recipient: other).count }, 1 do

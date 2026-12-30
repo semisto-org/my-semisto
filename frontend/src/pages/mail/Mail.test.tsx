@@ -147,7 +147,7 @@ function open(path: string, { space = overview(), rows = [conversation(10), conv
     if (/^\/mail\/contacts(\/\d+\/emails)?$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 422) : json({ contact: { id: 20, name: "Hélène Marchal" } }, 201);
     if (call.url === "/mail/task-places") return json({ places: [{ value: "mine", name: null, kind: "mine" }, { value: "list:30", name: "Accueil", kind: "collective" }, { value: "project:8", name: "Cour des Tilleuls", kind: "project" }] });
     if (call.url.startsWith("/mail/task-people?")) return json({ people: [{ id: 1, name: camille.name }, { id: 2, name: lucas.name }] });
-    if (/\/tasks$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 422) : json({ task: { id: 80, title: call.body?.title, done: false, url: "/app/projets/8/todos/800", place: "Cour des Tilleuls", at: "2026-12-23T17:00:00Z", author: camille } }, 201);
+    if (/\/tasks$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 422) : json({ task: { id: 80, title: call.body?.title, done: false, url: "/app/projects/8/todos/800", place: "Cour des Tilleuls", at: "2026-12-23T17:00:00Z", author: camille } }, 201);
     if (call.url === "/mail/filing-places") return json({ places: [{ value: "folder:40", name: null, kind: "library" }, { value: "folder:41", name: "Plans", kind: "library" }, { value: "project:8", name: "Cour des Tilleuls", kind: "project" }] });
     if (/\/file$/.test(call.url)) return call.url.includes(`/${refusedFile}/`) ? json({ error: { code: "attachment_gone" } }, 404) : json({ file: { id: 900, title: "plan.pdf" } }, 201);
     if (/^\/mail\/messages\/\d+\/files$/.test(call.url)) return refusal ? json({ error: { code: refusal } }, 502) : json({ files: [{ filename: "plan.pdf", byte_size: 1200, signed_id: "copy-1" }, { filename: "budget.xlsx", byte_size: 900, signed_id: "copy-2" }] }, 201);
@@ -1346,7 +1346,7 @@ describe("Mail", () => {
     expect(await within(drawer).findByRole("link", { name: "Ouvrir sa fiche" })).toHaveAttribute("href", "/contacts/20");
     expect(within(drawer).getByText("h.marchal@exemple.org")).toBeInTheDocument();
     expect(within(drawer).getByRole("link", { name: /Tailler un fruitier/ })).toHaveTextContent("Reste 60,00 €");
-    expect(within(drawer).getByRole("link", { name: "Cour des Tilleuls" })).toHaveAttribute("href", "/projets/8");
+    expect(within(drawer).getByRole("link", { name: "Cour des Tilleuls" })).toHaveAttribute("href", "/projects/8");
     fireEvent.click(within(drawer).getByRole("link", { name: /Visite/ }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Hélène Marchal" })).not.toBeInTheDocument());
   });
@@ -1373,13 +1373,13 @@ describe("Mail", () => {
     await pick(drawer, "Pour qui", lucas.name);
     fireEvent.change(drawer.getByLabelText("Échéance"), { target: { value: "2027-01-15" } });
     fireEvent.click(drawer.getByRole("button", { name: "Créer la tâche" }));
-    expect(await screen.findByRole("link", { name: "Rappeler l'école" })).toHaveAttribute("href", "/projets/8/todos/800");
+    expect(await screen.findByRole("link", { name: "Rappeler l'école" })).toHaveAttribute("href", "/projects/8/todos/800");
     expect(writes().at(-1)).toMatchObject({ url: "/mail/conversations/10/tasks", body: { title: "Rappeler l'école", place: "project:8", due_on: "2027-01-15", assignee_id: 2 } });
     expect(screen.queryByRole("dialog", { name: "Nouvelle tâche" })).not.toBeInTheDocument();
   });
 
   it("says in the thread who made a task, and that it is done", async () => {
-    open("/mail/conversations/10", { tasks: [{ id: 81, title: "Envoyer le plan", done: true, url: "/app/taches", place: null, at: "2026-12-23T17:00:00Z", author: camille }] });
+    open("/mail/conversations/10", { tasks: [{ id: 81, title: "Envoyer le plan", done: true, url: "/app/my/tasks", place: null, at: "2026-12-23T17:00:00Z", author: camille }] });
     const line = (await screen.findByRole("link", { name: "Envoyer le plan" })).closest("p")!;
     expect(line).toHaveTextContent(/^Tu as créé la tâche Envoyer le plan dans tes tâches, .*Elle est faite\.$/);
   });

@@ -9,7 +9,7 @@ module HubSettings
   # libellé, on retire une période entière (`TrainingHoliday.create_period!`,
   # `#destroy_period!`, partagés avec l'API).
   class SchoolHolidaysController < BaseController
-    # Les congés scolaires sont en React (`/app/conges-scolaires`) ; poser et retirer restent ici.
+    # Les congés scolaires sont en React (`/app/school-holidays`) ; poser et retirer restent ici.
     def index
       redirige_vers_react
     end

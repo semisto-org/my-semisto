@@ -25,9 +25,9 @@ class TrashWebTest < ActionDispatch::IntegrationTest
   # La page v1 est portée en React : l'adresse redirige, la lecture vit dans l'API.
   test "les pages v1 de la corbeille et des archives redirigent vers l'app React" do
     get trash_project_path(@project)
-    assert_redirected_to "/app/projets/#{@project.id}/corbeille"
+    assert_redirected_to "/app/projects/#{@project.id}/trash"
     get archived_project_path(@project)
-    assert_redirected_to "/app/projets/#{@project.id}/elements-archives"
+    assert_redirected_to "/app/projects/#{@project.id}/archived-items"
   end
 
   def corbeille_api

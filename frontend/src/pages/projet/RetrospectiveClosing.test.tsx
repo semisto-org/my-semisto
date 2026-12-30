@@ -159,7 +159,7 @@ describe("Rétrospective, décisions, suivi et fil", () => {
 
   it("decides an action from the most voted track, through POST /recordings under the retro", async () => {
     const calls = serve();
-    renderPage("/projets/7/retrospectives/61?step=decisions");
+    renderPage("/projects/7/retrospectives/61?step=decisions");
     await screen.findByRole("heading", { level: 2, name: "4. Décisions" });
     expect(screen.getByText("Aucune tâche décidée pour l'instant.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Voir la liste de tâches" })).not.toBeInTheDocument();
@@ -186,7 +186,7 @@ describe("Rétrospective, décisions, suivi et fil", () => {
     expect(post.hub).toBe("3");
     expect(post.body).toEqual({ type: "Todo", project_id: 7, parent_id: 61, title: "Le carnet de terrain partagé", due_on: "2027-01-15", assignee_ids: [] });
     const item = await screen.findByTestId("retro-action");
-    expect(within(item).getByRole("link", { name: "Le carnet de terrain partagé" })).toHaveAttribute("href", "/projets/7/todos/200");
+    expect(within(item).getByRole("link", { name: "Le carnet de terrain partagé" })).toHaveAttribute("href", "/projects/7/todos/200");
     expect(screen.getByRole("link", { name: "Voir la liste de tâches" })).toHaveAttribute("href", "/ouvrir/recording/99");
     await waitFor(() => expect(title).toHaveFocus());
     expect(title).toHaveValue("");
@@ -194,7 +194,7 @@ describe("Rétrospective, décisions, suivi et fil", () => {
 
   it("an empty action is refused on its fields, and said again when repeated", async () => {
     serve();
-    renderPage("/projets/7/retrospectives/61?step=decisions");
+    renderPage("/projects/7/retrospectives/61?step=decisions");
     await screen.findByRole("heading", { level: 2, name: "4. Décisions" });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter la tâche" }));
     const first = await screen.findByRole("alert");
@@ -209,7 +209,7 @@ describe("Rétrospective, décisions, suivi et fil", () => {
     page.retrospective.actions = [action(101, "Valider la palette"), action(102, "Partager le carnet"), action(103, "Cadrer le devis", { completed: true })];
     page.retrospective.actions_list = { id: 99, title: "Tâches : Rétro de fin de projet" };
     const calls = serve(page);
-    renderPage("/projets/7/retrospectives/61?step=decisions");
+    renderPage("/projects/7/retrospectives/61?step=decisions");
     expect(await screen.findByTestId("retro-actions-full")).toHaveTextContent("Les 3 tâches sont décidées.");
     expect(screen.queryByRole("button", { name: "Ajouter la tâche" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: /Tâches décidées/ })).toHaveTextContent("(3 sur 3)");
@@ -223,7 +223,7 @@ describe("Rétrospective, décisions, suivi et fil", () => {
 
   it("a full list on the server is refused with an alert that takes the focus", async () => {
     serve(PAGE, { "POST /recordings": [422, "retro_actions_full"] });
-    renderPage("/projets/7/retrospectives/61?step=decisions");
+    renderPage("/projects/7/retrospectives/61?step=decisions");
     await screen.findByRole("heading", { level: 2, name: "4. Décisions" });
     fireEvent.change(screen.getByRole("textbox", { name: "Tâche" }), { target: { value: "Une de trop" } });
     fireEvent.change(screen.getByLabelText("Échéance"), { target: { value: "2027-02-01" } });
@@ -236,7 +236,7 @@ describe("Rétrospective, décisions, suivi et fil", () => {
 
   it("a person refused by the server is said on the « Responsable » field, which takes the focus", async () => {
     serve(PAGE, { "POST /recordings": [422, "not_project_members"] });
-    renderPage("/projets/7/retrospectives/61?step=decisions");
+    renderPage("/projects/7/retrospectives/61?step=decisions");
     await screen.findByRole("heading", { level: 2, name: "4. Décisions" });
     fireEvent.change(screen.getByRole("textbox", { name: "Tâche" }), { target: { value: "Valider la palette" } });
     fireEvent.change(screen.getByLabelText("Échéance"), { target: { value: "2027-02-01" } });
@@ -254,7 +254,7 @@ describe("Rétrospective, décisions, suivi et fil", () => {
 
   it("the follow step saves the checklist and the visit date, then prepares the follow-up retro", async () => {
     const calls = serve();
-    renderPage("/projets/7/retrospectives/61?step=follow");
+    renderPage("/projects/7/retrospectives/61?step=follow");
     await screen.findByRole("heading", { level: 2, name: "Suivi" });
     fireEvent.click(screen.getByRole("checkbox", { name: /Envoyer un mot de remerciement/ }));
     await waitFor(() => expect(calls.some((c) => c.method === "PATCH" && JSON.stringify(c.body) === JSON.stringify({ checklist: { thanks: true } }))).toBe(true));
@@ -281,7 +281,7 @@ describe("Rétrospective, décisions, suivi et fil", () => {
     Object.assign(page.retrospective, { kind: "follow_up", steps: ["prep", "observations", "timeline", "aar", "kiss", "decisions", "follow"] });
     page.retrospective.follow_up_observations = { survival: "Huit plants sur dix", ownership: "", differently: "" };
     const calls = serve(page);
-    renderPage("/projets/7/retrospectives/61?step=observations");
+    renderPage("/projects/7/retrospectives/61?step=observations");
     await screen.findByRole("heading", { level: 2, name: "Observations" });
     const survival = screen.getByRole("textbox", { name: "Taux de reprise des plants, espèces qui ont souffert" });
     expect(survival).toHaveValue("Huit plants sur dix");
@@ -297,7 +297,7 @@ describe("Rétrospective, décisions, suivi et fil", () => {
 
   it("the thread under the retro shows comments without a boost bar", async () => {
     serve();
-    renderPage("/projets/7/retrospectives/61");
+    renderPage("/projects/7/retrospectives/61");
     await screen.findByRole("heading", { level: 2, name: "Commentaires" });
     expect(screen.getByText(/Aucun commentaire pour l'instant/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Booster" })).not.toBeInTheDocument();
@@ -311,7 +311,7 @@ describe("Rétrospective, décisions, suivi et fil", () => {
     Object.assign(page.retrospective, { can_comment: false, can_boost: false, actions: [action(101, "Valider la palette")] });
     page.retrospective.subscription = { ...page.retrospective.subscription, can_subscribe: false };
     serve(page);
-    renderPage("/projets/7/retrospectives/61?step=decisions");
+    renderPage("/projects/7/retrospectives/61?step=decisions");
     await screen.findByRole("heading", { level: 2, name: "4. Décisions" });
     expect(screen.getByRole("checkbox", { name: "Fait : Valider la palette" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Ajouter la tâche" })).not.toBeInTheDocument();

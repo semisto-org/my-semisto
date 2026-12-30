@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 (A23) : les Subsides d'Administratif (`/api/v1/my/administratif/subsides`),
-# pour l'écran React `/app/administratif/subsides`. Les chiffres sont ceux de la
+# pour l'écran React `/app/administration/subsidies`. Les chiffres sont ceux de la
 # v1 (`Subsidy`), la garde aussi (lentille administratio, rien hors du hub) ;
 # le montant accordé se lit strictement ; tranches et dépenses se relient et se
 # détachent, même dans un exercice clôturé (le lien est analytique).
@@ -188,6 +188,6 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
   test "Subsides figure dans la barre, en v2" do
     get URL
     entree = response.parsed_body.dig("administratif_subsides", "barre", "groupes").flat_map { |g| g["entrees"] }.find { |x| x["cle"] == "subsidies" }
-    assert_match %r{\A/app/administratif/subsides\?}, entree["url"]
+    assert_match %r{\A/app/administration/subsidies\?}, entree["url"]
   end
 end

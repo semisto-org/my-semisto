@@ -1,7 +1,7 @@
 # Administratio — la CAISSE du hub : carte de solde + derniers mouvements + saisie
 # rapide d'un mouvement d'espèces. La caisse est le compte `cash` (créé à la demande).
 #
-# La page est l'écran React (`/app/administratif/caisse`, API `my/administratif/caisse`) : solde, saisie
+# La page est l'écran React (`/app/administration/cash`, API `my/administratif/caisse`) : solde, saisie
 # rapide, mouvements de l'exercice, totaux, correction en ligne et tiroir. La structure (celle du hub, la
 # structure par défaut sinon, jamais celle d'un autre hub) et l'exercice (celui de la barre, ou « tous »)
 # sont ceux que la v1 AURAIT affichés. Les gestes (POST, PATCH, DELETE de `transactions`) restent servis.

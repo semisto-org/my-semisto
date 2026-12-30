@@ -59,7 +59,7 @@ class WebProjectAccessTest < ActionDispatch::IntegrationTest
       lu = Recording.compose!(bucket: @private, creator: @admin, parent: coffre, recordable: Document.new, title: "Charte")
     end
     get document_path(lu)
-    assert_redirected_to "/app/projets/#{@private.id}/documents/document/#{lu.id}"
+    assert_redirected_to "/app/projects/#{@private.id}/documents/document/#{lu.id}"
   end
 
   test "a message of an invite_only project IS readable since #1170" do

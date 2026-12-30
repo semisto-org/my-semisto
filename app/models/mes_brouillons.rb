@@ -45,7 +45,7 @@ class MesBrouillons
     # Sans destination (« Nouveau brouillon », ou d'avant #787) : la page libre,
     # qui l'écrit et le range dans un projet. Elle dit son hub : une personne de
     # plusieurs hubs n'a pas de « hub par défaut » pour ce brouillon.
-    return "/brouillons/#{draft.id}?hub=#{draft.hub_id}" if cible.nil?
+    return "/drafts/#{draft.id}?hub=#{draft.hub_id}" if cible.nil?
 
     projet = cible.bucket
     return nil unless projet.is_a?(Project) && cible.status == "active" && AccueilDuProjet.trouver(user, projet.id).present?
@@ -71,9 +71,9 @@ class MesBrouillons
 
   def url_v2(draft, projet, cible)
     if draft.document?
-      "/projets/#{projet.id}/documents/nouveau?dossier=#{cible.id}&brouillon=#{draft.id}"
+      "/projects/#{projet.id}/documents/new?dossier=#{cible.id}&brouillon=#{draft.id}"
     else
-      "/projets/#{projet.id}/messages/nouveau?tableau=#{cible.id}&brouillon=#{draft.id}"
+      "/projects/#{projet.id}/messages/new?tableau=#{cible.id}&brouillon=#{draft.id}"
     end
   end
 end

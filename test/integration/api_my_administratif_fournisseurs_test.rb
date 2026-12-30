@@ -64,7 +64,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal "N° de TVA", l.dig("colonnes", "libelles", "vat_number")
     # La coquille : l'entrée Fournisseurs mène à l'écran v2.
     entree = l.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "suppliers" }
-    assert_match %r{\A/app/administratif/fournisseurs\?}, entree["url"]
+    assert_match %r{\A/app/administration/suppliers\?}, entree["url"]
   end
 
   test "les filtres de la v1 : recherche, rôles, tri ; l'exercice choisi ; une structure d'un autre hub ne filtre rien" do
@@ -134,8 +134,8 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal [ 12_100, 1, 5_000, 1, 12_100 ], f["chiffres"].values_at("depenses_ttc", "depenses_nb", "recettes_ttc", "recettes_nb", "a_payer")
     assert_equal({ "vat_number" => "BE0123456749", "email" => "compta@brico.exemple.org", "phone" => "+32 4 000 00 00", "adresse" => "Rue des Saules 4, 4000 Liège, BE" }, f["facturation"])
     assert_equal %w[recette depense], f["pieces"].map { _1["type"] }
-    assert_match %r{\A/app/administratif/depenses\?piece=\d+\z}, f["pieces"].last["url"]
-    assert_match %r{\A/app/administratif/recettes\?piece=\d+\z}, f["pieces"].first["url"], "une recette s'ouvre dans le tiroir des Recettes v2"
+    assert_match %r{\A/app/administration/expenses\?piece=\d+\z}, f["pieces"].last["url"]
+    assert_match %r{\A/app/administration/revenues\?piece=\d+\z}, f["pieces"].first["url"], "une recette s'ouvre dans le tiroir des Recettes v2"
 
     autre = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
     get "#{URL}/#{autre.id}"
@@ -212,7 +212,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     f = fiche(@brico.id, exercice: 2026)
     assert_equal 1, f["chiffres"]["a_payer_nb"]
     a_payer = URI.parse(f.dig("liens", "a_payer"))
-    assert_equal "/app/administratif/depenses", a_payer.path
+    assert_equal "/app/administration/expenses", a_payer.path
     q = Rack::Utils.parse_query(a_payer.query)
     assert_equal [ "Brico Exemple", "tous", "ready_for_payment" ], q.values_at("q", "exercice", "status")
     sans = Rack::Utils.parse_query(URI.parse(f.dig("liens", "sans_justificatif")).query)
@@ -262,7 +262,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     f = fiche(@brico.id, exercice: "tous")
     assert_equal 9, f["pieces"].size, "plus seulement les 8 dernières"
     assert_equal 9, f.dig("pieces_total", "depenses")
-    assert_match %r{\A/app/administratif/depenses\?.*q=Brico\+Exemple}, f.dig("liens", "depenses")
+    assert_match %r{\A/app/administration/expenses\?.*q=Brico\+Exemple}, f.dig("liens", "depenses")
     assert_match(/exercice=tous/, f.dig("liens", "depenses"))
   end
 
@@ -277,7 +277,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     ligne = m.dig("a_rapprocher", "lignes").sole
     assert_equal [ a.id, "2026-03-11", "BRICO EXEMPLE, SPRL", "Facture 12", "Triodos", -12_100 ],
                  ligne.values_at("id", "date", "contrepartie", "libelle", "compte", "montant_cents")
-    assert_match %r{\A/app/administratif/rapprochement\?.*piece=#{a.id}}, ligne["url"]
+    assert_match %r{\A/app/administration/reconciliation\?.*piece=#{a.id}}, ligne["url"]
     assert_equal 0, m.dig("rapproches", "total")
 
     # Rapproché : le mouvement qui solde une pièce de la période passe dans l'autre colonne.

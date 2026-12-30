@@ -130,7 +130,7 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
     allumer!
     post welcome_identify_path(@attendue)
     post welcome_password_path, params: { password: "chouette-mot-de-passe", password_confirmation: "chouette-mot-de-passe" }
-    assert_redirected_to "/app/bienvenue"
+    assert_redirected_to "/app/welcome"
 
     assert @attendue.reload.authenticate("chouette-mot-de-passe"), "le mot de passe posé doit être celui du compte"
     assert @attendue.last_seen_at.present?, "ISC-921 — last_seen_at est posé dans la requête qui valide"
@@ -143,9 +143,9 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/welcome"
     assert_response :success
     get welcome_projects_path
-    assert_redirected_to "/app/bienvenue"
+    assert_redirected_to "/app/welcome"
     get welcome_discover_path("nova")
-    assert_redirected_to "/app/bienvenue"
+    assert_redirected_to "/app/welcome"
   end
 
   test "une confirmation qui ne concorde pas ne pose rien" do

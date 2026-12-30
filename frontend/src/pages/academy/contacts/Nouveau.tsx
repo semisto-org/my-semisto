@@ -93,7 +93,7 @@ export function Nouveau() {
   const d = requete.data;
   const formateur = params.get("role") === "facilitator";
   const titre = d?.titre ?? (formateur ? "Ajouter un·e formateur·rice" : "Nouveau contact");
-  const retour = d?.retour ?? (formateur ? { libelle: "Formateur·rices", url: "/app/academy/annuaire/formateurs" } : { libelle: "Réseau Academy", url: "/app/academy/annuaire/reseau" });
+  const retour = d?.retour ?? (formateur ? { libelle: "Formateur·rices", url: "/app/academy/directory/trainers" } : { libelle: "Réseau Academy", url: "/app/academy/directory/network" });
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">

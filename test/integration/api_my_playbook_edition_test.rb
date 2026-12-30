@@ -182,7 +182,7 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
 
     ecrire :delete, "/pages/#{page.id}"
     assert_response :success
-    assert_equal "/app/playbook/chapitres/#{@chapitre.id}", json["lien"]
+    assert_equal "/app/playbook/chapters/#{@chapitre.id}", json["lien"]
     assert_equal "trashed", page.reload.status
   end
 

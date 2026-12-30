@@ -24,7 +24,7 @@ class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
   # vitest (PersonnesDuProjet.test.tsx) et api_my_project_people_test.
   test "la page « Qui participe » de la v1 redirige vers l'écran React" do
     get project_people_path(@project)
-    assert_redirected_to "/app/projets/#{@project.id}/personnes"
+    assert_redirected_to "/app/projects/#{@project.id}/people"
   end
 
   # ── La bascule ─────────────────────────────────────────────────────────

@@ -41,7 +41,7 @@ class AcademioPersonnesWebTest < ActionDispatch::IntegrationTest
   # formateurs ? » : un bouton, qui crée le contact étiqueté « formateur·rice ».
   test "Ajouter un·e formateur·rice crée un contact qui apparaît tout de suite dans la liste" do
     get academio_facilitators_path
-    assert_redirected_to "/app/academy/annuaire/formateurs"
+    assert_redirected_to "/app/academy/directory/trainers"
 
     get new_academio_contact_path(role: "facilitator")
     assert_redirected_to "/app/academy/contacts/new?role=facilitator" # le formulaire et ses étiquettes d'office : api_my_academy_contacts_test

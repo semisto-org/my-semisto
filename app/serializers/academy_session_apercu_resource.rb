@@ -8,7 +8,7 @@
 #
 # Les écritures passent par les portes existantes : `PATCH /projects/:id`
 # (nom, dates) et `PATCH /projects/:id/training` (le reste). Une séance s'ajoute
-# et se modifie dans l'écran v2 `/app/academy/sessions/:id/seances/…` ; qui ne
+# et se modifie dans l'écran v2 `/app/academy/sessions/:id/classes/…` ; qui ne
 # fait que lire l'ouvre dans le Calendrier du projet (v1).
 #
 # `lecture` : la personne ne fait que LIRE la session ; ni « Modifier », ni
@@ -25,7 +25,7 @@ class AcademySessionApercuResource
 
   attribute :entete do |p|
     { session: AcademySessionResource.session(p), onglets: AcademySessionResource.onglets(p, p.lecture),
-      reglages: p.lecture ? nil : "/app/academy/sessions/#{p.list.id}/reglages" }
+      reglages: p.lecture ? nil : "/app/academy/sessions/#{p.list.id}/settings" }
   end
 
   attribute :emails_auto do |p|

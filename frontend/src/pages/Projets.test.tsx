@@ -100,10 +100,10 @@ describe("Projets", () => {
 
   it("mes projets par défaut : épinglés en tête, les autres dessous, l'archivé replié", async () => {
     const appels = stub();
-    renderPage("/projets");
+    renderPage("/projects");
     const epingles = await screen.findByRole("region", { name: "Épinglés" });
     expect(appels.some((a) => a.url.endsWith("/my/projects?vue=miens"))).toBe(true);
-    expect(within(epingles).getByRole("link", { name: "Verger des Sources" })).toHaveAttribute("href", "/projets/1");
+    expect(within(epingles).getByRole("link", { name: "Verger des Sources" })).toHaveAttribute("href", "/projects/1");
     expect(within(epingles).getByText("Academy")).toBeInTheDocument();
     const autres = screen.getByRole("region", { name: "Les autres" });
     expect(within(autres).getByRole("link", { name: "Forêt comestible d'Erpent" })).toBeInTheDocument();
@@ -115,14 +115,14 @@ describe("Projets", () => {
     expect(within(epingles).getByRole("list")).toHaveClass("sm:grid-cols-2", "lg:grid-cols-3");
     expect(within(autres).getByRole("list")).toHaveClass("lg:grid-cols-3");
     expect(screen.getByText("Projets archivés").closest("details")).not.toHaveAttribute("open");
-    expect(screen.getByRole("link", { name: /Gérer les projets archivés/ }).getAttribute("href")).toBe("/projets/archives?hub=1");
-    expect(screen.getByRole("link", { name: "Nouveau projet" })).toHaveAttribute("href", "/projets/nouveau");
+    expect(screen.getByRole("link", { name: /Gérer les projets archivés/ }).getAttribute("href")).toBe("/projects/archives?hub=1");
+    expect(screen.getByRole("link", { name: "Nouveau projet" })).toHaveAttribute("href", "/projects/new");
     expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
   });
 
   it("le point nouveau se dit aussi aux lecteurs d'écran, et les membres sont nommés", async () => {
     stub();
-    renderPage("/projets");
+    renderPage("/projects");
     await screen.findByRole("region", { name: "Les autres" });
     expect(screen.getByText("(du nouveau depuis ta dernière visite)")).toBeInTheDocument();
     expect(screen.getAllByRole("img", { name: "Membres : Julie, Tom, Zoé et 2 autres" }).length).toBeGreaterThan(0);
@@ -131,7 +131,7 @@ describe("Projets", () => {
 
   it("épingler part avec le hub du projet", async () => {
     const appels = stub();
-    renderPage("/projets");
+    renderPage("/projects");
     fireEvent.click(await screen.findByRole("button", { name: "Épingler Coordination Europe" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/3/star") && a.method === "PATCH" && a.hub === "2")).toBe(true));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Coordination Europe épinglé."));
@@ -147,7 +147,7 @@ describe("Projets", () => {
 
   it("tous les projets : la vue part dans la requête, lecture seule marquée, pas d'épingle hors de mes projets", async () => {
     const appels = stub();
-    renderPage("/projets?vue=tous");
+    renderPage("/projects?vue=tous");
     const carte = (await screen.findByRole("link", { name: "Pépinière-école" })).closest("li")!;
     expect(appels.some((a) => a.url.endsWith("/my/projects?vue=tous"))).toBe(true);
     expect(within(carte).getByText("Lecture seule")).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe("Projets", () => {
 
   it("le filtre de hub dit que la vue est filtrée", async () => {
     stub();
-    renderPage("/projets");
+    renderPage("/projects");
     await screen.findByRole("region", { name: "Les autres" });
     expect(screen.queryByRole("searchbox", { name: "Chercher un projet" })).not.toBeInTheDocument();
     expect(screen.getByText("Semisto Catalunya", { selector: "li span" })).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe("Projets", () => {
 
   it("aucun projet à moi : on propose de voir tous les projets", async () => {
     stub({ miens: { ...MIENS, hubs: [{ id: 1, name: "Semisto Wallonie" }], projets: [] } });
-    renderPage("/projets");
+    renderPage("/projects");
     expect(await screen.findByText("Tu ne fais encore partie d'aucun projet.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Voir tous les projets" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Hubs affichés" })).not.toBeInTheDocument();
@@ -180,26 +180,26 @@ describe("Projets", () => {
 
   it("l'état vide de l'accueil v1 : la phrase du design et le geste « Nouveau projet »", async () => {
     stub({ miens: { ...MIENS, hubs: [{ id: 1, name: "Semisto Wallonie" }], projets: [] } });
-    renderPage("/projets");
+    renderPage("/projects");
     const vide = await screen.findByTestId("home-empty");
     expect(within(vide).getByText(/Un projet, c'est là que vit le travail d'un chantier, d'une formation ou d'une saison/)).toBeInTheDocument();
-    expect(within(vide).getByRole("link", { name: /Nouveau projet/ })).toHaveAttribute("href", "/projets/nouveau");
+    expect(within(vide).getByRole("link", { name: /Nouveau projet/ })).toHaveAttribute("href", "/projects/new");
   });
 
   it("dit quand la liste ne charge pas", async () => {
     stub({ miens: null });
-    renderPage("/projets");
+    renderPage("/projects");
     expect(await screen.findByText("Impossible de charger les projets.", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
   });
   it("la rangée « Dossiers » : un lien par dossier vers sa page, avec le hub ; la pastille de hub filtre aussi les dossiers", async () => {
     stub({ dossiers: DOSSIERS });
-    renderPage("/projets");
+    renderPage("/projects");
     const rangee = await screen.findByRole("region", { name: "Dossiers" });
     const vergers = within(rangee).getByRole("link", { name: /Vergers/ });
-    expect(vergers).toHaveAttribute("href", "/projets/dossiers/11?hub=1");
+    expect(vergers).toHaveAttribute("href", "/projects/folders/11?hub=1");
     expect(vergers).toHaveTextContent("2 projets");
-    expect(within(rangee).getByRole("link", { name: /Europe/ })).toHaveAttribute("href", "/projets/dossiers/12?hub=2");
+    expect(within(rangee).getByRole("link", { name: /Europe/ })).toHaveAttribute("href", "/projects/folders/12?hub=2");
     expect(within(rangee).getByRole("link", { name: /Europe/ })).toHaveTextContent("1 projet · Semisto Catalunya");
 
     fireEvent.click(await screen.findByRole("button", { name: "Semisto Catalunya" }));
@@ -209,20 +209,20 @@ describe("Projets", () => {
 
   it("sans dossier, pas de rangée", async () => {
     stub();
-    renderPage("/projets");
+    renderPage("/projects");
     await screen.findByRole("heading", { name: "Épinglés" });
     expect(screen.queryByRole("region", { name: "Dossiers" })).toBeNull();
   });
 
   it("« Nouveau dossier » : absent pour un membre, et limité aux hubs que j'administre", async () => {
     stub();
-    renderPage("/projets");
+    renderPage("/projects");
     await screen.findByRole("region", { name: "Épinglés" });
     expect(screen.queryByRole("button", { name: "Nouveau dossier" })).toBeNull();
     cleanup();
 
     stub({ me: adminDe(MIENS.hubs[0]!) });
-    renderPage("/projets");
+    renderPage("/projects");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau dossier" }));
     const formulaire = screen.getByRole("form", { name: "Nouveau dossier" });
     expect(within(formulaire).queryByRole("combobox", { name: "Hub du dossier" })).toBeNull();
@@ -230,7 +230,7 @@ describe("Projets", () => {
 
   it("« Nouveau dossier » : le nom est obligatoire (erreur sur le champ), le hub se choisit dans une liste qui se cherche, le dossier créé prend le focus", async () => {
     const appels = stub({ dossiers: DOSSIERS, me: adminDe(...MIENS.hubs) });
-    renderPage("/projets");
+    renderPage("/projects");
     const ouvrir = await screen.findByRole("button", { name: "Nouveau dossier" });
     expect(ouvrir).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(ouvrir);
@@ -258,7 +258,7 @@ describe("Projets", () => {
 
   it("ranger dans un dossier : liste cherchable des dossiers du hub, PATCH /filing avec le hub du projet, annonce, focus rendu au bouton", async () => {
     const appels = stub({ dossiers: DOSSIERS });
-    renderPage("/projets");
+    renderPage("/projects");
     const declencheur = await screen.findByRole("button", { name: "Ranger Forêt comestible d'Erpent dans un dossier" });
     expect(declencheur).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(declencheur);
@@ -281,7 +281,7 @@ describe("Projets", () => {
     const miens = structuredClone(MIENS);
     miens.projets[1]!.folder_id = 11;
     const appels = stub({ dossiers: DOSSIERS, miens });
-    renderPage("/projets");
+    renderPage("/projects");
     fireEvent.click(await screen.findByRole("button", { name: "Ranger Forêt comestible d'Erpent dans un dossier" }));
     const panneau = screen.getByRole("group", { name: "Ranger Forêt comestible d'Erpent dans un dossier" });
     const champ = within(panneau).getByRole("combobox", { name: "Dossier" });
@@ -298,7 +298,7 @@ describe("Projets", () => {
 
   it("pas de « Ranger dans… » sur un projet archivé, en lecture seule, ou sans dossier dans son hub", async () => {
     stub({ dossiers: [DOSSIERS[1]!] });
-    renderPage("/projets?vue=tous");
+    renderPage("/projects?vue=tous");
     await screen.findByRole("link", { name: "Pépinière-école" });
     expect(screen.queryByRole("button", { name: /Ranger Pépinière-école/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Ranger Ancien chantier/ })).toBeNull();
@@ -311,7 +311,7 @@ describe("Projets", () => {
     const miens = structuredClone(MIENS);
     miens.projets[1]!.folder_id = 11;
     const appels = stub({ dossiers: DOSSIERS, miens });
-    renderPage("/projets");
+    renderPage("/projects");
     const carte = (await screen.findByRole("link", { name: "Forêt comestible d'Erpent" })).closest("li")!;
     const donnees = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
     expect(screen.queryByTestId("zone-sans-dossier")).toBeNull();
@@ -327,7 +327,7 @@ describe("Projets", () => {
 
   it("glisser un projet sur la carte d'un dossier", async () => {
     const appels = stub({ dossiers: DOSSIERS });
-    renderPage("/projets");
+    renderPage("/projects");
     const carte = (await screen.findByRole("link", { name: "Forêt comestible d'Erpent" })).closest("li")!;
     const donnees = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
     fireEvent.dragStart(carte, { dataTransfer: donnees });
@@ -342,7 +342,7 @@ describe("Projets", () => {
       { id: 12, hub_id: 2, name: "Europe", icon: null, color: "#5b5781", projets_total: 1 },
     ];
     stub({ dossiers });
-    renderPage("/projets");
+    renderPage("/projects");
     const rangee = await screen.findByTestId("home-folders");
     // Europe, Pépinière, Vergers, regardless of API order; no ← → controls.
     expect(within(rangee).getAllByRole("link").map((a) => a.getAttribute("data-dossier"))).toEqual(["12", "13", "11"]);
@@ -369,9 +369,9 @@ describe("Projets", () => {
 
   it("l'accueil : le bandeau du QG, les projets mis en avant et les modèles coiffent mes projets, sans doublon dans les listes", async () => {
     stub({ miens: structuredClone(AVEC_ACCUEIL) });
-    renderPage("/projets");
+    renderPage("/projects");
     const bandeau = await screen.findByTestId("home-hq-band");
-    expect(bandeau).toHaveAttribute("href", "/projets/20");
+    expect(bandeau).toHaveAttribute("href", "/projects/20");
     // Au-dessus du QG, l'encart qui dit que les projets s'archivent.
     const encart = screen.getByTestId("projets-archivage");
     expect(encart).toHaveTextContent("Les projets sont en cours d'archivage. Ils ne seront plus utilisés.");
@@ -379,7 +379,7 @@ describe("Projets", () => {
     expect(within(bandeau).getByText("Accessible à toutes et tous · Semisto Wallonie")).toBeInTheDocument();
     expect(within(bandeau).getByRole("img", { name: "Membres : Julie Dupont et 8 autres" })).toBeInTheDocument();
     const avant = screen.getByTestId("home-featured");
-    expect(within(avant).getByTestId("featured-project-21")).toHaveAttribute("href", "/projets/21");
+    expect(within(avant).getByTestId("featured-project-21")).toHaveAttribute("href", "/projects/21");
     expect(within(avant).getByText("Pôle")).toBeInTheDocument();
     // Personnes actives live on Accueil (`/`), not on this page.
     expect(screen.queryByTestId("home-active-people")).not.toBeInTheDocument();
@@ -388,13 +388,13 @@ describe("Projets", () => {
     expect(within(autres).queryByRole("link", { name: "QG Semisto" })).not.toBeInTheDocument();
     expect(within(autres).queryByRole("link", { name: "Academy" })).not.toBeInTheDocument();
     const modeles = screen.getByRole("region", { name: "Créer à partir d'un modèle" });
-    expect(within(modeles).getByRole("link", { name: /Utiliser « Modèle verger »/ })).toHaveAttribute("href", "/projets/nouveau?hub=1&modele=30");
-    expect(within(modeles).getByRole("link", { name: /Utiliser « Modèle catalan »/ })).toHaveAttribute("href", "/projets/nouveau?hub=2&modele=31");
+    expect(within(modeles).getByRole("link", { name: /Utiliser « Modèle verger »/ })).toHaveAttribute("href", "/projects/new?hub=1&modele=30");
+    expect(within(modeles).getByRole("link", { name: /Utiliser « Modèle catalan »/ })).toHaveAttribute("href", "/projects/new?hub=2&modele=31");
   });
 
   it("l'accueil : le filtre de hub retire aussi les bandeaux de ce hub", async () => {
     stub({ miens: structuredClone(AVEC_ACCUEIL) });
-    renderPage("/projets");
+    renderPage("/projects");
     await screen.findByTestId("home-hq-band");
     fireEvent.click(within(screen.getByRole("group", { name: "Hubs affichés" })).getByRole("button", { name: "Semisto Wallonie" }));
     expect(screen.queryByTestId("home-hq-band")).not.toBeInTheDocument();
@@ -407,7 +407,7 @@ describe("Projets", () => {
 
   it("l'accueil : sans QG, sans mis en avant ni modèle, rien de ces blocs ; les personnes actives non plus (elles sont sur `/`)", async () => {
     stub();
-    renderPage("/projets");
+    renderPage("/projects");
     await screen.findByRole("region", { name: "Les autres" });
     for (const id of ["home-hq-band", "home-featured", "home-active-people"]) expect(screen.queryByTestId(id)).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Créer à partir d'un modèle" })).not.toBeInTheDocument();
@@ -425,7 +425,7 @@ describe("Projets", () => {
       ],
     };
     stub({ tous });
-    renderPage("/projets?vue=tous");
+    renderPage("/projects?vue=tous");
     const groupe = await screen.findByRole("region", { name: /Vergers/ });
     const liens = within(groupe).getAllByRole("link").map((a) => a.textContent);
     expect(liens.indexOf("Zone humide")).toBeLessThan(liens.indexOf("Allée des noyers"));
@@ -451,7 +451,7 @@ describe("Projets", () => {
       ],
     };
     stub({ tous });
-    renderPage("/projets?vue=tous");
+    renderPage("/projects?vue=tous");
     await screen.findByRole("link", { name: "Pépinière-école" });
     const groupes = screen.getAllByTestId("annuaire-groupe");
     // Europe before Vergers (alpha fr), regardless of API order; empty folder omitted.

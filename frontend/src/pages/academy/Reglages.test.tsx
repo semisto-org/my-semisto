@@ -27,7 +27,7 @@ const PAGE: PageReglages = {
       du: "2027-01-09", au: "2027-01-10", lieu: null, animateurs: [], annulee: false, jour_j: null,
     },
     onglets: [onglet("inscrits", "Inscrit·es", "/app/academy/sessions/3")],
-    reglages: "/app/academy/sessions/3/reglages",
+    reglages: "/app/academy/sessions/3/settings",
   },
   champs: {
     nom: "Concevoir sa forêt comestible", du: "2027-01-09", au: "2027-01-10", training_type_id: 5, training_location_id: null,
@@ -46,8 +46,8 @@ const PAGE: PageReglages = {
   acces_proposables: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }, { id: 23, nom: "Zoé EXEMPLE" }],
   gabarit: true,
   checklist_progression: { faits: 0, total: 1 },
-  prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 1, packs: 0, modifier: "/app/academy/sessions/3/prix" },
-  seances_url: "/app/academy/sessions/3/apercu",
+  prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 1, packs: 0, modifier: "/app/academy/sessions/3/pricing" },
+  seances_url: "/app/academy/sessions/3/overview",
   suppression: { admin: true, inscrits: 0, possible: true, jours: 30 },
 };
 
@@ -76,7 +76,7 @@ function stub({ page = PAGE, reponse = [{}, 200] as [unknown, number], apres = u
   return { ecritures };
 }
 
-function renderPage(entree = "/academy/sessions/3/reglages") {
+function renderPage(entree = "/academy/sessions/3/settings") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -102,9 +102,9 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     expect(screen.getByRole("combobox", { name: "Type d'activité" })).toHaveValue("5");
     expect(screen.getByRole("combobox", { name: "Statut" })).toHaveValue("planned");
     expect(within(screen.getByRole("combobox", { name: "Statut" })).getByRole("option", { name: "Publiée" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Régler le prix, les tarifs et les packs" })).toHaveAttribute("href", "/academy/sessions/3/prix");
+    expect(screen.getByRole("link", { name: "Régler le prix, les tarifs et les packs" })).toHaveAttribute("href", "/academy/sessions/3/pricing");
     expect(screen.getByText((_, el) => el?.tagName === "DD" && el.textContent === "1\u202f450\u00a0€")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Gérer les séances" })).toHaveAttribute("href", "/academy/sessions/3/apercu");
+    expect(screen.getByRole("link", { name: "Gérer les séances" })).toHaveAttribute("href", "/academy/sessions/3/overview");
     expect(screen.getByRole("button", { name: "Retirer Fanny EXEMPLE" })).toBeInTheDocument();
   });
 
@@ -219,7 +219,7 @@ describe("Academy, l'onglet Réglages d'une session", () => {
 
   it("une session introuvable", async () => {
     stub();
-    renderPage("/academy/sessions/8/reglages");
+    renderPage("/academy/sessions/8/settings");
     expect(await screen.findByText("Cette session est introuvable, ou tu n'y as pas accès.")).toBeInTheDocument();
   });
 });

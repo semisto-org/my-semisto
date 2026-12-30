@@ -44,7 +44,7 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
     assert_equal "Participation", r["libelle_defaut"]
     assert_equal [], r["packs"]
     assert_equal [], r["tarifs_pack"]
-    assert_equal "/app/academy/sessions/#{@list.id}/reglages", r.dig("entete", "reglages")
+    assert_equal "/app/academy/sessions/#{@list.id}/settings", r.dig("entete", "reglages")
   end
 
   test "le prix de base se pose et se corrige par PATCH /projects/:id/training, puis se relit" do
@@ -130,9 +130,9 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
 
   test "les liens qui menaient à la section v1 mènent à l'écran v2" do
     get "/api/v1/my/academy/sessions/#{@list.id}/reglages"
-    assert_equal "/app/academy/sessions/#{@list.id}/prix", JSON.parse(response.body).dig("academy_session_reglages", "prix", "modifier")
+    assert_equal "/app/academy/sessions/#{@list.id}/pricing", JSON.parse(response.body).dig("academy_session_reglages", "prix", "modifier")
     get "/api/v1/my/academy/sessions/#{@list.id}"
-    assert_equal "/app/academy/sessions/#{@list.id}/prix", JSON.parse(response.body).dig("academy_session", "prix", "modifier")
+    assert_equal "/app/academy/sessions/#{@list.id}/pricing", JSON.parse(response.body).dig("academy_session", "prix", "modifier")
   end
 
   test "une session fermée, un autre hub, une liste qui n'est pas Academy, un outil éteint : 404 ; un tarif d'ailleurs aussi" do

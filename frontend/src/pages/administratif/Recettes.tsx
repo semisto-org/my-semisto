@@ -55,7 +55,7 @@ import { Empty } from "../../ui/Empty";
 // interne), Modifier, Dupliquer (ou Dupliquer la facture) et Nouvelle recette.
 
 const ECRAN: Ecran = {
-  base: "/administratif/recettes",
+  base: "/administration/revenues",
   memoire: "recettes",
   singulier: "recette",
   pluriel: "recettes",

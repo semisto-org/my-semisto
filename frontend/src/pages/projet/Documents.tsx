@@ -373,7 +373,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   const reessayer = () => void Promise.all(enEchec.map((q) => q.refetch())).finally(() => (titre.current ?? cadre.current)?.focus());
 
   const suffixe = params.toString() ? `?${params}` : "";
-  const racineDesLiens = base ?? `/projets/${projetId}/documents`;
+  const racineDesLiens = base ?? `/projects/${projetId}/documents`;
   const lienDocuments = `${racineDesLiens}${suffixe}`;
   const lienDossier = (d: { id: number }) => (d.id === defaut ? lienDocuments : `${racineDesLiens}/${d.id}${suffixe}`);
 
@@ -399,7 +399,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
     contenu = (
       <p className="m-0 text-encre-douce">
         Ce projet n'a pas d'outil Documents.{" "}
-        <Link to={`/projets/${projetId}`} className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
+        <Link to={`/projects/${projetId}`} className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
           Retour au projet
         </Link>
       </p>
@@ -508,7 +508,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
             onFini={(ranges, dossier) => {
               setRangerDossier(false);
               const item = ranges[0];
-              if (item) navigate(`/bibliotheque/dossiers/${item.id}`, { state: { annonce: `Dossier rangé dans la Bibliothèque : ${dossier.chemin}.` } });
+              if (item) navigate(`/library/folders/${item.id}`, { state: { annonce: `Dossier rangé dans la Bibliothèque : ${dossier.chemin}.` } });
             }}
           />
         )}

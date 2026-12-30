@@ -7,7 +7,7 @@ class Administratio::RevenuesController < Administratio::BaseController
   before_action :set_revenue, only: %i[show edit update destroy remove_document champ]
   before_action :set_referentials, only: %i[new create edit update]
 
-  # La liste est en React (`/app/administratif/recettes`, API `my/administratif/recettes`) :
+  # La liste est en React (`/app/administration/revenues`, API `my/administratif/recettes`) :
   # mêmes filtres, mêmes noms de paramètres (voir `ExpensesController#index`).
   def index
     redirige_vers_react(structure_id: current_hub.structures.find_by(id: params[:structure_id])&.id,

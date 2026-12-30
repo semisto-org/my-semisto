@@ -38,9 +38,9 @@ function Page({ titre, requete }: { titre: string; requete: ReturnType<typeof us
   const erreur = requete.error instanceof ApiError ? requete.error : null;
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <Ariane outils={d?.liens.outils ?? "/app/outils"}>
+      <Ariane outils={d?.liens.outils ?? "/app/tools"}>
         <li>
-          <Link to="/outils/sondages" className={lienAriane}>
+          <Link to="/tools/polls" className={lienAriane}>
             Sondages
           </Link>
         </li>
@@ -190,7 +190,7 @@ function FormulaireSondage({ d, sorte, h1 }: { d: Formulaire; sorte: Sorte; h1: 
         member_ids: invites,
       },
       {
-        onSuccess: (r) => void navigate(`/outils/sondages/${r.sondage.id}`, { state: { message: r.message } }),
+        onSuccess: (r) => void navigate(`/tools/polls/${r.sondage.id}`, { state: { message: r.message } }),
         onError: (err) => {
           const messages = err instanceof ApiError ? (err.details as { error?: { messages?: string[] } }).error?.messages : undefined;
           if (err instanceof ApiError && err.status === 403) return montrer(["Seuls l'auteur du sondage, les admins du hub et la coordination Academy peuvent le modifier."]);

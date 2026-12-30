@@ -37,7 +37,7 @@ const DECIDE: FinancesDecide = {
       },
       {
         key: "missing_documents", level: "follow", level_label: "À suivre", title: "1 dépense de l'année n'a pas de justificatif", body: "Une pièce sans justificatif…",
-        items: [], moves: [{ label: "Voir les pièces", url: "/app/finances/pieces?kind=expenses&structure_id=1" }],
+        items: [], moves: [{ label: "Voir les pièces", url: "/app/finances/records?kind=expenses&structure_id=1" }],
       },
     ],
   },
@@ -125,7 +125,7 @@ describe("Finances, Décider ensemble", () => {
     expect(within(retard).getByText("À faire")).toBeInTheDocument();
     expect(within(retard).getByText(/Facture 12 · Client Exemple/)).toBeInTheDocument();
     const pieces = screen.getByRole("article", { name: "1 dépense de l'année n'a pas de justificatif" });
-    expect(within(pieces).getByRole("link", { name: "Voir les pièces" })).toHaveAttribute("href", "/finances/pieces?kind=expenses&structure_id=1");
+    expect(within(pieces).getByRole("link", { name: "Voir les pièces" })).toHaveAttribute("href", "/finances/records?kind=expenses&structure_id=1");
     expect(screen.getByRole("link", { name: "Signaler une dépense prévue" })).toHaveAttribute("href", "/finances/planned-expenses/new?structure_id=1");
     expect(screen.getByRole("link", { name: "Poser la question à l'équipe" })).toHaveAttribute("href", "/messages/new");
   });

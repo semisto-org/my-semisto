@@ -337,7 +337,7 @@ describe("Gérer l'équipe et les heures", () => {
     stub((url) => (url === "/api/v1/my/missions/7/team" ? { body: { mission_team: { ...EQUIPE, mission: { ...EQUIPE.mission, project: { id: 3, name: "Grainothèque" } } } } } : undefined));
     renderPage("/member/missions/7/manage#heures");
     const lien = await screen.findByRole("link", { name: "Grainothèque" });
-    expect(lien).toHaveAttribute("href", "/projets/3");
+    expect(lien).toHaveAttribute("href", "/projects/3");
     await waitFor(() => expect(screen.getByRole("heading", { name: "Les heures" })).toHaveFocus());
   });
 

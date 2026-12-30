@@ -61,7 +61,7 @@ export function CadreAdministratif<T extends Donnees>({
       <div className="flex min-w-0 flex-col gap-6">
         <Breadcrumb
           items={[
-            { libelle: "Administratif", to: ecran === "overview" ? undefined : "/administratif" },
+            { libelle: "Administratif", to: ecran === "overview" ? undefined : "/administration" },
             { libelle: titre },
           ]}
         />

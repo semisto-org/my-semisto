@@ -69,7 +69,7 @@ class ApiMyTasksGestesTest < ActionDispatch::IntegrationTest
     assert_equal "Tailler les pommiers", todo.title
     assert todo.parent.recordable.loose?
     assert_equal [ @moi ], todo.recordable.assignees.to_a
-    assert_equal "/app/projets/#{@projet.id}/todos/#{todo.id}", retour["url"]
+    assert_equal "/app/projects/#{@projet.id}/todos/#{todo.id}", retour["url"]
     assert_equal I18n.t("my_tasks.quick.done_project", project: "Verger"), retour["message"]
   end
 

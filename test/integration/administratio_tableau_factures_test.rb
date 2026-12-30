@@ -28,7 +28,7 @@ class AdministratioTableauFacturesTest < ActionDispatch::IntegrationTest
   # `api_my_administratif_factures_test.rb` (« 55 factures sans pagination »). La liste v1 mène à l'écran React.
   test "la liste v1 mène à l'écran React, onglet et recherche emportés" do
     get administratio_sales_invoices_path(status: "draft", q: "taille")
-    assert_redirected_to "/app/administratif/factures?q=taille&status=draft"
+    assert_redirected_to "/app/administration/invoices?q=taille&status=draft"
   end
 
   test "un brouillon s'édite en ligne ; une facture émise est figée" do
@@ -64,6 +64,6 @@ class AdministratioTableauFacturesTest < ActionDispatch::IntegrationTest
 
     # Sans le cadre : la page complète est celle de l'écran React (tiroir `?piece=`) ; le PDF reste un lien v1.
     get administratio_sales_invoice_path(draft)
-    assert_redirected_to "/app/administratif/factures?piece=#{draft.id}"
+    assert_redirected_to "/app/administration/invoices?piece=#{draft.id}"
   end
 end

@@ -67,10 +67,10 @@ class ActivityDigestTest < ActionDispatch::IntegrationTest
 
   test "l'onglet Activité d'un projet, visité en page, redirige vers l'écran React" do
     get project_activity_path(@project)
-    assert_redirected_to "/app/projets/#{@project.id}/activite"
+    assert_redirected_to "/app/projects/#{@project.id}/activity"
 
     get project_activity_path(@project, period: 30)
-    assert_redirected_to "/app/projets/#{@project.id}/activite?period=30"
+    assert_redirected_to "/app/projects/#{@project.id}/activity?period=30"
   end
 
   test "dans le cadre paresseux de la page v1 du projet, l'essentiel se rend encore, et le fil complet à part" do

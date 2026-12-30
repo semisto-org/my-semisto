@@ -34,8 +34,8 @@ export type LienCloudDuProjet = FilDuRecording & {
 
 export type ComposeurLienCloud = ComposeurDocument & { services: Service[] };
 
-export const lienDuLienCloud = (projetId: number, linkId: number) => `/projets/${projetId}/documents/lien/${linkId}`;
-export const lienNouveauLienCloud = (projetId: number, dossierId: number) => `/projets/${projetId}/documents/liens/nouveau?dossier=${dossierId}`;
+export const lienDuLienCloud = (projetId: number, linkId: number) => `/projects/${projetId}/documents/link/${linkId}`;
+export const lienNouveauLienCloud = (projetId: number, dossierId: number) => `/projects/${projetId}/documents/links/new?dossier=${dossierId}`;
 export const projectCloudLinkKey = (projetId: number, linkId: number) => ["project-cloud-link", projetId, linkId] as const;
 
 export function useLienCloudDuProjet(projetId: number, linkId: number) {

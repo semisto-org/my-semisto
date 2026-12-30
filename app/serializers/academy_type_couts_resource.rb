@@ -1,5 +1,5 @@
 # v2 : le modèle de coûts d'un type d'activité (`GET /api/v1/my/academy/types/:id/couts`),
-# pour l'écran React `/app/academy/types/:id/couts`. C'est le calculateur de l'écran
+# pour l'écran React `/app/academy/types/:id/costs`. C'est le calculateur de l'écran
 # v1 `/academio/types/:id/edit` (`price_estimates/_calculator`) : les coûts habituels
 # d'une session du type, qui pré-remplissent le calcul du prix de chaque session.
 # Même forme que le bloc `calcul` du prix d'une session (`AcademySessionPrixResource`),

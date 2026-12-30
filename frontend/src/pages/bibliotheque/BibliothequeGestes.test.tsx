@@ -65,7 +65,7 @@ function stub() {
 function renderPage() {
   render(
     <QueryClientProvider client={makeQueryClient()}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/bibliotheque/dossiers/20"] })} />
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/library/folders/20"] })} />
     </QueryClientProvider>,
   );
 }

@@ -15,7 +15,7 @@ module AcademioHelper
     ideas: { icon: "lightbulb" },
     reporting: { icon: "bar-chart", subs: %i[finances filling channels] },
     documents: { icon: "folder" },
-    # Places stay under Annuaire (`venues`). The page itself remains at /app/academy/reglages/lieux.
+    # Places stay under Annuaire (`venues`). The page itself remains at /app/academy/settings/venues.
     settings: { icon: "settings", subs: %i[promo_codes gift_vouchers] }
   }.freeze
   ACADEMIO_ACCENT = "#b01a19".freeze # la grenade du pôle Academy
@@ -158,7 +158,7 @@ module AcademioHelper
   # v2 (2026-12) — l'Aperçu vit dans l'app React : on y mène.
   def training_path(activity)
     root = activity.training_root
-    root ? academy_session_v2_path(root, "apercu") : project_path(activity)
+    root ? academy_session_v2_path(root, "overview") : project_path(activity)
   end
 
   # v2 : l'adresse d'un écran React d'une session (`/app/academy/sessions/:id/…`,

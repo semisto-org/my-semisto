@@ -15,13 +15,13 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
   end
 
   # ── Liste + filtres ────────────────────────────────────────────────────────
-  # 2026-12-10 : la liste est l'écran React (`/app/administratif/membres`). Ses règles (adhésions du hub, sans
+  # 2026-12-10 : la liste est l'écran React (`/app/administration/members`). Ses règles (adhésions du hub, sans
   # pagination, filtres de type et de cotisation, compteurs, structure) sont prouvées par
   # `api_my_administratif_membres_test.rb` et `Membres.test.tsx` ; la redirection, ses paramètres et ses garde-fous
   # par `redirections_react_test.rb`.
   test "la liste des membres renvoie à l'écran React avec ses filtres" do
     get administratio_members_path(membership_type: "effectif", fee_status: "current")
-    assert_redirected_to "/app/administratif/membres?fee_status=current&membership_type=effectif"
+    assert_redirected_to "/app/administration/members?fee_status=current&membership_type=effectif"
   end
 
   # ── Changer le type ────────────────────────────────────────────────────────
@@ -63,7 +63,7 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
   end
 
   # ── Promotion de contacts ──────────────────────────────────────────────────
-  # 2026-12-11 : la page « Promouvoir des contacts » est l'écran React (`/app/administratif/membres/promouvoir`) ; la règle
+  # 2026-12-11 : la page « Promouvoir des contacts » est l'écran React (`/app/administration/members/promote`) ; la règle
   # « les contacts promouvables » (un e-mail, pas déjà membre, jamais d'un autre hub) est prouvée par
   # `api_my_administratif_membres_masse_test.rb`, la redirection par `redirections_react_test.rb`.
   test "promotion en masse : adhésions + cotisations offertes + emails de bienvenue" do
@@ -237,7 +237,7 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
     assert_equal 1, fee.payments.where(status: "pending").count, "le lien de paiement manquant est créé"
 
     follow_redirect! # la liste est l'écran React, le filtre l'accompagne ; la date du rappel est lue par l'API
-    assert_redirected_to "/app/administratif/membres?fee_status=pending"
+    assert_redirected_to "/app/administration/members?fee_status=pending"
     get "/api/v1/my/administratif/membres", params: { fee_status: "pending" }
     assert_equal Date.current.iso8601, response.parsed_body.dig("administratif_membres", "lignes").find { _1["id"] == enrollment.id }.dig("fee", "rappel_le")
     get administratio_member_path(enrollment), headers: { "Turbo-Frame" => "document_modal" }

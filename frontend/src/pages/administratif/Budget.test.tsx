@@ -18,7 +18,7 @@ const me = (grants: string[]) => ({
 
 const CADRE = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: { id: 1, nom: "Semisto ASBL" }, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" }, groupes: [], reglages: [] },
+  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
 };
 
 const rangee = (r: Partial<RangeeBudget>): RangeeBudget => ({
@@ -54,7 +54,7 @@ const BUDGET: Budget = {
   confirmations: { preremplir: "Toutes les lignes du budget seront remplacées par le réalisé 2025. Continuer ?", retirer: "Le budget redeviendra un brouillon modifiable. Continuer ?" },
   preremplir: "Remplacer les lignes par le réalisé 2025",
   approbation: { aide: "L'assemblée générale vote le budget de l'année.", assemblee: null, assemblees: [{ cle: "5", libelle: "AG ordinaire" }],
-    nouvelle_assemblee: "/app/administratif/assemblees?piece=nouvelle", admins_seulement: null },
+    nouvelle_assemblee: "/app/administration/assemblies?piece=nouvelle", admins_seulement: null },
   poles: [{ cle: "3", libelle: "Academy" }],
   categories: { revenue: ["Formations"], expense: ["Réparations"] },
 };
@@ -86,7 +86,7 @@ function stub({ grants = ["administratio"], vue = VUE, geste }: { grants?: strin
   return appels;
 }
 
-function renderPage(entree = "/administratif/budget?structure_id=1") {
+function renderPage(entree = "/administration/budget?structure_id=1") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>

@@ -122,7 +122,7 @@ module Api
       def trash_page
         chapitre = @page.parent
         @page.trash!
-        render json: { notice: I18n.t("playbook.flash.page_supprimee"), lien: "/app/playbook/chapitres/#{chapitre.id}" }
+        render json: { notice: I18n.t("playbook.flash.page_supprimee"), lien: "/app/playbook/chapters/#{chapitre.id}" }
       end
 
       # La corbeille (admins du hub)

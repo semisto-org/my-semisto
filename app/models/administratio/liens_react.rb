@@ -1,31 +1,31 @@
-# Les adresses des écrans React d'Administratif (`/app/administratif/…`), pour les
+# Les adresses des écrans React d'Administratif (`/app/administration/…`), pour les
 # liens que l'API donne à l'écran : une pièce, un fournisseur, un mouvement, une
 # déclaration de TVA. Un seul endroit, pour qu'aucun lien de l'écran ne mène à une
 # page v1 (`/administratio/…`). Les fichiers (PDF, XML, blobs) restent des routes Rails.
 module Administratio::LiensReact
-  BASE = "/app/administratif".freeze
+  BASE = "/app/administration".freeze
 
   def self.vers(ecran, **params)
     q = params.compact.to_query
     "#{BASE}/#{ecran}#{q.empty? ? "" : "?#{q}"}"
   end
 
-  def self.depense(id, **p) = vers("depenses", piece: id, **p)
+  def self.depense(id, **p) = vers("expenses", piece: id, **p)
   def self.depense_a_modifier(id) = depense(id, mode: "modifier")
-  def self.depense_neuve(**p) = vers("depenses", piece: "nouvelle", **p)
-  def self.recette(id, **p) = vers("recettes", piece: id, **p)
+  def self.depense_neuve(**p) = vers("expenses", piece: "nouvelle", **p)
+  def self.recette(id, **p) = vers("revenues", piece: id, **p)
   def self.recette_a_modifier(id) = recette(id, mode: "modifier")
-  def self.recette_neuve(**p) = vers("recettes", piece: "nouvelle", **p)
-  def self.mouvement(id) = vers("mouvements", piece: id)
-  def self.rapprochement(**p) = vers("rapprochement", **p)
-  def self.tva(quarter:, structure_id: nil) = vers("tva", quarter: quarter, structure_id: structure_id)
-  def self.assemblee_neuve(structure_id: nil) = vers("assemblees", piece: "nouvelle", structure_id: structure_id)
-  def self.exercice(id, structure_id: nil) = vers("exercices", fiche: id, structure_id: structure_id)
-  def self.membre(id, structure_id: nil) = vers("membres", piece: id, structure_id: structure_id)
+  def self.recette_neuve(**p) = vers("revenues", piece: "nouvelle", **p)
+  def self.mouvement(id) = vers("transactions", piece: id)
+  def self.rapprochement(**p) = vers("reconciliation", **p)
+  def self.tva(quarter:, structure_id: nil) = vers("vat", quarter: quarter, structure_id: structure_id)
+  def self.assemblee_neuve(structure_id: nil) = vers("assemblies", piece: "nouvelle", structure_id: structure_id)
+  def self.exercice(id, structure_id: nil) = vers("fiscal-years", fiche: id, structure_id: structure_id)
+  def self.membre(id, structure_id: nil) = vers("members", piece: id, structure_id: structure_id)
 
   # La contrepartie d'une pièce (fournisseur, client) : le contact du hub, ou le nom tapé.
   def self.fournisseur(contact_id: nil, nom: nil)
-    contact_id ? vers("fournisseurs", contact: contact_id) : vers("fournisseurs", nom: nom.to_s.squish.presence)
+    contact_id ? vers("suppliers", contact: contact_id) : vers("suppliers", nom: nom.to_s.squish.presence)
   end
 
   # Le fichier XML du listing annuel des clients (un fichier, rendu par l'API).
@@ -37,7 +37,7 @@ module Administratio::LiensReact
   # La fiche d'une inscription Academy, dans la liste de participants de sa session.
   def self.inscription(participant)
     rec = participant.recording
-    rec && "/app/projets/#{rec.bucket_id}/participants/#{rec.parent_id}/inscriptions/#{rec.id}"
+    rec && "/app/projects/#{rec.bucket_id}/participants/#{rec.parent_id}/registrations/#{rec.id}"
   end
 
   # La pièce rapprochée d'un mouvement, ou la déclaration de TVA qu'il solde.

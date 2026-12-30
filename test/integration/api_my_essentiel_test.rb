@@ -98,7 +98,7 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
     msg = corps["messages"].sole
     assert_equal "Cercle IT", msg.dig("projet", "name")
     assert_equal @moi.display_name, msg.dig("auteur", "name")
-    assert_equal({ "app" => "/projets/#{@projet.id}/messages/#{msg["recording_id"]}" }, msg["lien"])
+    assert_equal({ "app" => "/projects/#{@projet.id}/messages/#{msg["recording_id"]}" }, msg["lien"])
 
     evt = corps["evenements"].sole
     assert_equal "Réunion d'équipe", evt["titre"]

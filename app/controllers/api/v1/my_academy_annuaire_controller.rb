@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'onglet « Annuaire » de l'Academy en React (`/app/academy/annuaire/…`),
+    # v2 : l'onglet « Annuaire » de l'Academy en React (`/app/academy/directory/…`),
     # dans le hub courant : Participant·es, Formateur·rices, Lieux et Réseau Academy.
     #
     # Chaque liste lit EXACTEMENT ce que lit son écran v1, par le même concern

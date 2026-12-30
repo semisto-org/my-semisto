@@ -1,7 +1,7 @@
 module Api
   module V1
-    # v2 (C5) : les Réglages du hub en React (`/app/hub/reglages/personnes` et
-    # `/app/hub/reglages/groupes`), les jumeaux des écrans v1
+    # v2 (C5) : les Réglages du hub en React (`/app/hub/settings/people` et
+    # `/app/hub/settings/groups`), les jumeaux des écrans v1
     # `HubSettings::PeopleController` et `HubSettings::GroupsController`.
     #
     # Même garde que la v1 et que `/hub_settings` : le scope `projecto` et les

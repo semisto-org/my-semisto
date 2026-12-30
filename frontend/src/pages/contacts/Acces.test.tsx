@@ -42,7 +42,7 @@ const FICHE = {
     liees: { titre: "Organisations liées", contacts: [] },
     notes_html: null,
   },
-  liens: { modifier: "/app/contacts/5/modifier", fusion: "/contacto/merges/new?contact_id=5" },
+  liens: { modifier: "/app/contacts/5/edit", fusion: "/contacto/merges/new?contact_id=5" },
   onglet_acces: true,
   academy: null,
   bookmarked: false,
@@ -74,8 +74,8 @@ const ACTIVE: ContactAcces = {
   },
   lentilles: LENTILLES,
   projets: [
-    { id: 70, nom: "Verger Exemple", url: "/app/projets/70", archive: false, role: "admin", dernier_humain: false, groupes: [] },
-    { id: 71, nom: "Mare Exemple", url: "/app/projets/71", archive: false, role: "member", dernier_humain: true, groupes: [] },
+    { id: 70, nom: "Verger Exemple", url: "/app/projects/70", archive: false, role: "admin", dernier_humain: false, groupes: [] },
+    { id: 71, nom: "Mare Exemple", url: "/app/projects/71", archive: false, role: "member", dernier_humain: true, groupes: [] },
   ],
   projets_ajoutables: [{ id: 72, nom: "Haie Exemple" }],
   activer: { possible: true, nouveau_compte: false },
@@ -158,7 +158,7 @@ describe("Contacts, l'onglet Accès", () => {
     expect(within(hub).getByRole("checkbox", { name: /Academy/ })).toBeChecked();
     expect(within(hub).getByRole("checkbox", { name: /Contacts/ })).not.toBeChecked();
     expect(screen.getByTestId("acces-my-semisto")).toHaveTextContent("Membre de l'ASBL.");
-    expect(screen.getByRole("link", { name: "Verger Exemple" })).toHaveAttribute("href", "/projets/70");
+    expect(screen.getByRole("link", { name: "Verger Exemple" })).toHaveAttribute("href", "/projects/70");
     const voit = screen.getByTestId("acces-voit");
     expect(within(voit).getByRole("heading", { name: "Ce que Alice voit" })).toBeInTheDocument();
     expect(voit).toHaveTextContent("2 projets comme membre");

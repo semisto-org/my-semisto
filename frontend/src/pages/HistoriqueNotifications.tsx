@@ -72,7 +72,7 @@ export function HistoriqueNotifications() {
           <Link to="/notifications" className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
             Retour à « Pour toi »
           </Link>
-          <Link to="/messagerie" className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
+          <Link to="/messaging" className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
             Tes conversations (Messagerie)
           </Link>
           <Link to="/account/notifications" className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>

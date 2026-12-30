@@ -1,4 +1,4 @@
-# v2 : l'ACCUEIL d'Administratif en React (`/app/administratif`), tel que
+# v2 : l'ACCUEIL d'Administratif en React (`/app/administration`), tel que
 # l'écran v1 `Administratio::OverviewController#show` le compose : les
 # indicateurs de la période (recettes, dépenses, résultat, caisse) avec leur
 # écart à l'an passé et leur courbe mensuelle, l'argent en suspens
@@ -14,7 +14,7 @@
 class Administratio::AccueilVue
   EXPENSE_DATE = Administratio::OverviewController::EXPENSE_DATE
   REVENUE_DATE = Administratio::OverviewController::REVENUE_DATE
-  ACCUEIL_V2 = "/app/administratif".freeze
+  ACCUEIL_V2 = "/app/administration".freeze
   TONS = { urgent: "urgent", a_faire: "a_faire", association: "association" }.freeze
 
   attr_reader :hub, :user, :structure, :annee, :admin
@@ -330,29 +330,29 @@ class Administratio::AccueilVue
   # retient en session : on y arrive sur le même exercice qu'ici).
   # Les écrans déjà refaits en React prennent la place de leur écran v1, avec
   # les mêmes paramètres.
-  V2 = { administratio_expenses_path: "/app/administratif/depenses", administratio_revenues_path: "/app/administratif/recettes",
-         administratio_fournisseurs_path: "/app/administratif/fournisseurs", administratio_mileage_claims_path: "/app/administratif/frais-km",
-         administratio_tva_path: "/app/administratif/tva", administratio_caisse_path: "/app/administratif/caisse",
-         administratio_transactions_path: "/app/administratif/mouvements",
-         administratio_reconciliation_path: "/app/administratif/rapprochement",
-         administratio_peppol_invoices_path: "/app/administratif/peppol",
-         administratio_sales_invoices_path: "/app/administratif/factures",
-         administratio_invoice_emails_path: "/app/administratif/modeles-factures",
-         administratio_products_path: "/app/administratif/produits", administratio_sales_path: "/app/administratif/ventes",
-         administratio_fiscal_years_path: "/app/administratif/exercices",
-         administratio_members_path: "/app/administratif/membres",
-         administratio_deadlines_path: "/app/administratif/echeancier",
-         administratio_volunteers_path: "/app/administratif/volontaires",
-         administratio_subsidies_path: "/app/administratif/subsides",
-         administratio_budget_path: "/app/administratif/budget",
-         listing_administratio_tva_path: "/app/administratif/tva/listing",
-         administratio_general_assemblies_path: "/app/administratif/assemblees",
-         administratio_governance_path: "/app/administratif/gouvernance",
-         administratio_structures_path: "/app/administratif/structures",
-         administratio_finance_categories_path: "/app/administratif/categories",
-         administratio_coda_imports_path: "/app/administratif/coda",
+  V2 = { administratio_expenses_path: "/app/administration/expenses", administratio_revenues_path: "/app/administration/revenues",
+         administratio_fournisseurs_path: "/app/administration/suppliers", administratio_mileage_claims_path: "/app/administration/mileage",
+         administratio_tva_path: "/app/administration/vat", administratio_caisse_path: "/app/administration/cash",
+         administratio_transactions_path: "/app/administration/transactions",
+         administratio_reconciliation_path: "/app/administration/reconciliation",
+         administratio_peppol_invoices_path: "/app/administration/peppol",
+         administratio_sales_invoices_path: "/app/administration/invoices",
+         administratio_invoice_emails_path: "/app/administration/invoice-templates",
+         administratio_products_path: "/app/administration/products", administratio_sales_path: "/app/administration/sales",
+         administratio_fiscal_years_path: "/app/administration/fiscal-years",
+         administratio_members_path: "/app/administration/members",
+         administratio_deadlines_path: "/app/administration/deadlines",
+         administratio_volunteers_path: "/app/administration/volunteers",
+         administratio_subsidies_path: "/app/administration/subsidies",
+         administratio_budget_path: "/app/administration/budget",
+         listing_administratio_tva_path: "/app/administration/vat/listing",
+         administratio_general_assemblies_path: "/app/administration/assemblies",
+         administratio_governance_path: "/app/administration/governance",
+         administratio_structures_path: "/app/administration/structures",
+         administratio_finance_categories_path: "/app/administration/categories",
+         administratio_coda_imports_path: "/app/administration/coda",
          # Le journal des pièces n'a pas d'écran v1 : il naît en v2 (A24).
-         journal_v2: "/app/administratif/journal" }.freeze
+         journal_v2: "/app/administration/journal" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }

@@ -101,7 +101,7 @@ function Known({ person, email, onCreate, onLeave }: { person: MailCorrespondent
       )}
       {projects && projects.length > 0 && (
         <Block title="Ses projets">
-          {projects.map((p) => <li key={p.id}><Link to={`/projets/${p.id}`} className={`${ROW} text-courant font-bold`}>{p.name}</Link></li>)}
+          {projects.map((p) => <li key={p.id}><Link to={`/projects/${p.id}`} className={`${ROW} text-courant font-bold`}>{p.name}</Link></li>)}
         </Block>
       )}
       {exchanges.total > 0 ? (

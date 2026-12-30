@@ -59,7 +59,7 @@ export function Seance() {
 
   return (
     <div className="flex max-w-page flex-col gap-6 pb-10">
-      <FilSession id={id} nom={page.data?.entete.session.nom} page={titrePage} parent={{ libelle: "Aperçu", vers: `/academy/sessions/${id}/apercu` }} />
+      <FilSession id={id} nom={page.data?.entete.session.nom} page={titrePage} parent={{ libelle: "Aperçu", vers: `/academy/sessions/${id}/overview` }} />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement de la séance…
@@ -75,7 +75,7 @@ export function Seance() {
         ) : (
           <p className="m-0 text-encre-douce">
             Cette séance est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={`/academy/sessions/${id}/apercu`} className={lien}>
+            <Link to={`/academy/sessions/${id}/overview`} className={lien}>
               Revenir à l'aperçu
             </Link>
           </p>

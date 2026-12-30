@@ -30,7 +30,7 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
 
   test "GET /pings ne rend plus l'écran mais redirige vers la Messagerie" do
     get "/pings"
-    assert_redirected_to "/app/messagerie"
+    assert_redirected_to "/app/messaging"
   end
 
   test "le point d'accès depuis un projet vit sur l'écran React « Personnes »" do
@@ -41,7 +41,7 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
     # L'écran v1 redirige vers React, où chaque autre membre a « Écrire à… »
     # (POST /api/v1/my/messaging/pings, couvert par api_my_messaging_*).
     get project_people_path(projet)
-    assert_redirected_to "/app/projets/#{projet.id}/personnes"
+    assert_redirected_to "/app/projects/#{projet.id}/people"
   end
 
   # ── L'API n'est pas emportée par le retrait de l'écran ─────────────────────

@@ -23,8 +23,8 @@ const me = {
 const CADRE = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
   barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" },
-    groupes: [{ cle: "association", libelle: "Association", entrees: [{ cle: "members", libelle: "Membres", url: "/app/administratif/membres", badge: null }] }],
+    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
+    groupes: [{ cle: "association", libelle: "Association", entrees: [{ cle: "members", libelle: "Membres", url: "/app/administration/members", badge: null }] }],
     reglages: [],
   },
 };
@@ -46,7 +46,7 @@ const liste = (extra: Partial<ListeMembres> = {}): ListeMembres => ({
   ],
   prochaine_ag: "2027-03-20",
   envois: { campagne: { jusqu_au: "2026-12-31", nombre: 4 }, valeur: 3, invitation: 2, invitation_en_attente: 1 },
-  liens: { nouveau: "/app/administratif/membres?piece=nouveau", promouvoir: "/app/administratif/membres/promouvoir", bareme: "/app/administratif/membres/bareme" },
+  liens: { nouveau: "/app/administration/members?piece=nouveau", promouvoir: "/app/administration/members/promote", bareme: "/app/administration/members/fee-scale" },
   ...extra,
 });
 
@@ -135,7 +135,7 @@ describe("Administratif, Membres : gestes de masse", () => {
       membres: () => liste({ demandes: liste().demandes.slice(decidees) }),
       ecrire: () => (decidees++, { corps: { effectif_request: {} } }),
     });
-    renderPage("/administratif/membres");
+    renderPage("/administration/members");
     const section = await screen.findByTestId("demandes-effectif");
     expect(within(section).getByRole("heading", { name: "2 demandes pour devenir membre effectif" })).toBeInTheDocument();
     expect(within(section).getByText("« Je veux porter le projet de forêt comestible. »")).toBeInTheDocument();
@@ -152,7 +152,7 @@ describe("Administratif, Membres : gestes de masse", () => {
 
   it("accepter sans date : alerte qui prend le focus, champ marqué, rien d'envoyé", async () => {
     const appels = stub();
-    renderPage("/administratif/membres");
+    renderPage("/administration/members");
     const section = await screen.findByTestId("demandes-effectif");
     const [anna] = within(section).getAllByTestId("demande");
     const date = within(anna!).getByLabelText("Effectif à partir du");
@@ -172,7 +172,7 @@ describe("Administratif, Membres : gestes de masse", () => {
       membres: () => liste({ demandes: liste().demandes.slice(0, 1).slice(decidees) }),
       ecrire: () => (decidees++, { corps: {} }),
     });
-    renderPage("/administratif/membres");
+    renderPage("/administration/members");
     const section = await screen.findByTestId("demandes-effectif");
     fireEvent.click(within(section).getByRole("button", { name: "Décliner" }));
     const groupe = within(section).getByRole("group", { name: "Décliner la demande de Anna Exemple" });
@@ -192,7 +192,7 @@ describe("Administratif, Membres : gestes de masse", () => {
 
   it("un membre non admin voit les demandes sans pouvoir les décider, ni les envois", async () => {
     stub({ membres: () => liste({ admin: false, envois: null }) });
-    renderPage("/administratif/membres");
+    renderPage("/administration/members");
     const section = await screen.findByTestId("demandes-effectif");
     expect(within(section).queryByRole("button")).not.toBeInTheDocument();
     expect(within(section).getByText("Seul·e un·e admin du hub décide ces demandes.")).toBeInTheDocument();
@@ -202,7 +202,7 @@ describe("Administratif, Membres : gestes de masse", () => {
 
   it("un envoi groupé se confirme, dit combien sont partis et rend le focus à son bouton", async () => {
     const appels = stub({ ecrire: () => ({ corps: { sent: 3 } }) });
-    renderPage("/administratif/membres");
+    renderPage("/administration/members");
     const section = await screen.findByTestId("envois-groupes");
     const ouvrir = within(section).getByRole("button", { name: "Envois groupés" });
     expect(ouvrir).toHaveAttribute("aria-expanded", "false");
@@ -225,7 +225,7 @@ describe("Administratif, Membres : gestes de masse", () => {
 
   it("un envoi refusé le dit dans une alerte qui prend le focus", async () => {
     stub({ ecrire: () => ({ status: 403, corps: { error: { code: "forbidden" } } }) });
-    renderPage("/administratif/membres");
+    renderPage("/administration/members");
     const section = await screen.findByTestId("envois-groupes");
     fireEvent.click(within(section).getByRole("button", { name: "Envois groupés" }));
     fireEvent.click(within(section).getByRole("button", { name: "Envoyer la demande de cotisation 2026 (4)" }));
@@ -242,9 +242,9 @@ describe("Administratif, Membres : gestes de masse", () => {
       promo: () => promotion({ contacts: promotion().contacts!.filter((c) => !promus.includes(c.id)) }),
       ecrire: (_u) => ({ corps: { promoted: 2 } }),
     });
-    renderPage("/administratif/membres/promouvoir");
+    renderPage("/administration/members/promote");
     expect(await screen.findByRole("heading", { level: 1, name: "Promouvoir des contacts" })).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "Retour aux membres" })).toHaveAttribute("href", "/administratif/membres");
+    expect(await screen.findByRole("link", { name: "Retour aux membres" })).toHaveAttribute("href", "/administration/members");
     expect(screen.getByText(/valable jusqu'au 31\/12\/2026/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Promouvoir en membres adhérents" }));
@@ -272,7 +272,7 @@ describe("Administratif, Membres : gestes de masse", () => {
 
   it("promouvoir sans être admin : la page le dit, sans liste", async () => {
     stub({ promo: () => promotion({ admin: false, contacts: null }) });
-    renderPage("/administratif/membres/promouvoir");
+    renderPage("/administration/members/promote");
     expect(await screen.findByRole("heading", { name: "Réservé aux admins du hub" })).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
@@ -286,7 +286,7 @@ describe("Administratif, Membres : gestes de masse", () => {
           ? { status: 422, corps: { error: { code: "invalid_amount", field: "amount", messages: ["Montant illisible : écris-le en euros, par exemple 20 ou 20,50."] } } }
           : { status: 201, corps: { rate: { id: 33 } } },
     });
-    renderPage("/administratif/membres/bareme");
+    renderPage("/administration/members/fee-scale");
     const periodes = await screen.findAllByTestId("periode");
     expect(periodes[0]).toHaveTextContent("à partir du 01/01/2027, sans échéance");
     expect(periodes[1]).toHaveTextContent("du 01/01/2026 au 31/12/2026");
@@ -322,7 +322,7 @@ describe("Administratif, Membres : gestes de masse", () => {
   it("le barème : supprimer une période à venir se confirme, puis le focus va à la ligne voisine", async () => {
     let supprimee = false;
     const appels = stub({ bar: () => bareme(supprimee ? { lignes: bareme().lignes.slice(1) } : {}), ecrire: () => ((supprimee = true), { corps: {} }) });
-    renderPage("/administratif/membres/bareme");
+    renderPage("/administration/members/fee-scale");
     await screen.findAllByTestId("periode");
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la période Adhérent du 01/01/2027" }));
     const groupe = screen.getByRole("group", { name: "Supprimer la période Adhérent du 01/01/2027" });
@@ -340,7 +340,7 @@ describe("Administratif, Membres : gestes de masse", () => {
   // « Nouvelle période » de la v1 (`membership_fee_rates#new`) redirige ici avec `?nouvelle=1`.
   it("?nouvelle=1 ouvre le formulaire d'une période pour un admin, puis quitte l'adresse", async () => {
     stub();
-    const router = renderPage("/administratif/membres/bareme?nouvelle=1");
+    const router = renderPage("/administration/members/fee-scale?nouvelle=1");
     const form = await screen.findByRole("form", { name: "Nouvelle période tarifaire" });
     expect(within(form).getByLabelText("Type d'adhésion")).toHaveFocus();
     await waitFor(() => expect(router.state.location.search).toBe(""));
@@ -348,14 +348,14 @@ describe("Administratif, Membres : gestes de masse", () => {
 
   it("?nouvelle=1 sans être admin : la liste reste en lecture seule, sans formulaire", async () => {
     stub({ bar: () => bareme({ admin: false }) });
-    renderPage("/administratif/membres/bareme?nouvelle=1");
+    renderPage("/administration/members/fee-scale?nouvelle=1");
     await screen.findAllByTestId("periode");
     expect(screen.queryByRole("form", { name: "Nouvelle période tarifaire" })).not.toBeInTheDocument();
   });
 
   it("le barème sans être admin : lecture seule", async () => {
     stub({ bar: () => bareme({ admin: false }) });
-    renderPage("/administratif/membres/bareme");
+    renderPage("/administration/members/fee-scale");
     await screen.findAllByTestId("periode");
     expect(screen.queryByRole("button", { name: "Nouvelle période tarifaire" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Supprimer/ })).not.toBeInTheDocument();

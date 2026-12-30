@@ -219,7 +219,7 @@ export const MEMBER_ARTICLES: HelpArticle[] = [
   {
     id: "experience-attendance",
     title: "Les présences de ta session",
-    matches: [member("experience\\/\\d+\\/presences")],
+    matches: [member("experience\\/\\d+\\/attendance")],
     intro: "Coche les personnes présentes, le jour même. Ça sert au décompte de la session.",
     sections: [section("Quand ?", "La liste s'ouvre le jour de la session.")],
     tour: [step(['[data-testid="experience-presences"]'], "Qui est là", "Coche, puis enregistre.")],

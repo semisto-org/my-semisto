@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : les Sondages des Outils d'équipe (`/api/v1/my/sondages`), pour l'écran
-# React `/app/outils/sondages`. La règle de l'écran v1 (`PollsController`) :
+# React `/app/tools/polls`. La règle de l'écran v1 (`PollsController`) :
 # tout membre du hub lit ; clôturer, rouvrir et supprimer restent à l'auteur,
 # aux admins du hub et à la coordination Academy ; rien d'un autre hub.
 class ApiMySondagesTest < ActionDispatch::IntegrationTest
@@ -49,11 +49,11 @@ class ApiMySondagesTest < ActionDispatch::IntegrationTest
 
     l = lire("sondages")["sondages"]
     assert_equal "2 sondages", l["compte"]
-    assert_equal({ "nouveau" => "/app/outils/sondages/nouveau", "outils" => "/app/outils" }, l["actions"])
+    assert_equal({ "nouveau" => "/app/tools/polls/new", "outils" => "/app/tools" }, l["actions"])
     assert_equal I18n.t("polls.subtitle"), l["sous_titre"]
     assert_equal [ neuf.id, vieux.id ], l["sondages"].map { |s| s["id"] }
     s = l["sondages"].first
-    assert_equal [ "dates", "Trouver une date", true, "Ouvert", "2 dates", 1, "1 réponse", "/app/outils/sondages/#{neuf.id}" ],
+    assert_equal [ "dates", "Trouver une date", true, "Ouvert", "2 dates", 1, "1 réponse", "/app/tools/polls/#{neuf.id}" ],
                  s.values_at("sorte", "sorte_libelle", "ouvert", "etat_libelle", "lignes_libelle", "reponses", "reponses_libelle", "url")
     assert_match(/\Ajusqu'au /, s["jusqu_au"])
     q = l["sondages"].last
@@ -71,7 +71,7 @@ class ApiMySondagesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Journée de greffe", "Au verger", 2, "2 réponses", false ], f.values_at("titre", "description", "reponses", "reponses_libelle", "gerable")
     assert_equal "http://www.example.com/poll/#{poll.token}", f["lien_public"]
     assert_equal true, f["j_ai_repondu"], "Two a répondu : le bouton devient « Modifier ma réponse »"
-    assert_equal "/app/outils/sondages/#{poll.id}/modifier", f["liens"]["modifier"]
+    assert_equal "/app/tools/polls/#{poll.id}/edit", f["liens"]["modifier"]
     c1, c2 = f["dates"]["colonnes"]
     assert_equal [ samedi.id, "14 nov.", "09:00–12:00", true, 2, 0 ], c1.values_at("id", "date", "heures", "en_tete", "oui", "peut_etre")
     assert_equal [ nil, false, 0, 1 ], c2.values_at("heures", "en_tete", "oui", "peut_etre")

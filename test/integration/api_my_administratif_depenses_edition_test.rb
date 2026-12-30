@@ -145,7 +145,7 @@ class ApiMyAdministratifDepensesEditionTest < ActionDispatch::IntegrationTest
     assert_equal Date.current.iso8601, f.dig("valeurs", "invoice_date")
     assert_includes f.dig("options", "statuts").map { |o| o["cle"] }, "paid"
 
-    # Les contacts et les projets se cherchent (`/my/administratif/contacts`, `/projets`) : le formulaire ne les liste plus.
+    # Les contacts et les projets se cherchent (`/my/administratif/contacts`, `/projects`) : le formulaire ne les liste plus.
     assert_nil f.dig("options", "contacts")
     assert_nil f.dig("options", "projets")
 

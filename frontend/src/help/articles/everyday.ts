@@ -36,7 +36,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
   {
     id: "my-tasks",
     title: "Mes tâches",
-    matches: [/^\/taches$/],
+    matches: [/^\/my\/tasks$/],
     intro: "Toutes les tâches qui te sont assignées, tous projets confondus, avec tes rappels personnels.",
     sections: [
       {
@@ -275,7 +275,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
   {
     id: "collective-message-write",
     title: "Écrire un message",
-    matches: [/^\/messages\/new$/, /^\/messages\/\d+\/edit$/, /^\/projets\/\d+\/messages\/nouveau$/, /^\/projets\/\d+\/messages\/\d+\/modifier$/],
+    matches: [/^\/messages\/new$/, /^\/messages\/\d+\/edit$/, /^\/projects\/\d+\/messages\/new$/, /^\/projects\/\d+\/messages\/\d+\/edit$/],
     intro: "Un message a un titre, une catégorie facultative et un texte mis en forme. Tu choisis qui le reçoit.",
     sections: [
       {
@@ -300,7 +300,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
   {
     id: "collective-message",
     title: "Un message",
-    matches: [/^\/messages\/\d+$/, /^\/projets\/\d+\/messages\/\d+$/],
+    matches: [/^\/messages\/\d+$/, /^\/projects\/\d+\/messages\/\d+$/],
     intro: "Un message et sa discussion. Les commentaires s'ajoutent en dessous et notifient les personnes qui suivent.",
     sections: [
       {
@@ -322,7 +322,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
   {
     id: "message-categories",
     title: "Les catégories de messages",
-    matches: [/^\/messages\/categories$/, /^\/projets\/\d+\/messages\/categories$/],
+    matches: [/^\/messages\/categories$/, /^\/projects\/\d+\/messages\/categories$/],
     intro: "Les catégories aident à trier les messages. Chacune a un emoji et un nom.",
     sections: [
       {
@@ -496,7 +496,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
   {
     id: "messaging",
     title: "La Messagerie",
-    matches: [/^\/messagerie(\/.*)?$/],
+    matches: [/^\/messaging(\/.*)?$/],
     intro: "Les conversations au fil de l'eau : les canaux des équipes et des projets, et les messages directs.",
     sections: [
       {
@@ -527,7 +527,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
   {
     id: "notifications-history",
     title: "L'historique des notifications",
-    matches: [/^\/notifications\/historique$/],
+    matches: [/^\/notifications\/history$/],
     intro: "Toutes les notifications que tu as reçues, y compris celles déjà lues dans « Pour toi ».",
     sections: [
       {
@@ -548,7 +548,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
   {
     id: "search",
     title: "La recherche",
-    matches: [/^\/recherche$/],
+    matches: [/^\/search$/],
     intro: "La recherche trouve un projet, une personne, une tâche, un document ou un message, partout où tu as accès.",
     sections: [
       {

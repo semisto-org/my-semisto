@@ -10,23 +10,23 @@ class AcademyActivitiesResource
   # L'écran React de chaque onglet.
   V2 = {
     activities: "/app/academy",
-    tasks: "/app/academy/taches",
+    tasks: "/app/academy/tasks",
     documents: "/app/academy/documents",
-    settings: "/app/academy/reglages/codes-promo",
-    locations: "/app/academy/reglages/lieux",
-    ideas: "/app/academy/idees",
-    promo_codes: "/app/academy/reglages/codes-promo",
+    settings: "/app/academy/settings/promo-codes",
+    locations: "/app/academy/settings/venues",
+    ideas: "/app/academy/ideas",
+    promo_codes: "/app/academy/settings/promo-codes",
     gift_vouchers: "/app/academy/gift-vouchers",
     experience: "/app/academy/experience",
     # L'Annuaire (A7) : participant·es, formateur·rices, lieux, Réseau Academy.
-    contacts: "/app/academy/annuaire",
-    participants: "/app/academy/annuaire",
-    facilitators: "/app/academy/annuaire/formateurs",
-    venues: "/app/academy/annuaire/lieux",
-    directory: "/app/academy/annuaire/reseau",
+    contacts: "/app/academy/directory",
+    participants: "/app/academy/directory",
+    facilitators: "/app/academy/directory/trainers",
+    venues: "/app/academy/directory/venues",
+    directory: "/app/academy/directory/network",
     reporting: "/app/academy/reporting/finances",
     finances: "/app/academy/reporting/finances",
-    filling: "/app/academy/reporting/remplissage",
+    filling: "/app/academy/reporting/occupancy",
     channels: "/app/academy/reporting/channels",
     types: "/app/academy/types"
   }.freeze
@@ -37,7 +37,7 @@ class AcademyActivitiesResource
   attribute(:sous_onglets) { |_| self.class.sous_onglets }
 
   attribute :actions do |_|
-    { ajouter_activite: "/app/academy/nouvelle", ajouter_type: "/app/academy/types/new" }
+    { ajouter_activite: "/app/academy/sessions/new", ajouter_type: "/app/academy/types/new" }
   end
 
   attribute(:a_venir) { |a| a.a_venir.map { |s| self.class.session(a, s) } }

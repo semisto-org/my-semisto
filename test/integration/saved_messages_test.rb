@@ -79,7 +79,7 @@ class SavedMessagesTest < ActionDispatch::IntegrationTest
   test "une réponse restée dans son fil rouvre le fil de sa racine" do
     reponse = @salon.recordable.lines.create!(creator: @autre, body: "Oui, jeudi", thread_parent: @ligne, also_in_channel: false)
     get saved_message_path(SavedMessage.keep!(@moi, @hub, reponse))
-    assert_redirected_to Messagerie::Liens.fil("canal", @salon, @ligne.id)
+    assert_redirected_to Messagerie::Liens.fil("channel", @salon, @ligne.id)
   end
 
   test "le lien d'un salon devenu inaccessible, ou d'une marque d'autrui, ne montre rien" do

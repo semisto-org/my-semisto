@@ -16,7 +16,7 @@ const SESSION_ARTICLES: HelpArticle[] = [
   {
     id: "academy-attendance",
     title: "Les présences",
-    matches: [session("presences")],
+    matches: [session("attendance")],
     intro: "Qui était là, séance par séance. Une ligne par personne, une colonne par séance.",
     sections: [
       section(
@@ -34,7 +34,7 @@ const SESSION_ARTICLES: HelpArticle[] = [
   {
     id: "academy-day",
     title: "Le Jour J",
-    matches: [session("jour-j")],
+    matches: [session("day-of")],
     intro: "L'écran de l'accueil, à garder sur ton téléphone : coche les personnes au fur et à mesure qu'elles arrivent.",
     sections: [
       section(
@@ -124,7 +124,7 @@ const SESSION_ARTICLES: HelpArticle[] = [
   {
     id: "academy-session-price",
     title: "Le prix d'une session",
-    matches: [session("prix")],
+    matches: [session("pricing")],
     intro: "Le prix de base, l'acompte, les autres tarifs et les packs, avec une aide pour calculer un prix qui tient la route.",
     sections: [
       section(
@@ -145,7 +145,7 @@ const SESSION_ARTICLES: HelpArticle[] = [
   {
     id: "academy-session-settings",
     title: "Les réglages d'une session",
-    matches: [session("reglages")],
+    matches: [session("settings")],
     intro: "Tout ce qui définit la session : ses dates, son type, son lieu, son statut, ses places et ses animateurs.",
     sections: [
       section(
@@ -231,7 +231,7 @@ const SESSION_ARTICLES: HelpArticle[] = [
   {
     id: "academy-session-tasks",
     title: "Les tâches d'une session",
-    matches: [session("taches")],
+    matches: [session("tasks")],
     intro: "Ce qu'il faut préparer pour cette session. Chaque tâche apparaît aussi dans « Mes tâches » de la personne qui la porte.",
     sections: [
       section(
@@ -260,7 +260,7 @@ const SESSION_ARTICLES: HelpArticle[] = [
   {
     id: "academy-session-feedback",
     title: "Les retours",
-    matches: [session("retours"), session("reponses")],
+    matches: [session("feedback"), session("answers")],
     intro: "Ce qu'on retient de chaque séance, et ce que les inscrit·es ont répondu au formulaire.",
     sections: [
       section("Les retours", "Une note, un commentaire et une recommandation par retour, rangés par séance.", "Tu peux encoder toi-même un retour reçu de vive voix."),
@@ -275,7 +275,7 @@ const SESSION_ARTICLES: HelpArticle[] = [
   {
     id: "academy-meeting-day",
     title: "Une séance",
-    matches: [session("seances\\/(new|\\d+)")],
+    matches: [session("classes\\/(new|\\d+)")],
     intro: "Une séance est une date de la session : ses horaires, son lieu, son déroulé et la logistique qui va avec.",
     sections: [
       section(
@@ -293,7 +293,7 @@ const SESSION_ARTICLES: HelpArticle[] = [
   {
     id: "academy-registration",
     title: "Une inscription",
-    matches: [session("registrations\\/\\d+"), /^\/projets\/\d+\/participants\/\d+\/inscriptions\/\d+$/],
+    matches: [session("registrations\\/\\d+"), /^\/projects\/\d+\/participants\/\d+\/registrations\/\d+$/],
     intro: "Tout sur la participation d'une personne : ses coordonnées, son statut, ses paiements et les e-mails qu'elle a reçus.",
     sections: [
       section(
@@ -338,7 +338,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-new",
     title: "Nouvelle activité",
-    matches: [academy("\\/nouvelle")],
+    matches: [academy("\\/sessions\\/new")],
     intro: "Quelques questions, dans l'ordre, pour créer une session : quel type, quand, où, avec qui, à quel prix.",
     sections: [section("Bon à savoir", "Le type choisi remplit déjà le prix, les formateur·rices et le workflow : tu n'ajustes que ce qui change.", "Tout reste modifiable ensuite dans les réglages de la session.")],
     tour: [step(['main section[aria-labelledby="nouvelle-section-1"]'], "On commence par le type", "La suite du formulaire s'ouvre une fois le type choisi.")],
@@ -396,7 +396,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-type-costs",
     title: "Le modèle de coûts",
-    matches: [academy("\\/types\\/\\d+\\/couts")],
+    matches: [academy("\\/types\\/\\d+\\/costs")],
     intro: "Les coûts habituels d'une session de ce type. Chaque nouvelle session part de ce modèle pour calculer son prix.",
     sections: [section("Bien l'utiliser", "Note des montants réalistes : la salle, les repas, les formateur·rices, le matériel.", "Chaque session peut ensuite ajuster ses propres lignes, sans toucher au modèle.")],
     tour: [step(MAIN_FORM, "Les coûts", "Une ligne par poste. Celles qui ne servent pas restent à zéro."), step(BREADCRUMB, "Revenir", "Le chemin te ramène au type d'activité.")],
@@ -416,7 +416,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-participants",
     title: "Les participant·es",
-    matches: [academy("\\/annuaire")],
+    matches: [academy("\\/directory")],
     intro: "Toutes les personnes qui ont suivi une activité, avec leur solde dû, leur statut de membre et leur accès à My Semisto.",
     sections: [section("Retrouver quelqu'un", "Filtre par type d'activité ou par session.", "Ouvre une personne pour voir ses activités, ses paiements et ses notes.")],
     tour: [
@@ -428,7 +428,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-trainers",
     title: "Les formateur·rices",
-    matches: [academy("\\/annuaire\\/formateurs")],
+    matches: [academy("\\/directory\\/trainers")],
     intro: "Les personnes qui animent. Quelqu'un apparaît ici dès qu'une session le nomme, qu'un type le propose, ou que tu l'ajoutes.",
     sections: [section("Ajouter quelqu'un", "Le bouton du haut l'ajoute à l'annuaire Academy.", "Avec un compte My Semisto, la personne retrouve ses activités dans son Espace formateur.")],
     tour: [step(PAGE_ACTIONS, "Ajouter", "Un·e formateur·rice qui n'anime pas encore."), step(['[data-testid="formateur"]', '[data-testid="formateurs-compte"]'], "L'équipe pédagogique", "Avec les activités animées par chacun·e."), step(SUBTABS, "Les autres annuaires", "Participant·es, lieux et Réseau Academy.")],
@@ -436,7 +436,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-venues",
     title: "Les lieux",
-    matches: [academy("\\/annuaire\\/lieux"), academy("\\/reglages\\/lieux")],
+    matches: [academy("\\/directory\\/venues"), academy("\\/settings\\/venues")],
     intro: "Les endroits où se déroulent les activités, à réutiliser d'une session à l'autre.",
     sections: [section("Bien les décrire", "L'adresse et les infos pratiques d'un lieu servent à toutes les sessions qui s'y tiennent.", "Un lieu peut accueillir plusieurs sessions : elles s'affichent sur sa ligne.")],
     tour: [step(PAGE_ACTIONS, "Un nouveau lieu", "Son nom et son adresse suffisent pour commencer."), step(['main section[aria-labelledby="titre-lieux"]', '[data-testid="lieu"]'], "Les lieux", "Ouvre un lieu pour le modifier."), step(SECTION_TABS, "Le reste d'Academy", "Activités, annuaire, réglages…")],
@@ -444,7 +444,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-venue",
     title: "La fiche d'un lieu",
-    matches: [academy("\\/reglages\\/lieux\\/\\d+")],
+    matches: [academy("\\/settings\\/venues\\/\\d+")],
     intro: "L'adresse et les infos pratiques d'un lieu. Une correction ici vaut pour toutes les sessions qui s'y tiennent.",
     sections: [section("Supprimer", "Préfère garder un lieu qui a déjà servi : l'historique des sessions reste lisible.")],
     tour: [step(MAIN_FORM, "La fiche", "Le nom, l'adresse et ce qu'il faut savoir sur place."), step(BREADCRUMB, "Revenir", "Le chemin te ramène à la liste des lieux.")],
@@ -452,7 +452,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-network",
     title: "Le Réseau Academy",
-    matches: [academy("\\/annuaire\\/reseau")],
+    matches: [academy("\\/directory\\/network")],
     intro: "Les contacts qui comptent pour Academy : partenaires, intervenant·es, personnes intéressées. Ils portent l'étiquette « academy ».",
     sections: [section("Ajouter quelqu'un", "« Nouveau contact » le crée avec la bonne étiquette.", "Pour un contact déjà connu du hub, cherche son nom ici, ou pose l'étiquette « academy » sur sa fiche.")],
     tour: [step(PAGE_ACTIONS, "Nouveau contact", "Il apparaît tout de suite dans le réseau."), step(['main [data-testid="reseau-etiquette"]'], "Filtrer", "Par étiquette, pour ne garder qu'un groupe."), step(['[data-testid="reseau-contact"]', SUBTABS[0]!], "Le réseau", "Ouvre une personne pour lire sa fiche et les commentaires.")],
@@ -483,7 +483,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-tasks",
     title: "Les tâches d'Academy",
-    matches: [academy("\\/taches")],
+    matches: [academy("\\/tasks")],
     intro: "Les tâches de toutes les sessions sur un seul écran, regroupées par session.",
     sections: [section("Y voir clair", "« Les miennes » ne garde que ce qui t'est confié.", "Le filtre par session isole une activité.", "Une tâche cochée ici l'est aussi dans la session et dans « Mes tâches ».")],
     tour: [
@@ -503,7 +503,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-ideas",
     title: "Les idées",
-    matches: [academy("\\/idees")],
+    matches: [academy("\\/ideas")],
     intro: "Les activités qu'on aimerait monter un jour, notées avant qu'elles ne se perdent.",
     sections: [section("De l'idée à l'activité", "Note l'idée, même brute. Une catégorie et des tags aident à la retrouver.", "Quand elle est mûre, promeus-la : elle entre au catalogue des types d'activité, prête pour une première session.")],
     tour: [step(['[data-testid="nouvelle-idee"]', ...PAGE_ACTIONS], "Noter une idée", "Un titre suffit pour commencer."), step(['[data-testid="idees"]', '[data-testid="idees-vide"]'], "La réserve", "Ouvre une idée pour la creuser, ou promeus-la."), ACADEMY_TABS],
@@ -511,7 +511,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-idea",
     title: "Une idée",
-    matches: [academy("\\/idees\\/(nouvelle|\\d+)")],
+    matches: [academy("\\/ideas\\/(new|\\d+)")],
     intro: "Un titre, une catégorie, des tags et des notes : juste assez pour que l'équipe reprenne l'idée plus tard.",
     sections: [section("Un conseil", "Écris pour quelqu'un qui n'était pas là : d'où vient l'idée, pour qui, avec qui.")],
     tour: [step(MAIN_FORM, "L'idée", "Un titre suffit. Les notes peuvent venir ensuite."), step(SUBMIT, "Enregistrer", "Elle rejoint la réserve d'idées.")],
@@ -532,7 +532,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-report-fill",
     title: "Le remplissage",
-    matches: [academy("\\/reporting\\/remplissage")],
+    matches: [academy("\\/reporting\\/occupancy")],
     intro: "Combien de places sont prises, activité par activité, pour savoir où porter la communication.",
     sections: [section("D'où viennent les places", "Ce sont celles déclarées sur la session ; à défaut, la somme des quotas de ses tarifs.")],
     tour: [step(SUBTABS, "Finances, remplissage ou canaux", "Trois lectures des mêmes sessions."), ACADEMY_TABS],
@@ -560,7 +560,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-promo-codes",
     title: "Les codes promo",
-    matches: [academy("\\/reglages\\/codes-promo")],
+    matches: [academy("\\/settings\\/promo-codes")],
     intro: "Des codes à donner aux personnes concernées : un prix final, un pourcentage ou un montant en moins.",
     sections: [section("Suivre un code", "La liste montre combien de fois chacun a servi, et jusqu'à quand il est valable.", "Pour l'arrêter, ouvre-le et décoche « Code actif ».")],
     tour: [step(['[data-testid="nouveau-code"]', ...PAGE_ACTIONS], "Nouveau code", "Choisis ce qu'il fait et où il s'applique."), step(['[data-testid="codes"]', '[data-testid="codes-vide"]'], "Les codes", "Leur réduction, leur validité et leurs utilisations."), step(SUBTABS, "Codes ou bons-cadeaux", "Les bons-cadeaux ont leur propre écran.")],
@@ -568,7 +568,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-promo-code",
     title: "Un code promo",
-    matches: [academy("\\/reglages\\/codes-promo\\/(nouveau|\\d+)")],
+    matches: [academy("\\/settings\\/promo-codes\\/(new|\\d+)")],
     intro: "Ce que fait le code, où il s'applique et combien de temps il est valable.",
     sections: [section("À vérifier", "Aucune activité choisie : le code vaut pour toutes.", "« Utilisations maximum » vide : pas de plafond.", "Le libellé sert à l'équipe, le public ne le voit jamais.")],
     tour: [step(MAIN_FORM, "Le code", "Un mot court, facile à dicter au téléphone."), step(SUBMIT, "Enregistrer", "Il fonctionne dès sa date de début.")],
@@ -602,7 +602,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-experience-trainers",
     title: "Les formateur·rices d'Experience",
-    matches: [academy("\\/experience\\/formateurs")],
+    matches: [academy("\\/experience\\/trainers")],
     intro: "Les personnes invitées à proposer une activité, avec leur lien personnel.",
     sections: [section("Inviter", "Choisis un contact de l'annuaire Academy, ou une personne nouvelle.", "Le lien personnel suffit pour proposer : pas besoin d'un compte.")],
     tour: [step(PAGE_ACTIONS, "Inviter", "La personne reçoit son lien pour proposer une activité."), step(SUBTABS, "Autour d'Academy", "Reviens aux sessions à venir ou au catalogue.")],
@@ -618,7 +618,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
   {
     id: "academy-experience-split",
     title: "La répartition d'Experience",
-    matches: [academy("\\/experience\\/repartition")],
+    matches: [academy("\\/experience\\/share-rules")],
     intro: "Comment se partage le bénéfice d'une session : la part du formateur ou de la formatrice, celle d'Academy, celle du projet.",
     sections: [section("Une règle ne se corrige pas", "Publies-en une nouvelle, à une autre date : la date de la session choisit laquelle s'applique.", "La clôture du bilan fige les parts.")],
     tour: [step(['main section[aria-labelledby="repartition-nouvelle"]', "#repartition-nouvelle"], "Une nouvelle répartition", "Trois pourcentages et une date de début."), step(['main section[aria-labelledby="repartition-historique"]', "#repartition-historique"], "L'historique", "Toutes les règles publiées.")],

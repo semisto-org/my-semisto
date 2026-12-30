@@ -36,13 +36,13 @@ describe("Contacts, fusionner deux fiches", () => {
   it("d'abord la fiche en double : la liste, le compte, l'entrée vers les doublons", async () => {
     const router = (() => {
       stub({ comparaison });
-      return renderPage("/contacts/fusion");
+      return renderPage("/contacts/merge");
     })();
     const candidats = await screen.findAllByTestId("fusion-candidat");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Fusionner des contacts");
     expect(screen.getByTestId("fusion-compte")).toHaveTextContent("Les 2 premières fiches sur 140 : affine la recherche.");
-    expect(screen.getByTestId("fusion-vers-doublons")).toHaveAttribute("href", "/contacts/doublons");
-    expect(candidats[0]).toHaveAttribute("href", "/contacts/fusion?contact_id=5");
+    expect(screen.getByTestId("fusion-vers-doublons")).toHaveAttribute("href", "/contacts/duplicates");
+    expect(candidats[0]).toHaveAttribute("href", "/contacts/merge?contact_id=5");
     fireEvent.click(candidats[0]!);
     await waitFor(() => expect(router.state.location.search).toBe("?contact_id=5"));
     expect(await screen.findByTestId("fusion-perdant")).toHaveTextContent("Alice EXEMPLE");
@@ -57,14 +57,14 @@ describe("Contacts, fusionner deux fiches", () => {
 
   it("au premier chargement d'une comparaison, le focus ne bouge pas", async () => {
     stub({ comparaison });
-    renderPage("/contacts/fusion?contact_id=5");
+    renderPage("/contacts/merge?contact_id=5");
     await screen.findByTestId("fusion-perdant");
     expect(document.activeElement).toBe(document.body);
   });
 
   it("Échap ferme la confirmation sans rien envoyer et rend le focus au bouton", async () => {
     const appels = stub({ comparaison });
-    renderPage("/contacts/fusion?contact_id=5");
+    renderPage("/contacts/merge?contact_id=5");
     fireEvent.click(await screen.findByTestId("fusion-lancer"));
     const question = await screen.findByRole("heading", { name: /^Fusionner « Alice EXEMPLE »/ });
     await waitFor(() => expect(question).toHaveFocus());
@@ -76,7 +76,7 @@ describe("Contacts, fusionner deux fiches", () => {
 
   it("la comparaison : la fiche supprimée et ce qui passe, la suggestion choisie d'abord", async () => {
     stub({ comparaison });
-    renderPage("/contacts/fusion?contact_id=5");
+    renderPage("/contacts/merge?contact_id=5");
     const perdant = await screen.findByTestId("fusion-perdant");
     expect(perdant).toHaveTextContent("Fiche fusionnée puis supprimée");
     expect(screen.getByRole("heading", { level: 2, name: "Fiche fusionnée puis supprimée : Alice EXEMPLE" })).toHaveAttribute("id", "perdant-titre");
@@ -90,7 +90,7 @@ describe("Contacts, fusionner deux fiches", () => {
 
   it("confirmée : un seul appel, la fiche gardée et le message", async () => {
     const appels = stub({ comparaison });
-    renderPage("/contacts/fusion?contact_id=5");
+    renderPage("/contacts/merge?contact_id=5");
     fireEvent.click(within(await screen.findByTestId("fusion-candidats")).getByRole("radio"));
     fireEvent.click(screen.getByTestId("fusion-lancer"));
     const question = await screen.findByRole("heading", { name: "Fusionner « Alice EXEMPLE » dans « Denis EXEMPLE » ?" });
@@ -109,14 +109,14 @@ describe("Contacts, fusionner deux fiches", () => {
 
   it("une fiche d'un autre hub, ou disparue : introuvable, avec un chemin pour repartir", async () => {
     stub({ comparaison });
-    renderPage("/contacts/fusion?contact_id=999");
+    renderPage("/contacts/merge?contact_id=999");
     expect(await screen.findByText("Fiche introuvable")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Choisir une autre fiche" })).toHaveAttribute("href", "/contacts/fusion");
+    expect(screen.getByRole("link", { name: "Choisir une autre fiche" })).toHaveAttribute("href", "/contacts/merge");
   });
 
   it("un refus du serveur : dit, focalisé, rien n'est perdu à l'écran", async () => {
     stub({ comparaison, fusion: 422 });
-    renderPage("/contacts/fusion?contact_id=5");
+    renderPage("/contacts/merge?contact_id=5");
     fireEvent.click(await screen.findByTestId("fusion-lancer"));
     fireEvent.click(await screen.findByTestId("confirmer-fusion-oui"));
     const alerte = await screen.findByTestId("fusion-erreur");

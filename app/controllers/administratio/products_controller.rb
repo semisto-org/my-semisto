@@ -15,7 +15,7 @@ class Administratio::ProductsController < Administratio::BaseController
   before_action :set_product, only: %i[edit update destroy champ]
 
   def index
-    # La liste est en React (`/app/administratif/produits`) ; le produit ouvert est un produit du hub.
+    # La liste est en React (`/app/administration/products`) ; le produit ouvert est un produit du hub.
     redirige_vers_react(piece: current_hub.shop_products.find_by(id: params[:piece])&.id)
   end
 

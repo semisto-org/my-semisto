@@ -88,7 +88,7 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
     # (`NouveauProjet.test.tsx`, « ?type= inconnu ou academy »), et le type « Formation » n'est pas
     # dans la liste de son formulaire (`api_my_projects_test`, « sans Formation ni QG »).
     get new_project_path(kind: "academy")
-    assert_redirected_to "/app/projets/nouveau?hub=#{@hub.id}&type=academy"
+    assert_redirected_to "/app/projects/new?hub=#{@hub.id}&type=academy"
 
     # Et un POST forgé hors d'Academy ne fait pas naître de formation.
     post projects_path, params: { project: { name: "Formation pirate", kind: "academy" } }
@@ -98,7 +98,7 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
          params: { project: { name: "Greffe de printemps", kind: "academy" } }
     cree = Project.order(:id).last
     # Refonte, étape 6 — une session s'ouvre sur son Aperçu.
-    assert_redirected_to "/app/academy/sessions/#{cree.training_root.id}/apercu"
+    assert_redirected_to "/app/academy/sessions/#{cree.training_root.id}/overview"
 
     # La provenance ne détourne QUE ce qui la concerne.
     post projects_path(return_to: "academio"),

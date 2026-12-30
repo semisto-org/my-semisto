@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 (C3) : les doublons et la fusion de contacts, pour les écrans React
-# `/app/contacts/doublons` et `/app/contacts/fusion`.
+# `/app/contacts/duplicates` et `/app/contacts/merge`.
 #
 #   GET  /api/v1/my/contacts/doublons   les groupes (`ContactDoublons`)
 #   GET  /api/v1/my/contacts/fusion     le choix, puis la comparaison

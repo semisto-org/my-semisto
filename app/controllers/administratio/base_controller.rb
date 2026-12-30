@@ -12,10 +12,10 @@ class Administratio::BaseController < InterfaceController
 
   private
 
-  # v2 : l'adresse de la Gouvernance en React (`/app/administratif/gouvernance`),
+  # v2 : l'adresse de la Gouvernance en React (`/app/administration/governance`),
   # avec la structure et, pour le tiroir d'un mandat, `piece` (un id, ou `nouveau`).
   def gouvernance_v2_path(**query)
-    [ "/app/administratif/gouvernance", query.compact.to_query.presence ].compact.join("?")
+    [ "/app/administration/governance", query.compact.to_query.presence ].compact.join("?")
   end
 
   # #405 — filtre STRUCTURE d'un écran Administratio. Pose `@filter_structures`

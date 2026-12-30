@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 (A11) : les factures d'achat Peppol à traiter (`/api/v1/my/administratif/peppol`),
-# pour l'écran React `/app/administratif/peppol`. Mêmes vues, mêmes propositions
+# pour l'écran React `/app/administration/peppol`. Mêmes vues, mêmes propositions
 # et mêmes gestes que l'écran v1 (`administratio/peppol_invoices`) ; la garde
 # est la lentille administratio du hub ; une facture d'un autre hub, ou de
 # vente, n'existe pas ; un exercice clôturé refuse la pièce et la fiche le dit
@@ -66,7 +66,7 @@ class ApiMyAdministratifPeppolTest < ActionDispatch::IntegrationTest
     assert_equal "Payée le 25/09/2026", ligne["paiement"]["libelle"]
     assert_equal [ 1, false, 1399 ], [ p["total"], p["tronque"], p["totaux"]["ttc_cents"] ]
     entree = p["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "peppol_invoices" }
-    assert_match %r{\A/app/administratif/peppol\?}, entree["url"]
+    assert_match %r{\A/app/administration/peppol\?}, entree["url"]
     assert_equal 1, entree["badge"]
   end
 
@@ -86,7 +86,7 @@ class ApiMyAdministratifPeppolTest < ActionDispatch::IntegrationTest
     assert_equal [ @banque.id, true, "sûr", 0, false ], [ p["id"], p["meilleure"], p["niveau"]["libelle"], p["ecart_cents"], p["justifiee"] ]
     assert_includes p["raisons"], "montant exact"
     assert_equal "1 jour après la facture", p["ecart"]
-    assert_match %r{\A/app/administratif/depenses\?exercice=2026&piece=#{@banque.id}\z}, p["url"]
+    assert_match %r{\A/app/administration/expenses\?exercice=2026&piece=#{@banque.id}\z}, p["url"]
     assert_equal({ "q" => nil, "resultats" => [] }, f["recherche"])
 
     r = fiche(@facture, q: "Téléphonie")["recherche"]

@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : le modèle de coûts d'un type d'activité (`GET /api/v1/my/academy/types/:id/couts`),
-# pour l'écran React `/app/academy/types/:id/couts`. Le calculateur de l'écran v1
+# pour l'écran React `/app/academy/types/:id/costs`. Le calculateur de l'écran v1
 # `/academio/types/:id/edit` : la même garde (le grant `academio` dans le hub
 # courant), les mêmes chiffres (`PriceEstimate`), rien d'un autre hub. Il s'écrit
 # par `PATCH /api/v1/academio/types/:type_id/cost_model`.

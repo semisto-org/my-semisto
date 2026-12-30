@@ -86,7 +86,7 @@ function stub(donnees: AccueilDuProjet = BASE, role = "member", surcharge?: Surc
   return appels;
 }
 
-function renderPage(entree = "/projets/7") {
+function renderPage(entree = "/projects/7") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -113,15 +113,15 @@ describe("Accueil d'un projet : la barre permanente", () => {
     renderPage();
     const barre = await screen.findByTestId("perma-toolbar");
     const gens = within(barre).getByTestId("pt-project-people");
-    expect(gens).toHaveAttribute("href", "/projets/7/personnes");
+    expect(gens).toHaveAttribute("href", "/projects/7/people");
     expect(within(gens).getByText("Sur invitation")).toBeInTheDocument();
-    expect(within(barre).getByRole("link", { name: "Inviter des personnes" })).toHaveAttribute("href", "/projets/7/personnes");
+    expect(within(barre).getByRole("link", { name: "Inviter des personnes" })).toHaveAttribute("href", "/projects/7/people");
     cleanup();
 
     stub(BASE, "member");
     renderPage();
     const barreMembre = await screen.findByTestId("perma-toolbar");
-    expect(await within(barreMembre).findByRole("link", { name: "Personnes du projet" })).toHaveAttribute("href", "/projets/7/personnes");
+    expect(await within(barreMembre).findByRole("link", { name: "Personnes du projet" })).toHaveAttribute("href", "/projects/7/people");
     expect(within(barreMembre).queryByRole("link", { name: "Inviter des personnes" })).not.toBeInTheDocument();
   });
 
@@ -267,7 +267,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
     fireEvent.click(within(await screen.findByRole("group", { name: /Créer un modèle à partir de/ })).getByRole("button", { name: "Enregistrer le modèle" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7/template") && a.method === "POST" && a.hub === "1")).toBe(true));
     expect(await screen.findByTestId("project-template-saved")).toHaveTextContent("Modèle « Verger des Sources (modèle) » enregistré.");
-    expect(screen.getByRole("link", { name: "Voir les modèles du hub" })).toHaveAttribute("href", "/hub/reglages/modeles");
+    expect(screen.getByRole("link", { name: "Voir les modèles du hub" })).toHaveAttribute("href", "/hub/settings/templates");
     expect(screen.getByRole("heading", { level: 1, name: "Verger des Sources" })).toBeInTheDocument();
   });
 
@@ -277,7 +277,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
     fireEvent.click((await ouvrirGestes()).getByRole("menuitem", { name: "Quitter ce projet" }));
     fireEvent.click(within(await screen.findByRole("group", { name: "Te retirer de ce projet ?" })).getByRole("button", { name: "Me retirer" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7/people/1") && a.method === "DELETE" && a.hub === "1")).toBe(true));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects"));
     expect(router.state.location.state).toEqual({ annonce: "Tu as quitté « Verger des Sources »." });
   });
 
@@ -389,7 +389,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
     stub();
     renderPage();
     fireEvent.click((await ouvrirGestes()).getByRole("menuitem", { name: "Copier le lien" }));
-    await waitFor(() => expect(ecrire).toHaveBeenCalledWith(`${window.location.origin}/app/projets/7`));
+    await waitFor(() => expect(ecrire).toHaveBeenCalledWith(`${window.location.origin}/app/projects/7`));
     expect(screen.getByRole("status")).toHaveTextContent("Lien copié.");
   });
 
@@ -400,9 +400,9 @@ describe("Accueil d'un projet : la barre permanente", () => {
     expect(screen.queryByRole("link", { name: "Réglages du projet" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copier le lien" })).not.toBeInTheDocument();
     const menu = await ouvrirGestes();
-    expect(menu.getByRole("menuitem", { name: "Réglages du projet" })).toHaveAttribute("href", "/projets/7/reglages");
-    expect(menu.getByRole("menuitem", { name: "Corbeille" })).toHaveAttribute("href", "/projets/7/corbeille");
-    expect(menu.getByRole("menuitem", { name: "Éléments archivés" })).toHaveAttribute("href", "/projets/7/elements-archives");
+    expect(menu.getByRole("menuitem", { name: "Réglages du projet" })).toHaveAttribute("href", "/projects/7/settings");
+    expect(menu.getByRole("menuitem", { name: "Corbeille" })).toHaveAttribute("href", "/projects/7/trash");
+    expect(menu.getByRole("menuitem", { name: "Éléments archivés" })).toHaveAttribute("href", "/projects/7/archived-items");
     expect(menu.getByRole("menuitem", { name: "Copier le lien" })).toBeInTheDocument();
     expect(menu.getByRole("menuitem", { name: "Quitter ce projet" })).toHaveClass("text-alerte");
     fireEvent.keyDown(screen.getByRole("menu", { name: "Plus d'actions" }), { key: "Escape" });

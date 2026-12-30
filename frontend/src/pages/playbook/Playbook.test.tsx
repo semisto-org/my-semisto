@@ -22,7 +22,7 @@ const ME = {
 const SOMMAIRE: Sommaire = {
   chapitres: [
     {
-      id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapitres/10",
+      id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10",
       pages: [
         { id: 11, titre: "Prise de décision", lien: "/app/playbook/pages/11", statut: null },
         { id: 12, titre: "Nos valeurs", lien: "/app/playbook/pages/12", statut: null },
@@ -56,10 +56,10 @@ const PAGE: PagePlaybook = {
   sommaire: SOMMAIRE,
   id: 12,
   titre: "Nos valeurs",
-  chapitre: { id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapitres/10" },
+  chapitre: { id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10" },
   auteurs: [{ id: 1, nom: "Noé Lambert", avatar_url: null }],
   mis_a_jour: "Mis à jour le 3 décembre 2026",
-  historique: { libelle: "une version précédente", lien: "/app/playbook/pages/12/historique" },
+  historique: { libelle: "une version précédente", lien: "/app/playbook/pages/12/history" },
   statut: null,
   revision: null,
   corps_html: "<p>Le vivant d'abord.</p>",
@@ -142,17 +142,17 @@ describe("Playbook", () => {
 
   it("un chapitre : description, co-auteurs, pages et statut ; les gestes d'écriture", async () => {
     stub((url) => (url.endsWith("/my/playbook/chapters/10") ? { status: 200, body: { playbook_chapter: CHAPITRE } } : undefined));
-    renderPage("/playbook/chapitres/10");
+    renderPage("/playbook/chapters/10");
     await attendreFocus("heading", { level: 1, name: "Notre gouvernance" });
     expect(screen.getByText("Comment nous décidons.")).toBeInTheDocument();
     expect(screen.getByText("Noé Lambert")).toBeInTheDocument();
     const [decision, chantier] = screen.getAllByTestId("playbook-page");
     expect(within(decision!).getByRole("link", { name: "Prise de décision" })).toHaveAttribute("href", "/playbook/pages/11");
     expect(chantier).toHaveTextContent("Brouillon");
-    expect(screen.getByRole("link", { name: "Nouvelle page" })).toHaveAttribute("href", "/playbook/chapitres/10/pages/nouvelle");
-    expect(screen.getByRole("link", { name: "Modifier le chapitre" })).toHaveAttribute("href", "/playbook/chapitres/10/modifier");
-    expect(screen.getByRole("link", { name: "Corbeille du Playbook" })).toHaveAttribute("href", "/playbook/corbeille");
-    expect(screen.getByRole("link", { name: "Nouveau chapitre" })).toHaveAttribute("href", "/playbook/chapitres/nouveau");
+    expect(screen.getByRole("link", { name: "Nouvelle page" })).toHaveAttribute("href", "/playbook/chapters/10/pages/new");
+    expect(screen.getByRole("link", { name: "Modifier le chapitre" })).toHaveAttribute("href", "/playbook/chapters/10/edit");
+    expect(screen.getByRole("link", { name: "Corbeille du Playbook" })).toHaveAttribute("href", "/playbook/trash");
+    expect(screen.getByRole("link", { name: "Nouveau chapitre" })).toHaveAttribute("href", "/playbook/chapters/new");
   });
 
   it("une page : corps, auteurs, historique, voisine, discussion ; « J'ai lu » le dit et prend le focus", async () => {
@@ -169,7 +169,7 @@ describe("Playbook", () => {
     await attendreFocus("heading", { level: 1, name: "Nos valeurs" });
     expect(screen.getByText("Le vivant d'abord.")).toBeInTheDocument();
     expect(screen.getByTestId("playbook-auteurs")).toHaveTextContent("Noé Lambert");
-    expect(screen.getByRole("link", { name: "une version précédente" })).toHaveAttribute("href", "/playbook/pages/12/historique");
+    expect(screen.getByRole("link", { name: "une version précédente" })).toHaveAttribute("href", "/playbook/pages/12/history");
     const pagination = screen.getByRole("navigation", { name: "Pages du chapitre" });
     expect(within(pagination).getByRole("link", { name: /Page précédente :\s*Prise de décision/ })).toHaveAttribute("href", "/playbook/pages/11");
     expect(screen.getByRole("heading", { level: 2, name: "Discussion" })).toBeInTheDocument();
@@ -211,7 +211,7 @@ describe("Playbook", () => {
 
   it("un chapitre qui ne se charge pas (500) : un titre neutre, pas « introuvable »", async () => {
     stub((url) => (url.endsWith("/my/playbook/chapters/10") ? { status: 500, body: { error: { code: "internal" } } } : undefined));
-    renderPage("/playbook/chapitres/10");
+    renderPage("/playbook/chapters/10");
     await attendreFocus("heading", { level: 1, name: "Playbook" });
     expect(screen.queryByText(/introuvable/)).toBeNull();
   });
@@ -225,7 +225,7 @@ describe("Playbook", () => {
 
   it("l'historique : ce qui a été retiré et ajouté, dit au lecteur d'écran", async () => {
     stub((url) => (url.endsWith("/my/playbook/pages/12/history") ? { status: 200, body: { playbook_history: HISTORIQUE } } : undefined));
-    renderPage("/playbook/pages/12/historique");
+    renderPage("/playbook/pages/12/history");
     await attendreFocus("heading", { level: 1, name: "Historique des versions" });
     const version = screen.getByTestId("playbook-version");
     expect(within(version).getByRole("heading", { level: 2 })).toHaveTextContent("Noé Lambert a modifié la page le 3 décembre 2026");

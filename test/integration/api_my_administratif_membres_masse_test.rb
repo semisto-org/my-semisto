@@ -233,7 +233,7 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to administratio_membership_fee_rates_path
     get administratio_membership_fee_rates_path
-    assert_redirected_to "/app/administratif/membres/bareme"
+    assert_redirected_to "/app/administration/members/fee-scale"
 
     admin!
     assert_no_difference -> { MembershipFeeRate.count } do

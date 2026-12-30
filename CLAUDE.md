@@ -20,6 +20,7 @@
 - **Multi-hubs, isolation stricte** : `Hub` = tenant, `User` global, scoping par `Current.hub`. Aucune fuite inter-hubs.
 - **L'API ne donne jamais plus que l'écran** au même utilisateur (scopes intersectés avec les droits à chaque requête).
 - **i18n** : tout externalisé, français livré.
+- **Tout le code et toutes les adresses sont en anglais** (Michael, 2026-12-30) : fichiers, classes, méthodes, variables, chemins, paramètres, clés JSON. Seuls les textes affichés sont en français. `frontend/src/app/legacyPaths.test.ts` refuse un segment d'adresse inconnu ; les adresses françaises d'avant redirigent (`config/legacy_screen_paths.json`, table fermée).
 
 ## Comment on livre
 - Des PR courtes, une fonction utilisable chacune (un écran et son API, ou une migration de modèle).

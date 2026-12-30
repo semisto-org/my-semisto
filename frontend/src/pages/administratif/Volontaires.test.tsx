@@ -37,12 +37,12 @@ import { trouverDialogue } from "../../test/attentes";
 const LISTE: ListeVolontaires = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
   barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" },
+    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
     groupes: [
       {
         cle: "association",
         libelle: "Association",
-        entrees: [{ cle: "volunteers", libelle: "Volontaires", url: "/app/administratif/volontaires?exercice=2026" }],
+        entrees: [{ cle: "volunteers", libelle: "Volontaires", url: "/app/administration/volunteers?exercice=2026" }],
       },
     ],
     reglages: [],
@@ -187,14 +187,14 @@ describe("Administratif, Volontaires", () => {
 
   it("sans la lentille administratio : accès réservé, aucune requête de liste", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/administratif/volontaires");
+    renderPage("/administration/volunteers");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
     expect(appels.some((a) => a.url.includes("/volontaires"))).toBe(false);
   });
 
   it("la liste de la v1 : barème légal, obligations, indicateurs, tableau et totaux", async () => {
     stub();
-    renderPage("/administratif/volontaires?exercice=2026");
+    renderPage("/administration/volunteers?exercice=2026");
     await screen.findByTestId("tableau");
     expect(screen.getByRole("heading", { level: 1, name: "Volontaires" })).toBeInTheDocument();
     const bareme = screen.getByTestId("bareme");
@@ -204,7 +204,7 @@ describe("Administratif, Volontaires", () => {
     expect(screen.getByTestId("indicateurs").textContent).toMatch(/Personnes défrayées2/);
     expect(entetes()).toEqual(["Ouvrir", "Personne", "Défraiements", "Kilomètres", "Montant", "Contrôle"]);
     const [lea] = screen.getAllByTestId("rangee");
-    expect(within(lea!).getByRole("link", { name: "Léa Martin" })).toHaveAttribute("href", "/administratif/volontaires?exercice=2026&personne=user-1");
+    expect(within(lea!).getByRole("link", { name: "Léa Martin" })).toHaveAttribute("href", "/administration/volunteers?exercice=2026&personne=user-1");
     expect(within(lea!).getByText(/Plus de 2 000 km/)).toBeInTheDocument();
     const pied = screen.getByTestId("pied");
     expect(pied).toHaveTextContent("Total · 2 personnes");
@@ -215,7 +215,7 @@ describe("Administratif, Volontaires", () => {
 
   it("un membre : sa ligne, sans le geste d'ajout ; une année sans défraiement le dit", async () => {
     stub({ liste: { ...LISTE, lignes: [], gestes: { ajouter: false }, formulaire: null, vide: "Aucun défraiement approuvé ou payé en 2026." } });
-    renderPage("/administratif/volontaires?forfait=1");
+    renderPage("/administration/volunteers?forfait=1");
     expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucun défraiement approuvé ou payé en 2026.");
     expect(screen.queryByRole("link", { name: "Enregistrer un défraiement forfaitaire" })).toBeNull();
     expect(screen.queryByTestId("formulaire-forfait")).toBeNull();
@@ -223,7 +223,7 @@ describe("Administratif, Volontaires", () => {
 
   it("la fiche d'une personne dans le tiroir : ses défraiements, Retirer seulement sur un forfait retirable", async () => {
     const appels = stub();
-    renderPage("/administratif/volontaires?exercice=2026&personne=user-2");
+    renderPage("/administration/volunteers?exercice=2026&personne=user-2");
     const tiroir = await trouverDialogue("Tom Exemple");
     await within(tiroir).findByTestId("paiements");
     expect(appels.some((a) => a.url.includes("/volontaires/personne?cle=user-2&exercice=2026"))).toBe(true);
@@ -236,7 +236,7 @@ describe("Administratif, Volontaires", () => {
 
   it("retirer un forfait : une confirmation dont le bouton prend le focus ; Annuler rend le focus ; retiré, c'est annoncé", async () => {
     const appels = stub();
-    renderPage("/administratif/volontaires?personne=user-2");
+    renderPage("/administration/volunteers?personne=user-2");
     const tiroir = await trouverDialogue("Tom Exemple");
     await within(tiroir).findByTestId("paiements");
     fireEvent.click(within(tiroir).getByRole("button", { name: "Retirer le défraiement du 01/03/2026" }));
@@ -253,7 +253,7 @@ describe("Administratif, Volontaires", () => {
 
   it("le dernier défraiement retiré : la personne quitte la liste et le tiroir se ferme", async () => {
     stub({ fiche: { ...FICHE, paiements: [FICHE.paiements[1]!], faits: { ...FICHE.faits, paiements: 1 } } });
-    const router = renderPage("/administratif/volontaires?personne=user-2");
+    const router = renderPage("/administration/volunteers?personne=user-2");
     const tiroir = await trouverDialogue("Tom Exemple");
     await within(tiroir).findByTestId("paiements");
     fireEvent.click(within(tiroir).getByRole("button", { name: "Retirer le défraiement du 01/03/2026" }));
@@ -266,7 +266,7 @@ describe("Administratif, Volontaires", () => {
     stub({
       ecriture: [{ status: 422, corps: { error: { code: "allowance_paid", messages: ["Ce défraiement est payé ou rapproché : il ne se retire plus."] } } }],
     });
-    renderPage("/administratif/volontaires?personne=user-2");
+    renderPage("/administration/volunteers?personne=user-2");
     const tiroir = await trouverDialogue("Tom Exemple");
     await within(tiroir).findByTestId("paiements");
     fireEvent.click(within(tiroir).getByRole("button", { name: "Retirer le défraiement du 01/03/2026" }));
@@ -283,7 +283,7 @@ describe("Administratif, Volontaires", () => {
         { status: 422, corps: { error: { code: "invalid", messages: [`Le montant ${plafond}`], champs: { amount_cents: [`Le montant ${plafond}`] } } } },
       ],
     });
-    renderPage("/administratif/volontaires?forfait=1");
+    renderPage("/administration/volunteers?forfait=1");
     const tiroir = await trouverDialogue("Enregistrer un défraiement forfaitaire");
     await waitFor(() => expect(within(tiroir).getByRole("heading", { name: "Enregistrer un défraiement forfaitaire" })).toHaveFocus());
     expect(within(tiroir).getByTestId("plafond-jour").textContent).toMatch(/Plafond pour 1 jour : 44,02\s?€/);
@@ -312,7 +312,7 @@ describe("Administratif, Volontaires", () => {
         { status: 201, corps: { forfait: { id: 12, cle: "user-2", annee: 2026 }, message: "Défraiement enregistré, sa dépense est prête au paiement." } },
       ],
     });
-    const router = renderPage("/administratif/volontaires?forfait=1");
+    const router = renderPage("/administration/volunteers?forfait=1");
     const tiroir = await trouverDialogue("Enregistrer un défraiement forfaitaire");
     fireEvent.change(within(tiroir).getByRole("combobox", { name: "Membre" }), { target: { value: "tom" } });
     fireEvent.click(await within(tiroir).findByRole("option", { name: "Tom Exemple" }));

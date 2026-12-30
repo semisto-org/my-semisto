@@ -188,17 +188,17 @@ afterEach(() => {
 describe("La page d'un fichier", () => {
   it("aperçu, téléchargement signé, métadonnées, notes, voisins et versions ; marqué lu dans le hub du projet", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     await waitFor(() => expect(h1).toHaveFocus());
-    expect(screen.getByRole("link", { name: /Plans/ })).toHaveAttribute("href", "/projets/7/documents/101");
+    expect(screen.getByRole("link", { name: /Plans/ })).toHaveAttribute("href", "/projects/7/documents/101");
     expect(screen.getByRole("link", { name: "Télécharger plan.pdf" })).toHaveAttribute("href", FICHIER.fichier.file!.download_url);
     expect(document.querySelector("embed")).toHaveAttribute("src", FICHIER.fichier.file!.preview_url);
     expect(screen.getByText("Version signée")).toBeInTheDocument();
     expect(screen.getByText("2,4 Mo")).toBeInTheDocument();
     expect(screen.getByText("Vient du géomètre.")).toBeInTheDocument();
     const voisins = screen.getByRole("navigation", { name: "Fichiers voisins du dossier" });
-    expect(within(voisins).getByRole("link", { name: /Précédent/ })).toHaveAttribute("href", "/projets/7/documents/fichier/201");
+    expect(within(voisins).getByRole("link", { name: /Précédent/ })).toHaveAttribute("href", "/projects/7/documents/file/201");
     expect(within(voisins).queryByRole("link", { name: /Suivant/ })).not.toBeInTheDocument();
     const versions = screen.getByRole("region", { name: "Versions d'avant (1)" });
     expect(within(versions).getByRole("link", { name: "Télécharger la version scan0007.pdf" })).toHaveAttribute("href", signe("scan0007.pdf").download_url);
@@ -208,7 +208,7 @@ describe("La page d'un fichier", () => {
 
   it("à l'impression, ne restent que le fichier et son contenu : gestes, renommer et remplacer masqués", async () => {
     stub();
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     expect(screen.getByRole("list", { name: "Gestes sur le fichier" })).toHaveClass("print:hidden");
     expect(screen.getByRole("region", { name: "Renommer ou annoter" })).toHaveClass("print:hidden");
@@ -218,13 +218,13 @@ describe("La page d'un fichier", () => {
     const image = structuredClone(FICHIER);
     image.fichier.file = signe("haie.jpg", "image/jpeg");
     stub({ fichier: image });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     expect(await screen.findByRole("img", { name: "Plan cadastral" })).toHaveAttribute("src", signe("haie.jpg").preview_url);
     cleanup();
     const autre = structuredClone(FICHIER);
     autre.fichier.file = signe("plan.dwg", "application/acad");
     stub({ fichier: autre });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     expect(await screen.findByText("Aperçu indisponible.")).toBeInTheDocument();
   });
 
@@ -234,7 +234,7 @@ describe("La page d'un fichier", () => {
       const f = structuredClone(FICHIER);
       f.fichier.file = signe("note.m4a", type);
       stub({ fichier: f });
-      renderPage("/projets/7/documents/fichier/202");
+      renderPage("/projects/7/documents/file/202");
       await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
       const lecteur = document.querySelector("audio");
       expect(lecteur).toHaveAttribute("controls");
@@ -246,7 +246,7 @@ describe("La page d'un fichier", () => {
     const video = structuredClone(FICHIER);
     video.fichier.file = signe("visite.mp4", "video/quicktime");
     stub({ fichier: video });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     const v = document.querySelector("video");
     expect(v).toHaveAttribute("controls");
@@ -272,13 +272,13 @@ describe("La page d'un fichier", () => {
 
     // Une autre page de fichier reprend la vitesse gardée ; une valeur trafiquée retombe sur ×1.
     stub({ fichier: video });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     expect(within(screen.getByRole("group", { name: "Vitesse de lecture" })).getByRole("button", { name: "Vitesse 1,5 fois" })).toHaveAttribute("aria-pressed", "true");
     cleanup();
     window.localStorage.setItem("terranova:playback-rate", "7");
     stub({ fichier: video });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     expect(within(screen.getByRole("group", { name: "Vitesse de lecture" })).getByRole("button", { name: "Vitesse 1 fois" })).toHaveAttribute("aria-pressed", "true");
     window.localStorage.removeItem("terranova:playback-rate");
@@ -286,7 +286,7 @@ describe("La page d'un fichier", () => {
 
   it("un PDF s'affiche en cadre intégré, sans lecteur ni vitesse", async () => {
     stub();
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     expect(document.querySelector("embed[type='application/pdf']")).toHaveAttribute("src", signe("plan.pdf").preview_url);
     expect(screen.queryByRole("group", { name: "Vitesse de lecture" })).not.toBeInTheDocument();
@@ -294,7 +294,7 @@ describe("La page d'un fichier", () => {
 
   it("renommer et légender : le formulaire s'ouvre au nom, enregistre et l'annonce ; un nom vide est refusé", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     fireEvent.click(screen.getByRole("button", { name: "Renommer ou annoter" }));
     const nom = screen.getByRole("textbox", { name: "Nom" });
@@ -319,7 +319,7 @@ describe("La page d'un fichier", () => {
 
   it("deux enregistrements de suite : le focus revient chaque fois à « Renommer ou annoter », et chaque ouverture va au nom", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     for (const [i, titre] of ["Plan du notaire", "Plan signé"].entries()) {
       fireEvent.click(screen.getByRole("button", { name: "Renommer ou annoter" }));
@@ -338,7 +338,7 @@ describe("La page d'un fichier", () => {
     const f = structuredClone(FICHIER);
     f.edit = { notes_editable: false, notes_source_html: null };
     const appels = stub({ fichier: f });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     fireEvent.click(screen.getByRole("button", { name: "Renommer ou annoter" }));
     expect(screen.queryByRole("textbox", { name: "Notes" })).not.toBeInTheDocument();
@@ -351,7 +351,7 @@ describe("La page d'un fichier", () => {
 
   it("remplacer : un fichier est exigé, puis l'envoi direct dans le hub du projet et l'annonce", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     const region = screen.getByRole("region", { name: "Remplacer par une nouvelle version" });
     fireEvent.click(within(region).getByRole("button", { name: "Remplacer" }));
@@ -377,7 +377,7 @@ describe("La page d'un fichier", () => {
       options.progres?.(1);
       return "signed-gros";
     });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     const region = screen.getByRole("region", { name: "Remplacer par une nouvelle version" });
     expect(within(region).queryByRole("link", { name: /ancienne version/ })).toBeNull();
@@ -403,7 +403,7 @@ describe("La page d'un fichier", () => {
           options.signal?.addEventListener("abort", () => ko(new DOMException("Envoi annulé", "AbortError")));
         }),
     );
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     const region = screen.getByRole("region", { name: "Remplacer par une nouvelle version" });
     choisir(within(region).getByLabelText("Nouvelle version"), [pdf("plan-v2.pdf")]);
@@ -417,7 +417,7 @@ describe("La page d'un fichier", () => {
 
   it("remplacer par un fichier au-delà de 5 Go : refusé avant tout envoi, sans renvoi vers l'ancienne version", async () => {
     stub();
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     const region = screen.getByRole("region", { name: "Remplacer par une nouvelle version" });
     const lourd = pdf("enorme.pdf");
@@ -431,7 +431,7 @@ describe("La page d'un fichier", () => {
 
   it("remplacer : une panne du serveur s'annonce sans marquer le champ invalide ; un fichier trop lourd le marque", async () => {
     stub({ refus: { "POST /my/projects/7/uploads/202/replace": { status: 500, code: "internal_error" } } });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     const region = screen.getByRole("region", { name: "Remplacer par une nouvelle version" });
     const champ = within(region).getByLabelText("Nouvelle version");
@@ -454,7 +454,7 @@ describe("La page d'un fichier", () => {
 
   it("corbeille annulée : le focus revient au bouton « Mettre à la corbeille »", async () => {
     stub();
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
     const groupe = screen.getByRole("group", { name: "Mettre ce fichier à la corbeille ?" });
@@ -464,7 +464,7 @@ describe("La page d'un fichier", () => {
 
   it("archiver puis restaurer ; la corbeille ramène au dossier avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/documents/fichier/202");
+    const router = renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     const gestes = screen.getByRole("list", { name: "Gestes sur le fichier" });
     fireEvent.click(within(gestes).getByRole("button", { name: "Archiver" }));
@@ -475,7 +475,7 @@ describe("La page d'un fichier", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
     const groupe = screen.getByRole("group", { name: "Mettre ce fichier à la corbeille ?" });
     fireEvent.click(within(groupe).getByRole("button", { name: "Mettre à la corbeille" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
     expect(router.state.location.state).toMatchObject({ annonce: "Fichier mis à la corbeille." });
   });
 
@@ -484,7 +484,7 @@ describe("La page d'un fichier", () => {
     f.projet.writable = false;
     f.edit = null;
     stub({ fichier: f });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     expect(screen.getByRole("link", { name: "Télécharger plan.pdf" })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Gestes sur le fichier" })).not.toBeInTheDocument();
@@ -502,7 +502,7 @@ describe("La page d'un fichier", () => {
 
   it("audio transcriptible : on lance la transcription, l'état se suit, le focus reste dans la page", async () => {
     const appels = stub({ fichier: audio() });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     expect(document.querySelector("audio")).toHaveAttribute("src", signe("note.m4a").preview_url);
     expect(screen.queryByRole("link", { name: "ouvre-le dans l'ancienne version" })).not.toBeInTheDocument();
@@ -533,14 +533,14 @@ describe("La page d'un fichier", () => {
         ],
       },
     });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     const region = await screen.findByRole("region", { name: "Transcription" });
     const lien = await within(region).findByRole("link", { name: /Transcription : voir le document/ });
-    expect(lien).toHaveAttribute("href", "/projets/7/documents/document/700");
+    expect(lien).toHaveAttribute("href", "/projects/7/documents/document/700");
     expect(lien).toHaveTextContent("transcrit sur le serveur · 12 min 34 s");
     const liste = within(region).getByRole("list", { name: "Transcriptions prêtes" });
     expect(within(liste).getAllByRole("link")).toHaveLength(2);
-    expect(within(liste).getAllByRole("link")[1]).toHaveAttribute("href", "/projets/7/documents/document/650");
+    expect(within(liste).getAllByRole("link")[1]).toHaveAttribute("href", "/projects/7/documents/document/650");
 
     fireEvent.click(within(region).getByRole("button", { name: "Retranscrire" }));
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/uploads/202/transcript"))).toBe(true));
@@ -554,7 +554,7 @@ describe("La page d'un fichier", () => {
         documents: [],
       },
     });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     const region = await screen.findByRole("region", { name: "Transcription" });
     await within(region).findByText("la transcription a échoué");
     expect(within(region).getByText("La reconnaissance de la parole s'est arrêtée en route.")).toBeInTheDocument();
@@ -564,7 +564,7 @@ describe("La page d'un fichier", () => {
 
   it("transcription refusée par le serveur : l'erreur est dite, rien ne se perd", async () => {
     stub({ fichier: audio(), refus: { "POST /uploads/202/transcript": { status: 422, code: "not_transcribable" } } });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     const region = await screen.findByRole("region", { name: "Transcription" });
     await within(region).findByText("Ce fichier n'a pas encore été transcrit.");
     fireEvent.click(within(region).getByRole("button", { name: "Transcrire ce fichier audio" }));
@@ -573,7 +573,7 @@ describe("La page d'un fichier", () => {
 
   it("lecteur : la transcription se lit, mais aucun geste ne la lance", async () => {
     stub({ fichier: audio(false) });
-    renderPage("/projets/7/documents/fichier/202");
+    renderPage("/projects/7/documents/file/202");
     const region = await screen.findByRole("region", { name: "Transcription" });
     await within(region).findByText("Ce fichier n'a pas été transcrit.");
     expect(within(region).queryByRole("button")).not.toBeInTheDocument();
@@ -581,9 +581,9 @@ describe("La page d'un fichier", () => {
 
   it("404 : introuvable, avec la corbeille du projet en recours, jamais la v1", async () => {
     stub();
-    renderPage("/projets/7/documents/fichier/999");
+    renderPage("/projects/7/documents/file/999");
     await screen.findByRole("heading", { level: 1, name: "Fichier introuvable" });
-    expect(screen.getByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projets/7/corbeille");
+    expect(screen.getByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projects/7/trash");
     expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 });
@@ -591,15 +591,15 @@ describe("La page d'un fichier", () => {
 describe("Envoyer des fichiers", () => {
   it("plusieurs fichiers dans le dossier, dans le hub du projet, puis retour au dossier avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/documents/fichiers/nouveau?dossier=101");
+    const router = renderPage("/projects/7/documents/files/new?dossier=101");
     const champ = await screen.findByLabelText("Fichiers");
     expect(screen.getByRole("heading", { level: 1, name: "Envoyer des fichiers" })).toHaveFocus();
-    expect(screen.getByRole("link", { name: /Plans/ })).toHaveAttribute("href", "/projets/7/documents/101");
+    expect(screen.getByRole("link", { name: /Plans/ })).toHaveAttribute("href", "/projects/7/documents/101");
     choisir(champ, [pdf("a.pdf"), pdf("b.pdf")]);
     expect(within(screen.getByRole("list", { name: "Fichiers choisis" })).getAllByRole("listitem")).toHaveLength(2);
     fireEvent.change(screen.getByRole("textbox", { name: /Légende/ }), { target: { value: "Chantier" } });
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
     expect(vi.mocked(envoyerFichier).mock.calls.map((c) => c[1].hubId)).toEqual([3, 3]);
     expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/uploads"))?.body).toEqual({
       vault_id: 101,
@@ -611,10 +611,10 @@ describe("Envoyer des fichiers", () => {
 
   it("un envoi coupé n'empêche pas les autres ; l'annonce le nomme", async () => {
     stub();
-    const router = renderPage("/projets/7/documents/fichiers/nouveau?dossier=101");
+    const router = renderPage("/projects/7/documents/files/new?dossier=101");
     choisir(await screen.findByLabelText("Fichiers"), [pdf("a.pdf"), pdf("coupure.pdf")]);
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
     expect(router.state.location.state).toMatchObject({ annonce: "1 fichier ajouté. Ce fichier n'a pas pu être ajouté : coupure.pdf (envoi interrompu)." });
   });
 
@@ -628,16 +628,16 @@ describe("Envoyer des fichiers", () => {
         },
       },
     });
-    const router = renderPage("/projets/7/documents/fichiers/nouveau?dossier=101");
+    const router = renderPage("/projects/7/documents/files/new?dossier=101");
     choisir(await screen.findByLabelText("Fichiers"), [pdf("a.pdf")]);
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Ce fichier n'a pas pu être ajouté : a.pdf (plus de 5 Go).");
-    expect(router.state.location.pathname).toBe("/projets/7/documents/fichiers/nouveau");
+    expect(router.state.location.pathname).toBe("/projects/7/documents/files/new");
   });
 
   it("sans fichier, ou avec un fichier trop lourd : refusé avant tout envoi, focus au champ", async () => {
     stub();
-    renderPage("/projets/7/documents/fichiers/nouveau?dossier=101");
+    renderPage("/projects/7/documents/files/new?dossier=101");
     const champ = await screen.findByLabelText("Fichiers");
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Choisis au moins un fichier.");
@@ -665,7 +665,7 @@ describe("Envoyer des fichiers", () => {
       options.progres?.(1);
       return "signed-gros";
     });
-    const router = renderPage("/projets/7/documents/fichiers/nouveau?dossier=101");
+    const router = renderPage("/projects/7/documents/files/new?dossier=101");
     const gros = pdf("film.mp4");
     Object.defineProperty(gros, "size", { value: 2 * 1024 ** 3 });
     choisir(await screen.findByLabelText("Fichiers"), [gros]);
@@ -673,7 +673,7 @@ describe("Envoyer des fichiers", () => {
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     const barre = await screen.findByRole("progressbar", { name: "Envoi de film.mp4" });
     expect(barre).toHaveAttribute("aria-valuenow", "40");
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
     expect(vi.mocked(envoyerFichier).mock.calls.at(-1)?.[1]).toMatchObject({ hubId: 3, usage: "project_upload" });
     expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/uploads"))?.body).toMatchObject({ signed_ids: ["signed-gros"] });
   });
@@ -687,20 +687,20 @@ describe("Envoyer des fichiers", () => {
           options.signal?.addEventListener("abort", () => ko(new DOMException("Envoi annulé", "AbortError")));
         }),
     );
-    const router = renderPage("/projets/7/documents/fichiers/nouveau?dossier=101");
+    const router = renderPage("/projects/7/documents/files/new?dossier=101");
     choisir(await screen.findByLabelText("Fichiers"), [pdf("a.pdf")]);
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     fireEvent.click(await screen.findByRole("button", { name: "Annuler l'envoi" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Envoi annulé."));
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(router.state.location.pathname).toBe("/projets/7/documents/fichiers/nouveau");
+    expect(router.state.location.pathname).toBe("/projects/7/documents/files/new");
     expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/uploads"))).toBe(false);
   });
 
   it("projet en lecture seule : pas de formulaire", async () => {
     stub({ composeur: 403 });
-    renderPage("/projets/7/documents/fichiers/nouveau?dossier=101");
+    renderPage("/projects/7/documents/files/new?dossier=101");
     await screen.findByRole("heading", { level: 1, name: "Écriture impossible" });
     expect(screen.getByText(/tu ne peux pas y envoyer de fichier/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Envoyer" })).not.toBeInTheDocument();

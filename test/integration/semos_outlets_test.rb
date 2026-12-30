@@ -169,7 +169,7 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     # La page v1 redirige vers l'écran React, qui lit l'API : catalogue vide avant, 5 débouchés posés après.
     get "/hub_settings/semos_outlets"
-    assert_redirected_to "/app/hub/reglages/semos-outlets"
+    assert_redirected_to "/app/hub/settings/semos-outlets"
     get "/api/v1/my/hub/reglages/semos-outlets"
     assert_equal [], JSON.parse(response.body)["hub_reglages_semos_outlets"]["catalogue"], "catalogue vide : l'écran offre de poser le catalogue ratifié"
 

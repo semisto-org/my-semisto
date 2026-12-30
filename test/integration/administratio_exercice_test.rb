@@ -30,10 +30,10 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
     # La redirection de la page TVA emporte le choix retenu (l'année de la barre, ou `tous`).
     structure = Structure.default_for(@hub)
     get administratio_tva_path(quarter: "#{@annee}-T2")
-    assert_redirected_to "/app/administratif/tva?exercice=tous&quarter=#{@annee}-T2&structure_id=#{structure.id}"
+    assert_redirected_to "/app/administration/vat?exercice=tous&quarter=#{@annee}-T2&structure_id=#{structure.id}"
     get administratio_reconciliation_path(exercice: @annee)
     get administratio_tva_path(quarter: "#{@annee}-T2")
-    assert_redirected_to "/app/administratif/tva?exercice=#{@annee}&quarter=#{@annee}-T2&structure_id=#{structure.id}"
+    assert_redirected_to "/app/administration/vat?exercice=#{@annee}&quarter=#{@annee}-T2&structure_id=#{structure.id}"
   end
 
   test "le rapprochement et son badge ne comptent que les mouvements de l'exercice" do
@@ -51,7 +51,7 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
     structure = Structure.default_for(@hub)
     get administratio_tva_path(exercice: @annee)
     get administratio_tva_path(quarter: "#{@annee - 1}-T4")
-    assert_redirected_to "/app/administratif/tva?exercice=#{@annee - 1}&quarter=#{@annee - 1}-T4&structure_id=#{structure.id}"
+    assert_redirected_to "/app/administration/vat?exercice=#{@annee - 1}&quarter=#{@annee - 1}-T4&structure_id=#{structure.id}"
     get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
   end

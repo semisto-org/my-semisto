@@ -58,7 +58,7 @@ function avec(params: URLSearchParams, changements: Record<string, string | stri
     else if (valeur !== null && valeur !== "") p.set(cle, valeur);
   }
   const q = p.toString();
-  return `/administratif/fournisseurs${q ? `?${q}` : ""}`;
+  return `/administration/suppliers${q ? `?${q}` : ""}`;
 }
 
 // Ce qui ouvre la rangée dans le tiroir : le contact, sinon le nom tapé.

@@ -8,7 +8,7 @@ require "application_system_test_case"
 class FinancioTest < ApplicationSystemTestCase
   include FinancioTestHelper
 
-  SCREENS = %w[/app/finances /app/finances/treasury /app/finances/ledger /app/finances/pieces /app/finances/poles
+  SCREENS = %w[/app/finances /app/finances/treasury /app/finances/ledger /app/finances/records /app/finances/poles
                /app/finances/mileage /app/finances/semos /app/finances/decide /app/finances/costs-and-budget /app/finances/method].freeze
 
   # Le curseur est un champ contrôlé par React : sa valeur passe par le setter

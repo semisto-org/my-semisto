@@ -4,7 +4,7 @@ module HubSettings
   # plutôt que suppression (le texte reste posé sur les pièces déjà encodées).
   class FinanceCategoriesController < BaseController
     def index
-      # v2 (2026-12) : l'écran « Catégories comptables » des Réglages du hub (`/app/hub/reglages/categories-financieres`)
+      # v2 (2026-12) : l'écran « Catégories comptables » des Réglages du hub (`/app/hub/settings/finance-categories`)
       # offre ce que cette page offrait, à l'admin du hub, sans la lentille `administratio`. `?ancienne=1` la garde servie.
       return if redirige_ecran_du_hub_vers_react
 

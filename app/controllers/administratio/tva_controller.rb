@@ -14,7 +14,7 @@ class Administratio::TvaController < Administratio::BaseController
   # « À corriger » (2026-10-21).
   ONGLETS = %w[depenses recettes shop].freeze
 
-  # La page du trimestre est celle de l'écran React (`/app/administratif/tva`, API `my/administratif/tva`) :
+  # La page du trimestre est celle de l'écran React (`/app/administration/vat`, API `my/administratif/tva`) :
   # grilles, régularisations, pièces corrigées en ligne, dépôt. La garde (lentille, hub courant) et
   # `set_vat_return` ont déjà tranché : la structure (celle du hub, jamais celle d'un autre hub), le trimestre
   # et l'exercice (l'année de la barre, ou « tous ») sont ceux que la v1 AURAIT affichés. Les fichiers

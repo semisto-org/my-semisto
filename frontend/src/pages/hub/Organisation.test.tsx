@@ -26,10 +26,10 @@ const CADRE = {
       cle: "hub",
       libelle: "Le hub",
       entrees: [
-        { cle: "poles", libelle: "Pôles", url: "/app/hub/reglages/poles" },
-        { cle: "outils", libelle: "Outils", url: "/app/hub/reglages/outils" },
-        { cle: "categories_messages", libelle: "Catégories de messages", url: "/app/hub/reglages/categories-messages" },
-        { cle: "types_reunion", libelle: "Types de réunion", url: "/app/hub/reglages/types-reunion" },
+        { cle: "poles", libelle: "Pôles", url: "/app/hub/settings/poles" },
+        { cle: "outils", libelle: "Outils", url: "/app/hub/settings/tools" },
+        { cle: "categories_messages", libelle: "Catégories de messages", url: "/app/hub/settings/message-categories" },
+        { cle: "types_reunion", libelle: "Types de réunion", url: "/app/hub/settings/meeting-types" },
       ],
     },
   ],
@@ -121,7 +121,7 @@ afterEach(() => {
 describe("Réglages du hub : Pôles", () => {
   it("un membre non admin voit l'accès réservé", async () => {
     stub("poles", "hub_reglages_poles", structuredClone(POLES), { role: "member" });
-    renderPage("/hub/reglages/poles");
+    renderPage("/hub/settings/poles");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
   });
 
@@ -129,7 +129,7 @@ describe("Réglages du hub : Pôles", () => {
     const appels = stub("poles", "hub_reglages_poles", structuredClone(POLES), {
       reponses: { "PATCH /api/v1/hub_settings/poles/2": [{}, 200, (e) => (e.poles[1]!.actif = true)] },
     });
-    renderPage("/hub/reglages/poles");
+    renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Design" });
     expect(carte("Design")).toHaveTextContent("30 % au pot commun, 70 % au pot Design, à partir du 1 janvier 2026");
     expect(carte("Academy")).toHaveTextContent("Pas de règle : ce pôle ne verse rien au pot commun.");
@@ -142,7 +142,7 @@ describe("Réglages du hub : Pôles", () => {
     const appels = stub("poles", "hub_reglages_poles", structuredClone(POLES), {
       reponses: { "POST /api/v1/hub_settings/poles/2/contribution_rules": [{}, 201, (e) => e.poles[1]!.regles.push({ id: 10, taux: 25, taux_pole: 75, a_partir_du: "2026-07-01", retirable: true })] },
     });
-    renderPage("/hub/reglages/poles");
+    renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Academy" });
     const form = screen.getByRole("form", { name: "Nouvelle règle pour Academy" });
     const taux = within(form).getByLabelText("Part au pot commun (%)");
@@ -169,7 +169,7 @@ describe("Réglages du hub : Pôles", () => {
     stub("poles", "hub_reglages_poles", structuredClone(POLES), {
       reponses: { "DELETE /api/v1/hub_settings/poles/1/contribution_rules/9": [{ error: { code: "rule_in_use" } }, 422] },
     });
-    renderPage("/hub/reglages/poles");
+    renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Design" });
     fireEvent.click(within(carte("Design")).getByRole("button", { name: /^Retirer la règle : 30 %/ }));
     fireEvent.click(within(carte("Design")).getByRole("button", { name: "Retirer la règle" }));
@@ -184,7 +184,7 @@ describe("Réglages du hub : Pôles, autres refus", () => {
     stub("poles", "hub_reglages_poles", structuredClone(POLES), {
       reponses: { "DELETE /api/v1/hub_settings/poles/1/contribution_rules/9": [{ error: { code: "invalid", messages: ["Le serveur a refusé."] } }, 422] },
     });
-    renderPage("/hub/reglages/poles");
+    renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Design" });
     expect(carte("Design")).toHaveTextContent("Clé : design");
     fireEvent.click(within(carte("Design")).getByRole("button", { name: /^Retirer la règle : 30 %/ }));
@@ -197,7 +197,7 @@ describe("Réglages du hub : Pôles, autres refus", () => {
 describe("Réglages du hub : Outils", () => {
   it("le nom, le nom d'origine, l'usage, la conséquence et l'outil sans bascule", async () => {
     stub("outils", "hub_reglages_outils", structuredClone(OUTILS));
-    renderPage("/hub/reglages/outils");
+    renderPage("/hub/settings/tools");
     await screen.findByRole("heading", { level: 3, name: "Annonces" });
     expect(carte("Annonces")).toHaveTextContent("Par défaut : Messages");
     expect(carte("Annonces")).toHaveTextContent("3 projets l'utilisent");
@@ -214,7 +214,7 @@ describe("Réglages du hub : Outils", () => {
         "PATCH /api/v1/hub_settings/tools/message_board": [{}, 200, (e) => ((e.outils[0]!.nom = "Messages"), (e.outils[0]!.nom_personnalise = null))],
       },
     });
-    renderPage("/hub/reglages/outils");
+    renderPage("/hub/settings/tools");
     await screen.findByRole("heading", { level: 3, name: "Annonces" });
     fireEvent.click(within(carte("Annonces")).getByRole("button", { name: "Désactiver Annonces" }));
     await waitFor(() => expect(within(carte("Annonces")).getByText(/Désactiver « Annonces » dans tout le hub \?/)).toHaveFocus());
@@ -236,7 +236,7 @@ describe("Réglages du hub : Catégories de messages", () => {
     const appels = stub("categories-messages", "hub_reglages_categories", structuredClone(CATEGORIES), {
       reponses: { "PUT /api/v1/hub_settings/message_categories": [{}, 200, (e) => ((e.personnalisees = true), (e.categories = [{ emoji: "📣", name: "Annonce" }, { emoji: null, name: "Chantier" }]))] },
     });
-    renderPage("/hub/reglages/categories-messages");
+    renderPage("/hub/settings/message-categories");
     await screen.findByLabelText("Nom de la catégorie 5");
     expect(screen.getByText("Ce hub utilise les catégories d'origine.")).toBeInTheDocument();
     for (let i = 0; i < 4; i++) fireEvent.click(screen.getAllByRole("button", { name: /^Retirer la catégorie (Idée|Question|Info|Bonne nouvelle)$/ })[0]!);
@@ -256,7 +256,7 @@ describe("Réglages du hub : Catégories de messages", () => {
     const appels = stub("categories-messages", "hub_reglages_categories", etat, {
       reponses: { "DELETE /api/v1/hub_settings/message_categories": [{}, 200, (e) => ((e.personnalisees = false), (e.categories = ORIGINE))] },
     });
-    renderPage("/hub/reglages/categories-messages");
+    renderPage("/hub/settings/message-categories");
     fireEvent.change(await screen.findByLabelText("Nom de la catégorie 1"), { target: { value: "" } });
     const enregistrer = screen.getByRole("button", { name: "Enregistrer les catégories" });
     fireEvent.click(enregistrer);
@@ -281,7 +281,7 @@ describe("Réglages du hub : Catégories de messages", () => {
 describe("Réglages du hub : Types de réunion", () => {
   it("les types, leurs réunions, leurs liens dans l'ordre, interne ou externe", async () => {
     stub("types-reunion", "hub_reglages_types_reunion", structuredClone(TYPES));
-    renderPage("/hub/reglages/types-reunion");
+    renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Semisto Day" });
     const day = carte("Semisto Day");
     expect(day).toHaveTextContent("2 réunions");
@@ -298,7 +298,7 @@ describe("Réglages du hub : Types de réunion", () => {
     const appels = stub("types-reunion", "hub_reglages_types_reunion", structuredClone(TYPES), {
       reponses: { "PATCH /api/v1/meeting_types/4/links/11/move": [{}, 200, (e) => e.types[0]!.liens.reverse()] },
     });
-    renderPage("/hub/reglages/types-reunion");
+    renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Semisto Day" });
     fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Descendre « Dossier »" }));
     await waitFor(() => expect(within(carte("Semisto Day")).getByRole("button", { name: "Monter « Dossier »" })).toHaveFocus());
@@ -316,7 +316,7 @@ describe("Réglages du hub : Types de réunion", () => {
         "PATCH /api/v1/meeting_types/4/links/11": [{}, 200, (e) => void (e.types[0]!.liens[0]!.libelle = "Classeur")],
       },
     });
-    renderPage("/hub/reglages/types-reunion");
+    renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Semisto Day" });
     fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Modifier le type Semisto Day" }));
     const nom = await waitFor(() => {
@@ -341,7 +341,7 @@ describe("Réglages du hub : Types de réunion", () => {
 
   it("un lien à l'adresse invalide est refusé sur son champ, avant l'envoi", async () => {
     const appels = stub("types-reunion", "hub_reglages_types_reunion", structuredClone(TYPES));
-    renderPage("/hub/reglages/types-reunion");
+    renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Pépinière" });
     const form = screen.getByRole("form", { name: "Ajouter un lien à Pépinière" });
     fireEvent.change(within(form).getByLabelText("Libellé"), { target: { value: "Carnet" } });
@@ -365,7 +365,7 @@ describe("Réglages du hub : Types de réunion", () => {
         "DELETE /api/v1/meeting_types/4": [{}, 204, (e) => e.types.splice(0, 1)],
       },
     });
-    renderPage("/hub/reglages/types-reunion");
+    renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Semisto Day" });
     const ajout = screen.getByRole("region", { name: "Ajouter un type de réunion" });
     fireEvent.click(within(ajout).getByRole("button", { name: "Ajouter le type" }));

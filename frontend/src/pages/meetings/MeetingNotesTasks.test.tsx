@@ -24,7 +24,7 @@ const BASE: MeetingPage = {
   id: 40,
   title: "Réunion d'équipe : novembre",
   url_v1: "/schedule_entries/40",
-  project: { id: 11, name: "Coordination", url: "/app/projets/11" },
+  project: { id: 11, name: "Coordination", url: "/app/projects/11" },
   training_location: null,
   when_label: null, location: null, video_url: null, meeting_link_offer: null,
   meet_presence: false, notes_html: null, cancelled: null,
@@ -40,7 +40,7 @@ const BASE: MeetingPage = {
   meeting_notes: [{ id: 5, author: "Tom Exemple", mine: false, html: "<p>Les notes de Tom</p>", updated_label: "1 décembre 2026 à 10:12" }],
   my_note: null,
   actions: [
-    action(8, "Demander un second devis", { todo: { location: "Coordination · Réunion", list_id: 30, url: "/app/projets/11/todos/80" } }),
+    action(8, "Demander un second devis", { todo: { location: "Coordination · Réunion", list_id: 30, url: "/app/projects/11/todos/80" } }),
     action(9, "Arroser le verger"),
   ],
   task_targets: {

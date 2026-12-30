@@ -28,9 +28,9 @@ const FRAME = {
       cle: "notebooks",
       libelle: "Carnets",
       entrees: [
-        { cle: "notebooks", libelle: "Carnets", url: "/app/hub/reglages/notebooks" },
-        { cle: "notebook_team", libelle: "Équipe éditoriale", url: "/app/hub/reglages/notebook-team" },
-        { cle: "notebook_requests", libelle: "Sujets demandés", url: "/app/hub/reglages/notebook-requests" },
+        { cle: "notebooks", libelle: "Carnets", url: "/app/hub/settings/notebooks" },
+        { cle: "notebook_team", libelle: "Équipe éditoriale", url: "/app/hub/settings/notebook-team" },
+        { cle: "notebook_requests", libelle: "Sujets demandés", url: "/app/hub/settings/notebook-requests" },
       ],
     },
   ],
@@ -110,7 +110,7 @@ afterEach(() => {
 describe("Hub settings: Carnets", () => {
   it("a member who is not admin sees the reserved access", async () => {
     stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), { role: "member" });
-    renderPage("/hub/reglages/notebooks");
+    renderPage("/hub/settings/notebooks");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
   });
 
@@ -120,7 +120,7 @@ describe("Hub settings: Carnets", () => {
         "GET /api/v1/hub_settings/notebooks/11": [{ carnet: { readers: [{ member_id: 3, name: "Jeanne Dupont", opens: 2, last_read_at: "2026-10-20T14:02:00Z" }] } }, 200],
       },
     });
-    renderPage("/hub/reglages/notebooks");
+    renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les haies" });
     expect(screen.getByRole("link", { name: "Sujets demandés (2)" })).toBeInTheDocument();
     const haies = item("Les haies");
@@ -145,7 +145,7 @@ describe("Hub settings: Carnets", () => {
         "PATCH /api/v1/hub_settings/notebooks/10/publish": [{}, 200, (s) => Object.assign(s.carnets[0]!, { published: true, state_label: "En ligne depuis le 3 décembre 2026", stats_label: "Pas encore lu." })],
       },
     });
-    renderPage("/hub/reglages/notebooks");
+    renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
     fireEvent.click(screen.getByRole("button", { name: "Mettre en ligne Les mares" }));
     await attendreFocus("button", { name: "Retirer Les mares" });
@@ -156,7 +156,7 @@ describe("Hub settings: Carnets", () => {
     stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
       replies: { "PATCH /api/v1/hub_settings/notebooks/10/publish": [{ error: { code: "invalid", messages: ["Fichier PDF doit être rempli(e)"] } }, 422] },
     });
-    renderPage("/hub/reglages/notebooks");
+    renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
     fireEvent.click(screen.getByRole("button", { name: "Mettre en ligne Les mares" }));
     const alert = await within(item("Les mares")).findByRole("alert");
@@ -169,7 +169,7 @@ describe("Hub settings: Carnets", () => {
     const calls = stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
       replies: { "DELETE /api/v1/hub_settings/notebooks/10": [{}, 204, (s) => s.carnets.splice(0, 1)] },
     });
-    renderPage("/hub/reglages/notebooks");
+    renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
     fireEvent.click(screen.getByRole("button", { name: "Supprimer Les mares" }));
     await waitFor(() => expect(screen.getByText(/son PDF et ses statistiques de lecture/)).toHaveFocus());
@@ -184,7 +184,7 @@ describe("Hub settings: Carnets", () => {
     const calls = stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
       replies: { "PATCH /api/v1/hub_settings/notebooks/10": [{}, 200, (s) => Object.assign(s.carnets[0]!, { title: "Les mares vivantes" })] },
     });
-    renderPage("/hub/reglages/notebooks");
+    renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier Les mares" }));
     const form = screen.getByRole("form", { name: "Modifier Les mares" });
@@ -220,7 +220,7 @@ describe("Hub settings: Carnets", () => {
     stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
       replies: { "PATCH /api/v1/hub_settings/notebooks/10": [{ error: { code: "invalid", messages: ["Titre est trop long"], fields: ["title"] } }, 422] },
     });
-    renderPage("/hub/reglages/notebooks");
+    renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier Les mares" }));
     const form = screen.getByRole("form", { name: "Modifier Les mares" });
@@ -235,7 +235,7 @@ describe("Hub settings: Carnets", () => {
     const calls = stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
       replies: { "POST /api/v1/hub_settings/notebooks": [{ carnet: { id: 12 } }, 201, (s) => s.carnets.unshift(nb(12, "Les champignons", { published: true, state_label: "En ligne depuis le 3 décembre 2026", stats_label: "Pas encore lu." }))] },
     });
-    renderPage("/hub/reglages/notebooks");
+    renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
     fireEvent.click(screen.getByRole("button", { name: "+ Nouveau carnet" }));
     const form = screen.getByRole("form", { name: "Nouveau carnet" });
@@ -262,7 +262,7 @@ describe("Hub settings: Carnets", () => {
         "PATCH /api/v1/hub_settings/notebooks/30/publish": [{}, 200, (s) => s.carnets.push({ ...s.declined.splice(0, 1)[0]!, published: true, state_label: "En ligne depuis le 3 décembre 2026", stats_label: "Pas encore lu." })],
       },
     });
-    renderPage("/hub/reglages/notebooks");
+    renderPage("/hub/settings/notebooks");
     const toggle = await screen.findByRole("button", { name: "1 proposition non retenue" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
@@ -277,7 +277,7 @@ describe("Hub settings: Équipe éditoriale", () => {
   it("reviewers and designer from the hub's members, one save", async () => {
     const team: NotebookTeamSettings = { ...FRAME, candidates: CANDIDATES, reviewer_ids: [3], designer_ids: [] };
     const calls = stub("notebook-team", "hub_reglages_notebook_team", team, { replies: { "PATCH /api/v1/hub_settings/notebook_team": [{}, 200] } });
-    renderPage("/hub/reglages/notebook-team");
+    renderPage("/hub/settings/notebook-team");
     const reviewers = await screen.findByRole("group", { name: "Relecteurs" });
     const designers = screen.getByRole("group", { name: "Graphiste" });
     fireEvent.click(within(reviewers).getByRole("checkbox", { name: /Éloi Martin/ }));
@@ -308,7 +308,7 @@ describe("Hub settings: Sujets demandés", () => {
     const calls = stub("notebook-requests", "hub_reglages_notebook_requests", structuredClone(REQUESTS), {
       replies: { "PATCH /api/v1/hub_settings/notebook_requests/40/fulfill": [{}, 200, (s) => s.open.splice(0, 1)] },
     });
-    renderPage("/hub/reglages/notebook-requests");
+    renderPage("/hub/settings/notebook-requests");
     await screen.findByRole("heading", { level: 3, name: "Les champignons" });
     expect(item("Les champignons")).toHaveTextContent("3 votes");
     const form = screen.getByRole("form", { name: "Marquer réalisée Les champignons" });
@@ -340,7 +340,7 @@ describe("Hub settings: Sujets demandés", () => {
         ],
       },
     });
-    renderPage("/hub/reglages/notebook-requests");
+    renderPage("/hub/settings/notebook-requests");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
     fireEvent.click(screen.getByRole("button", { name: "Supprimer Les mares" }));
     await waitFor(() => expect(screen.getByText("Supprimer la demande « Les mares » et ses votes ?")).toHaveFocus());

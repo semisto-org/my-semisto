@@ -18,7 +18,7 @@ export const lien = `inline-flex min-h-11 items-center font-bold text-prune unde
 export const titre = "m-0 min-w-0 text-2xl font-black text-encre outline-none [overflow-wrap:anywhere]";
 
 export const retrosPath = (projectId: number | string, boardId: number | null, rest = "") =>
-  `/projets/${projectId}/retrospectives${rest}${boardId ? `?board=${boardId}` : ""}`;
+  `/projects/${projectId}/retrospectives${rest}${boardId ? `?board=${boardId}` : ""}`;
 
 export function useBoardId(): number | null {
   const [search] = useSearchParams();
@@ -50,7 +50,7 @@ export function Retrospectives() {
   useAnnonceDArrivee(!!data, h1, feedback.announce);
   useFocusALArrivee(data ? data.board.id : null, h1);
   return (
-    <Frame current={data?.board.title ?? "Rétrospectives"} steps={[{ label: data?.project.name ?? "Projet", to: `/projets/${projectId}` }]}>
+    <Frame current={data?.board.title ?? "Rétrospectives"} steps={[{ label: data?.project.name ?? "Projet", to: `/projects/${projectId}` }]}>
       {regions}
       <LoadState query={query} what="Cet outil Rétrospective">
         {data && <List data={data} boardId={boardId} h1={h1} annoncer={feedback.announce} />}
@@ -134,7 +134,7 @@ export function NewRetrospective() {
     <Frame
       current="Nouvelle rétrospective"
       steps={[
-        { label: data?.project.name ?? "Projet", to: `/projets/${projectId}` },
+        { label: data?.project.name ?? "Projet", to: `/projects/${projectId}` },
         { label: data?.board.title ?? "Rétrospectives", to: retrosPath(projectId, boardId) },
       ]}
     >

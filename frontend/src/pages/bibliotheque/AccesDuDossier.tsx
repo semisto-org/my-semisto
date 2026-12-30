@@ -36,7 +36,7 @@ export function AccesDuDossier({ dossier }: { dossier: DossierBibliotheque }) {
           {herite && (
             <p className="m-0 mt-1 text-texte-discret">
               Le dossier{" "}
-              <Link to={`/bibliotheque/dossiers/${herite.folder.id}`} className="text-prune underline-offset-2 hover:underline">
+              <Link to={`/library/folders/${herite.folder.id}`} className="text-prune underline-offset-2 hover:underline">
                 {herite.folder.title}
               </Link>{" "}
               est réservé à {liste(herite.groups.map((g) => `« ${g.name} »`))} : cette restriction vaut aussi ici.
@@ -130,7 +130,7 @@ function FormulaireAcces({ dossier, onFermer }: { dossier: DossierBibliotheque; 
           ) : !groupes?.length ? (
             <p className="m-0 text-sm text-texte-discret">
               Le collectif n'a encore aucun groupe.{" "}
-              <Link to="/hub/reglages/groupes" className="text-prune underline-offset-2 hover:underline">
+              <Link to="/hub/settings/groups" className="text-prune underline-offset-2 hover:underline">
                 Créer un groupe
               </Link>
             </p>

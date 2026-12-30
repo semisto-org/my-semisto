@@ -39,7 +39,7 @@ const PAGE_1: Donnees = {
       projets: [
         {
           id: 7, name: "Forêt comestible d'Erpent", pole: POLE, starred: true,
-          lignes: [{ genre: "objet", id: "o10", recording_id: 10, titre: "Plantation samedi", type: "Message", resume: "1 ajout", acteurs: "Julie Dupont", lien: { app: "/projets/7/messages/10" } }],
+          lignes: [{ genre: "objet", id: "o10", recording_id: 10, titre: "Plantation samedi", type: "Message", resume: "1 ajout", acteurs: "Julie Dupont", lien: { app: "/projects/7/messages/10" } }],
         },
         {
           id: 8, name: "Haie vive", pole: null, starred: false,
@@ -86,7 +86,7 @@ function stub(reponse: (url: string) => Donnees | number) {
   return appels;
 }
 
-function renderPage(entree = "/activity/fil") {
+function renderPage(entree = "/activity/feed") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -114,7 +114,7 @@ describe("Activité du hub", () => {
     expect(await screen.findByRole("heading", { level: 2, name: /2 décembre 2026/ })).toBeTruthy();
     expect(appels).toContain("/api/v1/my/hub/activity");
     const erpent = screen.getByRole("region", { name: "Forêt comestible d'Erpent" });
-    expect(within(erpent).getByRole("link", { name: /Plantation samedi/ }).getAttribute("href")).toBe("/projets/7/messages/10");
+    expect(within(erpent).getByRole("link", { name: /Plantation samedi/ }).getAttribute("href")).toBe("/projects/7/messages/10");
     const haie = screen.getByRole("region", { name: "Haie vive" });
     expect(within(haie).getByRole("link", { name: /Choix des essences/ }).getAttribute("href")).toBe("/ouvrir/recording/11");
     expect(screen.getAllByText("5,5 h").length).toBeGreaterThan(0);
@@ -167,10 +167,10 @@ describe("Activité du hub", () => {
     await screen.findByRole("heading", { level: 2, name: /2 décembre 2026/ });
     const erpent = screen.getByRole("region", { name: "Forêt comestible d'Erpent" });
     const lien = within(erpent).getByRole("link", { name: /Forêt comestible d'Erpent/ });
-    expect(lien.getAttribute("href")).toBe("/projets/7");
+    expect(lien.getAttribute("href")).toBe("/projects/7");
     expect(within(lien).getByText("Projet étoilé")).toBeTruthy();
     const haie = screen.getByRole("region", { name: "Haie vive" });
-    expect(within(haie).getByRole("link", { name: "Haie vive" }).getAttribute("href")).toBe("/projets/8");
+    expect(within(haie).getByRole("link", { name: "Haie vive" }).getAttribute("href")).toBe("/projects/8");
     expect(within(haie).queryByText("Projet étoilé")).toBeNull();
   });
 
@@ -185,7 +185,7 @@ describe("Activité du hub", () => {
 
   it("un lien avec filtres rouvre le fil filtré", async () => {
     const appels = stub(() => PAGE_1);
-    renderPage("/activity/fil?project_id=7&person_id=2&q=plant");
+    renderPage("/activity/feed?project_id=7&person_id=2&q=plant");
     await screen.findByRole("heading", { level: 2, name: /2 décembre 2026/ });
     expect(appels.some((u) => u.includes("project_id=7") && u.includes("person_id=2") && u.includes("q=plant"))).toBe(true);
     expect((screen.getByRole("searchbox", { name: "Filtrer…" }) as HTMLInputElement).value).toBe("plant");
@@ -194,7 +194,7 @@ describe("Activité du hub", () => {
 
   it("« ← L'essentiel » garde le projet et la personne", async () => {
     stub(() => PAGE_1);
-    renderPage("/activity/fil?project_id=7&person_id=2&q=plant");
+    renderPage("/activity/feed?project_id=7&person_id=2&q=plant");
     await screen.findByRole("heading", { level: 2, name: /2 décembre 2026/ });
     expect(screen.getByRole("link", { name: "Essentiel" }).getAttribute("href")).toBe("/activity?project_id=7&person_id=2");
   });
@@ -204,7 +204,7 @@ describe("Activité du hub", () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 2, name: "Rien n'a encore bougé ici" })).toBeTruthy();
     cleanup();
-    renderPage("/activity/fil?q=zzz");
+    renderPage("/activity/feed?q=zzz");
     expect(await screen.findByRole("heading", { level: 2, name: "Aucune activité pour ces filtres" })).toBeTruthy();
   });
 

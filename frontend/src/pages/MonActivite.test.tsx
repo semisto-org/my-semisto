@@ -72,7 +72,7 @@ describe("Mon activité", () => {
         jour(
           "2026-12-03",
           [
-            entree("e1", "a commenté « Commande BRF »", { lien: { app: "/projets/4/messages/1" }, extrait: "On prend trois mètres cubes." }),
+            entree("e1", "a commenté « Commande BRF »", { lien: { app: "/projects/4/messages/1" }, extrait: "On prend trois mètres cubes." }),
             entree("e2", "a ajouté 2 tâches", {
               lien: null,
               elements: [
@@ -94,7 +94,7 @@ describe("Mon activité", () => {
     expect(screen.getByText("Aucune activité pendant 3 jours")).toBeInTheDocument();
 
     const commente = screen.getByRole("link", { name: /a commenté « Commande BRF »/ });
-    expect(commente).toHaveAttribute("href", "/projets/4/messages/1");
+    expect(commente).toHaveAttribute("href", "/projects/4/messages/1");
     expect(commente).toHaveTextContent("Jardin des Tilleuls · il y a 2 heures");
     expect(screen.getByTestId("mon-activite-extrait")).toHaveTextContent("On prend trois mètres cubes.");
 

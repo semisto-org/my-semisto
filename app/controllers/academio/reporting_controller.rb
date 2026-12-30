@@ -14,7 +14,7 @@ module Academio
     self.interface_key = "academio"
 
     def show
-      redirige_vers_react # le Remplissage est en React (`/app/academy/reporting/remplissage`)
+      redirige_vers_react # le Remplissage est en React (`/app/academy/reporting/occupancy`)
     end
 
     private

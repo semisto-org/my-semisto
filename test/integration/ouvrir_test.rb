@@ -30,7 +30,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     projet, tache = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Planter")
 
     get "/ouvrir/recording/#{tache.id}"
-    assert_redirected_to "/app/projets/#{projet.id}/todos/#{tache.id}"
+    assert_redirected_to "/app/projects/#{projet.id}/todos/#{tache.id}"
     assert_equal ailleurs.id, session[:hub_id]
   end
 
@@ -52,14 +52,14 @@ class OuvrirTest < ActionDispatch::IntegrationTest
   test "un projet : redirige vers sa page v1" do
     projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Tailler")
     get "/ouvrir/projet/#{projet.id}"
-    assert_redirected_to "/app/projets/#{projet.id}"
+    assert_redirected_to "/app/projects/#{projet.id}"
     assert_equal @hub.id, session[:hub_id]
   end
 
   test "vers=rapports : la page Rapports du projet, même garde" do
     projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Rapports")
     get "/ouvrir/projet/#{projet.id}", params: { vers: "rapports" }
-    assert_redirected_to "/app/projets/#{projet.id}/reporting"
+    assert_redirected_to "/app/projects/#{projet.id}/reporting"
     assert_equal @hub.id, session[:hub_id]
     projet.update_column(:kind, "academy")
     sign_in_as @autre
@@ -86,7 +86,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     get "/ouvrir/recording/#{tache.id}"
     assert_response :redirect
     get "/ouvrir/projet/#{projet.id}"
-    assert_redirected_to "/app/projets/#{projet.id}"
+    assert_redirected_to "/app/projects/#{projet.id}"
     assert_not projet.writable_by?(@autre), "lire n'ouvre pas l'écriture"
   end
 
@@ -125,7 +125,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     liste.archive!
 
     get "/ouvrir/recording/#{liste.id}"
-    assert_redirected_to "/app/projets/#{projet.id}/todolists/#{liste.id}"
+    assert_redirected_to "/app/projects/#{projet.id}/todolists/#{liste.id}"
     assert_equal ailleurs.id, session[:hub_id]
   end
 
@@ -158,7 +158,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_equal ailleurs.id, session[:hub_id]
     # L'adresse v1 du composeur mène à celui de l'app React (#294), dans le hub posé par la porte.
     follow_redirect!
-    assert_redirected_to "/app/projets/#{projet.id}/documents/nouveau?dossier=#{coffre.id}"
+    assert_redirected_to "/app/projects/#{projet.id}/documents/new?dossier=#{coffre.id}"
   end
 
   test "geste nouveau_lien : le formulaire v1 d'un lien cloud dans ce dossier" do
@@ -198,7 +198,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     document = Current.set(user: @moi, hub: @hub) { Document.post!(coffre, creator: @moi, title: "Compte rendu", body: "Texte") }
 
     get "/ouvrir/recording/#{document.id}?geste=nouveau_document"
-    assert_redirected_to "/app/projets/#{projet.id}/documents/document/#{document.id}"
+    assert_redirected_to "/app/projects/#{projet.id}/documents/document/#{document.id}"
     get "/ouvrir/recording/#{tache.id}?geste=nouveau_document"
     assert_response :redirect
     assert_not_includes response.location, "documents/new"
@@ -240,7 +240,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
 
     %w[nouveau_document nouveau_lien nouveau telecharger].each do |geste|
       get "/ouvrir/recording/#{coffre.id}?geste=#{geste}"
-      assert_redirected_to "/app/projets/#{projet.id}/documents/#{coffre.id}", geste
+      assert_redirected_to "/app/projects/#{projet.id}/documents/#{coffre.id}", geste
     end
   end
 
@@ -268,7 +268,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
       Retrospective.start!(board, creator: @moi, title: "Rétro de fin de projet", kind: "end_of_project")
     end
 
-    base = "/app/projets/#{retro.bucket_id}/retrospectives/#{retro.id}?board=#{retro.parent_id}"
+    base = "/app/projects/#{retro.bucket_id}/retrospectives/#{retro.id}?board=#{retro.parent_id}"
     get "/ouvrir/recording/#{retro.id}?step=kiss"
     assert_redirected_to "#{base}&step=kiss"
     assert_equal @hub.id, session[:hub_id]

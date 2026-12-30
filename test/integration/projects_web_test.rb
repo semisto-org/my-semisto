@@ -46,7 +46,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
 
   # Michael, 2026-10-28 — « Ce projet doit avoir des timesheets » à la création.
   test "Nouveau projet : un admin active les timesheets dès la création" do
-    # Le formulaire est celui de l'app React (`/app/projets/nouveau`) : la page v1 y redirige, et
+    # Le formulaire est celui de l'app React (`/app/projects/new`) : la page v1 y redirige, et
     # l'écran lit dans GET /api/v1/my/projects/new quels types naissent avec la case cochée (#1284).
     # La case elle-même (cochée d'office pour un design, décochée sinon) est prouvée par
     # `NouveauProjet.test.tsx` (« ?type= » et « la case des timesheets suit le type »).

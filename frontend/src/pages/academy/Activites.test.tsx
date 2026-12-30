@@ -26,10 +26,10 @@ const ACCUEIL: AccueilAcademy = {
     onglet("ideas", "Idées", "/academio/ideas"),
     onglet("reporting", "Reporting", "/academio/finances"),
     onglet("documents", "Documents", "/academio/documents"),
-    onglet("settings", "Réglages", "/app/academy/reglages/codes-promo"),
+    onglet("settings", "Réglages", "/app/academy/settings/promo-codes"),
   ],
   sous_onglets: [onglet("activities", "Prochainement", "/app/academy"), onglet("types", "Types d'activité", "/academio/types"), onglet("experience", "Experience", "/academio/experience")],
-  actions: { ajouter_activite: "/app/academy/nouvelle", ajouter_type: "/app/academy/types/new" },
+  actions: { ajouter_activite: "/app/academy/sessions/new", ajouter_type: "/app/academy/types/new" },
   a_venir: [
     {
       id: 10, nom: "Taille productive des fruitiers", url: "/app/academy/sessions/3", type: { id: 1, nom: "Taille" }, couleur: "#EF4444",
@@ -126,12 +126,12 @@ describe("Academy, Activités", () => {
     expect(within(sections).getByRole("link", { name: "Activités" })).toHaveAttribute("aria-current", "page");
     expect(within(sections).getByRole("link", { name: "Activités" })).toHaveAttribute("href", "/academy");
     expect(within(sections).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/academio/tasks");
-    expect(within(sections).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/reglages/codes-promo");
+    expect(within(sections).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/settings/promo-codes");
     const sous = screen.getByRole("navigation", { name: "Activités" });
     expect(within(sous).getAllByRole("link").map((l) => l.textContent)).toEqual(["Prochainement", "Types d'activité", "Experience"]);
     expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academio/types");
 
-    expect(screen.getByRole("link", { name: "Nouvelle activité" })).toHaveAttribute("href", "/academy/nouvelle");
+    expect(screen.getByRole("link", { name: "Nouvelle activité" })).toHaveAttribute("href", "/academy/sessions/new");
     // Un seul bouton de création dans l'en-tête : les types se créent depuis leur sous-onglet (audit design, lot 3).
     expect(screen.queryByRole("link", { name: "Ajouter un type d'activité" })).toBeNull();
     // Pas de texte d'intro sous le titre (v1, 2026-10-28).

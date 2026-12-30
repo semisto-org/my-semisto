@@ -40,7 +40,7 @@ class CardsController < ApplicationController
     # les notes à pièce non-fichier (filet, fichier supprimé, image distante) : l'éditeur
     # de l'app ne saurait pas la garder.
     unless @card.bucket&.kind == "academy" || !FilDuRecording.source_editable_avec_pieces?(@card.recordable.content)
-      return redirect_to("/app/projets/#{@card.bucket_id}/cartes/#{@card.id}")
+      return redirect_to("/app/projects/#{@card.bucket_id}/cards/#{@card.id}")
     end
 
     @members = @card.bucket.assignable_users

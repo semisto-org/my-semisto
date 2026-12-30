@@ -21,7 +21,7 @@ module ParticipantLists
       raise ActiveRecord::RecordNotFound unless @activity.academy?
 
       respond_to do |format|
-        format.html { vers_ecran_react(@list, "reponses") }
+        format.html { vers_ecran_react(@list, "answers") }
         format.csv do
           # Les annulé·e·s ne comptent pas : on lit les réponses de qui vient.
           @participant_recs = @list.children.where(recordable_type: "Participant").active

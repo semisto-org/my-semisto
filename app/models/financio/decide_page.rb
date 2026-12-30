@@ -48,7 +48,7 @@ module Financio
             items: [], moves: [ { label: t("#{D}.pending_quotes.move"), url: conceptio_reporting_path } ] }
         when :missing_documents
           { title: t("#{D}.missing_documents.title", count: p[:count]), body: t("#{D}.missing_documents.body"), items: [],
-            moves: [ { label: t("#{D}.missing_documents.move"), url: "/app/finances/pieces?#{{ structure_id: structure_param, kind: "expenses" }.to_query}" } ] }
+            moves: [ { label: t("#{D}.missing_documents.move"), url: "/app/finances/records?#{{ structure_id: structure_param, kind: "expenses" }.to_query}" } ] }
         end
       )
     end

@@ -31,7 +31,7 @@ describe("App", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     renderAt("/");
     const projets = (await screen.findAllByRole("link", { name: "Projets" }))[0];
-    expect(projets?.getAttribute("href")).toBe("/projets");
+    expect(projets?.getAttribute("href")).toBe("/projects");
     expect(screen.getAllByRole("link", { name: "Agenda" })[0]?.getAttribute("href")).toBe("/agenda");
     expect(screen.queryByRole("link", { name: "Recherche" })).toBeNull();
     const recherche = screen.getByRole("button", { name: "Recherche" });
@@ -77,7 +77,7 @@ describe("App", () => {
     // Un trait sépare les entrées des membres actifs de ce qui les suit.
     expect((await within(rail).findByRole("link", { name: "Outils d'équipe" })).nextElementSibling?.tagName).toBe("SPAN");
     const mobile = screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
-    expect(within(mobile).getByRole("link", { name: "Mes tâches" })).toHaveAttribute("href", "/taches");
+    expect(within(mobile).getByRole("link", { name: "Mes tâches" })).toHaveAttribute("href", "/my/tasks");
   });
 
   it("Adminland : dernier élément de la rail et de « Plus », réservé aux admins du hub", async () => {
@@ -154,7 +154,7 @@ describe("App", () => {
       const barre = barreMobile();
       expect(barre.className).not.toContain("overflow-x-auto");
       await waitFor(() => expect(screen.getAllByRole("link", { name: "Academy" })).toHaveLength(1));
-      expect(within(barre).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/agenda", "/taches", "/messagerie"]);
+      expect(within(barre).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/agenda", "/my/tasks", "/messaging"]);
       const plus = within(barre).getByRole("button", { name: "Plus" });
       expect(plus).toHaveAttribute("aria-expanded", "false");
       expect(within(barre).queryByRole("link", { name: "Outils d'équipe" })).toBeNull();
@@ -218,7 +218,7 @@ describe("App", () => {
       const outils = within(feuille).getByRole("link", { name: "Outils d'équipe" });
       outils.focus();
       fireEvent.click(outils);
-      await waitFor(() => expect(router.state.location.pathname).toBe("/outils"));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/tools"));
       await waitFor(() => expect(within(barre).queryByRole("dialog")).toBeNull());
       // Le lien suivi a disparu avec la feuille : le focus va à la page, jamais à BODY.
       await waitFor(() => expect(document.getElementById("contenu")!.contains(document.activeElement)).toBe(true));

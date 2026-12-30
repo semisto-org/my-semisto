@@ -33,7 +33,7 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
 
   # ── L'annuaire ──────────────────────────────────────────────────────────────
   #
-  # La page v1 est devenue la vue « Tous les projets » de l'écran React (`/app/projets?vue=tous`). Ce
+  # La page v1 est devenue la vue « Tous les projets » de l'écran React (`/app/projects?vue=tous`). Ce
   # que l'annuaire v1 prouvait vit désormais là où les règles sont écrites :
   #   · tous les projets du hub, y compris ceux dont on n'est pas membre ; archivés marqués ; ni
   #     corbeille ni gabarit ; mes projets d'abord ; aucun projet d'un hub qu'on n'a pas
@@ -45,11 +45,11 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
   #   · le filtre au clavier (nom et description, sans accents) -> `Projets.test.tsx`
   test "l'annuaire redirige vers la vue « Tous les projets » de l'écran React ; « Mes projets » vers sa vue par défaut" do
     get projects_directory_path
-    assert_redirected_to "/app/projets?vue=tous"
+    assert_redirected_to "/app/projects?vue=tous"
     get projects_directory_path(scope: "mine")
-    assert_redirected_to "/app/projets"
+    assert_redirected_to "/app/projects"
     get projects_directory_path(scope: "n-importe-quoi")
-    assert_redirected_to "/app/projets?vue=tous"
+    assert_redirected_to "/app/projects?vue=tous"
   end
 
   test "l'annuaire garde sa porte : sans connexion, la page demande l'identification au lieu de rediriger vers l'app" do

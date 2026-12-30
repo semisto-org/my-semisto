@@ -254,13 +254,13 @@ export const cheminDuDossier = (d: DossierOuRanger) => [ ...d.path, d.title ].jo
 export function lienDansLaBibliotheque(item: Pick<ItemBibliotheque, "id" | "type">): string {
   switch (item.type) {
     case "vault":
-      return `/bibliotheque/dossiers/${item.id}`;
+      return `/library/folders/${item.id}`;
     case "document":
-      return `/bibliotheque/documents/${item.id}`;
+      return `/library/documents/${item.id}`;
     case "upload":
-      return `/bibliotheque/fichiers/${item.id}`;
+      return `/library/files/${item.id}`;
     default:
-      return `/bibliotheque/liens/${item.id}`;
+      return `/library/links/${item.id}`;
   }
 }
 

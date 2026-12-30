@@ -1,5 +1,5 @@
 # v2 (A22) : le BUDGET ANNUEL d'une structure pour l'écran React
-# `/app/administratif/budget`, jumeau de la vue v1 `administratio/budgets/show` :
+# `/app/administration/budget`, jumeau de la vue v1 `administratio/budgets/show` :
 # les années qu'on peut budgéter, le budget de l'année (ou rien, avec les deux
 # façons de le créer), prévu contre réalisé ligne par ligne (`BudgetComparison`),
 # l'approbation par l'AG, les notes, et ce que la personne peut y faire.

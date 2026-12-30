@@ -27,7 +27,7 @@ export function RapportCollines() {
             {d.cards.map((c) => (
               <li key={c.project.id} className="min-w-0">
                 <Link
-                  to={`/projets/${c.project.id}/taches`}
+                  to={`/projects/${c.project.id}/tasks`}
                   className={`block rounded-[22px] bg-white p-4 no-underline shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)] hover:ring-1 hover:ring-encre/20 ${focus}`}
                   data-testid="collines-carte"
                 >

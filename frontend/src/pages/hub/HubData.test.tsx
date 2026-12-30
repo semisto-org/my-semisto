@@ -29,9 +29,9 @@ const FRAME = {
       cle: "data",
       libelle: "Données",
       entrees: [
-        { cle: "exports", libelle: "Exports", url: "/app/hub/reglages/exports" },
-        { cle: "trash", libelle: "Corbeille", url: "/app/hub/reglages/trash" },
-        { cle: "emails", libelle: "E-mails envoyés", url: "/app/hub/reglages/emails" },
+        { cle: "exports", libelle: "Exports", url: "/app/hub/settings/exports" },
+        { cle: "trash", libelle: "Corbeille", url: "/app/hub/settings/trash" },
+        { cle: "emails", libelle: "E-mails envoyés", url: "/app/hub/settings/emails" },
       ],
     },
   ],
@@ -159,14 +159,14 @@ describe("Réglages du hub : Données", () => {
 
   it("un membre non admin voit l'accès réservé, sans requête", async () => {
     const calls = stub({ role: "member" });
-    renderPage("/hub/reglages/exports");
+    renderPage("/hub/settings/exports");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
     expect(calls.some((c) => c.url.includes("/my/hub/reglages/"))).toBe(false);
   });
 
   it("exports : la liste, lancer, puis le focus va à la liste", async () => {
     const calls = stub();
-    renderPage("/hub/reglages/exports");
+    renderPage("/hub/settings/exports");
     const rows = await screen.findAllByTestId("export");
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("12 éléments · 3 fichiers");
@@ -182,7 +182,7 @@ describe("Réglages du hub : Données", () => {
 
   it("exports : un export en vol bloque le bouton et le dit, sans requête", async () => {
     const calls = stub({ exports: { ...EXPORTS, running: true } });
-    renderPage("/hub/reglages/exports");
+    renderPage("/hub/settings/exports");
     const button = await screen.findByTestId("export-start");
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAccessibleDescription("Un export est en cours : un seul à la fois.");
@@ -194,7 +194,7 @@ describe("Réglages du hub : Données", () => {
   it("exports : télécharger demande un lien signé puis l'ouvre", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const calls = stub();
-    renderPage("/hub/reglages/exports");
+    renderPage("/hub/settings/exports");
     fireEvent.click(await screen.findByTestId("export-download"));
     await waitFor(() => expect(open).toHaveBeenCalledWith("http://localhost/api/v1/my/hub/reglages/exports/30/archive?token=abc", "_self"));
     expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/my/hub/reglages/exports/30/download_link"))).toBe(true);
@@ -202,7 +202,7 @@ describe("Réglages du hub : Données", () => {
 
   it("corbeille : restaurer un projet et un élément par les gestes de l'API", async () => {
     const calls = stub();
-    renderPage("/hub/reglages/trash");
+    renderPage("/hub/settings/trash");
     expect(await screen.findByTestId("trash-project")).toHaveTextContent("Gardé : la purge ne le prendra pas");
     fireEvent.click(screen.getByRole("button", { name: "Restaurer le projet Mare Exemple" }));
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/api/v1/hub_settings/trash/projects/40/restore"))).toBe(true));
@@ -220,7 +220,7 @@ describe("Réglages du hub : Données", () => {
 
   it("corbeille : un projet restauré quand d'autres restent, le focus va à « Projets entiers » avec le compte à jour", async () => {
     stub({ trash: { ...TRASH, projects: [...TRASH.projects, { id: 42, name: "Verger Exemple", trashed_at: null, kept: false }] } });
-    renderPage("/hub/reglages/trash");
+    renderPage("/hub/settings/trash");
     expect(await screen.findAllByTestId("trash-project")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Restaurer le projet Mare Exemple" }));
     await waitFor(() => expect(document.activeElement).toHaveTextContent("Projets entiers (1)"));
@@ -228,7 +228,7 @@ describe("Réglages du hub : Données", () => {
 
   it("e-mails : filtrer met les filtres dans l'adresse ; un clic sur l'adresse filtre sur elle ; page suivante", async () => {
     const calls = stub();
-    const router = renderPage("/hub/reglages/emails");
+    const router = renderPage("/hub/settings/emails");
     expect(await screen.findByTestId("email")).toHaveTextContent("554 refus");
     fireEvent.change(screen.getByLabelText("Statut"), { target: { value: "failed" } });
     fireEvent.change(screen.getByLabelText("Type"), { target: { value: "sign_in" } });

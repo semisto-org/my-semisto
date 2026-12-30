@@ -39,7 +39,7 @@ class TimesheetKilometersTest < ApplicationSystemTestCase
 
     # 3. La note générée, lisible avec son trajet.
     # (La page v1 de la note mène au tiroir de l'écran React.)
-    visit "/app/administratif/frais-km?piece=#{note.id}"
+    visit "/app/administration/mileage?piece=#{note.id}"
     assert_text note.reference
     assert_text "120"
     screenshot_fullpage("749-note-generee")
@@ -55,7 +55,7 @@ class TimesheetKilometersTest < ApplicationSystemTestCase
   end
 
   test "l'écran des notes ne propose plus d'en introduire une" do
-    visit "/app/administratif/frais-km"
+    visit "/app/administration/mileage"
     assert_no_text "Nouvelle note"
     assert_text I18n.t("administratio.mileage_claims.auto_notice")
     screenshot_fullpage("749-plus-de-saisie-manuelle")

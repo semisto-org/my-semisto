@@ -49,7 +49,7 @@ import { avec as avecBase, lien } from "./PiecesCommunes";
 // l'AG (geste des admins du hub), il est figé. Pré-remplir un budget existant
 // et retirer l'approbation demandent une confirmation.
 
-const BASE = "/administratif/budget";
+const BASE = "/administration/budget";
 
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
 const primaire = `${bouton} bg-encre text-white hover:bg-encre-douce`;

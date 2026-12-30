@@ -10,11 +10,11 @@ class AcademySessionProgramResource
         entete: {
           session: AcademySessionResource.session(page),
           onglets: AcademySessionResource.onglets(page, !writable),
-          reglages: ("/app/academy/sessions/#{page.list.id}/reglages" if writable)
+          reglages: ("/app/academy/sessions/#{page.list.id}/settings" if writable)
         },
         writable: writable,
         shared: activity.program_shared,
-        overview_url: "/app/academy/sessions/#{page.list.id}/apercu",
+        overview_url: "/app/academy/sessions/#{page.list.id}/overview",
         days: program.days.map { |d| day(d, program, page.list) },
         facilitator_candidates: (candidates(activity, program) if writable) || []
       } }
@@ -49,7 +49,7 @@ class AcademySessionProgramResource
     def seance(recording, date, list)
       entry = recording.recordable
       first = entry.starts_at.in_time_zone.to_date == date
-      { id: recording.id, title: recording.title.to_s, url: "/app/academy/sessions/#{list.id}/seances/#{recording.id}",
+      { id: recording.id, title: recording.title.to_s, url: "/app/academy/sessions/#{list.id}/classes/#{recording.id}",
         day_program_html: (HtmlRiche.assaini(entry.day_program).presence if first) }
     end
 

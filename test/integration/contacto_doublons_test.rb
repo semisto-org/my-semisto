@@ -17,7 +17,7 @@ class ContactoDoublonsTest < ActionDispatch::IntegrationTest
 
   test "la page redirige vers l'écran React des doublons (groupes et fiche proposée : api_my_contacts_fusion_test)" do
     get contacto_doublons_path
-    assert_redirected_to "/app/contacts/doublons"
+    assert_redirected_to "/app/contacts/duplicates"
   end
 
   test "fusionner le groupe garde la fiche choisie et y range la recette" do

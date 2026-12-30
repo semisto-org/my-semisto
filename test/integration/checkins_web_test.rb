@@ -41,11 +41,11 @@ class CheckinsWebTest < ActionDispatch::IntegrationTest
   test "la liste et la question v1 redirigent vers le projet en React" do
     question = make_question
     get questionnaire_path(@questionnaire)
-    assert_redirected_to "/app/projets/#{@project.id}"
+    assert_redirected_to "/app/projects/#{@project.id}"
     get question_path(question)
-    assert_redirected_to "/app/projets/#{@project.id}"
+    assert_redirected_to "/app/projects/#{@project.id}"
     get question_path(question, edition: 1)
-    assert_redirected_to "/app/projets/#{@project.id}"
+    assert_redirected_to "/app/projects/#{@project.id}"
   end
 
   # ── ISC-10 — opt out of a question ──────────────────────────────────────
@@ -182,7 +182,7 @@ class CheckinsWebTest < ActionDispatch::IntegrationTest
     get open_notification_path(notification)
     assert_redirected_to question_path(question)
     follow_redirect!
-    assert_redirected_to "/app/projets/#{@project.id}"
+    assert_redirected_to "/app/projects/#{@project.id}"
     assert notification.reload.read?, "consommer, c'est lire — même sur un outil rangé"
   end
 

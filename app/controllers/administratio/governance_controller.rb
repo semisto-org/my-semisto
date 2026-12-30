@@ -7,7 +7,7 @@ class Administratio::GovernanceController < Administratio::BaseController
   before_action :set_structure
   before_action :require_hub_admin!, only: :confirm_ubo
 
-  # v2 : la Gouvernance est en React (`/app/administratif/gouvernance`, API
+  # v2 : la Gouvernance est en React (`/app/administration/governance`, API
   # `/api/v1/my/administratif/gouvernance`) ; cette adresse y mène, avec la
   # structure demandée (ou celle du hub par défaut).
   def show

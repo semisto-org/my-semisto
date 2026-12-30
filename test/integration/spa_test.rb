@@ -16,7 +16,7 @@ class SpaTest < ActionDispatch::IntegrationTest
 
   test "avec une session, toutes les adresses /app/* rendent le même HTML" do
     sign_in_as users(:one)
-    [ "/app", "/app/", "/app/projets/12", "/app/academy/sessions/3.json" ].each do |chemin|
+    [ "/app", "/app/", "/app/projects/12", "/app/academy/sessions/3.json" ].each do |chemin|
       get chemin
       assert_response :success, chemin
       assert_includes response.body, %(<div id="root"></div>), chemin

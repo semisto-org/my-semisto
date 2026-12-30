@@ -1,4 +1,4 @@
-# v2 (A11) : les factures d'achat Peppol à traiter, `/app/administratif/peppol`.
+# v2 (A11) : les factures d'achat Peppol à traiter, `/app/administration/peppol`.
 # Les libellés des colonnes des deux tableaux (file à traiter, traitées).
 fr:
   administratio:

@@ -36,7 +36,7 @@ export type Conversation = {
   auteur: string | null;
   date: string;
   lieu: string;
-  // Le chemin de la Messagerie, ancre du message comprise (`/app/messagerie/...`).
+  // Le chemin de la Messagerie, ancre du message comprise (`/app/messaging/...`).
   url: string;
   hub_id: number;
 };

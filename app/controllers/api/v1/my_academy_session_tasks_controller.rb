@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'onglet « Tâches » d'une session Academy (`/app/academy/sessions/:id/taches`),
+    # v2 : l'onglet « Tâches » d'une session Academy (`/app/academy/sessions/:id/tasks`),
     # jumeau de l'écran v1 `participant_lists/tasks` (`ParticipantLists::TasksController`).
     #
     # Les vraies to-dos de l'outil Tâches de la session, lues par `TachesDuProjet`,

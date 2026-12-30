@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 (A21) : les exercices d'une structure (`/api/v1/my/administratif/exercices`),
-# pour l'écran React `/app/administratif/exercices`. Mêmes chiffres, mêmes
+# pour l'écran React `/app/administration/fiscal-years`. Mêmes chiffres, mêmes
 # contrôles et mêmes gestes que l'écran v1 (`administratio/fiscal_years`) ;
 # la garde est la lentille administratio du hub, les gestes sont réservés aux
 # admins du hub ; un exercice d'un autre hub n'existe pas.
@@ -68,7 +68,7 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     controle = f["controles"].first
     assert_not controle["bloquant"]
     assert_equal "Terreau", controle.dig("elements", 0, "libelle")
-    assert_equal "/app/administratif/depenses?exercice=2025&piece=#{@terreau.id}&structure_id=#{@structure.id}", controle.dig("elements", 0, "url")
+    assert_equal "/app/administration/expenses?exercice=2025&piece=#{@terreau.id}&structure_id=#{@structure.id}", controle.dig("elements", 0, "url")
     assert f["cloturable"]
     assert_equal 12_100, f.dig("dettes", "total_cents")
     assert_equal "/administratio/fiscal-years/#{y2025.id}/accounts", f.dig("comptes_annuels", "pdf", "url")

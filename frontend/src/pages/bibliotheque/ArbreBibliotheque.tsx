@@ -80,7 +80,7 @@ export function ArbreBibliotheque({ courantId, cible = null, corbeille = false }
               <span className="w-6 shrink-0" aria-hidden />
             )}
             <Link
-              to={`/bibliotheque/dossiers/${d.id}`}
+              to={`/library/folders/${d.id}`}
               aria-current={actif ? "page" : undefined}
               className={`flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-sm text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune ${actif ? "bg-tuile-ble font-black hover:bg-tuile-ble" : ""}`}
             >
@@ -116,7 +116,7 @@ export function ArbreBibliotheque({ courantId, cible = null, corbeille = false }
       </button>
       <div id={contenuId} className={`${deplie ? "mt-1.5 border-t border-encre/10 p-1.5" : "hidden"} md:mt-0 md:block md:border-t-0 md:p-0`}>
         <Link
-          to="/bibliotheque"
+          to="/library"
           data-drop-folder={racine.id}
           aria-current={racineActive ? "page" : undefined}
           className={`flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune ${racineActive ? "bg-tuile-ble font-black hover:bg-tuile-ble" : "font-bold"} ${cible === racine.id ? "outline-2 outline-prune" : ""}`}
@@ -127,7 +127,7 @@ export function ArbreBibliotheque({ courantId, cible = null, corbeille = false }
         <ul className="m-0 mt-1 list-none p-0">{branche(racine.id, 0)}</ul>
         <div className="mt-2 border-t border-encre/10 pt-2">
           <Link
-            to="/bibliotheque/corbeille"
+            to="/library/trash"
             aria-current={corbeille ? "page" : undefined}
             className={`flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune ${corbeille ? "bg-tuile-ble font-black hover:bg-tuile-ble" : ""}`}
           >

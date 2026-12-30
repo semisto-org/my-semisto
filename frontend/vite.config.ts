@@ -46,6 +46,7 @@ export default defineConfig({
         ".",
         resolve(fileURLToPath(new URL(".", import.meta.url)), "../app/assets/fonts"),
         resolve(fileURLToPath(new URL(".", import.meta.url)), "../config/emoji_shortcodes.json"),
+        resolve(fileURLToPath(new URL(".", import.meta.url)), "../config/legacy_screen_paths.json"),
       ],
     },
     proxy: {

@@ -99,7 +99,7 @@ function stub(reponse: ReportingDuProjet | number, echecs = 0) {
   return appels;
 }
 
-function renderPage(entree = "/projets/7/reporting") {
+function renderPage(entree = "/projects/7/reporting") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>

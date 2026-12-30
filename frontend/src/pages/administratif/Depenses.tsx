@@ -54,7 +54,7 @@ import { Empty } from "../../ui/Empty";
 // (`?piece=nouvelle&dupliquer=`) et Nouvelle dépense (`?piece=nouvelle`).
 
 const ECRAN: Ecran = {
-  base: "/administratif/depenses",
+  base: "/administration/expenses",
   memoire: "depenses",
   singulier: "dépense",
   pluriel: "dépenses",

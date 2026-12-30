@@ -621,12 +621,12 @@ describe("Agenda", () => {
   it("un filtre de projets arrivé par l'adresse se dit dans le bandeau, et projets=0 ne compte pas", async () => {
     stub({ ...SEMAINE, evenements: [], total: 5 });
     renderPage("/agenda?vue=semaine&date=2026-12-02&projets=0");
-    expect(screen.queryByRole("button", { name: /projets…/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /projects…/ })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("0 projet sur 3"));
     cleanup();
     stub();
     renderPage("/agenda?vue=semaine&date=2026-12-02&projets=5,6");
-    expect(screen.queryByRole("button", { name: /projets…/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /projects…/ })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("2 projets sur 3"));
   });
 });

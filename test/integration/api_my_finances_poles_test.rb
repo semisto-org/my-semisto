@@ -44,7 +44,7 @@ class ApiMyFinancesPolesTest < ActionDispatch::IntegrationTest
     assert design["hours"], "Design Lab a des heures déclarées"
 
     assurances = page.dig("common", "items").find { _1["label"] == "Assurances" }
-    assert_equal "/app/finances/pieces?category=Assurances&kind=expenses&period=rolling&pole=none&structure_id=#{@world[:structure].id}", assurances["url"]
+    assert_equal "/app/finances/records?category=Assurances&kind=expenses&period=rolling&pole=none&structure_id=#{@world[:structure].id}", assurances["url"]
   end
 
   # La v1 est retirée (F8) : la garantie « mêmes chiffres » se tient contre le
@@ -62,7 +62,7 @@ class ApiMyFinancesPolesTest < ActionDispatch::IntegrationTest
     get URL, params: { period: "rolling" }, as: :json
     common = page.dig("waterfall", "bars").find { _1["kind"] == "common" }
     url = common.dig("calcul", "links", 0, "url")
-    assert url.start_with?("/app/finances/pieces?"), url
+    assert url.start_with?("/app/finances/records?"), url
     assert_includes url, "common=1"
   end
 

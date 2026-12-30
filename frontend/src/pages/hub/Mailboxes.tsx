@@ -114,7 +114,7 @@ function Screen({ d }: { d: HubMailboxes }) {
             ? `${d.people.map((p) => p.name).join(", ")}. Chacune de ces personnes voit toutes les boîtes ci-dessus.`
             : "Personne pour l'instant. Donne l'accès « Mail » aux personnes qui traitent les emails."}
         </p>
-        <Link to="/hub/reglages/personnes" className="mt-3 inline-block text-courant font-bold text-prune underline underline-offset-2">
+        <Link to="/hub/settings/people" className="mt-3 inline-block text-courant font-bold text-prune underline underline-offset-2">
           Gérer les accès
         </Link>
       </Card>

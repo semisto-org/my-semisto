@@ -48,12 +48,12 @@ class OuvrirController < ApplicationController
     session[:hub_id] = hub.id
     # La carte « Rapports » de l'accueil v2 : l'outil n'a pas de racine, il
     # vit sous le projet (`ProjectsHelper#tool_destination`). Même garde.
-    # L'accueil du projet et ses Rapports existent en React (`/app/projets/:id`,
-    # `/app/projets/:id/reporting`). Une session Academy garde sa page v1.
+    # L'accueil du projet et ses Rapports existent en React (`/app/projects/:id`,
+    # `/app/projects/:id/reporting`). Une session Academy garde sa page v1.
     if projet.kind == "academy"
       redirect_to params[:vers] == "rapports" ? project_reporting_path(projet) : project_path(projet)
     else
-      redirect_to params[:vers] == "rapports" ? "/app/projets/#{projet.id}/reporting" : "/app/projets/#{projet.id}"
+      redirect_to params[:vers] == "rapports" ? "/app/projects/#{projet.id}/reporting" : "/app/projects/#{projet.id}"
     end
   end
 

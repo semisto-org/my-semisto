@@ -25,7 +25,7 @@ class MemberApiTokenTest < ActiveSupport::TestCase
     %w[/app /app/ /app/member /app/member/missions/hero-month /app/semos/send /app/marketplace/orders/3 /app/news/9].each do |chemin|
       assert MemberApiToken.ecran?(chemin), chemin
     end
-    %w[/app/projets /app/academy /app/administratif /app/account /app/members /app/network/hubs /app/membership].each do |chemin|
+    %w[/app/projects /app/academy /app/administration /app/account /app/members /app/network/hubs /app/membership].each do |chemin|
       assert_not MemberApiToken.ecran?(chemin), chemin
     end
   end

@@ -1,7 +1,7 @@
 module Api
   module V1
     module HubSettings
-      # v2 : les « Congés scolaires » du hub en React (`/app/conges-scolaires`),
+      # v2 : les « Congés scolaires » du hub en React (`/app/school-holidays`),
       # jumeaux de `::HubSettings::SchoolHolidaysController` : même garde (admins
       # du hub courant), mêmes méthodes de modèle. On parle en PÉRIODES : on pose
       # début → fin + libellé (`TrainingHoliday.create_period!`), on retire la

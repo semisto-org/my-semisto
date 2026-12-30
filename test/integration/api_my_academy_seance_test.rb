@@ -2,7 +2,7 @@ require "test_helper"
 
 # v2 : ajouter ou modifier une séance d'une session Academy
 # (`GET /api/v1/my/academy/sessions/:id/seances/new` et `…/seances/:seance_id`),
-# pour l'écran React `/app/academy/sessions/:id/seances/…`. La garde est celle
+# pour l'écran React `/app/academy/sessions/:id/classes/…`. La garde est celle
 # de l'onglet « Aperçu » ; les écritures passent par les portes existantes du
 # composer (`/recordings/:id/schedule_entries`, `/recordings/:id/schedule_entry`)
 # et de l'annulation (`/recordings/:id/cancel`).
@@ -52,7 +52,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
       assert_equal [ "", "", "", "", [] ], s["champs"].values_at("point_rdv", "hebergement", "repas", "a_emporter", "animateurs")
       assert_equal [ "", true ], s["champs"].values_at("deroule", "deroule_editable")
       assert_nil s["annulation"]
-      assert_equal "/app/academy/sessions/#{@liste.id}/apercu", s["retour"]
+      assert_equal "/app/academy/sessions/#{@liste.id}/overview", s["retour"]
       assert_equal "/app/events/new?target_project_id=#{@session.id}", s.dig("liens", "plus_options")
       assert_not s["liens"].key?("ancienne"), "plus de détour par la page v1"
       assert_equal "Taille d'hiver", s.dig("entete", "session", "nom")

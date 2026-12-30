@@ -48,7 +48,7 @@ const T1 = ech("vat_return-T1", "Déclaration TVA T1 2026", {
   etat: "late",
   etat_libelle: "En retard",
   aide: "À déposer sur Intervat.",
-  lien: "/app/administratif/tva?exercice=2026&quarter=2026-T1&structure_id=1",
+  lien: "/app/administration/vat?exercice=2026&quarter=2026-T1&structure_id=1",
 });
 const PATRIMOINE = ech("patrimony_tax", "Taxe sur le patrimoine 2027", { echeance: "2027-03-31", gestes: { ...gestesOuverts, ecarter: true } });
 const LISTING = ech("client_listing", "Listing clients TVA 2026", {
@@ -100,12 +100,12 @@ const COQUILLE: Pick<Echeancier, "contexte" | "barre"> = {
     admin: true,
   },
   barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" },
+    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
     groupes: [
       {
         cle: "rapports",
         libelle: "Rapports",
-        entrees: [{ cle: "deadlines", libelle: "Échéancier", url: "/app/administratif/echeancier?exercice=2026&structure_id=1" }],
+        entrees: [{ cle: "deadlines", libelle: "Échéancier", url: "/app/administration/deadlines?exercice=2026&structure_id=1" }],
       },
     ],
     reglages: [],
@@ -170,14 +170,14 @@ describe("Administratif, Échéancier", () => {
 
   it("sans la lentille, l'accès est réservé et rien n'est demandé", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/administratif/echeancier");
+    renderPage("/administration/deadlines");
     expect(await screen.findByText("Accès réservé")).toBeInTheDocument();
     expect(appels.some((a) => a.url.includes("/my/administratif/echeancier"))).toBe(false);
   });
 
   it("les échéances mois par mois, leur état, d'où il vient, et le lien vers l'écran v2 de la TVA", async () => {
     stub({ donnees: { ...BASE, franchise: null, ecartees: [{ cle: "budget_approval", libelle: "Vote du budget", ligne_id: 12 }] } });
-    renderPage("/administratif/echeancier?structure_id=1&exercice=2026");
+    renderPage("/administration/deadlines?structure_id=1&exercice=2026");
     expect(await screen.findByRole("heading", { level: 1, name: "Échéancier" })).toBeInTheDocument();
     await screen.findByTestId("echeances");
     expect(screen.getByRole("heading", { level: 2, name: "Avril 2026" })).toBeInTheDocument();
@@ -189,7 +189,7 @@ describe("Administratif, Échéancier", () => {
     expect(t1.getByTestId("etat")).toHaveTextContent("En retard");
     expect(t1.getByRole("link", { name: "Ouvrir : Déclaration TVA T1 2026" })).toHaveAttribute(
       "href",
-      "/administratif/tva?exercice=2026&quarter=2026-T1&structure_id=1",
+      "/administration/vat?exercice=2026&quarter=2026-T1&structure_id=1",
     );
     expect(t1.getByRole("button", { name: /Fait : Déclaration TVA T1 2026/ })).toBeInTheDocument();
 
@@ -204,12 +204,12 @@ describe("Administratif, Échéancier", () => {
 
   it("une structure en franchise le dit ; un hub sans structure aussi", async () => {
     stub({ donnees: { ...BASE, franchise: "Yggdrasil ASBL est en franchise de TVA : ni déclarations trimestrielles, ni listing clients." } });
-    renderPage("/administratif/echeancier");
+    renderPage("/administration/deadlines");
     expect(await screen.findByTestId("franchise")).toHaveTextContent("franchise de TVA");
     cleanup();
     vi.unstubAllGlobals();
     stub({ donnees: { ...contenu([]), structure: null, aucune_structure: "Ce hub n'a encore aucune structure." } });
-    renderPage("/administratif/echeancier");
+    renderPage("/administration/deadlines");
     expect(await screen.findByTestId("aucune-structure")).toBeInTheDocument();
     expect(screen.queryByTestId("ajouter")).toBeNull();
   });
@@ -217,7 +217,7 @@ describe("Administratif, Échéancier", () => {
   it("« Fait » d'un clic : l'état part pour l'exercice, c'est annoncé, et le focus va au titre de la ligne", async () => {
     const T1fait = { ...T1, etat: "done" as const, etat_libelle: "Fait", source: "manual" as const, gestes: { ...LISTING.gestes } };
     const appels = stub({ ecrire: () => ok({ echeancier: contenu([T1fait, PROPRE, PATRIMOINE, LISTING]), message: "Échéance marquée faite." }, 201) });
-    renderPage("/administratif/echeancier?structure_id=1&exercice=2026");
+    renderPage("/administration/deadlines?structure_id=1&exercice=2026");
     fireEvent.click(await screen.findByRole("button", { name: /Fait : Déclaration TVA T1 2026/ }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Échéance marquée faite."));
     expect(ecritures(appels)).toHaveLength(1);
@@ -229,7 +229,7 @@ describe("Administratif, Échéancier", () => {
 
   it("un refus d'un clic se dit dans une alerte qui prend le focus", async () => {
     stub({ ecrire: () => ok({ error: { code: "invalid", messages: ["Statut n'est pas inclus dans la liste"] } }, 422) });
-    renderPage("/administratif/echeancier");
+    renderPage("/administration/deadlines");
     fireEvent.click(await screen.findByRole("button", { name: /Fait : Déclaration TVA T1 2026/ }));
     const alerte = await screen.findByRole("alert");
     expect(alerte).toHaveTextContent("Statut n'est pas inclus dans la liste");
@@ -238,7 +238,7 @@ describe("Administratif, Échéancier", () => {
 
   it("le tiroir : titre focalisé, fait à une date avec une note ; Annuler rend le focus au bouton", async () => {
     const appels = stub();
-    renderPage("/administratif/echeancier?structure_id=1&exercice=2026&echeance=vat_return-T1");
+    renderPage("/administration/deadlines?structure_id=1&exercice=2026&echeance=vat_return-T1");
     const titre = await screen.findByRole("heading", { level: 2, name: "Déclaration TVA T1 2026" });
     await waitFor(() => expect(document.activeElement).toBe(titre));
     expect(fiche().getByText("À déposer sur Intervat.")).toBeInTheDocument();
@@ -271,7 +271,7 @@ describe("Administratif, Échéancier", () => {
     const appels = stub({
       ecrire: () => ok({ echeancier: contenu([T1, PROPRE, LISTING]), message: "Cette obligation ne s'affichera plus pour la structure." }, 201),
     });
-    const router = renderPage("/administratif/echeancier?structure_id=1&exercice=2026&echeance=patrimony_tax");
+    const router = renderPage("/administration/deadlines?structure_id=1&exercice=2026&echeance=patrimony_tax");
     fireEvent.click(await screen.findByRole("button", { name: "Ne concerne pas Semisto ASBL" }));
     await waitFor(() => expect(router.state.location.search).not.toContain("echeance="));
     expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({
@@ -288,7 +288,7 @@ describe("Administratif, Échéancier", () => {
 
   it("remettre à faire : une obligation retire sa ligne, une échéance propre repasse à faire", async () => {
     const appels = stub();
-    renderPage("/administratif/echeancier?structure_id=1&exercice=2026&echeance=client_listing");
+    renderPage("/administration/deadlines?structure_id=1&exercice=2026&echeance=client_listing");
     fireEvent.click(await screen.findByRole("button", { name: "Remettre à faire" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
     expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/my/administratif/echeancier/4?exercice=2026", method: "DELETE" });
@@ -296,7 +296,7 @@ describe("Administratif, Échéancier", () => {
 
   it("une échéance propre : modifier, puis supprimer après confirmation (le bouton prend le focus)", async () => {
     const appels = stub();
-    const router = renderPage("/administratif/echeancier?structure_id=1&exercice=2026&echeance=custom-9");
+    const router = renderPage("/administration/deadlines?structure_id=1&exercice=2026&echeance=custom-9");
     fireEvent.click(await screen.findByRole("button", { name: "Modifier" }));
     const intitule = fiche().getByLabelText("Intitulé");
     expect(intitule).toHaveValue("Déposer les statuts modifiés");
@@ -320,7 +320,7 @@ describe("Administratif, Échéancier", () => {
   it("ajouter une échéance : les champs manquants sont dits et focalisés après le rendu, puis l'ajout part", async () => {
     const NOUVELLE = ech("custom-15", "Rapport d'agrément", { cle: "custom", periode: "", echeance: "2026-05-30", propre: true, ligne_id: 15 });
     const appels = stub({ ecrire: () => ok({ echeancier: contenu([T1, PROPRE, NOUVELLE, PATRIMOINE, LISTING]), message: "Échéance ajoutée." }, 201) });
-    const router = renderPage("/administratif/echeancier?structure_id=1&exercice=2026");
+    const router = renderPage("/administration/deadlines?structure_id=1&exercice=2026");
     fireEvent.click(await screen.findByRole("link", { name: "Ajouter une échéance" }));
     const tiroir = within(await screen.findByTestId("fiche-nouvelle"));
     await waitFor(() => expect(document.activeElement).toBe(tiroir.getByLabelText("Intitulé")));
@@ -352,7 +352,7 @@ describe("Administratif, Échéancier", () => {
 
   it("réactiver une obligation écartée retire l'exclusion", async () => {
     const appels = stub({ donnees: { ...BASE, ecartees: [{ cle: "budget_approval", libelle: "Vote du budget", ligne_id: 12 }] } });
-    renderPage("/administratif/echeancier?structure_id=1&exercice=2026");
+    renderPage("/administration/deadlines?structure_id=1&exercice=2026");
     fireEvent.click(await screen.findByRole("button", { name: "Réactiver : Vote du budget" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
     expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/my/administratif/echeancier/12?exercice=2026", method: "DELETE" });

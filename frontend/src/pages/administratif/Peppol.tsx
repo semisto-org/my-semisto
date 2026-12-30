@@ -47,7 +47,7 @@ function avec(params: URLSearchParams, changements: Record<string, string | null
     else p.set(cle, valeur);
   }
   const q = p.toString();
-  return `/administratif/peppol${q ? `?${q}` : ""}`;
+  return `/administration/peppol${q ? `?${q}` : ""}`;
 }
 
 export function Peppol() {

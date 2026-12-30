@@ -12,7 +12,7 @@ import { bouton, carte, ChromeLentille, focus } from "./Chrome";
 // Supprimer annonce son prix (les sessions qui perdent leur lieu) et ramène
 // aussi à la liste.
 
-const LISTE = "/academy/reglages/lieux";
+const LISTE = "/academy/settings/venues";
 const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret aria-[invalid=true]:border-alerte ${focus}`;
 const etiquette = "text-sm font-bold text-encre";
 const aide = "m-0 text-xs text-texte-discret";

@@ -41,9 +41,9 @@ export type ComposeurDocument = {
 };
 
 // Les adresses des écrans v2 d'un coffre.
-export const lienDuDocument = (projetId: number, documentId: number) => `/projets/${projetId}/documents/document/${documentId}`;
-export const lienDuDossier = (projetId: number, dossierId: number) => `/projets/${projetId}/documents/${dossierId}`;
-export const lienNouveauDocument = (projetId: number, dossierId: number) => `/projets/${projetId}/documents/nouveau?dossier=${dossierId}`;
+export const lienDuDocument = (projetId: number, documentId: number) => `/projects/${projetId}/documents/document/${documentId}`;
+export const lienDuDossier = (projetId: number, dossierId: number) => `/projects/${projetId}/documents/${dossierId}`;
+export const lienNouveauDocument = (projetId: number, dossierId: number) => `/projects/${projetId}/documents/new?dossier=${dossierId}`;
 // Les Documents d'Academy montent le coffre du projet du pôle dans la lentille (`/academy/documents`) : les gestes qui
 // quittent la liste (nouveau document, fichiers, lien cloud, dossier) y reviennent par `?retour=academy`, comme le
 // `retour=academio` de la v1. Le paramètre ne choisit qu'une page de l'app, jamais une adresse libre.

@@ -1,4 +1,4 @@
-# v2 (C5) : ce que lisent les Réglages du hub en React (`/app/hub/reglages/…`),
+# v2 (C5) : ce que lisent les Réglages du hub en React (`/app/hub/settings/people/…`),
 # les jumeaux des écrans v1 `HubSettings::PeopleController#index` et
 # `HubSettings::GroupsController#index`.
 #
@@ -27,29 +27,29 @@ class HubReglagesVue
           entree("finances", "/app/hub/settings/finances"),
           entree("taxes", "/app/hub/settings/taxes"),
           entree("finance_categories", url_categories_financieres),
-          entree("poles", "/app/hub/reglages/poles"),
-          entree("outils", "/app/hub/reglages/outils"),
-          entree("categories_messages", "/app/hub/reglages/categories-messages"),
-          entree("types_reunion", "/app/hub/reglages/types-reunion"),
-          entree("projets", "/app/hub/reglages/projets"),
-          entree("modeles", "/app/hub/reglages/modeles"),
-          entree("modeles_listes", "/app/hub/reglages/modeles-listes"),
-          entree("conges", "/app/conges-scolaires")
+          entree("poles", "/app/hub/settings/poles"),
+          entree("outils", "/app/hub/settings/tools"),
+          entree("categories_messages", "/app/hub/settings/message-categories"),
+          entree("types_reunion", "/app/hub/settings/meeting-types"),
+          entree("projets", "/app/hub/settings/projects"),
+          entree("modeles", "/app/hub/settings/templates"),
+          entree("modeles_listes", "/app/hub/settings/list-templates"),
+          entree("conges", "/app/school-holidays")
         ]),
         groupe("personnes", [
-          entree("personnes", "/app/hub/reglages/personnes"),
-          entree("groupes", "/app/hub/reglages/groupes"),
+          entree("personnes", "/app/hub/settings/people"),
+          entree("groupes", "/app/hub/settings/groups"),
           entree("welcome_screen", "/app/hub/settings/welcome-screen"),
           entree("reaffecter", "/app/hub/settings/reassign")
         ]),
         groupe("semos", [
-          entree("debouches", "/app/hub/reglages/semos-outlets"),
-          entree("marketplace", "/app/hub/reglages/marketplace")
+          entree("debouches", "/app/hub/settings/semos-outlets"),
+          entree("marketplace", "/app/hub/settings/marketplace")
         ]),
         groupe("notebooks", [
-          entree("notebooks", "/app/hub/reglages/notebooks"),
-          entree("notebook_team", "/app/hub/reglages/notebook-team"),
-          entree("notebook_requests", "/app/hub/reglages/notebook-requests")
+          entree("notebooks", "/app/hub/settings/notebooks"),
+          entree("notebook_team", "/app/hub/settings/notebook-team"),
+          entree("notebook_requests", "/app/hub/settings/notebook-requests")
         ]),
         groupe("connexions", [
           entree("mailboxes", "/app/hub/settings/mailboxes"),
@@ -59,9 +59,9 @@ class HubReglagesVue
           entree("jetons", "/app/hub/settings/api-tokens")
         ]),
         groupe("data", [
-          entree("exports", "/app/hub/reglages/exports"),
-          entree("trash", "/app/hub/reglages/trash"),
-          entree("emails", "/app/hub/reglages/emails")
+          entree("exports", "/app/hub/settings/exports"),
+          entree("trash", "/app/hub/settings/trash"),
+          entree("emails", "/app/hub/settings/emails")
         ])
       ]
     }
@@ -188,7 +188,7 @@ class HubReglagesVue
     {
       ouverts: ouverts.map { |p| projet(p) },
       invitation: invitation.map { |p| projet(p) },
-      archives: archives.map { |p| { id: p.id, nom: p.name, page: "/app/projets/#{p.id}", pole: p.pole&.label } }
+      archives: archives.map { |p| { id: p.id, nom: p.name, page: "/app/projects/#{p.id}", pole: p.pole&.label } }
     }
   end
 
@@ -196,7 +196,7 @@ class HubReglagesVue
   def modeles
     modeles = hub.projects.where(is_template: true, status: %w[active archived]).includes(:tools).order(:name)
     actifs, archives = modeles.partition { |m| m.status == "active" }
-    ligne = ->(m) { { id: m.id, nom: m.name, page: "/app/hub/reglages/modeles/#{m.id}", outils: m.tools.select(&:enabled).sort_by(&:position).map(&:name) } }
+    ligne = ->(m) { { id: m.id, nom: m.name, page: "/app/hub/settings/templates/#{m.id}", outils: m.tools.select(&:enabled).sort_by(&:position).map(&:name) } }
     { modeles: actifs.map(&ligne), archives: archives.map(&ligne) }
   end
 
@@ -250,7 +250,7 @@ class HubReglagesVue
     humains = p.members.select(&:human?).sort_by { |u| u.display_name.to_s.downcase }
     roles = p.project_memberships.to_h { |pm| [ pm.user_id, pm.role ] }
     {
-      id: p.id, nom: p.name, page: "/app/projets/#{p.id}", reglages_url: "/app/projets/#{p.id}/reglages", pole: p.pole&.label,
+      id: p.id, nom: p.name, page: "/app/projects/#{p.id}", reglages_url: "/app/projects/#{p.id}/settings", pole: p.pole&.label,
       acces: p.access, membres: humains.map { |u| { id: u.id, nom: u.display_name, role: roles[u.id] } },
       nova_watch: p.nova_watch, suivi_temps: p.time_tracking_enabled,
       # Le QG a déjà son bandeau d'accueil : pas de mise en avant (null).
@@ -389,7 +389,7 @@ class HubReglagesVue
   # supprimer, rattacher) ; tout autre admin du hub ouvre l'écran des Réglages, qui offre exactement ce que la page v1
   # `/hub_settings/finance_categories` offrait (lister, ajouter, renommer, changer de côté, activer ou désactiver).
   def url_categories_financieres
-    lecteur&.granted?("administratio", hub: hub) ? "/app/administratif/categories" : "/app/hub/reglages/categories-financieres"
+    lecteur&.granted?("administratio", hub: hub) ? "/app/administration/categories" : "/app/hub/settings/finance-categories"
   end
 
   def entree(cle, url) = { cle: cle, libelle: I18n.t("hub_reglages.entrees.#{cle}"), url: url }

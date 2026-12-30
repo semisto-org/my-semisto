@@ -27,8 +27,8 @@ const FRAME = {
       cle: "semos",
       libelle: "Semos et Marketplace",
       entrees: [
-        { cle: "debouches", libelle: "Débouchés Semos", url: "/app/hub/reglages/semos-outlets" },
-        { cle: "marketplace", libelle: "Marketplace", url: "/app/hub/reglages/marketplace" },
+        { cle: "debouches", libelle: "Débouchés Semos", url: "/app/hub/settings/semos-outlets" },
+        { cle: "marketplace", libelle: "Marketplace", url: "/app/hub/settings/marketplace" },
       ],
     },
   ],
@@ -120,13 +120,13 @@ afterEach(() => {
 describe("Hub settings: Semos outlets", () => {
   it("a member who is not admin sees the reserved access", async () => {
     stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS), { role: "member" });
-    renderPage("/hub/reglages/semos-outlets");
+    renderPage("/hub/settings/semos-outlets");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
   });
 
   it("the vouchers to hand over, the catalogue with the server's labels, the closed vouchers", async () => {
     stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS));
-    renderPage("/hub/reglages/semos-outlets");
+    renderPage("/hub/settings/semos-outlets");
     await screen.findByRole("heading", { level: 2, name: "Bons à remettre (2)" });
     const bon = item(/K7M2PQ/);
     expect(bon).toHaveTextContent("2 × Godet · Pépinière-école");
@@ -143,7 +143,7 @@ describe("Hub settings: Semos outlets", () => {
     const calls = stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS), {
       replies: { "PATCH /api/v1/hub_settings/semos_redemptions/50/honor": [{}, 200, (s) => s.pending.splice(0, 1)] },
     });
-    renderPage("/hub/reglages/semos-outlets");
+    renderPage("/hub/settings/semos-outlets");
     await screen.findByRole("heading", { level: 2, name: "Bons à remettre (2)" });
     fireEvent.click(screen.getByRole("button", { name: "Marquer remis le bon K7M2PQ" }));
     await attendreFocus("heading", { level: 3, name: /B3T9XZ/ });
@@ -156,7 +156,7 @@ describe("Hub settings: Semos outlets", () => {
     const calls = stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS), {
       replies: { "PATCH /api/v1/hub_settings/semos_redemptions/50/cancel": [{}, 200, (s) => s.pending.splice(0, 1)] },
     });
-    renderPage("/hub/reglages/semos-outlets");
+    renderPage("/hub/settings/semos-outlets");
     await screen.findByRole("heading", { level: 2, name: "Bons à remettre (2)" });
     fireEvent.click(screen.getByRole("button", { name: "Annuler le bon K7M2PQ" }));
     const question = await screen.findByText(/3 Semos sont rendus à Jeanne Dupont/);
@@ -180,7 +180,7 @@ describe("Hub settings: Semos outlets", () => {
         ],
       },
     });
-    renderPage("/hub/reglages/semos-outlets");
+    renderPage("/hub/settings/semos-outlets");
     await screen.findByRole("heading", { level: 2, name: "Bons à remettre (2)" });
     fireEvent.click(screen.getByRole("button", { name: "Annuler le bon K7M2PQ" }));
     fireEvent.click(within(item(/K7M2PQ/)).getByRole("button", { name: "Annuler le bon" }));
@@ -199,7 +199,7 @@ describe("Hub settings: Semos outlets", () => {
         ],
       },
     });
-    renderPage("/hub/reglages/semos-outlets");
+    renderPage("/hub/settings/semos-outlets");
     await screen.findByRole("heading", { level: 4, name: "Godet" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier Godet" }));
     const form = screen.getByRole("form", { name: "Modifier Godet" });
@@ -243,7 +243,7 @@ describe("Hub settings: Semos outlets", () => {
         ],
       },
     });
-    renderPage("/hub/reglages/semos-outlets");
+    renderPage("/hub/settings/semos-outlets");
     await screen.findByRole("heading", { level: 4, name: "Godet" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier Godet" }));
     const form = screen.getByRole("form", { name: "Modifier Godet" });
@@ -269,7 +269,7 @@ describe("Hub settings: Semos outlets", () => {
         ],
       },
     });
-    renderPage("/hub/reglages/semos-outlets");
+    renderPage("/hub/settings/semos-outlets");
     await screen.findByRole("heading", { level: 4, name: "Godet" });
     fireEvent.click(screen.getByRole("button", { name: "+ Ajouter un débouché" }));
     const pole = screen.getByLabelText("Pôle");
@@ -291,7 +291,7 @@ describe("Hub settings: Semos outlets", () => {
     const calls = stub("semos-outlets", "hub_reglages_semos_outlets", { ...structuredClone(SEMOS), open: false, catalogue: [], pending: [], closed: [] }, {
       replies: { "POST /api/v1/hub_settings/semos_outlets/seed_ratified": [{ semos_outlets: [{}, {}] }, 201] },
     });
-    renderPage("/hub/reglages/semos-outlets");
+    renderPage("/hub/settings/semos-outlets");
     expect(await screen.findByText(/Les Semos ne sont pas encore ouverts dans ce hub/)).toBeInTheDocument();
     expect(screen.getByText("Aucun bon en attente.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Poser le catalogue ratifié" }));
@@ -306,7 +306,7 @@ describe("Hub settings: Marketplace", () => {
     const calls = stub("marketplace", "hub_reglages_marketplace", structuredClone(MARKET), {
       replies: { "PATCH /api/v1/hub_settings/marketplace": [{}, 200, (s) => Object.assign(s, { moderator_ids: [3, 4], monthly_reward_cap: 3 })] },
     });
-    renderPage("/hub/reglages/marketplace");
+    renderPage("/hub/settings/marketplace");
     await screen.findByRole("group", { name: "Modérateurs" });
     expect(screen.getByText("Retenus (1) : Jeanne Dupont.")).toBeInTheDocument();
     const count = () => screen.getAllByRole("status").find((n) => n.className === "sr-only")!;
@@ -346,7 +346,7 @@ describe("Hub settings: Marketplace", () => {
         ],
       },
     });
-    renderPage("/hub/reglages/marketplace");
+    renderPage("/hub/settings/marketplace");
     const cap = await screen.findByLabelText("Récompenses par membre et par mois");
     fireEvent.change(cap, { target: { value: "99999999999999999999" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));

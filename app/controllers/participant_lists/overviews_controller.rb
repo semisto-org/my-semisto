@@ -20,7 +20,7 @@ module ParticipantLists
       @list = visible_recording!("ParticipantList", params[:participant_list_id])
       raise ActiveRecord::RecordNotFound unless @list.bucket.academy?
 
-      vers_ecran_react(@list, "apercu")
+      vers_ecran_react(@list, "overview")
     end
   end
 end

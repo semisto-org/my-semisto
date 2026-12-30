@@ -83,7 +83,7 @@ export function Message() {
     focusPose.current = true;
     titre.current?.focus();
   }, [pret]);
-  const retour = donnees && !donnees.tableau.premier ? `/projets/${projetId}/messages?tableau=${donnees.tableau.id}` : `/projets/${projetId}/messages`;
+  const retour = donnees && !donnees.tableau.premier ? `/projects/${projetId}/messages?tableau=${donnees.tableau.id}` : `/projects/${projetId}/messages`;
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
@@ -107,7 +107,7 @@ export function Message() {
           <p className="m-0 text-encre-douce">
             Ce message est introuvable, ou tu n'y as pas accès.{" "}
             <Link
-              to={valide ? `/projets/${projetId}/messages` : "/projets"}
+              to={valide ? `/projects/${projetId}/messages` : "/projects"}
               className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
             >
               {valide ? "Voir les messages du projet" : "Voir les projets"}
@@ -218,7 +218,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
   const declencheur = useRef<HTMLButtonElement>(null);
   const occupe = epingler.isPending || archiver.isPending || corbeille.isPending || ranger.isPending;
   const archive = message.status === "archived";
-  const retour = tableau.premier ? `/projets/${projet.id}/messages` : `/projets/${projet.id}/messages?tableau=${tableau.id}`;
+  const retour = tableau.premier ? `/projects/${projet.id}/messages` : `/projects/${projet.id}/messages?tableau=${tableau.id}`;
 
   const echec = (e: unknown, defaut: string) => {
     const texte =
@@ -247,7 +247,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
       <ul aria-label="Gestes sur le message" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
         {donnees.edit && (
           <li>
-            <Link to={`/projets/${projet.id}/messages/${message.id}/modifier`} className={`${bouton} bg-white text-encre no-underline ring-1 ring-inset ring-prune/40`}>
+            <Link to={`/projects/${projet.id}/messages/${message.id}/edit`} className={`${bouton} bg-white text-encre no-underline ring-1 ring-inset ring-prune/40`}>
               Modifier
             </Link>
           </li>

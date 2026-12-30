@@ -62,7 +62,7 @@ function avec(params: URLSearchParams, changements: Record<string, string | null
     else p.set(cle, valeur);
   }
   const q = p.toString();
-  return `/administratif/frais-km${q ? `?${q}` : ""}`;
+  return `/administration/mileage${q ? `?${q}` : ""}`;
 }
 
 const messageDe = (e: unknown, defaut: string) => {
@@ -602,7 +602,7 @@ function Fiche({
             <div className="sm:col-span-2">
               <dt className={dt}>Pièce comptable</dt>
               <dd className="m-0">
-                <Link to={`/administratif/depenses?piece=${note.expense.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                <Link to={`/administration/expenses?piece=${note.expense.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                   {note.expense.name}
                 </Link>{" "}
                 · <span className="tabular-nums">{euros(note.expense.total_incl_vat_cents)}</span>

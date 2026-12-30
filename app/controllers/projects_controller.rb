@@ -21,11 +21,11 @@ class ProjectsController < ApplicationController
   before_action :require_manageable_project, only: %i[edit update save_as_template remove_icon]
 
   def index
-    # L'accueil des projets est l'écran React (`/app/projets` : QG, « À lire », projets mis en avant, dossiers,
+    # L'accueil des projets est l'écran React (`/app/projects` : QG, « À lire », projets mis en avant, dossiers,
     # favoris, récemment visités, personnes actives, modèles, archivés). Reste servie la page v1
     # sur `?ancienne=1`, que mesurent les sondes
     # des lentilles (barre permanente, cadre, gabarits de page) et les bancs qui ont besoin d'une page v1 connectée.
-    # La racine `/` ouvre l'accueil de l'app (`/app`), `/projects` l'accueil des projets (`/app/projets`).
+    # La racine `/` ouvre l'accueil de l'app (`/app`), `/projects` l'accueil des projets (`/app/projects`).
     return if params[:ancienne].blank? && redirige_vers_react(racine: (request.path == "/" ? "1" : nil))
 
     # ISC-878 (#1031) — `with_rich_text_description` est parti : la carte de
@@ -214,7 +214,7 @@ class ProjectsController < ApplicationController
                     "academio"  => ->(project) { project.academy? } }.freeze
 
   def new
-    # « Nouveau projet » vit dans l'app React (`/app/projets/nouveau`), qui lit le type (`kind`) et le
+    # « Nouveau projet » vit dans l'app React (`/app/projects/new`), qui lit le type (`kind`) et le
     # hub dans l'adresse. Reste servie ici la création lancée DEPUIS UNE LENTILLE (`return_to`, et
     # `training_type_id` pour une session d'Academy) : le type y est figé et la création ramène à la
     # lentille (`RETURN_LENSES`, `after_create_path`), deux gestes que l'écran React n'a pas. Plus aucun
@@ -272,7 +272,7 @@ class ProjectsController < ApplicationController
   # 1176 §6.2 — l'écran « Nom et description ». Le projet et son contrôle d'accès
   # viennent de `set_project`, comme pour toutes les autres portes.
   def edit
-    # Les réglages d'un projet ordinaire sont l'écran React (`/app/projets/:id/reglages`), sauf un gabarit, une
+    # Les réglages d'un projet ordinaire sont l'écran React (`/app/projects/:id/settings`), sauf un gabarit, une
     # session Academy et `?ancienne=1`. Une description que l'éditeur de l'app ne sait pas
     # garder (vidéo, cadre intégré) reste à la page v1 : l'écran React la montre en lecture seule et ne la réécrit
     # pas, la v1 est alors la seule à l'éditer (même règle que le gabarit d'un type, #313). La garde d'accès
@@ -306,16 +306,16 @@ class ProjectsController < ApplicationController
   end
 
   # La corbeille et les éléments archivés d'un projet vivent dans l'app React
-  # (`/app/projets/:id/corbeille`, `/app/projets/:id/elements-archives`). La garde
+  # (`/app/projects/:id/trash`, `/app/projects/:id/archived-items`). La garde
   # de `set_project` reste devant : un projet fermé ou d'un autre hub répond 404,
   # jamais une redirection qui confirmerait qu'il existe.
   def trash
-    redirect_to "/app/projets/#{@project.id}/corbeille"
+    redirect_to "/app/projects/#{@project.id}/trash"
   end
 
   # 1133 — vue des enregistrements archivés du projet (parité Basecamp).
   def archived
-    redirect_to "/app/projets/#{@project.id}/elements-archives"
+    redirect_to "/app/projects/#{@project.id}/archived-items"
   end
 
   def update
@@ -421,11 +421,11 @@ class ProjectsController < ApplicationController
   end
 
   # « Projets archivés » du hub : l'écran est dans l'app React
-  # (`/app/projets/archives`). `folder_id` est résolu dans le hub courant avant la
+  # (`/app/projects/archives`). `folder_id` est résolu dans le hub courant avant la
   # redirection : un id étranger reste un 404, pas une fuite.
   def archives
     dossier = current_hub.folders.find(params[:folder_id]) if params[:folder_id].present?
-    redirect_to dossier ? "/app/projets/archives?dossier=#{dossier.id}" : "/app/projets/archives"
+    redirect_to dossier ? "/app/projects/archives?dossier=#{dossier.id}" : "/app/projects/archives"
   end
 
   # #904 — le refus se VOIT : on revient d'où l'on vient avec une alerte, jamais

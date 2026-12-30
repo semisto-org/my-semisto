@@ -16,7 +16,7 @@ module Academio
     include Academio::ContactsDirectory
 
     def index
-      redirige_vers_react # le Réseau Academy est en React (`/app/academy/annuaire/reseau`)
+      redirige_vers_react # le Réseau Academy est en React (`/app/academy/directory/network`)
     end
 
     # La fiche, vue depuis Academy, porte l'historique de la personne : les

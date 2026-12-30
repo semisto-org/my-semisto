@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'écran Rapprochement d'Administratif (`/app/administratif/rapprochement`).
+    # v2 : l'écran Rapprochement d'Administratif (`/app/administration/reconciliation`).
     # La file, ses propositions notées, les vues écartés et rapprochés et la
     # recherche d'une autre pièce passent par l'API du rapprochement
     # (`Api::V1::Administratio::ReconciliationController`, A6) ; les gestes

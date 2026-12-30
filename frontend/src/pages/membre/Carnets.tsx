@@ -70,7 +70,7 @@ export function Carnets() {
           <p className="mp-hero__lead">Des carnets écrits par des membres de Semisto, à lire en ligne.</p>
           <div className="mp-hero__actions" data-testid="carnets-actions">
             {d.gerer && (
-              <Link to="/hub/reglages/notebooks" className={piluleClaire} data-testid="carnets-manage">
+              <Link to="/hub/settings/notebooks" className={piluleClaire} data-testid="carnets-manage">
                 Gérer les carnets
               </Link>
             )}

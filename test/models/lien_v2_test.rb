@@ -119,21 +119,21 @@ class LienV2Test < ActiveSupport::TestCase
 
   test "les chemins attendus, type par type" do
     attendus = {
-      "Message" => "/projets/7/messages/10", "MessageBoard" => "/projets/7/messages?tableau=11",
-      "Document" => "/projets/7/documents/document/12", "Upload" => "/projets/7/documents/fichier/13",
-      "CloudLink" => "/projets/7/documents/lien/14", "Vault" => "/projets/7/documents/15",
-      "Todo" => "/projets/7/todos/22", "Todolist" => "/projets/7/todolists/21", "Todoset" => "/projets/7/taches",
-      "ScheduleEntry" => "/events/16", "Retrospective" => "/projets/7/retrospectives/30?board=31",
-      "RetrospectiveBoard" => "/projets/7/retrospectives?board=31",
-      "RetroNote" => "/projets/7/retrospectives/30?board=31&step=kiss",
-      "Inbox" => "/projets/7/inboxes/17", "InboxForward" => "/projets/7/forwards/18",
-      "PlaybookChapter" => "/playbook/chapitres/40", "PlaybookPage" => "/playbook/pages/41",
-      "Questionnaire" => "/projets/7", "Question" => "/projets/7",
-      "CardTable" => "/projets/7/tableaux/60", "CardColumn" => "/projets/7/colonnes/61",
-      "Card" => "/projets/7/cartes/62", "Campfire" => "/messagerie/canal/70",
-      "HillChartSnapshot" => "/projets/7/taches/hill-chart/instantanes/80",
-      "Answer" => "/projets/7", "TodoGroup" => "/projets/7/todolists/21",
-      "Comment" => "/projets/7/messages/10#comment-24", "Contact" => "/contacts/99",
+      "Message" => "/projects/7/messages/10", "MessageBoard" => "/projects/7/messages?tableau=11",
+      "Document" => "/projects/7/documents/document/12", "Upload" => "/projects/7/documents/file/13",
+      "CloudLink" => "/projects/7/documents/link/14", "Vault" => "/projects/7/documents/15",
+      "Todo" => "/projects/7/todos/22", "Todolist" => "/projects/7/todolists/21", "Todoset" => "/projects/7/tasks",
+      "ScheduleEntry" => "/events/16", "Retrospective" => "/projects/7/retrospectives/30?board=31",
+      "RetrospectiveBoard" => "/projects/7/retrospectives?board=31",
+      "RetroNote" => "/projects/7/retrospectives/30?board=31&step=kiss",
+      "Inbox" => "/projects/7/inboxes/17", "InboxForward" => "/projects/7/forwards/18",
+      "PlaybookChapter" => "/playbook/chapters/40", "PlaybookPage" => "/playbook/pages/41",
+      "Questionnaire" => "/projects/7", "Question" => "/projects/7",
+      "CardTable" => "/projects/7/card-tables/60", "CardColumn" => "/projects/7/columns/61",
+      "Card" => "/projects/7/cards/62", "Campfire" => "/messaging/channel/70",
+      "HillChartSnapshot" => "/projects/7/tasks/hill-chart/snapshots/80",
+      "Answer" => "/projects/7", "TodoGroup" => "/projects/7/todolists/21",
+      "Comment" => "/projects/7/messages/10#comment-24", "Contact" => "/contacts/99",
       "ParticipantList" => "/academy/sessions/90", "Participant" => "/academy/sessions/90",
       "ParticipantCategory" => "/academy/sessions/90", "TrainingPack" => "/academy/sessions/90"
     }
@@ -167,10 +167,10 @@ class LienV2Test < ActiveSupport::TestCase
 
   test "un outil Participants d'un projet ordinaire a son écran React : la liste (et ses inscriptions y mènent)" do
     liste = recording("ParticipantList", id: 90)
-    assert_equal "/projets/7/participants/90", LienV2.app_path(liste)
+    assert_equal "/projects/7/participants/90", LienV2.app_path(liste)
     inscription = recording("Participant", id: 91, parent: liste)
     # Un élément de l'outil s'ouvre sur sa liste ; la fiche a son adresse propre.
-    assert_equal "/projets/7/participants/90", LienV2.app_path(inscription)
+    assert_equal "/projects/7/participants/90", LienV2.app_path(inscription)
   end
 
   test "un outil Participants éteint ou d'un gabarit garde sa page v1" do
@@ -217,7 +217,7 @@ class LienV2Test < ActiveSupport::TestCase
     assert_nil LienV2.app_path(dans_dossier), "dans un dossier à la corbeille"
 
     dossier.status = "active"
-    assert_equal "/projets/7/documents/document/92", LienV2.app_path(dans_dossier)
+    assert_equal "/projects/7/documents/document/92", LienV2.app_path(dans_dossier)
   end
 
   test "un fichier glissé dans un document, ou dans un dossier à la corbeille, garde sa v1 (l'écran React répondrait 404)" do
@@ -231,7 +231,7 @@ class LienV2Test < ActiveSupport::TestCase
     assert_nil LienV2.app_path(dans_dossier), "dans un dossier à la corbeille"
 
     dossier.status = "active"
-    assert_equal "/projets/7/documents/fichier/96", LienV2.app_path(dans_dossier)
+    assert_equal "/projects/7/documents/file/96", LienV2.app_path(dans_dossier)
   end
 
   test "un élément dont le bucket n'est pas un projet n'a pas de lien React" do

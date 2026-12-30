@@ -262,7 +262,7 @@ function GroupeTaches({ groupe, max, avecProjets }: { groupe: { projet: Pastille
     <div className={`${carte} px-4 py-3`} data-testid="essentiel-taches-projet">
       {avecProjets && (
         <p className="m-0 mb-2 flex items-center gap-2">
-          <Link to={`/projets/${groupe.projet.id}`} className="inline-flex min-h-11 items-center no-underline focus-visible:outline-2 focus-visible:outline-prune">
+          <Link to={`/projects/${groupe.projet.id}`} className="inline-flex min-h-11 items-center no-underline focus-visible:outline-2 focus-visible:outline-prune">
             <Pastille projet={groupe.projet} />
           </Link>
           <span className="text-xs tabular-nums text-texte-discret">{groupe.taches.length}</span>

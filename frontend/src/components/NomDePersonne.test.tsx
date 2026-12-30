@@ -115,7 +115,7 @@ describe("La fiche d'une personne", () => {
     const router = rendre();
     fireEvent.click(screen.getByRole("button", { name: "Camille" }));
     fireEvent.click(await screen.findByRole("button", { name: "Envoyer un message" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/direct/42"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/messaging/direct/42"));
     expect(router.state.location.search).toBe("?hub=3");
     const post = appels.find((a) => a.method === "POST")!;
     expect(post.body).toEqual({ user_ids: [5] });
@@ -138,7 +138,7 @@ describe("La fiche d'une personne", () => {
     await within(fiche).findByText("Admin");
     expect(within(fiche).queryByRole("button", { name: "Envoyer un message" })).toBeNull();
     expect(within(fiche).getByRole("link", { name: "Ce que j'ai fait récemment" })).toHaveAttribute("href", "/my/activity");
-    expect(within(fiche).getByRole("link", { name: "Mes tâches" })).toHaveAttribute("href", "/taches");
+    expect(within(fiche).getByRole("link", { name: "Mes tâches" })).toHaveAttribute("href", "/my/tasks");
     expect(within(fiche).getByRole("link", { name: "Mes fichiers partagés" })).toHaveAttribute("href", "/everything/files?person=1");
     expect(within(fiche).getByRole("link", { name: "Modifier mon profil" })).toHaveAttribute("href", "/account");
     expect(within(fiche).getByRole("link", { name: "Signaler une absence" })).toHaveAttribute("href", "/account/preferences#absence");

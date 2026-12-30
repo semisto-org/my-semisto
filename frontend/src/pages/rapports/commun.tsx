@@ -15,17 +15,17 @@ export const bouton = `inline-flex min-h-11 items-center justify-center rounded-
 const lien = `inline-flex min-h-11 items-center ${focus}`;
 
 const ONGLETS: [string, string][] = [
-  ["/rapports", "Synthèse"],
-  ["/rapports/a-venir", "À venir"],
-  ["/rapports/retards", "En retard"],
-  ["/rapports/non-assignes", "Non assignés"],
-  ["/rapports/taches", "Tâches d'une personne"],
-  ["/rapports/activite", "Activité d'une personne"],
-  ["/rapports/debit", "Débit"],
-  ["/rapports/timesheets", "Feuilles de temps"],
-  ["/rapports/frise", "Frise"],
-  ["/rapports/finances", "Finances"],
-  ["/rapports/collines", "Collines"],
+  ["/reports", "Synthèse"],
+  ["/reports/upcoming", "À venir"],
+  ["/reports/overdue", "En retard"],
+  ["/reports/unassigned", "Non assignés"],
+  ["/reports/tasks", "Tâches d'une personne"],
+  ["/reports/activity", "Activité d'une personne"],
+  ["/reports/throughput", "Débit"],
+  ["/reports/timesheets", "Feuilles de temps"],
+  ["/reports/timeline", "Frise"],
+  ["/reports/finances", "Finances"],
+  ["/reports/hill-charts", "Collines"],
 ];
 const pastille = `inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 
@@ -60,7 +60,7 @@ export function CadreRapport({ titre, intro, pret, cle, occupe = false, children
         items={
           titre === "Rapports"
             ? [{ libelle: "Rapports" }]
-            : [{ libelle: "Rapports", to: "/rapports" }, { libelle: titre }]
+            : [{ libelle: "Rapports", to: "/reports" }, { libelle: titre }]
         }
       />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
@@ -111,7 +111,7 @@ export function ListeTravail({ items, vide, nom }: { items: TravailAssigne[]; vi
           <li key={t.id} className="flex min-w-0 flex-col gap-1 rounded-2xl bg-white px-4 py-3 ring-1 ring-inset ring-encre/10" data-testid="rapport-item">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
               {t.kind === "todo" ? (
-                <Link to={`/projets/${t.project.id}/todos/${t.id}`} className={classeTitre}>
+                <Link to={`/projects/${t.project.id}/todos/${t.id}`} className={classeTitre}>
                   {titre}
                 </Link>
               ) : (
@@ -122,7 +122,7 @@ export function ListeTravail({ items, vide, nom }: { items: TravailAssigne[]; vi
               <span className="text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">{t.kind === "todo" ? "To-do" : "Carte"}</span>
             </div>
             <p className="m-0 text-sm text-encre-douce">
-              <Link to={`/projets/${t.project.id}`} className={`${lien} text-encre-douce underline-offset-2 hover:underline [overflow-wrap:anywhere]`}>
+              <Link to={`/projects/${t.project.id}`} className={`${lien} text-encre-douce underline-offset-2 hover:underline [overflow-wrap:anywhere]`}>
                 {t.project.name}
               </Link>
             </p>

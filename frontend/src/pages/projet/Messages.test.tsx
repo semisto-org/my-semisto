@@ -78,23 +78,23 @@ describe("Messages d'un projet", () => {
 
   it("en-tête, onglets entre écrans v2, épinglés en tête, lignes étirées vers la page v2 du message", async () => {
     const appels = stub();
-    renderPage("/projets/7/messages");
+    renderPage("/projects/7/messages");
     const titre = await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
     expect(appels.some((u) => u.endsWith("/api/v1/my/projects/7/messages"))).toBe(true);
-    expect(within(titre.closest("header")!).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projets");
+    expect(within(titre.closest("header")!).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projects");
 
     const nav = screen.getByRole("navigation", { name: "Outils du projet" });
     expect(within(nav).getByRole("link", { name: "Messages" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Accueil du projet" })).toHaveAttribute("href", "/projets/7");
-    expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projets/7/taches");
-    expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
+    expect(within(nav).getByRole("link", { name: "Accueil du projet" })).toHaveAttribute("href", "/projects/7");
+    expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projects/7/tasks");
+    expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projects/7/documents");
     expect(within(nav).queryByRole("link", { name: "Activité" })).toBeNull();
     expect(within(nav).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Messages"]);
     expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/projets/7/messages/nouveau");
+    expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/projects/7/messages/new");
 
     const epingles = screen.getByRole("region", { name: "Épinglés" });
-    expect(within(epingles).getByRole("link", { name: "Règles du chantier" })).toHaveAttribute("href", "/projets/7/messages/101");
+    expect(within(epingles).getByRole("link", { name: "Règles du chantier" })).toHaveAttribute("href", "/projects/7/messages/101");
 
     const lien = screen.getByRole("link", { name: /^Plantation samedi\s*\(non lu\)$/ });
     const plantation = lien.closest("li")!;
@@ -109,7 +109,7 @@ describe("Messages d'un projet", () => {
 
   it("le filtre par catégorie réduit la liste et l'annonce, « Tous les messages » aussi", async () => {
     stub();
-    renderPage("/projets/7/messages");
+    renderPage("/projects/7/messages");
     const filtre = await screen.findByRole("button", { name: "👋 Question" });
     fireEvent.click(filtre);
     expect(filtre).toHaveAttribute("aria-pressed", "true");
@@ -125,7 +125,7 @@ describe("Messages d'un projet", () => {
 
   it("une catégorie vide, entrée par l'URL : état vide, puis retour à tous avec le focus sur « Tous les messages »", async () => {
     stub({ ...DONNEES, messages: [message(103, "Qui a la clé ?", { category: QUESTION })] });
-    renderPage("/projets/7/messages?categorie=10");
+    renderPage("/projects/7/messages?categorie=10");
     expect(await screen.findByText("Aucun message dans cette catégorie.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "📢 Annonce" })).toHaveAttribute("aria-pressed", "true");
     expect(statut()?.textContent).toBe("");
@@ -145,12 +145,12 @@ describe("Messages d'un projet", () => {
         { id: 6, title: null, publish_at: null, extrait: null },
       ],
     });
-    renderPage("/projets/7/messages");
+    renderPage("/projects/7/messages");
     const bloc = await screen.findByRole("region", { name: "Continuer la rédaction…" });
-    expect(within(bloc).getByRole("link", { name: "Compte rendu" })).toHaveAttribute("href", "/projets/7/messages/nouveau?tableau=72&brouillon=5");
+    expect(within(bloc).getByRole("link", { name: "Compte rendu" })).toHaveAttribute("href", "/projects/7/messages/new?tableau=72&brouillon=5");
     expect(within(bloc).getByText(/Publication le 3 déc/)).toBeInTheDocument();
     expect(within(bloc).getByText("Première version")).toBeInTheDocument();
-    expect(within(bloc).getByRole("link", { name: "Brouillon sans titre" })).toHaveAttribute("href", "/projets/7/messages/nouveau?tableau=72&brouillon=6");
+    expect(within(bloc).getByRole("link", { name: "Brouillon sans titre" })).toHaveAttribute("href", "/projects/7/messages/new?tableau=72&brouillon=6");
     expect(within(bloc).getByRole("link", { name: "Compte rendu" })).toHaveAccessibleDescription("Première version");
   });
 
@@ -160,26 +160,26 @@ describe("Messages d'un projet", () => {
       tableaux: [{ id: 72, title: "Tableau de messages" }, { id: 73, title: "Annonces" }],
       tableau: { id: 73, title: "Annonces" },
     });
-    renderPage("/projets/7/messages?tableau=73");
+    renderPage("/projects/7/messages?tableau=73");
     const nav = await screen.findByRole("navigation", { name: "Outils du projet" });
     expect(appels.some((u) => u.endsWith("/my/projects/7/messages?tableau=73"))).toBe(true);
-    expect(within(nav).getByRole("link", { name: "Tableau de messages" })).toHaveAttribute("href", "/projets/7/messages");
+    expect(within(nav).getByRole("link", { name: "Tableau de messages" })).toHaveAttribute("href", "/projects/7/messages");
     expect(within(nav).getByRole("link", { name: "Tableau de messages" })).not.toHaveAttribute("aria-current");
     expect(within(nav).getByRole("link", { name: "Annonces" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Annonces" })).toHaveAttribute("href", "/projets/7/messages?tableau=73");
-    expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/projets/7/messages/nouveau?tableau=73");
+    expect(within(nav).getByRole("link", { name: "Annonces" })).toHaveAttribute("href", "/projects/7/messages?tableau=73");
+    expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/projects/7/messages/new?tableau=73");
   });
 
   it("lecture seule : pas de « Nouveau message »", async () => {
     stub({ ...DONNEES, projet: { ...DONNEES.projet, writable: false } });
-    renderPage("/projets/7/messages");
+    renderPage("/projects/7/messages");
     await screen.findByRole("link", { name: /Plantation samedi/ });
     expect(screen.queryByRole("link", { name: /Nouveau message/ })).not.toBeInTheDocument();
   });
 
   it("tableau vide, sans outils Tâches ni Documents", async () => {
     stub({ ...DONNEES, outils: { taches: null, documents: null }, categories: [], messages: [] });
-    renderPage("/projets/7/messages");
+    renderPage("/projects/7/messages");
     expect(await screen.findByText("Aucun message pour l'instant.")).toBeInTheDocument();
     expect(screen.queryAllByRole("link", { name: "Tâches" }).filter((l) => l.getAttribute("href") !== "/tasks")).toEqual([]);
     expect(screen.queryByRole("group", { name: "Catégories" })).not.toBeInTheDocument();
@@ -187,14 +187,14 @@ describe("Messages d'un projet", () => {
 
   it("projet sans tableau de messages", async () => {
     stub({ ...DONNEES, tableaux: [], tableau: null, categories: [], messages: [] });
-    renderPage("/projets/7/messages");
+    renderPage("/projects/7/messages");
     expect(await screen.findByText("Ce projet n'a pas de tableau de messages.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Nouveau message/ })).not.toBeInTheDocument();
   });
 
   it("erreur : « Réessayer » recharge et rend le focus au titre", async () => {
     stub(500);
-    renderPage("/projets/7/messages");
+    renderPage("/projects/7/messages");
     const reessayer = await screen.findByRole("button", { name: "Réessayer" }, { timeout: 5000 });
     fireEvent.click(reessayer);
     const titre = await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
@@ -205,7 +205,7 @@ describe("Messages d'un projet", () => {
   for (const code of [404, 403]) {
     it(`projet introuvable ou fermé (${code}) : le dit, sans réessayer`, async () => {
       stub(code);
-      renderPage("/projets/7/messages");
+      renderPage("/projects/7/messages");
       expect(await screen.findByText(/Ce projet est introuvable, ou tu n'y as pas accès./)).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
     });
@@ -213,7 +213,7 @@ describe("Messages d'un projet", () => {
 
   it("identifiant invalide : introuvable, sans appel", async () => {
     const appels = stub();
-    renderPage("/projets/abc/messages");
+    renderPage("/projects/abc/messages");
     expect(await screen.findByText(/Ce projet est introuvable/)).toBeInTheDocument();
     expect(appels.some((u) => u.includes("/messages"))).toBe(false);
   });

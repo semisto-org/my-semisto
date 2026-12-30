@@ -16,8 +16,8 @@ const ME = {
 };
 
 const SESSION: SessionPresences = {
-  id: 4, nom: "Concevoir sa forêt comestible", url: "/app/academy/sessions/4", presences_url: "/app/academy/sessions/4/presences",
-  jour_j_url: "/app/academy/sessions/4/jour-j", bascule_url: "/api/v1/participant_lists/4/attendance/toggle", lecture: false,
+  id: 4, nom: "Concevoir sa forêt comestible", url: "/app/academy/sessions/4", presences_url: "/app/academy/sessions/4/attendance",
+  jour_j_url: "/app/academy/sessions/4/day-of", bascule_url: "/api/v1/participant_lists/4/attendance/toggle", lecture: false,
 };
 
 const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url, compte: null, solde_cents: null });
@@ -25,14 +25,14 @@ const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, u
 const ENTETE: PagePresences["entete"] = {
   session: {
     projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-    du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: "/app/academy/sessions/4/jour-j?seance=70",
+    du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: "/app/academy/sessions/4/day-of?seance=70",
   },
   onglets: [
-    onglet("overview", "Aperçu", "/app/academy/sessions/4/apercu"),
+    onglet("overview", "Aperçu", "/app/academy/sessions/4/overview"),
     onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"),
-    onglet("attendance", "Présences", "/app/academy/sessions/4/presences"),
+    onglet("attendance", "Présences", "/app/academy/sessions/4/attendance"),
   ],
-  reglages: "/app/academy/sessions/4/reglages",
+  reglages: "/app/academy/sessions/4/settings",
 };
 
 const seance = (id: number, jour: string, heure: string | null) => ({ id, debut: `${jour}T08:00:00Z`, fin: null, jour, journee: heure === null, heure, lieu: "Les 4 Sources" });
@@ -119,15 +119,15 @@ describe("Academy, présences et Jour J", () => {
 
   it("la matrice : une colonne par séance, une ligne par personne, la légende à trois états", async () => {
     stub();
-    renderPage("/academy/sessions/4/presences");
+    renderPage("/academy/sessions/4/attendance");
     expect(await screen.findByRole("heading", { level: 2, name: "Présences" })).toBeInTheDocument();
     // L'en-tête de la session, comme sur Inscrit·es : le nom, le bouton du jour et l'onglet courant.
     expect(screen.getByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" })).toBeInTheDocument();
     const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
     expect(within(onglets).getByRole("link", { name: "Présences" })).toHaveAttribute("aria-current", "page");
     expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("href", "/academy/sessions/4");
-    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/4/apercu");
-    expect(screen.getByRole("link", { name: "C'est aujourd'hui : ouvrir le Jour J" })).toHaveAttribute("href", "/academy/sessions/4/jour-j?seance=70");
+    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/4/overview");
+    expect(screen.getByRole("link", { name: "C'est aujourd'hui : ouvrir le Jour J" })).toHaveAttribute("href", "/academy/sessions/4/day-of?seance=70");
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/academy/sessions/4");
     const legende = screen.getByRole("list", { name: "Légende" });
@@ -136,12 +136,12 @@ describe("Academy, présences et Jour J", () => {
     expect(screen.getAllByRole("rowheader").map((th) => th.textContent)).toEqual(["Alice EXEMPLE", "Bruno EXEMPLE"]);
     expect(screen.getByRole("button", { name: "Alice EXEMPLE, 9 janv. 09:00 : Présent·e" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Alice EXEMPLE, 10 janv. : Absent·e" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Jour J" })).toHaveAttribute("href", "/academy/sessions/4/jour-j");
+    expect(screen.getByRole("link", { name: "Jour J" })).toHaveAttribute("href", "/academy/sessions/4/day-of");
   });
 
   it("une case se bascule par le point existant, tout de suite à l'écran, puis annoncée", async () => {
     const { ecritures } = stub();
-    renderPage("/academy/sessions/4/presences");
+    renderPage("/academy/sessions/4/attendance");
     fireEvent.click(await screen.findByRole("button", { name: "Bruno EXEMPLE, 9 janv. 09:00 : Non renseigné" }));
     expect(await screen.findByRole("button", { name: "Bruno EXEMPLE, 9 janv. 09:00 : Présent·e" })).toBeInTheDocument();
     expect(ecritures).toEqual([{ url: "/participant_lists/4/attendance/toggle", corps: { schedule_entry_recording_id: 70, participant_recording_id: 102 } }]);
@@ -150,7 +150,7 @@ describe("Academy, présences et Jour J", () => {
 
   it("un refus remet la case comme elle était et se dit", async () => {
     stub({ bascule: [{ error: { code: "read_only_project" } }, 403] });
-    renderPage("/academy/sessions/4/presences");
+    renderPage("/academy/sessions/4/attendance");
     fireEvent.click(await screen.findByRole("button", { name: "Alice EXEMPLE, 9 janv. 09:00 : Présent·e" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Tu ne fais que lire cette session");
     expect(screen.getByRole("button", { name: "Alice EXEMPLE, 9 janv. 09:00 : Présent·e" })).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe("Academy, présences et Jour J", () => {
 
   it("en lecture seule : la grille se lit, aucune case ne se bascule", async () => {
     stub({ matrice: { ...MATRICE, session: { ...SESSION, lecture: true } } });
-    renderPage("/academy/sessions/4/presences");
+    renderPage("/academy/sessions/4/attendance");
     await screen.findByRole("heading", { level: 2, name: "Présences" });
     expect(screen.queryAllByRole("button", { name: /EXEMPLE/ })).toHaveLength(0);
     expect(screen.getByRole("img", { name: "Alice EXEMPLE, 9 janv. 09:00 : Présent·e" })).toBeInTheDocument();
@@ -166,14 +166,14 @@ describe("Academy, présences et Jour J", () => {
 
   it("sans séance ni personne : le message de la v1, pas de Jour J", async () => {
     stub({ matrice: { ...MATRICE, seances: [], participants: [] } });
-    renderPage("/academy/sessions/4/presences");
+    renderPage("/academy/sessions/4/attendance");
     expect(await screen.findByTestId("presences-vide")).toHaveTextContent("Il faut au moins un participant et une séance planifiée");
     expect(screen.queryByRole("link", { name: "Jour J" })).toBeNull();
   });
 
   it("le Jour J : la séance, le compteur, les remarques, le groupe et les formateur·rices ; pas d'« Excusé·e »", async () => {
     stub();
-    renderPage("/academy/sessions/4/jour-j");
+    renderPage("/academy/sessions/4/day-of");
     expect(await screen.findByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Jour J" })).toBeInTheDocument();
     expect(within(screen.getByRole("navigation", { name: "Pages de la session" })).getByRole("link", { name: "Présences" })).toHaveAttribute("aria-current", "page");
@@ -189,19 +189,19 @@ describe("Academy, présences et Jour J", () => {
     expect(screen.getByRole("button", { name: /Bruno EXEMPLE/ })).toHaveAttribute("aria-pressed", "false");
     const seances = screen.getByRole("navigation", { name: "Séances" });
     expect(within(seances).getByRole("link", { name: "9 janv." })).toHaveAttribute("aria-current", "page");
-    expect(within(seances).getByRole("link", { name: "10 janv." })).toHaveAttribute("href", "/academy/sessions/4/jour-j?seance=71");
+    expect(within(seances).getByRole("link", { name: "10 janv." })).toHaveAttribute("href", "/academy/sessions/4/day-of?seance=71");
     expect(screen.getByRole("link", { name: "Écrire au groupe (2 personnes)" })).toHaveAttribute(
       "href",
       `mailto:?bcc=${encodeURIComponent("alice@exemple.org,bruno@exemple.org")}&subject=${encodeURIComponent("Concevoir sa forêt comestible")}`,
     );
     expect(screen.getByRole("link", { name: "Appeler Fanny EXEMPLE, +32 470 00 00 00" })).toHaveAttribute("href", "tel:+32470000000");
-    expect(screen.getByRole("link", { name: "Voir toutes les présences" })).toHaveAttribute("href", "/academy/sessions/4/presences");
+    expect(screen.getByRole("link", { name: "Voir toutes les présences" })).toHaveAttribute("href", "/academy/sessions/4/attendance");
     expect(screen.queryByText(/Excusé/)).toBeNull();
   });
 
   it("le Jour J : cocher une arrivée bascule la ligne et le compteur, par la même bascule que la matrice", async () => {
     const { ecritures } = stub();
-    renderPage("/academy/sessions/4/jour-j");
+    renderPage("/academy/sessions/4/day-of");
     fireEvent.click(await screen.findByRole("button", { name: /Bruno EXEMPLE/ }));
     await waitFor(() => expect(screen.getByRole("button", { name: /Bruno EXEMPLE/ })).toHaveAttribute("aria-pressed", "true"));
     expect(screen.getByTestId("compteur")).toHaveTextContent("2 / 2 arrivé·es");
@@ -214,7 +214,7 @@ describe("Academy, présences et Jour J", () => {
   it("le Jour J : ?seance= est passé à l'API, et la recherche par nom apparaît pour un grand groupe", async () => {
     const beaucoup = Array.from({ length: 10 }, (_, i) => ({ id: 200 + i, nom: `Personne ${i} EXEMPLE`, remarques: null, arrive: false }));
     const { lectures } = stub({ jourJ: { ...JOUR_J, personnes: [...JOUR_J.personnes, ...beaucoup] } });
-    renderPage("/academy/sessions/4/jour-j?seance=71");
+    renderPage("/academy/sessions/4/day-of?seance=71");
     await screen.findByTestId("personnes");
     expect(lectures.some((u) => u.includes("/my/academy/sessions/4/jour-j?seance=71"))).toBe(true);
     fireEvent.change(screen.getByLabelText("Chercher un nom"), { target: { value: "bruno" } });
@@ -226,7 +226,7 @@ describe("Academy, présences et Jour J", () => {
 
   it("le Jour J en lecture seule : les lignes se lisent sans se cocher", async () => {
     stub({ jourJ: { ...JOUR_J, session: { ...SESSION, lecture: true } } });
-    renderPage("/academy/sessions/4/jour-j");
+    renderPage("/academy/sessions/4/day-of");
     await screen.findByTestId("personnes");
     expect(screen.getByText("Lecture seule")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /EXEMPLE/ })).toBeNull();
@@ -234,7 +234,7 @@ describe("Academy, présences et Jour J", () => {
 
   it("le Jour J : changer de séance se dit", async () => {
     stub();
-    renderPage("/academy/sessions/4/jour-j");
+    renderPage("/academy/sessions/4/day-of");
     fireEvent.click(await screen.findByRole("link", { name: "10 janv." }));
     // Le stub rend toujours la séance du 9 : seul le changement d'identifiant compte ici.
     await screen.findByTestId("personnes");
@@ -242,7 +242,7 @@ describe("Academy, présences et Jour J", () => {
 
   it("le Jour J sans séance : le message de la v1", async () => {
     stub({ jourJ: { ...JOUR_J, seance: null, seances: [], personnes: [], arrives: 0 } });
-    renderPage("/academy/sessions/4/jour-j");
+    renderPage("/academy/sessions/4/day-of");
     expect(await screen.findByText("Aucune séance n'est planifiée pour cette session.")).toBeInTheDocument();
   });
 
@@ -254,7 +254,7 @@ describe("Academy, présences et Jour J", () => {
         return repondreSommaireVide(url) ?? Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
       }),
     );
-    renderPage("/academy/sessions/999/jour-j");
+    renderPage("/academy/sessions/999/day-of");
     expect(await screen.findByText("Cette session est introuvable, ou tu n'y as pas accès.")).toBeInTheDocument();
   });
 });

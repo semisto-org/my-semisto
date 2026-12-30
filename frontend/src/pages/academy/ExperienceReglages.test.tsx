@@ -23,9 +23,9 @@ const VOLETS = {
   sous_onglets: [o("experience", "Experience", "/app/academy/experience")],
   volets: [
     o("dates", "Dates", "/app/academy/experience"),
-    o("trainers", "Formateur·rices", "/app/academy/experience/formateurs"),
+    o("trainers", "Formateur·rices", "/app/academy/experience/trainers"),
     o("agreement", "Convention", "/app/academy/experience/convention"),
-    o("shares", "Répartition", "/app/academy/experience/repartition"),
+    o("shares", "Répartition", "/app/academy/experience/share-rules"),
     o("conversations", "Messages", "/app/academy/experience/messages"),
   ],
 };
@@ -123,7 +123,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
 
   it("la liste : volet courant, adhésion, propositions, email ou pas, date d'envoi, lien personnel", async () => {
     stub(etatDeBase());
-    renderPage("/academy/experience/formateurs");
+    renderPage("/academy/experience/trainers");
     expect(await screen.findByRole("heading", { level: 1, name: "Formateur·rices Semisto Experience" })).toBeInTheDocument();
     const volets = await screen.findByRole("navigation", { name: "Semisto Experience" });
     expect(within(volets).getByRole("link", { name: "Formateur·rices" })).toHaveAttribute("aria-current", "page");
@@ -144,7 +144,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
     stub(etatDeBase());
     const ecrire = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText: ecrire }, configurable: true });
-    renderPage("/academy/experience/formateurs");
+    renderPage("/academy/experience/trainers");
     fireEvent.click(await screen.findByRole("button", { name: "Copier le lien de Zoé EXEMPLE" }));
     await waitFor(() => expect(ecrire).toHaveBeenCalledWith("https://exemple.org/experience/jeton-6"));
     expect(await screen.findByText("Lien de Zoé EXEMPLE copié.")).toHaveAttribute("role", "status");
@@ -161,7 +161,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
       },
     });
     const appels = stub(etat);
-    renderPage("/academy/experience/formateurs");
+    renderPage("/academy/experience/trainers");
     const ouvrir = await screen.findByRole("button", { name: "Inviter un·e formateur·rice" });
     fireEvent.click(ouvrir);
     expect(ouvrir).toHaveAttribute("aria-expanded", "true");
@@ -181,7 +181,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
       reponses: { "POST /api/v1/academio/experience_trainers": [{ error: { code: "invalid", messages: ["Email n'est pas valide"] } }, 422] },
     });
     const appels = stub(etat);
-    renderPage("/academy/experience/formateurs");
+    renderPage("/academy/experience/trainers");
     const ouvrir = await screen.findByRole("button", { name: "Inviter un·e formateur·rice" });
     fireEvent.click(ouvrir);
     const nouveau = await screen.findByRole("form", { name: "Une personne nouvelle" });
@@ -201,14 +201,14 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
 
   it("envoyer le lien par email l'annonce ; un refus s'affiche sur la ligne", async () => {
     const appels = stub(etatDeBase({ reponses: { "POST /api/v1/academio/experience_trainers/6/send_invitation": [{ experience_trainer: { id: 6 } }, 200] } }));
-    renderPage("/academy/experience/formateurs");
+    renderPage("/academy/experience/trainers");
     fireEvent.click(await screen.findByRole("button", { name: "Envoyer par email à Zoé EXEMPLE" }));
     expect(await screen.findByText("Lien envoyé à zoé@exemple.org.")).toBe(annonce());
     expect(appels.filter((a) => a.method === "POST")).toHaveLength(1);
     cleanup();
     vi.unstubAllGlobals();
     stub(etatDeBase({ reponses: { "POST /api/v1/academio/experience_trainers/6/send_invitation": [{ error: { code: "trainer_without_email" } }, 422] } }));
-    renderPage("/academy/experience/formateurs");
+    renderPage("/academy/experience/trainers");
     fireEvent.click(await screen.findByRole("button", { name: "Envoyer par email à Zoé EXEMPLE" }));
     const ligne = screen.getByRole("heading", { name: "Zoé EXEMPLE" }).closest("li")!;
     expect(await within(ligne).findByRole("alert")).toHaveTextContent("Pas envoyé : pas d'email. Copie le lien et transmets-le.");
@@ -222,7 +222,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
       },
     });
     const appels = stub(etat);
-    renderPage("/academy/experience/formateurs");
+    renderPage("/academy/experience/trainers");
     const declencheur = await screen.findByRole("button", { name: "Nouveau lien pour Zoé EXEMPLE" });
     fireEvent.click(declencheur);
     const question = await screen.findByText("L'ancien lien de Zoé EXEMPLE cessera de fonctionner. Continuer ?");
@@ -240,7 +240,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
 
   it("montre le lien public à diffuser", async () => {
     stub(etatDeBase());
-    renderPage("/academy/experience/formateurs");
+    renderPage("/academy/experience/trainers");
     const bloc = await screen.findByRole("region", { name: "Lien à diffuser" });
     expect(within(bloc).getByLabelText("Lien de la page publique")).toHaveValue("https://exemple.org/semisto-experience/hub");
     expect(within(bloc).getByRole("link", { name: "Voir la page" })).toHaveAttribute("href", "https://exemple.org/semisto-experience/hub");
@@ -248,7 +248,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
 
   it("sans formateur·rice : l'état vide ouvre le panneau", async () => {
     stub(etatDeBase({ formateurs: { ...VOLETS, formateurs: [], candidats: [], lien_public: "https://exemple.org/semisto-experience/hub" } }));
-    renderPage("/academy/experience/formateurs");
+    renderPage("/academy/experience/trainers");
     const vide = await screen.findByRole("region", { name: "Aucun·e formateur·rice invité·e" });
     fireEvent.click(within(vide).getByRole("button", { name: "Inviter un·e formateur·rice" }));
     expect(await screen.findByRole("form", { name: "Une personne nouvelle" })).toBeInTheDocument();
@@ -257,7 +257,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
 
   it("sans la lentille academio : accès réservé, rien n'est lu", async () => {
     const appels = stub(etatDeBase(), { grants: [] });
-    renderPage("/academy/experience/formateurs");
+    renderPage("/academy/experience/trainers");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
     expect(appels.some((a) => a.url.includes("/my/academy/experience"))).toBe(false);
   });
@@ -321,7 +321,7 @@ describe("Academy, Semisto Experience : répartition", () => {
 
   it("en vigueur, le formulaire comme en v1, l'historique", async () => {
     stub(etatDeBase());
-    renderPage("/academy/experience/repartition");
+    renderPage("/academy/experience/share-rules");
     expect(await screen.findByText("En vigueur : 70 / 20 / 10 depuis le 1 janvier 2026 (pot du projet : Jardin pédagogique).")).toBeInTheDocument();
     expect(screen.getByLabelText("À partir du")).toHaveValue("2026-10-07");
     expect(screen.getByLabelText("Formateur·rice (%)")).toHaveValue(70);
@@ -341,7 +341,7 @@ describe("Academy, Semisto Experience : répartition", () => {
         reponses: { "POST /api/v1/academio/experience_share_rules": [{ error: { code: "invalid", messages: ["Le total des parts doit faire 100 %"] } }, 422] },
       }),
     );
-    renderPage("/academy/experience/repartition");
+    renderPage("/academy/experience/share-rules");
     const formateur = await screen.findByLabelText("Formateur·rice (%)");
     fireEvent.change(formateur, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Publier la répartition" }));
@@ -372,7 +372,7 @@ describe("Academy, Semisto Experience : répartition", () => {
       },
     });
     const appels = stub(etat);
-    renderPage("/academy/experience/repartition");
+    renderPage("/academy/experience/share-rules");
     fireEvent.change(await screen.findByLabelText("À partir du"), { target: { value: "2027-01-01" } });
     fireEvent.change(screen.getByLabelText("Formateur·rice (%)"), { target: { value: "50" } });
     fireEvent.change(screen.getByLabelText("Pot Academy (%)"), { target: { value: "30" } });

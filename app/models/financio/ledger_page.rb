@@ -83,7 +83,7 @@ module Financio
     end
 
     def pieces_url(kind, **filters)
-      "/app/finances/pieces?#{{ structure_id: structure_param, kind: kind, period: @ledger.period }.merge(filters).to_query}"
+      "/app/finances/records?#{{ structure_id: structure_param, kind: kind, period: @ledger.period }.merge(filters).to_query}"
     end
   end
 end

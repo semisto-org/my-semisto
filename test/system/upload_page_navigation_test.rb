@@ -78,7 +78,7 @@ class UploadPageNavigationTest < ApplicationSystemTestCase
 
   private
 
-    def chemin_react(fichier) = "/app/projets/#{@project.id}/documents/fichier/#{fichier.id}"
+    def chemin_react(fichier) = "/app/projects/#{@project.id}/documents/file/#{fichier.id}"
 
     # L'écran React lit le hub de la session : on le choisit comme le fait la personne (`/hubs`).
     def choisir_le_hub

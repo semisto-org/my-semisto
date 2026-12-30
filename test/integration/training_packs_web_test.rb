@@ -32,11 +32,11 @@ class TrainingPacksWebTest < ActionDispatch::IntegrationTest
   end
 
   # Les packs se règlent dans l'écran React des prix
-  # (`/app/academy/sessions/:id/prix`, api_my_academy_prix_test) : les Réglages v1
+  # (`/app/academy/sessions/:id/pricing`, api_my_academy_prix_test) : les Réglages v1
   # y mènent.
   test "les Réglages v1 de la formation mènent à l'écran React" do
     get edit_project_training_path(@activity)
-    assert_redirected_to "/app/academy/sessions/#{list_of(@activity).id}/reglages"
+    assert_redirected_to "/app/academy/sessions/#{list_of(@activity).id}/settings"
   end
 
   # ISC-842 — un outil `participant_list` posé sur un CERCLE n'a pas de packs de

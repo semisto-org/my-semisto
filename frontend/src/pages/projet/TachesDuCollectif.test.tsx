@@ -220,7 +220,7 @@ describe("Tâches du collectif", () => {
 
   it("la liste d'un projet se déplace vers Tâches, après confirmation, et la page la suit", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/todolists/200");
+    const router = renderPage("/projects/7/todolists/200");
     fireEvent.click(await screen.findByRole("button", { name: "Déplacer vers Tâches" }));
     expect(screen.getByText(/Elle quitte le projet avec ses groupes, ses tâches et ses commentaires/)).toBeInTheDocument();
     const boutons = screen.getAllByRole("button", { name: "Déplacer vers Tâches" });

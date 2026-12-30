@@ -54,8 +54,8 @@ const FICHE: FicheContactCrm = {
     notes_html: "<div>Préfère le <strong>matin</strong></div>",
   },
   liens: {
-    modifier: "/app/contacts/5/modifier",
-    fusion: "/app/contacts/fusion?contact_id=5",
+    modifier: "/app/contacts/5/edit",
+    fusion: "/app/contacts/merge?contact_id=5",
   },
   onglet_acces: true,
   academy: null,
@@ -165,7 +165,7 @@ const RELATION = {
       title: "Rappeler Alice pour fixer une visite",
       done: false,
       due_on: "2027-01-08",
-      url: "/app/taches",
+      url: "/app/my/tasks",
       place: null,
       assignee: { id: 1, name: "Léa Martin", short_name: "Léa", handle: "lea" },
       created_at: "2026-12-20T10:00:00Z",
@@ -342,11 +342,11 @@ describe("Contacts, la fiche et son formulaire", () => {
     );
     expect(screen.getByRole("link", { name: "Modifier" })).toHaveAttribute(
       "href",
-      "/contacts/5/modifier",
+      "/contacts/5/edit",
     );
     expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute(
       "href",
-      "/contacts/fusion?contact_id=5",
+      "/contacts/merge?contact_id=5",
     );
     expect(document.body.textContent).toContain("Préfère le matin");
 
@@ -581,7 +581,7 @@ describe("Contacts, la fiche et son formulaire", () => {
 
   it("nouveau contact : ?kind=organisation, l'API de la lentille Contacts, puis la fiche", async () => {
     const appels = stub();
-    const router = renderPage("/contacts/nouveau?kind=organisation");
+    const router = renderPage("/contacts/new?kind=organisation");
     expect(
       await screen.findByRole("heading", { level: 1, name: "Nouveau contact" }),
     ).toBeInTheDocument();
@@ -622,7 +622,7 @@ describe("Contacts, la fiche et son formulaire", () => {
 
   it("modifier : le fil passe par la fiche, l'enregistrement part en PATCH avec les organisations liées", async () => {
     const appels = stub();
-    const router = renderPage("/contacts/5/modifier");
+    const router = renderPage("/contacts/5/edit");
     expect(
       await screen.findByRole("heading", {
         level: 1,
