@@ -103,6 +103,92 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
     assert_includes fo["formateurs_proposables"], { "id" => contact.id, "nom" => contact.display_name }
   end
 
+  # ── Ce qu'il reste à faire pour cette étape ─────────────────────────────
+
+  def kinds(a = lire) = a["remaining"].map { |r| r["kind"] }
+
+  def tarif!(cents: 10_000)
+    @tarif ||= Recording.compose!(bucket: @session, creator: @moi, parent: @liste, title: "Plein tarif",
+                                  recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: cents, deposit_cents: 3_000))
+  end
+
+  def inscrire!(prenom, paye: 0, statut: "registered", cree: Time.current)
+    contact = @hub.contacts.create!(first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
+    rec = Recording.compose!(bucket: @session, creator: @moi, parent: @liste, title: prenom,
+                             recordable: Participant.new(contact: contact, participant_category: tarif!.recordable, status: statut))
+    rec.recordable.update_columns(created_at: cree)
+    rec.recordable.payments.create!(amount_cents: paye, status: "paid", kind: "deposit", paid_at: Time.current) if paye.positive?
+    rec
+  end
+
+  test "en préparation : prix, lieu, séance et ouverture manquent, puis chaque ligne s'en va une fois faite" do
+    a = lire
+    assert_equal %w[price place seance opening], kinds(a)
+    assert_equal "/app/academy/sessions/#{@liste.id}/pricing", a["remaining"].first["url"]
+    assert_nil a["price"]
+
+    tarif!
+    @session.update!(training_location: @lieu)
+    seance!("Module 1", 3.months.from_now)
+    a = lire
+    assert_equal %w[opening], kinds(a)
+    assert_equal({ "cents" => 10_000, "deposit_cents" => 3_000 }, a["price"])
+  end
+
+  test "inscriptions ouvertes : confirmer qui a payé, traiter les vieilles inscriptions, écrire le programme proche" do
+    tarif!
+    @session.update!(training_location: @lieu, registration_mode: "open", academy_status: "confirmed")
+    seance!("Module 1", 10.days.from_now.change(hour: 9))
+    inscrire!("Alix", paye: 3_000)
+    inscrire!("Basile", cree: 40.days.ago)
+    inscrire!("Clara", paye: 10_000, statut: "confirmed")
+
+    a = lire
+    assert_equal %w[confirm_registrations stale_registrations program], kinds(a)
+    confirmer, traiter, programme = a["remaining"]
+    assert_equal [ 1, false, "/app/academy/sessions/#{@liste.id}?filter=confirm" ], confirmer.values_at("count", "late", "url")
+    assert_equal [ 1, true, "/app/academy/sessions/#{@liste.id}?filter=process" ], traiter.values_at("count", "late", "url")
+    assert_equal "Module 1", programme["title"]
+    assert_equal({ "taken" => 2, "capacity" => 12, "free" => 10 }, a["seats"])
+    assert_equal({ "paid_cents" => 13_000, "expected_cents" => 30_000 }, a["money"])
+
+    @session.session_program_items.create!(day: 10.days.from_now.to_date, title: "Accueil")
+    assert_not_includes kinds, "program"
+  end
+
+  test "la session commencée : l'argent en retard et les présences à encoder" do
+    @session.update!(starts_on: 5.days.ago, ends_on: 20.days.from_now, academy_status: "confirmed", training_location: @lieu)
+    passee = seance!("Module 1", 5.days.ago.change(hour: 9))
+    alix = inscrire!("Alix", paye: 3_000, statut: "confirmed")
+
+    retard, presences = lire["remaining"]
+    assert_equal [ "late_payments", 1, 7_000, true ], retard.values_at("kind", "count", "cents", "late")
+    assert_equal [ "attendance", 1, "Module 1" ], presences.values_at("kind", "count", "title")
+
+    Attendance.create!(schedule_entry: passee.recordable, participant: alix.recordable, present: true)
+    assert_not_includes kinds, "attendance"
+  end
+
+  test "les tâches proches de l'échéance, avec leurs responsables ; les autres sont comptées" do
+    todoset = @session.tools.find_by(kind: "todoset")&.root_recording || @session.install_tool!(kind: "todoset", name: "Tâches", creator: @moi).root_recording
+    liste = Recording.compose!(bucket: @session, creator: @moi, parent: todoset, recordable: Todolist.new, title: "Logistique")
+    proche = Recording.compose!(bucket: @session, creator: @moi, parent: liste, title: "Réserver la salle", recordable: Todo.new(due_on: 2.days.ago.to_date))
+    proche.recordable.todo_assignments.create!(user: @moi)
+    Recording.compose!(bucket: @session, creator: @moi, parent: liste, title: "Un jour", recordable: Todo.new)
+
+    a = lire
+    tache = a["remaining"].find { |r| r["kind"] == "task" }
+    assert_equal [ "Réserver la salle", true, [ @moi.display_name ] ], tache.values_at("title", "late", "people")
+    assert tache["url"].start_with?("/app/")
+    assert_equal 1, a["other_tasks"]
+  end
+
+  test "une session annulée ne laisse que les remboursements" do
+    inscrire!("Alix", paye: 3_000)
+    @session.update!(academy_status: "cancelled")
+    assert_equal %w[refunds], kinds
+  end
+
   test "en lecture seule : ni listes de choix, ni « Ajouter une séance », ni Réglages ; une séance s'ouvre en v1" do
     s = seance!("Jour 1", 2.days.from_now.change(hour: 9))
     page = Api::V1::MyAcademySessionsController::Apercu.new(@liste, @session, Academio::SessionHeader.new(@liste), [ s ], calendrier, true)

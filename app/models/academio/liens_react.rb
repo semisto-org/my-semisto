@@ -41,10 +41,10 @@ module Academio
     # Un projet ordinaire (une activité sans outil « Formation » n'a pas d'écran de session).
     def self.projet(id, outil = nil) = "#{PROJETS}/#{id}#{"/#{outil}" if outil}"
 
-    # L'écran d'une activité : sa session quand elle a un outil « Formation », son projet sinon.
+    # L'écran d'une activité : la vue d'ensemble de sa session quand elle a un outil « Formation », son projet sinon.
     def self.session_ou_projet(activite)
       racine = activite.training_root
-      racine ? session(racine.id) : projet(activite.id)
+      racine ? session(racine.id, "overview") : projet(activite.id)
     end
 
     # Une séance est un événement du calendrier : sa page, et son composer complet

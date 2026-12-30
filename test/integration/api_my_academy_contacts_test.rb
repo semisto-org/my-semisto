@@ -102,7 +102,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     h = fiche(@lea)["historique"]
     assert_equal [ "Focus forêt comestible", "Taille d'hiver" ], h["suivies"].map { |s| s.dig("session", "nom") }
     focus = h["suivies"].first
-    assert_equal "/app/academy/sessions/#{@focus.training_root.id}", focus.dig("session", "url")
+    assert_equal "/app/academy/sessions/#{@focus.training_root.id}/overview", focus.dig("session", "url")
     assert_equal "inscrit·e", focus["statut_libelle"]
     assert_equal 3000, focus["paye_cents"]
     assert_equal 6000, focus["reste_cents"]

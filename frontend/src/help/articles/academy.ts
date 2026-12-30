@@ -9,7 +9,7 @@ const A = String.raw`^\/academy`;
 const academy = (rest: string) => new RegExp(`${A}${rest}$`);
 
 const SUBTABS = ['main [data-help="section-subtabs"]'];
-const SESSION_TABS = step(['[data-help="session-tabs"]'], "Le reste de la session", "Inscrit·es, tâches, e-mails, bilan : chaque onglet a sa propre aide.");
+const SESSION_TABS = step(['[data-help="session-tabs"]'], "Le reste de la session", "Participant·es, programme, organisation, argent : chaque page a sa propre aide.");
 const ACADEMY_TABS = step(SECTION_TABS, "Les sections d'Academy", "Activités, tâches, annuaire, idées, reporting, documents et réglages.");
 
 const SESSION_ARTICLES: HelpArticle[] = [

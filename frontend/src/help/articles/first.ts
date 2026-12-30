@@ -96,17 +96,17 @@ export const FIRST_ARTICLES: HelpArticle[] = [
       {
         title: "Les onglets",
         points: [
-          "Aperçu : la fiche de la session, modifiable sur place, et ses séances.",
-          "Inscrit·es : qui vient, où en est son inscription et son paiement.",
-          "Tâches et Workflow : ce qu'il reste à préparer, étape par étape.",
-          "Présences, Retours, Documents et E-mails : le jour même, puis après.",
-          "Bilan : ce que la session rapporte et ce qu'elle coûte.",
+          "Vue d'ensemble : ce qu'il reste à faire pour l'étape en cours, les prochaines séances et les infos pratiques, modifiables sur place.",
+          "Participant·es : les inscriptions et les paiements, les présences, les emails et les retours.",
+          "Programme : le déroulé, jour par jour, et les documents.",
+          "Organisation : les tâches et le workflow.",
+          "Argent : le budget prévu, puis le bilan.",
         ],
       },
       {
         title: "Les inscriptions",
         points: [
-          "Les jauges du haut montrent les places prises et l'argent encaissé sur ce qui est attendu.",
+          "La Vue d'ensemble montre les places prises et l'argent encaissé sur ce qui est attendu.",
           "Les inscriptions en ligne arrivent toutes seules par le formulaire public. « Inscrire quelqu'un » en ajoute une à la main.",
           "Clique sur une personne pour ouvrir sa fiche : paiement, échéancier, relance ou annulation.",
           "« À traiter » rassemble les inscriptions sans nouvelles depuis trop longtemps.",
@@ -121,15 +121,15 @@ export const FIRST_ARTICLES: HelpArticle[] = [
       {
         target: ['[data-testid="session-entete"]', '[data-testid="outil-entete"]'],
         title: "La session",
-        text: "Son nom, son activité, ses dates, son lieu et ses animateur·rices. La pastille dit où elle en est : en préparation, publiée, confirmée…",
+        text: "Son nom, ses dates, son lieu, ses animateur·rices, et l'étape où elle en est, de la préparation à la clôture.",
       },
       {
         target: ['[data-help="session-tabs"]'],
         title: "Les onglets",
-        text: "Chaque onglet est une facette de la session. Le chiffre à côté compte ce qui attend, le Bilan montre le solde.",
+        text: "Cinq onglets, dans l'ordre du travail. Quand un onglet tient plusieurs pages, elles se choisissent juste en dessous.",
       },
       {
-        target: ['[data-testid="jauges"]'],
+        target: ['[data-testid="gauge-seats"]', '[data-testid="jauges"]', '[data-testid="prix"]'],
         title: "Les jauges",
         text: "Les places prises sur la capacité, et l'argent encaissé sur ce qui est attendu.",
       },

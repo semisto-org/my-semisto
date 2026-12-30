@@ -148,19 +148,17 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
 
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Academy" })).toHaveAttribute("href", "/academy");
-    expect(within(ariane).getByText("Concevoir sa forêt comestible")).toHaveAttribute("aria-current", "page");
 
-    expect(screen.getByTestId("parcours")).toHaveTextContent("Inscriptions ouvertes");
-    expect(screen.getByRole("link", { name: "Formation longue" })).toHaveAttribute("href", "/academy/types/2/sessions");
-    expect(screen.getByText("9 janvier au 13 juin 2027 · Les 4 Sources · Fanny Exemple, Marc Exemple")).toBeInTheDocument();
-    expect(screen.getByTestId("jauges")).toHaveTextContent("Places prises 2 / 20");
+    expect(screen.getByTestId("parcours")).toHaveTextContent("Étape 2 sur 5 : inscriptions");
+    expect(screen.getByText("9 janvier au 13 juin 2027, Les 4 Sources, avec Fanny Exemple et Marc Exemple")).toBeInTheDocument();
+    expect(screen.getByTestId("prix")).toHaveTextContent("2 places prises sur 20");
 
     const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
-    expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("aria-current", "page");
-    expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("href", "/academy/sessions/4");
-    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/4/overview");
-    expect(within(onglets).getByRole("link", { name: "Tâches (3)" })).toHaveTextContent("3");
-    expect(within(onglets).getByRole("link", { name: `Bilan, solde ${eurosBrut(125000)}` })).toHaveTextContent(euros(125000));
+    expect(within(onglets).getByRole("link", { name: "Participant·es" })).toHaveAttribute("aria-current", "page");
+    expect(within(onglets).getByRole("link", { name: "Participant·es" })).toHaveAttribute("href", "/academy/sessions/4");
+    expect(within(onglets).getByRole("link", { name: "Vue d'ensemble" })).toHaveAttribute("href", "/academy/sessions/4/overview");
+    expect(within(onglets).getByRole("link", { name: "Organisation" })).toHaveAttribute("href", "/academy/sessions/4/tasks");
+    expect(within(onglets).getByRole("link", { name: "Argent" })).toHaveAttribute("href", "/participant_lists/4/finances");
     expect(within(onglets).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/sessions/4/settings");
   });
 
@@ -652,7 +650,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(bloc).toHaveTextContent("Les séances sont passées : on ne peut plus s'inscrire.");
   });
 
-  it("copier le lien d'inscription, et les chiffres des onglets lisibles", async () => {
+  it("copier le lien d'inscription, sans quitter la page", async () => {
     const ecrire = vi.fn().mockResolvedValue(undefined);
     stub();
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: ecrire } });
@@ -660,9 +658,14 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Copier le lien d'inscription" }));
     await waitFor(() => expect(ecrire).toHaveBeenCalledWith("http://exemple.org/inscription/abc"));
     expect(await screen.findByRole("button", { name: "Lien copié" })).toBeInTheDocument();
-    const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
-    expect(within(onglets).getByRole("link", { name: "Tâches (3)" })).toBeInTheDocument();
-    expect(within(onglets).getByRole("link", { name: `Bilan, solde ${eurosBrut(125000)}` })).toBeInTheDocument();
+  });
+
+  it("arriver par « Inscrire quelqu'un » ouvre le formulaire ; `?filter=` ouvre la liste sur ce filtre", async () => {
+    stub();
+    renderPage("/academy/sessions/4?register=1&filter=confirm");
+    expect(await screen.findByRole("form", { name: "Inscrire quelqu'un à la main" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Inscrire quelqu'un" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /^À confirmer/ })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("la copie refusée par le navigateur montre le lien à sélectionner", async () => {

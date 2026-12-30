@@ -13,7 +13,7 @@ export const actionLook = "flex-none text-courant font-bold text-prune underline
 
 export const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
 
-export function CardHead({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
+export function CardHead({ id, title, children }: { id: string; title: ReactNode; children?: ReactNode }) {
   return (
     <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 md:min-h-[38px]">
       <h2 id={id} className="m-0 text-h2 font-black leading-tight text-encre">

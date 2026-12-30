@@ -113,7 +113,7 @@ describe("Academy, le Bilan d'une session", () => {
     const contribution = screen.getByTestId("bilan-contribution");
     expect(contribution).toHaveTextContent("Estimation : le bilan est encore ouvert");
     expect(contribution).toHaveTextContent(/Pot commun \(50 %\)\s*350\s€/);
-    expect(screen.getByRole("link", { name: /^Bilan/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Argent" })).toHaveAttribute("aria-current", "page");
 
     const lignes = screen.getAllByTestId("bilan-inscription");
     expect(lignes.map((l) => within(l).getByRole("link").textContent)).toEqual(["Bruno EXEMPLE", "Ada EXEMPLE"]);

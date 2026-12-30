@@ -37,6 +37,25 @@ class AcademySessionApercuResource
     }
   end
 
+  # The overview of 2026-12-30: what is left for the current step, the two gauges
+  # and the price. Whoever only reads the session has nothing left to do in it.
+  attribute(:remaining) { |p| p.lecture ? [] : remaining(p).items }
+  attribute(:other_tasks) { |p| p.lecture ? 0 : remaining(p).other_tasks }
+
+  attribute :seats do |p|
+    capacity = p.header.capacity
+    { taken: p.header.seats.taken, capacity: capacity, free: capacity && [ capacity - p.header.seats.occupied, 0 ].max }
+  end
+
+  attribute(:money) { |p| { paid_cents: p.header.paid_cents, expected_cents: p.header.expected_cents } }
+
+  attribute :price do |p|
+    base = p.list.children.where(recordable_type: "ParticipantCategory").active.order(:created_at).first&.recordable
+    base && { cents: base.price_cents, deposit_cents: base.deposit_cents.to_i.positive? ? base.deposit_cents : nil }
+  end
+
+  def remaining(page) = @remaining ||= Academio::SessionRemaining.new(page.header, seances: page.seances)
+
   attribute(:note) { |p| p.activity.coordinator_note.to_s }
 
   attribute :seances do |p|

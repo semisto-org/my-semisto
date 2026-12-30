@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { Breadcrumb } from "../../ui/Navigation";
+import { Breadcrumb, TextLink } from "../../ui/Navigation";
 import { EnteteSession } from "./EnteteSession";
 import { useBasculer, usePresences, type EtatPresence, type PagePresences, type SeancePresence } from "../../api/academyPresences";
 
@@ -42,15 +42,25 @@ export function messageRefus(e: unknown): string {
   return "La présence n'a pas été enregistrée. Réessaie dans un instant.";
 }
 
-// `parent` : un onglet entre la session et la page (Aperçu › Nouvelle séance, Réglages › Prix).
-export function FilSession({ id, nom, page, parent }: { id: string | undefined; nom: string | undefined; page: string; parent?: { libelle: string; vers: string } }) {
+// Above a tab of the session, one way back: Academy (the header below names the session and the tab).
+// A page under a tab (`parent`: Réglages › Prix) or without that header (`full`: a registration) says where it stands.
+export function FilSession({ id, nom, page, parent, full = false }: { id: string | undefined; nom: string | undefined; page: string; parent?: { libelle: string; vers: string }; full?: boolean }) {
+  if (!parent && !full) {
+    return (
+      <nav aria-label="Fil d'Ariane" className="text-sm">
+        <TextLink to="/academy" className="inline-flex min-h-11 items-center">
+          Academy
+        </TextLink>
+      </nav>
+    );
+  }
   return (
     <Breadcrumb
       items={[
         { libelle: "Academy", to: "/academy" },
         ...(nom
           ? [
-              { libelle: nom, to: `/academy/sessions/${id}` },
+              { libelle: nom, to: `/academy/sessions/${id}${full ? "" : "/overview"}` },
               ...(parent ? [{ libelle: parent.libelle, to: parent.vers }] : []),
               { libelle: page },
             ]

@@ -36,12 +36,32 @@ export type FicheSession = {
   formateurs: Personne[];
 };
 
+// One line of « Ce qu'il reste à faire pour cette étape »: the server says what, how many and where; the screen writes it.
+export type RemainingKind =
+  | "price" | "place" | "seance" | "opening" | "confirm_session" | "confirm_registrations" | "stale_registrations"
+  | "late_payments" | "refunds" | "attendance" | "program" | "task" | "closing";
+export type Remaining = {
+  kind: RemainingKind;
+  late: boolean;
+  count: number | null;
+  cents: number | null;
+  date: string | null;
+  title: string | null;
+  people: string[];
+  url: string;
+};
+
 export type PageApercu = {
   id: number;
   projet_id: number;
   lecture: boolean;
   entete: EnteteSessionApi;
   emails_auto: { prevus: { genre: string; libelle: string; date: string }[]; url: string };
+  remaining: Remaining[];
+  other_tasks: number;
+  seats: { taken: number; capacity: number | null; free: number | null };
+  money: { paid_cents: number; expected_cents: number };
+  price: { cents: number; deposit_cents: number | null } | null;
   note: string;
   seances: SeanceApercu[];
   ajouter_seance: string | null;

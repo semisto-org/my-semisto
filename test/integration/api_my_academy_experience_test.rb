@@ -107,7 +107,7 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
     assert_equal "assigned", p.dig("date", "etat")
     assert_equal false, p.dig("date", "fermable")
     assert_equal "Tailler en hiver", p.dig("session", "nom")
-    assert_match %r{\A/app/academy/sessions/\d+\z}, p.dig("session", "url")
+    assert_match %r{\A/app/academy/sessions/\d+/overview\z}, p.dig("session", "url")
     assert_equal({ "proposition_id" => hugo.id, "annulable" => true, "inscrits" => 0, "minimum" => 6, "sous_minimum" => true, "annulee_le" => nil },
                  p["session_retenue"].slice("proposition_id", "annulable", "inscrits", "minimum", "sous_minimum", "annulee_le"))
     assert_equal [ [ "declined", false, false ], [ "selected", false, false ] ],

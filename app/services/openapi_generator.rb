@@ -4132,6 +4132,9 @@ class OpenapiGenerator
         "summary" => "The « Aperçu » tab of an Academy session, as the v1 /participant_lists/{id}/overview screen reads it ({id} = the ParticipantList recording). " \
                      "Same guard as the « Inscrit·es » tab: projecto, a list the person can open, academy project, tool enabled in the hub; 404 otherwise; no academio grant. " \
                      "id, projet_id, lecture (read only: no gesture), entete {session, onglets, reglages}, emails_auto {prevus [{genre, libelle, date}], url}, " \
+                     "remaining [{kind, late, count, cents, date, title, people [name], url}] (what is left for the current stage, " \
+                     "read from the session itself: price, place, seance, opening, confirm_session, confirm_registrations, stale_registrations, late_payments, attendance, program, task, closing, refunds; empty when read only), " \
+                     "other_tasks (open tasks not listed above), seats {taken, capacity (null = unlimited), free}, money {paid_cents, expected_cents}, price {cents, deposit_cents} (null without a price), " \
                      "note (coordinator note), seances [{id, titre, lieu, point_rdv, annulee, logistique, debut, fin (ISO 8601, null when the seance has no end), journee, url (the v2 seance page; the v1 event page when read only)}] " \
                      "(the seances the person sees, cancelled ones included, by start), ajouter_seance (the v2 seance page, null when read only or without a calendar), " \
                      "fiche {nom, du, au, type {id, nom, couleur}, lieu {id, nom}, places (0 = unlimited), mode, mode_libelle, statut, statut_libelle, formateurs [{id, nom}]}, " \

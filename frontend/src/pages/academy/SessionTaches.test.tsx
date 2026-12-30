@@ -107,8 +107,7 @@ describe("Academy, l'onglet Tâches d'une session", () => {
     expect(screen.getByRole("checkbox", { name: "Imprimer les feuilles" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Réserver la salle" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Ouvrir l'outil Tâches" })).toBeNull();
-    const onglet = screen.getAllByRole("link", { name: "Tâches" }).find((l) => l.getAttribute("href") !== "/tasks");
-    expect(onglet).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Organisation" })).toHaveAttribute("aria-current", "page");
   });
 
   it("adds a task with its due date and who it is for, announces it and gives the focus back", async () => {
