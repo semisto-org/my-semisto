@@ -57,7 +57,7 @@ module Messagerie::Liens
 
   # La vue « Gardés de côté » ; `traites: true` pour ceux qu'on a traités.
   def gardes(traites: false, hub: nil)
-    vue_react("saved", hub: hub, statut: (traites ? "traites" : nil))
+    vue_react("saved", hub: hub, statut: (traites ? "completed" : nil))
   end
 
   # Une ancienne adresse de la Messagerie v1 (`/messaging/...`) : on garde le

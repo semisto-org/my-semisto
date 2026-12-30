@@ -38,11 +38,11 @@ import "../styles/memberSpace.css";
 // projets) n'est pas affichée. Un lien peut encore arriver filtré (`?scope=`,
 // `?poles=`, `?hub=`, `?projects=`, `?favorites=`, `?person=`, `?q=`) : le bandeau
 // « Vue filtrée » le dit, et « Tout afficher » l'enlève. L'adresse porte la vue
-// (`?view=mois`) et le jour (`?date=`). « Cette semaine » / « Ce mois-ci » et « Semaine » ôtent le
+// (`?view=month`) et le jour (`?date=`). « Cette semaine » / « Ce mois-ci » et « Semaine » ôtent le
 // paramètre : c'est le défaut. Sans `?show=`, l'API sert « Événements et tâches »
 // (ou la préférence retenue) ; un choix de la bascule écrit `?show=` et se retient.
 
-type Scope = "tout" | "moi";
+type Scope = "all" | "mine";
 
 // Styles from the Agenda mockups (DESIGN.md): compact white pills for the period controls, cards at 22 px.
 const buttonClass =
@@ -61,12 +61,12 @@ export function Agenda() {
   // Le jour visé : celui de l'adresse, sinon aujourd'hui (à Bruxelles).
   const anchor = date ?? dayOf(new Date());
   const [start, end] =
-    view === "semaine"
+    view === "week"
       ? [mondayOf(anchor), addDays(mondayOf(anchor), 6)]
-      : view === "annee"
+      : view === "year"
         ? [`${anchor.slice(0, 4)}-01-01`, `${anchor.slice(0, 4)}-12-31`]
         : [mondayOf(monthFirst(anchor)), addDays(mondayOf(monthLast(anchor)), 6)];
-  const agenda = useAgenda(start, end, filters, view === "annee");
+  const agenda = useAgenda(start, end, filters, view === "year");
   const choice = useAgendaFilters();
   const [announcement, announce] = useAnnouncer();
   // #381 : l'événement ouvert dans le panneau latéral (feuille plein écran au téléphone).
@@ -102,13 +102,13 @@ export function Agenda() {
   const onMonth = useRef(true);
   const shift = (direction: number) => {
     onMonth.current = false;
-    applyChange({ date: view === "semaine" ? addDays(mondayOf(anchor), 7 * direction) : view === "annee" ? `${Number(anchor.slice(0, 4)) + direction}-01-01` : addMonth(anchor, direction) });
+    applyChange({ date: view === "week" ? addDays(mondayOf(anchor), 7 * direction) : view === "year" ? `${Number(anchor.slice(0, 4)) + direction}-01-01` : addMonth(anchor, direction) });
   };
 
   // « Ce mois-ci » / « Cette semaine » is greyed out while that period is already on screen.
   const todayHere = dayOf(new Date());
   const currentPeriod =
-    view === "semaine" ? mondayOf(anchor) === mondayOf(todayHere) : view === "annee" ? anchor.slice(0, 4) === todayHere.slice(0, 4) : anchor.slice(0, 7) === todayHere.slice(0, 7);
+    view === "week" ? mondayOf(anchor) === mondayOf(todayHere) : view === "year" ? anchor.slice(0, 4) === todayHere.slice(0, 4) : anchor.slice(0, 7) === todayHere.slice(0, 7);
   const neighbourYear = (direction: number) => String(Number(anchor.slice(0, 4)) + direction);
 
   const data = agenda.data;
@@ -156,7 +156,7 @@ export function Agenda() {
 
   // Les filtres qui RETIRENT des événements, dits en clair : « Vue filtrée ».
   const activeFilters: string[] = [];
-  if (scope === "moi") activeFilters.push("Ce qui me concerne");
+  if (scope === "mine") activeFilters.push("Ce qui me concerne");
   if (filters.personne) {
     const name = choice.data?.personnes.find((p) => String(p.id) === filters.personne)?.name;
     activeFilters.push(`Agenda de ${name ?? "cette personne"}`);
@@ -195,7 +195,7 @@ export function Agenda() {
   // Keep this AFTER useFocusALArrivee: focusing the title scrolls back to the top.
   const bar = useRef<HTMLDivElement>(null);
   const currentMonth = useRef<HTMLElement>(null);
-  const shownYear = view === "annee" && readyYear ? anchor.slice(0, 4) : null;
+  const shownYear = view === "year" && readyYear ? anchor.slice(0, 4) : null;
   useEffect(() => {
     const el = currentMonth.current;
     if (!shownYear) return;
@@ -210,7 +210,7 @@ export function Agenda() {
   }, [shownYear]);
   // The clicked month is gone with the year: the title takes the focus (and the scroll), never BODY.
   const openMonth = (date: string) => {
-    applyChange({ view: "mois", date });
+    applyChange({ view: "month", date });
     h1.current?.focus();
     // A title that already holds the focus does not scroll by itself.
     h1.current?.scrollIntoView?.({ block: "center" });
@@ -230,7 +230,7 @@ export function Agenda() {
         <header className="flex flex-wrap items-end justify-between gap-4">
           {/* Le titre est la période affichée ; « Agenda » reste le nom de la page (onglet, menu). */}
           <h1 ref={h1} tabIndex={-1} aria-live="polite" className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
-            {view === "semaine" ? range(start, end) : view === "annee" ? anchor.slice(0, 4) : yearMonth(anchor)}
+            {view === "week" ? range(start, end) : view === "year" ? anchor.slice(0, 4) : yearMonth(anchor)}
           </h1>
           <div data-page-actions="" className="flex flex-wrap items-center gap-2">
             <Link to="/decisions" className={`${blankButtonClass} no-underline`}>
@@ -254,22 +254,22 @@ export function Agenda() {
             <Toggle
               nom="Vue"
               options={[
-                ["semaine", "Semaine"],
-                ["mois", "Mois"],
-                ["annee", "Année"],
+                ["week", "Semaine"],
+                ["month", "Mois"],
+                ["year", "Année"],
               ]}
               valeur={view}
               onChoice={(v) => {
                 onMonth.current = true;
-                applyChange({ view: v === "semaine" ? null : v });
+                applyChange({ view: v === "week" ? null : v });
               }}
             />
             <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-1">
-              {view === "semaine" ? (
+              {view === "week" ? (
                 <button type="button" onClick={() => shift(-1)} aria-label="Semaine précédente" className={`${blankButtonClass} w-11 px-0 md:w-[30px]`}>
                   <span aria-hidden="true">‹</span>
                 </button>
-              ) : view === "annee" ? (
+              ) : view === "year" ? (
                 <button type="button" onClick={() => shift(-1)} aria-label={`Année précédente, ${neighbourYear(-1)}`} className={`${blankButtonClass} gap-1.5`}>
                   <span aria-hidden="true">‹</span>
                   {neighbourYear(-1)}
@@ -289,13 +289,13 @@ export function Agenda() {
                 disabled={currentPeriod}
                 className={`${blankButtonClass} disabled:cursor-default disabled:text-texte-discret disabled:hover:bg-surface`}
               >
-                {view === "semaine" ? "Cette semaine" : view === "annee" ? "Cette année" : "Ce mois-ci"}
+                {view === "week" ? "Cette semaine" : view === "year" ? "Cette année" : "Ce mois-ci"}
               </button>
-              {view === "semaine" ? (
+              {view === "week" ? (
                 <button type="button" onClick={() => shift(1)} aria-label="Semaine suivante" className={`${blankButtonClass} w-11 px-0 md:w-[30px]`}>
                   <span aria-hidden="true">›</span>
                 </button>
-              ) : view === "annee" ? (
+              ) : view === "year" ? (
                 <button type="button" onClick={() => shift(1)} aria-label={`Année suivante, ${neighbourYear(1)}`} className={`${blankButtonClass} gap-1.5`}>
                   {neighbourYear(1)}
                   <span aria-hidden="true">›</span>
@@ -306,11 +306,11 @@ export function Agenda() {
                   <span aria-hidden="true">›</span>
                 </button>
               )}
-              {view !== "annee" && <GoToMonth ancre={anchor} onChoice={(date) => applyChange({ date })} />}
+              {view !== "year" && <GoToMonth ancre={anchor} onChoice={(date) => applyChange({ date })} />}
             </div>
           </div>
           {/* The year view always reads events only (the API imposes it). */}
-          {view !== "annee" && (
+          {view !== "year" && (
             <div className="ml-auto">
               <Toggle<Poster>
                 nom="Afficher"
@@ -343,7 +343,7 @@ export function Agenda() {
           </p>
         )}
 
-        {view === "annee" && !agenda.isError ? (
+        {view === "year" && !agenda.isError ? (
           <Year annee={anchor.slice(0, 4)} data={readyYear ? data! : null} evenements={readyYear ? visible : []} aujourdhui={today} hubName={hubName} currentMonth={currentMonth} onOpenMonth={openMonth} />
         ) : agenda.isPending ? (
           <p role="status" className="text-texte-discret">
@@ -356,9 +356,9 @@ export function Agenda() {
               Réessayer
             </button>
           </div>
-        ) : view === "semaine" && wideScreen ? (
+        ) : view === "week" && wideScreen ? (
           <WeekGrid jours={daysBetween(start, end)} data={data!} evenements={visible} taches={visibleTasks} aujourdhui={today} hubName={hubName} onAdd={(day, origin) => openComposer(day, origin)} />
-        ) : view === "semaine" ? (
+        ) : view === "week" ? (
           <Week jours={daysBetween(start, end)} data={data!} evenements={visible} taches={visibleTasks} aujourdhui={today} hubName={hubName} onAdd={openComposer} />
         ) : (
           <Month ancre={anchor} jours={daysBetween(start, end)} data={data!} evenements={visible} taches={visibleTasks} aujourdhui={today} hubName={hubName} onAdd={openComposer} />

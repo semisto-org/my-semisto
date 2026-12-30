@@ -22,10 +22,10 @@ require "csv"
 class ContactsListe
   PAR_PAGE = 60
   TRIS = {
-    "nom" => "LOWER(COALESCE(NULLIF(contacts.organisation_name, ''), contacts.last_name, contacts.first_name, contacts.email))",
-    "maj" => "contacts.updated_at"
+    "name" => "LOWER(COALESCE(NULLIF(contacts.organisation_name, ''), contacts.last_name, contacts.first_name, contacts.email))",
+    "updated" => "contacts.updated_at"
   }.freeze
-  TRI_DEFAUT = "maj".freeze
+  TRI_DEFAUT = "updated".freeze
   ACCES = %w[on off].freeze
   ACCES_CSV = { "membre" => "Membre ASBL", "promouvoir" => "Non membre", "sans_email" => "Pas d'e-mail" }.freeze
   # Un export se construit en mémoire, en une requête : au-delà, on affine le filtre.

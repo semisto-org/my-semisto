@@ -12,7 +12,7 @@
 # une dépense d'un exercice clôturé, serait refusé par la pièce
 # (`FiscalYearGuarded`) ; la fiche le signale et l'écran n'offre pas le geste.
 class Administratio::PeppolVue
-  VUES = %w[a_traiter traitees].freeze
+  VUES = %w[to_process processed].freeze
   PLAFOND = 2_000
   CHEMINS = Rails.application.routes.url_helpers
   H = ApplicationController.helpers
@@ -22,7 +22,7 @@ class Administratio::PeppolVue
   def initialize(hub:, user:, vue: nil)
     @hub = hub
     @user = user
-    @vue = vue.presence_in(VUES) || "a_traiter"
+    @vue = vue.presence_in(VUES) || "to_process"
   end
 
   def factures = @hub.billit_invoices.cost
@@ -30,18 +30,18 @@ class Administratio::PeppolVue
   def as_json(*)
     a_traiter = factures.pending.count
     traitees = factures.processed.count
-    scope = if vue == "traitees"
+    scope = if vue == "processed"
       factures.processed.order(processed_at: :desc, id: :desc).includes(:expense, :processed_by)
     else
       factures.pending.recent.with_attached_document
     end
-    total = vue == "traitees" ? traitees : a_traiter
+    total = vue == "processed" ? traitees : a_traiter
     lignes = scope.limit(PLAFOND).to_a
     {
       vue: vue,
       compteurs: { a_traiter: a_traiter, traitees: traitees },
       colonnes: colonnes,
-      lignes: lignes.map { |f| vue == "traitees" ? ligne_traitee(f) : ligne_a_traiter(f) },
+      lignes: lignes.map { |f| vue == "processed" ? ligne_traitee(f) : ligne_a_traiter(f) },
       total: total, plafond: PLAFOND, tronque: total > lignes.size,
       totaux: { ttc_cents: scope.unscope(:order, :includes).sum(:total_incl_vat_cents).to_i }
     }
@@ -88,7 +88,7 @@ class Administratio::PeppolVue
   private
 
   def colonnes
-    table = vue == "traitees" ? "peppol_traitees" : "peppol_a_traiter"
+    table = vue == "processed" ? "peppol_traitees" : "peppol_a_traiter"
     Administratio::DepensesVue.colonnes_json(Administratio::TableColumns.for(@user, table), table)
   end
 

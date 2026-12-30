@@ -1022,14 +1022,14 @@ export type FileReconciliation = Pick<AdministrationHome, "contexte" | "barre"> 
   movements: TransactionToReconcile[];
 };
 
-export const RECONCILIATION_VIEWS: Record<string, ReconciliationView> = { a_traiter: "to_process", ecartes: "ignored", rapproches: "reconciled" };
+export const reconciliationView = (status: string | null): ReconciliationView => (status === "ignored" || status === "reconciled" ? status : "to_process");
 
-// `status` dans l'adresse (rien : à traiter ; ecartes, rapproches), comme les
+// `status` dans l'adresse (rien : à traiter ; ignored, reconciled), comme les
 // onglets des autres écrans ; les filtres q, compte, sens, mois ; la page.
 export function useReconciliation(params: URLSearchParams, active: boolean) {
   const frame = new URLSearchParams();
   for (const key of ["structure_id", "fiscal_year"]) if (params.get(key)) frame.set(key, params.get(key)!);
-  const view = RECONCILIATION_VIEWS[params.get("status") ?? ""] ?? "to_process";
+  const view = reconciliationView(params.get("status"));
   const filters = new URLSearchParams({ view: view });
   for (const [address, api] of [["q", "q"], ["account", "account_id"], ["direction", "direction"], ["month", "month"], ["page", "page"]] as const) {
     const v = params.get(address)?.trim();

@@ -33,7 +33,7 @@ export type Project = {
   nouveau: boolean;
 };
 
-export type ProjectView = "miens" | "tous";
+export type ProjectView = "mine" | "all";
 
 // Ce que l'accueil v1 montre au-dessus des listes, hub par hub (app/models/projets_personnels.rb).
 export type ProjectHome = {

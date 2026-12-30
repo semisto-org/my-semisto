@@ -248,7 +248,7 @@ function Form({
 // « Où le publier » : un projet du hub (liste avec recherche) où je peux écrire ;
 // son composeur de messages reprend le brouillon et le range dans ce tableau.
 function Destination({ draftId, hubId }: { draftId: number; hubId: number }) {
-  const projects = useMyProjects("miens");
+  const projects = useMyProjects("mine");
   const navigate = useNavigate();
   const [project, setProject] = useState("");
   const options = (projects.data?.projets ?? []).filter((p) => p.hub_id === hubId && !p.archived && !p.read_only);

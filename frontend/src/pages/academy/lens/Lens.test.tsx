@@ -230,9 +230,9 @@ describe("Academy › Tâches", () => {
 
   it("« Les miennes » lit le filtre de l'URL", async () => {
     const calls = stub({ taches: { ...TASKS, filtre: { miennes: true, session_id: 7 } } });
-    renderPage("/academy/tasks?filter=miennes&session_id=7");
+    renderPage("/academy/tasks?filter=mine&session_id=7");
     expect(await screen.findByRole("link", { name: "Les miennes" })).toHaveAttribute("aria-current", "page");
-    expect(calls.some((a) => a.url.endsWith("/my/academy/tasks?session_id=7&filter=miennes"))).toBe(true);
+    expect(calls.some((a) => a.url.endsWith("/my/academy/tasks?session_id=7&filter=mine"))).toBe(true);
     expect(screen.getByRole("combobox", { name: "Filtrer par session" })).toHaveValue("Taille des fruitiers");
   });
 

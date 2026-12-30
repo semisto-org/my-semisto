@@ -25,7 +25,7 @@ const ev = (id: number, title: string, extra: Partial<Event> = {}): Event => ({
 });
 
 const WEEK: Agenda = {
-  debut: "2026-11-30", fin: "2026-12-06", scope: "tout", show: "events", date: "2026-12-01", personne_id: null, q: null, favoris: false,
+  debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events", date: "2026-12-01", personne_id: null, q: null, favoris: false,
   hubs: [{ id: 1, name: "Semisto Wallonie" }],
   poles: [
     { key: "academy", label: "Academy", color: "#b01a19" },
@@ -104,7 +104,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
 
   it("sept colonnes, une ligne par heure de 8 h à 19 h élargie pour ne rien couper, chaque événement à son heure et à sa durée", async () => {
     stub();
-    renderPage("/agenda?view=semaine&date=2026-12-02");
+    renderPage("/agenda?view=week&date=2026-12-02");
     const grid = await screen.findByRole("region", { name: "Semaine du 30 novembre au 6 décembre 2026" });
     for (const day of ["lundi 30 novembre", "mercredi 2 décembre", "dimanche 6 décembre"]) expect(within(grid).getByRole("list", { name: day })).toBeInTheDocument();
     // The 6:30 coffee widens the range down to 6 h: the first hour line says 6h.
@@ -119,7 +119,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
 
   it("deux événements simultanés se partagent la largeur sans se recouvrir", async () => {
     stub();
-    renderPage("/agenda?view=semaine&date=2026-12-02");
+    renderPage("/agenda?view=week&date=2026-12-02");
     await screen.findByRole("region", { name: /^Semaine du/ });
     const a = block(/^Réunion des bénévoles/);
     const b = block(/^Taille d'hiver/);
@@ -129,7 +129,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
 
   it("un événement haut montre titre, heure, lieu et trois visages puis « +N » ; un court au moins titre et heure", async () => {
     stub();
-    renderPage("/agenda?view=semaine&date=2026-12-02");
+    renderPage("/agenda?view=week&date=2026-12-02");
     await screen.findByRole("region", { name: /^Semaine du/ });
     const meeting = screen.getByRole("link", { name: /^Réunion des bénévoles/ });
     expect(meeting).toHaveTextContent("Réunion des bénévoles");
@@ -147,7 +147,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
 
   it("« +N » compte les personnes distinctes (2 organisateurs, 5 participants dont aucun n'organise : +5) ; le nom dit qui organise, combien viennent, et l'archivé", async () => {
     stub();
-    renderPage("/agenda?view=semaine&date=2026-12-02");
+    renderPage("/agenda?view=week&date=2026-12-02");
     const size = await screen.findByRole("link", { name: /^Taille d'hiver/ });
     expect(within(size).getByText("SL")).toBeInTheDocument();
     expect(within(size).getByText("+5")).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
   it("sans organisateur, la vignette montre quand même les visages de qui vient (people)", async () => {
     const size = WEEK.evenements.find((e) => e.id === 2)!;
     stub({ ...WEEK, evenements: [...WEEK.evenements.filter((e) => e.id !== 2), { ...size, organizers: [], participants: 2, people_count: 2, people: ["Anne Dupont", "Marc Léger"] }] });
-    renderPage("/agenda?view=semaine&date=2026-12-02");
+    renderPage("/agenda?view=week&date=2026-12-02");
     const block = await screen.findByRole("link", { name: /^Taille d'hiver/ });
     expect(within(block).getByText("AD")).toBeInTheDocument();
     expect(within(block).getByText("ML")).toBeInTheDocument();
@@ -168,7 +168,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
 
   it("la rangée de tête se parcourt au clavier dans l'ordre des colonnes", async () => {
     stub({ ...WEEK, evenements: [...WEEK.evenements, ev(7, "Séminaire du lundi", { all_day: true, starts_at: "2026-11-30T00:00:00Z", ends_at: "2026-11-30T00:00:00Z" })] });
-    renderPage("/agenda?view=semaine&date=2026-12-02");
+    renderPage("/agenda?view=week&date=2026-12-02");
     const header = await screen.findByRole("list", { name: "Journées, congés et tâches" });
     const columns = within(header).getAllByRole("listitem").map((li) => parseInt(li.style.gridColumn, 10));
     expect(columns).toEqual([...columns].sort((a, b) => a - b));
@@ -177,14 +177,14 @@ describe("Agenda, vue Semaine en grille horaire", () => {
 
   it("une semaine vide le dit, aussi en grille, y compris en « Tâches »", async () => {
     stub({ ...WEEK, evenements: [], conges: [], show: "tasks" });
-    renderPage("/agenda?view=semaine&date=2026-12-02");
+    renderPage("/agenda?view=week&date=2026-12-02");
     const grid = await screen.findByRole("region", { name: /^Semaine du/ });
     expect(within(grid).getByText("Aucune tâche datée cette semaine.")).toBeInTheDocument();
   });
 
   it("journée entière et congé scolaire en tête des jours concernés ; annulé reste visible et nommé ; l'événement en cours est cerclé", async () => {
     stub();
-    renderPage("/agenda?view=semaine&date=2026-12-02");
+    renderPage("/agenda?view=week&date=2026-12-02");
     const header = await screen.findByRole("list", { name: "Journées, congés et tâches" });
     const leave = within(header).getByTestId("grille-conge");
     expect(leave).toHaveTextContent("Congé de Saint-Nicolas");
@@ -212,7 +212,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
         ev(8, "Test", { all_day: true, en_cours: false, reunion_en_cours: true, starts_at: "2026-12-04T00:00:00Z", ends_at: "2026-12-06T00:00:00Z" }),
       ],
     });
-    renderPage("/agenda?view=semaine&date=2026-12-02");
+    renderPage("/agenda?view=week&date=2026-12-02");
     const link = await screen.findByRole("link", { name: /^Test, vendredi 4 décembre, journée, .*réunion en cours/ });
     expect(link).not.toHaveAttribute("data-ongoing");
     expect(link).toHaveAttribute("data-ongoing-meeting", "true");
@@ -221,7 +221,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
 
   it("un pôle demandé dans l'adresse masque les autres, et l'événement restant prend toute la colonne", async () => {
     stub();
-    renderPage("/agenda?view=semaine&date=2026-12-02&poles=transversal");
+    renderPage("/agenda?view=week&date=2026-12-02&poles=transversal");
     await screen.findByRole("link", { name: /^Réunion des bénévoles/ });
     expect(screen.queryByRole("link", { name: /^Taille d'hiver/ })).toBeNull();
     expect(block(/^Réunion des bénévoles/).style.width).toBe("100%");
@@ -229,7 +229,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
 
   it("chaque événement mène à sa page, chaque jour au composer prérempli", async () => {
     stub();
-    renderPage("/agenda?view=semaine&date=2026-12-02");
+    renderPage("/agenda?view=week&date=2026-12-02");
     expect(await screen.findByRole("link", { name: /^Réunion des bénévoles/ })).toHaveAttribute("href", "/open/recording/1");
     fireEvent.click(screen.getByRole("button", { name: "Ajouter un événement le mercredi 2 décembre" }));
     expect(await screen.findByTestId("panneau-nouvel-evenement")).toBeInTheDocument();
@@ -238,7 +238,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
   it("au téléphone, la semaine reste une liste par jour", async () => {
     wideScreen(false);
     stub();
-    renderPage("/agenda?view=semaine&date=2026-12-02");
+    renderPage("/agenda?view=week&date=2026-12-02");
     expect(await screen.findByRole("region", { name: "mercredi 2 décembre" })).toBeInTheDocument();
     expect(screen.queryByTestId("agenda-grille-semaine")).toBeNull();
   });

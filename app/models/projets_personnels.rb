@@ -12,16 +12,16 @@
 # L'épingle est celle de l'accueil v1 (`ProjectMembership#starred`), le point
 # « nouveau » dit qu'un autre que moi a agi depuis ma dernière visite.
 class ProjetsPersonnels
-  VUES = %w[miens tous].freeze
+  VUES = %w[mine all].freeze
   RESUME_MAX = 160
   VISAGES = 3
   ACTIFS_MAX = 12
 
   attr_reader :user, :vue
 
-  def initialize(user, vue: "miens")
+  def initialize(user, vue: "mine")
     @user = user
-    @vue = VUES.include?(vue) ? vue : "miens"
+    @vue = VUES.include?(vue) ? vue : "mine"
   end
 
   def hubs
@@ -128,7 +128,7 @@ class ProjetsPersonnels
 
   def projets_du(hub)
     rel = Project.readable_in_hub(user, hub)
-    rel = rel.where(id: ProjectMembership.where(user: user).select(:project_id)) if vue == "miens"
+    rel = rel.where(id: ProjectMembership.where(user: user).select(:project_id)) if vue == "mine"
     @ecrivables ||= {}
     @ecrivables[hub.id] = Project.accessible_to(user, hub).pluck(:id).to_set
     rel.with_rich_text_description.with_attached_icon.includes(:pole, :members).to_a

@@ -159,7 +159,7 @@ module RedirectionReact
   AGENDA = "/app/agenda".freeze
   RECHERCHE = "/app/search".freeze
   # Les paramètres d'une liste de pièces (Dépenses, Recettes), les mêmes des deux côtés ;
-  # `filters=aucun` dit « liste volontairement sans filtre » (la mémoire ne la remplace pas).
+  # `filters=none` dit « liste volontairement sans filtre » (la mémoire ne la remplace pas).
   LISTE_PIECES = %w[structure_id fiscal_year status q quarter pole_id project_id receipt amount_min amount_max record filters].freeze
 
   # « controller#action » => ->(params, id) { chemin React }
@@ -175,9 +175,9 @@ module RedirectionReact
     "academio/locations#edit" => ->(_p, id) { "#{ACADEMY}/directory/venues/#{id}/edit" },
     "academio/types#index" => ->(_p, _id) { "#{ACADEMY}/types" },
     "academio/types#new" => ->(_p, _id) { "#{ACADEMY}/types/new" },
-    # Le gabarit d'un type : la fiche React (formulaire, modèle de coûts, suppression). `?return_to=activite` (ouvert depuis
+    # Le gabarit d'un type : la fiche React (formulaire, modèle de coûts, suppression). `?return_to=activity` (ouvert depuis
     # la page de l'activité) s'emporte : le fil, « Annuler » et l'enregistrement y ramènent. Le type est celui du hub (404 sinon).
-    "academio/types#edit" => ->(p, id) { p["return_to"] == "activite" ? "#{ACADEMY}/types/#{id}?return_to=activite" : "#{ACADEMY}/types/#{id}" },
+    "academio/types#edit" => ->(p, id) { p["return_to"] == "activity" ? "#{ACADEMY}/types/#{id}?return_to=activity" : "#{ACADEMY}/types/#{id}" },
     # Les tâches d'Academy : `session_id` (la session que la garde a retrouvée parmi les projets ouverts) et `filtre=miennes`.
     "academio/tasks#index" => ->(p, _id) { avec("#{ACADEMY}/tasks", p, "session_id", "filter") },
     # La fiche d'une inscription à une session Academy : `id` est le participant que la garde a retrouvé, `liste` la racine
@@ -284,8 +284,8 @@ module RedirectionReact
     # « Modifier » et « Marquer payée » sont des gestes du tiroir : `geste` l'ouvre sur eux quand la personne peut les faire.
     "administratio/mileage_claims#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/mileage", p, "status", "fiscal_year", "record") },
     "administratio/mileage_claims#show" => ->(_p, id) { "#{ADMINISTRATIF}/mileage?#{{ record: id }.to_query}" },
-    "administratio/mileage_claims#edit" => ->(_p, id) { "#{ADMINISTRATIF}/mileage?#{{ record: id, intent: "corriger" }.to_query}" },
-    "administratio/mileage_claims#pay" => ->(_p, id) { "#{ADMINISTRATIF}/mileage?#{{ record: id, intent: "payer" }.to_query}" },
+    "administratio/mileage_claims#edit" => ->(_p, id) { "#{ADMINISTRATIF}/mileage?#{{ record: id, intent: "correct" }.to_query}" },
+    "administratio/mileage_claims#pay" => ->(_p, id) { "#{ADMINISTRATIF}/mileage?#{{ record: id, intent: "pay" }.to_query}" },
 
     # Administratio, partie 4 : la fiche d'un exercice est un tiroir de l'écran Exercices (`?record=`), l'annexe son
     # mode `annexe`. L'exercice est celui que la garde a retrouvé dans le hub, `structure_id` celle de l'exercice.
@@ -315,9 +315,9 @@ module RedirectionReact
     # l'a retrouvé) : le type, la cotisation payée (offerte seulement s'il y en a une à régler), le registre (domicile,
     # sortie) et la section des adresses. La promotion de contacts est la page React du même nom.
     "administratio/members#edit_type" => ->(_p, id) { "#{ADMINISTRATIF}/members?#{{ record: id, intent: "type" }.to_query}" },
-    "administratio/members#edit_fee" => ->(_p, id) { "#{ADMINISTRATIF}/members?#{{ record: id, intent: "payer" }.to_query}" },
-    "administratio/members#edit_registry" => ->(_p, id) { "#{ADMINISTRATIF}/members?#{{ record: id, intent: "registre" }.to_query}" },
-    "administratio/members#edit_emails" => ->(_p, id) { "#{ADMINISTRATIF}/members?#{{ record: id, intent: "adresses" }.to_query}" },
+    "administratio/members#edit_fee" => ->(_p, id) { "#{ADMINISTRATIF}/members?#{{ record: id, intent: "pay" }.to_query}" },
+    "administratio/members#edit_registry" => ->(_p, id) { "#{ADMINISTRATIF}/members?#{{ record: id, intent: "registry" }.to_query}" },
+    "administratio/members#edit_emails" => ->(_p, id) { "#{ADMINISTRATIF}/members?#{{ record: id, intent: "addresses" }.to_query}" },
     "administratio/members#from_contacts" => ->(_p, _id) { "#{ADMINISTRATIF}/members/promote" },
     # « Nouvelle période » ouvre le formulaire du barème.
     "administratio/membership_fee_rates#new" => ->(_p, _id) { "#{ADMINISTRATIF}/members/fee-scale?new=1" },
@@ -529,8 +529,8 @@ module RedirectionReact
     # Mes tâches : `completed=1` ouvre la vue « Terminées » ; « Ce que j'ai confié » est la vue « Assignées par moi »
     # (`completed=1` y déplie « Voir ce qui est fait »). Le filtre `q` est celui que le contrôleur a borné.
     # La v1 montrait toutes les tâches groupées par projet : la vue « Toutes » par projet, ou « Terminées » si `completed=1`.
-    "my_tasks#index" => ->(p, _id) { avec(TACHES, p.slice("q").merge(p["completed"] == "1" ? { "view" => "terminees" } : { "view" => "toutes", "group" => "projet" }), "view", "group", "q") },
-    "my_tasks#assigned" => ->(p, _id) { avec(TACHES, p.slice("q").merge("view" => "confiees", "done" => ("1" if p["completed"] == "1")).compact, "view", "q", "done") },
+    "my_tasks#index" => ->(p, _id) { avec(TACHES, p.slice("q").merge(p["completed"] == "1" ? { "view" => "completed" } : { "view" => "all", "group" => "project" }), "view", "group", "q") },
+    "my_tasks#assigned" => ->(p, _id) { avec(TACHES, p.slice("q").merge("view" => "delegated", "done" => ("1" if p["completed"] == "1")).compact, "view", "q", "done") },
     # La recherche : les paramètres de la v1 (`tool`, `sort`, `range`, `person_id`, `hide_chats`, `archived`,
     # `project_ids`) sont ceux que `SearchController` a BORNÉS ; l'écran React les nomme `outil`, `tri`, `periode`,
     # `personne`, `sans_chats`, `archives` et `projets`. Le panneau de saut (`mode=jump`) reste servi.
@@ -598,7 +598,7 @@ module RedirectionReact
     # `training_type_id`) : l'écran React ne sait pas y ramener.
     "projects#new" => ->(p, _id) { avec("#{PROJETS}/new", p, "hub", "type" => "kind") },
     # L'annuaire des projets : la vue « Tous les projets » de l'écran React ; `scope=mine` en est la vue par défaut.
-    "projects#directory" => ->(p, _id) { p["scope"] == "mine" ? PROJETS : "#{PROJETS}?view=tous" },
+    "projects#directory" => ->(p, _id) { p["scope"] == "mine" ? PROJETS : "#{PROJETS}?view=all" },
 
     # --- Portail My Semisto (session du portail : membres, Semos, marketplace) --
     "my_semisto/dashboard#show" => ->(_p, _id) { ACCUEIL },
@@ -679,8 +679,8 @@ module RedirectionReact
     # Un coffre « Docs & fichiers » : `sort` (le tri de la v1, jamais le défaut) devient `tri`, `type` (dossiers, documents,
     # fichiers, liens cloud) devient `type` en français, `file_type` (l'extension) devient `fichier`.
     def coffre(base, params)
-      tri = { "name" => "nom", "recent" => "recents", "manual" => "manuel" }[params["sort"]]
-      type = { "folders" => "dossiers", "documents" => "documents", "uploads" => "fichiers", "cloud_links" => "liens" }[params["type"]]
+      tri = params["sort"].presence_in(%w[name recent manual])
+      type = { "folders" => "folders", "documents" => "documents", "uploads" => "files", "cloud_links" => "links" }[params["type"]]
       avec(base, params.merge("sort" => tri, "type" => type), "sort", "type", "extension" => "file_type")
     end
 

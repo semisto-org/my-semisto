@@ -218,7 +218,7 @@ function Page({ d, h1, announce }: { d: Data; h1: React.RefObject<HTMLHeadingEle
             <Grid
               projets={d.projets}
               hubName={() => null}
-              vue="tous"
+              vue="all"
               togglePinned={togglePinned}
               busy={pin.isPending}
             />

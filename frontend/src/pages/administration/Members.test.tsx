@@ -302,33 +302,33 @@ describe("Administratif, Membres", () => {
     expect(writings(calls)).toHaveLength(0);
   });
 
-  it("?intent=payer ouvre « Marquer payée » quand une cotisation est à régler, et laisse la fiche telle quelle sinon", async () => {
+  it("?intent=pay ouvre « Marquer payée » quand une cotisation est à régler, et laisse la fiche telle quelle sinon", async () => {
     stub();
-    renderPage("/administration/members?intent=payer&record=1");
+    renderPage("/administration/members?intent=pay&record=1");
     const f = await screen.findByTestId("fiche-membre");
     expect(within(f).getByRole("form", { name: "Marquer la cotisation payée" })).toBeInTheDocument();
     cleanup();
     stub({ membre: record({ a_regler: null }) });
-    const router = renderPage("/administration/members?intent=payer&record=1");
+    const router = renderPage("/administration/members?intent=pay&record=1");
     const g = await screen.findByTestId("fiche-membre");
     expect(within(g).queryByRole("form", { name: "Marquer la cotisation payée" })).toBeNull();
     expect(within(g).queryByRole("button", { name: "Marquer payée" })).toBeNull();
     await waitFor(() => expect(router.state.location.search).toBe("?record=1"));
   });
 
-  it("?intent=registre ouvre « Domicile et sortie » avec le domicile du membre", async () => {
+  it("?intent=registry ouvre « Domicile et sortie » avec le domicile du membre", async () => {
     stub();
-    renderPage("/administration/members?intent=registre&record=1");
+    renderPage("/administration/members?intent=registry&record=1");
     const f = await screen.findByTestId("fiche-membre");
     const form = within(f).getByRole("form", { name: "Domicile et sortie" });
     expect(within(form).getByLabelText(/Domicile/)).toHaveValue("Rue Exemple 1, 5000 Namur");
   });
 
-  it("?intent=adresses amène sur la section « Adresses e-mail » : son titre prend le focus", async () => {
+  it("?intent=addresses amène sur la section « Adresses e-mail » : son titre prend le focus", async () => {
     stub();
-    renderPage("/administration/members?intent=adresses&record=1");
+    renderPage("/administration/members?intent=addresses&record=1");
     const f = await screen.findByTestId("fiche-membre");
-    const title = within(within(f).getByTestId("adresses")).getByRole("heading", { name: "Adresses e-mail" });
+    const title = within(within(f).getByTestId("addresses")).getByRole("heading", { name: "Adresses e-mail" });
     await waitFor(() => expect(title).toHaveFocus());
     expect(within(f).queryByRole("form", { name: ACTIONS })).toBeNull();
   });
@@ -355,7 +355,7 @@ describe("Administratif, Membres", () => {
     const calls = stub();
     renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
-    const section = within(f).getByTestId("adresses");
+    const section = within(f).getByTestId("addresses");
     expect(within(section).getByText("Principale")).toBeInTheDocument();
     expect(within(section).getByText("En attente de confirmation")).toBeInTheDocument();
 
@@ -384,7 +384,7 @@ describe("Administratif, Membres", () => {
     stub({ refus: { code: "invalid", messages: ["E-mail n'est pas valide"], champs: { email: ["E-mail n'est pas valide"] } } });
     renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
-    const section = within(f).getByTestId("adresses");
+    const section = within(f).getByTestId("addresses");
     const field = within(section).getByLabelText("Ajouter une adresse");
     fireEvent.change(field, { target: { value: "pas-une-adresse" } });
     fireEvent.click(within(section).getByRole("button", { name: "Ajouter l'adresse" }));
@@ -397,7 +397,7 @@ describe("Administratif, Membres", () => {
     stub({ refus: { code: "invalid", messages: ["Trop de liens envoyés, réessaie plus tard."] } });
     renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
-    const section = within(f).getByTestId("adresses");
+    const section = within(f).getByTestId("addresses");
     fireEvent.click(within(section).getByRole("button", { name: /^Renvoyer le lien/ }));
     expect(await within(section).findByRole("alert")).toHaveTextContent("Trop de liens envoyés");
     const field = within(section).getByLabelText("Ajouter une adresse");
@@ -432,7 +432,7 @@ describe("Administratif, Membres", () => {
     });
     renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
-    const section = within(f).getByTestId("adresses");
+    const section = within(f).getByTestId("addresses");
     expect(within(section).getByTestId("adresses-refus")).toHaveTextContent(/depuis « Mon compte »/);
     expect(within(section).getByText("anna.bis@exemple.org")).toBeInTheDocument();
     expect(within(section).queryByRole("button")).toBeNull();

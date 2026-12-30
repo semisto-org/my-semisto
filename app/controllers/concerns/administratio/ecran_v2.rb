@@ -73,7 +73,7 @@ module Administratio::EcranV2
     current_hub.structures.find_by(id: params[:structure_id]) if params[:structure_id].present?
   end
 
-  # L'exercice : `exercice` (une année, ou « tous ») quand il est passé, sinon
+  # L'exercice : `exercice` (une année, ou « all ») quand il est passé, sinon
   # celui que l'écran v1 retient en session pour ce hub, sinon l'année en
   # cours. Un choix fait ici est retenu de même (cookie de session), pour que
   # v1 et v2 restent sur le même exercice.
@@ -85,7 +85,7 @@ module Administratio::EcranV2
       retenir(choix) if @current_api_token.is_a?(SessionApiToken)
       memoire = choix
     end
-    return nil if memoire == ::Administratio::Exercice::TOUS
+    return nil if [ ::Administratio::Exercice::TOUS, ::Administratio::Exercice::FORMER_TOUS ].include?(memoire)
     annee_valide(memoire) || Date.current.year
   end
 

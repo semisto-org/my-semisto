@@ -29,7 +29,7 @@ class AcademioTasksWebTest < ActionDispatch::IntegrationTest
   # « Les miennes », une session). Ici restent les écritures que la v1 sert encore (POST, PATCH).
   test "la page v1 mène à l'écran React, session et filtre gardés" do
     get academio_tasks_path(session_id: @taille.id, filtre: "miennes")
-    assert_redirected_to "/app/academy/tasks?filter=miennes&session_id=#{@taille.id}"
+    assert_redirected_to "/app/academy/tasks?filter=mine&session_id=#{@taille.id}"
   end
 
   test "renommer une liste revient dans Academy, avec la session choisie" do

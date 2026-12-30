@@ -109,7 +109,7 @@ module Api
         end
 
         def fiche_json(f)
-          role = if f.fournisseur? && f.client? then "les_deux" elsif f.client? then "client" else "fournisseur" end
+          role = if f.fournisseur? && f.client? then "both" elsif f.client? then "client" else "supplier" end
           {
             contact_id: f.contact&.id, name: f.nom, role: role, year: annee, structure_id: structure&.id,
             first_piece_on: f.premiere_piece, last_piece_on: f.derniere_piece, years: f.annees,

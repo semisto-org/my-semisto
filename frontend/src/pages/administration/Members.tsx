@@ -463,7 +463,7 @@ function NewMemberDrawer({
   );
 }
 
-type Action = "type" | "payer" | "rappel" | "registre" | "compte";
+type Action = "type" | "pay" | "reminder" | "registry" | "account";
 
 function RecordView({
   membre: m,
@@ -485,7 +485,7 @@ function RecordView({
   // « Domicile et sortie » et « Adresses ») ouvre le formulaire du geste, mais seulement si la fiche l'offre : sans
   // cotisation à régler, « payer » laisse la fiche telle quelle, comme un lien partagé.
   const [gesture, setAction] = useState<Action | null>(() =>
-    initialAction === "type" ? "type" : initialAction === "registre" ? "registre" : initialAction === "payer" && m.a_regler ? "payer" : null,
+    initialAction === "type" ? "type" : initialAction === "registry" ? "registry" : initialAction === "pay" && m.a_regler ? "pay" : null,
   );
   // Le geste du lien est pris à l'ouverture : il quitte l'adresse (remplacée, sans nouvelle entrée d'historique),
   // pour que recharger la page ne rouvre pas le formulaire.
@@ -580,11 +580,11 @@ function RecordView({
         </h2>
         {m.email && <p className="m-0 break-all text-sm text-texte-discret">{m.email}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
-          {r && opener("payer", "Marquer payée", true)}
+          {r && opener("pay", "Marquer payée", true)}
           {opener("type", "Changer le type")}
-          {opener("registre", "Domicile et sortie")}
-          {r?.rappel_possible && opener("rappel", "Envoyer un rappel")}
-          {!m.compte && opener("compte", "Créer le compte")}
+          {opener("registry", "Domicile et sortie")}
+          {r?.rappel_possible && opener("reminder", "Envoyer un rappel")}
+          {!m.compte && opener("account", "Créer le compte")}
         </div>
         <p role="status" className="m-0 mt-2 text-sm text-ton-succes empty:hidden">
           {announcement}
@@ -610,25 +610,25 @@ function RecordView({
             }}
           />
         )}
-        {gesture === "payer" && r && (
+        {gesture === "pay" && r && (
           <PaymentForm
             a_regler={r}
             envoi={sending}
             errorId={error ? `${titleId}-erreur` : null}
-            onCancel={() => close("payer")}
+            onCancel={() => close("pay")}
             onSend={(date) =>
-              void act("payer", () => markPaid(m.id, date), "Cotisation marquée payée : le membre reçoit la confirmation par e-mail.", "La cotisation n'a pas pu être marquée payée. Réessaie.")
+              void act("pay", () => markPaid(m.id, date), "Cotisation marquée payée : le membre reçoit la confirmation par e-mail.", "La cotisation n'a pas pu être marquée payée. Réessaie.")
             }
           />
         )}
-        {gesture === "rappel" && r && (
+        {gesture === "reminder" && r && (
           <Confirmation
             titre="Envoyer un rappel"
             envoi={sending}
             libelle="Envoyer le rappel"
-            onCancel={() => close("rappel")}
+            onCancel={() => close("reminder")}
             onConfirm={() =>
-              void act("rappel", () => sendReminder(m.id), `Rappel envoyé à ${m.email}.`, "Pas de rappel possible : aucune cotisation à régler, montant nul ou membre sans adresse e-mail.")
+              void act("reminder", () => sendReminder(m.id), `Rappel envoyé à ${m.email}.`, "Pas de rappel possible : aucune cotisation à régler, montant nul ou membre sans adresse e-mail.")
             }
           >
             {r.rappel_le
@@ -636,24 +636,24 @@ function RecordView({
               : `Envoyer à ${m.email} un e-mail de rappel avec le lien pour régler sa cotisation de ${euros(r.montant_cents)} ?`}
           </Confirmation>
         )}
-        {gesture === "registre" && (
+        {gesture === "registry" && (
           <FormRegistre
             membre={m}
             sorties={list.options.sorties}
             envoi={sending}
-            onCancel={() => close("registre")}
-            onSend={(registre) => void act("registre", () => saveRegistre(m.id, registre), "Registre enregistré.", "Le registre n'a pas pu être enregistré. Réessaie.")}
+            onCancel={() => close("registry")}
+            onSend={(registre) => void act("registry", () => saveRegistre(m.id, registre), "Registre enregistré.", "Le registre n'a pas pu être enregistré. Réessaie.")}
           />
         )}
-        {gesture === "compte" && (
+        {gesture === "account" && (
           <Confirmation
             titre="Créer le compte"
             envoi={sending}
             libelle="Créer le compte"
-            onCancel={() => close("compte")}
+            onCancel={() => close("account")}
             onConfirm={() =>
               void act(
-                "compte",
+                "account",
                 () => createAccount(m.id),
                 (x) =>
                   (x as { email_sent?: boolean }).email_sent === false
@@ -741,7 +741,7 @@ function RecordView({
           )}
         </section>
 
-        <Addresses membre={m} titleId={titleId} ouvrir={initialAction === "adresses"} />
+        <Addresses membre={m} titleId={titleId} ouvrir={initialAction === "addresses"} />
       </div>
     </article>
   );
@@ -1020,7 +1020,7 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
   const title = useRef<HTMLHeadingElement>(null);
   const addressField = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
-  // Le lien de l'ancienne page « Adresses » (`?intent=adresses`) amène la personne sur la section : titre visible et focalisé.
+  // Le lien de l'ancienne page « Adresses » (`?intent=addresses`) amène la personne sur la section : titre visible et focalisé.
   useEffect(() => {
     if (!open) return;
     title.current?.scrollIntoView?.({ block: "start" });
@@ -1081,7 +1081,7 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
   };
 
   return (
-    <section aria-labelledby={`${titleId}-adresses`} data-testid="adresses">
+    <section aria-labelledby={`${titleId}-adresses`} data-testid="addresses">
       <h3 id={`${titleId}-adresses`} ref={title} tabIndex={-1} className="m-0 mb-2 text-sm font-black text-encre focus:outline-none">
         Adresses e-mail
       </h3>

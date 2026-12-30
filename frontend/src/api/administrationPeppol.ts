@@ -38,7 +38,7 @@ export type ProcessedRow = {
   remettre: boolean;
 };
 
-export type PeppolView = "a_traiter" | "traitees";
+export type PeppolView = "to_process" | "processed";
 
 export type PeppolList = Pick<AdministrationHome, "contexte" | "barre"> & {
   vue: PeppolView;
@@ -105,7 +105,7 @@ export function peppolQuery(params: URLSearchParams): string {
     const v = params.get(key);
     if (v) p.set(key, v);
   }
-  if (params.get("view") === "traitees") p.set("view", "traitees");
+  if (params.get("view") === "processed") p.set("view", "processed");
   const q = p.toString();
   return `/my/administration/peppol${q ? `?${q}` : ""}`;
 }

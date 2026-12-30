@@ -14,7 +14,7 @@
 <% end %>
 
 <% sous_titre = capture do %>
-  <% role = if f.fournisseur? && f.client? then :les_deux elsif f.client? then :client else :fournisseur end %>
+  <% role = if f.fournisseur? && f.client? then :both elsif f.client? then :client else :supplier end %>
   <span data-testid="fournisseur-role"><%= t("administratio.fournisseurs.role.#{role}") %></span>
   <% if f.premiere_piece %>
     · <%= t("administratio.fournisseurs.page.depuis", date: l(f.premiere_piece, format: "%B %Y")) %>,

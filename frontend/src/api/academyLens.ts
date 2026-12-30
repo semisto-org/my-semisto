@@ -32,7 +32,7 @@ export const academyTasksKey = ["academy", "taches"] as const;
 export function useAcademyTasks(mine: boolean, sessionId: number | null, enabled = true) {
   const params = new URLSearchParams();
   if (sessionId) params.set("session_id", String(sessionId));
-  if (mine) params.set("filter", "miennes");
+  if (mine) params.set("filter", "mine");
   const continuation = params.toString();
   return useQuery({
     queryKey: [...academyTasksKey, mine, sessionId],

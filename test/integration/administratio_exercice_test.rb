@@ -30,7 +30,7 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
     # La redirection de la page TVA emporte le choix retenu (l'année de la barre, ou `tous`).
     structure = Structure.default_for(@hub)
     get administratio_tva_path(quarter: "#{@annee}-T2")
-    assert_redirected_to "/app/administration/vat?fiscal_year=tous&quarter=#{@annee}-T2&structure_id=#{structure.id}"
+    assert_redirected_to "/app/administration/vat?fiscal_year=all&quarter=#{@annee}-T2&structure_id=#{structure.id}"
     get administratio_reconciliation_path(exercice: @annee)
     get administratio_tva_path(quarter: "#{@annee}-T2")
     assert_redirected_to "/app/administration/vat?fiscal_year=#{@annee}&quarter=#{@annee}-T2&structure_id=#{structure.id}"

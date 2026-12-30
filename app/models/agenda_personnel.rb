@@ -29,7 +29,7 @@
 #     qu'à la session de l'écran, jamais à un jeton Bearer, et jamais pour un hub
 #     dont la personne filtrée n'est pas membre (le flux ignorerait le filtre).
 class AgendaPersonnel
-  SCOPES = %w[tout moi].freeze
+  SCOPES = %w[all mine].freeze
   SHOWS = %w[events tasks events_tasks].freeze
   TRANSVERSAL = "transversal"
   MAX_JOURS = 62 # un mois affiché déborde sur deux semaines ; jamais une année d'un coup
@@ -41,7 +41,7 @@ class AgendaPersonnel
 
   attr_reader :user, :debut, :fin, :scope, :show
 
-  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false, visio_notes: false, annee: false, mail_hubs: [])
+  def initialize(user, debut:, fin:, scope: "all", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false, visio_notes: false, annee: false, mail_hubs: [])
     @user = user
     @annee = annee ? true : false
     # Le jeton iCal est PERMANENT : il ne sort que vers la session de l'écran, jamais vers un jeton Bearer.
@@ -58,7 +58,7 @@ class AgendaPersonnel
     @show = @annee ? "events" : (SHOWS.include?(show) ? show : (user.view_preference("general").presence_in(SHOWS) || "events_tasks"))
     # Une personne choisie remplace « moi » : un seul filtre, deux portes (v1 #821).
     @person_id = person_id.presence && personnes.map(&:id).include?(person_id.to_i) ? person_id.to_i : nil
-    @scope = @person_id ? "tout" : (SCOPES.include?(scope) ? scope : "tout")
+    @scope = @person_id ? "all" : (SCOPES.include?(scope) ? scope : "all")
     @q = q.to_s.strip.first(100)
     @projets_demandes = Array(project_ids).map(&:to_i).presence
     @starred = starred ? true : false
@@ -69,7 +69,7 @@ class AgendaPersonnel
     @personnes ||= User.where(id: Membership.where(hub_id: hubs.map(&:id)).select(:user_id)).par_nom.to_a
   end
 
-  def filtre_personne_id = @person_id || (user.id if @scope == "moi")
+  def filtre_personne_id = @person_id || (user.id if @scope == "mine")
   def filtres_serveur? = filtre_personne_id.present? || @q.present? || @projets_demandes.present? || @starred
 
   def hubs
@@ -198,7 +198,7 @@ class AgendaPersonnel
         ids = selection(hub).pluck(:id) if @projets_demandes || @starred
         next if ids && ids.empty?
 
-        requete = { token: jeton, hub_id: hub.id, scope: (@scope == "moi" ? "mine" : "everyone"),
+        requete = { token: jeton, hub_id: hub.id, scope: (@scope == "mine" ? "mine" : "everyone"),
                     show: show, q: @q.presence, person_id: @person_id, project_ids: ids.presence }.compact
         { hub_id: hub.id, hub: hub.name,
           url: Rails.application.routes.url_helpers.calendar_feed_path(requete),

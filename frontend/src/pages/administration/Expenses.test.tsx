@@ -236,7 +236,7 @@ describe("Administratif, Dépenses", () => {
     await waitFor(() => expect(calls.some((a) => a.url.includes("quarter=2026-T4") && a.url.includes("amount_min="))).toBe(true));
 
     fireEvent.click(screen.getByRole("link", { name: /Sans justificatif/ }));
-    await waitFor(() => expect(router.state.location.search).toContain("receipt=manquant"));
+    await waitFor(() => expect(router.state.location.search).toContain("receipt=missing"));
   });
 
   it("le menu Colonnes : afficher, ordonner, retenu en arrière-plan, annoncé", async () => {
@@ -877,7 +877,7 @@ describe("Administratif, Dépenses", () => {
       await screen.findByTestId("tableau");
       expect(new URLSearchParams(router.state.location.search).get("q")).toBe("terreau");
       // La personne efface son filtre : « aucun », retenu.
-      await router.navigate("/administration/expenses?filters=aucun");
+      await router.navigate("/administration/expenses?filters=none");
       await waitFor(() => expect(memory).toEqual({}));
       // Elle revient à l'adresse nue sans quitter l'écran : rien à rétablir.
       await router.navigate("/administration/expenses");
@@ -897,9 +897,9 @@ describe("Administratif, Dépenses", () => {
 
       cleanup();
       const calls2 = stub({ retained: { q: "terreau" } });
-      const router2 = renderPage("/administration/expenses?filters=aucun");
+      const router2 = renderPage("/administration/expenses?filters=none");
       await screen.findByTestId("tableau");
-      expect(router2.state.location.search).toBe("?filters=aucun");
+      expect(router2.state.location.search).toBe("?filters=none");
       await waitFor(() => expect(sentFilters(calls2)).toEqual([{}]));
     });
 
@@ -909,7 +909,7 @@ describe("Administratif, Dépenses", () => {
       const router = renderPage("/administration/expenses?status=paid");
       await screen.findByTestId("tableau");
       fireEvent.click(screen.getByRole("link", { name: /Tous 2/ }));
-      await waitFor(() => expect(router.state.location.search).toBe("?filters=aucun"));
+      await waitFor(() => expect(router.state.location.search).toBe("?filters=none"));
       await waitFor(() => expect(sentFilters(calls).at(-1)).toEqual({}));
 
       await router.navigate("/administration/expenses?q=terreau&status=paid");

@@ -15,13 +15,13 @@ module Api
     #
     # Les filtres de la barre v1 passent dans l'URL : `structure_id` (la
     # déclaration est par structure, la structure par défaut du hub sinon),
-    # `exercice` (une année, ou `tous`), puis `trimestre` (« 2026-T3 ») parmi les
+    # `exercice` (une année, ou `all`), puis `trimestre` (« 2026-T3 ») parmi les
     # trimestres de l'exercice ; un trimestre demandé emmène son exercice avec lui.
     class MyAdministratifTvaController < Administratio::BaseController
       include ::Administratio::EditionEnLigne
       include ::Administratio::TvaPiecesEcriture
 
-      TOUS = "tous".freeze
+      TOUS = "all".freeze
       SORTES = %w[expense revenue].freeze
 
       before_action :set_filtres
@@ -83,12 +83,12 @@ module Api
       # Les colonnes du tableau des pièces, choisies par la personne (le menu
       # « Colonnes » écrit par `PATCH /my/administration/columns/:table`).
       def colonnes
-        table = onglet == "depenses" ? "tva_depenses" : "tva_recettes"
+        table = onglet == "expenses" ? "tva_depenses" : "tva_recettes"
         ::Administratio::DepensesVue.colonnes_json(::Administratio::TableColumns.for(Current.user, table), table)
       end
 
       def vat_return = @vat ||= VatReturn.new(current_hub, @quarter, structure: @structure)
-      def onglet = AdministratifTvaResource::ONGLETS.include?(params[:tab]) ? params[:tab] : "depenses"
+      def onglet = AdministratifTvaResource::ONGLETS.include?(params[:tab]) ? params[:tab] : "expenses"
 
       # Les filtres, comme `Administratio::TvaController#set_vat_return` et
       # `Administratio::Exercice`, l'exercice lu dans l'URL plutôt qu'en session.

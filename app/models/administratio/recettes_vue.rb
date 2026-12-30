@@ -53,8 +53,8 @@ class Administratio::RecettesVue
   def trimestre = @trimestre ||= trimestres.detect { |q| q == VatReturn::Quarter.from_key(params[:quarter]) }
   def poles = @poles ||= hub.poles.where(enabled: true).order(:position).to_a
   def pole = @pole ||= poles.find { |p| p.id.to_s == params[:pole_id].to_s }
-  def sans_pole? = params[:pole_id] == "aucun"
-  def justificatif_manquant? = params[:receipt] == "manquant"
+  def sans_pole? = params[:pole_id] == "none"
+  def justificatif_manquant? = params[:receipt] == "missing"
 
   def projets
     @projets ||= begin
@@ -103,17 +103,17 @@ class Administratio::RecettesVue
       status: statut,
       q: requete,
       quarter: trimestre&.key,
-      pole_id: sans_pole? ? "aucun" : pole&.id&.to_s,
+      pole_id: sans_pole? ? "none" : pole&.id&.to_s,
       project_id: projet&.id&.to_s,
       projet: projet && { cle: projet.id.to_s, libelle: projet.name },
       montant_min: min,
       montant_max: max,
-      justificatif: justificatif_manquant? ? "manquant" : nil,
+      justificatif: justificatif_manquant? ? "missing" : nil,
       sans_justificatif: base_sans_bascule.sans_justificatif.count,
       actifs: [ requete, trimestre, pole, sans_pole? || nil, projet, min, max, justificatif_manquant? || nil ].any?,
       options: {
         trimestres: trimestres.map { |q| { cle: q.key, libelle: q.label } },
-        poles: poles.map { |p| { cle: p.id.to_s, libelle: p.label } } + [ { cle: "aucun", libelle: I18n.t("administratio.liste.sans_pole") } ],
+        poles: poles.map { |p| { cle: p.id.to_s, libelle: p.label } } + [ { cle: "none", libelle: I18n.t("administratio.liste.sans_pole") } ],
         # Le filtre « Projet ventilé » se cherche (`/my/administration/projects?allocated=…`) :
         # l'écran ne reçoit que s'il a lieu d'être et le projet retenu.
         projets_ventiles: projets.any?

@@ -179,7 +179,7 @@ export function Messaging({ vue: view = null, mapSide = "team" }: { vue?: View |
           // Fils and Gardés de côté scroll inside the pane: the screen has a
           // fixed height, so a long list was cut off (on a phone above all).
           <div className="relative min-h-0 flex-1 overflow-y-auto pb-4 md:px-6 md:py-5" data-scrolling-view="">
-            {view === "fils" ? <ThreadView hubId={hubId} /> : <GuardView hubId={hubId} statut={params.get("status") === "traites" ? "completed" : "open"} />}
+            {view === "fils" ? <ThreadView hubId={hubId} /> : <GuardView hubId={hubId} statut={params.get("status") === "completed" ? "completed" : "open"} />}
           </div>
         ) : mapId ? (
           <MapDiscussion key={`${hubId}-${mapId}-${mapSide}`} hubId={hubId} mapId={mapId} side={mapSide} root={mapRoot} target={target} />

@@ -38,16 +38,18 @@ class AdministratioFournisseur
   # par colonne, se filtre par rôle, et dit pour chaque contact s'il est membre
   # cotisant de l'ASBL et ce que porte son portefeuille Semos. Les montants TTC
   # restent calculés : « À payer » est ce qui sortira de la banque, donc TTC.
-  ROLES = %w[fournisseur client les_deux].freeze
+  ROLES = %w[supplier client both].freeze
   # Colonnes triables : clé d'URL => valeur de tri d'une ligne. Le sens par défaut
   # d'une colonne de montant ou de date est décroissant (le plus lourd, le plus
   # récent d'abord) : c'est ce qu'on cherche en cliquant.
   TRIS = {
-    "depenses" => ->(l) { l.depenses_ht },
-    "recettes" => ->(l) { l.recettes_ht },
-    "a_payer"  => ->(l) { l.a_payer },
-    "derniere" => ->(l) { l.derniere }
+    "expenses" => ->(l) { l.depenses_ht },
+    "revenues" => ->(l) { l.recettes_ht },
+    "to_pay"   => ->(l) { l.a_payer },
+    "latest"   => ->(l) { l.derniere }
   }.freeze
+  # The column each sort reads (its label, and the header of the v1 table).
+  SORTED_COLUMNS = { "expenses" => "depenses", "revenues" => "recettes", "to_pay" => "a_payer", "latest" => "derniere" }.freeze
 
   Ligne = Struct.new(:contact, :nom, :depenses_ttc, :depenses_ht, :depenses_nb, :recettes_ttc, :recettes_ht, :recettes_nb,
                      :a_payer, :derniere, :membre, :cotisation_jusquau, :semos_cents, keyword_init: true) do
@@ -55,9 +57,9 @@ class AdministratioFournisseur
     def nb = depenses_nb + recettes_nb
 
     def role
-      if depenses_nb.positive? && recettes_nb.positive? then "les_deux"
+      if depenses_nb.positive? && recettes_nb.positive? then "both"
       elsif recettes_nb.positive? then "client"
-      else "fournisseur"
+      else "supplier"
       end
     end
 

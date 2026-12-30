@@ -50,7 +50,7 @@ function list(
 ): ContactList {
   const type = p.get("type") === "organisation" ? "organisation" : "person";
   const q = p.get("q") ?? "";
-  const sort = p.get("sort") === "nom" ? "nom" : "maj";
+  const sort = p.get("sort") === "name" ? "name" : "updated";
   const rows =
     type === "organisation"
       ? [
@@ -315,7 +315,7 @@ describe("Contacts, la liste", () => {
     expect(screen.queryByTestId("organisation-card")).toBeNull();
     expect(calls.filter((a) => a.url.includes("/my/contacts?")).length).toBe(readings);
     // A sort keeps the table.
-    expect(screen.getByTestId("contacts-tri-nom").getAttribute("href")).toContain("display=list");
+    expect(screen.getByTestId("contacts-tri-name").getAttribute("href")).toContain("display=list");
   });
 
   it("un logo qui ne se charge pas laisse la place aux initiales", async () => {
@@ -336,11 +336,11 @@ describe("Contacts, la liste", () => {
     expect(contact).toHaveAttribute("aria-sort", "none");
     expect(within(update!).getByRole("link")).toHaveTextContent("Mise à jour▾, tri décroissant");
     fireEvent.click(within(contact!).getByRole("link", { name: "Contact" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?sort=nom&direction=asc"));
+    await waitFor(() => expect(router.state.location.search).toBe("?sort=name&direction=asc"));
     await waitFor(() =>
       expect(within(screen.getByRole("region", { name: "Personnes" })).getAllByRole("columnheader")[0]).toHaveAttribute("aria-sort", "ascending"),
     );
-    expect(screen.getByTestId("contacts-tri-nom")).toHaveAttribute("href", "/contacts?sort=nom&direction=desc");
+    expect(screen.getByTestId("contacts-tri-name")).toHaveAttribute("href", "/contacts?sort=name&direction=desc");
   });
 
   it("promouvoir en membre : confirmation dans la page, appel, liste relue, annonce, focus sur la personne", async () => {

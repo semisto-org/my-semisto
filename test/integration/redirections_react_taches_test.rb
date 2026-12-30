@@ -45,7 +45,7 @@ class RedirectionsReactTachesTest < ActionDispatch::IntegrationTest
       assert_match(/Verger nord › Plantation/, texte)
 
       follow_redirect!
-      assert_redirected_to "/app/my/tasks?group=projet&view=toutes"
+      assert_redirected_to "/app/my/tasks?group=project&view=all"
       follow_redirect!
       assert_response :success
       assert_equal texte, meta("flash-notice")
@@ -86,7 +86,7 @@ class RedirectionsReactTachesTest < ActionDispatch::IntegrationTest
       message = flash[:notice]
       assert_predicate message, :present?
       follow_redirect!
-      assert_redirected_to "/app/my/tasks?group=projet&view=toutes"
+      assert_redirected_to "/app/my/tasks?group=project&view=all"
       follow_redirect!
       assert_equal message, meta("flash-notice")
     end
@@ -94,15 +94,15 @@ class RedirectionsReactTachesTest < ActionDispatch::IntegrationTest
 
   test "le filtre emporté est un texte court : forgé en tableau, vide ou démesuré, il tombe ou se borne" do
     get my_tasks_path(q: [ "a" ])
-    assert_redirected_to "/app/my/tasks?group=projet&view=toutes"
+    assert_redirected_to "/app/my/tasks?group=project&view=all"
     get my_tasks_path(q: "   ")
-    assert_redirected_to "/app/my/tasks?group=projet&view=toutes"
+    assert_redirected_to "/app/my/tasks?group=project&view=all"
     get my_assigned_tasks_path(q: { x: "y" })
-    assert_redirected_to "/app/my/tasks?view=confiees"
+    assert_redirected_to "/app/my/tasks?view=delegated"
     get my_tasks_path(q: "x" * 400)
-    assert_redirected_to "/app/my/tasks?group=projet&q=#{'x' * 100}&view=toutes"
+    assert_redirected_to "/app/my/tasks?group=project&q=#{'x' * 100}&view=all"
     get my_tasks_path(completed: "oui")
-    assert_redirected_to "/app/my/tasks?group=projet&view=toutes"
+    assert_redirected_to "/app/my/tasks?group=project&view=all"
   end
 
   test "?ancienne=1 garde la page v1, et ses onglets, son filtre et son dépliant la gardent aussi" do

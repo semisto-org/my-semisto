@@ -28,10 +28,14 @@ export function currentSearchFor(search: string): string {
   const after = new URLSearchParams();
   let moved = false;
   for (const [name, value] of before) {
-    const renamed = Object.hasOwn(NAMES, name) ? NAMES[name]! : name;
+    // `roles[]=…`: a list keeps its brackets.
+    const list = name.endsWith("[]") ? "[]" : "";
+    const word = list ? name.slice(0, -2) : name;
+    const current = Object.hasOwn(NAMES, word) ? NAMES[word]! : word;
+    const renamed = current + list;
     if (renamed !== name) moved = true;
     if (renamed !== name && before.has(renamed)) continue;
-    const translated = (Object.hasOwn(VALUES, renamed) && VALUES[renamed]![value]) || value;
+    const translated = (Object.hasOwn(VALUES, current) && VALUES[current]![value]) || value;
     if (translated !== value) moved = true;
     after.append(renamed, translated);
   }

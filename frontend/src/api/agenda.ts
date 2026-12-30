@@ -81,7 +81,7 @@ export type Birthday = { date: string; name: string };
 export type Agenda = {
   debut: string;
   fin: string;
-  scope: "tout" | "moi";
+  scope: "all" | "mine";
   show: Poster;
   date: string;
   // True for a `periode=annee` read (the year view). Absent on older payloads.
@@ -145,7 +145,7 @@ export function withInvitations(agenda: Agenda): Agenda {
 
 // Les filtres de la requête (adresse de l'écran et paramètres de l'API).
 export type AgendaFilters = {
-  scope: "tout" | "moi";
+  scope: "all" | "mine";
   show: Poster | null;
   personne: string | null;
   q: string | null;
@@ -153,7 +153,7 @@ export type AgendaFilters = {
   favoris: boolean;
 };
 
-export const WITHOUT_FILTER: AgendaFilters = { scope: "tout", show: null, personne: null, q: null, projets: [], favoris: false };
+export const WITHOUT_FILTER: AgendaFilters = { scope: "all", show: null, personne: null, q: null, projets: [], favoris: false };
 
 // What a drag writes: Brussels wall times for PATCH, offset-aware instants for the cache.
 export type EventSchedules = {
@@ -191,7 +191,7 @@ export function useAgenda(start: string, end: string, f: AgendaFilters, year = f
   // L'ordre des trois premiers paramètres ne bouge pas ; les filtres s'ajoutent à la suite.
   const query = new URLSearchParams({ start: start, end: end, scope: f.scope });
   // The year view: the whole civil year, events only, without recurring occurrences (the API imposes `show`).
-  if (year) query.set("period", "annee");
+  if (year) query.set("period", "year");
   else if (f.show) query.set("show", f.show);
   if (f.personne) query.set("person_id", f.personne);
   if (f.q) query.set("q", f.q);

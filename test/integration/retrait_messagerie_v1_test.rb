@@ -25,7 +25,7 @@ class RetraitMessagerieV1Test < ActionDispatch::IntegrationTest
     "/messaging/threads" => "/app/messaging/threads",
     "/messaging/threads?hub=3" => "/app/messaging/threads?hub=3",
     "/messaging/saved" => "/app/messaging/saved",
-    "/messaging/saved?status=completed" => "/app/messaging/saved?status=traites",
+    "/messaging/saved?status=completed" => "/app/messaging/saved?status=completed",
     "/messaging/channels/42" => "/app/messaging/channel/42",
     "/messaging/channels/42?around=7&hub=3&reply_to=9" => "/app/messaging/channel/42?hub=3&message=7",
     "/messaging/channels/42?message=7" => "/app/messaging/channel/42?message=7",

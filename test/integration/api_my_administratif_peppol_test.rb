@@ -54,7 +54,7 @@ class ApiMyAdministratifPeppolTest < ActionDispatch::IntegrationTest
     @hub.billit_invoices.create!(billit_order_id: "vente-1", direction: "income", total_incl_vat_cents: 500, order_date: Date.new(2026, 9, 1))
     connecter
     p = lire
-    assert_equal "a_traiter", p["vue"]
+    assert_equal "to_process", p["vue"]
     assert_equal({ "a_traiter" => 1, "traitees" => 0 }, p["compteurs"])
     assert p["barre"] && p["contexte"]
     assert_equal "peppol_a_traiter", p["colonnes"]["table"]

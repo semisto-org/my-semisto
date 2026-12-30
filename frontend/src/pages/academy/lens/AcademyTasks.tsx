@@ -25,7 +25,7 @@ import { button as buttonClass, card as cardClass, ChromeLens, focus, AppLink } 
 
 export function AcademyTasks() {
   const [params, setParams] = useSearchParams();
-  const mine = params.get("filter") === "miennes";
+  const mine = params.get("filter") === "mine";
   const read = Number(params.get("session_id"));
   const sessionId = Number.isInteger(read) && read > 0 ? read : null;
   const [open, setOpen] = useState(false);
@@ -35,7 +35,7 @@ export function AcademyTasks() {
   const link = (m: boolean, s: number | null) => {
     const p = new URLSearchParams();
     if (s) p.set("session_id", String(s));
-    if (m) p.set("filter", "miennes");
+    if (m) p.set("filter", "mine");
     const q = p.toString();
     return `/academy/tasks${q ? `?${q}` : ""}`;
   };

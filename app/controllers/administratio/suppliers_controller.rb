@@ -33,10 +33,10 @@ class Administratio::SuppliersController < Administratio::BaseController
     @annee = annee_choisie
     @annees = annees_du_hub
     # 2026-11-01 — filtre multi-rôles (`roles[]`) et tri par colonne (`tri`, `sens`).
-    @roles = Array(params[:roles]).map(&:to_s) & AdministratioFournisseur::ROLES
-    @tri = params[:tri].presence_in(AdministratioFournisseur::TRIS.keys)
+    @roles = Array(params[:roles]).map { |role| LegacyPathRedirect.current_value("roles", role.to_s) } & AdministratioFournisseur::ROLES
+    @tri = LegacyPathRedirect.current_value("sort", params[:tri]).presence_in(AdministratioFournisseur::TRIS.keys)
     @sens = @tri && params[:sens] == "asc" ? "asc" : "desc"
-    redirige_vers_react(structure_id: @filter_structure&.id, fiscal_year: (@annee || "tous"), sort: @tri, direction: (@sens if @tri),
+    redirige_vers_react(structure_id: @filter_structure&.id, fiscal_year: (@annee || Administratio::Exercice::TOUS), sort: @tri, direction: (@sens if @tri),
                         record: current_hub.contacts.find_by(id: params[:piece])&.id)
   end
 
@@ -101,7 +101,7 @@ class Administratio::SuppliersController < Administratio::BaseController
   def redirige_vers_react_fournisseur(id: nil, nom: nil)
     set_structure_filter
     annee = annee_choisie
-    redirige_vers_react(id: id, structure_id: @filter_structure&.id, fiscal_year: (annee || "tous"), name: nom)
+    redirige_vers_react(id: id, structure_id: @filter_structure&.id, fiscal_year: (annee || Administratio::Exercice::TOUS), name: nom)
   end
 
   def set_contact

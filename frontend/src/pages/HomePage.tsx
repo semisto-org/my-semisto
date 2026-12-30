@@ -55,7 +55,7 @@ function BodyHome() {
   // Active people (last 24 h) still come from GET /my/projects `accueil.actifs`,
   // same field the Projets page used; shown here so `/` carries hub pulse.
   // Portal has no team projects API: skip the query.
-  const myProjects = useMyProjects("miens", { enabled: !portal });
+  const myProjects = useMyProjects("mine", { enabled: !portal });
   const now = useNow();
   const toProcess = useToProcessAdministration();
 

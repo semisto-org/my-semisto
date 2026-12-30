@@ -59,10 +59,10 @@ export function TypePage() {
   const lens = me.data ? me.data.grants.includes("academio") : null;
   const record = useRecordType(id, lens === true && Number.isInteger(id));
   const title = useRef<HTMLHeadingElement>(null);
-  // Ouverte depuis la page de l'activité (« Modifier la fiche », v1 `?return_to=activite`) : le fil, « Annuler »
+  // Ouverte depuis la page de l'activité (« Modifier la fiche », v1 `?return_to=activity`) : le fil, « Annuler »
   // et l'enregistrement y ramènent ; sinon, comme la v1, au catalogue.
   const [search] = useSearchParams();
-  const fromActivity = search.get("return_to") === "activite";
+  const fromActivity = search.get("return_to") === "activity";
   const back = fromActivity ? `/academy/types/${id}/sessions` : "/academy/types";
 
   const refuse = lens === false || (record.error instanceof ApiError && record.error.status === 403);

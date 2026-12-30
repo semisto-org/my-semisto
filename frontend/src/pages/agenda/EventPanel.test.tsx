@@ -25,7 +25,7 @@ const ev = (id: number, title: string, extra: Partial<Event> = {}): Event => ({
 });
 
 const AGENDA: Agenda = {
-  debut: "2026-11-30", fin: "2026-12-06", scope: "tout", show: "events", date: "2026-12-02", personne_id: null, q: null, favoris: false,
+  debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events", date: "2026-12-02", personne_id: null, q: null, favoris: false,
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Bruxelles" }],
   poles: [{ key: "transversal", label: "Transversal", color: "#5b5781" }, { key: "academy", label: "Academy", color: "#b01a19" }],
   evenements: [
@@ -72,7 +72,7 @@ function stub(pages: Record<number, MeetingPage | number> = { 1: page(1), 2: pag
   );
 }
 
-function renderPage(entry = "/agenda?view=semaine&date=2026-12-02") {
+function renderPage(entry = "/agenda?view=week&date=2026-12-02") {
   const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -411,12 +411,12 @@ describe("Agenda, panneau d'un événement", () => {
 
   it("la vue Mois ouvre le même panneau", async () => {
     stub();
-    const router = renderPage("/agenda?view=mois&date=2026-12-02");
+    const router = renderPage("/agenda?view=month&date=2026-12-02");
     const grid = await screen.findByTestId("agenda-grille");
     fireEvent.click(within(grid).getByRole("link", { name: /Réunion des bénévoles/ }));
     const panel = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
     expect(router.state.location.pathname).toBe("/agenda");
-    expect(router.state.location.search).toContain("view=mois");
+    expect(router.state.location.search).toContain("view=month");
     await within(panel).findByText("Les 4 Sources");
     expect(within(panel).queryByText("Chantier participatif")).toBeNull();
     const detail = within(panel).getByRole("link", { name: "Voir le détail" });

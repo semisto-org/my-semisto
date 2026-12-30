@@ -151,12 +151,12 @@ function Progress({ liste: list, statut: status }: { liste: FileReconciliation; 
   const pct = total === 0 ? 100 : Math.floor(((ignored + reconciled) * 100) / total);
   const tabs = [
     { cle: null, libelle: "À traiter", nombre: to_process },
-    { cle: "ecartes", libelle: "Écartés", nombre: ignored },
-    { cle: "rapproches", libelle: "Rapprochés", nombre: reconciled },
+    { cle: "ignored", libelle: "Écartés", nombre: ignored },
+    { cle: "reconciled", libelle: "Rapprochés", nombre: reconciled },
   ];
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <Tabs screen={SCREEN} liste={{ onglets: tabs, filtres: { status: status === "ecartes" || status === "rapproches" ? status : null } }} />
+      <Tabs screen={SCREEN} liste={{ onglets: tabs, filtres: { status: status === "ignored" || status === "reconciled" ? status : null } }} />
       <div className="flex min-w-44 flex-1 items-center gap-3">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-tuile-lavande" aria-hidden="true">
           <div className="h-full rounded-full bg-data-recettes" style={{ width: `${pct}%` }} />
@@ -763,7 +763,7 @@ function Processed({ liste: list, processed }: { liste: FileReconciliation; proc
           {error}
         </p>
       )}
-      <ul className={`${cardClass} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`} data-testid={dismissed ? "ecartes" : "rapproches"}>
+      <ul className={`${cardClass} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`} data-testid={dismissed ? "ignored" : "reconciled"}>
         {list.movements.map((m) => {
           const doc = m.reconciled_document;
           return (

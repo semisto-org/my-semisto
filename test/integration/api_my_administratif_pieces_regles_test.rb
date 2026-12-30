@@ -184,7 +184,7 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     l = depenses(justificatif: "manquant")
     assert_includes noms(l), "Sans pièce"
     assert_not_includes noms(l), "Avec pièce"
-    assert_equal "manquant", l.dig("filtres", "justificatif")
+    assert_equal "missing", l.dig("filtres", "justificatif")
     assert l.dig("filtres", "actifs")
     assert_equal l["total"], l.dig("filtres", "sans_justificatif")
     assert_equal depenses["filtres"]["sans_justificatif"], depenses(status: "paid")["filtres"]["sans_justificatif"], "le nombre ne bouge pas avec l'onglet"

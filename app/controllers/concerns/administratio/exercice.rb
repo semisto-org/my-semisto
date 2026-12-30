@@ -3,7 +3,7 @@
 # et que les données affichées partout ne concernent que cet exercice ».
 #
 # Le choix se fait dans la barre (`administratio/_barre_exercice`) : un lien
-# `?exercice=2025` sur l'écran courant, ou `?exercice=tous`. Il est retenu dans la
+# `?exercice=2025` sur l'écran courant, ou `?exercice=all`. Il est retenu dans la
 # session, par hub, si bien qu'il tient d'écran en écran et d'une visite à
 # l'autre du même navigateur. Sans choix : l'exercice en cours (l'année civile).
 #
@@ -17,7 +17,9 @@
 module Administratio::Exercice
   extend ActiveSupport::Concern
 
-  TOUS = "tous".freeze
+  TOUS = "all".freeze
+  # What a session opened before 2026-12-31 remembers, and the former links.
+  FORMER_TOUS = "tous".freeze
   SESSION = :administratio_exercice
 
   included do
@@ -30,9 +32,11 @@ module Administratio::Exercice
   def memoriser_exercice
     valeur = params[:exercice].to_s
     return if valeur.blank?
-    choix = valeur == TOUS ? TOUS : annee_exercice_valide(valeur)
+    choix = tous_les_exercices?(valeur) ? TOUS : annee_exercice_valide(valeur)
     retenir_exercice(choix) if choix
   end
+
+  def tous_les_exercices?(valeur) = [ TOUS, FORMER_TOUS ].include?(valeur)
 
   # Un écran qui reçoit une date explicite d'un autre exercice (le lien d'une
   # échéance TVA, un listing d'une autre année) y emmène le choix : on ne montre
@@ -54,7 +58,7 @@ module Administratio::Exercice
   def exercice_annee
     return @exercice_annee if defined?(@exercice_annee)
     memoire = session[SESSION].is_a?(Hash) ? session[SESSION][current_hub.id.to_s] : nil
-    @exercice_annee = memoire == TOUS ? nil : (annee_exercice_valide(memoire) || Date.current.year)
+    @exercice_annee = tous_les_exercices?(memoire) ? nil : (annee_exercice_valide(memoire) || Date.current.year)
   end
 
   # La plage de dates de l'exercice choisi (nil : aucun filtre). `structure`

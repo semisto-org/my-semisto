@@ -307,7 +307,7 @@ function StructureChoice({ contexte: context, required, notFilter }: { contexte:
     );
   }
   const choice = [
-    ...(required ? [] : [{ cle: "toutes", libelle: "Toutes les structures", to: pathname + withIt(search, { structure_id: null }), actif: !structure }]),
+    ...(required ? [] : [{ cle: "all", libelle: "Toutes les structures", to: pathname + withIt(search, { structure_id: null }), actif: !structure }]),
     ...structures.map((s) => ({ cle: String(s.id), libelle: s.nom, to: pathname + withIt(search, { structure_id: String(s.id) }), actif: structure?.id === s.id })),
   ];
   const detail = notFilter ? NOT_FILTER : required ? "Déclarante" : structure ? "Filtre de cet écran" : `${structures.length} structures`;
@@ -333,7 +333,7 @@ function FiscalYearChoice({ contexte: context, notFilter }: { contexte: Administ
       to: pathname + withIt(search, { fiscal_year: String(e.annee), ...WITHOUT_PERIOD }),
       actif: fiscalYear === e.annee,
     })),
-    { cle: "tous", libelle: "Tous les exercices", to: pathname + withIt(search, { fiscal_year: "tous", ...WITHOUT_PERIOD }), actif: fiscalYear === null },
+    { cle: "all", libelle: "Tous les exercices", to: pathname + withIt(search, { fiscal_year: "all", ...WITHOUT_PERIOD }), actif: fiscalYear === null },
   ];
   return <Dropdown libelle="Exercice" valeur={value} detail={detail} choix={choice} testid="exercice" />;
 }

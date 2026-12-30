@@ -30,7 +30,7 @@ const ME = {
 const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
 const PROJECTS: MyProjects = {
-  vue: "tous",
+  vue: "all",
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
   types: [], dossiers: [], accueil: { qg: [], mis_en_avant: [], actifs: [], modeles: [], recents: [] },
   projets: [
@@ -296,15 +296,15 @@ describe("Documents d'un projet", () => {
 
   it.each<[string, string[]]>([
     ["", ["Plans", "Administratif", "Compte rendu de visite", "Bilan 2026.pdf", "Notes brutes", "Tableau des semis", "Lien douteux"]],
-    ["?sort=nom", ["Administratif", "Plans", "Compte rendu de visite", "Bilan 2026.pdf", "Notes brutes", "Lien douteux", "Tableau des semis"]],
-    ["?sort=recents", ["Administratif", "Plans", "Compte rendu de visite", "Notes brutes", "Bilan 2026.pdf", "Tableau des semis", "Lien douteux"]],
-    ["?sort=manuel", ["Bilan 2026.pdf", "Compte rendu de visite", "Plans", "Tableau des semis", "Notes brutes", "Administratif", "Lien douteux"]],
+    ["?sort=name", ["Administratif", "Plans", "Compte rendu de visite", "Bilan 2026.pdf", "Notes brutes", "Lien douteux", "Tableau des semis"]],
+    ["?sort=recent", ["Administratif", "Plans", "Compte rendu de visite", "Notes brutes", "Bilan 2026.pdf", "Tableau des semis", "Lien douteux"]],
+    ["?sort=manual", ["Bilan 2026.pdf", "Compte rendu de visite", "Plans", "Tableau des semis", "Notes brutes", "Administratif", "Lien douteux"]],
   ])("tri %s, lu dans l'URL", async (query, expected) => {
     stub();
     renderPage(`/projects/7/documents${query}`);
     await posterFolder("Docs & fichiers");
     expect(titles()).toEqual(expected);
-    const active = { "": "Par type", "?sort=nom": "Par nom", "?sort=recents": "Récents", "?sort=manuel": "Rangés à la main" }[query] as string;
+    const active = { "": "Par type", "?sort=name": "Par nom", "?sort=recent": "Récents", "?sort=manual": "Rangés à la main" }[query] as string;
     expect(screen.getByRole("button", { name: active })).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -577,9 +577,9 @@ describe("filtres par type, archive et dossiers ouverts", () => {
     vi.unstubAllGlobals();
   });
 
-  it("le type vient de l'URL : ?type=fichiers ne garde que les fichiers, et un bouton le change", async () => {
+  it("le type vient de l'URL : ?type=files ne garde que les fichiers, et un bouton le change", async () => {
     stub({ vue: withoutArchive });
-    renderPage("/projects/7/documents?type=fichiers");
+    renderPage("/projects/7/documents?type=files");
     await posterFolder("Docs & fichiers");
     expect(titles()).toEqual(["Bilan 2026.pdf", "Notes brutes"]);
     expect(screen.getByRole("button", { name: "Fichiers" })).toHaveAttribute("aria-pressed", "true");
@@ -705,7 +705,7 @@ describe("outils du coffre", () => {
 
   it("tri par nom sans données de locale : accents et casse ignorés", () => {
     const l = (id: number, title: string) => ({ type: "dossier" as const, r: folder(id, title, 100, 1) });
-    const t: Sort = "nom";
+    const t: Sort = "name";
     expect(sortBy([l(1, "été"), l(2, "Automne"), l(3, "hiver")], t).map((x) => x.r.title)).toEqual(["Automne", "été", "hiver"]);
   });
 
@@ -756,7 +756,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("rangés à la main : Descendre réordonne, part à l'API avec le hub, et le focus reste sur le bouton", async () => {
     const calls = stub();
-    renderPage("/projects/7/documents?sort=manuel");
+    renderPage("/projects/7/documents?sort=manual");
     await posterFolder("Docs & fichiers");
     const moveDown = screen.getByRole("button", { name: "Descendre Bilan 2026.pdf" });
     expect(moveDown).toHaveClass("min-h-11");
@@ -778,7 +778,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("rangés à la main : la première ligne ne monte pas, rien ne part", async () => {
     const calls = stub();
-    renderPage("/projects/7/documents?sort=manuel");
+    renderPage("/projects/7/documents?sort=manual");
     await posterFolder("Docs & fichiers");
     const moveUp = screen.getByRole("button", { name: "Monter Bilan 2026.pdf" });
     expect(moveUp).toHaveAttribute("aria-disabled", "true");
@@ -788,7 +788,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("rangés à la main : une ligne glissée sur une autre prend sa place", async () => {
     const calls = stub();
-    renderPage("/projects/7/documents?sort=manuel");
+    renderPage("/projects/7/documents?sort=manual");
     await posterFolder("Docs & fichiers");
     const rows = () => [...document.querySelectorAll<HTMLElement>("li[data-type]")];
     const transfer = { types: [] as string[], data: {} as Record<string, string>, setData(t: string, v: string) { this.types.push(t); this.data[t] = v; }, effectAllowed: "", dropEffect: "" };
@@ -803,7 +803,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("rangement refusé : l'ordre revient et l'erreur est dite", async () => {
     stub({ filingRefusal: true });
-    renderPage("/projects/7/documents?sort=manuel");
+    renderPage("/projects/7/documents?sort=manual");
     await posterFolder("Docs & fichiers");
     fireEvent.click(screen.getByRole("button", { name: "Descendre Bilan 2026.pdf" }));
     expect(await screen.findByText("Impossible de ranger « Bilan 2026.pdf ». L'ordre n'a pas changé.")).toBeInTheDocument();
@@ -845,7 +845,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("lecture seule : ni zip de sélection, ni Monter / Descendre, ni zone de dépôt", async () => {
     const calls = stub({ fiche: { writable: false } });
-    renderPage("/projects/7/documents?sort=manuel");
+    renderPage("/projects/7/documents?sort=manual");
     await posterFolder("Docs & fichiers");
     expect(screen.queryByRole("button", { name: "Sélectionner" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Monter / })).not.toBeInTheDocument();

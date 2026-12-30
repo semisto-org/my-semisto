@@ -209,7 +209,7 @@ function RelationshipView({ r, d }: { r: Relationship; d: CrmContactRecord }) {
               Coordonnées
             </h2>
             <AppLink
-              url={`/app/contacts/${r.contact.id}?tab=fiche`}
+              url={`/app/contacts/${r.contact.id}?tab=details`}
               className={`text-secondaire ${LINK}`}
             >
               Voir la fiche

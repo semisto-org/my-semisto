@@ -32,7 +32,7 @@ const LIST: PeppolList = {
     groupes: [{ cle: "pieces", libelle: "Pièces", entrees: [{ cle: "peppol_invoices", libelle: "Factures Peppol", url: "/app/administration/peppol?fiscal_year=2026", badge: 2 }] }],
     reglages: [],
   },
-  vue: "a_traiter",
+  vue: "to_process",
   compteurs: { a_traiter: 2, traitees: 1 },
   colonnes: columns("peppol_a_traiter", ["date", "fournisseur", "numero", "paiement", "ttc"], ["fournisseur"]),
   lignes: [row(1, "Pépinière Exemple SRL"), row(2, "Outils Exemple SA", { ttc_cents: 6050, note_de_credit: true })],
@@ -123,7 +123,7 @@ describe("Administratif, factures Peppol", () => {
   });
 
   it("l'adresse : la vue, la structure et l'exercice passent ; la facture ouverte reste à l'écran", () => {
-    expect(peppolQuery(new URLSearchParams("view=traitees&invoice=3&fiscal_year=2026"))).toBe("/my/administration/peppol?fiscal_year=2026&view=traitees");
+    expect(peppolQuery(new URLSearchParams("view=processed&invoice=3&fiscal_year=2026"))).toBe("/my/administration/peppol?fiscal_year=2026&view=processed");
     expect(peppolQuery(new URLSearchParams("view=autre"))).toBe("/my/administration/peppol");
   });
 
@@ -214,10 +214,10 @@ describe("Administratif, factures Peppol", () => {
 
   it("les traitées : écartée, elle se remet à traiter depuis sa rangée", async () => {
     const calls = stub({
-      liste: { ...LIST, vue: "traitees", colonnes: columns("peppol_traitees", ["date", "nom", "statut", "depense", "ttc"], ["nom"]), lignes: [PROCESSED], total: 1, totaux: { ttc_cents: 2500 } },
+      liste: { ...LIST, vue: "processed", colonnes: columns("peppol_traitees", ["date", "nom", "statut", "depense", "ttc"], ["nom"]), lignes: [PROCESSED], total: 1, totaux: { ttc_cents: 2500 } },
       geste: () => Promise.resolve(new Response(JSON.stringify({ facture: RECORD, message: "Facture remise à traiter." }), { status: 200 })),
     });
-    renderPage("/administration/peppol?view=traitees");
+    renderPage("/administration/peppol?view=processed");
     await screen.findByTestId("tableau");
     expect(screen.getByRole("link", { name: "Traitées 1" })).toHaveAttribute("aria-current", "page");
     expect(tableEl().getByText("Écartée")).toBeInTheDocument();
@@ -229,7 +229,7 @@ describe("Administratif, factures Peppol", () => {
   it("remettre à traiter depuis une rangée : la rangée s'en va, le focus va à sa voisine, sinon au titre", async () => {
     const other: ProcessedRow = { ...PROCESSED, id: 4, nom: "Eau Exemple, facture 9", fournisseur: "Eau Exemple" };
     const rows: ProcessedRow[] = [PROCESSED, other];
-    const list: PeppolList = { ...LIST, vue: "traitees", colonnes: columns("peppol_traitees", ["date", "nom", "statut", "depense", "ttc"], ["nom"]), lignes: rows, total: 2, totaux: { ttc_cents: 5000 } };
+    const list: PeppolList = { ...LIST, vue: "processed", colonnes: columns("peppol_traitees", ["date", "nom", "statut", "depense", "ttc"], ["nom"]), lignes: rows, total: 2, totaux: { ttc_cents: 5000 } };
     stub({
       liste: list,
       geste: (url) => {
@@ -238,7 +238,7 @@ describe("Administratif, factures Peppol", () => {
         return Promise.resolve(new Response(JSON.stringify({ facture: RECORD, message: "Facture remise à traiter." }), { status: 200 }));
       },
     });
-    renderPage("/administration/peppol?view=traitees");
+    renderPage("/administration/peppol?view=processed");
     await screen.findByTestId("tableau");
     fireEvent.click(tableEl().getByRole("button", { name: "Remettre à traiter « Énergie Exemple, facture 7 »" }));
     await waitFor(() => expect(tableEl().queryByText("Énergie Exemple, facture 7")).not.toBeInTheDocument());

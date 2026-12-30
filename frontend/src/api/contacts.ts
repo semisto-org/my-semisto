@@ -32,7 +32,7 @@ export type ContactRow = {
 
 export type ContactList = {
   type: "person" | "organisation";
-  filtres: { q: string; tag_id: number | null; acces: "on" | "off" | null; tri: "nom" | "maj"; sens: "asc" | "desc" };
+  filtres: { q: string; tag_id: number | null; acces: "on" | "off" | null; tri: "name" | "updated"; sens: "asc" | "desc" };
   etiquettes: { id: number; nom: string }[];
   total: number;
   page: number;
