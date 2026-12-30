@@ -130,7 +130,7 @@ class CalendarArchivedProjectsSystemTest < ApplicationSystemTestCase
 
     cliquer("[data-testid=calendar-projects-trigger]")
     assert_selector "dialog[data-testid=calendar-projects-modal][open]", wait: ATTENTE_SERVEUR
-    assert_selector "[data-testid=calendar-archived-group]", text: /projects archiv/i, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=calendar-archived-group]", text: /projets archiv/i, wait: ATTENTE_SERVEUR
 
     cliquer("[data-testid=calendar-project-filter]", text: "Plantation Beauvechain")
 

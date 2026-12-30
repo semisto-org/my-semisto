@@ -24,7 +24,7 @@ const ENGLISH_SEGMENTS = new Set(
    preferences pricing products profile program projection projects promo-codes promote propose reassign reconciliation records
    registration-form registrations reporting reports requests retrospectives revenues review sales saved school-holidays search
    semisto semos semos-outlets send sessions settings share-rules shared snapshots structures styleguide subsidies suppliers tasks
-   taxes templates terranova thread threads throughput timeline timesheets todolists todos tools trainer trainers transactions trash
+   taxes templates terranova thread threads throughput timeline timesheets to-complete todolists todos tools trainer trainers transactions trash
    treasury types unassigned upcoming vat venues voices volunteers welcome welcome-screen workflow workshop`.split(/\s+/),
 );
 
