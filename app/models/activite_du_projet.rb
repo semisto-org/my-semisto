@@ -103,7 +103,7 @@ class ActiviteDuProjet
   # la v1, par la porte /ouvrir (qui pose le hub de l'élément dans la session).
   def self.lien(recording)
     app = LienV2.app_path(recording)
-    app ? { app: app } : { v1: "/ouvrir/recording/#{recording.id}" }
+    app ? { app: app } : { v1: "/open/recording/#{recording.id}" }
   end
 
   # `activity_summary` rend un fragment HTML (le titre en italique) : le texte

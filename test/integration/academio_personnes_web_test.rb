@@ -50,7 +50,7 @@ class AcademioPersonnesWebTest < ActionDispatch::IntegrationTest
     nora = @hub.contacts.find_by!(first_name: "Nora")
     assert_equal %w[academy formateur·rice], nora.tags.map(&:name).sort
 
-    get "/api/v1/my/academy/annuaire/formateurs"
+    get "/api/v1/my/academy/directory/trainers"
     assert_match "Nora", response.body
   end
 

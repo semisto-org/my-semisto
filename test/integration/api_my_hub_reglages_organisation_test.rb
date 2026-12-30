@@ -5,7 +5,7 @@ require "test_helper"
 # écritures sont celles de l'API existante, et chacune reste bornée au hub :
 # un objet d'un autre hub est un 404, jamais une écriture.
 class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
-  BASE = "/api/v1/my/hub/reglages".freeze
+  BASE = "/api/v1/my/hub/settings".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -21,7 +21,7 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
   test "un membre non admin : 403 sur chaque lecture" do
     sign_in_as users(:two)
     post switch_hub_path(@hub)
-    %w[poles outils categories-messages types-reunion].each do |ecran|
+    %w[poles tools message-categories meeting-types].each do |ecran|
       get "#{BASE}/#{ecran}"
       assert_response :forbidden, ecran
     end
@@ -83,7 +83,7 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
   test "Outils : nom, défaut, bascule et usage, comme la v1" do
     @hub.rename_tool!("message_board", "Annonces")
     @hub.disable_tool!("campfire")
-    get "#{BASE}/outils"
+    get "#{BASE}/tools"
     assert_response :success
     outils = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
     assert_equal Tool::KINDS, corps["hub_reglages_outils"]["outils"].map { |o| o["cle"] }
@@ -103,7 +103,7 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     projet.install_tool!(kind: "card_table", creator: @admin)
     @hub.rename_tool!("campfire", "Le feu de camp")
 
-    get "#{BASE}/outils"
+    get "#{BASE}/tools"
     outils = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
 
     Tool::KINDS.each do |kind|
@@ -139,7 +139,7 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     desactivee.update!(enabled: false)
     @autre_hub.add_finance_category!(label: "Catégorie de l'autre hub", kind: "both")
 
-    get "#{BASE}/categories-financieres"
+    get "#{BASE}/finance-categories"
     assert_response :success
     c = corps["hub_reglages_categories_financieres"]
     assert_equal [ [ "Loyer", "expense" ], [ "Ventes de plants", "revenue" ] ], c["categories"].map { |x| [ x["libelle"], x["cote"] ] }
@@ -151,17 +151,17 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
   test "Catégories financières : un membre non admin a un 403, et les écritures restent celles de /hub_settings" do
     sign_in_as users(:two)
     post switch_hub_path(@hub)
-    get "#{BASE}/categories-financieres"
+    get "#{BASE}/finance-categories"
     assert_response :forbidden
   end
 
   test "Catégories de messages : la liste du hub et les cinq d'origine" do
-    get "#{BASE}/categories-messages"
+    get "#{BASE}/message-categories"
     c = corps["hub_reglages_categories"]
     assert_equal false, c["personnalisees"]
     assert_equal 5, c["origine"].size
     @hub.replace_message_categories!([ { name: "Annonces", emoji: "📣" } ])
-    get "#{BASE}/categories-messages"
+    get "#{BASE}/message-categories"
     c = corps["hub_reglages_categories"]
     assert c["personnalisees"]
     assert_equal [ { "emoji" => "📣", "name" => "Annonces" } ], c["categories"]
@@ -173,7 +173,7 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     type.links.create!(label: "Visio", url: "https://visio.exemple.org/semisto")
     @autre_hub.meeting_types.create!(name: "Ailleurs")
 
-    get "#{BASE}/types-reunion"
+    get "#{BASE}/meeting-types"
     assert_response :success
     types = corps["hub_reglages_types_reunion"]["types"]
     assert_equal [ "Semisto Day" ], types.map { |t| t["nom"] }

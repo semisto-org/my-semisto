@@ -22,7 +22,7 @@ const JULIE = { id: 2, name: "Julie Dupont" };
 const TOM = { id: 3, name: "Tom Lambert" };
 
 const tache = (n: number) => ({
-  recording_id: 100 + n, titre: `Tâche ${n}`, terminee_le: "2026-12-03", par: JULIE, lien: { v1: `/ouvrir/recording/${100 + n}` },
+  recording_id: 100 + n, titre: `Tâche ${n}`, terminee_le: "2026-12-03", par: JULIE, lien: { v1: `/open/recording/${100 + n}` },
 });
 
 const BASE: Base = {
@@ -97,7 +97,7 @@ describe("L'essentiel du hub", () => {
     renderPage("/activity");
     expect(await screen.findByRole("heading", { level: 1, name: "Activité" })).toBeTruthy();
     expect(await screen.findByRole("heading", { level: 2, name: /Messages publiés/ })).toBeTruthy();
-    expect(appels).toContain("/api/v1/my/hub/essentiel");
+    expect(appels).toContain("/api/v1/my/hub/essentials");
 
     const chiffres = screen.getByRole("list", { name: "La période en chiffres" });
     expect(within(chiffres).getByRole("link", { name: /1 message publié/ }).getAttribute("href")).toBe("#essentiel-messages");
@@ -197,7 +197,7 @@ describe("L'essentiel du hub", () => {
 
   it("un échec au premier chargement se dit, avec « Réessayer »", async () => {
     let n = 0;
-    stub((url) => (url.includes("/my/hub/essentiel") && n++ < 3 ? 500 : hub()));
+    stub((url) => (url.includes("/my/hub/essentials") && n++ < 3 ? 500 : hub()));
     renderPage("/activity");
     const alerte = await screen.findByRole("alert", {}, { timeout: 5000 });
     expect(alerte.textContent).toContain("Impossible de charger l'essentiel");

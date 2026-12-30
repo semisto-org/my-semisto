@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { AccueilAdministratif, Option } from "./administratif";
 
-// Le budget annuel d'une structure (GET /my/administratif/budget), réservé à
+// Le budget annuel d'une structure (GET /my/administration/budget), réservé à
 // la lentille `administratio` ; l'approbation aux admins du hub. Les types
 // suivent les entrées OpenAPI des mêmes routes.
 
@@ -80,7 +80,7 @@ export function requeteBudget(params: URLSearchParams): string {
   const year = params.get("year");
   if (year && !p.has("annee")) p.set("annee", year);
   const q = p.toString();
-  return `/my/administratif/budget${q ? `?${q}` : ""}`;
+  return `/my/administration/budget${q ? `?${q}` : ""}`;
 }
 
 export const cleBudget = (chemin: string) => ["administratif", "budget", chemin] as const;
@@ -96,13 +96,13 @@ export function useBudget(params: URLSearchParams, actif: boolean) {
 }
 
 export const creerBudget = (structureId: number, annee: number, preremplir: boolean) =>
-  api<ResultatBudget>("/my/administratif/budget", { method: "POST", body: { structure_id: structureId, annee, preremplir } });
-export const enregistrerNotes = (id: number, notes: string) => api<ResultatBudget>(`/my/administratif/budget/${id}`, { method: "PATCH", body: { notes } });
+  api<ResultatBudget>("/my/administration/budget", { method: "POST", body: { structure_id: structureId, annee, preremplir } });
+export const enregistrerNotes = (id: number, notes: string) => api<ResultatBudget>(`/my/administration/budget/${id}`, { method: "PATCH", body: { notes } });
 export const approuverBudget = (id: number, assembleeId: string) =>
-  api<ResultatBudget>(`/my/administratif/budget/${id}/approbation`, { method: "PATCH", body: { assemblee_id: assembleeId } });
-export const retirerApprobation = (id: number) => api<ResultatBudget>(`/my/administratif/budget/${id}/approbation`, { method: "DELETE" });
+  api<ResultatBudget>(`/my/administration/budget/${id}/approval`, { method: "PATCH", body: { assemblee_id: assembleeId } });
+export const retirerApprobation = (id: number) => api<ResultatBudget>(`/my/administration/budget/${id}/approval`, { method: "DELETE" });
 export const ajouterLigne = (id: number, ligne: { sens: Sens; pole_id: string | null; categorie: string | null; montant: string }) =>
-  api<ResultatBudget>(`/my/administratif/budget/${id}/lignes`, { method: "POST", body: ligne });
+  api<ResultatBudget>(`/my/administration/budget/${id}/lines`, { method: "POST", body: ligne });
 export const modifierLigne = (id: number, changements: { montant?: string }) =>
-  api<ResultatBudget>(`/my/administratif/budget/lignes/${id}`, { method: "PATCH", body: changements });
-export const retirerLigne = (id: number) => api<ResultatBudget>(`/my/administratif/budget/lignes/${id}`, { method: "DELETE" });
+  api<ResultatBudget>(`/my/administration/budget/lines/${id}`, { method: "PATCH", body: changements });
+export const retirerLigne = (id: number) => api<ResultatBudget>(`/my/administration/budget/lines/${id}`, { method: "DELETE" });

@@ -74,7 +74,7 @@ module MySemisto
       mission if mission && (mission.publicly_visible? || @admin_hub_ids.include?(mission.hub_id))
     end
 
-    def hero_month_path(hub) = my_semisto_path("/missions/hero-du-mois?hub_id=#{hub.id}")
+    def hero_month_path(hub) = my_semisto_path("/missions/hero-month?hub_id=#{hub.id}")
 
     def refuse_impersonation
       redirect_to my_semisto_path("/missions"), alert: t("missions.impersonation_refused") if impersonating?

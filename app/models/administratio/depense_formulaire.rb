@@ -60,7 +60,7 @@ class Administratio::DepenseFormulaire
       status: e.status.to_s,
       supplier: e.supplier.to_s,
       supplier_contact_id: e.supplier_contact_id.to_s,
-      # Le nom du contact choisi : la liste des contacts se cherche (`/my/administratif/contacts`).
+      # Le nom du contact choisi : la liste des contacts se cherche (`/my/administration/contacts`).
       supplier_contact: e.supplier_contact&.display_name,
       vat_included: e.vat_included? ? true : false,
       amount_euros: saisie(e.vat_included? ? e.total_incl_vat_cents : e.amount_excl_vat_cents),

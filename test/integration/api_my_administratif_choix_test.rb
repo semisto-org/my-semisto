@@ -1,13 +1,13 @@
 require "test_helper"
 
 # v2 : les listes cherchées des champs Client, Fournisseur et Projet
-# d'Administratif (`/api/v1/my/administratif/contacts` et `/projects`). Une liste
+# d'Administratif (`/api/v1/my/administration/contacts` et `/projects`). Une liste
 # de données dynamiques se cherche : l'écran demande ce que la personne tape,
 # dans le hub courant seulement, et les projets viennent groupés par type comme
 # le champ projet v1 de la ventilation.
 class ApiMyAdministratifChoixTest < ActionDispatch::IntegrationTest
-  CONTACTS = "/api/v1/my/administratif/contacts".freeze
-  PROJETS = "/api/v1/my/administratif/projets".freeze
+  CONTACTS = "/api/v1/my/administration/contacts".freeze
+  PROJETS = "/api/v1/my/administration/projects".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do

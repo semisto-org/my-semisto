@@ -63,9 +63,9 @@ function stub(etat: Etat, { grants = ["academio"] }: { grants?: string[] } = {})
         if (prevue[1] < 300) etat.apres?.(url, etat);
         return ok(prevue[0], prevue[1]);
       }
-      if (url === "/api/v1/my/academy/experience/formateurs") return ok({ academy_experience_formateurs: etat.formateurs });
+      if (url === "/api/v1/my/academy/experience/trainers") return ok({ academy_experience_formateurs: etat.formateurs });
       if (url === "/api/v1/my/academy/experience/convention") return ok({ academy_experience_convention: etat.convention });
-      if (url === "/api/v1/my/academy/experience/repartition") return ok({ academy_experience_repartition: etat.repartition });
+      if (url === "/api/v1/my/academy/experience/share-rules") return ok({ academy_experience_repartition: etat.repartition });
       return ok({});
     }),
   );

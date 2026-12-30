@@ -92,7 +92,7 @@ class MailPersonalMailboxTest < ActionDispatch::IntegrationTest
 
     enter @admin
     paths.each { |path| get("/api/v1#{path}"); assert_response :not_found, path }
-    get "/ouvrir/mail/#{conversation.id}"
+    get "/open/mail/#{conversation.id}"
     assert_response :not_found
     get "/api/v1/mail"
     assert_nil json["mail"]["personal"]["mailbox"]

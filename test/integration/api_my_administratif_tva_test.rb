@@ -1,6 +1,6 @@
 require "test_helper"
 
-# v2 : la TVA du trimestre d'Administratif (`/api/v1/my/administratif/tva`),
+# v2 : la TVA du trimestre d'Administratif (`/api/v1/my/administration/vat`),
 # pour l'écran React `/app/administration/vat`. Les chiffres sont ceux de la v1,
 # au cent (`VatReturn`) ; la garde est celle de la v1 (lentille administratio
 # dans le hub) ; les filtres structure, exercice et trimestre passent par l'URL ;
@@ -21,13 +21,13 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
   end
 
   def lire(params = {})
-    get "/api/v1/my/administratif/tva", params: { trimestre: "2026-T3", structure_id: @structure.id }.merge(params)
+    get "/api/v1/my/administration/vat", params: { trimestre: "2026-T3", structure_id: @structure.id }.merge(params)
     assert_response :success
     JSON.parse(response.body)["tva"]
   end
 
-  def corriger(piece, champ, valeur, sorte: (piece.is_a?(Expense) ? "depense" : "recette"), **ctx)
-    patch "/api/v1/my/administratif/tva/pieces/#{sorte}/#{piece.id}",
+  def corriger(piece, champ, valeur, sorte: (piece.is_a?(Expense) ? "expense" : "revenue"), **ctx)
+    patch "/api/v1/my/administration/vat/records/#{sorte}/#{piece.id}",
           params: { champ: champ, valeur: valeur, trimestre: "2026-T3", structure_id: @structure.id, **ctx },
           as: :json, headers: { "Origin" => "http://www.example.com" }
   end
@@ -47,7 +47,7 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
   test "sans la lentille administratio, rien" do
     InterfaceGrant.where(user: @membre).destroy_all
     connecter(@membre)
-    get "/api/v1/my/administratif/tva"
+    get "/api/v1/my/administration/vat"
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end
@@ -165,7 +165,7 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     r = lire(onglet: "shop")["pieces"]["colonnes"]
     assert_equal [ "tva_recettes", "Client" ], [ r["table"], r["libelles"]["contrepartie"] ]
 
-    patch "/api/v1/my/administratif/colonnes/tva_depenses", params: { order: %w[name repere], hidden: %w[numero repere] },
+    patch "/api/v1/my/administration/columns/tva_depenses", params: { order: %w[name repere], hidden: %w[numero repere] },
                                                             as: :json, headers: { "Origin" => "http://www.example.com" }
     assert_response :success
     c = lire["pieces"]["colonnes"]
@@ -480,7 +480,7 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     connecter(@admin)
     get "/api/v1/openapi.json"
     paths = JSON.parse(response.body)["paths"]
-    assert paths.dig("/my/administratif/tva", "get")
-    assert paths.dig("/my/administratif/tva/pieces/{sorte}/{id}", "patch")
+    assert paths.dig("/my/administration/vat", "get")
+    assert paths.dig("/my/administration/vat/records/{sorte}/{id}", "patch")
   end
 end

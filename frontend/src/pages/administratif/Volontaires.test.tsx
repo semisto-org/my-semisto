@@ -155,8 +155,8 @@ function stub({
         const r = file.shift() ?? { status: 200, corps: { message: "Défraiement retiré, avec sa dépense." } };
         return ok(r.corps, r.status);
       }
-      if (url.includes("/my/administratif/volontaires/personne")) return ok({ volontaire: fiche });
-      if (url.includes("/my/administratif/volontaires")) return ok({ administratif_volontaires: liste });
+      if (url.includes("/my/administration/volunteers/person")) return ok({ volontaire: fiche });
+      if (url.includes("/my/administration/volunteers")) return ok({ administratif_volontaires: liste });
       return ok({});
     }),
   );
@@ -189,7 +189,7 @@ describe("Administratif, Volontaires", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/volunteers");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/volontaires"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/volunteers"))).toBe(false);
   });
 
   it("la liste de la v1 : barème légal, obligations, indicateurs, tableau et totaux", async () => {
@@ -226,7 +226,7 @@ describe("Administratif, Volontaires", () => {
     renderPage("/administration/volunteers?exercice=2026&personne=user-2");
     const tiroir = await trouverDialogue("Tom Exemple");
     await within(tiroir).findByTestId("paiements");
-    expect(appels.some((a) => a.url.includes("/volontaires/personne?cle=user-2&exercice=2026"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("/volunteers/person?cle=user-2&exercice=2026"))).toBe(true);
     const [km, forfait] = within(tiroir).getAllByTestId("paiement");
     expect(km).toHaveTextContent(/50 km à 0,42 €/);
     expect(within(km!).queryByRole("button", { name: /Retirer/ })).toBeNull();
@@ -247,7 +247,7 @@ describe("Administratif, Volontaires", () => {
     fireEvent.click(within(tiroir).getByRole("button", { name: "Retirer le défraiement" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Défraiement retiré, avec sa dépense."));
     expect(ecritures(appels)).toEqual([
-      expect.objectContaining({ method: "DELETE", url: expect.stringContaining("/my/administratif/volontaires/forfaits/9") }),
+      expect.objectContaining({ method: "DELETE", url: expect.stringContaining("/my/administration/volunteers/allowances/9") }),
     ]);
   });
 

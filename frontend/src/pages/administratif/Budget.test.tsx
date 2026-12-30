@@ -79,7 +79,7 @@ function stub({ grants = ["administratio"], vue = VUE, geste }: { grants?: strin
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (init?.method && init.method !== "GET") return geste ? geste(url, init.method, init.body as string) : ok({});
-      if (url.includes("/my/administratif/budget")) return ok({ administratif_budget: { ...CADRE, ...vue } satisfies EcranBudget });
+      if (url.includes("/my/administration/budget")) return ok({ administratif_budget: { ...CADRE, ...vue } satisfies EcranBudget });
       return ok({});
     }),
   );
@@ -107,9 +107,9 @@ describe("Administratif, budget", () => {
   });
 
   it("la requête garde la structure, l'exercice et l'année", () => {
-    expect(requeteBudget(new URLSearchParams("structure_id=2&exercice=2025&annee=2027&x=1"))).toBe("/my/administratif/budget?structure_id=2&exercice=2025&annee=2027");
+    expect(requeteBudget(new URLSearchParams("structure_id=2&exercice=2025&annee=2027&x=1"))).toBe("/my/administration/budget?structure_id=2&exercice=2025&annee=2027");
     // Le lien de l'échéancier porte `year` (le nom v1) : il devient l'année du budget.
-    expect(requeteBudget(new URLSearchParams("structure_id=2&exercice=2026&year=2027"))).toBe("/my/administratif/budget?structure_id=2&exercice=2026&annee=2027");
+    expect(requeteBudget(new URLSearchParams("structure_id=2&exercice=2026&year=2027"))).toBe("/my/administration/budget?structure_id=2&exercice=2026&annee=2027");
   });
 
   it("le budget contre le réalisé : indicateurs, lignes, hors budget", async () => {
@@ -132,7 +132,7 @@ describe("Administratif, budget", () => {
     fireEvent.click(within(vide).getByRole("button", { name: "Pré-remplir avec le réalisé 2025" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Budget pré-rempli"));
     const post = appels.find((a) => a.method === "POST")!;
-    expect(post.url).toBe("/api/v1/my/administratif/budget");
+    expect(post.url).toBe("/api/v1/my/administration/budget");
     expect(JSON.parse(post.body!)).toEqual({ structure_id: 1, annee: 2026, preremplir: true });
     await attendreFocus("heading", { level: 2, name: "Brouillon" });
   });
@@ -148,7 +148,7 @@ describe("Administratif, budget", () => {
     expect(alerte).not.toHaveFocus();
     expect(champ).toHaveAttribute("aria-invalid", "true");
     const patch = appels.find((a) => a.method === "PATCH")!;
-    expect(patch.url).toBe("/api/v1/my/administratif/budget/lignes/1");
+    expect(patch.url).toBe("/api/v1/my/administration/budget/lines/1");
     expect(JSON.parse(patch.body!)).toEqual({ montant: "1.234" });
 
     fireEvent.change(champ, { target: { value: "9 000,50" } });
@@ -176,7 +176,7 @@ describe("Administratif, budget", () => {
     expect(oui).toHaveAccessibleDescription(FORMATIONS.confirmation_retrait!);
     fireEvent.click(oui);
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Ligne retirée."));
-    expect(appels.find((a) => a.method === "DELETE")!.url).toBe("/api/v1/my/administratif/budget/lignes/1");
+    expect(appels.find((a) => a.method === "DELETE")!.url).toBe("/api/v1/my/administration/budget/lines/1");
     await attendreFocus("heading", { level: 2, name: "Recettes" });
     expect(document.activeElement).not.toBe(document.body);
   });
@@ -200,7 +200,7 @@ describe("Administratif, budget", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter la ligne" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Ligne ajoutée."));
     const post = appels.find((a) => a.method === "POST")!;
-    expect(post.url).toBe("/api/v1/my/administratif/budget/4/lignes");
+    expect(post.url).toBe("/api/v1/my/administration/budget/4/lines");
     expect(JSON.parse(post.body!)).toEqual({ sens: "revenue", pole_id: null, categorie: "Formations", montant: "1.234,50" });
   });
 
@@ -246,7 +246,7 @@ describe("Administratif, budget", () => {
     fireEvent.click(within(bloc).getByRole("button", { name: "Retirer l'approbation" }));
     fireEvent.click(within(bloc).getByRole("button", { name: "Oui, retirer l'approbation" }));
     await attendreFocus("heading", { level: 2, name: "Brouillon" });
-    expect(appels.find((a) => a.method === "DELETE")!.url).toBe("/api/v1/my/administratif/budget/4/approbation");
+    expect(appels.find((a) => a.method === "DELETE")!.url).toBe("/api/v1/my/administration/budget/4/approval");
   });
 
   it("remplacer les lignes par le réalisé demande une confirmation", async () => {
@@ -265,6 +265,6 @@ describe("Administratif, budget", () => {
     const appels = stub({ grants: [] });
     renderPage();
     expect((await screen.findAllByText(/réservé/i)).length).toBeGreaterThan(0);
-    expect(appels.some((a) => a.url.includes("/my/administratif/budget"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration/budget"))).toBe(false);
   });
 });

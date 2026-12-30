@@ -63,7 +63,7 @@ export function useRepondre(id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (v: { subject: string; body: string }) =>
-      api<{ experience_message: { id: number }; annonce: string }>(`/my/academy/experience/messages/${id}/reponses`, { method: "POST", body: v }),
+      api<{ experience_message: { id: number }; annonce: string }>(`/my/academy/experience/messages/${id}/replies`, { method: "POST", body: v }),
     onSuccess: () => client.invalidateQueries({ queryKey: [...CLE] }),
   });
 }

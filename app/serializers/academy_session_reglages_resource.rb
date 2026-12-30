@@ -1,4 +1,4 @@
-# v2 : l'onglet « Réglages » d'une session (`GET /api/v1/my/academy/sessions/:id/reglages`),
+# v2 : l'onglet « Réglages » d'une session (`GET /api/v1/my/academy/sessions/:id/settings`),
 # lu comme l'écran v1 `trainings#edit` : la session (nom, dates), le type et le
 # lieu, les détails (statut, inscription, places, drapeaux, animateur·rices,
 # accès My Semisto, checklist, note, album, bilan), un résumé du prix (réglé sur

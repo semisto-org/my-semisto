@@ -126,7 +126,7 @@ module MySemisto
           end
         end
       end
-      redirect_to my_semisto_path("/experience/#{@activity.id}/presences"), notice: t("my_semisto.experience.attendance.saved")
+      redirect_to my_semisto_path("/experience/#{@activity.id}/attendance"), notice: t("my_semisto.experience.attendance.saved")
     end
 
     def expenses

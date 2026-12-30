@@ -13,13 +13,13 @@ class TeamToolsTest < ActionDispatch::IntegrationTest
   end
 
   # 2026-12 — la page est en React (`/app/tools`) : l'adresse v1 y mène, et
-  # l'API rend ses tuiles (`GET /api/v1/my/outils`).
+  # l'API rend ses tuiles (`GET /api/v1/my/tools`).
   test "« Outils d'équipe » mène à l'écran React ; l'API rend la tuile des Sondages" do
     get team_tools_path
     assert_equal "/team-tools", team_tools_path
     assert_redirected_to "/app/tools"
 
-    get "/api/v1/my/outils"
+    get "/api/v1/my/tools"
     assert_response :success
     o = JSON.parse(response.body)["outils"]
     assert_equal "Outils d'équipe", o["title"]
@@ -43,13 +43,13 @@ class TeamToolsTest < ActionDispatch::IntegrationTest
 
   test "les sondages ouverts se comptent sur la tuile" do
     @hub.polls.create!(kind: "questions", title: "Ton avis", created_by: @user, status: "open")
-    get "/api/v1/my/outils"
+    get "/api/v1/my/tools"
     assert_equal "1 ouvert", JSON.parse(response.body).dig("outils", "tools", 0, "badge")
   end
 
   test "un jeton sans le scope projecto ne lit pas les outils" do
     token = ApiToken.create!(user: @user, hub: @hub, name: "outil", scopes: %w[financio])
-    get "/api/v1/my/outils", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    get "/api/v1/my/tools", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end
 

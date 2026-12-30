@@ -229,7 +229,7 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
   end
 
   # La page v1 redirige vers l'écran React, qui fait naître le dossier par son propre geste
-  # (POST /api/v1/my/academy/documents/dossier_formateurs, prouvé dans api_my_academy_lentille_test) : la redirection,
+  # (POST /api/v1/my/academy/documents/trainers_folder, prouvé dans api_my_academy_lentille_test) : la redirection,
   # elle, n'écrit rien.
   test "la page v1 redirigée n'écrit pas : le dossier naît par le geste de l'écran React" do
     root = academy_vault

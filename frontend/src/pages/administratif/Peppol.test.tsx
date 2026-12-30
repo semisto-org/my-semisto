@@ -84,20 +84,20 @@ function stub({
       if (sommaire) return sommaire;
       if (init?.method === "POST") {
         if (geste) return geste(url);
-        if (url.endsWith("/relever")) return ok({ releve: { recuperees: 1, erreurs: 0, message: "1 nouvelle facture reçue.", a_traiter: 3 } });
-        if (url.endsWith("/ecarter")) return ok({ facture: { ...fiche, statut: { cle: "ignored", libelle: "Écartée" } }, message: "Facture écartée. Tu la retrouves dans « Traitées »." });
-        if (url.endsWith("/rattacher"))
+        if (url.endsWith("/fetch")) return ok({ releve: { recuperees: 1, erreurs: 0, message: "1 nouvelle facture reçue.", a_traiter: 3 } });
+        if (url.endsWith("/dismiss")) return ok({ facture: { ...fiche, statut: { cle: "ignored", libelle: "Écartée" } }, message: "Facture écartée. Tu la retrouves dans « Traitées »." });
+        if (url.endsWith("/attach"))
           return ok({ facture: { ...fiche, statut: { cle: "attached", libelle: "Rattachée" } }, depense: { id: 40, nom: "x", url: "/app/administration/expenses?piece=40" }, message: "Facture rattachée à « Plants Pépinière Exemple, septembre »." });
-        if (url.endsWith("/creer"))
+        if (url.endsWith("/create"))
           return ok({ facture: { ...fiche, statut: { cle: "converted", libelle: "Dépense créée" } }, depense: { id: 77, nom: "x", url: "/app/administration/expenses?exercice=2026&piece=77" }, message: "Dépense créée depuis la facture. Complète le pôle et la catégorie." }, 201);
         return ok({});
       }
-      if (/\/my\/administratif\/peppol\/\d+/.test(url)) {
+      if (/\/my\/administration\/peppol\/\d+/.test(url)) {
         const q = new URL(url, "http://x").searchParams.get("q");
         return ok({ facture: q ? { ...fiche, recherche: { q, resultats: [{ ...proposition(41, "Téléphonie du trimestre"), niveau: undefined }] } } : fiche });
       }
-      if (url.includes("/my/administratif/peppol")) return ok({ administratif_peppol: liste });
-      if (url.includes("/my/administratif/depenses")) return ok({});
+      if (url.includes("/my/administration/peppol")) return ok({ administratif_peppol: liste });
+      if (url.includes("/my/administration/expenses")) return ok({});
       return ok({});
     }),
   );
@@ -123,8 +123,8 @@ describe("Administratif, factures Peppol", () => {
   });
 
   it("l'adresse : la vue, la structure et l'exercice passent ; la facture ouverte reste à l'écran", () => {
-    expect(requetePeppol(new URLSearchParams("vue=traitees&facture=3&exercice=2026"))).toBe("/my/administratif/peppol?exercice=2026&vue=traitees");
-    expect(requetePeppol(new URLSearchParams("vue=autre"))).toBe("/my/administratif/peppol");
+    expect(requetePeppol(new URLSearchParams("vue=traitees&facture=3&exercice=2026"))).toBe("/my/administration/peppol?exercice=2026&vue=traitees");
+    expect(requetePeppol(new URLSearchParams("vue=autre"))).toBe("/my/administration/peppol");
   });
 
   it("la file : onglets comptés, tableau, total TTC, et une barre qui dit ne pas filtrer", async () => {
@@ -158,7 +158,7 @@ describe("Administratif, factures Peppol", () => {
     fireEvent.click(within(p).getByRole("button", { name: "Rattacher la facture à « Plants Pépinière Exemple, septembre »" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Facture rattachée à « Plants Pépinière Exemple, septembre »."));
     const post = appels.find((a) => a.method === "POST")!;
-    expect(post.url).toBe("/api/v1/my/administratif/peppol/1/rattacher");
+    expect(post.url).toBe("/api/v1/my/administration/peppol/1/attach");
     expect(JSON.parse(post.body!)).toEqual({ expense_id: 40 });
     await waitFor(() => expect(screen.queryByTestId("fiche-peppol")).toBeNull());
     expect(router.state.location.search).toBe("");
@@ -174,7 +174,7 @@ describe("Administratif, factures Peppol", () => {
     fireEvent.click(within(fiche).getByRole("button", { name: "Chercher" }));
     const resultat = await within(fiche).findByTestId("resultat");
     expect(resultat).toHaveTextContent("Téléphonie du trimestre");
-    expect(appels.some((a) => a.url === "/api/v1/my/administratif/peppol/1?q=T%C3%A9l%C3%A9phonie")).toBe(true);
+    expect(appels.some((a) => a.url === "/api/v1/my/administration/peppol/1?q=T%C3%A9l%C3%A9phonie")).toBe(true);
     expect(within(resultat).getByRole("button", { name: "Rattacher la facture à « Téléphonie du trimestre »" })).toBeInTheDocument();
   });
 
@@ -223,7 +223,7 @@ describe("Administratif, factures Peppol", () => {
     expect(tableau().getByText("Écartée")).toBeInTheDocument();
     fireEvent.click(tableau().getByRole("button", { name: "Remettre à traiter « Énergie Exemple, facture 7 »" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Facture remise à traiter."));
-    expect(appels.find((a) => a.method === "POST")!.url).toBe("/api/v1/my/administratif/peppol/3/remettre");
+    expect(appels.find((a) => a.method === "POST")!.url).toBe("/api/v1/my/administration/peppol/3/restore");
   });
 
   it("remettre à traiter depuis une rangée : la rangée s'en va, le focus va à sa voisine, sinon au titre", async () => {
@@ -233,7 +233,7 @@ describe("Administratif, factures Peppol", () => {
     stub({
       liste,
       geste: (url) => {
-        const id = Number(url.match(/peppol\/(\d+)\/remettre/)![1]);
+        const id = Number(url.match(/peppol\/(\d+)\/restore/)![1]);
         lignes.splice(lignes.findIndex((f) => f.id === id), 1);
         return Promise.resolve(new Response(JSON.stringify({ facture: FICHE, message: "Facture remise à traiter." }), { status: 200 }));
       },
@@ -277,6 +277,6 @@ describe("Administratif, factures Peppol", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/peppol");
     expect(await screen.findByText("Accès réservé")).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/administratif/peppol"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration/peppol"))).toBe(false);
   });
 });

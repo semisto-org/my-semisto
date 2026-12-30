@@ -89,19 +89,19 @@ function stub({ grants = ["academio"], statut = 200 }: { grants?: string[]; stat
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (statut !== 200 && url.includes("/my/academy/annuaire/")) return ok({ error: { code: "insufficient_scope" } }, statut);
-      if (url.includes("/reseau/9/ajouter")) {
+      if (statut !== 200 && url.includes("/my/academy/directory/")) return ok({ error: { code: "insufficient_scope" } }, statut);
+      if (url.includes("/network/9/add")) {
         ajoute = true;
         return ok({ contact: { id: 9, nom: "Eva EXEMPLE" }, message: "Eva EXEMPLE est maintenant dans le Réseau Academy." });
       }
-      if (url.includes("/annuaire/participants")) {
+      if (url.includes("/directory/participants")) {
         const p = new URL(url, "http://x").searchParams;
         const nombre = (cle: string) => (p.get(cle) ? Number(p.get(cle)) : null);
         return ok({ academy_annuaire: { ...PARTICIPANTS, page: nombre("page") ?? 1, filtres: { ...PARTICIPANTS.filtres, q: p.get("q") ?? "", type_id: nombre("type_id"), session_id: nombre("session_id") } } });
       }
-      if (url.includes("/annuaire/formateurs")) return ok({ academy_annuaire: FORMATEURS });
-      if (url.includes("/annuaire/lieux")) return ok({ academy_annuaire: LIEUX });
-      if (url.includes("/annuaire/reseau")) {
+      if (url.includes("/directory/trainers")) return ok({ academy_annuaire: FORMATEURS });
+      if (url.includes("/directory/venues")) return ok({ academy_annuaire: LIEUX });
+      if (url.includes("/directory/network")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
         const r = reseau(q);
         if (ajoute) r.contacts.push({ contact: identite(9, "Eva EXEMPLE", "eva@exemple.org"), etiquettes: [], membre_asbl: false, derniere_visite: null, commentaires: 0 });
@@ -187,7 +187,7 @@ describe("Academy, Annuaire", () => {
     expect(within(liste).getAllByRole("option").map((o) => o.textContent)).toEqual(["Greffe de printemps · 10 avr. 2027"]);
     fireEvent.keyDown(champ, { key: "Enter" });
     await waitFor(() => expect(router.state.location.search).toBe("?session_id=12"));
-    await waitFor(() => expect(appels.some((a) => a.url.includes("/annuaire/participants?session_id=12"))).toBe(true));
+    await waitFor(() => expect(appels.some((a) => a.url.includes("/directory/participants?session_id=12"))).toBe(true));
     expect(document.activeElement).toBe(champ);
 
     // Sans accents ni majuscules : « foret » trouve « forêt comestible ».
@@ -216,7 +216,7 @@ describe("Academy, Annuaire", () => {
     const appels = stub({ grants: [] });
     renderPage("/academy/directory/network");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/annuaire/"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/directory/"))).toBe(false);
     cleanup();
     vi.unstubAllGlobals();
 
@@ -264,7 +264,7 @@ describe("Academy, Annuaire", () => {
     const bouton = within(section).getByRole("button", { name: /Ajouter à Academy\s*: Eva EXEMPLE/ });
     fireEvent.click(bouton);
     await waitFor(() => expect(screen.getByTestId("reseau-annonce")).toHaveTextContent("Eva EXEMPLE est maintenant dans le Réseau Academy."));
-    expect(appels.some((a) => a.url.endsWith("/my/academy/annuaire/reseau/9/ajouter") && a.method === "POST")).toBe(true);
+    expect(appels.some((a) => a.url.endsWith("/my/academy/directory/network/9/add") && a.method === "POST")).toBe(true);
     await waitFor(() => expect(document.activeElement?.closest("[data-testid=reseau-contact]")).not.toBeNull());
     expect(document.activeElement).toHaveTextContent("Eva EXEMPLE");
 

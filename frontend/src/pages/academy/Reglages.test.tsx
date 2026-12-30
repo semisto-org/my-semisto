@@ -68,7 +68,7 @@ function stub({ page = PAGE, reponse = [{}, 200] as [unknown, number], apres = u
         if (apres && reponse[1] < 300) page = apres;
         return ok(reponse[0], reponse[1]);
       }
-      if (url.includes("/my/academy/sessions/3/reglages")) return ok({ academy_session_reglages: page });
+      if (url.includes("/my/academy/sessions/3/settings")) return ok({ academy_session_reglages: page });
       if (url.includes("/my/academy/activities")) return ok({ error: { code: "x" } }, 500);
       return ok({ error: { code: "not_found" } }, 404);
     }),

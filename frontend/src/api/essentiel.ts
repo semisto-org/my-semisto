@@ -3,7 +3,7 @@ import { api } from "./client";
 import type { ActiviteDuProjet, LienActivite } from "./projectActivity";
 import type { PoleProjet } from "./myProjects";
 
-// GET /api/v1/my/hub/essentiel et /my/projects/:id/essentiel : « L'essentiel »
+// GET /api/v1/my/hub/essentials et /my/projects/:id/essentials : « L'essentiel »
 // d'une période (app/models/essentiel_de_la_periode.rb, calcul v1
 // `Reports::ActivityDigest`) : messages publiés, événements tenus, tâches
 // terminées par projet, heures prestées par personne.
@@ -77,7 +77,7 @@ export function useEssentielDuHub(filtres: { periode: string; projet: string; pe
       if (filtres.projet) params.set("project_id", filtres.projet);
       if (filtres.personne) params.set("person_id", filtres.personne);
       const query = params.size ? `?${params}` : "";
-      return api<{ hub_essentiel: EssentielDuHub }>(`/my/hub/essentiel${query}`, { signal }).then((r) => r.hub_essentiel);
+      return api<{ hub_essentiel: EssentielDuHub }>(`/my/hub/essentials${query}`, { signal }).then((r) => r.hub_essentiel);
     },
   });
 }
@@ -90,7 +90,7 @@ export function useEssentielDUnProjet(id: number, periode: string) {
     placeholderData: (precedent, requetePrecedente) => (requetePrecedente?.queryKey[1] === id ? precedent : undefined),
     queryFn: ({ signal }) => {
       const query = periode ? `?${new URLSearchParams({ period: periode })}` : "";
-      return api<{ project_essentiel: EssentielDUnProjet }>(`/my/projects/${id}/essentiel${query}`, { signal }).then((r) => r.project_essentiel);
+      return api<{ project_essentiel: EssentielDUnProjet }>(`/my/projects/${id}/essentials${query}`, { signal }).then((r) => r.project_essentiel);
     },
   });
 }

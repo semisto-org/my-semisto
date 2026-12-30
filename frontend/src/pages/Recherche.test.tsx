@@ -171,7 +171,7 @@ describe("Recherche, en spotlight", () => {
     stub();
     renderPage("/search?q=pommiers");
     const lien = await screen.findByRole("option", { name: /Tailler les pommiers/ });
-    expect(lien.getAttribute("href")).toBe("/ouvrir/recording/1");
+    expect(lien.getAttribute("href")).toBe("/open/recording/1");
     expect(lien).toHaveAttribute("aria-selected", "true");
     expect(within(lien).getByText("Tâche")).toBeInTheDocument();
     expect(within(lien).getByText("Semisto Wallonie")).toBeInTheDocument();
@@ -242,7 +242,7 @@ describe("Recherche, en spotlight", () => {
     }]);
     renderPage("/search?q=pommiers");
     const projet = await screen.findByRole("option", { name: /^Verger des Sources/ });
-    expect(projet.getAttribute("href")).toBe("/ouvrir/projet/10");
+    expect(projet.getAttribute("href")).toBe("/open/project/10");
     expect(screen.getByRole("heading", { name: "Projets (1)" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Conversations (2)" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /Message direct/ })).toHaveAttribute("href", "/messaging/direct/12?hub=2&message=31");

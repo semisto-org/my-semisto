@@ -1,11 +1,11 @@
 require "test_helper"
 
 # v2 (C8, part B): the carnets in hub settings, in React. Three reads
-# (`/my/hub/reglages/notebooks`, `notebook-team`, `notebook-requests`), the
+# (`/my/hub/settings/notebooks`, `notebook-team`, `notebook-requests`), the
 # writes are the existing API. Every object stays bound to the hub: another
 # hub's carnet or request is a 404, never a write.
 class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
-  BASE = "/api/v1/my/hub/reglages".freeze
+  BASE = "/api/v1/my/hub/settings".freeze
   SAME_ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do

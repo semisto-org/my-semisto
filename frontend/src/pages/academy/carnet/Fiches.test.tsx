@@ -73,7 +73,7 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
   });
 
   it("noter une idée : titre obligatoire, focus sur le champ fautif, puis POST et retour au carnet qui annonce", async () => {
-    const ecritures = stub({ "/my/academy/idees/nouvelle": { academy_idee: IDEE_NEUVE } });
+    const ecritures = stub({ "/my/academy/ideas/new": { academy_idee: IDEE_NEUVE } });
     const router = renderPage("/academy/ideas/new");
     const titre = await screen.findByLabelText("Titre");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -94,7 +94,7 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
   });
 
   it("modifier une idée : le formulaire reprend l'idée, PATCH avec les notes d'origine, lien de retour en React", async () => {
-    const ecritures = stub({ "/my/academy/idees/1": { academy_idee: IDEE } });
+    const ecritures = stub({ "/my/academy/ideas/1": { academy_idee: IDEE } });
     const router = renderPage("/academy/ideas/1");
     expect(await screen.findByLabelText("Titre")).toHaveValue("Atelier greffe");
     expect(screen.getByLabelText("Tags")).toHaveValue("hiver, verger");
@@ -108,7 +108,7 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
 
   it("des notes que l'éditeur ne sait pas garder ne sont pas renvoyées", async () => {
     const fiche: FicheIdee = { ...IDEE, idee: { ...IDEE.idee!, notes: "<p>Une vidéo</p>", notes_editable: false, notes_source_html: null } };
-    const ecritures = stub({ "/my/academy/idees/1": { academy_idee: fiche } });
+    const ecritures = stub({ "/my/academy/ideas/1": { academy_idee: fiche } });
     renderPage("/academy/ideas/1");
     await screen.findByLabelText("Titre");
     expect(screen.getByText(/ne sait pas garder/)).toBeInTheDocument();
@@ -118,7 +118,7 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
   });
 
   it("nouveau code promo : trois façons de réduire, validation, POST avec les activités choisies", async () => {
-    const ecritures = stub({ "/my/academy/codes-promo/nouveau": { academy_code_promo: CODE_NEUF } });
+    const ecritures = stub({ "/my/academy/promo-codes/new": { academy_code_promo: CODE_NEUF } });
     const router = renderPage("/academy/settings/promo-codes/new");
     const champCode = await screen.findByLabelText("Code");
     expect(screen.queryByRole("button", { name: "Supprimer" })).toBeNull();
@@ -147,7 +147,7 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
   });
 
   it("modifier un code à prix final : montant en euros, PATCH, puis suppression confirmée", async () => {
-    const ecritures = stub({ "/my/academy/codes-promo/4": { academy_code_promo: CODE } });
+    const ecritures = stub({ "/my/academy/promo-codes/4": { academy_code_promo: CODE } });
     const router = renderPage("/academy/settings/promo-codes/4");
     expect(await screen.findByLabelText("Code")).toHaveValue("FOCUS790");
     expect(screen.getByLabelText("Prix final (euros)")).toHaveValue("790");
@@ -159,7 +159,7 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
   });
 
   it("supprimer un code jamais servi demande confirmation, un code servi ne se supprime pas", async () => {
-    const ecritures = stub({ "/my/academy/codes-promo/4": { academy_code_promo: CODE } });
+    const ecritures = stub({ "/my/academy/promo-codes/4": { academy_code_promo: CODE } });
     const router = renderPage("/academy/settings/promo-codes/4");
     await screen.findByLabelText("Code");
     fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
@@ -170,7 +170,7 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
     expect(ecritures).toEqual([{ url: "/academio/promo_codes/4", methode: "DELETE", corps: null }]);
     cleanup();
 
-    stub({ "/my/academy/codes-promo/4": { academy_code_promo: CODE_SERVI } });
+    stub({ "/my/academy/promo-codes/4": { academy_code_promo: CODE_SERVI } });
     renderPage("/academy/settings/promo-codes/4");
     await screen.findByLabelText("Code");
     expect(screen.queryByRole("button", { name: "Supprimer" })).toBeNull();

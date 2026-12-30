@@ -183,7 +183,7 @@ describe("La page d'un lien cloud", () => {
     expect(String(envoi.body?.body)).toContain("Merci pour le relevé.");
 
     const references = screen.getByRole("region", { name: "Références" });
-    expect(within(references).getByRole("link", { name: "« Récap du chantier »" })).toHaveAttribute("href", "/ouvrir/recording/555");
+    expect(within(references).getByRole("link", { name: "« Récap du chantier »" })).toHaveAttribute("href", "/open/recording/555");
     expect(references).toHaveTextContent("Message · Verger partagé");
 
     const article = screen.getByRole("heading", { level: 1, name: "Relevé du géomètre" }).closest("article")!;

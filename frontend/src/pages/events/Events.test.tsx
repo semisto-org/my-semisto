@@ -139,7 +139,7 @@ function serve({ nouveau = NEW, edition = EDIT }: { nouveau?: EventComposerNew; 
       if (method === "POST" && path === "/calendar/events") return ok({ recording: { id: 99 } }, 201);
       if (method === "PATCH" && path === "/recordings/40/schedule_entry") return ok({ recording: { id: 40 } });
       if (method === "DELETE" && path.startsWith("/recordings/40/schedule_entry")) return ok(null, 204);
-      if (method === "GET" && path.includes("/agenda/filtres")) return ok({ filtres: { personnes: [], projets: [] } });
+      if (method === "GET" && path.includes("/agenda/filters")) return ok({ filtres: { personnes: [], projets: [] } });
       if (method === "GET" && path.startsWith("/agenda"))
         return ok({
           agenda: {

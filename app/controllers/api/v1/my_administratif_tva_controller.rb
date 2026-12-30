@@ -4,9 +4,9 @@ module Api
     # `/app/administration/vat`, jumelle de `Administratio::TvaController#show` et
     # de `Administratio::TvaPiecesController#champ`.
     #
-    #   GET   /my/administratif/tva?structure_id=&exercice=&trimestre=&onglet=&a_corriger=1
-    #   GET   /my/administratif/tva/listing?structure_id=&annee=   (le listing annuel des clients)
-    #   PATCH /my/administratif/tva/pieces/:sorte/:id   { champ, valeur }  (sorte : depense | recette)
+    #   GET   /my/administration/vat?structure_id=&exercice=&trimestre=&onglet=&a_corriger=1
+    #   GET   /my/administration/vat/listing?structure_id=&annee=   (le listing annuel des clients)
+    #   PATCH /my/administration/vat/records/:sorte/:id   { champ, valeur }  (sorte : expense | revenue)
     #
     # LA GARDE EST CELLE DE LA v1 : le scope `administratio`, croisé avec le grant
     # du hub (`require_scope!`), et rien hors du hub courant (une structure ou une
@@ -22,7 +22,7 @@ module Api
       include ::Administratio::TvaPiecesEcriture
 
       TOUS = "tous".freeze
-      SORTES = { "depense" => "expense", "recette" => "revenue" }.freeze
+      SORTES = %w[expense revenue].freeze
 
       before_action :set_filtres
 
@@ -49,7 +49,7 @@ module Api
       # `update!` (validations, journal, verrou d'exercice clôturé). La réponse
       # rend la pièce et la page recalculée (synthèse, grilles, onglets).
       def piece
-        kind = SORTES[params[:sorte].to_s] or return render_error("not_found", :not_found)
+        kind = params[:sorte].to_s.presence_in(SORTES) or return render_error("not_found", :not_found)
         @piece = (kind == "expense" ? current_hub.expenses : current_hub.revenues).find(params[:id])
         champ = params[:champ].to_s
         unless CHAMPS.fetch(kind).include?(champ)
@@ -81,7 +81,7 @@ module Api
       end
 
       # Les colonnes du tableau des pièces, choisies par la personne (le menu
-      # « Colonnes » écrit par `PATCH /my/administratif/colonnes/:table`).
+      # « Colonnes » écrit par `PATCH /my/administration/columns/:table`).
       def colonnes
         table = onglet == "depenses" ? "tva_depenses" : "tva_recettes"
         ::Administratio::DepensesVue.colonnes_json(::Administratio::TableColumns.for(Current.user, table), table)

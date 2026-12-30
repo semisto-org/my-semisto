@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : les factures de vente d'Administratif en API pour l'écran React
-# (`/api/v1/my/administratif/factures`), jumelles de l'écran v1
+# (`/api/v1/my/administration/invoices`), jumelles de l'écran v1
 # `/administratio/invoices`. Le tableau (onglets, recherche, totaux, notes de
 # crédit retranchées, colonnes de la personne), la fiche, le brouillon, la
 # cellule (brouillon seulement), les gestes d'argent (émettre, envoyer,
@@ -10,8 +10,8 @@ require "test_helper"
 # message des factures par courriel, la garde (grant `administratio`) et
 # l'isolation entre hubs. La numérotation et la TVA restent celles du modèle.
 class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
-  FACTURES = "/api/v1/my/administratif/factures".freeze
-  MODELES = "/api/v1/my/administratif/modeles-factures".freeze
+  FACTURES = "/api/v1/my/administration/invoices".freeze
+  MODELES = "/api/v1/my/administration/invoice-templates".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -49,11 +49,11 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
   test "sans le grant administratio : 403 partout, rien d'écrit" do
     facture = brouillon
     InterfaceGrant.where(user: @user, interface: "administratio").delete_all
-    [ FACTURES, "#{FACTURES}/#{facture.id}", "#{FACTURES}/formulaire", MODELES ].each do |url|
+    [ FACTURES, "#{FACTURES}/#{facture.id}", "#{FACTURES}/form", MODELES ].each do |url|
       get url
       assert_response :forbidden, url
     end
-    ecrire(:post, "#{FACTURES}/#{facture.id}/emettre")
+    ecrire(:post, "#{FACTURES}/#{facture.id}/issue")
     assert_response :forbidden
     ecrire(:delete, "#{FACTURES}/#{facture.id}")
     assert_response :forbidden
@@ -156,7 +156,7 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
 
   test "émettre prend le numéro de la suite de la structure et crée la recette ; une émise est figée (cellule, modification, suppression)" do
     facture = brouillon
-    ecrire(:post, "#{FACTURES}/#{facture.id}/emettre")
+    ecrire(:post, "#{FACTURES}/#{facture.id}/issue")
     assert_response :success
     facture.reload
     assert_equal 39, facture.number
@@ -168,7 +168,7 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     assert json["facture"]["actions"]["credit_note"]
     assert_not json["facture"]["actions"]["update"]
 
-    ecrire(:patch, "#{FACTURES}/#{facture.id}/champ", field: "title", value: "Autre objet")
+    ecrire(:patch, "#{FACTURES}/#{facture.id}/field", field: "title", value: "Autre objet")
     assert_response :unprocessable_content
     assert_equal "issued_invoice_frozen", json.dig("error", "code")
     ecrire(:patch, "#{FACTURES}/#{facture.id}", title: "Autre objet")
@@ -182,7 +182,7 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
 
   test "un brouillon sans client ne s'émet pas : refus nommé, aucun numéro pris" do
     sans_client = brouillon("Sans client", contact: nil)
-    ecrire(:post, "#{FACTURES}/#{sans_client.id}/emettre")
+    ecrire(:post, "#{FACTURES}/#{sans_client.id}/issue")
     assert_response :unprocessable_content
     assert_equal "not_issuable", json.dig("error", "code")
     assert_includes json.dig("error", "blockers"), "no_client"
@@ -220,25 +220,25 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
 
   test "la cellule : l'objet et l'échéance d'un brouillon, rien d'autre ; une date illisible est refusée" do
     facture = brouillon
-    ecrire(:patch, "#{FACTURES}/#{facture.id}/champ", field: "title", value: "Verger de Namur")
+    ecrire(:patch, "#{FACTURES}/#{facture.id}/field", field: "title", value: "Verger de Namur")
     assert_response :success
     assert_equal "Verger de Namur", json.dig("ligne", "title")
-    ecrire(:patch, "#{FACTURES}/#{facture.id}/champ", field: "due_date", value: "2026-12-31")
+    ecrire(:patch, "#{FACTURES}/#{facture.id}/field", field: "due_date", value: "2026-12-31")
     assert_response :success
     assert_equal Date.new(2026, 12, 31), facture.reload.due_date
-    ecrire(:patch, "#{FACTURES}/#{facture.id}/champ", field: "due_date", value: "pas une date")
+    ecrire(:patch, "#{FACTURES}/#{facture.id}/field", field: "due_date", value: "pas une date")
     assert_response :unprocessable_content
     assert_equal "due_date", json.dig("error", "field")
-    ecrire(:patch, "#{FACTURES}/#{facture.id}/champ", field: "total_incl_vat_cents", value: "1")
+    ecrire(:patch, "#{FACTURES}/#{facture.id}/field", field: "total_incl_vat_cents", value: "1")
     assert_response :unprocessable_content
-    ecrire(:patch, "#{FACTURES}/#{facture.id}/champ", field: "title", value: "")
+    ecrire(:patch, "#{FACTURES}/#{facture.id}/field", field: "title", value: "")
     assert_response :unprocessable_content
     assert_equal "Verger de Namur", facture.reload.title
   end
 
   test "une note de crédit corrige une émise ; elle ne se duplique pas ; seule une émise se crédite" do
     facture = emise
-    ecrire(:post, "#{FACTURES}/#{facture.id}/note-de-credit")
+    ecrire(:post, "#{FACTURES}/#{facture.id}/credit-note")
     assert_response :created
     note = @hub.sales_invoices.find(json.dig("sales_invoice", "id"))
     assert note.credit_note?
@@ -254,38 +254,38 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     assert_equal [ note.reload.label ], json["facture"]["credit_notes"].map { _1["label"] }
     assert json["facture"]["actions"]["credit_note"]
 
-    ecrire(:post, "#{FACTURES}/#{note.id}/dupliquer")
+    ecrire(:post, "#{FACTURES}/#{note.id}/duplicate")
     assert_response :unprocessable_content
     assert_equal "not_duplicable", json.dig("error", "code")
 
-    ecrire(:post, "#{FACTURES}/#{brouillon.id}/note-de-credit")
+    ecrire(:post, "#{FACTURES}/#{brouillon.id}/credit-note")
     assert_response :unprocessable_content
     assert_equal "not_creditable", json.dig("error", "code")
 
-    ecrire(:post, "#{FACTURES}/#{facture.id}/dupliquer")
+    ecrire(:post, "#{FACTURES}/#{facture.id}/duplicate")
     assert_response :created
     assert @hub.sales_invoices.find(json.dig("sales_invoice", "id")).draft?
   end
 
   test "« Marquer comme envoyée » : la date, le retrait, jamais pour un brouillon ; l'envoi par My Semisto est refusé sans coordonnées" do
     brouille = brouillon
-    ecrire(:post, "#{FACTURES}/#{brouille.id}/marquer-envoyee")
+    ecrire(:post, "#{FACTURES}/#{brouille.id}/mark-sent")
     assert_response :unprocessable_content
     assert_equal "invoice_not_issued", json.dig("error", "code")
 
     facture = emise
-    ecrire(:post, "#{FACTURES}/#{facture.id}/marquer-envoyee", sent_on: Date.current.iso8601)
+    ecrire(:post, "#{FACTURES}/#{facture.id}/mark-sent", sent_on: Date.current.iso8601)
     assert_response :success
     facture.reload
     assert facture.sent?
     assert_equal "manual", facture.delivery_channel
     assert_equal @user, facture.sent_by
 
-    ecrire(:post, "#{FACTURES}/#{facture.id}/marquer-envoyee", sent_on: (Date.current + 3).iso8601)
+    ecrire(:post, "#{FACTURES}/#{facture.id}/mark-sent", sent_on: (Date.current + 3).iso8601)
     assert_response :unprocessable_content
     assert_equal "invalid_date", json.dig("error", "code")
 
-    ecrire(:post, "#{FACTURES}/#{facture.id}/demarquer-envoyee")
+    ecrire(:post, "#{FACTURES}/#{facture.id}/unmark-sent")
     assert_response :success
     assert_not facture.reload.sent?
   end
@@ -297,7 +297,7 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     get "#{FACTURES}/#{facture.id}"
     assert json["facture"]["direct_email"]
     assert_difference -> { ActionMailer::Base.deliveries.size }, 1 do
-      ecrire(:post, "#{FACTURES}/#{facture.id}/envoyer")
+      ecrire(:post, "#{FACTURES}/#{facture.id}/send")
     end
     assert_response :success
     assert_equal "email", facture.reload.delivery_channel
@@ -306,7 +306,7 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     autre = brouillon("Sans courriel", contact: sans_adresse)
     autre.issue!(@user)
     assert_no_difference -> { ActionMailer::Base.deliveries.size } do
-      ecrire(:post, "#{FACTURES}/#{autre.id}/envoyer")
+      ecrire(:post, "#{FACTURES}/#{autre.id}/send")
     end
     assert_response :unprocessable_content
     assert_equal "not_sendable", json.dig("error", "code")
@@ -317,7 +317,7 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     get "#{FACTURES}/#{facture.id}"
     assert_includes json["facture"]["send_blocker_codes"], "not_configured"
     assert_includes json.dig("facture", "send_blockers").join, "Recommand n'est pas configuré"
-    ecrire(:post, "#{FACTURES}/#{facture.id}/envoyer")
+    ecrire(:post, "#{FACTURES}/#{facture.id}/send")
     assert_response :unprocessable_content
     assert_equal "not_sendable", json.dig("error", "code")
   end
@@ -331,9 +331,9 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     get "#{FACTURES}/#{facture.id}", headers: bearer
     assert_response :success
 
-    [ [ :post, FACTURES ], [ :post, "#{FACTURES}/#{facture.id}/emettre" ], [ :patch, "#{FACTURES}/#{facture.id}" ],
-      [ :patch, "#{FACTURES}/#{facture.id}/champ" ], [ :delete, "#{FACTURES}/#{facture.id}" ], [ :post, "#{FACTURES}/#{facture.id}/envoyer" ],
-      [ :post, "#{FACTURES}/#{facture.id}/dupliquer" ] ].each do |verbe, url|
+    [ [ :post, FACTURES ], [ :post, "#{FACTURES}/#{facture.id}/issue" ], [ :patch, "#{FACTURES}/#{facture.id}" ],
+      [ :patch, "#{FACTURES}/#{facture.id}/field" ], [ :delete, "#{FACTURES}/#{facture.id}" ], [ :post, "#{FACTURES}/#{facture.id}/send" ],
+      [ :post, "#{FACTURES}/#{facture.id}/duplicate" ] ].each do |verbe, url|
       public_send(verbe, url, params: { title: "X", field: "title", value: "Y" }, as: :json, headers: bearer)
       assert_response :forbidden, "#{verbe} #{url}"
       assert_equal "screen_only", json.dig("error", "code")
@@ -361,8 +361,8 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
 
     get "#{FACTURES}/#{facture.id}"
     assert_response :success
-    [ [ :post, "#{FACTURES}/#{facture.id}/emettre" ], [ :delete, "#{FACTURES}/#{facture.id}" ], [ :post, FACTURES ],
-      [ :post, "#{FACTURES}/#{facture.id}/envoyer" ], [ :patch, "#{FACTURES}/#{facture.id}/champ" ] ].each do |verbe, url|
+    [ [ :post, "#{FACTURES}/#{facture.id}/issue" ], [ :delete, "#{FACTURES}/#{facture.id}" ], [ :post, FACTURES ],
+      [ :post, "#{FACTURES}/#{facture.id}/send" ], [ :patch, "#{FACTURES}/#{facture.id}/field" ] ].each do |verbe, url|
       public_send(verbe, url, params: { title: "X", field: "title", value: "Y" }, as: :json, headers: MEME_ORIGINE)
       assert_response :forbidden, "#{verbe} #{url}"
       assert_equal "impersonation_refused", json.dig("error", "code")
@@ -384,11 +384,11 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     assert_not_includes json["administratif_factures"]["lignes"].map { _1["id"] }, etrangere.id
     get "#{FACTURES}/#{etrangere.id}"
     assert_response :not_found
-    ecrire(:post, "#{FACTURES}/#{etrangere.id}/emettre")
+    ecrire(:post, "#{FACTURES}/#{etrangere.id}/issue")
     assert_response :not_found
     ecrire(:delete, "#{FACTURES}/#{etrangere.id}")
     assert_response :not_found
-    get "#{FACTURES}/acheteurs/#{autre_client.id}"
+    get "#{FACTURES}/buyers/#{autre_client.id}"
     assert_response :not_found
     assert etrangere.reload.draft?
 
@@ -399,38 +399,38 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
 
   test "le formulaire : structures, pôles, taux ; pré-rempli depuis une recette ou une facture dupliquée" do
     facture = emise
-    get "#{FACTURES}/formulaire"
+    get "#{FACTURES}/form"
     assert_response :success
     f = json["formulaire"]
     assert_includes f["structures"].map { _1["cle"] }, @asbl.id.to_s
     assert_includes f["taux"].map { _1["cle"] }, "21"
     assert_equal 1, f["valeurs"]["lignes"].size
 
-    get "#{FACTURES}/formulaire", params: { dupliquer: facture.id }
+    get "#{FACTURES}/form", params: { dupliquer: facture.id }
     assert_equal "Atelier greffe", json.dig("formulaire", "valeurs", "title")
     assert_equal @client.id.to_s, json.dig("formulaire", "valeurs", "contact_id")
 
-    get "#{FACTURES}/formulaire", params: { recette: facture.revenue_id }
+    get "#{FACTURES}/form", params: { recette: facture.revenue_id }
     assert_equal facture.revenue_id.to_s, json.dig("formulaire", "valeurs", "revenue_id")
 
     # La facture d'une recette existante part de ses montants (140,50 HTVA), jamais d'une recette d'un autre hub.
     recette = @hub.revenues.create!(name: "Inscription (exemple)", amount_excl_vat_cents: 14_050, vat_rate: "21", date: Date.new(2026, 10, 6),
                                     status: "received", received_at: Date.new(2026, 10, 6), contact: @client)
-    get "#{FACTURES}/formulaire", params: { recette: recette.id }
+    get "#{FACTURES}/form", params: { recette: recette.id }
     assert_equal "140,50", json.dig("formulaire", "valeurs", "lignes", 0, "unit_price_euros")
     ailleurs = hubs(:catalunya).revenues.create!(name: "Ailleurs (exemple)", amount_excl_vat_cents: 1_000, vat_rate: "21", date: Date.new(2026, 10, 6),
                                                  status: "received", received_at: Date.new(2026, 10, 6))
-    get "#{FACTURES}/formulaire", params: { recette: ailleurs.id }
+    get "#{FACTURES}/form", params: { recette: ailleurs.id }
     assert_response :not_found
     etrangere = hubs(:catalunya).sales_invoices.create!(title: "Ailleurs (exemple)")
-    get "#{FACTURES}/formulaire", params: { dupliquer: etrangere.id }
+    get "#{FACTURES}/form", params: { dupliquer: etrangere.id }
     assert_response :not_found
     note = facture.build_credit_note(@user)
     note.save!
-    get "#{FACTURES}/formulaire", params: { dupliquer: note.id }
+    get "#{FACTURES}/form", params: { dupliquer: note.id }
     assert_response :not_found, "une note de crédit ne se duplique pas"
 
-    get "#{FACTURES}/acheteurs/#{@client.id}"
+    get "#{FACTURES}/buyers/#{@client.id}"
     assert_equal "Atelier Vert SRL", json.dig("acheteur", "nom")
     assert json.dig("acheteur", "adresse_complete")
   end
@@ -499,7 +499,7 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     recette = @hub.revenues.create!(name: "Acompte conception (exemple)", category: "Prestations de services", structure: @asbl, contact: @client,
                                     date: Date.new(2026, 3, 14), status: "received", vat_rate: "21", amount_excl_vat_cents: 50_000,
                                     vat_cents: 10_500, total_incl_vat_cents: 60_500, preserve_totals: true)
-    get "#{FACTURES}/acomptes", params: { contact_id: @client.id }
+    get "#{FACTURES}/deposits", params: { contact_id: @client.id }
     assert_response :success
     assert_includes json["advances"].map { _1["id"] }, recette.id
     assert json["advances"].find { _1["id"] == recette.id }["lines"].all? { _1["kind"] == "advance" }
@@ -520,16 +520,16 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "Facture {numero} · {structure}", @hub.invoice_email_templates.find_by(structure: @asbl, pole: nil).subject
 
-    get "#{MODELES}/modele", params: { structure_id: @asbl.id }
+    get "#{MODELES}/template", params: { structure_id: @asbl.id }
     assert json.dig("modele", "propre")
     assert_includes json.dig("modele", "apercu", "subject"), @asbl.name
     assert_includes json.dig("modele", "apercu", "html"), "Bonjour"
 
-    get "#{MODELES}/modele", params: { structure_id: @asbl.id, pole_id: pole.id }
+    get "#{MODELES}/template", params: { structure_id: @asbl.id, pole_id: pole.id }
     assert_not json.dig("modele", "propre")
     assert_equal "Facture {numero} · {structure}", json.dig("modele", "subject"), "le pôle hérite du message de la structure"
 
-    ecrire(:post, "#{MODELES}/apercu", structure_id: @asbl.id, subject: "Essai {document}", body: "<p>{type}</p>")
+    ecrire(:post, "#{MODELES}/preview", structure_id: @asbl.id, subject: "Essai {document}", body: "<p>{type}</p>")
     assert_response :success
     assert_match(/Essai Facture/, json.dig("apercu", "subject"))
 
@@ -545,7 +545,7 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     autre = structures(:catalunya_default)
     ecrire(:put, MODELES, structure_id: autre.id, subject: "X", body: "<p>Y</p>")
     assert_response :not_found
-    get "#{MODELES}/modele", params: { structure_id: autre.id }
+    get "#{MODELES}/template", params: { structure_id: autre.id }
     assert_response :not_found
   end
 end

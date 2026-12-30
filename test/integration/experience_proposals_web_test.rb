@@ -53,7 +53,7 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     trainer = @hub.experience_trainers.last
     assert_equal "julien@example.com", trainer.email
 
-    get "/api/v1/my/academy/experience/formateurs"
+    get "/api/v1/my/academy/experience/trainers"
     assert_response :success
     assert_match trainer.token, response.body
     assert_match "Pas encore membre", response.body

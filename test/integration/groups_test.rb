@@ -20,7 +20,7 @@ class GroupsTest < ActionDispatch::IntegrationTest
       post add_members_hub_settings_group_path(group), params: { user_ids: [ @member.id ] }
     end
     # La liste est celle de l'écran React (la page v1 y redirige) : le groupe et son membre y sont.
-    get "/api/v1/my/hub/reglages/groupes"
+    get "/api/v1/my/hub/settings/groups"
     assert_response :success
     groupe = JSON.parse(response.body)["hub_reglages_groupes"]["groupes"].find { |g| g["nom"] == "Cercle Design" }
     assert_equal [ @member.id ], groupe["membres"].map { |m| m["user_id"] }

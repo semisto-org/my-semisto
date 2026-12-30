@@ -45,8 +45,8 @@ function stub({ grants = ["academio"], creation = { status: 201, corps: { sessio
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/academy/nouvelle") && init?.method === "POST") return ok(creation.corps, creation.status);
-      if (url.includes("/my/academy/nouvelle")) {
+      if (url.includes("/my/academy/sessions/new") && init?.method === "POST") return ok(creation.corps, creation.status);
+      if (url.includes("/my/academy/sessions/new")) {
         const type = new URL(url, "http://x").searchParams.get("type");
         return ok({ academy_nouvelle: type ? avecType(Number(type)) : SANS_TYPE });
       }
@@ -183,7 +183,7 @@ describe("Academy, Nouvelle activité", () => {
     fireEvent.click(screen.getByRole("button", { name: "Créer l'activité" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy/sessions/77"));
     const post = appels.find((a) => a.methode === "POST")!;
-    expect(post.url).toBe("/api/v1/my/academy/nouvelle");
+    expect(post.url).toBe("/api/v1/my/academy/sessions/new");
     expect(post.corps).toEqual({
       session: {
         training_type_id: 1, name: "Forêt comestible 2027", training_location_id: null, price_euros: "1450", deposit_euros: "725", vat_rate: "21",
@@ -260,7 +260,7 @@ describe("Academy, Nouvelle activité", () => {
     const appels = stub({ grants: [] });
     renderPage("/academy/sessions/new");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/academy/nouvelle"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/academy/sessions/new"))).toBe(false);
   });
 
   it("la recherche ignore les accents et la casse", () => {

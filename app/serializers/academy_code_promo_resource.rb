@@ -1,5 +1,5 @@
 # v2 : le formulaire d'un code promo de l'Academy, pour en créer un ou le modifier
-# (`GET /api/v1/my/academy/codes-promo/nouveau` et `…/codes-promo/:id`), comme
+# (`GET /api/v1/my/academy/promo-codes/new` et `…/codes-promo/:id`), comme
 # l'écran v1 `/academio/promo_codes/:id/edit` : le code, son libellé, les trois
 # façons de réduire (prix final, pourcentage, montant retiré), les activités où il
 # s'applique, la validité, le plafond d'utilisations et l'état. Les écritures

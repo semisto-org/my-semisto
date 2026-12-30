@@ -6,8 +6,8 @@ require "test_helper"
 # exercice, recherche, montants, ventilation, fiche. Les gestes d'écriture et les
 # cellules sont prouvés par `api_my_administratif_*_test.rb`.
 class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
-  DEPENSES = "/api/v1/my/administratif/depenses".freeze
-  RECETTES = "/api/v1/my/administratif/recettes".freeze
+  DEPENSES = "/api/v1/my/administration/expenses".freeze
+  RECETTES = "/api/v1/my/administration/revenues".freeze
 
   setup do
     @user = users(:one)
@@ -198,7 +198,7 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     recette("Sans projet")
     assert_equal [ "Sur le jardin" ], noms(recettes(project_id: jardin.id))
     assert recettes.dig("filtres", "options", "projets_ventiles")
-    get "/api/v1/my/administratif/projets", params: { ventiles: "recettes" }
+    get "/api/v1/my/administration/projects", params: { ventiles: "recettes" }
     assert_equal [ "Jardin Dupont" ], JSON.parse(response.body)["groupes"].flat_map { |g| g["options"].map { _1["libelle"] } }
   end
 

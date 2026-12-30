@@ -55,7 +55,7 @@ function stub({ grants = ["administratio"], liste = LISTE, ecrire }: { grants?: 
         const r = ecrire(url, init);
         if (r) return r;
       }
-      if (url.includes("/my/administratif/produits")) return ok({ administratif_produits: liste });
+      if (url.includes("/my/administration/products")) return ok({ administratif_produits: liste });
       return ok({});
     }),
   );
@@ -98,7 +98,7 @@ describe("Administratif, Produits", () => {
     const champs: unknown[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!url.endsWith("/my/administratif/produits/1/champ")) return undefined;
+        if (!url.endsWith("/my/administration/products/1/field")) return undefined;
         champs.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ ligne: produit(1, "Pommier Reinette", { price: 123450 }) })));
       },
@@ -120,7 +120,7 @@ describe("Administratif, Produits", () => {
     let premier = true;
     stub({
       ecrire: (url, init) => {
-        if (!/\/my\/administratif\/produits$/.test(url)) return undefined;
+        if (!/\/my\/administration\/products$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         if (premier) {
           premier = false;
@@ -158,7 +158,7 @@ describe("Administratif, Produits", () => {
     const suppressions: string[] = [];
     stub({
       ecrire: (url, init) => {
-        if (init.method !== "DELETE" || !/produits\/1$/.test(url)) return undefined;
+        if (init.method !== "DELETE" || !/products\/1$/.test(url)) return undefined;
         suppressions.push(url);
         return Promise.resolve(new Response(null, { status: 204 }));
       },
@@ -185,6 +185,6 @@ describe("Administratif, Produits", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/products");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration"))).toBe(false);
   });
 });

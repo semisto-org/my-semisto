@@ -46,12 +46,12 @@ function stub(grants = ["administratio"], refusPut = false) {
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/modeles-factures/modele")) return ok({ modele: MODELE });
-      if (url.includes("/modeles-factures/apercu")) return ok({ apercu: { ...APERCU, subject: "Aperçu à jour" } });
+      if (url.includes("/invoice-templates/template")) return ok({ modele: MODELE });
+      if (url.includes("/invoice-templates/preview")) return ok({ apercu: { ...APERCU, subject: "Aperçu à jour" } });
       if (init?.method === "PUT" && refusPut) return ok({ error: { code: "invalid", messages: ["Objet doit être rempli"], champs: { subject: ["doit être rempli"] } } }, 422);
       if (init?.method === "PUT") return ok({ modele: { id: 6, subject: "x", body: "y", updated_at: "" } });
       if (init?.method === "DELETE") return ok(null, 204);
-      if (url.includes("/my/administratif/modeles-factures")) return ok({ administratif_modeles_factures: LISTE });
+      if (url.includes("/my/administration/invoice-templates")) return ok({ administratif_modeles_factures: LISTE });
       return ok({});
     }),
   );

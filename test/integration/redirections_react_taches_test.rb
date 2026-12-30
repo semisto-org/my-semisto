@@ -142,22 +142,22 @@ class RedirectionsReactTachesTest < ActionDispatch::IntegrationTest
   test "la porte « Voir le message » pose le hub de la garde puis mène au canal ; celle d'un autre répond 404" do
     ailleurs = garde_de(@user, @ailleurs)
     assert @user.memberships.exists?(hub: @ailleurs), "le décor : je suis membre des deux hubs"
-    get "/ouvrir/message_garde/#{ailleurs.id}"
+    get "/open/saved_message/#{ailleurs.id}"
     assert_redirected_to saved_message_path(ailleurs)
     assert_equal @ailleurs.id, session[:hub_id]
 
     sienne = garde_de(@autre, @hub)
-    get "/ouvrir/message_garde/#{sienne.id}"
+    get "/open/saved_message/#{sienne.id}"
     assert_response :not_found
 
-    get "/ouvrir/message_garde/0"
+    get "/open/saved_message/0"
     assert_response :not_found
   end
 
   test "la porte « Voir le message » refuse un hub dont je ne suis plus membre" do
     ailleurs = garde_de(@user, @ailleurs)
     @user.memberships.where(hub: @ailleurs).delete_all
-    get "/ouvrir/message_garde/#{ailleurs.id}"
+    get "/open/saved_message/#{ailleurs.id}"
     assert_response :not_found
   end
 end

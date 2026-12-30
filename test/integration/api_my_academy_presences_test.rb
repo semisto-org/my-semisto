@@ -1,9 +1,9 @@
 require "test_helper"
 
 # v2 : les présences d'une session Academy, la matrice
-# (`GET /api/v1/my/academy/sessions/:id/presences`, v1
+# (`GET /api/v1/my/academy/sessions/:id/attendance`, v1
 # `participant_lists/attendances#show`) et le Jour J
-# (`GET /api/v1/my/academy/sessions/:id/jour-j`, v1 `participant_lists/day_of#show`).
+# (`GET /api/v1/my/academy/sessions/:id/day-of`, v1 `participant_lists/day_of#show`).
 # Les mêmes lectures que l'écran v1, la même garde (l'outil Formation : membre
 # du projet, sans grant `academio`), rien d'une autre session ni d'un autre hub ;
 # la bascule passe par le point existant `POST /participant_lists/:id/attendance/toggle`.
@@ -48,13 +48,13 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
   end
 
   def matrice(id = @liste.id)
-    get "/api/v1/my/academy/sessions/#{id}/presences"
+    get "/api/v1/my/academy/sessions/#{id}/attendance"
     assert_response :success
     JSON.parse(response.body).fetch("academy_presences")
   end
 
   def jour_j(id = @liste.id, params = {})
-    get "/api/v1/my/academy/sessions/#{id}/jour-j", params: params
+    get "/api/v1/my/academy/sessions/#{id}/day-of", params: params
     assert_response :success
     JSON.parse(response.body).fetch("academy_jour_j")
   end
@@ -161,7 +161,7 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
     fermee = session!("Session fermée", membre: @autre)
     inscrire!("Secret", "confirmed", liste: fermee.training_root)
     memberships(:one_wallonie).update_column(:role, "member")
-    %w[presences jour-j].each do |page|
+    %w[attendance day-of].each do |page|
       get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/#{page}"
       assert_response :not_found
       assert_not_includes response.body, "Secret"
@@ -173,7 +173,7 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
     ailleurs = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda catalana", hub: hubs(:catalunya)) }
     cercle = session!("Cercle", kind: "circle")
     [ ailleurs.training_root.id, cercle.tools.find_by(kind: "participant_list").root_recording.id ].each do |id|
-      %w[presences jour-j].each do |page|
+      %w[attendance day-of].each do |page|
         get "/api/v1/my/academy/sessions/#{id}/#{page}"
         assert_response :not_found
       end
@@ -183,7 +183,7 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
   test "un jeton sans le scope projecto : 403" do
     delete session_path
     token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[academio])
-    get "/api/v1/my/academy/sessions/#{@liste.id}/jour-j", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    get "/api/v1/my/academy/sessions/#{@liste.id}/day-of", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end

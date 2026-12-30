@@ -98,11 +98,11 @@ class AdministratioReconciliationTest < ActionDispatch::IntegrationTest
       assert_equal "matched", tx.reload.status
     end
     tx = @caisse.transactions.create!(date: Date.current, amount_euros: "40", direction: "out")
-    post administratio_expenses_path, params: { reconcile_transaction_id: tx.id, return_to: "/administratio/tva?quarter=2026-Q3", expense: {
+    post administratio_expenses_path, params: { reconcile_transaction_id: tx.id, return_to: "/administratio/vat?quarter=2026-Q3", expense: {
       name: "Plants", amount_excl_vat_euros: "40", vat_rate: "0", status: "processing", payment_type: "bank_transfer",
       expense_type: "merchandise", billing_zone: "belgium", invoice_date: Date.current
     } }
-    assert_redirected_to "/administratio/tva?quarter=2026-Q3"
+    assert_redirected_to "/administratio/vat?quarter=2026-Q3"
   end
 
   test "créer une recette depuis un mouvement : un retour hors de l'application retombe sur la liste" do

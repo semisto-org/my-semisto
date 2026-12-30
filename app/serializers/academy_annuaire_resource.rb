@@ -1,4 +1,4 @@
-# v2 : l'onglet « Annuaire » de l'Academy (`GET /api/v1/my/academy/annuaire/…`),
+# v2 : l'onglet « Annuaire » de l'Academy (`GET /api/v1/my/academy/directory/…`),
 # sérialisé depuis ce que lit `Api::V1::MyAcademyAnnuaireController` (les mêmes
 # lectures que les écrans v1 `/academio/participants`, `/people/trainers`,
 # `/people/venues` et `/academio/contacts`).

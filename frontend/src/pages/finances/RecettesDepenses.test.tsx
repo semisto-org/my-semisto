@@ -102,7 +102,7 @@ function stub() {
         const period = new URL(url, "http://x").searchParams.get("period") ?? "ytd";
         return ok({ finances_ledger: { ...LEDGER, periods: { ...PERIODS, items: PERIODS.items.map((p) => ({ ...p, current: p.key === period })) } } });
       }
-      if (url.includes("/my/finances/pieces")) return ok({ finances_pieces: piecesPage(new URL(url, "http://x").searchParams) });
+      if (url.includes("/my/finances/records")) return ok({ finances_pieces: piecesPage(new URL(url, "http://x").searchParams) });
       return ok({});
     }),
   );

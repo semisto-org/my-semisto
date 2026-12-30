@@ -64,7 +64,7 @@ describe("Signets", () => {
     const lien = await screen.findByRole("link", { name: /Commander du BRF/ });
     expect(lien).toHaveAttribute("href", "/projects/4/messages/7");
     expect(lien).toHaveTextContent("Message · Jardin des Tilleuls");
-    expect(screen.getByRole("link", { name: /Commentaire/ })).toHaveAttribute("href", "/ouvrir/recording/8");
+    expect(screen.getByRole("link", { name: /Commentaire/ })).toHaveAttribute("href", "/open/recording/8");
     await attendreFocus("heading", { level: 1, name: "Signets" });
   });
 

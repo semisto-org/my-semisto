@@ -33,7 +33,7 @@ class AgendaGrilleV2SystemTest < ApplicationSystemTestCase
       assert_equal "50%", bloc[:style][/width: ([\d.]+%)/, 1]
       greffe = find("a[aria-label^='Atelier greffe']").find(:xpath, "ancestor::li[1]")
       assert_equal "50%", greffe[:style][/left: ([\d.]+%)/, 1]
-      assert_includes taille[:href], "/ouvrir/recording/"
+      assert_includes taille[:href], "/open/recording/"
     end
   end
 

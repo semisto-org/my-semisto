@@ -114,13 +114,13 @@ export function useFicheCrm(id: number, enabled = true) {
   });
 }
 
-// Le formulaire : création (GET /my/contacts/nouveau) ou modification
-// (GET /my/contacts/:id/modifier), dans la forme du formulaire Academy.
+// Le formulaire : création (GET /my/contacts/new) ou modification
+// (GET /my/contacts/:id/edit), dans la forme du formulaire Academy.
 export function useFormulaireCrm(id: number | null, kind: string | null, enabled = true) {
   return useQuery<FormulaireContact>({
     queryKey: ["contacts", "formulaire", id ?? `nouveau-${kind ?? ""}`],
     queryFn: ({ signal }) =>
-      api<{ contacts_formulaire: FormulaireContact }>(id ? `/my/contacts/${id}/modifier` : `/my/contacts/nouveau${kind ? `?kind=${encodeURIComponent(kind)}` : ""}`, {
+      api<{ contacts_formulaire: FormulaireContact }>(id ? `/my/contacts/${id}/edit` : `/my/contacts/new${kind ? `?kind=${encodeURIComponent(kind)}` : ""}`, {
         signal,
       }).then((r) => r.contacts_formulaire),
     // Le formulaire ne se relit pas sous les doigts de qui le remplit.
@@ -185,7 +185,7 @@ export function useCommenterContactCrm(id: number) {
 }
 
 // ── L'onglet Accès (C4) ─────────────────────────────────────────────────────
-// GET /my/contacts/:id/acces : qui est cette personne dans CE hub. Admins du
+// GET /my/contacts/:id/access : qui est cette personne dans CE hub. Admins du
 // hub, personnes seulement. Sa clé vit sous ["hub-reglages"] : un geste des
 // Réglages (lentille, rôle, départ du hub) la relit sans rien de plus.
 
@@ -221,7 +221,7 @@ export const accesKey = (id: number) => ["hub-reglages", "contact-acces", id] as
 export function useContactAcces(id: number, enabled = true) {
   return useQuery<ContactAcces>({
     queryKey: accesKey(id),
-    queryFn: ({ signal }) => api<{ contact_acces: ContactAcces }>(`/my/contacts/${id}/acces`, { signal }).then((r) => r.contact_acces),
+    queryFn: ({ signal }) => api<{ contact_acces: ContactAcces }>(`/my/contacts/${id}/access`, { signal }).then((r) => r.contact_acces),
     enabled: enabled && Number.isInteger(id) && id > 0,
   });
 }
@@ -242,15 +242,15 @@ function useGesteAcces<V, R extends { contact_acces?: ContactAcces }>(id: number
 }
 
 export const useActiverDansLeHub = (id: number) =>
-  useGesteAcces<void, { contact_acces: ContactAcces; invite: boolean }>(id, () => api(`/my/contacts/${id}/acces/hub`, { method: "POST" }));
+  useGesteAcces<void, { contact_acces: ContactAcces; invite: boolean }>(id, () => api(`/my/contacts/${id}/access/hub`, { method: "POST" }));
 
 export const useAjouterAuProjet = (id: number) =>
   useGesteAcces<number, { contact_acces: ContactAcces }>(id, (projectId) =>
-    api(`/my/contacts/${id}/acces/projets`, { method: "POST", body: { project_id: projectId } }),
+    api(`/my/contacts/${id}/access/projects`, { method: "POST", body: { project_id: projectId } }),
   );
 
 export const useRetirerDuProjet = (id: number) =>
-  useGesteAcces<number, { contact_acces: ContactAcces }>(id, (projectId) => api(`/my/contacts/${id}/acces/projets/${projectId}`, { method: "DELETE" }));
+  useGesteAcces<number, { contact_acces: ContactAcces }>(id, (projectId) => api(`/my/contacts/${id}/access/projects/${projectId}`, { method: "DELETE" }));
 
 // « Ouvrir My Semisto au nom de » : l'adresse d'un jeton de 5 minutes (espace
 // membre), ou la prise d'identité d'équipe déjà ouverte, à recharger (`redirect`).
@@ -260,6 +260,6 @@ export type PriseIdentite =
 
 export function usePriseIdentite(id: number) {
   return useMutation({
-    mutationFn: () => api<PriseIdentite>(`/my/contacts/${id}/acces/prise-identite`, { method: "POST" }),
+    mutationFn: () => api<PriseIdentite>(`/my/contacts/${id}/access/impersonation`, { method: "POST" }),
   });
 }

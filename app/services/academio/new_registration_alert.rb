@@ -58,7 +58,7 @@ module Academio
       name = participant.contact&.display_name.presence || @recording.title
       name = "#{name} (+#{companions})" if companions.positive?
       body = [ I18n.t("notifications.push.registration"), name, session.name ].compact_blank.join(" · ")
-      { body: body, path: "/ouvrir/recording/#{@recording.id}" }
+      { body: body, path: "/open/recording/#{@recording.id}" }
     end
   end
 end

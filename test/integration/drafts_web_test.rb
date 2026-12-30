@@ -203,12 +203,12 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projects/#{@project.id}/messages/new?tableau=#{@board.id}&brouillon=#{draft.id}"
   end
 
-  test "un brouillon sans destination se reprend sur sa page React, hub dit ; /ouvrir/brouillon suit" do
+  test "un brouillon sans destination se reprend sur sa page React, hub dit ; /open/draft suit" do
     draft = Draft.create!(hub: @hub, user: @user, kind: "message", title: "Orphelin", body: "<div>x</div>")
     get edit_draft_path(draft)
     assert_redirected_to "/app/drafts/#{draft.id}?hub=#{@hub.id}"
 
-    get "/ouvrir/brouillon/#{draft.id}"
+    get "/open/draft/#{draft.id}"
     assert_redirected_to edit_draft_path(draft)
   end
 

@@ -99,7 +99,7 @@ describe("Tout", () => {
     stub({
       "": [
         item(7, { completed: true, assignees: [{ id: 3, name: "Noé Dubois" }], due_on: "2026-12-24", comments_count: 2, subtasks: { total: 3, done: 1 } }),
-        item(8, { type: "Card", type_label: "Carte", title: "Réparer la serre", holder: "À faire", completed: false, lien: { v1: "/ouvrir/recording/8" } }),
+        item(8, { type: "Card", type_label: "Carte", title: "Réparer la serre", holder: "À faire", completed: false, lien: { v1: "/open/recording/8" } }),
       ],
     });
     renderPage("/everything/tasks");
@@ -115,7 +115,7 @@ describe("Tout", () => {
     expect(within(tache).getByTestId("tout-sous-taches")).toHaveTextContent("1/3 sous-tâches");
     expect(within(tache).getByTestId("tout-commentaires")).toHaveTextContent("2 commentaires");
     const carte = within(liste).getByRole("link", { name: /Réparer la serre/ });
-    expect(carte).toHaveAttribute("href", "/ouvrir/recording/8");
+    expect(carte).toHaveAttribute("href", "/open/recording/8");
     expect(carte).toHaveTextContent("À faire");
     expect(screen.getByTestId("tout-compte")).toHaveTextContent("2 éléments");
   });

@@ -3,7 +3,7 @@ import { api } from "./client";
 import type { CadreReglages } from "./hubReglages";
 
 // Réglages du hub › Données (C9) : les exports, la corbeille et le journal des
-// e-mails (GET /my/hub/reglages/…). Admins du hub seulement. Restaurer passe
+// e-mails (GET /my/hub/settings/…). Admins du hub seulement. Restaurer passe
 // par les gestes déjà dans l'API. Les types suivent les entrées OpenAPI.
 
 export type ExportStatus = "pending" | "running" | "ready" | "failed";
@@ -60,7 +60,7 @@ const KEY = ["hub-reglages"] as const;
 export function useHubExports(enabled = true) {
   return useQuery<HubExports>({
     queryKey: [...KEY, "exports"],
-    queryFn: ({ signal }) => api<{ hub_settings_exports: HubExports }>("/my/hub/reglages/exports", { signal }).then((r) => r.hub_settings_exports),
+    queryFn: ({ signal }) => api<{ hub_settings_exports: HubExports }>("/my/hub/settings/exports", { signal }).then((r) => r.hub_settings_exports),
     enabled,
     // Un export en vol se suit tout seul, toutes les 5 secondes.
     refetchInterval: (q) => (q.state.data?.running ? 5000 : false),
@@ -70,7 +70,7 @@ export function useHubExports(enabled = true) {
 export function useStartExport() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api<{ export: HubExport }>("/my/hub/reglages/exports", { method: "POST" }),
+    mutationFn: () => api<{ export: HubExport }>("/my/hub/settings/exports", { method: "POST" }),
     onSettled: () => client.invalidateQueries({ queryKey: [...KEY, "exports"] }),
   });
 }
@@ -78,14 +78,14 @@ export function useStartExport() {
 // Un lien signé de 5 minutes, à cette personne et pour cet export.
 export function useExportDownloadLink() {
   return useMutation({
-    mutationFn: (id: number) => api<{ url: string; expires_in: number }>(`/my/hub/reglages/exports/${id}/download_link`, { method: "POST" }),
+    mutationFn: (id: number) => api<{ url: string; expires_in: number }>(`/my/hub/settings/exports/${id}/download_link`, { method: "POST" }),
   });
 }
 
 export function useHubTrash(enabled = true) {
   return useQuery<HubTrash>({
     queryKey: [...KEY, "trash"],
-    queryFn: ({ signal }) => api<{ hub_settings_trash: HubTrash }>("/my/hub/reglages/trash", { signal }).then((r) => r.hub_settings_trash),
+    queryFn: ({ signal }) => api<{ hub_settings_trash: HubTrash }>("/my/hub/settings/trash", { signal }).then((r) => r.hub_settings_trash),
     enabled,
   });
 }
@@ -104,7 +104,7 @@ export function useHubEmails(params: URLSearchParams, enabled = true) {
   return useQuery<HubEmails>({
     queryKey: [...KEY, "emails", query],
     queryFn: ({ signal }) =>
-      api<{ hub_settings_emails: HubEmails }>(`/my/hub/reglages/emails${query ? `?${query}` : ""}`, { signal }).then((r) => r.hub_settings_emails),
+      api<{ hub_settings_emails: HubEmails }>(`/my/hub/settings/emails${query ? `?${query}` : ""}`, { signal }).then((r) => r.hub_settings_emails),
     placeholderData: keepPreviousData,
     enabled,
   });

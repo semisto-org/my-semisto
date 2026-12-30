@@ -6,8 +6,8 @@ require "test_helper"
 # du référentiel, la rubrique des comptes annuels, les notes riches, la
 # recette saisie TVA comprise, les justificatifs listés, le projet cherché.
 class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTest
-  DEPENSES = "/api/v1/my/administratif/depenses".freeze
-  RECETTES = "/api/v1/my/administratif/recettes".freeze
+  DEPENSES = "/api/v1/my/administration/expenses".freeze
+  RECETTES = "/api/v1/my/administration/revenues".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -20,13 +20,13 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
   end
 
   def options(url, **params)
-    get "#{url}/formulaire", params: params
+    get "#{url}/form", params: params
     assert_response :success
     response.parsed_body.dig("formulaire", "options")
   end
 
   def valeurs(url, **params)
-    get "#{url}/formulaire", params: params
+    get "#{url}/form", params: params
     response.parsed_body.dig("formulaire", "valeurs")
   end
 
@@ -139,7 +139,7 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
 
   test "une recette d'un autre hub ne s'ouvre pas dans le formulaire de recette (404)" do
     ailleurs = hubs(:catalunya).revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft", date: Date.current)
-    get "#{RECETTES}/formulaire", params: { id: ailleurs.id }
+    get "#{RECETTES}/form", params: { id: ailleurs.id }
     assert_response :not_found
   end
 

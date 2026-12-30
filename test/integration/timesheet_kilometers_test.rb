@@ -77,7 +77,7 @@ class TimesheetKilometersTest < ActionDispatch::IntegrationTest
     get administratio_mileage_claims_path
     assert_response :redirect
     assert_match %r{\A(http://www\.example\.com)?/app/administration/mileage}, response.location
-    get "/api/v1/my/administratif/frais-km"
+    get "/api/v1/my/administration/mileage"
     assert_response :success
     assert_equal I18n.t("administratio.mileage_claims.auto_notice"), response.parsed_body.dig("administratif_frais_km", "avis")
   end

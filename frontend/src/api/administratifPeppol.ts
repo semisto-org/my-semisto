@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { AccueilAdministratif, Colonnes } from "./administratif";
 
-// Les factures d'achat reçues par Peppol (GET /my/administratif/peppol et
+// Les factures d'achat reçues par Peppol (GET /my/administration/peppol et
 // /peppol/:id), réservées à la lentille `administratio`. Les types suivent les
 // entrées OpenAPI des mêmes routes.
 
@@ -107,7 +107,7 @@ export function requetePeppol(params: URLSearchParams): string {
   }
   if (params.get("vue") === "traitees") p.set("vue", "traitees");
   const q = p.toString();
-  return `/my/administratif/peppol${q ? `?${q}` : ""}`;
+  return `/my/administration/peppol${q ? `?${q}` : ""}`;
 }
 
 export function usePeppol(params: URLSearchParams, actif: boolean) {
@@ -124,7 +124,7 @@ export function useFichePeppol(id: number | null, q: string) {
   return useQuery<FichePeppol>({
     queryKey: ["administratif", "peppol-fiche", id, q],
     queryFn: ({ signal }) =>
-      api<{ facture: FichePeppol }>(`/my/administratif/peppol/${id}${q ? `?${new URLSearchParams({ q })}` : ""}`, { signal }).then((r) => r.facture),
+      api<{ facture: FichePeppol }>(`/my/administration/peppol/${id}${q ? `?${new URLSearchParams({ q })}` : ""}`, { signal }).then((r) => r.facture),
     enabled: id !== null,
     // Une nouvelle recherche garde la fiche en place ; une autre facture, jamais.
     placeholderData: (avant, requete) => (requete?.queryKey[2] === id ? avant : undefined),
@@ -133,12 +133,12 @@ export function useFichePeppol(id: number | null, q: string) {
 
 export type ResultatGeste = { facture: FichePeppol; depense?: LienDepense; message: string };
 
-export function gestePeppol(id: number, geste: "creer" | "rattacher" | "ecarter" | "remettre", corps: Record<string, unknown> = {}) {
-  return api<ResultatGeste>(`/my/administratif/peppol/${id}/${geste}`, { method: "POST", body: corps });
+export function gestePeppol(id: number, geste: "create" | "attach" | "dismiss" | "restore", corps: Record<string, unknown> = {}) {
+  return api<ResultatGeste>(`/my/administration/peppol/${id}/${geste}`, { method: "POST", body: corps });
 }
 
 export function releverPeppol() {
-  return api<{ releve: { recuperees: number; erreurs: number; message: string; a_traiter: number } }>("/my/administratif/peppol/relever", {
+  return api<{ releve: { recuperees: number; erreurs: number; message: string; a_traiter: number } }>("/my/administration/peppol/fetch", {
     method: "POST",
     body: {},
   }).then((r) => r.releve);

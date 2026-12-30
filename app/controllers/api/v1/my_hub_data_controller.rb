@@ -4,13 +4,13 @@ module Api
     # `/hub_settings/exports`, `/hub_settings/trash` et
     # `/hub_settings/email_deliveries`.
     #
-    #   GET  /my/hub/reglages/exports                       la liste (`HubDataView#exports`)
-    #   POST /my/hub/reglages/exports                       lancer un export (un seul à la fois)
-    #   GET  /my/hub/reglages/exports/:id                   suivre un export
-    #   POST /my/hub/reglages/exports/:id/download_link     un lien signé de 5 minutes
-    #   GET  /my/hub/reglages/exports/:id/archive?token=…   l'archive, par ce lien
-    #   GET  /my/hub/reglages/trash                         projets et éléments jetés
-    #   GET  /my/hub/reglages/emails                        le journal des e-mails
+    #   GET  /my/hub/settings/exports                       la liste (`HubDataView#exports`)
+    #   POST /my/hub/settings/exports                       lancer un export (un seul à la fois)
+    #   GET  /my/hub/settings/exports/:id                   suivre un export
+    #   POST /my/hub/settings/exports/:id/download_link     un lien signé de 5 minutes
+    #   GET  /my/hub/settings/exports/:id/archive?token=…   l'archive, par ce lien
+    #   GET  /my/hub/settings/trash                         projets et éléments jetés
+    #   GET  /my/hub/settings/emails                        le journal des e-mails
     #
     # Même garde que les autres Réglages : le scope `projecto` et les ADMINS du
     # hub courant (`HubSettings::BaseController`, 403 `forbidden` sinon). Un
@@ -62,7 +62,7 @@ module Api
         return render_error("not_ready", :unprocessable_content) unless @export.downloadable?
 
         token = self.class.verifier.generate({ "e" => @export.id, "u" => Current.user.id }, expires_in: LINK_TTL, purpose: :archive)
-        url = "#{request.base_url}/api/v1/my/hub/reglages/exports/#{@export.id}/archive?#{{ token: token }.to_query}"
+        url = "#{request.base_url}/api/v1/my/hub/settings/exports/#{@export.id}/archive?#{{ token: token }.to_query}"
         render json: { url: url, expires_in: LINK_TTL.to_i }, status: :created
       end
 

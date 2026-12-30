@@ -1,7 +1,7 @@
 require "test_helper"
 
-# v2, « L'essentiel » (GET /api/v1/my/hub/essentiel et
-# GET /api/v1/my/projects/:id/essentiel), v1 `activity#index` et
+# v2, « L'essentiel » (GET /api/v1/my/hub/essentials et
+# GET /api/v1/my/projects/:id/essentials), v1 `activity#index` et
 # `projects/activity#show`. Ce que ce banc gèle :
 # - le contenu de la v1 : messages publiés, événements tenus (qui y était),
 #   tâches terminées par projet, heures par personne, sans le bruit ;
@@ -64,13 +64,13 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
   end
 
   def lire(**params)
-    get "/api/v1/my/hub/essentiel", params: params
+    get "/api/v1/my/hub/essentials", params: params
     assert_response :success
     JSON.parse(response.body)["hub_essentiel"]
   end
 
   def lire_projet(projet, **params)
-    get "/api/v1/my/projects/#{projet.id}/essentiel", params: params
+    get "/api/v1/my/projects/#{projet.id}/essentials", params: params
     assert_response :success
     JSON.parse(response.body)["project_essentiel"]
   end
@@ -122,7 +122,7 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
     assert_equal 30, corps["periode"]
     assert_equal [ "Vieille annonce" ], corps["messages"].map { _1["titre"] }
     assert_equal 7, lire(period: 365)["periode"]
-    get "/api/v1/my/hub/essentiel", params: { period: [ "30" ] }
+    get "/api/v1/my/hub/essentials", params: { period: [ "30" ] }
     assert_response :success
     assert_equal 7, JSON.parse(response.body).dig("hub_essentiel", "periode")
   end
@@ -154,7 +154,7 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
     etranger = User.create!(full_name: "Camille Etrangere", email_address: "camille.etrangere@exemple.org", password: "secret-123456")
     assert_nil lire(person_id: etranger.id).dig("filtres", "person_id")
 
-    get "/api/v1/my/hub/essentiel", params: { project_id: [ @projet.id ] }
+    get "/api/v1/my/hub/essentials", params: { project_id: [ @projet.id ] }
     assert_response :success
   end
 
@@ -188,7 +188,7 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
 
   test "projet sur invitation dont je ne suis pas, corbeille, gabarit, Builder : 404" do
     ferme = creer_projet("Standard fermé", membres: [])
-    get "/api/v1/my/projects/#{ferme.id}/essentiel"
+    get "/api/v1/my/projects/#{ferme.id}/essentials"
     assert_response :not_found
     assert_not_includes response.body, "Standard fermé"
 
@@ -197,7 +197,7 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
     gabarit = creer_projet("Gabarit")
     gabarit.update_columns(is_template: true)
     [ jete, gabarit ].each do |p|
-      get "/api/v1/my/projects/#{p.id}/essentiel"
+      get "/api/v1/my/projects/#{p.id}/essentials"
       assert_response :not_found, p.name
     end
   end
@@ -205,16 +205,16 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
   test "un jeton sans projecto : 403 (hub, projet, id inexistant), sans session : 401" do
     reset!
     jeton = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
-    [ "/api/v1/my/hub/essentiel", "/api/v1/my/projects/#{@projet.id}/essentiel", "/api/v1/my/projects/0/essentiel" ].each do |chemin|
+    [ "/api/v1/my/hub/essentials", "/api/v1/my/projects/#{@projet.id}/essentials", "/api/v1/my/projects/0/essentials" ].each do |chemin|
       get chemin, headers: { "Authorization" => "Bearer #{jeton}" }
       assert_response :forbidden, chemin
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
     end
 
     reset!
-    get "/api/v1/my/hub/essentiel"
+    get "/api/v1/my/hub/essentials"
     assert_response :unauthorized
-    get "/api/v1/my/projects/#{@projet.id}/essentiel"
+    get "/api/v1/my/projects/#{@projet.id}/essentials"
     assert_response :unauthorized
   end
 end

@@ -67,7 +67,7 @@ describe("Les tâches de X", () => {
     expect(within(premier).getByTestId("taches-personne-echeance")).toHaveTextContent(/^En retard, pour le 15 janvier 2020$/);
 
     // Une carte s'ouvre encore dans la v1, par la porte /ouvrir.
-    expect(within(carte).getByRole("link", { name: "Commander le BRF" })).toHaveAttribute("href", "/ouvrir/recording/12");
+    expect(within(carte).getByRole("link", { name: "Commander le BRF" })).toHaveAttribute("href", "/open/recording/12");
     expect(within(carte).getByText("Carte")).toBeInTheDocument();
     expect(within(carte).getByTestId("taches-personne-echeance")).toHaveTextContent(/^Pour le 2 mars 2099$/);
     expect(within(carte).getByText("Avec Noé L.")).toBeInTheDocument();

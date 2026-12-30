@@ -113,7 +113,7 @@ function stub({
       if (sommaire) return sommaire;
       if (statut !== 200 && url.includes("/my/academy/contacts")) return ok({ error: { code: statut === 403 ? "insufficient_scope" : "not_found" } }, statut);
       if (url.includes("/my/academy/contacts/new")) return ok({ academy_contact_form: FORMULAIRE });
-      if (url.includes("/my/academy/contacts/tva?")) return ok({ vat_lookup: registre });
+      if (url.includes("/my/academy/contacts/vat?")) return ok({ vat_lookup: registre });
       if (url.endsWith("/my/academy/contacts/5/edit")) return ok({ academy_contact_form: edition });
       if (url.endsWith("/my/academy/contacts/5") && method === "PATCH") {
         if (modifier === 422) return ok({ error: { code: "invalid", messages: ["Email n'est pas valide"], champs: { email: ["Email n'est pas valide"] } } }, 422);
@@ -473,7 +473,7 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
     expect(tva).toHaveAttribute("aria-invalid", "true");
     expect(tva).toHaveAccessibleDescription(/BE suivi de 10 chiffres/);
     await new Promise((r) => setTimeout(r, 500));
-    expect(appels.some((a) => a.url.includes("/contacts/tva"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/contacts/vat"))).toBe(false);
   });
 
   it("un numéro valable remplit les champs vides d'une organisation, dit Peppol, et se range au départ du champ", async () => {
@@ -499,7 +499,7 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
     expect(etat).toHaveTextContent("Sur Peppol (0208:0790631657)");
     // Le badge se détache de l'état pour un lecteur d'écran.
     expect(etat.textContent).toMatch(/champs vides remplis · Sur Peppol/);
-    expect(appels.filter((a) => a.url.includes("/contacts/tva?numero=BE0790631657"))).toHaveLength(1);
+    expect(appels.filter((a) => a.url.includes("/contacts/vat?numero=BE0790631657"))).toHaveLength(1);
     expect(screen.getByLabelText("Organisation")).toHaveValue("Exemple SRL");
     expect(screen.getByLabelText("Rue et numéro")).toHaveValue("Rue du Registre 2");
     expect(screen.getByLabelText("Code postal")).toHaveValue("5530");

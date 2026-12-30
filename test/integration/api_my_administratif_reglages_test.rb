@@ -1,14 +1,14 @@
 require "test_helper"
 require_relative "../test_helpers/coda_test_helper"
 
-# v2 (A24) : les Réglages d'Administratif (`/api/v1/my/administratif/…`), pour
+# v2 (A24) : les Réglages d'Administratif (`/api/v1/my/administration/…`), pour
 # les écrans React structures, catégories, import CODA et journal des pièces.
 # Les gestes sont ceux de la v1 et passent par les mêmes modèles ; la garde
 # aussi (lentille administratio, rien hors du hub).
 class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
   include CodaTestHelper
 
-  URL = "/api/v1/my/administratif".freeze
+  URL = "/api/v1/my/administration".freeze
   ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -153,10 +153,10 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     assert_equal "Catégorie mise à jour. 1 pièce a suivi.", r["message"]
     assert_equal "Plants fruitiers", depense.reload.category
 
-    r = ecrire(:patch, "/categories/#{b.id}/deplacer", direction: "up")
+    r = ecrire(:patch, "/categories/#{b.id}/move", direction: "up")
     assert r["deplace"]
     assert_equal [ b.id, a.id ], @hub.finance_categories.ordered.limit(2).ids
-    ecrire(:patch, "/categories/#{b.id}/deplacer", direction: "sideways")
+    ecrire(:patch, "/categories/#{b.id}/move", direction: "sideways")
     assert_response :unprocessable_content
 
     r = ecrire(:patch, "/categories/#{b.id}", enabled: false)
@@ -165,7 +165,7 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     get "#{URL}/categories"
     assert_equal [ "Outils" ], response.parsed_body.dig("administratif_categories", "archivees").map { |c| c["label"] }
 
-    r = ecrire(:post, "/categories/rattacher", from: "Divers atelier", into: a.id)
+    r = ecrire(:post, "/categories/attach", from: "Divers atelier", into: a.id)
     assert_equal "Libellé rattaché à « Plants fruitiers ». 1 pièce a suivi.", r["message"]
     get "#{URL}/categories"
     assert_empty response.parsed_body.dig("administratif_categories", "hors_liste"), "le libellé rattaché sort de la liste « hors liste »"
@@ -186,14 +186,14 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     ailleurs = hubs(:catalunya).add_finance_category!(label: "Ailleurs", kind: "both")
     ecrire(:patch, "/categories/#{ailleurs.id}", label: "Prise")
     assert_response :not_found
-    ecrire(:post, "/categories/rattacher", from: "x", into: ailleurs.id)
+    ecrire(:post, "/categories/attach", from: "x", into: ailleurs.id)
     assert_response :not_found
 
     # Seul un libellé hors liste se rattache : ni un libellé automatique, ni une catégorie de la liste.
     plants = @hub.add_finance_category!(label: "Plants", kind: "expense")
     outils = @hub.add_finance_category!(label: "Outils", kind: "expense")
     [ VolunteerAllowance::EXPENSE_CATEGORY, " outils " ].each do |source|
-      r = ecrire(:post, "/categories/rattacher", from: source, into: plants.id)
+      r = ecrire(:post, "/categories/attach", from: source, into: plants.id)
       assert_response :unprocessable_content, source
       assert_match "n'est pas un libellé hors liste", r.dig("error", "messages").first
     end
@@ -211,7 +211,7 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     assert_equal [ banque.id ], v["comptes"].map { |c| c["id"] }
     assert_empty v["imports"]
 
-    r = ecrire(:post, "/coda/apercu", cash_account_id: banque.id, content: texte, filename: "extrait.cod")
+    r = ecrire(:post, "/coda/preview", cash_account_id: banque.id, content: texte, filename: "extrait.cod")
     assert_response :success
     a = r["apercu"]
     assert_equal({ "create" => 2, "adopt" => 0, "skip" => 0, "ignored" => 0 }, a["comptes"])
@@ -230,7 +230,7 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     assert_equal [ "ok", 2, 0 ], [ f.dig("controle", "etat"), f["mouvements"].size, f["bloquants"] ]
     assert f["fichier_url"].present?
 
-    r = ecrire(:post, "/coda/apercu", cash_account_id: banque.id, content: texte)
+    r = ecrire(:post, "/coda/preview", cash_account_id: banque.id, content: texte)
     assert_equal 2, r.dig("apercu", "comptes", "skip"), "un extrait déjà importé ne crée aucun doublon"
 
     r = ecrire(:delete, "/coda/#{f["id"]}")
@@ -240,18 +240,18 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "coda_refused", response.parsed_body.dig("error", "code")
 
-    r = ecrire(:post, "/coda/apercu", cash_account_id: banque.id, content: "bonjour")
+    r = ecrire(:post, "/coda/preview", cash_account_id: banque.id, content: "bonjour")
     assert_response :unprocessable_content
     assert_match "CODA", r.dig("error", "messages").first
-    ecrire(:post, "/coda/apercu", cash_account_id: banque.id, content: "")
+    ecrire(:post, "/coda/preview", cash_account_id: banque.id, content: "")
     assert_equal "no_file", response.parsed_body.dig("error", "code")
-    ecrire(:post, "/coda/apercu", cash_account_id: banque.id, content: "0" * (2.megabytes + 1))
+    ecrire(:post, "/coda/preview", cash_account_id: banque.id, content: "0" * (2.megabytes + 1))
     assert_equal "too_large", response.parsed_body.dig("error", "code")
   end
 
   test "CODA : ni caisse ni compte d'un autre hub" do
     caisse = @hub.cash_accounts.create!(name: "Caisse", kind: "cash")
-    ecrire(:post, "/coda/apercu", cash_account_id: caisse.id, content: "x")
+    ecrire(:post, "/coda/preview", cash_account_id: caisse.id, content: "x")
     assert_response :not_found
     ailleurs = hubs(:catalunya).cash_accounts.create!(name: "Banque ailleurs", kind: "bank", structure: structures(:catalunya_default))
     ecrire(:post, "/coda", cash_account_id: ailleurs.id, content: "x")

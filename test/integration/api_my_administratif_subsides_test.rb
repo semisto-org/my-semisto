@@ -1,12 +1,12 @@
 require "test_helper"
 
-# v2 (A23) : les Subsides d'Administratif (`/api/v1/my/administratif/subsides`),
+# v2 (A23) : les Subsides d'Administratif (`/api/v1/my/administration/subsidies`),
 # pour l'écran React `/app/administration/subsidies`. Les chiffres sont ceux de la
 # v1 (`Subsidy`), la garde aussi (lentille administratio, rien hors du hub) ;
 # le montant accordé se lit strictement ; tranches et dépenses se relient et se
 # détachent, même dans un exercice clôturé (le lien est analytique).
 class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
-  URL = "/api/v1/my/administratif/subsides".freeze
+  URL = "/api/v1/my/administration/subsidies".freeze
   ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -39,7 +39,7 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
     get URL
     assert_response :forbidden
     assert_equal "insufficient_scope", response.parsed_body.dig("error", "code")
-    ecrire(:post, "#{URL}/#{s.id}/pieces", sorte: "tranches", ids: [ @tranche.id ])
+    ecrire(:post, "#{URL}/#{s.id}/records", sorte: "installments", ids: [ @tranche.id ])
     assert_response :forbidden
     assert_nil @tranche.reload.subsidy_id
   end
@@ -86,10 +86,10 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
     @tranche.update!(subsidy: s)
     get "#{URL}/#{s.id}"
     f = response.parsed_body["subside"]
-    assert_equal [ [ @tranche.id, true, true ] ], f["tranches"].map { |t| t.values_at("id", "recue", "rubrique_subsides") }
-    assert_equal [], f["depenses"]
-    assert_includes f.dig("candidats", "depenses").map { |d| d["id"] }, @depense.id
-    assert_not_includes f.dig("candidats", "tranches").map { |t| t["id"] }, @tranche.id
+    assert_equal [ [ @tranche.id, true, true ] ], f["installments"].map { |t| t.values_at("id", "recue", "rubrique_subsides") }
+    assert_equal [], f["expenses"]
+    assert_includes f.dig("candidats", "expenses").map { |d| d["id"] }, @depense.id
+    assert_not_includes f.dig("candidats", "installments").map { |t| t["id"] }, @tranche.id
 
     ailleurs = hubs(:catalunya).subsidies.create!(structure: structures(:catalunya_default), title: "Ailleurs")
     get "#{URL}/#{ailleurs.id}"
@@ -139,18 +139,18 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
 
   test "une cellule : la liste blanche v1, le montant strict, la date ISO" do
     s = subside
-    r = ecrire(:patch, "#{URL}/#{s.id}/champ", field: "granted", value: "6 000")
+    r = ecrire(:patch, "#{URL}/#{s.id}/field", field: "granted", value: "6 000")
     assert_response :success
     assert_equal 6_000_00, r.dig("ligne", "granted_cents")
-    r = ecrire(:patch, "#{URL}/#{s.id}/champ", field: "granted", value: "6,005")
+    r = ecrire(:patch, "#{URL}/#{s.id}/field", field: "granted", value: "6,005")
     assert_response :unprocessable_content
     assert_equal "granted", r.dig("error", "field")
     assert_equal 6_000_00, s.reload.granted_cents
-    ecrire(:patch, "#{URL}/#{s.id}/champ", field: "report_due_on", value: "31/03/2027")
+    ecrire(:patch, "#{URL}/#{s.id}/field", field: "report_due_on", value: "31/03/2027")
     assert_response :unprocessable_content
-    r = ecrire(:patch, "#{URL}/#{s.id}/champ", field: "status", value: "requested")
+    r = ecrire(:patch, "#{URL}/#{s.id}/field", field: "status", value: "requested")
     assert_equal "requested", r.dig("ligne", "status", "cle")
-    ecrire(:patch, "#{URL}/#{s.id}/champ", field: "notes", value: "x")
+    ecrire(:patch, "#{URL}/#{s.id}/field", field: "notes", value: "x")
     assert_response :unprocessable_content
   end
 
@@ -159,29 +159,29 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
     ailleurs = @hub.structures.create!(name: "Asso Exemple")
     autre = @hub.expenses.create!(name: "Autre structure", amount_excl_vat_cents: 100_00, vat_rate: "21", status: "paid",
                                   invoice_date: Date.new(@an, 1, 20), structure: ailleurs)
-    r = ecrire(:post, "#{URL}/#{s.id}/pieces", sorte: "depenses", ids: [ @depense.id, autre.id ])
+    r = ecrire(:post, "#{URL}/#{s.id}/records", sorte: "expenses", ids: [ @depense.id, autre.id ])
     assert_response :success
     assert_equal "1 pièce reliée au subside.", r["message"]
-    assert_equal [ @depense.id ], r.dig("subside", "depenses").map { |d| d["id"] }
+    assert_equal [ @depense.id ], r.dig("subside", "expenses").map { |d| d["id"] }
     assert_nil autre.reload.subsidy_id, "une pièce d'une autre structure ne se relie pas"
-    ecrire(:post, "#{URL}/#{s.id}/pieces", sorte: "tranches", ids: [ @tranche.id ])
+    ecrire(:post, "#{URL}/#{s.id}/records", sorte: "installments", ids: [ @tranche.id ])
     assert_equal s.id, @tranche.reload.subsidy_id
 
-    r = ecrire(:delete, "#{URL}/#{s.id}/pieces/depenses/#{@depense.id}")
+    r = ecrire(:delete, "#{URL}/#{s.id}/records/expenses/#{@depense.id}")
     assert_response :success
     assert_equal "Pièce détachée du subside.", r["message"]
     assert_nil @depense.reload.subsidy_id
-    ecrire(:delete, "#{URL}/#{s.id}/pieces/depenses/#{@depense.id}")
+    ecrire(:delete, "#{URL}/#{s.id}/records/expenses/#{@depense.id}")
     assert_response :not_found
 
     passe = @an - 1
     vieille = @hub.revenues.create!(name: "Tranche passée", amount_excl_vat_cents: 500_00, vat_rate: "exempt", legal_rubric: "subsides",
                                     status: "received", date: Date.new(passe, 6, 1), received_at: Date.new(passe, 6, 1), structure: @structure, subsidy: s)
     @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(passe, 1, 1), ends_on: Date.new(passe, 12, 31)).update_column(:status, "closed")
-    ecrire(:delete, "#{URL}/#{s.id}/pieces/tranches/#{vieille.id}")
+    ecrire(:delete, "#{URL}/#{s.id}/records/installments/#{vieille.id}")
     assert_response :success
     assert_nil vieille.reload.subsidy_id
-    r = ecrire(:post, "#{URL}/#{s.id}/pieces", sorte: "tranches", ids: [ vieille.id ])
+    r = ecrire(:post, "#{URL}/#{s.id}/records", sorte: "installments", ids: [ vieille.id ])
     assert_equal [ "1 pièce reliée au subside.", [] ], r.values_at("message", "refus")
   end
 

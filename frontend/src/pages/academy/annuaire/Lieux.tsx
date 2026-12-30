@@ -8,7 +8,7 @@ import { Cadre, CelluleProchaine, decompte, focus, Lien, ligneTableau, Tableau, 
 // lieu » au formulaire d'ajout déplié.
 export function Lieux() {
   const lentille = useLentille();
-  const requete = useAnnuaire("lieux", new URLSearchParams(), lentille === true);
+  const requete = useAnnuaire("venues", new URLSearchParams(), lentille === true);
 
   return (
     <Cadre

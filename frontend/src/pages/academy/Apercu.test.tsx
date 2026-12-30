@@ -69,7 +69,7 @@ function stub({ page = PAGE, reponse = [{}, 200] as [unknown, number], apres = u
         if (apres && reponse[1] < 300) page = apres;
         return ok(reponse[0], reponse[1]);
       }
-      if (url.includes("/my/academy/sessions/3/apercu")) return ok({ academy_session_apercu: page });
+      if (url.includes("/my/academy/sessions/3/overview")) return ok({ academy_session_apercu: page });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );

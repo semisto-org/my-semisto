@@ -34,7 +34,7 @@ class Administratio::MembersController < Administratio::BaseController
   def index
     @membership_type = params[:membership_type].presence
     @fee_status      = params[:fee_status].presence
-    # La liste est en React (`/app/administration/members`, API `my/administratif/membres`) : mêmes
+    # La liste est en React (`/app/administration/members`, API `my/administration/members`) : mêmes
     # filtres, mêmes noms de paramètres. La structure et le membre ouvert sont ceux que le HUB connaît
     # (une structure ou une adhésion d'ailleurs ne s'emporte pas), un type ou une cotisation inconnus tombent.
     set_structure_filter

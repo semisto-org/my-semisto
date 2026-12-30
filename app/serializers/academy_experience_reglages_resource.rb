@@ -2,7 +2,7 @@
 # les écrans v1 `Academio::ExperienceTrainersController#index`,
 # `Academio::ExperienceAgreementsController#show` et
 # `Academio::ExperienceShareRulesController#index` : les formateur·rices
-# invité·es (`GET /api/v1/my/academy/experience/formateurs`), la convention
+# invité·es (`GET /api/v1/my/academy/experience/trainers`), la convention
 # versionnée (`…/convention`) et la répartition datée (`…/repartition`). Les
 # gestes passent par les routes de la lentille déjà là
 # (`/academio/experience_trainers`, `/academio/experience_agreements`,

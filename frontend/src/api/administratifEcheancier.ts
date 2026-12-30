@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { AccueilAdministratif } from "./administratif";
 
-// L'Échéancier d'Administratif (GET /my/administratif/echeancier), réservé à
+// L'Échéancier d'Administratif (GET /my/administration/deadlines), réservé à
 // la lentille `administratio` : les obligations d'UNE structure pour UN
 // exercice, calculées comme en v1 (`AdministrativeCalendar`). Les types
 // suivent l'entrée OpenAPI de la même route.
@@ -55,7 +55,7 @@ export function requeteEcheancier(params: URLSearchParams): string {
     if (v) p.set(cle, v);
   }
   const q = p.toString();
-  return `/my/administratif/echeancier${q ? `?${q}` : ""}`;
+  return `/my/administration/deadlines${q ? `?${q}` : ""}`;
 }
 
 export function useEcheancier(params: URLSearchParams, actif: boolean) {
@@ -77,7 +77,7 @@ type Etat = { status: "done" | "not_applicable" | "todo"; done_on?: string; note
 // qui reprend la ligne si elle existe), comme les gestes de la v1.
 export function poserEtat(structureId: number, annee: number, e: Echeance, etat: Etat) {
   if (e.propre && e.ligne_id) return modifierLigne(e.ligne_id, etat);
-  return api<ReponseEcriture>("/my/administratif/echeancier", {
+  return api<ReponseEcriture>("/my/administration/deadlines", {
     method: "POST",
     body: { structure_id: structureId, key: e.cle, year: annee, period: e.periode, ...etat },
   });
@@ -85,25 +85,25 @@ export function poserEtat(structureId: number, annee: number, e: Echeance, etat:
 
 // « Ne concerne pas la structure » : sans objet pour tous les exercices.
 export function ecarter(structureId: number, annee: number, cle: string) {
-  return api<ReponseEcriture>("/my/administratif/echeancier", {
+  return api<ReponseEcriture>("/my/administration/deadlines", {
     method: "POST",
     body: { structure_id: structureId, key: cle, year: 0, period: "", status: "not_applicable", exercice: annee },
   });
 }
 
 export function ajouterEcheance(structureId: number, annee: number, v: { title: string; due_on: string; notes: string }) {
-  return api<ReponseEcriture>("/my/administratif/echeancier", {
+  return api<ReponseEcriture>("/my/administration/deadlines", {
     method: "POST",
     body: { structure_id: structureId, key: "custom", year: annee, ...v },
   });
 }
 
 export function modifierLigne(id: number, champs: Partial<Etat> & { title?: string; due_on?: string }) {
-  return api<ReponseEcriture>(`/my/administratif/echeancier/${id}`, { method: "PATCH", body: champs });
+  return api<ReponseEcriture>(`/my/administration/deadlines/${id}`, { method: "PATCH", body: champs });
 }
 
 // Retirer la ligne : l'obligation redevient ce que les données en disent (ou
 // l'exclusion est levée) ; une échéance propre est supprimée.
 export function retirerLigne(id: number, annee: number) {
-  return api<ReponseEcriture>(`/my/administratif/echeancier/${id}?exercice=${annee}`, { method: "DELETE" });
+  return api<ReponseEcriture>(`/my/administration/deadlines/${id}?exercice=${annee}`, { method: "DELETE" });
 }

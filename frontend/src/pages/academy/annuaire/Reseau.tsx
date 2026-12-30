@@ -14,7 +14,7 @@ import { BarreFiltres, Recherche, useFiltres } from "./Filtres";
 export function Reseau() {
   const lentille = useLentille();
   const { params, poser } = useFiltres();
-  const requete = useAnnuaire("reseau", params, lentille === true);
+  const requete = useAnnuaire("network", params, lentille === true);
 
   return (
     <Cadre

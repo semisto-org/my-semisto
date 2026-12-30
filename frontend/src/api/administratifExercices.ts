@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { AccueilAdministratif, EvenementJournal, Option } from "./administratif";
 
-// Les exercices d'une structure (GET /my/administratif/exercices et
+// Les exercices d'une structure (GET /my/administration/fiscal-years et
 // /exercices/:id), réservés à la lentille `administratio` ; les gestes aux
 // admins du hub. Les types suivent les entrées OpenAPI des mêmes routes.
 
@@ -109,7 +109,7 @@ export function requeteExercices(params: URLSearchParams): string {
     if (v) p.set(cle, v);
   }
   const q = p.toString();
-  return `/my/administratif/exercices${q ? `?${q}` : ""}`;
+  return `/my/administration/fiscal-years${q ? `?${q}` : ""}`;
 }
 
 export function useExercices(params: URLSearchParams, actif: boolean) {
@@ -125,16 +125,16 @@ export function useExercices(params: URLSearchParams, actif: boolean) {
 export function useFicheExercice(id: number | null) {
   return useQuery<FicheExercice>({
     queryKey: ["administratif", "exercice-fiche", id],
-    queryFn: ({ signal }) => api<{ exercice: FicheExercice }>(`/my/administratif/exercices/${id}`, { signal }).then((r) => r.exercice),
+    queryFn: ({ signal }) => api<{ exercice: FicheExercice }>(`/my/administration/fiscal-years/${id}`, { signal }).then((r) => r.exercice),
     enabled: id !== null,
   });
 }
 
 export type ResultatGeste = { exercice: FicheExercice; message: string };
 
-export const cloturerExercice = (id: number) => api<ResultatGeste>(`/my/administratif/exercices/${id}/cloturer`, { method: "POST", body: {} });
-export const rouvrirExercice = (id: number, motif: string) => api<ResultatGeste>(`/my/administratif/exercices/${id}/rouvrir`, { method: "POST", body: { motif } });
+export const cloturerExercice = (id: number) => api<ResultatGeste>(`/my/administration/fiscal-years/${id}/close`, { method: "POST", body: {} });
+export const rouvrirExercice = (id: number, motif: string) => api<ResultatGeste>(`/my/administration/fiscal-years/${id}/reopen`, { method: "POST", body: { motif } });
 export const enregistrerAnnexe = (id: number, annexe: Record<string, unknown>) =>
-  api<ResultatGeste>(`/my/administratif/exercices/${id}/annexe`, { method: "PATCH", body: { annexe } });
+  api<ResultatGeste>(`/my/administration/fiscal-years/${id}/annex`, { method: "PATCH", body: { annexe } });
 export const enregistrerApprobation = (id: number, approbation: { assemblee_id: string | null; decharge_accordee: boolean; depose_le: string | null }) =>
-  api<ResultatGeste>(`/my/administratif/exercices/${id}/approbation`, { method: "PATCH", body: { approbation } });
+  api<ResultatGeste>(`/my/administration/fiscal-years/${id}/approval`, { method: "PATCH", body: { approbation } });

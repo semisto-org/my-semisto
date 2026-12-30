@@ -65,18 +65,18 @@ function stub({ detail = fiche(), refus = false }: { detail?: Sondage; refus?: b
       if (sommaire) return sommaire;
       if (method !== "GET" && refus)
         return ok({ error: { code: "poll_managers_only", message: "Seuls l'auteur du sondage, les admins du hub et la coordination Academy peuvent le modifier." } }, 403);
-      if (url.endsWith("/my/sondages/7/close")) {
+      if (url.endsWith("/my/polls/7/close")) {
         courant = { ...courant, ouvert: false, etat_libelle: "Clôturé" };
         return ok({ sondage: courant, message: "Sondage clôturé : il ne prend plus de réponses." });
       }
-      if (url.endsWith("/my/sondages/7/reopen")) {
+      if (url.endsWith("/my/polls/7/reopen")) {
         courant = { ...courant, ouvert: true, etat_libelle: "Ouvert" };
         return ok({ sondage: courant, message: "Sondage rouvert." });
       }
-      if (url.endsWith("/my/sondages/7") && method === "DELETE") return ok({ message: "Sondage « Journée de greffe » supprimé." });
-      if (url.endsWith("/my/sondages/7")) return ok({ sondage: courant });
-      if (url.match(/\/my\/sondages\/\d+$/)) return ok({ error: { code: "not_found" } }, 404);
-      if (url.endsWith("/my/sondages")) return ok({ sondages: LISTE });
+      if (url.endsWith("/my/polls/7") && method === "DELETE") return ok({ message: "Sondage « Journée de greffe » supprimé." });
+      if (url.endsWith("/my/polls/7")) return ok({ sondage: courant });
+      if (url.match(/\/my\/polls\/\d+$/)) return ok({ error: { code: "not_found" } }, 404);
+      if (url.endsWith("/my/polls")) return ok({ sondages: LISTE });
       return ok({});
     }),
   );
@@ -221,7 +221,7 @@ describe("Outils d'équipe, Sondages", () => {
     expect(document.activeElement).toBe(bouton);
     fireEvent.click(bouton);
     await waitFor(() => expect(screen.getByTestId("sondage-annonce")).toHaveTextContent("Sondage rouvert."));
-    expect(appels.filter((a) => a.method === "POST").map((a) => a.url)).toEqual(["/api/v1/my/sondages/7/close", "/api/v1/my/sondages/7/reopen"]);
+    expect(appels.filter((a) => a.method === "POST").map((a) => a.url)).toEqual(["/api/v1/my/polls/7/close", "/api/v1/my/polls/7/reopen"]);
   });
 
   it("un refus du serveur se dit près des boutons", async () => {
@@ -252,7 +252,7 @@ describe("Outils d'équipe, Sondages", () => {
     // L'annonce est posée après le montage de la liste : on l'attend, sans supposer l'ordre des rendus.
     await waitFor(() => expect(screen.getByTestId("sondages-annonce")).toHaveTextContent("Sondage « Journée de greffe » supprimé."));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Sondages" })));
-    expect(appels.some((a) => a.method === "DELETE" && a.url === "/api/v1/my/sondages/7")).toBe(true);
+    expect(appels.some((a) => a.method === "DELETE" && a.url === "/api/v1/my/polls/7")).toBe(true);
     // L'annonce quitte l'historique : un rechargement ne la rejoue pas.
     expect(router.state.location.state).toBeNull();
     expect(router.state.historyAction).toBe("REPLACE");

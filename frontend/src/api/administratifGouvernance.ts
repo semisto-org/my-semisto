@@ -3,7 +3,7 @@ import { api } from "./client";
 import type { AccueilAdministratif, Option } from "./administratif";
 
 // Les Assemblées générales et la Gouvernance d'Administratif
-// (GET /my/administratif/assemblees et /gouvernance), réservées à la lentille
+// (GET /my/administration/assemblies et /gouvernance), réservées à la lentille
 // `administratio`. Les gestes passent par l'API existante, qui appelle les
 // mêmes méthodes de modèle que la v1 : /administratio/general_assemblies et
 // /administratio/mandates (admins du hub). Les registres légaux de l'ASBL
@@ -41,7 +41,7 @@ const filtres = (params: URLSearchParams) => {
 };
 
 export function useAssemblees(params: URLSearchParams, actif: boolean) {
-  const chemin = `/my/administratif/assemblees${filtres(params)}`;
+  const chemin = `/my/administration/assemblies${filtres(params)}`;
   return useQuery<ListeAssemblees>({
     queryKey: ["administratif", "assemblees", chemin],
     queryFn: ({ signal }) => api<{ administratif_assemblees: ListeAssemblees }>(chemin, { signal }).then((r) => r.administratif_assemblees),
@@ -90,7 +90,7 @@ export type Gouvernance = Pick<AccueilAdministratif, "contexte" | "barre"> & {
 };
 
 export function useGouvernance(params: URLSearchParams, actif: boolean) {
-  const chemin = `/my/administratif/gouvernance${filtres(params)}`;
+  const chemin = `/my/administration/governance${filtres(params)}`;
   return useQuery<Gouvernance>({
     queryKey: ["administratif", "gouvernance", chemin],
     queryFn: ({ signal }) => api<{ administratif_gouvernance: Gouvernance }>(chemin, { signal }).then((r) => r.administratif_gouvernance),
@@ -100,7 +100,7 @@ export function useGouvernance(params: URLSearchParams, actif: boolean) {
 }
 
 export const confirmerUbo = (structureId: number, date: string) =>
-  api<{ administratif_gouvernance: Gouvernance }>("/my/administratif/gouvernance/ubo", {
+  api<{ administratif_gouvernance: Gouvernance }>("/my/administration/governance/ubo", {
     method: "POST",
     body: { structure_id: structureId, confirmed_on: date },
   }).then((r) => r.administratif_gouvernance);

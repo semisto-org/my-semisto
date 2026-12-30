@@ -118,7 +118,7 @@ module Api
 
       # Le client d'une facture : ce que sa fiche dit pour la facture (n° de
       # TVA, adresse, e-mail), rechargé à chaque choix. Se corrige par
-      # `PATCH /my/administratif/fournisseurs/:id`.
+      # `PATCH /my/administration/suppliers/:id`.
       def acheteur
         render json: { acheteur: acheteur_json(current_hub.contacts.find(params[:id])) }
       end

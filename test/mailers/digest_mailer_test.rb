@@ -51,7 +51,7 @@ class DigestMailerTest < ActionMailer::TestCase
     InterfaceGrant.create!(user: @user, hub: @hub, interface: "mail", granted_by: @user)
     parts = DigestMailer.daily(@user).parts.map { |part| part.decoded.force_encoding("UTF-8") }
     assert(parts.all? { |part| part.include?("La cour de la maison") })
-    assert(parts.any? { |part| part.include?("/ouvrir/mail/#{conversation.id}") })
+    assert(parts.any? { |part| part.include?("/open/mail/#{conversation.id}") })
   end
 
   test "le sujet compte les nouveautés de mes projets, pas les notifications" do

@@ -79,10 +79,10 @@ function stub(ecrire: (corps: Record<string, unknown>) => Reponse = () => ({ cor
         const r = ecrire(corps);
         return ok(r.corps, r.statut ?? 200);
       }
-      if (url.endsWith("/my/sondages/new")) return ok({ formulaire: vierge() });
-      if (url.endsWith("/my/sondages/new?kind=dates")) return ok({ formulaire: nouveauDates });
-      if (url.endsWith("/my/sondages/7/edit")) return ok(editer.corps, editer.statut ?? 200);
-      if (url.match(/\/my\/sondages\/\d+$/)) return ok({ sondage: fiche() });
+      if (url.endsWith("/my/polls/new")) return ok({ formulaire: vierge() });
+      if (url.endsWith("/my/polls/new?kind=dates")) return ok({ formulaire: nouveauDates });
+      if (url.endsWith("/my/polls/7/edit")) return ok(editer.corps, editer.statut ?? 200);
+      if (url.match(/\/my\/polls\/\d+$/)) return ok({ sondage: fiche() });
       return ok({});
     }),
   );
@@ -167,7 +167,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/tools/polls/9"));
     expect(envois).toHaveLength(1);
-    expect(envois[0]).toMatchObject({ url: "/api/v1/my/sondages", method: "POST" });
+    expect(envois[0]).toMatchObject({ url: "/api/v1/my/polls", method: "POST" });
     expect(envois[0]!.corps).toEqual({
       kind: "dates", title: "Journée de greffe", description: "", closes_on: "2026-12-12",
       items: [
@@ -218,7 +218,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
     fireEvent.change(screen.getAllByTestId("ligne-libelle")[1]!, { target: { value: "Une remarque ?" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/tools/polls/7"));
-    expect(envois[0]).toMatchObject({ url: "/api/v1/my/sondages/7", method: "PATCH" });
+    expect(envois[0]).toMatchObject({ url: "/api/v1/my/polls/7", method: "PATCH" });
     expect(envois[0]!.corps).not.toHaveProperty("kind");
     expect(envois[0]!.corps.items).toEqual([{ id: 21, label: "Quel thème ?" }, { label: "Une remarque ?" }]);
     expect(envois[0]!.corps.member_ids).toEqual([4]);

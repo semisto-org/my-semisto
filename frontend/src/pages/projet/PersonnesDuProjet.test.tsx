@@ -204,7 +204,7 @@ describe("Personnes du projet", () => {
     fireEvent.click(within(role).getByRole("button", { name: "Admin du projet" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Marc Lenoir est maintenant admin du projet."));
     const patch = appels.find((a) => a.method === "PATCH")!;
-    expect(patch.url).toMatch(/\/my\/hub\/reglages\/projets\/7\/members\/3\/role$/);
+    expect(patch.url).toMatch(/\/my\/hub\/settings\/projects\/7\/members\/3\/role$/);
     expect(patch.body).toEqual({ role: "admin" });
     expect(patch.hub).toBe("3");
   });

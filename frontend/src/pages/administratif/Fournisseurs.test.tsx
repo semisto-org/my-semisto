@@ -115,18 +115,18 @@ function stub({
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       appels.push({ url, method: init?.method ?? "GET", body: init?.body as string | undefined });
       const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
-      if (init?.method === "PATCH" && /\/my\/administratif\/fournisseurs\/\d+$/.test(url))
+      if (init?.method === "PATCH" && /\/my\/administration\/suppliers\/\d+$/.test(url))
         return refus
           ? ok({ error: { code: "invalid", messages: ["N° de TVA n'est pas valide"], champs: { vat_number: ["n'est pas valide"] } } }, 422)
           : ok({ fournisseur: FICHE });
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: liste.colonnes });
-      if (url.includes("/my/administratif/fournisseurs/par-nom"))
+      if (url.includes("/my/administration/columns/")) return ok({ colonnes: liste.colonnes });
+      if (url.includes("/my/administration/suppliers/by-name"))
         return ok({ fournisseur: { ...FICHE, contact_id: null, nom: "Papeterie Exemple", role: ROLE.fournisseur, facturation: null, contact: null, liens: { ...FICHE.liens, page: null }, mouvements: { a_rapprocher: { total: 0, lignes: [] }, rapproches: { total: 0, lignes: [] } } } });
-      if (/\/my\/administratif\/fournisseurs\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ fournisseur: FICHE });
-      if (url.includes("/my/administratif/fournisseurs")) return ok({ administratif_fournisseurs: filtree && url.includes("q=") ? filtree : liste });
+      if (/\/my\/administration\/suppliers\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ fournisseur: FICHE });
+      if (url.includes("/my/administration/suppliers")) return ok({ administratif_fournisseurs: filtree && url.includes("q=") ? filtree : liste });
       return ok({});
     }),
   );
@@ -209,7 +209,7 @@ describe("Administratif, Fournisseurs", () => {
     const p = new URLSearchParams(router.state.location.search);
     expect([p.get("exercice"), p.getAll("roles[]"), p.get("tri"), p.get("sens")]).toEqual(["2026", ["client", "les_deux"], "a_payer", "asc"]);
     await waitFor(() =>
-      expect(appels.some((a) => a.url.includes("/my/administratif/fournisseurs?") && a.url.includes("roles%5B%5D=client") && a.url.includes("roles%5B%5D=les_deux") && a.url.includes("tri=a_payer"))).toBe(true),
+      expect(appels.some((a) => a.url.includes("/my/administration/suppliers?") && a.url.includes("roles%5B%5D=client") && a.url.includes("roles%5B%5D=les_deux") && a.url.includes("tri=a_payer"))).toBe(true),
     );
   });
 
@@ -222,7 +222,7 @@ describe("Administratif, Fournisseurs", () => {
     fireEvent.click(lien);
     const fiche = await screen.findByTestId("fiche-fournisseur");
     expect(screen.getByRole("dialog", { name: "Pépinière Exemple" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/administratif/fournisseurs/3?exercice=2026"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("/my/administration/suppliers/3?exercice=2026"))).toBe(true);
     expect(within(fiche).getByText(/Dépenses TTC · 2 pièces/)).toBeInTheDocument();
     expect(within(fiche).getByText("1 dépense sans justificatif.")).toBeInTheDocument();
     expect(within(fiche).getByText("compta@pepiniere.exemple.org")).toBeInTheDocument();
@@ -259,8 +259,8 @@ describe("Administratif, Fournisseurs", () => {
       if (url.endsWith("/me")) return ok(me(["administratio"]));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: LISTE.colonnes });
-      if (/\/my\/administratif\/fournisseurs\/\d+/.test(url)) return ok({ fournisseur: lue });
+      if (url.includes("/my/administration/columns/")) return ok({ colonnes: LISTE.colonnes });
+      if (/\/my\/administration\/suppliers\/\d+/.test(url)) return ok({ fournisseur: lue });
       return ok({ administratif_fournisseurs: LISTE });
     }));
     renderPage("/administration/suppliers?contact=3");
@@ -305,8 +305,8 @@ describe("Administratif, Fournisseurs", () => {
       if (url.endsWith("/me")) return ok(me(["administratio"]));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: LISTE.colonnes });
-      if (/\/my\/administratif\/fournisseurs\/\d+/.test(url)) return ok({ fournisseur: trimestres });
+      if (url.includes("/my/administration/columns/")) return ok({ colonnes: LISTE.colonnes });
+      if (/\/my\/administration\/suppliers\/\d+/.test(url)) return ok({ fournisseur: trimestres });
       return ok({ administratif_fournisseurs: LISTE });
     }));
     renderPage("/administration/suppliers?contact=3&exercice=2026");
@@ -344,8 +344,8 @@ describe("Administratif, Fournisseurs", () => {
       if (url.endsWith("/me")) return ok(me(["administratio"]));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: LISTE.colonnes });
-      if (/\/my\/administratif\/fournisseurs\/\d+/.test(url)) return ok({ fournisseur: vide });
+      if (url.includes("/my/administration/columns/")) return ok({ colonnes: LISTE.colonnes });
+      if (/\/my\/administration\/suppliers\/\d+/.test(url)) return ok({ fournisseur: vide });
       return ok({ administratif_fournisseurs: LISTE });
     }));
     renderPage("/administration/suppliers?contact=3");
@@ -360,7 +360,7 @@ describe("Administratif, Fournisseurs", () => {
     const appels = stub();
     renderPage("/administration/suppliers?nom=Papeterie+Exemple");
     const fiche = await screen.findByTestId("fiche-fournisseur");
-    expect(appels.some((a) => a.url.includes("/my/administratif/fournisseurs/par-nom?nom=Papeterie+Exemple"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("/my/administration/suppliers/by-name?nom=Papeterie+Exemple"))).toBe(true);
     expect(within(fiche).getByText("Nom tapé sur des pièces")).toBeInTheDocument();
     expect(within(fiche).queryByText("Facturation")).toBeNull();
     expect(screen.getAllByTestId("rangee")[1]).toHaveAttribute("aria-current", "true");
@@ -413,7 +413,7 @@ describe("Administratif, Fournisseurs", () => {
     fireEvent.submit(panneau);
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
     const envoi = appels.find((a) => a.method === "PATCH")!;
-    expect(envoi.url).toContain("/my/administratif/fournisseurs/3");
+    expect(envoi.url).toContain("/my/administration/suppliers/3");
     expect(JSON.parse(envoi.body!)).toEqual({ contact: { vat_number: "BE0999999999" } });
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Modification enregistrée (n° de tva) pour « Pépinière Exemple »."));
   });
@@ -463,6 +463,6 @@ describe("Administratif, Fournisseurs", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/suppliers");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration"))).toBe(false);
   });
 });

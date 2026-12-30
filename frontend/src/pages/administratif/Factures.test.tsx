@@ -93,13 +93,13 @@ function stub({ grants = ["administratio"], fiches = { 1: BROUILLON, 2: EMISE } 
         const r = ecrire(url, init);
         if (r) return r;
       }
-      if (url.includes("/my/administratif/registre-tva")) return ok({ vat_lookup: registre });
-      if (url.includes("/my/administratif/factures/formulaire")) return ok({ formulaire });
-      if (url.includes("/my/administratif/factures/acheteurs/")) return ok({ acheteur: FICHE_BASE.acheteur });
-      const m = url.match(/\/my\/administratif\/factures\/(\d+)$/);
+      if (url.includes("/my/administration/vat-registry")) return ok({ vat_lookup: registre });
+      if (url.includes("/my/administration/invoices/form")) return ok({ formulaire });
+      if (url.includes("/my/administration/invoices/buyers/")) return ok({ acheteur: FICHE_BASE.acheteur });
+      const m = url.match(/\/my\/administration\/invoices\/(\d+)$/);
       if (m) return ok({ facture: fiches[Number(m[1])] });
-      if (url.includes("/my/administratif/factures")) return ok({ administratif_factures: LISTE });
-      if (url.includes("/my/administratif/contacts")) return ok({ contacts: [{ cle: "9", libelle: "Association Exemple" }] });
+      if (url.includes("/my/administration/invoices")) return ok({ administratif_factures: LISTE });
+      if (url.includes("/my/administration/contacts")) return ok({ contacts: [{ cle: "9", libelle: "Association Exemple" }] });
       return ok({});
     }),
   );
@@ -143,7 +143,7 @@ describe("Administratif, Factures", () => {
     const envois: Record<string, unknown>[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!url.endsWith("/factures/1/champ")) return undefined;
+        if (!url.endsWith("/invoices/1/field")) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, { title: "Jardin-forêt" }) })));
       },
@@ -180,14 +180,14 @@ describe("Administratif, Factures", () => {
     expect(envois).toHaveLength(0);
     fireEvent.click(within(confirmation).getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(envois).toHaveLength(1));
-    expect(envois[0]!.url).toContain("/my/administratif/factures/2/envoyer");
+    expect(envois[0]!.url).toContain("/my/administration/invoices/2/send");
 
     fireEvent.click(within(fiche).getByRole("button", { name: "Marquer comme envoyée" }));
     const form = await within(fiche).findByTestId("marquer-envoyee");
     fireEvent.change(within(form).getByLabelText("Date d'envoi"), { target: { value: "2026-11-22" } });
     fireEvent.click(within(form).getByRole("button", { name: "Marquer envoyée" }));
     await waitFor(() => expect(envois).toHaveLength(2));
-    expect(envois[1]!.url).toContain("/factures/2/marquer-envoyee");
+    expect(envois[1]!.url).toContain("/invoices/2/mark-sent");
     expect(envois[1]!.corps).toEqual({ sent_on: "2026-11-22" });
   });
 
@@ -205,14 +205,14 @@ describe("Administratif, Factures", () => {
     fireEvent.click(within(fiche).getByRole("button", { name: "Créer une note de crédit" }));
     fireEvent.click(within(await within(fiche).findByTestId("confirmer-note")).getByRole("button", { name: "Créer la note de crédit" }));
     await waitFor(() => expect(router.state.location.search).toBe("?piece=1&mode=modifier"));
-    expect(envois[0]).toContain("/factures/2/note-de-credit");
+    expect(envois[0]).toContain("/invoices/2/credit-note");
   });
 
   it("un brouillon : ce qui bloque l'émission est dit, l'émission se confirme ; un refus (prise d'identité) s'affiche et prend le focus", async () => {
     stub({
       fiches: { 1: { ...BROUILLON, issue_blockers: [], issue_blocker_codes: [], actions: { ...BROUILLON.actions, issue: true } } },
       ecrire: (url) =>
-        url.endsWith("/factures/1/emettre")
+        url.endsWith("/invoices/1/issue")
           ? Promise.resolve(new Response(JSON.stringify({ error: { code: "impersonation_refused", message: "Pendant une prise d'identité, tu regardes les factures sans pouvoir les écrire." } }), { status: 403 }))
           : undefined,
     });
@@ -241,7 +241,7 @@ describe("Administratif, Factures", () => {
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer le brouillon" }));
     fireEvent.click(within(await within(fiche).findByTestId("confirmer-suppression")).getByRole("button", { name: "Supprimer le brouillon" }));
     await waitFor(() => expect(envois).toHaveLength(1));
-    expect(envois[0]!.url).toContain("/my/administratif/factures/1");
+    expect(envois[0]!.url).toContain("/my/administration/invoices/1");
     expect(appels.filter((a) => a.method === "DELETE")).toHaveLength(1);
   });
 
@@ -249,7 +249,7 @@ describe("Administratif, Factures", () => {
     const envois: Record<string, unknown>[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!/\/my\/administratif\/factures$/.test(url)) return undefined;
+        if (!/\/my\/administration\/invoices$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } }), { status: 201 }));
       },
@@ -346,7 +346,7 @@ describe("Administratif, Factures", () => {
   it("un prix illisible refusé par le serveur : le message prend le focus, le champ est marqué", async () => {
     stub({
       ecrire: (url) =>
-        /\/my\/administratif\/factures$/.test(url)
+        /\/my\/administration\/invoices$/.test(url)
           ? Promise.resolve(new Response(JSON.stringify({ error: { code: "montant_illisible", messages: ["Lignes prix unitaire euros ne se lit pas comme un montant (par exemple 1 234,56)."], champs: { "lines.unit_price_euros": ["ne se lit pas comme un montant (par exemple 1 234,56)."] } } }), { status: 422 }))
           : undefined,
     });
@@ -369,7 +369,7 @@ describe("Administratif, Factures", () => {
           lignes: [{ id: null, kind: "item", description: "Atelier verger", quantity: "1", unit_price_euros: "500,00", vat_rate: "21", advance_revenue_id: null }] },
       },
       ecrire: (url, init) => {
-        if (!/\/my\/administratif\/factures$/.test(url)) return undefined;
+        if (!/\/my\/administration\/invoices$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 5 } }), { status: 201 }));
       },
@@ -388,7 +388,7 @@ describe("Administratif, Factures", () => {
   it("la fiche du client refusée par le serveur : le champ fautif est marqué et relié à son message", async () => {
     stub({
       ecrire: (url) =>
-        /\/my\/administratif\/fournisseurs\/9$/.test(url)
+        /\/my\/administration\/suppliers\/9$/.test(url)
           ? Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["N° de TVA invalide"], champs: { vat_number: ["n'est pas un n° de TVA valide."] } } }), { status: 422 }))
           : undefined,
     });
@@ -431,8 +431,8 @@ describe("Administratif, Factures", () => {
     const etat = await within(edition).findByTestId("registre-tva", {}, { timeout: 3000 });
     await waitFor(() => expect(etat).toHaveTextContent("Sur Peppol (0208:0790631657)"));
     expect(etat).toHaveTextContent("Registre TVA : Exemple SRL");
-    expect(appels.some((a) => a.url.includes("/my/administratif/registre-tva?numero=BE0790631657"))).toBe(true);
-    expect(appels.some((a) => a.url.includes("/my/contacts/tva") || a.url.includes("/my/academy/contacts/tva"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration/vat-registry?numero=BE0790631657"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("/my/contacts/vat") || a.url.includes("/my/academy/contacts/vat"))).toBe(false);
     // Seul le champ vide se remplit ; l'adresse saisie n'est pas écrasée.
     await waitFor(() => expect(ville.value).toBe("Namur"));
     expect(rue.value).toBe("Rue des Tilleuls 1");
@@ -466,13 +466,13 @@ describe("Administratif, Factures", () => {
     const appels = stub();
     renderPage("/administration/invoices?piece=nouvelle&recette=77");
     expect(await screen.findByTestId("formulaire-facture")).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/administratif/factures/formulaire?recette=77"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("/my/administration/invoices/form?recette=77"))).toBe(true);
   });
 
   it("sans la lentille : l'accès réservé, sans requête", async () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/invoices");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration"))).toBe(false);
   });
 });

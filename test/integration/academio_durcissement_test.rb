@@ -293,7 +293,7 @@ class AcademioDurcissementTest < ActionDispatch::IntegrationTest
     # Les écrans reçoivent la liste filtrée : ce qu'ils renvoient reste valide.
     get "/api/v1/my/academy/types/#{type.id}", headers: @auth
     assert_equal [ nouveau.id ], JSON.parse(response.body).values.first["formateurs"]
-    get "/api/v1/my/academy/sessions/#{@session[:liste].id}/reglages", headers: @auth
+    get "/api/v1/my/academy/sessions/#{@session[:liste].id}/settings", headers: @auth
     assert_response :success
     reglages = JSON.parse(response.body)["academy_session_reglages"]
     champs = reglages.values.find { |v| v.is_a?(Hash) && v.key?("facilitator_ids") }

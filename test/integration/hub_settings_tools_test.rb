@@ -121,7 +121,7 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
   end
 
   # L'écran des outils est en React : la page v1 redirige, la lecture est celle de l'API
-  # (`/api/v1/my/hub/reglages/outils`), que l'écran affiche tel quel.
+  # (`/api/v1/my/hub/settings/tools`), que l'écran affiche tel quel.
   test "la page v1 redirige vers l'écran React des outils" do
     get hub_settings_tools_path
     assert_redirected_to "/app/hub/settings/tools"
@@ -129,7 +129,7 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
 
   test "la bascule posée par la v1 change l'état que l'écran lit, et le retour le rétablit" do
     etat = lambda do
-      get "/api/v1/my/hub/reglages/outils"
+      get "/api/v1/my/hub/settings/tools"
       JSON.parse(response.body)["hub_reglages_outils"]["outils"].find { |o| o["cle"] == "card_table" }["actif"]
     end
     assert etat.call, "card_table est actif par défaut"

@@ -183,7 +183,7 @@ export function useModifierContact(id: number) {
   });
 }
 
-// Ce qu'un n° de TVA dit d'une entreprise (GET /my/academy/contacts/tva, v1
+// Ce qu'un n° de TVA dit d'une entreprise (GET /my/academy/contacts/vat, v1
 // `/vat_lookup`) : VIES pour le nom et l'adresse du siège, Recommand pour
 // Peppol. `found` et `peppol` valent null quand la source n'a pas répondu.
 export type RegistreTva = {
@@ -200,12 +200,12 @@ export type RegistreTva = {
 
 // `base` : le registre lu par la lentille Academy, Contacts ou Administratif
 // (la fiche client d'une facture), chacune sous sa propre garde.
-export type BaseRegistreTva = "/my/academy/contacts" | "/my/contacts" | "/my/administratif";
+export type BaseRegistreTva = "/my/academy/contacts" | "/my/contacts" | "/my/administration";
 
 const CHEMIN_REGISTRE: Record<BaseRegistreTva, string> = {
-  "/my/academy/contacts": "/my/academy/contacts/tva",
-  "/my/contacts": "/my/contacts/tva",
-  "/my/administratif": "/my/administratif/registre-tva",
+  "/my/academy/contacts": "/my/academy/contacts/vat",
+  "/my/contacts": "/my/contacts/vat",
+  "/my/administration": "/my/administration/vat-registry",
 };
 
 export function useRegistreTva(numero: string | null, base: BaseRegistreTva = "/my/academy/contacts") {

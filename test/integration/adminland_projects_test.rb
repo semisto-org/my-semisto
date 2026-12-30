@@ -44,7 +44,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   # La liste est en React : la page v1 y redirige, et c'est l'API qui dit ce que l'écran affiche
   # (mêmes projets, même rangement en trois sections).
   def projets_api
-    get "/api/v1/my/hub/reglages/projets"
+    get "/api/v1/my/hub/settings/projects"
     assert_response :success
     JSON.parse(response.body)["hub_reglages_projets"]
   end

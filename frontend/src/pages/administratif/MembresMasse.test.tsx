@@ -102,9 +102,9 @@ function stub({
         const r = ecrire(url, method);
         return ok(r.corps, r.status ?? 200);
       }
-      if (url.includes("/my/administratif/membres/contacts")) return ok({ administratif_promotion: promo() });
-      if (url.includes("/my/administratif/membres/bareme")) return ok({ administratif_bareme: bar() });
-      if (url.includes("/my/administratif/membres")) return ok({ administratif_membres: membres() });
+      if (url.includes("/my/administration/members/contacts")) return ok({ administratif_promotion: promo() });
+      if (url.includes("/my/administration/members/fee-scale")) return ok({ administratif_bareme: bar() });
+      if (url.includes("/my/administration/members")) return ok({ administratif_membres: membres() });
       return ok({});
     }),
   );

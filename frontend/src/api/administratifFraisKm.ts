@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { AccueilAdministratif, Colonnes, EvenementJournal, Option } from "./administratif";
 
-// Les Frais kilométriques d'Administratif (GET /my/administratif/frais-km),
+// Les Frais kilométriques d'Administratif (GET /my/administration/mileage),
 // réservés à la lentille `administratio`. La fiche du tiroir et les gestes
 // passent par /administratio/mileage_claims, qui portent les gardes de l'écran
 // v1 : un admin du hub voit et décide, un membre voit ses notes.
@@ -68,7 +68,7 @@ export function requeteFraisKm(params: URLSearchParams): string {
     if (v) p.set(cle, v);
   }
   const q = p.toString();
-  return `/my/administratif/frais-km${q ? `?${q}` : ""}`;
+  return `/my/administration/mileage${q ? `?${q}` : ""}`;
 }
 
 export function useFraisKm(params: URLSearchParams, actif: boolean) {

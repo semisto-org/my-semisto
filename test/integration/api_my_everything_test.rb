@@ -104,9 +104,9 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     commentaire = element(@projet, sous_tache, Comment.new(body: "<p>Vitre commandée.</p>"), nil, il_y_a: 1.hour)
 
     s = ecran("tasks")["items"].find { |i| i["id"] == sous_tache.id }
-    assert_equal({ "v1" => "/ouvrir/recording/#{sous_tache.id}" }, s["lien"])
+    assert_equal({ "v1" => "/open/recording/#{sous_tache.id}" }, s["lien"])
     c = ecran("comments")["items"].find { |i| i["id"] == commentaire.id }
-    assert_equal({ "v1" => "/ouvrir/recording/#{sous_tache.id}" }, c["lien"])
+    assert_equal({ "v1" => "/open/recording/#{sous_tache.id}" }, c["lien"])
   end
 
   test "un message dit sa catégorie et ses commentaires" do

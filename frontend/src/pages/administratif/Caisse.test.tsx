@@ -146,13 +146,13 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: caisse.colonnes });
+      if (url.includes("/my/administration/columns/")) return ok({ colonnes: caisse.colonnes });
       if (url.includes("/administratio/transactions") && method !== "GET") {
         if (refus) return ok({ error: refus }, 422);
         if (method === "DELETE") return Promise.resolve(new Response(null, { status: 204 }));
         return ok({ transaction: caisse.lignes[0] }, method === "POST" ? 201 : 200);
       }
-      if (url.includes("/my/administratif/caisse")) return ok({ administratif_caisse: caisse });
+      if (url.includes("/my/administration/cash")) return ok({ administratif_caisse: caisse });
       return ok({});
     }),
   );
@@ -186,7 +186,7 @@ describe("Administratif, Caisse", () => {
     renderPage("/administration/cash?structure_id=1");
     await screen.findByTestId("tableau");
     expect(screen.getByRole("heading", { level: 1, name: "Caisse" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.endsWith("/my/administratif/caisse?structure_id=1"))).toBe(true);
+    expect(appels.some((a) => a.url.endsWith("/my/administration/cash?structure_id=1"))).toBe(true);
     const solde = screen.getByTestId("solde");
     expect(solde.textContent).toMatch(/87,50\s?€/);
     expect(solde.textContent).toMatch(/200,00\s?€/);
@@ -425,6 +425,6 @@ describe("Administratif, Caisse", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/cash");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration"))).toBe(false);
   });
 });

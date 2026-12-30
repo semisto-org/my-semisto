@@ -273,7 +273,7 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
     get hub_settings_trash_path
     assert_redirected_to "/app/hub/settings/trash"
 
-    get "/api/v1/my/hub/reglages/trash"
+    get "/api/v1/my/hub/settings/trash"
     assert_response :success
     items = JSON.parse(response.body).dig("hub_settings_trash", "items")
     assert_equal "Conservé : lié à 2 inscriptions Academy", I18n.t("ui.hub_trash_contact_kept", count: 2)

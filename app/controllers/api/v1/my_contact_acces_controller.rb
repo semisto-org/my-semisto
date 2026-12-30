@@ -2,11 +2,11 @@ module Api
   module V1
     # v2 (C4) : l'onglet Accès de la fiche d'un contact (`/app/contacts/:id?onglet=acces`).
     #
-    #   GET    /my/contacts/:id/acces                       l'état (`ContactAcces`)
-    #   POST   /my/contacts/:id/acces/hub                   l'activer dans le hub (`HubInvitation#inviter!`)
-    #   POST   /my/contacts/:id/acces/projets               l'ajouter à un projet actif du hub
-    #   DELETE /my/contacts/:id/acces/projets/:project_id   l'en retirer
-    #   POST   /my/contacts/:id/acces/prise-identite        ouvrir My Semisto en son nom (ÉCRAN seulement)
+    #   GET    /my/contacts/:id/access                       l'état (`ContactAcces`)
+    #   POST   /my/contacts/:id/access/hub                   l'activer dans le hub (`HubInvitation#inviter!`)
+    #   POST   /my/contacts/:id/access/projects               l'ajouter à un projet actif du hub
+    #   DELETE /my/contacts/:id/access/projects/:project_id   l'en retirer
+    #   POST   /my/contacts/:id/access/impersonation        ouvrir My Semisto en son nom (ÉCRAN seulement)
     #
     # LA GARDE : la lentille Contacts (scope `contacto` croisé avec le grant) ET
     # admin du hub courant, pour une PERSONNE ; c'est à qui la v1 montrait ces
@@ -15,10 +15,10 @@ module Api
     # Le reste de l'onglet passe par les gestes déjà dans l'API, chacun par sa
     # méthode du modèle, sans seconde logique : la promotion en membre adhérent
     # (`POST /contacto/contacts/:id/portal_access`, `Contact#promote_to_member!`),
-    # les lentilles (`/my/hub/reglages/personnes/:id/lentilles`, liste blanche
+    # les lentilles (`/my/hub/settings/people/:id/lenses`, liste blanche
     # `InterfaceGrant::GERABLES_DEPUIS_LE_HUB`), le rôle et le départ du hub
     # (`/hub_settings/people/:id`, garde du dernier admin dans `Membership`), le
-    # lien de connexion (`/my/hub/reglages/personnes/:id/lien-connexion`).
+    # lien de connexion (`/my/hub/settings/people/:id/login-link`).
     class MyContactAccesController < BaseController
       include ImpersonationGestures
 

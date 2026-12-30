@@ -167,7 +167,7 @@ class MesTaches
     base = ouverts ? base.open.ordered : base.completed.order(completed_at: :desc).limit(MyTasksQuery::COMPLETED_LIMIT)
     base.map do |p|
       { id: p.id, title: p.title, due_on: p.due_on, hub_id: p.hub_id, completed_at: p.completed_at&.iso8601,
-        # « Voir le message » : un rappel né d'un message gardé de côté ramène au message (porte `/ouvrir/message_garde`).
+        # « Voir le message » : un rappel né d'un message gardé de côté ramène au message (porte `/open/saved_message`).
         saved_message_id: p.saved_message&.id,
         # Le post-it montre le début de ses détails (2026-12-16).
         notes_excerpt: p.notes_excerpt }

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { EnteteSessionApi } from "./academyPresences";
 import { api } from "./client";
 
-// L'onglet « Réglages » d'une session Academy (GET /my/academy/sessions/:id/reglages,
+// L'onglet « Réglages » d'une session Academy (GET /my/academy/sessions/:id/settings,
 // v1 `trainings#edit`). Garde de l'écran v1 : membre du projet, sans grant
 // `academio`. Les écritures passent par les portes existantes :
 // PATCH /projects/:id (nom, dates), PATCH /projects/:id/training (le reste),
@@ -57,7 +57,7 @@ export function useReglages(id: string | undefined) {
   return useQuery({
     queryKey: cle(id),
     queryFn: ({ signal }) =>
-      api<{ academy_session_reglages: PageReglages }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/reglages`, { signal }).then(
+      api<{ academy_session_reglages: PageReglages }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/settings`, { signal }).then(
         (r) => r.academy_session_reglages,
       ),
     enabled: valide(id),

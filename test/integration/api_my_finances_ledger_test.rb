@@ -8,7 +8,7 @@ class ApiMyFinancesLedgerTest < ActionDispatch::IntegrationTest
   include FinancioTestHelper
 
   LEDGER = "/api/v1/my/finances/ledger".freeze
-  PIECES = "/api/v1/my/finances/pieces".freeze
+  PIECES = "/api/v1/my/finances/records".freeze
 
   setup do
     @hub = hubs(:wallonie)

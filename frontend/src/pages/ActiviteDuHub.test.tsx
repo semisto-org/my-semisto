@@ -43,7 +43,7 @@ const PAGE_1: Donnees = {
         },
         {
           id: 8, name: "Haie vive", pole: null, starred: false,
-          lignes: [{ genre: "objet", id: "o11", recording_id: 11, titre: "Choix des essences", type: "Tâche", resume: "1 tâche terminée", acteurs: "Tom Lambert", lien: { v1: "/ouvrir/recording/11" } }],
+          lignes: [{ genre: "objet", id: "o11", recording_id: 11, titre: "Choix des essences", type: "Tâche", resume: "1 tâche terminée", acteurs: "Tom Lambert", lien: { v1: "/open/recording/11" } }],
         },
       ],
     },
@@ -57,7 +57,7 @@ const PAGE_2: Donnees = {
   jours: [
     {
       date: "2026-12-02", suite: true, silence: 0, actifs: 1, personnes: [], pointage: null,
-      projets: [{ id: 8, name: "Haie vive", pole: null, starred: false, lignes: [{ genre: "objet", id: "o12", recording_id: 12, titre: "Achat des plants", type: "Tâche", resume: "1 ajout", acteurs: "Tom Lambert", lien: { v1: "/ouvrir/recording/12" } }] }],
+      projets: [{ id: 8, name: "Haie vive", pole: null, starred: false, lignes: [{ genre: "objet", id: "o12", recording_id: 12, titre: "Achat des plants", type: "Tâche", resume: "1 ajout", acteurs: "Tom Lambert", lien: { v1: "/open/recording/12" } }] }],
     },
     {
       date: "2026-11-20", suite: false, silence: 11, actifs: 1, personnes: [{ id: 3, name: "Tom Lambert" }], pointage: null,
@@ -116,7 +116,7 @@ describe("Activité du hub", () => {
     const erpent = screen.getByRole("region", { name: "Forêt comestible d'Erpent" });
     expect(within(erpent).getByRole("link", { name: /Plantation samedi/ }).getAttribute("href")).toBe("/projects/7/messages/10");
     const haie = screen.getByRole("region", { name: "Haie vive" });
-    expect(within(haie).getByRole("link", { name: /Choix des essences/ }).getAttribute("href")).toBe("/ouvrir/recording/11");
+    expect(within(haie).getByRole("link", { name: /Choix des essences/ }).getAttribute("href")).toBe("/open/recording/11");
     expect(screen.getAllByText("5,5 h").length).toBeGreaterThan(0);
     expect(screen.getByText("2 personnes actives")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Effacer les filtres/ })).toBeNull();

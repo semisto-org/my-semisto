@@ -63,9 +63,9 @@ module MailNotice
 
   # Through the door that first enters the right hub.
   def door_path(notification)
-    return "/ouvrir/mail-review/#{notification.mail_review_id}" if notification.mail_review_id
+    return "/open/mail-review/#{notification.mail_review_id}" if notification.mail_review_id
 
-    "/ouvrir/mail/#{notification.mail_conversation_id}#{'?to=comments' if notification.kind.in?(SAID)}"
+    "/open/mail/#{notification.mail_conversation_id}#{'?to=comments' if notification.kind.in?(SAID)}"
   end
 
   def review_path(review) = "/app/mail/reviews/#{review.id}"

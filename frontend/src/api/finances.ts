@@ -311,7 +311,7 @@ export function useFinancesPieces(search: URLSearchParams, enabled: boolean) {
   const q = choisis(search, PIECES_PARAMS);
   return useQuery<FinancesPieces>({
     queryKey: ["finances", "pieces", q],
-    queryFn: ({ signal }) => api<{ finances_pieces: FinancesPieces }>(`/my/finances/pieces${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_pieces),
+    queryFn: ({ signal }) => api<{ finances_pieces: FinancesPieces }>(`/my/finances/records${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_pieces),
     enabled,
     placeholderData: keepPreviousData,
   });

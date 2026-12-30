@@ -59,7 +59,7 @@ describe("Contacts, les doublons", () => {
     await waitFor(() => expect(annonce).toHaveFocus());
     const post = appels.filter((a) => a.method === "POST");
     expect(post).toHaveLength(1);
-    expect(post[0]!.url).toBe("/api/v1/my/contacts/fusion");
+    expect(post[0]!.url).toBe("/api/v1/my/contacts/merge");
     expect(post[0]!.corps).toEqual({ garder_id: 5, absorber_ids: [6] });
     expect(await screen.findByText("Aucune fiche ne ressemble à une autre dans ce hub.")).toBeInTheDocument();
   });
@@ -94,6 +94,6 @@ describe("Contacts, les doublons", () => {
     const appels = stub({ grants: ["academio"] });
     renderPage("/contacts/duplicates");
     expect(await screen.findByText("Accès réservé")).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/contacts/doublons"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/contacts/duplicates"))).toBe(false);
   });
 });

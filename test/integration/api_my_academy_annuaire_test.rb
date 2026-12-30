@@ -1,6 +1,6 @@
 require "test_helper"
 
-# v2 : l'onglet « Annuaire » de l'Academy (`/api/v1/my/academy/annuaire/…`),
+# v2 : l'onglet « Annuaire » de l'Academy (`/api/v1/my/academy/directory/…`),
 # pour les écrans React `/app/academy/directory/…`. Les mêmes lectures que les
 # écrans v1 (participants, people/trainers, people/venues, contacts), la même
 # garde (le grant `academio` dans le hub courant), les mêmes champs d'une
@@ -59,7 +59,7 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
   end
 
   def lire(vue, params = {})
-    get "/api/v1/my/academy/annuaire/#{vue}", params: params
+    get "/api/v1/my/academy/directory/#{vue}", params: params
     assert_response :success
     JSON.parse(response.body).fetch("academy_annuaire")
   end
@@ -126,7 +126,7 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     @focus.update!(facilitator_ids: [ @christophe.id ])
     @ancienne.update!(facilitator_ids: [ @christophe.id ])
 
-    a = lire(:formateurs)
+    a = lire(:trainers)
     assert_equal 1, a["total"]
     christophe = a["personnes"].sole
     assert_equal "Focus forêt comestible", christophe["prochaine"]["nom"]
@@ -136,7 +136,7 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
   end
 
   test "lieux : sessions à venir et passées, fiche du lieu et ajout dans Réglages › Lieux (v2)" do
-    a = lire(:lieux)
+    a = lire(:venues)
     lieu = a["lieux"].sole
     assert_equal "Ferme d'Ahinvaux", lieu["nom"]
     assert_equal "Focus forêt comestible", lieu["prochaine"]["nom"]
@@ -154,10 +154,10 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     @focus.update!(training_location: nil)
     inscrire!(seances, @lea)
 
-    animatrice = lire(:formateurs)["personnes"].sole
+    animatrice = lire(:trainers)["personnes"].sole
     assert_equal [ "Focus par séances", du.iso8601, au.iso8601 ], animatrice["prochaine"].values_at("nom", "du", "au")
 
-    lieu = lire(:lieux)["lieux"].sole
+    lieu = lire(:venues)["lieux"].sole
     assert_equal [ "Focus par séances", du.iso8601, au.iso8601 ], lieu["prochaine"].values_at("nom", "du", "au")
 
     filtre = lire(:participants)["filtres"]["sessions"].find { |s| s["id"] == seances.id }
@@ -170,7 +170,7 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     ferme.tags = [ @academy ]
     @lea.recording.comment!(creator: @moi, body: "Disponible en mars", mentioned: [])
 
-    a = lire(:reseau)
+    a = lire(:network)
     assert_equal [ "Ferme du Bois", "Léa EXEMPLE" ], a["contacts"].map { |c| c["contact"]["nom"] }
     lea = a["contacts"].find { |c| c["contact"]["id"] == @lea.id }
     assert_equal [ "lieu de formation" ], lea["etiquettes"], "academy n'est pas une étiquette affichée"
@@ -178,9 +178,9 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     assert_equal [ "lieu de formation" ], a["filtres"]["etiquettes"].map { |t| t["nom"] }
     assert_nil a["hors_annuaire"]
 
-    assert_equal [ "Léa EXEMPLE" ], lire(:reseau, tag_id: @lieu_tag.id)["contacts"].map { |c| c["contact"]["nom"] }
+    assert_equal [ "Léa EXEMPLE" ], lire(:network, tag_id: @lieu_tag.id)["contacts"].map { |c| c["contact"]["nom"] }
 
-    cherche = lire(:reseau, q: "Christophe")
+    cherche = lire(:network, q: "Christophe")
     assert_empty cherche["contacts"]
     autre = cherche["hors_annuaire"]
     assert_equal 1, autre["total"]
@@ -195,33 +195,33 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     ferme.tags = [ @academy, @lieu_tag ]
     @christophe.update!(phone: "0475/12.34.56", email: "christophe@ailleurs.exemple.be")
 
-    assert_equal [ "Ferme du Bois" ], lire(:reseau, q: "grange chauffee")["contacts"].map { |c| c["contact"]["nom"] }, "notes, sans accents"
-    assert_equal [ "Ferme du Bois" ], lire(:reseau, q: "lieu de formation")["contacts"].map { |c| c["contact"]["nom"] }, "étiquettes"
+    assert_equal [ "Ferme du Bois" ], lire(:network, q: "grange chauffee")["contacts"].map { |c| c["contact"]["nom"] }, "notes, sans accents"
+    assert_equal [ "Ferme du Bois" ], lire(:network, q: "lieu de formation")["contacts"].map { |c| c["contact"]["nom"] }, "étiquettes"
 
     [ "+32 475 12 34 56", "0475 123 456", "12 34 56", "christophe@ailleurs" ].each do |frappe|
-      trouves = lire(:reseau, q: frappe)["hors_annuaire"]["contacts"].map { |c| c["nom"] }
+      trouves = lire(:network, q: frappe)["hors_annuaire"]["contacts"].map { |c| c["nom"] }
       assert_includes trouves, "Christophe EXEMPLE", "« #{frappe} » devrait trouver Christophe"
     end
 
     hubs(:catalunya).contacts.create!(kind: "person", first_name: "Christophe", last_name: "Lointain")
-    noms = lire(:reseau, q: "christophe")["hors_annuaire"]["contacts"].map { |c| c["nom"] }
+    noms = lire(:network, q: "christophe")["hors_annuaire"]["contacts"].map { |c| c["nom"] }
     assert_equal [ "Christophe EXEMPLE" ], noms, "un contact d'un autre hub n'est jamais trouvé"
   end
 
   test "ajouter au réseau : le contact reçoit l'étiquette academy ; un contact d'un autre hub : 404" do
-    post "/api/v1/my/academy/annuaire/reseau/#{@christophe.id}/ajouter", headers: { "Origin" => "http://www.example.com" }
+    post "/api/v1/my/academy/directory/network/#{@christophe.id}/add", headers: { "Origin" => "http://www.example.com" }
     assert_response :success
     assert_includes JSON.parse(response.body)["message"], "Christophe EXEMPLE"
-    assert_includes lire(:reseau)["contacts"].map { |c| c["contact"]["id"] }, @christophe.id
+    assert_includes lire(:network)["contacts"].map { |c| c["contact"]["id"] }, @christophe.id
 
     ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Jordi", last_name: "Exemple")
-    post "/api/v1/my/academy/annuaire/reseau/#{ailleurs.id}/ajouter", headers: { "Origin" => "http://www.example.com" }
+    post "/api/v1/my/academy/directory/network/#{ailleurs.id}/add", headers: { "Origin" => "http://www.example.com" }
     assert_response :not_found
     refute ailleurs.reload.tags.any?
   end
 
   test "ajouter au réseau sans la même origine : refusé" do
-    post "/api/v1/my/academy/annuaire/reseau/#{@christophe.id}/ajouter"
+    post "/api/v1/my/academy/directory/network/#{@christophe.id}/add"
     assert_response :forbidden
     refute @christophe.reload.tags.any?
   end
@@ -230,19 +230,19 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     inscrire!(@focus, @lea)
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
     InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
-    %w[participants formateurs lieux reseau].each do |vue|
-      get "/api/v1/my/academy/annuaire/#{vue}"
+    %w[participants trainers venues network].each do |vue|
+      get "/api/v1/my/academy/directory/#{vue}"
       assert_response :forbidden
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
       refute_includes response.body, "Léa"
     end
-    post "/api/v1/my/academy/annuaire/reseau/#{@christophe.id}/ajouter", headers: { "Origin" => "http://www.example.com" }
+    post "/api/v1/my/academy/directory/network/#{@christophe.id}/add", headers: { "Origin" => "http://www.example.com" }
     assert_response :forbidden
   end
 
   test "un jeton sans le scope academio : 403, même avec le grant" do
     token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[projecto])
-    get "/api/v1/my/academy/annuaire/participants", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    get "/api/v1/my/academy/directory/participants", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end
 
@@ -262,10 +262,10 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     memberships(:one_wallonie).update_column(:role, "member")
 
     assert_empty lire(:participants)["personnes"]
-    assert_empty lire(:formateurs)["personnes"]
-    assert_equal [ "Ferme d'Ahinvaux" ], lire(:lieux)["lieux"].map { |l| l["nom"] }
-    assert_equal [ 1, 1 ], lire(:lieux)["lieux"].sole.values_at("a_venir", "passees")
-    assert_empty lire(:reseau)["contacts"]
-    assert_equal 0, lire(:reseau, q: "Jordi")["hors_annuaire"]["total"]
+    assert_empty lire(:trainers)["personnes"]
+    assert_equal [ "Ferme d'Ahinvaux" ], lire(:venues)["lieux"].map { |l| l["nom"] }
+    assert_equal [ 1, 1 ], lire(:venues)["lieux"].sole.values_at("a_venir", "passees")
+    assert_empty lire(:network)["contacts"]
+    assert_equal 0, lire(:network, q: "Jordi")["hors_annuaire"]["total"]
   end
 end

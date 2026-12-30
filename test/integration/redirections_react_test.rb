@@ -1101,9 +1101,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     # La porte de l'app (`/ouvrir`) y mène aussi, sans boucle, et sans le paramètre elle ouvre l'écran React.
-    get "/ouvrir/recording/#{@fichier.id}", params: { ancienne: 1 }
+    get "/open/recording/#{@fichier.id}", params: { ancienne: 1 }
     assert_redirected_to upload_path(@fichier, ancienne: 1)
-    get "/ouvrir/recording/#{@fichier.id}"
+    get "/open/recording/#{@fichier.id}"
     assert_redirected_to "/app/projects/#{@projet.id}/documents/file/#{@fichier.id}"
   end
 
@@ -1118,17 +1118,17 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get upload_path(fichier)
     assert_response :success
 
-    get "/ouvrir/recording/#{fichier.id}"
+    get "/open/recording/#{fichier.id}"
     assert_redirected_to upload_path(fichier)
-    get "/ouvrir/recording/#{fichier.id}", params: { ancienne: 1 }
+    get "/open/recording/#{fichier.id}", params: { ancienne: 1 }
     assert_redirected_to upload_path(fichier, ancienne: 1)
   end
 
-  test "Projets : /ouvrir/recording?ancienne=1 depuis un autre hub choisit le hub du projet et mène à la page v1 ; 404 pour un non-membre" do
+  test "Projets : /open/recording?ancienne=1 depuis un autre hub choisit le hub du projet et mène à la page v1 ; 404 pour un non-membre" do
     decor_projets
     assert @user.memberships.exists?(hub: @other_hub), "le décor suppose un utilisateur membre des deux hubs"
     post switch_hub_path(@other_hub)
-    get "/ouvrir/recording/#{@fichier.id}", params: { ancienne: 1 }
+    get "/open/recording/#{@fichier.id}", params: { ancienne: 1 }
     assert_redirected_to upload_path(@fichier, ancienne: 1)
     follow_redirect! # le hub du projet est posé dans la session : la page v1 est servie, pas un 404
     assert_response :success
@@ -1141,7 +1141,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     sign_out
     sign_in_as membre
     post switch_hub_path(@hub)
-    get "/ouvrir/recording/#{@fichier.id}", params: { ancienne: 1 }
+    get "/open/recording/#{@fichier.id}", params: { ancienne: 1 }
     assert_response :not_found
   end
 
@@ -2412,7 +2412,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     recette_ailleurs = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft", payment_method: "bank_transfer")
     get new_administratio_expense_path(from_transaction: tx_ailleurs.id, return_to: "//evil.example")
     assert_redirected_to "/app/administration/expenses?piece=nouvelle"
-    get new_administratio_revenue_path(reconcile_transaction_id: tx_ailleurs.id, return_to: "/administratio/tva?quarter=2026-T1")
+    get new_administratio_revenue_path(reconcile_transaction_id: tx_ailleurs.id, return_to: "/administratio/vat?quarter=2026-T1")
     assert_redirected_to "/app/administration/revenues?piece=nouvelle"
     get new_administratio_expense_path(reconcile_transaction_id: @mouvement.id, return_to: "/administratio/reconciliation?account=#{ailleurs.id}&month=2026-03")
     assert_redirected_to "/app/administration/expenses?depuis=#{@mouvement.id}&piece=nouvelle&retour=%2Fadministration%2Freconciliation%3Fmois%3D2026-03"

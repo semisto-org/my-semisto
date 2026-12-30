@@ -2,8 +2,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { api } from "./client";
 import type { Onglet } from "./academy";
 
-// « Idées » (GET /my/academy/idees) et « Réglages › Codes promo »
-// (GET /my/academy/codes-promo) de l'Academy, réservés à la lentille
+// « Idées » (GET /my/academy/ideas) et « Réglages › Codes promo »
+// (GET /my/academy/promo-codes) de l'Academy, réservés à la lentille
 // `academio` (403 `insufficient_scope` sans elle). Les types suivent les
 // entrées OpenAPI des mêmes routes. Les gestes sur une idée passent par les
 // routes qui existent (`DELETE /academio/ideas/{id}`, `POST …/promote`).
@@ -39,7 +39,7 @@ export function useIdees(params: URLSearchParams, enabled = true) {
   const requete = params.toString();
   return useQuery<Idees>({
     queryKey: ["academy", "idees", requete],
-    queryFn: ({ signal }) => api<{ academy_idees: Idees }>(`/my/academy/idees${requete ? `?${requete}` : ""}`, { signal }).then((r) => r.academy_idees),
+    queryFn: ({ signal }) => api<{ academy_idees: Idees }>(`/my/academy/ideas${requete ? `?${requete}` : ""}`, { signal }).then((r) => r.academy_idees),
     // Chercher ou filtrer garde le carnet affiché le temps de lire la suite.
     placeholderData: keepPreviousData,
     enabled,
@@ -49,7 +49,7 @@ export function useIdees(params: URLSearchParams, enabled = true) {
 export function useCodesPromo(enabled = true) {
   return useQuery<CodesPromo>({
     queryKey: ["academy", "codes-promo"],
-    queryFn: ({ signal }) => api<{ academy_codes_promo: CodesPromo }>("/my/academy/codes-promo", { signal }).then((r) => r.academy_codes_promo),
+    queryFn: ({ signal }) => api<{ academy_codes_promo: CodesPromo }>("/my/academy/promo-codes", { signal }).then((r) => r.academy_codes_promo),
     enabled,
   });
 }
@@ -70,7 +70,7 @@ export function usePromouvoirIdee() {
   });
 }
 
-// Le formulaire d'une idée (GET /my/academy/idees/nouvelle ou /idees/:id) : les
+// Le formulaire d'une idée (GET /my/academy/ideas/new ou /:id) : les
 // notes sortent avec leurs fichiers joints (`notes_source_html`) quand l'éditeur
 // sait les relire (`notes_editable`).
 export type FicheIdee = {
@@ -81,12 +81,12 @@ export type FicheIdee = {
   idee: { id: number; titre: string; categorie: string; tags: string[]; notes: string; notes_editable: boolean; notes_source_html: string | null } | null;
 };
 
-export const ficheIdeeKey = (id: number | null) => ["academy", "idee", id ?? "nouvelle"] as const;
+export const ficheIdeeKey = (id: number | null) => ["academy", "idee", id ?? "new"] as const;
 
 export function useFicheIdee(id: number | null, enabled = true) {
   return useQuery({
     queryKey: ficheIdeeKey(id),
-    queryFn: ({ signal }) => api<{ academy_idee: FicheIdee }>(`/my/academy/idees/${id ?? "nouvelle"}`, { signal }).then((r) => r.academy_idee),
+    queryFn: ({ signal }) => api<{ academy_idee: FicheIdee }>(`/my/academy/ideas/${id ?? "new"}`, { signal }).then((r) => r.academy_idee),
     enabled: enabled && (id === null || (Number.isInteger(id) && id > 0)),
   });
 }
@@ -104,7 +104,7 @@ export function useEnregistrerIdee(id: number | null) {
   });
 }
 
-// Le formulaire d'un code promo (GET /my/academy/codes-promo/nouveau ou /:id).
+// Le formulaire d'un code promo (GET /my/academy/promo-codes/new ou /:id).
 export type FicheCodePromo = {
   onglets: Onglet[];
   sous_onglets: Onglet[];
@@ -128,12 +128,12 @@ export type FicheCodePromo = {
   } | null;
 };
 
-export const ficheCodeKey = (id: number | null) => ["academy", "code-promo", id ?? "nouveau"] as const;
+export const ficheCodeKey = (id: number | null) => ["academy", "code-promo", id ?? "new"] as const;
 
 export function useFicheCodePromo(id: number | null, enabled = true) {
   return useQuery({
     queryKey: ficheCodeKey(id),
-    queryFn: ({ signal }) => api<{ academy_code_promo: FicheCodePromo }>(`/my/academy/codes-promo/${id ?? "nouveau"}`, { signal }).then((r) => r.academy_code_promo),
+    queryFn: ({ signal }) => api<{ academy_code_promo: FicheCodePromo }>(`/my/academy/promo-codes/${id ?? "new"}`, { signal }).then((r) => r.academy_code_promo),
     enabled: enabled && (id === null || (Number.isInteger(id) && id > 0)),
   });
 }

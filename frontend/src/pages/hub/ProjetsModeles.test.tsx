@@ -77,7 +77,7 @@ function stub<E>(ecran: string, cle: string, etat: E, { role = "admin", reponses
         if (r[1] < 300) r[2]?.(etat);
         return ok(r[0], r[1]);
       }
-      if (url === `/api/v1/my/hub/reglages/${ecran}`) return ok({ [cle]: etat });
+      if (url === `/api/v1/my/hub/settings/${ecran}`) return ok({ [cle]: etat });
       return ok({});
     }),
   );
@@ -103,13 +103,13 @@ afterEach(() => {
 
 describe("Réglages du hub : Projets du hub", () => {
   it("un membre non admin voit l'accès réservé", async () => {
-    stub("projets", "hub_reglages_projets", structuredClone(PROJETS), { role: "member" });
+    stub("projects", "hub_reglages_projets", structuredClone(PROJETS), { role: "member" });
     renderPage("/hub/settings/projects");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
   });
 
   it("les trois sections, les membres, les réglages ; la recherche filtre", async () => {
-    stub("projets", "hub_reglages_projets", structuredClone(PROJETS));
+    stub("projects", "hub_reglages_projets", structuredClone(PROJETS));
     renderPage("/hub/settings/projects");
     await screen.findByRole("heading", { level: 3, name: "Verger partagé" });
     expect(screen.getByRole("heading", { level: 2, name: "Ouverts à tout le hub (2)" })).toBeInTheDocument();
@@ -130,10 +130,10 @@ describe("Réglages du hub : Projets du hub", () => {
   });
 
   it("le rôle d'un membre dans un projet : « Admin du projet » ou « Membre » ; le dernier admin se refuse dans une alerte", async () => {
-    const appels = stub("projets", "hub_reglages_projets", structuredClone(PROJETS), {
+    const appels = stub("projects", "hub_reglages_projets", structuredClone(PROJETS), {
       reponses: {
-        "PATCH /api/v1/my/hub/reglages/projets/12/members/2/role": [{}, 200, (e) => (e.invitation[0]!.membres[1]!.role = "admin")],
-        "PATCH /api/v1/my/hub/reglages/projets/12/members/1/role": [
+        "PATCH /api/v1/my/hub/settings/projects/12/members/2/role": [{}, 200, (e) => (e.invitation[0]!.membres[1]!.role = "admin")],
+        "PATCH /api/v1/my/hub/settings/projects/12/members/1/role": [
           { error: { code: "last_project_admin", message: "C'est le dernier admin de ce projet." } },
           422,
         ],
@@ -157,7 +157,7 @@ describe("Réglages du hub : Projets du hub", () => {
   });
 
   it("passer sur invitation : le projet change de section, le focus le suit", async () => {
-    const appels = stub("projets", "hub_reglages_projets", structuredClone(PROJETS), {
+    const appels = stub("projects", "hub_reglages_projets", structuredClone(PROJETS), {
       reponses: { "PATCH /api/v1/hub_settings/projects/10": [{}, 200, (e) => { const [p] = e.ouverts.splice(0, 1); e.invitation.push({ ...p!, acces: "invite_only" }); }] },
     });
     renderPage("/hub/settings/projects");
@@ -169,7 +169,7 @@ describe("Réglages du hub : Projets du hub", () => {
   });
 
   it("archiver se confirme, puis désarchiver ; un refus s'annonce dans une alerte", async () => {
-    stub("projets", "hub_reglages_projets", structuredClone(PROJETS), {
+    stub("projects", "hub_reglages_projets", structuredClone(PROJETS), {
       reponses: {
         "POST /api/v1/hub_settings/projects/12/archive": [{}, 200, (e) => { e.invitation = []; e.archives.push({ id: 12, nom: "Haie nourricière", page: "/app/projects/12", pole: null }); }],
         "POST /api/v1/hub_settings/projects/13/unarchive": [{ error: { code: "invalid", messages: ["Refusé."] } }, 422],
@@ -194,7 +194,7 @@ describe("Réglages du hub : Modèles de projet", () => {
     // Une frame peut passer avant le rendu qui rend le bouton : requestAnimationFrame immédiat.
     // Seul un effet post-commit retrouve alors « Renommer ».
     vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => (f(0), 0));
-    const appels = stub("modeles", "hub_reglages_modeles", structuredClone(MODELES), {
+    const appels = stub("templates", "hub_reglages_modeles", structuredClone(MODELES), {
       reponses: {
         "PATCH /api/v1/hub_settings/templates/20": [{}, 200, (e) => (e.modeles[0]!.nom = "Plantation")],
         "DELETE /api/v1/hub_settings/templates/20": [{}, 204, (e) => e.modeles.splice(0, 1)],
@@ -226,7 +226,7 @@ describe("Réglages du hub : Modèles de projet", () => {
   });
 
   it("lancer un projet depuis un modèle mène au projet", async () => {
-    const appels = stub("modeles", "hub_reglages_modeles", structuredClone(MODELES), {
+    const appels = stub("templates", "hub_reglages_modeles", structuredClone(MODELES), {
       reponses: { "POST /api/v1/projects/from_template": [{ project: { id: 99 } }, 201] },
     });
     renderPage("/hub/settings/templates");
@@ -240,7 +240,7 @@ describe("Réglages du hub : Modèles de projet", () => {
 
 describe("Réglages du hub : Modèles de liste", () => {
   it("les tâches dans l'ordre ; créer, avec le refus du nom vide qui se rejoue", async () => {
-    const appels = stub("modeles-listes", "hub_reglages_modeles_listes", structuredClone(LISTES), {
+    const appels = stub("list-templates", "hub_reglages_modeles_listes", structuredClone(LISTES), {
       reponses: {
         "POST /api/v1/hub_settings/todolist_templates": [
           { todolist_template: { id: 31 } },
@@ -271,7 +271,7 @@ describe("Réglages du hub : Modèles de liste", () => {
 
   it("modifier puis enregistrer : le focus revient sur « Modifier », après le rendu", async () => {
     vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => (f(0), 0));
-    const appels = stub("modeles-listes", "hub_reglages_modeles_listes", structuredClone(LISTES), {
+    const appels = stub("list-templates", "hub_reglages_modeles_listes", structuredClone(LISTES), {
       reponses: { "PATCH /api/v1/hub_settings/todolist_templates/30": [{}, 200, (e) => (e.modeles[0]!.nom = "Plantation d'automne")] },
     });
     renderPage("/hub/settings/list-templates");
@@ -286,7 +286,7 @@ describe("Réglages du hub : Modèles de liste", () => {
   });
 
   it("supprimer se confirme, puis le focus va au titre de la liste", async () => {
-    stub("modeles-listes", "hub_reglages_modeles_listes", structuredClone(LISTES), {
+    stub("list-templates", "hub_reglages_modeles_listes", structuredClone(LISTES), {
       reponses: { "DELETE /api/v1/hub_settings/todolist_templates/30": [{}, 204, (e) => (e.modeles = [])] },
     });
     renderPage("/hub/settings/list-templates");

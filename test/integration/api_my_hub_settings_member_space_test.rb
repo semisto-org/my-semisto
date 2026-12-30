@@ -1,13 +1,13 @@
 require "test_helper"
 
 # v2 (C8): the members' space in hub settings, in React. Semos outlets and
-# vouchers read through `/my/hub/reglages/semos-outlets` (amounts formatted by
+# vouchers read through `/my/hub/settings/semos-outlets` (amounts formatted by
 # `Semos.amount`, as v1) and write through the existing API, which now also
 # takes typed amounts (`price`, `promo_amount`) read by `Semos.cents_from_text`.
 # The marketplace settings get their API (`/hub_settings/marketplace`). Every
 # object stays bound to the hub: another hub's is a 404, never a write.
 class ApiMyHubSettingsMemberSpaceTest < ActionDispatch::IntegrationTest
-  BASE = "/api/v1/my/hub/reglages".freeze
+  BASE = "/api/v1/my/hub/settings".freeze
   SAME_ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do

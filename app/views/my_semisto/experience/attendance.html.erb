@@ -17,7 +17,7 @@
     <% unless open %>
       <p class="mb-4 text-sm text-loam-500" data-testid="attendance-not-yet"><%= t("my_semisto.experience.attendance.not_yet") %></p>
     <% end %>
-    <%= form_with url: my_semisto_path("/experience/#{@activity.id}/presences"), method: :post, data: { turbo: false } do %>
+    <%= form_with url: my_semisto_path("/experience/#{@activity.id}/attendance"), method: :post, data: { turbo: false } do %>
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead>

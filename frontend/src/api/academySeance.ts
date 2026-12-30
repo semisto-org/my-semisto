@@ -4,7 +4,7 @@ import type { EnteteSessionApi } from "./academyPresences";
 import { api } from "./client";
 
 // Une séance d'une session Academy, à ajouter ou à modifier
-// (GET /my/academy/sessions/:id/seances/new et …/seances/:seanceId), d'après le
+// (GET /my/academy/sessions/:id/classes/new et …/seances/:seanceId), d'après le
 // composer v1 sur un projet Academy. Garde de l'onglet « Aperçu ». Les écritures
 // passent par les portes existantes : POST /recordings/:calendrier/schedule_entries,
 // PATCH et DELETE /recordings/:id/schedule_entry, POST et DELETE /recordings/:id/cancel.
@@ -55,7 +55,7 @@ export function useSeance(sessionId: string | undefined, seanceId: string | unde
     queryKey: ["academy", "seance", sessionId, seanceId ?? "new"],
     queryFn: ({ signal }) =>
       api<{ academy_seance: PageSeance }>(
-        `/my/academy/sessions/${encodeURIComponent(sessionId ?? "")}/seances/${nouvelle ? "new" : encodeURIComponent(seanceId)}`,
+        `/my/academy/sessions/${encodeURIComponent(sessionId ?? "")}/classes/${nouvelle ? "new" : encodeURIComponent(seanceId)}`,
         { signal },
       ).then((r) => r.academy_seance),
     enabled: valide(sessionId) && (nouvelle || valide(seanceId)),

@@ -54,7 +54,7 @@ function stub({ grants = ["academio"], statut = 200, ecriture = [{}, 200] as [un
         return ok(ecriture[0], ecriture[1]);
       }
       if (statut !== 200) return ok({ error: { code: statut === 403 ? "insufficient_scope" : "not_found" } }, statut);
-      if (url.endsWith("/my/academy/types/4/couts")) return ok({ academy_type_couts: COUTS });
+      if (url.endsWith("/my/academy/types/4/costs")) return ok({ academy_type_couts: COUTS });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );

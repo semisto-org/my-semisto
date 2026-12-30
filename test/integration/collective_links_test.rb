@@ -51,7 +51,7 @@ class CollectiveLinksTest < ActionDispatch::IntegrationTest
   test "a notification opens the React screen of every out-of-project element" do
     @elements.each do |recording, path|
       notification = Notification.create!(recipient: @me, actor: @other, recording: recording, hub: @hub, kind: "comment")
-      get "/ouvrir/notification/#{notification.id}"
+      get "/open/notification/#{notification.id}"
       assert_redirected_to expected(recording, path), recording.recordable_type
       assert notification.reload.read_at
 
@@ -99,7 +99,7 @@ class CollectiveLinksTest < ActionDispatch::IntegrationTest
     MessageGroupGrant.create!(recording: message, group: Group.create!(hub: @hub, name: "Bureau"))
     sign_in_as @other
     post switch_hub_path(@hub)
-    get "/ouvrir/recording/#{message.id}"
+    get "/open/recording/#{message.id}"
     assert_response :not_found
     get message_path(message)
     assert_response :not_found

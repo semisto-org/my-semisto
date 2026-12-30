@@ -47,7 +47,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
   test "la porte /ouvrir mène chaque type de la table à son écran React" do
     @elements.each do |type, recording|
       assert LienV2::CHEMINS.key?(type), "#{type} : le banc ne balaie que des types de la table"
-      get "/ouvrir/recording/#{recording.id}"
+      get "/open/recording/#{recording.id}"
       assert_redirected_to LienV2.app_url_path(recording), type
       assert_equal @hub.id, session[:hub_id], type
     end
@@ -74,7 +74,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
       "Question" => "/app/projects/#{p}"
     }
     attendus.each do |type, chemin|
-      get "/ouvrir/recording/#{@elements[type].id}"
+      get "/open/recording/#{@elements[type].id}"
       assert_redirected_to chemin, type
     end
   end
@@ -82,14 +82,14 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
   test "une notification mène à l'écran React de ce dont elle parle, et se marque lue" do
     message = @elements["Message"]
     mention = Notification.create!(recipient: @moi, actor: @autre, recording: message, kind: "mention", hub: @hub)
-    get "/ouvrir/notification/#{mention.id}"
+    get "/open/notification/#{mention.id}"
     assert_redirected_to "/app/projects/#{@projet.id}/messages/#{message.id}"
     assert mention.reload.read_at
   end
 
   test "un calendrier de projet n'a pas d'écran à lui : la porte mène à son adresse, qui ouvre l'Agenda filtré sur le projet" do
     agenda = @projet.tools.find_by!(kind: "schedule").root_recording
-    get "/ouvrir/recording/#{agenda.id}"
+    get "/open/recording/#{agenda.id}"
     assert_redirected_to "/schedules/#{agenda.id}"
     follow_redirect!
     assert_redirected_to "/app/agenda?projets=#{@projet.id}"
@@ -97,7 +97,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
 
   test "le chat d'un projet mène à son canal de la Messagerie" do
     salon = Current.set(user: @moi, hub: @hub) { @projet.install_tool!(kind: "campfire", creator: @moi).root_recording }
-    get "/ouvrir/recording/#{salon.id}"
+    get "/open/recording/#{salon.id}"
     assert_redirected_to "/app/messaging/channel/#{salon.id}"
   end
 
@@ -148,21 +148,21 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
       [ r, Recording.compose!(bucket: @projet, creator: @moi, parent: r, recordable: RetroNote.new(kind: "keep"), title: "Garder le paillage") ]
     end
     base = "/app/projects/#{@projet.id}/retrospectives"
-    get "/ouvrir/recording/#{retro2.id}"
+    get "/open/recording/#{retro2.id}"
     assert_redirected_to "#{base}/#{retro2.id}?board=#{second.id}"
-    get "/ouvrir/recording/#{retro2.id}?step=kiss"
+    get "/open/recording/#{retro2.id}?step=kiss"
     assert_redirected_to "#{base}/#{retro2.id}?board=#{second.id}&step=kiss"
-    get "/ouvrir/recording/#{note.id}"
+    get "/open/recording/#{note.id}"
     assert_redirected_to "#{base}/#{retro2.id}?board=#{second.id}&step=kiss"
-    get "/ouvrir/recording/#{second.id}"
+    get "/open/recording/#{second.id}"
     assert_redirected_to "#{base}?board=#{second.id}"
-    get "/ouvrir/recording/#{@elements['Retrospective'].id}"
+    get "/open/recording/#{@elements['Retrospective'].id}"
     assert_redirected_to "#{base}/#{@elements['Retrospective'].id}?board=#{@elements['RetrospectiveBoard'].id}"
   end
 
   test "deux tableaux de messages : le lien nomme le tableau, le message le retrouve seul" do
     second = Current.set(user: @moi, hub: @hub) { @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording }
-    get "/ouvrir/recording/#{second.id}"
+    get "/open/recording/#{second.id}"
     assert_redirected_to "/app/projects/#{@projet.id}/messages?tableau=#{second.id}"
   end
 
@@ -178,7 +178,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     instantane2 = Current.set(user: @moi, hub: @hub) { Recording.compose!(bucket: @projet, creator: @moi, parent: second, recordable: HillChartSnapshot.new(positions: {}), title: "Bis") }
     [ second, liste2, tache2, instantane2 ].each { |r| assert_nil LienV2.app_path(r), r.recordable_type }
     [ "Todoset", "Todolist", "Todo", "HillChartSnapshot" ].each { |t| assert LienV2.app_path(@elements[t]), t }
-    get "/ouvrir/recording/#{tache2.id}"
+    get "/open/recording/#{tache2.id}"
     assert_redirected_to @controller.view_context.my_task_open_path(tache2)
   end
 

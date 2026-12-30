@@ -398,7 +398,7 @@ describe("Documents d'un projet", () => {
     renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByText(/La liste est coupée/)).toBeInTheDocument();
-    // `/ouvrir/recording/:id` renvoie vers cet écran (`LienV2`) : plus de lien « ancienne version ».
+    // `/open/recording/:id` renvoie vers cet écran (`LienV2`) : plus de lien « ancienne version ».
     expect(screen.queryByRole("link", { name: "Tout voir dans l'ancienne version" })).toBeNull();
   });
 
@@ -613,7 +613,7 @@ describe("filtres par type, archive et dossiers ouverts", () => {
     stub({ vue: sansArchive });
     renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
-    expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=telecharger");
+    expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toHaveAttribute("href", "/open/recording/100?geste=telecharger");
   });
 
   it("zip : en préparation, on le dit ; prêt, le lien télécharge ; disparu, on le prépare à nouveau", async () => {
@@ -622,13 +622,13 @@ describe("filtres par type, archive et dossiers ouverts", () => {
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByText("L'archive de ce dossier est en préparation…")).toBeInTheDocument();
     // Comme en v1, « Télécharger ce dossier » reste visible à côté de l'état.
-    expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=telecharger");
+    expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toHaveAttribute("href", "/open/recording/100?geste=telecharger");
     cleanup();
     stub({ vue: { ...sansArchive, archive: { state: "ready", file: { filename: "docs.zip", byte_size: 2048, download_url: "https://exemple.org/zip/signe" } } } });
     renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByRole("link", { name: "Télécharger l'archive (2 Ko)" })).toHaveAttribute("href", "https://exemple.org/zip/signe");
-    expect(screen.getByRole("link", { name: "Préparer une nouvelle archive" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=telecharger");
+    expect(screen.getByRole("link", { name: "Préparer une nouvelle archive" })).toHaveAttribute("href", "/open/recording/100?geste=telecharger");
     cleanup();
     stub({ vue: { ...sansArchive, archive: { state: "missing", file: null } } });
     renderPage("/projects/7/documents");

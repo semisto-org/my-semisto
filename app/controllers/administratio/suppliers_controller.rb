@@ -22,7 +22,7 @@ class Administratio::SuppliersController < Administratio::BaseController
 
   before_action :set_contact, only: %i[edit update champ]
 
-  # Le répertoire est l'écran React (`/app/administration/suppliers`, API `my/administratif/fournisseurs`) :
+  # Le répertoire est l'écran React (`/app/administration/suppliers`, API `my/administration/suppliers`) :
   # mêmes filtres (recherche, rôles, tri), mêmes totaux en pied, mêmes colonnes. La structure, l'exercice
   # (« toutes les années » devient `exercice=tous`), le tri et le contact ouvert (`piece`) sont ceux que la
   # garde retient : une structure ou un contact d'un autre hub ne s'emporte pas. Les rôles, eux, s'emportent

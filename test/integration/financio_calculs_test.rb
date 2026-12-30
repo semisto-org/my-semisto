@@ -23,7 +23,7 @@ class FinancioCalculsTest < ActionDispatch::IntegrationTest
   end
 
   def finances(key, **params)
-    get "/api/v1/my/finances/#{key}", params: params, as: :json
+    get "/api/v1/my/finances/#{key == "pieces" ? "records" : key}", params: params, as: :json
     assert_response :success
     JSON.parse(response.body).fetch("finances_#{key}")
   end

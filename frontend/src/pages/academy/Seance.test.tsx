@@ -85,9 +85,9 @@ function stub({ seance = EXISTANTE, reponse = [{}, 200] as [unknown, number], ap
         if (apres && reponse[1] < 300) seance = apres;
         return reponse[1] === 204 ? Promise.resolve(new Response(null, { status: 204 })) : ok(reponse[0], reponse[1]);
       }
-      if (url.includes("/my/academy/sessions/3/seances/new")) return ok({ academy_seance: NOUVELLE });
-      if (url.includes("/my/academy/sessions/3/seances/42")) return ok({ academy_seance: seance });
-      if (url.includes("/my/academy/sessions/3/apercu")) return ok({ academy_session_apercu: APERCU });
+      if (url.includes("/my/academy/sessions/3/classes/new")) return ok({ academy_seance: NOUVELLE });
+      if (url.includes("/my/academy/sessions/3/classes/42")) return ok({ academy_seance: seance });
+      if (url.includes("/my/academy/sessions/3/overview")) return ok({ academy_session_apercu: APERCU });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );

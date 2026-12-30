@@ -146,27 +146,27 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/") && !url.includes("/filtres/")) ecrit = true;
+      if (init?.method && init.method !== "GET" && !url.includes("/columns/") && !url.includes("/filters/")) ecrit = true;
       if (init?.method && init.method !== "GET" && ecrire) {
         const r = ecrire(url, init);
         if (r) return r;
       }
-      if (url.includes("/my/administratif/filtres/")) return ok({ filtres: init?.method === "PUT" ? JSON.parse(init.body as string).filtres : retenus });
-      if (url.includes("/my/administratif/contacts?")) {
+      if (url.includes("/my/administration/filters/")) return ok({ filtres: init?.method === "PUT" ? JSON.parse(init.body as string).filtres : retenus });
+      if (url.includes("/my/administration/contacts?")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
         return ok({ contacts: CONTACTS.filter((c) => c.libelle.toLowerCase().includes(q.toLowerCase())) });
       }
-      if (url.includes("/my/administratif/projets?")) return ok({ groupes: PROJETS });
-      if (url.includes("/my/administratif/depenses/formulaire")) {
+      if (url.includes("/my/administration/projects?")) return ok({ groupes: PROJETS });
+      if (url.includes("/my/administration/expenses/form")) {
         const id = new URL(url, "http://x").searchParams.get("id");
         return ok({ formulaire: id ? { ...FORMULAIRE, valeurs: { ...FORMULAIRE.valeurs, id: Number(id), name: "Plants de haie", amount_euros: "100,00", ...valeursFormulaire } } : FORMULAIRE });
       }
-      if (url.includes("/my/administratif/colonnes/")) {
+      if (url.includes("/my/administration/columns/")) {
         const corps = init?.body ? JSON.parse(init.body as string) : null;
         return ok({ colonnes: corps ? { ...liste.colonnes, ordre: corps.order, masquees: corps.hidden, defaut: false } : liste.colonnes });
       }
-      if (/\/my\/administratif\/depenses\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ depense: fiches?.[Number(url.match(/depenses\/(\d+)/)![1])] ?? fiche });
-      if (url.includes("/my/administratif/depenses")) return ok({ administratif_depenses: ecrit && listeApres ? listeApres : liste });
+      if (/\/my\/administration\/expenses\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ depense: fiches?.[Number(url.match(/expenses\/(\d+)/)![1])] ?? fiche });
+      if (url.includes("/my/administration/expenses")) return ok({ administratif_depenses: ecrit && listeApres ? listeApres : liste });
       return ok({});
     }),
   );
@@ -400,7 +400,7 @@ describe("Administratif, Dépenses", () => {
     const champs: { field: string; value: unknown }[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!url.endsWith("/champ")) return undefined;
+        if (!url.endsWith("/field")) return undefined;
         const corps = JSON.parse(init.body as string);
         champs.push(corps);
         return Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Plants de haie", { category: corps.value, status: { cle: "paid", libelle: "Payée" } }) })));
@@ -437,7 +437,7 @@ describe("Administratif, Dépenses", () => {
     let reponse: (r: Response) => void = () => {};
     stub({
       ecrire: (url) =>
-        url.endsWith("/champ")
+        url.endsWith("/field")
           ? new Promise<Response>((ok) => {
               reponse = ok;
             })
@@ -463,7 +463,7 @@ describe("Administratif, Dépenses", () => {
     const envois: { url: string; corps: Record<string, unknown> }[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!/\/my\/administratif\/depenses$/.test(url)) return undefined;
+        if (!/\/my\/administration\/expenses$/.test(url)) return undefined;
         envois.push({ url, corps: JSON.parse(init.body as string) });
         return Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }));
       },
@@ -490,13 +490,13 @@ describe("Administratif, Dépenses", () => {
   it("Créer la dépense depuis un mouvement : le formulaire est lu avec le mouvement, la dépense est créée puis rapprochée, et on revient au rapprochement", async () => {
     const appels = stub({
       ecrire: (url, init) =>
-        init.method === "POST" && /\/my\/administratif\/depenses$/.test(url)
+        init.method === "POST" && /\/my\/administration\/expenses$/.test(url)
           ? Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }))
           : undefined,
     });
     const router = renderPage("/administration/expenses?piece=nouvelle&depuis=5");
     const formulaire = await screen.findByTestId("formulaire-depense");
-    expect(appels.some((a) => a.url.includes("/depenses/formulaire") && a.url.includes("from_transaction=5"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("/expenses/form") && a.url.includes("from_transaction=5"))).toBe(true);
     expect(screen.getByRole("dialog", { name: "Nouvelle dépense depuis un mouvement" })).toBeInTheDocument();
     expect(screen.getByTestId("depuis-mouvement")).toBeInTheDocument();
     fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Godets" } });
@@ -514,7 +514,7 @@ describe("Administratif, Dépenses", () => {
     const creer = async (retour: string) => {
       const appels = stub({
         ecrire: (url, init) =>
-          init.method === "POST" && /\/my\/administratif\/depenses$/.test(url)
+          init.method === "POST" && /\/my\/administration\/expenses$/.test(url)
             ? Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }))
             : undefined,
       });
@@ -535,7 +535,7 @@ describe("Administratif, Dépenses", () => {
   it("Créer la dépense depuis un mouvement : si le rapprochement est refusé, la dépense existe et on l'ouvre avec le message", async () => {
     const appels = stub({
       ecrire: (url, init) => {
-        if (init.method === "POST" && /\/my\/administratif\/depenses$/.test(url)) return Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }));
+        if (init.method === "POST" && /\/my\/administration\/expenses$/.test(url)) return Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }));
         if (init.method === "POST" && url.endsWith("/reconcile")) return Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["Ce mouvement est déjà rapproché."] } }), { status: 422 }));
         return undefined;
       },
@@ -545,7 +545,7 @@ describe("Administratif, Dépenses", () => {
     fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Godets" } });
     fireEvent.change(within(formulaire).getByRole("textbox", { name: "Montant, en euros" }), { target: { value: "12,50" } });
     fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/depenses")).length).toBe(1));
+    await waitFor(() => expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/expenses")).length).toBe(1));
     await waitFor(() => expect(router.state.location.search).toBe("?piece=42"));
     expect(router.state.location.pathname).toBe("/administration/expenses");
     expect(await screen.findByTestId("annonce")).toHaveTextContent(/créée/);
@@ -554,7 +554,7 @@ describe("Administratif, Dépenses", () => {
   it("Modifier : le formulaire s'ouvre sur la pièce ; un refus s'affiche et prend le focus", async () => {
     stub({
       ecrire: (url, init) =>
-        init.method === "PATCH" && /depenses\/1$/.test(url)
+        init.method === "PATCH" && /expenses\/1$/.test(url)
           ? Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["Montant ne se lit pas comme un montant (par exemple 1 234,56)."], champs: { amount_euros: ["x"] } } }), { status: 422 }))
           : undefined,
     });
@@ -580,7 +580,7 @@ describe("Administratif, Dépenses", () => {
     stub({
       valeursFormulaire: { notes_html: "<p>Avant</p>", notes_editable: false },
       ecrire: (url, init) => {
-        if (init.method !== "PATCH" || !/depenses\/1$/.test(url)) return undefined;
+        if (init.method !== "PATCH" || !/expenses\/1$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ depense: FICHE })));
       },
@@ -601,7 +601,7 @@ describe("Administratif, Dépenses", () => {
     const suppressions: string[] = [];
     stub({
       ecrire: (url, init) => {
-        if (init.method !== "DELETE" || !/depenses\/1$/.test(url)) return undefined;
+        if (init.method !== "DELETE" || !/expenses\/1$/.test(url)) return undefined;
         suppressions.push(init.body as string);
         return Promise.resolve(new Response(null, { status: 204 }));
       },
@@ -625,7 +625,7 @@ describe("Administratif, Dépenses", () => {
     const champs: unknown[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!url.endsWith("/champ")) return undefined;
+        if (!url.endsWith("/field")) return undefined;
         champs.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Plants de haie", { status: { cle: "paid", libelle: "Payée" } }) })));
       },
@@ -661,7 +661,7 @@ describe("Administratif, Dépenses", () => {
       liste: filtre,
       listeApres: { ...filtre, lignes: [ligne(3, "Graines")], total: 1 },
       ecrire: (url) =>
-        url.endsWith("/champ") ? Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Plants de haie", { status: { cle: "paid", libelle: "Payée" } }) }))) : undefined,
+        url.endsWith("/field") ? Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Plants de haie", { status: { cle: "paid", libelle: "Payée" } }) }))) : undefined,
     });
     renderPage("/administration/expenses?status=ready_for_payment");
     await screen.findByTestId("tableau");
@@ -678,7 +678,7 @@ describe("Administratif, Dépenses", () => {
     stub({
       fiche: { ...FICHE, suppression: { possible: true, motif_requis: false, refus: null } },
       listeApres: { ...LISTE, lignes: [LISTE.lignes[1]!], total: 1 },
-      ecrire: (url, init) => (init.method === "DELETE" && /depenses\/1$/.test(url) ? Promise.resolve(new Response(null, { status: 204 })) : undefined),
+      ecrire: (url, init) => (init.method === "DELETE" && /expenses\/1$/.test(url) ? Promise.resolve(new Response(null, { status: 204 })) : undefined),
     });
     renderPage("/administration/expenses?piece=1");
     const fiche = await screen.findByTestId("fiche-depense");
@@ -744,7 +744,7 @@ describe("Administratif, Dépenses", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/expenses");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration"))).toBe(false);
   });
 
   it("arrivée depuis un autre écran (Peppol, « Créer la dépense ») : son message est dit, une fois la liste là", async () => {
@@ -828,7 +828,7 @@ describe("Administratif, Dépenses", () => {
   });
 
   describe("les filtres retenus d'une visite à l'autre (mémoire partagée avec la v1)", () => {
-    const filtresEnvoyes = (appels: Appel[]) => appels.filter((a) => a.method === "PUT" && a.url.endsWith("/filtres/depenses")).map((a) => JSON.parse(a.body!).filtres);
+    const filtresEnvoyes = (appels: Appel[]) => appels.filter((a) => a.method === "PUT" && a.url.endsWith("/filters/expenses")).map((a) => JSON.parse(a.body!).filtres);
 
     it("une adresse nue rétablit les filtres retenus, la liste est lue avec eux", async () => {
       const appels = stub({ retenus: { q: "terreau", status: "paid" } });
@@ -839,7 +839,7 @@ describe("Administratif, Dépenses", () => {
       expect(new URLSearchParams(router.state.location.search).get("exercice")).toBe("2026");
       expect(within(screen.getByRole("search", { name: "Filtrer les dépenses" })).getByLabelText("Recherche")).toHaveValue("terreau");
       // La première lecture de la liste porte déjà les filtres : jamais la liste nue.
-      const lectures = appels.filter((a) => a.method === "GET" && /\/my\/administratif\/depenses(\?|$)/.test(a.url));
+      const lectures = appels.filter((a) => a.method === "GET" && /\/my\/administration\/expenses(\?|$)/.test(a.url));
       expect(lectures.length).toBeGreaterThan(0);
       expect(lectures.every((a) => a.url.includes("q=terreau") && a.url.includes("status=paid"))).toBe(true);
     });
@@ -866,7 +866,7 @@ describe("Administratif, Dépenses", () => {
       stub({
         retenus: memoire,
         ecrire: (url, init) => {
-          if (url.includes("/filtres/") && init.method === "PUT") {
+          if (url.includes("/filters/") && init.method === "PUT") {
             for (const c of Object.keys(memoire)) delete memoire[c];
             Object.assign(memoire, JSON.parse(init.body as string).filtres);
           }
@@ -892,7 +892,7 @@ describe("Administratif, Dépenses", () => {
       const router = renderPage("/administration/expenses?q=outils");
       await screen.findByTestId("tableau");
       await waitFor(() => expect(filtresEnvoyes(appels)).toEqual([{ q: "outils" }]));
-      expect(appels.some((a) => a.method === "GET" && a.url.includes("/filtres/"))).toBe(false);
+      expect(appels.some((a) => a.method === "GET" && a.url.includes("/filters/"))).toBe(false);
       expect(router.state.location.search).toBe("?q=outils");
 
       cleanup();

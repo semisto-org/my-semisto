@@ -37,7 +37,7 @@ describe("PoleChip", () => {
 
 describe("AgendaEvent", () => {
   it("pose teinte, contour et texte du pôle sur une carte arrondie sans contour périphérique", () => {
-    render(<AgendaEvent titre="Atelier" heure="10:00" pole="academy" label="Atelier, 10:00" href="/ouvrir/recording/1" />);
+    render(<AgendaEvent titre="Atelier" heure="10:00" pole="academy" label="Atelier, 10:00" href="/open/recording/1" />);
     const bloc = screen.getByRole("link", { name: "Atelier, 10:00" });
     expect(bloc).toHaveClass("agenda-evenement", "rounded-md");
     expect(bloc.getAttribute("style")).toContain("var(--color-pole-academy-teinte)");
@@ -48,14 +48,14 @@ describe("AgendaEvent", () => {
   });
 
   it("montre un cercle vert qui pulse quand l'événement est en cours", () => {
-    render(<AgendaEvent titre="Réunion" heure="10:00" pole="asso" label="Réunion, 10:00, en cours" href="/ouvrir/recording/2" ongoing />);
+    render(<AgendaEvent titre="Réunion" heure="10:00" pole="asso" label="Réunion, 10:00, en cours" href="/open/recording/2" ongoing />);
     const bloc = screen.getByRole("link", { name: "Réunion, 10:00, en cours" });
     expect(bloc).toHaveAttribute("data-ongoing", "true");
     expect(bloc.querySelector("[data-testid=agenda-en-cours]")).toHaveClass("agenda-en-cours-point");
   });
 
   it("une réunion démarrée montre le cercle sans l'anneau de la fenêtre horaire", () => {
-    render(<AgendaEvent titre="Test" pole="asso" taille="compact" reunionEnCours label="Test, réunion en cours" href="/ouvrir/recording/8" />);
+    render(<AgendaEvent titre="Test" pole="asso" taille="compact" reunionEnCours label="Test, réunion en cours" href="/open/recording/8" />);
     const bloc = screen.getByRole("link", { name: "Test, réunion en cours" });
     expect(bloc).not.toHaveAttribute("data-ongoing");
     expect(bloc).toHaveAttribute("data-reunion-en-cours", "true");

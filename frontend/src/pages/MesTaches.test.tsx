@@ -118,7 +118,7 @@ describe("Mes tâches", () => {
     renderPage();
     const journee = await screen.findByRole("region", { name: "Ma journée" });
     expect(titres(journee)).toEqual(["En retard", "Aujourd'hui", "Étoilées pour aujourd'hui"]);
-    expect(within(journee).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/ouvrir/recording/11");
+    expect(within(journee).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/open/recording/11");
     expect(within(journee).getByText(/En retard :/)).toBeInTheDocument();
     expect(within(journee).queryByText("Rappeler Julie")).not.toBeInTheDocument();
     const rappels = screen.getByRole("region", { name: "Mes rappels" });

@@ -170,13 +170,13 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     # La page v1 redirige vers l'écran React, qui lit l'API : catalogue vide avant, 5 débouchés posés après.
     get "/hub_settings/semos_outlets"
     assert_redirected_to "/app/hub/settings/semos-outlets"
-    get "/api/v1/my/hub/reglages/semos-outlets"
+    get "/api/v1/my/hub/settings/semos-outlets"
     assert_equal [], JSON.parse(response.body)["hub_reglages_semos_outlets"]["catalogue"], "catalogue vide : l'écran offre de poser le catalogue ratifié"
 
     post "/hub_settings/semos_outlets/seed_ratified"
     assert_equal 5, @hub.semos_outlets.count
     assert @hub.semos_outlets.none?(&:active?)
-    get "/api/v1/my/hub/reglages/semos-outlets"
+    get "/api/v1/my/hub/settings/semos-outlets"
     posees = JSON.parse(response.body)["hub_reglages_semos_outlets"]["catalogue"].flat_map { |c| c["outlets"] }
     assert_equal 5, posees.size
     assert posees.none? { |o| o["active"] }, "posés fermés : l'admin ouvre chacun"
@@ -194,7 +194,7 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     visite = @hub.training_types.create!(name: "Visite de jardin-forêt")
     sign_in_as @admin
     post switch_hub_path(@hub)
-    get "/api/v1/my/hub/reglages/semos-outlets"
+    get "/api/v1/my/hub/settings/semos-outlets"
     assert_includes JSON.parse(response.body)["hub_reglages_semos_outlets"]["training_types"].map { |t| t["name"] }, "Visite de jardin-forêt",
                     "l'admin peut choisir l'activité du bon"
     post "/hub_settings/semos_outlets", params: { semos_outlet: { pole_id: @academy.id, title: "Bon visite", price: "2",
@@ -224,7 +224,7 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get "/hub_settings?ancienne=1"
     assert_select "[data-testid=hub-settings-semos-outlets-link]", text: /2 bons à remettre/
-    get "/api/v1/my/hub/reglages/semos-outlets"
+    get "/api/v1/my/hub/settings/semos-outlets"
     assert_equal 2, JSON.parse(response.body)["hub_reglages_semos_outlets"]["pending"].size, "deux bons à remettre"
 
     patch "/hub_settings/semos_outlets/vouchers/#{bon.id}/honor"

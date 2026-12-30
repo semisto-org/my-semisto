@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { AccueilAdministratif, Colonnes, Option } from "./administratif";
 
-// Les Subsides d'Administratif (GET /my/administratif/subsides), réservés à la
+// Les Subsides d'Administratif (GET /my/administration/subsidies), réservés à la
 // lentille `administratio` : les subsides d'UNE structure (accordé, reçu, à
 // recevoir, justifié, à justifier, l'échéance du rapport), la fiche du
 // tiroir avec ses tranches (recettes) et ses dépenses justifiées, et les
@@ -51,7 +51,7 @@ export type PieceSubside = {
   rubrique_subsides?: boolean;
 };
 
-export type SorteSubside = "tranches" | "depenses";
+export type SorteSubside = "installments" | "expenses";
 
 export type FicheSubside = LigneSubside & {
   structure: { id: number; nom: string };
@@ -64,8 +64,8 @@ export type FicheSubside = LigneSubside & {
   period_ends_on: string | null;
   reported_on: string | null;
   notes: string | null;
-  tranches: PieceSubside[];
-  depenses: PieceSubside[];
+  installments: PieceSubside[];
+  expenses: PieceSubside[];
   candidats: Record<SorteSubside, PieceSubside[]>;
 };
 
@@ -76,7 +76,7 @@ export function requeteSubsides(params: URLSearchParams): string {
     if (v) p.set(cle, v);
   }
   const q = p.toString();
-  return `/my/administratif/subsides${q ? `?${q}` : ""}`;
+  return `/my/administration/subsidies${q ? `?${q}` : ""}`;
 }
 
 export function useSubsides(params: URLSearchParams, actif: boolean) {
@@ -92,7 +92,7 @@ export function useSubsides(params: URLSearchParams, actif: boolean) {
 export function useSubside(id: number | null) {
   return useQuery<FicheSubside>({
     queryKey: ["administratif", "subside", id],
-    queryFn: ({ signal }) => api<{ subside: FicheSubside }>(`/my/administratif/subsides/${id}`, { signal }).then((r) => r.subside),
+    queryFn: ({ signal }) => api<{ subside: FicheSubside }>(`/my/administration/subsidies/${id}`, { signal }).then((r) => r.subside),
     enabled: id !== null,
   });
 }
@@ -119,15 +119,15 @@ export type SaisieSubside = {
 
 type Reponse = { subside: FicheSubside; message: string };
 
-export const creerSubside = (saisie: SaisieSubside) => api<Reponse>("/my/administratif/subsides", { method: "POST", body: saisie });
-export const modifierSubside = (id: number, saisie: SaisieSubside) => api<Reponse>(`/my/administratif/subsides/${id}`, { method: "PATCH", body: saisie });
-export const supprimerSubside = (id: number) => api<{ message: string }>(`/my/administratif/subsides/${id}`, { method: "DELETE" });
+export const creerSubside = (saisie: SaisieSubside) => api<Reponse>("/my/administration/subsidies", { method: "POST", body: saisie });
+export const modifierSubside = (id: number, saisie: SaisieSubside) => api<Reponse>(`/my/administration/subsidies/${id}`, { method: "PATCH", body: saisie });
+export const supprimerSubside = (id: number) => api<{ message: string }>(`/my/administration/subsidies/${id}`, { method: "DELETE" });
 
 export const champSubside = (id: number, champ: string, valeur: string | string[]) =>
-  api<{ ligne: LigneSubside }>(`/my/administratif/subsides/${id}/champ`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
+  api<{ ligne: LigneSubside }>(`/my/administration/subsidies/${id}/field`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
 
 export const relierPieces = (id: number, sorte: SorteSubside, ids: number[]) =>
-  api<Reponse & { refus: { nom: string; messages: string[] }[] }>(`/my/administratif/subsides/${id}/pieces`, { method: "POST", body: { sorte, ids } });
+  api<Reponse & { refus: { nom: string; messages: string[] }[] }>(`/my/administration/subsidies/${id}/records`, { method: "POST", body: { sorte, ids } });
 
 export const detacherPiece = (id: number, sorte: SorteSubside, piece: number) =>
-  api<Reponse>(`/my/administratif/subsides/${id}/pieces/${sorte}/${piece}`, { method: "DELETE" });
+  api<Reponse>(`/my/administration/subsidies/${id}/records/${sorte}/${piece}`, { method: "DELETE" });

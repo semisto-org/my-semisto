@@ -129,18 +129,18 @@ function stub({ grants = ["administratio"], donnees = BASE, ecrire }: { grants?:
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/administratif/echeancier") && method !== "GET") {
+      if (url.includes("/my/administration/deadlines") && method !== "GET") {
         const corps = init?.body ? (JSON.parse(init.body as string) as Record<string, unknown>) : {};
         return ecrire?.(url, method, corps) ?? ok({ echeancier: donnees, message: "Enregistré." });
       }
-      if (url.includes("/my/administratif/echeancier")) return ok({ echeancier: { ...COQUILLE, ...donnees } });
+      if (url.includes("/my/administration/deadlines")) return ok({ echeancier: { ...COQUILLE, ...donnees } });
       return ok({});
     }),
   );
   return appels;
 }
 
-const ecritures = (appels: Appel[]) => appels.filter((a) => a.method !== "GET" && a.url.includes("/echeancier"));
+const ecritures = (appels: Appel[]) => appels.filter((a) => a.method !== "GET" && a.url.includes("/deadlines"));
 
 function renderPage(entree: string) {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
@@ -164,7 +164,7 @@ describe("Administratif, Échéancier", () => {
 
   it("l'adresse de l'API ne garde que la structure et l'exercice", () => {
     expect(requeteEcheancier(new URLSearchParams("structure_id=1&exercice=2026&echeance=custom-9&nouvelle=1"))).toBe(
-      "/my/administratif/echeancier?structure_id=1&exercice=2026",
+      "/my/administration/deadlines?structure_id=1&exercice=2026",
     );
   });
 
@@ -172,7 +172,7 @@ describe("Administratif, Échéancier", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/deadlines");
     expect(await screen.findByText("Accès réservé")).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/administratif/echeancier"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration/deadlines"))).toBe(false);
   });
 
   it("les échéances mois par mois, leur état, d'où il vient, et le lien vers l'écran v2 de la TVA", async () => {
@@ -221,7 +221,7 @@ describe("Administratif, Échéancier", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Fait : Déclaration TVA T1 2026/ }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Échéance marquée faite."));
     expect(ecritures(appels)).toHaveLength(1);
-    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/my/administratif/echeancier", method: "POST" });
+    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/my/administration/deadlines", method: "POST" });
     expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({ structure_id: 1, key: "vat_return", year: 2026, period: "T1", status: "done" });
     await waitFor(() => expect(document.activeElement).toBe(lienDeLigne("Déclaration TVA T1 2026")));
     expect(within(ligne("Déclaration TVA T1 2026")).getByTestId("etat")).toHaveTextContent("Fait");
@@ -291,7 +291,7 @@ describe("Administratif, Échéancier", () => {
     renderPage("/administration/deadlines?structure_id=1&exercice=2026&echeance=client_listing");
     fireEvent.click(await screen.findByRole("button", { name: "Remettre à faire" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
-    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/my/administratif/echeancier/4?exercice=2026", method: "DELETE" });
+    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/my/administration/deadlines/4?exercice=2026", method: "DELETE" });
   });
 
   it("une échéance propre : modifier, puis supprimer après confirmation (le bouton prend le focus)", async () => {
@@ -303,7 +303,7 @@ describe("Administratif, Échéancier", () => {
     fireEvent.change(intitule, { target: { value: "Statuts au greffe" } });
     fireEvent.click(fiche().getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
-    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/my/administratif/echeancier/9", method: "PATCH" });
+    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/my/administration/deadlines/9", method: "PATCH" });
     expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({ title: "Statuts au greffe", due_on: "2026-05-15", notes: "Au greffe" });
     await waitFor(() => expect(document.activeElement).toBe(fiche().getByRole("button", { name: "Modifier" })));
 
@@ -313,7 +313,7 @@ describe("Administratif, Échéancier", () => {
     expect(fiche().getByText("« Déposer les statuts modifiés » quittera l'échéancier de cet exercice.")).toBeInTheDocument();
     fireEvent.click(confirmer);
     await waitFor(() => expect(ecritures(appels)).toHaveLength(2));
-    expect(ecritures(appels)[1]).toMatchObject({ url: "/api/v1/my/administratif/echeancier/9?exercice=2026", method: "DELETE" });
+    expect(ecritures(appels)[1]).toMatchObject({ url: "/api/v1/my/administration/deadlines/9?exercice=2026", method: "DELETE" });
     await waitFor(() => expect(router.state.location.search).not.toContain("echeance="));
   });
 
@@ -355,6 +355,6 @@ describe("Administratif, Échéancier", () => {
     renderPage("/administration/deadlines?structure_id=1&exercice=2026");
     fireEvent.click(await screen.findByRole("button", { name: "Réactiver : Vote du budget" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
-    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/my/administratif/echeancier/12?exercice=2026", method: "DELETE" });
+    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/my/administration/deadlines/12?exercice=2026", method: "DELETE" });
   });
 });

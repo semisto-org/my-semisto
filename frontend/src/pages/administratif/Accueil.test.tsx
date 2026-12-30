@@ -79,7 +79,7 @@ function stub({ grants = ["administratio"], accueil = ACCUEIL, statut = 200 }: {
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/administratif/accueil"))
+      if (url.includes("/my/administration/home"))
         return statut === 200 ? ok({ administratif_accueil: accueil }) : ok({ error: { code: "insufficient_scope" } }, statut);
       return ok({});
     }),
@@ -174,7 +174,7 @@ describe("Administratif, accueil", () => {
     expect(within(screen.getByTestId("structure")).getByRole("link", { name: "Toutes les structures" })).toHaveAttribute("aria-current", "true");
     fireEvent.click(within(screen.getByTestId("structure")).getByRole("link", { name: "Yggdrasil" }));
     await waitFor(() => expect(router.state.location.search).toBe("?structure_id=2"));
-    await waitFor(() => expect(appels.some((u) => u.includes("/my/administratif/accueil?structure_id=2"))).toBe(true));
+    await waitFor(() => expect(appels.some((u) => u.includes("/my/administration/home?structure_id=2"))).toBe(true));
     await waitFor(() => expect(document.activeElement).toBe(bouton));
     expect(bouton).toHaveAttribute("aria-expanded", "false");
 
@@ -217,7 +217,7 @@ describe("Administratif, accueil", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((u) => u.includes("/my/administratif"))).toBe(false);
+    expect(appels.some((u) => u.includes("/my/administration"))).toBe(false);
     expect(screen.queryByRole("link", { name: "Administratif" })).toBeNull();
   });
 

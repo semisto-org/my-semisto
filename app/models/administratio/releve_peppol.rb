@@ -1,7 +1,7 @@
 # « Récupérer les factures Peppol » (2026-10-21) : relève tout de suite la
 # boîte Recommand de la structure par défaut du hub (le job le fait chaque
 # heure). Commun à l'écran v1 (`Administratio::PeppolInvoicesController`) et
-# à l'API de l'écran v2 (`/my/administratif/peppol/relever`).
+# à l'API de l'écran v2 (`/my/administration/peppol/fetch`).
 #
 # Le résultat dit l'un de trois états :
 #   :releve        la boîte a été lue ; `recuperees` factures nouvelles, `erreurs` illisibles ;
