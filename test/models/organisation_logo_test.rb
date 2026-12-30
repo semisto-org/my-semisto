@@ -101,9 +101,9 @@ class OrganisationLogoTest < ActiveSupport::TestCase
 
   test "without a website, the domain of its own e-mail is tried, never a public mailbox" do
     assert_equal "https://atelier.exemple.org", OrganisationLogo.site_for(Contact.new(kind: "organisation", email: "info@Atelier.exemple.org"))
-    assert_nil OrganisationLogo.site_for(Contact.new(kind: "organisation", email: "atelier@gmail.com"))
+    assert_nil OrganisationLogo.site_for(Contact.new(kind: "organisation", email: "atelier@gmail.com")) # garde-donnees: ok (a public mailbox, invented name)
     assert_nil OrganisationLogo.site_for(Contact.new(kind: "person", email: "info@atelier.exemple.org"))
-    assert_no_enqueued_jobs(only: OrganisationLogoJob) { organisation!(email: "atelier@gmail.com") }
+    assert_no_enqueued_jobs(only: OrganisationLogoJob) { organisation!(email: "atelier@gmail.com") } # garde-donnees: ok (same)
     assert_enqueued_jobs(1, only: OrganisationLogoJob) { organisation!(email: "info@atelier.exemple.org") }
   end
 
