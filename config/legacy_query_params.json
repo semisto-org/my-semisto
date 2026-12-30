@@ -72,6 +72,12 @@
     "mode": {
       "annexe": "annex",
       "modifier": "edit"
+    },
+    "intent": {
+      "nouveau": "new",
+      "nouveau_document": "new_document",
+      "nouveau_lien": "new_link",
+      "telecharger": "download"
     }
   }
 }

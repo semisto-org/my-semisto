@@ -992,7 +992,7 @@ function FolderPreview({ id, hubId, render }: { id: number; hubId: number; rende
 function DownloadFolder({ dossierId: folderId, archive, writable }: { dossierId: number; archive: ArchiveFolder | null; writable: boolean }) {
   if (!archive) return null;
   const link = "inline-flex min-h-11 items-center rounded-lg px-2 text-[15px] font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune";
-  const request = `${openRecording(folderId)}?intent=telecharger`;
+  const request = `${openRecording(folderId)}?intent=download`;
   // En préparation : l'état se dit à tous ; « Télécharger ce dossier » reste là à côté pour qui écrit (comme la v1).
   if (archive.state === "preparing")
     return (
