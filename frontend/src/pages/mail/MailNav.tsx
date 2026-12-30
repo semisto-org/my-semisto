@@ -10,13 +10,13 @@ import { useDrop, type Selection } from "./Selection";
 // The mailboxes: a column on a wide screen, a row of pills elsewhere.
 
 const FIXED: { view: MailView; label: string; icon: IconName; count?: "mine" | "unassigned" | "newsletters" | "reviews"; waiting?: "reviews" | "drafts"; unit?: string }[] = [
-  { view: { kind: "mine" }, label: "À moi", icon: "espaceMembre", count: "mine" },
-  { view: { kind: "reviews" }, label: "Relectures", icon: "oeil", count: "reviews", waiting: "reviews", unit: "pour toi" },
-  { view: { kind: "drafts" }, label: "Brouillons", icon: "brouillons", waiting: "drafts", unit: "à relire" },
+  { view: { kind: "mine" }, label: "À moi", icon: "memberSpace", count: "mine" },
+  { view: { kind: "reviews" }, label: "Relectures", icon: "eye", count: "reviews", waiting: "reviews", unit: "pour toi" },
+  { view: { kind: "drafts" }, label: "Brouillons", icon: "drafts", waiting: "drafts", unit: "à relire" },
   { view: { kind: "unassigned" }, label: "À attribuer", icon: "inboxTray", count: "unassigned" },
   { view: { kind: "newsletters" }, label: "Newsletters", icon: "newsletter", count: "newsletters", unit: "non lues" },
   { view: { kind: "sent" }, label: "Envoyés", icon: "plane" },
-  { view: { kind: "bin" }, label: "Corbeille", icon: "corbeille" },
+  { view: { kind: "bin" }, label: "Corbeille", icon: "trash" },
 ];
 
 export const viewTitle = (view: MailView, mailboxes: MailboxEntry[]) =>

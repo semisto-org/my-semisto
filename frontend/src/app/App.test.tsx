@@ -30,23 +30,23 @@ describe("App", () => {
   it("garde l'accès aux écrans v1 depuis la navigation", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     renderAt("/");
-    const projets = (await screen.findAllByRole("link", { name: "Projets" }))[0];
-    expect(projets?.getAttribute("href")).toBe("/projects");
+    const projects = (await screen.findAllByRole("link", { name: "Projets" }))[0];
+    expect(projects?.getAttribute("href")).toBe("/projects");
     expect(screen.getAllByRole("link", { name: "Agenda" })[0]?.getAttribute("href")).toBe("/agenda");
     expect(screen.queryByRole("link", { name: "Recherche" })).toBeNull();
-    const recherche = screen.getByRole("button", { name: "Recherche" });
-    expect(recherche).toHaveAttribute("aria-haspopup", "dialog");
-    expect(recherche).toHaveAttribute("aria-keyshortcuts", "Meta+J Control+J");
+    const search = screen.getByRole("button", { name: "Recherche" });
+    expect(search).toHaveAttribute("aria-haspopup", "dialog");
+    expect(search).toHaveAttribute("aria-keyshortcuts", "Meta+J Control+J");
   });
 
   it("⌘J et Ctrl+J ouvrent la recherche sur place, Échap la ferme", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     const router = renderAt("/nulle-part");
     expect(fireEvent.keyDown(document, { key: "j", metaKey: true })).toBe(false);
-    const dialogue = screen.getByRole("dialog", { name: "Recherche" });
-    expect(dialogue).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Recherche" });
+    expect(dialog).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/nulle-part");
-    await waitFor(() => expect(within(dialogue).getByRole("combobox", { name: "Chercher dans tous tes hubs" })).toHaveFocus());
+    await waitFor(() => expect(within(dialog).getByRole("combobox", { name: "Chercher dans tous tes hubs" })).toHaveFocus());
 
     fireEvent.keyDown(document, { key: "j", ctrlKey: true });
     expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
@@ -56,14 +56,14 @@ describe("App", () => {
     fireEvent.keyDown(document, { key: "j" });
     expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
 
-    const loupe = screen.getByRole("button", { name: "Recherche" });
-    loupe.focus();
-    fireEvent.click(loupe);
+    const magnifier = screen.getByRole("button", { name: "Recherche" });
+    magnifier.focus();
+    fireEvent.click(magnifier);
     expect(screen.getByRole("dialog", { name: "Recherche" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/nulle-part");
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
-    await waitFor(() => expect(loupe).toHaveFocus());
+    await waitFor(() => expect(magnifier).toHaveFocus());
   });
 
   it("le rail desktop n'a plus Mes tâches, Mes notes ni Pour toi : My Bar suffit", async () => {
@@ -94,20 +94,20 @@ describe("App", () => {
     const router = renderAt("/");
     const rail = screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
     await waitFor(() => expect(within(rail).getByRole("link", { name: "Adminland" })).toBeInTheDocument());
-    const liensRail = within(rail).getAllByRole("link");
-    expect(liensRail.at(-1)).toHaveAccessibleName("Adminland");
-    expect(liensRail.at(-1)).toHaveAttribute("href", "/hub/settings/adminland");
+    const railLinks = within(rail).getAllByRole("link");
+    expect(railLinks.at(-1)).toHaveAccessibleName("Adminland");
+    expect(railLinks.at(-1)).toHaveAttribute("href", "/hub/settings/adminland");
 
     await act(() => router.navigate("/hub/settings/adminland"));
     expect(within(rail).getByRole("link", { name: "Adminland" })).toHaveAttribute("aria-current", "page");
 
     const mobile = screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
     fireEvent.click(within(mobile).getByRole("button", { name: /Plus/ }));
-    const feuille = within(mobile).getByRole("dialog", { name: "Plus de destinations" });
-    const liensPlus = within(feuille).getAllByRole("link");
-    expect(liensPlus.at(-1)).toHaveAccessibleName("Adminland");
-    expect(liensPlus.at(-1)).toHaveAttribute("href", "/hub/settings/adminland");
-    expect(liensPlus.at(-1)).toHaveAttribute("aria-current", "page");
+    const sheet = within(mobile).getByRole("dialog", { name: "Plus de destinations" });
+    const moreLinks = within(sheet).getAllByRole("link");
+    expect(moreLinks.at(-1)).toHaveAccessibleName("Adminland");
+    expect(moreLinks.at(-1)).toHaveAttribute("href", "/hub/settings/adminland");
+    expect(moreLinks.at(-1)).toHaveAttribute("aria-current", "page");
   });
 
   it("Adminland n'apparaît pas dans la rail ni dans « Plus » pour un membre", async () => {
@@ -145,27 +145,27 @@ describe("App", () => {
   });
 
   describe("la barre mobile et « Plus »", () => {
-    const barreMobile = () => screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
-    const avec = (grants: string[]) => ({ me: { ...ME.me, grants } });
+    const mobileBar = () => screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
+    const withIt = (grants: string[]) => ({ me: { ...ME.me, grants } });
 
     it("quatre entrées et « Plus », sans défilement ; la feuille porte le reste, les signets, mon activité et « Mon compte »", async () => {
-      vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(avec(["academio", "contacto"])), { status: 200 }))));
+      vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(withIt(["academio", "contacto"])), { status: 200 }))));
       renderAt("/nulle-part");
-      const barre = barreMobile();
-      expect(barre.className).not.toContain("overflow-x-auto");
+      const bar = mobileBar();
+      expect(bar.className).not.toContain("overflow-x-auto");
       await waitFor(() => expect(screen.getAllByRole("link", { name: "Academy" })).toHaveLength(1));
-      expect(within(barre).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/agenda", "/my/tasks", "/messaging"]);
-      const plus = within(barre).getByRole("button", { name: "Plus" });
-      expect(plus).toHaveAttribute("aria-expanded", "false");
-      expect(within(barre).queryByRole("link", { name: "Outils d'équipe" })).toBeNull();
+      expect(within(bar).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/agenda", "/my/tasks", "/messaging"]);
+      const more = within(bar).getByRole("button", { name: "Plus" });
+      expect(more).toHaveAttribute("aria-expanded", "false");
+      expect(within(bar).queryByRole("link", { name: "Outils d'équipe" })).toBeNull();
 
-      fireEvent.click(plus);
-      expect(plus).toHaveAttribute("aria-expanded", "true");
-      const feuille = within(barre).getByRole("dialog", { name: "Plus de destinations" });
-      expect(plus).toHaveAttribute("aria-controls", feuille.id);
-      expect(within(feuille).getByRole("button", { name: "Recherche" })).toHaveAttribute("aria-haspopup", "dialog");
-      expect(within(feuille).getByRole("button", { name: "Pour toi" })).toHaveAttribute("aria-haspopup", "dialog");
-      expect(within(feuille).getAllByRole("link").map((l) => l.textContent)).toEqual([
+      fireEvent.click(more);
+      expect(more).toHaveAttribute("aria-expanded", "true");
+      const sheet = within(bar).getByRole("dialog", { name: "Plus de destinations" });
+      expect(more).toHaveAttribute("aria-controls", sheet.id);
+      expect(within(sheet).getByRole("button", { name: "Recherche" })).toHaveAttribute("aria-haspopup", "dialog");
+      expect(within(sheet).getByRole("button", { name: "Pour toi" })).toHaveAttribute("aria-haspopup", "dialog");
+      expect(within(sheet).getAllByRole("link").map((l) => l.textContent)).toEqual([
         "Projets",
         "Bibliothèque",
         "Tâches",
@@ -182,20 +182,20 @@ describe("App", () => {
         "Activité du hub",
         "Mon compte",
       ]);
-      expect(within(feuille).getByRole("link", { name: "Signets" })).toHaveAttribute("href", "/bookmarks");
-      expect(within(feuille).getByRole("link", { name: "Mon activité" })).toHaveAttribute("href", "/my/activity");
-      expect(within(feuille).getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "/account");
-      await waitFor(() => expect(within(feuille).getByRole("button", { name: "Recherche" })).toHaveFocus());
+      expect(within(sheet).getByRole("link", { name: "Signets" })).toHaveAttribute("href", "/bookmarks");
+      expect(within(sheet).getByRole("link", { name: "Mon activité" })).toHaveAttribute("href", "/my/activity");
+      expect(within(sheet).getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "/account");
+      await waitFor(() => expect(within(sheet).getByRole("button", { name: "Recherche" })).toHaveFocus());
 
       fireEvent.keyDown(document, { key: "Escape" });
-      expect(within(barre).queryByRole("dialog")).toBeNull();
-      expect(plus).toHaveAttribute("aria-expanded", "false");
-      expect(plus).toHaveFocus();
+      expect(within(bar).queryByRole("dialog")).toBeNull();
+      expect(more).toHaveAttribute("aria-expanded", "false");
+      expect(more).toHaveFocus();
 
-      fireEvent.click(plus);
-      fireEvent.click(within(within(barre).getByRole("dialog")).getByRole("button", { name: "Recherche" }));
+      fireEvent.click(more);
+      fireEvent.click(within(within(bar).getByRole("dialog")).getByRole("button", { name: "Recherche" }));
       expect(screen.getByRole("dialog", { name: "Recherche" })).toBeInTheDocument();
-      expect(within(barre).queryByRole("dialog", { name: "Plus de destinations" })).toBeNull();
+      expect(within(bar).queryByRole("dialog", { name: "Plus de destinations" })).toBeNull();
       fireEvent.keyDown(document, { key: "Escape" });
       expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
     });
@@ -203,75 +203,75 @@ describe("App", () => {
     it("« Fermer » rend le focus à « Plus » ; suivre une entrée referme la feuille et marque la page en cours", async () => {
       vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }))));
       const router = renderAt("/nulle-part");
-      const barre = barreMobile();
-      await within(barre).findByRole("link", { name: "Agenda" });
-      const plus = within(barre).getByRole("button", { name: "Plus" });
-      fireEvent.click(plus);
-      fireEvent.click(within(barre).getByRole("button", { name: "Fermer" }));
-      expect(plus).toHaveFocus();
-      expect(within(barre).queryByRole("dialog")).toBeNull();
+      const bar = mobileBar();
+      await within(bar).findByRole("link", { name: "Agenda" });
+      const more = within(bar).getByRole("button", { name: "Plus" });
+      fireEvent.click(more);
+      fireEvent.click(within(bar).getByRole("button", { name: "Fermer" }));
+      expect(more).toHaveFocus();
+      expect(within(bar).queryByRole("dialog")).toBeNull();
 
       // Sans lentille, ni Academy, ni Administratif, ni Contacts.
-      fireEvent.click(plus);
-      const feuille = within(barre).getByRole("dialog", { name: "Plus de destinations" });
-      for (const nom of ["Academy", "Administratif", "Contacts"]) expect(within(feuille).queryByRole("link", { name: nom })).toBeNull();
-      const outils = within(feuille).getByRole("link", { name: "Outils d'équipe" });
-      outils.focus();
-      fireEvent.click(outils);
+      fireEvent.click(more);
+      const sheet = within(bar).getByRole("dialog", { name: "Plus de destinations" });
+      for (const name of ["Academy", "Administratif", "Contacts"]) expect(within(sheet).queryByRole("link", { name: name })).toBeNull();
+      const tools = within(sheet).getByRole("link", { name: "Outils d'équipe" });
+      tools.focus();
+      fireEvent.click(tools);
       await waitFor(() => expect(router.state.location.pathname).toBe("/tools"));
-      await waitFor(() => expect(within(barre).queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(within(bar).queryByRole("dialog")).toBeNull());
       // Le lien suivi a disparu avec la feuille : le focus va à la page, jamais à BODY.
       await waitFor(() => expect(document.getElementById("contenu")!.contains(document.activeElement)).toBe(true));
-      expect(plus.className).toContain("text-encre");
-      expect(plus).toHaveAccessibleName("Plus (page en cours : Outils d'équipe)");
+      expect(more.className).toContain("text-encre");
+      expect(more).toHaveAccessibleName("Plus (page en cours : Outils d'équipe)");
 
-      fireEvent.click(plus);
-      expect(within(within(barre).getByRole("dialog")).getByRole("link", { name: "Outils d'équipe" })).toHaveAttribute("aria-current", "page");
+      fireEvent.click(more);
+      expect(within(within(bar).getByRole("dialog")).getByRole("link", { name: "Outils d'équipe" })).toHaveAttribute("aria-current", "page");
     });
 
     it("« Mon compte », les signets et mon activité s'ouvrent dans l'app, sans recharger ; une section du compte marque « Plus »", async () => {
       vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }))));
       const router = renderAt("/nulle-part");
-      const barre = barreMobile();
-      const plus = within(barre).getByRole("button", { name: "Plus" });
-      for (const [nom, chemin] of [
+      const bar = mobileBar();
+      const more = within(bar).getByRole("button", { name: "Plus" });
+      for (const [name, path] of [
         ["Tout", "/everything"],
         ["Signets", "/bookmarks"],
         ["Mon activité", "/my/activity"],
         ["Mon compte", "/account"],
       ] as const) {
-        fireEvent.click(plus);
-        fireEvent.click(within(within(barre).getByRole("dialog")).getByRole("link", { name: nom }));
-        await waitFor(() => expect(router.state.location.pathname).toBe(chemin));
-        await waitFor(() => expect(plus).toHaveAccessibleName(`Plus (page en cours : ${nom})`));
+        fireEvent.click(more);
+        fireEvent.click(within(within(bar).getByRole("dialog")).getByRole("link", { name: name }));
+        await waitFor(() => expect(router.state.location.pathname).toBe(path));
+        await waitFor(() => expect(more).toHaveAccessibleName(`Plus (page en cours : ${name})`));
       }
       await act(() => router.navigate("/account/password"));
-      expect(plus).toHaveAccessibleName("Plus (page en cours : Mon compte)");
+      expect(more).toHaveAccessibleName("Plus (page en cours : Mon compte)");
     });
 
     it("sortir de la feuille au clavier, ou toucher à côté, la referme", async () => {
       vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }))));
       renderAt("/nulle-part");
-      const barre = barreMobile();
-      const plus = within(barre).getByRole("button", { name: "Plus" });
-      fireEvent.click(plus);
-      const feuille = within(barre).getByRole("dialog");
-      fireEvent.blur(within(feuille).getByRole("button", { name: "Fermer" }), { relatedTarget: document.getElementById("contenu") });
-      expect(within(barre).queryByRole("dialog")).toBeNull();
+      const bar = mobileBar();
+      const more = within(bar).getByRole("button", { name: "Plus" });
+      fireEvent.click(more);
+      const sheet = within(bar).getByRole("dialog");
+      fireEvent.blur(within(sheet).getByRole("button", { name: "Fermer" }), { relatedTarget: document.getElementById("contenu") });
+      expect(within(bar).queryByRole("dialog")).toBeNull();
 
-      fireEvent.click(plus);
+      fireEvent.click(more);
       fireEvent.pointerDown(document.getElementById("contenu")!);
-      expect(within(barre).queryByRole("dialog")).toBeNull();
+      expect(within(bar).queryByRole("dialog")).toBeNull();
 
       // Tab après « Fermer » sans destination (hors de la page) : refermée aussi.
-      fireEvent.click(plus);
-      fireEvent.blur(within(within(barre).getByRole("dialog")).getByRole("button", { name: "Fermer" }), { relatedTarget: null });
-      expect(within(barre).queryByRole("dialog")).toBeNull();
+      fireEvent.click(more);
+      fireEvent.blur(within(within(bar).getByRole("dialog")).getByRole("button", { name: "Fermer" }), { relatedTarget: null });
+      expect(within(bar).queryByRole("dialog")).toBeNull();
 
       // Maj+Tab depuis « Plus » : le focus arrive sur l'entrée d'avant, la feuille se referme.
-      fireEvent.click(plus);
-      within(barre).getByRole("link", { name: /Messagerie/ }).focus();
-      await waitFor(() => expect(within(barre).queryByRole("dialog")).toBeNull());
+      fireEvent.click(more);
+      within(bar).getByRole("link", { name: /Messagerie/ }).focus();
+      await waitFor(() => expect(within(bar).queryByRole("dialog")).toBeNull());
     });
   });
 });

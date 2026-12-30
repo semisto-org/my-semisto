@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { GenreAnnonce } from "./myMarketplace";
+import type { AnnouncementKind } from "./myMarketplace";
 
 // La modération des annonces du marché (v2) : la file « À relire », valider ou
 // retirer avec un motif (app/controllers/api/v1/my_marketplace_review_controller.rb,
 // d'après la v1 `MySemisto::MarketplaceController#review`). Réservé aux
 // modérateurs et aux admins du hub (404 sinon).
 
-export type AnnonceARelire = {
+export type AnnouncementToReread = {
   id: number;
-  kind: GenreAnnonce;
+  kind: AnnouncementKind;
   kind_label: string;
   title: string;
   author: { id: number; name: string; initials: string; avatar_url: string | null };
@@ -20,29 +20,29 @@ export type AnnonceARelire = {
   validated: boolean;
 };
 
-export type Relecture = { title: string; hint: string; empty: string; listings: AnnonceARelire[] };
+export type Review = { title: string; hint: string; empty: string; listings: AnnouncementToReread[] };
 
-const cle = ["marketplace-review"] as const;
+const key = ["marketplace-review"] as const;
 
-export function useRelecture() {
-  return useQuery<Relecture>({
-    queryKey: cle,
-    queryFn: ({ signal }) => api<{ marketplace_review: Relecture }>("/my/marketplace/review", { signal }).then((r) => r.marketplace_review),
+export function useReview() {
+  return useQuery<Review>({
+    queryKey: key,
+    queryFn: ({ signal }) => api<{ marketplace_review: Review }>("/my/marketplace/review", { signal }).then((r) => r.marketplace_review),
   });
 }
 
-export type GesteDeModeration = { geste: "approve" } | { geste: "withdraw"; motif: string };
+export type ModerationAction = { geste: "approve" } | { geste: "withdraw"; motif: string };
 
-export function useModerer(id: number) {
+export function useModerate(id: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (g: GesteDeModeration) =>
-      api<{ marketplace_review: Relecture; notice: string }>(`/my/marketplace/review/${id}/${g.geste}`, {
+    mutationFn: (g: ModerationAction) =>
+      api<{ marketplace_review: Review; notice: string }>(`/my/marketplace/review/${id}/${g.geste}`, {
         method: "PATCH",
         body: g.geste === "withdraw" ? { withdrawal_reason: g.motif } : undefined,
       }),
     onSuccess: (r) => {
-      client.setQueryData(cle, r.marketplace_review);
+      client.setQueryData(key, r.marketplace_review);
       void client.invalidateQueries({ queryKey: ["my-marketplace"] });
       void client.invalidateQueries({ queryKey: ["my-marketplace-listing"] });
     },

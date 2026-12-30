@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
-import { euros, useCatalogue, type TypeDuCatalogue } from "../../api/academyTypes";
+import { euros, useCatalogue, type CatalogueType } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
-import { boutonCreer } from "./CadreAcademy";
-import { AccesReserve, bouton, carte, ErreurChargement, focus, Lien, OngletsAcademy } from "./Entete";
+import { createButton as createButtonClass } from "./AcademyLayout";
+import { BookedAccess, button as buttonClass, card as cardClass, LoadingError, focus, AppLink, AcademyTabs } from "./Header";
 
 // Le catalogue des types d'activité de l'Academy, d'après l'écran v1
 // `/academio/types` et la maquette v2 « AcademyCatalogue » : une ligne par type
@@ -13,70 +13,70 @@ import { AccesReserve, bouton, carte, ErreurChargement, focus, Lien, OngletsAcad
 // page (v2), les sessions à venir la page de l'activité (v2), « Ajouter un
 // type d'activité » son formulaire (v2).
 
-const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
+const plural = (n: number, a: string, several: string) => `${n} ${n > 1 ? several : a}`;
 
 export function Types() {
   const me = useMe();
-  const lentille = me.data ? me.data.grants.includes("academio") : null;
-  const catalogue = useCatalogue(lentille === true);
-  const titre = useRef<HTMLHeadingElement>(null);
+  const lens = me.data ? me.data.grants.includes("academio") : null;
+  const catalogue = useCatalogue(lens === true);
+  const title = useRef<HTMLHeadingElement>(null);
   // Après une suppression, la fiche revient ici avec son annonce : le focus
   // va au titre, jamais au corps de la page.
   const { state } = useLocation() as { state: { annonce?: string } | null };
-  const annonce = state?.annonce;
-  const [dit, setDit] = useState("");
-  const pret = catalogue.data !== undefined;
+  const announcement = state?.annonce;
+  const [says, setSays] = useState("");
+  const ready = catalogue.data !== undefined;
   useEffect(() => {
-    if (!annonce || !pret) return;
+    if (!announcement || !ready) return;
     // Posée après coup dans une zone déjà là : les lecteurs d'écran l'annoncent.
-    setDit(annonce);
-    titre.current?.focus();
-  }, [annonce, pret]);
+    setSays(announcement);
+    title.current?.focus();
+  }, [announcement, ready]);
 
-  const refuse = lentille === false || (catalogue.error instanceof ApiError && catalogue.error.status === 403);
+  const refuse = lens === false || (catalogue.error instanceof ApiError && catalogue.error.status === 403);
 
   return (
     <div className="flex max-w-page flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none">
+        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none">
           Academy
         </h1>
         {catalogue.data && (
-          <Lien url={catalogue.data.actions.ajouter_type} className={boutonCreer}>
+          <AppLink url={catalogue.data.actions.ajouter_type} className={createButtonClass}>
             <span aria-hidden="true">+</span>Nouveau type d'activité
-          </Lien>
+          </AppLink>
         )}
       </header>
 
       <p role="status" className="m-0">
-        {dit}
+        {says}
       </p>
 
       {refuse ? (
-        <AccesReserve />
+        <BookedAccess />
       ) : catalogue.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des types d'activité…
         </p>
       ) : catalogue.isError ? (
-        <ErreurChargement quoi="les types d'activité" reessayer={() => void catalogue.refetch().then(() => titre.current?.focus())} />
+        <LoadingError quoi="les types d'activité" retry={() => void catalogue.refetch().then(() => title.current?.focus())} />
       ) : (
         <>
-          <OngletsAcademy onglets={catalogue.data.onglets} sous={catalogue.data.sous_onglets} />
-          <section aria-labelledby="catalogue-titre" className={`${carte} p-4 sm:p-6`}>
+          <AcademyTabs onglets={catalogue.data.onglets} under={catalogue.data.sous_onglets} />
+          <section aria-labelledby="catalogue-titre" className={`${cardClass} p-4 sm:p-6`}>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h2 id="catalogue-titre" className="m-0 text-xl font-black text-encre">
                 Types d'activité
               </h2>
-              <span className="text-sm text-texte-discret">{pluriel(catalogue.data.types.length, "type", "types")}</span>
+              <span className="text-sm text-texte-discret">{plural(catalogue.data.types.length, "type", "types")}</span>
             </div>
             {catalogue.data.types.length === 0 ? (
               <div className="mt-4">
                 <h3 className="m-0 text-lg font-bold text-encre">Aucun type d'activité</h3>
                 <p className="mb-3 mt-1 text-encre-douce">Ajoute les types d'activité pour classer et colorer tes formations.</p>
-                <Lien url={catalogue.data.actions.ajouter_type} className={`${bouton} bg-encre text-white`}>
+                <AppLink url={catalogue.data.actions.ajouter_type} className={`${buttonClass} bg-encre text-white`}>
                   Ajouter un type d'activité
-                </Lien>
+                </AppLink>
               </div>
             ) : (
               <>
@@ -89,7 +89,7 @@ export function Types() {
                 </div>
                 <ul className="m-0 list-none p-0">
                   {catalogue.data.types.map((t) => (
-                    <LigneType key={t.id} type={t} />
+                    <RowType key={t.id} type={t} />
                   ))}
                 </ul>
               </>
@@ -101,9 +101,9 @@ export function Types() {
   );
 }
 
-function LigneType({ type }: { type: TypeDuCatalogue }) {
-  const prix = euros(type.prix_base?.prix_cents);
-  const acompte = euros(type.prix_base?.acompte_cents);
+function RowType({ type }: { type: CatalogueType }) {
+  const price = euros(type.prix_base?.prix_cents);
+  const deposit = euros(type.prix_base?.acompte_cents);
   return (
     <li
       data-testid="type"
@@ -119,26 +119,26 @@ function LigneType({ type }: { type: TypeDuCatalogue }) {
       </div>
       <p className="m-0 text-sm tabular-nums lg:text-right">
         <span className="lg:sr-only">Prix de base : </span>
-        {prix ?? <span className="text-texte-discret">à fixer</span>}
+        {price ?? <span className="text-texte-discret">à fixer</span>}
       </p>
       <p className="m-0 text-sm tabular-nums lg:text-right">
         <span className="lg:sr-only">Acompte : </span>
-        {acompte ?? <span className="text-texte-discret">aucun</span>}
+        {deposit ?? <span className="text-texte-discret">aucun</span>}
       </p>
       <div className="min-w-0">
         <Link
           to={`/academy/types/${type.id}/workflow`}
           className={`inline-flex min-h-11 items-center rounded-full px-1 text-sm font-semibold text-prune underline ${focus}`}
         >
-          {type.etapes > 0 ? `Workflow, ${pluriel(type.etapes, "étape", "étapes")}` : "Workflow à définir"}
+          {type.etapes > 0 ? `Workflow, ${plural(type.etapes, "étape", "étapes")}` : "Workflow à définir"}
           <span className="sr-only">{`, ${type.nom}`}</span>
         </Link>
       </div>
       <p className="m-0 text-sm lg:text-right">
-        <Lien url={type.url_activite} className={`inline-flex min-h-11 items-center tabular-nums text-encre underline ${focus}`}>
-          {pluriel(type.a_venir, "session à venir", "sessions à venir")}
+        <AppLink url={type.url_activite} className={`inline-flex min-h-11 items-center tabular-nums text-encre underline ${focus}`}>
+          {plural(type.a_venir, "session à venir", "sessions à venir")}
           <span className="sr-only">{`, ${type.nom}`}</span>
-        </Lien>
+        </AppLink>
       </p>
     </li>
   );

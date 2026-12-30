@@ -2,11 +2,11 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient } from "../app/App";
-import { VisagesProvider } from "../app/Visages";
-import { Avatar, AvatarStack, VisagesContext } from "../ui/Avatar";
-import { indexDesVisages } from "./faces";
+import { FacesProvider } from "../app/Faces";
+import { Avatar, AvatarStack, FacesContext } from "../ui/Avatar";
+import { faceIndex } from "./faces";
 
-const visages = [
+const faces = [
   { id: 1, name: "Léa Martin", display_name: "Léa", avatar_url: "/rails/active_storage/lea.png" },
   { id: 2, name: "Hugo Petit", display_name: "Hugo", avatar_url: "/rails/active_storage/hugo1.png" },
   { id: 3, name: "Hugo Grand", display_name: "Hugo", avatar_url: "/rails/active_storage/hugo2.png" },
@@ -14,15 +14,15 @@ const visages = [
   { id: 5, name: "Noa Noir", display_name: "Noa", avatar_url: null },
 ];
 
-function avec(ui: React.ReactNode) {
-  const index = indexDesVisages(visages);
-  const trouver = (nom: string) => index.get(nom.trim().toLocaleLowerCase("fr")) ?? undefined;
-  return render(<VisagesContext.Provider value={trouver}>{ui}</VisagesContext.Provider>);
+function withIt(ui: React.ReactNode) {
+  const index = faceIndex(faces);
+  const find = (name: string) => index.get(name.trim().toLocaleLowerCase("fr")) ?? undefined;
+  return render(<FacesContext.Provider value={find}>{ui}</FacesContext.Provider>);
 }
 
 describe("visages du hub", () => {
   it("le prénom affiché comme le nom complet mènent à la photo", () => {
-    const { container } = avec(
+    const { container } = withIt(
       <>
         <Avatar name="Léa" />
         <Avatar name="Léa Martin" />
@@ -33,7 +33,7 @@ describe("visages du hub", () => {
   });
 
   it("un prénom partagé par deux personnes garde les initiales, le nom complet trouve la bonne photo", () => {
-    const { container } = avec(
+    const { container } = withIt(
       <>
         <Avatar name="Hugo" />
         <Avatar name="Hugo Grand" />
@@ -44,7 +44,7 @@ describe("visages du hub", () => {
   });
 
   it("un prénom partagé reste ambigu même si une seule des deux personnes a une photo", () => {
-    const { container } = avec(
+    const { container } = withIt(
       <>
         <Avatar name="Noa" />
         <Avatar name="Noa Noir" />
@@ -56,12 +56,12 @@ describe("visages du hub", () => {
   });
 
   it("la pile d'avatars de l'agenda montre les photos", () => {
-    const { container } = avec(<AvatarStack names={["Léa", "Inconnu"]} />);
+    const { container } = withIt(<AvatarStack names={["Léa", "Inconnu"]} />);
     expect(container.querySelectorAll("img")).toHaveLength(1);
   });
 
   it("un src explicite l'emporte, null compris", () => {
-    const { container } = avec(<Avatar name="Léa" src={null} />);
+    const { container } = withIt(<Avatar name="Léa" src={null} />);
     expect(container.querySelector("img")).toBeNull();
   });
 
@@ -73,25 +73,25 @@ describe("visages du hub", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("le Shell d'équipe lit les visages du hub courant et les donne aux avatars", async () => {
-    const appels: string[] = [];
+    const calls: string[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string, init?: RequestInit) => {
-        appels.push(`${url} ${new Headers(init?.headers).get("X-Hub-Id") ?? ""}`);
-        const corps = url.includes("/people/faces")
-          ? { faces: visages }
+        calls.push(`${url} ${new Headers(init?.headers).get("X-Hub-Id") ?? ""}`);
+        const body = url.includes("/people/faces")
+          ? { faces: faces }
           : { me: { id: 1, name: "Léa Martin", current_hub: { id: 7, name: "Hub" }, hubs: [], grants: [] } };
-        return new Response(JSON.stringify(corps), { status: 200, headers: { "Content-Type": "application/json" } });
+        return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
       }),
     );
     const { container } = render(
       <QueryClientProvider client={makeQueryClient()}>
-        <VisagesProvider>
+        <FacesProvider>
           <Avatar name="Léa" />
-        </VisagesProvider>
+        </FacesProvider>
       </QueryClientProvider>,
     );
     await waitFor(() => expect(container.querySelector("img")?.getAttribute("src")).toBe("/rails/active_storage/lea.png"));
-    expect(appels.some((a) => a.includes("/people/faces") && a.endsWith(" 7"))).toBe(true);
+    expect(calls.some((a) => a.includes("/people/faces") && a.endsWith(" 7"))).toBe(true);
   });
 });

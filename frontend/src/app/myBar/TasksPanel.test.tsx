@@ -22,7 +22,7 @@ const task = (id: number, title: string, extra: Record<string, unknown> = {}) =>
   ...extra,
 });
 
-function serve(taches: ReturnType<typeof task>[]) {
+function serve(tasks: ReturnType<typeof task>[]) {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string) => {
@@ -32,7 +32,7 @@ function serve(taches: ReturnType<typeof task>[]) {
           my_tasks: {
             date: "2026-12-01",
             hubs: [{ id: 1, name: "Semisto Wallonie" }],
-            taches,
+            taches: tasks,
             rappels: [],
           },
         });

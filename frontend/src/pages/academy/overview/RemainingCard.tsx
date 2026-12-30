@@ -1,9 +1,9 @@
-import type { Remaining } from "../../../api/academyApercu";
+import type { Remaining } from "../../../api/academyPreview";
 import { Avatar } from "../../../ui/Avatar";
 import { Card } from "../../../ui/Card";
 import { FOCUS } from "../../../ui/Button";
-import { CardHead, homeCard, line, muted, plural } from "../../accueil/parts";
-import { euros, Lien } from "../EnteteSession";
+import { CardHead, homeCard, line, muted, plural } from "../../home/parts";
+import { euros, AppLink } from "../SessionHeader";
 import { longDay } from "./days";
 
 // « Ce qu'il reste à faire pour cette étape »: one line per gesture that is missing, with the page where it is made.
@@ -48,9 +48,9 @@ function sentence(r: Remaining): Sentence {
 
 export function RemainingCard({ lines, otherTasks, tasksUrl }: { lines: Remaining[]; otherTasks: number; tasksUrl: string | undefined }) {
   const more = otherTasks > 0 && tasksUrl && (
-    <Lien url={tasksUrl} className={`inline-flex min-h-11 items-center text-courant font-bold text-prune underline underline-offset-2 hover:text-encre ${FOCUS}`}>
+    <AppLink url={tasksUrl} className={`inline-flex min-h-11 items-center text-courant font-bold text-prune underline underline-offset-2 hover:text-encre ${FOCUS}`}>
       {lines.length ? `Et ${otherTasks} ${plural(otherTasks, "autre tâche", "autres tâches")}` : `${otherTasks} ${plural(otherTasks, "tâche", "tâches")} pour plus tard`}
-    </Lien>
+    </AppLink>
   );
   // Nothing left: said in one line, without the title of an empty list.
   if (lines.length === 0) {
@@ -85,13 +85,13 @@ export function RemainingCard({ lines, otherTasks, tasksUrl }: { lines: Remainin
                   ))}
                 </span>
               </span>
-              <Lien
+              <AppLink
                 url={r.url}
                 aria-label={`${s.action} : ${s.title}`}
                 className={`inline-flex min-h-11 flex-none items-center rounded-full border border-encre/18 bg-white px-4 text-courant font-bold text-encre no-underline hover:bg-canevas md:min-h-[38px] ${FOCUS}`}
               >
                 {s.action}
-              </Lien>
+              </AppLink>
             </li>
           );
         })}

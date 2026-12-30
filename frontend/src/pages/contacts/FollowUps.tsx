@@ -10,10 +10,10 @@ import {
 import { useMe } from "../../api/me";
 import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS } from "../../ui/Button";
-import { Echec, echecInitial } from "../../ui/Echec";
+import { Failure, initialFailure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
+import { SearchableList } from "../../ui/SearchableList";
+import { Skeleton, ToastProvider, useToast } from "../../ui/Feedback";
 import { ContactsLens } from "./LensNav";
 import { amount, NoteFollowUp, PoleOf, SECTION, shortDay } from "./Requests";
 
@@ -93,8 +93,8 @@ function FollowUpsPage() {
             Contacts dans ce hub.
           </p>
         </div>
-      ) : echecInitial(list) ? (
-        <Echec quoi="les relances" requete={list} />
+      ) : initialFailure(list) ? (
+        <Failure quoi="les relances" query={list} />
       ) : !d ? (
         <Skeleton lignes={5} label="Chargement des relances" />
       ) : (
@@ -130,12 +130,12 @@ function FollowUpsPage() {
             <h2 className={SECTION}>Ce que reçoit la porteuse</h2>
             <div className="rounded-[20px] bg-encre p-3.5 text-texte-sur-encre">
               <p className="m-0 flex items-center gap-2 px-1 pb-3 text-sm font-bold">
-                <Icon name="cloche" size={14} />
+                <Icon name="bell" size={14} />
                 Notifications
               </p>
               <div className="flex gap-2.5 rounded-2xl bg-white p-3.5 text-encre">
                 <span className="mt-0.5 inline-flex h-7 w-7 flex-none items-center justify-center rounded-full bg-tuile-rose text-alerte">
-                  <Icon name="cloche" size={14} />
+                  <Icon name="bell" size={14} />
                 </span>
                 <p className="m-0 text-[15px] leading-snug">
                   <span className="font-black">À relancer :</span> le titre de
@@ -210,9 +210,9 @@ function Card({
         ) : postponing ? (
           <div className="mt-2 flex flex-wrap items-end gap-2">
             <div className="w-48">
-              <ListeCherchable
+              <SearchableList
                 etiquette="Reporter de"
-                etiquetteVisible="text-libelle font-black text-encre"
+                visibleLabel="text-libelle font-black text-encre"
                 compact
                 options={[
                   { valeur: "", libelle: "Choisir…" },
@@ -222,7 +222,7 @@ function Card({
                   })),
                 ]}
                 valeur=""
-                onChoisir={(v) =>
+                onChoose={(v) =>
                   v &&
                   postpone.mutate(Number(v), {
                     onSuccess: () => toast(`Reportée de ${v} jours`),
@@ -236,7 +236,7 @@ function Card({
           <span className="mt-2 flex flex-wrap gap-2">
             <Button
               onClick={() => setNoting(true)}
-              icone={<Icon name="telephone" size={14} />}
+              icon={<Icon name="phone" size={14} />}
             >
               Noter la relance
             </Button>

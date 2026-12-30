@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Onglet } from "./academy";
+import type { Tab } from "./academy";
 
 // Academy › Annuaire › Lieux (GET /my/academy/directory/venues…), to decide
 // where an activity takes place. A fact is true, false, or null when nobody
@@ -57,7 +57,7 @@ export type Venue = VenueCard & {
   history: (VenueSession & { upcoming: boolean; cancelled: boolean; people: number })[];
 };
 
-type Tabs = { onglets: Onglet[]; sous_onglets: Onglet[] };
+type Tabs = { onglets: Tab[]; sous_onglets: Tab[] };
 export type VenueList = Tabs & { venues: VenueCard[]; sessions: OpenSession[]; locating: boolean };
 export type VenueSheet = Tabs & { venue: Venue; types: VenueType[]; sessions: OpenSession[]; attached_sessions: number };
 

@@ -5,7 +5,7 @@ import { api } from "./client";
 // Semos » comme l'écran My Semisto, en lecture. Le portefeuille est global
 // (domicilié dans un hub) : aucun X-Hub-Id. Montants en centi-Semos.
 
-export type HistoriqueReconnu = {
+export type RecognizedHistory = {
   cutoff_on: string;
   hours_cents: number;
   total_cents: number;
@@ -18,7 +18,7 @@ export type HistoriqueReconnu = {
   next_cents: number;
 };
 
-export type Portefeuille = {
+export type Wallet = {
   status: "active" | "frozen";
   balance_cents: number;
   floor_cents: number;
@@ -26,18 +26,18 @@ export type Portefeuille = {
   held_hours_cents: number;
   pending_client_share_cents: number;
   next_demurrage: { on: string; amount_cents: number } | null;
-  historique_reconnu: HistoriqueReconnu | null;
+  historique_reconnu: RecognizedHistory | null;
   nouvelle_charte: number | null;
 };
 
-export type MesSemos = {
+export type MySemos = {
   etat: "portefeuille" | "activation" | "pas_ouvert";
   aujourdhui: string;
-  portefeuille: Portefeuille | null;
+  portefeuille: Wallet | null;
   activation: { charter_version: number; initial_credit_cents: number | null } | null;
 };
 
-export type LigneSemos = {
+export type SemoRow = {
   id: number;
   occurred_on: string;
   kind: string;
@@ -47,31 +47,31 @@ export type LigneSemos = {
   balance_after_cents: number;
 };
 
-export type PageReleve = { lignes: LigneSemos[]; total: number; limit: number; offset: number };
+export type StatementPage = { lignes: SemoRow[]; total: number; limit: number; offset: number };
 
 // La v1 affiche tout le relevé d'un coup ; on charge par pages du maximum
 // permis (200), « Voir plus » au-delà.
-export const PAGE_RELEVE = 200;
+export const STATEMENT_PAGE = 200;
 
 const base = ["my-semos"] as const;
 
-export function useMesSemos(enabled = true) {
-  return useQuery<MesSemos>({
+export function useMySemos(enabled = true) {
+  return useQuery<MySemos>({
     enabled,
     queryKey: [...base, "portefeuille"],
-    queryFn: ({ signal }) => api<{ my_semos: MesSemos }>("/my/semos/wallet", { signal }).then((r) => r.my_semos),
+    queryFn: ({ signal }) => api<{ my_semos: MySemos }>("/my/semos/wallet", { signal }).then((r) => r.my_semos),
   });
 }
 
-export function useReleve(actif: boolean) {
-  return useInfiniteQuery<PageReleve>({
+export function useStatement(active: boolean) {
+  return useInfiniteQuery<StatementPage>({
     queryKey: [...base, "releve"],
-    enabled: actif,
+    enabled: active,
     initialPageParam: 0,
     queryFn: ({ signal, pageParam }) =>
-      api<{ my_semos_entries: PageReleve }>(`/my/semos/wallet/entries?limit=${PAGE_RELEVE}&offset=${pageParam as number}`, { signal }).then(
+      api<{ my_semos_entries: StatementPage }>(`/my/semos/wallet/entries?limit=${STATEMENT_PAGE}&offset=${pageParam as number}`, { signal }).then(
         (r) => r.my_semos_entries,
       ),
-    getNextPageParam: (derniere) => (derniere.lignes.length > 0 && derniere.offset + derniere.lignes.length < derniere.total ? derniere.offset + derniere.lignes.length : undefined),
+    getNextPageParam: (last) => (last.lignes.length > 0 && last.offset + last.lignes.length < last.total ? last.offset + last.lignes.length : undefined),
   });
 }

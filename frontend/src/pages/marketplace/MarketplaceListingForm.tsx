@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { envoyerFichier, tailleLisible } from "../../api/envoiDirect";
-import type { GenreAnnonce } from "../../api/myMarketplace";
+import { sendFile, readableSize } from "../../api/directUpload";
+import type { AnnouncementKind } from "../../api/myMarketplace";
 import { useMarketplaceListingForm, useSaveListing, type ListingForm, type LocationKind } from "../../api/myMarketplaceListing";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { Breadcrumb } from "../../ui/Navigation";
-import { EditeurDocument } from "../messagerie/EditeurRiche";
+import { DocumentEditor } from "../messaging/RichEditor";
 
 // Publish a listing, or correct one (one's own, or any of the hub's for an
 // admin, who is not asked for the author's pledge), after the v1 form
@@ -113,8 +113,8 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
   const [hubId, setHubId] = useState<number | null>(v?.hub_id ?? d.default_hub_id);
   // Comme la v1 (`/marketplace/new?kind=`) : un type de l'adresse choisit le type de départ.
   const [params] = useSearchParams();
-  const kindDeLAdresse = d.kinds.find((k) => k.value === params.get("kind"))?.value;
-  const [kind, setKind] = useState<GenreAnnonce>(v?.kind ?? kindDeLAdresse ?? "product");
+  const addressKind = d.kinds.find((k) => k.value === params.get("kind"))?.value;
+  const [kind, setKind] = useState<AnnouncementKind>(v?.kind ?? addressKind ?? "product");
   const [titleText, setTitleText] = useState(v?.title ?? "");
   const description = useRef(v?.description_html ?? "");
   const [priceSemos, setPriceSemos] = useState(v?.price_semos ?? "");
@@ -170,7 +170,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
   const live = uploads.filter((u) => u.state !== "failed");
   const room = d.max_photos - kept.length - live.length;
   const sending = uploads.some((u) => u.state === "sending");
-  const photoHint = `Jusqu'à ${d.max_photos} photos (JPEG, PNG, WebP ou HEIC, ${tailleLisible(d.max_photo_bytes)} au plus chacune).`;
+  const photoHint = `Jusqu'à ${d.max_photos} photos (JPEG, PNG, WebP ou HEIC, ${readableSize(d.max_photo_bytes)} au plus chacune).`;
 
   const pick = (files: File[]) => {
     const problems: string[] = [];
@@ -181,7 +181,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
         continue;
       }
       if (file.size > d.max_photo_bytes) {
-        problems.push(`${file.name} dépasse ${tailleLisible(d.max_photo_bytes)}.`);
+        problems.push(`${file.name} dépasse ${readableSize(d.max_photo_bytes)}.`);
         continue;
       }
       if (left <= 0) {
@@ -191,7 +191,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
       left -= 1;
       const key = nextKey.current++;
       setUploads((u) => [...u, { key, name: file.name, state: "sending", signedId: null, progress: 0 }]);
-      envoyerFichier(file, {
+      sendFile(file, {
         hubId: null,
         usage: "marketplace_photo",
         progres: (fraction) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, progress: fraction } : x))),
@@ -342,7 +342,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
           Ce que c'est, comment c'est fait, ce qu'il faut savoir avant de le prendre.
         </p>
         <div className="mt-2">
-          <EditeurDocument
+          <DocumentEditor
             id="marketplace-description"
             label="Description"
             labelledBy="marketplace-description-label"

@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { CadreReglages } from "./hubReglages";
+import type { SettingsFrame } from "./hubSettingsScreens";
 
 // The team of Semisto Terranova linked to the hub, for its settings (admins only).
 
-export type HubTerranova = CadreReglages & {
+export type HubTerranova = SettingsFrame & {
   // refused: the key was replaced or cut over there.
   link: { team: string; state: "active" | "refused" | "unreachable"; connected_by: string | null; connected_at: string } | null;
 };

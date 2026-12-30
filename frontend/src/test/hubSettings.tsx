@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
 import type { ApiTokensSettings, NovaSettings, SimpleSettings, Skill } from "../api/hubSettings";
-import { repondreSommaireVide } from "./sommaireVide";
+import { answerEmptyTableOfContents } from "./emptyTableOfContents";
 
 // Les décors des écrans C7 (réglages simples, Nova, jetons) : un hub fictif,
 // un `fetch` qui répond aux lectures et note chaque appel.
@@ -81,7 +81,7 @@ export function stub({ role = "admin", responses = {} as Record<string, [unknown
       calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(me(role));
-      const summary = repondreSommaireVide(url);
+      const summary = answerEmptyTableOfContents(url);
       if (summary) return summary;
       const r = responses[`${method} ${url}`];
       if (r) return ok(r[0], r[1]);

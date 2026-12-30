@@ -64,7 +64,7 @@ export function BinnedConversation({ conversation, bin, messages, comments, over
     <>
       <div className="flex flex-none items-center pb-2.5 @min-[44rem]/mail:hidden">
         <Link to={back.to} className="inline-flex h-11 min-w-0 flex-1 items-center gap-1 rounded-ligne text-corps font-bold text-prune no-underline focus-visible:outline-2 focus-visible:outline-prune">
-          <Icon name="chevronGauche" size={20} />
+          <Icon name="chevronLeft" size={20} />
           <span className="truncate">{back.label}</span>
         </Link>
       </div>
@@ -74,7 +74,7 @@ export function BinnedConversation({ conversation, bin, messages, comments, over
           <div className="mt-3 flex"><MailboxPill mailbox={conversation.mailbox} /></div>
           <div className="mt-3.5 flex flex-col gap-3 rounded-champ bg-tuile-lavande px-3.5 py-3 @min-[44rem]/mail:flex-row @min-[44rem]/mail:items-center">
             <p className="m-0 flex min-w-0 flex-1 gap-2.5 text-secondaire text-encre">
-              <span aria-hidden="true" className="flex-none pt-px text-prune"><Icon name={spam ? "spam" : "corbeille"} size={17} /></span>
+              <span aria-hidden="true" className="flex-none pt-px text-prune"><Icon name={spam ? "spam" : "trash"} size={17} /></span>
               <span className="min-w-0">
                 {story(bin)} Gmail l'efface le {longDay(bin.erased_at)}.
                 {spam && " Ses images, ses liens et ses pièces jointes sont coupés, par prudence."}

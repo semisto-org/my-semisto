@@ -4,16 +4,16 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { SessionDocumentsPage } from "../../api/academySessionDocuments";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { attendreFocus } from "../../test/attentes";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { waitFocus } from "../../test/waitFor";
 
 // L'envoi direct (MD5, PUT XHR) a ses propres tests : ici, chaque fichier rend un signed_id.
-vi.mock("../../api/envoiDirect", async (original) => ({
-  ...(await original<typeof import("../../api/envoiDirect")>()),
-  envoyerFichier: vi.fn(async (file: File, { progres }: { progres?: (f: number) => void }) => {
+vi.mock("../../api/directUpload", async (original) => ({
+  ...(await original<typeof import("../../api/directUpload")>()),
+  sendFile: vi.fn(async (file: File, { progres: progress }: { progres?: (f: number) => void }) => {
     for (const f of [0.1, 0.3, 0.6, 1]) {
       await new Promise((ok) => setTimeout(ok, 5));
-      progres?.(f);
+      progress?.(f);
     }
     // Le dépôt qui suit prend son temps, comme sur le réseau.
     await new Promise((ok) => setTimeout(ok, 5));
@@ -30,7 +30,7 @@ const ME = {
   },
 };
 
-const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url, compte: null, solde_cents: null });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
 
 const doc = (recording_id: number, name: string, origin: "team" | "trainer" = "team") => ({
   recording_id, name, origin, origin_label: origin === "team" ? "Équipe" : "Formateur",
@@ -44,7 +44,7 @@ const PAGE: SessionDocumentsPage = {
       projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
       du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
     },
-    onglets: [onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"), onglet("documents", "Documents", "/app/academy/sessions/4/documents")],
+    onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("documents", "Documents", "/app/academy/sessions/4/documents")],
     reglages: "/app/academy/sessions/4/settings",
   },
   can_write: true,
@@ -67,8 +67,8 @@ function stub({ page = PAGE, status = 200, error = {} as unknown } = {}) {
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       const path = url.replace(/^\/api\/v1/, "");
       const method = init?.method ?? "GET";
       if (method !== "GET") {
@@ -154,7 +154,7 @@ describe("Academy, l'onglet Documents d'une session", () => {
 
     await waitFor(() => expect(screen.getByTestId("documents-announce")).toHaveTextContent("2 documents déposés."));
     expect(writes).toEqual([{ method: "POST", url: "/my/academy/sessions/4/documents", body: { files: ["signed-a.pdf", "signed-b.pdf"], session_id: 90 } }]);
-    await attendreFocus("button", { name: "Ajouter des documents" });
+    await waitFocus("button", { name: "Ajouter des documents" });
     await waitFor(() => expect(screen.getByTestId("documents-count")).toHaveTextContent("5 documents"));
   });
 
@@ -255,11 +255,11 @@ describe("Academy, l'onglet Documents d'une session", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Renommer" }));
     await waitFor(() => expect(screen.getByTestId("documents-announce")).toHaveTextContent("Document renommé."));
     expect(writes).toEqual([{ method: "PATCH", url: "/participant_lists/4/documents/201", body: { name: "Plan d'accès 2027" } }]);
-    await attendreFocus("button", { name: "Renommer Plan d'accès 2027" });
+    await waitFocus("button", { name: "Renommer Plan d'accès 2027" });
 
     fireEvent.click(screen.getByRole("button", { name: "Renommer Liste de matériel" }));
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Nom du document" }), { key: "Escape" });
-    await attendreFocus("button", { name: "Renommer Liste de matériel" });
+    await waitFocus("button", { name: "Renommer Liste de matériel" });
     expect(screen.queryByTestId("document-rename-form")).not.toBeInTheDocument();
   });
 

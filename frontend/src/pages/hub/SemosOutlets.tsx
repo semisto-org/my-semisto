@@ -10,11 +10,11 @@ import {
   type SemosOutletFields,
   type SemosOutletsSettings,
   type SemosRedemption,
-} from "../../api/hubReglages";
+} from "../../api/hubSettingsScreens";
 import { ApiError } from "../../api/client";
-import { lireMontantPositif } from "../../lib/montantSaisi";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
+import { readPositifAmount } from "../../lib/enteredAmount";
+import { SearchableList } from "../../ui/SearchableList";
+import { buttonClass, SettingsFrame, cardClass, field as fieldClass, label as labelClass, subtleLink as subtleLinkClass, reason, useHubAdmin, useFocusAfter, useRefusal } from "./SettingsLayout";
 
 // Semos outlets, after v1 `/hub_settings/semos_outlets`: the vouchers to hand
 // over (honor, or cancel: the purchase is reversed and the stock restored), the
@@ -24,7 +24,7 @@ import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, us
 // (`Semos.amount`, as v1). The form sends the amounts AS TYPED (« 1,5 ») and the
 // server reads them with the project's one reader of typed amounts
 // (`MontantSaisi`, through `Semos.cents_from_text`). The screen checks them
-// first with its twin, `lireMontantPositif`, so what the server would refuse
+// first with its twin, `readPositifAmount`, so what the server would refuse
 // (« 1,555 », « 1e9 », a word, zero) is refused on its field before the round
 // trip. Every other rule (the upper bound, an activity needs an amount, the
 // sale window in order) is the model's, and its message comes back on the
@@ -37,12 +37,12 @@ const WHOLE = /^\d+$/;
 const pluralVouchers = (n: number) => (n === 1 ? "1 bon" : `${n} bons`);
 
 export function SemosOutlets() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useSemosOutletsSettings(admin === true);
   const [announcement, setAnnouncement] = useState("");
 
   return (
-    <CadreReglages titre="Débouchés Semos" ecran="debouches" admin={admin} requete={query}>
+    <SettingsFrame titre="Débouchés Semos" screen="debouches" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -59,14 +59,14 @@ export function SemosOutlets() {
           <ClosedVouchers vouchers={d.closed} />
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
 function PendingVouchers({ vouchers, announce }: { vouchers: SemosRedemption[]; announce: (t: string) => void }) {
   // A voucher that leaves the list unmounts: the list, which stays, moves the
   // focus after the render that removed it (post-commit effect).
-  const focusAfter = useFocusApres();
+  const focusAfter = useFocusAfter();
   return (
     <section aria-labelledby="vouchers-pending" className="flex flex-col gap-3">
       <h2 id="vouchers-pending" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
@@ -77,7 +77,7 @@ function PendingVouchers({ vouchers, announce }: { vouchers: SemosRedemption[]; 
         Semos au membre et remet le stock.
       </p>
       {vouchers.length === 0 ? (
-        <p className={`${carte} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun bon en attente.</p>
+        <p className={`${cardClass} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun bon en attente.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {vouchers.map((v, i) => (
@@ -111,8 +111,8 @@ function PendingVoucher({
   const [confirming, setConfirming] = useState(false);
   const question = useRef<HTMLParagraphElement>(null);
   const prefix = `voucher-${voucher.id}`;
-  const refusal = useRefus(`${prefix}-error`);
-  const focusAfter = useFocusApres();
+  const refusal = useRefusal(`${prefix}-error`);
+  const focusAfter = useFocusAfter();
   const busy = honor.isPending || cancel.isPending;
 
   useEffect(() => {
@@ -125,20 +125,20 @@ function PendingVoucher({
 
   const markHonored = () => {
     if (busy) return;
-    refusal.poser(null);
+    refusal.set(null);
     announce("");
     honor.mutateAsync(voucher.id).then(
       () => {
         announce(`Bon ${voucher.code} marqué remis.`);
         afterLeaving();
       },
-      (x) => refusal.poser(`Pas marqué remis : ${raison(x, "réessaie.")}`),
+      (x) => refusal.set(`Pas marqué remis : ${reason(x, "réessaie.")}`),
     );
   };
 
   const confirmCancel = () => {
     if (busy) return;
-    refusal.poser(null);
+    refusal.set(null);
     announce("");
     cancel.mutateAsync(voucher.id).then(
       () => {
@@ -147,13 +147,13 @@ function PendingVoucher({
       },
       (x) => {
         setConfirming(false);
-        refusal.poser(`Pas annulé : ${raison(x, "réessaie.")}`);
+        refusal.set(`Pas annulé : ${reason(x, "réessaie.")}`);
       },
     );
   };
 
   return (
-    <li aria-labelledby={`${prefix}-title`} className={`${carte} flex flex-col gap-2 px-4 py-3`}>
+    <li aria-labelledby={`${prefix}-title`} className={`${cardClass} flex flex-col gap-2 px-4 py-3`}>
       <h3 id={`${prefix}-title`} tabIndex={-1} className="m-0 flex flex-wrap items-baseline gap-x-3 text-base font-bold text-encre focus:outline-none">
         <span className="font-mono tracking-widest">{voucher.code}</span>
         <span className="min-w-0 break-words font-normal text-encre">
@@ -172,7 +172,7 @@ function PendingVoucher({
             type="button"
             onClick={confirmCancel}
             aria-disabled={busy || undefined}
-            className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
+            className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}
           >
             {cancel.isPending ? "Annulation…" : "Annuler le bon"}
           </button>
@@ -182,7 +182,7 @@ function PendingVoucher({
               setConfirming(false);
               focusAfter(`${prefix}-cancel`);
             }}
-            className={lienDiscret}
+            className={subtleLinkClass}
           >
             Garder le bon
           </button>
@@ -194,7 +194,7 @@ function PendingVoucher({
             onClick={markHonored}
             aria-disabled={busy || undefined}
             aria-label={`Marquer remis le bon ${voucher.code}`}
-            className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
+            className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}
           >
             {honor.isPending ? "Envoi…" : "Remis"}
           </button>
@@ -202,12 +202,12 @@ function PendingVoucher({
             id={`${prefix}-cancel`}
             type="button"
             onClick={() => {
-              refusal.poser(null);
+              refusal.set(null);
               setConfirming(true);
             }}
             aria-disabled={busy || undefined}
             aria-label={`Annuler le bon ${voucher.code}`}
-            className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-60`}
+            className={`${buttonClass} px-3 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-60`}
           >
             Annuler le bon
           </button>
@@ -220,12 +220,12 @@ function PendingVoucher({
 
 function Catalogue({ settings, announce }: { settings: SemosOutletsSettings; announce: (t: string) => void }) {
   const seed = useSeedSemosOutlets();
-  const focusAfter = useFocusApres();
-  const refusal = useRefus("outlets-seed-error");
+  const focusAfter = useFocusAfter();
+  const refusal = useRefusal("outlets-seed-error");
 
   const seedRatified = () => {
     if (seed.isPending) return;
-    refusal.poser(null);
+    refusal.set(null);
     announce("");
     seed.mutateAsync().then(
       (r) => {
@@ -239,7 +239,7 @@ function Catalogue({ settings, announce }: { settings: SemosOutletsSettings; ann
         );
         focusAfter("outlets-catalogue");
       },
-      (x) => refusal.poser(`Rien n'a été posé : ${raison(x, "réessaie.")}`),
+      (x) => refusal.set(`Rien n'a été posé : ${reason(x, "réessaie.")}`),
     );
   };
 
@@ -250,7 +250,7 @@ function Catalogue({ settings, announce }: { settings: SemosOutletsSettings; ann
       </h2>
       <p className="m-0 text-sm text-texte-discret">Un débouché déjà vendu ne se supprime pas : retire-le de la vente.</p>
       {settings.catalogue.length === 0 && (
-        <div className={`${carte} flex flex-col gap-3 px-4 py-3`}>
+        <div className={`${cardClass} flex flex-col gap-3 px-4 py-3`}>
           <p className="m-0 text-sm text-encre-douce">
             Aucun débouché pour l'instant. Tu peux poser le catalogue ratifié le 20 septembre 2026 (godet 1 Semos et fruitier formé 3 Semos, 30 plants par an ;
             excédents de fin de saison sans plafond ; journée de module 3 Semos, 3 places ; visite 2 Semos). Il arrive retiré de la vente : chaque pôle relit ses
@@ -261,7 +261,7 @@ function Catalogue({ settings, announce }: { settings: SemosOutletsSettings; ann
               type="button"
               onClick={seedRatified}
               aria-disabled={seed.isPending || undefined}
-              className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}
+              className={`${buttonClass} border border-encre/10 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}
             >
               {seed.isPending ? "Envoi…" : "Poser le catalogue ratifié"}
             </button>
@@ -289,8 +289,8 @@ function OutletCard({ outlet, settings, announce }: { outlet: SemosOutlet; setti
   const update = useUpdateSemosOutlet();
   const [editing, setEditing] = useState(false);
   const prefix = `outlet-${outlet.id}`;
-  const refusal = useRefus(`${prefix}-error`);
-  const focusAfter = useFocusApres();
+  const refusal = useRefusal(`${prefix}-error`);
+  const focusAfter = useFocusAfter();
 
   useEffect(() => {
     if (editing) document.getElementById(`${prefix}-title-field`)?.focus();
@@ -306,13 +306,13 @@ function OutletCard({ outlet, settings, announce }: { outlet: SemosOutlet; setti
           announce(`Débouché « ${fields.title} » enregistré.`);
           focusAfter(`${prefix}-edit`);
         },
-        onError: (x) => refusal.poser(`Pas enregistré : ${raison(x, "réessaie.")}`, faultyField(x, prefix)),
+        onError: (x) => refusal.set(`Pas enregistré : ${reason(x, "réessaie.")}`, faultyField(x, prefix)),
       },
     );
   };
 
   return (
-    <li aria-labelledby={`${prefix}-title`} className={`${carte} flex flex-col gap-2 px-4 py-3`}>
+    <li aria-labelledby={`${prefix}-title`} className={`${cardClass} flex flex-col gap-2 px-4 py-3`}>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h4 id={`${prefix}-title`} tabIndex={-1} className="m-0 min-w-0 basis-full break-words text-base font-bold text-encre focus:outline-none sm:flex-1 sm:basis-auto">
           {outlet.title}
@@ -335,7 +335,7 @@ function OutletCard({ outlet, settings, announce }: { outlet: SemosOutlet; setti
           pending={update.isPending}
           send={(f) => save(f)}
           cancel={() => {
-            refusal.poser(null);
+            refusal.set(null);
             setEditing(false);
             focusAfter(`${prefix}-edit`);
           }}
@@ -348,7 +348,7 @@ function OutletCard({ outlet, settings, announce }: { outlet: SemosOutlet; setti
             type="button"
             onClick={() => setEditing(true)}
             aria-label={`Modifier ${outlet.title}`}
-            className={`${bouton} px-3 text-prune hover:bg-survol-liste`}
+            className={`${buttonClass} px-3 text-prune hover:bg-survol-liste`}
           >
             Modifier
           </button>
@@ -363,8 +363,8 @@ function AddOutlet({ settings, announce }: { settings: SemosOutletsSettings; ann
   const create = useCreateSemosOutlet();
   const [open, setOpen] = useState(false);
   const [round, setRound] = useState(0);
-  const refusal = useRefus("outlet-new-error");
-  const focusAfter = useFocusApres();
+  const refusal = useRefusal("outlet-new-error");
+  const focusAfter = useFocusAfter();
   const [poleId, setPoleId] = useState(String(settings.poles[0]?.id ?? ""));
 
   useEffect(() => {
@@ -386,7 +386,7 @@ function AddOutlet({ settings, announce }: { settings: SemosOutletsSettings; ann
         // after the render that shows it.
         focusAfter(`outlet-${r.semos_outlet.id}-title`);
       },
-      (x) => refusal.poser(`Pas ajouté : ${raison(x, "réessaie.")}`, faultyField(x, "outlet-new")),
+      (x) => refusal.set(`Pas ajouté : ${reason(x, "réessaie.")}`, faultyField(x, "outlet-new")),
     );
   };
 
@@ -396,12 +396,12 @@ function AddOutlet({ settings, announce }: { settings: SemosOutletsSettings; ann
         Ajouter un débouché
       </h2>
       {open ? (
-        <div className={`${carte} flex flex-col gap-3 px-4 py-3`}>
+        <div className={`${cardClass} flex flex-col gap-3 px-4 py-3`}>
           <div className="flex flex-col gap-1 sm:w-80">
-            <label htmlFor="outlet-new-pole" className={etiquette}>
+            <label htmlFor="outlet-new-pole" className={labelClass}>
               Pôle
             </label>
-            <select id="outlet-new-pole" value={poleId} onChange={(e) => setPoleId(e.target.value)} {...refusal.marque("outlet-new-pole")} className={champ}>
+            <select id="outlet-new-pole" value={poleId} onChange={(e) => setPoleId(e.target.value)} {...refusal.mark("outlet-new-pole")} className={fieldClass}>
               {settings.poles.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
@@ -418,7 +418,7 @@ function AddOutlet({ settings, announce }: { settings: SemosOutletsSettings; ann
             pending={create.isPending}
             send={send}
             cancel={() => {
-              refusal.poser(null);
+              refusal.set(null);
               setOpen(false);
               focusAfter("outlet-new-open");
             }}
@@ -431,7 +431,7 @@ function AddOutlet({ settings, announce }: { settings: SemosOutletsSettings; ann
             id="outlet-new-open"
             type="button"
             onClick={() => setOpen(true)}
-            className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}
+            className={`${buttonClass} border border-encre/10 text-prune hover:bg-survol-liste`}
           >
             + Ajouter un débouché
           </button>
@@ -508,29 +508,29 @@ function OutletForm({
   pending: boolean;
   send: (f: SemosOutletFields) => void;
   cancel: () => void;
-  refusal: ReturnType<typeof useRefus>;
+  refusal: ReturnType<typeof useRefusal>;
 }) {
   const [f, setF] = useState(start);
   const id = (name: string) => `${prefix}-${name}`;
   const set = <K extends keyof SemosOutletFields>(key: K, value: SemosOutletFields[K], fieldId?: string) => {
     setF((v) => ({ ...v, [key]: value }));
-    if (fieldId && refusal.fautif(id(fieldId))) refusal.poser(null);
+    if (fieldId && refusal.faulty(id(fieldId))) refusal.set(null);
   };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (pending) return;
     const title = f.title.trim();
-    if (!title) return refusal.poser("Débouché : à remplir.", id("title-field"));
-    if (!f.price.trim()) return refusal.poser("Prix en Semos : à remplir.", id("price"));
-    if (lireMontantPositif(f.price) === null)
-      return refusal.poser("Prix en Semos : un nombre plus grand que 0, comme 1,5, avec deux décimales au plus.", id("price"));
-    if (f.stock.trim() && !WHOLE.test(f.stock.trim())) return refusal.poser("Stock : un nombre entier, ou vide pour un stock libre.", id("stock"));
+    if (!title) return refusal.set("Débouché : à remplir.", id("title-field"));
+    if (!f.price.trim()) return refusal.set("Prix en Semos : à remplir.", id("price"));
+    if (readPositifAmount(f.price) === null)
+      return refusal.set("Prix en Semos : un nombre plus grand que 0, comme 1,5, avec deux décimales au plus.", id("price"));
+    if (f.stock.trim() && !WHOLE.test(f.stock.trim())) return refusal.set("Stock : un nombre entier, ou vide pour un stock libre.", id("stock"));
     if (f.member_yearly_cap.trim() && !WHOLE.test(f.member_yearly_cap.trim()))
-      return refusal.poser("Plafond par membre et par an : un nombre entier, ou vide pour aucun plafond.", id("cap"));
-    if (f.promo_amount.trim() && lireMontantPositif(f.promo_amount) === null)
-      return refusal.poser("Réduction en euros : un nombre plus grand que 0, comme 12,50, avec deux décimales au plus.", id("promo"));
-    refusal.poser(null);
+      return refusal.set("Plafond par membre et par an : un nombre entier, ou vide pour aucun plafond.", id("cap"));
+    if (f.promo_amount.trim() && readPositifAmount(f.promo_amount) === null)
+      return refusal.set("Réduction en euros : un nombre plus grand que 0, comme 12,50, avec deux décimales au plus.", id("promo"));
+    refusal.set(null);
     send({
       ...f,
       title,
@@ -544,7 +544,7 @@ function OutletForm({
 
   const text = (name: string, key: "price" | "stock" | "member_yearly_cap" | "promo_amount", label: string, mode: "decimal" | "numeric", hint?: string) => (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id(name)} className={etiquette}>
+      <label htmlFor={id(name)} className={labelClass}>
         {label}
       </label>
       <input
@@ -555,9 +555,9 @@ function OutletForm({
         value={f[key]}
         aria-required={key === "price" || undefined}
         onChange={(e) => set(key, e.target.value, name)}
-        {...refusal.marque(id(name))}
-        aria-describedby={refusal.fautif(id(name)) ? `${prefix}-error` : hint ? id(`${name}-hint`) : undefined}
-        className={`${champ} tabular-nums`}
+        {...refusal.mark(id(name))}
+        aria-describedby={refusal.faulty(id(name)) ? `${prefix}-error` : hint ? id(`${name}-hint`) : undefined}
+        className={`${fieldClass} tabular-nums`}
       />
       {hint && (
         <span id={id(`${name}-hint`)} className="text-sm text-texte-discret">
@@ -572,7 +572,7 @@ function OutletForm({
   return (
     <form onSubmit={submit} noValidate aria-label={start.title ? `Modifier ${start.title}` : "Nouveau débouché"} className="grid gap-3 sm:grid-cols-2">
       <div className="flex flex-col gap-1 sm:col-span-2">
-        <label htmlFor={id("title-field")} className={etiquette}>
+        <label htmlFor={id("title-field")} className={labelClass}>
           Débouché
         </label>
         <input
@@ -581,15 +581,15 @@ function OutletForm({
           maxLength={120}
           aria-required="true"
           onChange={(e) => set("title", e.target.value, "title-field")}
-          {...refusal.marque(id("title-field"))}
-          className={champ}
+          {...refusal.mark(id("title-field"))}
+          className={fieldClass}
         />
       </div>
       <div className="flex flex-col gap-1 sm:col-span-2">
-        <label htmlFor={id("description")} className={etiquette}>
+        <label htmlFor={id("description")} className={labelClass}>
           Description (visible des membres)
         </label>
-        <textarea id={id("description")} value={f.description} rows={2} onChange={(e) => set("description", e.target.value)} className={`${champ} py-2`} />
+        <textarea id={id("description")} value={f.description} rows={2} onChange={(e) => set("description", e.target.value)} className={`${fieldClass} py-2`} />
       </div>
       {text("price", "price", "Prix en Semos", "decimal")}
       {text("stock", "stock", "Stock (nombre de bons)", "numeric", "Vide : sans limite.")}
@@ -599,7 +599,7 @@ function OutletForm({
         Plafond commun aux débouchés du pôle qui le partagent
       </label>
       <div className="flex flex-col gap-1">
-        <label htmlFor={id("from")} className={etiquette}>
+        <label htmlFor={id("from")} className={labelClass}>
           En vente à partir du
         </label>
         <input
@@ -607,12 +607,12 @@ function OutletForm({
           type="date"
           value={f.available_from}
           onChange={(e) => set("available_from", e.target.value, "from")}
-          {...refusal.marque(id("from"))}
-          className={champ}
+          {...refusal.mark(id("from"))}
+          className={fieldClass}
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor={id("until")} className={etiquette}>
+        <label htmlFor={id("until")} className={labelClass}>
           En vente jusqu'au
         </label>
         <input
@@ -620,19 +620,19 @@ function OutletForm({
           type="date"
           value={f.available_until}
           onChange={(e) => set("available_until", e.target.value, "until")}
-          {...refusal.marque(id("until"))}
-          className={champ}
+          {...refusal.mark(id("until"))}
+          className={fieldClass}
         />
       </div>
       <div className="flex flex-col gap-1">
-        <span className={etiquette} aria-hidden="true">
+        <span className={labelClass} aria-hidden="true">
           Bon pour une activité (code promo)
         </span>
-        <ListeCherchable
+        <SearchableList
           etiquette="Bon pour une activité (code promo)"
           options={trainingOptions}
           valeur={f.training_type_id}
-          onChoisir={(v) => set("training_type_id", v)}
+          onChoose={(v) => set("training_type_id", v)}
           testId={id("training-type")}
         />
       </div>
@@ -645,10 +645,10 @@ function OutletForm({
         En vente
       </label>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-        <button type="submit" aria-disabled={pending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={pending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
           {pending ? "Envoi…" : submitLabel}
         </button>
-        <button type="button" onClick={cancel} className={lienDiscret}>
+        <button type="button" onClick={cancel} className={subtleLinkClass}>
           Annuler
         </button>
       </div>
@@ -664,7 +664,7 @@ function ClosedVouchers({ vouchers }: { vouchers: SemosRedemption[] }) {
       <h2 id="vouchers-closed" className="m-0 text-lg font-bold text-encre">
         Derniers bons remis ou annulés <span className="font-normal text-texte-discret">({pluralVouchers(vouchers.length)})</span>
       </h2>
-      <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-encre/7 p-0`}>
+      <ul className={`${cardClass} m-0 flex list-none flex-col divide-y divide-encre/7 p-0`}>
         {vouchers.map((v) => (
           <li key={v.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-2 text-sm text-encre-douce">
             <span className="font-mono tracking-widest">{v.code}</span>

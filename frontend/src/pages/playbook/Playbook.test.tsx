@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { AccueilPlaybook, ChapitrePlaybook, HistoriquePlaybook, PagePlaybook, Sommaire } from "../../api/playbook";
-import { attendreFocus } from "../../test/attentes";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import type { PlaybookHome, PlaybookChapter, PlaybookHistory, PagePlaybook, TableOfContents } from "../../api/playbook";
+import { waitFocus } from "../../test/waitFor";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 // Le Playbook (v2) : l'accueil, un chapitre, une page et son « J'ai lu »,
 // l'historique. Personnes fictives.
@@ -19,7 +19,7 @@ const ME = {
   },
 };
 
-const SOMMAIRE: Sommaire = {
+const TABLE_OF_CONTENTS: TableOfContents = {
   chapitres: [
     {
       id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10",
@@ -32,15 +32,15 @@ const SOMMAIRE: Sommaire = {
   gestion: false,
 };
 
-const ACCUEIL: AccueilPlaybook = {
-  sommaire: SOMMAIRE,
+const HOME: PlaybookHome = {
+  sommaire: TABLE_OF_CONTENTS,
   a_lire: [{ id: 12, titre: "Nos valeurs", lien: "/app/playbook/pages/12" }],
   a_lire_titre: "Une page clé à lire",
   gestion: false,
 };
 
-const CHAPITRE: ChapitrePlaybook = {
-  sommaire: { ...SOMMAIRE, gestion: true },
+const CHAPTER: PlaybookChapter = {
+  sommaire: { ...TABLE_OF_CONTENTS, gestion: true },
   id: 10,
   titre: "Notre gouvernance",
   description_html: "<p>Comment nous décidons.</p>",
@@ -53,7 +53,7 @@ const CHAPITRE: ChapitrePlaybook = {
 };
 
 const PAGE: PagePlaybook = {
-  sommaire: SOMMAIRE,
+  sommaire: TABLE_OF_CONTENTS,
   id: 12,
   titre: "Nos valeurs",
   chapitre: { id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10" },
@@ -73,8 +73,8 @@ const PAGE: PagePlaybook = {
   gestes: { modifier: false },
 };
 
-const HISTORIQUE: HistoriquePlaybook = {
-  sommaire: SOMMAIRE,
+const HISTORY: PlaybookHistory = {
+  sommaire: TABLE_OF_CONTENTS,
   id: 12,
   titre: "Nos valeurs",
   lien: "/app/playbook/pages/12",
@@ -90,27 +90,27 @@ const HISTORIQUE: HistoriquePlaybook = {
   ],
 };
 
-type Reponse = { status: number; body: unknown };
+type Answer = { status: number; body: unknown };
 
-function stub(route: (url: string, method: string) => Reponse | undefined) {
-  const appels: { url: string; method: string }[] = [];
+function stub(route: (url: string, method: string) => Answer | undefined) {
+  const calls: { url: string; method: string }[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const method = init.method ?? "GET";
-      appels.push({ url, method });
+      calls.push({ url, method });
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       const r = route(url, method) ?? { status: 404, body: { error: { code: "not_found" } } };
       return Promise.resolve(new Response(JSON.stringify(r.body), { status: r.status }));
     }),
   );
-  return appels;
+  return calls;
 }
 
-function renderPage(chemin: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [chemin] });
+function renderPage(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -126,29 +126,29 @@ describe("Playbook", () => {
   });
 
   it("l'accueil : les pages clés à lire, les chapitres, le sommaire ; aucun lien d'écriture pour un membre", async () => {
-    stub((url) => (url.endsWith("/my/playbook") ? { status: 200, body: { playbook: ACCUEIL } } : undefined));
+    stub((url) => (url.endsWith("/my/playbook") ? { status: 200, body: { playbook: HOME } } : undefined));
     renderPage("/playbook");
-    await attendreFocus("heading", { level: 1, name: "Playbook" });
-    const aLire = screen.getByTestId("playbook-a-lire");
-    expect(within(aLire).getByRole("heading", { name: "Une page clé à lire" })).toBeInTheDocument();
-    expect(within(aLire).getByRole("link", { name: "Nos valeurs" })).toHaveAttribute("href", "/playbook/pages/12");
+    await waitFocus("heading", { level: 1, name: "Playbook" });
+    const toRead = screen.getByTestId("playbook-a-lire");
+    expect(within(toRead).getByRole("heading", { name: "Une page clé à lire" })).toBeInTheDocument();
+    expect(within(toRead).getByRole("link", { name: "Nos valeurs" })).toHaveAttribute("href", "/playbook/pages/12");
     expect(screen.getByTestId("playbook-chapitre")).toHaveTextContent("Notre gouvernance");
     expect(screen.getByTestId("playbook-chapitre")).toHaveTextContent("2 pages");
-    const sommaire = screen.getByRole("navigation", { name: "Sommaire du Playbook" });
-    expect(within(sommaire).getByRole("link", { name: "Playbook" })).toHaveAttribute("aria-current", "page");
-    expect(within(sommaire).getByRole("link", { name: "Prise de décision" })).toHaveAttribute("href", "/playbook/pages/11");
+    const tableOfContents = screen.getByRole("navigation", { name: "Sommaire du Playbook" });
+    expect(within(tableOfContents).getByRole("link", { name: "Playbook" })).toHaveAttribute("aria-current", "page");
+    expect(within(tableOfContents).getByRole("link", { name: "Prise de décision" })).toHaveAttribute("href", "/playbook/pages/11");
     expect(screen.queryByRole("link", { name: "Nouveau chapitre" })).toBeNull();
   });
 
   it("un chapitre : description, co-auteurs, pages et statut ; les gestes d'écriture", async () => {
-    stub((url) => (url.endsWith("/my/playbook/chapters/10") ? { status: 200, body: { playbook_chapter: CHAPITRE } } : undefined));
+    stub((url) => (url.endsWith("/my/playbook/chapters/10") ? { status: 200, body: { playbook_chapter: CHAPTER } } : undefined));
     renderPage("/playbook/chapters/10");
-    await attendreFocus("heading", { level: 1, name: "Notre gouvernance" });
+    await waitFocus("heading", { level: 1, name: "Notre gouvernance" });
     expect(screen.getByText("Comment nous décidons.")).toBeInTheDocument();
     expect(screen.getByText("Noé Lambert")).toBeInTheDocument();
-    const [decision, chantier] = screen.getAllByTestId("playbook-page");
+    const [decision, worksite] = screen.getAllByTestId("playbook-page");
     expect(within(decision!).getByRole("link", { name: "Prise de décision" })).toHaveAttribute("href", "/playbook/pages/11");
-    expect(chantier).toHaveTextContent("Brouillon");
+    expect(worksite).toHaveTextContent("Brouillon");
     expect(screen.getByRole("link", { name: "Nouvelle page" })).toHaveAttribute("href", "/playbook/chapters/10/pages/new");
     expect(screen.getByRole("link", { name: "Modifier le chapitre" })).toHaveAttribute("href", "/playbook/chapters/10/edit");
     expect(screen.getByRole("link", { name: "Corbeille du Playbook" })).toHaveAttribute("href", "/playbook/trash");
@@ -156,17 +156,17 @@ describe("Playbook", () => {
   });
 
   it("une page : corps, auteurs, historique, voisine, discussion ; « J'ai lu » le dit et prend le focus", async () => {
-    let lue = false;
-    const appels = stub((url, method) => {
+    let read = false;
+    const calls = stub((url, method) => {
       if (url.endsWith("/my/playbook/pages/12/read") && method === "POST") {
-        lue = true;
+        read = true;
         return { status: 200, body: { playbook_page: { ...PAGE, page_cle: { ...PAGE.page_cle!, lue: "Tu as lu cette page le 4 décembre 2026." } }, notice: "Merci, c'est noté." } };
       }
-      if (url.endsWith("/my/playbook/pages/12")) return { status: 200, body: { playbook_page: lue ? { ...PAGE, page_cle: { ...PAGE.page_cle!, lue: "Tu as lu cette page le 4 décembre 2026." } } : PAGE } };
-      if (url.endsWith("/my/playbook")) return { status: 200, body: { playbook: ACCUEIL } };
+      if (url.endsWith("/my/playbook/pages/12")) return { status: 200, body: { playbook_page: read ? { ...PAGE, page_cle: { ...PAGE.page_cle!, lue: "Tu as lu cette page le 4 décembre 2026." } } : PAGE } };
+      if (url.endsWith("/my/playbook")) return { status: 200, body: { playbook: HOME } };
     });
     renderPage("/playbook/pages/12");
-    await attendreFocus("heading", { level: 1, name: "Nos valeurs" });
+    await waitFocus("heading", { level: 1, name: "Nos valeurs" });
     expect(screen.getByText("Le vivant d'abord.")).toBeInTheDocument();
     expect(screen.getByTestId("playbook-auteurs")).toHaveTextContent("Noé Lambert");
     expect(screen.getByRole("link", { name: "une version précédente" })).toHaveAttribute("href", "/playbook/pages/12/history");
@@ -174,18 +174,18 @@ describe("Playbook", () => {
     expect(within(pagination).getByRole("link", { name: /Page précédente :\s*Prise de décision/ })).toHaveAttribute("href", "/playbook/pages/11");
     expect(screen.getByRole("heading", { level: 2, name: "Discussion" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Suivre cette page" })).toBeInTheDocument();
-    const fil = screen.getByRole("region", { name: "Commentaires" });
-    const champ = within(fil).getByRole("textbox", { name: "Ajouter un commentaire" });
-    expect(champ).toHaveAttribute("contenteditable", "true");
-    expect(within(fil).getByRole("toolbar", { name: "Mise en forme" })).toBeInTheDocument();
-    expect(champ).toHaveAccessibleDescription(/Pour citer quelqu'un, écris @/);
+    const thread = screen.getByRole("region", { name: "Commentaires" });
+    const field = within(thread).getByRole("textbox", { name: "Ajouter un commentaire" });
+    expect(field).toHaveAttribute("contenteditable", "true");
+    expect(within(thread).getByRole("toolbar", { name: "Mise en forme" })).toBeInTheDocument();
+    expect(field).toHaveAccessibleDescription(/Pour citer quelqu'un, écris @/);
     expect(screen.queryByRole("link", { name: "Modifier la page" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "J'ai lu" }));
     await waitFor(() => expect(screen.getByText("Tu as lu cette page le 4 décembre 2026.")).toHaveFocus());
     await waitFor(() => expect(screen.getByText("Merci, c'est noté.")).toBeInTheDocument());
     expect(screen.queryByRole("button", { name: "J'ai lu" })).toBeNull();
-    expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/playbook/pages/12/read"))).toBe(true);
+    expect(calls.some((a) => a.method === "POST" && a.url.endsWith("/my/playbook/pages/12/read"))).toBe(true);
   });
 
   it("« J'ai lu » refusé en prise d'identité : l'alerte le dit et prend le focus", async () => {
@@ -196,37 +196,37 @@ describe("Playbook", () => {
     });
     renderPage("/playbook/pages/12");
     fireEvent.click(await screen.findByRole("button", { name: "J'ai lu" }));
-    const alerte = await within(screen.getByTestId("playbook-page-cle")).findByRole("alert");
-    expect(alerte).toHaveTextContent("confirme ta lecture en ton nom propre");
-    await waitFor(() => expect(alerte).toHaveFocus());
+    const alert = await within(screen.getByTestId("playbook-page-cle")).findByRole("alert");
+    expect(alert).toHaveTextContent("confirme ta lecture en ton nom propre");
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(screen.getByRole("button", { name: "J'ai lu" })).toBeInTheDocument();
   });
 
   it("une page introuvable (brouillon d'un autre) : le titre le dit et prend le focus", async () => {
     stub(() => undefined);
     renderPage("/playbook/pages/13");
-    await attendreFocus("heading", { level: 1, name: "Page introuvable" });
+    await waitFocus("heading", { level: 1, name: "Page introuvable" });
     expect(screen.getByRole("link", { name: "Revenir au Playbook" })).toHaveAttribute("href", "/playbook");
   });
 
   it("un chapitre qui ne se charge pas (500) : un titre neutre, pas « introuvable »", async () => {
     stub((url) => (url.endsWith("/my/playbook/chapters/10") ? { status: 500, body: { error: { code: "internal" } } } : undefined));
     renderPage("/playbook/chapters/10");
-    await attendreFocus("heading", { level: 1, name: "Playbook" });
+    await waitFocus("heading", { level: 1, name: "Playbook" });
     expect(screen.queryByText(/introuvable/)).toBeNull();
   });
 
   it("l'accueil : le titre d'un chapitre est une cible d'au moins 44 px", async () => {
-    stub((url) => (url.endsWith("/my/playbook") ? { status: 200, body: { playbook: ACCUEIL } } : undefined));
+    stub((url) => (url.endsWith("/my/playbook") ? { status: 200, body: { playbook: HOME } } : undefined));
     renderPage("/playbook");
-    const lien = within(await screen.findByTestId("playbook-chapitre")).getByRole("link", { name: "Notre gouvernance" });
-    expect(lien.className).toContain("min-h-11");
+    const link = within(await screen.findByTestId("playbook-chapitre")).getByRole("link", { name: "Notre gouvernance" });
+    expect(link.className).toContain("min-h-11");
   });
 
   it("l'historique : ce qui a été retiré et ajouté, dit au lecteur d'écran", async () => {
-    stub((url) => (url.endsWith("/my/playbook/pages/12/history") ? { status: 200, body: { playbook_history: HISTORIQUE } } : undefined));
+    stub((url) => (url.endsWith("/my/playbook/pages/12/history") ? { status: 200, body: { playbook_history: HISTORY } } : undefined));
     renderPage("/playbook/pages/12/history");
-    await attendreFocus("heading", { level: 1, name: "Historique des versions" });
+    await waitFocus("heading", { level: 1, name: "Historique des versions" });
     const version = screen.getByTestId("playbook-version");
     expect(within(version).getByRole("heading", { level: 2 })).toHaveTextContent("Noé Lambert a modifié la page le 3 décembre 2026");
     expect(version).toHaveTextContent("[retiré : avant tout]");

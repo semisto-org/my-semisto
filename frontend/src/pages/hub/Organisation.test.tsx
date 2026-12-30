@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { ReglagesCategories, ReglagesOutils, ReglagesPoles, ReglagesTypesReunion } from "../../api/hubReglages";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { attendreFocus } from "../../test/attentes";
+import type { CategorySettings, ToolSettings, PoleSettings, MeetingTypeSettings } from "../../api/hubSettingsScreens";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { waitFocus } from "../../test/waitFor";
 
 // Les écrans « Le hub » des Réglages (C6) : Pôles, Outils, Catégories de
 // messages, Types de réunion. Personnes fictives, hub fictif.
@@ -19,7 +19,7 @@ const me = (role: string) => ({
   },
 });
 
-const CADRE = {
+const FRAME = {
   hub: { id: 1, nom: "Semisto Wallonie" },
   navigation: [
     {
@@ -35,16 +35,16 @@ const CADRE = {
   ],
 };
 
-const POLES: ReglagesPoles = {
-  ...CADRE,
+const POLES: PoleSettings = {
+  ...FRAME,
   poles: [
     { id: 1, cle: "design", libelle: "Design", actif: true, regles: [{ id: 9, taux: 30, taux_pole: 70, a_partir_du: "2026-01-01", retirable: true }] },
     { id: 2, cle: "academy", libelle: "Academy", actif: false, regles: [] },
   ],
 };
 
-const OUTILS: ReglagesOutils = {
-  ...CADRE,
+const TOOLS: ToolSettings = {
+  ...FRAME,
   outils: [
     { cle: "message_board", nom: "Annonces", nom_defaut: "Messages", nom_personnalise: "Annonces", basculable: true, actif: true, projets: 3, consequence: null },
     { cle: "campfire", nom: "Salon", nom_defaut: "Salon", nom_personnalise: null, basculable: true, actif: false, projets: 0, consequence: "Déborde du projet : les salons quittent les projets." },
@@ -52,17 +52,17 @@ const OUTILS: ReglagesOutils = {
   ],
 };
 
-const ORIGINE = [
+const ORIGIN = [
   { emoji: "📣", name: "Annonce" },
   { emoji: "💡", name: "Idée" },
   { emoji: "❓", name: "Question" },
   { emoji: "📌", name: "Info" },
   { emoji: "🎉", name: "Bonne nouvelle" },
 ];
-const CATEGORIES: ReglagesCategories = { ...CADRE, categories: ORIGINE, personnalisees: false, origine: ORIGINE };
+const CATEGORIES: CategorySettings = { ...FRAME, categories: ORIGIN, personnalisees: false, origine: ORIGIN };
 
-const TYPES: ReglagesTypesReunion = {
-  ...CADRE,
+const TYPES: MeetingTypeSettings = {
+  ...FRAME,
   types: [
     {
       id: 4, nom: "Semisto Day", description: "La réunion mensuelle", appel_sujets: true, rappel_organisateurs: false, rappel_taches: false, reunions: 2, page: "/app/meetings/types/4",
@@ -75,34 +75,34 @@ const TYPES: ReglagesTypesReunion = {
   ],
 };
 
-type Appel = { url: string; method: string; body?: unknown };
-type Reponses<E> = Record<string, [unknown, number, ((e: E) => void)?]>;
+type Call = { url: string; method: string; body?: unknown };
+type Answers<E> = Record<string, [unknown, number, ((e: E) => void)?]>;
 
-function stub<E>(ecran: string, cle: string, etat: E, { role = "admin", reponses = {} as Reponses<E> } = {}) {
-  const appels: Appel[] = [];
+function stub<E>(screen: string, key: string, state: E, { role = "admin", reponses: answers = {} as Answers<E> } = {}) {
+  const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
-      appels.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(corps), { status: s }));
+      calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(me(role));
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
-      const r = reponses[`${method} ${url}`];
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
+      const r = answers[`${method} ${url}`];
       if (r) {
-        if (r[1] < 300) r[2]?.(etat);
+        if (r[1] < 300) r[2]?.(state);
         return ok(r[0], r[1]);
       }
-      if (url === `/api/v1/my/hub/settings/${ecran}`) return ok({ [cle]: etat });
+      if (url === `/api/v1/my/hub/settings/${screen}`) return ok({ [key]: state });
       return ok({});
     }),
   );
-  return appels;
+  return calls;
 }
 
-function renderPage(chemin: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [chemin] });
+function renderPage(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -110,8 +110,8 @@ function renderPage(chemin: string) {
   );
 }
 
-const annonce = () => screen.getAllByRole("status").find((n) => n.className.includes("empty:sr-only"))!;
-const carte = (nom: string) => screen.getByRole("listitem", { name: nom });
+const announcement = () => screen.getAllByRole("status").find((n) => n.className.includes("empty:sr-only"))!;
+const card = (name: string) => screen.getByRole("listitem", { name: name });
 
 afterEach(() => {
   cleanup();
@@ -126,43 +126,43 @@ describe("Réglages du hub : Pôles", () => {
   });
 
   it("les pôles, leur état et leurs règles ; renommer et basculer", async () => {
-    const appels = stub("poles", "hub_reglages_poles", structuredClone(POLES), {
+    const calls = stub("poles", "hub_reglages_poles", structuredClone(POLES), {
       reponses: { "PATCH /api/v1/hub_settings/poles/2": [{}, 200, (e) => (e.poles[1]!.actif = true)] },
     });
     renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Design" });
-    expect(carte("Design")).toHaveTextContent("30 % au pot commun, 70 % au pot Design, à partir du 1 janvier 2026");
-    expect(carte("Academy")).toHaveTextContent("Pas de règle : ce pôle ne verse rien au pot commun.");
-    fireEvent.click(within(carte("Academy")).getByRole("button", { name: "Activer le pôle Academy" }));
-    await waitFor(() => expect(annonce()).toHaveTextContent("Pôle « Academy » activé."));
-    expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ enabled: true });
+    expect(card("Design")).toHaveTextContent("30 % au pot commun, 70 % au pot Design, à partir du 1 janvier 2026");
+    expect(card("Academy")).toHaveTextContent("Pas de règle : ce pôle ne verse rien au pot commun.");
+    fireEvent.click(within(card("Academy")).getByRole("button", { name: "Activer le pôle Academy" }));
+    await waitFor(() => expect(announcement()).toHaveTextContent("Pôle « Academy » activé."));
+    expect(calls.find((a) => a.method === "PATCH")?.body).toEqual({ enabled: true });
   });
 
   it("une règle : le taux se vérifie avant l'envoi, le champ fautif prend le focus à chaque refus", async () => {
-    const appels = stub("poles", "hub_reglages_poles", structuredClone(POLES), {
+    const calls = stub("poles", "hub_reglages_poles", structuredClone(POLES), {
       reponses: { "POST /api/v1/hub_settings/poles/2/contribution_rules": [{}, 201, (e) => e.poles[1]!.regles.push({ id: 10, taux: 25, taux_pole: 75, a_partir_du: "2026-07-01", retirable: true })] },
     });
     renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Academy" });
     const form = screen.getByRole("form", { name: "Nouvelle règle pour Academy" });
-    const taux = within(form).getByLabelText("Part au pot commun (%)");
-    const poser = within(form).getByRole("button", { name: "Poser la règle" });
-    fireEvent.change(taux, { target: { value: "140" } });
-    fireEvent.click(poser);
-    await waitFor(() => expect(taux).toHaveFocus());
-    expect(taux).toHaveAttribute("aria-invalid", "true");
-    expect(taux).toHaveAccessibleDescription("Part au pot commun : un nombre entier de 0 à 100.");
-    const premiere = within(form).getByRole("alert");
-    poser.focus();
-    fireEvent.click(poser);
-    await waitFor(() => expect(taux).toHaveFocus());
-    expect(within(form).getByRole("alert")).not.toBe(premiere);
+    const rate = within(form).getByLabelText("Part au pot commun (%)");
+    const set = within(form).getByRole("button", { name: "Poser la règle" });
+    fireEvent.change(rate, { target: { value: "140" } });
+    fireEvent.click(set);
+    await waitFor(() => expect(rate).toHaveFocus());
+    expect(rate).toHaveAttribute("aria-invalid", "true");
+    expect(rate).toHaveAccessibleDescription("Part au pot commun : un nombre entier de 0 à 100.");
+    const first = within(form).getByRole("alert");
+    set.focus();
+    fireEvent.click(set);
+    await waitFor(() => expect(rate).toHaveFocus());
+    expect(within(form).getByRole("alert")).not.toBe(first);
 
-    fireEvent.change(taux, { target: { value: "25" } });
+    fireEvent.change(rate, { target: { value: "25" } });
     fireEvent.change(within(form).getByLabelText("À partir du"), { target: { value: "2026-07-01" } });
-    fireEvent.click(poser);
-    await waitFor(() => expect(annonce()).toHaveTextContent("Règle posée pour Academy : 25 % au pot commun à partir du 1 juillet 2026."));
-    expect(appels.find((a) => a.method === "POST")?.body).toEqual({ rate_percent: 25, effective_from: "2026-07-01" });
+    fireEvent.click(set);
+    await waitFor(() => expect(announcement()).toHaveTextContent("Règle posée pour Academy : 25 % au pot commun à partir du 1 juillet 2026."));
+    expect(calls.find((a) => a.method === "POST")?.body).toEqual({ rate_percent: 25, effective_from: "2026-07-01" });
   });
 
   it("retirer une règle refusée : l'alerte dit pourquoi et prend le focus", async () => {
@@ -171,11 +171,11 @@ describe("Réglages du hub : Pôles", () => {
     });
     renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Design" });
-    fireEvent.click(within(carte("Design")).getByRole("button", { name: /^Retirer la règle : 30 %/ }));
-    fireEvent.click(within(carte("Design")).getByRole("button", { name: "Retirer la règle" }));
-    const alerte = await within(carte("Design")).findByRole("alert");
-    expect(alerte).toHaveTextContent("Cette règle a servi à clôturer un bilan");
-    await waitFor(() => expect(alerte).toHaveFocus());
+    fireEvent.click(within(card("Design")).getByRole("button", { name: /^Retirer la règle : 30 %/ }));
+    fireEvent.click(within(card("Design")).getByRole("button", { name: "Retirer la règle" }));
+    const alert = await within(card("Design")).findByRole("alert");
+    expect(alert).toHaveTextContent("Cette règle a servi à clôturer un bilan");
+    await waitFor(() => expect(alert).toHaveFocus());
   });
 });
 
@@ -186,29 +186,29 @@ describe("Réglages du hub : Pôles, autres refus", () => {
     });
     renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Design" });
-    expect(carte("Design")).toHaveTextContent("Clé : design");
-    fireEvent.click(within(carte("Design")).getByRole("button", { name: /^Retirer la règle : 30 %/ }));
-    fireEvent.click(within(carte("Design")).getByRole("button", { name: "Retirer la règle" }));
-    const alerte = await within(carte("Design")).findByRole("alert");
-    expect(alerte).toHaveTextContent("Règle pas retirée : Le serveur a refusé.");
+    expect(card("Design")).toHaveTextContent("Clé : design");
+    fireEvent.click(within(card("Design")).getByRole("button", { name: /^Retirer la règle : 30 %/ }));
+    fireEvent.click(within(card("Design")).getByRole("button", { name: "Retirer la règle" }));
+    const alert = await within(card("Design")).findByRole("alert");
+    expect(alert).toHaveTextContent("Règle pas retirée : Le serveur a refusé.");
   });
 });
 
 describe("Réglages du hub : Outils", () => {
   it("le nom, le nom d'origine, l'usage, la conséquence et l'outil sans bascule", async () => {
-    stub("tools", "hub_reglages_outils", structuredClone(OUTILS));
+    stub("tools", "hub_reglages_outils", structuredClone(TOOLS));
     renderPage("/hub/settings/tools");
     await screen.findByRole("heading", { level: 3, name: "Annonces" });
-    expect(carte("Annonces")).toHaveTextContent("Par défaut : Messages");
-    expect(carte("Annonces")).toHaveTextContent("3 projets l'utilisent");
-    expect(within(carte("Annonces")).getByLabelText("Nom pour les prochains projets")).toHaveValue("Annonces");
-    expect(carte("Salon")).toHaveTextContent("Déborde du projet : les salons quittent les projets.");
-    expect(carte("Palette")).toHaveTextContent("Pas de bascule");
-    expect(within(carte("Palette")).queryByRole("button", { name: /Désactiver|Réactiver/ })).toBeNull();
+    expect(card("Annonces")).toHaveTextContent("Par défaut : Messages");
+    expect(card("Annonces")).toHaveTextContent("3 projets l'utilisent");
+    expect(within(card("Annonces")).getByLabelText("Nom pour les prochains projets")).toHaveValue("Annonces");
+    expect(card("Salon")).toHaveTextContent("Déborde du projet : les salons quittent les projets.");
+    expect(card("Palette")).toHaveTextContent("Pas de bascule");
+    expect(within(card("Palette")).queryByRole("button", { name: /Désactiver|Réactiver/ })).toBeNull();
   });
 
   it("désactiver se confirme, puis le focus revient au bouton ; renommer l'annonce", async () => {
-    const appels = stub("tools", "hub_reglages_outils", structuredClone(OUTILS), {
+    const calls = stub("tools", "hub_reglages_outils", structuredClone(TOOLS), {
       reponses: {
         "PATCH /api/v1/hub_settings/tools/message_board/toggle": [{}, 200, (e) => (e.outils[0]!.actif = false)],
         "PATCH /api/v1/hub_settings/tools/message_board": [{}, 200, (e) => ((e.outils[0]!.nom = "Messages"), (e.outils[0]!.nom_personnalise = null))],
@@ -216,24 +216,24 @@ describe("Réglages du hub : Outils", () => {
     });
     renderPage("/hub/settings/tools");
     await screen.findByRole("heading", { level: 3, name: "Annonces" });
-    fireEvent.click(within(carte("Annonces")).getByRole("button", { name: "Désactiver Annonces" }));
-    await waitFor(() => expect(within(carte("Annonces")).getByText(/Désactiver « Annonces » dans tout le hub \?/)).toHaveFocus());
-    fireEvent.click(within(carte("Annonces")).getByRole("button", { name: "Désactiver l'outil" }));
-    await waitFor(() => expect(within(carte("Annonces")).getByRole("button", { name: "Réactiver Annonces" })).toHaveFocus());
-    expect(annonce()).toHaveTextContent("« Annonces » est désactivé dans ce hub.");
-    expect(appels.find((a) => a.url.endsWith("/toggle"))?.body).toEqual({ enabled: false });
+    fireEvent.click(within(card("Annonces")).getByRole("button", { name: "Désactiver Annonces" }));
+    await waitFor(() => expect(within(card("Annonces")).getByText(/Désactiver « Annonces » dans tout le hub \?/)).toHaveFocus());
+    fireEvent.click(within(card("Annonces")).getByRole("button", { name: "Désactiver l'outil" }));
+    await waitFor(() => expect(within(card("Annonces")).getByRole("button", { name: "Réactiver Annonces" })).toHaveFocus());
+    expect(announcement()).toHaveTextContent("« Annonces » est désactivé dans ce hub.");
+    expect(calls.find((a) => a.url.endsWith("/toggle"))?.body).toEqual({ enabled: false });
 
-    const nom = within(carte("Annonces")).getByLabelText("Nom pour les prochains projets");
-    fireEvent.change(nom, { target: { value: "" } });
-    fireEvent.click(within(carte("Annonces")).getByRole("button", { name: "Enregistrer le nom de Annonces" }));
-    await waitFor(() => expect(annonce()).toHaveTextContent("L'outil reprend son nom d'origine, « Messages »."));
-    expect(appels.find((a) => a.url.endsWith("/tools/message_board"))?.body).toEqual({ name: "" });
+    const name = within(card("Annonces")).getByLabelText("Nom pour les prochains projets");
+    fireEvent.change(name, { target: { value: "" } });
+    fireEvent.click(within(card("Annonces")).getByRole("button", { name: "Enregistrer le nom de Annonces" }));
+    await waitFor(() => expect(announcement()).toHaveTextContent("L'outil reprend son nom d'origine, « Messages »."));
+    expect(calls.find((a) => a.url.endsWith("/tools/message_board"))?.body).toEqual({ name: "" });
   });
 });
 
 describe("Réglages du hub : Catégories de messages", () => {
   it("modifier la liste, retirer une ligne, en ajouter une, puis enregistrer d'un bloc", async () => {
-    const appels = stub("message-categories", "hub_reglages_categories", structuredClone(CATEGORIES), {
+    const calls = stub("message-categories", "hub_reglages_categories", structuredClone(CATEGORIES), {
       reponses: { "PUT /api/v1/hub_settings/message_categories": [{}, 200, (e) => ((e.personnalisees = true), (e.categories = [{ emoji: "📣", name: "Annonce" }, { emoji: null, name: "Chantier" }]))] },
     });
     renderPage("/hub/settings/message-categories");
@@ -242,38 +242,38 @@ describe("Réglages du hub : Catégories de messages", () => {
     for (let i = 0; i < 4; i++) fireEvent.click(screen.getAllByRole("button", { name: /^Retirer la catégorie (Idée|Question|Info|Bonne nouvelle)$/ })[0]!);
     expect(screen.getByLabelText("Nom de la catégorie 1")).toHaveValue("Annonce");
     fireEvent.click(screen.getByRole("button", { name: "+ Une autre catégorie" }));
-    const nouvelle = screen.getByLabelText("Nom de la catégorie 2");
-    await waitFor(() => expect(nouvelle).toHaveFocus());
-    fireEvent.change(nouvelle, { target: { value: " Chantier " } });
+    const fresh = screen.getByLabelText("Nom de la catégorie 2");
+    await waitFor(() => expect(fresh).toHaveFocus());
+    fireEvent.change(fresh, { target: { value: " Chantier " } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer les catégories" }));
-    await waitFor(() => expect(annonce()).toHaveTextContent("Catégories enregistrées. Elles vaudront pour les prochains projets."));
-    expect(appels.find((a) => a.method === "PUT")?.body).toEqual({ categories: [{ emoji: "📣", name: "Annonce" }, { emoji: null, name: "Chantier" }] });
+    await waitFor(() => expect(announcement()).toHaveTextContent("Catégories enregistrées. Elles vaudront pour les prochains projets."));
+    expect(calls.find((a) => a.method === "PUT")?.body).toEqual({ categories: [{ emoji: "📣", name: "Annonce" }, { emoji: null, name: "Chantier" }] });
     expect(await screen.findByRole("heading", { name: "Catégories d'origine" })).toBeInTheDocument();
   });
 
   it("une liste vide est refusée avant l'envoi, à chaque fois ; revenir à l'origine se confirme", async () => {
-    const etat: ReglagesCategories = { ...structuredClone(CATEGORIES), personnalisees: true, categories: [{ emoji: null, name: "Chantier" }] };
-    const appels = stub("message-categories", "hub_reglages_categories", etat, {
-      reponses: { "DELETE /api/v1/hub_settings/message_categories": [{}, 200, (e) => ((e.personnalisees = false), (e.categories = ORIGINE))] },
+    const state: CategorySettings = { ...structuredClone(CATEGORIES), personnalisees: true, categories: [{ emoji: null, name: "Chantier" }] };
+    const calls = stub("message-categories", "hub_reglages_categories", state, {
+      reponses: { "DELETE /api/v1/hub_settings/message_categories": [{}, 200, (e) => ((e.personnalisees = false), (e.categories = ORIGIN))] },
     });
     renderPage("/hub/settings/message-categories");
     fireEvent.change(await screen.findByLabelText("Nom de la catégorie 1"), { target: { value: "" } });
-    const enregistrer = screen.getByRole("button", { name: "Enregistrer les catégories" });
-    fireEvent.click(enregistrer);
-    const premiere = await screen.findByRole("alert");
-    expect(premiere).toHaveTextContent("Garde au moins une catégorie.");
-    await waitFor(() => expect(premiere).toHaveFocus());
-    enregistrer.focus();
-    fireEvent.click(enregistrer);
-    await attendreFocus("alert");
-    expect(screen.getByRole("alert")).not.toBe(premiere);
-    expect(appels.some((a) => a.method === "PUT")).toBe(false);
+    const save = screen.getByRole("button", { name: "Enregistrer les catégories" });
+    fireEvent.click(save);
+    const first = await screen.findByRole("alert");
+    expect(first).toHaveTextContent("Garde au moins une catégorie.");
+    await waitFor(() => expect(first).toHaveFocus());
+    save.focus();
+    fireEvent.click(save);
+    await waitFocus("alert");
+    expect(screen.getByRole("alert")).not.toBe(first);
+    expect(calls.some((a) => a.method === "PUT")).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Revenir aux catégories d'origine" }));
     await waitFor(() => expect(screen.getByText(/Revenir aux cinq catégories d'origine \?/)).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Revenir à l'origine" }));
-    await attendreFocus("heading", { name: "Catégories des prochains projets" });
-    expect(annonce()).toHaveTextContent("Retour aux catégories d'origine.");
+    await waitFocus("heading", { name: "Catégories des prochains projets" });
+    expect(announcement()).toHaveTextContent("Retour aux catégories d'origine.");
     expect(screen.getByLabelText("Nom de la catégorie 5")).toHaveValue("Bonne nouvelle");
   });
 });
@@ -283,27 +283,27 @@ describe("Réglages du hub : Types de réunion", () => {
     stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES));
     renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Semisto Day" });
-    const day = carte("Semisto Day");
+    const day = card("Semisto Day");
     expect(day).toHaveTextContent("2 réunions");
     expect(day).toHaveTextContent("Appel à sujets");
     expect(within(day).getByRole("link", { name: "Voir la page du type" })).toHaveAttribute("href", "/meetings/types/4");
-    const liens = within(day).getAllByRole("link", { name: /Dossier|Visio/ });
-    expect(liens.map((l) => l.textContent)).toEqual(["Dossier", "Visio (s'ouvre dans un nouvel onglet)"]);
-    expect(liens[1]).toHaveAttribute("target", "_blank");
+    const links = within(day).getAllByRole("link", { name: /Dossier|Visio/ });
+    expect(links.map((l) => l.textContent)).toEqual(["Dossier", "Visio (s'ouvre dans un nouvel onglet)"]);
+    expect(links[1]).toHaveAttribute("target", "_blank");
     expect(within(day).getByRole("button", { name: "Monter « Dossier »" })).toHaveAttribute("aria-disabled", "true");
-    expect(carte("Pépinière")).toHaveTextContent("Aucun lien pour l'instant");
+    expect(card("Pépinière")).toHaveTextContent("Aucun lien pour l'instant");
   });
 
   it("descendre un lien : l'ordre relu, et le focus passe à l'autre flèche au bout", async () => {
-    const appels = stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES), {
+    const calls = stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES), {
       reponses: { "PATCH /api/v1/meeting_types/4/links/11/move": [{}, 200, (e) => e.types[0]!.liens.reverse()] },
     });
     renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Semisto Day" });
-    fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Descendre « Dossier »" }));
-    await waitFor(() => expect(within(carte("Semisto Day")).getByRole("button", { name: "Monter « Dossier »" })).toHaveFocus());
-    expect(appels.find((a) => a.url.endsWith("/move"))?.body).toEqual({ direction: "down" });
-    expect(annonce()).toHaveTextContent("« Dossier » est maintenant le 2e sur 2.");
+    fireEvent.click(within(card("Semisto Day")).getByRole("button", { name: "Descendre « Dossier »" }));
+    await waitFor(() => expect(within(card("Semisto Day")).getByRole("button", { name: "Monter « Dossier »" })).toHaveFocus());
+    expect(calls.find((a) => a.url.endsWith("/move"))?.body).toEqual({ direction: "down" });
+    expect(announcement()).toHaveTextContent("« Dossier » est maintenant le 2e sur 2.");
   });
 
   it("enregistrer un type puis un lien : le focus revient sur leur bouton « Modifier », relu après le rendu", async () => {
@@ -318,44 +318,44 @@ describe("Réglages du hub : Types de réunion", () => {
     });
     renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Semisto Day" });
-    fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Modifier le type Semisto Day" }));
-    const nom = await waitFor(() => {
+    fireEvent.click(within(card("Semisto Day")).getByRole("button", { name: "Modifier le type Semisto Day" }));
+    const name = await waitFor(() => {
       const n = document.getElementById("type-4-nom") as HTMLInputElement;
       expect(n).toHaveFocus();
       return n;
     });
-    fireEvent.change(nom, { target: { value: "Journée Semisto" } });
-    fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Enregistrer" }));
-    await attendreFocus("button", { name: "Modifier le type Journée Semisto" });
+    fireEvent.change(name, { target: { value: "Journée Semisto" } });
+    fireEvent.click(within(card("Semisto Day")).getByRole("button", { name: "Enregistrer" }));
+    await waitFocus("button", { name: "Modifier le type Journée Semisto" });
     expect(document.activeElement).not.toBe(document.body);
-    expect(annonce()).toHaveTextContent("Type « Journée Semisto » mis à jour.");
+    expect(announcement()).toHaveTextContent("Type « Journée Semisto » mis à jour.");
 
-    const day = carte("Journée Semisto");
+    const day = card("Journée Semisto");
     fireEvent.click(within(day).getByRole("button", { name: "Modifier le lien Dossier" }));
     const form = within(day).getByRole("form", { name: "Modifier le lien Dossier" });
     fireEvent.change(within(form).getByLabelText("Libellé"), { target: { value: "Classeur" } });
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
-    await attendreFocus("button", { name: "Modifier le lien Classeur" });
-    expect(annonce()).toHaveTextContent("Lien « Classeur » mis à jour.");
+    await waitFocus("button", { name: "Modifier le lien Classeur" });
+    expect(announcement()).toHaveTextContent("Lien « Classeur » mis à jour.");
   });
 
   it("un lien à l'adresse invalide est refusé sur son champ, avant l'envoi", async () => {
-    const appels = stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES));
+    const calls = stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES));
     renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Pépinière" });
     const form = screen.getByRole("form", { name: "Ajouter un lien à Pépinière" });
     fireEvent.change(within(form).getByLabelText("Libellé"), { target: { value: "Carnet" } });
-    const adresse = within(form).getByLabelText("Adresse");
-    fireEvent.change(adresse, { target: { value: "javascript:alert(1)" } });
+    const address = within(form).getByLabelText("Adresse");
+    fireEvent.change(address, { target: { value: "javascript:alert(1)" } });
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter le lien" }));
-    await waitFor(() => expect(adresse).toHaveFocus());
-    expect(adresse).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(address).toHaveFocus());
+    expect(address).toHaveAttribute("aria-invalid", "true");
     expect(within(form).getByRole("alert")).toHaveTextContent("Adresse : une adresse complète");
-    expect(appels.some((a) => a.method === "POST")).toBe(false);
+    expect(calls.some((a) => a.method === "POST")).toBe(false);
   });
 
   it("ajouter un type avec ses deux cases, puis le supprimer : le focus suit", async () => {
-    const appels = stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES), {
+    const calls = stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES), {
       reponses: {
         "POST /api/v1/meeting_types": [
           { meeting_type: { id: 6 } },
@@ -367,23 +367,23 @@ describe("Réglages du hub : Types de réunion", () => {
     });
     renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Semisto Day" });
-    const ajout = screen.getByRole("region", { name: "Ajouter un type de réunion" });
-    fireEvent.click(within(ajout).getByRole("button", { name: "Ajouter le type" }));
-    const nom = within(ajout).getByLabelText("Nom");
-    await waitFor(() => expect(nom).toHaveFocus());
-    expect(nom).toHaveAccessibleDescription("Nom : à remplir.");
-    fireEvent.change(nom, { target: { value: "Conseil" } });
-    fireEvent.click(within(ajout).getByRole("checkbox", { name: "Rappeler leur engagement aux organisateurs 5 jours avant" }));
-    fireEvent.click(within(ajout).getByRole("button", { name: "Ajouter le type" }));
-    await attendreFocus("heading", { level: 3, name: "Conseil" });
-    expect(appels.find((a) => a.method === "POST")?.body).toEqual({
+    const addition = screen.getByRole("region", { name: "Ajouter un type de réunion" });
+    fireEvent.click(within(addition).getByRole("button", { name: "Ajouter le type" }));
+    const name = within(addition).getByLabelText("Nom");
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(name).toHaveAccessibleDescription("Nom : à remplir.");
+    fireEvent.change(name, { target: { value: "Conseil" } });
+    fireEvent.click(within(addition).getByRole("checkbox", { name: "Rappeler leur engagement aux organisateurs 5 jours avant" }));
+    fireEvent.click(within(addition).getByRole("button", { name: "Ajouter le type" }));
+    await waitFocus("heading", { level: 3, name: "Conseil" });
+    expect(calls.find((a) => a.method === "POST")?.body).toEqual({
       meeting_type: { name: "Conseil", description: "", topics_call_enabled: false, organizer_reminder_enabled: true, tasks_reminder_enabled: false },
     });
 
-    fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Supprimer le type Semisto Day" }));
-    expect(within(carte("Semisto Day")).getByText(/Les 2 réunions qui le portent sont gardées/)).toBeInTheDocument();
-    fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Supprimer le type" }));
-    await attendreFocus("heading", { level: 3, name: "Pépinière" });
-    expect(annonce()).toHaveTextContent("Type « Semisto Day » supprimé.");
+    fireEvent.click(within(card("Semisto Day")).getByRole("button", { name: "Supprimer le type Semisto Day" }));
+    expect(within(card("Semisto Day")).getByText(/Les 2 réunions qui le portent sont gardées/)).toBeInTheDocument();
+    fireEvent.click(within(card("Semisto Day")).getByRole("button", { name: "Supprimer le type" }));
+    await waitFocus("heading", { level: 3, name: "Pépinière" });
+    expect(announcement()).toHaveTextContent("Type « Semisto Day » supprimé.");
   });
 });

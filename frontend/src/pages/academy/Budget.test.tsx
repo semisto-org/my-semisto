@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BudgetRow, BudgetScenario, SessionBudget } from "../../api/academyBudget";
 import { makeQueryClient, routes } from "../../app/App";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const ME = {
   me: {
@@ -15,7 +15,7 @@ const ME = {
   },
 };
 
-const tab = (cle: string, libelle: string) => ({ cle, libelle, url: `/app/academy/sessions/4/${cle}`, compte: null, solde_cents: null });
+const tab = (key: string, label: string) => ({ cle: key, libelle: label, url: `/app/academy/sessions/4/${key}`, compte: null, solde_cents: null });
 const line = { id: "aaaa1111", label: "Animation", per: "session" as const, quantity: "2", unit_cents: 48000, category: null, supplier: "Ada Exemple", supplier_contact_id: null, due_on: "2027-03-13" };
 const ROWS: BudgetRow[] = [
   { key: "line-aaaa1111", kind: "line", label: "Animation", detail: "2 jours × 480 €", planned_cents: 96000, real_cents: 0, remaining_cents: 96000, state: "upcoming", due_on: "2027-03-13", line },
@@ -51,7 +51,7 @@ function open(budget: SessionBudget = BUDGET, answer: [unknown, number] = [{ bud
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       const ok = (body: unknown, status = 200) => Promise.resolve(new Response(status === 204 ? null : JSON.stringify(body), { status }));
       if (url.endsWith("/me")) return ok(ME);
-      const summary = repondreSommaireVide(url);
+      const summary = answerEmptyTableOfContents(url);
       if (summary) return summary;
       if (init?.method && init.method !== "GET") {
         writes.push({ url: url.replace(/^\/api\/v1/, ""), method: init.method, body: init.body ? JSON.parse(String(init.body)) : null });

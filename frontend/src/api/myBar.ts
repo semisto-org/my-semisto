@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Evenement, PoleLegende } from "./agenda";
+import type { Event, PoleCaption } from "./agenda";
 
 // GET /api/v1/my/bar (app/models/my_bar.rb): what the bottom personal bar shows
 // before a panel opens, and the days of its Agenda panel. The counts are those
 // of « Mes tâches », the events those of « Mon agenda » (today and the next six
 // days), the hours those of today in the current hub.
 
-export type NextEvent = Pick<Evenement, "id" | "title" | "starts_at" | "ends_at" | "location" | "video_url" | "openable" | "hub_id"> & {
+export type NextEvent = Pick<Event, "id" | "title" | "starts_at" | "ends_at" | "location" | "video_url" | "openable" | "hub_id"> & {
   state: "soon" | "ongoing";
 };
 
@@ -15,8 +15,8 @@ export type MyBarSummary = {
   date: string;
   tasks: { today: number; overdue: number; week: number };
   next_event: NextEvent | null;
-  events: Evenement[];
-  poles: PoleLegende[];
+  events: Event[];
+  poles: PoleCaption[];
   // Null when the reader may not log time here.
   hours_today: number | null;
 };

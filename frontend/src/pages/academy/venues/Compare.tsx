@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { useVenues, type VenueList } from "../../../api/academyVenues";
-import { classesBouton, ContenuBouton } from "../../../ui/Button";
+import { classesButton, ButtonContent } from "../../../ui/Button";
 import { Chip } from "../../../ui/Chip";
 import { Breadcrumb } from "../../../ui/Navigation";
-import { EmptyState } from "../../../ui/Retours";
-import { useLentille } from "../CadreAcademy";
-import { carte, focus } from "../annuaire/Cadre";
+import { EmptyState } from "../../../ui/Feedback";
+import { useLens } from "../AcademyLayout";
+import { card as cardClass, focus } from "../directory/Layout";
 import { useChoose } from "./choose";
 import { NEW_ACTIVITY } from "./CriteriaFields";
 import { useCriteria, VENUES } from "./criteria";
@@ -15,7 +15,7 @@ import { Reserved } from "./Reserved";
 
 // Up to three venues side by side, for what one is looking for.
 export function Compare() {
-  const allowed = useLentille();
+  const allowed = useLens();
   const request = useVenues(allowed === true);
   const c = useCriteria();
   return (
@@ -102,7 +102,7 @@ function Table({ d, c }: { d: VenueList; c: ReturnType<typeof useCriteria> }) {
           {session?.name ?? NEW_ACTIVITY} · {c.people} participant·es{needs.length > 0 && ` · ${needs.join(", ")}`}
         </p>
       </header>
-      <div role="region" aria-label="Comparaison" tabIndex={0} className={`${carte} relative overflow-x-auto ${focus}`}>
+      <div role="region" aria-label="Comparaison" tabIndex={0} className={`${cardClass} relative overflow-x-auto ${focus}`}>
         <table className="w-full table-fixed border-collapse text-sm leading-snug" style={{ minWidth: 130 + venues.length * 220 }}>
           <thead>
             <tr>
@@ -141,8 +141,8 @@ function Table({ d, c }: { d: VenueList; c: ReturnType<typeof useCriteria> }) {
                 const variant = i === 0 && v.verdict !== "unfit" ? "primary" : "secondary";
                 return (
                   <td key={v.id} className={`${line} p-4`}>
-                    <button type="button" aria-disabled={pending || undefined} aria-label={`Choisir ce lieu : ${v.name}`} onClick={() => choose(v, session)} className={`${classesBouton(variant)} max-md:!h-11`}>
-                      <ContenuBouton variante={variant}>Choisir ce lieu</ContenuBouton>
+                    <button type="button" aria-disabled={pending || undefined} aria-label={`Choisir ce lieu : ${v.name}`} onClick={() => choose(v, session)} className={`${classesButton(variant)} max-md:!h-11`}>
+                      <ButtonContent variant={variant}>Choisir ce lieu</ButtonContent>
                     </button>
                   </td>
                 );

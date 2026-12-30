@@ -1,16 +1,16 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AgendaEvent } from "./AgendaEvent";
-import { initials } from "./Avatar";
+import { initial } from "./Avatar";
 import { PoleChip, poleFromKey } from "./PoleChip";
 import { Empty } from "./Empty";
 
 describe("initials", () => {
   it("prend le prénom et le nom, comme la v1", () => {
-    expect(initials("Léa Martin")).toBe("LM");
-    expect(initials("Marie-Claire Van den Berg")).toBe("MB");
-    expect(initials("Mohammad")).toBe("MO");
-    expect(initials("")).toBe("?");
+    expect(initial("Léa Martin")).toBe("LM");
+    expect(initial("Marie-Claire Van den Berg")).toBe("MB");
+    expect(initial("Mohammad")).toBe("MO");
+    expect(initial("")).toBe("?");
   });
 });
 
@@ -38,32 +38,32 @@ describe("PoleChip", () => {
 describe("AgendaEvent", () => {
   it("pose teinte, contour et texte du pôle sur une carte arrondie sans contour périphérique", () => {
     render(<AgendaEvent titre="Atelier" heure="10:00" pole="academy" label="Atelier, 10:00" href="/open/recording/1" />);
-    const bloc = screen.getByRole("link", { name: "Atelier, 10:00" });
-    expect(bloc).toHaveClass("agenda-evenement", "rounded-md");
-    expect(bloc.getAttribute("style")).toContain("var(--color-pole-academy-teinte)");
-    expect(bloc.getAttribute("style")).toContain("var(--color-pole-academy-fort)");
-    expect(bloc.getAttribute("style")).toContain("var(--color-pole-academy-texte)");
-    expect(bloc).toHaveTextContent("Atelier");
-    expect(bloc).toHaveTextContent("10:00");
+    const block = screen.getByRole("link", { name: "Atelier, 10:00" });
+    expect(block).toHaveClass("agenda-evenement", "rounded-md");
+    expect(block.getAttribute("style")).toContain("var(--color-pole-academy-teinte)");
+    expect(block.getAttribute("style")).toContain("var(--color-pole-academy-fort)");
+    expect(block.getAttribute("style")).toContain("var(--color-pole-academy-texte)");
+    expect(block).toHaveTextContent("Atelier");
+    expect(block).toHaveTextContent("10:00");
   });
 
   it("montre un cercle vert qui pulse quand l'événement est en cours", () => {
     render(<AgendaEvent titre="Réunion" heure="10:00" pole="asso" label="Réunion, 10:00, en cours" href="/open/recording/2" ongoing />);
-    const bloc = screen.getByRole("link", { name: "Réunion, 10:00, en cours" });
-    expect(bloc).toHaveAttribute("data-ongoing", "true");
-    expect(bloc.querySelector("[data-testid=agenda-en-cours]")).toHaveClass("agenda-en-cours-point");
+    const block = screen.getByRole("link", { name: "Réunion, 10:00, en cours" });
+    expect(block).toHaveAttribute("data-ongoing", "true");
+    expect(block.querySelector("[data-testid=agenda-en-cours]")).toHaveClass("agenda-en-cours-point");
   });
 
   it("une réunion démarrée montre le cercle sans l'anneau de la fenêtre horaire", () => {
-    render(<AgendaEvent titre="Test" pole="asso" taille="compact" reunionEnCours label="Test, réunion en cours" href="/open/recording/8" />);
-    const bloc = screen.getByRole("link", { name: "Test, réunion en cours" });
-    expect(bloc).not.toHaveAttribute("data-ongoing");
-    expect(bloc).toHaveAttribute("data-reunion-en-cours", "true");
-    expect(bloc.querySelector("[data-testid=agenda-en-cours]")).toHaveClass("agenda-en-cours-point");
+    render(<AgendaEvent titre="Test" pole="asso" taille="compact" inProgressMeeting label="Test, réunion en cours" href="/open/recording/8" />);
+    const block = screen.getByRole("link", { name: "Test, réunion en cours" });
+    expect(block).not.toHaveAttribute("data-ongoing");
+    expect(block).toHaveAttribute("data-ongoing-meeting", "true");
+    expect(block.querySelector("[data-testid=agenda-en-cours]")).toHaveClass("agenda-en-cours-point");
   });
 
   it("une réunion annulée ne montre pas le cercle", () => {
-    render(<AgendaEvent titre="Test" pole="asso" reunionEnCours cancelled label="Annulé : Test" />);
+    render(<AgendaEvent titre="Test" pole="asso" inProgressMeeting cancelled label="Annulé : Test" />);
     expect(screen.getByRole("group", { name: "Annulé : Test" }).querySelector("[data-testid=agenda-en-cours]")).toBeNull();
   });
 });

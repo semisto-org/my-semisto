@@ -4,13 +4,13 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ListingForm } from "../../api/myMarketplaceListing";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { attendreFocus } from "../../test/attentes";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { waitFocus } from "../../test/waitFor";
 
-vi.mock("../../api/envoiDirect", async (original) => ({
-  ...(await original<typeof import("../../api/envoiDirect")>()),
-  envoyerFichier: vi.fn((file: File, { progres }: { progres?: (f: number) => void }) => {
-    progres?.(0.5);
+vi.mock("../../api/directUpload", async (original) => ({
+  ...(await original<typeof import("../../api/directUpload")>()),
+  sendFile: vi.fn((file: File, { progres: progress }: { progres?: (f: number) => void }) => {
+    progress?.(0.5);
     // A file named « lost… » never arrives: the upload fails.
     return new Promise((ok, ko) => setTimeout(() => (file.name.startsWith("lost") ? ko(new Error("network")) : ok(`signed-${file.name}`)), 5));
   }),
@@ -57,18 +57,18 @@ const CREATED: Reply = { status: 201, body: { marketplace_listing: { id: 8, mess
 
 function stub({ form = FORM, save = CREATED as Reply | Reply[] } = {}) {
   const sent: { url: string; method: string; body: Record<string, unknown> }[] = [];
-  const replies = Array.isArray(save) ? [...save] : null;
+  const folded = Array.isArray(save) ? [...save] : null;
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const method = init.method ?? "GET";
       const reply = (r: Reply) => Promise.resolve(new Response(JSON.stringify(r.body), { status: r.status }));
       if (url.endsWith("/me")) return reply({ status: 200, body: ME });
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       if (url.match(/\/my\/marketplace\/listings(\/\d+)?$/) && (method === "POST" || method === "PATCH")) {
         sent.push({ url, method, body: JSON.parse(String(init.body)) });
-        return reply(replies ? (replies.shift() ?? CREATED) : (save as Reply));
+        return reply(folded ? (folded.shift() ?? CREATED) : (save as Reply));
       }
       if (url.endsWith("/listings/new") || url.endsWith("/listings/5/edit")) return reply({ status: 200, body: { marketplace_listing_form: structuredClone(form) } });
       if (url.match(/\/my\/marketplace\/listings\/\d+$/))
@@ -104,7 +104,7 @@ describe("Marketplace listing form", () => {
     const sent = stub();
     const router = renderPage();
     await screen.findByTestId("marketplace-form");
-    await attendreFocus("heading", { level: 1, name: "Publier une annonce" });
+    await waitFocus("heading", { level: 1, name: "Publier une annonce" });
     expect(within(form()).getByRole("combobox", { name: "Pour" })).toHaveValue("2");
     expect(within(form()).getByRole("group", { name: "Type" })).toBeInTheDocument();
     expect(within(form()).getByRole("radio", { name: "Produit" })).toBeChecked();

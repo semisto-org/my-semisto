@@ -1,6 +1,6 @@
 import { useBookmarkMail, type MailConversation } from "../../api/mail";
 import { Icon } from "../../ui/Icon";
-import { useToast } from "../../ui/Retours";
+import { useToast } from "../../ui/Feedback";
 import { square } from "./Gestures";
 import { popoverItem } from "./Popover";
 
@@ -20,10 +20,10 @@ export function BookmarkButton({ conversation: { id, bookmarked }, onPicked }: {
     onPicked?.();
   };
   const filled = bookmarked ? "[&_path]:fill-current" : "";
-  if (onPicked) return <button type="button" className={popoverItem} onClick={toggle}><span className={`inline-flex ${filled}`}><Icon name="signets" size={16} /></span>{label}</button>;
+  if (onPicked) return <button type="button" className={popoverItem} onClick={toggle}><span className={`inline-flex ${filled}`}><Icon name="bookmarks" size={16} /></span>{label}</button>;
   return (
     <button type="button" aria-label="Signet" aria-pressed={bookmarked} data-hint={label} onClick={toggle} className={`${square} ${filled} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune`}>
-      <Icon name="signets" size={15} />
+      <Icon name="bookmarks" size={15} />
     </button>
   );
 }

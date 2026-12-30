@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { MeetingPage } from "../../api/meetings";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const ME = {
   me: {
@@ -40,18 +40,18 @@ const BASE: MeetingPage = {
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
 
-type Appel = { method: string; path: string; body?: unknown };
+type Call = { method: string; path: string; body?: unknown };
 
 function serve(page: Partial<MeetingPage> = {}) {
   const state: MeetingPage = { ...structuredClone(BASE), ...page };
-  const calls: Appel[] = [];
+  const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       const path = url.replace(/^\/api\/v1/, "");
       const method = init.method ?? "GET";
       if (method === "GET" && path === "/my/meetings/40") return ok({ meeting: structuredClone(state) });
@@ -96,9 +96,9 @@ describe("Editing the location on the meeting page", () => {
     renderPage();
     expect(await screen.findByTestId("meeting-location-value")).toHaveTextContent("Salle du verger");
     press(screen.getByRole("button", { name: "Modifier le lieu" }));
-    const champ = await screen.findByTestId("meeting-location-input");
-    expect(champ).toHaveValue("Salle du verger");
-    fireEvent.change(champ, { target: { value: "Grande serre" } });
+    const field = await screen.findByTestId("meeting-location-input");
+    expect(field).toHaveValue("Salle du verger");
+    fireEvent.change(field, { target: { value: "Grande serre" } });
     press(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(screen.getByTestId("meeting-location-value")).toHaveTextContent("Grande serre"));
     await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("Lieu enregistré."));

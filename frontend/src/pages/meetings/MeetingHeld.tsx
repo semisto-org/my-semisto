@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../../api/client";
 import { useRecordHeld, type MeetingPage } from "../../api/meetings";
-import { bouton, focus } from "../academy/CadreAcademy";
+import { button as buttonClass, focus } from "../academy/AcademyLayout";
 import { refusal, useRefocus, type Feedback } from "./Common";
 
 // « Cette réunion a eu lieu » (v1 `meeting_held`, T10) : le rattrapage d'une
@@ -11,24 +11,24 @@ import { refusal, useRefocus, type Feedback } from "./Common";
 // jamais démarrée. Les horaires prévus préremplissent le début et la fin réels ;
 // on ne prétend pas connaître les présents.
 
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
-const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const neutre = `${bouton} border border-encre/14 bg-white text-encre-douce`;
+const fieldClass = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
+const primaryClass = `${buttonClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const neutralClass = `${buttonClass} border border-encre/14 bg-white text-encre-douce`;
 
-type Erreur = { champ: "debut" | "fin" | "general"; texte: string };
+type Error = { champ: "debut" | "fin" | "general"; texte: string };
 
 // Les refus de l'horloge, dits au champ qui les cause ; le reste est une panne de la page.
-function lire(err: unknown): Erreur {
+function read(err: unknown): Error {
   if (err instanceof ApiError && err.code === "meeting_state") {
-    const raison = String((err.details as { error?: { reason?: unknown } }).error?.reason ?? "");
-    if (/fin précède|dans le futur/.test(raison)) return { champ: "fin", texte: "La fin doit venir après le début et ne peut pas être dans le futur." };
-    if (/horaires/.test(raison)) return { champ: "debut", texte: "Indique l'heure de début de la réunion." };
+    const reason = String((err.details as { error?: { reason?: unknown } }).error?.reason ?? "");
+    if (/fin précède|dans le futur/.test(reason)) return { champ: "fin", texte: "La fin doit venir après le début et ne peut pas être dans le futur." };
+    if (/horaires/.test(reason)) return { champ: "debut", texte: "Indique l'heure de début de la réunion." };
   }
   return { champ: "general", texte: refusal(err) };
 }
 
 export function MeetingHeld({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
-  const [ouvert, setOuvert] = useState(false);
+  const [open, setOpen] = useState(false);
   const refocus = useRefocus();
   if (!m.can_record_past_meeting) return null;
   return (
@@ -37,28 +37,28 @@ export function MeetingHeld({ m, feedback }: { m: MeetingPage; feedback: Feedbac
         <p className="m-0 text-sm text-encre-douce">
           Personne n'a démarré la réunion sur le moment. Enregistre-la comme tenue pour ouvrir le compte rendu et le tri des tâches : les horaires prévus sont pré-remplis, corrige-les si besoin.
         </p>
-        {!ouvert && (
+        {!open && (
           <button
             type="button"
             data-focus="meeting-held-open"
             aria-expanded={false}
             onClick={() => {
-              setOuvert(true);
+              setOpen(true);
               refocus("meeting-held-title");
             }}
-            className={`${bouton} border-2 border-prune bg-white text-prune`}
+            className={`${buttonClass} border-2 border-prune bg-white text-prune`}
             data-testid="meeting-held-open"
           >
             Cette réunion a eu lieu
           </button>
         )}
       </div>
-      {ouvert && (
-        <Formulaire
+      {open && (
+        <Form
           m={m}
           feedback={feedback}
           onClose={() => {
-            setOuvert(false);
+            setOpen(false);
             refocus("meeting-held-open");
           }}
         />
@@ -67,43 +67,43 @@ export function MeetingHeld({ m, feedback }: { m: MeetingPage; feedback: Feedbac
   );
 }
 
-function Formulaire({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; onClose: () => void }) {
+function Form({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; onClose: () => void }) {
   const id = useId();
-  const envoyer = useRecordHeld(m.id);
+  const send = useRecordHeld(m.id);
   const refocus = useRefocus();
-  const [debut, setDebut] = useState(m.held_defaults?.started_at ?? "");
-  const [fin, setFin] = useState(m.held_defaults?.ended_at ?? "");
-  const [erreur, setErreur] = useState<Erreur | null>(null);
-  const debutRef = useRef<HTMLInputElement>(null);
-  const finRef = useRef<HTMLInputElement>(null);
-  const alerte = useRef<HTMLParagraphElement>(null);
+  const [start, setStart] = useState(m.held_defaults?.started_at ?? "");
+  const [end, setEnd] = useState(m.held_defaults?.ended_at ?? "");
+  const [error, setError] = useState<Error | null>(null);
+  const startRef = useRef<HTMLInputElement>(null);
+  const endRef = useRef<HTMLInputElement>(null);
+  const alert = useRef<HTMLParagraphElement>(null);
 
-  const montrer = (e: Erreur) => {
-    setErreur(e);
-    if (e.champ === "debut") debutRef.current?.focus();
-    else if (e.champ === "fin") finRef.current?.focus();
-    else window.setTimeout(() => alerte.current?.focus(), 0);
+  const show = (e: Error) => {
+    setError(e);
+    if (e.champ === "debut") startRef.current?.focus();
+    else if (e.champ === "fin") endRef.current?.focus();
+    else window.setTimeout(() => alert.current?.focus(), 0);
   };
-  const soumettre = (ev: FormEvent) => {
+  const submit = (ev: FormEvent) => {
     ev.preventDefault();
-    if (envoyer.isPending) return;
+    if (send.isPending) return;
     feedback.clear();
-    if (!debut) return montrer({ champ: "debut", texte: "Indique l'heure de début de la réunion." });
-    setErreur(null);
-    envoyer.mutate(
-      { meeting_started_at: debut, meeting_ended_at: fin },
+    if (!start) return show({ champ: "debut", texte: "Indique l'heure de début de la réunion." });
+    setError(null);
+    send.mutate(
+      { meeting_started_at: start, meeting_ended_at: end },
       {
         onSuccess: () => {
           feedback.announce("Réunion enregistrée comme tenue : place au compte rendu et au tri des tâches.");
           refocus("meeting-title");
         },
-        onError: (err) => montrer(lire(err)),
+        onError: (err) => show(read(err)),
       },
     );
   };
-  const sur = (champ: "debut" | "fin") => (erreur?.champ === champ ? { "aria-invalid": true as const, "aria-describedby": `${id}-erreur` } : {});
+  const on = (field: "debut" | "fin") => (error?.champ === field ? { "aria-invalid": true as const, "aria-describedby": `${id}-erreur` } : {});
   return (
-    <form onSubmit={soumettre} noValidate aria-labelledby={`${id}-titre`} className="flex flex-col gap-3" data-testid="meeting-held-form">
+    <form onSubmit={submit} noValidate aria-labelledby={`${id}-titre`} className="flex flex-col gap-3" data-testid="meeting-held-form">
       <h3 id={`${id}-titre`} data-focus="meeting-held-title" tabIndex={-1} className="m-0 text-lg font-extrabold text-encre outline-none">
         Cette réunion a eu lieu ?
       </h3>
@@ -111,53 +111,53 @@ function Formulaire({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedba
         <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce">
           Début réel
           <input
-            ref={debutRef}
+            ref={startRef}
             type="datetime-local"
             required
-            value={debut}
+            value={start}
             onChange={(e) => {
-              setDebut(e.target.value);
-              setErreur(null);
+              setStart(e.target.value);
+              setError(null);
             }}
-            className={champ}
+            className={fieldClass}
             data-testid="meeting-held-start"
-            {...sur("debut")}
+            {...on("debut")}
           />
         </label>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce">
           Fin réelle
           <input
-            ref={finRef}
+            ref={endRef}
             type="datetime-local"
-            value={fin}
+            value={end}
             onChange={(e) => {
-              setFin(e.target.value);
-              setErreur(null);
+              setEnd(e.target.value);
+              setError(null);
             }}
-            className={champ}
+            className={fieldClass}
             data-testid="meeting-held-end"
-            {...sur("fin")}
+            {...on("fin")}
           />
         </label>
       </div>
-      {erreur && erreur.champ !== "general" && (
+      {error && error.champ !== "general" && (
         <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte" data-testid="meeting-held-error">
-          {erreur.texte}
+          {error.texte}
         </p>
       )}
-      {erreur?.champ === "general" && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-tuile-rose px-3 py-2 text-sm font-bold text-ton-erreur outline-none" data-testid="meeting-held-error">
-          {erreur.texte}
+      {error?.champ === "general" && (
+        <p ref={alert} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-tuile-rose px-3 py-2 text-sm font-bold text-ton-erreur outline-none" data-testid="meeting-held-error">
+          {error.texte}
         </p>
       )}
       <p className="m-0 text-xs text-texte-discret" data-testid="meeting-held-no-attendees">
         Les présents ne seront pas connus : personne n'était sur la page pendant la réunion.
       </p>
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={envoyer.isPending || undefined} className={primaire} data-testid="meeting-held-confirm">
-          {envoyer.isPending ? "Enregistrement…" : "Enregistrer comme tenue"}
+        <button type="submit" aria-disabled={send.isPending || undefined} className={primaryClass} data-testid="meeting-held-confirm">
+          {send.isPending ? "Enregistrement…" : "Enregistrer comme tenue"}
         </button>
-        <button type="button" onClick={onClose} className={neutre}>
+        <button type="button" onClick={onClose} className={neutralClass}>
           Annuler
         </button>
       </div>

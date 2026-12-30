@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { EcheanceWorkflow, PageWorkflow } from "../../api/academyWorkflow";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { attendreFocus } from "../../test/attentes";
+import type { WorkflowDueDate, PageWorkflow } from "../../api/academyWorkflow";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { waitFocus } from "../../test/waitFor";
 
 const ME = {
   me: {
@@ -16,28 +16,28 @@ const ME = {
   },
 };
 
-const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url, compte: null, solde_cents: null });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
 
-const ENTETE: PageWorkflow["entete"] = {
+const HEADER: PageWorkflow["entete"] = {
   session: {
     projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
     du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
   },
   onglets: [
-    onglet("inscrits", "Inscrit·es", "/app/academy/sessions/3"),
-    onglet("workflow", "Workflow", "/app/academy/sessions/3/workflow"),
+    tab("inscrits", "Inscrit·es", "/app/academy/sessions/3"),
+    tab("workflow", "Workflow", "/app/academy/sessions/3/workflow"),
   ],
   reglages: "/projects/11/training/edit",
 };
 
-const echeance = (o: Partial<EcheanceWorkflow> & { id: number; titre: string }): EcheanceWorkflow => ({
+const dueDate = (o: Partial<WorkflowDueDate> & { id: number; titre: string }): WorkflowDueDate => ({
   genre: "email", genre_libelle: "Email", quand: "sam. 2 janv. · 9h", echeance: "2027-01-02T08:00:00Z", en_retard: false,
   statut: "planned", statut_libelle: "À venir", detail: "À : Participant·es inscrit·es", decale: null, remarque: null, apercu: null,
   tache_id: null, message_url: null, gestes: { envoyer: null, decaler: true, passer: true, retablir: false }, ...o,
 });
 
-const AVANT: PageWorkflow = {
-  id: 3, lecture: false, entete: ENTETE,
+const BEFORE: PageWorkflow = {
+  id: 3, lecture: false, entete: HEADER,
   type: { nom: "Concepteur·rice de forêts comestibles", workflow_url: "/academio/types/5/workflow", sous_titre: "Le workflow de l'activité Concepteur·rice de forêts comestibles." },
   lance_le: null, publiee_le: null,
   etapes: [{ id: 1, moment: "J-7", titre: "Infos pratiques", cree: "1 email · 1 tâche" }],
@@ -47,46 +47,46 @@ const AVANT: PageWorkflow = {
   phases: [],
 };
 
-const LANCE: PageWorkflow = {
-  ...AVANT, lance_le: "2026-12-01", etapes: [],
+const LAUNCHED: PageWorkflow = {
+  ...BEFORE, lance_le: "2026-12-01", etapes: [],
   phases: [
-    { cle: "prepare", libelle: "Préparer", echeances: [echeance({ id: 21, genre: "task", genre_libelle: "Tâche", titre: "Choisir le lieu", statut: "task_open", statut_libelle: "À faire", detail: "Coordination", tache_id: 99, gestes: { envoyer: null, decaler: false, passer: true, retablir: false } })] },
+    { cle: "prepare", libelle: "Préparer", echeances: [dueDate({ id: 21, genre: "task", genre_libelle: "Tâche", titre: "Choisir le lieu", statut: "task_open", statut_libelle: "À faire", detail: "Coordination", tache_id: 99, gestes: { envoyer: null, decaler: false, passer: true, retablir: false } })] },
     { cle: "before", libelle: "Avant", echeances: [
-      echeance({ id: 22, titre: "Détails pour l'équipe", statut: "review", statut_libelle: "À relire", en_retard: true,
+      dueDate({ id: 22, titre: "Détails pour l'équipe", statut: "review", statut_libelle: "À relire", en_retard: true,
         apercu: { sujet: "Détails pour l'équipe", corps_html: "<p>Bonjour Camille</p>" }, gestes: { envoyer: "send", decaler: true, passer: true, retablir: false } }),
-      echeance({ id: 23, titre: "Infos pratiques" }),
+      dueDate({ id: 23, titre: "Infos pratiques" }),
     ] },
   ],
 };
 
-type Ecriture = { methode: string; url: string; corps: unknown };
+type Writing = { methode: string; url: string; corps: unknown };
 
 // `apres` : la page que relit l'écran une fois un geste réussi.
-function stub({ page = AVANT, reponse = [{}, 200] as [unknown, number], apres = undefined as PageWorkflow | undefined } = {}) {
-  const ecritures: Ecriture[] = [];
+function stub({ page = BEFORE, reponse: answer = [{}, 200] as [unknown, number], apres: after = undefined as PageWorkflow | undefined } = {}) {
+  const writings: Writing[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       if (init?.method && init.method !== "GET") {
-        ecritures.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), corps: init.body ? JSON.parse(String(init.body)) : null });
-        if (apres && reponse[1] < 300) page = apres;
-        return ok(reponse[0], reponse[1]);
+        writings.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), corps: init.body ? JSON.parse(String(init.body)) : null });
+        if (after && answer[1] < 300) page = after;
+        return ok(answer[0], answer[1]);
       }
       if (url.includes("/my/academy/sessions/3/workflow")) return ok({ academy_session_workflow: page });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
-  return { ecritures };
+  return { writings };
 }
 
-function renderPage(entree = "/academy/sessions/3/workflow") {
+function renderPage(entry = "/academy/sessions/3/workflow") {
   render(
     <QueryClientProvider client={makeQueryClient()}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [entree] })} />
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [entry] })} />
     </QueryClientProvider>,
   );
 }
@@ -98,22 +98,22 @@ describe("Academy, l'onglet Workflow d'une session", () => {
   });
 
   it("avant le lancement : les étapes du type, et « Lancer le workflow » par la porte existante", async () => {
-    const { ecritures } = stub();
+    const { writings } = stub();
     renderPage();
     expect(await screen.findByRole("heading", { level: 2, name: "Workflow" })).toBeInTheDocument();
-    const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
-    expect(within(onglets).getByRole("link", { name: "Organisation" })).toHaveAttribute("aria-current", "page");
+    const tabs = screen.getByRole("navigation", { name: "Pages de la session" });
+    expect(within(tabs).getByRole("link", { name: "Organisation" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("Infos pratiques")).toBeInTheDocument();
     expect(screen.getByText("1 email · 1 tâche")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Modifier le workflow de l'activité" })).toHaveAttribute("href", "/academio/types/5/workflow");
     expect(screen.queryByRole("heading", { name: "Publier" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Lancer le workflow" }));
-    await waitFor(() => expect(ecritures).toEqual([{ methode: "POST", url: "/participant_lists/3/workflow/start", corps: null }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "POST", url: "/participant_lists/3/workflow/start", corps: null }]));
     expect(await screen.findByText("Le workflow est lancé.")).toBeInTheDocument();
   });
 
   it("lancé : les échéances par phase, l'aperçu de l'email à relire, puis « Envoyer »", async () => {
-    const { ecritures } = stub({ page: LANCE });
+    const { writings } = stub({ page: LAUNCHED });
     renderPage();
     expect(await screen.findByRole("heading", { level: 3, name: "Préparer" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "Avant" })).toBeInTheDocument();
@@ -122,58 +122,58 @@ describe("Academy, l'onglet Workflow d'une session", () => {
     expect(screen.getByText("En retard,")).toBeInTheDocument();
     expect(screen.getByText("Bonjour Camille")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Envoyer « Détails pour l'équipe »" }));
-    await waitFor(() => expect(ecritures).toEqual([{ methode: "POST", url: "/participant_lists/3/workflow/runs/22/deliver", corps: null }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "POST", url: "/participant_lists/3/workflow/runs/22/deliver", corps: null }]));
     expect(await screen.findByText("« Détails pour l'équipe » : l'email est parti.")).toBeInTheDocument();
   });
 
   it("décaler d'un jour, passer : chacun par sa porte", async () => {
-    const { ecritures } = stub({ page: LANCE });
+    const { writings } = stub({ page: LAUNCHED });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "1 jour plus tard : « Infos pratiques »" }));
     expect(await screen.findByText("« Infos pratiques » : échéance décalée.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Passer « Choisir le lieu »" }));
-    await waitFor(() => expect(ecritures).toHaveLength(2));
-    expect(ecritures).toEqual([
+    await waitFor(() => expect(writings).toHaveLength(2));
+    expect(writings).toEqual([
       { methode: "PATCH", url: "/participant_lists/3/workflow/runs/23/shift", corps: { days: 1 } },
       { methode: "POST", url: "/participant_lists/3/workflow/runs/21/skip", corps: null },
     ]);
   });
 
   it("publier attend ses prérequis ; les rôles ne s'enregistrent qu'au bouton", async () => {
-    const { ecritures } = stub({ page: LANCE });
+    const { writings } = stub({ page: LAUNCHED });
     renderPage();
-    const publier = await screen.findByRole("button", { name: "Publier la session" });
-    expect(publier).toHaveAttribute("aria-disabled", "true");
-    expect(publier).toHaveAccessibleDescription(/ne se publie que si/);
-    fireEvent.click(publier);
+    const publish = await screen.findByRole("button", { name: "Publier la session" });
+    expect(publish).toHaveAttribute("aria-disabled", "true");
+    expect(publish).toHaveAccessibleDescription(/ne se publie que si/);
+    fireEvent.click(publish);
     expect(screen.getByText(", à faire")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: "Coordination" }), { target: { value: "2" } });
-    expect(ecritures).toEqual([]);
+    expect(writings).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/participant_lists/3/workflow/roles", corps: { roles: { coordination: "2" } } }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "PATCH", url: "/participant_lists/3/workflow/roles", corps: { roles: { coordination: "2" } } }]));
   });
 
   it("un refus se dit, en clair", async () => {
-    stub({ page: { ...LANCE, verifications: LANCE.verifications.map((v) => ({ ...v, ok: true })) }, reponse: [{ error: { code: "prerequisites_missing", missing: ["prices"] } }, 422] });
+    stub({ page: { ...LAUNCHED, verifications: LAUNCHED.verifications.map((v) => ({ ...v, ok: true })) }, reponse: [{ error: { code: "prerequisites_missing", missing: ["prices"] } }, 422] });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Publier la session" }));
-    const bloc = screen.getByRole("region", { name: "Publier" });
-    expect(await within(bloc).findByRole("alert")).toHaveTextContent("Pas encore. À compléter d'abord : Prix.");
+    const block = screen.getByRole("region", { name: "Publier" });
+    expect(await within(block).findByRole("alert")).toHaveTextContent("Pas encore. À compléter d'abord : Prix.");
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
   it("le refus d'une échéance se dit sur sa ligne, près du bouton", async () => {
-    stub({ page: LANCE, reponse: [{ error: { code: "refused" } }, 422] });
+    stub({ page: LAUNCHED, reponse: [{ error: { code: "refused" } }, 422] });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Envoyer « Détails pour l'équipe »" }));
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("L'email n'est pas parti. Le détail est sur la ligne.");
-    const ligne = alerte.closest("li")!;
-    expect(within(ligne).getByRole("button", { name: "Envoyer « Détails pour l'équipe »" })).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("L'email n'est pas parti. Le détail est sur la ligne.");
+    const row = alert.closest("li")!;
+    expect(within(row).getByRole("button", { name: "Envoyer « Détails pour l'équipe »" })).toBeInTheDocument();
   });
 
   it("en lecture : tout se lit, aucun geste", async () => {
-    stub({ page: { ...LANCE, lecture: true, personnes: [] } });
+    stub({ page: { ...LAUNCHED, lecture: true, personnes: [] } });
     renderPage();
     await screen.findByRole("heading", { level: 3, name: "Avant" });
     expect(screen.queryAllByRole("button", { name: /Envoyer|Passer|jour plus|Publier|Enregistrer/ })).toHaveLength(0);
@@ -181,36 +181,36 @@ describe("Academy, l'onglet Workflow d'une session", () => {
   });
 
   it("le bouton du geste disparaît à la relecture : le focus ne tombe jamais sur la page", async () => {
-    stub({ apres: LANCE });
+    stub({ apres: LAUNCHED });
     renderPage();
-    const lancer = await screen.findByRole("button", { name: "Lancer le workflow" });
-    lancer.focus();
-    fireEvent.click(lancer);
+    const launch = await screen.findByRole("button", { name: "Lancer le workflow" });
+    launch.focus();
+    fireEvent.click(launch);
     await screen.findByRole("heading", { level: 3, name: "Préparer" });
-    await attendreFocus("heading", { level: 2, name: "Workflow" });
+    await waitFocus("heading", { level: 2, name: "Workflow" });
     cleanup();
 
-    const parti = structuredClone(LANCE);
-    const ligne = parti.phases[1]!.echeances[0]!;
-    Object.assign(ligne, { statut: "done", statut_libelle: "Envoyé", apercu: null, gestes: { envoyer: null, decaler: false, passer: false, retablir: false } });
-    stub({ page: LANCE, apres: parti });
+    const parti = structuredClone(LAUNCHED);
+    const row = parti.phases[1]!.echeances[0]!;
+    Object.assign(row, { statut: "done", statut_libelle: "Envoyé", apercu: null, gestes: { envoyer: null, decaler: false, passer: false, retablir: false } });
+    stub({ page: LAUNCHED, apres: parti });
     renderPage();
-    const envoyer = await screen.findByRole("button", { name: "Envoyer « Détails pour l'équipe »" });
-    envoyer.focus();
-    fireEvent.click(envoyer);
+    const send = await screen.findByRole("button", { name: "Envoyer « Détails pour l'équipe »" });
+    send.focus();
+    fireEvent.click(send);
     await waitFor(() => expect(screen.queryByRole("button", { name: "Envoyer « Détails pour l'équipe »" })).toBeNull());
     await waitFor(() => expect(document.getElementById("echeance-22")).toHaveFocus());
   });
 
   it("l'aperçu est assaini à l'écran aussi", async () => {
-    const piege = structuredClone(LANCE);
-    piege.phases[1]!.echeances[0]!.apercu = { sujet: "S", corps_html: '<p>Bonjour</p><img src=x onerror="alert(1)"><a href="javascript:alert(1)">lien</a><pre>une très longue ligne</pre>' };
-    stub({ page: piege });
+    const trap = structuredClone(LAUNCHED);
+    trap.phases[1]!.echeances[0]!.apercu = { sujet: "S", corps_html: '<p>Bonjour</p><img src=x onerror="alert(1)"><a href="javascript:alert(1)">lien</a><pre>une très longue ligne</pre>' };
+    stub({ page: trap });
     renderPage();
-    const apercu = (await screen.findByText("Aperçu de l'email")).closest("details")!;
-    expect(apercu.innerHTML).not.toContain("onerror");
-    expect(apercu.innerHTML).not.toContain("javascript:");
-    expect(apercu.querySelector("pre")).not.toBeNull();
+    const preview = (await screen.findByText("Aperçu de l'email")).closest("details")!;
+    expect(preview.innerHTML).not.toContain("onerror");
+    expect(preview.innerHTML).not.toContain("javascript:");
+    expect(preview.querySelector("pre")).not.toBeNull();
   });
 
   it("une session introuvable", async () => {

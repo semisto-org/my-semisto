@@ -4,7 +4,7 @@ import { api } from "./client";
 // La fiche d'une personne (GET /people/:id/card, app/models/person_card.rb),
 // lue dans le hub où on la rencontre (X-Hub-Id) : hors de ce hub, 404.
 
-export type FichePersonne = {
+export type PersonRecord = {
   id: number;
   name: string;
   display_name: string;
@@ -19,11 +19,11 @@ export type FichePersonne = {
 
 export const personCardKey = (id: number, hubId: number) => ["person-card", hubId, id] as const;
 
-export function useFichePersonne(id: number, hubId: number, ouverte: boolean) {
-  return useQuery<FichePersonne>({
+export function usePersonRecord(id: number, hubId: number, open: boolean) {
+  return useQuery<PersonRecord>({
     queryKey: personCardKey(id, hubId),
-    queryFn: ({ signal }) => api<{ person_card: FichePersonne }>(`/people/${id}/card`, { signal, hubId }).then((r) => r.person_card),
-    enabled: ouverte && id > 0 && hubId > 0,
+    queryFn: ({ signal }) => api<{ person_card: PersonRecord }>(`/people/${id}/card`, { signal, hubId }).then((r) => r.person_card),
+    enabled: open && id > 0 && hubId > 0,
     staleTime: 60_000,
   });
 }

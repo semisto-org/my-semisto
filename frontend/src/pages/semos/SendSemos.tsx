@@ -3,8 +3,8 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useSemosTransferForm, useSendSemos, type SemosRecipient, type SemosTransferForm } from "../../api/mySemosTransfer";
 import { useAnnouncer } from "../../lib/announce";
-import { lireMontantPositif } from "../../lib/montantSaisi";
-import { montant } from "../../lib/semos";
+import { readPositifAmount } from "../../lib/enteredAmount";
+import { amount as amountText } from "../../lib/semos";
 import { Breadcrumb } from "../../ui/Navigation";
 
 // « Envoyer des Semos » v2, d'après l'écran My Semisto
@@ -15,15 +15,15 @@ import { Breadcrumb } from "../../ui/Navigation";
 // (`Semos::Transfer`) : l'écran ne fait que les dire avant d'envoyer. Après
 // l'envoi, retour à « Mes Semos » avec le message de la v1.
 
-const bouton =
+const buttonClass =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton focus-visible:outline-2 focus-visible:outline-prune";
-const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
-const lien = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
-const champ =
+const cardClass = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
+const linkClass = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
+const fieldClass =
   "min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune aria-[invalid=true]:border-alerte";
-const etiquette = "text-sm font-bold text-encre";
-const aide = "m-0 mt-0.5 text-xs text-texte-discret";
-const erreurChamp = "m-0 mt-1 text-sm font-semibold text-alerte";
+const labelClass = "text-sm font-bold text-encre";
+const helpClass = "m-0 mt-0.5 text-xs text-texte-discret";
+const fieldErrorClass = "m-0 mt-1 text-sm font-semibold text-alerte";
 
 type Field = "recipient" | "amount" | "memo" | "confirm" | "form";
 type Problem = { field: Field; text: string; n: number };
@@ -53,12 +53,12 @@ export function SendSemos() {
           Chargement…
         </p>
       ) : reserved ? (
-        <p className={`${carte} m-0 text-encre-douce`}>Cet espace est réservé aux membres de l'association.</p>
+        <p className={`${cardClass} m-0 text-encre-douce`}>Cet espace est réservé aux membres de l'association.</p>
       ) : noWallet ? (
-        <section className={`${carte} flex flex-col gap-3`} data-testid="semos-transfer-no-wallet">
+        <section className={`${cardClass} flex flex-col gap-3`} data-testid="semos-transfer-no-wallet">
           <p className="m-0 text-encre-douce">Pour envoyer des Semos, active d'abord ton portefeuille.</p>
           <p className="m-0">
-            <Link to="/semos" className={`${bouton} bg-encre text-white no-underline`}>
+            <Link to="/semos" className={`${buttonClass} bg-encre text-white no-underline`}>
               Aller à Mes Semos
             </Link>
           </p>
@@ -66,7 +66,7 @@ export function SendSemos() {
       ) : form.isError || !form.data ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le formulaire d'envoi.</p>
-          <button type="button" onClick={() => void form.refetch().finally(() => title.current?.focus())} className={`${bouton} bg-encre text-white`}>
+          <button type="button" onClick={() => void form.refetch().finally(() => title.current?.focus())} className={`${buttonClass} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -75,7 +75,7 @@ export function SendSemos() {
       )}
 
       <p className="m-0 text-sm">
-        <Link to="/semos/guide" className={lien}>
+        <Link to="/semos/guide" className={linkClass}>
           Lire le guide des Semos
         </Link>
       </p>
@@ -87,14 +87,14 @@ function Content({ d }: { d: SemosTransferForm }) {
   return (
     <>
       <p className="m-0 text-sm text-encre-douce" data-testid="semos-transfer-spendable">
-        Ton solde : {montant(d.balance_cents)} Semos. Avec le découvert, tu peux envoyer jusqu'à {montant(d.spendable_cents)} Semos.
+        Ton solde : {amountText(d.balance_cents)} Semos. Avec le découvert, tu peux envoyer jusqu'à {amountText(d.spendable_cents)} Semos.
       </p>
       {d.status !== "active" ? (
-        <section className={carte}>
+        <section className={cardClass}>
           <p className="m-0 text-sm font-semibold text-encre-douce">Ton portefeuille est gelé : il ne peut pas envoyer de Semos.</p>
         </section>
       ) : d.recipients.length === 0 ? (
-        <section className={carte} data-testid="semos-transfer-empty">
+        <section className={cardClass} data-testid="semos-transfer-empty">
           <p className="m-0 text-sm text-encre-douce">
             Personne d'autre n'a encore ouvert son portefeuille parmi les membres de l'annuaire. Dès que quelqu'un le fait, tu pourras lui envoyer des Semos.
           </p>
@@ -130,7 +130,7 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
   };
 
   const recipient = d.recipients.find((r) => r.id === recipientId) ?? null;
-  const cents = lireMontantPositif(amount);
+  const cents = readPositifAmount(amount);
 
   const refuse = (field: Field, text: string) => {
     setProblem((p) => ({ field, text, n: (p?.n ?? 0) + 1 }));
@@ -149,7 +149,7 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
     // Dans l'ordre du formulaire, avec les mots du serveur.
     if (!recipient) return refuse("recipient", "Choisis un membre dont le portefeuille est ouvert.");
     if (cents === null) return refuse("amount", "Indique un montant positif, au centième près (par exemple 2 ou 1,5).");
-    if (cents > d.spendable_cents) return refuse("amount", `Tu peux envoyer jusqu'à ${montant(d.spendable_cents)} Semos.`);
+    if (cents > d.spendable_cents) return refuse("amount", `Tu peux envoyer jusqu'à ${amountText(d.spendable_cents)} Semos.`);
     const text = memo.trim();
     if (!text) return refuse("memo", "Dis pour quoi tu envoies ces Semos.");
     if (!confirmed) return refuse("confirm", "Coche la case de confirmation avant d'envoyer.");
@@ -176,10 +176,10 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
   const describedBy = (field: Field, hintId?: string) => [hintId, problem?.field === field ? `semos-transfer-error-${field}` : null].filter(Boolean).join(" ") || undefined;
 
   return (
-    <form noValidate onSubmit={submit} className={`${carte} flex flex-col gap-6`} data-testid="semos-transfer-form">
+    <form noValidate onSubmit={submit} className={`${cardClass} flex flex-col gap-6`} data-testid="semos-transfer-form">
       <fieldset className="m-0 min-w-0 border-0 p-0" aria-describedby={describedBy("recipient", "semos-transfer-recipient-hint")}>
-        <legend className={etiquette}>À qui</legend>
-        <p id="semos-transfer-recipient-hint" className={aide}>
+        <legend className={labelClass}>À qui</legend>
+        <p id="semos-transfer-recipient-hint" className={helpClass}>
           Les membres présents dans l'annuaire dont le portefeuille est ouvert.
         </p>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -198,17 +198,17 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
           ))}
         </div>
         {errorFor("recipient") && (
-          <p id="semos-transfer-error-recipient" className={erreurChamp}>
+          <p id="semos-transfer-error-recipient" className={fieldErrorClass}>
             {errorFor("recipient")}
           </p>
         )}
       </fieldset>
 
       <div>
-        <label htmlFor="semos-transfer-amount" className={etiquette}>
+        <label htmlFor="semos-transfer-amount" className={labelClass}>
           Combien de Semos
         </label>
-        <p id="semos-transfer-amount-hint" className={aide}>
+        <p id="semos-transfer-amount-hint" className={helpClass}>
           1 heure de service = 1 Semos. Au centième près : 1,5 pour une heure et demie.
         </p>
         <input
@@ -221,20 +221,20 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
           onChange={(e) => setAmount(e.target.value)}
           aria-invalid={problem?.field === "amount" || undefined}
           aria-describedby={describedBy("amount", "semos-transfer-amount-hint")}
-          className={`${champ} mt-2 max-w-40 tabular-nums`}
+          className={`${fieldClass} mt-2 max-w-40 tabular-nums`}
         />
         {errorFor("amount") && (
-          <p id="semos-transfer-error-amount" className={erreurChamp}>
+          <p id="semos-transfer-error-amount" className={fieldErrorClass}>
             {errorFor("amount")}
           </p>
         )}
       </div>
 
       <div>
-        <label htmlFor="semos-transfer-memo" className={etiquette}>
+        <label htmlFor="semos-transfer-memo" className={labelClass}>
           Pour quoi
         </label>
-        <p id="semos-transfer-memo-hint" className={aide}>
+        <p id="semos-transfer-memo-hint" className={helpClass}>
           Obligatoire : la personne le lira dans son historique et dans l'email qui la prévient.
         </p>
         <input
@@ -248,10 +248,10 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
           placeholder="Par exemple : greffe de trois pommiers, le 12 octobre"
           aria-invalid={problem?.field === "memo" || undefined}
           aria-describedby={describedBy("memo", "semos-transfer-memo-hint")}
-          className={`${champ} mt-2`}
+          className={`${fieldClass} mt-2`}
         />
         {errorFor("memo") && (
-          <p id="semos-transfer-error-memo" className={erreurChamp}>
+          <p id="semos-transfer-error-memo" className={fieldErrorClass}>
             {errorFor("memo")}
           </p>
         )}
@@ -259,7 +259,7 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
 
       {recipient && cents !== null && (
         <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm font-semibold text-encre" data-testid="semos-transfer-recap">
-          Tu envoies {montant(cents)} Semos à {recipient.name}.
+          Tu envoies {amountText(cents)} Semos à {recipient.name}.
         </p>
       )}
 
@@ -280,7 +280,7 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
           <span>Je confirme l'envoi : les Semos partent tout de suite et c'est définitif. Seule la personne qui les reçoit peut me les renvoyer.</span>
         </label>
         {errorFor("confirm") && (
-          <p id="semos-transfer-error-confirm" className={erreurChamp}>
+          <p id="semos-transfer-error-confirm" className={fieldErrorClass}>
             {errorFor("confirm")}
           </p>
         )}
@@ -300,7 +300,7 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
       </p>
 
       <p className="m-0">
-        <button type="submit" aria-disabled={send.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        <button type="submit" aria-disabled={send.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {send.isPending ? "Envoi en cours…" : "Envoyer"}
         </button>
       </p>

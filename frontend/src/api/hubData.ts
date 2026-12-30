@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { CadreReglages } from "./hubReglages";
+import type { SettingsFrame } from "./hubSettingsScreens";
 
 // Réglages du hub › Données (C9) : les exports, la corbeille et le journal des
 // e-mails (GET /my/hub/settings/…). Admins du hub seulement. Restaurer passe
@@ -21,7 +21,7 @@ export type HubExport = {
   downloadable: boolean;
 };
 
-export type HubExports = CadreReglages & { exports: HubExport[]; running: boolean; retention_days: number };
+export type HubExports = SettingsFrame & { exports: HubExport[]; running: boolean; retention_days: number };
 
 export type TrashedProject = { id: number; name: string; trashed_at: string | null; kept: boolean };
 export type TrashedItem = {
@@ -32,7 +32,7 @@ export type TrashedItem = {
   trashed_at: string | null;
   kept: string | null;
 };
-export type HubTrash = CadreReglages & { projects: TrashedProject[]; items: TrashedItem[]; truncated: boolean; limit: number };
+export type HubTrash = SettingsFrame & { projects: TrashedProject[]; items: TrashedItem[]; truncated: boolean; limit: number };
 
 export type EmailStatus = "sent" | "failed" | "skipped";
 export type EmailRow = {
@@ -46,7 +46,7 @@ export type EmailRow = {
   reason: string | null;
   error: string | null;
 };
-export type HubEmails = CadreReglages & {
+export type HubEmails = SettingsFrame & {
   filters: { q: string; status: EmailStatus | null; sign_in: boolean };
   statuses: { key: EmailStatus; label: string }[];
   retention_days: number;

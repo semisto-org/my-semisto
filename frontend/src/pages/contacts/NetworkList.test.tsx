@@ -11,7 +11,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ContactListPage, ListEntry } from "../../api/contactLists";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const me = {
   me: {
@@ -66,11 +66,11 @@ function stub() {
       const method = init?.method ?? "GET";
       const body = init?.body ? JSON.parse(String(init.body)) : null;
       calls.push({ url, method, body });
-      const ok = (corps: unknown, s = 200) =>
-        Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) =>
+        Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(me);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       if (url.includes("/my/contact-requests/9/propose"))
         return ok({ proposed: true }, 201);
       if (/\/my\/contact-lists\/4(\?|$)/.test(url)) {
@@ -228,9 +228,9 @@ describe("Contacts, les listes réseau", () => {
     const drawer = await screen.findByRole("dialog", {
       name: "Ajouter à « Entrepreneurs de jardin »",
     });
-    const taille = within(drawer).getByRole("button", { name: "Taille" });
-    fireEvent.click(taille);
-    expect(taille).toHaveAttribute("aria-pressed", "true");
+    const size = within(drawer).getByRole("button", { name: "Taille" });
+    fireEvent.click(size);
+    expect(size).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(within(drawer).getByRole("button", { name: "Ajouter" }));
     expect(
       await within(drawer).findByText("Choisis la personne ou l'organisation."),

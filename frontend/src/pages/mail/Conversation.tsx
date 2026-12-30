@@ -3,9 +3,9 @@ import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMailConversation, useMailPresence, useMailReadMark, type MailBin, type MailConversation, type MailDelivery, type MailDraft, type MailMessage, type MailOverview, type MailPresence, type MailReview } from "../../api/mail";
 import { Avatar } from "../../ui/Avatar";
-import { Echec, echecInitial } from "../../ui/Echec";
+import { Failure, initialFailure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
-import { Skeleton } from "../../ui/Retours";
+import { Skeleton } from "../../ui/Feedback";
 import { BinnedConversation, type Say } from "./Bin";
 import { BookmarkButton } from "./BookmarkButton";
 import { CommentBox, Comments } from "./Comments";
@@ -67,7 +67,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   const messages = opened.data?.messages ?? [];
   const latest = messages.at(-1)?.id;
   const deliveries = opened.data?.deliveries ?? [];
-  const presences = opened.data?.presences ?? [];
+  const attendances = opened.data?.presences ?? [];
   const comments = opened.data?.comments ?? [];
   const transfers = opened.data?.transfers ?? [];
   const forwards = opened.data?.forwards ?? [];
@@ -187,15 +187,15 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
     <>
       <div className="flex flex-none items-center gap-2 pb-2.5 @min-[44rem]/mail:hidden">
         <Link to={back.to} className="inline-flex h-11 min-w-0 flex-1 items-center gap-1 rounded-ligne text-corps font-bold text-prune no-underline focus-visible:outline-2 focus-visible:outline-prune">
-          <Icon name="chevronGauche" size={20} />
+          <Icon name="chevronLeft" size={20} />
           <span className="truncate">{back.label}</span>
         </Link>
         {actions(true)}
       </div>
       <div ref={root} className="flex min-h-0 flex-1 flex-col rounded-carte bg-white shadow-carte-douce @min-[44rem]/mail:rounded-none @min-[44rem]/mail:shadow-none">
-        {echecInitial(opened) ? (
+        {initialFailure(opened) ? (
           <div className="p-6">
-            {opened.error instanceof ApiError && opened.error.status === 404 ? <p className="m-0 text-texte-discret">Cette conversation n'est plus ici.</p> : <Echec quoi="la conversation" requete={opened} />}
+            {opened.error instanceof ApiError && opened.error.status === 404 ? <p className="m-0 text-texte-discret">Cette conversation n'est plus ici.</p> : <Failure quoi="la conversation" query={opened} />}
           </div>
         ) : !conversation ? (
           <div className="p-6"><Skeleton lignes={5} label="Chargement de la conversation" /></div>
@@ -205,7 +205,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
               <div className="flex flex-col gap-1 @min-[44rem]/mail:flex-row @min-[44rem]/mail:items-start @min-[44rem]/mail:gap-4">
                 <h2 ref={heading} tabIndex={-1} className="m-0 min-w-0 text-h2 font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">{subjectOf(conversation.subject)}</h2>
                 <span className="hidden flex-1 @min-[44rem]/mail:block" />
-                <Presences people={presences} />
+                <Attendances people={attendances} />
               </div>
               <div className="mt-2.5 flex flex-wrap items-center gap-2 @min-[44rem]/mail:mt-3">
                 <MailboxPill mailbox={conversation.mailbox} />
@@ -293,7 +293,7 @@ function after<T extends { at: string }>(events: T[], messages: MailMessage[], i
 }
 
 // « Lucas lit aussi », « Lucas écrit une réponse » : one of them stops in time.
-function Presences({ people }: { people: MailPresence[] }) {
+function Attendances({ people }: { people: MailPresence[] }) {
   const shown = people.find((p) => p.writing) ?? people[0];
   return (
     <p role="status" className="m-0 flex-none">

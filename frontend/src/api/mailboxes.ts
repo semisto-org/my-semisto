@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MailboxColor } from "../mail/colors";
 import { api } from "./client";
-import type { CadreReglages } from "./hubReglages";
+import type { SettingsFrame } from "./hubSettingsScreens";
 
 // The shared mailboxes of the Mail space, for the hub settings (admins only).
 
@@ -16,7 +16,7 @@ export type Mailbox = {
   import: { finished: boolean; count: number; total: number | null };
 };
 
-export type HubMailboxes = CadreReglages & {
+export type HubMailboxes = SettingsFrame & {
   available: boolean;
   colors: MailboxColor[];
   mailboxes: Mailbox[];

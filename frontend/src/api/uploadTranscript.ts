@@ -8,11 +8,11 @@ import { api, ApiError } from "./client";
 // relance la dernière après un échec. `:id` est l'identifiant du recording du
 // fichier, avec le hub du projet en X-Hub-Id.
 
-export type EtatTranscription = "pending" | "processing" | "ready" | "failed" | "unavailable";
+export type TranscriptionState = "pending" | "processing" | "ready" | "failed" | "unavailable";
 
 export type Transcription = {
   id: number;
-  status: EtatTranscription;
+  status: TranscriptionState;
   error_code: string | null;
   failure_message: string | null;
   processing_elapsed_seconds: number | null;
@@ -22,7 +22,7 @@ export type Transcription = {
   document_recording_id: number | null;
 };
 
-export type TranscriptionDuFichier = {
+export type FileTranscription = {
   transcript: Transcription;
   documents: { id: number; document_recording_id: number; created_at: string }[];
 };
@@ -31,12 +31,12 @@ export const transcriptionKey = (uploadId: number) => ["upload-transcript", uplo
 
 // Tant que le serveur travaille, la page se met à jour toute seule (comme la
 // diffusion de la v1) : on relit toutes les quatre secondes.
-export function useTranscriptionDuFichier(uploadId: number, hubId: number) {
-  return useQuery<TranscriptionDuFichier | null>({
+export function useFileTranscription(uploadId: number, hubId: number) {
+  return useQuery<FileTranscription | null>({
     queryKey: transcriptionKey(uploadId),
     queryFn: async ({ signal }) => {
       try {
-        return await api<TranscriptionDuFichier>(`/uploads/${uploadId}/transcript`, { signal, hubId });
+        return await api<FileTranscription>(`/uploads/${uploadId}/transcript`, { signal, hubId });
       } catch (e) {
         if (e instanceof ApiError && e.status === 404 && e.code === "transcript_not_found") return null;
         throw e;
@@ -49,7 +49,7 @@ export function useTranscriptionDuFichier(uploadId: number, hubId: number) {
   });
 }
 
-export function useLancerTranscription(uploadId: number, hubId: number) {
+export function useLaunchTranscription(uploadId: number, hubId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (a: { relancer: boolean }) =>

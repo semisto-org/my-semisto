@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BarrePourToi } from "../pages/PanneauPourToi";
+import type { ForYouBar } from "../pages/ForYouPanel";
 import { makeQueryClient } from "./App";
 import { EXPANDED_KEY, MyBar } from "./MyBar";
 
@@ -90,14 +90,14 @@ function stubFetch() {
   );
 }
 
-function barrePourToi(total: number): BarrePourToi {
-  return { ouvert: false, ouvrir: () => {}, fermer: () => {}, total, large: true };
+function forYouBar(total: number): ForYouBar {
+  return { ouvert: false, ouvrir: () => {}, fermer: () => {}, total, wide: true };
 }
 
 function renderBar({ docked = false, notifications }: { docked?: boolean; notifications?: number } = {}) {
   const router = createMemoryRouter(
     [
-      { path: "/", element: <><button type="button">Ailleurs</button><MyBar docked={docked} pourToi={notifications === undefined ? undefined : barrePourToi(notifications)} /></> },
+      { path: "/", element: <><button type="button">Ailleurs</button><MyBar docked={docked} forYou={notifications === undefined ? undefined : forYouBar(notifications)} /></> },
       { path: "/my/tasks", element: <p>Page Mes tâches</p> },
     ],
     { initialEntries: ["/"] },
@@ -189,9 +189,9 @@ describe("the My Bar", () => {
     for (const name of [/^Tâches/, "Agenda", "Signets", "Notes", "Heures"]) expect(within(b).getByRole("button", { name })).toBeInTheDocument();
     // « Pour toi » is wired by the Shell (side panel); without it the bar still unfolds.
     await waitFor(() => expect(within(b).getByRole("button", { name: /^Tâches/ })).toHaveFocus());
-    const replier = within(b).getByRole("button", { name: "Replier My Bar" });
-    expect(replier.querySelector("path")).toHaveAttribute("d", "M15 5l-7 7 7 7");
-    fireEvent.click(replier);
+    const fold = within(b).getByRole("button", { name: "Replier My Bar" });
+    expect(fold.querySelector("path")).toHaveAttribute("d", "M15 5l-7 7 7 7");
+    fireEvent.click(fold);
     expect(window.localStorage.getItem(EXPANDED_KEY)).toBe("0");
     await waitFor(() => expect(screen.getByRole("button", { name: /^Dérouler My Bar/ })).toHaveFocus());
   });
@@ -234,8 +234,8 @@ describe("the My Bar", () => {
   it("the name opens account settings", async () => {
     window.localStorage.setItem(EXPANDED_KEY, "1");
     renderBar();
-    const lien = await within(await bar()).findByRole("link", { name: "Léa, compte et réglages" });
-    expect(lien).toHaveAttribute("href", "/account");
+    const link = await within(await bar()).findByRole("link", { name: "Léa, compte et réglages" });
+    expect(link).toHaveAttribute("href", "/account");
   });
 
   it("shows the uploaded photo on the account link when /me carries avatar_url", async () => {
@@ -255,8 +255,8 @@ describe("the My Bar", () => {
       }),
     );
     renderBar();
-    const lien = await within(await bar()).findByRole("link", { name: "Léa, compte et réglages" });
-    expect(lien.querySelector("img")).toHaveAttribute("src", "/rails/active_storage/representations/avatar.png");
+    const link = await within(await bar()).findByRole("link", { name: "Léa, compte et réglages" });
+    expect(link.querySelector("img")).toHaveAttribute("src", "/rails/active_storage/representations/avatar.png");
   });
 
   it("is not rendered on a phone, and asks nothing of the server there", async () => {
@@ -335,9 +335,9 @@ describe("the My Bar", () => {
   });
 
   it("the pill follows the server's next event only (one source)", async () => {
-    const sansSuivant = { my_bar: { ...BAR.my_bar, next_event: null } };
+    const withoutNext = { my_bar: { ...BAR.my_bar, next_event: null } };
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) =>
-      Promise.resolve(new Response(JSON.stringify(String(url).endsWith("/me") ? ME : String(url).endsWith("/my/bar") ? sansSuivant : {}), { status: 200 })),
+      Promise.resolve(new Response(JSON.stringify(String(url).endsWith("/me") ? ME : String(url).endsWith("/my/bar") ? withoutNext : {}), { status: 200 })),
     ));
     window.localStorage.setItem(EXPANDED_KEY, "1");
     renderBar();
@@ -347,9 +347,9 @@ describe("the My Bar", () => {
   });
 
   it("a cancelled event is announced as cancelled, its text keeps its contrast", async () => {
-    const annule = { my_bar: { ...BAR.my_bar, events: [event(20, "Atelier annulé", "2026-12-01T16:00:00+01:00", null, { cancelled: true })] } };
+    const cancelled = { my_bar: { ...BAR.my_bar, events: [event(20, "Atelier annulé", "2026-12-01T16:00:00+01:00", null, { cancelled: true })] } };
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) =>
-      Promise.resolve(new Response(JSON.stringify(String(url).endsWith("/me") ? ME : String(url).endsWith("/my/bar") ? annule : {}), { status: 200 })),
+      Promise.resolve(new Response(JSON.stringify(String(url).endsWith("/me") ? ME : String(url).endsWith("/my/bar") ? cancelled : {}), { status: 200 })),
     ));
     window.localStorage.setItem(EXPANDED_KEY, "1");
     renderBar();
@@ -388,32 +388,32 @@ describe("the My Bar", () => {
     expect(panel.className).toContain("left-[88px]");
     expect(panel.className).toContain("right-6");
 
-    const nouveau = within(panel).getByRole("button", { name: /Nouvelle tâche/ });
-    const prioritaires = await within(panel).findByRole("region", { name: "Tâches prioritaires" });
+    const fresh = within(panel).getByRole("button", { name: /Nouvelle tâche/ });
+    const priority = await within(panel).findByRole("region", { name: "Tâches prioritaires" });
     const chips = within(panel).getByRole("group", { name: "Quelles tâches" });
-    expect(nouveau.compareDocumentPosition(prioritaires) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(prioritaires.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(prioritaires).getByText(/flèche ↑/)).toBeInTheDocument();
-    expect(within(prioritaires).getByText("Relire la lettre")).toBeInTheDocument();
+    expect(fresh.compareDocumentPosition(priority) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(priority.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(priority).getByText(/flèche ↑/)).toBeInTheDocument();
+    expect(within(priority).getByText("Relire la lettre")).toBeInTheDocument();
 
-    const aujourd = within(panel).getByRole("list", { name: "Pour aujourd'hui" });
-    expect(within(aujourd).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/projects/3/todos/101");
-    expect(within(aujourd).getByRole("link", { name: "Vérifier le budget" })).toHaveAttribute("href", "/projects/3/todos/102");
-    expect(within(aujourd).queryByText("Relire la lettre")).toBeNull();
-    expect(within(aujourd).queryByText("Préparer samedi")).toBeNull();
-    expect(within(aujourd).getByText(/En retard d'un jour/)).toBeInTheDocument();
-    expect(within(prioritaires).getByRole("link", { name: "Relire la lettre" })).toHaveAttribute("href", "/projects/3/todos/103");
+    const today = within(panel).getByRole("list", { name: "Pour aujourd'hui" });
+    expect(within(today).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/projects/3/todos/101");
+    expect(within(today).getByRole("link", { name: "Vérifier le budget" })).toHaveAttribute("href", "/projects/3/todos/102");
+    expect(within(today).queryByText("Relire la lettre")).toBeNull();
+    expect(within(today).queryByText("Préparer samedi")).toBeNull();
+    expect(within(today).getByText(/En retard d'un jour/)).toBeInTheDocument();
+    expect(within(priority).getByRole("link", { name: "Relire la lettre" })).toHaveAttribute("href", "/projects/3/todos/103");
 
     fireEvent.click(within(panel).getByRole("button", { name: /^En retard/ }));
     expect(within(panel).queryByRole("list", { name: "Pour aujourd'hui" })).toBeNull();
     expect(within(panel).getByRole("list", { name: "En retard" })).toHaveTextContent("Confirmer les outils");
     expect(within(panel).queryByText("Vérifier le budget")).toBeNull();
-    expect(within(prioritaires).getByText("Relire la lettre")).toBeInTheDocument();
+    expect(within(priority).getByText("Relire la lettre")).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("button", { name: "Cette semaine" }));
     expect(within(panel).getByRole("list", { name: "Cette semaine" })).toHaveTextContent("Préparer samedi");
     fireEvent.click(within(panel).getByRole("button", { name: "Pour aujourd'hui" }));
 
-    fireEvent.click(within(prioritaires).getByRole("button", { name: "Retirer « Relire la lettre » des tâches prioritaires" }));
+    fireEvent.click(within(priority).getByRole("button", { name: "Retirer « Relire la lettre » des tâches prioritaires" }));
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/recordings/103/up_next") && c.method === "DELETE")).toBe(true));
     fireEvent.click(within(panel).getByRole("button", { name: "Mettre « Vérifier le budget » dans les tâches prioritaires" }));
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/recordings/102/up_next") && c.method === "POST")).toBe(true));
@@ -421,8 +421,8 @@ describe("the My Bar", () => {
     fireEvent.click(within(panel).getByRole("checkbox", { name: "Terminer « Vérifier le budget »" }));
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/recordings/102") && c.method === "PATCH" && c.body === JSON.stringify({ completed: true }))).toBe(true));
 
-    fireEvent.click(nouveau);
-    expect(nouveau).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(fresh);
+    expect(fresh).toHaveAttribute("aria-expanded", "true");
     const field = await within(panel).findByLabelText("Intitulé de la tâche");
     fireEvent.change(field, { target: { value: "Arroser les semis" } });
     fireEvent.click(within(panel).getByRole("combobox", { name: "Projet de la tâche" }));
@@ -440,13 +440,13 @@ describe("the My Bar", () => {
     renderBar();
     const b = await bar();
     fireEvent.click(within(b).getByRole("button", { name: "Signets" }));
-    const signets = await screen.findByRole("dialog", { name: "Mes signets" });
-    expect(await within(signets).findByRole("link", { name: /Plan de plantation/ })).toHaveAttribute("href", "/projects/3/messages/55");
+    const bookmarks = await screen.findByRole("dialog", { name: "Mes signets" });
+    expect(await within(bookmarks).findByRole("link", { name: /Plan de plantation/ })).toHaveAttribute("href", "/projects/3/messages/55");
 
     fireEvent.click(within(b).getByRole("button", { name: "Heures" }));
-    const heures = await screen.findByRole("dialog", { name: "Mes heures" });
-    await waitFor(() => expect(within(heures).getByTestId("my-bar-hours-total")).toHaveTextContent(/2,5\s*h/));
-    expect(within(heures).getByRole("link", { name: "Noter des heures" })).toHaveAttribute("href", "/my/timesheets?new=1");
+    const hours = await screen.findByRole("dialog", { name: "Mes heures" });
+    await waitFor(() => expect(within(hours).getByTestId("my-bar-hours-total")).toHaveTextContent(/2,5\s*h/));
+    expect(within(hours).getByRole("link", { name: "Noter des heures" })).toHaveAttribute("href", "/my/timesheets?new=1");
   });
 
   it("the Notes panel spans the My Bar and lists each note as a tab", async () => {

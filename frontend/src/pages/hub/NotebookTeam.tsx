@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { useNotebookTeamSettings, useUpdateNotebookTeam, type NotebookTeamSettings } from "../../api/hubReglages";
-import { Lien } from "../academy/CadreAcademy";
-import { bouton, CadreReglages, carte, lienDiscret, raison, useAdminDuHub, useRefus } from "./CadreReglages";
+import { useNotebookTeamSettings, useUpdateNotebookTeam, type NotebookTeamSettings } from "../../api/hubSettingsScreens";
+import { AppLink } from "../academy/AcademyLayout";
+import { buttonClass, SettingsFrame, cardClass, subtleLink as subtleLinkClass, reason, useHubAdmin, useRefusal } from "./SettingsLayout";
 import { MemberChecklist } from "./MemberChecklist";
 
 // The carnets editorial team, after v1 `/hub_settings/carnet_team`: the
@@ -10,12 +10,12 @@ import { MemberChecklist } from "./MemberChecklist";
 // never remounted after a save: the focus stays on « Enregistrer ».
 
 export function NotebookTeam() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useNotebookTeamSettings(admin === true);
   return (
-    <CadreReglages titre="Équipe éditoriale" ecran="notebook_team" admin={admin} requete={query}>
+    <SettingsFrame titre="Équipe éditoriale" screen="notebook_team" admin={admin} query={query}>
       {(d) => <TeamForm settings={d} />}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
@@ -24,18 +24,18 @@ function TeamForm({ settings }: { settings: NotebookTeamSettings }) {
   const [reviewers, setReviewers] = useState(settings.reviewer_ids);
   const [designers, setDesigners] = useState(settings.designer_ids);
   const [announcement, setAnnouncement] = useState("");
-  const refusal = useRefus("notebook-team-error");
+  const refusal = useRefusal("notebook-team-error");
 
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (update.isPending) return;
-    refusal.poser(null);
+    refusal.set(null);
     setAnnouncement("");
     update.mutate(
       { reviewer_ids: reviewers, designer_ids: designers },
       {
         onSuccess: () => setAnnouncement("Équipe éditoriale enregistrée."),
-        onError: (x) => refusal.poser(`Pas enregistré : ${raison(x, "réessaie.")}`),
+        onError: (x) => refusal.set(`Pas enregistré : ${reason(x, "réessaie.")}`),
       },
     );
   };
@@ -48,7 +48,7 @@ function TeamForm({ settings }: { settings: NotebookTeamSettings }) {
       <p className="m-0 text-sm text-texte-discret">
         Ils reçoivent les emails du circuit et travaillent dans l'atelier de My Semisto, sans droits d'admin. Sans équipe désignée, ce sont les admins du hub.
       </p>
-      <form onSubmit={save} noValidate aria-label="Équipe éditoriale" className={`${carte} flex flex-col gap-6 px-4 py-4`}>
+      <form onSubmit={save} noValidate aria-label="Équipe éditoriale" className={`${cardClass} flex flex-col gap-6 px-4 py-4`}>
         <MemberChecklist
           idPrefix="notebook-reviewers"
           legend="Relecteurs"
@@ -66,12 +66,12 @@ function TeamForm({ settings }: { settings: NotebookTeamSettings }) {
           onChange={setDesigners}
         />
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={update.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={update.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
             {update.isPending ? "Envoi…" : "Enregistrer"}
           </button>
-          <Lien url="/app/hub/settings/notebooks" className={lienDiscret}>
+          <AppLink url="/app/hub/settings/notebooks" className={subtleLinkClass}>
             Retour aux carnets
-          </Lien>
+          </AppLink>
         </div>
         {refusal.message}
       </form>

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
-import { envoyerFichier } from "./envoiDirect";
+import { sendFile } from "./directUpload";
 
 // GET /api/v1/my/notebooks et /my/notebooks/:id (app/models/carnets_membre.rb) :
 // les carnets de l'Espace Membre, pour MA fiche membre, tous hubs (aucun
@@ -8,7 +8,7 @@ import { envoyerFichier } from "./envoiDirect";
 // Le PDF et la couverture sont servis par le portail (/my/notebooks/:id/…).
 // Proposer, envoyer son document, les sujets demandés et l'atelier : plus bas.
 
-export type CarteCarnet = {
+export type NotebookCard = {
   id: number;
   titre: string;
   auteurs: string | null;
@@ -17,7 +17,7 @@ export type CarteCarnet = {
   couverture: string | null;
 };
 
-export type Proposition = {
+export type Proposal = {
   id: number;
   titre: string;
   etape: string;
@@ -32,86 +32,86 @@ export type Proposition = {
   envoi: { bouton: string; aide: string; accept: string } | null;
 };
 
-export type HubDuMembre = { id: number; nom: string };
+export type MemberHub = { id: number; nom: string };
 
-export type Carnets = {
+export type NotebooksPage = {
   gerer: boolean;
   atelier: number | null;
   demandes_ouvertes: number;
-  hubs: HubDuMembre[];
-  carnets: CarteCarnet[];
-  propositions: Proposition[];
+  hubs: MemberHub[];
+  carnets: NotebookCard[];
+  propositions: Proposal[];
 };
 
-export type Merci =
+export type Thanks =
   | { etat: "sans_auteur"; compte: null }
   | { etat: "fait" | "indisponible"; compte: string | null; texte: string }
   | { etat: "sans_portefeuille"; compte: string | null; texte: string; portefeuille: string }
   | { etat: "ouvert"; compte: string | null; invite: string; bouton: string; confirmer: string; aide: string };
 
-export type Liseuse = CarteCarnet & { document_url: string; merci: Merci };
+export type Reader = NotebookCard & { document_url: string; merci: Thanks };
 
-export const cleCarnets = ["my-notebooks"];
+export const notebookKey = ["my-notebooks"];
 
-export function useCarnets() {
-  return useQuery({ queryKey: cleCarnets, queryFn: ({ signal }) => api<{ notebooks: Carnets }>("/my/notebooks", { signal }).then((r) => r.notebooks) });
+export function useNotebooks() {
+  return useQuery({ queryKey: notebookKey, queryFn: ({ signal }) => api<{ notebooks: NotebooksPage }>("/my/notebooks", { signal }).then((r) => r.notebooks) });
 }
 
-export function useCarnet(id: string | undefined) {
+export function useNotebook(id: string | undefined) {
   return useQuery({
-    queryKey: [...cleCarnets, id],
+    queryKey: [...notebookKey, id],
     enabled: !!id,
     // Chaque ouverture compte une lecture : pas de relecture en tâche de fond.
     staleTime: Infinity,
     refetchOnWindowFocus: false,
-    queryFn: ({ signal }) => api<{ notebook: Liseuse }>(`/my/notebooks/${id}`, { signal }).then((r) => r.notebook),
+    queryFn: ({ signal }) => api<{ notebook: Reader }>(`/my/notebooks/${id}`, { signal }).then((r) => r.notebook),
   });
 }
 
-export function useRemercier(id: number) {
+export function useThank(id: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api<{ notebook: Liseuse; message: string }>(`/my/notebooks/${id}/thank`, { method: "POST" }),
-    onSuccess: ({ notebook }) => client.setQueryData([...cleCarnets, String(id)], notebook),
+    mutationFn: () => api<{ notebook: Reader; message: string }>(`/my/notebooks/${id}/thank`, { method: "POST" }),
+    onSuccess: ({ notebook }) => client.setQueryData([...notebookKey, String(id)], notebook),
   });
 }
 
 // ── Proposer un carnet (POST/PATCH/DELETE /my/notebooks/proposals) ──────────
 // Chaque geste rend la liste à jour et la phrase de la v1.
 
-type Geste = { notebooks: Carnets; message: string };
+type Action = { notebooks: NotebooksPage; message: string };
 
-export function useProposer() {
+export function usePropose() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (corps: { hub_id: number | null; title: string; description: string }) =>
-      api<Geste & { proposal_id: number }>("/my/notebooks/proposals", { method: "POST", body: corps }),
-    onSuccess: (r) => client.setQueryData(cleCarnets, r.notebooks),
+    mutationFn: (body: { hub_id: number | null; title: string; description: string }) =>
+      api<Action & { proposal_id: number }>("/my/notebooks/proposals", { method: "POST", body: body }),
+    onSuccess: (r) => client.setQueryData(notebookKey, r.notebooks),
   });
 }
 
-export function useEnvoyerDocument() {
+export function useSendDocument() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, fichier, progres }: { id: number; fichier: File; progres?: (f: number) => void }) =>
-      envoyerFichier(fichier, { hubId: null, progres, usage: "notebook_manuscript" }).then((signedId) =>
-        api<Geste>(`/my/notebooks/proposals/${id}/manuscript`, { method: "PATCH", body: { manuscript: signedId } }),
+    mutationFn: ({ id, fichier: file, progres: progress }: { id: number; fichier: File; progres?: (f: number) => void }) =>
+      sendFile(file, { hubId: null, progres: progress, usage: "notebook_manuscript" }).then((signedId) =>
+        api<Action>(`/my/notebooks/proposals/${id}/manuscript`, { method: "PATCH", body: { manuscript: signedId } }),
       ),
-    onSuccess: (r) => client.setQueryData(cleCarnets, r.notebooks),
+    onSuccess: (r) => client.setQueryData(notebookKey, r.notebooks),
   });
 }
 
-export function useRetirerProposition() {
+export function useRemoveProposal() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api<Geste>(`/my/notebooks/proposals/${id}`, { method: "DELETE" }),
-    onSuccess: (r) => client.setQueryData(cleCarnets, r.notebooks),
+    mutationFn: (id: number) => api<Action>(`/my/notebooks/proposals/${id}`, { method: "DELETE" }),
+    onSuccess: (r) => client.setQueryData(notebookKey, r.notebooks),
   });
 }
 
 // ── Les sujets demandés (GET/POST/DELETE /my/notebooks/requests) ────────────
 
-export type DemandeOuverte = {
+export type OpenRequest = {
   id: number;
   titre: string;
   demandee: string;
@@ -121,54 +121,54 @@ export type DemandeOuverte = {
   retirer: boolean;
 };
 
-export type Demandes = {
-  hubs: HubDuMembre[];
-  ouvertes: DemandeOuverte[];
+export type Requests = {
+  hubs: MemberHub[];
+  ouvertes: OpenRequest[];
   realisees: { id: number; titre: string; carnet: { id: number; titre: string } | null }[];
 };
 
-export const cleDemandes = ["my-notebook-requests"];
+export const requestKey = ["my-notebook-requests"];
 
-export function useDemandes() {
+export function useRequests() {
   return useQuery({
-    queryKey: cleDemandes,
-    queryFn: ({ signal }) => api<{ requests: Demandes }>("/my/notebooks/requests", { signal }).then((r) => r.requests),
+    queryKey: requestKey,
+    queryFn: ({ signal }) => api<{ requests: Requests }>("/my/notebooks/requests", { signal }).then((r) => r.requests),
   });
 }
 
-type GesteDemande = { requests: Demandes; message?: string };
+type RequestAction = { requests: Requests; message?: string };
 
-export function useGesteDemande() {
+export function useRequestAction() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (g: { quoi: "voter" | "retirer_vote" | "retirer"; id: number }) =>
-      api<GesteDemande>(g.quoi === "retirer" ? `/my/notebooks/requests/${g.id}` : `/my/notebooks/requests/${g.id}/vote`, {
+      api<RequestAction>(g.quoi === "retirer" ? `/my/notebooks/requests/${g.id}` : `/my/notebooks/requests/${g.id}/vote`, {
         method: g.quoi === "voter" ? "POST" : "DELETE",
       }),
     onSuccess: (r) => {
-      client.setQueryData(cleDemandes, r.requests);
-      void client.invalidateQueries({ queryKey: cleCarnets });
+      client.setQueryData(requestKey, r.requests);
+      void client.invalidateQueries({ queryKey: notebookKey });
     },
   });
 }
 
-export function useDemander() {
+export function useRequest() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (corps: { hub_id: number | null; title: string; description: string }) =>
-      api<GesteDemande & { request_id: number }>("/my/notebooks/requests", { method: "POST", body: corps }),
+    mutationFn: (body: { hub_id: number | null; title: string; description: string }) =>
+      api<RequestAction & { request_id: number }>("/my/notebooks/requests", { method: "POST", body: body }),
     onSuccess: (r) => {
-      client.setQueryData(cleDemandes, r.requests);
-      void client.invalidateQueries({ queryKey: cleCarnets });
+      client.setQueryData(requestKey, r.requests);
+      void client.invalidateQueries({ queryKey: notebookKey });
     },
   });
 }
 
 // ── L'atelier (GET /my/notebooks/workshop, PATCH …/workshop/:id/:step) ──────
 
-export type GesteAtelier = "approve_topic" | "approve_manuscript" | "request_changes" | "decline" | "publish";
+export type WorkshopAction = "approve_topic" | "approve_manuscript" | "request_changes" | "decline" | "publish";
 
-export type CarteAtelier = {
+export type WorkshopCard = {
   id: number;
   titre: string;
   etape: string;
@@ -178,37 +178,37 @@ export type CarteAtelier = {
   description_html: string;
   manuscrit: { filename: string; byte_size: number; download_url: string; version: string } | null;
   dernier_mot: string | null;
-  gestes: GesteAtelier[];
+  gestes: WorkshopAction[];
   attente: string | null;
 };
 
-export type Atelier = {
-  groupes: { review: CarteAtelier[]; design: CarteAtelier[]; author: CarteAtelier[] };
+export type Workshop = {
+  groupes: { review: WorkshopCard[]; design: WorkshopCard[]; author: WorkshopCard[] };
   issues: { id: number; titre: string; etape: string; etat: string; en_ligne: boolean }[];
 };
 
-export const cleAtelier = ["my-notebook-workshop"];
+export const workshopKey = ["my-notebook-workshop"];
 
-export function useAtelier() {
+export function useWorkshop() {
   return useQuery({
-    queryKey: cleAtelier,
-    queryFn: ({ signal }) => api<{ workshop: Atelier }>("/my/notebooks/workshop", { signal }).then((r) => r.workshop),
+    queryKey: workshopKey,
+    queryFn: ({ signal }) => api<{ workshop: Workshop }>("/my/notebooks/workshop", { signal }).then((r) => r.workshop),
   });
 }
 
-export function useGesteAtelier() {
+export function useWorkshopAction() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, geste, note, pdf, progres }: { id: number; geste: GesteAtelier; note?: string; pdf?: File; progres?: (f: number) => void }) => {
-      const signedId = pdf ? await envoyerFichier(pdf, { hubId: null, progres, usage: "notebook_pdf" }) : undefined;
-      return api<{ workshop: Atelier; message: string }>(`/my/notebooks/workshop/${id}/${geste}`, {
+    mutationFn: async ({ id, geste: action, note, pdf, progres: progress }: { id: number; geste: WorkshopAction; note?: string; pdf?: File; progres?: (f: number) => void }) => {
+      const signedId = pdf ? await sendFile(pdf, { hubId: null, progres: progress, usage: "notebook_pdf" }) : undefined;
+      return api<{ workshop: Workshop; message: string }>(`/my/notebooks/workshop/${id}/${action}`, {
         method: "PATCH",
-        body: geste === "publish" ? { pdf: signedId } : { note: note ?? "" },
+        body: action === "publish" ? { pdf: signedId } : { note: note ?? "" },
       });
     },
     onSuccess: (r) => {
-      client.setQueryData(cleAtelier, r.workshop);
-      void client.invalidateQueries({ queryKey: cleCarnets });
+      client.setQueryData(workshopKey, r.workshop);
+      void client.invalidateQueries({ queryKey: notebookKey });
     },
   });
 }
@@ -217,16 +217,16 @@ export function useGesteAtelier() {
 // Le serveur dit sa phrase (`message`) et, pour un formulaire, le message de
 // chaque champ (`fields`). Un fichier qui n'est pas parti n'a pas de phrase
 // serveur : on la dit ici.
-export type RefusCarnet = { code: string; message: string; champs: Record<string, string> };
+export type NotebookRefusal = { code: string; message: string; champs: Record<string, string> };
 
-export function refusCarnet(e: unknown, defaut = "Le geste n'a pas abouti. Réessaie."): RefusCarnet {
+export function notebookRefusal(e: unknown, defaultValue = "Le geste n'a pas abouti. Réessaie."): NotebookRefusal {
   if (!(e instanceof ApiError)) return { code: "reseau", message: "Le serveur ne répond pas. Vérifie ta connexion, puis réessaie.", champs: {} };
-  const corps = (e.details as { error?: { message?: string; fields?: Record<string, string> } }).error ?? {};
-  const fichier: Record<string, string> = {
+  const body = (e.details as { error?: { message?: string; fields?: Record<string, string> } }).error ?? {};
+  const file: Record<string, string> = {
     too_large: "Le fichier dépasse 100 Mo.",
     upload_failed: "Le fichier n'est pas parti. Vérifie ta connexion, puis réessaie.",
     upload_incomplete: "Le fichier n'est pas arrivé en entier. Réessaie.",
     invalid_signed_id: "Le fichier n'a pas pu être rattaché. Réessaie.",
   };
-  return { code: e.code, message: corps.message ?? fichier[e.code] ?? defaut, champs: corps.fields ?? {} };
+  return { code: e.code, message: body.message ?? file[e.code] ?? defaultValue, champs: body.fields ?? {} };
 }

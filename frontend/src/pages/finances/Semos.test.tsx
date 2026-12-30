@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { FinancesSemos } from "../../api/finances";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 // Fictitious people and figures.
 const me = {
@@ -60,8 +60,8 @@ function stub(page: FinancesSemos, patch?: (url: string, init: RequestInit) => R
       calls.push({ url, init });
       const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
       if (url.endsWith("/me")) return ok(me);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       if (url.includes("/financio/semos/flags/") && patch) return Promise.resolve(patch(url, init ?? {}));
       if (url.includes("/my/finances/semos")) return ok({ finances_semos: page });
       return ok({});
@@ -70,8 +70,8 @@ function stub(page: FinancesSemos, patch?: (url: string, init: RequestInit) => R
   return calls;
 }
 
-function renderPage(entree = "/finances/semos") {
-  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+function renderPage(entry = "/finances/semos") {
+  const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -94,9 +94,9 @@ describe("Finances, Les Semos", () => {
     expect(calls.some((c) => c.url.endsWith("/my/finances/semos?structure_id=1"))).toBe(true);
     expect(screen.getByTestId("finances-semos-ratio")).toHaveTextContent("0,8");
     expect(screen.getByText("La chaîne des écritures est intacte.")).toBeInTheDocument();
-    const mois = screen.getByRole("region", { name: "Tableau : Mois par mois" });
-    expect(within(mois).getByRole("rowheader", { name: "nov. 2026" })).toBeInTheDocument();
-    expect(within(mois).getByText("300 heures · 100 dons")).toBeInTheDocument();
+    const month = screen.getByRole("region", { name: "Tableau : Mois par mois" });
+    expect(within(month).getByRole("rowheader", { name: "nov. 2026" })).toBeInTheDocument();
+    expect(within(month).getByText("300 heures · 100 dons")).toBeInTheDocument();
     expect(screen.getByText("Design Lab")).toBeInTheDocument();
     expect(screen.getByText("Validée le 2 nov.")).toBeInTheDocument();
   });
@@ -114,47 +114,47 @@ describe("Finances, Les Semos", () => {
   it("rejecting asks for a word: an empty one is refused on the field, a written one is sent", async () => {
     const calls = stub(PAGE, () => new Response(JSON.stringify({ flag: { id: 7 } }), { status: 200 }));
     renderPage();
-    const ecarter = await screen.findByRole("button", { name: /^Écarter\s*: Tom Exemple/ });
-    expect(ecarter).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(ecarter);
-    expect(ecarter).toHaveAttribute("aria-expanded", "true");
-    const mot = screen.getByRole("textbox", { name: "Un mot pour la personne" });
-    expect(mot).toHaveFocus();
+    const dismiss = await screen.findByRole("button", { name: /^Écarter\s*: Tom Exemple/ });
+    expect(dismiss).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(dismiss);
+    expect(dismiss).toHaveAttribute("aria-expanded", "true");
+    const word = screen.getByRole("textbox", { name: "Un mot pour la personne" });
+    expect(word).toHaveFocus();
 
     fireEvent.click(screen.getByRole("button", { name: "Écarter la ligne" }));
-    expect(mot).toHaveAttribute("aria-invalid", "true");
-    expect(mot).toHaveAccessibleDescription(/Écris un mot pour la personne\./);
-    const alerte = screen.getByRole("alert");
-    expect(alerte).toHaveTextContent("Écris un mot pour la personne.");
+    expect(word).toHaveAttribute("aria-invalid", "true");
+    expect(word).toHaveAccessibleDescription(/Écris un mot pour la personne\./);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Écris un mot pour la personne.");
     fireEvent.click(screen.getByRole("button", { name: "Écarter la ligne" }));
-    expect(screen.getByRole("alert")).not.toBe(alerte);
+    expect(screen.getByRole("alert")).not.toBe(alert);
     expect(calls.some((c) => c.url.includes("/flags/7/reject"))).toBe(false);
 
-    fireEvent.change(mot, { target: { value: "Merci de découper en deux jours." } });
+    fireEvent.change(word, { target: { value: "Merci de découper en deux jours." } });
     fireEvent.click(screen.getByRole("button", { name: "Écarter la ligne" }));
     await waitFor(() => expect(screen.getByTestId("finances-semos-status")).toHaveTextContent("Ligne écartée"));
-    const envoi = calls.find((c) => c.url.includes("/flags/7/reject"));
-    expect(JSON.parse(String(envoi?.init?.body))).toEqual({ note: "Merci de découper en deux jours." });
+    const sending = calls.find((c) => c.url.includes("/flags/7/reject"));
+    expect(JSON.parse(String(sending?.init?.body))).toEqual({ note: "Merci de découper en deux jours." });
   });
 
   it("Escape closes the word and gives the focus back to « Écarter »", async () => {
     stub(PAGE);
     renderPage();
-    const ecarter = await screen.findByRole("button", { name: /^Écarter\s*: Tom Exemple/ });
-    fireEvent.click(ecarter);
-    const mot = screen.getByRole("textbox", { name: "Un mot pour la personne" });
-    fireEvent.keyDown(mot, { key: "Escape" });
+    const dismiss = await screen.findByRole("button", { name: /^Écarter\s*: Tom Exemple/ });
+    fireEvent.click(dismiss);
+    const word = screen.getByRole("textbox", { name: "Un mot pour la personne" });
+    fireEvent.keyDown(word, { key: "Escape" });
     expect(screen.queryByRole("textbox", { name: "Un mot pour la personne" })).toBeNull();
-    expect(ecarter).toHaveFocus();
+    expect(dismiss).toHaveFocus();
   });
 
   it("a line someone already reviewed: the server's refusal is said and takes the focus", async () => {
     stub(PAGE, () => new Response(JSON.stringify({ error: { code: "already_reviewed", message: "Cette ligne a déjà été relue." } }), { status: 409 }));
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /^Valider\s*: Tom Exemple/ }));
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Cette ligne a déjà été relue.");
-    await waitFor(() => expect(alerte).toHaveFocus());
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Cette ligne a déjà été relue.");
+    await waitFor(() => expect(alert).toHaveFocus());
   });
 
   it("one's own flagged line: shown, without any gesture, with the reason why", async () => {
@@ -169,16 +169,16 @@ describe("Finances, Les Semos", () => {
       },
     });
     renderPage();
-    const lignes = await screen.findAllByTestId("finances-semos-flag");
-    expect(lignes).toHaveLength(2);
-    const [mienne, autre] = lignes as [HTMLElement, HTMLElement];
-    expect(within(mienne).getByText("Léa Martin")).toBeInTheDocument();
-    expect(within(mienne).getByTestId("finances-semos-flag-own")).toHaveTextContent("Ce sont tes heures : une autre personne du groupe de pilotage les valide ou les écarte.");
-    expect(within(mienne).queryByRole("button")).toBeNull();
+    const rows = await screen.findAllByTestId("finances-semos-flag");
+    expect(rows).toHaveLength(2);
+    const [mine, other] = rows as [HTMLElement, HTMLElement];
+    expect(within(mine).getByText("Léa Martin")).toBeInTheDocument();
+    expect(within(mine).getByTestId("finances-semos-flag-own")).toHaveTextContent("Ce sont tes heures : une autre personne du groupe de pilotage les valide ou les écarte.");
+    expect(within(mine).queryByRole("button")).toBeNull();
     expect(screen.queryByRole("button", { name: /Léa Martin/ })).toBeNull();
     // Someone else's line keeps its two gestures.
-    expect(within(autre).getByRole("button", { name: /^Valider\s*: Tom Exemple/ })).toBeInTheDocument();
-    expect(within(autre).getByRole("button", { name: /^Écarter\s*: Tom Exemple/ })).toBeInTheDocument();
+    expect(within(other).getByRole("button", { name: /^Valider\s*: Tom Exemple/ })).toBeInTheDocument();
+    expect(within(other).getByRole("button", { name: /^Écarter\s*: Tom Exemple/ })).toBeInTheDocument();
     expect(calls.some((c) => c.url.includes("/flags/8/"))).toBe(false);
   });
 
@@ -188,9 +188,9 @@ describe("Finances, Les Semos", () => {
       flags: { ...PAGE.flags!, to_review: [{ id: 8, user: "Léa Martin", line: "13 h, 5 nov.", reason: "Plus de 12 h en un jour.", own: true, alone: true }] },
     });
     renderPage();
-    const ligne = await screen.findByTestId("finances-semos-flag");
-    expect(within(ligne).getByTestId("finances-semos-flag-own")).toHaveTextContent("Demande à un admin du hub de confier le droit Finances à une autre personne.");
-    expect(within(ligne).queryByRole("button")).toBeNull();
+    const row = await screen.findByTestId("finances-semos-flag");
+    expect(within(row).getByTestId("finances-semos-flag-own")).toHaveTextContent("Demande à un admin du hub de confier le droit Finances à une autre personne.");
+    expect(within(row).queryByRole("button")).toBeNull();
   });
 
   it("the server refuses one's own line (403 own_flag): the refusal is said and takes the focus, not the body", async () => {
@@ -201,9 +201,9 @@ describe("Finances, Les Semos", () => {
     );
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /^Valider\s*: Tom Exemple/ }));
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Tu ne peux ni valider ni écarter tes propres heures");
-    await waitFor(() => expect(alerte).toHaveFocus());
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Tu ne peux ni valider ni écarter tes propres heures");
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(document.activeElement).not.toBe(document.body);
   });
 

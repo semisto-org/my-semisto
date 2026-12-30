@@ -1,48 +1,48 @@
 import type { ReactNode } from "react";
-import { useParcoursInscription, type ParcoursInscription } from "../../api/academySession";
+import { useRegistrationJourney, type RegistrationJourney } from "../../api/academySession";
 
 // Weekly Academy 2026-12-16 (point 13) : « Parcours d'inscription » d'une
 // session : de sa page sur semisto.org à l'inscription, et d'où viennent les
 // gens. Les visites viennent de Plausible (un ordre de grandeur), les
 // inscriptions de My Semisto (exactes).
 
-const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
+const cardClass = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 
-const nombre = new Intl.NumberFormat("fr-BE");
+const numberValue = new Intl.NumberFormat("fr-BE");
 
-export function jour(iso: string): string {
+export function day(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   return new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" }).format(new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1));
 }
 
-function part(n: number, sur: number | null | undefined): string | null {
-  if (!sur) return null;
-  const p = (n / sur) * 100;
+function part(n: number, on: number | null | undefined): string | null {
+  if (!on) return null;
+  const p = (n / on) * 100;
   return `${p >= 10 || p === 0 ? Math.round(p) : p.toLocaleString("fr-BE", { maximumFractionDigits: 1 })} %`;
 }
 
 // Les noms que Plausible donne aux sources, dits en français quand il le faut.
-export function nomSource(nom: string): string {
-  if (nom === "" || nom === "Direct / None") return "Accès direct ou email";
-  if (/^(.+\.)?substack(\.com)?$/i.test(nom)) return "Newsletter (Substack)";
-  if (nom === "semisto.org") return "Le site semisto.org";
+export function sourceName(name: string): string {
+  if (name === "" || name === "Direct / None") return "Accès direct ou email";
+  if (/^(.+\.)?substack(\.com)?$/i.test(name)) return "Newsletter (Substack)";
+  if (name === "semisto.org") return "Le site semisto.org";
   // Back from the payment page after a while: Plausible opens a new visit.
-  if (/(^|\.)stripe\.com$/i.test(nom)) return "Retour du paiement (source perdue)";
-  return nom;
+  if (/(^|\.)stripe\.com$/i.test(name)) return "Retour du paiement (source perdue)";
+  return name;
 }
 
 export function SessionFunnel({ id }: { id: string | undefined }) {
-  const q = useParcoursInscription(id);
+  const q = useRegistrationJourney(id);
   return (
-    <section aria-labelledby="titre-parcours" className={`${carte} flex flex-col gap-5 p-5 sm:p-6`} data-testid="parcours-inscription">
+    <section aria-labelledby="titre-parcours" className={`${cardClass} flex flex-col gap-5 p-5 sm:p-6`} data-testid="parcours-inscription">
       <div>
         <h2 id="titre-parcours" className="m-0 text-lg font-extrabold text-encre">
           Parcours d'inscription
         </h2>
         <p className="m-0 mt-1 text-sm text-texte-discret">
           {q.data
-            ? `Depuis le ${jour(q.data.since)}. Les visites sont comptées par Plausible (un ordre de grandeur), les inscriptions par My Semisto.`
+            ? `Depuis le ${day(q.data.since)}. Les visites sont comptées par Plausible (un ordre de grandeur), les inscriptions par My Semisto.`
             : "De la page de l'activité sur semisto.org jusqu'à l'inscription."}
         </p>
       </div>
@@ -53,18 +53,18 @@ export function SessionFunnel({ id }: { id: string | undefined }) {
       ) : q.isError ? (
         <p className="m-0 text-sm text-ton-erreur">Le parcours n'a pas pu être chargé.</p>
       ) : (
-        <Contenu p={q.data} />
+        <Content p={q.data} />
       )}
     </section>
   );
 }
 
-function Contenu({ p }: { p: ParcoursInscription }) {
-  const visites = p.configured && !p.error;
-  const page = visites && p.page?.visitors != null ? p.page.visitors : null;
-  const form = visites && p.form ? p.form.visitors : null;
-  const plusGrand = Math.max(page ?? 0, form ?? 0, p.registrations.total, 1);
-  const suiviDepuis = p.since < p.form_tracked_since;
+function Content({ p }: { p: RegistrationJourney }) {
+  const visits = p.configured && !p.error;
+  const page = visits && p.page?.visitors != null ? p.page.visitors : null;
+  const form = visits && p.form ? p.form.visitors : null;
+  const moreLarge = Math.max(page ?? 0, form ?? 0, p.registrations.total, 1);
+  const followedFrom = p.since < p.form_tracked_since;
 
   return (
     <>
@@ -74,14 +74,14 @@ function Contenu({ p }: { p: ParcoursInscription }) {
       {p.error === "unavailable" && <Note>Plausible ne répond pas pour l'instant : les visites reviendront plus tard. Les inscriptions, elles, sont à jour.</Note>}
 
       <ol className="m-0 grid list-none gap-3 p-0 md:grid-cols-3" data-testid="parcours-etapes">
-        <Etape
+        <Step
           numero={1}
           titre="Page sur semisto.org"
           valeur={page}
           unite="visiteurs"
-          echelle={plusGrand}
+          scale={moreLarge}
           detail={
-            !visites ? null : p.page ? (
+            !visits ? null : p.page ? (
               <a href={p.page.url} target="_blank" rel="noopener" className={`break-all text-prune underline underline-offset-2 ${focus}`}>
                 {p.page.url.replace(/^https?:\/\/(www\.)?/, "")}
               </a>
@@ -90,75 +90,75 @@ function Contenu({ p }: { p: ParcoursInscription }) {
             )
           }
         />
-        <Etape
+        <Step
           numero={2}
           titre="Formulaire d'inscription"
           valeur={form}
           unite="visiteurs"
-          echelle={plusGrand}
+          scale={moreLarge}
           detail={form == null ? null : part(form, page) ? `${part(form, page)} des visiteurs de la page` : null}
         />
-        <Etape
+        <Step
           numero={3}
           titre="Inscriptions"
           valeur={p.registrations.total}
           unite={p.registrations.total > 1 ? "personnes" : "personne"}
-          echelle={plusGrand}
-          fort
+          scale={moreLarge}
+          strong
           detail={
             <>
-              {p.registrations.online === p.registrations.total ? "Toutes en ligne" : `Dont ${nombre.format(p.registrations.online)} en ligne`}
+              {p.registrations.online === p.registrations.total ? "Toutes en ligne" : `Dont ${numberValue.format(p.registrations.online)} en ligne`}
               {form != null && part(p.registrations.online, form) ? `, soit ${part(p.registrations.online, form)} des visiteurs du formulaire` : ""}
             </>
           }
         />
       </ol>
 
-      {visites && <Sources p={p} />}
+      {visits && <Sources p={p} />}
 
-      {visites && suiviDepuis && (
-        <p className="m-0 text-xs text-texte-discret">Le formulaire est suivi depuis le {jour(p.form_tracked_since)} : les visites et les sources d'avant ne sont pas connues.</p>
+      {visits && followedFrom && (
+        <p className="m-0 text-xs text-texte-discret">Le formulaire est suivi depuis le {day(p.form_tracked_since)} : les visites et les sources d'avant ne sont pas connues.</p>
       )}
     </>
   );
 }
 
-function Etape({
-  numero,
-  titre,
-  valeur,
-  unite,
-  echelle,
+function Step({
+  numero: number,
+  titre: title,
+  valeur: value,
+  unite: unit,
+  scale,
   detail,
-  fort = false,
+  strong = false,
 }: {
   numero: number;
   titre: string;
   valeur: number | null;
   unite: string;
-  echelle: number;
+  scale: number;
   detail: ReactNode;
-  fort?: boolean;
+  strong?: boolean;
 }) {
   return (
     <li className="flex min-w-0 flex-col gap-2 rounded-2xl bg-fond-vide px-4 py-3.5">
       <span className="text-xs font-bold uppercase tracking-wide text-texte-discret">
-        {numero}. {titre}
+        {number}. {title}
       </span>
       <span className="flex items-baseline gap-1.5">
-        <span className={`text-3xl font-extrabold tabular-nums leading-none ${fort ? "text-prune" : "text-encre"}`}>{valeur == null ? "–" : nombre.format(valeur)}</span>{" "}
-        {valeur != null && <span className="text-sm text-texte-discret">{unite}</span>}
+        <span className={`text-3xl font-extrabold tabular-nums leading-none ${strong ? "text-prune" : "text-encre"}`}>{value == null ? "–" : numberValue.format(value)}</span>{" "}
+        {value != null && <span className="text-sm text-texte-discret">{unit}</span>}
       </span>
       <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-encre/7">
-        <span className={`block h-full rounded-full ${fort ? "bg-prune" : "bg-encre/40"}`} style={{ width: `${valeur == null ? 0 : Math.max((valeur / echelle) * 100, valeur > 0 ? 3 : 0)}%` }} />
+        <span className={`block h-full rounded-full ${strong ? "bg-prune" : "bg-encre/40"}`} style={{ width: `${value == null ? 0 : Math.max((value / scale) * 100, value > 0 ? 3 : 0)}%` }} />
       </span>
       {detail && <span className="text-sm text-texte-discret">{detail}</span>}
     </li>
   );
 }
 
-function Sources({ p }: { p: ParcoursInscription }) {
-  const plusGrand = Math.max(...p.sources.map((s) => s.visitors), 1);
+function Sources({ p }: { p: RegistrationJourney }) {
+  const moreLarge = Math.max(...p.sources.map((s) => s.visitors), 1);
   return (
     <div className="flex flex-col gap-2" data-testid="parcours-sources">
       <h3 className="m-0 text-sm font-bold text-encre-douce">D'où viennent les visiteurs du formulaire</h3>
@@ -169,20 +169,20 @@ function Sources({ p }: { p: ParcoursInscription }) {
           {p.sources.map((s) => (
             <li key={s.name} className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-sm">
-                <span className="min-w-0 font-semibold text-encre">{nomSource(s.name)}</span>
+                <span className="min-w-0 font-semibold text-encre">{sourceName(s.name)}</span>
                 <span className="flex items-baseline gap-3 tabular-nums whitespace-nowrap">
                   <span className="text-encre-douce">
-                    {nombre.format(s.visitors)} <span className="text-texte-discret">{s.visitors > 1 ? "visiteurs" : "visiteur"}</span>
+                    {numberValue.format(s.visitors)} <span className="text-texte-discret">{s.visitors > 1 ? "visiteurs" : "visiteur"}</span>
                   </span>
                   {s.registrations > 0 && (
                     <span className="font-bold text-prune">
-                      {nombre.format(s.registrations)} {s.registrations > 1 ? "inscriptions" : "inscription"}
+                      {numberValue.format(s.registrations)} {s.registrations > 1 ? "inscriptions" : "inscription"}
                     </span>
                   )}
                 </span>
               </div>
               <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-encre/7">
-                <span className="block h-full rounded-full bg-ton-succes/70" style={{ width: `${Math.max((s.visitors / plusGrand) * 100, 2)}%` }} />
+                <span className="block h-full rounded-full bg-ton-succes/70" style={{ width: `${Math.max((s.visitors / moreLarge) * 100, 2)}%` }} />
               </span>
             </li>
           ))}

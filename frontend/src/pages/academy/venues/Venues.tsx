@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useVenues, type OpenSession, type VenueList } from "../../../api/academyVenues";
-import { useEcranLarge } from "../../../lib/ecranLarge";
-import { Button, classesBouton, ContenuBouton } from "../../../ui/Button";
+import { useWideScreen } from "../../../lib/wideScreen";
+import { Button, classesButton, ButtonContent } from "../../../ui/Button";
 import { Chip } from "../../../ui/Chip";
 import { Icon } from "../../../ui/Icon";
-import { Modale } from "../../../ui/Modale";
-import { EmptyState } from "../../../ui/Retours";
-import { Cadre, carte, focus, useLentille } from "../annuaire/Cadre";
-import { boutonCreer } from "../CadreAcademy";
+import { Modal } from "../../../ui/Modal";
+import { EmptyState } from "../../../ui/Feedback";
+import { Frame, card as cardClass, focus, useLens } from "../directory/Layout";
+import { createButton as createButtonClass } from "../AcademyLayout";
 import { useChoose } from "./choose";
 import { CriteriaFields, NEW_ACTIVITY } from "./CriteriaFields";
 import { COMPARE_MAX, useCriteria, VENUES, type Criteria } from "./criteria";
@@ -20,14 +20,14 @@ import { isFar, VenuesMap } from "./VenuesMap";
 // the map on the right. On a phone, the map or the list.
 
 export function Venues() {
-  const allowed = useLentille();
+  const allowed = useLens();
   const request = useVenues(allowed === true);
   const criteria = useCriteria();
   return (
-    <Cadre
-      sousOnglet="venues"
+    <Frame
+      subtab="venues"
       lentille={allowed}
-      requete={request}
+      query={request}
       phoneHeader={
         <header className="flex items-center justify-between px-1 md:hidden">
           <div>
@@ -38,19 +38,19 @@ export function Venues() {
           </div>
           {request.data && (
             <Link to={`${VENUES}/new`} aria-label="Nouveau lieu" className={`flex size-[46px] items-center justify-center rounded-2xl bg-encre text-bourgeon ${focus} focus-visible:outline-offset-2`}>
-              <Icon name="ajouter" size={22} />
+              <Icon name="add" size={22} />
             </Link>
           )}
         </header>
       }
       actions={() => (
-        <Link to={`${VENUES}/new`} className={boutonCreer}>
+        <Link to={`${VENUES}/new`} className={createButtonClass}>
           <span aria-hidden="true">+</span>Nouveau lieu
         </Link>
       )}
     >
       {(d) => <Content d={d} c={criteria} />}
-    </Cadre>
+    </Frame>
   );
 }
 
@@ -58,7 +58,7 @@ export function Venues() {
 const bare = (v: Judged) => !v.address && v.capacity === null && !v.cover_url;
 
 function Content({ d, c }: { d: VenueList; c: Criteria }) {
-  const wide = useEcranLarge();
+  const wide = useWideScreen();
   const needs = c.needs.join();
   const venues = useMemo(
     () => judge(d.venues, c.people, c.needs, c.origin.point),
@@ -117,7 +117,7 @@ function Search({ d, c }: { d: VenueList; c: Criteria }) {
   const without = d.sessions.filter((s) => s.venue_id === null);
   const shown = without.slice(0, SHOWN_CHIPS);
   return (
-    <section aria-label="Ce que je cherche" className={`${carte} relative z-10 px-[22px] py-[18px]`}>
+    <section aria-label="Ce que je cherche" className={`${cardClass} relative z-10 px-[22px] py-[18px]`}>
       <CriteriaFields criteria={c} sessions={d.sessions} />
       {without.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-encre/8 pt-3.5">
@@ -161,7 +161,7 @@ function Group({ verdict, venues, selected, c, wide }: { verdict: Verdict; venue
       </h2>
       {rich.map((v) => (wide ? <Rich key={v.id} v={v} on={v.id === selected} c={c} /> : <PhoneCard key={v.id} v={v} c={c} />))}
       {poor.length > 0 && (
-        <div className={`${carte} overflow-hidden`}>
+        <div className={`${cardClass} overflow-hidden`}>
           <ul className="m-0 list-none p-0">
             {shown.map((v) => (
               <li key={v.id} className="flex items-center gap-3 border-b border-encre/7 px-4 py-2.5 last:border-0" data-testid="venue">
@@ -312,7 +312,7 @@ function MapTools({ c, far }: { c: Criteria; far: Judged[] }) {
       </div>
       {far.map((v) => (
         <button key={v.id} type="button" onClick={() => c.select(v.id)} className={`${floating} inline-flex h-9 max-w-64 items-center gap-1.5 px-[13px] text-[13px] font-bold text-encre ${focus}`}>
-          <Icon name="flecheDroite" size={14} />
+          <Icon name="arrowRight" size={14} />
           <span className="truncate">
             {v.name}
             {v.km !== null && `, à ${v.km} km`}
@@ -349,8 +349,8 @@ function MapCard({ v, c, session }: { v: Judged; c: Criteria; session: OpenSessi
           <Button variant="primary" aria-disabled={pending || undefined} onClick={() => choose(v, session)}>
             Choisir ce lieu
           </Button>
-          <Link to={c.to(`/${v.id}`)} className={classesBouton("secondary")}>
-            <ContenuBouton variante="secondary">Voir la fiche</ContenuBouton>
+          <Link to={c.to(`/${v.id}`)} className={classesButton("secondary")}>
+            <ButtonContent variant="secondary">Voir la fiche</ButtonContent>
           </Link>
         </div>
       </div>
@@ -397,7 +397,7 @@ function Phone({ d, c, venues, selected, session, children }: { d: VenueList; c:
   const onMap = venues.filter((v) => v.point);
   return (
     <>
-      <button type="button" onClick={() => setEditing(true)} className={`${carte} flex w-full items-center justify-between gap-2.5 px-4 py-[13px] text-left text-encre ${focus}`} data-testid="venue-criteria">
+      <button type="button" onClick={() => setEditing(true)} className={`${cardClass} flex w-full items-center justify-between gap-2.5 px-4 py-[13px] text-left text-encre ${focus}`} data-testid="venue-criteria">
         <span className="min-w-0">
           <strong className="block truncate text-[15px]">{session?.name ?? NEW_ACTIVITY}</strong>
           <span className="block text-[13px] text-texte-discret">
@@ -454,21 +454,21 @@ function PhoneCard({ v, c }: { v: Judged; c: Criteria }) {
 
 function PhoneCriteria({ d, c, onClose }: { d: VenueList; c: Criteria; onClose: () => void }) {
   // The phone turned on its side becomes a wide screen: the fields are then in the page.
-  const wide = useEcranLarge();
+  const wide = useWideScreen();
   useEffect(() => {
     if (wide) onClose();
   }, [wide, onClose]);
   return (
-    <Modale titreId="venue-criteria-title" onFermer={onClose}>
+    <Modal titleId="venue-criteria-title" onClose={onClose}>
       <div className="flex flex-col gap-6 p-5">
         <h2 id="venue-criteria-title" className="m-0 text-xl font-black">
           Ce que je cherche
         </h2>
         <CriteriaFields criteria={c} sessions={d.sessions} />
-        <button type="button" onClick={onClose} className={`${classesBouton("primary")} !h-12 !justify-between !pl-5 !pr-2 !text-[15px]`}>
-          <ContenuBouton variante="primary">Voir les lieux</ContenuBouton>
+        <button type="button" onClick={onClose} className={`${classesButton("primary")} !h-12 !justify-between !pl-5 !pr-2 !text-[15px]`}>
+          <ButtonContent variant="primary">Voir les lieux</ButtonContent>
         </button>
       </div>
-    </Modale>
+    </Modal>
   );
 }

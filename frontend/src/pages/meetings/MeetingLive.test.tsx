@@ -3,14 +3,14 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import { BATTEMENT_MS, RELEVE_SANS_DIRECT_MS, type MeetingPage } from "../../api/meetings";
-import { remplacerConsommateur, type Rappels } from "../../lib/cable";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { retenirVueReunion } from "./vue/VueReunion";
+import { BEAT_MS, STATEMENT_WITHOUT_DIRECT_MS, type MeetingPage } from "../../api/meetings";
+import { replaceConsumer, type Reminders } from "../../lib/cable";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { retainMeetingView } from "./view/MeetingView";
 
 // These tests read the page's own running layout; the full-screen meeting
 // view (« Vue réunion ») has its own tests in vue/.
-beforeEach(() => [39, 40, 41].forEach((id) => retenirVueReunion(id, false)));
+beforeEach(() => [39, 40, 41].forEach((id) => retainMeetingView(id, false)));
 
 const ME = {
   me: {
@@ -70,44 +70,44 @@ const BASE: MeetingPage = {
 };
 
 // La page relit la réunion à chaque signal du serveur (`MeetingChannel`).
-function stub(lire: () => MeetingPage) {
-  let lectures = 0;
+function stub(read: () => MeetingPage) {
+  let readings = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string) => {
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       if (url.replace(/^\/api\/v1/, "") === "/my/meetings/40") {
-        lectures += 1;
-        return ok({ meeting: lire() });
+        readings += 1;
+        return ok({ meeting: read() });
       }
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
-  return { lectures: () => lectures };
+  return { readings: () => readings };
 }
 
-function fauxDirect() {
-  const abonnements: { identifiant: Record<string, unknown>; rappels: Rappels; ferme: boolean; dits: string[] }[] = [];
-  remplacerConsommateur({
-    abonner(identifiant, rappels) {
-      const a = { identifiant, rappels, ferme: false, dits: [] as string[] };
-      abonnements.push(a);
-      return { fermer: () => { a.ferme = true; }, dire: (action: string) => { a.dits.push(action); } };
+function falseDirect() {
+  const subscriptions: { identifier: Record<string, unknown>; rappels: Reminders; closed: boolean; dits: string[] }[] = [];
+  replaceConsumer({
+    subscribe(identifier, reminders) {
+      const a = { identifier, rappels: reminders, closed: false, dits: [] as string[] };
+      subscriptions.push(a);
+      return { fermer: () => { a.closed = true; }, say: (action: string) => { a.dits.push(action); } };
     },
   });
-  return abonnements;
+  return subscriptions;
 }
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  remplacerConsommateur({ abonner: () => ({ fermer: () => {} }) });
+  replaceConsumer({ subscribe: () => ({ fermer: () => {} }) });
 });
 
-const A_VENIR: MeetingPage = {
+const UPCOMING: MeetingPage = {
   ...BASE,
   title: "Réunion d'équipe : décembre",
   meeting_mode: true,
@@ -118,20 +118,20 @@ const A_VENIR: MeetingPage = {
   event: { ...BASE.event, registrations: null, google_sync: null },
 };
 
-const DEMARREE: MeetingPage = {
-  ...A_VENIR,
+const STARTED: MeetingPage = {
+  ...UPCOMING,
   starts_at: new Date().toISOString(),
   status: "running",
   started_at: new Date(Date.now() - 5 * 60000).toISOString(),
   planned_minutes: 60,
-  agenda: [{ ...A_VENIR.agenda[0]!, state: "current", current_since: new Date().toISOString() }],
+  agenda: [{ ...UPCOMING.agenda[0]!, state: "current", current_since: new Date().toISOString() }],
 };
 
 describe("Réunion › en direct", () => {
   it("s'abonne au direct de la réunion et relit la page quand l'organisateur la démarre", async () => {
-    const abonnements = fauxDirect();
-    let serveur = A_VENIR;
-    const { lectures } = stub(() => serveur);
+    const subscriptions = falseDirect();
+    let server = UPCOMING;
+    const { readings } = stub(() => server);
     const router = createMemoryRouter(routes, { initialEntries: ["/meetings/40"] });
     render(
       <QueryClientProvider client={makeQueryClient()}>
@@ -139,22 +139,22 @@ describe("Réunion › en direct", () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText("À venir")).toBeInTheDocument();
-    const direct = abonnements.find((a) => a.identifiant.channel === "MeetingChannel");
-    expect(direct?.identifiant).toEqual({ channel: "MeetingChannel", recording_id: 40 });
-    const avant = lectures();
+    const direct = subscriptions.find((a) => a.identifier.channel === "MeetingChannel");
+    expect(direct?.identifier).toEqual({ channel: "MeetingChannel", recording_id: 40 });
+    const before = readings();
 
     // Ailleurs, l'organisateur démarre : le serveur envoie le signal.
-    serveur = DEMARREE;
+    server = STARTED;
     act(() => direct!.rappels.recu({ type: "changed" }));
     // L'interface de la réunion en cours : la pastille de date du bandeau, plus d'« À venir ».
     expect(await screen.findByTestId("meeting-date-chip")).toBeInTheDocument();
     expect(screen.queryByText("À venir")).toBeNull();
-    expect(lectures()).toBe(avant + 1);
+    expect(readings()).toBe(before + 1);
   });
 
   it("relit après une coupure, pas à la première connexion", async () => {
-    const abonnements = fauxDirect();
-    const { lectures } = stub(() => A_VENIR);
+    const subscriptions = falseDirect();
+    const { readings } = stub(() => UPCOMING);
     const router = createMemoryRouter(routes, { initialEntries: ["/meetings/40"] });
     render(
       <QueryClientProvider client={makeQueryClient()}>
@@ -162,63 +162,63 @@ describe("Réunion › en direct", () => {
       </QueryClientProvider>,
     );
     await screen.findByText("À venir");
-    const direct = abonnements.find((a) => a.identifiant.channel === "MeetingChannel")!;
-    const avant = lectures();
+    const direct = subscriptions.find((a) => a.identifier.channel === "MeetingChannel")!;
+    const before = readings();
     act(() => direct.rappels.connecte?.());
     await new Promise((r) => setTimeout(r, 50));
-    expect(lectures()).toBe(avant);
+    expect(readings()).toBe(before);
 
     act(() => direct.rappels.deconnecte?.());
     act(() => direct.rappels.connecte?.());
-    await vi.waitFor(() => expect(lectures()).toBe(avant + 1));
+    await vi.waitFor(() => expect(readings()).toBe(before + 1));
   });
 
   // Michael, 2026-12-21 : le direct ne marchait pas « parfaitement ».
   it("bat la présence toutes les 15 s tant que la page est ouverte, et se tait en partant", async () => {
-    const abonnements = fauxDirect();
-    stub(() => DEMARREE);
+    const subscriptions = falseDirect();
+    stub(() => STARTED);
     const router = createMemoryRouter(routes, { initialEntries: ["/meetings/40"] });
-    const vue = render(
+    const view = render(
       <QueryClientProvider client={makeQueryClient()}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
     await screen.findByTestId("meeting-date-chip");
-    const presence = abonnements.find((a) => a.identifiant.channel === "MeetingPresenceChannel");
-    expect(presence?.identifiant).toEqual({ channel: "MeetingPresenceChannel", recording_id: 40 });
+    const presence = subscriptions.find((a) => a.identifier.channel === "MeetingPresenceChannel");
+    expect(presence?.identifier).toEqual({ channel: "MeetingPresenceChannel", recording_id: 40 });
     vi.useFakeTimers();
     try {
       act(() => presence!.rappels.connecte?.());
-      act(() => vi.advanceTimersByTime(BATTEMENT_MS * 2));
+      act(() => vi.advanceTimersByTime(BEAT_MS * 2));
       expect(presence!.dits).toEqual(["beat", "beat"]);
       // Websocket tombée : on ne bat pas dans le vide.
       act(() => presence!.rappels.deconnecte?.());
-      act(() => vi.advanceTimersByTime(BATTEMENT_MS * 2));
+      act(() => vi.advanceTimersByTime(BEAT_MS * 2));
       expect(presence!.dits).toHaveLength(2);
     } finally {
       vi.useRealTimers();
     }
-    vue.unmount();
-    expect(presence!.ferme).toBe(true);
+    view.unmount();
+    expect(presence!.closed).toBe(true);
   });
 
   it("ne bat pas sur une réunion terminée", async () => {
-    const abonnements = fauxDirect();
-    stub(() => ({ ...DEMARREE, status: "ended", agenda: [{ ...DEMARREE.agenda[0]!, state: "covered", current_since: null }] }));
+    const subscriptions = falseDirect();
+    stub(() => ({ ...STARTED, status: "ended", agenda: [{ ...STARTED.agenda[0]!, state: "covered", current_since: null }] }));
     const router = createMemoryRouter(routes, { initialEntries: ["/meetings/40"] });
     render(
       <QueryClientProvider client={makeQueryClient()}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
-    await vi.waitFor(() => expect(abonnements.some((a) => a.identifiant.channel === "MeetingChannel")).toBe(true));
+    await vi.waitFor(() => expect(subscriptions.some((a) => a.identifier.channel === "MeetingChannel")).toBe(true));
     await new Promise((r) => setTimeout(r, 50));
-    expect(abonnements.some((a) => a.identifiant.channel === "MeetingPresenceChannel" && !a.ferme)).toBe(false);
+    expect(subscriptions.some((a) => a.identifier.channel === "MeetingPresenceChannel" && !a.closed)).toBe(false);
   });
 
   it("relit toute seule toutes les 15 s tant que la websocket est tombée", async () => {
-    const abonnements = fauxDirect();
-    const { lectures } = stub(() => A_VENIR);
+    const subscriptions = falseDirect();
+    const { readings } = stub(() => UPCOMING);
     const router = createMemoryRouter(routes, { initialEntries: ["/meetings/40"] });
     render(
       <QueryClientProvider client={makeQueryClient()}>
@@ -226,23 +226,23 @@ describe("Réunion › en direct", () => {
       </QueryClientProvider>,
     );
     await screen.findByText("À venir");
-    const direct = abonnements.find((a) => a.identifiant.channel === "MeetingChannel")!;
+    const direct = subscriptions.find((a) => a.identifier.channel === "MeetingChannel")!;
     act(() => direct.rappels.connecte?.());
-    const avant = lectures();
+    const before = readings();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       act(() => direct.rappels.deconnecte?.());
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(RELEVE_SANS_DIRECT_MS);
+        await vi.advanceTimersByTimeAsync(STATEMENT_WITHOUT_DIRECT_MS);
       });
-      await vi.waitFor(() => expect(lectures()).toBe(avant + 1));
+      await vi.waitFor(() => expect(readings()).toBe(before + 1));
       // Le direct revient : une relecture (le signal perdu), puis plus de relevé.
       act(() => direct.rappels.connecte?.());
-      await vi.waitFor(() => expect(lectures()).toBe(avant + 2));
+      await vi.waitFor(() => expect(readings()).toBe(before + 2));
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(RELEVE_SANS_DIRECT_MS * 2);
+        await vi.advanceTimersByTimeAsync(STATEMENT_WITHOUT_DIRECT_MS * 2);
       });
-      expect(lectures()).toBe(avant + 2);
+      expect(readings()).toBe(before + 2);
     } finally {
       vi.useRealTimers();
     }

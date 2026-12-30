@@ -1,8 +1,8 @@
 import { useRef } from "react";
 import { Link } from "react-router";
-import { dateEtHeure, usePageFils } from "../../api/academyExperienceMessages";
+import { dateAndHour, useThreadListPage } from "../../api/academyExperienceMessages";
 import { useMe } from "../../api/me";
-import { CadreVolet, carte, focus } from "./ExperienceCommun";
+import { PaneFrame, card as cardClass, focus } from "./ExperienceShared";
 
 // Semisto Experience, les fils relais entre les formateur·rices et leurs
 // inscrit·es, d'après l'écran v1 `/academio/experience/messages` : le plus
@@ -10,27 +10,27 @@ import { CadreVolet, carte, focus } from "./ExperienceCommun";
 
 export function ExperienceMessages() {
   const me = useMe();
-  const lentille = me.data ? me.data.grants.includes("academio") : null;
-  const page = usePageFils(lentille === true);
-  const titre = useRef<HTMLHeadingElement>(null);
+  const lens = me.data ? me.data.grants.includes("academio") : null;
+  const page = useThreadListPage(lens === true);
+  const title = useRef<HTMLHeadingElement>(null);
   const p = page.data;
 
   return (
-    <CadreVolet
+    <PaneFrame
       titre="Messages Semisto Experience"
-      miette="Messages"
+      breadcrumb="Messages"
       actif="conversations"
       quoi="des messages"
-      lentille={lentille}
-      requete={page}
+      lentille={lens}
+      query={page}
       annonce=""
-      titreRef={titre}
+      titleRef={title}
     >
       {p &&
         (p.fils.length === 0 ? (
-          <p className={`${carte} m-0 p-6 text-encre-douce`}>Aucun message échangé pour l'instant.</p>
+          <p className={`${cardClass} m-0 p-6 text-encre-douce`}>Aucun message échangé pour l'instant.</p>
         ) : (
-          <ul aria-label="Fils de messages" className={`${carte} m-0 list-none divide-y divide-encre/10 p-0`}>
+          <ul aria-label="Fils de messages" className={`${cardClass} m-0 list-none divide-y divide-encre/10 p-0`}>
             {p.fils.map((f) => (
               <li key={f.id}>
                 <Link
@@ -51,13 +51,13 @@ export function ExperienceMessages() {
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-texte-discret">
                     {f.a_repondre && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">À répondre</span>}
                     <span>{f.messages_libelle}</span>
-                    <span>{dateEtHeure(f.dernier_le)}</span>
+                    <span>{dateAndHour(f.dernier_le)}</span>
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
         ))}
-    </CadreVolet>
+    </PaneFrame>
   );
 }

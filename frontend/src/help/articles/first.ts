@@ -199,12 +199,12 @@ export const FIRST_ARTICLES: HelpArticle[] = [
         text: "« Assignées à moi » pour ne voir que ce qui te concerne, « Avec échéance » pour ce qui a une date.",
       },
       {
-        target: ["[data-carte-liste]"],
+        target: ["[data-card-list]"],
         title: "Une liste",
         text: "Son nombre de tâches à faire, sa progression et les deux plus urgentes. Clique dessus pour l'ouvrir et travailler dedans.",
       },
       {
-        target: ["[data-carte-liste] [id^='poignee-liste-']"],
+        target: ["[data-card-list] [id^='poignee-liste-']"],
         title: "Changer l'ordre",
         text: "Saisis la poignée pour glisser la carte ailleurs. Au clavier, les flèches font la même chose.",
       },

@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { useTimesheetForm } from "../../api/myTimesheets";
-import { classesBouton } from "../../ui/Button";
-import { heures } from "../../ui/RatioHeures";
+import { classesButton } from "../../ui/Button";
+import { hours } from "../../ui/HoursRatio";
 import { meta } from "./Panel";
 
 // « Heures » of the My Bar (no separate « Timesheet » button): the hours I
@@ -17,7 +17,7 @@ export function HoursPanel({ total, onNavigate }: { total: number | null | undef
     <>
       <p className="m-0 mt-3 flex items-baseline gap-2">
         <span className="text-chiffre font-black tabular-nums" data-testid="my-bar-hours-total">
-          {sum === null ? "…" : heures(sum)}
+          {sum === null ? "…" : hours(sum)}
         </span>
         <span className="text-courant text-texte-discret">notées aujourd'hui</span>
       </p>
@@ -26,14 +26,14 @@ export function HoursPanel({ total, onNavigate }: { total: number | null | undef
           {entries.map((e) => (
             <li key={e.id} className="flex min-h-9 items-center justify-between gap-3 border-t border-encre/7 py-1.5 first:border-t-0">
               <span className="min-w-0 truncate text-courant">{e.project ?? "Sans projet"}</span>
-              <span className="flex-none text-courant font-bold tabular-nums">{heures(e.hours)}</span>
+              <span className="flex-none text-courant font-bold tabular-nums">{hours(e.hours)}</span>
             </li>
           ))}
         </ul>
       )}
       {form.isError && <p className={`${meta} mt-2`}>Le détail du jour n'a pas pu être chargé.</p>}
       <div className="mt-4">
-        <Link to="/my/timesheets?new=1" onClick={onNavigate} className={`${classesBouton("primary")} h-11! pr-4!`}>
+        <Link to="/my/timesheets?new=1" onClick={onNavigate} className={`${classesButton("primary")} h-11! pr-4!`}>
           Noter des heures
         </Link>
       </div>

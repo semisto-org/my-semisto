@@ -28,17 +28,17 @@ import {
 import { useMe } from "../../api/me";
 import { Avatar } from "../../ui/Avatar";
 import { Button, FOCUS } from "../../ui/Button";
-import { TextField } from "../../ui/Champs";
-import { Echec, echecInitial } from "../../ui/Echec";
+import { TextField } from "../../ui/Fields";
+import { Failure, initialFailure } from "../../ui/Failure";
 import { Icon, type IconName } from "../../ui/Icon";
-import { ListeCherchable } from "../../ui/ListeCherchable";
+import { SearchableList } from "../../ui/SearchableList";
 import { PoleChip, poleFromKey } from "../../ui/PoleChip";
-import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
-import { Tiroir } from "../../ui/Tiroir";
-import { ChoixCherche } from "../administratif/ChoixCherche";
+import { Skeleton, ToastProvider, useToast } from "../../ui/Feedback";
+import { SideDrawer } from "../../ui/Drawer";
+import { SearchedChoice } from "../administration/SearchSelect";
 import { DrawerFoot, DrawerHead } from "../mail/Drawer";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
-import { Lien } from "../academy/annuaire/Cadre";
+import { RichEditor, type EditorHandle } from "../messaging/RichEditor";
+import { AppLink } from "../academy/directory/Layout";
 import { ContactsLens } from "./LensNav";
 
 // « Demandes » (CRM lot 2, mock-up of 2026-12-24): what comes in to the
@@ -172,7 +172,7 @@ function FollowUpCell({ r }: { r: ContactRequestRow }) {
   if (r.follow_up_due && r.offer_sent_at)
     return (
       <span className="inline-flex items-center gap-1.5 font-bold text-alerte">
-        <Icon name="cloche" size={14} />
+        <Icon name="bell" size={14} />
         Offre du {shortDay(r.offer_sent_at)}
       </span>
     );
@@ -259,7 +259,7 @@ function RequestsPage() {
                 onClick={() => set({ display: null })}
                 className={`${SEGMENT} ${FOCUS} ${!columns ? "bg-encre text-white" : "text-encre"}`}
               >
-                <Icon name="listes" size={15} />
+                <Icon name="lists" size={15} />
                 Liste
               </button>
               <button
@@ -268,14 +268,14 @@ function RequestsPage() {
                 onClick={() => set({ display: "columns" })}
                 className={`${SEGMENT} ${FOCUS} ${columns ? "bg-encre text-white" : "text-encre"}`}
               >
-                <Icon name="colonnes" size={15} />
+                <Icon name="columns" size={15} />
                 Colonnes
               </button>
             </div>
             <Button
               variant="primary"
               onClick={() => set({ new: "1" })}
-              icone={<Icon name="ajouter" size={15} />}
+              icon={<Icon name="add" size={15} />}
             >
               Nouvelle demande
             </Button>
@@ -291,8 +291,8 @@ function RequestsPage() {
             Contacts dans ce hub.
           </p>
         </div>
-      ) : echecInitial(list) ? (
-        <Echec quoi="les demandes" requete={list} />
+      ) : initialFailure(list) ? (
+        <Failure quoi="les demandes" query={list} />
       ) : !d ? (
         <Skeleton lignes={6} label="Chargement des demandes" />
       ) : (
@@ -395,7 +395,7 @@ function Filters({
       )}
       <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
         <div className="sm:w-44">
-          <ListeCherchable
+          <SearchableList
             compact
             etiquette="Pôle"
             options={[
@@ -406,11 +406,11 @@ function Filters({
               })),
             ]}
             valeur={address.get("pole_id") ?? ""}
-            onChoisir={(v) => set({ pole_id: v || null })}
+            onChoose={(v) => set({ pole_id: v || null })}
           />
         </div>
         <div className="sm:w-48">
-          <ListeCherchable
+          <SearchableList
             compact
             etiquette="Porteur·euse"
             options={[
@@ -426,11 +426,11 @@ function Filters({
                 })),
             ]}
             valeur={address.get("owner_id") ?? ""}
-            onChoisir={(v) => set({ owner_id: v || null })}
+            onChoose={(v) => set({ owner_id: v || null })}
           />
         </div>
         <div className="col-span-2 sm:w-44">
-          <ListeCherchable
+          <SearchableList
             compact
             etiquette="Origine"
             options={[
@@ -441,7 +441,7 @@ function Filters({
               })),
             ]}
             valeur={address.get("origin") ?? ""}
-            onChoisir={(v) => set({ origin: v || null })}
+            onChoose={(v) => set({ origin: v || null })}
           />
         </div>
       </div>
@@ -577,7 +577,7 @@ function Table({
                 <span className="ml-auto inline-flex items-center gap-2">
                   {r.follow_up_due && (
                     <span className="inline-flex items-center gap-1 text-sm font-bold text-alerte">
-                      <Icon name="cloche" size={13} />À relancer
+                      <Icon name="bell" size={13} />À relancer
                     </span>
                   )}
                   {r.owner ? (
@@ -652,7 +652,7 @@ function Columns({
                 </span>
                 {r.follow_up_due && (
                   <span className="inline-flex items-center gap-1.5 text-sm font-bold text-alerte">
-                    <Icon name="cloche" size={13} />À relancer
+                    <Icon name="bell" size={13} />À relancer
                   </span>
                 )}
                 {r.status === "dropped" && (
@@ -690,13 +690,13 @@ function RequestDrawer({ id, onClose }: { id: number; onClose: () => void }) {
   const one = useRequest(id);
   const titleId = useId();
   return (
-    <Tiroir titreId={titleId} onFermer={onClose}>
+    <SideDrawer titleId={titleId} onClose={onClose}>
       <div className="flex h-full flex-col">
-        {echecInitial(one) ? (
+        {initialFailure(one) ? (
           <>
             <DrawerHead titleId={titleId} title="Demande" onClose={onClose} />
             <div className="px-4 py-5 md:px-7">
-              <Echec quoi="la demande" requete={one} />
+              <Failure quoi="la demande" query={one} />
             </div>
           </>
         ) : !one.data ? (
@@ -715,7 +715,7 @@ function RequestDrawer({ id, onClose }: { id: number; onClose: () => void }) {
           />
         )}
       </div>
-    </Tiroir>
+    </SideDrawer>
   );
 }
 
@@ -770,7 +770,7 @@ function RequestBody({
             onClick={onClose}
             className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-[10px] border border-encre/14 bg-white text-encre hover:bg-canevas md:h-9 md:w-9 ${FOCUS}`}
           >
-            <Icon name="fermer" size={16} />
+            <Icon name="close" size={16} />
           </button>
         </div>
         <h2
@@ -780,7 +780,7 @@ function RequestBody({
           {r.title}
         </h2>
         <p className="m-0 text-[15px] text-encre-douce">
-          <Lien
+          <AppLink
             url={
               r.organisation
                 ? `/app/contacts/${r.organisation.id}`
@@ -789,7 +789,7 @@ function RequestBody({
             className={LINK}
           >
             {r.organisation?.name ?? r.contact.name}
-          </Lien>
+          </AppLink>
           {r.organisation &&
             ` · ${r.contact.name}${r.organisation.role ? `, ${r.organisation.role.toLowerCase()}` : ""}`}
         </p>
@@ -832,21 +832,21 @@ function RequestBody({
         )}
         {noting && <NoteFollowUp r={r} onDone={() => setNoting(false)} />}
         <div className="grid gap-4 sm:grid-cols-2">
-          <ListeCherchable
+          <SearchableList
             etiquette="Statut"
-            etiquetteVisible={LABEL}
+            visibleLabel={LABEL}
             compact
             options={options.statuses
               .filter((s) => s.value !== "lost")
               .map((s) => ({ valeur: s.value, libelle: s.label }))}
             valeur={r.status === "lost" ? "" : r.status}
-            onChoisir={(v) =>
+            onChoose={(v) =>
               v && v !== r.status && change({ status: v as RequestStatus })
             }
           />
-          <ListeCherchable
+          <SearchableList
             etiquette="Porteur·euse"
-            etiquetteVisible={LABEL}
+            visibleLabel={LABEL}
             compact
             options={[
               { valeur: "", libelle: "Personne pour l'instant" },
@@ -856,18 +856,18 @@ function RequestBody({
               })),
             ]}
             valeur={r.owner ? String(r.owner.id) : ""}
-            onChoisir={(v) => change({ owner_id: v ? Number(v) : null })}
+            onChoose={(v) => change({ owner_id: v ? Number(v) : null })}
           />
-          <ListeCherchable
+          <SearchableList
             etiquette="Origine"
-            etiquetteVisible={LABEL}
+            visibleLabel={LABEL}
             compact
             options={options.origins.map((o) => ({
               valeur: o.value,
               libelle: o.label,
             }))}
             valeur={r.origin}
-            onChoisir={(v) => v !== r.origin && change({ origin: v })}
+            onChoose={(v) => v !== r.origin && change({ origin: v })}
           />
           <TextField
             label="Montant estimé HTVA (€)"
@@ -880,9 +880,9 @@ function RequestBody({
             }
           />
           <div className="sm:col-span-2">
-            <ListeCherchable
+            <SearchableList
               etiquette="Pôle"
-              etiquetteVisible={LABEL}
+              visibleLabel={LABEL}
               compact
               options={[
                 { valeur: "", libelle: "Sans pôle" },
@@ -892,7 +892,7 @@ function RequestBody({
                 })),
               ]}
               valeur={r.pole ? String(r.pole.id) : ""}
-              onChoisir={(v) => change({ pole_id: v ? Number(v) : null })}
+              onChoose={(v) => change({ pole_id: v ? Number(v) : null })}
             />
           </div>
         </div>
@@ -938,7 +938,7 @@ function RequestBody({
                 aria-pressed={r.interested_by_me}
                 onClick={() => interest.mutate()}
                 aria-disabled={interest.isPending || undefined}
-                icone={<Icon name="etoile" size={15} />}
+                icon={<Icon name="star" size={15} />}
               >
                 {r.interested_by_me
                   ? "Ça ne m'intéresse plus"
@@ -975,12 +975,12 @@ function RequestBody({
               ))}
             </ul>
           )}
-          <Lien
+          <AppLink
             url={r.contact.url}
             className={`${LINK} self-start text-[15px]`}
           >
             Tout le fil sur la fiche de {r.contact.name}
-          </Lien>
+          </AppLink>
         </section>
         {update.isError && (
           <p role="alert" className="m-0 text-secondaire font-bold text-alerte">
@@ -1032,10 +1032,10 @@ function RequestBody({
 }
 
 export const KIND_ICONS: Record<string, IconName> = {
-  call: "telephone",
-  meeting: "rencontre",
+  call: "phone",
+  meeting: "meeting",
   email: "mail",
-  visit: "lieu",
+  visit: "place",
   linkedin: "linkedin",
   note: "notes",
 };
@@ -1063,7 +1063,7 @@ function FollowUpAlert({
       className="flex gap-3 rounded-2xl bg-tuile-rose px-4 py-4"
     >
       <span className="mt-0.5 text-alerte">
-        <Icon name="cloche" size={17} />
+        <Icon name="bell" size={17} />
       </span>
       <div className="flex min-w-0 flex-col gap-2.5">
         <p className="m-0 text-[15px] leading-snug text-encre">
@@ -1079,7 +1079,7 @@ function FollowUpAlert({
           Rien ne part tout seul vers {r.organisation?.name ?? r.contact.name}.
         </p>
         <span className="flex flex-wrap gap-2">
-          <Button onClick={onNote} icone={<Icon name="telephone" size={14} />}>
+          <Button onClick={onNote} icon={<Icon name="phone" size={14} />}>
             Noter la relance
           </Button>
           <Button
@@ -1106,7 +1106,7 @@ export function NoteFollowUp({
   r: ContactRequestRow;
   onDone: () => void;
 }) {
-  const editor = useRef<EditeurHandle>(null);
+  const editor = useRef<EditorHandle>(null);
   const fieldId = useId();
   const [kind, setKind] = useState("call");
   const [empty, setEmpty] = useState(false);
@@ -1154,14 +1154,14 @@ export function NoteFollowUp({
           ),
         )}
       </fieldset>
-      <EditeurRiche
+      <RichEditor
         ref={editor}
         id={fieldId}
         label="Ce qui s'est dit"
         placeholder="Ce qui s'est dit, la suite convenue…"
         initial=""
         hauteur="min-h-20"
-        barreFixe
+        fixedBar
         invalid={empty}
       />
       {(empty || note.isError) && (
@@ -1273,7 +1273,7 @@ function NewRequestDrawer({
     );
   };
   return (
-    <Tiroir titreId={titleId} onFermer={() => onClose()}>
+    <SideDrawer titleId={titleId} onClose={() => onClose()}>
       <form noValidate onSubmit={submit} className="flex h-full flex-col">
         <DrawerHead
           titleId={titleId}
@@ -1282,13 +1282,13 @@ function NewRequestDrawer({
         />
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 md:px-7 md:py-6">
           <Field label="Qui demande">
-            <ChoixCherche
+            <SearchedChoice
               etiquette="Qui demande"
               valeur={contact.id}
               libelle={contact.label}
-              chercher={searchContacts}
-              invalide={tried && !contact.id}
-              onChoisir={(id, label) => setContact({ id, label })}
+              search={searchContacts}
+              invalid={tried && !contact.id}
+              onChoose={(id, label) => setContact({ id, label })}
             />
             {tried && !contact.id && (
               <span className="text-secondaire font-bold text-alerte">
@@ -1309,20 +1309,20 @@ function NewRequestDrawer({
             }
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <ListeCherchable
+            <SearchableList
               etiquette="Origine"
-              etiquetteVisible={LABEL}
+              visibleLabel={LABEL}
               compact
               options={options.origins.map((o) => ({
                 valeur: o.value,
                 libelle: o.label,
               }))}
               valeur={origin}
-              onChoisir={setOrigin}
+              onChoose={setOrigin}
             />
-            <ListeCherchable
+            <SearchableList
               etiquette="Pôle"
-              etiquetteVisible={LABEL}
+              visibleLabel={LABEL}
               compact
               options={[
                 { valeur: "", libelle: "Sans pôle" },
@@ -1332,12 +1332,12 @@ function NewRequestDrawer({
                 })),
               ]}
               valeur={pole}
-              onChoisir={setPole}
+              onChoose={setPole}
             />
           </div>
-          <ListeCherchable
+          <SearchableList
             etiquette="Porteur·euse"
-            etiquetteVisible={LABEL}
+            visibleLabel={LABEL}
             compact
             options={[
               { valeur: "", libelle: "Personne pour l'instant" },
@@ -1347,7 +1347,7 @@ function NewRequestDrawer({
               })),
             ]}
             valeur={owner}
-            onChoisir={setOwner}
+            onChoose={setOwner}
           />
           <p className="m-0 text-secondaire text-texte-discret">
             Les demandes du Design Lab se suivent dans Terranova.
@@ -1367,7 +1367,7 @@ function NewRequestDrawer({
           onCancel={() => onClose()}
         />
       </form>
-    </Tiroir>
+    </SideDrawer>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useResetMeeting, useResumeMeeting, type MeetingPage } from "../../api/meetings";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { bouton } from "../academy/CadreAcademy";
+import { useResetMeeting, useMeetingSummary, type MeetingPage } from "../../api/meetings";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
+import { button as buttonClass } from "../academy/AcademyLayout";
 import { useRefocus, type Feedback } from "./Common";
 
 // « Réunion terminée » (Michael, 2026-12-21) : l'état se lit en tête de page,
@@ -10,17 +10,17 @@ import { useRefocus, type Feedback } from "./Common";
 // « Elle n'a pas eu lieu » (elle redevient à venir). Ces deux gestes sont aux
 // organisateurs et aux admins du hub (`can_resume_meeting`, `can_reset_meeting`).
 
-const reprendre = `${bouton} border-2 border-prune bg-white text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const neutre = `${bouton} border border-encre/14 bg-white text-encre-douce hover:text-encre`;
+const resumeClass = `${buttonClass} border-2 border-prune bg-white text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const neutralClass = `${buttonClass} border border-encre/14 bg-white text-encre-douce hover:text-encre`;
 
 export function MeetingEnded({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
-  const resume = useResumeMeeting(m.id);
+  const summary = useMeetingSummary(m.id);
   const reset = useResetMeeting(m.id);
   const refocus = useRefocus();
-  const [confirmer, setConfirmer] = useState(false);
-  const peutReprendre = Boolean(m.can_resume_meeting);
-  const peutRemettre = Boolean(m.can_reset_meeting);
-  const gestes = peutReprendre || peutRemettre;
+  const [confirm, setConfirm] = useState(false);
+  const canResume = Boolean(m.can_resume_meeting);
+  const canRestore = Boolean(m.can_reset_meeting);
+  const actions = canResume || canRestore;
 
   return (
     <section
@@ -34,25 +34,25 @@ export function MeetingEnded({ m, feedback }: { m: MeetingPage; feedback: Feedba
             <span aria-hidden="true" className="inline-block size-2.5 shrink-0 rounded-full bg-ton-attention" />
             {m.ended_times ?? "Réunion terminée"}
           </h2>
-          {gestes && (
+          {actions && (
             <p className="m-0 text-sm text-encre-douce">
               Terminée par erreur ? Reprends-la ou signale qu'elle n'a pas eu lieu. Le compte rendu, les notes et les tâches restent.
             </p>
           )}
         </div>
-        {gestes && !confirmer && (
+        {actions && !confirm && (
           <div className="flex flex-wrap gap-2">
-            {peutReprendre && (
+            {canResume && (
               <button
                 type="button"
                 data-focus="meeting-ended-resume"
-                aria-disabled={resume.isPending || undefined}
-                className={reprendre}
+                aria-disabled={summary.isPending || undefined}
+                className={resumeClass}
                 data-testid="meeting-ended-resume"
                 onClick={() => {
-                  if (resume.isPending) return;
+                  if (summary.isPending) return;
                   feedback.clear();
-                  resume.mutate(undefined, {
+                  summary.mutate(undefined, {
                     onSuccess: () => {
                       feedback.announce("La réunion est de nouveau en cours.");
                       refocus("meeting-title");
@@ -61,16 +61,16 @@ export function MeetingEnded({ m, feedback }: { m: MeetingPage; feedback: Feedba
                   });
                 }}
               >
-                {resume.isPending ? "Reprise…" : "Reprendre la réunion"}
+                {summary.isPending ? "Reprise…" : "Reprendre la réunion"}
               </button>
             )}
-            {peutRemettre && (
+            {canRestore && (
               <button
                 type="button"
                 data-focus="meeting-ended-reset"
-                className={neutre}
+                className={neutralClass}
                 data-testid="meeting-ended-reset"
-                onClick={() => setConfirmer(true)}
+                onClick={() => setConfirm(true)}
               >
                 Elle n'a pas eu lieu
               </button>
@@ -78,27 +78,27 @@ export function MeetingEnded({ m, feedback }: { m: MeetingPage; feedback: Feedba
           </div>
         )}
       </div>
-      {confirmer && peutRemettre && (
-        <ConfirmationEnLigne
+      {confirm && canRestore && (
+        <ConfirmationOnline
           texte="Remettre la réunion à venir ? Le compte rendu, les notes et les tâches restent."
           libelle="Remettre à venir"
-          nommeeParLaQuestion
+          namedByQuestion
           envoi={reset.isPending}
           testId="meeting-ended-reset-confirm"
-          libelleRetour="Ne rien changer"
-          onConfirmer={() => {
+          backLabel="Ne rien changer"
+          onConfirm={() => {
             feedback.clear();
             reset.mutate(undefined, {
               onSuccess: () => {
-                setConfirmer(false);
+                setConfirm(false);
                 feedback.announce("La réunion est de nouveau à venir.");
                 refocus("meeting-title");
               },
               onError: feedback.fail,
             });
           }}
-          onAnnuler={() => {
-            setConfirmer(false);
+          onCancel={() => {
+            setConfirm(false);
             refocus("meeting-ended-reset");
           }}
         />

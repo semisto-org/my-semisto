@@ -4,9 +4,9 @@ import { Link, useNavigate } from "react-router";
 import { asksSomething, everyMailbox, type MailConversation, type MailDelivery, type MailOverview, type MailStatus, type MailView } from "../../api/mail";
 import { MAILBOX_COLORS } from "../../mail/colors";
 import { Avatar } from "../../ui/Avatar";
-import { Echec, echecInitial } from "../../ui/Echec";
+import { Failure, initialFailure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
-import { Skeleton } from "../../ui/Retours";
+import { Skeleton } from "../../ui/Feedback";
 import { leavingTime, listDay, shortLeaving, addressName, reminderDay, shortDate, subjectOf } from "./format";
 import { ScheduledMails, StoppedMails } from "./Outbox";
 import { IssueRow, NewsletterFilters, pill } from "./Newsletters";
@@ -86,8 +86,8 @@ export function ConversationList({ title, view, status, list, openId, overview, 
         </div>
       )}
       <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="mail-list">
-        {unasked ? <p className="m-0 border-t border-encre/7 px-4 py-8 text-center text-courant text-texte-discret">Écris un mot, ou choisis un filtre.</p> : echecInitial(list) ? (
-          <div className="p-4"><Echec quoi="les emails" requete={list} /></div>
+        {unasked ? <p className="m-0 border-t border-encre/7 px-4 py-8 text-center text-courant text-texte-discret">Écris un mot, ou choisis un filtre.</p> : initialFailure(list) ? (
+          <div className="p-4"><Failure quoi="les emails" query={list} /></div>
         ) : list.isPending ? (
           <div className="px-4 py-3"><Skeleton lignes={5} label="Chargement des emails" /></div>
         ) : rows.length === 0 ? (
@@ -155,7 +155,7 @@ function ChooserButtons({ selecting, all, onStart, onAll, onNone, onStop }: { se
   if (!selecting) {
     return (
       <button type="button" aria-label="Sélectionner" data-hint="Sélectionner" onClick={onStart} className={`inline-flex h-10 w-10 flex-none items-center justify-center rounded-full text-encre-douce hover:bg-survol-liste hover:text-encre @min-[44rem]/mail:-my-1 @min-[44rem]/mail:h-8 @min-[44rem]/mail:w-8 ${focus}`}>
-        <Icon name="taches" size={19} />
+        <Icon name="tasks" size={19} />
       </button>
     );
   }
@@ -170,10 +170,10 @@ function ChooserButtons({ selecting, all, onStart, onAll, onNone, onStop }: { se
 
 // A link to the conversation; while one selects, a box to tick (`ticked`).
 function Row({ conversation: c, to, open, sent, ticked, faded, onTick }: { conversation: MailConversation; to: string; open: boolean; sent: boolean; ticked: boolean | null; faded: boolean; onTick: (range: boolean) => void }) {
-  const lit = open || !!ticked;
-  const quiet = lit ? "text-encre-douce" : "text-texte-discret";
-  const look = `block px-4 py-3 text-encre no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune ${lit ? "bg-tuile-lavande" : "hover:bg-survol-liste"} ${faded ? "opacity-50" : ""}`;
-  const inside = <RowContent conversation={c} sent={sent} ticked={ticked} lit={lit} quiet={quiet} />;
+  const bed = open || !!ticked;
+  const quiet = bed ? "text-encre-douce" : "text-texte-discret";
+  const look = `block px-4 py-3 text-encre no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune ${bed ? "bg-tuile-lavande" : "hover:bg-survol-liste"} ${faded ? "opacity-50" : ""}`;
+  const inside = <RowContent conversation={c} sent={sent} ticked={ticked} bed={bed} quiet={quiet} />;
   if (ticked === null) {
     return (
       <Link
@@ -205,7 +205,7 @@ function Row({ conversation: c, to, open, sent, ticked, faded, onTick }: { conve
   );
 }
 
-function RowContent({ conversation: c, sent, ticked, lit, quiet }: { conversation: MailConversation; sent: boolean; ticked: boolean | null; lit: boolean; quiet: string }) {
+function RowContent({ conversation: c, sent, ticked, bed, quiet }: { conversation: MailConversation; sent: boolean; ticked: boolean | null; bed: boolean; quiet: string }) {
   return (
     <>
         <span className="flex items-center gap-2">
@@ -220,7 +220,7 @@ function RowContent({ conversation: c, sent, ticked, lit, quiet }: { conversatio
         <span className={`mt-[3px] block truncate text-courant ${c.unread ? "font-bold" : ""}`}>{subjectOf(c.subject)}</span>
         <span className={`mt-0.5 block truncate text-secondaire ${quiet}`}>{c.snippet}</span>
         <span className="mt-2 flex h-[22px] items-center gap-2">
-          <MailboxPill mailbox={c.mailbox} onTint={lit} />
+          <MailboxPill mailbox={c.mailbox} onTint={bed} />
           <span className="flex-1" />
           {c.bin ? <span className={`min-w-0 truncate text-libelle ${quiet}`}>{c.bin.by ? `Par ${c.bin.by.short_name}, ` : c.bin.as === "spam" ? "Par Gmail, " : "Dans Gmail, "}{listDay(c.bin.at).toLowerCase()}</span> : <Standing conversation={c} quiet={quiet} />}
         </span>
@@ -234,7 +234,7 @@ function Standing({ conversation: c, quiet }: { conversation: MailConversation; 
     <>
       {c.status === "waiting" && c.waiting_until && (
         <span className={`inline-flex items-center gap-1 text-libelle font-bold ${quiet}`} title="Rappel">
-          <Icon name="heures" size={14} />
+          <Icon name="hours" size={14} />
           {reminderDay(c.waiting_until)}
         </span>
       )}
@@ -246,12 +246,12 @@ function Standing({ conversation: c, quiet }: { conversation: MailConversation; 
       )}
       {c.comments_count > 0 && (
         <span className="inline-flex items-center gap-1 text-libelle font-bold text-encre-douce">
-          <Icon name="fil" size={15} />
+          <Icon name="thread" size={15} />
           <span aria-hidden="true">{c.comments_count}</span>
           <span className="sr-only">{c.comments_count} commentaire{c.comments_count > 1 ? "s" : ""}</span>
         </span>
       )}
-      {c.assignee && <Avatar name={c.assignee.name} size={22} outline={false} annoncer />}
+      {c.assignee && <Avatar name={c.assignee.name} size={22} outline={false} announce />}
     </>
   );
 }

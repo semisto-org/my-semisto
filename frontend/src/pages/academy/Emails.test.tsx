@@ -4,8 +4,8 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { PageEmails, PageMessage } from "../../api/academyEmails";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { attendreFocus } from "../../test/attentes";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { waitFocus } from "../../test/waitFor";
 
 const ME = {
   me: {
@@ -16,13 +16,13 @@ const ME = {
   },
 };
 
-const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url, compte: null, solde_cents: null });
-const ENTETE: PageEmails["entete"] = {
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
+const HEADER: PageEmails["entete"] = {
   session: {
     projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
     du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
   },
-  onglets: [onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"), onglet("emails", "E-mails", "/app/academy/sessions/4/emails")],
+  onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("emails", "E-mails", "/app/academy/sessions/4/emails")],
   reglages: "/app/academy/sessions/4/settings",
 };
 
@@ -34,7 +34,7 @@ const KINDS = [
 
 const PAGE: PageEmails = {
   id: 4,
-  entete: ENTETE,
+  entete: HEADER,
   can_write: true,
   write_url: "/app/academy/sessions/4/messages/new",
   messages: [{ id: 70, subject: "Infos pratiques", status: "sent", status_label: "Envoyé via Gmail", meta: "02/01/2027 à 10:00 · Léa Martin · 2 destinataires, en Cci", url: "/app/academy/sessions/4/messages/70" }],
@@ -79,7 +79,7 @@ const PAGE: PageEmails = {
 };
 
 const MESSAGE: PageMessage = {
-  id: 70, entete: ENTETE, emails_url: "/app/academy/sessions/4/emails", can_retry: true,
+  id: 70, entete: HEADER, emails_url: "/app/academy/sessions/4/emails", can_retry: true,
   subject: "Infos pratiques", status: "failed", status_label: "Échec", by: "Écrit par Léa Martin, le 02/01/2027 à 10:00",
   error: "Le serveur a refusé l'envoi.", from: "Semisto Academy <formations@>", mode: "En Cci", cc: ["fanny@exemple.org"],
   files: [{ name: "plan.pdf", url: "/rails/active_storage/blobs/x/plan.pdf" }],
@@ -88,38 +88,38 @@ const MESSAGE: PageMessage = {
   excluded: ["Bruno EXEMPLE"],
 };
 
-type Ecriture = { url: string; corps: unknown };
+type Writing = { url: string; corps: unknown };
 
-function stub({ page = PAGE, message = MESSAGE, geste = [{ sent_count: 1 }, 200] as [unknown, number] } = {}) {
-  const ecritures: Ecriture[] = [];
-  let etat = structuredClone(page);
+function stub({ page = PAGE, message = MESSAGE, geste: action = [{ sent_count: 1 }, 200] as [unknown, number] } = {}) {
+  const writings: Writing[] = [];
+  let state = structuredClone(page);
   let msg = structuredClone(message);
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
-      const chemin = url.replace(/^\/api\/v1/, "");
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
+      const path = url.replace(/^\/api\/v1/, "");
       if (init?.method === "POST") {
-        ecritures.push({ url: chemin, corps: init.body ? JSON.parse(String(init.body)) : null });
-        if (geste[1] < 300) {
-          if (chemin.endsWith("/catch_up_messages")) etat = { ...etat, catch_ups: [] };
-          if (chemin.endsWith("/retry")) msg = { ...msg, status: "sent", status_label: "Envoyé via l'app", error: null, can_retry: false };
+        writings.push({ url: path, corps: init.body ? JSON.parse(String(init.body)) : null });
+        if (action[1] < 300) {
+          if (path.endsWith("/catch_up_messages")) state = { ...state, catch_ups: [] };
+          if (path.endsWith("/retry")) msg = { ...msg, status: "sent", status_label: "Envoyé via l'app", error: null, can_retry: false };
         }
-        return ok(geste[0], geste[1]);
+        return ok(action[0], action[1]);
       }
-      if (chemin === "/my/academy/sessions/4/emails") return ok({ academy_session_emails: etat });
-      if (chemin === "/my/academy/sessions/4/messages/70") return ok({ academy_session_message: msg });
+      if (path === "/my/academy/sessions/4/emails") return ok({ academy_session_emails: state });
+      if (path === "/my/academy/sessions/4/messages/70") return ok({ academy_session_message: msg });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
-  return { ecritures };
+  return { writings };
 }
 
-function renderPage(entree = "/academy/sessions/4/emails") {
-  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+function renderPage(entry = "/academy/sessions/4/emails") {
+  const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -137,16 +137,16 @@ describe("Academy, l'onglet E-mails d'une session", () => {
   it("reads like v1: written emails, catch-ups, journal, matrix, then what will leave", async () => {
     stub();
     renderPage();
-    const ecrits = await screen.findByTestId("emails-ecrits");
-    expect(within(ecrits).getByRole("link", { name: "Écrire aux participant·es" })).toHaveAttribute("href", "/academy/sessions/4/messages/new");
-    expect(within(ecrits).getByRole("link", { name: /Infos pratiques/ })).toHaveAttribute("href", "/academy/sessions/4/messages/70");
+    const written = await screen.findByTestId("emails-ecrits");
+    expect(within(written).getByRole("link", { name: "Écrire aux participant·es" })).toHaveAttribute("href", "/academy/sessions/4/messages/new");
+    expect(within(written).getByRole("link", { name: /Infos pratiques/ })).toHaveAttribute("href", "/academy/sessions/4/messages/70");
     expect(screen.getByTestId("rattrapage")).toHaveTextContent("Cleo EXEMPLE n'a pas reçu « Infos pratiques »");
 
-    const envois = screen.getAllByTestId("envoi");
-    expect(envois.map((e) => within(e).getByRole("link").textContent)).toEqual(["Bruno EXEMPLE", "Ada EXEMPLE", "Ada EXEMPLE"]);
-    expect(envois[0]).toHaveTextContent("À la main");
-    expect(envois[1]).toHaveTextContent("Week-end 1");
-    expect(within(envois[0]!).getByRole("link")).toHaveAttribute("href", "/academy/sessions/4/registrations/102");
+    const sendings = screen.getAllByTestId("envoi");
+    expect(sendings.map((e) => within(e).getByRole("link").textContent)).toEqual(["Bruno EXEMPLE", "Ada EXEMPLE", "Ada EXEMPLE"]);
+    expect(sendings[0]).toHaveTextContent("À la main");
+    expect(sendings[1]).toHaveTextContent("Week-end 1");
+    expect(within(sendings[0]!).getByRole("link")).toHaveAttribute("href", "/academy/sessions/4/registrations/102");
 
     // L'en-tête de colonne dit le nom entier ; la forme courte n'est que visuelle.
     expect(within(screen.getByTestId("emails-matrice")).getByRole("columnheader", { name: "Rappel de séance" })).toBeInTheDocument();
@@ -154,9 +154,9 @@ describe("Academy, l'onglet E-mails d'une session", () => {
     expect(within(bruno).getAllByText("Pas encore envoyé")).toHaveLength(2);
     expect(within(bruno).getByText("Envoyé le 30/09/2026 à 17:42")).toBeInTheDocument();
 
-    const reglage = screen.getAllByTestId("reglage")[0]!;
-    expect(reglage).toHaveAttribute("data-enabled", "false");
-    expect(reglage).toHaveTextContent("Rappel de séance, désactivé pour ce type");
+    const setting = screen.getAllByTestId("reglage")[0]!;
+    expect(setting).toHaveAttribute("data-enabled", "false");
+    expect(setting).toHaveTextContent("Rappel de séance, désactivé pour ce type");
     expect(screen.queryByRole("link", { name: "Ouvrir le type d'activité" })).not.toBeInTheDocument();
     expect(screen.getByTestId("a-venir")).toHaveTextContent("5 oct. 2026");
   });
@@ -175,7 +175,7 @@ describe("Academy, l'onglet E-mails d'une session", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Tout voir" }));
     await waitFor(() => expect(screen.getAllByTestId("envoi")).toHaveLength(3));
-    await attendreFocus("combobox", { name: "E-mail" });
+    await waitFocus("combobox", { name: "E-mail" });
     expect(router.state.location.search).toBe("");
     expect(screen.getByTestId("journal-affiches")).toHaveTextContent("3 envois affichés");
   });
@@ -189,23 +189,23 @@ describe("Academy, l'onglet E-mails d'une session", () => {
   });
 
   it("the catch-up is sent to that person, announced, and the focus goes to the section title", async () => {
-    const { ecritures } = stub();
+    const { writings } = stub();
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Lui envoyer : Cleo EXEMPLE" }));
     await waitFor(() => expect(screen.getByTestId("emails-annonce")).toHaveTextContent("E-mail renvoyé à Cleo EXEMPLE."));
-    await attendreFocus("heading", { name: /E-mails écrits aux participant·es/ });
+    await waitFocus("heading", { name: /E-mails écrits aux participant·es/ });
     await waitFor(() => expect(screen.queryByTestId("rattrapages")).not.toBeInTheDocument());
-    expect(ecritures).toEqual([{ url: "/participants/103/catch_up_messages", corps: {} }]);
+    expect(writings).toEqual([{ url: "/participants/103/catch_up_messages", corps: {} }]);
   });
 
   it("dismissing sends dismiss; a failed send is said in an alert that takes the focus", async () => {
-    const { ecritures } = stub({ geste: [{ error: { code: "send_failed" } }, 502] });
+    const { writings } = stub({ geste: [{ error: { code: "send_failed" } }, 502] });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Ignorer le rattrapage de Cleo EXEMPLE" }));
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Le rattrapage n'est pas parti. Réessaie dans un instant.");
-    await waitFor(() => expect(alerte).toHaveFocus());
-    expect(ecritures).toEqual([{ url: "/participants/103/catch_up_messages", corps: { dismiss: true } }]);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Le rattrapage n'est pas parti. Réessaie dans un instant.");
+    await waitFor(() => expect(alert).toHaveFocus());
+    expect(writings).toEqual([{ url: "/participants/103/catch_up_messages", corps: { dismiss: true } }]);
   });
 
   it("reading only: no writing, no catch-up gesture", async () => {
@@ -225,22 +225,22 @@ describe("Academy, l'onglet E-mails d'une session", () => {
   });
 
   it("one written email: headers, a sanitized body, who got it; a failed send is retried", async () => {
-    const { ecritures } = stub();
+    const { writings } = stub();
     renderPage("/academy/sessions/4/messages/70");
     expect(await screen.findByRole("heading", { name: "Infos pratiques", level: 2 })).toBeInTheDocument();
     expect(screen.getByTestId("message-entetes")).toHaveTextContent("fanny@exemple.org");
     expect(screen.getByRole("link", { name: "plan.pdf" })).toHaveAttribute("href", "/rails/active_storage/blobs/x/plan.pdf");
-    const corps = screen.getByTestId("message-corps");
-    expect(corps.querySelector("strong")).toHaveTextContent("bottes");
-    expect(corps.querySelector("script")).toBeNull();
+    const body = screen.getByTestId("message-corps");
+    expect(body.querySelector("strong")).toHaveTextContent("bottes");
+    expect(body.querySelector("script")).toBeNull();
     expect(screen.getByTestId("message-recu")).toHaveTextContent("en rattrapage, le 5 janvier 2027");
     expect(screen.getByText("Laissé·es de côté à l'envoi : Bruno EXEMPLE.")).toBeInTheDocument();
     expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "E-mails" })).toHaveAttribute("href", "/academy/sessions/4/emails");
 
     fireEvent.click(screen.getByRole("button", { name: "Réessayer l'envoi" }));
     await waitFor(() => expect(screen.getByTestId("message-statut")).toHaveTextContent("Envoyé via l'app"));
-    await attendreFocus("heading", { name: "Infos pratiques", level: 2 });
-    expect(ecritures.map((e) => e.url)).toEqual(["/participant_lists/4/messages/70/retry"]);
+    await waitFocus("heading", { name: "Infos pratiques", level: 2 });
+    expect(writings.map((e) => e.url)).toEqual(["/participant_lists/4/messages/70/retry"]);
   });
 
   it("an email of another session says so", async () => {

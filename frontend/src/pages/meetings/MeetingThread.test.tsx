@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { MeetingPage } from "../../api/meetings";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const ME = {
   me: {
@@ -45,16 +45,16 @@ function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {})
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       const path = url.replace(/^\/api\/v1/, "");
       const method = init.method ?? "GET";
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
       if (method !== "GET") calls.push({ method, path, body });
-      const refus = refuse[`${method} ${path}`];
-      if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
+      const refusal = refuse[`${method} ${path}`];
+      if (refusal) return ok({ error: { code: refusal[1] } }, refusal[0]);
       if (method === "GET" && path === "/my/meetings/40") return ok({ meeting: structuredClone(state) });
       if (method === "POST" && path === "/recordings/40/comments") {
         state.comments.push({ id: n++, author: "Léa Martin", created_at: "2026-12-03T15:00:00+01:00", created_label: "3 décembre 2026 à 15:00", body_html: body.body, voice_note: false, ...MENU });
@@ -114,35 +114,35 @@ describe("Meeting thread", () => {
   it("reads the thread with its « Pendant / Après » separators, and posts a comment that takes the focus", async () => {
     const calls = serve({ ...BASE, status: "ended", can_comment: true, comments: COMMENTS, thread_separators: SEPARATORS });
     renderPage();
-    const fil = within(await screen.findByRole("region", { name: "Commentaires" }));
+    const thread = within(await screen.findByRole("region", { name: "Commentaires" }));
     // The separators are not counted as comments: three comments, two separators, in order.
-    const items = fil.getAllByRole("listitem").map((li) => li.textContent);
+    const items = thread.getAllByRole("listitem").map((li) => li.textContent);
     expect(items).toHaveLength(3);
     expect(items[0]).toContain("Je serai en retard.");
     expect(items[1]).toContain("Le lien du tableau.");
     expect(items[2]).toContain("note vocale");
     // Each comment has its ••• menu, and the subscribers block closes the thread.
-    expect(fil.getByRole("button", { name: "Actions sur le commentaire de Tom Exemple" })).toHaveAttribute("aria-expanded", "false");
-    expect(fil.getByRole("region", { name: "Abonnés" })).toHaveTextContent("Personne ne sera prévenu quand quelqu'un commentera.");
-    const seps = fil.getAllByTestId("thread-separator");
+    expect(thread.getByRole("button", { name: "Actions sur le commentaire de Tom Exemple" })).toHaveAttribute("aria-expanded", "false");
+    expect(thread.getByRole("region", { name: "Abonnés" })).toHaveTextContent("Personne ne sera prévenu quand quelqu'un commentera.");
+    const seps = thread.getAllByTestId("thread-separator");
     expect(seps.map((x) => x.textContent)).toEqual(["Pendant la réunion", "Après la réunion"]);
     for (const sep of seps) {
       expect(sep).toHaveAttribute("role", "presentation");
       expect(within(sep).getByText(sep.textContent ?? "")).not.toHaveAttribute("aria-hidden");
     }
-    const ordre = Array.from(screen.getByTestId("meeting-thread").children).map((li) => (li.getAttribute("role") === "presentation" ? "separator" : "comment"));
-    expect(ordre).toEqual(["comment", "separator", "comment", "separator", "comment"]);
+    const order = Array.from(screen.getByTestId("meeting-thread").children).map((li) => (li.getAttribute("role") === "presentation" ? "separator" : "comment"));
+    expect(order).toEqual(["comment", "separator", "comment", "separator", "comment"]);
 
-    press(fil.getByRole("button", { name: "Commenter" }));
-    const alerte = await fil.findByRole("alert");
-    expect(alerte).toHaveTextContent("Écris ton commentaire avant de le publier.");
-    const editeur = fil.getByRole("textbox", { name: "Ajouter un commentaire" });
-    expect(editeur).toHaveAttribute("aria-invalid", "true");
-    await waitFor(() => expect(document.activeElement).toBe(editeur));
+    press(thread.getByRole("button", { name: "Commenter" }));
+    const alert = await thread.findByRole("alert");
+    expect(alert).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    const editor = thread.getByRole("textbox", { name: "Ajouter un commentaire" });
+    expect(editor).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(document.activeElement).toBe(editor));
 
-    editeur.innerHTML = "<p>Merci pour la séance.</p>";
-    fireEvent.input(editeur);
-    press(fil.getByRole("button", { name: "Commenter" }));
+    editor.innerHTML = "<p>Merci pour la séance.</p>";
+    fireEvent.input(editor);
+    press(thread.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(said()).toHaveTextContent("Commentaire publié."));
     expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/comments", body: { body: "<p>Merci pour la séance.</p>" } });
     await waitFor(() => expect(document.activeElement).toHaveTextContent("Merci pour la séance."));
@@ -152,35 +152,35 @@ describe("Meeting thread", () => {
     const mine = { ...COMMENTS[1]!, can_trash: true };
     serve({ ...BASE, status: "ended", can_comment: true, comments: [COMMENTS[0]!, mine] });
     renderPage();
-    const fil = within(await screen.findByRole("region", { name: "Commentaires" }));
-    press(fil.getByRole("button", { name: "Actions sur le commentaire de Léa Martin" }));
-    press(fil.getByRole("button", { name: "Mettre à la corbeille" }));
-    press(within(fil.getByRole("group", { name: /corbeille du projet/ })).getByRole("button", { name: "Mettre à la corbeille" }));
-    const titre = fil.getByRole("heading", { level: 2, name: "Commentaires" });
-    await waitFor(() => expect(document.activeElement).toBe(titre));
-    await waitFor(() => expect(fil.queryByText("Le lien du tableau.")).not.toBeInTheDocument());
-    expect(document.activeElement).toBe(titre);
+    const thread = within(await screen.findByRole("region", { name: "Commentaires" }));
+    press(thread.getByRole("button", { name: "Actions sur le commentaire de Léa Martin" }));
+    press(thread.getByRole("button", { name: "Mettre à la corbeille" }));
+    press(within(thread.getByRole("group", { name: /corbeille du projet/ })).getByRole("button", { name: "Mettre à la corbeille" }));
+    const title = thread.getByRole("heading", { level: 2, name: "Commentaires" });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    await waitFor(() => expect(thread.queryByText("Le lien du tableau.")).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(title);
   });
 
   it("a separator with nothing before it is not drawn; a reader reads without a composer", async () => {
     serve({ ...BASE, comments: COMMENTS.slice(1, 2), thread_separators: SEPARATORS });
     renderPage();
-    const fil = within(await screen.findByRole("region", { name: "Commentaires" }));
-    expect(fil.queryByTestId("thread-separator")).not.toBeInTheDocument();
-    expect(fil.queryByRole("textbox")).not.toBeInTheDocument();
+    const thread = within(await screen.findByRole("region", { name: "Commentaires" }));
+    expect(thread.queryByTestId("thread-separator")).not.toBeInTheDocument();
+    expect(thread.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
   it("a server refusal on a comment is said without marking the field invalid", async () => {
     serve({ ...BASE, can_comment: true }, { "POST /recordings/40/comments": [500, ""] });
     renderPage();
-    const fil = within(await screen.findByRole("region", { name: "Commentaires" }));
-    const editeur = fil.getByRole("textbox", { name: "Ajouter un commentaire" });
-    editeur.innerHTML = "<p>Bonjour</p>";
-    fireEvent.input(editeur);
-    press(fil.getByRole("button", { name: "Commenter" }));
-    expect(await fil.findByRole("alert")).toHaveTextContent("Ton texte est gardé.");
-    expect(editeur).not.toHaveAttribute("aria-invalid");
-    expect(editeur).toHaveTextContent("Bonjour");
+    const thread = within(await screen.findByRole("region", { name: "Commentaires" }));
+    const editor = thread.getByRole("textbox", { name: "Ajouter un commentaire" });
+    editor.innerHTML = "<p>Bonjour</p>";
+    fireEvent.input(editor);
+    press(thread.getByRole("button", { name: "Commenter" }));
+    expect(await thread.findByRole("alert")).toHaveTextContent("Ton texte est gardé.");
+    expect(editor).not.toHaveAttribute("aria-invalid");
+    expect(editor).toHaveTextContent("Bonjour");
   });
 
   it("a meeting shows who is notified without opt-out or people manager", async () => {
@@ -205,10 +205,10 @@ describe("Meeting thread", () => {
       },
     });
     renderPage();
-    const abonnes = within(await screen.findByRole("region", { name: "Abonnés" }));
-    expect(abonnes.getByText("2 personnes seront prévenues quand quelqu'un commentera.")).toBeInTheDocument();
-    expect(abonnes.getByRole("list")).toHaveTextContent("Léa Martin");
-    expect(abonnes.queryByRole("button", { name: "Ne pas me notifier" })).not.toBeInTheDocument();
-    expect(abonnes.queryByRole("button", { name: "Ajouter/retirer des personnes…" })).not.toBeInTheDocument();
+    const subscribers = within(await screen.findByRole("region", { name: "Abonnés" }));
+    expect(subscribers.getByText("2 personnes seront prévenues quand quelqu'un commentera.")).toBeInTheDocument();
+    expect(subscribers.getByRole("list")).toHaveTextContent("Léa Martin");
+    expect(subscribers.queryByRole("button", { name: "Ne pas me notifier" })).not.toBeInTheDocument();
+    expect(subscribers.queryByRole("button", { name: "Ajouter/retirer des personnes…" })).not.toBeInTheDocument();
   });
 });

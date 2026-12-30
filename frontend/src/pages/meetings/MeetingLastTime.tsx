@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
 import { Link } from "react-router";
 import type { LastTime, MeetingPage } from "../../api/meetings";
-import { carte, focus } from "../academy/CadreAcademy";
-import { titreSection } from "./Common";
+import { card as cardClass, focus } from "../academy/AcademyLayout";
+import { sectionTitle as sectionTitleClass } from "./Common";
 
 // « La dernière fois », after the v1 `last_times/_section`: what the previous
 // edition of the same type left behind. The summary of its minutes and how many
@@ -10,37 +10,37 @@ import { titreSection } from "./Common";
 // modal). What is still open, from that edition and the ones before, is sorted
 // in `MeetingTriage`. Open before the meeting, folded during and after it.
 
-const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
+const linkClass = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
 
 // `unfolded`: read in its own window, there is nothing to unfold.
 export function MeetingLastTime({ m, unfolded = false }: { m: MeetingPage; unfolded?: boolean }) {
   const recap = m.last_time;
-  const [ouvert, setOuvert] = useState(unfolded || (m.status !== "running" && m.status !== "ended"));
-  const panneau = useId();
+  const [open, setOpen] = useState(unfolded || (m.status !== "running" && m.status !== "ended"));
+  const panel = useId();
   if (!recap) return null;
   return (
-    <section aria-labelledby="meeting-last-time" className={`${carte} flex flex-col gap-3 bg-fond-vide p-5`} data-testid="last-time">
+    <section aria-labelledby="meeting-last-time" className={`${cardClass} flex flex-col gap-3 bg-fond-vide p-5`} data-testid="last-time">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 id="meeting-last-time" className={titreSection}>
+        <h2 id="meeting-last-time" className={sectionTitleClass}>
           <button
             type="button"
-            aria-expanded={ouvert}
-            aria-controls={panneau}
-            onClick={() => setOuvert((o) => !o)}
+            aria-expanded={open}
+            aria-controls={panel}
+            onClick={() => setOpen((o) => !o)}
             className={`inline-flex min-h-11 items-center gap-2 rounded-lg text-left ${focus}`}
           >
-            <span aria-hidden="true" className={`inline-block text-sm text-texte-discret transition ${ouvert ? "" : "-rotate-90"}`}>
+            <span aria-hidden="true" className={`inline-block text-sm text-texte-discret transition ${open ? "" : "-rotate-90"}`}>
               ▾
             </span>
             La dernière fois
           </button>
         </h2>
-        <Link to={recap.previous.url.replace(/^\/app/, "")} className={`${lien} break-words`} data-testid="last-time-link">
+        <Link to={recap.previous.url.replace(/^\/app/, "")} className={`${linkClass} break-words`} data-testid="last-time-link">
           {recap.previous.label}
         </Link>
       </div>
-      <div id={panneau} hidden={!ouvert}>
-        {ouvert && <Body recap={recap} />}
+      <div id={panel} hidden={!open}>
+        {open && <Body recap={recap} />}
       </div>
     </section>
   );
@@ -75,7 +75,7 @@ function Body({ recap }: { recap: LastTime }) {
 
       {recap.minutes && (
         <p className="m-0">
-          <Link to={recap.previous.url.replace(/^\/app/, "")} className={lien}>
+          <Link to={recap.previous.url.replace(/^\/app/, "")} className={linkClass}>
             Voir le compte rendu
           </Link>
         </p>
@@ -87,9 +87,9 @@ function Body({ recap }: { recap: LastTime }) {
 // One person's tally: « n faites sur n », what is still open, and their tasks
 // on demand (the v1 detail modal), each with its state in a word.
 function Tally({ t }: { t: LastTime["tallies"][number] }) {
-  const [vu, setVu] = useState(false);
+  const [seen, setSeen] = useState(false);
   const detail = useId();
-  const ligne = (
+  const row = (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className={`min-w-24 [overflow-wrap:anywhere] ${t.owner ? "text-encre" : "italic text-texte-discret"}`}>{t.owner ?? "Sans porteur"}</span>
       <span className="sr-only">,</span>{" "}
@@ -101,20 +101,20 @@ function Tally({ t }: { t: LastTime["tallies"][number] }) {
       {t.open_label && <span className="rounded-full bg-tuile-ble px-2.5 py-0.5 text-xs font-bold text-ton-attention">{t.open_label}</span>}
     </span>
   );
-  if (!t.owner || t.actions.length === 0) return <li className="py-1">{ligne}</li>;
+  if (!t.owner || t.actions.length === 0) return <li className="py-1">{row}</li>;
   return (
     <li>
       <button
         type="button"
-        aria-expanded={vu}
+        aria-expanded={seen}
         aria-controls={detail}
-        onClick={() => setVu((v) => !v)}
+        onClick={() => setSeen((v) => !v)}
         className={`flex min-h-11 w-full items-center rounded-lg px-2 text-left hover:bg-survol-liste ${focus}`}
       >
         <span className="sr-only">Les tâches de</span>{" "}
-        {ligne}
+        {row}
       </button>
-      <ul id={detail} hidden={!vu} className="m-0 mb-2 ml-2 flex list-none flex-col gap-1.5 border-l-2 border-encre/10 p-0 pl-3">
+      <ul id={detail} hidden={!seen} className="m-0 mb-2 ml-2 flex list-none flex-col gap-1.5 border-l-2 border-encre/10 p-0 pl-3">
         {t.actions.map((a) => (
           <li key={a.id} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             <span className="min-w-0 flex-1 break-words text-sm text-encre">{a.body}</span>

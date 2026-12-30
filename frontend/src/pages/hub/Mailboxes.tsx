@@ -12,13 +12,13 @@ import {
 } from "../../api/mailboxes";
 import { MAILBOX_COLORS, type MailboxColor } from "../../mail/colors";
 import { GOOGLE, googleRefusal } from "../../mail/google";
-import { ilYa } from "../../lib/dates";
+import { itYa } from "../../lib/dates";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
-import { TextField } from "../../ui/Champs";
+import { TextField } from "../../ui/Fields";
 import { Chip } from "../../ui/Chip";
-import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
-import { CadreReglages, useAdminDuHub } from "./CadreReglages";
+import { ConfirmationModal } from "../../ui/ConfirmationModal";
+import { SettingsFrame, useHubAdmin } from "./SettingsLayout";
 import { Announcement, errorReason, useAnnouncement } from "./SimpleSettings";
 
 // « Boîtes mail » of the hub settings (Michael, 2026-12-23): connect a shared
@@ -29,12 +29,12 @@ import { Announcement, errorReason, useAnnouncement } from "./SimpleSettings";
 const integer = new Intl.NumberFormat("fr-BE");
 
 export function Mailboxes() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useHubMailboxes(admin === true);
   return (
-    <CadreReglages titre="Boîtes mail" ecran="mailboxes" admin={admin} requete={query}>
+    <SettingsFrame titre="Boîtes mail" screen="mailboxes" admin={admin} query={query}>
       {(d) => <Screen d={d} />}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
@@ -222,7 +222,7 @@ function MailboxCard({ mailbox, colors, available, announce, onReconnect }: { ma
       ) : (
         <div className="mt-4 flex flex-wrap gap-2">
           {mailbox.status !== "active" && available && (
-            <Button onClick={onReconnect} icone={GOOGLE} aria-label={`Reconnecter ${mailbox.name}`} className="max-md:h-11">
+            <Button onClick={onReconnect} icon={GOOGLE} aria-label={`Reconnecter ${mailbox.name}`} className="max-md:h-11">
               Reconnecter
             </Button>
           )}
@@ -236,12 +236,12 @@ function MailboxCard({ mailbox, colors, available, announce, onReconnect }: { ma
       )}
 
       {question === "disconnect" && (
-        <ModaleConfirmation
+        <ConfirmationModal
           titre={`Déconnecter « ${mailbox.name} » ?`}
           libelle={disconnect.isPending ? "Déconnexion…" : "Déconnecter"}
           envoi={disconnect.isPending}
-          onAnnuler={() => setQuestion(null)}
-          onConfirmer={() =>
+          onCancel={() => setQuestion(null)}
+          onConfirm={() =>
             disconnect.mutate(mailbox.id, {
               onSuccess: () => announce(`${mailbox.email_address} est déconnectée.`),
               onError: () => announce("La boîte n'a pas été déconnectée. Réessaie.", true),
@@ -252,16 +252,16 @@ function MailboxCard({ mailbox, colors, available, announce, onReconnect }: { ma
           <p className="m-0 text-courant text-encre-douce">
             Les nouveaux emails n'arriveront plus ici. Ceux déjà copiés restent lisibles, et rien ne change dans Gmail. Tu pourras la reconnecter.
           </p>
-        </ModaleConfirmation>
+        </ConfirmationModal>
       )}
       {question === "delete" && (
-        <ModaleConfirmation
+        <ConfirmationModal
           titre={`Supprimer « ${mailbox.name} » de My Semisto ?`}
           libelle={remove.isPending ? "Suppression…" : "Supprimer"}
           danger
           envoi={remove.isPending}
-          onAnnuler={() => setQuestion(null)}
-          onConfirmer={() =>
+          onCancel={() => setQuestion(null)}
+          onConfirm={() =>
             remove.mutate(mailbox.id, {
               onSuccess: () => announce(`${mailbox.email_address} est supprimée de My Semisto.`),
               onError: () => announce("La boîte n'a pas été supprimée. Réessaie.", true),
@@ -272,7 +272,7 @@ function MailboxCard({ mailbox, colors, available, announce, onReconnect }: { ma
           <p className="m-0 text-courant text-encre-douce">
             Ses emails copiés, les attributions et les commentaires disparaissent d'ici pour de bon. Les emails restent dans Gmail.
           </p>
-        </ModaleConfirmation>
+        </ConfirmationModal>
       )}
     </Card>
   );
@@ -283,7 +283,7 @@ function State({ mailbox }: { mailbox: Mailbox }) {
   if (mailbox.status === "disconnected") return <Chip>Déconnectée</Chip>;
   return (
     <span className="flex items-center gap-2.5">
-      {mailbox.synced_at && <span className="text-secondaire text-texte-discret">mise à jour {ilYa(mailbox.synced_at)}</span>}
+      {mailbox.synced_at && <span className="text-secondaire text-texte-discret">mise à jour {itYa(mailbox.synced_at)}</span>}
       <Chip tone="success">Connectée</Chip>
     </span>
   );

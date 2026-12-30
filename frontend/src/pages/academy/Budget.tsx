@@ -2,12 +2,12 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { useSessionBudget, type BudgetRow, type BudgetScenario, type SessionBudget } from "../../api/academyBudget";
 import { ApiError } from "../../api/client";
-import { SegmentedControl } from "../../ui/Champs";
-import { Tiroir } from "../../ui/Tiroir";
+import { SegmentedControl } from "../../ui/Fields";
+import { SideDrawer } from "../../ui/Drawer";
 import { BudgetLineForm } from "./BudgetLineForm";
-import { bouton, carte, focus } from "./CadreAcademy";
-import { EnteteSession, Lien, euros } from "./EnteteSession";
-import { FilSession } from "./Presences";
+import { button as buttonClass, card as cardClass, focus } from "./AcademyLayout";
+import { SessionHeader, AppLink, euros } from "./SessionHeader";
+import { SessionThread } from "./Attendances";
 
 // The « Budget » tab of a session (mock-up approved on 2026-12-24): what we plan,
 // what is spent, where the session lands. The switch counts today's registrations
@@ -45,10 +45,10 @@ export function Budget() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <FilSession id={id} nom={page.data?.entete.session.nom} page="Budget" />
+      <SessionThread id={id} nom={page.data?.entete.session.nom} page="Budget" />
       {page.data ? (
         <>
-          <EnteteSession entete={page.data.entete} actif="budget" />
+          <SessionHeader entete={page.data.entete} actif="budget" />
           <Content budget={page.data} />
         </>
       ) : missing ? (
@@ -56,7 +56,7 @@ export function Budget() {
       ) : page.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le budget.</p>
-          <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
+          <button type="button" onClick={() => void page.refetch()} className={`${buttonClass} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -101,19 +101,19 @@ function Content({ budget }: { budget: SessionBudget }) {
 
       <Figures budget={budget} s={s} />
 
-      <section aria-labelledby="budget-costs" className={`${carte} flex flex-col gap-3 px-[18px] pb-4 pt-5 sm:px-[22px] sm:pb-5`}>
+      <section aria-labelledby="budget-costs" className={`${cardClass} flex flex-col gap-3 px-[18px] pb-4 pt-5 sm:px-[22px] sm:pb-5`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 id="budget-costs" className="m-0 text-[19px] font-black text-encre">
             Dépenses
           </h3>
           <div className="flex flex-wrap gap-2.5">
             {budget.price_url && (
-              <Lien url={budget.price_url} className={`${bouton} border border-encre/20 bg-white text-encre max-sm:hidden`}>
+              <AppLink url={budget.price_url} className={`${buttonClass} border border-encre/20 bg-white text-encre max-sm:hidden`}>
                 Voir le calcul du prix
-              </Lien>
+              </AppLink>
             )}
             {budget.writable && (
-              <button type="button" onClick={() => setDrawer({ line: null })} className={`${bouton} bg-encre text-white`} data-testid="budget-add">
+              <button type="button" onClick={() => setDrawer({ line: null })} className={`${buttonClass} bg-encre text-white`} data-testid="budget-add">
                 <span>Ajouter<span className="max-sm:sr-only"> une dépense prévue</span></span>
               </button>
             )}
@@ -130,9 +130,9 @@ function Content({ budget }: { budget: SessionBudget }) {
           </>
         )}
         {budget.price_url && (
-          <Lien url={budget.price_url} className={`${bouton} border border-encre/20 bg-white text-encre sm:hidden`}>
+          <AppLink url={budget.price_url} className={`${buttonClass} border border-encre/20 bg-white text-encre sm:hidden`}>
             Voir le calcul du prix
-          </Lien>
+          </AppLink>
         )}
         <p className="m-0 text-secondaire leading-normal text-texte-discret">
           Montants hors TVA. Une dépense prévue reste ici : elle n'entre ni dans la comptabilité, ni dans la TVA, ni dans le bilan clôturé.
@@ -140,7 +140,7 @@ function Content({ budget }: { budget: SessionBudget }) {
       </section>
 
       {drawer && (!drawer.line || edited) && (
-        <Tiroir titreId="budget-line-title" onFermer={() => setDrawer(null)}>
+        <SideDrawer titleId="budget-line-title" onClose={() => setDrawer(null)}>
           <BudgetLineForm
             budget={budget}
             scenario={s}
@@ -151,7 +151,7 @@ function Content({ budget }: { budget: SessionBudget }) {
               setSaid(text);
             }}
           />
-        </Tiroir>
+        </SideDrawer>
       )}
     </div>
   );

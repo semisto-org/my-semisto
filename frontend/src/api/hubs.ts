@@ -5,7 +5,7 @@ import { api } from "./client";
 // ligne et ses agrégats (jamais le contenu d'un hub), la fiche d'un hub, et le provisioning d'un hub neuf
 // par le même `Hub.provision!` que la v1.
 
-export type StatsDuHub = {
+export type HubStats = {
   active_members: number;
   active_projects: number;
   recordings_last_30d: number;
@@ -13,7 +13,7 @@ export type StatsDuHub = {
   storage_bytes: number;
 };
 
-export type HubDuReseau = {
+export type NetworkHub = {
   id: number;
   name: string;
   slug: string;
@@ -21,12 +21,12 @@ export type HubDuReseau = {
   country: string | null;
   currency: string;
   created_at: string;
-  stats: StatsDuHub;
+  stats: HubStats;
 };
 
-export type Reseau = { hubs: HubDuReseau[] };
+export type Network = { hubs: NetworkHub[] };
 
-export type NouveauHub = {
+export type NewHub = {
   name: string;
   slug: string;
   default_locale: string;
@@ -36,24 +36,24 @@ export type NouveauHub = {
   admin_name: string;
 };
 
-export const reseauQueryKey = ["network", "hubs"] as const;
+export const queryNetworkKey = ["network", "hubs"] as const;
 
-export function useReseau() {
-  return useQuery<Reseau>({ queryKey: reseauQueryKey, queryFn: ({ signal }) => api<Reseau>("/hubs", { signal }) });
+export function useNetwork() {
+  return useQuery<Network>({ queryKey: queryNetworkKey, queryFn: ({ signal }) => api<Network>("/hubs", { signal }) });
 }
 
-export function useHubDuReseau(id: string | undefined) {
-  return useQuery<HubDuReseau>({
-    queryKey: [...reseauQueryKey, id],
-    queryFn: ({ signal }) => api<{ hub: HubDuReseau }>(`/hubs/${id}`, { signal }).then((r) => r.hub),
+export function useNetworkHub(id: string | undefined) {
+  return useQuery<NetworkHub>({
+    queryKey: [...queryNetworkKey, id],
+    queryFn: ({ signal }) => api<{ hub: NetworkHub }>(`/hubs/${id}`, { signal }).then((r) => r.hub),
     enabled: !!id,
   });
 }
 
-export function useCreerHub() {
+export function useCreateHub() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (hub: NouveauHub) => api<{ hub: HubDuReseau }>("/hubs", { method: "POST", body: { hub } }).then((r) => r.hub),
-    onSuccess: () => client.invalidateQueries({ queryKey: reseauQueryKey }),
+    mutationFn: (hub: NewHub) => api<{ hub: NetworkHub }>("/hubs", { method: "POST", body: { hub } }).then((r) => r.hub),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryNetworkKey }),
   });
 }

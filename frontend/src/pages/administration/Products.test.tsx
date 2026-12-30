@@ -1,0 +1,190 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { ProductRow, ProductList } from "../../api/administrationCounterSales";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+
+const me = (grants: string[]) => ({
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants,
+  },
+});
+
+const LABELS = { name: "Nom", sku: "Référence", vat_rate: "TVA", price: "Prix TTC", stock: "Stock", value: "Valeur du stock", stock_kind: "Type de stock", active: "État", description: "Description" };
+
+const product = (id: number, name: string, extra: Partial<ProductRow> = {}): ProductRow => ({
+  id, name, sku: null, vat_rate: "6 %", price: 1250, stock: 4, en_stock: true, value: 5000, stock_kind: "En propre", active: true, description: null,
+  valeurs: { name, sku: "", price_euros: "12,50", vat_rate: "6", stock_quantity: "4", stock_kind: "owned", active: "true", description: "" },
+  ...extra,
+});
+
+const LIST: ProductList = {
+  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
+  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
+  colonnes: { table: "products", ordre: Object.keys(LABELS), masquees: ["value", "stock_kind", "description"], requises: ["name"], defaut: true, libelles: LABELS },
+  lignes: [product(1, "Pommier Reinette"), product(2, "Terreau 40 L", { stock: 0, en_stock: false, value: 0, vat_rate: "21 %" })],
+  total: 2,
+  totaux: { stock: 4, value: 5000 },
+  options: {
+    taux: [{ cle: "6", libelle: "6 %" }, { cle: "21", libelle: "21 %" }],
+    types_stock: [{ cle: "owned", libelle: "En propre" }, { cle: "consignment", libelle: "Dépôt-vente" }],
+    etats: [{ cle: "true", libelle: "Actif" }, { cle: "false", libelle: "Inactif" }],
+    taux_defaut: "21",
+  },
+} as unknown as ProductList;
+
+type Call = { url: string; method: string; body?: string };
+type Writing = (url: string, init: RequestInit) => Promise<Response> | undefined;
+
+function stub({ grants = ["administratio"], liste: list = LIST, ecrire: write }: { grants?: string[]; liste?: ProductList; ecrire?: Writing } = {}) {
+  const calls: Call[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      calls.push({ url, method: init?.method ?? "GET", body: init?.body as string | undefined });
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
+      if (url.endsWith("/me")) return ok(me(grants));
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
+      if (init?.method && init.method !== "GET" && write) {
+        const r = write(url, init);
+        if (r) return r;
+      }
+      if (url.includes("/my/administration/products")) return ok({ administratif_produits: list });
+      return ok({});
+    }),
+  );
+  return calls;
+}
+
+function renderPage(entry: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entry] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+const refusal = (fields: Record<string, string[]>, messages: string[]) =>
+  Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages, champs: fields } }), { status: 422 }));
+
+describe("Administratif, Produits", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("le catalogue : les colonnes choisies, la rupture dite en texte, le stock et sa valeur en pied", async () => {
+    stub();
+    renderPage("/administration/products");
+    const table = await screen.findByTestId("tableau");
+    const headers = within(table).getAllByRole("columnheader").map((h) => h.textContent).filter((t) => t !== "Ouvrir");
+    expect(headers).toEqual(["Nom", "Référence", "TVA", "Prix TTC", "Stock", "État"]);
+    const [, compost] = within(table).getAllByTestId("rangee");
+    expect(within(compost!).getByText("(rupture)")).toBeInTheDocument();
+    const footer = within(table).getAllByRole("rowgroup").at(-1)!;
+    expect(footer).toHaveTextContent("Total · 2 produits");
+    expect(footer).toHaveTextContent("4");
+  });
+
+  it("une cellule : le prix part en texte tel que tapé, l'enregistrement est annoncé", async () => {
+    const fields: unknown[] = [];
+    stub({
+      ecrire: (url, init) => {
+        if (!url.endsWith("/my/administration/products/1/field")) return undefined;
+        fields.push(JSON.parse(init.body as string));
+        return Promise.resolve(new Response(JSON.stringify({ ligne: product(1, "Pommier Reinette", { price: 123450 }) })));
+      },
+    });
+    renderPage("/administration/products");
+    await screen.findByTestId("tableau");
+    fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByRole("button", { name: /modifier prix ttc/i }));
+    const panel = screen.getByTestId("panneau-cellule");
+    const field = within(panel).getByRole("textbox", { name: "Prix TTC" });
+    expect(field).toHaveAttribute("inputmode", "decimal");
+    fireEvent.change(field, { target: { value: "1.234,50" } });
+    fireEvent.submit(panel);
+    await waitFor(() => expect(fields).toEqual([{ field: "price_euros", value: "1.234,50" }]));
+    await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Modification enregistrée (prix ttc) pour « Pommier Reinette »."));
+  });
+
+  it("Nouveau produit : le taux du hub d'office, le prix en texte ; un prix illisible est refusé en clair, le champ marqué", async () => {
+    const sendings: Record<string, unknown>[] = [];
+    let first = true;
+    stub({
+      ecrire: (url, init) => {
+        if (!/\/my\/administration\/products$/.test(url)) return undefined;
+        sendings.push(JSON.parse(init.body as string));
+        if (first) {
+          first = false;
+          return refusal({ price_euros: ["n'est pas un montant lisible"] }, ["Prix TTC n'est pas un montant lisible"]);
+        }
+        return Promise.resolve(new Response(JSON.stringify({ produit: product(3, "Sureau") }), { status: 201 }));
+      },
+    });
+    const router = renderPage("/administration/products");
+    await screen.findByTestId("tableau");
+    fireEvent.click(screen.getByRole("link", { name: "Nouveau produit" }));
+    const form = await screen.findByTestId("formulaire-produit");
+    const name = within(form).getByRole("textbox", { name: "Nom" });
+    await waitFor(() => expect(document.activeElement).toBe(name));
+    expect(within(form).getByRole("combobox", { name: "TVA" })).toHaveValue("21");
+    expect(within(form).queryByRole("spinbutton")).toBeNull();
+    fireEvent.change(name, { target: { value: "Sureau" } });
+    const price = within(form).getByRole("textbox", { name: "Prix TTC, en euros" });
+    expect(price).toHaveAttribute("inputmode", "decimal");
+    fireEvent.change(price, { target: { value: "douze" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer le produit" }));
+    const alert = await within(form).findByRole("alert");
+    expect(alert).toHaveTextContent("Prix TTC n'est pas un montant lisible");
+    await waitFor(() => expect(document.activeElement).toBe(alert));
+    expect(price).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(price, { target: { value: "12,50" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer le produit" }));
+    await waitFor(() => expect(sendings).toHaveLength(2));
+    expect(sendings[1]).toMatchObject({ name: "Sureau", price_euros: "12,50", vat_rate: "21", stock_kind: "owned", active: "true" });
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    expect(screen.getByTestId("annonce")).toHaveTextContent("Produit « Sureau » créé.");
+  });
+
+  it("Supprimer un produit : sans motif, le focus va à la rangée voisine", async () => {
+    const deletions: string[] = [];
+    stub({
+      ecrire: (url, init) => {
+        if (init.method !== "DELETE" || !/products\/1$/.test(url)) return undefined;
+        deletions.push(url);
+        return Promise.resolve(new Response(null, { status: 204 }));
+      },
+    });
+    renderPage("/administration/products?record=1");
+    const form = await screen.findByTestId("formulaire-produit");
+    expect(within(form).getByRole("textbox", { name: "Nom" })).toHaveValue("Pommier Reinette");
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer le produit" }));
+    expect(screen.getByText("Le produit quitte le catalogue. Les ventes passées gardent son nom, son prix et son taux.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer définitivement" }));
+    await waitFor(() => expect(deletions).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByTestId("formulaire-produit")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "Ouvrir le détail de « Terreau 40 L »" })));
+    expect(screen.getByTestId("annonce")).toHaveTextContent("Produit « Pommier Reinette » supprimé.");
+  });
+
+  it("aucun produit : la liste vide le dit", async () => {
+    stub({ liste: { ...LIST, lignes: [], total: 0, totaux: { stock: 0, value: 0 } } });
+    renderPage("/administration/products");
+    expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucun produit");
+  });
+
+  it("sans la lentille : l'accès réservé, sans requête", async () => {
+    const calls = stub({ grants: [] });
+    renderPage("/administration/products");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
+    expect(calls.some((a) => a.url.includes("/my/administration"))).toBe(false);
+  });
+});

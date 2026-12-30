@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { EnteteSessionApi } from "./academyPresences";
+import type { ApiSessionHeader } from "./academyAttendances";
 import { api } from "./client";
 
 // L'onglet « Bilan » d'une session Academy (GET /my/academy/sessions/:id/finances,
@@ -39,7 +39,7 @@ export type Contribution = {
 
 export type PageFinances = {
   id: number;
-  entete: EnteteSessionApi;
+  entete: ApiSessionHeader;
   anything: boolean;
   summary: {
     collected_cents: number;
@@ -74,11 +74,11 @@ export type PageFinances = {
   record_expense_url: string | null;
 };
 
-const cle = (id: string | number) => ["academy", "session", String(id), "finances"];
+const key = (id: string | number) => ["academy", "session", String(id), "finances"];
 
 export function useFinances(id: string | undefined) {
   return useQuery({
-    queryKey: cle(id ?? ""),
+    queryKey: key(id ?? ""),
     queryFn: () => api<{ academy_session_finances: PageFinances }>(`/my/academy/sessions/${id}/finances`).then((r) => r.academy_session_finances),
     enabled: Boolean(id),
   });
@@ -87,15 +87,15 @@ export function useFinances(id: string | undefined) {
 // Après un geste, réussi ou refusé, le bilan se relit (et l'onglet, son solde).
 export function useClosing(id: number) {
   const client = useQueryClient();
-  const relire = () => client.invalidateQueries({ queryKey: ["academy", "session", String(id)] });
+  const reread = () => client.invalidateQueries({ queryKey: ["academy", "session", String(id)] });
   return {
     close: useMutation({
       mutationFn: (figures: Figures) => api(`/participant_lists/${id}/finance_closing`, { method: "POST", body: { figures } }),
-      onSettled: relire,
+      onSettled: reread,
     }),
     reopen: useMutation({
       mutationFn: () => api(`/participant_lists/${id}/finance_closing`, { method: "DELETE" }),
-      onSettled: relire,
+      onSettled: reread,
     }),
   };
 }

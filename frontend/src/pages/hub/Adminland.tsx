@@ -1,6 +1,6 @@
 import { useAdminland } from "../../api/hubSettings";
-import { Lien } from "../academy/CadreAcademy";
-import { CadreReglages, carte, focus, useAdminDuHub } from "./CadreReglages";
+import { AppLink } from "../academy/AcademyLayout";
+import { SettingsFrame, cardClass, focus, useHubAdmin } from "./SettingsLayout";
 
 // « Adminland », d'après le tableau de bord v1 `/adminland` : ce qui concerne le
 // hub entier ou le réseau. Les chiffres du hub, les portes (réglages du hub,
@@ -10,13 +10,13 @@ import { CadreReglages, carte, focus, useAdminDuHub } from "./CadreReglages";
 // admin de hub peut fusionner deux comptes d'un seul hub, ce que l'écran du
 // réseau, réservé aux superadmins, ne permet pas).
 
-const tuile = `${carte} flex min-h-16 min-w-0 flex-col justify-center gap-0.5 px-4 py-3 no-underline hover:shadow ${focus}`;
+const tileClass = `${cardClass} flex min-h-16 min-w-0 flex-col justify-center gap-0.5 px-4 py-3 no-underline hover:shadow ${focus}`;
 
 export function Adminland() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useAdminland(admin === true);
   return (
-    <CadreReglages titre="Adminland" ecran="adminland" admin={admin} requete={query}>
+    <SettingsFrame titre="Adminland" screen="adminland" admin={admin} query={query}>
       {(d) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">
@@ -32,42 +32,42 @@ export function Adminland() {
           </p>
           <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3" aria-label="Portes d'Adminland">
             <li className="min-w-0">
-              <Lien url="/app/hub/settings" className={tuile} data-testid="adminland-hub-settings-link">
+              <AppLink url="/app/hub/settings" className={tileClass} data-testid="adminland-hub-settings-link">
                 <span className="font-bold text-encre">Réglages du hub</span>
                 <span className="text-sm text-texte-discret">Personnes, projets, outils, intégrations : tout ce qui ne concerne que ce hub.</span>
-              </Lien>
+              </AppLink>
             </li>
             <li className="min-w-0">
-              <Lien url="/app/hub/settings/nova-usage" className={tuile} data-testid="adminland-nova-usage-link">
+              <AppLink url="/app/hub/settings/nova-usage" className={tileClass} data-testid="adminland-nova-usage-link">
                 <span className="font-bold text-encre">Consommation de Nova</span>
                 <span className="text-sm text-texte-discret">Ce que Nova a consommé dans ce hub.</span>
-              </Lien>
+              </AppLink>
             </li>
             <li className="min-w-0">
-              <Lien url="/app/hub/settings/people-merges" className={tuile} data-testid="adminland-people-merge-link">
+              <AppLink url="/app/hub/settings/people-merges" className={tileClass} data-testid="adminland-people-merge-link">
                 <span className="font-bold text-encre">Fusionner des personnes</span>
                 <span className="text-sm text-texte-discret">Réunir deux comptes qui désignent la même personne.</span>
-              </Lien>
+              </AppLink>
             </li>
             <li className="min-w-0">
-              <Lien url="/app/design-system" className={tuile} data-testid="adminland-design-system-link">
+              <AppLink url="/app/design-system" className={tileClass} data-testid="adminland-design-system-link">
                 <span className="font-bold text-encre">Design system</span>
                 <span className="text-sm text-texte-discret">Les couleurs, la typographie et les pièces de l'app, en direct : une retouche faite là se voit partout.</span>
-              </Lien>
+              </AppLink>
             </li>
             {d.superadmin && (
               <>
                 <li className="min-w-0">
-                  <Lien url="/app/network/hubs" className={tuile} data-testid="adminland-network-link">
+                  <AppLink url="/app/network/hubs" className={tileClass} data-testid="adminland-network-link">
                     <span className="font-bold text-encre">Réseau des hubs</span>
                     <span className="text-sm text-texte-discret">Les hubs du réseau, leurs administrateurs et leurs accès.</span>
-                  </Lien>
+                  </AppLink>
                 </li>
                 <li className="min-w-0">
-                  <Lien url="/app/network/impersonations" className={tuile} data-testid="adminland-impersonations-link">
+                  <AppLink url="/app/network/impersonations" className={tileClass} data-testid="adminland-impersonations-link">
                     <span className="font-bold text-encre">Prendre l'identité</span>
                     <span className="text-sm text-texte-discret">Voir My Semisto exactement comme la personne qui signale un problème.</span>
-                  </Lien>
+                  </AppLink>
                 </li>
               </>
             )}
@@ -78,9 +78,9 @@ export function Adminland() {
               <h2 id="adminland-admins-titre" className="m-0 text-lg font-black text-encre">
                 Administrateurs ({d.admins.length})
               </h2>
-              <Lien url="/app/hub/settings/people" className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
+              <AppLink url="/app/hub/settings/people" className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
                 Gérer les rôles
-              </Lien>
+              </AppLink>
             </div>
             {d.admins.length === 0 ? (
               <p className="m-0 text-encre-douce">Aucun administrateur.</p>
@@ -96,6 +96,6 @@ export function Adminland() {
           </section>
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { EnteteSessionApi } from "./academyPresences";
+import type { ApiSessionHeader } from "./academyAttendances";
 import { api } from "./client";
-import { envoyerFichier } from "./envoiDirect";
+import { sendFile } from "./directUpload";
 
 // L'onglet « Documents » d'une session Academy (GET /my/academy/sessions/:id/documents,
 // v1 `participant_lists/:id/documents`). Déposer : chaque fichier part d'abord
@@ -23,7 +23,7 @@ export type DocumentGroup = { key: string; title: string; dates: string | null; 
 
 export type SessionDocumentsPage = {
   id: number;
-  entete: EnteteSessionApi;
+  entete: ApiSessionHeader;
   can_write: boolean;
   total: number;
   max_bytes: number;
@@ -56,7 +56,7 @@ export function useDepositDocuments(sessionId: number) {
   return useDocumentMutation(sessionId, async ({ files, sessionId: target, name, onProgress }: Deposit) => {
     const signedIds: string[] = [];
     for (const [i, file] of files.entries()) {
-      signedIds.push(await envoyerFichier(file, { hubId: null, usage: "training_document", progres: (f) => onProgress?.((i + f) / files.length) }));
+      signedIds.push(await sendFile(file, { hubId: null, usage: "training_document", progres: (f) => onProgress?.((i + f) / files.length) }));
     }
     return api<{ count: number }>(`/my/academy/sessions/${sessionId}/documents`, {
       method: "POST",

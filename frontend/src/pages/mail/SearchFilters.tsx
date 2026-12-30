@@ -18,7 +18,7 @@ type Search = Extract<MailView, { kind: "search" }>;
 const Trigger = ({ children }: { children: string }) => (
   <>
     <span className="min-w-0 truncate">{children}</span>
-    <Icon name="chevronBas" size={13} />
+    <Icon name="chevronDown" size={13} />
   </>
 );
 

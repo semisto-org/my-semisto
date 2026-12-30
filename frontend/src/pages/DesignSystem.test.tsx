@@ -18,22 +18,22 @@ describe("Design system", () => {
     document.documentElement.style.setProperty("--color-encre", "#2b2840");
     renderPage("/design-system");
     expect(await screen.findByRole("heading", { level: 1, name: "Design system" })).toBeInTheDocument();
-    const sommaire = screen.getByRole("navigation", { name: "Sommaire du design system" });
-    expect(within(sommaire).getByRole("link", { name: "Couleurs" })).toHaveAttribute("href", "#couleurs");
+    const tableOfContents = screen.getByRole("navigation", { name: "Sommaire du design system" });
+    expect(within(tableOfContents).getByRole("link", { name: "Couleurs" })).toHaveAttribute("href", "#couleurs");
 
-    const encre = document.querySelector('[data-jeton="color-encre"]') as HTMLElement;
-    expect(encre).toHaveTextContent("#2b2840");
+    const ink = document.querySelector('[data-token="color-encre"]') as HTMLElement;
+    expect(ink).toHaveTextContent("#2b2840");
     // Un jeton absent de la feuille de style se dit, au lieu d'afficher une pastille vide.
-    expect(document.querySelector('[data-jeton="color-prune"]')).toHaveTextContent("non défini");
+    expect(document.querySelector('[data-token="color-prune"]')).toHaveTextContent("non défini");
 
     for (const id of ["typographie", "espacements", "rayons", "ombres", "icones", "boutons", "formulaires", "agenda"]) {
       expect(document.getElementById(id)).not.toBeNull();
     }
     expect(within(document.getElementById("icones")!).getAllByRole("listitem")).toHaveLength(ICON_NAMES.length);
-    const bouton = document.querySelector('[data-piece=\'Button variant="primary"\']') as HTMLElement;
-    expect(within(bouton).getByRole("button", { name: /Proposer un carnet/ })).toBeInTheDocument();
-    expect(bouton).toHaveTextContent("ui/Button.tsx");
-    expect(document.querySelector('[data-piece="RatioHeures"]')).toHaveTextContent("ui/RatioHeures.tsx");
+    const button = document.querySelector('[data-piece=\'Button variant="primary"\']') as HTMLElement;
+    expect(within(button).getByRole("button", { name: /Proposer un carnet/ })).toBeInTheDocument();
+    expect(button).toHaveTextContent("ui/Button.tsx");
+    expect(document.querySelector('[data-piece="RatioHeures"]')).toHaveTextContent("ui/HoursRatio.tsx");
   });
 
   it("un membre simple : page réservée aux admins", async () => {

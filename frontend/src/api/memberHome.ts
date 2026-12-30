@@ -7,7 +7,7 @@ import { homeQueryKey } from "./home";
 // all hubs (no X-Hub-Id). Every block is null (or empty) when it has nothing to
 // show. Semos amounts in centi-Semos.
 
-export type Visage = {
+export type Face = {
   id: number;
   nom: string;
   prenom: string;
@@ -16,7 +16,7 @@ export type Visage = {
   lien: string | null;
 };
 
-export type Tampon = {
+export type Stamp = {
   cle: string;
   pole: "academy" | "heroes";
   titre: string;
@@ -28,9 +28,9 @@ export type Tampon = {
   lien: string | null;
 };
 
-export type Merci = { de: Visage; a: { prenom: string } | null; note: string; mission: { id: number; titre: string; lien: string } };
+export type Thanks = { de: Face; a: { prenom: string } | null; note: string; mission: { id: number; titre: string; lien: string } };
 
-export type AccueilMembre = {
+export type MemberHome = {
   first_name: string;
   today: string;
   // The earliest association enrollment (« membre depuis »).
@@ -43,29 +43,29 @@ export type AccueilMembre = {
   // null: Semos are not open in my hubs; « activate »: no wallet yet (the charter opens it).
   semos: { state: "activate" } | { state: "wallet"; balance_cents: number; month_gain_cents: number; month_gain_reason: string | null } | null;
   notebooks: { id: number; title: string; authors: string | null; cover: string | null; url: string }[];
-  herbarium: { lived: number; stamps: Tampon[] } | null;
-  mercis: Merci[];
+  herbarium: { lived: number; stamps: Stamp[] } | null;
+  mercis: Thanks[];
 };
 
-const cle = ["member-home"] as const;
+const key = ["member-home"] as const;
 
-export function useAccueilMembre() {
-  return useQuery<AccueilMembre>({
-    queryKey: cle,
-    queryFn: ({ signal }) => api<{ member_home: AccueilMembre }>("/my/member_home", { signal }).then((r) => r.member_home),
+export function useMemberHome() {
+  return useQuery<MemberHome>({
+    queryKey: key,
+    queryFn: ({ signal }) => api<{ member_home: MemberHome }>("/my/member_home", { signal }).then((r) => r.member_home),
   });
 }
 
 // « M'ajouter à l'annuaire » ou « Plus tard » (depuis l'accueil ou l'annuaire) :
 // la réponse est l'accueil relu.
-export function useInvitationAnnuaire(onFait?: (geste: "join" | "snooze") => void) {
+export function useInvitationDirectory(onDone?: (action: "join" | "snooze") => void) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (geste: "join" | "snooze") =>
-      api<{ member_home: AccueilMembre }>(`/my/member_home/directory_${geste}`, { method: "POST" }).then((r) => r.member_home),
-    onSuccess: (accueil, geste) => {
-      onFait?.(geste);
-      client.setQueryData(cle, accueil);
+    mutationFn: (action: "join" | "snooze") =>
+      api<{ member_home: MemberHome }>(`/my/member_home/directory_${action}`, { method: "POST" }).then((r) => r.member_home),
+    onSuccess: (home, action) => {
+      onDone?.(action);
+      client.setQueryData(key, home);
       // L'annuaire et l'accueil unique se relisent : m'y voilà, ou l'invitation se tait.
       void client.invalidateQueries({ queryKey: ["my-directory"] });
       void client.invalidateQueries({ queryKey: homeQueryKey });
@@ -75,17 +75,17 @@ export function useInvitationAnnuaire(onFait?: (geste: "join" | "snooze") => voi
 
 // GET /api/v1/my/herbarium (app/models/herbier_membre.rb) : « Mon herbier »,
 // tous les tampons cueillis par année, et ceux qui restent à cueillir.
-export type MonHerbier = {
+export type MyHerbarium = {
   vide: boolean;
   compteurs: { cueillis: number; depuis: number | null; a_cueillir: number };
-  a_cueillir: Tampon[];
-  annees: { annee: number; tampons: Tampon[] }[];
+  a_cueillir: Stamp[];
+  annees: { annee: number; tampons: Stamp[] }[];
   activites: boolean;
 };
 
-export function useMonHerbier() {
-  return useQuery<MonHerbier>({
+export function useMyHerbarium() {
+  return useQuery<MyHerbarium>({
     queryKey: ["my-herbarium"],
-    queryFn: ({ signal }) => api<{ herbarium: MonHerbier }>("/my/herbarium", { signal }).then((r) => r.herbarium),
+    queryFn: ({ signal }) => api<{ herbarium: MyHerbarium }>("/my/herbarium", { signal }).then((r) => r.herbarium),
   });
 }

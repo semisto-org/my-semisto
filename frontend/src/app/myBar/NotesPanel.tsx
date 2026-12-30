@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { ApiError } from "../../api/client";
 import { useAddTab, useDeleteTab, useMyNotes, useRenameTab, type NoteTab } from "../../api/myNotes";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { Pad, ReadOnlyPad, remember, remembered } from "../../pages/MesNotes";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
+import { Pad, ReadOnlyPad, remember, remembered } from "../../pages/MyNotes";
 import { meta } from "./Panel";
 
 // « Notes » of the My Bar: every personal note of this hub, as tabs, written
@@ -212,14 +212,14 @@ export function NotesPanel() {
 
       {confirming && (
         <div className="shrink-0 px-4 pt-3">
-          <ConfirmationEnLigne
+          <ConfirmationOnline
             texte={`Supprimer l'onglet « ${tab.title} » et tout son contenu ? Cette action est définitive.`}
             libelle="Supprimer"
             danger
-            nommeeParLaQuestion
+            namedByQuestion
             envoi={del.isPending}
-            onConfirmer={deleteTab}
-            onAnnuler={() => {
+            onConfirm={deleteTab}
+            onCancel={() => {
               setConfirming(false);
               document.getElementById("my-bar-note-tab-delete")?.focus();
             }}

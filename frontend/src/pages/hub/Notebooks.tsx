@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../../api/client";
-import { envoyerFichier, TAILLE_MAX } from "../../api/envoiDirect";
+import { sendFile, MAX_SIZE } from "../../api/directUpload";
 import {
   useCreateNotebook,
   useDeleteNotebook,
@@ -11,13 +11,13 @@ import {
   type MemberCandidate,
   type Notebook,
   type NotebookFields,
-} from "../../api/hubReglages";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { Lien } from "../academy/CadreAcademy";
-import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
-import { bouton, boutonCreer, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
+} from "../../api/hubSettingsScreens";
+import { SearchableList } from "../../ui/SearchableList";
+import { AppLink } from "../academy/AcademyLayout";
+import { DocumentEditor, type EditorHandle } from "../messaging/RichEditor";
+import { buttonClass, createButtonClass, SettingsFrame, cardClass, field as fieldClass, label as labelClass, subtleLink as subtleLinkClass, reason, useHubAdmin, useFocusAfter, useRefusal } from "./SettingsLayout";
 
-type FocusAfter = ReturnType<typeof useFocusApres>;
+type FocusAfter = ReturnType<typeof useFocusAfter>;
 
 // The hub's carnets, after v1 `/hub_settings/carnets` (list, new, edit, show):
 // members' proposals in the editorial circuit first (their gestures live in the
@@ -28,27 +28,27 @@ type FocusAfter = ReturnType<typeof useFocusApres>;
 // « Enregistrer le brouillon », as v1.
 
 export function Notebooks() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useNotebooksSettings(admin === true);
   const [announcement, setAnnouncement] = useState("");
   // A carnet that leaves a list (deleted, or put online from the declined
   // ones) unmounts: the page, which stays, moves the focus after the render.
-  const focusAfter = useFocusApres();
+  const focusAfter = useFocusAfter();
 
   return (
-    <CadreReglages titre="Carnets" ecran="notebooks" admin={admin} requete={query}>
+    <SettingsFrame titre="Carnets" screen="notebooks" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {announcement}
           </p>
           <nav aria-label="Autour des carnets" className="flex flex-wrap gap-x-4">
-            <Lien url="/app/hub/settings/notebook-team" className={lienDiscret}>
+            <AppLink url="/app/hub/settings/notebook-team" className={subtleLinkClass}>
               Équipe éditoriale
-            </Lien>
-            <Lien url="/app/hub/settings/notebook-requests" className={lienDiscret}>
+            </AppLink>
+            <AppLink url="/app/hub/settings/notebook-requests" className={subtleLinkClass}>
               Sujets demandés{d.open_requests > 0 ? ` (${d.open_requests})` : ""}
-            </Lien>
+            </AppLink>
           </nav>
           {d.proposals.length > 0 && (
             <section aria-labelledby="notebooks-proposals" className="flex flex-col gap-3">
@@ -67,7 +67,7 @@ export function Notebooks() {
               Carnets du hub <span className="font-normal text-texte-discret">({d.carnets.length})</span>
             </h2>
             {d.carnets.length === 0 ? (
-              <p className={`${carte} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun carnet pour l'instant. Dépose le premier avec « Nouveau carnet ».</p>
+              <p className={`${cardClass} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun carnet pour l'instant. Dépose le premier avec « Nouveau carnet ».</p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-3 p-0">
                 {d.carnets.map((c, i) => (
@@ -87,14 +87,14 @@ export function Notebooks() {
           {d.declined.length > 0 && <Declined notebooks={d.declined} announce={setAnnouncement} focus={focusAfter} />}
         </>
       )}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
 function PdfLink({ notebook }: { notebook: Notebook }) {
   if (!notebook.pdf) return null;
   return (
-    <a href={notebook.pdf.download_url} className={`${lienDiscret} break-all`}>
+    <a href={notebook.pdf.download_url} className={`${subtleLinkClass} break-all`}>
       {notebook.pdf.filename}
       <span className="ml-1 whitespace-nowrap text-texte-discret no-underline">({notebook.pdf.size_label})</span>
     </a>
@@ -103,7 +103,7 @@ function PdfLink({ notebook }: { notebook: Notebook }) {
 
 function ProposalCard({ notebook }: { notebook: Notebook }) {
   return (
-    <li aria-labelledby={`proposal-${notebook.id}-title`} className={`${carte} flex flex-col gap-2 px-4 py-3`}>
+    <li aria-labelledby={`proposal-${notebook.id}-title`} className={`${cardClass} flex flex-col gap-2 px-4 py-3`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h3 id={`proposal-${notebook.id}-title`} className="m-0 min-w-0 break-words text-base font-bold text-encre">
           {notebook.title}
@@ -114,7 +114,7 @@ function ProposalCard({ notebook }: { notebook: Notebook }) {
       <PdfLink notebook={notebook} />
       {notebook.description_text && <p className="m-0 line-clamp-3 text-sm text-encre-douce">{notebook.description_text}</p>}
       <div>
-        <a href={notebook.workshop_url} aria-label={`Ouvrir l'atelier pour ${notebook.title}`} className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}>
+        <a href={notebook.workshop_url} aria-label={`Ouvrir l'atelier pour ${notebook.title}`} className={`${buttonClass} border border-encre/10 text-prune hover:bg-survol-liste`}>
           Ouvrir l'atelier
         </a>
       </div>
@@ -140,8 +140,8 @@ function NotebookCard({
   const [mode, setMode] = useState<"read" | "edit" | "delete">("read");
   const [readersOpen, setReadersOpen] = useState(false);
   const prefix = `notebook-${notebook.id}`;
-  const refusal = useRefus(`${prefix}-error`);
-  const focusAfter = useFocusApres();
+  const refusal = useRefusal(`${prefix}-error`);
+  const focusAfter = useFocusAfter();
   const question = useRef<HTMLParagraphElement>(null);
   const busy = publish.isPending || remove.isPending;
 
@@ -151,7 +151,7 @@ function NotebookCard({
 
   const togglePublished = () => {
     if (busy) return;
-    refusal.poser(null);
+    refusal.set(null);
     announce("");
     const online = !notebook.published;
     publish.mutateAsync({ id: notebook.id, publish: online }).then(
@@ -161,13 +161,13 @@ function NotebookCard({
         // changed; the card stays mounted, so its own effect finds the button.
         focusAfter(`${prefix}-publish`);
       },
-      (x) => refusal.poser(`Rien n'a changé : ${raison(x, "réessaie.")}`),
+      (x) => refusal.set(`Rien n'a changé : ${reason(x, "réessaie.")}`),
     );
   };
 
   const confirmDelete = () => {
     if (busy) return;
-    refusal.poser(null);
+    refusal.set(null);
     announce("");
     remove.mutateAsync(notebook.id).then(
       () => {
@@ -176,13 +176,13 @@ function NotebookCard({
       },
       (x) => {
         setMode("read");
-        refusal.poser(`Pas supprimé : ${raison(x, "réessaie.")}`);
+        refusal.set(`Pas supprimé : ${reason(x, "réessaie.")}`);
       },
     );
   };
 
   return (
-    <li aria-labelledby={`${prefix}-title`} className={`${carte} flex flex-col gap-2 px-4 py-3`}>
+    <li aria-labelledby={`${prefix}-title`} className={`${cardClass} flex flex-col gap-2 px-4 py-3`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h3 id={`${prefix}-title`} tabIndex={-1} className="m-0 min-w-0 break-words text-base font-bold text-encre focus:outline-none">
           {notebook.title}
@@ -204,7 +204,7 @@ function NotebookCard({
                 aria-expanded={readersOpen}
                 aria-controls={`${prefix}-readers`}
                 onClick={() => setReadersOpen((o) => !o)}
-                className={`${bouton} px-3 text-prune hover:bg-survol-liste`}
+                className={`${buttonClass} px-3 text-prune hover:bg-survol-liste`}
               >
                 {readersOpen ? "Masquer les lecteurs" : "Voir les lecteurs"}
               </button>
@@ -228,7 +228,7 @@ function NotebookCard({
           <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Supprimer le carnet « {notebook.title} », son PDF et ses statistiques de lecture ? Les membres ne pourront plus le lire.
           </p>
-          <button type="button" onClick={confirmDelete} aria-disabled={busy || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={confirmDelete} aria-disabled={busy || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
             {remove.isPending ? "Suppression…" : "Supprimer le carnet"}
           </button>
           <button
@@ -237,7 +237,7 @@ function NotebookCard({
               setMode("read");
               focusAfter(`${prefix}-delete`);
             }}
-            className={lienDiscret}
+            className={subtleLinkClass}
           >
             Annuler
           </button>
@@ -250,7 +250,7 @@ function NotebookCard({
             onClick={togglePublished}
             aria-disabled={busy || undefined}
             aria-label={`${notebook.published ? "Retirer" : "Mettre en ligne"} ${notebook.title}`}
-            className={`${bouton} ${notebook.published ? "px-3 text-encre-douce hover:bg-survol-liste" : "bg-encre text-white"} aria-disabled:opacity-60`}
+            className={`${buttonClass} ${notebook.published ? "px-3 text-encre-douce hover:bg-survol-liste" : "bg-encre text-white"} aria-disabled:opacity-60`}
           >
             {publish.isPending ? "Envoi…" : notebook.published ? "Retirer" : "Mettre en ligne"}
           </button>
@@ -258,11 +258,11 @@ function NotebookCard({
             id={`${prefix}-edit`}
             type="button"
             onClick={() => {
-              refusal.poser(null);
+              refusal.set(null);
               setMode("edit");
             }}
             aria-label={`Modifier ${notebook.title}`}
-            className={`${bouton} px-3 text-prune hover:bg-survol-liste`}
+            className={`${buttonClass} px-3 text-prune hover:bg-survol-liste`}
           >
             Modifier
           </button>
@@ -270,11 +270,11 @@ function NotebookCard({
             id={`${prefix}-delete`}
             type="button"
             onClick={() => {
-              refusal.poser(null);
+              refusal.set(null);
               setMode("delete");
             }}
             aria-label={`Supprimer ${notebook.title}`}
-            className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
+            className={`${buttonClass} px-3 text-encre-douce hover:bg-survol-liste`}
           >
             Supprimer
           </button>
@@ -326,7 +326,7 @@ function NewNotebook({ candidates, announce }: { candidates: MemberCandidate[]; 
   const create = useCreateNotebook();
   const [open, setOpen] = useState(false);
   // The section stays mounted: its effect focuses the new carnet once shown.
-  const focusAfter = useFocusApres();
+  const focusAfter = useFocusAfter();
 
   return (
     <section aria-labelledby="notebook-new-heading" className="flex flex-col gap-3">
@@ -334,7 +334,7 @@ function NewNotebook({ candidates, announce }: { candidates: MemberCandidate[]; 
         Nouveau carnet
       </h2>
       {open ? (
-        <div className={`${carte} px-4 py-3`}>
+        <div className={`${cardClass} px-4 py-3`}>
           <NotebookForm
             prefix="notebook-new"
             candidates={candidates}
@@ -354,7 +354,7 @@ function NewNotebook({ candidates, announce }: { candidates: MemberCandidate[]; 
         </div>
       ) : (
         <div>
-          <button id="notebook-new-open" type="button" onClick={() => setOpen(true)} className={boutonCreer}>
+          <button id="notebook-new-open" type="button" onClick={() => setOpen(true)} className={createButtonClass}>
             + Nouveau carnet
           </button>
         </div>
@@ -376,7 +376,7 @@ function AuthorPicker({
   ids: number[];
   onChange: (ids: number[]) => void;
 }) {
-  const focusAfter = useFocusApres();
+  const focusAfter = useFocusAfter();
   // Each change to the list is said: the list moves under a screen reader too.
   const [said, setSaid] = useState("");
   const byId = new Map(candidates.map((c) => [c.id, c]));
@@ -394,7 +394,7 @@ function AuthorPicker({
   };
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby={`${prefix}-authors-hint`}>
-      <legend className={`${etiquette} mb-1 p-0`}>Auteurs</legend>
+      <legend className={`${labelClass} mb-1 p-0`}>Auteurs</legend>
       <p id={`${prefix}-authors-hint`} className="m-0 text-sm text-texte-discret">
         Des membres de Semisto, dans l'ordre où ils signent.
       </p>
@@ -416,7 +416,7 @@ function AuthorPicker({
                     onClick={() => i > 0 && move(i, -1)}
                     aria-disabled={i === 0 || undefined}
                     aria-label={`Monter ${c.name}`}
-                    className={`${bouton} min-w-11 px-2 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-40`}
+                    className={`${buttonClass} min-w-11 px-2 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-40`}
                   >
                     ↑
                   </button>
@@ -426,7 +426,7 @@ function AuthorPicker({
                     onClick={() => i < chosen.length - 1 && move(i, 1)}
                     aria-disabled={i === chosen.length - 1 || undefined}
                     aria-label={`Descendre ${c.name}`}
-                    className={`${bouton} min-w-11 px-2 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-40`}
+                    className={`${buttonClass} min-w-11 px-2 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-40`}
                   >
                     ↓
                   </button>
@@ -441,7 +441,7 @@ function AuthorPicker({
                     }}
                     id={`${prefix}-author-${id}-remove`}
                     aria-label={`Retirer ${c.name} des auteurs`}
-                    className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
+                    className={`${buttonClass} px-3 text-encre-douce hover:bg-survol-liste`}
                   >
                     Retirer
                   </button>
@@ -452,12 +452,12 @@ function AuthorPicker({
         </ol>
       )}
       <div className="sm:w-96">
-        <ListeCherchable
+        <SearchableList
           etiquette="Ajouter un auteur"
           inputId={`${prefix}-authors-add`}
           options={options}
           valeur=""
-          onChoisir={(v) => {
+          onChoose={(v) => {
             const added = v ? byId.get(Number(v)) : undefined;
             if (!added) return;
             onChange([...chosen, added.id]);
@@ -497,12 +497,12 @@ function NotebookForm({
   submit: (fields: NotebookFields) => Promise<unknown>;
   cancel: () => void;
 }) {
-  const refusal = useRefus(`${prefix}-error`);
+  const refusal = useRefusal(`${prefix}-error`);
   const [title, setTitle] = useState(start?.title ?? "");
   const [authors, setAuthors] = useState<number[]>(start?.author_ids ?? []);
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
-  const editor = useRef<EditeurHandle>(null);
+  const editor = useRef<EditorHandle>(null);
   const busy = pending || progress !== null;
   const id = (name: string) => `${prefix}-${name}`;
 
@@ -514,23 +514,23 @@ function NotebookForm({
   const send = async (published?: boolean) => {
     if (busy) return;
     const t = title.trim();
-    if (!t) return refusal.poser("Titre : à remplir.", id("title"));
-    if (!start && !file) return refusal.poser("Fichier PDF : à choisir.", id("pdf"));
-    if (file && file.type !== "application/pdf") return refusal.poser("Fichier PDF : ce fichier n'est pas un PDF.", id("pdf"));
-    if (file && file.size > TAILLE_MAX) return refusal.poser("Fichier PDF : 100 Mo maximum.", id("pdf"));
-    refusal.poser(null);
+    if (!t) return refusal.set("Titre : à remplir.", id("title"));
+    if (!start && !file) return refusal.set("Fichier PDF : à choisir.", id("pdf"));
+    if (file && file.type !== "application/pdf") return refusal.set("Fichier PDF : ce fichier n'est pas un PDF.", id("pdf"));
+    if (file && file.size > MAX_SIZE) return refusal.set("Fichier PDF : 100 Mo maximum.", id("pdf"));
+    refusal.set(null);
     try {
       let pdf: string | undefined;
       if (file) {
         setProgress(0);
-        pdf = await envoyerFichier(file, { hubId: null, progres: (f) => setProgress(Math.round(f * 100)) });
+        pdf = await sendFile(file, { hubId: null, progres: (f) => setProgress(Math.round(f * 100)) });
         setProgress(null);
       }
       await submit({ title: t, description: editor.current?.html() ?? start?.description ?? "", author_ids: authors, ...(pdf ? { pdf } : {}), ...(published === undefined ? {} : { published }) });
     } catch (x) {
       setProgress(null);
       const upload = x instanceof ApiError && ["upload_failed", "too_large", "invalid_signed_id", "upload_incomplete"].includes(x.code);
-      refusal.poser(upload ? "Le PDF n'a pas pu être envoyé : réessaie." : `Pas enregistré : ${raison(x, "réessaie.")}`, upload ? id("pdf") : faultyField(x, id));
+      refusal.set(upload ? "Le PDF n'a pas pu être envoyé : réessaie." : `Pas enregistré : ${reason(x, "réessaie.")}`, upload ? id("pdf") : faultyField(x, id));
     }
   };
 
@@ -542,7 +542,7 @@ function NotebookForm({
   return (
     <form onSubmit={onSubmit} noValidate aria-label={start ? `Modifier ${start.title}` : "Nouveau carnet"} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <label htmlFor={id("title")} className={etiquette}>
+        <label htmlFor={id("title")} className={labelClass}>
           Titre
         </label>
         <input
@@ -553,24 +553,24 @@ function NotebookForm({
           placeholder="Ex. La greffe des fruitiers, pas à pas"
           onChange={(e) => {
             setTitle(e.target.value);
-            if (refusal.fautif(id("title"))) refusal.poser(null);
+            if (refusal.faulty(id("title"))) refusal.set(null);
           }}
-          {...refusal.marque(id("title"))}
-          className={champ}
+          {...refusal.mark(id("title"))}
+          className={fieldClass}
         />
       </div>
       <div className="flex flex-col gap-1">
-        <span id={id("description-label")} className={etiquette}>
+        <span id={id("description-label")} className={labelClass}>
           Descriptif
         </span>
         <span id={id("description-hint")} className="text-sm text-texte-discret">
           Ce que le carnet raconte, en quelques lignes. Les membres le lisent avant d'ouvrir le carnet.
         </span>
-        <EditeurDocument ref={editor} id={id("description")} label="Descriptif" labelledBy={id("description-label")} describedBy={id("description-hint")} initial={start?.description ?? ""} />
+        <DocumentEditor ref={editor} id={id("description")} label="Descriptif" labelledBy={id("description-label")} describedBy={id("description-hint")} initial={start?.description ?? ""} />
       </div>
       <AuthorPicker prefix={prefix} candidates={candidates} ids={authors} onChange={setAuthors} />
       <div className="flex flex-col gap-1">
-        <label htmlFor={id("pdf")} className={etiquette}>
+        <label htmlFor={id("pdf")} className={labelClass}>
           Fichier PDF
         </label>
         {start?.pdf && (
@@ -584,10 +584,10 @@ function NotebookForm({
           accept="application/pdf"
           onChange={(e) => {
             setFile(e.target.files?.[0] ?? null);
-            if (refusal.fautif(id("pdf"))) refusal.poser(null);
+            if (refusal.faulty(id("pdf"))) refusal.set(null);
           }}
-          {...refusal.marque(id("pdf"))}
-          aria-describedby={refusal.fautif(id("pdf")) ? `${prefix}-error` : id("pdf-hint")}
+          {...refusal.mark(id("pdf"))}
+          aria-describedby={refusal.faulty(id("pdf")) ? `${prefix}-error` : id("pdf-hint")}
           className={`block min-h-11 w-full text-sm text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-tuile-lavande file:px-4 file:font-bold file:text-encre focus-visible:outline-2 focus-visible:outline-prune`}
         />
         <span id={id("pdf-hint")} className="text-sm text-texte-discret">
@@ -601,20 +601,20 @@ function NotebookForm({
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {start ? (
-          <button type="submit" aria-disabled={busy || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={busy || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
             {busy ? "Envoi…" : "Enregistrer"}
           </button>
         ) : (
           <>
-            <button type="button" onClick={() => void send(true)} aria-disabled={busy || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+            <button type="button" onClick={() => void send(true)} aria-disabled={busy || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
               {busy ? "Envoi…" : "Mettre en ligne"}
             </button>
-            <button type="submit" aria-disabled={busy || undefined} className={`${bouton} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={busy || undefined} className={`${buttonClass} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}>
               Enregistrer le brouillon
             </button>
           </>
         )}
-        <button type="button" onClick={cancel} className={lienDiscret}>
+        <button type="button" onClick={cancel} className={subtleLinkClass}>
           Annuler
         </button>
       </div>
@@ -633,7 +633,7 @@ function Declined({ notebooks, announce, focus }: { notebooks: Notebook[]; annou
           aria-expanded={open}
           aria-controls="notebooks-declined-list"
           onClick={() => setOpen((o) => !o)}
-          className={`${bouton} px-0 text-left text-lg text-encre hover:underline`}
+          className={`${buttonClass} px-0 text-left text-lg text-encre hover:underline`}
         >
           {notebooks.length === 1 ? "1 proposition non retenue" : `${notebooks.length} propositions non retenues`}
         </button>
@@ -652,8 +652,8 @@ function DeclinedItem({ notebook, announce, focus }: { notebook: Notebook; annou
   const remove = useDeleteNotebook();
   const [confirming, setConfirming] = useState(false);
   const prefix = `declined-${notebook.id}`;
-  const refusal = useRefus(`${prefix}-error`);
-  const focusAfter = useFocusApres();
+  const refusal = useRefusal(`${prefix}-error`);
+  const focusAfter = useFocusAfter();
   const question = useRef<HTMLParagraphElement>(null);
   const busy = publish.isPending || remove.isPending;
   useEffect(() => {
@@ -662,19 +662,19 @@ function DeclinedItem({ notebook, announce, focus }: { notebook: Notebook; annou
 
   const putOnline = () => {
     if (busy) return;
-    refusal.poser(null);
+    refusal.set(null);
     announce("");
     publish.mutateAsync({ id: notebook.id, publish: true }).then(
       () => {
         announce("Carnet en ligne : les membres le trouvent dans My Semisto.");
         focus(`notebook-${notebook.id}-title`);
       },
-      (x) => refusal.poser(`Pas mis en ligne : ${raison(x, "réessaie.")}`),
+      (x) => refusal.set(`Pas mis en ligne : ${reason(x, "réessaie.")}`),
     );
   };
   const confirmDelete = () => {
     if (busy) return;
-    refusal.poser(null);
+    refusal.set(null);
     announce("");
     remove.mutateAsync(notebook.id).then(
       () => {
@@ -683,7 +683,7 @@ function DeclinedItem({ notebook, announce, focus }: { notebook: Notebook; annou
       },
       (x) => {
         setConfirming(false);
-        refusal.poser(`Pas supprimé : ${raison(x, "réessaie.")}`);
+        refusal.set(`Pas supprimé : ${reason(x, "réessaie.")}`);
       },
     );
   };
@@ -700,7 +700,7 @@ function DeclinedItem({ notebook, announce, focus }: { notebook: Notebook; annou
           <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-encre focus:outline-none">
             Supprimer le carnet « {notebook.title} », son PDF et ses statistiques de lecture ? Les membres ne pourront plus le lire.
           </p>
-          <button type="button" onClick={confirmDelete} aria-disabled={busy || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={confirmDelete} aria-disabled={busy || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
             {remove.isPending ? "Suppression…" : "Supprimer le carnet"}
           </button>
           <button
@@ -709,14 +709,14 @@ function DeclinedItem({ notebook, announce, focus }: { notebook: Notebook; annou
               setConfirming(false);
               focusAfter(`${prefix}-delete`);
             }}
-            className={lienDiscret}
+            className={subtleLinkClass}
           >
             Annuler
           </button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={putOnline} aria-disabled={busy || undefined} aria-label={`Mettre en ligne ${notebook.title}`} className={`${bouton} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}>
+          <button type="button" onClick={putOnline} aria-disabled={busy || undefined} aria-label={`Mettre en ligne ${notebook.title}`} className={`${buttonClass} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}>
             {publish.isPending ? "Envoi…" : "Mettre en ligne"}
           </button>
           <button
@@ -724,7 +724,7 @@ function DeclinedItem({ notebook, announce, focus }: { notebook: Notebook; annou
             type="button"
             onClick={() => setConfirming(true)}
             aria-label={`Supprimer ${notebook.title}`}
-            className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
+            className={`${buttonClass} px-3 text-encre-douce hover:bg-survol-liste`}
           >
             Supprimer
           </button>

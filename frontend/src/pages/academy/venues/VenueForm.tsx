@@ -2,14 +2,14 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { locateAddress, useDeleteVenue, useSaveVenue, useVenue, useVenueTypes, type Point, type Venue, type VenueSheet, type PhotoWrite, type VenueType, type VenueWrite } from "../../../api/academyVenues";
 import { ApiError } from "../../../api/client";
-import { Button, classesBouton, ContenuBouton } from "../../../ui/Button";
-import { CLASSES_CHAMP, SegmentedControl, TextField } from "../../../ui/Champs";
+import { Button, classesButton, ButtonContent } from "../../../ui/Button";
+import { CLASSES_FIELD as CLASSES_FIELD_CLASS, SegmentedControl, TextField } from "../../../ui/Fields";
 import { Icon, type IconName } from "../../../ui/Icon";
-import { ModaleConfirmation } from "../../../ui/ModaleConfirmation";
+import { ConfirmationModal } from "../../../ui/ConfirmationModal";
 import { Breadcrumb } from "../../../ui/Navigation";
-import { useToast } from "../../../ui/Retours";
-import { EditeurDocument } from "../../messagerie/EditeurRiche";
-import { carte, focus, useLentille } from "../CadreAcademy";
+import { useToast } from "../../../ui/Feedback";
+import { DocumentEditor } from "../../messaging/RichEditor";
+import { card as cardClass, focus, useLens } from "../AcademyLayout";
 import { useCriteria } from "./criteria";
 import { NEEDS } from "./fit";
 import { MAX_CAPTION, MAX_PHOTOS, PHOTO_TYPES, photoProblem, uploadPhoto } from "./photos";
@@ -21,7 +21,7 @@ import { Reserved } from "./Reserved";
 
 export function VenueForm() {
   const { id } = useParams();
-  const allowed = useLentille();
+  const allowed = useLens();
   const venue = useVenue(id ? Number(id) : null, allowed === true);
   const types = useVenueTypes(allowed === true && !id);
   const messages = { allowed, loading: "Chargement du lieu…", failure: "Impossible de charger le lieu." };
@@ -49,10 +49,10 @@ const HINTS = {
   transport: "Bus depuis la gare, puis 10 min à pied",
 };
 
-const card = `${carte} px-[18px] py-[18px] md:px-6 md:py-[22px]`;
+const card = `${cardClass} px-[18px] py-[18px] md:px-6 md:py-[22px]`;
 const title = "m-0 mb-3.5 text-[19px] font-black";
 const label = "mb-1.5 block text-libelle font-black text-encre";
-const area = `${CLASSES_CHAMP} !h-auto min-h-11 resize-y py-2.5 leading-snug`;
+const area = `${CLASSES_FIELD_CLASS} !h-auto min-h-11 resize-y py-2.5 leading-snug`;
 
 function Form({ venue, types, attached }: { venue: Venue | null; types: VenueType[]; attached: number }) {
   const uid = useId();
@@ -133,11 +133,11 @@ function Form({ venue, types, attached }: { venue: Venue | null; types: VenueTyp
 
   const buttons = (header: boolean) => (
     <>
-      <Link to={back} className={`${classesBouton("secondary", header)} max-md:!h-11`}>
+      <Link to={back} className={`${classesButton("secondary", header)} max-md:!h-11`}>
         Annuler
       </Link>
-      <button type="submit" form={`${uid}-form`} aria-disabled={save.isPending || photos.sending || undefined} className={`${classesBouton("primary", header)} max-md:!h-11 aria-disabled:opacity-60`}>
-        <ContenuBouton variante="primary" enTete={header}>{photos.sending ? "Envoi des photos…" : save.isPending ? "Enregistrement…" : "Enregistrer"}</ContenuBouton>
+      <button type="submit" form={`${uid}-form`} aria-disabled={save.isPending || photos.sending || undefined} className={`${classesButton("primary", header)} max-md:!h-11 aria-disabled:opacity-60`}>
+        <ButtonContent variant="primary" enTete={header}>{photos.sending ? "Envoi des photos…" : save.isPending ? "Enregistrement…" : "Enregistrer"}</ButtonContent>
       </button>
     </>
   );
@@ -262,7 +262,7 @@ function Form({ venue, types, attached }: { venue: Venue | null; types: VenueTyp
           <p id={`${uid}-day-hint`} className="m-0 mb-3 mt-0.5 text-sm text-texte-discret">
             Notes de l'équipe, visibles seulement par les organisateur·rices : la clé, le chauffage, où se garer.
           </p>
-          <EditeurDocument
+          <DocumentEditor
             id={`${uid}-notes`}
             label="Le jour J"
             labelledBy={`${uid}-day`}
@@ -451,9 +451,9 @@ function Photos({ photos }: { photos: ReturnType<typeof usePhotos> }) {
               <img src={p.src} alt={p.caption || `Photo ${i + 1}`} className={`block h-[200px] w-full rounded-menu object-cover md:h-40 ${p.image || p.id ? "" : "opacity-60"}`} />
               {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-encre px-2.5 py-1 text-xs font-bold text-white">Couverture</span>}
               <div className="absolute bottom-2 right-2 flex gap-1.5">
-                {i > 0 && <Round icon="chevronGauche" name={`Avancer la photo ${i + 1}`} onClick={() => photos.forward(i)} />}
+                {i > 0 && <Round icon="chevronLeft" name={`Avancer la photo ${i + 1}`} onClick={() => photos.forward(i)} />}
                 <Round
-                  icon="corbeille"
+                  icon="trash"
                   name={`Retirer la photo ${i + 1}`}
                   onClick={() => {
                     photos.remove(i);
@@ -532,17 +532,17 @@ function Remove({ venue, attached }: { venue: Venue; attached: number }) {
         Supprimer ce lieu
       </Button>
       {asking && (
-        <ModaleConfirmation
+        <ConfirmationModal
           titre={`Supprimer « ${venue.name} » ?`}
           libelle="Supprimer"
           danger
           envoi={remove.isPending}
-          onAnnuler={() => {
+          onCancel={() => {
             setAsking(false);
             setFailed(false);
             button.current?.focus();
           }}
-          onConfirmer={() => {
+          onConfirm={() => {
             if (remove.isPending) return;
             setFailed(false);
             remove.mutate(undefined, {
@@ -567,7 +567,7 @@ function Remove({ venue, attached }: { venue: Venue; attached: number }) {
               La suppression n'a pas abouti. Réessaie.
             </p>
           )}
-        </ModaleConfirmation>
+        </ConfirmationModal>
       )}
     </>
   );

@@ -2,8 +2,8 @@
 // so Chrome offers « Installer My Semisto » from the React screens too, as it did
 // on the v1 pages. The worker does nothing to normal browsing: its fetch handler
 // returns early while no offline cache exists. Push subscription stays opt-in
-// (pushNavigateur.ts); this only makes the app installable.
-export function enregistrerServiceWorker(): void {
+// (browserPush.ts); this only makes the app installable.
+export function saveServiceWorker(): void {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/service-worker").catch(() => {

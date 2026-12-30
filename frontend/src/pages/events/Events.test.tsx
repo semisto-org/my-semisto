@@ -4,9 +4,9 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { EventComposerEdit, EventComposerNew } from "../../api/events";
-import { retourBorne } from "./Events";
-import { attendreFocus } from "../../test/attentes";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { boundBack } from "./Events";
+import { waitFocus } from "../../test/waitFor";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const ME = {
   me: {
@@ -121,21 +121,21 @@ const ACADEMY: EventComposerEdit = {
 
 type Call = { method: string; path: string; body: unknown; hub: string | null };
 
-function serve({ nouveau = NEW, edition = EDIT }: { nouveau?: EventComposerNew; edition?: EventComposerEdit } = {}) {
+function serve({ nouveau: fresh = NEW, edition: editing = EDIT }: { nouveau?: EventComposerNew; edition?: EventComposerEdit } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       const path = url.replace(/^\/api\/v1/, "");
       const method = init.method ?? "GET";
       const headers = (init.headers ?? {}) as Record<string, string>;
       if (method !== "GET") calls.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : undefined, hub: headers["X-Hub-Id"] ?? null });
-      if (method === "GET" && path.startsWith("/my/events/new")) return ok({ composer: nouveau });
-      if (method === "GET" && path === "/my/events/40/edit") return ok({ event: edition });
+      if (method === "GET" && path.startsWith("/my/events/new")) return ok({ composer: fresh });
+      if (method === "GET" && path === "/my/events/40/edit") return ok({ event: editing });
       if (method === "POST" && path === "/calendar/events") return ok({ recording: { id: 99 } }, 201);
       if (method === "PATCH" && path === "/recordings/40/schedule_entry") return ok({ recording: { id: 40 } });
       if (method === "DELETE" && path.startsWith("/recordings/40/schedule_entry")) return ok(null, 204);
@@ -241,7 +241,7 @@ describe("Ajouter l'événement", () => {
     expect(router.state.location.search).toBe("?date=2026-12-10");
     expect(await screen.findByText("Événement ajouté.")).toBeInTheDocument();
     // The clicked button is gone: the Agenda's heading takes the focus, not BODY.
-    await attendreFocus("heading", { level: 1, name: "7 au 13 décembre 2026" });
+    await waitFocus("heading", { level: 1, name: "7 au 13 décembre 2026" });
   });
 
   it("creating with a place sends location", async () => {
@@ -263,10 +263,10 @@ describe("Ajouter l'événement", () => {
     expect(screen.getByLabelText("Titre")).toHaveAttribute("aria-invalid", "true");
     expect(calls).toHaveLength(0);
     // Announced: a role=alert, a new one at each refusal so the same words are said again.
-    const premiere = screen.getByRole("alert");
-    expect(premiere).toHaveTextContent("Donne un titre à l'événement.");
+    const first = screen.getByRole("alert");
+    expect(first).toHaveTextContent("Donne un titre à l'événement.");
     press(screen.getByRole("button", { name: "Ajouter l'événement" }));
-    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(premiere));
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(first));
     // Typing clears the error and aria-invalid.
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "P" } });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -311,16 +311,16 @@ describe("Ajouter l'événement", () => {
     expect(screen.queryByText("Jusqu'au")).not.toBeInTheDocument();
     fireEvent.change(screen.getByTestId("event-recurrence-select"), { target: { value: "weekly" } });
     press(screen.getByRole("button", { name: "Retirer la répétition" }));
-    await attendreFocus("button", { name: "Répéter" });
+    await waitFocus("button", { name: "Répéter" });
 
     press(screen.getByRole("button", { name: "Répéter" }));
     expect(await screen.findByTestId("event-recurrence-select")).toHaveValue("none");
 
     fireEvent.change(screen.getByTestId("event-recurrence-select"), { target: { value: "weekly_custom" } });
     expect(screen.getByText("Jusqu'au")).toBeInTheDocument();
-    const jours = screen.getByRole("group", { name: "Jours de la semaine" });
-    fireEvent.click(within(jours).getByLabelText("lun."));
-    fireEvent.click(within(jours).getByLabelText("mer."));
+    const days = screen.getByRole("group", { name: "Jours de la semaine" });
+    fireEvent.click(within(days).getByLabelText("lun."));
+    fireEvent.click(within(days).getByLabelText("mer."));
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "2" } });
 
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Point hebdo" } });
@@ -350,8 +350,8 @@ describe("Ajouter l'événement", () => {
   it("a chosen organizer joins the participants, where they can be removed", async () => {
     serve();
     await renderComposer();
-    const orga = await screen.findByRole("combobox", { name: "Qui organise ?" });
-    fireEvent.focus(orga);
+    const organization = await screen.findByRole("combobox", { name: "Qui organise ?" });
+    fireEvent.focus(organization);
     fireEvent.click(await screen.findByRole("option", { name: "Tom Exemple" }));
     expect(screen.getByRole("list", { name: "Qui organise ? choisi·es" })).toHaveTextContent("Tom Exemple");
     expect(screen.getByRole("list", { name: "Participants choisi·es" })).toHaveTextContent("Tom Exemple");
@@ -360,10 +360,10 @@ describe("Ajouter l'événement", () => {
   it("Inscriptions publiques is off by default; checking it sends public_registrations", async () => {
     const calls = serve();
     await renderComposer();
-    const case_ = await screen.findByTestId("event-public-registrations");
-    expect(case_).not.toBeChecked();
+    const checkbox_ = await screen.findByTestId("event-public-registrations");
+    expect(checkbox_).not.toBeChecked();
     expect(screen.getByText(/chantier participatif/)).toBeInTheDocument();
-    fireEvent.click(case_);
+    fireEvent.click(checkbox_);
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Chantier haies" } });
     press(screen.getByRole("button", { name: "Ajouter l'événement" }));
     await waitFor(() => expect(calls).toHaveLength(1));
@@ -387,9 +387,9 @@ describe("Ajouter l'événement", () => {
     serve();
     await renderComposer();
     expect(await screen.findByRole("combobox", { name: "Type de réunion" })).toBeInTheDocument();
-    const aide = screen.getByTestId("event-meeting-type");
-    expect(aide).toHaveTextContent("À sélectionner seulement pour une réunion qui fait partie d'une série (ex. Semisto Days, Design Morning).");
-    expect(aide).toHaveTextContent("Un type manque ? Les types de réunion se gèrent par les admins du hub.");
+    const help = screen.getByTestId("event-meeting-type");
+    expect(help).toHaveTextContent("À sélectionner seulement pour une réunion qui fait partie d'une série (ex. Semisto Days, Design Morning).");
+    expect(help).toHaveTextContent("Un type manque ? Les types de réunion se gèrent par les admins du hub.");
     fireEvent.click(screen.getByLabelText("Cet événement est une réunion"));
     expect(screen.queryByRole("combobox", { name: "Type de réunion" })).not.toBeInTheDocument();
   });
@@ -397,14 +397,14 @@ describe("Ajouter l'événement", () => {
   it("calendrier unique: no calendar to choose, an optional searchable pole, Transversal by default, sent", async () => {
     const calls = serve();
     await renderComposer();
-    const panneau = screen.getByTestId("panneau-nouvel-evenement");
-    const pole = await within(panneau).findByRole("combobox", { name: "Pôle (facultatif)" });
-    expect(within(panneau).queryByRole("combobox", { name: "Calendrier cible" })).not.toBeInTheDocument();
+    const panel = screen.getByTestId("panneau-nouvel-evenement");
+    const pole = await within(panel).findByRole("combobox", { name: "Pôle (facultatif)" });
+    expect(within(panel).queryByRole("combobox", { name: "Calendrier cible" })).not.toBeInTheDocument();
     expect(pole).toHaveValue("Transversal");
     fireEvent.change(pole, { target: { value: "design" } });
-    fireEvent.click(within(panneau).getByRole("option", { name: "Design Labs" }));
-    fireEvent.change(within(panneau).getByLabelText("Titre"), { target: { value: "Design Morning" } });
-    press(within(panneau).getByRole("button", { name: "Ajouter l'événement" }));
+    fireEvent.click(within(panel).getByRole("option", { name: "Design Labs" }));
+    fireEvent.change(within(panel).getByLabelText("Titre"), { target: { value: "Design Morning" } });
+    press(within(panel).getByRole("button", { name: "Ajouter l'événement" }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]!.body).toMatchObject({ target_project_id: "hub", schedule_entry: { title: "Design Morning", pole_id: "7" } });
   });
@@ -427,34 +427,34 @@ describe("Annuler après une redirection depuis le calendrier d'un projet", () =
   it("revient au calendrier du projet quand le retour est une adresse interne", async () => {
     serve();
     await renderComposer("/agenda?new=1&date=2026-12-10&return_to=%2Fcalendar%3Fproject_ids%255B%255D%3D11");
-    const panneau = screen.getByTestId("panneau-nouvel-evenement");
-    await within(panneau).findByLabelText("Titre");
-    expect(within(panneau).getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/calendar?project_ids%5B%5D=11");
+    const panel = screen.getByTestId("panneau-nouvel-evenement");
+    await within(panel).findByLabelText("Titre");
+    expect(within(panel).getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/calendar?project_ids%5B%5D=11");
   });
 
   it("un retour dans l'app React reste dans le routeur", async () => {
     serve();
     const router = await renderComposer("/agenda?new=1&date=2026-12-10&return_to=%2Fapp%2Fprojects%2F11");
-    const panneau = screen.getByTestId("panneau-nouvel-evenement");
-    await within(panneau).findByLabelText("Titre");
-    press(within(panneau).getByRole("button", { name: "Annuler" }));
+    const panel = screen.getByTestId("panneau-nouvel-evenement");
+    await within(panel).findByLabelText("Titre");
+    press(within(panel).getByRole("button", { name: "Annuler" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/11"));
   });
 
   it("un retour externe ou forgé est ignoré : Annuler referme le panneau", async () => {
     serve();
     await renderComposer("/agenda?new=1&date=2026-12-10&return_to=https%3A%2F%2Fexemple.org%2F");
-    const panneau = screen.getByTestId("panneau-nouvel-evenement");
-    await within(panneau).findByLabelText("Titre");
-    press(within(panneau).getByRole("button", { name: "Annuler" }));
+    const panel = screen.getByTestId("panneau-nouvel-evenement");
+    await within(panel).findByLabelText("Titre");
+    press(within(panel).getByRole("button", { name: "Annuler" }));
     await waitFor(() => expect(screen.queryByTestId("panneau-nouvel-evenement")).toBeNull());
   });
 
   it("retourBorne n'accepte que /app/… et /calendar", () => {
-    expect(retourBorne("/app/projects/3")).toBe("/projects/3");
-    expect(retourBorne("/calendar?project_ids[]=3")).toBe("/calendar?project_ids[]=3");
-    for (const mauvais of ["//exemple.org", "https://exemple.org", "/app/../admin", "/app//x", "javascript:alert(1)", "/autre", "/app/x\\y", "", null])
-      expect(retourBorne(mauvais)).toBeNull();
+    expect(boundBack("/app/projects/3")).toBe("/projects/3");
+    expect(boundBack("/calendar?project_ids[]=3")).toBe("/calendar?project_ids[]=3");
+    for (const bad of ["//exemple.org", "https://exemple.org", "/app/../admin", "/app//x", "javascript:alert(1)", "/autre", "/app/x\\y", "", null])
+      expect(boundBack(bad)).toBeNull();
   });
 });
 
@@ -472,16 +472,16 @@ describe("Logistique d'une activité Academy", () => {
     await screen.findByLabelText("Titre");
     expect(screen.queryByRole("combobox", { name: "Pôle (facultatif)" })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Projet" })).not.toBeInTheDocument();
-    const logistique = screen.getByTestId("event-logistics");
+    const logistics = screen.getByTestId("event-logistics");
     // Comme en v1 : vide, la section est repliée (le résumé la nomme et l'ouvre).
-    expect(logistique.tagName).toBe("DETAILS");
-    expect(logistique).not.toHaveAttribute("open");
-    expect(within(logistique).getByText("Logistique (facultatif)").tagName).toBe("SUMMARY");
-    expect(within(logistique).getByLabelText("Point de rendez-vous")).toBeInTheDocument();
-    expect(within(logistique).getByRole("textbox", { name: "Hébergement" })).toBeInTheDocument();
-    expect(within(logistique).getByRole("textbox", { name: "Repas" })).toBeInTheDocument();
-    expect(within(logistique).getByLabelText("À emporter")).toBeInTheDocument();
-    expect(within(logistique).getByText("Animateurs de la session")).toBeInTheDocument();
+    expect(logistics.tagName).toBe("DETAILS");
+    expect(logistics).not.toHaveAttribute("open");
+    expect(within(logistics).getByText("Logistique (facultatif)").tagName).toBe("SUMMARY");
+    expect(within(logistics).getByLabelText("Point de rendez-vous")).toBeInTheDocument();
+    expect(within(logistics).getByRole("textbox", { name: "Hébergement" })).toBeInTheDocument();
+    expect(within(logistics).getByRole("textbox", { name: "Repas" })).toBeInTheDocument();
+    expect(within(logistics).getByLabelText("À emporter")).toBeInTheDocument();
+    expect(within(logistics).getByText("Animateurs de la session")).toBeInTheDocument();
   });
 
   it("une séance qui porte déjà de la logistique ouvre la section", async () => {
@@ -497,8 +497,8 @@ describe("Logistique d'une activité Academy", () => {
     fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Plantation" } });
     press(screen.getByRole("button", { name: "Ajouter l'événement" }));
     await waitFor(() => expect(calls).toHaveLength(1));
-    const entree = (calls[0]!.body as { schedule_entry: Record<string, unknown> }).schedule_entry;
-    for (const cle of ["meeting_point", "packing_list", "facilitator_ids", "accommodation_info", "meals_info"]) expect(entree).not.toHaveProperty(cle);
+    const entry = (calls[0]!.body as { schedule_entry: Record<string, unknown> }).schedule_entry;
+    for (const key of ["meeting_point", "packing_list", "facilitator_ids", "accommodation_info", "meals_info"]) expect(entry).not.toHaveProperty(key);
   });
 
   it("editing an Academy session shows what is set; a rich text with an image is read, not sent back, with the way to the old version", async () => {
@@ -514,10 +514,10 @@ describe("Logistique d'une activité Academy", () => {
     fireEvent.change(screen.getByLabelText("Point de rendez-vous"), { target: { value: "Gare" } });
     press(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(calls).toHaveLength(1));
-    const entree = (calls[0]!.body as { schedule_entry: Record<string, unknown> }).schedule_entry;
-    expect(entree).toMatchObject({ meeting_point: "Gare", packing_list: "Bottes\nGants", facilitator_ids: [31] });
-    expect(entree).toHaveProperty("accommodation_info");
-    expect(entree).not.toHaveProperty("meals_info");
+    const entry = (calls[0]!.body as { schedule_entry: Record<string, unknown> }).schedule_entry;
+    expect(entry).toMatchObject({ meeting_point: "Gare", packing_list: "Bottes\nGants", facilitator_ids: [31] });
+    expect(entry).toHaveProperty("accommodation_info");
+    expect(entry).not.toHaveProperty("meals_info");
   });
 
 });
@@ -526,16 +526,16 @@ describe("Modifier l'événement", () => {
   it("shows the series' recurrence as text, the scope choice, and saves in the event's hub", async () => {
     const calls = serve();
     const router = renderAt("/events/40/edit");
-    await attendreFocus("heading", { name: "Modifier l'événement" });
+    await waitFocus("heading", { name: "Modifier l'événement" });
     expect(screen.getByLabelText("Titre")).toHaveValue("Point du verger");
     expect(screen.getByLabelText("Lieu")).toHaveValue("Salle du verger");
     expect(screen.getByTestId("event-recurrence")).toHaveTextContent("Se répète : Toutes les semaines");
     expect(screen.queryByRole("button", { name: "Répéter" })).not.toBeInTheDocument();
     expect(screen.getByTestId("event-public-registrations")).not.toBeChecked();
 
-    const portee = screen.getByRole("group", { name: "Appliquer la modification à" });
-    expect(within(portee).getByLabelText("Cet événement")).toBeChecked();
-    fireEvent.click(within(portee).getByLabelText("Cet événement et les suivants"));
+    const reach = screen.getByRole("group", { name: "Appliquer la modification à" });
+    expect(within(reach).getByLabelText("Cet événement")).toBeChecked();
+    fireEvent.click(within(reach).getByLabelText("Cet événement et les suivants"));
     fireEvent.change(screen.getByLabelText("Heure de début"), { target: { value: "15:00" } });
     expect(screen.getByLabelText("Heure de fin")).toHaveValue("16:30");
     press(screen.getByRole("button", { name: "Enregistrer" }));
@@ -617,12 +617,12 @@ describe("Modifier l'événement", () => {
     fireEvent.click(within(await screen.findByRole("group", { name: "Appliquer la modification à" })).getByLabelText("Cet événement et les suivants"));
     fireEvent.change(screen.getByLabelText("Date de début"), { target: { value: "2026-12-11" } });
     press(screen.getByRole("button", { name: "Enregistrer" }));
-    const premiere = await screen.findByRole("alert");
-    expect(premiere).toHaveTextContent("choisis « Cet événement » ou « Toute la série »");
+    const first = await screen.findByRole("alert");
+    expect(first).toHaveTextContent("choisis « Cet événement » ou « Toute la série »");
     expect(calls).toHaveLength(0);
     // Refused again, word for word: a new alert, so it is announced again.
     press(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(premiere));
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(first));
     expect(screen.getByRole("alert")).toHaveTextContent("choisis « Cet événement » ou « Toute la série »");
   });
 
@@ -700,8 +700,8 @@ describe("Modifier l'événement", () => {
     vi.mocked(fetch).mockImplementation((url: string | URL | Request, init: RequestInit = {}) => {
       const u = String(url);
       if (u.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
-      const sommaire = repondreSommaireVide(u);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(u);
+      if (tableOfContents) return tableOfContents;
       if ((init.method ?? "GET") === "DELETE") return Promise.resolve(new Response(JSON.stringify({ error: { code: "boom" } }), { status: 500 }));
       if (u.endsWith("/my/events/40/edit")) return Promise.resolve(new Response(JSON.stringify({ event: { ...EDIT, in_series: false } }), { status: 200 }));
       return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));

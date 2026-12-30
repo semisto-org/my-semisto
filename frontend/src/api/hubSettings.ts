@@ -1,13 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { CadreReglages } from "./hubReglages";
+import type { SettingsFrame } from "./hubSettingsScreens";
 
 // Les réglages simples et les intégrations du hub (C7) : la lecture de chaque
 // écran (GET /my/hub/settings/{simple,nova,api_tokens}) et ses gestes. Les
 // écritures passent par /hub_settings (mêmes méthodes que la v1), sauf la
 // révocation d'un jeton. Admins du hub seulement. Les types suivent l'OpenAPI.
 
-export type SimpleSettings = CadreReglages & {
+export type SimpleSettings = SettingsFrame & {
   language: { current: string; choices: { key: string; label: string }[] };
   finances: { safety_months: number | string; hourly_rate: string | null };
   taxes: { vat_rates: string; mileage_rate: string; mileage_ceiling: string | null; above_ceiling: boolean };
@@ -33,7 +33,7 @@ export type Skill = {
 
 export type Repo = { id: number; url: string; enabled: boolean; has_token: boolean };
 
-export type NovaSettings = CadreReglages & {
+export type NovaSettings = SettingsFrame & {
   proposals: Skill[];
   skills: Skill[];
   templates: Skill[];
@@ -58,7 +58,7 @@ export type NovaUsageRow = {
   cost_eur: number;
 };
 export type NovaUsageGroup = NovaUsageRow & { key: string | number; label: string | null };
-export type NovaUsage = CadreReglages & {
+export type NovaUsage = SettingsFrame & {
   start_date: string;
   end_date: string;
   eur_per_usd: number;
@@ -83,7 +83,7 @@ export type ApiToken = {
   expired: boolean;
 };
 
-export type ApiTokensSettings = CadreReglages & { tokens: ApiToken[]; issue_url: string };
+export type ApiTokensSettings = SettingsFrame & { tokens: ApiToken[]; issue_url: string };
 
 const KEY = ["hub-settings"] as const;
 // La clé des écrans C5 (Personnes, Groupes) : leur navigation se relit aussi.
@@ -99,7 +99,7 @@ function useRead<T>(screen: string, envelope: string, enabled: boolean) {
 
 // « Général » : les tuiles de la navigation, et l'état de celles qui en ont un
 // (clé d'entrée → texte ; `attention` quand il attend un geste).
-export type SettingsOverview = CadreReglages & { states: Record<string, { text: string; attention: boolean }> };
+export type SettingsOverview = SettingsFrame & { states: Record<string, { text: string; attention: boolean }> };
 
 export const useSettingsOverview = (enabled = true) => useRead<SettingsOverview>("overview", "hub_settings_overview", enabled);
 export const useSimpleSettings = (enabled = true) => useRead<SimpleSettings>("simple", "hub_simple_settings", enabled);
@@ -122,7 +122,7 @@ export const useNovaUsage = (start: string | null, end: string | null, enabled =
 
 // Adminland (v1 `/adminland`) : les chiffres du hub, ses administrateurs et, pour
 // un·e superadmin, les portes vers le réseau des hubs et la prise d'identité.
-export type Adminland = CadreReglages & {
+export type Adminland = SettingsFrame & {
   members_count: number;
   projects_count: number;
   admins: { id: number; display_name: string }[];
@@ -179,7 +179,7 @@ export const useRevokeApiToken = () => useWrite<number, { token: ApiToken }>((id
 // (de qui, dans quel projet) pour dire combien avant d'agir ; appliquer est un
 // geste de l'écran (un jeton Bearer reçoit 403 screen_only).
 export type ReassignAction = "reassign" | "unassign" | "add";
-export type Reassignment = CadreReglages & {
+export type Reassignment = SettingsFrame & {
   people: { id: number; name: string }[];
   projects: { id: number; name: string; pole: string | null }[];
   actions: { key: ReassignAction; label: string; hint: string }[];

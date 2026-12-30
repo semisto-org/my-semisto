@@ -1,14 +1,14 @@
 import { useId, useRef, useState, type FormEvent } from "react";
-import { chercherContacts, creerContact } from "../../api/administratif";
+import { searchContacts, createContact } from "../../api/administration";
 import { useBudgetLineChange, type BudgetLineInput, type BudgetRow, type BudgetScenario, type SessionBudget } from "../../api/academyBudget";
 import { ApiError } from "../../api/client";
-import { TextField } from "../../ui/Champs";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { ListeCherchable } from "../../ui/ListeCherchable";
-import { ChoixCherche } from "../administratif/ChoixCherche";
-import { focus } from "./CadreAcademy";
-import { euros } from "./EnteteSession";
-import { danger, lireNombre, principal, secondaire, verifier, versChamp } from "./PrixCommun";
+import { TextField } from "../../ui/Fields";
+import { ConfirmationOnline } from "../../ui/InlineConfirmation";
+import { SearchableList } from "../../ui/SearchableList";
+import { SearchedChoice } from "../administration/SearchSelect";
+import { focus } from "./AcademyLayout";
+import { euros } from "./SessionHeader";
+import { danger, readNumber, main as mainClass, secondary as secondaryClass, check, toField } from "./PriceShared";
 
 // The drawer that plans a cost, or corrects one: what, once or per participant,
 // how much excluding VAT, then what helps later (category, supplier, date). The
@@ -36,7 +36,7 @@ export function BudgetLineForm({
   const [label, setLabel] = useState(line?.label ?? "");
   const [per, setPer] = useState(line?.per ?? "session");
   const [quantity, setQuantity] = useState((line?.quantity ?? "1").replace(".", ","));
-  const [amount, setAmount] = useState(versChamp(line?.unit_cents ?? 0));
+  const [amount, setAmount] = useState(toField(line?.unit_cents ?? 0));
   const [category, setCategory] = useState(line?.category ?? "");
   const [supplier, setSupplier] = useState({ id: line?.supplier_contact_id ? String(line.supplier_contact_id) : "", name: line?.supplier ?? "" });
   const [dueOn, setDueOn] = useState(line?.due_on ?? "");
@@ -46,7 +46,7 @@ export function BudgetLineForm({
   const remover = useRef<HTMLButtonElement>(null);
 
   // What the result becomes: a cost already settled by a real expense does not move it.
-  const [q, u] = [lireNombre(quantity), lireNombre(amount)];
+  const [q, u] = [readNumber(quantity), readNumber(amount)];
   const planned = q && u ? Math.round(Number(q) * Math.round(Number(u) * 100)) * (per === "participant" ? scenario.count : 1) : 0;
   const before = scenario.result_cents;
   const final = !row ? planned : row.state === "done" ? row.real_cents : Math.max(row.real_cents, planned);
@@ -67,7 +67,7 @@ export function BudgetLineForm({
     e.preventDefault();
     if (change.isPending) return;
     setRefusal(null);
-    const found = verifier([
+    const found = check([
       [`${ids}-label`, label.trim() ? null : "Indique de quoi il s'agit."],
       [`${ids}-quantity`, q && Number(q) > 0 ? null : "Indique une quantité, par exemple 2 ou 1,5."],
       [`${ids}-unit_euros`, u && Number(u) > 0 ? null : "Indique un montant en euros, par exemple 150 ou 12,50."],
@@ -129,13 +129,13 @@ export function BudgetLineForm({
         <TextField id={`${ids}-unit_euros`} label="Montant hors TVA (€)" value={amount} onChange={(e) => setAmount(e.target.value)} erreur={errors.unit_euros} inputMode="decimal" autoComplete="off" />
       </div>
 
-      <ListeCherchable
+      <SearchableList
         etiquette="Catégorie (facultatif)"
-        etiquetteVisible={labelClass}
+        visibleLabel={labelClass}
         compact
         options={[{ valeur: "", libelle: "Sans catégorie" }, ...categories.map((c) => ({ valeur: c, libelle: c }))]}
         valeur={category}
-        onChoisir={setCategory}
+        onChoose={setCategory}
       />
 
       {budget.search_suppliers ? (
@@ -143,15 +143,15 @@ export function BudgetLineForm({
           <span className={labelClass} aria-hidden="true">
             Fournisseur (facultatif)
           </span>
-          <ChoixCherche
+          <SearchedChoice
             // A supplier typed by name, without a contact, still shows.
             valeur={supplier.id || (supplier.name ? "typed" : "")}
             libelle={supplier.name || null}
-            chercher={chercherContacts}
-            creer={creerContact}
+            search={searchContacts}
+            creer={createContact}
             vide="Aucun fournisseur"
             etiquette="Fournisseur (facultatif)"
-            onChoisir={(id, name) => setSupplier({ id, name: name ?? "" })}
+            onChoose={(id, name) => setSupplier({ id, name: name ?? "" })}
           />
         </div>
       ) : (
@@ -172,13 +172,13 @@ export function BudgetLineForm({
           )}
         </p>
         {removing ? (
-          <ConfirmationEnLigne
+          <ConfirmationOnline
             danger
             envoi={change.isPending}
             libelle="Supprimer"
             texte={row && row.real_cents > 0 ? "Les dépenses déjà saisies restent, comme imprévues. Supprimer ce qui était prévu ?" : "Supprimer cette dépense prévue ? Elle sort aussi du calcul du prix."}
-            onConfirmer={remove}
-            onAnnuler={() => {
+            onConfirm={remove}
+            onCancel={() => {
               setRemoving(false);
               window.setTimeout(() => remover.current?.focus(), 0);
             }}
@@ -190,10 +190,10 @@ export function BudgetLineForm({
                 Supprimer
               </button>
             )}
-            <button type="button" onClick={onClose} className={secondaire}>
+            <button type="button" onClick={onClose} className={secondaryClass}>
               Annuler
             </button>
-            <button type="submit" aria-disabled={change.isPending || undefined} className={principal}>
+            <button type="submit" aria-disabled={change.isPending || undefined} className={mainClass}>
               {change.isPending ? "Enregistrement…" : line ? "Enregistrer" : "Ajouter"}
             </button>
           </div>

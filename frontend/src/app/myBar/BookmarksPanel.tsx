@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { bookmarkMeta, useBookmarks } from "../../api/bookmarks";
-import { ouvrirRecording } from "../../lib/v1";
+import { openRecording } from "../../lib/v1";
 import { meta, row } from "./Panel";
 
 // « Signets » of the My Bar: my bookmarks of the current hub, most recent first
@@ -32,7 +32,7 @@ export function BookmarksPanel() {
                 </span>
               </Link>
             ) : (
-              <a href={ouvrirRecording(b.id)} className={row}>
+              <a href={openRecording(b.id)} className={row}>
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-courant font-bold">{b.title || b.type_label}</b>
                   <small className={meta}>{bookmarkMeta(b)}</small>

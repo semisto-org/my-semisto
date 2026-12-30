@@ -1,9 +1,9 @@
 import { Link } from "react-router";
-import type { Evenement, PoleLegende } from "../../api/agenda";
+import type { Event, PoleCaption } from "../../api/agenda";
 import { useMe } from "../../api/me";
 import type { MyBarSummary } from "../../api/myBar";
-import { jourDe } from "../../lib/dates";
-import { ouvrirRecording } from "../../lib/v1";
+import { dayOf } from "../../lib/dates";
+import { openRecording } from "../../lib/v1";
 import { AvatarStack } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 import { groupHeading, meta } from "./Panel";
@@ -19,9 +19,9 @@ export function AgendaPanel({ summary, now }: { summary: MyBarSummary | undefine
   const today = summary.date;
   const next = liveNext(summary.next_event, now);
   // An event begun before today and still on is announced today.
-  const days = new Map<string, Evenement[]>();
+  const days = new Map<string, Event[]>();
   for (const e of summary.events) {
-    const day = jourDe(e.starts_at) < today ? today : jourDe(e.starts_at);
+    const day = dayOf(e.starts_at) < today ? today : dayOf(e.starts_at);
     days.set(day, [...(days.get(day) ?? []), e]);
   }
   if (days.size === 0) return <p className="m-0 mt-3 text-courant text-texte-discret">Rien à ton agenda cette semaine.</p>;
@@ -43,7 +43,7 @@ export function AgendaPanel({ summary, now }: { summary: MyBarSummary | undefine
   );
 }
 
-export function eventStatus(e: Evenement, now: Date, next: boolean): string {
+export function eventStatus(e: Event, now: Date, next: boolean): string {
   const place = e.video_url ? "visio" : (e.location ?? "");
   const withPlace = (s: string) => [s, place].filter(Boolean).join(" · ");
   if (e.cancelled) return "Annulé";
@@ -54,11 +54,11 @@ export function eventStatus(e: Evenement, now: Date, next: boolean): string {
   return place;
 }
 
-function EventRow({ e, now, next, poles }: { e: Evenement; now: Date; next: boolean; poles: PoleLegende[] }) {
+function EventRow({ e, now, next, poles }: { e: Event; now: Date; next: boolean; poles: PoleCaption[] }) {
   const me = useMe();
   const over = isOver(e, now) || e.cancelled;
   const color = poles.find((p) => p.key === e.pole)?.color ?? "var(--color-prune)";
-  const memeHub = me.data?.current_hub?.id === e.hub_id;
+  const sameHub = me.data?.current_hub?.id === e.hub_id;
   const titleClass = `block truncate text-courant font-bold text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune ${over ? "line-through" : ""}`;
   const status = eventStatus(e, now, next);
   return (
@@ -71,12 +71,12 @@ function EventRow({ e, now, next, poles }: { e: Evenement; now: Date; next: bool
       {/* A past or cancelled event dims its tint, never its text (DESIGN.md, « Agenda »). */}
       <span aria-hidden="true" className={`w-1 flex-none self-stretch rounded ${over ? "opacity-35" : ""}`} style={{ background: color }} />
       <span className="min-w-0 flex-1">
-        {e.openable && memeHub ? (
+        {e.openable && sameHub ? (
           <Link to={`/events/${e.id}`} className={titleClass}>
             {e.title}
           </Link>
         ) : e.openable ? (
-          <a href={ouvrirRecording(e.id)} className={titleClass}>
+          <a href={openRecording(e.id)} className={titleClass}>
             {e.title}
           </a>
         ) : e.website_url ? (

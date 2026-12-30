@@ -4,8 +4,8 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Contribution, PageFinances } from "../../api/academyFinances";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { attendreFocus } from "../../test/attentes";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { waitFocus } from "../../test/waitFor";
 
 const ME = {
   me: {
@@ -16,7 +16,7 @@ const ME = {
   },
 };
 
-const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url, compte: null, solde_cents: null });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
 
 const POLE: Contribution = {
   kind: "pole", status: "open", closed_on: null, closed_by: null, net_cents: 70000, drift_cents: 0, can_close: true, can_reopen: false,
@@ -31,7 +31,7 @@ const PAGE: PageFinances = {
       projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
       du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
     },
-    onglets: [onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"), onglet("finances", "Bilan", "/app/academy/sessions/4/finances")],
+    onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("finances", "Bilan", "/app/academy/sessions/4/finances")],
     reglages: "/app/academy/sessions/4/settings",
   },
   anything: true,
@@ -49,44 +49,44 @@ const PAGE: PageFinances = {
   record_expense_url: "/app/administration/expenses?record=new",
 };
 
-type Ecriture = { url: string; methode: string; corps: unknown };
-type Reponse = [unknown, number];
+type Writing = { url: string; methode: string; corps: unknown };
+type Answer = [unknown, number];
 
 // Le serveur du test garde l'état : une clôture réussie se relit fermée.
-function stub(page: PageFinances = PAGE, reponses: { close?: Reponse; reopen?: Reponse } = {}) {
-  const ecritures: Ecriture[] = [];
-  let etat = structuredClone(page);
+function stub(page: PageFinances = PAGE, answers: { close?: Answer; reopen?: Answer } = {}) {
+  const writings: Writing[] = [];
+  let state = structuredClone(page);
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
-      const chemin = url.replace(/^\/api\/v1/, "");
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
+      const path = url.replace(/^\/api\/v1/, "");
       if (init?.method && init.method !== "GET") {
-        ecritures.push({ url: chemin, methode: init.method, corps: init.body ? JSON.parse(String(init.body)) : null });
-        const [r, s] = (init.method === "POST" ? reponses.close : reponses.reopen) ?? [{}, init.method === "POST" ? 201 : 200];
-        if (s < 300 && etat.contribution) {
-          etat = {
-            ...etat,
+        writings.push({ url: path, methode: init.method, corps: init.body ? JSON.parse(String(init.body)) : null });
+        const [r, s] = (init.method === "POST" ? answers.close : answers.reopen) ?? [{}, init.method === "POST" ? 201 : 200];
+        if (s < 300 && state.contribution) {
+          state = {
+            ...state,
             contribution:
               init.method === "POST"
-                ? { ...etat.contribution, status: "closed", closed_on: "2026-12-03", closed_by: "Léa Martin", can_close: false, can_reopen: true, figures: null }
-                : { ...etat.contribution, status: "open", closed_on: null, closed_by: null, can_close: true, can_reopen: false, figures: POLE.figures },
+                ? { ...state.contribution, status: "closed", closed_on: "2026-12-03", closed_by: "Léa Martin", can_close: false, can_reopen: true, figures: null }
+                : { ...state.contribution, status: "open", closed_on: null, closed_by: null, can_close: true, can_reopen: false, figures: POLE.figures },
           };
         }
         return ok(r, s);
       }
-      if (chemin === "/my/academy/sessions/4/finances") return ok({ academy_session_finances: etat });
+      if (path === "/my/academy/sessions/4/finances") return ok({ academy_session_finances: state });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
-  return { ecritures };
+  return { writings };
 }
 
-function renderPage(entree = "/academy/sessions/4/finances") {
-  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+function renderPage(entry = "/academy/sessions/4/finances") {
+  const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -104,29 +104,29 @@ describe("Academy, le Bilan d'une session", () => {
   it("reads like v1: four figures, expected and outstanding, the contribution, then each table", async () => {
     stub();
     renderPage();
-    const resume = await screen.findByTestId("bilan-resume");
-    expect(resume).toHaveTextContent(/Encaissé\s*800\s€\s*968\s€ TVA comprise/);
-    expect(resume).toHaveTextContent(/Autres recettes\s*100\s€/);
-    expect(resume).toHaveTextContent(/Dépenses\s*200\s€/);
-    expect(resume).toHaveTextContent(/Solde net\s*700\s€/);
+    const summary = await screen.findByTestId("bilan-resume");
+    expect(summary).toHaveTextContent(/Encaissé\s*800\s€\s*968\s€ TVA comprise/);
+    expect(summary).toHaveTextContent(/Autres recettes\s*100\s€/);
+    expect(summary).toHaveTextContent(/Dépenses\s*200\s€/);
+    expect(summary).toHaveTextContent(/Solde net\s*700\s€/);
     expect(screen.getByTestId("bilan-attendu")).toHaveTextContent(/Reste à encaisser\s*400\s€/);
     const contribution = screen.getByTestId("bilan-contribution");
     expect(contribution).toHaveTextContent("Estimation : le bilan est encore ouvert");
     expect(contribution).toHaveTextContent(/Pot commun \(50 %\)\s*350\s€/);
     expect(screen.getByRole("link", { name: "Argent" })).toHaveAttribute("aria-current", "page");
 
-    const lignes = screen.getAllByTestId("bilan-inscription");
-    expect(lignes.map((l) => within(l).getByRole("link").textContent)).toEqual(["Bruno EXEMPLE", "Ada EXEMPLE"]);
-    expect(within(lignes[0]!).getByRole("link")).toHaveAttribute("href", "/academy/sessions/4/registrations/201");
-    expect(lignes[1]).toHaveTextContent("Inscrit·e");
-    expect(lignes[1]).toHaveTextContent("Pack hiver");
+    const rows = screen.getAllByTestId("bilan-inscription");
+    expect(rows.map((l) => within(l).getByRole("link").textContent)).toEqual(["Bruno EXEMPLE", "Ada EXEMPLE"]);
+    expect(within(rows[0]!).getByRole("link")).toHaveAttribute("href", "/academy/sessions/4/registrations/201");
+    expect(rows[1]).toHaveTextContent("Inscrit·e");
+    expect(rows[1]).toHaveTextContent("Pack hiver");
     expect(screen.getByTestId("bilan-recette")).toHaveTextContent("Subside régional");
     expect(screen.getByTestId("bilan-depense")).toHaveTextContent(/part de 600\s€/);
     expect(screen.getByRole("link", { name: "Saisir une dépense" })).toHaveAttribute("href", "/administration/expenses?record=new");
   });
 
   it("closes after an inline confirmation, sending the figures read; the title takes the focus", async () => {
-    const { ecritures } = stub();
+    const { writings } = stub();
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Clôturer le bilan" }));
     const confirmation = screen.getByTestId("confirmer-cloture");
@@ -135,8 +135,8 @@ describe("Academy, le Bilan d'une session", () => {
 
     await waitFor(() => expect(screen.getByTestId("bilan-annonce")).toHaveTextContent("Bilan clôturé"));
     await waitFor(() => expect(screen.getByTestId("bilan-etat")).toHaveTextContent("Bilan clôturé le 3 décembre 2026 par Léa Martin"));
-    await attendreFocus("heading", { name: "Contribution au pot commun" });
-    expect(ecritures).toEqual([{ url: "/participant_lists/4/finance_closing", methode: "POST", corps: { figures: POLE.figures } }]);
+    await waitFocus("heading", { name: "Contribution au pot commun" });
+    expect(writings).toEqual([{ url: "/participant_lists/4/finance_closing", methode: "POST", corps: { figures: POLE.figures } }]);
     expect(screen.getByRole("button", { name: "Rouvrir le bilan" })).toBeInTheDocument();
   });
 
@@ -145,18 +145,18 @@ describe("Academy, le Bilan d'une session", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Clôturer le bilan" }));
     fireEvent.click(within(screen.getByTestId("confirmer-cloture")).getByRole("button", { name: "Clôturer le bilan" }));
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Le bilan a bougé depuis l'ouverture de la page");
-    await waitFor(() => expect(alerte).toHaveFocus());
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Le bilan a bougé depuis l'ouverture de la page");
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(screen.getByTestId("bilan-contribution")).toHaveAttribute("data-status", "open");
   });
 
   it("a closed balance that moved says by how much, and an admin reopens it", async () => {
-    const ferme: PageFinances = {
+    const closed: PageFinances = {
       ...PAGE,
       contribution: { ...POLE, status: "closed", closed_on: "2026-11-20", closed_by: "Léa Martin", drift_cents: -5000, can_close: false, can_reopen: true, figures: null },
     };
-    const { ecritures } = stub(ferme);
+    const { writings } = stub(closed);
     renderPage();
     expect(await screen.findByTestId("bilan-ecart")).toHaveTextContent(/baissé de 50\s€/);
     fireEvent.click(screen.getByRole("button", { name: "Rouvrir le bilan" }));
@@ -164,7 +164,7 @@ describe("Academy, le Bilan d'une session", () => {
     fireEvent.click(within(confirmation).getByRole("button", { name: "Rouvrir le bilan" }));
     await waitFor(() => expect(screen.getByTestId("bilan-annonce")).toHaveTextContent("Bilan rouvert"));
     await waitFor(() => expect(screen.getByTestId("bilan-contribution")).toHaveAttribute("data-status", "open"));
-    expect(ecritures.map((e) => e.methode)).toEqual(["DELETE"]);
+    expect(writings.map((e) => e.methode)).toEqual(["DELETE"]);
   });
 
   it("a member without the right reads the figures, with no gesture and no Administratif link", async () => {
@@ -190,9 +190,9 @@ describe("Academy, le Bilan d'une session", () => {
       },
     });
     renderPage();
-    const decompte = await screen.findByTestId("bilan-decompte");
-    expect(decompte).toHaveTextContent(/Pot « Verger partagé » \(20 %\)\s*140\s€/);
-    expect(decompte).toHaveTextContent(/À facturer par le ou la formateur·rice \(part et frais\)\s*520\s€/);
+    const countdown = await screen.findByTestId("bilan-decompte");
+    expect(countdown).toHaveTextContent(/Pot « Verger partagé » \(20 %\)\s*140\s€/);
+    expect(countdown).toHaveTextContent(/À facturer par le ou la formateur·rice \(part et frais\)\s*520\s€/);
     fireEvent.click(screen.getByRole("button", { name: "Clôturer le bilan" }));
     expect(screen.getByTestId("confirmer-cloture")).toHaveTextContent(/420\s€.*formateur·rice/);
   });
@@ -209,7 +209,7 @@ describe("Academy, le Bilan d'une session", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Clôturer le bilan" }));
     fireEvent.click(within(screen.getByTestId("confirmer-cloture")).getByRole("button", { name: "Annuler" }));
-    await attendreFocus("button", { name: "Clôturer le bilan" });
+    await waitFocus("button", { name: "Clôturer le bilan" });
   });
 
   it("an empty balance that was closed, once reopened, keeps its section and the focus", async () => {
@@ -221,7 +221,7 @@ describe("Academy, le Bilan d'une session", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Rouvrir le bilan" }));
     fireEvent.click(within(screen.getByTestId("confirmer-reouverture")).getByRole("button", { name: "Rouvrir le bilan" }));
     await waitFor(() => expect(screen.getByTestId("bilan-contribution")).toHaveAttribute("data-status", "open"));
-    await attendreFocus("heading", { name: "Contribution au pot commun" });
+    await waitFocus("heading", { name: "Contribution au pot commun" });
     expect(document.activeElement).not.toBe(document.body);
   });
 

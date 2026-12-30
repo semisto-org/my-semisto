@@ -3,9 +3,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { Catalogue, FicheType, NouveauType, PageType } from "../../api/academyTypes";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { attendreFocus } from "../../test/attentes";
+import type { Catalogue, TypeRecord, NewType, PageType } from "../../api/academyTypes";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { waitFocus } from "../../test/waitFor";
 
 const me = (grants: string[]) => ({
   me: {
@@ -16,11 +16,11 @@ const me = (grants: string[]) => ({
   },
 });
 
-const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
 
 const CATALOGUE: Catalogue = {
-  onglets: [onglet("activities", "Activités", "/app/academy"), onglet("tasks", "Tâches", "/academio/tasks")],
-  sous_onglets: [onglet("activities", "Prochainement", "/app/academy"), onglet("types", "Types d'activité", "/app/academy/types"), onglet("experience", "Experience", "/academio/experience")],
+  onglets: [tab("activities", "Activités", "/app/academy"), tab("tasks", "Tâches", "/academio/tasks")],
+  sous_onglets: [tab("activities", "Prochainement", "/app/academy"), tab("types", "Types d'activité", "/app/academy/types"), tab("experience", "Experience", "/academio/experience")],
   actions: { ajouter_type: "/app/academy/types/new" },
   types: [
     {
@@ -36,7 +36,7 @@ const CATALOGUE: Catalogue = {
   ],
 };
 
-const FICHE: FicheType = {
+const RECORD: TypeRecord = {
   id: 4, nom: "Concevoir sa forêt comestible", description: "Formation longue", notes: "<p>Prévoir des bottes</p>", site_web: "",
   question: { texte: "", obligatoire: false }, experience: false, couleur: "#22C55E",
   couleurs: [{ hex: "#EF4444", nom: "Rouge" }, { hex: "#22C55E", nom: "Vert" }, { hex: "#3B82F6", nom: "Bleu" }],
@@ -57,9 +57,9 @@ const FICHE: FicheType = {
   liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/app/academy/types/4/costs" },
 };
 
-const NOUVEAU: NouveauType = {
+const NEW: NewType = {
   nom: "", description: "", notes: "", site_web: "", question: { texte: "", obligatoire: false }, experience: false, couleur: "#3B82F6",
-  couleurs: FICHE.couleurs, tarifs: [], packs: [], formateurs: [], formateurs_proposables: FICHE.formateurs_proposables,
+  couleurs: RECORD.couleurs, tarifs: [], packs: [], formateurs: [], formateurs_proposables: RECORD.formateurs_proposables,
   emails: [{ cle: "confirmation", libelle: "Confirmation d'inscription", actif: true }, { cle: "feedback", libelle: "Demande de retour après la séance", actif: true }],
   liens: { catalogue: "/app/academy/types", activite: "/app/academy/types/:id/sessions" },
 };
@@ -73,45 +73,45 @@ const PAGE: PageType = {
   a_venir: [], passees: [], prochaines_seances: [],
 };
 
-type Appel = { url: string; method: string; body?: unknown };
+type Call = { url: string; method: string; body?: unknown };
 
 function stub({
   grants = ["academio"],
-  statut = 200,
+  statut: status = 200,
   patch = 200,
-  suppression = 204,
-  fiche = FICHE,
+  suppression: deletion = 204,
+  fiche: record = RECORD,
   creation = 201,
-}: { grants?: string[]; statut?: number; patch?: number; suppression?: number; fiche?: FicheType; creation?: number } = {}) {
-  const appels: Appel[] = [];
+}: { grants?: string[]; statut?: number; patch?: number; suppression?: number; fiche?: TypeRecord; creation?: number } = {}) {
+  const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
-      appels.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(corps), { status: s }));
+      calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(me(grants));
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
-      if (statut !== 200) return ok({ error: { code: statut === 403 ? "insufficient_scope" : "not_found" } }, statut);
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
+      if (status !== 200) return ok({ error: { code: status === 403 ? "insufficient_scope" : "not_found" } }, status);
       if (url.endsWith("/academio/types/4") && method === "PATCH")
         return patch === 200 ? ok({ type: {} }) : ok({ error: { code: "invalid", messages: ["Nom doit être rempli(e)"] } }, patch);
       if (url.endsWith("/academio/types/4") && method === "DELETE")
-        return suppression === 204 ? ok(null, 204) : ok({ error: { code: "training_type_has_experience_slots" } }, suppression);
+        return deletion === 204 ? ok(null, 204) : ok({ error: { code: "training_type_has_experience_slots" } }, deletion);
       if (url.endsWith("/academio/types") && method === "POST")
         return creation === 201 ? ok({ type: { id: 4 } }, 201) : ok({ error: { code: "invalid", messages: ["Nom est déjà utilisé"] } }, creation);
-      if (url.endsWith("/my/academy/types/new")) return ok({ academy_type_nouveau: NOUVEAU });
+      if (url.endsWith("/my/academy/types/new")) return ok({ academy_type_nouveau: NEW });
       if (url.endsWith("/my/academy/types")) return ok({ academy_types: CATALOGUE });
-      if (url.endsWith("/my/academy/types/4")) return ok({ academy_type: fiche });
+      if (url.endsWith("/my/academy/types/4")) return ok({ academy_type: record });
       if (url.endsWith("/my/academy/types/4/sessions")) return ok({ academy_type_sessions: PAGE });
       return ok({});
     }),
   );
-  return appels;
+  return calls;
 }
 
-function renderPage(entree: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+function renderPage(entry: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -131,29 +131,29 @@ describe("Academy, Types d'activité", () => {
   it("le catalogue : pas de fil d'Ariane, onglets, une ligne par type avec prix, acompte, workflow, sessions à venir", async () => {
     stub();
     renderPage("/academy/types");
-    const lignes = await screen.findAllByTestId("type");
+    const rows = await screen.findAllByTestId("type");
     expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
-    const sous = screen.getByRole("navigation", { name: "Activités" });
-    expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("aria-current", "page");
-    expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academy/types");
+    const under = screen.getByRole("navigation", { name: "Activités" });
+    expect(within(under).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("aria-current", "page");
+    expect(within(under).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academy/types");
     expect(screen.getByText("2 types")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Nouveau type d'activité" })).toHaveAttribute("href", "/academy/types/new");
 
-    const foret = lignes[0]!;
-    expect(within(foret).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/academy/types/4");
-    expect(foret).toHaveTextContent(eur("1 450 €"));
-    expect(foret).toHaveTextContent(eur("725 €"));
-    expect(foret).toHaveTextContent("2 tarifs · 1 pack");
-    expect(within(foret).getByRole("link", { name: /Workflow, 9 étapes/ })).toHaveAttribute("href", "/academy/types/4/workflow");
-    expect(within(foret).getByRole("link", { name: /1 session à venir/ })).toHaveAttribute("href", "/academy/types/4/sessions");
-    const greffe = lignes[1]!;
-    expect(greffe).toHaveTextContent("à fixer");
-    expect(within(greffe).getByRole("link", { name: /Workflow à définir/ })).toBeInTheDocument();
-    expect(greffe).toHaveTextContent("0 session à venir");
+    const forest = rows[0]!;
+    expect(within(forest).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/academy/types/4");
+    expect(forest).toHaveTextContent(eur("1 450 €"));
+    expect(forest).toHaveTextContent(eur("725 €"));
+    expect(forest).toHaveTextContent("2 tarifs · 1 pack");
+    expect(within(forest).getByRole("link", { name: /Workflow, 9 étapes/ })).toHaveAttribute("href", "/academy/types/4/workflow");
+    expect(within(forest).getByRole("link", { name: /1 session à venir/ })).toHaveAttribute("href", "/academy/types/4/sessions");
+    const registry = rows[1]!;
+    expect(registry).toHaveTextContent("à fixer");
+    expect(within(registry).getByRole("link", { name: /Workflow à définir/ })).toBeInTheDocument();
+    expect(registry).toHaveTextContent("0 session à venir");
   });
 
   it("la fiche : le gabarit pré-rempli, tarifs et packs en lignes, enregistré d'un bouton", async () => {
-    const appels = stub();
+    const calls = stub();
     renderPage("/academy/types/4");
     expect(await screen.findByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" })).toBeInTheDocument();
     expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academy/types");
@@ -173,11 +173,11 @@ describe("Academy, Types d'activité", () => {
 
     // Changer une couleur n'enregistre rien : seul le bouton enregistre.
     fireEvent.click(screen.getByRole("radio", { name: "Bleu" }));
-    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+    expect(calls.some((a) => a.method === "PATCH")).toBe(false);
 
     fireEvent.change(screen.getByLabelText("Prix (€)", { selector: "#base-prix" }), { target: { value: "1500" } });
-    const ajout = screen.getByRole("button", { name: "Ajouter un tarif" });
-    fireEvent.click(ajout);
+    const addition = screen.getByRole("button", { name: "Ajouter un tarif" });
+    fireEvent.click(addition);
     await waitFor(() => expect(screen.getByLabelText("Intitulé du tarif 2")).toHaveFocus());
     fireEvent.change(screen.getByLabelText("Intitulé du tarif 2"), { target: { value: "Enfant | moins de 12 ans" } });
     fireEvent.click(screen.getByRole("button", { name: "Retirer le pack Duo" }));
@@ -185,10 +185,10 @@ describe("Academy, Types d'activité", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Hugo Exemple" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Demande de retour après la séance" }));
 
-    const enregistrer = screen.getByRole("button", { name: "Enregistrer" });
-    fireEvent.click(enregistrer);
+    const save = screen.getByRole("button", { name: "Enregistrer" });
+    fireEvent.click(save);
     expect(await screen.findByText("Type d'activité enregistré.")).toHaveAttribute("role", "status");
-    const patch = appels.find((a) => a.method === "PATCH")!;
+    const patch = calls.find((a) => a.method === "PATCH")!;
     expect(patch.url).toBe("/api/v1/academio/types/4");
     expect(patch.body).toMatchObject({
       name: "Concevoir sa forêt comestible",
@@ -203,21 +203,21 @@ describe("Academy, Types d'activité", () => {
 
   it("la fiche : des notes avec une vidéo brute se lisent ici, restent telles quelles, et ne repartent pas", async () => {
     const notes = '<div>Plan du site</div><video src="https://exemple.org/v.mp4"></video>';
-    const appels = stub({ fiche: { ...FICHE, notes } });
+    const calls = stub({ fiche: { ...RECORD, notes } });
     renderPage("/academy/types/4");
     expect(await screen.findByRole("group", { name: "Notes" })).toHaveTextContent("Plan du site");
     expect(screen.queryByRole("textbox", { name: "Notes" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await screen.findByText("Type d'activité enregistré.");
-    const patch = appels.find((a) => a.method === "PATCH")!;
+    const patch = calls.find((a) => a.method === "PATCH")!;
     expect(patch.body).not.toHaveProperty("notes");
     expect(patch.body).toHaveProperty("name", "Concevoir sa forêt comestible");
   });
 
   it("la fiche : des notes avec un fichier joint se modifient ici, le fichier gardé repart avec son sgid", async () => {
     const source = '<div>Plan du site</div><action-text-attachment sgid="BAh7sgid" content-type="application/pdf" filename="plan.pdf" filesize="2048"></action-text-attachment>';
-    const appels = stub({ fiche: { ...FICHE, notes: "<div>Plan du site</div>", notes_editable: true, notes_source_html: source } });
+    const calls = stub({ fiche: { ...RECORD, notes: "<div>Plan du site</div>", notes_editable: true, notes_source_html: source } });
     renderPage("/academy/types/4");
     expect(await screen.findByRole("textbox", { name: "Notes" })).toBeInTheDocument();
     expect(screen.getByText("plan.pdf (2 Ko)")).toBeInTheDocument();
@@ -225,18 +225,18 @@ describe("Academy, Types d'activité", () => {
     expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await screen.findByText("Type d'activité enregistré.");
-    const patch = appels.find((a) => a.method === "PATCH")!;
+    const patch = calls.find((a) => a.method === "PATCH")!;
     expect((patch.body as { notes: string }).notes).toContain('sgid="BAh7sgid"');
   });
 
   it("la fiche : des notes que le serveur dit illisibles pour l'éditeur restent telles quelles", async () => {
-    const appels = stub({ fiche: { ...FICHE, notes: "<table><tr><td>x</td></tr></table>", notes_editable: false, notes_source_html: null } });
+    const calls = stub({ fiche: { ...RECORD, notes: "<table><tr><td>x</td></tr></table>", notes_editable: false, notes_source_html: null } });
     renderPage("/academy/types/4");
     expect(await screen.findByText(/elles restent telles quelles/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await screen.findByText("Type d'activité enregistré.");
-    expect(appels.find((a) => a.method === "PATCH")!.body).not.toHaveProperty("notes");
+    expect(calls.find((a) => a.method === "PATCH")!.body).not.toHaveProperty("notes");
   });
 
   it("la fiche : des notes simples restent éditables, nommées par leur libellé", async () => {
@@ -247,7 +247,7 @@ describe("Academy, Types d'activité", () => {
   });
 
   it("la fiche sans tarif : pas de ligne de base fantôme, 0 place reste 0, le nom vide est dit et reçoit le focus", async () => {
-    const appels = stub({ fiche: { ...FICHE, tarifs: [], packs: [] } });
+    const calls = stub({ fiche: { ...RECORD, tarifs: [], packs: [] } });
     renderPage("/academy/types/4");
     expect(await screen.findByLabelText("Places max.", { selector: "#base-places" })).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "Ajouter un tarif" }));
@@ -256,19 +256,19 @@ describe("Academy, Types d'activité", () => {
     fireEvent.change(screen.getByLabelText("Prix du tarif 1 (€)"), { target: { value: "0" } });
     fireEvent.change(screen.getByLabelText("Places max. du tarif 1"), { target: { value: "0" } });
 
-    const nom = screen.getByLabelText("Nom");
-    fireEvent.change(nom, { target: { value: "  " } });
+    const name = screen.getByLabelText("Nom");
+    fireEvent.change(name, { target: { value: "  " } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(nom).toHaveFocus());
-    expect(nom).toHaveAttribute("aria-invalid", "true");
-    expect(nom).toHaveAccessibleDescription("Le nom est obligatoire.");
-    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    expect(name).toHaveAccessibleDescription("Le nom est obligatoire.");
+    expect(calls.some((a) => a.method === "PATCH")).toBe(false);
 
-    fireEvent.change(nom, { target: { value: "Greffe" } });
-    expect(nom).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(name, { target: { value: "Greffe" } });
+    expect(name).not.toHaveAttribute("aria-invalid");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await screen.findByText("Type d'activité enregistré.");
-    expect(appels.find((a) => a.method === "PATCH")!.body).toMatchObject({ default_categories: "Bourse | 0 |  | 0" });
+    expect(calls.find((a) => a.method === "PATCH")!.body).toMatchObject({ default_categories: "Bourse | 0 |  | 0" });
 
     fireEvent.click(screen.getByRole("button", { name: "Retirer le tarif Bourse" }));
     expect(await screen.findByText("Tarif retiré.")).toHaveAttribute("role", "status");
@@ -276,51 +276,51 @@ describe("Academy, Types d'activité", () => {
   });
 
   it("la fiche : les places du prix de base partent dans sa ligne, et 0 place se relit 0", async () => {
-    const appels = stub({ fiche: { ...FICHE, tarifs: [{ libelle: "Participation", prix_cents: 2000, acompte_cents: null, places: 0 }], packs: [] } });
+    const calls = stub({ fiche: { ...RECORD, tarifs: [{ libelle: "Participation", prix_cents: 2000, acompte_cents: null, places: 0 }], packs: [] } });
     renderPage("/academy/types/4");
-    const places = await screen.findByLabelText("Places max.", { selector: "#base-places" });
-    expect(places).toHaveValue("0");
-    fireEvent.change(places, { target: { value: "12" } });
+    const seats = await screen.findByLabelText("Places max.", { selector: "#base-places" });
+    expect(seats).toHaveValue("0");
+    fireEvent.change(seats, { target: { value: "12" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await screen.findByText("Type d'activité enregistré.");
-    expect(appels.find((a) => a.method === "PATCH")!.body).toMatchObject({ default_categories: "Participation | 20 |  | 12" });
+    expect(calls.find((a) => a.method === "PATCH")!.body).toMatchObject({ default_categories: "Participation | 20 |  | 12" });
   });
 
   it("ajouter un type : le formulaire vide, la couleur libre choisie, rien ne part avant le bouton, puis la page v1 de l'activité du type", async () => {
-    const appels = stub();
+    const calls = stub();
     const router = renderPage("/academy/types");
-    const [ajouter] = await screen.findAllByRole("link", { name: "Nouveau type d'activité" });
-    fireEvent.click(ajouter!);
+    const [add] = await screen.findAllByRole("link", { name: "Nouveau type d'activité" });
+    fireEvent.click(add!);
     expect(await screen.findByRole("heading", { level: 1, name: "Ajouter un type d'activité" })).toBeInTheDocument();
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academy/types");
-    const formulaire = await screen.findByRole("form", { name: "Ajouter un type d'activité" });
-    expect(within(formulaire).getByLabelText("Nom")).toHaveValue("");
+    const form = await screen.findByRole("form", { name: "Ajouter un type d'activité" });
+    expect(within(form).getByLabelText("Nom")).toHaveValue("");
     expect(screen.getByRole("radio", { name: "Bleu" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Fanny Exemple" })).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Demande de retour après la séance" })).toBeChecked();
 
     // Le nom manque : dit, focalisé, rien ne part.
-    const creer = screen.getByRole("button", { name: "Créer le type d'activité" });
-    fireEvent.click(creer);
+    const create = screen.getByRole("button", { name: "Créer le type d'activité" });
+    fireEvent.click(create);
     expect(screen.getByLabelText("Nom")).toHaveFocus();
     expect(screen.getByLabelText("Nom")).toHaveAttribute("aria-invalid", "true");
-    expect(appels.some((a) => a.method === "POST")).toBe(false);
+    expect(calls.some((a) => a.method === "POST")).toBe(false);
 
     fireEvent.change(screen.getByLabelText("Nom"), { target: { value: "Taille douce" } });
     fireEvent.click(screen.getByRole("radio", { name: "Rouge" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Hugo Exemple" }));
-    expect(appels.some((a) => a.method === "POST")).toBe(false);
-    fireEvent.click(creer);
+    expect(calls.some((a) => a.method === "POST")).toBe(false);
+    fireEvent.click(create);
 
     // Comme en v1 : la page de l'activité du type créé, avec « Type d'activité ajouté. »
-    const titre = await screen.findByRole("heading", { level: 1, name: "Taille douce" });
+    const title = await screen.findByRole("heading", { level: 1, name: "Taille douce" });
     expect(router.state.location.pathname).toBe("/academy/types/4/sessions");
     await waitFor(() => expect(screen.getByText("Type d'activité ajouté.")).toHaveAttribute("role", "status"));
-    expect(titre).toHaveFocus();
+    expect(title).toHaveFocus();
     // L'annonce n'est pas redite au retour : l'état de navigation est effacé.
     await waitFor(() => expect(router.state.location.state).toBeNull());
-    const post = appels.find((a) => a.method === "POST")!;
+    const post = calls.find((a) => a.method === "POST")!;
     expect(post.url).toBe("/api/v1/academio/types");
     expect(post.body).toMatchObject({ name: "Taille douce", color: "#EF4444", default_categories: "", default_packs: "", trainer_ids: [8] });
   });
@@ -335,21 +335,21 @@ describe("Academy, Types d'activité", () => {
   });
 
   it("ajouter un type sans la lentille : ni requête ni formulaire", async () => {
-    const appels = stub({ grants: [] });
+    const calls = stub({ grants: [] });
     renderPage("/academy/types/new");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
     expect(screen.queryByRole("form")).toBeNull();
-    expect(appels.some((a) => a.url.includes("/my/academy/types"))).toBe(false);
+    expect(calls.some((a) => a.url.includes("/my/academy/types"))).toBe(false);
   });
 
   it("la fiche : avec un filtre, décocher un·e formateur·rice qui n'y correspond pas garde sa case sous le focus jusqu'au prochain filtre", async () => {
-    const formateurs_proposables = ["Fanny Exemple", "Hugo Exemple", "Inès Alpha", "Jules Alpha", "Karim Alpha", "Lina Alpha", "Marc Alpha", "Nora Alpha", "Oscar Alpha"].map(
-      (nom, i) => ({ id: 7 + i, nom }),
+    const proposable_trainers = ["Fanny Exemple", "Hugo Exemple", "Inès Alpha", "Jules Alpha", "Karim Alpha", "Lina Alpha", "Marc Alpha", "Nora Alpha", "Oscar Alpha"].map(
+      (name, i) => ({ id: 7 + i, nom: name }),
     );
-    stub({ fiche: { ...FICHE, formateurs: [7], formateurs_proposables } });
+    stub({ fiche: { ...RECORD, formateurs: [7], formateurs_proposables: proposable_trainers } });
     renderPage("/academy/types/4");
-    const filtre = await screen.findByLabelText("Filtrer les formateur·rices");
-    fireEvent.change(filtre, { target: { value: "alpha" } });
+    const filter = await screen.findByLabelText("Filtrer les formateur·rices");
+    fireEvent.change(filter, { target: { value: "alpha" } });
     const fanny = screen.getByRole("checkbox", { name: "Fanny Exemple" });
     fanny.focus();
     fireEvent.click(fanny);
@@ -357,7 +357,7 @@ describe("Academy, Types d'activité", () => {
     expect(fanny).toBeInTheDocument();
     expect(fanny).toHaveFocus();
     expect(document.activeElement).not.toBe(document.body);
-    fireEvent.change(filtre, { target: { value: "alpha i" } });
+    fireEvent.change(filter, { target: { value: "alpha i" } });
     expect(screen.queryByRole("checkbox", { name: "Fanny Exemple" })).toBeNull();
   });
 
@@ -365,27 +365,27 @@ describe("Academy, Types d'activité", () => {
     stub({ patch: 422 });
     renderPage("/academy/types/4");
     fireEvent.click(await screen.findByRole("button", { name: "Enregistrer" }));
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Nom doit être rempli(e)");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Nom doit être rempli(e)");
   });
 
   it("supprimer : la confirmation annonce le prix, Annuler rend le focus, confirmer revient au catalogue", async () => {
-    const appels = stub();
+    const calls = stub();
     const router = renderPage("/academy/types/4");
-    const supprimer = await screen.findByRole("button", { name: "Supprimer" });
-    fireEvent.click(supprimer);
-    const titre = await screen.findByRole("heading", { name: "Supprimer « Concevoir sa forêt comestible » ?" });
-    await waitFor(() => expect(titre).toHaveFocus());
+    const remove = await screen.findByRole("button", { name: "Supprimer" });
+    fireEvent.click(remove);
+    const title = await screen.findByRole("heading", { name: "Supprimer « Concevoir sa forêt comestible » ?" });
+    await waitFor(() => expect(title).toHaveFocus());
     expect(screen.getByText(/2 sessions portent ce type/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await attendreFocus("button", { name: "Supprimer" });
+    await waitFocus("button", { name: "Supprimer" });
 
     fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer le type" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy/types"));
-    expect(appels.some((a) => a.method === "DELETE" && a.url === "/api/v1/academio/types/4")).toBe(true);
+    expect(calls.some((a) => a.method === "DELETE" && a.url === "/api/v1/academio/types/4")).toBe(true);
     expect(await screen.findByText("« Concevoir sa forêt comestible » est supprimé.")).toHaveAttribute("role", "status");
-    await attendreFocus("heading", { level: 1, name: "Academy" });
+    await waitFocus("heading", { level: 1, name: "Academy" });
   });
 
   it("supprimer un type qui porte des dates Experience : refusé, et dit pourquoi", async () => {
@@ -397,10 +397,10 @@ describe("Academy, Types d'activité", () => {
   });
 
   it("sans la lentille : ni requête ni écran, l'accès est dit réservé", async () => {
-    const appels = stub({ grants: [] });
+    const calls = stub({ grants: [] });
     renderPage("/academy/types/4");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/academy"))).toBe(false);
+    expect(calls.some((a) => a.url.includes("/my/academy"))).toBe(false);
   });
 
   it("le serveur refuse (403) ou ne trouve pas le type (404)", async () => {

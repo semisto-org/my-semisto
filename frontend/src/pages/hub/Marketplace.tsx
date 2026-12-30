@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { useMarketplaceSettings, useUpdateMarketplace, type MarketplaceSettings } from "../../api/hubReglages";
-import { bouton, CadreReglages, carte, champ, etiquette, raison, useAdminDuHub, useRefus } from "./CadreReglages";
+import { useMarketplaceSettings, useUpdateMarketplace, type MarketplaceSettings } from "../../api/hubSettingsScreens";
+import { buttonClass, SettingsFrame, cardClass, field as fieldClass, label as labelClass, reason, useHubAdmin, useRefusal } from "./SettingsLayout";
 import { MemberChecklist } from "./MemberChecklist";
 
 // The members' marketplace settings, after v1 `/hub_settings/marketplace`: the
@@ -15,12 +15,12 @@ import { MemberChecklist } from "./MemberChecklist";
 const WHOLE = /^\d+$/;
 
 export function Marketplace() {
-  const admin = useAdminDuHub();
+  const admin = useHubAdmin();
   const query = useMarketplaceSettings(admin === true);
   return (
-    <CadreReglages titre="Marketplace des membres" ecran="marketplace" admin={admin} requete={query}>
+    <SettingsFrame titre="Marketplace des membres" screen="marketplace" admin={admin} query={query}>
       {(d) => <MarketplaceForm settings={d} />}
-    </CadreReglages>
+    </SettingsFrame>
   );
 }
 
@@ -29,13 +29,13 @@ function MarketplaceForm({ settings }: { settings: MarketplaceSettings }) {
   const [moderators, setModerators] = useState(settings.moderator_ids);
   const [cap, setCap] = useState(String(settings.monthly_reward_cap));
   const [announcement, setAnnouncement] = useState("");
-  const refusal = useRefus("marketplace-error");
+  const refusal = useRefusal("marketplace-error");
 
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (update.isPending) return;
-    if (!WHOLE.test(cap.trim())) return refusal.poser("Le plafond doit être un nombre entier, 0 ou plus.", "marketplace-cap");
-    refusal.poser(null);
+    if (!WHOLE.test(cap.trim())) return refusal.set("Le plafond doit être un nombre entier, 0 ou plus.", "marketplace-cap");
+    refusal.set(null);
     setAnnouncement("");
     update.mutate(
       { moderator_ids: moderators, monthly_reward_cap: cap.trim() },
@@ -43,7 +43,7 @@ function MarketplaceForm({ settings }: { settings: MarketplaceSettings }) {
         onSuccess: () => setAnnouncement("Réglages de la marketplace enregistrés."),
         onError: (x) => {
           const field = (x as { details?: { error?: { field?: string } } }).details?.error?.field;
-          refusal.poser(`Pas enregistré : ${raison(x, "réessaie.")}`, field === "monthly_reward_cap" ? "marketplace-cap" : null);
+          refusal.set(`Pas enregistré : ${reason(x, "réessaie.")}`, field === "monthly_reward_cap" ? "marketplace-cap" : null);
         },
       },
     );
@@ -54,7 +54,7 @@ function MarketplaceForm({ settings }: { settings: MarketplaceSettings }) {
       <p role="status" className="m-0 font-bold text-encre empty:sr-only">
         {announcement}
       </p>
-      <form onSubmit={save} noValidate aria-label="Réglages de la marketplace" className={`${carte} flex flex-col gap-5 px-4 py-4`}>
+      <form onSubmit={save} noValidate aria-label="Réglages de la marketplace" className={`${cardClass} flex flex-col gap-5 px-4 py-4`}>
         <MemberChecklist
           idPrefix="marketplace-moderators"
           legend="Modérateurs"
@@ -64,7 +64,7 @@ function MarketplaceForm({ settings }: { settings: MarketplaceSettings }) {
           onChange={setModerators}
         />
         <div className="flex flex-col gap-1">
-          <label htmlFor="marketplace-cap" className={etiquette}>
+          <label htmlFor="marketplace-cap" className={labelClass}>
             Récompenses par membre et par mois
           </label>
           <span id="marketplace-cap-hint" className="text-sm text-texte-discret">
@@ -78,16 +78,16 @@ function MarketplaceForm({ settings }: { settings: MarketplaceSettings }) {
             value={cap}
             onChange={(e) => {
               setCap(e.target.value);
-              if (refusal.fautif("marketplace-cap")) refusal.poser(null);
+              if (refusal.faulty("marketplace-cap")) refusal.set(null);
             }}
-            {...refusal.marque("marketplace-cap")}
-            aria-describedby={refusal.fautif("marketplace-cap") ? "marketplace-error" : "marketplace-cap-hint"}
-            className={`${champ.replace("w-full ", "")} w-32 tabular-nums`}
+            {...refusal.mark("marketplace-cap")}
+            aria-describedby={refusal.faulty("marketplace-cap") ? "marketplace-error" : "marketplace-cap-hint"}
+            className={`${fieldClass.replace("w-full ", "")} w-32 tabular-nums`}
           />
         </div>
         {settings.pending_rewards_label && <p className="m-0 text-sm text-encre-douce">{settings.pending_rewards_label}</p>}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={update.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={update.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
             {update.isPending ? "Envoi…" : "Enregistrer"}
           </button>
         </div>

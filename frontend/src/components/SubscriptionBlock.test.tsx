@@ -13,8 +13,8 @@ function serve(refuse: Record<string, [number, string]> = {}) {
       const path = url.replace(/^\/api\/v1/, "");
       const method = init.method ?? "GET";
       calls.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : undefined });
-      const refus = refuse[`${method} ${path}`];
-      if (refus) return Promise.resolve(new Response(JSON.stringify({ error: { code: refus[1] } }), { status: refus[0] }));
+      const refusal = refuse[`${method} ${path}`];
+      if (refusal) return Promise.resolve(new Response(JSON.stringify({ error: { code: refusal[1] } }), { status: refusal[0] }));
       return Promise.resolve(new Response(null, { status: 204 }));
     }),
   );
@@ -62,9 +62,9 @@ describe("SubscriptionBlock: who is notified of a thread", () => {
   it("says who, and stops or starts one's own notifications", async () => {
     const calls = serve();
     const announce = show(BASE);
-    const bloc = screen.getByRole("region", { name: "Abonnés" });
-    expect(bloc).toHaveTextContent("2 personnes seront prévenues quand quelqu'un commentera.");
-    expect(within(bloc).getByRole("list")).toHaveTextContent("Léa Martin");
+    const block = screen.getByRole("region", { name: "Abonnés" });
+    expect(block).toHaveTextContent("2 personnes seront prévenues quand quelqu'un commentera.");
+    expect(within(block).getByRole("list")).toHaveTextContent("Léa Martin");
     press(screen.getByRole("button", { name: "Ne pas me notifier" }));
     await waitFor(() => expect(announce).toHaveBeenCalledWith("Tu ne recevras plus les nouvelles de ce fil."));
     expect(calls.at(-1)).toEqual({ method: "DELETE", path: "/recordings/40/subscription", body: undefined });
@@ -79,26 +79,26 @@ describe("SubscriptionBlock: who is notified of a thread", () => {
   it("adds or removes someone from a searchable list, each row being the gesture; Escape closes", async () => {
     const calls = serve();
     const announce = show(BASE);
-    const ouvrir = screen.getByRole("button", { name: "Ajouter/retirer des personnes…" });
-    press(ouvrir);
-    const champ = screen.getByRole("searchbox", { name: "Chercher une personne" });
-    await waitFor(() => expect(document.activeElement).toBe(champ));
-    fireEvent.change(champ, { target: { value: "elodie" } });
-    const liste = screen.getByRole("list", { name: "Qui est prévenu" });
-    expect(within(liste).getAllByRole("button")).toHaveLength(1);
-    const elodie = within(liste).getByRole("button", { name: "Élodie Exemple" });
+    const open = screen.getByRole("button", { name: "Ajouter/retirer des personnes…" });
+    press(open);
+    const field = screen.getByRole("searchbox", { name: "Chercher une personne" });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    fireEvent.change(field, { target: { value: "elodie" } });
+    const list = screen.getByRole("list", { name: "Qui est prévenu" });
+    expect(within(list).getAllByRole("button")).toHaveLength(1);
+    const elodie = within(list).getByRole("button", { name: "Élodie Exemple" });
     expect(elodie).toHaveAttribute("aria-pressed", "false");
     press(elodie);
     await waitFor(() => expect(announce).toHaveBeenCalledWith("Élodie Exemple recevra les nouvelles de ce fil."));
     expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/subscription", body: { user_id: 3 } });
 
-    fireEvent.change(champ, { target: { value: "tom" } });
+    fireEvent.change(field, { target: { value: "tom" } });
     press(screen.getByRole("button", { name: "Tom Exemple", pressed: true }));
     await waitFor(() => expect(calls.at(-1)).toEqual({ method: "DELETE", path: "/recordings/40/subscription", body: { user_id: 2 } }));
 
-    fireEvent.keyDown(champ, { key: "Escape" });
-    expect(ouvrir).toHaveAttribute("aria-expanded", "false");
-    expect(document.activeElement).toBe(ouvrir);
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(open).toHaveAttribute("aria-expanded", "false");
+    expect(document.activeElement).toBe(open);
   });
 
   it("a refusal is said and takes the focus", async () => {
@@ -106,9 +106,9 @@ describe("SubscriptionBlock: who is notified of a thread", () => {
     show(BASE);
     press(screen.getByRole("button", { name: "Ajouter/retirer des personnes…" }));
     press(screen.getByRole("button", { name: "Élodie Exemple" }));
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Cette personne ne voit pas ce contenu : elle ne peut pas être abonnée.");
-    await waitFor(() => expect(document.activeElement).toBe(alerte));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Cette personne ne voit pas ce contenu : elle ne peut pas être abonnée.");
+    await waitFor(() => expect(document.activeElement).toBe(alert));
   });
 
   it("a reader of the project reads the sentence without a gesture", () => {
@@ -129,9 +129,9 @@ describe("SubscriptionBlock: who is notified of a thread", () => {
         { id: 2, name: "Tom Exemple", subscribed: true, locked: true },
       ],
     });
-    const bloc = screen.getByRole("region", { name: "Abonnés" });
-    expect(bloc).toHaveTextContent("2 personnes seront prévenues quand quelqu'un commentera.");
-    expect(within(bloc).getByRole("list")).toHaveTextContent("Léa Martin");
+    const block = screen.getByRole("region", { name: "Abonnés" });
+    expect(block).toHaveTextContent("2 personnes seront prévenues quand quelqu'un commentera.");
+    expect(within(block).getByRole("list")).toHaveTextContent("Léa Martin");
     expect(screen.queryByRole("button", { name: "Ne pas me notifier" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Me notifier" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ajouter/retirer des personnes…" })).not.toBeInTheDocument();

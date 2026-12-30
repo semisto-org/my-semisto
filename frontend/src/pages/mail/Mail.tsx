@@ -4,10 +4,10 @@ import { ApiError } from "../../api/client";
 import { asksSomething, everyMailbox, useChangeMailConversation, useMailConversations, useMailNews, useMailOverview, useRefreshMail, useTransferMail, type MailBin, type MailConversation, type MailDelivery, type MailDraft, type MailOverview, type MailReview, type MailView } from "../../api/mail";
 import { useMe } from "../../api/me";
 import { googleRefusal } from "../../mail/google";
-import { Echec, echecInitial } from "../../ui/Echec";
+import { Failure, initialFailure } from "../../ui/Failure";
 import { Hints } from "../../ui/Hints";
 import { Icon } from "../../ui/Icon";
-import { Skeleton, ToastProvider, useToast } from "../../ui/Retours";
+import { Skeleton, ToastProvider, useToast } from "../../ui/Feedback";
 import { useBin } from "./Bin";
 import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
@@ -81,8 +81,8 @@ function MailScreen() {
           ) : null}
         </nav>
         <div className={`flex min-h-0 min-w-0 flex-1 flex-col @min-[44rem]/mail:flex-row @min-[44rem]/mail:overflow-hidden @min-[44rem]/mail:rounded-carte @min-[44rem]/mail:bg-white @min-[44rem]/mail:shadow-carte-douce ${reading ? "" : "overflow-hidden rounded-carte bg-white shadow-carte-douce"}`}>
-          {echecInitial(overview) ? (
-            <div className="p-6"><Echec quoi="tes boîtes mail" requete={overview} /></div>
+          {initialFailure(overview) ? (
+            <div className="p-6"><Failure quoi="tes boîtes mail" query={overview} /></div>
           ) : !overview.data ? (
             <div className="w-full p-6"><Skeleton lignes={5} label="Chargement des boîtes mail" /></div>
           ) : mailboxes.length === 0 ? (
@@ -263,11 +263,11 @@ function Desk({ place, overview, selection }: { place: MailPlace; overview: Mail
 }
 
 // Whether a conversation still has its place in the view one looks at.
-function belongsTo({ mailbox, assignee }: MailConversation, view: MailView, me: number): boolean {
+function belongsTo({ mailbox, assignee: assigned }: MailConversation, view: MailView, me: number): boolean {
   if (view.kind === "mailbox") return mailbox.id === view.mailboxId;
-  if (view.kind === "unassigned") return assignee === null;
+  if (view.kind === "unassigned") return assigned === null;
   if (view.kind === "newsletters" || view.kind === "reviews" || view.kind === "drafts" || view.kind === "bin") return true;
-  return view.kind !== "mine" || assignee?.id === me;
+  return view.kind !== "mine" || assigned?.id === me;
 }
 
 // The title and the search: a field on a wide screen, a button that opens it on a phone.
@@ -302,7 +302,7 @@ function Heading({ place, canWrite, selecting }: { place: MailPlace; canWrite: b
             onClick={() => navigate("/mail/search")}
             className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-white text-prune shadow-carte-douce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune @min-[44rem]/mail:hidden"
           >
-            <Icon name="recherche" size={20} />
+            <Icon name="search" size={20} />
           </button>
         )}
         <div className={`min-w-0 flex-1 items-center gap-2 @min-[44rem]/mail:flex @min-[44rem]/mail:max-w-[300px] @min-[60rem]/mail:hidden ${searching ? "flex" : "hidden"}`}>
@@ -333,7 +333,7 @@ function SearchField({ ref, text, onSearch, autoFocus = false, filters }: { ref?
     <div className="relative flex min-w-0 flex-1 items-center">
     <label className="relative flex min-w-0 flex-1 items-center">
       <span className="sr-only">Chercher un email</span>
-      <span aria-hidden="true" className="pointer-events-none absolute left-3 text-texte-discret"><Icon name="recherche" size={16} /></span>
+      <span aria-hidden="true" className="pointer-events-none absolute left-3 text-texte-discret"><Icon name="search" size={16} /></span>
       <input
         ref={ref}
         type="search"
@@ -346,7 +346,7 @@ function SearchField({ ref, text, onSearch, autoFocus = false, filters }: { ref?
     </label>
     {filters && (
       <Link to="/mail/search" aria-label="Filtrer les emails" data-hint="Expéditeur, date, pièce jointe" className="absolute right-1 inline-flex h-[30px] w-[30px] items-center justify-center rounded-ligne text-encre-douce hover:bg-survol-liste hover:text-encre focus-visible:outline-2 focus-visible:outline-prune">
-        <Icon name="filtres" size={16} />
+        <Icon name="filters" size={16} />
       </Link>
     )}
     </div>

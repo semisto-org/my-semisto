@@ -2,9 +2,9 @@ import { type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { useCreateEventPage, useOpenRegistrations, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
-import { jourDe } from "../../lib/dates";
-import { bouton, focus } from "../academy/CadreAcademy";
-import { titreSection, type Feedback } from "./Common";
+import { dayOf } from "../../lib/dates";
+import { button as buttonClass, focus } from "../academy/AcademyLayout";
+import { sectionTitle as sectionTitleClass, type Feedback } from "./Common";
 
 // The rest of the v1 event screen (`_details` and `_menu`), for an event as for a
 // meeting: the Google Calendar sync state (the organiser resync lives in
@@ -16,10 +16,10 @@ import { titreSection, type Feedback } from "./Common";
 // whether currently open or closed; disabled → hidden. Edit, cancel, reinstate
 // and delete, plus move/archive, live in the single « ··· » menu.
 
-const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
-const secondaire = `${bouton} border border-encre/14 bg-white text-encre aria-disabled:opacity-60`;
+const linkClass = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
+const secondaryClass = `${buttonClass} border border-encre/14 bg-white text-encre aria-disabled:opacity-60`;
 
-const TEINTE: Record<string, string> = { synced: "text-ton-succes", failed: "text-ton-erreur", pending: "text-texte-discret" };
+const TINT: Record<string, string> = { synced: "text-ton-succes", failed: "text-ton-erreur", pending: "text-texte-discret" };
 
 // Legacy linked document page (fact + « Créer la page… »): kept for events
 // before this Brussels calendar day, hidden from then on.
@@ -27,16 +27,16 @@ const LEGACY_EVENT_PAGE_CUTOFF = "2026-11-01";
 
 export function legacyEventPageAllowed(m: MeetingPage): boolean {
   if (!m.starts_at) return true;
-  return jourDe(m.starts_at) < LEGACY_EVENT_PAGE_CUTOFF;
+  return dayOf(m.starts_at) < LEGACY_EVENT_PAGE_CUTOFF;
 }
 
 // The Google mirror, one line of the identity grid (v1 `_details`). Null when the hub sync is off.
-export function LigneGoogle({ m }: { m: MeetingPage }) {
+export function GoogleRow({ m }: { m: MeetingPage }) {
   const google = m.event.google_sync;
   if (!google) return null;
   return (
     <span className="text-sm" data-testid="event-google-sync">
-      <span className={TEINTE[google.state] ?? TEINTE.pending}>{google.label}</span>
+      <span className={TINT[google.state] ?? TINT.pending}>{google.label}</span>
       {google.state === "failed" && (
         <span className="text-texte-discret">
           {" "}
@@ -46,7 +46,7 @@ export function LigneGoogle({ m }: { m: MeetingPage }) {
       {google.url && (
         <>
           {" · "}
-          <a href={google.url} target="_blank" rel="noopener noreferrer" className={lien}>
+          <a href={google.url} target="_blank" rel="noopener noreferrer" className={linkClass}>
             Voir dans Google<span className="sr-only"> (nouvel onglet)</span>
           </a>
         </>
@@ -60,16 +60,16 @@ export function LigneGoogle({ m }: { m: MeetingPage }) {
 // cancel live in « ··· Organisation ».
 export function EventExtras({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const e = m.event;
-  const creer = !e.page && e.can_create_page && !!m.project && legacyEventPageAllowed(m);
-  const inscriptions = !!e.registrations && (e.registrations.form || e.registrations.can_open);
-  if (!creer && !inscriptions) return null;
+  const create = !e.page && e.can_create_page && !!m.project && legacyEventPageAllowed(m);
+  const registrations = !!e.registrations && (e.registrations.form || e.registrations.can_open);
+  if (!create && !registrations) return null;
   return (
     <section aria-labelledby="event-extras-title" className="flex flex-col gap-2" data-testid="event-extras">
       <h2 id="event-extras-title" className="sr-only">
         Page et inscriptions
       </h2>
-      {creer && <PageDeLEvenement m={m} feedback={feedback} />}
-      {inscriptions && <Inscriptions m={m} feedback={feedback} />}
+      {create && <EventPage m={m} feedback={feedback} />}
+      {registrations && <Registrations m={m} feedback={feedback} />}
     </section>
   );
 }
@@ -80,42 +80,42 @@ export function EventLogistics({ m }: { m: MeetingPage }) {
   if (!l) return null;
   return (
     <section aria-labelledby="event-logistics-title" className="flex flex-col gap-3">
-      <h2 id="event-logistics-title" className={titreSection}>
+      <h2 id="event-logistics-title" className={sectionTitleClass}>
         Logistique
       </h2>
       <dl className="m-0 flex flex-col gap-3.5" data-testid="event-logistics">
-        {l.meeting_point && <Fait label="Point de rendez-vous">{l.meeting_point}</Fait>}
+        {l.meeting_point && <Done label="Point de rendez-vous">{l.meeting_point}</Done>}
         {l.day_program_html && (
-          <Fait label="Déroulé de la journée">
+          <Done label="Déroulé de la journée">
             <RichText html={l.day_program_html} />
-          </Fait>
+          </Done>
         )}
         {l.accommodation_html && (
-          <Fait label="Hébergement">
+          <Done label="Hébergement">
             <RichText html={l.accommodation_html} />
-          </Fait>
+          </Done>
         )}
         {l.meals_html && (
-          <Fait label="Repas">
+          <Done label="Repas">
             <RichText html={l.meals_html} />
-          </Fait>
+          </Done>
         )}
         {l.packing_list.length > 0 && (
-          <Fait label="À emporter">
+          <Done label="À emporter">
             <ul className="m-0 list-disc pl-5">
               {l.packing_list.map((item, i) => (
                 <li key={i}>{item}</li>
               ))}
             </ul>
-          </Fait>
+          </Done>
         )}
-        {l.facilitators.length > 0 && <Fait label="Animateurs">{l.facilitators.join(", ")}</Fait>}
+        {l.facilitators.length > 0 && <Done label="Animateurs">{l.facilitators.join(", ")}</Done>}
       </dl>
     </section>
   );
 }
 
-function Fait({ label, children }: { label: string; children: ReactNode }) {
+function Done({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-x-6">
       <dt className="font-semibold text-encre-douce">{label}</dt>
@@ -124,17 +124,17 @@ function Fait({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function PageDeLEvenement({ m, feedback, sansEtiquette = false }: { m: MeetingPage; feedback: Feedback; sansEtiquette?: boolean }) {
-  const creer = useCreateEventPage(m.id);
-  const naviguer = useNavigate();
+export function EventPage({ m, feedback, withoutLabel = false }: { m: MeetingPage; feedback: Feedback; withoutLabel?: boolean }) {
+  const create = useCreateEventPage(m.id);
+  const navigate = useNavigate();
   const e = m.event;
   if (e.page) {
     if (!legacyEventPageAllowed(m)) return null;
     return (
       <div data-testid="event-page">
         <p className="m-0 flex flex-wrap items-center gap-x-2 text-encre">
-          {!sansEtiquette && <span className="font-bold">Page de l'événement :</span>}
-          <Link to={e.page.url.replace(/^\/app/, "")} className={`${lien} [overflow-wrap:anywhere]`} data-testid="event-page-open">
+          {!withoutLabel && <span className="font-bold">Page de l'événement :</span>}
+          <Link to={e.page.url.replace(/^\/app/, "")} className={`${linkClass} [overflow-wrap:anywhere]`} data-testid="event-page-open">
             {e.page.title}
           </Link>
         </p>
@@ -146,26 +146,26 @@ export function PageDeLEvenement({ m, feedback, sansEtiquette = false }: { m: Me
       </div>
     );
   }
-  if (sansEtiquette) return null;
+  if (withoutLabel) return null;
   if (!e.can_create_page || !m.project || !legacyEventPageAllowed(m)) return null;
-  const projet = m.project.id;
+  const project = m.project.id;
   return (
     <div>
       <button
         type="button"
-        aria-disabled={creer.isPending || undefined}
+        aria-disabled={create.isPending || undefined}
         onClick={() => {
-          if (creer.isPending) return;
+          if (create.isPending) return;
           feedback.clear();
-          creer.mutate(undefined, {
-            onSuccess: (page) => void naviguer(`/projects/${projet}/documents/document/${page.id}/edit`),
+          create.mutate(undefined, {
+            onSuccess: (page) => void navigate(`/projects/${project}/documents/document/${page.id}/edit`),
             onError: feedback.fail,
           });
         }}
-        className={secondaire}
+        className={secondaryClass}
         data-testid="event-page-create"
       >
-        {creer.isPending ? "Création de la page…" : "Créer la page de l'événement"}
+        {create.isPending ? "Création de la page…" : "Créer la page de l'événement"}
       </button>
     </div>
   );
@@ -173,9 +173,9 @@ export function PageDeLEvenement({ m, feedback, sansEtiquette = false }: { m: Me
 
 // Status strip when public registrations are enabled (API only sends form:true
 // then); « Ouvrir » only when no form exists yet (composer owns re-enable).
-function Inscriptions({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
-  const ouvrir = useOpenRegistrations(m.id);
-  const naviguer = useNavigate();
+function Registrations({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
+  const open = useOpenRegistrations(m.id);
+  const navigate = useNavigate();
   const r = m.event.registrations;
   if (!r) return null;
   if (!r.form) {
@@ -184,19 +184,19 @@ function Inscriptions({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       <div>
         <button
           type="button"
-          aria-disabled={ouvrir.isPending || undefined}
+          aria-disabled={open.isPending || undefined}
           onClick={() => {
-            if (ouvrir.isPending) return;
+            if (open.isPending) return;
             feedback.clear();
-            ouvrir.mutate(undefined, {
-              onSuccess: () => void naviguer(`/events/${m.id}/registrations`),
+            open.mutate(undefined, {
+              onSuccess: () => void navigate(`/events/${m.id}/registrations`),
               onError: feedback.fail,
             });
           }}
-          className={secondaire}
+          className={secondaryClass}
           data-testid="event-registrations-open"
         >
-          {ouvrir.isPending ? "Ouverture…" : "Ouvrir les inscriptions publiques"}
+          {open.isPending ? "Ouverture…" : "Ouvrir les inscriptions publiques"}
         </button>
       </div>
     );
@@ -207,7 +207,7 @@ function Inscriptions({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       <span className="text-sm text-encre-douce">
         {r.status_label} · {r.count === 0 ? "aucune inscription" : r.count === 1 ? "1 inscription" : `${r.count} inscriptions`}
       </span>
-      <Link to={r.url.replace(/^\/app/, "")} className={lien} data-testid="event-registrations-link">
+      <Link to={r.url.replace(/^\/app/, "")} className={linkClass} data-testid="event-registrations-link">
         Voir les inscriptions
       </Link>
     </div>

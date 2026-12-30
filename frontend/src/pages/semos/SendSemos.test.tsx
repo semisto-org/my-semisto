@@ -3,10 +3,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { MesSemos } from "../../api/mySemos";
+import type { MySemos } from "../../api/mySemos";
 import { amountParam, type SemosTransferForm } from "../../api/mySemosTransfer";
-import { repondreSommaireVide } from "../../test/sommaireVide";
-import { attendreFocus } from "../../test/attentes";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
+import { waitFocus } from "../../test/waitFor";
 
 // Personnes et montants fictifs.
 const ME = {
@@ -29,7 +29,7 @@ const FORM: SemosTransferForm = {
   ],
 };
 
-const WALLET: MesSemos = {
+const WALLET: MySemos = {
   etat: "portefeuille", aujourdhui: "2026-10-20", activation: null,
   portefeuille: {
     status: "active", balance_cents: 123200, floor_cents: -500, pending_hours_cents: 0, held_hours_cents: 0,
@@ -47,19 +47,19 @@ const SENT: Reply = {
 
 function stub({ form = { status: 200, body: { my_semos_transfer: structuredClone(FORM) } } as Reply, send = SENT as Reply | Reply[] } = {}) {
   const posts: unknown[] = [];
-  const replies = Array.isArray(send) ? [...send] : null;
+  const folded = Array.isArray(send) ? [...send] : null;
   sentKeys = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const reply = (r: Reply) => Promise.resolve(new Response(JSON.stringify(r.body), { status: r.status }));
       if (url.endsWith("/me")) return reply({ status: 200, body: ME });
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       if (url.includes("/my/semos/transfers") && init.method === "POST") {
         posts.push(JSON.parse(String(init.body)));
         sentKeys.push((init.headers as Record<string, string>)["Idempotency-Key"] ?? null);
-        return reply(replies ? (replies.shift() ?? SENT) : (send as Reply));
+        return reply(folded ? (folded.shift() ?? SENT) : (send as Reply));
       }
       if (url.includes("/my/semos/transfer")) return reply(form);
       if (url.includes("/my/semos/wallet/entries")) return reply({ status: 200, body: { my_semos_entries: { lignes: [], total: 0, limit: 200, offset: 0 } } });
@@ -117,13 +117,13 @@ describe("Envoyer des Semos", () => {
     expect(posts).toEqual([{ recipient_id: 22, amount: "2.50", memo: "Greffe de pommiers", confirm: true }]);
     await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("C'est envoyé : 2,5 Semos à Noé Fictif."));
     // Arriving on Mes Semos, the focus is on its title, never left on <body>.
-    await attendreFocus("heading", { level: 1, name: "Mes Semos" });
+    await waitFocus("heading", { level: 1, name: "Mes Semos" });
   });
 
   it("arriving on the page, the focus is on its title", async () => {
     stub();
     renderPage();
-    await attendreFocus("heading", { level: 1, name: "Envoyer des Semos" });
+    await waitFocus("heading", { level: 1, name: "Envoyer des Semos" });
   });
 
   it("one key per filled form: a retry after a lost answer sends the same key, so it cannot pay twice", async () => {

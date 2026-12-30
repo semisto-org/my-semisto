@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { MeetingPage } from "../../api/meetings";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const ME = {
   me: {
@@ -42,16 +42,16 @@ const BASE: MeetingPage = {
 
 // A small server: the page reads the meeting; « Obtenir un lien Google Meet »
 // puts the room's address in the place, or is refused with `refus`.
-function serve(page: Partial<MeetingPage> = {}, refus: [number, string] | null = null) {
+function serve(page: Partial<MeetingPage> = {}, refusal: [number, string] | null = null) {
   const state: MeetingPage = { ...structuredClone(BASE), ...page };
   const posts: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
-      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
+      const tableOfContents = answerEmptyTableOfContents(url);
+      if (tableOfContents) return tableOfContents;
       const path = url.replace(/^\/api\/v1/, "");
       const method = init.method ?? "GET";
       if (method === "GET" && path === "/my/meetings/40") return ok({ meeting: structuredClone(state) });
@@ -61,7 +61,7 @@ function serve(page: Partial<MeetingPage> = {}, refus: [number, string] | null =
       }
       if (method === "POST" && path === "/recordings/40/meeting_link") {
         posts.push(path);
-        if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
+        if (refusal) return ok({ error: { code: refusal[1] } }, refusal[0]);
         state.video_url = "https://meet.google.com/abc-defg-hij";
         state.meeting_link_offer = null;
         return ok({});
@@ -100,12 +100,12 @@ describe("The Google Meet link", () => {
   it("a participant who is not an organizer gets the link on demand; « Rejoindre » takes its place and the focus", async () => {
     const posts = serve();
     renderPage();
-    const bouton = await screen.findByRole("button", { name: "Obtenir un lien Google Meet" });
+    const button = await screen.findByRole("button", { name: "Obtenir un lien Google Meet" });
     expect(posts).toEqual([]); // never automatic
-    press(bouton);
-    const rejoindre = await screen.findByRole("link", { name: /Rejoindre/ });
-    expect(rejoindre).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
-    await waitFor(() => expect(rejoindre).toHaveFocus());
+    press(button);
+    const join = await screen.findByRole("link", { name: /Rejoindre/ });
+    expect(join).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
+    await waitFor(() => expect(join).toHaveFocus());
     // The announcement can land a tick after the focus moves: wait for it rather than race it.
     await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("Lien Google Meet créé et posé dans le lieu."));
     expect(screen.queryByRole("button", { name: "Obtenir un lien Google Meet" })).toBeNull();
@@ -132,9 +132,9 @@ describe("The Google Meet link", () => {
     serve({}, [502, "google_meet_error"]);
     renderPage();
     press(await screen.findByRole("button", { name: "Obtenir un lien Google Meet" }));
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Google n'a pas pu créer la salle de visio.");
-    await waitFor(() => expect(alerte).toHaveFocus());
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Google n'a pas pu créer la salle de visio.");
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(screen.getByRole("button", { name: "Obtenir un lien Google Meet" })).toBeInTheDocument();
   });
 
@@ -143,9 +143,9 @@ describe("The Google Meet link", () => {
     presse({ writeText });
     serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null });
     renderPage();
-    const copie = await screen.findByTestId("meeting-copy-join");
-    expect(copie).toHaveAccessibleName("Copier le lien de la visio");
-    press(copie);
+    const copy = await screen.findByTestId("meeting-copy-join");
+    expect(copy).toHaveAccessibleName("Copier le lien de la visio");
+    press(copy);
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://meet.google.com/abc-defg-hij"));
     await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("Lien de la visio copié."));
   });
@@ -154,23 +154,23 @@ describe("The Google Meet link", () => {
     presse({ writeText: vi.fn().mockRejectedValue(new Error("non")) });
     serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null });
     renderPage();
-    const copie = await screen.findByTestId("meeting-copy-join");
-    expect(copie).toHaveAccessibleName("Copier le lien de la visio");
-    press(copie);
+    const copy = await screen.findByTestId("meeting-copy-join");
+    expect(copy).toHaveAccessibleName("Copier le lien de la visio");
+    press(copy);
     expect(await screen.findByRole("alert")).toHaveTextContent("La copie n'a pas abouti : le lien de la visio est https://meet.google.com/abc-defg-hij");
   });
 
   it("« N en ligne » is read only during the slot of a Google Meet meeting", async () => {
-    const lus = serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null, meet_presence: true });
+    const read = serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null, meet_presence: true });
     renderPage();
     expect(await screen.findByTestId("meet-presence-count")).toHaveTextContent("3 en ligne dans la visio Google Meet");
-    expect(lus).toEqual(["/my/meetings/40/meet_presence"]);
+    expect(read).toEqual(["/my/meetings/40/meet_presence"]);
     cleanup();
 
-    const aucun = serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null, meet_presence: false });
+    const no = serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null, meet_presence: false });
     renderPage();
     await screen.findByRole("link", { name: /Rejoindre/ });
     expect(screen.queryByTestId("meet-presence-count")).toBeNull();
-    expect(aucun).toEqual([]);
+    expect(no).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
-import { cleMessagerie } from "./messagerie";
+import { messagingKey } from "./messaging";
 
 // « Projets de design » in the Messagerie: the discussions of the hub's maps in
 // Semisto Terranova, read and written live through our server
@@ -91,7 +91,7 @@ const DISCUSSION_EVERY = 12_000;
 // The links to the files are good for an hour.
 const LINK_KEPT = 45 * 60_000;
 
-const key = (hubId: number | null) => [...cleMessagerie(hubId), "maps"] as const;
+const key = (hubId: number | null) => [...messagingKey(hubId), "maps"] as const;
 const keyOf = (hubId: number | null, map: MapRef) => [...key(hubId), "discussion", map.id, map.side] as const;
 const at = (map: MapRef) => `/my/messaging/maps/${map.id}${map.side === "client" ? "/client" : ""}`;
 
