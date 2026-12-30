@@ -56,9 +56,9 @@ export function NouveauDocument() {
   const projetId = Number(id);
   const valide = Number.isInteger(projetId) && projetId > 0;
   const [params] = useSearchParams();
-  const dossierDemande = params.get("dossier");
-  // « Continuer la rédaction » : mon brouillon rouvert ici (`?brouillon=`).
-  const brouillonDemande = params.get("brouillon");
+  const dossierDemande = params.get("folder");
+  // « Continuer la rédaction » : mon brouillon rouvert ici (`?draft=`).
+  const brouillonDemande = params.get("draft");
   const requete = useComposeurDocument(projetId, dossierDemande, brouillonDemande);
   const h1 = useRef<HTMLHeadingElement>(null);
   // Arriver sur l'écran pose le focus sur son titre (navigation dans l'app).

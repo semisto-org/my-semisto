@@ -68,7 +68,7 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     controle = f["controles"].first
     assert_not controle["bloquant"]
     assert_equal "Terreau", controle.dig("elements", 0, "libelle")
-    assert_equal "/app/administration/expenses?exercice=2025&piece=#{@terreau.id}&structure_id=#{@structure.id}", controle.dig("elements", 0, "url")
+    assert_equal "/app/administration/expenses?fiscal_year=2025&record=#{@terreau.id}&structure_id=#{@structure.id}", controle.dig("elements", 0, "url")
     assert f["cloturable"]
     assert_equal 12_100, f.dig("dettes", "total_cents")
     assert_equal "/administratio/fiscal-years/#{y2025.id}/accounts", f.dig("comptes_annuels", "pdf", "url")

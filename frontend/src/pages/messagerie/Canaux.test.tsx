@@ -83,7 +83,7 @@ function stub({ projets = [{ id: 4, name: "Verger d'Erpent" }, { id: 6, name: "F
               { id: 12, extrait: "…la récolte des Pommes est prévue samedi…", created_at: "2026-12-01T10:12:00Z", fil_racine_id: null, dans_le_flux: true, auteur: { id: 2, name: "Julie Exemple" } },
               { id: 99, extrait: "Des pommes dans le fil", created_at: "2026-12-01T10:30:00Z", fil_racine_id: 11, dans_le_flux: false, auteur: { id: 3, name: "Marc Exemple" } },
               { id: 13, extrait: "Des pommes aussi au canal", created_at: "2026-12-01T10:31:00Z", fil_racine_id: 11, dans_le_flux: true, auteur: { id: 2, name: "Julie Exemple" } },
-            ].filter((r) => !p.get("de") || String(r.auteur.id) === p.get("de"))
+            ].filter((r) => !p.get("author") || String(r.auteur.id) === p.get("author"))
           : [];
         return ok({ auteurs: [{ id: 2, name: "Julie Exemple" }, { id: 3, name: "Marc Exemple" }], mots: q.split(" "), resultats, plafond: false });
       }

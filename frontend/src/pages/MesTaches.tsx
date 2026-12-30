@@ -31,7 +31,7 @@ import { GestesDeLigne, NouvelleTache } from "./MesTachesGestes";
 //   • Assignées par moi : par personne ;
 //   • Terminées : les plus récentes.
 // « Toutes » se groupe par échéance (la maquette) ou par projet puis liste, avec la
-// pastille du pôle (le groupement de la v1) : `?groupe=projet`.
+// pastille du pôle (le groupement de la v1) : `?group=projet`.
 // Les rappels sont des post-it en haut de « Ma journée » et « Toutes », qui
 // s'ouvrent dans un tiroir avec leurs détails (MesRappels.tsx).
 // Cocher et étoiler passent par les gestes de la spine (api/myTasks.ts). Les
@@ -65,9 +65,9 @@ const discret = "m-0 text-courant text-texte-discret";
 
 export function MesTaches() {
   const [params, setParams] = useSearchParams();
-  const vue = (VUES.find((v) => v.id === params.get("vue"))?.id ?? "jour") as Vue;
+  const vue = (VUES.find((v) => v.id === params.get("view"))?.id ?? "jour") as Vue;
   // Le groupement de « Toutes » : par échéance (défaut) ou par projet puis liste.
-  const parProjet = params.get("groupe") === "projet";
+  const parProjet = params.get("group") === "projet";
   const [texte, setTexte] = useState(() => params.get("q") ?? "");
   const [hub, setHub] = useState<string>("");
   const [projet, setProjet] = useState("");
@@ -189,7 +189,7 @@ export function MesTaches() {
       <SegmentedControl
         label="Vues de mes tâches"
         valeur={vue}
-        onChange={(id) => setParams(id === "jour" ? {} : { vue: id }, { replace: true })}
+        onChange={(id) => setParams(id === "jour" ? {} : { view: id }, { replace: true })}
         choix={VUES.map((v) => {
           const n = !ouvertes.data ? null : v.id === "jour" ? nbTaches.filter((l) => estDuJour(l, date)).length : v.id === "toutes" ? nbTaches.length : null;
           return {
@@ -226,7 +226,7 @@ export function MesTaches() {
             <SegmentedControl
               label="Grouper les tâches"
               valeur={parProjet ? "projet" : "echeance"}
-              onChange={(id) => setParams(id === "projet" ? { vue: "toutes", groupe: "projet" } : { vue: "toutes" }, { replace: true })}
+              onChange={(id) => setParams(id === "projet" ? { view: "toutes", group: "projet" } : { view: "toutes" }, { replace: true })}
               choix={[
                 { valeur: "echeance", libelle: "Par échéance" },
                 { valeur: "projet", libelle: "Par projet" },
@@ -307,7 +307,7 @@ export function MesTaches() {
                 </Groupe>
               ))
             )}
-            <details className="flex flex-col gap-4" open={params.get("fait") === "1" || undefined} data-testid="assigned-completed">
+            <details className="flex flex-col gap-4" open={params.get("done") === "1" || undefined} data-testid="assigned-completed">
               <summary className="min-h-11 cursor-pointer py-2 font-bold text-prune">Voir ce qui est fait</summary>
               <div className="mt-4 flex flex-col gap-6">
                 {faitesConfiees.length === 0 ? (

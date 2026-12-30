@@ -7,7 +7,7 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def index
-        render json: { my_projects: ProjetsPersonnels.new(Current.user, vue: params[:vue].to_s).as_json }
+        render json: { my_projects: ProjetsPersonnels.new(Current.user, vue: params[:view].to_s).as_json }
       end
 
       # « Nouveau projet » (`projects#new` en v1) : types, outils du picker et

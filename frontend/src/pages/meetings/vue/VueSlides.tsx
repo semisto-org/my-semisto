@@ -19,7 +19,7 @@ import { Visage } from "./Visage";
 export type OngletSlides = "partage" | "moi" | "taches" | "decisions";
 
 export function urlProjection(m: MeetingPage, point: AgendaPoint) {
-  return `/app/meetings/${m.id}/projection?point=${point.id}`;
+  return `/app/meetings/${m.id}/projection?item=${point.id}`;
 }
 
 // Ouvre (ou retrouve) la fenêtre de projection. Avec deux écrans et l'accord

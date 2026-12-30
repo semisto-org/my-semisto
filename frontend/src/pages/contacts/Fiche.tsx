@@ -17,7 +17,7 @@ import { useRelationship } from "../../api/contactRelationship";
 import { AccesReserveContacts, ArianeContacts, useLentilleContacts } from "./Commun";
 
 // v2 (C2) : la fiche d'un contact, d'après l'écran v1 `/contacto/contacts/:id`
-// (`contacts/_detail`), en page à onglets (?onglet=) : la Fiche (coordonnées,
+// (`contacts/_detail`), en page à onglets (?tab=) : la Fiche (coordonnées,
 // étiquettes, organisations ou personnes liées, notes), l'Academy (pour qui a
 // aussi cette lentille), les Commentaires, l'Activité et, pour une personne,
 // l'Accès (C4, admins du hub : `Acces.tsx`). En tête :
@@ -93,8 +93,8 @@ function Contenu({ d, titre }: { d: FicheContactCrm; titre: React.RefObject<HTML
     ...(d.onglet_acces ? [{ cle: "acces" as const, libelle: "Accès" }] : []),
   ];
   // Un lien vers un commentaire (`#comment-<id>`) ouvre l'onglet qui les montre,
-  // même sans `?onglet=commentaires`.
-  const demande = params.get("onglet") ?? (lienVersUnCommentaire(hash) ? "commentaires" : null);
+  // même sans `?tab=commentaires`.
+  const demande = params.get("tab") ?? (lienVersUnCommentaire(hash) ? "commentaires" : null);
   const actif: Onglet = onglets.find((o) => o.cle === demande)?.cle ?? "relation";
   const role = relation.data?.organisations[0];
 
@@ -135,7 +135,7 @@ function Contenu({ d, titre }: { d: FicheContactCrm; titre: React.RefObject<HTML
           {onglets.map((o) => (
             <li key={o.cle} className="flex-none">
               <Link
-                to={o.cle === "relation" ? "?" : `?onglet=${o.cle}`}
+                to={o.cle === "relation" ? "?" : `?tab=${o.cle}`}
                 replace
                 aria-current={o.cle === actif ? "true" : undefined}
                 data-testid={`onglet-${o.cle}`}

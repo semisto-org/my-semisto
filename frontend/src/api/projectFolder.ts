@@ -12,7 +12,7 @@ import { LISTES_DOCUMENTS } from "./projectDocument";
 export type Dossier = { id: number; title: string; parent_id: number | null };
 export type Destinations = { folder: Dossier; destinations: { id: number; title: string; plus_haut: boolean }[] };
 
-export const lienNouveauDossier = (projetId: number, dossierId: number) => `/projects/${projetId}/documents/folders/new?dossier=${dossierId}`;
+export const lienNouveauDossier = (projetId: number, dossierId: number) => `/projects/${projetId}/documents/folders/new?folder=${dossierId}`;
 export const lienModifierDossier = (projetId: number, dossierId: number) => `/projects/${projetId}/documents/folder/${dossierId}/edit`;
 const destinationsKey = (projetId: number, dossierId: number) => ["project-folder-destinations", projetId, dossierId] as const;
 

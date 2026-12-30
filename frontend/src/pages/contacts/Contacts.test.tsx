@@ -46,7 +46,7 @@ function liste(
 ): ListeContacts {
   const type = p.get("type") === "organisation" ? "organisation" : "person";
   const q = p.get("q") ?? "";
-  const tri = p.get("tri") === "nom" ? "nom" : "maj";
+  const tri = p.get("sort") === "nom" ? "nom" : "maj";
   const lignes =
     type === "organisation"
       ? [ligne(20, "Coopérative Exemple", { organisation: true, etiquettes: ["fournisseur"] })]
@@ -66,9 +66,9 @@ function liste(
     filtres: {
       q,
       tag_id: p.get("tag_id") ? Number(p.get("tag_id")) : null,
-      acces: (p.get("acces") as "on" | "off" | null) ?? null,
+      acces: (p.get("access") as "on" | "off" | null) ?? null,
       tri,
-      sens: p.get("sens") === "asc" ? "asc" : "desc",
+      sens: p.get("direction") === "asc" ? "asc" : "desc",
     },
     etiquettes: [
       { id: 3, nom: "bénévole" },
@@ -242,7 +242,7 @@ describe("Contacts, la liste", () => {
 
   it("les organisations : la famille change dans l'adresse, le filtre Accès disparaît, les colonnes suivent", async () => {
     stub();
-    const router = renderPage("/contacts?acces=on&q=exemple");
+    const router = renderPage("/contacts?access=on&q=exemple");
     await screen.findAllByTestId("contacts-ligne");
     expect(screen.getByRole("combobox", { name: "Filtrer par accès à My Semisto" })).toHaveValue("Accès activé");
     const autre = screen.getByTestId("contacts-autre-famille");
@@ -286,11 +286,11 @@ describe("Contacts, la liste", () => {
     expect(contact).toHaveAttribute("aria-sort", "none");
     expect(within(maj!).getByRole("link")).toHaveTextContent("Mise à jour▾, tri décroissant");
     fireEvent.click(within(contact!).getByRole("link", { name: "Contact" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?tri=nom&sens=asc"));
+    await waitFor(() => expect(router.state.location.search).toBe("?sort=nom&direction=asc"));
     await waitFor(() =>
       expect(within(screen.getByRole("region", { name: "Personnes" })).getAllByRole("columnheader")[0]).toHaveAttribute("aria-sort", "ascending"),
     );
-    expect(screen.getByTestId("contacts-tri-nom")).toHaveAttribute("href", "/contacts?tri=nom&sens=desc");
+    expect(screen.getByTestId("contacts-tri-nom")).toHaveAttribute("href", "/contacts?sort=nom&direction=desc");
   });
 
   it("promouvoir en membre : confirmation dans la page, appel, liste relue, annonce, focus sur la personne", async () => {
@@ -343,14 +343,14 @@ describe("Contacts, la liste", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("contacts-type-organisation")));
   });
 
-  it("l'aperçu : un tiroir sur la liste (?apercu=), la fiche à un clic, fermé il rend le focus", async () => {
+  it("l'aperçu : un tiroir sur la liste (?preview=), la fiche à un clic, fermé il rend le focus", async () => {
     const appels = stub();
     const router = renderPage("/contacts?page=2");
     const lignes = await screen.findAllByTestId("contacts-ligne");
     const oeil = within(lignes[1]!).getByTestId("contact-apercu");
     oeil.focus();
     fireEvent.click(oeil);
-    await waitFor(() => expect(router.state.location.search).toBe("?page=2&apercu=6"));
+    await waitFor(() => expect(router.state.location.search).toBe("?page=2&preview=6"));
     const tiroir = await trouverDialogue("Bruno EXEMPLE");
     expect(tiroir).toHaveTextContent("bruno@exemple.org");
     expect(tiroir).toHaveTextContent("bénévole");

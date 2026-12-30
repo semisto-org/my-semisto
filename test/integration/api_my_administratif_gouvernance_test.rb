@@ -185,7 +185,7 @@ class ApiMyAdministratifGouvernanceTest < ActionDispatch::IntegrationTest
     assert_operator registre["effectifs"], :>=, 1
     manque = registre["sans_domicile"].find { _1["id"] == e.id }
     assert_equal "Zoé Exemple", manque["nom"]
-    assert_equal "/app/administration/members?piece=#{e.id}&structure_id=#{e.structure_id}", manque["url"], "le domicile se corrige dans le tiroir du membre"
+    assert_equal "/app/administration/members?record=#{e.id}&structure_id=#{e.structure_id}", manque["url"], "le domicile se corrige dans le tiroir du membre"
   end
 
   test "le membre lié et les notes d'un mandat ne vont qu'aux admins, ici comme à /administratio/mandates" do

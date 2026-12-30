@@ -64,6 +64,6 @@ class AdministratioTableauFacturesTest < ActionDispatch::IntegrationTest
 
     # Sans le cadre : la page complète est celle de l'écran React (tiroir `?piece=`) ; le PDF reste un lien v1.
     get administratio_sales_invoice_path(draft)
-    assert_redirected_to "/app/administration/invoices?piece=#{draft.id}"
+    assert_redirected_to "/app/administration/invoices?record=#{draft.id}"
   end
 end

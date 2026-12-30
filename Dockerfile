@@ -61,7 +61,7 @@ COPY frontend/ ./
 COPY app/assets/ /app/assets/
 COPY vendor/javascript/ /vendor/javascript/
 COPY app/helpers/chat_formatting_helper.rb /app/helpers/
-COPY config/emoji_shortcodes.json config/legacy_screen_paths.json /config/
+COPY config/emoji_shortcodes.json config/legacy_screen_paths.json config/legacy_query_params.json /config/
 RUN mkdir -p /public && SPA_HTML_DIR=/build/spa npx vite build --outDir /public/app --emptyOutDir
 
 # Throw-away build stage to reduce size of final image

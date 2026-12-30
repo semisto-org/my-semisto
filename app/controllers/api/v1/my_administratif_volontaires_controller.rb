@@ -4,8 +4,8 @@ module Api
     # `/app/administration/volunteers`, jumeau de `Administratio::VolunteersController`
     # et `Administratio::VolunteerAllowancesController`.
     #
-    #   GET    /my/administration/volunteers?structure_id=&exercice=      la liste nominative de l'année
-    #   GET    /my/administration/volunteers/person?cle=&…               une personne, pour le tiroir
+    #   GET    /my/administration/volunteers?structure_id=&fiscal_year=      la liste nominative de l'année
+    #   GET    /my/administration/volunteers/person?key=&…               une personne, pour le tiroir
     #   POST   /my/administration/volunteers/allowances                      enregistrer un défraiement forfaitaire
     #   DELETE /my/administration/volunteers/allowances/:id                  le retirer, tant qu'il n'est ni payé ni rapproché
     #
@@ -29,7 +29,7 @@ module Api
       end
 
       def personne
-        fiche = vue(structure_demandee, annee_regardee).fiche(params[:cle])
+        fiche = vue(structure_demandee, annee_regardee).fiche(params[:key])
         return render_error("not_found", :not_found) unless fiche
         render json: { volontaire: fiche }
       end

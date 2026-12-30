@@ -62,7 +62,7 @@ export function avec(base: string, params: URLSearchParams, changements: Record<
 // externe : tout autre valeur retombe sur le Rapprochement nu.
 export const RAPPROCHEMENT = "/administration/reconciliation";
 export function retourRapprochement(params: URLSearchParams): string {
-  const brut = params.get("retour") ?? "";
+  const brut = params.get("return_to") ?? "";
   const ok = brut === RAPPROCHEMENT || brut.startsWith(`${RAPPROCHEMENT}?`);
   if (!ok || brut.includes("//") || brut.includes("\\")) return RAPPROCHEMENT;
   return brut;
@@ -71,8 +71,8 @@ export function retourRapprochement(params: URLSearchParams): string {
 // Les filtres que la v1 retient (hors structure et exercice) et le marqueur d'une
 // liste VOLONTAIREMENT sans filtre : sans lui, l'adresse nue remettrait les
 // filtres retenus (v1 `Administratio::FiltresMemorises`).
-export const CLES_RETENUES = ["q", "quarter", "pole_id", "project_id", "justificatif", "montant_min", "montant_max", "status"] as const;
-const MARQUEUR = "filtres";
+export const CLES_RETENUES = ["q", "quarter", "pole_id", "project_id", "receipt", "amount_min", "amount_max", "status"] as const;
+const MARQUEUR = "filters";
 
 const porteFiltres = (p: URLSearchParams) => CLES_RETENUES.some((c) => p.get(c)) || p.has(MARQUEUR);
 
@@ -112,7 +112,7 @@ export function useFiltresMemorises(liste: ListeMemorisee, actif: boolean): bool
   // Ce qu'on rétablit : les clés connues, non vides, sans le trimestre quand
   // l'adresse porte un exercice (un autre exercice n'a pas le même trimestre,
   // comme la v1).
-  const exercice = params.get("exercice");
+  const exercice = params.get("fiscal_year");
   const ensemble: Record<string, string> = {};
   if (retenus)
     for (const [cle, valeur] of Object.entries(retenus)) {
@@ -220,7 +220,7 @@ export function useTableauPieces<L extends { id: number; name?: string | null }>
   // « J » et « K » passent à la pièce suivante et à la précédente quand le
   // tiroir en montre une (comme en v1) ; jamais pendant une saisie ni avec un
   // modificateur. Le focus reste là où il est : le tiroir change de pièce.
-  const ouverte = Number(params.get("piece")) || null;
+  const ouverte = Number(params.get("record")) || null;
   const lignes = liste?.lignes;
   useEffect(() => {
     if (!ouverte || !lignes || params.get("mode")) return;
@@ -234,7 +234,7 @@ export function useTableauPieces<L extends { id: number; name?: string | null }>
       const voisin = lignes[i + (e.key === "j" ? 1 : -1)];
       if (i < 0 || !voisin) return;
       e.preventDefault();
-      naviguer(avec(ecran.base, params, { piece: String(voisin.id), mode: null, dupliquer: null }), { replace: true });
+      naviguer(avec(ecran.base, params, { record: String(voisin.id), mode: null, duplicate: null }), { replace: true });
     };
     document.addEventListener("keydown", touche);
     return () => document.removeEventListener("keydown", touche);
@@ -242,7 +242,7 @@ export function useTableauPieces<L extends { id: number; name?: string | null }>
 
   // Le choix de colonnes suit tout de suite, sans relire la liste.
   const poserColonnes = (c: Colonnes) => client.setQueriesData<ListeRangees<L>>({ queryKey: cleListes }, (d) => (d ? { ...d, colonnes: c } : d));
-  const fermerTiroir = () => naviguer(avec(ecran.base, params, { piece: null, mode: null, dupliquer: null, depuis: null }), { replace: true });
+  const fermerTiroir = () => naviguer(avec(ecran.base, params, { record: null, mode: null, duplicate: null, from: null }), { replace: true });
 
   const cellule: Omit<Cellules<L, never>, "options"> = {
     edition,
@@ -379,7 +379,7 @@ export function Onglets({ ecran, liste }: { ecran: Ecran; liste: Pick<ListePiece
           return (
             <li key={o.cle ?? "tous"} className="flex-none">
               <Link
-                to={avecFiltres(ecran, params, { status: o.cle, piece: null })}
+                to={avecFiltres(ecran, params, { status: o.cle, record: null })}
                 aria-current={courant ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
                   courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
@@ -401,7 +401,7 @@ export function Onglets({ ecran, liste }: { ecran: Ecran; liste: Pick<ListePiece
 // de la page. Les filtres, toujours là, s'en chargent une fois la liste relue.
 const reinitialisation = { demandee: false };
 
-const SANS_FILTRES = { q: null, quarter: null, pole_id: null, project_id: null, montant_min: null, montant_max: null, justificatif: null };
+const SANS_FILTRES = { q: null, quarter: null, pole_id: null, project_id: null, amount_min: null, amount_max: null, receipt: null };
 
 // Les filtres s'appliquent au bouton « Filtrer » (rien ne part en changeant
 // une liste ; le projet se cherche) ; « Sans justificatif » est une bascule, un lien.
@@ -421,8 +421,8 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
     pole_id: params.get("pole_id") ?? "",
     project_id: params.get("project_id") ?? "",
     projet: params.get("project_id") && params.get("project_id") === f.projet?.cle ? f.projet.libelle : null,
-    montant_min: params.get("montant_min") ?? "",
-    montant_max: params.get("montant_max") ?? "",
+    amount_min: params.get("amount_min") ?? "",
+    amount_max: params.get("amount_max") ?? "",
   });
   const [v, setV] = useState(initial);
   const recherche = useRef<HTMLInputElement>(null);
@@ -437,11 +437,11 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     const { projet: _libelle, ...filtres } = v; // eslint-disable-line @typescript-eslint/no-unused-vars
-    naviguer(avecFiltres(ecran, params, { ...filtres, piece: null }));
+    naviguer(avecFiltres(ecran, params, { ...filtres, record: null }));
   };
   const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
   const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
-  const reinitialiser = avecFiltres(ecran, params, { ...SANS_FILTRES, piece: null });
+  const reinitialiser = avecFiltres(ecran, params, { ...SANS_FILTRES, record: null });
 
   return (
     <form role="search" aria-label={`Filtrer les ${ecran.pluriel}`} onSubmit={envoyer} className={`${carte} grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]`}>
@@ -499,8 +499,8 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
             inputMode="decimal"
             autoComplete="off"
             placeholder="Au moins"
-            value={v.montant_min}
-            onChange={(e) => setV({ ...v, montant_min: e.target.value })}
+            value={v.amount_min}
+            onChange={(e) => setV({ ...v, amount_min: e.target.value })}
             className={champ}
           />
           <span aria-hidden="true" className="text-texte-discret">
@@ -515,8 +515,8 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
             inputMode="decimal"
             autoComplete="off"
             placeholder="Au plus"
-            value={v.montant_max}
-            onChange={(e) => setV({ ...v, montant_max: e.target.value })}
+            value={v.amount_max}
+            onChange={(e) => setV({ ...v, amount_max: e.target.value })}
             className={champ}
           />
         </div>
@@ -526,7 +526,7 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
           Filtrer
         </button>
         <Link
-          to={avecFiltres(ecran, params, { justificatif: f.justificatif ? null : "manquant", piece: null })}
+          to={avecFiltres(ecran, params, { receipt: f.justificatif ? null : "manquant", record: null })}
           aria-current={f.justificatif ? "true" : undefined}
           className={`${bouton} border ${f.justificatif ? "border-alerte/40 bg-tuile-rose text-ton-erreur" : "border-encre/10 bg-white text-encre"}`}
         >

@@ -25,7 +25,7 @@ const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, u
 const ENTETE: PagePresences["entete"] = {
   session: {
     projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-    du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: "/app/academy/sessions/4/day-of?seance=70",
+    du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: "/app/academy/sessions/4/day-of?class=70",
   },
   onglets: [
     onglet("overview", "Aperçu", "/app/academy/sessions/4/overview"),
@@ -127,7 +127,7 @@ describe("Academy, présences et Jour J", () => {
     expect(within(onglets).getByRole("link", { name: "Présences" })).toHaveAttribute("aria-current", "page");
     expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("href", "/academy/sessions/4");
     expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/4/overview");
-    expect(screen.getByRole("link", { name: "C'est aujourd'hui : ouvrir le Jour J" })).toHaveAttribute("href", "/academy/sessions/4/day-of?seance=70");
+    expect(screen.getByRole("link", { name: "C'est aujourd'hui : ouvrir le Jour J" })).toHaveAttribute("href", "/academy/sessions/4/day-of?class=70");
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/academy/sessions/4");
     const legende = screen.getByRole("list", { name: "Légende" });
@@ -189,7 +189,7 @@ describe("Academy, présences et Jour J", () => {
     expect(screen.getByRole("button", { name: /Bruno EXEMPLE/ })).toHaveAttribute("aria-pressed", "false");
     const seances = screen.getByRole("navigation", { name: "Séances" });
     expect(within(seances).getByRole("link", { name: "9 janv." })).toHaveAttribute("aria-current", "page");
-    expect(within(seances).getByRole("link", { name: "10 janv." })).toHaveAttribute("href", "/academy/sessions/4/day-of?seance=71");
+    expect(within(seances).getByRole("link", { name: "10 janv." })).toHaveAttribute("href", "/academy/sessions/4/day-of?class=71");
     expect(screen.getByRole("link", { name: "Écrire au groupe (2 personnes)" })).toHaveAttribute(
       "href",
       `mailto:?bcc=${encodeURIComponent("alice@exemple.org,bruno@exemple.org")}&subject=${encodeURIComponent("Concevoir sa forêt comestible")}`,
@@ -211,12 +211,12 @@ describe("Academy, présences et Jour J", () => {
     expect(screen.getByTestId("compteur")).not.toHaveAttribute("aria-live");
   });
 
-  it("le Jour J : ?seance= est passé à l'API, et la recherche par nom apparaît pour un grand groupe", async () => {
+  it("le Jour J : ?class= est passé à l'API, et la recherche par nom apparaît pour un grand groupe", async () => {
     const beaucoup = Array.from({ length: 10 }, (_, i) => ({ id: 200 + i, nom: `Personne ${i} EXEMPLE`, remarques: null, arrive: false }));
     const { lectures } = stub({ jourJ: { ...JOUR_J, personnes: [...JOUR_J.personnes, ...beaucoup] } });
-    renderPage("/academy/sessions/4/day-of?seance=71");
+    renderPage("/academy/sessions/4/day-of?class=71");
     await screen.findByTestId("personnes");
-    expect(lectures.some((u) => u.includes("/my/academy/sessions/4/day-of?seance=71"))).toBe(true);
+    expect(lectures.some((u) => u.includes("/my/academy/sessions/4/day-of?class=71"))).toBe(true);
     fireEvent.change(screen.getByLabelText("Chercher un nom"), { target: { value: "bruno" } });
     expect(within(screen.getByTestId("personnes")).getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("1 personne trouvée.")).toHaveAttribute("role", "status");

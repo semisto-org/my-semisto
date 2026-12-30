@@ -37,7 +37,7 @@ const LISTE: ListeDepenses = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
   barre: {
     accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [{ cle: "pieces", libelle: "Pièces", entrees: [{ cle: "expenses", libelle: "Dépenses", url: "/app/administration/expenses?exercice=2026", badge: 1 }] }],
+    groupes: [{ cle: "pieces", libelle: "Pièces", entrees: [{ cle: "expenses", libelle: "Dépenses", url: "/app/administration/expenses?fiscal_year=2026", badge: 1 }] }],
     reglages: [],
   },
   filtres: {
@@ -69,7 +69,7 @@ const LISTE: ListeDepenses = {
   totaux: { amount_excl_vat: 20_000, total_incl_vat: 21_200 },
   aucune: false,
   peppol_a_traiter: 0,
-  liens: { nouvelle: "/app/administration/expenses?piece=nouvelle", peppol: "/app/administration/peppol" },
+  liens: { nouvelle: "/app/administration/expenses?record=new", peppol: "/app/administration/peppol" },
 };
 import { trouverDialogue } from "../../test/attentes";
 
@@ -81,7 +81,7 @@ const FICHE: FicheDepense = {
   journal: [
     { id: 7, action: "updated", libelle: "Modifiée", quand: "2026-11-21T10:15:00Z", qui: "Léa Martin", source: "Écran", changements: [{ champ: "Montant HT", avant: "90,00 €", apres: "100,00 €" }], motif: null, documents: [] },
   ],
-  liens: { page: "/administratio/expenses/1", modifier: "/administratio/expenses/1/edit", dupliquer: "/administratio/expenses/new?dupliquer=1" },
+  liens: { page: "/administratio/expenses/1", modifier: "/administratio/expenses/1/edit", dupliquer: "/administratio/expenses/new?duplicate=1" },
 };
 
 const CONTACTS = [
@@ -203,7 +203,7 @@ describe("Administratif, Dépenses", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Dépenses" })).toBeInTheDocument();
     expect(entetes()).toEqual(["Date", "N° pièce", "Fournisseur", "Libellé", "Catégorie", "Pôles", "Projet", "TVA", "Statut", "Payée le", "Pièce", "TTC"]);
     const [plants, papeterie] = screen.getAllByTestId("rangee");
-    expect(within(plants!).getByRole("link", { name: "Plants de haie" })).toHaveAttribute("href", "/administration/expenses?piece=1");
+    expect(within(plants!).getByRole("link", { name: "Plants de haie" })).toHaveAttribute("href", "/administration/expenses?record=1");
     expect(within(plants!).getByText("20/11/2026")).toBeInTheDocument();
     expect(within(plants!).getByText("Manquant")).toBeInTheDocument();
     expect(within(papeterie!).getByRole("link", { name: /2 justificatifs/ })).toHaveAttribute("target", "_blank");
@@ -211,32 +211,32 @@ describe("Administratif, Dépenses", () => {
     const pied = screen.getByTestId("pied");
     expect(pied).toHaveTextContent("Total · 2 dépenses");
     expect(pied.textContent).toMatch(/212,00\s?€/);
-    expect(screen.getByRole("link", { name: "Nouvelle dépense" })).toHaveAttribute("href", "/administration/expenses?piece=nouvelle");
+    expect(screen.getByRole("link", { name: "Nouvelle dépense" })).toHaveAttribute("href", "/administration/expenses?record=new");
     // La barre : l'entrée Dépenses est l'écran courant.
     expect(within(screen.getByRole("navigation", { name: "Sections d'Administratif" })).getByRole("link", { name: /^Dépenses/ })).toHaveAttribute("aria-current", "page");
   });
 
   it("les onglets et les filtres : des liens et un formulaire, rien ne part en changeant une liste", async () => {
     const appels = stub();
-    const router = renderPage("/administration/expenses?exercice=2026");
+    const router = renderPage("/administration/expenses?fiscal_year=2026");
     await screen.findByTestId("tableau");
     const onglets = screen.getByRole("navigation", { name: "Statut des dépenses" });
     expect(within(onglets).getByRole("link", { name: "Tous 2" })).toHaveAttribute("aria-current", "page");
     fireEvent.click(within(onglets).getByRole("link", { name: "À payer 1" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?exercice=2026&status=ready_for_payment"));
+    await waitFor(() => expect(router.state.location.search).toBe("?fiscal_year=2026&status=ready_for_payment"));
 
     const avant = appels.length;
     fireEvent.change(screen.getByLabelText("Période"), { target: { value: "2026-T4" } });
-    expect(router.state.location.search).toBe("?exercice=2026&status=ready_for_payment");
+    expect(router.state.location.search).toBe("?fiscal_year=2026&status=ready_for_payment");
     fireEvent.change(screen.getByLabelText("Au moins"), { target: { value: "12.345,67" } });
     expect(appels.length).toBe(avant);
     fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
     await waitFor(() => expect(router.state.location.search).toContain("quarter=2026-T4"));
-    expect(new URLSearchParams(router.state.location.search).get("montant_min")).toBe("12.345,67");
-    await waitFor(() => expect(appels.some((a) => a.url.includes("quarter=2026-T4") && a.url.includes("montant_min="))).toBe(true));
+    expect(new URLSearchParams(router.state.location.search).get("amount_min")).toBe("12.345,67");
+    await waitFor(() => expect(appels.some((a) => a.url.includes("quarter=2026-T4") && a.url.includes("amount_min="))).toBe(true));
 
     fireEvent.click(screen.getByRole("link", { name: /Sans justificatif/ }));
-    await waitFor(() => expect(router.state.location.search).toContain("justificatif=manquant"));
+    await waitFor(() => expect(router.state.location.search).toContain("receipt=manquant"));
   });
 
   it("le menu Colonnes : afficher, ordonner, retenu en arrière-plan, annoncé", async () => {
@@ -276,7 +276,7 @@ describe("Administratif, Dépenses", () => {
       ],
     };
     stub({ fiche });
-    renderPage("/administration/expenses?piece=1");
+    renderPage("/administration/expenses?record=1");
     const visionneuse = await screen.findByTestId("visionneuse");
     expect(within(visionneuse).getByTitle("facture.pdf")).toHaveAttribute("src", "/rails/active_storage/blobs/a/facture.pdf");
     fireEvent.click(within(visionneuse).getByRole("button", { name: "Pièce 2 : photo.png" }));
@@ -376,10 +376,10 @@ describe("Administratif, Dépenses", () => {
     stub({ liste: { ...LISTE, lignes: [ligne(1, "Plants de haie", { rapprochements: 2, comptes: [stripe, caisse] })] } });
     renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
-    expect(screen.getByRole("link", { name: "Ouvrir le détail de « Plants de haie »" })).toHaveAttribute("href", "/administration/expenses?piece=1");
+    expect(screen.getByRole("link", { name: "Ouvrir le détail de « Plants de haie »" })).toHaveAttribute("href", "/administration/expenses?record=1");
     const rapprochement = screen.getByTestId("rapprochement");
     expect(rapprochement).toHaveAccessibleName("Rapprochée de 2 mouvements (Stripe et Caisse)");
-    expect(rapprochement).toHaveAttribute("href", "/administration/expenses?piece=1");
+    expect(rapprochement).toHaveAttribute("href", "/administration/expenses?record=1");
     expect(rapprochement.querySelectorAll("svg[data-logo]")).toHaveLength(2);
   });
 
@@ -482,7 +482,7 @@ describe("Administratif, Dépenses", () => {
     fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(envois).toHaveLength(1));
     expect(envois[0]!.corps).toMatchObject({ name: "Godets", amount_euros: "12.345,67", vat_included: true, vat_rate: "21" });
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=42"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=42"));
     expect(await screen.findByTestId("fiche-depense")).toBeInTheDocument();
     expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense « Godets » créée.");
   });
@@ -494,7 +494,7 @@ describe("Administratif, Dépenses", () => {
           ? Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }))
           : undefined,
     });
-    const router = renderPage("/administration/expenses?piece=nouvelle&depuis=5");
+    const router = renderPage("/administration/expenses?record=new&from=5");
     const formulaire = await screen.findByTestId("formulaire-depense");
     expect(appels.some((a) => a.url.includes("/expenses/form") && a.url.includes("from_transaction=5"))).toBe(true);
     expect(screen.getByRole("dialog", { name: "Nouvelle dépense depuis un mouvement" })).toBeInTheDocument();
@@ -518,7 +518,7 @@ describe("Administratif, Dépenses", () => {
             ? Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }))
             : undefined,
       });
-      const router = renderPage(`/administration/expenses?piece=nouvelle&depuis=5&retour=${encodeURIComponent(retour)}`);
+      const router = renderPage(`/administration/expenses?record=new&from=5&return_to=${encodeURIComponent(retour)}`);
       const formulaire = await screen.findByTestId("formulaire-depense");
       fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Godets" } });
       fireEvent.change(within(formulaire).getByRole("textbox", { name: "Montant, en euros" }), { target: { value: "12,50" } });
@@ -527,7 +527,7 @@ describe("Administratif, Dépenses", () => {
       await waitFor(() => expect(router.state.location.pathname).toBe("/administration/reconciliation"));
       return router.state.location.search;
     };
-    expect(await creer("/administration/reconciliation?q=ferme&mois=2026-03")).toBe("?q=ferme&mois=2026-03");
+    expect(await creer("/administration/reconciliation?q=ferme&month=2026-03")).toBe("?q=ferme&month=2026-03");
     cleanup();
     expect(await creer("https://exemple.org/administratif/rapprochement")).toBe("");
   });
@@ -540,13 +540,13 @@ describe("Administratif, Dépenses", () => {
         return undefined;
       },
     });
-    const router = renderPage("/administration/expenses?piece=nouvelle&depuis=5");
+    const router = renderPage("/administration/expenses?record=new&from=5");
     const formulaire = await screen.findByTestId("formulaire-depense");
     fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Godets" } });
     fireEvent.change(within(formulaire).getByRole("textbox", { name: "Montant, en euros" }), { target: { value: "12,50" } });
     fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/expenses")).length).toBe(1));
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=42"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=42"));
     expect(router.state.location.pathname).toBe("/administration/expenses");
     expect(await screen.findByTestId("annonce")).toHaveTextContent(/créée/);
   });
@@ -558,10 +558,10 @@ describe("Administratif, Dépenses", () => {
           ? Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["Montant ne se lit pas comme un montant (par exemple 1 234,56)."], champs: { amount_euros: ["x"] } } }), { status: 422 }))
           : undefined,
     });
-    const router = renderPage("/administration/expenses?piece=1");
+    const router = renderPage("/administration/expenses?record=1");
     const fiche = await screen.findByTestId("fiche-depense");
     fireEvent.click(within(fiche).getByRole("button", { name: "Modifier" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=1&mode=modifier"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=1&mode=edit"));
     const formulaire = await screen.findByTestId("formulaire-depense");
     expect(within(formulaire).getByRole("textbox", { name: "Objet" })).toHaveValue("Plants de haie");
     fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
@@ -571,7 +571,7 @@ describe("Administratif, Dépenses", () => {
     expect(within(formulaire).getByRole("textbox", { name: "Montant, en euros" })).toHaveAttribute("aria-invalid", "true");
 
     fireEvent.click(within(formulaire).getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=1"));
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Plants de haie"));
   });
 
@@ -585,7 +585,7 @@ describe("Administratif, Dépenses", () => {
         return Promise.resolve(new Response(JSON.stringify({ depense: FICHE })));
       },
     });
-    renderPage("/administration/expenses?piece=1&mode=modifier");
+    renderPage("/administration/expenses?record=1&mode=edit");
     const formulaire = await screen.findByTestId("formulaire-depense");
     expect(within(formulaire).getByText(/ne sait pas garder/)).toBeInTheDocument();
     expect(formulaire.querySelector("[contenteditable]")).toBeNull();
@@ -606,7 +606,7 @@ describe("Administratif, Dépenses", () => {
         return Promise.resolve(new Response(null, { status: 204 }));
       },
     });
-    const router = renderPage("/administration/expenses?piece=1");
+    const router = renderPage("/administration/expenses?record=1");
     const fiche = await screen.findByTestId("fiche-depense");
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer la dépense" }));
     const motif = within(fiche).getByRole("textbox", { name: /Motif de la suppression/ });
@@ -680,7 +680,7 @@ describe("Administratif, Dépenses", () => {
       listeApres: { ...LISTE, lignes: [LISTE.lignes[1]!], total: 1 },
       ecrire: (url, init) => (init.method === "DELETE" && /expenses\/1$/.test(url) ? Promise.resolve(new Response(null, { status: 204 })) : undefined),
     });
-    renderPage("/administration/expenses?piece=1");
+    renderPage("/administration/expenses?record=1");
     const fiche = await screen.findByTestId("fiche-depense");
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer la dépense" }));
     const confirmer = within(fiche).getByRole("button", { name: "Supprimer définitivement" });
@@ -693,7 +693,7 @@ describe("Administratif, Dépenses", () => {
 
   it("Retirer une ligne ou un projet : le focus passe à la rangée voisine, puis à « Ajouter … »", async () => {
     stub();
-    renderPage("/administration/expenses?piece=nouvelle");
+    renderPage("/administration/expenses?record=new");
     const formulaire = await screen.findByTestId("formulaire-depense");
     const ajouter = within(formulaire).getByRole("button", { name: "Ajouter une ligne" });
     fireEvent.click(ajouter);
@@ -712,7 +712,7 @@ describe("Administratif, Dépenses", () => {
 
   it("une pièce rapprochée ne se supprime pas, et la fiche le dit", async () => {
     stub({ fiche: { ...FICHE, suppression: { possible: false, motif_requis: true, refus: "rapprochee" } } });
-    renderPage("/administration/expenses?piece=1");
+    renderPage("/administration/expenses?record=1");
     const fiche = await screen.findByTestId("fiche-depense");
     expect(within(fiche).queryByRole("button", { name: "Supprimer la dépense" })).toBeNull();
     expect(within(fiche).getByText(/défais d'abord le rapprochement/)).toBeInTheDocument();
@@ -756,22 +756,22 @@ describe("Administratif, Dépenses", () => {
 
   it("J et K passent à la pièce suivante et précédente quand le tiroir en montre une, jamais pendant une saisie", async () => {
     stub();
-    const router = renderPage("/administration/expenses?piece=1");
+    const router = renderPage("/administration/expenses?record=1");
     await screen.findByTestId("fiche-depense");
     fireEvent.keyDown(document.body, { key: "j" });
-    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("2"));
+    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("record")).toBe("2"));
     fireEvent.keyDown(document.body, { key: "j" });
-    expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("2");
+    expect(new URLSearchParams(router.state.location.search).get("record")).toBe("2");
     fireEvent.keyDown(document.body, { key: "k" });
-    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("1"));
+    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("record")).toBe("1"));
     const champ = screen.getByLabelText("Recherche", { selector: "input" });
     fireEvent.keyDown(champ, { key: "j" });
-    expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("1");
+    expect(new URLSearchParams(router.state.location.search).get("record")).toBe("1");
   });
 
   it("J pendant une confirmation de suppression : la confirmation disparaît, aucune autre pièce n'est supprimée", async () => {
     const appels = stub({ fiches: { 1: FICHE, 2: { ...FICHE, id: 2, libelle: "Papeterie", numero: "D-2026-2" } } });
-    const router = renderPage("/administration/expenses?piece=1");
+    const router = renderPage("/administration/expenses?record=1");
     await screen.findByTestId("fiche-depense");
     // Les deux fiches sont en cache : passer de l'une à l'autre est immédiat.
     fireEvent.keyDown(document.body, { key: "j" });
@@ -781,7 +781,7 @@ describe("Administratif, Dépenses", () => {
     fireEvent.click(within(screen.getByTestId("fiche-depense")).getByRole("button", { name: "Supprimer la dépense" }));
     expect(screen.getByRole("button", { name: "Supprimer définitivement" })).toBeInTheDocument();
     fireEvent.keyDown(document.body, { key: "j" });
-    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("2"));
+    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("record")).toBe("2"));
     expect(screen.getByRole("heading", { level: 2, name: "Papeterie" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Supprimer définitivement" })).toBeNull();
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);
@@ -789,9 +789,9 @@ describe("Administratif, Dépenses", () => {
 
   it("J et K ignorent une touche répétée, déjà traitée, ou tapée dans un formulaire ou un champ éditable", async () => {
     stub();
-    const router = renderPage("/administration/expenses?piece=1");
+    const router = renderPage("/administration/expenses?record=1");
     await screen.findByTestId("fiche-depense");
-    const piece = () => new URLSearchParams(router.state.location.search).get("piece");
+    const piece = () => new URLSearchParams(router.state.location.search).get("record");
     fireEvent.keyDown(document.body, { key: "j", repeat: true });
     const dejaTraitee = new KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true });
     document.addEventListener("keydown", (e) => e.preventDefault(), { once: true, capture: true });
@@ -814,17 +814,17 @@ describe("Administratif, Dépenses", () => {
   it("le menu Exercice propose les années, garde la recherche et lâche les filtres de période", async () => {
     const liste = { ...LISTE, contexte: { ...LISTE.contexte, exercices: [{ annee: 2026, cloture: false }, { annee: 2025, cloture: true }] } };
     stub({ liste });
-    renderPage("/administration/expenses?exercice=2026&q=terreau&quarter=2026-T1&piece=1");
+    renderPage("/administration/expenses?fiscal_year=2026&q=terreau&quarter=2026-T1&record=1");
     await screen.findByTestId("tableau");
     const menu = screen.getByTestId("exercice");
     fireEvent.click(within(menu).getByRole("button", { name: /Exercice/ }));
     const cible = within(menu).getByRole("link", { name: /Exercice 2025/ });
     expect(cible).toHaveTextContent("Clôturé");
     const href = new URL(cible.getAttribute("href")!, "http://x");
-    expect(href.searchParams.get("exercice")).toBe("2025");
+    expect(href.searchParams.get("fiscal_year")).toBe("2025");
     expect(href.searchParams.get("q")).toBe("terreau");
     expect(href.searchParams.get("quarter")).toBeNull();
-    expect(href.searchParams.get("piece")).toBeNull();
+    expect(href.searchParams.get("record")).toBeNull();
   });
 
   describe("les filtres retenus d'une visite à l'autre (mémoire partagée avec la v1)", () => {
@@ -832,11 +832,11 @@ describe("Administratif, Dépenses", () => {
 
     it("une adresse nue rétablit les filtres retenus, la liste est lue avec eux", async () => {
       const appels = stub({ retenus: { q: "terreau", status: "paid" } });
-      const router = renderPage("/administration/expenses?exercice=2026");
+      const router = renderPage("/administration/expenses?fiscal_year=2026");
       await screen.findByTestId("tableau");
       expect(new URLSearchParams(router.state.location.search).get("q")).toBe("terreau");
       expect(new URLSearchParams(router.state.location.search).get("status")).toBe("paid");
-      expect(new URLSearchParams(router.state.location.search).get("exercice")).toBe("2026");
+      expect(new URLSearchParams(router.state.location.search).get("fiscal_year")).toBe("2026");
       expect(within(screen.getByRole("search", { name: "Filtrer les dépenses" })).getByLabelText("Recherche")).toHaveValue("terreau");
       // La première lecture de la liste porte déjà les filtres : jamais la liste nue.
       const lectures = appels.filter((a) => a.method === "GET" && /\/my\/administration\/expenses(\?|$)/.test(a.url));
@@ -846,7 +846,7 @@ describe("Administratif, Dépenses", () => {
 
     it("un trimestre retenu n'est pas remis quand on change d'exercice", async () => {
       stub({ retenus: { q: "terreau", quarter: "2025-T4" } });
-      const router = renderPage("/administration/expenses?exercice=2025");
+      const router = renderPage("/administration/expenses?fiscal_year=2025");
       await screen.findByTestId("tableau");
       expect(new URLSearchParams(router.state.location.search).get("q")).toBe("terreau");
       expect(new URLSearchParams(router.state.location.search).get("quarter")).toBeNull();
@@ -854,9 +854,9 @@ describe("Administratif, Dépenses", () => {
 
     it("seul le trimestre est retenu et l'adresse porte un exercice : la liste se charge, la mémoire est vidée", async () => {
       const appels = stub({ retenus: { quarter: "2025-T4" } });
-      const router = renderPage("/administration/expenses?exercice=2025");
+      const router = renderPage("/administration/expenses?fiscal_year=2025");
       await screen.findByTestId("tableau");
-      expect(router.state.location.search).toBe("?exercice=2025");
+      expect(router.state.location.search).toBe("?fiscal_year=2025");
       await waitFor(() => expect(filtresEnvoyes(appels)).toEqual([{}]));
     });
 
@@ -877,7 +877,7 @@ describe("Administratif, Dépenses", () => {
       await screen.findByTestId("tableau");
       expect(new URLSearchParams(router.state.location.search).get("q")).toBe("terreau");
       // La personne efface son filtre : « aucun », retenu.
-      await router.navigate("/administration/expenses?filtres=aucun");
+      await router.navigate("/administration/expenses?filters=aucun");
       await waitFor(() => expect(memoire).toEqual({}));
       // Elle revient à l'adresse nue sans quitter l'écran : rien à rétablir.
       await router.navigate("/administration/expenses");
@@ -897,9 +897,9 @@ describe("Administratif, Dépenses", () => {
 
       cleanup();
       const appels2 = stub({ retenus: { q: "terreau" } });
-      const routeur2 = renderPage("/administration/expenses?filtres=aucun");
+      const routeur2 = renderPage("/administration/expenses?filters=aucun");
       await screen.findByTestId("tableau");
-      expect(routeur2.state.location.search).toBe("?filtres=aucun");
+      expect(routeur2.state.location.search).toBe("?filters=aucun");
       await waitFor(() => expect(filtresEnvoyes(appels2)).toEqual([{}]));
     });
 
@@ -909,7 +909,7 @@ describe("Administratif, Dépenses", () => {
       const router = renderPage("/administration/expenses?status=paid");
       await screen.findByTestId("tableau");
       fireEvent.click(screen.getByRole("link", { name: /Tous 2/ }));
-      await waitFor(() => expect(router.state.location.search).toBe("?filtres=aucun"));
+      await waitFor(() => expect(router.state.location.search).toBe("?filters=aucun"));
       await waitFor(() => expect(filtresEnvoyes(appels).at(-1)).toEqual({}));
 
       await router.navigate("/administration/expenses?q=terreau&status=paid");

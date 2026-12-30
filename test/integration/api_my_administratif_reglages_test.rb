@@ -267,13 +267,13 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     v = response.parsed_body["administratif_journal"]
     assert v.dig("chaine", "intacte")
     ev = v["evenements"].find { |e| e.dig("piece", "id") == depense.id && e["action"] == "updated" }
-    assert_equal [ "Dépense", "/app/administration/expenses?piece=#{depense.id}" ], ev["piece"].values_at("type_libelle", "url")
+    assert_equal [ "Dépense", "/app/administration/expenses?record=#{depense.id}" ], ev["piece"].values_at("type_libelle", "url")
     assert ev["changements"].any?
     assert_not v.to_json.include?("—"), "pas de tiret cadratin à l'écran"
 
     get "#{URL}/journal", params: { type: "Revenue" }
     assert_empty response.parsed_body.dig("administratif_journal", "evenements")
-    get "#{URL}/journal", params: { geste: "created", du: Date.current.iso8601, au: "pas une date" }
+    get "#{URL}/journal", params: { intent: "created", since: Date.current.iso8601, until: "pas une date" }
     v = response.parsed_body["administratif_journal"]
     assert v["evenements"].all? { |e| e["action"] == "created" }
     assert_nil v.dig("filtres", "au")

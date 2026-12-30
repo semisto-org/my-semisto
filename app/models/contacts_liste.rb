@@ -85,9 +85,9 @@ class ContactsListe
     @type = Contact::KINDS.include?(params[:type]) ? params[:type] : "person"
     @q = params[:q].to_s.strip
     @tag_id = params[:tag_id].to_s[/\A\d+\z/]&.to_i
-    @acces = ACCES.include?(params[:acces]) && @type == "person" ? params[:acces] : nil
-    @tri = TRIS.key?(params[:tri]) ? params[:tri] : nil
-    @sens = @tri ? (params[:sens] == "desc" ? "desc" : "asc") : "desc"
+    @acces = ACCES.include?(params[:access]) && @type == "person" ? params[:access] : nil
+    @tri = TRIS.key?(params[:sort]) ? params[:sort] : nil
+    @sens = @tri ? (params[:direction] == "desc" ? "desc" : "asc") : "desc"
     @page_demandee = params[:page].to_i
   end
 

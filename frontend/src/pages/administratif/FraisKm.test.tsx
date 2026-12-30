@@ -35,7 +35,7 @@ const LISTE: ListeFraisKm = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
   barre: {
     accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [{ cle: "pieces", libelle: "Pièces", entrees: [{ cle: "mileage_claims", libelle: "Frais km", url: "/app/administration/mileage?exercice=2026", badge: 1 }] }],
+    groupes: [{ cle: "pieces", libelle: "Pièces", entrees: [{ cle: "mileage_claims", libelle: "Frais km", url: "/app/administration/mileage?fiscal_year=2026", badge: 1 }] }],
     reglages: [],
   },
   filtres: { status: null },
@@ -123,7 +123,7 @@ describe("Administratif, Frais kilométriques", () => {
     expect(screen.getByText(/circuit habituel/)).toBeInTheDocument();
     expect(entetes()).toEqual(["Référence", "Demandeur", "Période", "Kilomètres", "Montant", "Statut"]);
     const [premiere] = screen.getAllByTestId("rangee");
-    expect(within(premiere!).getByRole("link", { name: "KM-1" })).toHaveAttribute("href", "/administration/mileage?piece=1");
+    expect(within(premiere!).getByRole("link", { name: "KM-1" })).toHaveAttribute("href", "/administration/mileage?record=1");
     expect(within(premiere!).getByText("95,5 km")).toBeInTheDocument();
     const pied = screen.getByTestId("pied");
     expect(pied).toHaveTextContent("Total · 2 notes");
@@ -170,7 +170,7 @@ describe("Administratif, Frais kilométriques", () => {
 
   it("le tiroir : la note, le calcul ; un admin approuve, et la liste se relit", async () => {
     const appels = stub();
-    renderPage("/administration/mileage?piece=1");
+    renderPage("/administration/mileage?record=1");
     const f = await screen.findByTestId("fiche-note-km");
     expect(screen.getByRole("dialog", { name: "KM-1" })).toBeInTheDocument();
     expect(within(f).getByText(/95,5 km × 0,42\s?€ par km/)).toBeInTheDocument();
@@ -186,7 +186,7 @@ describe("Administratif, Frais kilométriques", () => {
 
   it("refuser avec un motif ; payer avec une date", async () => {
     const appels = stub();
-    renderPage("/administration/mileage?piece=1");
+    renderPage("/administration/mileage?record=1");
     let f = await screen.findByTestId("fiche-note-km");
     fireEvent.click(within(f).getByRole("button", { name: "Refuser" }));
     const refus = within(f).getByRole("form", { name: "Refuser la note" });
@@ -198,7 +198,7 @@ describe("Administratif, Frais kilométriques", () => {
     cleanup();
     vi.unstubAllGlobals();
     const appels2 = stub({ note: fiche({ status: "approved", can: { edit: true, decide: false, pay: true, delete: false, edit_fields: [] } }) });
-    renderPage("/administration/mileage?piece=1");
+    renderPage("/administration/mileage?record=1");
     f = await screen.findByTestId("fiche-note-km");
     expect(within(f).queryByRole("button", { name: "Approuver" })).toBeNull();
     fireEvent.click(within(f).getByRole("button", { name: "Marquer payée" }));
@@ -212,7 +212,7 @@ describe("Administratif, Frais kilométriques", () => {
 
   it("supprimer : l'auteur retire sa note à valider ; le focus va à la rangée voisine, et c'est annoncé", async () => {
     const appels = stub();
-    renderPage("/administration/mileage?piece=1");
+    renderPage("/administration/mileage?record=1");
     const f = await screen.findByTestId("fiche-note-km");
     fireEvent.click(within(f).getByRole("button", { name: "Supprimer" }));
     const form = within(f).getByRole("form", { name: "Retirer la note" });
@@ -228,7 +228,7 @@ describe("Administratif, Frais kilométriques", () => {
 
   it("supprimer une note décidée : un admin donne un motif, exigé avant l'envoi", async () => {
     const appels = stub({ note: fiche({ status: "approved", can: { edit: true, decide: false, pay: true, delete: true, edit_fields: [] } }) });
-    renderPage("/administration/mileage?piece=1");
+    renderPage("/administration/mileage?record=1");
     const f = await screen.findByTestId("fiche-note-km");
     fireEvent.click(within(f).getByRole("button", { name: "Supprimer" }));
     const form = within(f).getByRole("form", { name: "Supprimer la note" });
@@ -246,7 +246,7 @@ describe("Administratif, Frais kilométriques", () => {
 
   it("supprimer refusé par le serveur : le tiroir reste ouvert et dit pourquoi", async () => {
     stub({ note: fiche({ status: "approved", can: { edit: false, decide: false, pay: false, delete: true, edit_fields: [] } }), refus: { code: "undeletable", messages: ["Une note liée à une dépense ne se supprime pas."] } });
-    renderPage("/administration/mileage?piece=1");
+    renderPage("/administration/mileage?record=1");
     const f = await screen.findByTestId("fiche-note-km");
     fireEvent.click(within(f).getByRole("button", { name: "Supprimer" }));
     const form = within(f).getByRole("form", { name: "Supprimer la note" });
@@ -258,14 +258,14 @@ describe("Administratif, Frais kilométriques", () => {
 
   it("les anciennes pages « Modifier » et « Marquer payée » ouvrent le tiroir sur le geste, quand la personne peut le faire", async () => {
     stub();
-    renderPage("/administration/mileage?piece=1&geste=corriger");
+    renderPage("/administration/mileage?record=1&intent=corriger");
     let f = await screen.findByTestId("fiche-note-km");
     expect(within(f).getByRole("form", { name: "Corriger la note" })).toBeInTheDocument();
 
     cleanup();
     vi.unstubAllGlobals();
     stub({ note: fiche({ status: "approved", can: { edit: false, decide: false, pay: true, delete: false, edit_fields: [] } }) });
-    renderPage("/administration/mileage?piece=1&geste=payer");
+    renderPage("/administration/mileage?record=1&intent=payer");
     f = await screen.findByTestId("fiche-note-km");
     expect(within(f).getByRole("form", { name: "Marquer la note payée" })).toBeInTheDocument();
 
@@ -273,17 +273,17 @@ describe("Administratif, Frais kilométriques", () => {
     cleanup();
     vi.unstubAllGlobals();
     stub({ note: fiche({ can: { edit: false, decide: false, pay: false, delete: false, edit_fields: [] } }) });
-    renderPage("/administration/mileage?piece=1&geste=payer");
+    renderPage("/administration/mileage?record=1&intent=payer");
     f = await screen.findByTestId("fiche-note-km");
     expect(within(f).queryByRole("form")).toBeNull();
   });
 
   it("le geste du lien est retiré de l'adresse une fois pris : recharger ne rouvre pas le formulaire", async () => {
     stub();
-    const router = renderPage("/administration/mileage?piece=1&geste=corriger");
+    const router = renderPage("/administration/mileage?record=1&intent=corriger");
     const f = await screen.findByTestId("fiche-note-km");
     expect(within(f).getByRole("form", { name: "Corriger la note" })).toBeInTheDocument();
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=1"));
     // Le formulaire reste ouvert (l'état est pris), mais l'adresse ne porte plus le geste.
     expect(within(screen.getByTestId("fiche-note-km")).getByRole("form", { name: "Corriger la note" })).toBeInTheDocument();
     // Remplacée, pas ajoutée : « Retour » ne ramène pas au lien du geste.
@@ -292,14 +292,14 @@ describe("Administratif, Frais kilométriques", () => {
 
   it("un membre sans décision : ni Approuver ni Refuser ni Payer", async () => {
     stub({ note: fiche({ can: { edit: false, decide: false, pay: false, delete: false, edit_fields: [] } }) });
-    renderPage("/administration/mileage?piece=1");
+    renderPage("/administration/mileage?record=1");
     const f = await screen.findByTestId("fiche-note-km");
     for (const nom of ["Approuver", "Refuser", "Marquer payée", "Corriger"]) expect(within(f).queryByRole("button", { name: nom })).toBeNull();
   });
 
   it("corriger : une saisie illisible est signalée avant l'envoi ; seuls les champs changés partent", async () => {
     const appels = stub();
-    renderPage("/administration/mileage?piece=1");
+    renderPage("/administration/mileage?record=1");
     const f = await screen.findByTestId("fiche-note-km");
     fireEvent.click(within(f).getByRole("button", { name: "Corriger" }));
     const form = within(f).getByRole("form", { name: "Corriger la note" });
@@ -323,9 +323,9 @@ describe("Administratif, Frais kilométriques", () => {
 
   it("corriger : une note liée à sa dépense garde ses kilomètres et son tarif", async () => {
     stub({ note: fiche({ amount_locked: true, expense: { id: 7, name: "Remboursement KM-1", total_incl_vat_cents: 4_011, status: "ready_for_payment" } }) });
-    renderPage("/administration/mileage?piece=1");
+    renderPage("/administration/mileage?record=1");
     const f = await screen.findByTestId("fiche-note-km");
-    expect(within(f).getByRole("link", { name: "Remboursement KM-1" })).toHaveAttribute("href", "/administration/expenses?piece=7");
+    expect(within(f).getByRole("link", { name: "Remboursement KM-1" })).toHaveAttribute("href", "/administration/expenses?record=7");
     fireEvent.click(within(f).getByRole("button", { name: "Corriger" }));
     const form = within(f).getByRole("form", { name: "Corriger la note" });
     expect(within(form).queryByRole("textbox", { name: /Kilomètres/ })).toBeNull();
@@ -334,7 +334,7 @@ describe("Administratif, Frais kilométriques", () => {
 
   it("le paiement dans un exercice clôturé : le refus est dit en clair", async () => {
     stub({ note: fiche({ status: "approved", can: { edit: true, decide: false, pay: true, delete: false, edit_fields: [] } }), refus: { code: "fiscal_year_closed" } });
-    renderPage("/administration/mileage?piece=1");
+    renderPage("/administration/mileage?record=1");
     const f = await screen.findByTestId("fiche-note-km");
     fireEvent.click(within(f).getByRole("button", { name: "Marquer payée" }));
     fireEvent.click(within(f).getByRole("button", { name: "Confirmer le paiement" }));
@@ -348,7 +348,7 @@ describe("Administratif, Frais kilométriques", () => {
 
   it("le focus ne tombe jamais sur la page : Annuler le rend au bouton du geste, un geste abouti au titre ou au bouton", async () => {
     stub();
-    renderPage("/administration/mileage?piece=1");
+    renderPage("/administration/mileage?record=1");
     const f = await screen.findByTestId("fiche-note-km");
     const refuser = within(f).getByRole("button", { name: "Refuser" });
     fireEvent.click(refuser);

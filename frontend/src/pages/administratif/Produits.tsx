@@ -32,7 +32,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // v2 : les Produits du comptoir (v1 `administratio/products`) : tout le
 // catalogue du hub dans le tableau aux colonnes choisies, chaque cellule se
 // corrige sur place, le stock et sa valeur au prix TTC en pied. Le produit
-// s'ouvre dans le tiroir (`?piece=`) sur son formulaire, comme en v1, avec
+// s'ouvre dans le tiroir (`?record=`) sur son formulaire, comme en v1, avec
 // Supprimer ; « Nouveau produit » ouvre le même formulaire vide.
 
 const ECRAN: Ecran = {
@@ -52,8 +52,8 @@ export function Produits() {
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
   const requete = useProduits(params, lentille === true);
-  const nouveau = params.get("piece") === "nouveau";
-  const piece = nouveau ? null : Number(params.get("piece")) || null;
+  const nouveau = params.get("record") === "new";
+  const piece = nouveau ? null : Number(params.get("record")) || null;
   const t = useTableauPieces({ ecran: ECRAN, liste: requete.data, cle: "produits", cleFiche: "produit", enregistrerChamp: enregistrerChampProduit });
 
   return (
@@ -63,7 +63,7 @@ export function Produits() {
       lentille={lentille}
       requete={requete}
       actions={() => (
-        <Link to={avec(params, { piece: "nouveau" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
+        <Link to={avec(params, { record: "new" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
           Nouveau produit
         </Link>
       )}
@@ -90,8 +90,8 @@ export function Produits() {
                 courante={piece}
                 piedLibelle={`Total · ${compte(l.total)}`}
                 onColonnes={t.poserColonnes}
-                onOuvrir={(d) => naviguer(avec(params, { piece: String(d.id) }))}
-                ouvrir={(d) => <OuvrirDetail to={avec(params, { piece: String(d.id) })} nom={d.name} />}
+                onOuvrir={(d) => naviguer(avec(params, { record: String(d.id) }))}
+                ouvrir={(d) => <OuvrirDetail to={avec(params, { record: String(d.id) })} nom={d.name} />}
               />
             )}
             {(piece !== null || nouveau) && (
@@ -116,7 +116,7 @@ export function Produits() {
 function definitions(liste: ListeProduits, params: URLSearchParams, cellule: Cellules<LigneProduit, OptionsProduit>): Record<string, DefinitionColonne<LigneProduit>> {
   const o = cellule.options;
   const editable = editables<LigneProduit>(liste.colonnes.libelles, cellule);
-  const fiche = (d: LigneProduit) => avec(params, { piece: String(d.id) });
+  const fiche = (d: LigneProduit) => avec(params, { record: String(d.id) });
   const etat = (d: LigneProduit) => (
     <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${d.active ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>{d.active ? "Actif" : "Inactif"}</span>
   );

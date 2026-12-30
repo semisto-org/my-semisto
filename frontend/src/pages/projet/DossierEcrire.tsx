@@ -33,7 +33,7 @@ export function NouveauDossier() {
   const projetId = Number(id);
   const valide = Number.isInteger(projetId) && projetId > 0;
   const [params] = useSearchParams();
-  const requete = useComposeurDocument(projetId, params.get("dossier"));
+  const requete = useComposeurDocument(projetId, params.get("folder"));
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;

@@ -171,10 +171,10 @@ export function requeteTva(params: URLSearchParams): string {
   const p = new URLSearchParams();
   const copie: [string, string][] = [
     ["structure_id", "structure_id"],
-    ["exercice", "exercice"],
-    ["quarter", "trimestre"],
-    ["onglet", "onglet"],
-    ["a_corriger", "a_corriger"],
+    ["fiscal_year", "fiscal_year"],
+    ["quarter", "quarter"],
+    ["tab", "tab"],
+    ["to_fix", "to_fix"],
   ];
   for (const [de, vers] of copie) {
     const v = params.get(de);
@@ -253,7 +253,7 @@ export type ListingClients = Pick<AccueilAdministratif, "contexte" | "barre"> & 
 // L'adresse de l'écran dit `structure_id` et `annee` ; l'API lit les mêmes noms.
 export function useListingTva(params: URLSearchParams, actif: boolean) {
   const p = new URLSearchParams();
-  for (const cle of ["structure_id", "annee"]) {
+  for (const cle of ["structure_id", "year"]) {
     const v = params.get(cle);
     if (v) p.set(cle, v);
   }

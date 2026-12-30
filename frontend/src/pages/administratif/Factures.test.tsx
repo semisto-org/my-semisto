@@ -48,7 +48,7 @@ const FICHE_BASE: FicheFacture = {
   buyer: { name: "Association Exemple", vat_number: "BE0123456749", street: "Rue des Tilleuls 1", postal_code: "5000", city: "Namur", country: "BE", email: "compta@exemple.org" },
   vat_breakdown: [{ rate: "21", base_cents: 20000, vat_cents: 4200 }],
   lines: [{ id: 21, kind: "item", description: "Atelier de greffe", quantity: "2.0", unit_price_cents: 10000, vat_rate: "21", amount_excl_vat_cents: 20000 }],
-  issue_blockers: [], send_blockers: [], structure: { id: 1, name: "Semisto ASBL" }, pole: null, contact: { id: 9, name: "Association Exemple" }, revenue: { id: 77, name: "Atelier", received: false, url: "/app/administration/revenues?piece=77" },
+  issue_blockers: [], send_blockers: [], structure: { id: 1, name: "Semisto ASBL" }, pole: null, contact: { id: 9, name: "Association Exemple" }, revenue: { id: 77, name: "Atelier", received: false, url: "/app/administration/revenues?record=77" },
   credited_invoice: null, credit_notes: [], creditable_cents: 24200, issue_blocker_codes: [], send_blocker_codes: [], sent_by: null, delivery_checked_at: null, direct_email: false,
   pdf_path: "/administratio/invoices/2/pdf", fiscal_locked: false, edit_fields: [], actions: ACTIONS,
   valeurs: { title: "Atelier", structure_id: "1", contact_id: "9", contact: "Association Exemple", pole_id: null, issue_date: "2026-11-20", due_date: "2026-12-20", buyer_reference: "", note: "", prices_include_vat: false, revenue_id: "77", revenue: "Atelier",
@@ -165,12 +165,12 @@ describe("Administratif, Factures", () => {
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 2 } })));
       },
     });
-    renderPage("/administration/invoices?piece=2");
+    renderPage("/administration/invoices?record=2");
     const fiche = await screen.findByTestId("fiche-facture");
     await waitFor(() => expect(document.activeElement).toBe(within(fiche).getByRole("heading", { name: "Facture 41 · Atelier" })));
     expect(within(fiche).getByText("Atelier de greffe")).toBeInTheDocument();
     expect(within(fiche).getByText("Association Exemple", { selector: "strong" })).toBeInTheDocument();
-    expect(within(fiche).getByRole("link", { name: "Atelier" }).getAttribute("href")).toBe("/administration/revenues?piece=77");
+    expect(within(fiche).getByRole("link", { name: "Atelier" }).getAttribute("href")).toBe("/administration/revenues?record=77");
     // Pas de bouton Modifier ni Supprimer : une facture émise est immuable.
     expect(within(fiche).queryByRole("button", { name: /Modifier le brouillon|Supprimer/ })).toBeNull();
 
@@ -199,12 +199,12 @@ describe("Administratif, Factures", () => {
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } }), { status: 201 }));
       },
     });
-    const router = renderPage("/administration/invoices?piece=2");
+    const router = renderPage("/administration/invoices?record=2");
     const fiche = await screen.findByTestId("fiche-facture");
     expect(within(fiche).getByText("Reste à créditer : 242,00 €")).toBeInTheDocument();
     fireEvent.click(within(fiche).getByRole("button", { name: "Créer une note de crédit" }));
     fireEvent.click(within(await within(fiche).findByTestId("confirmer-note")).getByRole("button", { name: "Créer la note de crédit" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=1&mode=modifier"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=1&mode=edit"));
     expect(envois[0]).toContain("/invoices/2/credit-note");
   });
 
@@ -216,7 +216,7 @@ describe("Administratif, Factures", () => {
           ? Promise.resolve(new Response(JSON.stringify({ error: { code: "impersonation_refused", message: "Pendant une prise d'identité, tu regardes les factures sans pouvoir les écrire." } }), { status: 403 }))
           : undefined,
     });
-    renderPage("/administration/invoices?piece=1");
+    renderPage("/administration/invoices?record=1");
     const fiche = await screen.findByTestId("fiche-facture");
     fireEvent.click(within(fiche).getByRole("button", { name: "Émettre la facture" }));
     fireEvent.click(within(await within(fiche).findByTestId("confirmer-emission")).getByRole("button", { name: "Émettre la facture" }));
@@ -227,7 +227,7 @@ describe("Administratif, Factures", () => {
 
   it("un brouillon qui ne peut pas s'émettre : les raisons, et le bouton est désactivé", async () => {
     stub();
-    renderPage("/administration/invoices?piece=1");
+    renderPage("/administration/invoices?record=1");
     const fiche = await screen.findByTestId("fiche-facture");
     expect(within(fiche).getByTestId("bloquants")).toHaveTextContent("Choisis le client.");
     expect(within(fiche).getByRole("button", { name: "Émettre la facture" })).toBeDisabled();
@@ -236,7 +236,7 @@ describe("Administratif, Factures", () => {
   it("supprimer un brouillon : confirmation, puis DELETE", async () => {
     const envois: Appel[] = [];
     const appels = stub({ ecrire: (url, init) => (init.method === "DELETE" ? (envois.push({ url, method: "DELETE" }), Promise.resolve(new Response(null, { status: 204 }))) : undefined) });
-    renderPage("/administration/invoices?piece=1");
+    renderPage("/administration/invoices?record=1");
     const fiche = await screen.findByTestId("fiche-facture");
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer le brouillon" }));
     fireEvent.click(within(await within(fiche).findByTestId("confirmer-suppression")).getByRole("button", { name: "Supprimer le brouillon" }));
@@ -277,7 +277,7 @@ describe("Administratif, Factures", () => {
       title: "Conception du jardin", structure_id: "1", contact_id: "9", prices_include_vat: true,
       lines: [{ kind: "item", description: "Plan de plantation", quantity: "1", unit_price_euros: "1 234,56", vat_rate: "21", position: 0 }],
     });
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=1"));
   });
 
   // Règles portées des bancs système v1 (« monter, descendre une ligne et ajouter un séparateur », « retirer deux
@@ -299,7 +299,7 @@ describe("Administratif, Factures", () => {
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } })));
       },
     });
-    renderPage("/administration/invoices?piece=1&mode=modifier");
+    renderPage("/administration/invoices?record=1&mode=edit");
     const form = await screen.findByTestId("formulaire-facture");
     expect(within(form).getByRole("button", { name: /^Monter\s*la ligne 1$/ })).toBeDisabled();
     expect(within(form).getByRole("button", { name: /^Descendre\s*la ligne 4$/ })).toBeDisabled();
@@ -331,7 +331,7 @@ describe("Administratif, Factures", () => {
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } })));
       },
     });
-    renderPage("/administration/invoices?piece=1&mode=modifier");
+    renderPage("/administration/invoices?record=1&mode=edit");
     const form = await screen.findByTestId("formulaire-facture");
     fireEvent.click(within(form).getByRole("button", { name: /^Retirer la ligne\s*4$/ }));
     fireEvent.click(within(form).getByRole("button", { name: /^Retirer la ligne\s*2$/ }));
@@ -350,7 +350,7 @@ describe("Administratif, Factures", () => {
           ? Promise.resolve(new Response(JSON.stringify({ error: { code: "montant_illisible", messages: ["Lignes prix unitaire euros ne se lit pas comme un montant (par exemple 1 234,56)."], champs: { "lines.unit_price_euros": ["ne se lit pas comme un montant (par exemple 1 234,56)."] } } }), { status: 422 }))
           : undefined,
     });
-    renderPage("/administration/invoices?piece=nouvelle");
+    renderPage("/administration/invoices?record=new");
     const form = await screen.findByTestId("formulaire-facture");
     fireEvent.change(within(form).getByRole("textbox", { name: "Objet" }), { target: { value: "X" } });
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer le brouillon" }));
@@ -374,7 +374,7 @@ describe("Administratif, Factures", () => {
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 5 } }), { status: 201 }));
       },
     });
-    renderPage("/administration/invoices?piece=nouvelle&recette=77");
+    renderPage("/administration/invoices?record=new&revenue=77");
     const form = await screen.findByTestId("formulaire-facture");
     await within(form).findByTestId("indice-recette");
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer le brouillon" }));
@@ -392,7 +392,7 @@ describe("Administratif, Factures", () => {
           ? Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["N° de TVA invalide"], champs: { vat_number: ["n'est pas un n° de TVA valide."] } } }), { status: 422 }))
           : undefined,
     });
-    renderPage("/administration/invoices?piece=nouvelle");
+    renderPage("/administration/invoices?record=new");
     const form = await screen.findByTestId("formulaire-facture");
     const client = within(form).getByRole("combobox", { name: "Client" });
     fireEvent.focus(client);
@@ -412,7 +412,7 @@ describe("Administratif, Factures", () => {
 
   it("la fiche du client : le n° de TVA va au registre, dit Peppol, ne remplit que les champs vides, et « Reprendre » applique le registre", async () => {
     const appels = stub();
-    renderPage("/administration/invoices?piece=nouvelle");
+    renderPage("/administration/invoices?record=new");
     const form = await screen.findByTestId("formulaire-facture");
     const client = within(form).getByRole("combobox", { name: "Client" });
     fireEvent.focus(client);
@@ -431,7 +431,7 @@ describe("Administratif, Factures", () => {
     const etat = await within(edition).findByTestId("registre-tva", {}, { timeout: 3000 });
     await waitFor(() => expect(etat).toHaveTextContent("Sur Peppol (0208:0790631657)"));
     expect(etat).toHaveTextContent("Registre TVA : Exemple SRL");
-    expect(appels.some((a) => a.url.includes("/my/administration/vat-registry?numero=BE0790631657"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("/my/administration/vat-registry?number=BE0790631657"))).toBe(true);
     expect(appels.some((a) => a.url.includes("/my/contacts/vat") || a.url.includes("/my/academy/contacts/vat"))).toBe(false);
     // Seul le champ vide se remplit ; l'adresse saisie n'est pas écrasée.
     await waitFor(() => expect(ville.value).toBe("Namur"));
@@ -448,7 +448,7 @@ describe("Administratif, Factures", () => {
 
   it("le n° de TVA d'une entreprise absente de Peppol le dit : « Pas sur Peppol »", async () => {
     stub({ registre: { ...REGISTRE, peppol: false, peppol_address: null } });
-    renderPage("/administration/invoices?piece=nouvelle");
+    renderPage("/administration/invoices?record=new");
     const form = await screen.findByTestId("formulaire-facture");
     const client = within(form).getByRole("combobox", { name: "Client" });
     fireEvent.focus(client);
@@ -464,9 +464,9 @@ describe("Administratif, Factures", () => {
 
   it("depuis une recette : le brouillon est pré-rempli par la recette (paramètre recette) et le dit", async () => {
     const appels = stub();
-    renderPage("/administration/invoices?piece=nouvelle&recette=77");
+    renderPage("/administration/invoices?record=new&revenue=77");
     expect(await screen.findByTestId("formulaire-facture")).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/administration/invoices/form?recette=77"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("/my/administration/invoices/form?revenue=77"))).toBe(true);
   });
 
   it("sans la lentille : l'accès réservé, sans requête", async () => {

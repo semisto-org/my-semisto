@@ -149,7 +149,7 @@ class AcademySessionResource
       lieu: a.training_location&.name,
       animateurs: h.facilitators.map(&:display_name),
       annulee: a.academy_cancelled?,
-      jour_j: today && "/app/academy/sessions/#{page.list.id}/day-of?seance=#{today.id}",
+      jour_j: today && "/app/academy/sessions/#{page.list.id}/day-of?class=#{today.id}",
       salons: salons(a)
     }
   end

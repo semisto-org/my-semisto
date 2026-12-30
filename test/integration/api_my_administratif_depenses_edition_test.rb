@@ -155,7 +155,7 @@ class ApiMyAdministratifDepensesEditionTest < ActionDispatch::IntegrationTest
     assert_equal piece.id, v["id"]
     assert_equal "1234,50", v["amount_euros"]
 
-    get "#{URL}/form", params: { dupliquer: piece.id }
+    get "#{URL}/form", params: { duplicate: piece.id }
     v = response.parsed_body.dig("formulaire", "valeurs")
     assert_nil v["id"]
     assert_equal "Godets", v["name"]

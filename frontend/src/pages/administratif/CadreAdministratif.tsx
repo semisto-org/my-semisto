@@ -314,7 +314,7 @@ function ChoixStructure({ contexte, requise, nonFiltre }: { contexte: ContexteAd
   return <Deroulant libelle="Structure" valeur={nom} detail={detail} choix={choix} testid="structure" />;
 }
 
-const SANS_PERIODE = { periode: null, quarter: null, piece: null };
+const SANS_PERIODE = { period: null, quarter: null, record: null };
 
 function ChoixExercice({ contexte, nonFiltre }: { contexte: ContexteAdministratif; nonFiltre: boolean }) {
   const { search, pathname } = useLocation();
@@ -330,10 +330,10 @@ function ChoixExercice({ contexte, nonFiltre }: { contexte: ContexteAdministrati
       cle: String(e.annee),
       libelle: `Exercice ${e.annee}`,
       detail: statut(e.annee),
-      vers: pathname + avec(search, { exercice: String(e.annee), ...SANS_PERIODE }),
+      vers: pathname + avec(search, { fiscal_year: String(e.annee), ...SANS_PERIODE }),
       actif: exercice === e.annee,
     })),
-    { cle: "tous", libelle: "Tous les exercices", vers: pathname + avec(search, { exercice: "tous", ...SANS_PERIODE }), actif: exercice === null },
+    { cle: "tous", libelle: "Tous les exercices", vers: pathname + avec(search, { fiscal_year: "tous", ...SANS_PERIODE }), actif: exercice === null },
   ];
   return <Deroulant libelle="Exercice" valeur={valeur} detail={detail} choix={choix} testid="exercice" />;
 }

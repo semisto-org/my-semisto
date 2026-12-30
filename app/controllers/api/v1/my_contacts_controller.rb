@@ -12,7 +12,7 @@ module Api
     #   DELETE /my/contacts/:id             supprimer, comme `#destroy`
     #   DELETE /my/contacts/:id/emails/:id  retirer une autre adresse
     #   POST   /my/contacts/:id/comments    commenter, comme `#comment`
-    #   GET    /my/contacts/vat?numero=     ce que le registre TVA dit d'un numéro (`/vat_lookup`)
+    #   GET    /my/contacts/vat?number=     ce que le registre TVA dit d'un numéro (`/vat_lookup`)
     #   GET    /my/contacts/duplicates        les groupes de doublons (C3, `Contacto::DoublonsController#index`)
     #   GET    /my/contacts/merge          le choix et la comparaison (C3, `Contacto::MergesController#new`)
     #   POST   /my/contacts/merge          une fiche gardée absorbe une ou plusieurs fiches (C3)
@@ -116,7 +116,7 @@ module Api
 
       # `VatLookupsController#show` : données publiques, en lecture seule.
       def tva
-        data = VatLookup.call(params[:numero])
+        data = VatLookup.call(params[:number])
         return render_error("invalid_vat_number", :unprocessable_content) unless data
 
         render json: { vat_lookup: data }

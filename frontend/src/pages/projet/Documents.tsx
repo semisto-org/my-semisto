@@ -37,7 +37,7 @@ import { RangerDansLaBibliotheque } from "./RangerDansLaBibliotheque";
 // déplace par « Renommer ou déplacer ». Les quatre tris de la v1, « Par type »
 // par défaut : l'ordre rendu par le serveur. « Sélectionner » ouvre les gestes
 // groupés de la v1 (déplacer, copier, renommer, colorer, archiver, corbeille).
-// Le filtre par type (`?type=`) et par extension (`?fichier=`), « Garder les
+// Le filtre par type (`?type=`) et par extension (`?extension=`), « Garder les
 // dossiers ouverts » (avec l'ouverture des dossiers en place) et « Télécharger
 // ce dossier » (le zip, fabriqué par la route v1 puis rendu ici) en font partie.
 // « Rangés à la main » se range ici : glisser une ligne, ou « Monter » et
@@ -136,11 +136,11 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   const projetId = projetImpose ?? Number(id);
   const demande = dossierId ? Number(dossierId) : null;
   const [params, setParams] = useSearchParams();
-  const triDemande = params.get("tri");
+  const triDemande = params.get("sort");
   const tri: Tri = TRIS.some(([t]) => t === triDemande) ? (triDemande as Tri) : "type";
   const typeDemande = params.get("type");
   const typeChoisi = TYPES.find(([t]) => t === typeDemande)?.[0] ?? "tout";
-  const fichierDemande = params.get("fichier");
+  const fichierDemande = params.get("extension");
   const [filtre, setFiltre] = useState("");
   const [aFiltre, setAFiltre] = useState(false);
   const titre = useRef<HTMLHeadingElement>(null);
@@ -184,7 +184,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
     else suivant.set(cle, valeur);
     setParams(suivant, { replace: true });
   };
-  const changerTri = (t: Tri) => changerParam("tri", t === "type" ? null : t);
+  const changerTri = (t: Tri) => changerParam("sort", t === "type" ? null : t);
 
   const viderFiltre = () => {
     setFiltre("");
@@ -543,7 +543,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
               Type de fichier
               <select
                 value={fichier ?? ""}
-                onChange={(e) => changerParam("fichier", e.target.value || null)}
+                onChange={(e) => changerParam("extension", e.target.value || null)}
                 className="min-h-11 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre focus-visible:outline-2 focus-visible:outline-prune"
               >
                 <option value="">Tous les types</option>
@@ -992,7 +992,7 @@ function ApercuDossier({ id, hubId, rendre }: { id: number; hubId: number; rendr
 function TelechargerLeDossier({ dossierId, archive, ecrivable }: { dossierId: number; archive: ArchiveDossier | null; ecrivable: boolean }) {
   if (!archive) return null;
   const lien = "inline-flex min-h-11 items-center rounded-lg px-2 text-[15px] font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune";
-  const demande = `${ouvrirRecording(dossierId)}?geste=telecharger`;
+  const demande = `${ouvrirRecording(dossierId)}?intent=telecharger`;
   // En préparation : l'état se dit à tous ; « Télécharger ce dossier » reste là à côté pour qui écrit (comme la v1).
   if (archive.state === "preparing")
     return (

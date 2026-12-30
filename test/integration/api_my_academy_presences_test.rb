@@ -92,8 +92,8 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
     seance = seance!(@session, Date.current)
     get "/api/v1/my/academy/sessions/#{@liste.id}"
     assert_response :success
-    assert_equal "/app/academy/sessions/#{@liste.id}/day-of?seance=#{seance.id}", JSON.parse(response.body).dig("academy_session", "session", "jour_j")
-    assert_equal "/app/academy/sessions/#{@liste.id}/day-of?seance=#{seance.id}", jour_j.dig("entete", "session", "jour_j")
+    assert_equal "/app/academy/sessions/#{@liste.id}/day-of?class=#{seance.id}", JSON.parse(response.body).dig("academy_session", "session", "jour_j")
+    assert_equal "/app/academy/sessions/#{@liste.id}/day-of?class=#{seance.id}", jour_j.dig("entete", "session", "jour_j")
   end
 
   test "une case basculée par le point existant se relit dans la matrice et au Jour J" do

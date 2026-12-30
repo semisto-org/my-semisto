@@ -140,7 +140,7 @@ function Rapport({ d }: { d: ReportingDuProjet }) {
         {/* #112 : la saisie n'est proposée que si le suivi est activé ; elle ouvre « Mes heures » réglé sur ce projet. */}
         {d.suivi_du_temps ? (
           <p className="m-0">
-            <Link to={`/my/timesheets?${new URLSearchParams({ projet: String(d.projet.id) })}`} className={`${bouton} border border-encre/14 bg-white text-prune no-underline`}>
+            <Link to={`/my/timesheets?${new URLSearchParams({ project: String(d.projet.id) })}`} className={`${bouton} border border-encre/14 bg-white text-prune no-underline`}>
               Saisir du temps
             </Link>
           </p>

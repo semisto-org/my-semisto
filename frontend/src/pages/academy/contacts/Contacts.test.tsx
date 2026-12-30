@@ -499,7 +499,7 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
     expect(etat).toHaveTextContent("Sur Peppol (0208:0790631657)");
     // Le badge se détache de l'état pour un lecteur d'écran.
     expect(etat.textContent).toMatch(/champs vides remplis · Sur Peppol/);
-    expect(appels.filter((a) => a.url.includes("/contacts/vat?numero=BE0790631657"))).toHaveLength(1);
+    expect(appels.filter((a) => a.url.includes("/contacts/vat?number=BE0790631657"))).toHaveLength(1);
     expect(screen.getByLabelText("Organisation")).toHaveValue("Exemple SRL");
     expect(screen.getByLabelText("Rue et numéro")).toHaveValue("Rue du Registre 2");
     expect(screen.getByLabelText("Code postal")).toHaveValue("5530");

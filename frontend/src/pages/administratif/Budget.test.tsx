@@ -54,7 +54,7 @@ const BUDGET: Budget = {
   confirmations: { preremplir: "Toutes les lignes du budget seront remplacées par le réalisé 2025. Continuer ?", retirer: "Le budget redeviendra un brouillon modifiable. Continuer ?" },
   preremplir: "Remplacer les lignes par le réalisé 2025",
   approbation: { aide: "L'assemblée générale vote le budget de l'année.", assemblee: null, assemblees: [{ cle: "5", libelle: "AG ordinaire" }],
-    nouvelle_assemblee: "/app/administration/assemblies?piece=nouvelle", admins_seulement: null },
+    nouvelle_assemblee: "/app/administration/assemblies?record=new", admins_seulement: null },
   poles: [{ cle: "3", libelle: "Academy" }],
   categories: { revenue: ["Formations"], expense: ["Réparations"] },
 };
@@ -107,9 +107,9 @@ describe("Administratif, budget", () => {
   });
 
   it("la requête garde la structure, l'exercice et l'année", () => {
-    expect(requeteBudget(new URLSearchParams("structure_id=2&exercice=2025&annee=2027&x=1"))).toBe("/my/administration/budget?structure_id=2&exercice=2025&annee=2027");
+    expect(requeteBudget(new URLSearchParams("structure_id=2&fiscal_year=2025&year=2027&x=1"))).toBe("/my/administration/budget?structure_id=2&fiscal_year=2025&year=2027");
     // Le lien de l'échéancier porte `year` (le nom v1) : il devient l'année du budget.
-    expect(requeteBudget(new URLSearchParams("structure_id=2&exercice=2026&year=2027"))).toBe("/my/administration/budget?structure_id=2&exercice=2026&annee=2027");
+    expect(requeteBudget(new URLSearchParams("structure_id=2&fiscal_year=2026&year=2027"))).toBe("/my/administration/budget?structure_id=2&fiscal_year=2026&year=2027");
   });
 
   it("le budget contre le réalisé : indicateurs, lignes, hors budget", async () => {
@@ -133,7 +133,7 @@ describe("Administratif, budget", () => {
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Budget pré-rempli"));
     const post = appels.find((a) => a.method === "POST")!;
     expect(post.url).toBe("/api/v1/my/administration/budget");
-    expect(JSON.parse(post.body!)).toEqual({ structure_id: 1, annee: 2026, preremplir: true });
+    expect(JSON.parse(post.body!)).toEqual({ structure_id: 1, year: 2026, preremplir: true });
     await attendreFocus("heading", { level: 2, name: "Brouillon" });
   });
 
@@ -258,7 +258,7 @@ describe("Administratif, budget", () => {
     expect(oui).toHaveAccessibleDescription(BUDGET.confirmations.preremplir);
     fireEvent.click(oui);
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Budget pré-rempli"));
-    expect(JSON.parse(appels.find((a) => a.method === "POST")!.body!)).toEqual({ structure_id: 1, annee: 2026, preremplir: true });
+    expect(JSON.parse(appels.find((a) => a.method === "POST")!.body!)).toEqual({ structure_id: 1, year: 2026, preremplir: true });
   });
 
   it("sans la lentille : accès réservé, aucune requête du budget", async () => {

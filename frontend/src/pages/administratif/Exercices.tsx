@@ -23,10 +23,10 @@ import { avec as avecBase, ChargementFiche, Fermer, Journal, lien, useTitreFiche
 import { Tiroir } from "../../ui/Tiroir";
 
 // Les EXERCICES d'une structure (v1 `administratio/fiscal_years`) : la liste,
-// puis la fiche d'un exercice dans le tiroir (`?fiche=`) : bilan, contrôles
+// puis la fiche d'un exercice dans le tiroir (`?record=`) : bilan, contrôles
 // avant clôture, comptes annuels et leur PDF, approbation par l'AG, clôture et
 // réouverture, journal ; l'annexe se complète dans le même tiroir
-// (`&mode=annexe`). Les gestes sont ceux de la v1, réservés aux admins du hub ;
+// (`&mode=annex`). Les gestes sont ceux de la v1, réservés aux admins du hub ;
 // clôturer et rouvrir demandent une confirmation.
 
 const BASE = "/administration/fiscal-years";
@@ -45,8 +45,8 @@ export function Exercices() {
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
   const requete = useExercices(params, lentille === true);
-  const fiche = Number(params.get("fiche")) || null;
-  const annexe = params.get("mode") === "annexe";
+  const fiche = Number(params.get("record")) || null;
+  const annexe = params.get("mode") === "annex";
   const [annonce, setAnnonce] = useState("");
   const aller = (changements: Record<string, string | null>) => naviguer(avec(params, { mode: null, ...changements }), { replace: true });
 
@@ -90,7 +90,7 @@ export function Exercices() {
                 {l.exercices.map((e) => (
                   <tr key={e.id} data-cle={e.id} aria-current={fiche === e.id || undefined} className="border-b border-encre/5 last:border-0 aria-[current]:bg-survol-liste">
                     <th scope="row" className="px-4 py-1.5 text-left font-normal">
-                      <Link to={avec(params, { fiche: String(e.id), mode: null })} data-ouvre-tiroir="" className={`inline-flex min-h-11 flex-col justify-center ${lien}`}>
+                      <Link to={avec(params, { record: String(e.id), mode: null })} data-ouvre-tiroir="" className={`inline-flex min-h-11 flex-col justify-center ${lien}`}>
                         {e.libelle}
                       </Link>
                       <span className="block text-xs text-texte-discret">{e.periode}</span>
@@ -116,7 +116,7 @@ export function Exercices() {
               titre={l.exercices.find((e) => e.id === fiche)?.libelle ?? null}
               aller={aller}
               annoncer={setAnnonce}
-              onFermer={() => aller({ fiche: null })}
+              onFermer={() => aller({ record: null })}
             />
           )}
         </div>
@@ -319,7 +319,7 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
           </a>
           {fiche.gestes.annexe && (
             <Link
-              to={avec(params, { fiche: String(fiche.id), mode: "annexe" })}
+              to={avec(params, { record: String(fiche.id), mode: "annex" })}
               replace
               className={`inline-flex min-h-11 items-center rounded-full border border-encre/10 px-4 text-sm font-bold text-encre no-underline ${focus}`}
             >
@@ -433,7 +433,7 @@ function ControleDetail({ controle: c }: { controle: Controle }) {
                   </Lien>
                 ) : e.exercice_id ? (
                   <Link
-                    to={avec(params, { fiche: String(e.exercice_id), mode: null })}
+                    to={avec(params, { record: String(e.exercice_id), mode: null })}
                     replace
                     className={`inline-flex min-h-11 items-center ${lien}`}
                   >
@@ -761,7 +761,7 @@ function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExe
   const [erreur, setErreur] = useState<string | null>(null);
   const id = useId();
   const poser = useGeste(fiche, annoncer);
-  const retour = () => aller({ fiche: String(fiche.id), mode: null });
+  const retour = () => aller({ record: String(fiche.id), mode: null });
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();

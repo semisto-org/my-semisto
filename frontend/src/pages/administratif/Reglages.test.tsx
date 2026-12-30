@@ -27,9 +27,9 @@ const CADRE = {
     accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
     groupes: [],
     reglages: [
-      { cle: "structures", libelle: "Réglages", url: "/app/administration/structures?exercice=2026" },
-      { cle: "finance_categories", libelle: "Catégories", url: "/app/administration/categories?exercice=2026" },
-      { cle: "journal", libelle: "Journal des pièces", url: "/app/administration/journal?exercice=2026" },
+      { cle: "structures", libelle: "Réglages", url: "/app/administration/structures?fiscal_year=2026" },
+      { cle: "finance_categories", libelle: "Catégories", url: "/app/administration/categories?fiscal_year=2026" },
+      { cle: "journal", libelle: "Journal des pièces", url: "/app/administration/journal?fiscal_year=2026" },
     ],
   },
 };
@@ -142,7 +142,7 @@ const FICHE = {
       cree: true,
       rapproche: false,
       ecarte: false,
-      url: "/app/administration/transactions?piece=70",
+      url: "/app/administration/transactions?record=70",
     },
   ],
 };
@@ -185,7 +185,7 @@ const JOURNAL: VueJournal = {
       quand: "2026-11-03T09:30:00+01:00",
       qui: "Léa Martin",
       source: "écran",
-      piece: { type: "Expense", type_libelle: "Dépense", reference: "D-2026-0042", id: 42, url: "/app/administration/expenses?piece=42" },
+      piece: { type: "Expense", type_libelle: "Dépense", reference: "D-2026-0042", id: 42, url: "/app/administration/expenses?record=42" },
       structure: "Semisto ASBL",
       changements: [{ champ: "Montant HTVA", avant: "100,00 €", apres: "120,00 €" }],
       motif: null,
@@ -272,7 +272,7 @@ describe("Administratif, Réglages", () => {
 
   it("structures : la liste, ce qui manque pour un devis, modifier puis rendre le focus", async () => {
     const appels = stub();
-    renderPage("/administration/structures?exercice=2026");
+    renderPage("/administration/structures?fiscal_year=2026");
     const cartes = await screen.findAllByTestId("carte-structure");
     expect(cartes).toHaveLength(2);
     expect(within(cartes[0]!).getByText("Par défaut")).toBeInTheDocument();
@@ -390,7 +390,7 @@ describe("Administratif, Réglages", () => {
     expect(ecritures(appels)[1]!.url).toMatch(/\/my\/administration\/coda$/);
     const fiche = await screen.findByTestId("fiche-import");
     expect(within(fiche).getByTestId("controle")).toHaveTextContent("Le grand livre tombe juste");
-    expect(within(fiche).getByRole("link", { name: "JEANNE EXEMPLE" })).toHaveAttribute("href", "/administration/transactions?piece=70");
+    expect(within(fiche).getByRole("link", { name: "JEANNE EXEMPLE" })).toHaveAttribute("href", "/administration/transactions?record=70");
     expect(screen.getByTestId("annonce")).toHaveTextContent("Extrait importé : 2 mouvements créés.");
   });
 
@@ -429,7 +429,7 @@ describe("Administratif, Réglages", () => {
     renderPage("/administration/journal");
     const evs = await screen.findAllByTestId("evenement");
     expect(evs).toHaveLength(2);
-    expect(within(evs[0]!).getByRole("link", { name: "Dépense D-2026-0042" })).toHaveAttribute("href", "/administration/expenses?piece=42");
+    expect(within(evs[0]!).getByRole("link", { name: "Dépense D-2026-0042" })).toHaveAttribute("href", "/administration/expenses?record=42");
     expect(evs[0]!).toHaveTextContent(/Montant HTVA : 100,00 €.*devient 120,00 €/);
     expect(within(evs[1]!).queryByRole("link")).toBeNull();
     expect(evs[1]!).toHaveTextContent("Motif : Annulation de l'import CODA n° 3");

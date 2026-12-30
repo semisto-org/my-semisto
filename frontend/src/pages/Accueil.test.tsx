@@ -491,7 +491,7 @@ describe("Accueil : « Cette semaine chez Semisto » en grille horaire (à parti
     expect(within(carte).getByText("30 novembre au 6 décembre 2026")).toBeInTheDocument();
     // La liste « Ta semaine » ne double pas la grille.
     expect(screen.queryByText("Réunion des bénévoles")).toBeNull();
-    expect(urls.some((u) => u.includes("debut=2026-11-30&fin=2026-12-06&scope=tout"))).toBe(true);
+    expect(urls.some((u) => u.includes("start=2026-11-30&end=2026-12-06&scope=tout"))).toBe(true);
     expect(urls.some((u) => u.includes("scope=moi"))).toBe(false);
 
     const precedente = within(carte).getByRole("button", { name: "Semaine précédente" });
@@ -503,7 +503,7 @@ describe("Accueil : « Cette semaine chez Semisto » en grille horaire (à parti
 
     fireEvent.click(suivante);
     expect(await within(carte).findByText("7 au 13 décembre 2026")).toBeInTheDocument();
-    expect(urls.some((u) => u.includes("debut=2026-12-07&fin=2026-12-13&scope=tout"))).toBe(true);
+    expect(urls.some((u) => u.includes("start=2026-12-07&end=2026-12-13&scope=tout"))).toBe(true);
     expect(urls.some((u) => u.includes("scope=moi"))).toBe(false);
     expect(within(carte).getByRole("link", { name: "Ouvrir l'agenda" })).toHaveAttribute("href", "/agenda?date=2026-12-07");
     expect(screen.queryByRole("heading", { name: "Ce qui a bougé" })).not.toBeInTheDocument();

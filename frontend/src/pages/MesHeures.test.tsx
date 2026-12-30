@@ -281,9 +281,9 @@ describe("Mes heures", () => {
     await attendreFocus("button", { name: "Nouveau timesheet" });
   });
 
-  it("?projet= ouvre « Nouveau timesheet » déjà réglé sur ce projet (le Reporting du projet y mène) ; un projet sans suivi du temps n'est pas retenu", async () => {
+  it("?project= ouvre « Nouveau timesheet » déjà réglé sur ce projet (le Reporting du projet y mène) ; un projet sans suivi du temps n'est pas retenu", async () => {
     const { ecritures } = stub(() => annee);
-    renderPage("/my/timesheets?projet=6");
+    renderPage("/my/timesheets?project=6");
     const section = await screen.findByTestId("nouveau-timesheet-formulaire");
     expect(within(section).getByRole("combobox", { name: "Projet" })).toHaveValue("Pépinière");
     await waitFor(() => expect(within(section).getByLabelText("Date")).toHaveFocus());
@@ -293,7 +293,7 @@ describe("Mes heures", () => {
     expect(ecritures[0]!.body).toMatchObject({ project_id: 6, hours: "1" });
     cleanup();
 
-    renderPage("/my/timesheets?projet=999");
+    renderPage("/my/timesheets?project=999");
     const autre = await screen.findByTestId("nouveau-timesheet-formulaire");
     expect(within(autre).getByRole("combobox", { name: "Projet" })).toHaveValue("");
     expect(within(autre).getByTestId("nouveau-timesheet-projet-introuvable")).toHaveTextContent(/pas dans ce hub|suivi du temps/);

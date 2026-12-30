@@ -63,8 +63,8 @@ class Administratio::TransactionsController < Administratio::BaseController
   def index
     redirige_vers_react(cash_account_id: id_du_hub(current_hub.cash_accounts, params[:cash_account_id]),
                         status: chaine(params[:status]).presence_in(ONGLETS), q: chaine(params[:q]).to_s.strip.first(200).presence,
-                        piece: id_du_hub(current_hub.transactions, params[:piece]),
-                        exercice: exercice_annee || Administratio::Exercice::TOUS)
+                        record: id_du_hub(current_hub.transactions, params[:piece]),
+                        fiscal_year: exercice_annee || Administratio::Exercice::TOUS)
   end
 
   # 2026-11-01 — le mouvement dans le panneau latéral : sa fiche EST son

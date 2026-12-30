@@ -30,7 +30,7 @@ const parNom = (a: { name: string }, b: { name: string }) => a.name.localeCompar
 
 export function Projets() {
   const [params, setParams] = useSearchParams();
-  const vue: VueProjets = params.get("vue") === "tous" ? "tous" : "miens";
+  const vue: VueProjets = params.get("view") === "tous" ? "tous" : "miens";
   const requete = useMesProjets(vue);
   const [hubsEteints, setHubsEteints] = useState<Set<number>>(new Set());
   const [annonce, setAnnonce] = useState("");
@@ -159,8 +159,8 @@ export function Projets() {
 
   const choisirVue = (v: VueProjets) => {
     const suivant = new URLSearchParams(params);
-    if (v === "miens") suivant.delete("vue");
-    else suivant.set("vue", v);
+    if (v === "miens") suivant.delete("view");
+    else suivant.set("view", v);
     setParams(suivant, { replace: true });
   };
 

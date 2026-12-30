@@ -66,7 +66,7 @@ class TimesheetsController < ApplicationController
     # « Modifier mes heures » est l'écran React (`/app/timesheets/:id/edit`), pour MA ligne (`mine!`) : le retour est
     # l'événement que la garde vient de résoudre dans le hub, jamais la valeur de la requête. `?ancienne=1`
     # garde la page v1.
-    params[:ancienne].blank? && redirige_vers_react(id: @recording.id, retour: @retour&.id)
+    params[:ancienne].blank? && redirige_vers_react(id: @recording.id, return_to: @retour&.id)
   end
 
   def update

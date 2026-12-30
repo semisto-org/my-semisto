@@ -87,7 +87,7 @@ export type FicheMembre = {
   };
 };
 
-export const FILTRES_MEMBRES = ["structure_id", "exercice", "membership_type", "fee_status"] as const;
+export const FILTRES_MEMBRES = ["structure_id", "fiscal_year", "membership_type", "fee_status"] as const;
 
 export function requeteMembres(params: URLSearchParams): string {
   const p = new URLSearchParams();

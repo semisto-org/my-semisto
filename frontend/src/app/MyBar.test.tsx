@@ -446,7 +446,7 @@ describe("the My Bar", () => {
     fireEvent.click(within(b).getByRole("button", { name: "Heures" }));
     const heures = await screen.findByRole("dialog", { name: "Mes heures" });
     await waitFor(() => expect(within(heures).getByTestId("my-bar-hours-total")).toHaveTextContent(/2,5\s*h/));
-    expect(within(heures).getByRole("link", { name: "Noter des heures" })).toHaveAttribute("href", "/my/timesheets?nouveau=1");
+    expect(within(heures).getByRole("link", { name: "Noter des heures" })).toHaveAttribute("href", "/my/timesheets?new=1");
   });
 
   it("the Notes panel spans the My Bar and lists each note as a tab", async () => {

@@ -15,7 +15,7 @@ const dateJour = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numer
 
 export function ProjetsArchives() {
   const [params] = useSearchParams();
-  const dossier = params.get("dossier");
+  const dossier = params.get("folder");
   const hubParam = Number(params.get("hub"));
   const hubDemande = Number.isInteger(hubParam) && hubParam > 0 ? hubParam : null;
   const requete = useArchivesDesProjets(dossier, hubDemande);

@@ -30,9 +30,9 @@ import { Tiroir } from "../../ui/Tiroir";
 // (`AdministrativeCalendar`) : déduit des données, ou posé à la main.
 //
 // Les gestes de la v1 : « Fait » d'un clic sur la ligne, et dans le tiroir de
-// l'échéance (`?echeance=`) fait à une date avec une note, sans objet cette
+// l'échéance (`?deadline=`) fait à une date avec une note, sans objet cette
 // année, ne concerne pas la structure, remettre à faire, modifier ou supprimer
-// une échéance propre. Ajouter une échéance : `?nouvelle=1`. La structure et
+// une échéance propre. Ajouter une échéance : `?new=1`. La structure et
 // l'exercice sont dans l'adresse.
 
 const BASE = "/administration/deadlines";
@@ -116,8 +116,8 @@ export function Echeancier() {
   // Où rendre le focus quand le tiroir se ferme sur une échéance qui a quitté
   // la liste (écartée, supprimée) ou qui vient d'y entrer (ajoutée).
   const retourTiroir = useRef<string | null>(null);
-  const ouverte = params.get("echeance");
-  const nouvelle = params.get("nouvelle") === "1";
+  const ouverte = params.get("deadline");
+  const nouvelle = params.get("new") === "1";
   const aller = (changements: Record<string, string | null>) => naviguer(avec(BASE, params, changements), { replace: true });
 
   const appliquer = (r: ReponseEcriture) => {
@@ -143,7 +143,7 @@ export function Echeancier() {
       sousTitre={(e) => e.sous_titre}
       actions={(e) =>
         e.structure ? (
-          <Link to={avec(BASE, params, { nouvelle: "1", echeance: null })} className={`${bouton} bg-encre text-white`} data-testid="ajouter">
+          <Link to={avec(BASE, params, { new: "1", deadline: null })} className={`${bouton} bg-encre text-white`} data-testid="ajouter">
             Ajouter une échéance
           </Link>
         ) : null
@@ -214,7 +214,7 @@ export function Echeancier() {
                           <Ligne
                             key={x.id}
                             x={x}
-                            vers={avec(BASE, params, { echeance: x.id, nouvelle: null })}
+                            vers={avec(BASE, params, { deadline: x.id, new: null })}
                             enCours={enCours === x.id}
                             onFait={() => void faitRapide(x)}
                           />
@@ -254,7 +254,7 @@ export function Echeancier() {
             {ouverte && structure && (
               <Tiroir
                 titreId="echeance-titre"
-                onFermer={() => aller({ echeance: null })}
+                onFermer={() => aller({ deadline: null })}
                 retour={() => {
                   const id = retourTiroir.current;
                   retourTiroir.current = null;
@@ -266,11 +266,11 @@ export function Echeancier() {
                   x={item}
                   structure={structure}
                   annee={annee}
-                  onFermer={() => aller({ echeance: null })}
+                  onFermer={() => aller({ deadline: null })}
                   onEnregistre={appliquer}
                   onDisparue={(r) => {
                     retourTiroir.current = voisineDe(e, ouverte);
-                    aller({ echeance: null });
+                    aller({ deadline: null });
                     appliquer(r);
                   }}
                 />
@@ -279,7 +279,7 @@ export function Echeancier() {
             {nouvelle && structure && (
               <Tiroir
                 titreId="nouvelle-titre"
-                onFermer={() => aller({ nouvelle: null })}
+                onFermer={() => aller({ new: null })}
                 retour={() => {
                   const id = retourTiroir.current;
                   retourTiroir.current = null;
@@ -289,11 +289,11 @@ export function Echeancier() {
                 <FormNouvelle
                   structure={structure}
                   annee={annee}
-                  onFermer={() => aller({ nouvelle: null })}
+                  onFermer={() => aller({ new: null })}
                   onAjoutee={(r) => {
                     const avant = new Set(toutes(e).map((x) => x.id));
                     retourTiroir.current = toutes(r.echeancier).find((x) => !avant.has(x.id))?.id ?? null;
-                    aller({ nouvelle: null });
+                    aller({ new: null });
                     appliquer(r);
                   }}
                 />
@@ -347,7 +347,7 @@ function Compteurs({ e }: { e: ContenuEcheancier }) {
         {p ? (
           <>
             <Link
-              to={avec(BASE, params, { echeance: p.id, nouvelle: null })}
+              to={avec(BASE, params, { deadline: p.id, new: null })}
               className={`inline-flex min-h-11 items-center text-base ${lien}`}
               data-testid="prochaine"
             >

@@ -67,14 +67,14 @@ export function TypeWorkflow() {
   const lentille = me.data ? me.data.grants.includes("academio") : null;
   const workflow = useWorkflowType(id, lentille === true && Number.isInteger(id));
   const [ouvert, setOuvert] = useState<Ouvert | null>(null);
-  // « Par rôle » se garde dans l'adresse (?vue=roles&role=trainers) : un lien
+  // « Par rôle » se garde dans l'adresse (?view=roles&role=trainers) : un lien
   // partagé à l'équipe ouvre le parcours d'un rôle.
   const [params, setParams] = useSearchParams();
-  const vue = params.get("vue") === "roles" ? "roles" : "phases";
+  const vue = params.get("view") === "roles" ? "roles" : "phases";
   const changerVue = (v: "phases" | "roles", role?: string) => {
     const p = new URLSearchParams(params);
-    if (v === "roles") p.set("vue", "roles");
-    else p.delete("vue");
+    if (v === "roles") p.set("view", "roles");
+    else p.delete("view");
     if (v === "roles" && role) p.set("role", role);
     if (v === "phases") p.delete("role");
     setParams(p, { replace: true });

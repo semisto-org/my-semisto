@@ -105,7 +105,7 @@ type Ctx = {
   writable: boolean;
   hubId: number;
   heading: React.RefObject<HTMLHeadingElement | null>;
-  // Ouverte depuis Academy › Tâches (`?depuis=academy`) : les retours y reviennent et les liens voisins le gardent.
+  // Ouverte depuis Academy › Tâches (`?from=academy`) : les retours y reviennent et les liens voisins le gardent.
   depuisAcademy: boolean;
 };
 

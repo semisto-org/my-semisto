@@ -45,9 +45,9 @@ import { Tiroir } from "../../ui/Tiroir";
 // justifier, avec l'échéance du rapport de justification ; le tableau aux
 // colonnes choisies, six cellules qui se modifient sur place comme en v1
 // (intitulé, référence, état, montant accordé, décision, rapport). Le tiroir
-// (`?piece=`) montre le subside : ses chiffres, ses faits, ses tranches
+// (`?record=`) montre le subside : ses chiffres, ses faits, ses tranches
 // (recettes) et ses dépenses justifiées, qu'on relie ou détache ; il s'y
-// modifie (`mode=modifier`) et s'y supprime. `?piece=nouveau` en crée un.
+// modifie (`mode=edit`) et s'y supprime. `?record=new` en crée un.
 
 const ECRAN: Ecran = {
   base: "/administration/subsidies",
@@ -98,9 +98,9 @@ export function Subsides() {
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
   const requete = useSubsides(params, lentille === true);
-  const nouveau = params.get("piece") === "nouveau";
-  const piece = nouveau ? null : Number(params.get("piece")) || null;
-  const modifier = params.get("mode") === "modifier";
+  const nouveau = params.get("record") === "new";
+  const piece = nouveau ? null : Number(params.get("record")) || null;
+  const modifier = params.get("mode") === "edit";
   const t = useTableauPieces<LigneSubside>({
     ecran: ECRAN,
     liste: requete.data,
@@ -120,7 +120,7 @@ export function Subsides() {
       structureRequise
       sousTitre={(l) => l.sous_titre}
       actions={() => (
-        <Link to={avec(params, { piece: "nouveau", mode: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+        <Link to={avec(params, { record: "new", mode: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
           <span aria-hidden="true">+</span>Nouveau subside
         </Link>
       )}
@@ -153,8 +153,8 @@ export function Subsides() {
               courante={piece}
               piedLibelle={`Total · ${l.totaux.nombre === 1 ? "1 subside" : `${l.totaux.nombre} subsides`}`}
               onColonnes={t.poserColonnes}
-              onOuvrir={(d) => naviguer(avec(params, { piece: String(d.id), mode: null }))}
-              ouvrir={(d) => <OuvrirDetail to={avec(params, { piece: String(d.id), mode: null })} nom={d.title} />}
+              onOuvrir={(d) => naviguer(avec(params, { record: String(d.id), mode: null }))}
+              ouvrir={(d) => <OuvrirDetail to={avec(params, { record: String(d.id), mode: null })} nom={d.title} />}
             />
           )}
           {(piece !== null || nouveau) && (
@@ -212,7 +212,7 @@ function definitions(
         "title",
         (d) => (
           <Link
-            to={avec(params, { piece: String(d.id), mode: null })}
+            to={avec(params, { record: String(d.id), mode: null })}
             className={`inline-flex min-h-11 min-w-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-prune ${focus}`}
           >
             {d.title}
@@ -314,10 +314,10 @@ function TiroirSubside({
           liste={liste}
           titreId={titreId}
           onFermer={onFermer}
-          onAnnuler={() => (id === null ? onFermer() : aller({ piece: String(id) }))}
+          onAnnuler={() => (id === null ? onFermer() : aller({ record: String(id) }))}
           onEnregistre={(fiche, message) => {
             annoncer(message);
-            aller({ piece: String(fiche.id) });
+            aller({ record: String(fiche.id) });
           }}
         />
       ) : requete.data ? (
@@ -382,7 +382,7 @@ function Fiche({
         <div className="mt-3">
           <button
             type="button"
-            onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })}
+            onClick={() => aller({ record: String(fiche.id), mode: "edit" })}
             className={`${bouton} bg-encre text-white hover:bg-encre-douce`}
           >
             Modifier
@@ -547,7 +547,7 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
               <div className="flex items-start justify-between gap-3">
                 <span className="min-w-0">
                   <span className="tabular-nums text-encre-douce">{jour(p.date)}</span>{" "}
-                  <Link to={`${s.ecran}?piece=${p.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                  <Link to={`${s.ecran}?record=${p.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                     {p.nom}
                   </Link>{" "}
                   <span className="font-mono text-xs text-texte-discret">{p.reference}</span>

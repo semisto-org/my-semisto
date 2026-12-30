@@ -198,7 +198,7 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     recette("Sans projet")
     assert_equal [ "Sur le jardin" ], noms(recettes(project_id: jardin.id))
     assert recettes.dig("filtres", "options", "projets_ventiles")
-    get "/api/v1/my/administration/projects", params: { ventiles: "recettes" }
+    get "/api/v1/my/administration/projects", params: { allocated: "recettes" }
     assert_equal [ "Jardin Dupont" ], JSON.parse(response.body)["groupes"].flat_map { |g| g["options"].map { _1["libelle"] } }
   end
 
@@ -390,7 +390,7 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     depense("Abonnement", supplier_contact: notion)
     recette("Vente", contact: notion)
     par_nom = depenses["lignes"].index_by { _1["name"] }
-    assert_equal "/app/administration/suppliers?nom=Google", par_nom["Facture"].dig("supplier", "url")
+    assert_equal "/app/administration/suppliers?name=Google", par_nom["Facture"].dig("supplier", "url")
     assert_equal "/app/administration/suppliers?contact=#{notion.id}", par_nom["Abonnement"].dig("supplier", "url")
     assert_equal "/app/administration/suppliers?contact=#{notion.id}", recettes["lignes"].first.dig("client", "url")
   end

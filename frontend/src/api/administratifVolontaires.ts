@@ -79,7 +79,7 @@ export type FicheVolontaire = {
   paiements: PaiementVolontaire[];
 };
 
-export const FILTRES_VOLONTAIRES = ["structure_id", "exercice"] as const;
+export const FILTRES_VOLONTAIRES = ["structure_id", "fiscal_year"] as const;
 
 function filtres(params: URLSearchParams, extra: Record<string, string> = {}) {
   const p = new URLSearchParams(extra);
@@ -103,7 +103,7 @@ export function useVolontaires(params: URLSearchParams, actif: boolean) {
 
 // La personne du tiroir, dans la même structure et la même année que la liste.
 export function useVolontaire(cle: string | null, params: URLSearchParams) {
-  const chemin = `/my/administration/volunteers/person?${filtres(params, { cle: cle ?? "" })}`;
+  const chemin = `/my/administration/volunteers/person?${filtres(params, { key: cle ?? "" })}`;
   return useQuery<FicheVolontaire>({
     queryKey: ["administratif", "volontaire", chemin],
     queryFn: ({ signal }) => api<{ volontaire: FicheVolontaire }>(chemin, { signal }).then((r) => r.volontaire),

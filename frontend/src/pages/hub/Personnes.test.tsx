@@ -326,7 +326,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
 
   it("l'étape nomme chaque personne (comme la v1) et pose la pastille du pôle devant chaque projet", async () => {
     stub();
-    renderPage("/hub/settings/people?affecter=2,3");
+    renderPage("/hub/settings/people?assign=2,3");
     const titre = await screen.findByRole("heading", { name: "Et maintenant, dans quels projets ?" });
     expect(screen.getByText("2 personnes du hub.")).toBeInTheDocument();
     expect(screen.getByText("Coche les projets où mettre Tom Dupont et Zoé Leroy. Tu peux aussi passer cette étape.")).toBeInTheDocument();
@@ -338,9 +338,9 @@ describe("Réglages du hub : Personnes et rôles", () => {
     expect((screen.getByRole("checkbox", { name: "Forêt comestible de Namur" }).closest("label") as HTMLElement).querySelector("span[aria-hidden='true']")).toHaveStyle({ backgroundColor: "#234766" });
   });
 
-  it("l'adresse ?affecter= ignore une personne qui n'est pas du hub", async () => {
+  it("l'adresse ?assign= ignore une personne qui n'est pas du hub", async () => {
     stub();
-    renderPage("/hub/settings/people?affecter=999");
+    renderPage("/hub/settings/people?assign=999");
     await screen.findByText("Tom Dupont");
     expect(screen.queryByRole("heading", { name: "Et maintenant, dans quels projets ?" })).toBeNull();
   });

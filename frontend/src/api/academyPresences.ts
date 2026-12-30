@@ -72,7 +72,7 @@ export function useJourJ(id: string | undefined, seance: string | null) {
     queryKey: ["academy", "jour-j", id, seance ?? "auto"],
     queryFn: ({ signal }) =>
       api<{ academy_jour_j: PageJourJ }>(
-        `/my/academy/sessions/${encodeURIComponent(id ?? "")}/day-of${seance ? `?seance=${encodeURIComponent(seance)}` : ""}`,
+        `/my/academy/sessions/${encodeURIComponent(id ?? "")}/day-of${seance ? `?class=${encodeURIComponent(seance)}` : ""}`,
         { signal },
       ).then((r) => r.academy_jour_j),
     enabled: valide(id),

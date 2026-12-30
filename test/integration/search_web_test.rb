@@ -66,7 +66,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
 
   test "sans ?ancienne=1, la page v1 redirige vers la recherche React, jamais de boucle" do
     get search_path(q: "budget", tool: "messages")
-    assert_redirected_to "/app/search?hub=#{@hub.id}&outil=messages&q=budget"
+    assert_redirected_to "/app/search?hub=#{@hub.id}&q=budget&tool=messages"
   end
 
   test "le bouton Effacer apparaît dès qu'une facette est active et réinitialise" do

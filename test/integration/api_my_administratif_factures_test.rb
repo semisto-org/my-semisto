@@ -406,28 +406,28 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     assert_includes f["taux"].map { _1["cle"] }, "21"
     assert_equal 1, f["valeurs"]["lignes"].size
 
-    get "#{FACTURES}/form", params: { dupliquer: facture.id }
+    get "#{FACTURES}/form", params: { duplicate: facture.id }
     assert_equal "Atelier greffe", json.dig("formulaire", "valeurs", "title")
     assert_equal @client.id.to_s, json.dig("formulaire", "valeurs", "contact_id")
 
-    get "#{FACTURES}/form", params: { recette: facture.revenue_id }
+    get "#{FACTURES}/form", params: { revenue: facture.revenue_id }
     assert_equal facture.revenue_id.to_s, json.dig("formulaire", "valeurs", "revenue_id")
 
     # La facture d'une recette existante part de ses montants (140,50 HTVA), jamais d'une recette d'un autre hub.
     recette = @hub.revenues.create!(name: "Inscription (exemple)", amount_excl_vat_cents: 14_050, vat_rate: "21", date: Date.new(2026, 10, 6),
                                     status: "received", received_at: Date.new(2026, 10, 6), contact: @client)
-    get "#{FACTURES}/form", params: { recette: recette.id }
+    get "#{FACTURES}/form", params: { revenue: recette.id }
     assert_equal "140,50", json.dig("formulaire", "valeurs", "lignes", 0, "unit_price_euros")
     ailleurs = hubs(:catalunya).revenues.create!(name: "Ailleurs (exemple)", amount_excl_vat_cents: 1_000, vat_rate: "21", date: Date.new(2026, 10, 6),
                                                  status: "received", received_at: Date.new(2026, 10, 6))
-    get "#{FACTURES}/form", params: { recette: ailleurs.id }
+    get "#{FACTURES}/form", params: { revenue: ailleurs.id }
     assert_response :not_found
     etrangere = hubs(:catalunya).sales_invoices.create!(title: "Ailleurs (exemple)")
-    get "#{FACTURES}/form", params: { dupliquer: etrangere.id }
+    get "#{FACTURES}/form", params: { duplicate: etrangere.id }
     assert_response :not_found
     note = facture.build_credit_note(@user)
     note.save!
-    get "#{FACTURES}/form", params: { dupliquer: note.id }
+    get "#{FACTURES}/form", params: { duplicate: note.id }
     assert_response :not_found, "une note de crédit ne se duplique pas"
 
     get "#{FACTURES}/buyers/#{@client.id}"

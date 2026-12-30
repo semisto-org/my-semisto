@@ -30,7 +30,7 @@ class AdministratioTableauFraisKmTest < ActionDispatch::IntegrationTest
     note(km: 100)
     enter(@admin)
     get administratio_mileage_claims_path
-    assert_redirected_to "/app/administration/mileage?exercice=#{Date.current.year}"
+    assert_redirected_to "/app/administration/mileage?fiscal_year=#{Date.current.year}"
 
     patch administratio_table_columns_path("mileage_claims"), params: { order: %w[period reference], hidden: %w[status reference] }, as: :json
     assert_response :no_content

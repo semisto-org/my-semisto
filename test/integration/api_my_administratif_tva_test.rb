@@ -21,7 +21,7 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
   end
 
   def lire(params = {})
-    get "/api/v1/my/administration/vat", params: { trimestre: "2026-T3", structure_id: @structure.id }.merge(params)
+    get "/api/v1/my/administration/vat", params: { quarter: "2026-T3", structure_id: @structure.id }.merge(params)
     assert_response :success
     JSON.parse(response.body)["tva"]
   end
@@ -116,7 +116,7 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
 
     t = lire(a_corriger: "1")
     assert_equal [ etrangere.id ], t["pieces"]["lignes"].map { |p| p["id"] }
-    t = lire(onglet: "shop")
+    t = lire(tab: "shop")
     assert_equal [ "shop", "Caragana" ], t["pieces"]["lignes"].first.values_at("sorte", "libelle")
     assert_equal false, t["gestes"]["deposer"], "un membre corrige, seul un admin inscrit le dépôt"
   end
@@ -124,7 +124,7 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
   test "la cellule Pièce : une recette interne porte son origine (badge « Interne »), sans justificatif requis" do
     recette(name: "Inscription", origine_interne: "inscription")
     connecter(@membre)
-    p = lire(onglet: "recettes")["pieces"]["lignes"].first
+    p = lire(tab: "recettes")["pieces"]["lignes"].first
     assert_equal [ [], false, "inscription" ], p.values_at("documents", "justificatif_requis", "origine_interne")
     assert_equal I18n.t("administratio.liste.justificatif.interne_titre.inscription"), p["origine_interne_libelle"]
   end
@@ -162,7 +162,7 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     assert_equal [ "tva_depenses", Administratio::TableColumns::TABLES.dig("tva_depenses", :columns), %w[repere name] ],
                  t["pieces"]["colonnes"].values_at("table", "ordre", "requises")
     assert_equal "Fournisseur", t["pieces"]["colonnes"]["libelles"]["contrepartie"]
-    r = lire(onglet: "shop")["pieces"]["colonnes"]
+    r = lire(tab: "shop")["pieces"]["colonnes"]
     assert_equal [ "tva_recettes", "Client" ], [ r["table"], r["libelles"]["contrepartie"] ]
 
     patch "/api/v1/my/administration/columns/tva_depenses", params: { order: %w[name repere], hidden: %w[numero repere] },
@@ -171,14 +171,14 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     c = lire["pieces"]["colonnes"]
     assert_equal "name", c["ordre"].first
     assert_equal %w[numero], c["masquees"], "une colonne requise ne se masque pas"
-    assert_equal "/app/administration/expenses?exercice=2026&quarter=2026-T3&structure_id=#{@structure.id}", lire["liens"]["depenses"]
+    assert_equal "/app/administration/expenses?fiscal_year=2026&quarter=2026-T3&structure_id=#{@structure.id}", lire["liens"]["depenses"]
   end
 
   test "Intervat : un crédit offre le fichier qui demande la restitution ; après le dépôt, le retéléchargement reprend la restitution demandée" do
     depense(amount_excl_vat_euros: "100", vat_rate: "21") # TVA déductible : solde en faveur du hub
     connecter(@admin)
     base = "/api/v1/administratio/vat/intervat?quarter=2026-T3&structure_id=#{@structure.id}"
-    avec = "/api/v1/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=#{@structure.id}"
+    avec = "/api/v1/administratio/vat/intervat?quarter=2026-T3&refund=1&structure_id=#{@structure.id}"
     l = lire["liens"]
     assert_equal [ base, avec ], l.values_at("intervat", "intervat_restitution")
 
@@ -198,15 +198,15 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     t = lire(structure_id: structures(:catalunya_default).id)
     assert_equal Structure.default_for(@hub).id, t["filtres"]["structure_id"]
 
-    t = lire(exercice: 2025, trimestre: nil)
+    t = lire(fiscal_year: 2025, quarter: nil)
     assert_equal 2025, t["filtres"]["exercice"]
     assert t["filtres"]["trimestres"].all? { |q| q["cle"].start_with?("2025-") }
     assert_equal "2025-T4", t["filtres"]["trimestre"]["cle"]
     assert_equal "2026-01-25", t["filtres"]["trimestre"]["echeance"]
 
-    t = lire(exercice: 2025, trimestre: "2026-T3")
+    t = lire(fiscal_year: 2025, quarter: "2026-T3")
     assert_equal [ 2026, "2026-T3" ], [ t["filtres"]["exercice"], t["filtres"]["trimestre"]["cle"] ]
-    t = lire(exercice: "tous")
+    t = lire(fiscal_year: "tous")
     assert_nil t["filtres"]["exercice"]
     assert_includes t["filtres"]["trimestres"].map { |q| q["cle"] }, "2025-T1"
     assert_includes t["filtres"]["exercices"].map { |e| e["annee"] }, 2025
@@ -357,9 +357,9 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
   test "les liens de la page : les dépenses et les recettes du trimestre et le listing annuel sont à un lien de React" do
     connecter(@membre)
     l = lire["liens"]
-    base = "exercice=2026&quarter=2026-T3&structure_id=#{@structure.id}"
+    base = "fiscal_year=2026&quarter=2026-T3&structure_id=#{@structure.id}"
     assert_equal [ "/app/administration/expenses?#{base}", "/app/administration/revenues?#{base}",
-                   "/app/administration/vat/listing?annee=2026&structure_id=#{@structure.id}" ], l.values_at("depenses", "recettes", "listing")
+                   "/app/administration/vat/listing?structure_id=#{@structure.id}&year=2026" ], l.values_at("depenses", "recettes", "listing")
   end
 
   # AdministratioTvaPiecesTest « les trois onglets listent les pièces du trimestre, et ce qui manque à chacune ».
@@ -371,15 +371,15 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     recette(name: "Caragana", category: "Shop")
     connecter(@membre)
 
-    t = lire(onglet: "recettes")
+    t = lire(tab: "recettes")
     assert_equal %w[Brouillon Zéro], t["pieces"]["lignes"].map { |p| p["libelle"] }.sort, "la vente shop n'est pas dans les recettes, la dépense hors trimestre n'est nulle part"
     assert_includes t["pieces"]["lignes"].find { |p| p["libelle"] == "Brouillon" }["manques"].map { |m| m["cle"] }, "draft"
     zero = t["pieces"]["lignes"].find { |p| p["libelle"] == "Zéro" }
     assert_equal [ [ "zero_rate", "a_verifier" ] ], zero["manques"].map { |m| m.values_at("cle", "niveau") }
-    assert_equal [ "shop" ], lire(onglet: "shop")["pieces"]["lignes"].map { |p| p["sorte"] }
+    assert_equal [ "shop" ], lire(tab: "shop")["pieces"]["lignes"].map { |p| p["sorte"] }
     assert_includes t["options"]["contacts"], "Google Ireland", "v1 : datalist#tva-contacts"
     assert_equal [ 0, 2, 1 ], t["pieces"]["onglets"].map { |o| o["nombre"] }
-    vide = lire(onglet: "shop", a_corriger: "1")["pieces"]
+    vide = lire(tab: "shop", to_fix: "1")["pieces"]
     assert_equal [ [], I18n.t("administratio.tva.pieces.vide_a_corriger") ], vide.values_at("lignes", "vide")
   end
 
@@ -472,7 +472,7 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     else
       assert_nil t["synthese"]["verdict"]["compte"]
     end
-    t = lire(trimestre: "2026-T2")
+    t = lire(quarter: "2026-T2")
     assert_equal "2026-T2", t["filtres"]["trimestre"]["cle"], "changer de trimestre relit la page de ce trimestre"
   end
 

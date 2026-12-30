@@ -15,7 +15,7 @@ export function ProjectionReunion() {
   const m = page.data;
   useMeetingLive(m?.id);
   const me = useMe().data;
-  const voulu = Number(params.get("point")) || null;
+  const voulu = Number(params.get("item")) || null;
   const point = m?.agenda.find((p) => p.id === voulu && p.slides) ?? m?.agenda.find((p) => p.state === "current" && p.slides) ?? null;
   const deck = point?.slides ?? null;
   const bouger = useMoveSlide(m?.id ?? 0, me ? { id: me.id, name: me.first_name?.trim() || me.name } : null);

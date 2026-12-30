@@ -43,8 +43,8 @@ const LISTE: ListeRecettes = {
         cle: "pieces",
         libelle: "Pièces",
         entrees: [
-          { cle: "expenses", libelle: "Dépenses", url: "/app/administration/expenses?exercice=2026", badge: null },
-          { cle: "revenues", libelle: "Recettes", url: "/app/administration/revenues?exercice=2026", badge: 1 },
+          { cle: "expenses", libelle: "Dépenses", url: "/app/administration/expenses?fiscal_year=2026", badge: null },
+          { cle: "revenues", libelle: "Recettes", url: "/app/administration/revenues?fiscal_year=2026", badge: 1 },
         ],
       },
     ],
@@ -82,19 +82,19 @@ const LISTE: ListeRecettes = {
   tronque: false,
   totaux: { amount_excl_vat: 20_000, total_incl_vat: 21_200 },
   aucune: false,
-  liens: { nouvelle: "/app/administration/revenues?piece=nouvelle" },
+  liens: { nouvelle: "/app/administration/revenues?record=new" },
 };
 
 const FICHE: FicheRecette = {
   id: 1, numero: "R-2026-1", statut: { cle: "confirmed", libelle: "À encaisser" }, client: { nom: "Ferme Exemple", url: "/app/administration/suppliers?contact=3" },
   especes: false, libelle: "Vente de plants", ttc_cents: 10_600, ht_cents: 10_000, tva_cents: 600, taux: "6 %", contribution_cents: 1_000,
-  facture: { libelle: "Facture F-2026-7", url: "/app/administration/invoices?piece=7", avoir: false, envoi: { canal: "Peppol", statut: { cle: "delivered", libelle: "Livrée" } } },
+  facture: { libelle: "Facture F-2026-7", url: "/app/administration/invoices?record=7", avoir: false, envoi: { canal: "Peppol", statut: { cle: "delivered", libelle: "Livrée" } } },
   emettre_facture: null, peppol: false, lignes: [], date: "2026-11-20", date_encaissement: null, mode_encaissement: "Virement", categorie: "Ventes",
   rubrique: null, pole: { id: 4, nom: "Pépinière", couleur: "#88aa44" }, structure: null, inscriptions: false,
   ventilation: [{ projet: "Forêt comestible d'Erpent", montant_cents: 10_000 }], justificatifs: [], justificatif_requis: true, origine_interne: null,
   mouvements: [], soldee: false, comptes: [], verrouillee: false, suppression: { possible: false, motif_requis: true, refus: "facturee" },
   journal: [],
-  liens: { page: "/app/administration/revenues?piece=1", dupliquer_facture: "/app/administration/invoices?piece=nouvelle&dupliquer=7" },
+  liens: { page: "/app/administration/revenues?record=1", dupliquer_facture: "/app/administration/invoices?record=new&duplicate=7" },
 };
 
 const FORMULAIRE: FormulaireRecette = {
@@ -209,36 +209,36 @@ describe("Administratif, Recettes", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Recettes" })).toBeInTheDocument();
     expect(entetes()).toEqual(["Date", "N° pièce", "Pôle", "Montant HTVA", "Catégorie", "Libellé", "Client", "Projet", "TVA", "Statut", "Encaissée le", "Pièce", "TTC"]);
     const [plants, comptoir] = screen.getAllByTestId("rangee");
-    expect(within(plants!).getByRole("link", { name: "Vente de plants" })).toHaveAttribute("href", "/administration/revenues?piece=1");
+    expect(within(plants!).getByRole("link", { name: "Vente de plants" })).toHaveAttribute("href", "/administration/revenues?record=1");
     expect(within(plants!).getByRole("link", { name: "Ferme Exemple" })).toHaveAttribute("href", "/administration/suppliers?contact=3");
     expect(within(plants!).getByText(/dont 10,00\s?€ de contribution/)).toBeInTheDocument();
     expect(within(comptoir!).getByText("Espèces")).toBeInTheDocument();
     expect(within(comptoir!).getByText(/Interne/)).toHaveTextContent("Interne (Pièce interne : vente du comptoir)");
     expect(screen.getByTestId("pied")).toHaveTextContent("Total · 2 recettes");
-    expect(screen.getByRole("link", { name: "Nouvelle recette" })).toHaveAttribute("href", "/administration/revenues?piece=nouvelle");
+    expect(screen.getByRole("link", { name: "Nouvelle recette" })).toHaveAttribute("href", "/administration/revenues?record=new");
     expect(within(screen.getByRole("navigation", { name: "Sections d'Administratif" })).getByRole("link", { name: /^Recettes/ })).toHaveAttribute("aria-current", "page");
   });
 
   it("les onglets de la v1 : À encaisser, Brouillons, Encaissées", async () => {
     stub();
-    const router = renderPage("/administration/revenues?exercice=2026");
+    const router = renderPage("/administration/revenues?fiscal_year=2026");
     await screen.findByTestId("tableau");
     const onglets = screen.getByRole("navigation", { name: "Statut des recettes" });
     expect(within(onglets).getByRole("link", { name: "Toutes 2" })).toHaveAttribute("aria-current", "page");
     fireEvent.click(within(onglets).getByRole("link", { name: "À encaisser 1" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?exercice=2026&status=confirmed"));
+    await waitFor(() => expect(router.state.location.search).toBe("?fiscal_year=2026&status=confirmed"));
     expect(screen.getByRole("search", { name: "Filtrer les recettes" })).toBeInTheDocument();
   });
 
   it("la fiche : sa facture et son envoi Peppol, Dupliquer la facture, la contribution ; une recette facturée ne se supprime pas", async () => {
     stub();
-    renderPage("/administration/revenues?piece=1");
+    renderPage("/administration/revenues?record=1");
     const fiche = await screen.findByTestId("fiche-recette");
     expect(screen.getByRole("dialog", { name: "Vente de plants" })).toBeInTheDocument();
     const facture = within(fiche).getByTestId("facture");
-    expect(within(facture).getByRole("link", { name: "Facture F-2026-7" })).toHaveAttribute("href", "/administration/invoices?piece=7");
+    expect(within(facture).getByRole("link", { name: "Facture F-2026-7" })).toHaveAttribute("href", "/administration/invoices?record=7");
     expect(facture).toHaveTextContent("Peppol : Livrée");
-    expect(within(fiche).getByRole("link", { name: "Dupliquer la facture" })).toHaveAttribute("href", "/administration/invoices?piece=nouvelle&dupliquer=7");
+    expect(within(fiche).getByRole("link", { name: "Dupliquer la facture" })).toHaveAttribute("href", "/administration/invoices?record=new&duplicate=7");
     expect(within(fiche).queryByRole("button", { name: "Dupliquer" })).toBeNull();
     expect(within(fiche).getByText("Contribution au fonctionnement").nextElementSibling?.textContent).toMatch(/10,00\s?€/);
     expect(within(fiche).getByText("Pépinière")).toBeInTheDocument();
@@ -248,14 +248,14 @@ describe("Administratif, Recettes", () => {
 
   it("sans facture : Émettre une facture, et Dupliquer ouvre une copie dans le tiroir ; une pièce interne n'attend pas de justificatif", async () => {
     stub({
-      fiche: { ...FICHE, facture: null, emettre_facture: "/app/administration/invoices?piece=nouvelle&recette=1", origine_interne: "Pièce interne : vente du comptoir", justificatif_requis: false, liens: { ...FICHE.liens, dupliquer_facture: null } },
+      fiche: { ...FICHE, facture: null, emettre_facture: "/app/administration/invoices?record=new&revenue=1", origine_interne: "Pièce interne : vente du comptoir", justificatif_requis: false, liens: { ...FICHE.liens, dupliquer_facture: null } },
     });
-    const router = renderPage("/administration/revenues?piece=1");
+    const router = renderPage("/administration/revenues?record=1");
     const fiche = await screen.findByTestId("fiche-recette");
-    expect(within(fiche).getByRole("link", { name: "Émettre une facture" })).toHaveAttribute("href", "/administration/invoices?piece=nouvelle&recette=1");
+    expect(within(fiche).getByRole("link", { name: "Émettre une facture" })).toHaveAttribute("href", "/administration/invoices?record=new&revenue=1");
     expect(within(fiche).getByText("Pièce interne : vente du comptoir. Pas de justificatif attendu.")).toBeInTheDocument();
     fireEvent.click(within(fiche).getByRole("button", { name: "Dupliquer" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=nouvelle&dupliquer=1"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=new&duplicate=1"));
     expect(await trouverDialogue("Dupliquer la recette")).toBeInTheDocument();
   });
 
@@ -402,7 +402,7 @@ describe("Administratif, Recettes", () => {
     expect(envois[0]).toMatchObject({
       name: "Subside 2026", contact_id: "3", amount_euros: "12.345,67", vat_included: true, vat_rate: "0", contribution_euros: "1 234,56", legal_rubric: "", status: "draft",
     });
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=42"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=42"));
     expect(await screen.findByTestId("fiche-recette")).toBeInTheDocument();
     expect(screen.getByTestId("annonce")).toHaveTextContent("Recette « Subside 2026 » créée.");
   });
@@ -417,7 +417,7 @@ describe("Administratif, Recettes", () => {
         return Promise.resolve(new Response(JSON.stringify({ recette: FICHE })));
       },
     });
-    renderPage("/administration/revenues?piece=1&mode=modifier");
+    renderPage("/administration/revenues?record=1&mode=edit");
     const formulaire = await screen.findByTestId("formulaire-recette");
     expect(within(formulaire).getByText(/ne sait pas garder/)).toBeInTheDocument();
     expect(formulaire.querySelector("[contenteditable]")).toBeNull();
@@ -439,7 +439,7 @@ describe("Administratif, Recettes", () => {
         return Promise.resolve(new Response(JSON.stringify({ recette: FICHE })));
       },
     });
-    renderPage("/administration/revenues?piece=1&mode=modifier");
+    renderPage("/administration/revenues?record=1&mode=edit");
     const formulaire = await screen.findByTestId("formulaire-recette");
     expect(within(formulaire).getByText(/exercice clôturé/)).toBeInTheDocument();
     expect(within(formulaire).getByRole("textbox", { name: "Objet" })).toBeDisabled();
@@ -464,7 +464,7 @@ describe("Administratif, Recettes", () => {
         return Promise.resolve(new Response(null, { status: 204 }));
       },
     });
-    renderPage("/administration/revenues?piece=1");
+    renderPage("/administration/revenues?record=1");
     const fiche = await screen.findByTestId("fiche-recette");
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer la recette" }));
     const motif = within(fiche).getByRole("textbox", { name: /Motif de la suppression/ });

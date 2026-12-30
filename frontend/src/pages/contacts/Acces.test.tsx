@@ -133,7 +133,7 @@ function stub({ acces = ACTIVE, prise = 201, apres = acces }: { acces?: ContactA
 }
 
 function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/contacts/5?onglet=acces"] });
+  const router = createMemoryRouter(routes, { initialEntries: ["/contacts/5?tab=acces"] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />

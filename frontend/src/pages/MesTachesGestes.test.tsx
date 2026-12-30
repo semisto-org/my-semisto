@@ -79,7 +79,7 @@ function stub(reponses: Record<string, [unknown, number]> = {}) {
   return appels;
 }
 
-function renderPage(entree = "/my/tasks?vue=toutes") {
+function renderPage(entree = "/my/tasks?view=toutes") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>

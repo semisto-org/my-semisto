@@ -119,7 +119,7 @@ class LienV2Test < ActiveSupport::TestCase
 
   test "les chemins attendus, type par type" do
     attendus = {
-      "Message" => "/projects/7/messages/10", "MessageBoard" => "/projects/7/messages?tableau=11",
+      "Message" => "/projects/7/messages/10", "MessageBoard" => "/projects/7/messages?board=11",
       "Document" => "/projects/7/documents/document/12", "Upload" => "/projects/7/documents/file/13",
       "CloudLink" => "/projects/7/documents/link/14", "Vault" => "/projects/7/documents/15",
       "Todo" => "/projects/7/todos/22", "Todolist" => "/projects/7/todolists/21", "Todoset" => "/projects/7/tasks",
@@ -155,7 +155,7 @@ class LienV2Test < ActiveSupport::TestCase
 
   test "un commentaire de fiche de contact ouvre l'onglet Commentaires, à son ancre" do
     fiche = recording("Contact", id: 25, recordable: Contact.new(id: 99))
-    assert_equal "/contacts/99?onglet=commentaires#comment-26", LienV2.app_path(recording("Comment", id: 26, parent: fiche))
+    assert_equal "/contacts/99?tab=commentaires#comment-26", LienV2.app_path(recording("Comment", id: 26, parent: fiche))
   end
 
   test "Academy : la page de session suit l'outil Formation ; un outil éteint garde la v1" do

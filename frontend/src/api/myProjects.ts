@@ -60,7 +60,7 @@ const base = ["my-projects"] as const;
 export function useMesProjets(vue: VueProjets, options?: { enabled?: boolean }) {
   return useQuery<MesProjets>({
     queryKey: [...base, vue],
-    queryFn: ({ signal }) => api<{ my_projects: MesProjets }>(`/my/projects?vue=${vue}`, { signal }).then((r) => r.my_projects),
+    queryFn: ({ signal }) => api<{ my_projects: MesProjets }>(`/my/projects?view=${vue}`, { signal }).then((r) => r.my_projects),
     placeholderData: (precedent) => precedent,
     enabled: options?.enabled ?? true,
   });

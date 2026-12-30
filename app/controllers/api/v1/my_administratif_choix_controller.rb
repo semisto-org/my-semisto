@@ -40,7 +40,7 @@ module Api
       end
 
       def projets
-        ventiles = params[:ventiles].presence_in(::Administratio::ChoixCherches::VENTILATIONS.keys)
+        ventiles = params[:allocated].presence_in(::Administratio::ChoixCherches::VENTILATIONS.keys)
         render json: { groupes: ::Administratio::ChoixCherches.projets(current_hub, params[:q], ventiles: ventiles) }
       end
     end

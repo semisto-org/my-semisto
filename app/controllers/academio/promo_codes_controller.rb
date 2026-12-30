@@ -7,7 +7,7 @@ module Academio
     self.interface_key = "academio"
 
     def index
-      # La liste et « Nouveau code » (`?nouveau=1`) sont en React (`/app/academy/settings/promo-codes`).
+      # La liste et « Nouveau code » (`?new=1`) sont en React (`/app/academy/settings/promo-codes`).
       redirige_vers_react
     end
 

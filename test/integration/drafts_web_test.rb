@@ -186,13 +186,13 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     message = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
                             title: "À reprendre", body: "<div>corps</div>")
     get edit_draft_path(message)
-    assert_redirected_to "/app/projects/#{@project.id}/messages/new?tableau=#{@board.id}&brouillon=#{message.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/messages/new?board=#{@board.id}&draft=#{message.id}"
 
     vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     document = Draft.create!(hub: @hub, user: @user, kind: "document", vault_recording: vault,
                              title: "Note", body: "<div>début</div>")
     get edit_draft_path(document)
-    assert_redirected_to "/app/projects/#{@project.id}/documents/new?dossier=#{vault.id}&brouillon=#{document.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/documents/new?folder=#{vault.id}&draft=#{document.id}"
   end
 
   test "un brouillon avec un fichier joint se reprend aussi en React" do
@@ -200,7 +200,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     draft = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
                           title: "Avec plan", body: %(<p>Voici</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
     get edit_draft_path(draft)
-    assert_redirected_to "/app/projects/#{@project.id}/messages/new?tableau=#{@board.id}&brouillon=#{draft.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/messages/new?board=#{@board.id}&draft=#{draft.id}"
   end
 
   test "un brouillon sans destination se reprend sur sa page React, hub dit ; /open/draft suit" do

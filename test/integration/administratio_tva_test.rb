@@ -218,7 +218,7 @@ class AdministratioClientListingTest < ActionDispatch::IntegrationTest
   # XML, qui reste servi par la v1.
   test "la page du listing mène à l'écran React ; le fichier XML reste servi" do
     get listing_administratio_tva_path(@params)
-    assert_redirected_to "/app/administration/vat/listing?annee=2025&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/vat/listing?structure_id=#{@structure.id}&year=2025"
 
     get listing_administratio_tva_path(@params.merge(format: :xml))
     assert_response :success
@@ -226,7 +226,7 @@ class AdministratioClientListingTest < ActionDispatch::IntegrationTest
     assert_includes response.body, %(<ns2:CompanyVATNumber issuedBy="BE">0412345614</ns2:CompanyVATNumber>)
 
     get listing_administratio_tva_path(year: 2024, structure_id: @structure.id)
-    assert_redirected_to "/app/administration/vat/listing?annee=2024&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/vat/listing?structure_id=#{@structure.id}&year=2024"
     get listing_administratio_tva_path(year: 2024, structure_id: @structure.id, format: :xml)
     assert_redirected_to listing_administratio_tva_path(year: 2024, structure_id: @structure.id)
   end

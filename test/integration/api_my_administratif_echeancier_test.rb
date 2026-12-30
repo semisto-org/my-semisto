@@ -24,7 +24,7 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
   end
 
   def lire(params = {})
-    get "/api/v1/my/administration/deadlines", params: { structure_id: @semisto.id, exercice: @annee }.merge(params)
+    get "/api/v1/my/administration/deadlines", params: { structure_id: @semisto.id, fiscal_year: @annee }.merge(params)
     assert_response :success
     JSON.parse(response.body)["echeancier"]
   end
@@ -196,14 +196,14 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
 
     exercice = Rack::Utils.parse_query(URI(ligne(e, "close_fiscal_year")["lien"]).query)
     assert_match %r{\A/app/administration/fiscal-years\?}, ligne(e, "close_fiscal_year")["lien"]
-    assert_equal({ "fiche" => fy.id.to_s, "structure_id" => @semisto.id.to_s, "exercice" => @annee.to_s }, exercice)
+    assert_equal({ "record" => fy.id.to_s, "structure_id" => @semisto.id.to_s, "fiscal_year" => @annee.to_s }, exercice)
     %w[general_assembly accounts_filing].each do |cle|
       assert_equal ligne(e, "close_fiscal_year")["lien"], ligne(e, cle)["lien"], "#{cle} ouvre la fiche v2 de l'exercice"
     end
 
     s = ligne(e, "subsidy_report", "subsidy-#{subsidy.id}")
     assert_match %r{\A/app/administration/subsidies\?}, s["lien"]
-    assert_equal({ "piece" => subsidy.id.to_s, "structure_id" => @semisto.id.to_s, "exercice" => @annee.to_s },
+    assert_equal({ "record" => subsidy.id.to_s, "structure_id" => @semisto.id.to_s, "fiscal_year" => @annee.to_s },
                  Rack::Utils.parse_query(URI(s["lien"]).query))
 
     assert_match %r{\A/app/administration/governance\?}, ligne(e, "ubo_confirmation")["lien"], "la gouvernance a son écran v2"

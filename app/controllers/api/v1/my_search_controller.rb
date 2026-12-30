@@ -12,11 +12,11 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def index
-        recherche = RecherchePersonnelle.new(Current.user, q: params[:q], outil: params[:outil],
-                                                           tri: params[:tri], periode: params[:periode],
-                                                           personne: params[:personne], sans_chats: params[:sans_chats],
-                                                           archives: params[:archives], projets: projets,
-                                                           portee: params[:portee], projet: params[:projet],
+        recherche = RecherchePersonnelle.new(Current.user, q: params[:q], outil: params[:tool],
+                                                           tri: params[:sort], periode: params[:period],
+                                                           personne: params[:person], sans_chats: params[:without_chats],
+                                                           archives: params[:archived], projets: projets,
+                                                           portee: params[:portee], projet: params[:project],
                                                            hub_id: params[:hub_id], contacts: contacts_permis?)
         render json: { my_search: recherche.as_json }
       end
@@ -31,7 +31,7 @@ module Api
 
       # `projets=1,2` ou `projets[]=1&projets[]=2` : des chaînes seulement, jamais un objet.
       def projets
-        brut = params[:projets]
+        brut = params[:projects]
         brut.is_a?(Array) ? brut.select { _1.is_a?(String) } : (brut.is_a?(String) ? [ brut ] : [])
       end
     end

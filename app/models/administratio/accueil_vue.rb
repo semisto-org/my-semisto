@@ -355,26 +355,23 @@ class Administratio::AccueilVue
          journal_v2: "/app/administration/journal" }.freeze
 
   def v1(chemin, **args)
-    base = { exercice: annee || Administratio::Exercice::TOUS }
-    base[:structure_id] = structure.id if structure
-    if V2.key?(chemin)
-      args = args.merge(annee: args.delete(:year)) if chemin == :listing_administratio_tva_path && args.key?(:year)
-      return "#{V2[chemin]}?#{base.merge(args).to_query}"
-    end
-    CHEMINS.public_send(chemin, base.merge(args))
+    year = annee || Administratio::Exercice::TOUS
+    scope = structure ? { structure_id: structure.id } : {}
+    return "#{V2[chemin]}?#{{ fiscal_year: year, **scope, **args }.to_query}" if V2.key?(chemin)
+    CHEMINS.public_send(chemin, { exercice: year, **scope, **args })
   end
 
   # L'adresse d'une ligne « à traiter » ou d'une échéance. Un exercice précis
   # s'ouvre dans le tiroir de la liste des exercices, pas sur sa page v1.
   def url_ligne(route, args)
-    return v1(:administratio_fiscal_years_path, fiche: args[:id]) if route == :fiscal_year
+    return v1(:administratio_fiscal_years_path, record: args[:id]) if route == :fiscal_year
     v1(:"administratio_#{route}_path", **args)
   end
 
   # Une dépense s'ouvre dans le tiroir de la liste v2.
-  def depense_v2(id) = v1(:administratio_expenses_path, piece: id)
+  def depense_v2(id) = v1(:administratio_expenses_path, record: id)
   # Une recette aussi.
-  def recette_v2(id) = v1(:administratio_revenues_path, piece: id)
+  def recette_v2(id) = v1(:administratio_revenues_path, record: id)
 
   def t(cle, **args) = I18n.t("administratio.#{cle}", **args)
 end

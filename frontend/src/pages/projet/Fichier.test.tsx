@@ -591,7 +591,7 @@ describe("La page d'un fichier", () => {
 describe("Envoyer des fichiers", () => {
   it("plusieurs fichiers dans le dossier, dans le hub du projet, puis retour au dossier avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projects/7/documents/files/new?dossier=101");
+    const router = renderPage("/projects/7/documents/files/new?folder=101");
     const champ = await screen.findByLabelText("Fichiers");
     expect(screen.getByRole("heading", { level: 1, name: "Envoyer des fichiers" })).toHaveFocus();
     expect(screen.getByRole("link", { name: /Plans/ })).toHaveAttribute("href", "/projects/7/documents/101");
@@ -611,7 +611,7 @@ describe("Envoyer des fichiers", () => {
 
   it("un envoi coupé n'empêche pas les autres ; l'annonce le nomme", async () => {
     stub();
-    const router = renderPage("/projects/7/documents/files/new?dossier=101");
+    const router = renderPage("/projects/7/documents/files/new?folder=101");
     choisir(await screen.findByLabelText("Fichiers"), [pdf("a.pdf"), pdf("coupure.pdf")]);
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
@@ -628,7 +628,7 @@ describe("Envoyer des fichiers", () => {
         },
       },
     });
-    const router = renderPage("/projects/7/documents/files/new?dossier=101");
+    const router = renderPage("/projects/7/documents/files/new?folder=101");
     choisir(await screen.findByLabelText("Fichiers"), [pdf("a.pdf")]);
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Ce fichier n'a pas pu être ajouté : a.pdf (plus de 5 Go).");
@@ -637,7 +637,7 @@ describe("Envoyer des fichiers", () => {
 
   it("sans fichier, ou avec un fichier trop lourd : refusé avant tout envoi, focus au champ", async () => {
     stub();
-    renderPage("/projects/7/documents/files/new?dossier=101");
+    renderPage("/projects/7/documents/files/new?folder=101");
     const champ = await screen.findByLabelText("Fichiers");
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Choisis au moins un fichier.");
@@ -665,7 +665,7 @@ describe("Envoyer des fichiers", () => {
       options.progres?.(1);
       return "signed-gros";
     });
-    const router = renderPage("/projects/7/documents/files/new?dossier=101");
+    const router = renderPage("/projects/7/documents/files/new?folder=101");
     const gros = pdf("film.mp4");
     Object.defineProperty(gros, "size", { value: 2 * 1024 ** 3 });
     choisir(await screen.findByLabelText("Fichiers"), [gros]);
@@ -687,7 +687,7 @@ describe("Envoyer des fichiers", () => {
           options.signal?.addEventListener("abort", () => ko(new DOMException("Envoi annulé", "AbortError")));
         }),
     );
-    const router = renderPage("/projects/7/documents/files/new?dossier=101");
+    const router = renderPage("/projects/7/documents/files/new?folder=101");
     choisir(await screen.findByLabelText("Fichiers"), [pdf("a.pdf")]);
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     fireEvent.click(await screen.findByRole("button", { name: "Annuler l'envoi" }));
@@ -700,7 +700,7 @@ describe("Envoyer des fichiers", () => {
 
   it("projet en lecture seule : pas de formulaire", async () => {
     stub({ composeur: 403 });
-    renderPage("/projects/7/documents/files/new?dossier=101");
+    renderPage("/projects/7/documents/files/new?folder=101");
     await screen.findByRole("heading", { level: 1, name: "Écriture impossible" });
     expect(screen.getByText(/tu ne peux pas y envoyer de fichier/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Envoyer" })).not.toBeInTheDocument();

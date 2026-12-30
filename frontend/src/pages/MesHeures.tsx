@@ -114,14 +114,14 @@ export function MesHeures() {
   const ouvrir = useRef<HTMLButtonElement>(null);
   useFocusALArrivee(requete.data ? "mes-heures" : null, h1);
   const d = requete.data;
-  // `?projet=` (le bouton « Saisir du temps » du Reporting d'un projet) ouvre « Nouveau timesheet »
+  // `?project=` (le bouton « Saisir du temps » du Reporting d'un projet) ouvre « Nouveau timesheet »
   // déjà réglé sur ce projet.
-  const projetDemande = Number(params.get("projet"));
+  const projetDemande = Number(params.get("project"));
   const projetInitial = Number.isInteger(projetDemande) && projetDemande > 0 ? projetDemande : null;
-  // `?nouveau=1` (« Noter des heures » of the My Bar) opens it too, on no project.
-  const [nouveau, setNouveau] = useState(projetInitial !== null || params.get("nouveau") === "1");
+  // `?new=1` (« Noter des heures » of the My Bar) opens it too, on no project.
+  const [nouveau, setNouveau] = useState(projetInitial !== null || params.get("new") === "1");
   // Asked again while already here: the address changes, the form opens.
-  const demandeNouveau = params.get("nouveau") === "1";
+  const demandeNouveau = params.get("new") === "1";
   useEffect(() => {
     if (demandeNouveau) setNouveau(true);
   }, [demandeNouveau]);

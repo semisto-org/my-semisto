@@ -46,7 +46,7 @@ const liste = (extra: Partial<ListeMembres> = {}): ListeMembres => ({
   ],
   prochaine_ag: "2027-03-20",
   envois: { campagne: { jusqu_au: "2026-12-31", nombre: 4 }, valeur: 3, invitation: 2, invitation_en_attente: 1 },
-  liens: { nouveau: "/app/administration/members?piece=nouveau", promouvoir: "/app/administration/members/promote", bareme: "/app/administration/members/fee-scale" },
+  liens: { nouveau: "/app/administration/members?record=new", promouvoir: "/app/administration/members/promote", bareme: "/app/administration/members/fee-scale" },
   ...extra,
 });
 
@@ -337,18 +337,18 @@ describe("Administratif, Membres : gestes de masse", () => {
     await attendreFocus("heading", { name: "Périodes tarifaires" });
   });
 
-  // « Nouvelle période » de la v1 (`membership_fee_rates#new`) redirige ici avec `?nouvelle=1`.
-  it("?nouvelle=1 ouvre le formulaire d'une période pour un admin, puis quitte l'adresse", async () => {
+  // « Nouvelle période » de la v1 (`membership_fee_rates#new`) redirige ici avec `?new=1`.
+  it("?new=1 ouvre le formulaire d'une période pour un admin, puis quitte l'adresse", async () => {
     stub();
-    const router = renderPage("/administration/members/fee-scale?nouvelle=1");
+    const router = renderPage("/administration/members/fee-scale?new=1");
     const form = await screen.findByRole("form", { name: "Nouvelle période tarifaire" });
     expect(within(form).getByLabelText("Type d'adhésion")).toHaveFocus();
     await waitFor(() => expect(router.state.location.search).toBe(""));
   });
 
-  it("?nouvelle=1 sans être admin : la liste reste en lecture seule, sans formulaire", async () => {
+  it("?new=1 sans être admin : la liste reste en lecture seule, sans formulaire", async () => {
     stub({ bar: () => bareme({ admin: false }) });
-    renderPage("/administration/members/fee-scale?nouvelle=1");
+    renderPage("/administration/members/fee-scale?new=1");
     await screen.findAllByTestId("periode");
     expect(screen.queryByRole("form", { name: "Nouvelle période tarifaire" })).not.toBeInTheDocument();
   });

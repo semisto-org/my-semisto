@@ -83,7 +83,7 @@ export function Coda() {
 function RetourDepuisFiche({ retour }: { retour: (id: string) => void }) {
   const [params] = useSearchParams();
   const precedent = useRef<string | null>(null);
-  const venu = params.get("depuis");
+  const venu = params.get("from");
   useEffect(() => {
     if (venu && venu !== precedent.current) retour(`import-${venu}`);
     precedent.current = venu;
@@ -144,7 +144,7 @@ function Depot({ vue, annoncer }: { vue: VueCoda; annoncer: (t: string) => void 
       (r) =>
         client.invalidateQueries({ queryKey: ["administratif"] }).then(() => {
           annoncer(r.message);
-          naviguer(avec(BASE, params, { import: String(r.import_id), depuis: null }));
+          naviguer(avec(BASE, params, { import: String(r.import_id), from: null }));
         }),
       (err) => {
         setEnvoi(false);
@@ -317,7 +317,7 @@ function Historique({ vue, params }: { vue: VueCoda; params: URLSearchParams }) 
                   <th scope="row" className="whitespace-nowrap px-4 py-1 text-left font-normal">
                     <Link
                       id={`import-${i.id}`}
-                      to={avec(BASE, params, { import: String(i.id), depuis: null })}
+                      to={avec(BASE, params, { import: String(i.id), from: null })}
                       className={`${lien} inline-flex min-h-11 items-center`}
                     >
                       {instant(i.quand)}
@@ -396,7 +396,7 @@ function FicheImportCoda({ id, params, annoncer }: { id: number; params: URLSear
   useEffect(() => {
     if (charge) titre.current?.focus();
   }, [charge, id]);
-  const retour = avec(BASE, params, { import: null, depuis: String(id) });
+  const retour = avec(BASE, params, { import: null, from: String(id) });
 
   if (requete.isError)
     return (

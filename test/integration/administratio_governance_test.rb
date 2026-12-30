@@ -26,11 +26,11 @@ class AdministratioGovernanceTest < ActionDispatch::IntegrationTest
 
   test "inscrire ou corriger un mandat ouvre le tiroir de l'écran React ; un admin seulement" do
     get new_administratio_board_mandate_path(structure_id: @structure.id)
-    assert_redirected_to "/app/administration/governance?piece=nouveau&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/governance?record=new&structure_id=#{@structure.id}"
 
     mandate = @hub.board_mandates.create!(structure: @structure, full_name: "Maëlle Trésorière", role: "tresorier", starts_on: 2.months.ago.to_date)
     get edit_administratio_board_mandate_path(mandate)
-    assert_redirected_to "/app/administration/governance?piece=#{mandate.id}&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/governance?record=#{mandate.id}&structure_id=#{@structure.id}"
 
     Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
     get new_administratio_board_mandate_path(structure_id: @structure.id)
@@ -48,7 +48,7 @@ class AdministratioGovernanceTest < ActionDispatch::IntegrationTest
     assert_equal Date.current, mandate.reload.ended_on
 
     patch administratio_board_mandate_path(mandate), params: { board_mandate: { full_name: "" } }
-    assert_redirected_to "/app/administration/governance?piece=#{mandate.id}&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/governance?record=#{mandate.id}&structure_id=#{@structure.id}"
     assert_predicate flash[:alert], :present?, "le refus se lit sur l'écran React"
     refus = flash[:alert]
 
@@ -81,7 +81,7 @@ class AdministratioGovernanceTest < ActionDispatch::IntegrationTest
   test "le registre des membres : domicile saisi sur sa fiche, sortie datée, PDF" do
     enrollment = MemberEnrollment.enroll!(hub: @hub, email: "zoe@example.org", name: "Zoé Effective", membership_type: "effectif")
     get edit_registry_administratio_member_path(enrollment)
-    assert_redirected_to "/app/administration/members?geste=registre&piece=#{enrollment.id}"
+    assert_redirected_to "/app/administration/members?intent=registre&record=#{enrollment.id}"
     patch update_registry_administratio_member_path(enrollment),
           params: { member_enrollment: { address: "Rue des Sources 4\n5530 Yvoir", left_on: "", leave_reason: "" } }
     assert_equal "Rue des Sources 4\n5530 Yvoir", enrollment.member.reload.address

@@ -208,7 +208,7 @@ function RelationshipView({ r, d }: { r: Relationship; d: FicheContactCrm }) {
               Coordonnées
             </h2>
             <Lien
-              url={`/app/contacts/${r.contact.id}?onglet=fiche`}
+              url={`/app/contacts/${r.contact.id}?tab=fiche`}
               className={`text-secondaire ${LINK}`}
             >
               Voir la fiche

@@ -58,7 +58,7 @@ export type ComposeurMessage = {
   categories: CategorieProposee[];
   subscribers: { id: number; name: string }[];
   people: { id: number; name: string }[];
-  // Mon brouillon rouvert (`?brouillon=`), absent sinon.
+  // Mon brouillon rouvert (`?draft=`), absent sinon.
   draft?: BrouillonRepris;
 };
 

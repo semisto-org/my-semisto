@@ -25,7 +25,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // dates : le solde reste le solde), la saisie rapide d'un mouvement d'espèces,
 // et les mouvements de l'exercice au tableau partagé, entrée et sortie en deux
 // colonnes avec leurs totaux. Une cellule se corrige sur place, la ligne
-// s'ouvre dans le tiroir (`?mouvement=`) pour être modifiée ou supprimée.
+// s'ouvre dans le tiroir (`?transaction=`) pour être modifiée ou supprimée.
 //
 // Le verrou d'exercice vient du serveur : une ligne d'un exercice clôturé ne
 // propose plus que son libellé, et une saisie datée dans un exercice clôturé
@@ -89,7 +89,7 @@ export function Caisse() {
   const client = useQueryClient();
   const lentille = useLentilleAdministratif();
   const requete = useCaisse(params, lentille === true);
-  const courant = Number(params.get("mouvement")) || null;
+  const courant = Number(params.get("transaction")) || null;
   const [annonce, setAnnonce] = useState("");
   const [edition, setEdition] = useState<{ id: number; champ: string } | null>(null);
   // Après une suppression, le focus va à la rangée voisine (sinon au titre).
@@ -175,7 +175,7 @@ export function Caisse() {
                   courante={courant}
                   piedLibelle={`Total · ${mouvements(c.totaux.nombre)}`}
                   onColonnes={poserColonnes}
-                  onOuvrir={(m) => naviguer(avec(params, { mouvement: String(m.id) }))}
+                  onOuvrir={(m) => naviguer(avec(params, { transaction: String(m.id) }))}
                 />
               </>
             )}
@@ -185,7 +185,7 @@ export function Caisse() {
             <TiroirMouvement
               caisse={c}
               mouvement={c.lignes.find((m) => m.id === courant) ?? null}
-              onFermer={() => naviguer(avec(params, { mouvement: null }), { replace: true })}
+              onFermer={() => naviguer(avec(params, { transaction: null }), { replace: true })}
               onModifie={async (texte) => {
                 await relire();
                 setAnnonce(texte);
@@ -197,7 +197,7 @@ export function Caisse() {
                 );
                 void relire();
                 setAnnonce(`Mouvement du ${jour(m.date)} supprimé.`);
-                naviguer(avec(params, { mouvement: null }), { replace: true });
+                naviguer(avec(params, { transaction: null }), { replace: true });
               }}
               retour={() => {
                 const cible = retourApres.current;
@@ -451,7 +451,7 @@ function Rapprochement({ m }: { m: LigneMouvement }) {
     // Une dépense s'ouvre dans le tiroir des Dépenses v2 ; les autres pièces, à l'écran v1.
     if (doc.type === "Expense")
       return (
-        <Link to={`/administration/expenses?piece=${doc.id}`} className={`inline-flex min-h-11 items-center text-xs ${lien}`}>
+        <Link to={`/administration/expenses?record=${doc.id}`} className={`inline-flex min-h-11 items-center text-xs ${lien}`}>
           <span>
             Rapproché · <span aria-hidden="true">{nom}</span>
             <span className="sr-only">{complet}</span>
@@ -518,7 +518,7 @@ function definitions(c: DonneesCaisse, params: URLSearchParams, cellule: Cellule
         "counterpart",
         (m) => (
           <Link
-            to={avec(params, { mouvement: String(m.id) })}
+            to={avec(params, { transaction: String(m.id) })}
             data-ouvre-tiroir=""
             className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-prune ${focus}`}
           >

@@ -8,15 +8,15 @@ module AdministratioHelper
     route, *args = link
     if route == :administratio_fiscal_year_path && args.first.is_a?(FiscalYear)
       fy = args.first
-      return "/app/administration/fiscal-years?#{{ structure_id: fy.structure_id, fiche: fy.id }.to_query}"
+      return "/app/administration/fiscal-years?#{{ structure_id: fy.structure_id, record: fy.id }.to_query}"
     end
     if route == :administratio_subsidy_path && args.first.is_a?(Subsidy)
       subsidy = args.first
-      return "/app/administration/subsidies?#{{ structure_id: subsidy.structure_id, piece: subsidy.id }.to_query}"
+      return "/app/administration/subsidies?#{{ structure_id: subsidy.structure_id, record: subsidy.id }.to_query}"
     end
     if route == :administratio_budget_path && args.first.is_a?(Hash)
       p = args.first
-      return "/app/administration/budget?#{{ structure_id: p[:structure_id], annee: p[:year] }.compact.to_query}"
+      return "/app/administration/budget?#{{ structure_id: p[:structure_id], year: p[:year] }.compact.to_query}"
     end
     if route == :administratio_governance_path && args.first.is_a?(Hash)
       return "/app/administration/governance?#{args.first.slice(:structure_id).compact.to_query}"

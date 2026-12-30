@@ -163,7 +163,7 @@ describe("Administratif, Produits", () => {
         return Promise.resolve(new Response(null, { status: 204 }));
       },
     });
-    renderPage("/administration/products?piece=1");
+    renderPage("/administration/products?record=1");
     const formulaire = await screen.findByTestId("formulaire-produit");
     expect(within(formulaire).getByRole("textbox", { name: "Nom" })).toHaveValue("Pommier Reinette");
     fireEvent.click(screen.getByRole("button", { name: "Supprimer le produit" }));

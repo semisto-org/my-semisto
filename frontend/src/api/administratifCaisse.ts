@@ -48,7 +48,7 @@ export type Caisse = Pick<AccueilAdministratif, "contexte" | "barre"> & {
   grand_livre_url: string;
 };
 
-export const FILTRES_CAISSE = ["structure_id", "exercice"] as const;
+export const FILTRES_CAISSE = ["structure_id", "fiscal_year"] as const;
 
 export function requeteCaisse(params: URLSearchParams): string {
   const p = new URLSearchParams();
