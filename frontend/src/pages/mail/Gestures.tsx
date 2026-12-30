@@ -222,7 +222,7 @@ export const DeleteButton = ({ onDelete }: { onDelete: () => void }) => (
   </button>
 );
 
-export function MoreActions({ onTask, onForward, onUnread, onFile, onBin, compact }: { onBin?: (as: MailBin["as"]) => void; /** The latest email. */ onForward?: () => void; onTask: () => void; onUnread: () => void; /** On a phone, where its button has no room. */ onFile?: () => void; compact: boolean }) {
+export function MoreActions({ bookmark, onTask, onForward, onUnread, onFile, onBin, compact }: { /** On a phone, where its button has no room. */ bookmark?: (close: () => void) => ReactNode; onBin?: (as: MailBin["as"]) => void; /** The latest email. */ onForward?: () => void; onTask: () => void; onUnread: () => void; /** On a phone, where its button has no room. */ onFile?: () => void; compact: boolean }) {
   return (
     <Popover label="Autres actions" className={compact ? round : square} width="w-64" trigger={<Icon name="points" size={compact ? 20 : 15} />}>
       {(close) => (
@@ -231,6 +231,7 @@ export function MoreActions({ onTask, onForward, onUnread, onFile, onBin, compac
             <Icon name="taches" size={16} />
             Créer une tâche
           </button>
+          {bookmark?.(close)}
           {onForward && (
             <button type="button" className={popoverItem} onClick={() => { close(); onForward(); }}>
               <Icon name="forward" size={16} />

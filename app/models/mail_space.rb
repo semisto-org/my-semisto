@@ -183,7 +183,8 @@ class MailSpace
   def present(rows, date: :last_message_at)
     read_at = MailRead.where(user: @user, mail_conversation_id: rows.map(&:id)).pluck(:mail_conversation_id, :read_at).to_h
     comments = MailComment.where(mail_conversation_id: rows.map(&:id)).group(:mail_conversation_id).count
-    rows.map { |c| row(c, read_at[c.id], date).merge(comments_count: comments.fetch(c.id, 0)) }
+    bookmarked = Bookmark.where(user: @user, bookmarkable_type: "MailConversation", bookmarkable_id: rows.map(&:id)).pluck(:bookmarkable_id).to_set
+    rows.map { |c| row(c, read_at[c.id], date).merge(comments_count: comments.fetch(c.id, 0), bookmarked: bookmarked.include?(c.id)) }
   end
 
   private

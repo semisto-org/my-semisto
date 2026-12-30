@@ -32,6 +32,13 @@ module Academio
       )
     end
 
+    # Le périmètre de la fiche vue depuis l'Academy, celui de la v1.
+    def academy_contacts
+      current_hub.contacts.where(id: current_hub.contacts.etiquetes(Contact::ACADEMY_TAG).select(:id))
+                 .or(current_hub.contacts.where(id: academy_participants.select(:contact_id)))
+                 .or(current_hub.contacts.where(id: people_history.facilitations.keys))
+    end
+
     def paginate_contacts(scope)
       @total_count = scope.count
       @pages = [ (@total_count.to_f / PER_PAGE).ceil, 1 ].max

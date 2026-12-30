@@ -867,9 +867,13 @@ class OpenapiGenerator
                      "time tracking enabled, active; grouped by kind, alphabetical) and today_entries [{id, project, hours, nature}]. " \
                      "Entries are created with POST /timesheets. Requires projecto."
       } },
-      "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings in the current hub, most recent first: " \
-                                                      "[{id, type, type_label (the type's name in the bearer's language), title (may be null), project, project_id, " \
+      "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarks in the current hub, most recent first: the elements of projects, plus the contacts (with contacto, or academio " \
+                                                      "for those of its directory) and the email conversations (with mail, among the mailboxes one opens): " \
+                                                      "[{bookmark_id, id (of the recording, or of the conversation for the type MailConversation), type, type_label (the type's name in the bearer's language), " \
+                                                      "title (may be null), detail (an email: its correspondent and its mailbox; else null), project, project_id, " \
                                                       "lien (React path relative to /app when LienV2 knows one, else null → /ouvrir)}]" } },
+      "/my/bookmarks/{id}" => { "delete" => { "summary" => "Remove one of YOUR bookmarks, by its bookmark_id, whatever it is on. 204; 404 for someone else's.",
+                                              "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
       # v2 — l'accueil unique.
       "/home" => { "get" => { "summary" => "The v2 home for the bearer, all hubs merged: agir (unread messages, today's and overdue " \
                                            "tasks, unread mentions), semaine (events I take part in or registered to through their form, " \
@@ -2566,7 +2570,7 @@ class OpenapiGenerator
                        "autres_emails [{id, email}], telephone, tva, linkedin (people only, http(s) only), region (people only), derniere_visite {le, libelle} or null, stage, adhesion_declinee, " \
                        "etiquettes, liees {titre, contacts [{id, nom, url}]}, notes_html (sanitized) or null}, liens {modifier (v2), fusion (v2, this record preselected)}, onglet_acces (true for a person when the reader is a hub admin: GET /my/contacts/{id}/acces), " \
                        "academy {suivies, animees} (as GET /my/academy/contacts/{id} historique) only when the bearer also has academio and there is some, else null; " \
-                       "commentable, commentaires [{id, auteur {id, nom}, cree_le, body_html}], activite [{id, acteur, action, le}] (20 latest)}.",
+                       "bookmarked (by the caller), commentable, commentaires [{id, auteur {id, nom}, cree_le, body_html}], activite [{id, acteur, action, le}] (20 latest)}.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         },
         "patch" => {
@@ -2597,6 +2601,12 @@ class OpenapiGenerator
         "summary" => "Remove another address of a contact (autres_emails on its card). The main one is edited with the card. Requires contacto; 404 for another hub. 204.",
         "parameters" => %w[id email_id].map { |name| { "name" => name, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
       } },
+      "/my/contacts/{id}/bookmark" => {
+        "post" => { "summary" => "Bookmark a contact (idempotent), for the caller only; listed by GET /my/bookmarks. Requires contacto; 404 for another hub. 201 {bookmarked}.",
+                    "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
+        "delete" => { "summary" => "Remove YOUR bookmark from a contact. Requires contacto. 200 {bookmarked}.",
+                      "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
       "/my/contacts/{id}/comments" => { "post" => {
         "summary" => "Comment on a contact's card, as the v1 « Commenter » (Recording#comment!, @mentions notified). Requires contacto; 404 for another hub. " \
                      "body (HTML) required, 422 invalid when empty. 201 with commentaire {id, auteur, cree_le, body_html} and message.",
@@ -4083,6 +4093,12 @@ class OpenapiGenerator
                      "422 invalid with messages and champs {field: [full messages]}.",
         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "contact" => { "type" => "object" } }, "required" => [ "contact" ] } } } }
       } },
+      "/my/academy/contacts/{id}/bookmark" => {
+        "post" => { "summary" => "Bookmark a contact (idempotent), for the caller only; listed by GET /my/bookmarks. Requires academio; 404 for a contact outside the Academy perimeter. 201 {bookmarked}.",
+                    "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
+        "delete" => { "summary" => "Remove YOUR bookmark from a contact. Requires academio. 200 {bookmarked}.",
+                      "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
       "/my/academy/contacts/{id}/comments" => { "post" => {
         "summary" => "Comment on an Academy contact's card, as the v1 « Commenter » (Recording#comment!, @mentions notified). Requires academio; " \
                      "404 outside the Academy perimeter (as GET). body (HTML) required, 422 invalid when empty. 201 with commentaire {id, auteur, cree_le, body_html} and message.",

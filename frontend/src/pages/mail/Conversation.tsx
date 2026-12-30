@@ -7,6 +7,7 @@ import { Echec, echecInitial } from "../../ui/Echec";
 import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
 import { BinnedConversation, type Say } from "./Bin";
+import { BookmarkButton } from "./BookmarkButton";
 import { CommentBox, Comments } from "./Comments";
 import { Composer } from "./Composer";
 import { MailboxPill } from "./ConversationList";
@@ -176,8 +177,9 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
         <StatusButtons conversation={conversation} onChange={onChange} compact={compact} />
         <TransferButton conversation={conversation} overview={overview} onTransfer={(to) => onTransfer(conversation, to)} compact={compact} />
         {!compact && received && <NewsletterButton onOpen={() => setFiling(true)} />}
+        {!compact && <BookmarkButton conversation={conversation} />}
         {!compact && canAnswer && <DeleteButton onDelete={() => onBin("trash")} />}
-        <MoreActions compact={compact} onBin={canAnswer ? onBin : undefined} onForward={canAnswer && latest ? () => onForward(latest) : undefined} onTask={() => setTasking(true)} onFile={compact && received ? () => setFiling(true) : undefined} onUnread={() => { mark({ id, read: false }); onLeave(); }} />
+        <MoreActions compact={compact} bookmark={compact ? (close) => <BookmarkButton conversation={conversation} onPicked={close} /> : undefined} onBin={canAnswer ? onBin : undefined} onForward={canAnswer && latest ? () => onForward(latest) : undefined} onTask={() => setTasking(true)} onFile={compact && received ? () => setFiling(true) : undefined} onUnread={() => { mark({ id, read: false }); onLeave(); }} />
       </>
     );
 

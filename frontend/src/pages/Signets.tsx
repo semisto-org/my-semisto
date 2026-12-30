@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { useBookmarks, useRemoveBookmark, type Bookmark } from "../api/bookmarks";
+import { bookmarkMeta, useBookmarks, useRemoveBookmark, type Bookmark } from "../api/bookmarks";
 import { ApiError } from "../api/client";
 import { useAlertText, useAnnouncer } from "../lib/announce";
 import { ouvrirRecording } from "../lib/v1";
@@ -43,20 +43,20 @@ export function Signets() {
     if (!signets) return [];
     const cherche = sansAccents(texte.trim());
     if (!cherche) return signets;
-    return signets.filter((b) => sansAccents(`${nom(b)} ${b.type_label} ${b.project ?? ""}`).includes(cherche));
+    return signets.filter((b) => sansAccents(`${nom(b)} ${bookmarkMeta(b)}`).includes(cherche));
   }, [signets, texte]);
 
-  const lien = (b: Bookmark) => `signet-${b.id}`;
+  const lien = (b: Bookmark) => `signet-${b.bookmark_id}`;
   const retirerSignet = (b: Bookmark) => {
     if (retirer.isPending) return;
     // La ligne va disparaître (retirée, ou introuvable et relue) : le focus ira au
     // signet voisin, sinon au filtre, sinon au titre. Calculé AVANT l'envoi.
-    const i = visibles.findIndex((x) => x.id === b.id);
+    const i = visibles.findIndex((x) => x.bookmark_id === b.bookmark_id);
     const voisin = visibles[i + 1] ?? visibles[i - 1];
     // Le filtre ne s'affiche qu'à partir de deux signets : il faut qu'il en reste deux APRÈS le retrait.
     const apres = voisin ? lien(voisin) : signets && signets.length - 1 > 1 ? idFiltre : "";
     const deplacerLeFocus = () => setCible((c) => ({ id: apres, n: (c?.n ?? 0) + 1 }));
-    retirer.mutate(b.id, {
+    retirer.mutate(b.bookmark_id, {
       onSuccess: () => {
         setRefus(null);
         annoncer(`« ${nom(b)} » est retiré de tes signets.`);
@@ -108,7 +108,7 @@ export function Signets() {
         </div>
       ) : signets.length === 0 ? (
         <p className={`${carte} m-0 p-5 text-encre-douce`} data-testid="signets-vide">
-          Aucun signet. Pose-en un depuis le menu ••• d'un message, d'une tâche ou d'un commentaire : il t'attendra ici.
+          Aucun signet. Pose-en un sur un message, une tâche, un mail ou un contact : il t'attendra ici.
         </p>
       ) : (
         <>
@@ -136,7 +136,7 @@ export function Signets() {
           ) : (
             <ul className={`${carte} m-0 flex list-none flex-col p-1`} aria-label="Mes signets" data-testid="signets-liste">
               {visibles.map((b) => (
-                <li key={b.id} className="flex min-w-0 items-center gap-2 border-b border-encre/5 px-2 py-1 last:border-0" data-testid="signet">
+                <li key={b.bookmark_id} className="flex min-w-0 items-center gap-2 border-b border-encre/5 px-2 py-1 last:border-0" data-testid="signet">
                   {b.lien ? (
                     <Link
                       id={lien(b)}
@@ -144,7 +144,7 @@ export function Signets() {
                       className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-2 py-1 no-underline hover:bg-survol-liste ${focus}`}
                     >
                       <span className="break-words font-bold text-encre">{nom(b)}</span>
-                      <span className="text-sm text-texte-discret">{[b.title?.trim() ? b.type_label : null, b.project].filter(Boolean).join(" · ")}</span>
+                      <span className="text-sm text-texte-discret">{bookmarkMeta(b, !!b.title?.trim())}</span>
                     </Link>
                   ) : (
                     <a
@@ -153,7 +153,7 @@ export function Signets() {
                       className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-2 py-1 no-underline hover:bg-survol-liste ${focus}`}
                     >
                       <span className="break-words font-bold text-encre">{nom(b)}</span>
-                      <span className="text-sm text-texte-discret">{[b.title?.trim() ? b.type_label : null, b.project].filter(Boolean).join(" · ")}</span>
+                      <span className="text-sm text-texte-discret">{bookmarkMeta(b, !!b.title?.trim())}</span>
                     </a>
                   )}
                   <button

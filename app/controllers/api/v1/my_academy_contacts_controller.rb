@@ -16,6 +16,7 @@ module Api
     class MyAcademyContactsController < Academio::BaseController
       include ::Academio::ContactsDirectory
       include ContactAttributesWritable
+      include BookmarkGestures
 
       # Chaque n° valable part au registre (VIES, Recommand) : au-delà de 30
       # recherches par minute et par personne, c'est un script, pas une frappe.
@@ -130,6 +131,11 @@ module Api
                status: :created
       end
 
+      # My bookmark on the card. It sits on the contact's recording, like any other
+      # element's, so it follows the card when two of them are merged.
+      def bookmark = add_bookmark!(academy_contacts.find(params[:id]).recording_for_spine)
+      def unbookmark = remove_bookmark!(academy_contacts.find(params[:id]).recording_for_spine)
+
       # Les notes gardent leurs fichiers joints (l'éditeur de l'écran) : gardés,
       # neufs (envoi direct) ou retirés, comme un message de projet. Le HTML d'une
       # pièce vue ailleurs (un autre hub) ne s'attache jamais par ce chemin.
@@ -147,13 +153,6 @@ module Api
                                                             existants: CorpsRicheAvecPieces.sgids_de(@contact&.notes))
         end
         attributs
-      end
-
-      # Le périmètre de la fiche vue depuis l'Academy, celui de la v1.
-      def academy_contacts
-        current_hub.contacts.where(id: current_hub.contacts.etiquetes(Contact::ACADEMY_TAG).select(:id))
-                   .or(current_hub.contacts.where(id: academy_participants.select(:contact_id)))
-                   .or(current_hub.contacts.where(id: people_history.facilitations.keys))
       end
 
       def nom_d_etiquette(nom)

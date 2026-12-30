@@ -56,6 +56,8 @@ export type FicheContact = {
     suivies: SessionSuivie[];
     animees: { id: number; nom: string; url: string; du: string | null; au: string | null }[];
   };
+  /** By me. */
+  bookmarked: boolean;
   commentable: boolean;
   commentaires: CommentaireContact[];
   activite: { id: number; acteur: string | null; action: string; le: string }[];

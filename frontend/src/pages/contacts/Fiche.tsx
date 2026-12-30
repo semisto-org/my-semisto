@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { ancreDuCommentaire, lienVersUnCommentaire, useAtteindreLeCommentaire } from "../../lib/atteindreLeCommentaire";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { useCommenterContactCrm, useFicheCrm, useRetirerEmailContact, useSupprimerContactCrm, type FicheContactCrm } from "../../api/contacts";
+import { ficheCrmKey, useCommenterContactCrm, useFicheCrm, useRetirerEmailContact, useSupprimerContactCrm, type FicheContactCrm } from "../../api/contacts";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Icon } from "../../ui/Icon";
@@ -11,6 +11,7 @@ import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche"
 import { bouton, carte, focus, Lien } from "../academy/annuaire/Cadre";
 import { Activite, dateEtHeure, Historique } from "../academy/contacts/Fiche";
 import { Acces } from "./Acces";
+import { ContactBookmark } from "./ContactBookmark";
 import { RelationshipTab } from "./Relationship";
 import { useRelationship } from "../../api/contactRelationship";
 import { AccesReserveContacts, ArianeContacts, useLentilleContacts } from "./Commun";
@@ -175,6 +176,7 @@ function Gestes({ d }: { d: FicheContactCrm }) {
   return (
     <div className="flex flex-col items-end gap-2">
       <div className="flex flex-wrap items-center gap-2">
+        <ContactBookmark path={`/my/contacts/${d.contact.id}`} queryKey={ficheCrmKey(d.contact.id)} bookmarked={d.bookmarked} />
         <Lien url={`/app/contacts/requests?${new URLSearchParams({ new: "1", contact: String(d.contact.id), name: d.contact.nom })}`} className={`${bouton} border border-encre/20 text-encre`} data-testid="nouvelle-demande">
           <Icon name="drapeau" size={15} />
           Nouvelle demande

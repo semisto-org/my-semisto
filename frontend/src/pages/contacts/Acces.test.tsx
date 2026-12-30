@@ -45,6 +45,7 @@ const FICHE = {
   liens: { modifier: "/app/contacts/5/modifier", fusion: "/contacto/merges/new?contact_id=5" },
   onglet_acces: true,
   academy: null,
+  bookmarked: false,
   commentable: true,
   commentaires: [],
   activite: [],

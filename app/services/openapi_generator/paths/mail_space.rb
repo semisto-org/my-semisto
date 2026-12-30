@@ -22,7 +22,7 @@ class OpenapiGenerator
 
       LENS = "Mail lens of the hub (403 insufficient_scope), scope `mail`; it opens all the shared mailboxes of the hub, and the caller's own (not in an impersonated session).".freeze
       ROW = "{id, subject, snippet, status (to_handle, waiting, done), waiting_until, scheduled_at (an email leaves then), correspondent {name, email}, mailbox {id, name, color, email_address, personal}, " \
-            "assignee {id, name, short_name}, messages_count, has_attachments, moving (its emails are on their way to that mailbox), at, newsletter (id of the letter it is an issue of, or null), unread (for the caller), comments_count, " \
+            "assignee {id, name, short_name}, messages_count, has_attachments, moving (its emails are on their way to that mailbox), at, newsletter (id of the letter it is an issue of, or null), unread (for the caller), comments_count, bookmarked (by the caller), " \
             "bin (in the trash: {as (trash, spam), at, by (null: from Gmail), erased_at (Gmail erases it then)}, or null)}".freeze
       INVITATION = "{id, title, location, video_url, starts_at, ends_at (of the next date, for a series), all_day, repeats (null, or {freq (daily, weekly, monthly, yearly), interval}), cancelled, past, " \
                    "organizer {name, email}, answer (null, accepted, tentative, declined), answered_by, answerable, event_url (the event of our own agenda it is about, or null)}".freeze
@@ -152,6 +152,10 @@ class OpenapiGenerator
             "put" => { "summary" => "Say the caller has it open, every ten seconds. Body: {writing}. Returns {presences, notifications_read (how many of " \
                                     "the caller's notifications about it are now read)}. #{LENS}", "parameters" => [ ID ] },
             "delete" => { "summary" => "The caller has left it. #{LENS}", "parameters" => [ ID ] }
+          },
+          "/mail/conversations/{id}/bookmark" => {
+            "post" => { "summary" => "Bookmark it (idempotent), for the caller only; listed by GET /my/bookmarks. 201 {bookmarked}. 403 impersonation_refused. #{LENS}", "parameters" => [ ID ] },
+            "delete" => { "summary" => "Remove YOUR bookmark. 200 {bookmarked}. #{LENS}", "parameters" => [ ID ] }
           },
           "/mail/conversations/{id}/comments" => { "post" => {
             "summary" => "Comment an email for the team; nobody outside reads it. Body: {body (plain text; « @First name » calls someone who has the lens, « @Nova » asks her: her comment comes next)}. " \

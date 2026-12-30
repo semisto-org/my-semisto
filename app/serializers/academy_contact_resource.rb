@@ -53,6 +53,7 @@ class AcademyContactResource
                 du: projet.academy_first_day&.iso8601, au: projet.academy_last_day&.iso8601 }
             end
           },
+          bookmarked: recording ? recording.bookmarked?(Current.user) : false,
           commentable: recording.present?,
           commentaires: recording ? recording.comments.includes(:creator, :recordable).map { |c| commentaire(c) } : [],
           activite: recording ? recording.events.recent.includes(:actor).limit(20).map { |e| evenement(e) } : []

@@ -26,6 +26,7 @@ class MailConversation < ApplicationRecord
   has_many :notifications, dependent: :delete_all
   has_one :nova_draft, class_name: "MailNovaDraft", dependent: :delete
   has_many :tasks, class_name: "MailTask", dependent: :delete_all
+  has_many :bookmarks, as: :bookmarkable, dependent: :delete_all
   has_many :transfers, class_name: "MailTransfer", dependent: :delete_all
 
   validates :status, inclusion: { in: STATUSES }
@@ -80,6 +81,7 @@ class MailConversation < ApplicationRecord
     twins.update_all(issue_of_id: nil)
     review&.destroy!
     notifications.where.not(recipient: mailbox.owner).delete_all
+    bookmarks.where.not(user: mailbox.owner).delete_all
   end
 
   def read_by!(user)
@@ -101,6 +103,7 @@ class MailConversation < ApplicationRecord
     [ other.comments, other.deliveries, other.transfers, other.drafts ].each { |rows| rows.update_all(mail_conversation_id: id) }
     self.assignee ||= other.assignee
     other.review&.update!(mail_conversation: self) if review.nil?
+    other.bookmarks.where.not(user_id: bookmarks.select(:user_id)).update_all(bookmarkable_id: id)
     other.messages.delete_all
     other.reload.destroy!
   end

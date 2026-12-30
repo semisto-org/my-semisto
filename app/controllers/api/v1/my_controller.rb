@@ -3,6 +3,8 @@ module Api
     # ISC-410 — les vues du matin : mes timesheets, mes bookmarks. Les mêmes
     # règles que l'écran (time_tracking du projet respecté, ordre du marque-page).
     class MyController < BaseController
+      include ::Academio::ContactsDirectory
+
       def timesheets
         recordings = visible_recordings.where(recordable_type: "Timesheet")
           .preload(:recordable, :bucket).order(created_at: :desc)
@@ -22,21 +24,64 @@ module Api
         }
       end
 
+      # `id` is the element's own id (its recording, or the email conversation);
+      # `bookmark_id` is what DELETE /my/bookmarks/:id takes. `type_label`: the
+      # type in French; `title` may be missing (a comment); `lien`: React path
+      # relative to `/app` when the screen exists (else null → the /ouvrir door).
       def bookmarks
-        ids = Bookmark.where(user: Current.user, bookmarkable_type: "Recording").order(created_at: :desc).pluck(:bookmarkable_id)
-        recordings = visible_recordings.where(id: ids).preload(:bucket, :parent, :recordable).index_by(&:id).values_at(*ids).compact
-        render json: {
-          bookmarks: recordings.map { |r|
-            # `type_label` : le nom du type en français (« Message », « Commentaire »),
-            # pour l'écran v2 « Signets » ; `title` peut manquer (un commentaire).
-            # `lien` : chemin React relatif à `/app` quand l'écran existe (sinon null → porte /ouvrir).
-            { id: r.id, type: r.recordable_type, type_label: type_label(r), title: r.title, project: r.bucket&.name, project_id: r.bucket_id,
-              lien: LienV2.app_path(r) }
-          }
+        marks = my_bookmarks.order(created_at: :desc, id: :desc).to_a
+        ids = marks.group_by(&:bookmarkable_type).transform_values { |l| l.map(&:bookmarkable_id) }
+        found = {
+          "Recording" => bookmarked_recordings(ids["Recording"]).merge(bookmarked_contacts(ids["Recording"])),
+          "MailConversation" => bookmarked_conversations(ids["MailConversation"])
         }
+        render json: { bookmarks: marks.filter_map { |m| found.dig(m.bookmarkable_type, m.bookmarkable_id)&.merge(bookmark_id: m.id) } }
+      end
+
+      # Taking one off, whatever it is on, even what I may no longer open.
+      def remove_bookmark
+        my_bookmarks.find(params[:id]).destroy!
+        head :no_content
       end
 
       private
+
+      def my_bookmarks = Bookmark.where(user: Current.user)
+
+      def bookmarked_recordings(ids)
+        return {} if ids.blank?
+
+        visible_recordings.where(id: ids).where.not(recordable_type: "Contact").preload(:bucket, :parent, :recordable).to_h do |r|
+          [ r.id, { id: r.id, type: r.recordable_type, type_label: type_label(r), title: r.title, detail: nil, project: r.bucket&.name, project_id: r.bucket_id, lien: LienV2.app_path(r) } ]
+        end
+      end
+
+      # A contact is stored in the HQ project but opens by its lens: Contacts, or
+      # Academy for those of its directory.
+      def bookmarked_contacts(ids)
+        cards = Recording.where(id: ids, recordable_type: "Contact").pluck(:recordable_id, :id).to_h
+        return {} if cards.empty?
+
+        base, contacts =
+          if @current_api_token.scope?(:contacto, Current.hub) then [ "/contacts", current_hub.contacts ]
+          elsif @current_api_token.scope?(:academio, Current.hub) then [ "/academy/contacts", academy_contacts ]
+          else return {}
+          end
+        contacts.where(id: cards.keys).to_h do |c|
+          [ cards[c.id], { id: cards[c.id], type: "Contact", type_label: Contact.model_name.human.upcase_first, title: c.display_name, detail: nil, project: nil, project_id: nil, lien: "#{base}/#{c.id}" } ]
+        end
+      end
+
+      def bookmarked_conversations(ids)
+        return {} if ids.blank? || !@current_api_token.scope?(:mail, Current.hub)
+
+        MailSpace.new(user: Current.user, hub: current_hub, private: !impersonating?).conversations.where(id: ids).includes(:mailbox).to_h do |c|
+          letter = c.mail_newsletter_id.present?
+          [ c.id, { id: c.id, type: "MailConversation", type_label: letter ? "Newsletter" : "Mail", title: c.subject.presence,
+                    detail: [ c.correspondent_name.presence || c.correspondent_email, c.mailbox.name ].compact_blank.join(" · "),
+                    project: nil, project_id: nil, lien: "/mail#{'/newsletters' if letter}/conversations/#{c.id}" } ]
+        end
+      end
 
       def type_label(recording)
         recording.recordable_type.safe_constantize&.model_name&.human&.upcase_first || recording.recordable_type

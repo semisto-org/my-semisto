@@ -63,13 +63,6 @@ module Academio
       @contact = academy_contacts.find(params[:id])
     end
 
-    def academy_contacts
-      facilitator_ids = people_history.facilitations.keys
-      current_hub.contacts.where(id: current_hub.contacts.etiquetes(Contact::ACADEMY_TAG).select(:id))
-                 .or(current_hub.contacts.where(id: academy_participants.select(:contact_id)))
-                 .or(current_hub.contacts.where(id: facilitator_ids))
-    end
-
     # « Ajouter un·e formateur·rice » (Annuaire › Formateur·rices) ouvre ce
     # même formulaire, l'étiquette « formateur·rice » déjà posée.
     def facilitator_form?

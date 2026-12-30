@@ -112,6 +112,7 @@ const ficheBruno = {
   liens: { modifier: "/app/contacts/6/modifier", fusion: "/app/contacts/fusion?contact_id=6" },
   onglet_acces: true,
   academy: null,
+  bookmarked: false,
   commentable: true,
   commentaires: [],
   activite: [],
