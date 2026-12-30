@@ -4471,6 +4471,14 @@ class OpenapiGenerator
                      "channels [{key (social_media|newsletter|website|word_of_mouth|other), label, count, share (count / answered, null without answers; several choices allowed, so shares may exceed 1 in total)}]; " \
                      "others [{text, count}] (what « Autre » said, most frequent first)."
       } },
+      "/my/academy/reporting/traffic_sources" => { "get" => {
+        "summary" => "Where the visitors of the Academy pages come from, over the same activities as /my/academy/reporting/channels (Academio::TrafficSources, read from Plausible, " \
+                     "cached 15 minutes). Requires academio (403 insufficient_scope otherwise). configured (PLAUSIBLE_API_KEY set), since (first day tracked), " \
+                     "online_registrations (forms sent since then, counted by My Semisto), sources [{name (as Plausible names it, e.g. quefaire.be, Facebook, « Direct / None »), " \
+                     "visitors (of the semisto.org course pages and of the registration forms), registrations (goal « Inscription »), " \
+                     "campaigns [{name (utm_campaign), visitors, registrations}]}], payment_return_registrations (their source was lost on the way back from Stripe), " \
+                     "error (null | unavailable: Plausible did not answer)."
+      } },
       # v2 : la page d'une session Academy, onglet « Inscrit·es ».
       "/my/academy/sessions/{id}" => { "get" => {
         "summary" => "One Academy session's « Inscrit·es » page, as the v1 /participant_lists/{id} screen reads it ({id} = the ParticipantList recording). " \

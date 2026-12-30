@@ -518,8 +518,20 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
     title: "Les canaux",
     matches: [academy("\\/reporting\\/channels")],
     intro: "Comment les inscrit·es ont connu nos activités, toutes sessions confondues, pour savoir quelle communication porte ses fruits.",
-    sections: [section("Lire les pourcentages", "Ils portent sur les personnes qui ont répondu : la question est facultative.", "On peut cocher plusieurs canaux, le total peut donc dépasser 100 %.")],
-    tour: [step(SUBTABS, "Finances, remplissage ou canaux", "Trois lectures des mêmes sessions."), ACADEMY_TABS],
+    sections: [
+      section("Lire les pourcentages", "Ils portent sur les personnes qui ont répondu : la question est facultative.", "On peut cocher plusieurs canaux, le total peut donc dépasser 100 %."),
+      section(
+        "Suivre un site comme quefaire.be",
+        "« D'où viennent les visites » liste les sites qui nous envoient du monde, avec leurs visiteurs et leurs inscriptions.",
+        "Dans chaque annonce, mets un lien balisé : l'adresse de la page, puis ?utm_source=quefaire.be&utm_campaign=greffe-2027. La campagne s'affiche alors sous sa source.",
+        "Une personne qui découvre l'activité un jour et revient s'inscrire le lendemain en direct compte en accès direct.",
+      ),
+    ],
+    tour: [
+      step(SUBTABS, "Finances, remplissage ou canaux", "Trois lectures des mêmes sessions."),
+      step(['[data-testid="traffic-sources"]'], "D'où viennent les visites", "Les sites, réseaux et campagnes qui amènent des visiteurs, et combien s'inscrivent."),
+      ACADEMY_TABS,
+    ],
   },
   {
     id: "academy-promo-codes",

@@ -11,7 +11,7 @@ const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 
 const nombre = new Intl.NumberFormat("fr-BE");
 
-function jour(iso: string): string {
+export function jour(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   return new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" }).format(new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1));
 }
@@ -24,8 +24,11 @@ function part(n: number, sur: number | null | undefined): string | null {
 
 // Les noms que Plausible donne aux sources, dits en français quand il le faut.
 export function nomSource(nom: string): string {
-  if (nom === "" || nom === "Direct / None") return "Accès direct ou e-mail";
+  if (nom === "" || nom === "Direct / None") return "Accès direct ou email";
+  if (/^(.+\.)?substack(\.com)?$/i.test(nom)) return "Newsletter (Substack)";
   if (nom === "semisto.org") return "Le site semisto.org";
+  // Back from the payment page after a while: Plausible opens a new visit.
+  if (/(^|\.)stripe\.com$/i.test(nom)) return "Retour du paiement (source perdue)";
   return nom;
 }
 

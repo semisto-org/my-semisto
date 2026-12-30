@@ -123,6 +123,28 @@ export function useReferralChannels(enabled = true) {
   });
 }
 
+// Visitors and registrations by source, from Plausible
+// (GET /my/academy/reporting/traffic_sources).
+export type TrafficCount = { name: string; visitors: number; registrations: number };
+export type TrafficSourcesReport = {
+  configured: boolean;
+  since: string;
+  online_registrations: number;
+  sources: (TrafficCount & { campaigns: TrafficCount[] })[];
+  payment_return_registrations: number;
+  error: "unavailable" | null;
+};
+
+export function useTrafficSources() {
+  return useQuery({
+    queryKey: ["academy", "reporting", "traffic-sources"],
+    queryFn: ({ signal }) =>
+      api<{ academy_traffic_sources: TrafficSourcesReport }>("/my/academy/reporting/traffic_sources", { signal }).then((r) => r.academy_traffic_sources),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 export function useFinancesAcademy(enabled = true) {
   return useQuery({
     queryKey: ["academy", "reporting", "finances"],

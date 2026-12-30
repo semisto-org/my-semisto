@@ -1,14 +1,21 @@
 import { useReferralChannels, type ReferralChannelsReport } from "../../../api/academyReporting";
+import { TrafficSources } from "./TrafficSources";
 import { ChromeReporting, Tuile, carte, pluriel, taux } from "./Commun";
 
 // Reporting › Canaux : how registrants heard about the activity, over all the
 // sessions of the hub. Shares are out of the people who answered; several
-// channels can be ticked, so they can add up to more than 100 %.
+// channels can be ticked, so they can add up to more than 100 %. Next to what
+// people say, what Plausible saw: visitors and registrations by source.
 
 export function Channels() {
   return (
     <ChromeReporting sousOnglet="channels" requete={useReferralChannels} charger="Chargement des canaux…">
-      {(report) => <Report report={report} />}
+      {(report) => (
+        <div className="grid min-w-0 items-start gap-6 xl:grid-cols-2">
+          <Report report={report} />
+          <TrafficSources />
+        </div>
+      )}
     </ChromeReporting>
   );
 }
