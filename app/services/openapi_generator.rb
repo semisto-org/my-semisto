@@ -28,7 +28,7 @@ class OpenapiGenerator
   # Les surfaces ajoutées pour la parité interface ↔ API (MCP, 2026-10-05)
   # vivent chacune dans leur module (`OpenapiGenerator::Paths::*`) : six
   # domaines écrits en parallèle n'ont pas à se disputer ce seul littéral.
-  PATH_MODULES = %w[Contenu Projets Reunions Academy Administratio Reglages Semos Marketplace Missions MissionsEquipe EventRegistrations Bibliotheque MailSpace Terranova ContactRelationship ContactRequests ContactLists].freeze
+  PATH_MODULES = %w[Contenu Projets Reunions Academy Administratio Reglages Semos Marketplace Missions MissionsEquipe EventRegistrations Bibliotheque MailSpace Terranova ContactRelationship ContactRequests ContactLists OrganisationLogo].freeze
 
   # Fusion PAR VERBE : un module qui ajoute un `post` à un chemin déjà décrit
   # (`/academio/types`, `/administratio/expenses/{id}`…) ne doit pas effacer les verbes existants.
@@ -2529,7 +2529,7 @@ class OpenapiGenerator
                      "filtres {q, tag_id, acces, tri, sens}, etiquettes [{id, nom}] (the hub tags), total, page, pages, par_page (60), export_max (the CSV export cap), " \
                      "autre_famille (matches of the search in the other family, null without q), admin, liens {nouveau (v2 form), doublons (v2), fusion (v2)}, " \
                      "lignes [{id, nom, initiales, organisation, ligne (e-mail, else phone), url (the v2 card /app/contacts/{id}), organisations [names], etiquettes [names], " \
-                     "acces (hub admins and persons only: membre|promouvoir|sans_email, else null), derniere_visite, jamais_venu, mis_a_jour}]}.",
+                     "logo_url, site, ville, personnes (number of linked people) (organisations only, else null), acces (hub admins and persons only: membre|promouvoir|sans_email, else null), derniere_visite, jamais_venu, mis_a_jour}]}.",
         "parameters" => [
           { "name" => "type", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[person organisation] } },
           { "name" => "q", "in" => "query", "required" => false, "description" => "Search in every field (the Academy search).", "schema" => { "type" => "string" } },
@@ -2542,14 +2542,14 @@ class OpenapiGenerator
         },
         "post" => {
         "summary" => "Create a contact, as the v1 Contacto form: contact {kind, organisation_name, first_name, last_name, email, phone, vat_number, street, postal_code, " \
-                     "city, country, linkedin_url, region, internship_invited, send_internship_invitation, notes (HTML), tag_list (comma separated)}. Requires contacto. " \
+                     "city, country, linkedin_url, website_url, region, internship_invited, send_internship_invitation, notes (HTML), tag_list (comma separated)}. Requires contacto. " \
                      "201 with contact {id, nom, url} and message; 422 invalid with messages and champs.",
         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "contact" => { "type" => "object" } }, "required" => [ "contact" ] } } } }
         }
       },
       "/my/contacts/export" => { "get" => {
         "summary" => "The same filtered list as GET /my/contacts, every page, as a CSV file (UTF-8 BOM, « ; » separator): Nom, E-mail, Téléphone, " \
-                     "Organisations (persons), Étiquettes, Accès My Semisto and Dernière connexion (persons; the access cell is empty for non admins), Mise à jour. " \
+                     "Organisations (persons), Site web (organisations), Étiquettes, Accès My Semisto and Dernière connexion (persons; the access cell is empty for non admins), Mise à jour. " \
                      "Requires contacto, as the list. Refused (422 export_trop_grand) beyond export_max rows (10 000, given by the list): " \
                      "narrow the filter. 10 exports per minute per person (429 rate_limited).",
         "parameters" => [
@@ -2567,8 +2567,8 @@ class OpenapiGenerator
         "get" => {
           "summary" => "One contact's card in the Contacts lens, as the v1 /contacto/contacts/{id} screen reads it. Requires contacto " \
                        "(403 insufficient_scope otherwise); 404 for a contact of another hub. contacts_fiche {contact {id, nom, initiales, organisation, email, " \
-                       "autres_emails [{id, email}], telephone, tva, linkedin (people only, http(s) only), region (people only), derniere_visite {le, libelle} or null, stage, adhesion_declinee, " \
-                       "etiquettes, liees {titre, contacts [{id, nom, url}]}, notes_html (sanitized) or null}, liens {modifier (v2), fusion (v2, this record preselected)}, onglet_acces (true for a person when the reader is a hub admin: GET /my/contacts/{id}/acces), " \
+                       "autres_emails [{id, email}], telephone, tva, linkedin (people only, http(s) only), site, logo_url, logo_cherchable (organisations only: its website, its logo, and whether there is a website or an own e-mail domain to search it on), region (people only), derniere_visite {le, libelle} or null, stage, adhesion_declinee, " \
+                       "etiquettes, liees {titre, contacts [{id, nom, url, logo_url}]}, notes_html (sanitized) or null}, liens {modifier (v2), fusion (v2, this record preselected)}, onglet_acces (true for a person when the reader is a hub admin: GET /my/contacts/{id}/acces), " \
                        "academy {suivies, animees} (as GET /my/academy/contacts/{id} historique) only when the bearer also has academio and there is some, else null; " \
                        "bookmarked (by the caller), commentable, commentaires [{id, auteur {id, nom}, cree_le, body_html}], activite [{id, acteur, action, le}] (20 latest)}.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -2587,7 +2587,7 @@ class OpenapiGenerator
       "/my/contacts/{id}/modifier" => { "get" => {
         "summary" => "The edit form of a contact (v1 /contacto/contacts/{id}/edit). Requires contacto; 404 for another hub. contacts_formulaire {titre, retour {libelle, url}, " \
                      "contact_id, valeurs {kind, organisation_name, first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, " \
-                     "linkedin_url, region, internship_invited, send_internship_invitation (false)}, notes_html, notes_editable (false when the notes hold something other than files), notes_source_html " \
+                     "linkedin_url, website_url, region, internship_invited, send_internship_invitation (false)}, notes_html, notes_editable (false when the notes hold something other than files), notes_source_html " \
                      "(the notes with their files as <action-text-attachment sgid>, sent back by PATCH /my/contacts/{id}), organisations [{id, nom}] and organisations_liees (people only), " \
                      "etiquettes_du_hub, edition_v1}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -4058,7 +4058,7 @@ class OpenapiGenerator
       "/my/academy/contacts/{id}/edit" => { "get" => {
         "summary" => "The edit form of a contact as the Academy lens opens it (v1 /academio/contacts/{id}/edit). Requires academio; 404 outside the Academy " \
                      "or for another hub. academy_contact_form {onglets, titre, role (null), aide, retour {libelle, url}, contact_id, valeurs {kind, organisation_name, " \
-                     "first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, linkedin_url, region, internship_invited, " \
+                     "first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, linkedin_url, website_url, region, internship_invited, " \
                      "send_internship_invitation (false)}, notes_html, notes_editable (false when the notes hold something other than files), notes_source_html (the notes with their files " \
                      "as <action-text-attachment sgid>, sent back by PATCH /my/academy/contacts/{id}), organisations [{id, nom}] and organisations_liees (ids) (people only, else empty), " \
                      "etiquettes_du_hub}. Write with PATCH /my/academy/contacts/{id}.",
@@ -4088,7 +4088,7 @@ class OpenapiGenerator
       } },
       "/my/academy/contacts" => { "post" => {
         "summary" => "Create a contact from the Academy, as the v1 Academio form: the same fields as Contacto (contact {kind, organisation_name, first_name, " \
-                     "last_name, email, phone, vat_number, street, postal_code, city, country, linkedin_url, region, internship_invited, send_internship_invitation, " \
+                     "last_name, email, phone, vat_number, street, postal_code, city, country, linkedin_url, website_url, region, internship_invited, send_internship_invitation, " \
                      "notes (HTML), tag_list (comma separated)}); the academy tag is always added. Requires academio. 201 with contact {id, nom, url} and message; " \
                      "422 invalid with messages and champs {field: [full messages]}.",
         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "contact" => { "type" => "object" } }, "required" => [ "contact" ] } } } }

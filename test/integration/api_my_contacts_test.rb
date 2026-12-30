@@ -168,7 +168,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/contacts/export", params: { type: "organisation" }
     rangees = CSV.parse(response.body.force_encoding("UTF-8").delete_prefix("\uFEFF"), col_sep: ";")
-    assert_equal [ "Nom", "E-mail", "Téléphone", "Étiquettes", "Mise à jour" ], rangees.first
+    assert_equal [ "Nom", "E-mail", "Téléphone", "Site web", "Étiquettes", "Mise à jour" ], rangees.first
     assert_not(rangees.drop(1).any? { |r| r.first == "Alice VERGER" })
   end
 

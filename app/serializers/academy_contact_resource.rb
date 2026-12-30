@@ -111,6 +111,7 @@ class AcademyContactResource
             city: contact.city.to_s,
             country: contact.country.to_s,
             linkedin_url: contact.linkedin_url.to_s,
+            website_url: contact.website_url.to_s,
             region: contact.region.to_s,
             internship_invited: contact.internship_invited?,
             send_internship_invitation: false
