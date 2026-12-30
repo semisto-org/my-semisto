@@ -110,7 +110,7 @@ function Table({ d, c }: { d: VenueList; c: ReturnType<typeof useCriteria> }) {
               {venues.map((v) => (
                 <th key={v.id} scope="col" className="p-4 text-left align-top">
                   {v.cover_url ? (
-                    <img src={v.cover_url} alt="" className="mb-2.5 block h-[150px] w-full rounded-menu object-cover" />
+                    <img src={v.cover_url} alt="" className="mb-2.5 block h-[150px] w-full rounded-menu bg-fond-vide object-cover" />
                   ) : (
                     <span className="mb-2.5 flex h-[150px] items-center justify-center rounded-menu bg-fond-vide text-[13px] font-normal text-texte-discret">Pas encore de photo</span>
                   )}

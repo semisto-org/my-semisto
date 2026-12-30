@@ -378,7 +378,7 @@ function Gallery({ photos, name, onAdd }: { photos: VenuePhoto[]; name: string; 
           photos.map((p, n) => (
             <li key={p.id} className="min-w-0">
               <button type="button" aria-label={`Voir : ${named(p, name)}`} aria-pressed={n === i} onClick={() => setAt(n)} className={`block w-full rounded-champ text-left text-[13px] text-encre ${focus} focus-visible:outline-offset-4`}>
-                <img src={p.thumb_url} alt="" loading="lazy" className={`mb-[5px] block h-[86px] w-full rounded-champ object-cover ring-prune ${n === i ? "ring-[3px]" : ""}`} />
+                <img src={p.thumb_url} alt="" loading="lazy" className={`mb-[5px] block h-[86px] w-full rounded-champ bg-fond-vide object-cover ring-prune ${n === i ? "ring-[3px]" : ""}`} />
                 <span className="block truncate">{p.caption}</span>
               </button>
             </li>
@@ -404,7 +404,7 @@ function Swipe({ photos, name, onAdd }: { photos: VenuePhoto[]; name: string; on
     <div role="region" aria-label="Photos" tabIndex={0} className={`-mx-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] ${focus}`}>
       {photos.map((p) => (
         <figure key={p.id} className={`m-0 flex-none snap-center ${photos.length > 1 ? "w-[82vw]" : "w-full"}`}>
-          <img src={p.url} alt={named(p, name)} loading="lazy" {...enlarge(p)} className={`block h-[220px] w-full rounded-[20px] object-cover ${focus}`} />
+          <img src={p.url} alt={named(p, name)} loading="lazy" {...enlarge(p)} className={`block h-[220px] w-full rounded-[20px] bg-fond-vide object-cover ${focus}`} />
           {p.caption && <figcaption className="px-1 pt-[7px] text-sm leading-snug">{p.caption}</figcaption>}
         </figure>
       ))}

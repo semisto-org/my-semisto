@@ -201,7 +201,7 @@ function Name({ v, c, wide, className, children }: { v: Judged; c: Criteria; wid
 }
 
 function Photo({ v, className, iconSize = 20 }: { v: Judged; className: string; iconSize?: number }) {
-  if (v.cover_url) return <img src={v.cover_url} alt="" loading="lazy" className={`object-cover ${className}`} />;
+  if (v.cover_url) return <img src={v.cover_url} alt="" loading="lazy" className={`bg-fond-vide object-cover ${className}`} />;
   return (
     <span className={`flex items-center justify-center bg-tuile-pousse text-ton-succes ${className}`}>
       <Icon name="tree" size={iconSize} />
@@ -328,7 +328,7 @@ function MapCard({ v, c, session }: { v: Judged; c: Criteria; session: OpenSessi
   return (
     <section aria-label={v.name} className="absolute inset-x-3.5 bottom-[26px] z-[500] flex gap-3.5 rounded-[18px] bg-white p-2.5 shadow-[0_12px_30px_rgba(43,40,64,.22)]" data-testid="venue-card">
       {v.cover_url ? (
-        <img src={v.cover_url} alt="" className="h-[126px] w-[168px] flex-none rounded-champ object-cover max-lg:w-[126px]" />
+        <img src={v.cover_url} alt="" className="h-[126px] w-[168px] flex-none rounded-champ bg-fond-vide object-cover max-lg:w-[126px]" />
       ) : (
         <Link
           to={`${VENUES}/${v.id}/edit`}
