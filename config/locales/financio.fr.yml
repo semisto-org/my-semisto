@@ -62,7 +62,7 @@ fr:
           result: "Résultat %{year}"
           result_sub: "%{revenues} de recettes, %{expenses} de dépenses"
           to_collect: "À encaisser"
-          late: "dont %{amount} en retard"
+          late: "dont %{amount} en retard de plus de 60 jours"
           no_late: "Aucun retard de plus de 60 jours"
         poles:
           title: "Par pôle"
