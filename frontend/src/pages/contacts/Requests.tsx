@@ -1036,6 +1036,7 @@ export const KIND_ICONS: Record<string, IconName> = {
   meeting: "rencontre",
   email: "mail",
   visit: "lieu",
+  linkedin: "linkedin",
   note: "notes",
 };
 const KIND_LABELS: Record<string, string> = {
@@ -1043,6 +1044,7 @@ const KIND_LABELS: Record<string, string> = {
   meeting: "Rencontre",
   email: "E-mail",
   visit: "Visite",
+  linkedin: "LinkedIn",
   note: "Note",
 };
 
@@ -1132,23 +1134,25 @@ export function NoteFollowUp({
     >
       <fieldset className="m-0 flex flex-wrap gap-2 border-0 p-0">
         <legend className={`${LABEL} mb-2`}>Relance par</legend>
-        {(["call", "email", "meeting", "visit"] as const).map((k) => (
-          <label
-            key={k}
-            className={`relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${kind === k ? "bg-encre text-white" : "bg-encre/6 text-encre"}`}
-          >
-            <input
-              type="radio"
-              name={`kind-${r.id}`}
-              value={k}
-              checked={kind === k}
-              onChange={() => setKind(k)}
-              className="sr-only"
-            />
-            <Icon name={KIND_ICONS[k]!} size={14} />
-            {KIND_LABELS[k]}
-          </label>
-        ))}
+        {(["call", "email", "linkedin", "meeting", "visit"] as const).map(
+          (k) => (
+            <label
+              key={k}
+              className={`relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${kind === k ? "bg-encre text-white" : "bg-encre/6 text-encre"}`}
+            >
+              <input
+                type="radio"
+                name={`kind-${r.id}`}
+                value={k}
+                checked={kind === k}
+                onChange={() => setKind(k)}
+                className="sr-only"
+              />
+              <Icon name={KIND_ICONS[k]!} size={14} />
+              {KIND_LABELS[k]}
+            </label>
+          ),
+        )}
       </fieldset>
       <EditeurRiche
         ref={editor}

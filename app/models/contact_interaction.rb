@@ -3,7 +3,7 @@
 # It is dated by when it happened, not when it was typed: a call noted the next
 # morning sits in yesterday's place in the relationship feed.
 class ContactInteraction < ApplicationRecord
-  KINDS = %w[call meeting email visit note].freeze
+  KINDS = %w[call meeting email visit linkedin note].freeze
 
   belongs_to :contact
   belongs_to :author, class_name: "User", optional: true
