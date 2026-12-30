@@ -200,6 +200,54 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     assert_equal [ tache.id ], agir["mentions"].map { _1["recording_id"] }
   end
 
+  test "waiting : a mention, a task and an event entrusted by someone else, each once" do
+    lue = tache("Mention lue")
+    mention = tache("Compte rendu")
+    confiee = tache("Choisir les photos")
+    faite = tache("Déjà faite").tap { _1.recordable.update!(completed: true) }
+    ancienne = tache("Confiée il y a un mois")
+    entry = evenement("Visite d'un terrain", starts_at: 2.days.from_now)
+    notifier = ->(recording, kind, **attrs) { Notification.create!({ recipient: @moi, actor: @autre, recording: recording, kind: kind, hub: @hub }.merge(attrs)) }
+    notifier.(lue, "mention", read_at: Time.current)
+    notifier.(faite, "assignment")
+    notifier.(ancienne, "assignment", created_at: 30.days.ago)
+    notifier.(tache("Par moi"), "assignment", actor: @moi)
+    2.times { |i| notifier.(mention, "mention", created_at: (3 + i).hours.ago) }
+    notifier.(confiee, "assignment", created_at: 2.hours.ago)
+    notifier.(entry.recording, "assignment", created_at: 1.hour.ago)
+
+    agir = accueil["agir"]
+    assert_equal [ %w[event Visite\ d'un\ terrain], %w[task Choisir\ les\ photos], %w[mention Compte\ rendu] ], agir["waiting"].map { _1.values_at("kind", "title") }
+    assert_equal [ @autre.display_name ], agir["waiting"].map { _1["actor_short"] }.uniq
+    assert_equal 0, agir["waiting_others"]
+
+    notifier.(tache("Encore une"), "mention")
+    agir = accueil["agir"]
+    assert_equal 3, agir["waiting"].size
+    assert_equal 1, agir["waiting_others"]
+  end
+
+  test "waiting : a task already shown today, or trashed, is not asked twice" do
+    du_jour = tache("Tailler", due_on: Date.current)
+    jetee = tache("Jetée")
+    [ du_jour, jetee ].each { |r| Notification.create!(recipient: @moi, actor: @autre, recording: r, kind: "assignment", hub: @hub) }
+    jetee.update_columns(status: "trashed")
+    assert_empty accueil["agir"]["waiting"]
+  end
+
+  test "semaine : who else is there, without me, and whether an agenda is ready" do
+    entry = evenement("Weekly", starts_at: 1.day.from_now)
+    entry.schedule_entry_participants.create!(user: @autre)
+    ligne = accueil["semaine"].first
+    assert_equal [ @autre.display_name ], ligne["people"]
+    assert_equal 0, ligne["people_others"]
+    refute ligne["has_agenda"]
+    refute ligne["ended"]
+
+    entry.agenda_items.create!(title: "Places du printemps", position: 0)
+    assert accueil["semaine"].first["has_agenda"]
+  end
+
   test "un événement annulé reste dans la semaine, marqué annulé" do
     entry = evenement("Taille annulée", starts_at: 2.days.from_now)
     entry.update_columns(cancelled_at: Time.current)
