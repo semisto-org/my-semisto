@@ -23,6 +23,7 @@ import { ContactsLens } from "./LensNav";
 // « À compléter » (Michael, 2026-12-30): what the domains, the registrations
 // and the shared mailboxes say of the cards. The organisation comes first.
 // Nothing is written without a click; what is set aside never comes back.
+// One may also look in one's own mailbox: what it says is shown to nobody else.
 
 const KINDS: Record<
   SuggestionKind,
@@ -81,6 +82,8 @@ function origin(s: Suggestion) {
   if (s.source === "domain") return `D'après son adresse en @${s.evidence}`;
   if (s.source === "registration")
     return `Ville de départ, inscription du ${day(s.seen_on!)}`;
+  if (s.own)
+    return `Email reçu dans ta boîte, le ${day(s.seen_on!)}. Toi seul vois cette ligne`;
   return `Email reçu dans ${s.evidence}, le ${day(s.seen_on!)}`;
 }
 
@@ -104,6 +107,21 @@ function Page() {
     lens === false ||
     (list.error instanceof ApiError && list.error.status === 403);
   const d = list.data;
+  // Which of the two searches runs: the hub's, or the one in one's own mailbox.
+  const searching = refresh.isPending ? refresh.variables : null;
+  const search = (own: boolean) =>
+    !refresh.isPending &&
+    refresh.mutate(own, {
+      onSuccess: (r) => {
+        const found = r.contact_suggestions.rows.filter((s) => s.own).length;
+        toast(
+          own
+            ? `${count(found, "proposition", "propositions")} de ta boîte`
+            : "La liste est à jour",
+        );
+      },
+      onError: () => toast("La recherche n'a pas abouti"),
+    });
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -120,19 +138,27 @@ function Page() {
           </p>
         </div>
         {d && !refused && (
-          <div data-page-actions="">
+          <div data-page-actions="" className="flex flex-wrap gap-2">
+            {d.own_mailbox && (
+              <Button
+                icone={<Icon name="mail" size={14} />}
+                title={`Lire aussi ${d.own_mailbox}. Toi seul verras ce qui en vient, jusqu'à ce que tu l'ajoutes`}
+                aria-disabled={refresh.isPending || undefined}
+                onClick={() => search(true)}
+              >
+                {searching === true
+                  ? "Recherche en cours…"
+                  : "Chercher dans ma boîte"}
+              </Button>
+            )}
             <Button
               icone={<Icon name="recherche" size={14} />}
               aria-disabled={refresh.isPending || undefined}
-              onClick={() =>
-                !refresh.isPending &&
-                refresh.mutate(undefined, {
-                  onSuccess: () => toast("La liste est à jour"),
-                  onError: () => toast("La recherche n'a pas abouti"),
-                })
-              }
+              onClick={() => search(false)}
             >
-              {refresh.isPending ? "Recherche en cours…" : "Chercher à nouveau"}
+              {searching === false
+                ? "Recherche en cours…"
+                : "Chercher à nouveau"}
             </Button>
           </div>
         )}
