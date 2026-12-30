@@ -1,7 +1,7 @@
 # The people who write to us, and their cards in the hub's contacts (Michael,
 # 2026-12-23). The cards open to whoever has the Contacts lens, as everywhere.
 class MailContacts
-  AUTOMATIC = /\A(no-?reply|ne-?pas-?repondre|do-?not-?reply|mailer-daemon|postmaster|notifications?)\b/i
+  AUTOMATIC = /\A(no-?reply|ne-?pas-?repondre|do-?not-?reply|mailer-daemon|postmaster|notifications?)\b|no-?reply|ne-?pas-?repondre/i
   SENDERS = 10
   LIKELY = 3
 

@@ -4,12 +4,13 @@
 #   organisation  a person without their organisation: `organisation` when its card
 #                 exists, else details {name}, blank when only the domain is known
 #   phone         details {phone}
+#   email         another address of theirs, seen under the same name: details {email}
 #   place         details {postal_code, city, country}
 #   name          a card named by its address: details {first_name, last_name}
 #   new_contact   somebody the team writes with and who has no card:
 #                 details {email, first_name, last_name, organisation, phone, city}
 class ContactSuggestion < ApplicationRecord
-  KINDS = %w[organisation name phone place new_contact].freeze
+  KINDS = %w[organisation name phone email place new_contact].freeze
   # What comes from `mail` is only shown to those who have the Mail space.
   SOURCES = %w[domain registration mail].freeze
   STATUSES = %w[pending accepted dismissed].freeze

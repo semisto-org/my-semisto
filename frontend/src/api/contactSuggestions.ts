@@ -12,6 +12,7 @@ export type SuggestionKind =
   | "organisation"
   | "name"
   | "phone"
+  | "email"
   | "place"
   | "new_contact";
 export type SuggestionCard = {

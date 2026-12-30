@@ -35,6 +35,7 @@ const KINDS: Record<
   },
   name: { chip: "Noms", icon: "crayon", label: "Nom" },
   phone: { chip: "Téléphones", icon: "telephone", label: "Téléphone" },
+  email: { chip: "Adresses", icon: "mail", label: "Autre adresse" },
   place: { chip: "Communes", icon: "lieu", label: "Commune" },
   new_contact: {
     chip: "Nouveaux contacts",
@@ -358,6 +359,8 @@ function summary(s: Suggestion) {
       return `${d.first_name} ${d.last_name}`;
     case "phone":
       return d.phone;
+    case "email":
+      return d.email;
     case "place":
       return [d.postal_code, d.city].filter(Boolean).join(" ");
     case "new_contact":
