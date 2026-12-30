@@ -64,7 +64,7 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
     assert_equal "0470 00 00 00", c["telephone"]
     assert_equal "Namur", c["region"]
     assert_equal [ "Botanique" ], c["etiquettes"]
-    assert_equal [ { "id" => org.id, "nom" => "Ferme Exemple", "url" => "/app/contacts/#{org.id}" } ], c["liees"]["contacts"]
+    assert_equal [ { "id" => org.id, "nom" => "Ferme Exemple", "url" => "/app/contacts/#{org.id}", "logo_url" => nil } ], c["liees"]["contacts"]
     assert_includes c["notes_html"], "<strong>matin</strong>"
     assert_not_includes response.body, "Tilleuls"
     assert_equal "/app/contacts/#{@lea.id}/edit", f["liens"]["modifier"]

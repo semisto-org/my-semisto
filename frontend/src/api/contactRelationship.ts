@@ -97,6 +97,7 @@ export type Relationship = {
     id: number;
     name: string;
     url: string;
+    logo_url: string | null;
     role: string | null;
     people: number;
   }[];

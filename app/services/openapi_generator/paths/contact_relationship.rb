@@ -15,7 +15,7 @@ class OpenapiGenerator
         {
           "/my/contacts/{id}/relationship" => { "get" => {
             "summary" => "The relationship with them, in one place: {contact_relationship {contact {id, first_name, person}, referent (null, or #{PERSON}: who follows it), people [#{PERSON}] (who may follow it), me (the caller's id), " \
-                         "organisations [{id, name, url, role, people}] (of a person), tasks [#{TASK}] (the next actions the caller may open, open ones first, done ones kept a week), " \
+                         "organisations [{id, name, url, logo_url, role, people}] (of a person), tasks [#{TASK}] (the next actions the caller may open, open ones first, done ones kept a week), " \
                          "feed (newest first: interactions #{INTERACTION}; emails {id, type: email, at, title, snippet, mailbox (null: a personal box), messages, url} with the Mail lens; " \
                          "registrations {id, type: registration, at, title, url, from, status} with the Academy lens; and {type: created, at}), kinds, sources {mail, academy}}}. #{LENS}",
             "parameters" => [ ID ]

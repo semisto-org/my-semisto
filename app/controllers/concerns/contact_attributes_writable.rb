@@ -25,7 +25,7 @@ module ContactAttributesWritable
   # #1179 la fiche du porteur ouverte depuis la conception d'un projet).
   # 2026-10-27 — l'adresse de facturation (rue, code postal, localité, pays) : une
   # facture Peppol l'exige pour le client.
-  CONTACT_FIELDS = (COORDINATE_FIELDS + %i[kind organisation_name notes linkedin_url vat_number
+  CONTACT_FIELDS = (COORDINATE_FIELDS + %i[kind organisation_name notes linkedin_url website_url vat_number
                                            internship_invited send_internship_invitation
                                            street postal_code city country]).freeze
 

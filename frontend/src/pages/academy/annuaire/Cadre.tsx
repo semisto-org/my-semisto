@@ -123,10 +123,12 @@ export const euros = (cents: number) =>
 // dessous. Pas de pastille d'initiales (Michael, 2026-12-16).
 // `action`: an optional control shown right after the name (the contact list
 // puts its « Aperçu » button there on phones).
-export function CelluleContact({ contact, action }: { contact: Identite; action?: ReactNode }) {
+// `avant`: what comes before the name (an organisation's logo).
+export function CelluleContact({ contact, action, avant }: { contact: Identite; action?: ReactNode; avant?: ReactNode }) {
   return (
     <td className="px-3 py-2 align-top">
       <div className="flex items-center gap-3">
+        {avant}
         <span className="min-w-0">
           <Lien url={contact.url} data-testid="contact-nom" className={`flex min-h-11 ${contact.ligne ? "items-end" : "items-center"} break-words font-bold text-encre no-underline hover:underline ${focus}`}>
             {contact.nom}

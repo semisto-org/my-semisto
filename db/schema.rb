@@ -844,6 +844,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
     t.string "city", default: "", null: false
     t.string "country", default: "", null: false
     t.bigint "referent_id"
+    t.string "website_url"
+    t.string "logo_source"
+    t.datetime "logo_checked_at"
     t.index ["demo"], name: "index_contacts_on_demo", where: "demo"
     t.index ["hub_id", "email"], name: "index_contacts_on_hub_id_and_email"
     t.index ["hub_id", "member_id"], name: "index_contacts_on_hub_and_member", unique: true
