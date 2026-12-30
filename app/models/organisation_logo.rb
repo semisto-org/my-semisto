@@ -25,6 +25,9 @@ module OrganisationLogo
   ].freeze
 
   class << self
+    # `LinkPreview.fetcher` is only set by the tests; production has none.
+    def fetcher = LinkPreview.fetcher || LinkPreview::Fetcher.new
+
     # Where to look: the website, else the domain of the organisation's e-mail.
     def site_for(contact)
       return unless contact.organisation?
@@ -50,7 +53,7 @@ module OrganisationLogo
     def choose!(contact, bytes) = store!(contact, Picture.new(bytes).to_png, source: "manual")
 
     def choose_from_url!(contact, url)
-      reply = LinkPreview.fetcher.get(url, accepte: ->(type) { Finder.picture?(type) }, max_octets: Finder::MAX_PICTURE_BYTES)
+      reply = fetcher.get(url, accepte: ->(type) { Finder.picture?(type) }, max_octets: Finder::MAX_PICTURE_BYTES)
       choose!(contact, reply.corps)
     rescue LinkPreview::Fetcher::Refus => e
       raise Unreadable, e.message
