@@ -29,8 +29,19 @@ module Api
       # Canaux (2026-12-24) : comment les inscrit·es ont connu la formation. Les
       # sessions archivées comptent aussi : le récapitulatif ne perd pas son passé.
       def channels
-        activities = accessible_projects.where(status: %w[active archived], kind: "academy", is_template: false).hors_demo
-        render json: AcademyReferralReportResource.new(::Academio::ReferralReport.new(activities)).serialize
+        render json: AcademyReferralReportResource.new(::Academio::ReferralReport.new(channel_activities)).serialize
+      end
+
+      # The other half of the same screen: visitors and registrations by source,
+      # read from Plausible. Apart, so that a slow Plausible never delays the answers.
+      def traffic_sources
+        render json: { academy_traffic_sources: ::Academio::TrafficSources.new(channel_activities).call }
+      end
+
+      private
+
+      def channel_activities
+        accessible_projects.where(status: %w[active archived], kind: "academy", is_template: false).hors_demo
       end
     end
   end

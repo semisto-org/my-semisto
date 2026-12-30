@@ -1,9 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../../app/App";
-import type { ReferralChannelsReport } from "../../../api/academyReporting";
+import type { ReferralChannelsReport, TrafficSourcesReport } from "../../../api/academyReporting";
 import { repondreSommaireVide } from "../../../test/sommaireVide";
 
 const ME = {
@@ -33,12 +33,25 @@ const REPORT: ReferralChannelsReport = {
   others: [{ text: "Foire de Libramont", count: 2 }],
 };
 
-function renderPage(report: ReferralChannelsReport) {
+const TRAFFIC: TrafficSourcesReport = {
+  configured: true,
+  since: "2026-12-17",
+  online_registrations: 9,
+  sources: [
+    { name: "Direct / None", visitors: 40, registrations: 1, campaigns: [] },
+    { name: "quefaire.be", visitors: 12, registrations: 3, campaigns: [{ name: "greffe-2027", visitors: 9, registrations: 2 }] },
+  ],
+  payment_return_registrations: 2,
+  error: null,
+};
+
+function renderPage(report: ReferralChannelsReport, traffic: TrafficSourcesReport = TRAFFIC) {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string) => {
       const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
       if (url.endsWith("/me")) return ok(ME);
+      if (url.includes("/my/academy/reporting/traffic_sources")) return ok({ academy_traffic_sources: traffic });
       return repondreSommaireVide(url) ?? ok(url.includes("/my/academy/reporting/channels") ? { academy_channels: report } : {});
     }),
   );
@@ -71,5 +84,29 @@ describe("Academy, Reporting › Canaux", () => {
   it("nobody asked yet: says when the figures will come", async () => {
     renderPage({ ...REPORT, asked: 0, answered: 0, unanswered: 0, channels: [], others: [] });
     expect(await screen.findByTestId("channels-empty")).toHaveTextContent("dès la prochaine inscription en ligne");
+  });
+
+  it("lists where the visits come from, with campaigns, even before any answer", async () => {
+    renderPage({ ...REPORT, asked: 0, answered: 0, unanswered: 0, channels: [], others: [] });
+    const rows = await screen.findAllByTestId("traffic-source");
+    expect(rows[0]).toHaveTextContent("Accès direct ou email40 visiteurs1 inscription");
+    expect(rows[1]).toHaveTextContent("quefaire.be12 visiteurs3 inscriptionsgreffe-20279 visiteurs2 inscriptions");
+    const card = screen.getByTestId("traffic-sources");
+    expect(card).toHaveTextContent("depuis le 17 décembre 2026");
+    expect(card).toHaveTextContent("Plausible a vu 6 inscriptions sur 9 en ligne. Pour 2 d'entre elles, la source s'est perdue au retour du paiement.");
+  });
+
+  it("keeps the long tail of sources folded", async () => {
+    const sources = Array.from({ length: 11 }, (_, i) => ({ name: `site${i}.example`, visitors: 20 - i, registrations: 0, campaigns: [] }));
+    renderPage(REPORT, { ...TRAFFIC, sources });
+    expect(await screen.findAllByTestId("traffic-source")).toHaveLength(8);
+    fireEvent.click(screen.getByRole("button", { name: "Voir les 11 sources" }));
+    expect(screen.getAllByTestId("traffic-source")).toHaveLength(11);
+  });
+
+  it("Plausible down: the answers stay, the card says so", async () => {
+    renderPage(REPORT, { ...TRAFFIC, sources: [], error: "unavailable" });
+    expect(await screen.findByText(/Plausible ne répond pas/)).toBeInTheDocument();
+    expect(screen.getAllByTestId("channel")).toHaveLength(4);
   });
 });

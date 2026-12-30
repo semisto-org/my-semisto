@@ -77,5 +77,7 @@ describe("Parcours d'inscription d'une session", () => {
   it("nomme les sources en français", () => {
     expect(nomSource("Direct / None")).toMatch(/Accès direct/);
     expect(nomSource("Facebook")).toBe("Facebook");
+    expect(nomSource("substack")).toBe("Newsletter (Substack)");
+    expect(nomSource("checkout.stripe.com")).toMatch(/Retour du paiement/);
   });
 });
