@@ -10,22 +10,22 @@ module Administratio::LiensReact
     "#{BASE}/#{ecran}#{q.empty? ? "" : "?#{q}"}"
   end
 
-  def self.depense(id, **p) = vers("expenses", piece: id, **p)
-  def self.depense_a_modifier(id) = depense(id, mode: "modifier")
-  def self.depense_neuve(**p) = vers("expenses", piece: "nouvelle", **p)
-  def self.recette(id, **p) = vers("revenues", piece: id, **p)
-  def self.recette_a_modifier(id) = recette(id, mode: "modifier")
-  def self.recette_neuve(**p) = vers("revenues", piece: "nouvelle", **p)
-  def self.mouvement(id) = vers("transactions", piece: id)
+  def self.depense(id, **p) = vers("expenses", record: id, **p)
+  def self.depense_a_modifier(id) = depense(id, mode: "edit")
+  def self.depense_neuve(**p) = vers("expenses", record: "new", **p)
+  def self.recette(id, **p) = vers("revenues", record: id, **p)
+  def self.recette_a_modifier(id) = recette(id, mode: "edit")
+  def self.recette_neuve(**p) = vers("revenues", record: "new", **p)
+  def self.mouvement(id) = vers("transactions", record: id)
   def self.rapprochement(**p) = vers("reconciliation", **p)
   def self.tva(quarter:, structure_id: nil) = vers("vat", quarter: quarter, structure_id: structure_id)
-  def self.assemblee_neuve(structure_id: nil) = vers("assemblies", piece: "nouvelle", structure_id: structure_id)
-  def self.exercice(id, structure_id: nil) = vers("fiscal-years", fiche: id, structure_id: structure_id)
-  def self.membre(id, structure_id: nil) = vers("members", piece: id, structure_id: structure_id)
+  def self.assemblee_neuve(structure_id: nil) = vers("assemblies", record: "new", structure_id: structure_id)
+  def self.exercice(id, structure_id: nil) = vers("fiscal-years", record: id, structure_id: structure_id)
+  def self.membre(id, structure_id: nil) = vers("members", record: id, structure_id: structure_id)
 
   # La contrepartie d'une pièce (fournisseur, client) : le contact du hub, ou le nom tapé.
-  def self.fournisseur(contact_id: nil, nom: nil)
-    contact_id ? vers("suppliers", contact: contact_id) : vers("suppliers", nom: nom.to_s.squish.presence)
+  def self.fournisseur(contact_id: nil, name: nil)
+    contact_id ? vers("suppliers", contact: contact_id) : vers("suppliers", name: name.to_s.squish.presence)
   end
 
   # Le fichier XML du listing annuel des clients (un fichier, rendu par l'API).

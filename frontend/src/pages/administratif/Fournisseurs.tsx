@@ -24,11 +24,11 @@ import { Tiroir } from "../../ui/Tiroir";
 
 // v2 : le répertoire des Fournisseurs d'Administratif (v1
 // `administratio/suppliers`, dont la liste et la page d'un fournisseur redirigent ici ;
-// `?piece=` de la v1 devient `?contact=`). Une ligne par contrepartie (un contact du hub,
+// `?record=` de la v1 devient `?contact=`). Une ligne par contrepartie (un contact du hub,
 // ou un nom tapé sur des dépenses), les filtres de la v1 (recherche, rôles,
 // tri ; mêmes paramètres d'adresse), le tableau aux colonnes choisies par la
 // personne avec ses totaux sur tout le filtre, et la fiche dans le tiroir
-// (`?contact=` ou `?nom=`, un lien qui se partage). La modification d'un
+// (`?contact=` ou `?name=`, un lien qui se partage). La modification d'un
 // fournisseur s'ouvre dans le tiroir, sa fiche de contact dans l'annuaire React.
 
 const lien = `font-bold text-prune underline ${focus}`;
@@ -62,7 +62,7 @@ function avec(params: URLSearchParams, changements: Record<string, string | stri
 }
 
 // Ce qui ouvre la rangée dans le tiroir : le contact, sinon le nom tapé.
-const ouverture = (l: LigneFournisseur) => (l.contact_id !== null ? { contact: String(l.contact_id), nom: null } : { contact: null, nom: l.name });
+const ouverture = (l: LigneFournisseur) => (l.contact_id !== null ? { contact: String(l.contact_id), name: null } : { contact: null, name: l.name });
 
 export function Fournisseurs() {
   const [params] = useSearchParams();
@@ -71,7 +71,7 @@ export function Fournisseurs() {
   const lentille = useLentilleAdministratif();
   const requete = useFournisseurs(params, lentille === true);
   const contact = Number(params.get("contact")) || null;
-  const nom = contact === null ? params.get("nom")?.trim() || null : null;
+  const nom = contact === null ? params.get("name")?.trim() || null : null;
   const ouvert = contact !== null || nom !== null;
   // « Réinitialiser les filtres » se retire de la page : le focus va ensuite à la recherche.
   const reinitialise = useRef(false);
@@ -146,7 +146,7 @@ export function Fournisseurs() {
               <TiroirFournisseur
                 choix={{ contact, nom }}
                 titre={courante >= 0 ? (l.lignes[courante]?.name ?? null) : nom}
-                onFermer={() => naviguer(avec(params, { contact: null, nom: null }), { replace: true })}
+                onFermer={() => naviguer(avec(params, { contact: null, name: null }), { replace: true })}
                 annoncer={setAnnonce}
                 relire={relire}
               />
@@ -171,7 +171,7 @@ function Filtres({ liste, reinitialise }: { liste: ListeFournisseurs; reinitiali
   const f = liste.filtres;
   // Le formulaire suit l'ADRESSE, pas la liste : pendant la relecture, la liste
   // affichée est encore l'ancienne, et ses filtres avec.
-  const initial = () => ({ q: params.get("q") ?? "", roles: params.getAll("roles[]"), tri: params.get("tri") ?? "", sens: params.get("sens") === "asc" ? "asc" : "desc" });
+  const initial = () => ({ q: params.get("q") ?? "", roles: params.getAll("roles[]"), tri: params.get("sort") ?? "", sens: params.get("direction") === "asc" ? "asc" : "desc" });
   const [v, setV] = useState(initial);
   useEffect(() => setV(initial()), [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
   // Après « Réinitialiser les filtres » (le lien disparaît), le focus revient
@@ -184,12 +184,12 @@ function Filtres({ liste, reinitialise }: { liste: ListeFournisseurs; reinitiali
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
-    naviguer(avec(params, { q: v.q, "roles[]": v.roles, tri: v.tri, sens: v.tri ? v.sens : null, contact: null, nom: null }));
+    naviguer(avec(params, { q: v.q, "roles[]": v.roles, sort: v.tri, direction: v.tri ? v.sens : null, contact: null, name: null }));
   };
   const basculer = (r: string) => setV({ ...v, roles: v.roles.includes(r) ? v.roles.filter((x) => x !== r) : [...v.roles, r] });
   const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
   const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
-  const reinitialiser = avec(params, { q: null, "roles[]": null, contact: null, nom: null });
+  const reinitialiser = avec(params, { q: null, "roles[]": null, contact: null, name: null });
 
   return (
     <form role="search" aria-label="Filtrer les fournisseurs" onSubmit={envoyer} className={`${carte} grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[2fr_2fr_1fr_1fr]`}>
@@ -586,7 +586,7 @@ const titreSection = "m-0 mb-2 text-sm font-black text-encre";
 function NavPeriode({ annees, anneeFiche }: { annees: number[]; anneeFiche: number | null }) {
   const [params] = useSearchParams();
   // Sans exercice dans l'adresse, la fiche a quand même été lue sur une année : c'est elle qu'on marque.
-  const courante = params.get("exercice") ?? (anneeFiche ? String(anneeFiche) : null);
+  const courante = params.get("fiscal_year") ?? (anneeFiche ? String(anneeFiche) : null);
   const choix: [string, string][] = [["tous", "Tout"], ...annees.slice(0, 5).map((a): [string, string] => [String(a), String(a)])];
   if (annees.length === 0) return null;
   return (
@@ -594,7 +594,7 @@ function NavPeriode({ annees, anneeFiche }: { annees: number[]; anneeFiche: numb
       {choix.map(([valeur, libelle]) => (
         <Link
           key={valeur}
-          to={avec(params, { exercice: valeur })}
+          to={avec(params, { fiscal_year: valeur })}
           aria-current={courante === valeur ? "page" : undefined}
           className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl px-3 text-sm font-bold text-encre-douce hover:bg-survol-liste aria-[current=page]:bg-encre/7 aria-[current=page]:text-encre ${focus}`}
         >
@@ -632,7 +632,7 @@ function ParPeriode({ fiche }: { fiche: FicheFournisseur }) {
               <tr key={r.periode} data-testid="fournisseur-periode-ligne">
                 <th scope="row" className="px-3 py-2 text-left font-bold text-encre">
                   {r.annee ? (
-                    <Link to={avec(params, { exercice: String(r.annee) })} className={`inline-flex min-h-11 min-w-11 items-center ${lien}`}>
+                    <Link to={avec(params, { fiscal_year: String(r.annee) })} className={`inline-flex min-h-11 min-w-11 items-center ${lien}`}>
                       {r.periode}
                     </Link>
                   ) : (

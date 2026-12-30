@@ -49,7 +49,7 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
 
     # Sans le cadre : l'écran React ouvre la pièce en modification dans son tiroir.
     get edit_administratio_expense_path(ex)
-    assert_redirected_to "/app/administration/expenses?mode=modifier&piece=#{ex.id}"
+    assert_redirected_to "/app/administration/expenses?mode=edit&record=#{ex.id}"
   end
 
   test "enregistrée depuis le panneau : la rangée et la fiche se redessinent" do

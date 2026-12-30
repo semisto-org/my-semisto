@@ -80,7 +80,7 @@ module Administratio::EcranV2
   def exercice_demande
     memoire = request.session[::Administratio::Exercice::SESSION]
     memoire = memoire.is_a?(Hash) ? memoire[current_hub.id.to_s] : nil
-    choix = params[:exercice].presence
+    choix = params[:fiscal_year].presence
     if choix && (choix == ::Administratio::Exercice::TOUS || annee_valide(choix))
       retenir(choix) if @current_api_token.is_a?(SessionApiToken)
       memoire = choix

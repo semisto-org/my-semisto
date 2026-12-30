@@ -104,7 +104,7 @@ export function useAccueilAcademy(debut: string | null, enabled = true) {
   return useQuery({
     queryKey: ["academy", "activites", debut ?? "courant"],
     queryFn: ({ signal }) =>
-      api<{ academy_activities: AccueilAcademy }>(`/my/academy/activities${debut ? `?debut=${encodeURIComponent(debut)}` : ""}`, { signal }).then(
+      api<{ academy_activities: AccueilAcademy }>(`/my/academy/activities${debut ? `?start=${encodeURIComponent(debut)}` : ""}`, { signal }).then(
         (r) => r.academy_activities,
       ),
     // Changer de période garde la page affichée le temps de lire la suivante.

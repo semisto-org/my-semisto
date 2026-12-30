@@ -25,7 +25,7 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
     @piece = current_hub.sales_invoices.find_by(id: params[:piece]) if params[:piece].present?
     # La liste est l'écran React (`/app/administration/invoices`) : mêmes onglets, même recherche, même facture
     # ouverte dans le tiroir. L'onglet est un onglet connu, la facture une facture du hub.
-    redirige_vers_react(status: @tab, q: @query, piece: @piece&.id)
+    redirige_vers_react(status: @tab, q: @query, record: @piece&.id)
   end
 
   # 2026-12-01 : les acomptes qu'on peut déduire pour ce client (JSON pour le
@@ -78,7 +78,7 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
     revenue = current_hub.revenues.find(params[:revenue_id]) if @source.nil? && params[:revenue_id].present?
     # Le brouillon neuf est le tiroir `?piece=nouvelle` de la liste React, dupliqué ou prérempli depuis la
     # facture ou la recette du hub que les `find` ci-dessus viennent de retrouver (404 sinon).
-    return if !turbo_frame_request? && redirige_vers_react(dupliquer: @source&.id, recette: revenue&.id)
+    return if !turbo_frame_request? && redirige_vers_react(duplicate: @source&.id, revenue: revenue&.id)
 
     if @source
       @invoice = @source.duplicata(Current.user)

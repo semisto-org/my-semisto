@@ -530,7 +530,7 @@ describe("Accueil : « La semaine chez Semisto » en une bande", () => {
     const days = within(card).getAllByText(/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) /);
     expect(days).toHaveLength(7);
     expect(event.closest("ol > li")).toHaveTextContent("mardi 1 décembre");
-    expect(urls.some((u) => u.includes("debut=2026-11-30&fin=2026-12-06&scope=tout"))).toBe(true);
+    expect(urls.some((u) => u.includes("start=2026-11-30&end=2026-12-06&scope=tout"))).toBe(true);
     expect(within(card).getByRole("link", { name: "Ouvrir l'agenda" })).toHaveAttribute("href", "/agenda");
   });
 

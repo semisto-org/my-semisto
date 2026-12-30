@@ -72,13 +72,13 @@ export type ResultatBudget = { budget: VueBudget; message: string; ligne_id: num
 
 export function requeteBudget(params: URLSearchParams): string {
   const p = new URLSearchParams();
-  for (const cle of ["structure_id", "exercice", "annee"]) {
+  for (const cle of ["structure_id", "fiscal_year", "year"]) {
     const v = params.get(cle);
     if (v) p.set(cle, v);
   }
   // `year` : le nom v1 que portent les liens de l'échéancier.
   const year = params.get("year");
-  if (year && !p.has("annee")) p.set("annee", year);
+  if (year && !p.has("year")) p.set("year", year);
   const q = p.toString();
   return `/my/administration/budget${q ? `?${q}` : ""}`;
 }
@@ -96,7 +96,7 @@ export function useBudget(params: URLSearchParams, actif: boolean) {
 }
 
 export const creerBudget = (structureId: number, annee: number, preremplir: boolean) =>
-  api<ResultatBudget>("/my/administration/budget", { method: "POST", body: { structure_id: structureId, annee, preremplir } });
+  api<ResultatBudget>("/my/administration/budget", { method: "POST", body: { structure_id: structureId, year: annee, preremplir } });
 export const enregistrerNotes = (id: number, notes: string) => api<ResultatBudget>(`/my/administration/budget/${id}`, { method: "PATCH", body: { notes } });
 export const approuverBudget = (id: number, assembleeId: string) =>
   api<ResultatBudget>(`/my/administration/budget/${id}/approval`, { method: "PATCH", body: { assemblee_id: assembleeId } });

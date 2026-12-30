@@ -21,7 +21,7 @@ const aide = "m-0 text-sm text-encre-douce";
 
 export function NouveauSondage() {
   const [params] = useSearchParams();
-  const sorte = params.get("sorte");
+  const sorte = params.get("kind");
   const requete = useFormulaireSondage({ sorte });
   return <Page titre="Nouveau sondage" requete={requete} />;
 }
@@ -95,7 +95,7 @@ function ChoixSorte({ d }: { d: Formulaire }) {
               <Icon name={s.cle === "dates" ? "agenda" : "messagerie"} size={22} />
             </span>
             <Link
-              to={`?sorte=${s.cle}`}
+              to={`?kind=${s.cle}`}
               className="text-lg font-bold text-encre no-underline after:absolute after:inset-0 after:rounded-[22px] after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune"
               data-testid={`sorte-${s.cle}`}
             >

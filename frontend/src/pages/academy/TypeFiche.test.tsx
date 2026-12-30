@@ -80,9 +80,9 @@ describe("Academy, la fiche d'un type d'activité", () => {
     expect(router.state.location.pathname).toBe("/academy/types/4");
   });
 
-  it("ouverte depuis la page de l'activité (?retour=activite) : le fil, « Annuler » et l'enregistrement y ramènent", async () => {
+  it("ouverte depuis la page de l'activité (?return_to=activite) : le fil, « Annuler » et l'enregistrement y ramènent", async () => {
     const ecritures = stub();
-    const router = renderPage("/academy/types/4?retour=activite");
+    const router = renderPage("/academy/types/4?return_to=activite");
     await screen.findByRole("button", { name: "Enregistrer" });
     const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(fil).getByRole("link", { name: "Taille des fruitiers" })).toHaveAttribute("href", "/academy/types/4/sessions");

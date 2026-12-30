@@ -27,12 +27,12 @@ class AdministratioSalesInvoicesSystemTest < ApplicationSystemTestCase
     screenshot_responsive("factures-4-liste")
 
     visit administratio_sales_invoice_path(@invoice)
-    assert_current_path(/\/app\/administration\/invoices\?piece=#{@invoice.id}/)
+    assert_current_path(/\/app\/administration\/invoices\?record=#{@invoice.id}/)
     assert_text "Conception du jardin-forêt (solde)"
     screenshot_responsive("factures-2-fiche-brouillon")
 
     @invoice.issue!(@user)
-    visit "/app/administration/invoices?piece=#{@invoice.id}"
+    visit "/app/administration/invoices?record=#{@invoice.id}"
     assert_text "Facture 39"
     screenshot_responsive("factures-3-emise")
   end

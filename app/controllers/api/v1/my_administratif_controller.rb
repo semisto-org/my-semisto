@@ -21,7 +21,7 @@ module Api
                  by: -> { Current.user&.id || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests) }
 
-      # GET /my/administration/vat-registry?numero=… : `VatLookupsController#show`
+      # GET /my/administration/vat-registry?number=… : `VatLookupsController#show`
       # lu avec la seule lentille administratio (la fiche client d'une facture
       # n'ouvre pas la lentille Contacts). Même réponse que
       # `/my/academy/contacts/vat` : VIES pour le nom et l'adresse du siège,
@@ -29,7 +29,7 @@ module Api
       # cache une journée (`VatLookup`) ; rien du hub n'y entre. Un numéro mal
       # formé est un 422 `invalid_vat_number`.
       def registre_tva
-        data = VatLookup.call(params[:numero])
+        data = VatLookup.call(params[:number])
         return render_error("invalid_vat_number", :unprocessable_content) unless data
 
         render json: { vat_lookup: data }
@@ -39,7 +39,7 @@ module Api
       # pièces récentes, et la coquille (barre, structures, exercices).
       def accueil
         vue = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee,
-                                              annee: exercice_demande, periode_cle: params[:periode])
+                                              annee: exercice_demande, periode_cle: params[:period])
         render json: { administratif_accueil: vue.as_json }
       end
 
@@ -84,7 +84,7 @@ module Api
 
       # …ou un nom tapé ; un nom qui désigne un seul contact rend sa fiche.
       def fournisseur_par_nom
-        nom = params[:nom].to_s.squish
+        nom = params[:name].to_s.squish
         return render_error("name_required", :unprocessable_content) if nom.blank?
         contact = AdministratioFournisseur.contact_au_nom(current_hub, nom)
         contact ? fiche_fournisseur(contact: contact) : fiche_fournisseur(nom: nom)
@@ -112,7 +112,7 @@ module Api
       # que les cellules éditables du tableau reprennent aussi.
       def formulaire_depense
         expense = current_hub.expenses.find(params[:id]) if params[:id].present?
-        source = current_hub.expenses.find(params[:dupliquer]) if params[:dupliquer].present?
+        source = current_hub.expenses.find(params[:duplicate]) if params[:duplicate].present?
         # `from_transaction` : une pièce neuve préremplie d'un mouvement du hub (un mouvement d'ailleurs est ignoré).
         # Un mouvement que l'écran ne rapprocherait pas est refusé (422 nommé), pas prérempli.
         mouvement, refuse = mouvement_a_preremplir("out") unless expense || source

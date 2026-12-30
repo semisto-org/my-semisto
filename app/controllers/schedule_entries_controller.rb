@@ -97,7 +97,7 @@ class ScheduleEntriesController < ApplicationController
     @schedule = visible_recording!("Schedule", params[:schedule_id])
     cible = cible_du_composer_react(@schedule) if composer_react_possible?
     return if cible && redirige_vers_react(hub: current_hub.id, target_project_id: cible, date: date_du_composer_react,
-                                                       retour: calendar_path(project_ids: [ cible ]))
+                                                       return_to: calendar_path(project_ids: [ cible ]))
 
     @entry = ScheduleEntry.new(starts_at: start_for(params[:date]))
     @members = @schedule.bucket.people_candidates # #876

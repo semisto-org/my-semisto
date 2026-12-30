@@ -61,7 +61,7 @@ describe("Administratif, listing annuel des clients de TVA", () => {
 
   it("la page : clients à déclarer, blocage dit en français, à compléter dans le tiroir des fournisseurs, aucun lien v1", async () => {
     stub();
-    renderPage("/administration/vat/listing?structure_id=1&annee=2026");
+    renderPage("/administration/vat/listing?structure_id=1&year=2026");
     await screen.findByTestId("listing-kpis");
     expect(screen.getByTestId("listing-nombre")).toHaveTextContent("1");
     expect(within(screen.getByTestId("listing-clients")).getByText("Ferme Exemple")).toBeInTheDocument();
@@ -74,10 +74,10 @@ describe("Administratif, listing annuel des clients de TVA", () => {
 
   it("le fichier Intervat n'est offert que lorsqu'il est prêt ; changer d'année relit le listing de cette année", async () => {
     const urls = stub({ ...LISTING, ready: true, blockers: [], blocages: [], fichier: "/api/v1/administratio/vat/listing/xml?structure_id=1&year=2026" });
-    renderPage("/administration/vat/listing?structure_id=1&annee=2026");
+    renderPage("/administration/vat/listing?structure_id=1&year=2026");
     expect(await screen.findByRole("link", { name: "Télécharger le fichier Intervat" })).toHaveAttribute("href", "/api/v1/administratio/vat/listing/xml?structure_id=1&year=2026");
     expect(screen.queryByTestId("listing-blocages")).toBeNull();
     fireEvent.change(screen.getByTestId("listing-annee"), { target: { value: "2025" } });
-    await waitFor(() => expect(urls.some((u) => u.includes("/my/administration/vat/listing") && u.includes("annee=2025"))).toBe(true));
+    await waitFor(() => expect(urls.some((u) => u.includes("/my/administration/vat/listing") && u.includes("year=2025"))).toBe(true));
   });
 });

@@ -46,7 +46,7 @@ const PAGE: PageFinances = {
   ],
   revenues: [{ id: 301, name: "Subside régional", date: "2026-11-02", amount_cents: 10000 }],
   expenses: [{ id: 401, name: "Location de la salle", date: "2026-11-15", category: "Logistique", amount_cents: 20000, total_excl_vat_cents: 60000 }],
-  record_expense_url: "/app/administration/expenses?piece=nouvelle",
+  record_expense_url: "/app/administration/expenses?record=new",
 };
 
 type Ecriture = { url: string; methode: string; corps: unknown };
@@ -122,7 +122,7 @@ describe("Academy, le Bilan d'une session", () => {
     expect(lignes[1]).toHaveTextContent("Pack hiver");
     expect(screen.getByTestId("bilan-recette")).toHaveTextContent("Subside régional");
     expect(screen.getByTestId("bilan-depense")).toHaveTextContent(/part de 600\s€/);
-    expect(screen.getByRole("link", { name: "Saisir une dépense" })).toHaveAttribute("href", "/administration/expenses?piece=nouvelle");
+    expect(screen.getByRole("link", { name: "Saisir une dépense" })).toHaveAttribute("href", "/administration/expenses?record=new");
   });
 
   it("closes after an inline confirmation, sending the figures read; the title takes the focus", async () => {

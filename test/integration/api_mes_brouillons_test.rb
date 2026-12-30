@@ -44,8 +44,8 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
     assert_response :success
     lignes = corps.dig("my_drafts", "brouillons").index_by { _1["id"] }
     assert_equal [ message.id, document.id, sans_destination.id ].sort, lignes.keys.sort
-    assert_equal "/projects/#{@projet.id}/messages/new?tableau=#{@tableau.id}&brouillon=#{message.id}", lignes[message.id]["url"]
-    assert_equal "/projects/#{@projet.id}/documents/new?dossier=#{@coffre.id}&brouillon=#{document.id}", lignes[document.id]["url"]
+    assert_equal "/projects/#{@projet.id}/messages/new?board=#{@tableau.id}&draft=#{message.id}", lignes[message.id]["url"]
+    assert_equal "/projects/#{@projet.id}/documents/new?folder=#{@coffre.id}&draft=#{document.id}", lignes[document.id]["url"]
     assert_equal({ "project_id" => @projet.id, "project" => "Verger", "place" => @tableau.title }, lignes[message.id]["destination"])
     # Sans destination : sa page React (« Nouveau brouillon »), pas l'éditeur v1.
     # Elle dit son hub : une personne de plusieurs hubs n'a pas de hub par défaut pour lui.

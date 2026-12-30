@@ -425,7 +425,7 @@ class ProjectsController < ApplicationController
   # redirection : un id étranger reste un 404, pas une fuite.
   def archives
     dossier = current_hub.folders.find(params[:folder_id]) if params[:folder_id].present?
-    redirect_to dossier ? "/app/projects/archives?dossier=#{dossier.id}" : "/app/projects/archives"
+    redirect_to dossier ? "/app/projects/archives?folder=#{dossier.id}" : "/app/projects/archives"
   end
 
   # #904 — le refus se VOIT : on revient d'où l'on vient avec une alerte, jamais

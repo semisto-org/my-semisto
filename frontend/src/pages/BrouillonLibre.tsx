@@ -269,7 +269,7 @@ function Destination({ brouillonId, hubId }: { brouillonId: number; hubId: numbe
         <button
           type="button"
           aria-disabled={!projet || undefined}
-          onClick={() => projet && navigate(`/projects/${projet}/messages/new?brouillon=${brouillonId}`)}
+          onClick={() => projet && navigate(`/projects/${projet}/messages/new?draft=${brouillonId}`)}
           className={`${boutonSecondaire} ${focus}`}
         >
           Reprendre dans ce projet

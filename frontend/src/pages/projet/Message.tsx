@@ -83,7 +83,7 @@ export function Message() {
     focusPose.current = true;
     titre.current?.focus();
   }, [pret]);
-  const retour = donnees && !donnees.tableau.premier ? `/projects/${projetId}/messages?tableau=${donnees.tableau.id}` : `/projects/${projetId}/messages`;
+  const retour = donnees && !donnees.tableau.premier ? `/projects/${projetId}/messages?board=${donnees.tableau.id}` : `/projects/${projetId}/messages`;
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
@@ -218,7 +218,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
   const declencheur = useRef<HTMLButtonElement>(null);
   const occupe = epingler.isPending || archiver.isPending || corbeille.isPending || ranger.isPending;
   const archive = message.status === "archived";
-  const retour = tableau.premier ? `/projects/${projet.id}/messages` : `/projects/${projet.id}/messages?tableau=${tableau.id}`;
+  const retour = tableau.premier ? `/projects/${projet.id}/messages` : `/projects/${projet.id}/messages?board=${tableau.id}`;
 
   const echec = (e: unknown, defaut: string) => {
     const texte =

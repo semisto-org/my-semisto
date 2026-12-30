@@ -63,10 +63,10 @@ function criteresDe(q: string, params: URLSearchParams | null, periodeLocale: Pe
   if (!params) {
     return { q, outil: null, tri: "best_match", periode: periodeLocale ?? "last_12_months", personne: "", sansChats: false, archives: false, projets: [], hub: "" };
   }
-  const outil = params.get("outil");
-  const tri: Tri = params.get("tri") === "most_recent" ? "most_recent" : "best_match";
-  const periode: Periode = params.get("periode") === "all_time" ? "all_time" : "last_12_months";
-  const personne = /^\d{1,12}$/.test(params.get("personne") ?? "") ? (params.get("personne") ?? "") : "";
+  const outil = params.get("tool");
+  const tri: Tri = params.get("sort") === "most_recent" ? "most_recent" : "best_match";
+  const periode: Periode = params.get("period") === "all_time" ? "all_time" : "last_12_months";
+  const personne = /^\d{1,12}$/.test(params.get("person") ?? "") ? (params.get("person") ?? "") : "";
   const hub = /^\d{1,12}$/.test(params.get("hub") ?? "") ? (params.get("hub") ?? "") : "";
   return {
     q,
@@ -74,9 +74,9 @@ function criteresDe(q: string, params: URLSearchParams | null, periodeLocale: Pe
     tri,
     periode,
     personne,
-    sansChats: params.get("sans_chats") === "1",
-    archives: params.get("archives") === "1",
-    projets: ids(params.get("projets")),
+    sansChats: params.get("without_chats") === "1",
+    archives: params.get("archived") === "1",
+    projets: ids(params.get("projects")),
     hub,
   };
 }
@@ -314,7 +314,7 @@ export function SpotlightRecherche({
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev);
-          next.set("periode", "all_time");
+          next.set("period", "all_time");
           return next;
         },
         { replace: true },

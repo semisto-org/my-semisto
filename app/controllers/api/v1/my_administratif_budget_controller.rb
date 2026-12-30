@@ -24,7 +24,7 @@ module Api
         render_error(code.to_s, :unprocessable_content, messages: e.record.errors.full_messages)
       end
 
-      # GET /my/administration/budget?structure_id=&annee=
+      # GET /my/administration/budget?structure_id=&year=
       def show
         structure = structure_demandee || ::Structure.default_for(current_hub)
         return render_error("no_structure", :not_found) unless structure
@@ -109,11 +109,11 @@ module Api
         @budget = @ligne.budget
       end
 
-      # L'année du budget : `annee` (ou `year`, le nom v1 que portent les liens de
+      # L'année du budget : `year` (le nom que portent aussi les liens de
       # l'échéancier) quand elle est valable, sinon l'exercice regardé, sinon
       # l'année en cours (comme `set_budget` en v1).
       def annee_du_budget
-        annee = (params[:annee].presence || params[:year]).to_i
+        annee = params[:year].to_i
         annee.between?(2001, 2199) ? annee : (exercice_demande || Date.current.year)
       end
 

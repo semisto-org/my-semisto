@@ -23,7 +23,7 @@ const brouillon = (id: number, title: string | null, extra: Partial<MonBrouillon
   share_url: null,
   destination: { project_id: 7, project: "Forêt comestible d'Erpent", place: "Tableau de messages" },
   v2: true,
-  url: `/projects/7/messages/new?tableau=72&brouillon=${id}`,
+  url: `/projects/7/messages/new?board=72&draft=${id}`,
   ...extra,
 });
 
@@ -95,19 +95,19 @@ describe("Mes brouillons", () => {
         kind: "document",
         hub_id: 3,
         destination: { project_id: 8, project: "Verger", place: "Docs & fichiers" },
-        url: "/projects/8/documents/new?dossier=100&brouillon=6",
+        url: "/projects/8/documents/new?folder=100&draft=6",
       }),
       brouillon(7, "Ancien", { v2: false, destination: null, url: "/open/draft/7" }),
     ]);
     renderPage("/drafts");
     const liste = await screen.findByTestId("brouillons-liste");
     const cr = within(liste).getByRole("link", { name: /^Compte rendu/ });
-    expect(cr).toHaveAttribute("href", "/projects/7/messages/new?tableau=72&brouillon=5");
+    expect(cr).toHaveAttribute("href", "/projects/7/messages/new?board=72&draft=5");
     expect(cr).toHaveTextContent("Message");
     expect(cr).toHaveTextContent("Forêt comestible d'Erpent › Tableau de messages");
     expect(cr).toHaveTextContent("Première version");
     const doc = within(liste).getByRole("link", { name: /^Document sans titre/ });
-    expect(doc).toHaveAttribute("href", "/projects/8/documents/new?dossier=100&brouillon=6");
+    expect(doc).toHaveAttribute("href", "/projects/8/documents/new?folder=100&draft=6");
     expect(doc).toHaveTextContent("Semisto Catalunya");
     const ancien = within(liste).getByRole("link", { name: /^Ancien/ });
     expect(ancien).toHaveAttribute("href", "/open/draft/7");

@@ -655,7 +655,7 @@ Rails.application.routes.draw do
     # 2026-12 — les Sondages sont en React (v2, `/app/tools/polls`, API
     # `/api/v1/my/polls`) : l'écran v1 est retiré, ses adresses y mènent.
     get "polls", to: redirect("/app/tools/polls"), as: :polls
-    get "polls/new", to: redirect { |_p, req| Poll::KINDS.include?(req.params[:kind]) ? "/app/tools/polls/new?sorte=#{req.params[:kind]}" : "/app/tools/polls/new" }, as: nil
+    get "polls/new", to: redirect { |_p, req| Poll::KINDS.include?(req.params[:kind]) ? "/app/tools/polls/new?kind=#{req.params[:kind]}" : "/app/tools/polls/new" }, as: nil
     get "polls/:id/edit", to: redirect("/app/tools/polls/%{id}/edit"), as: nil, constraints: { id: /\d+/ }
     get "polls/:id", to: redirect("/app/tools/polls/%{id}"), as: nil, constraints: { id: /\d+/ }
   end

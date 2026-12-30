@@ -93,7 +93,7 @@ describe("Mes tâches : la parité de la v1", () => {
 
   it("chaque ligne porte les pastilles de ses assignés, et le projet a la teinte de son pôle", async () => {
     stub();
-    renderPage("/my/tasks?vue=toutes");
+    renderPage("/my/tasks?view=toutes");
     const lien = await screen.findByRole("link", { name: "Commander les greffons" });
     expect(lien).toHaveAttribute("href", "/projects/5/todos/11");
     const ligne = lien.closest("div.border-t") as HTMLElement;
@@ -106,7 +106,7 @@ describe("Mes tâches : la parité de la v1", () => {
 
   it("une carte n'a pas de case : sa table et sa colonne sont dites, son titre mène à sa page", async () => {
     stub();
-    renderPage("/my/tasks?vue=toutes");
+    renderPage("/my/tasks?view=toutes");
     const lien = await screen.findByRole("link", { name: "Fiche du pommier" });
     expect(lien).toHaveAttribute("href", "/projects/5/cards/13");
     const ligne = lien.closest("div.border-t") as HTMLElement;
@@ -116,7 +116,7 @@ describe("Mes tâches : la parité de la v1", () => {
 
   it("un rappel né d'un message gardé propose « Voir le message » par la porte du hub", async () => {
     stub();
-    renderPage("/my/tasks?vue=toutes");
+    renderPage("/my/tasks?view=toutes");
     const voir = await screen.findByRole("link", { name: "Voir le message" });
     expect(voir).toHaveAttribute("href", "/open/saved_message/9");
     expect(screen.getAllByRole("link", { name: "Voir le message" })).toHaveLength(1);
@@ -125,7 +125,7 @@ describe("Mes tâches : la parité de la v1", () => {
 
   it("un rappel terminé se rouvre, dans le hub de la ligne, et c'est annoncé", async () => {
     const appels = stub();
-    renderPage("/my/tasks?vue=terminees");
+    renderPage("/my/tasks?view=terminees");
     fireEvent.click(await screen.findByRole("button", { name: "Rouvrir « Appeler le pépiniériste »" }));
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
     const patch = appels.find((a) => a.method === "PATCH")!;
@@ -137,14 +137,14 @@ describe("Mes tâches : la parité de la v1", () => {
 
   it("Terminées : la date d'achèvement est sur la ligne", async () => {
     stub();
-    renderPage("/my/tasks?vue=terminees");
+    renderPage("/my/tasks?view=terminees");
     const ligne = (await screen.findByText("Appeler le pépiniériste")).closest("div.border-t") as HTMLElement;
     expect(within(ligne).getByTestId("tache-faite-le")).toHaveTextContent("Faite le 30 nov.");
   });
 
   it("Par projet : projet (pastille du pôle, lien), puis liste (lien), puis lignes ; les rappels en post-it au-dessus", async () => {
     stub();
-    renderPage("/my/tasks?vue=toutes&groupe=projet");
+    renderPage("/my/tasks?view=toutes&group=projet");
     await screen.findByRole("region", { name: "Le reste de mes tâches" });
     expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["Mes rappels", "Tâches prioritaires", "Le reste de mes tâches"]);
 
@@ -165,7 +165,7 @@ describe("Mes tâches : la parité de la v1", () => {
 
   it("Par échéance reste le groupement par défaut ; le choix passe par l'adresse", async () => {
     stub();
-    renderPage("/my/tasks?vue=toutes");
+    renderPage("/my/tasks?view=toutes");
     expect(await screen.findByRole("button", { name: "Par échéance" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Par projet" }));
     expect(await screen.findByRole("region", { name: "Le reste de mes tâches" })).toBeInTheDocument();
@@ -174,7 +174,7 @@ describe("Mes tâches : la parité de la v1", () => {
 
   it("Assignées par moi : le périmètre annoncé, le total, le compte et l'avatar de chaque personne", async () => {
     stub();
-    renderPage("/my/tasks?vue=confiees");
+    renderPage("/my/tasks?view=confiees");
     expect(await screen.findByTestId("assigned-scope")).toHaveTextContent("Reste à faire");
     expect(screen.getByTestId("assigned-scope-count")).toHaveTextContent("3");
     const julie = screen.getByRole("region", { name: "Julie Collin" });
@@ -185,7 +185,7 @@ describe("Mes tâches : la parité de la v1", () => {
 
   it("Assignées par moi : le nom de la personne trouve aussi (tout son groupe), sinon on filtre ses tâches, total et comptes suivent", async () => {
     stub();
-    renderPage("/my/tasks?vue=confiees&q=julie");
+    renderPage("/my/tasks?view=confiees&q=julie");
     const julie = await screen.findByRole("region", { name: "Julie Collin" });
     expect(within(julie).getAllByRole("link").map((a) => a.textContent)).toEqual(expect.arrayContaining(["Tondre la prairie", "Tailler les haies"]));
     expect(within(julie).getByRole("heading", { level: 2 })).toHaveTextContent("(2)");
@@ -197,7 +197,7 @@ describe("Mes tâches : la parité de la v1", () => {
 
   it("Assignées par moi : une requête qui n'est pas un nom filtre les tâches de chacun", async () => {
     stub();
-    renderPage("/my/tasks?vue=confiees&q=courges");
+    renderPage("/my/tasks?view=confiees&q=courges");
     const hugo = await screen.findByRole("region", { name: "Hugo Petit" });
     expect(within(hugo).getByRole("heading", { level: 2 })).toHaveTextContent("(1)");
     expect(screen.queryByRole("region", { name: "Julie Collin" })).not.toBeInTheDocument();
@@ -208,7 +208,7 @@ describe("Mes tâches : la parité de la v1", () => {
     const carte = (id: number, titre: string, colonne: string | null) =>
       tache(id, titre, { type: "Card", completable: false, carte: true, colonne, list: null, lieu: { id: 80, title: "Fiches", url: "/projects/5/card-tables/80" }, lien: `/projects/5/cards/${id}` });
     stub({ confiees: { ...CONFIEES, groupes: [{ person: { id: 8, name: "Julie Collin" }, taches: [carte(40, "Fiche du poirier", "En cours"), carte(41, "Fiche du prunier", null)] }], terminees: [] } });
-    renderPage("/my/tasks?vue=confiees");
+    renderPage("/my/tasks?view=confiees");
     const poirier = (await screen.findByRole("link", { name: "Fiche du poirier" })).closest("div.border-t") as HTMLElement;
     expect(poirier).toHaveTextContent("Fiches : En cours");
     const prunier = screen.getByRole("link", { name: "Fiche du prunier" }).closest("div.border-t") as HTMLElement;
@@ -219,25 +219,25 @@ describe("Mes tâches : la parité de la v1", () => {
   it("Par projet : une carte sans colonne a pour sous-liste « Table de cartes », sans deux-points orphelin", async () => {
     const sans = tache(50, "Fiche du cerisier", { type: "Card", completable: false, carte: true, colonne: null, list: null, lieu: { id: 80, title: "Fiches", url: "/projects/5/card-tables/80" }, lien: "/projects/5/cards/50" });
     stub({ ouvertes: { ...OUVERTES, taches: [sans], rappels: [] } });
-    renderPage("/my/tasks?vue=toutes&groupe=projet");
+    renderPage("/my/tasks?view=toutes&group=projet");
     await screen.findByRole("link", { name: "Fiche du cerisier" });
     expect(screen.getAllByTestId("my-tasks-sublist").map((h) => h.textContent)).toEqual(["Table de cartes"]);
   });
 
-  it("Assignées par moi : la date d'achèvement des terminées, repliées par défaut, dépliées par `fait=1`", async () => {
+  it("Assignées par moi : la date d'achèvement des terminées, repliées par défaut, dépliées par `done=1`", async () => {
     stub();
-    renderPage("/my/tasks?vue=confiees");
+    renderPage("/my/tasks?view=confiees");
     const details = await screen.findByTestId("assigned-completed");
     expect(details).not.toHaveAttribute("open");
     expect(within(details).getByTestId("tache-faite-le")).toHaveTextContent("Faite le 30 nov.");
     cleanup();
-    renderPage("/my/tasks?vue=confiees&fait=1");
+    renderPage("/my/tasks?view=confiees&done=1");
     expect(await screen.findByTestId("assigned-completed")).toHaveAttribute("open");
   });
 
   it("Assignées par moi : l'état vide dit ce qui viendra, et celui des terminées l'est aussi", async () => {
     stub({ confiees: { ...CONFIEES, groupes: [], terminees: [] } });
-    renderPage("/my/tasks?vue=confiees");
+    renderPage("/my/tasks?view=confiees");
     const vide = await screen.findByTestId("assigned-blank");
     expect(vide).toHaveTextContent("Rien en attente");
     expect(vide).toHaveTextContent("apparaissent ici tant qu'elles ne sont pas faites");

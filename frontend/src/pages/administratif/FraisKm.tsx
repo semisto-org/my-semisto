@@ -27,7 +27,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // v2 (A12) : les Frais kilométriques d'Administratif (v1
 // `administratio/mileage_claims`). Les onglets de statut comptés sur
 // l'exercice, le tableau aux colonnes choisies par la personne et ses totaux
-// sur tout le filtre, et la note dans le tiroir (`?piece=`, un lien qui se
+// sur tout le filtre, et la note dans le tiroir (`?record=`, un lien qui se
 // partage). Dans le tiroir : valider ou refuser (un admin du hub, pas sa
 // propre note sauf hub à admin unique), marquer payée (un admin, note
 // approuvée), corriger (un admin, ou l'auteur tant que la note est à valider).
@@ -56,7 +56,7 @@ const aujourdhui = () => new Date().toISOString().slice(0, 10);
 function avec(params: URLSearchParams, changements: Record<string, string | null>) {
   const p = new URLSearchParams(params);
   // Le geste d'un lien v1 (`geste=corriger`) ne vaut que pour la note qu'il ouvre : aucun autre lien ne le porte.
-  p.delete("geste");
+  p.delete("intent");
   for (const [cle, valeur] of Object.entries(changements)) {
     if (valeur === null || valeur === "") p.delete(cle);
     else p.set(cle, valeur);
@@ -79,7 +79,7 @@ export function FraisKm() {
   const client = useQueryClient();
   const lentille = useLentilleAdministratif();
   const requete = useFraisKm(params, lentille === true);
-  const piece = Number(params.get("piece")) || null;
+  const piece = Number(params.get("record")) || null;
   const [annonce, setAnnonce] = useState("");
   // La cellule ouverte : période, trajet ou kilomètres, comme le tableau v1.
   const [edition, setEdition] = useState<{ id: number; champ: string } | null>(null);
@@ -148,7 +148,7 @@ export function FraisKm() {
                 courante={piece}
                 piedLibelle={`Total · ${l.total === 1 ? "1 note" : `${l.total.toLocaleString("fr-BE")} notes`}`}
                 onColonnes={poserColonnes}
-                onOuvrir={(n) => naviguer(avec(params, { piece: String(n.id) }))}
+                onOuvrir={(n) => naviguer(avec(params, { record: String(n.id) }))}
               />
             </>
           )}
@@ -156,9 +156,9 @@ export function FraisKm() {
             <TiroirNote
               id={piece}
               titre={l.lignes.find((n) => n.id === piece)?.reference ?? null}
-              gesteInitial={params.get("geste")}
+              gesteInitial={params.get("intent")}
               onGesteUtilise={() => naviguer(avec(params, {}), { replace: true })}
-              onFermer={() => naviguer(avec(params, { piece: null }), { replace: true })}
+              onFermer={() => naviguer(avec(params, { record: null }), { replace: true })}
               onSupprimee={(id, reference) => {
                 retourApres.current = voisine(l.lignes, id);
                 client.setQueriesData<ListeFraisKm>({ queryKey: ["administratif", "frais-km"] }, (x) =>
@@ -168,7 +168,7 @@ export function FraisKm() {
                 void client.invalidateQueries({ queryKey: ["administratif", "frais-km"] });
                 void client.invalidateQueries({ queryKey: ["administratif", "accueil"] });
                 setAnnonce(`Note ${reference} supprimée.`);
-                naviguer(avec(params, { piece: null }), { replace: true });
+                naviguer(avec(params, { record: null }), { replace: true });
               }}
               retour={() => {
                 const cible = retourApres.current;
@@ -207,7 +207,7 @@ function Onglets({ liste }: { liste: ListeFraisKm }) {
           return (
             <li key={o.cle ?? "toutes"} className="flex-none">
               <Link
-                to={avec(params, { status: o.cle, piece: null })}
+                to={avec(params, { status: o.cle, record: null })}
                 aria-current={courant ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
                   courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
@@ -261,7 +261,7 @@ function definitions(liste: ListeFraisKm, params: URLSearchParams, cellule: Cell
     reference: {
       rendu: (n) => (
         <Link
-          to={avec(params, { piece: String(n.id) })}
+          to={avec(params, { record: String(n.id) })}
           data-ouvre-tiroir=""
           className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-prune ${focus}`}
         >
@@ -364,7 +364,7 @@ function Fiche({
   onSupprimee: (id: number, reference: string) => void;
 }) {
   const client = useQueryClient();
-  // `?geste=corriger` ou `?geste=payer` (les anciennes pages « Modifier » et « Marquer payée ») ouvre le formulaire du
+  // `?intent=corriger` ou `?intent=payer` (les anciennes pages « Modifier » et « Marquer payée ») ouvre le formulaire du
   // geste, mais seulement si la personne peut le faire : sinon le tiroir s'ouvre sur la note, comme un lien partagé.
   const [geste, setGeste] = useState<Geste>(() =>
     gesteInitial === "corriger" && note.can.edit ? "corriger" : gesteInitial === "payer" && note.can.pay ? "payer" : null,
@@ -602,7 +602,7 @@ function Fiche({
             <div className="sm:col-span-2">
               <dt className={dt}>Pièce comptable</dt>
               <dd className="m-0">
-                <Link to={`/administration/expenses?piece=${note.expense.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                <Link to={`/administration/expenses?record=${note.expense.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                   {note.expense.name}
                 </Link>{" "}
                 · <span className="tabular-nums">{euros(note.expense.total_incl_vat_cents)}</span>

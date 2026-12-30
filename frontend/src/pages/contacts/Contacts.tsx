@@ -20,7 +20,7 @@ import { ContactsLens } from "./LensNav";
 // `/contacto/contacts` (`contacts/_list`) : Personnes ou Organisations, la
 // recherche dans tous les champs, les filtres Étiquette et Accès (personnes),
 // deux tris (Nom, Mise à jour), 60 par page, et l'export CSV du même filtre.
-// Chaque rangée ouvre la fiche (v2) ou son aperçu dans un tiroir (?apercu=) ;
+// Chaque rangée ouvre la fiche (v2) ou son aperçu dans un tiroir (?preview=) ;
 // les doublons et la fusion ont leur écran React (`/doublons`, `/fusion`).
 
 const NBSP = "\u00a0";
@@ -35,23 +35,23 @@ export function Contacts() {
   const me = useMe();
   const lentille = me.data ? me.data.grants.includes("contacto") : null;
   const { params: adresse, poser } = useFiltres();
-  // L'aperçu ouvert (?apercu=) et l'affichage (?display=) ne relisent pas la liste et ne partent pas dans l'export.
+  // L'aperçu ouvert (?preview=) et l'affichage (?display=) ne relisent pas la liste et ne partent pas dans l'export.
   const sansApercu = (() => {
     const p = new URLSearchParams(adresse);
-    p.delete("apercu");
+    p.delete("preview");
     p.delete("display");
     return p.toString();
   })();
   const params = useMemo(() => new URLSearchParams(sansApercu), [sansApercu]);
-  const apercu = Number(adresse.get("apercu"));
+  const apercu = Number(adresse.get("preview"));
   const [, setAdresse] = useSearchParams();
   // Ouvrir ou fermer l'aperçu garde la page, la recherche et les filtres.
   const poserApercu = (id: number | null) =>
     setAdresse(
       (avant) => {
         const p = new URLSearchParams(avant);
-        if (id) p.set("apercu", String(id));
-        else p.delete("apercu");
+        if (id) p.set("preview", String(id));
+        else p.delete("preview");
         return p;
       },
       { replace: true },
@@ -243,7 +243,7 @@ function Contenu({
     return {
       actif,
       aria: (actif ? (f.sens === "asc" ? "ascending" : "descending") : "none") as "ascending" | "descending" | "none",
-      url: lien({ tri: cle, sens: prochain }),
+      url: lien({ sort: cle, direction: prochain }),
       fleche: actif ? (f.sens === "desc" ? "▾" : "▴") : "",
     };
   };
@@ -285,7 +285,7 @@ function Contenu({
           ).map(([type, libelle]) => (
             <li key={type}>
               <Link
-                to={lien({ type: type === "person" ? null : type, acces: null })}
+                to={lien({ type: type === "person" ? null : type, access: null })}
                 aria-current={d.type === type ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center rounded-full px-4 text-[15px] no-underline ${focus} ${
                   d.type === type ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
@@ -320,7 +320,7 @@ function Contenu({
               { valeur: "on", libelle: "Accès activé" },
               { valeur: "off", libelle: "Accès désactivé" },
             ]}
-            onChoisir={(v) => poser("acces", v)}
+            onChoisir={(v) => poser("access", v)}
           />
         )}
       </BarreFiltres>
@@ -331,7 +331,7 @@ function Contenu({
         </p>
         {d.autre_famille ? (
           <Link
-            to={lien({ type: autre === "person" ? null : autre, acces: null })}
+            to={lien({ type: autre === "person" ? null : autre, access: null })}
             state={{ famille: autre }}
             className={`inline-flex min-h-11 items-center text-sm text-prune underline underline-offset-2 ${focus}`}
             data-testid="contacts-autre-famille"
@@ -358,7 +358,7 @@ function Contenu({
                 ).map(([cle, libelle, sens]) => (
                   <Link
                     key={cle}
-                    to={lien({ tri: cle, sens })}
+                    to={lien({ sort: cle, direction: sens })}
                     aria-current={f.tri === cle ? "true" : undefined}
                     className={`inline-flex min-h-11 items-center underline-offset-4 ${f.tri === cle ? "font-bold text-encre underline decoration-2 decoration-prune" : "text-encre-douce no-underline hover:underline"} ${focus}`}
                     data-testid={`contacts-cartes-tri-${cle}`}

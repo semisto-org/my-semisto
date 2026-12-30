@@ -16,7 +16,7 @@ import { useAnnonceDArrivee } from "../projet/annonceDArrivee";
 // (« Visible par : … »). Les épinglés (par un admin) restent en tête.
 //
 // Filtres : le texte (au serveur, `?q=`), la catégorie et le groupe (à l'écran),
-// et « En cours / Archivés » (au serveur, `?archives=1`). Les épinglés sont des
+// et « En cours / Archivés » (au serveur, `?archived=1`). Les épinglés sont des
 // cartes en tête ; le reste se range par période (référence de design du
 // 2026-12-16 : https://claude.ai/artifact/SiuRVKqEP8U4qCw2TX2WRz).
 
@@ -56,7 +56,7 @@ const OUVERTS = "ouverts";
 export function MessagesDuCollectif() {
   const [params, setParams] = useSearchParams();
   const q = (params.get("q") ?? "").trim();
-  const archives = params.get("archives") === "1";
+  const archives = params.get("archived") === "1";
   const requete = useMessagesDuCollectif({ q, archives });
   const [texte, setTexte] = useState(() => params.get("q") ?? "");
   const poser = useCallback(
@@ -84,7 +84,7 @@ export function MessagesDuCollectif() {
   const donnees = requete.data;
   useAnnonceDArrivee(Boolean(donnees), titre, annoncerArrivee);
 
-  const [categorieChoisie, setCategorieChoisie] = useState<string | null>(() => params.get("categorie"));
+  const [categorieChoisie, setCategorieChoisie] = useState<string | null>(() => params.get("category"));
   const [groupe, setGroupe] = useState<string>(TOUS);
   const categorie = donnees?.categories.find((c) => String(c.id) === categorieChoisie) ?? null;
   const dansLeGroupe = (m: MessageDuCollectifEnLigne) =>
@@ -157,7 +157,7 @@ export function MessagesDuCollectif() {
               <SegmentedControl
                 label="Messages en cours ou archivés"
                 valeur={archives ? "archives" : "en-cours"}
-                onChange={(v) => poser("archives", v === "archives" ? "1" : "")}
+                onChange={(v) => poser("archived", v === "archives" ? "1" : "")}
                 choix={[
                   { valeur: "en-cours", libelle: "En cours" },
                   { valeur: "archives", libelle: "Archivés" },

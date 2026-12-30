@@ -69,7 +69,7 @@ export function ColonneDeCartes() {
           </h1>
           <div className="flex flex-wrap items-end gap-3">
             {donnees.projet.writable && donnees.colonne.kind !== "done" && (
-              <Link to={`/projects/${id}/card-tables/${donnees.tableau.id}/cards/new?colonne=${donnees.colonne.id}`} className={principal}>
+              <Link to={`/projects/${id}/card-tables/${donnees.tableau.id}/cards/new?column=${donnees.colonne.id}`} className={principal}>
                 Ajouter une carte
               </Link>
             )}

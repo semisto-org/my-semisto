@@ -99,7 +99,7 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
   const [refus, setRefus] = useState<string | null>(null);
   const [nouveaux, setNouveaux] = useState<Set<number>>(new Set());
   const [params, setParams] = useSearchParams();
-  const tri: Tri = TRIS.some((t) => t.valeur === params.get("tri")) ? (params.get("tri") as Tri) : "nom";
+  const tri: Tri = TRIS.some((t) => t.valeur === params.get("sort")) ? (params.get("sort") as Tri) : "nom";
   const [terme, setTerme] = useState("");
   const [termeDiffere, setTermeDiffere] = useState("");
   const annonce = useAnnonceRecue();
@@ -156,8 +156,8 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
 
   const changerTri = (t: Tri) => {
     const suite = new URLSearchParams(params);
-    if (t === "nom") suite.delete("tri");
-    else suite.set("tri", t);
+    if (t === "nom") suite.delete("sort");
+    else suite.set("sort", t);
     setParams(suite, { replace: true });
   };
 

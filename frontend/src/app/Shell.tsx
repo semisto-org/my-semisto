@@ -7,7 +7,7 @@ import { useSeDeconnecterDuPortail } from "./deconnexion";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
 import { InfobulleDeBarre } from "./InfobulleDeBarre";
-import { currentPathFor } from "./legacyPaths";
+import { currentPathFor, currentSearchFor } from "./legacyPaths";
 import { MyBar } from "./MyBar";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
 import { PanneauPourToi, useBarrePourToi } from "../pages/PanneauPourToi";
@@ -159,7 +159,8 @@ const bulleMessagerie =
 export function Shell() {
   const { pathname, search, hash } = useLocation();
   const moved = currentPathFor(pathname);
-  if (moved) return <Navigate to={{ pathname: moved, search, hash }} replace />;
+  const query = currentSearchFor(search);
+  if (moved || query !== search) return <Navigate to={{ pathname: moved ?? pathname, search: query, hash }} replace />;
   return (
     <VisagesProvider>
       <Cadre />

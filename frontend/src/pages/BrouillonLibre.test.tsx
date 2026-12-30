@@ -134,7 +134,7 @@ describe("Reprendre un brouillon sans destination", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Forêt comestible d'Erpent" }));
     await userEvent.click(screen.getByRole("button", { name: "Reprendre dans ce projet" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/messages/new"));
-    expect(router.state.location.search).toBe("?brouillon=12");
+    expect(router.state.location.search).toBe("?draft=12");
   });
 
   it("un brouillon disparu le dit", async () => {

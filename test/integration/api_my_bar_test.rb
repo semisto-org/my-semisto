@@ -136,7 +136,7 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
     assert_equal "https://meet.exemple.org/abc-defg-hij", corps.dig("next_event", "video_url")
     assert_nil corps["events"].find { _1["title"] == "Sur place" }["video_url"]
 
-    get "/api/v1/agenda", params: { debut: Date.current.iso8601, fin: Date.current.iso8601 }
+    get "/api/v1/agenda", params: { start: Date.current.iso8601, end: Date.current.iso8601 }
     agenda = JSON.parse(response.body)["agenda"]
     assert_equal "https://meet.exemple.org/abc-defg-hij", agenda["evenements"].find { _1["title"] == "Visio" }["video_url"]
 
@@ -158,7 +158,7 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
                 location: "https://meet.exemple.org/abc-defg-hij")
     end
 
-    get "/api/v1/agenda", params: { debut: Date.current.iso8601, fin: Date.current.iso8601 }
+    get "/api/v1/agenda", params: { start: Date.current.iso8601, end: Date.current.iso8601 }
     e = JSON.parse(response.body).dig("agenda", "evenements").find { _1["id"] == r.id }
     assert e, "the showcase session is in the agenda"
     assert_not e["openable"]
@@ -170,7 +170,7 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
     evenement("Visio dans les notes", debut: a(14), fin: a(15), location: "Les 4 Sources",
               notes: "<p>Lien : https://meet.exemple.org/notes-xyz</p>")
     agenda = lambda do |headers|
-      get "/api/v1/agenda", params: { debut: Date.current.iso8601, fin: Date.current.iso8601 }, headers: headers
+      get "/api/v1/agenda", params: { start: Date.current.iso8601, end: Date.current.iso8601 }, headers: headers
       assert_response :success
       JSON.parse(response.body).dig("agenda", "evenements").find { _1["title"] == "Visio dans les notes" }
     end

@@ -1,7 +1,7 @@
 import { matchRoutes } from "react-router";
 import { describe, expect, it } from "vitest";
 import { routes } from "./App";
-import { currentAddressFor, currentPathFor, LEGACY_PATHS } from "./legacyPaths";
+import { currentAddressFor, currentPathFor, currentSearchFor, LEGACY_PATHS } from "./legacyPaths";
 
 const sample = (pattern: string) => pattern.replace(/:\w+/g, "1");
 const screens = routes.flatMap((route) => ("children" in route && route.children ? route.children : [route]));
@@ -59,5 +59,14 @@ describe("the addresses of the screens", () => {
     expect(currentPathFor("/messagerie/canal/40/fil/12")).toBe("/messaging/channel/40/thread/12");
     expect(currentPathFor("/projects/4")).toBeNull();
     expect(currentAddressFor("/projets/4?hub=2#fin")).toBe("/projects/4?hub=2#fin");
+  });
+
+  it("moves the former query parameters, and leaves a current query as it is", () => {
+    expect(currentSearchFor("?piece=nouvelle&exercice=2026&q=a%20b")).toBe("?record=new&fiscal_year=2026&q=a+b");
+    expect(currentSearchFor("?record=12&mode=modifier")).toBe("?record=12&mode=edit");
+    expect(currentSearchFor("?piece=3&record=4")).toBe("?record=4");
+    expect(currentSearchFor("?record=12&q=a%20b")).toBe("?record=12&q=a%20b");
+    expect(currentSearchFor("")).toBe("");
+    expect(currentAddressFor("/projets/4/messages?tableau=9#fin")).toBe("/projects/4/messages?board=9#fin");
   });
 });

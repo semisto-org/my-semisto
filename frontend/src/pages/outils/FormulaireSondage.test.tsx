@@ -115,7 +115,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
     const lien = screen.getByTestId("sorte-dates");
     lien.focus();
     fireEvent.click(lien);
-    await waitFor(() => expect(router.state.location.search).toBe("?sorte=dates"));
+    await waitFor(() => expect(router.state.location.search).toBe("?kind=dates"));
     expect(await screen.findByTestId("formulaire-sondage")).toHaveTextContent("Trouver une date");
     // Le lien choisi a disparu : le focus va au titre de la page, jamais à BODY.
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Nouveau sondage" })));
@@ -123,7 +123,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
 
   it("une date ajoutée reprend le lendemain de la dernière et ses heures ; Retirer rend le focus à la ligne voisine", async () => {
     stub();
-    renderPage("/tools/polls/new?sorte=dates");
+    renderPage("/tools/polls/new?kind=dates");
     await screen.findByTestId("formulaire-sondage");
     expect(screen.getAllByTestId("ligne")).toHaveLength(2);
     const dates = screen.getAllByTestId("ligne-date");
@@ -153,7 +153,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
 
   it("créer : la sorte, les lignes et les invités partent, puis la fiche s'ouvre avec le message et le titre au focus", async () => {
     const envois = stub();
-    const router = renderPage("/tools/polls/new?sorte=dates");
+    const router = renderPage("/tools/polls/new?kind=dates");
     await screen.findByTestId("formulaire-sondage");
     expect(screen.getByLabelText("Titre")).toHaveAttribute("placeholder", "Ex. : Quelle date pour la journée de greffe ?");
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "  Journée de greffe " } });
@@ -182,7 +182,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
 
   it("sans titre, rien ne part ; un refus du serveur s'affiche et prend le focus", async () => {
     const envois = stub(() => ({ corps: { error: { code: "invalid", messages: ["Proposer au moins une date"] } }, statut: 422 }));
-    renderPage("/tools/polls/new?sorte=dates");
+    renderPage("/tools/polls/new?kind=dates");
     await screen.findByTestId("formulaire-sondage");
     fireEvent.click(screen.getByTestId("enregistrer"));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("erreurs")));

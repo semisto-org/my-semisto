@@ -228,15 +228,15 @@ describe("NouveauProjet", () => {
     expect(appels.find((a) => a.url.endsWith("/my/projects/new"))!.hub).toBe("2");
   });
 
-  it("?modele= : « Un modèle du hub » est choisi d'office, avec ce modèle ; un modèle inconnu laisse le projet vierge", async () => {
+  it("?template= : « Un modèle du hub » est choisi d'office, avec ce modèle ; un modèle inconnu laisse le projet vierge", async () => {
     stub();
-    renderPage("/projects/new?modele=21");
+    renderPage("/projects/new?template=21");
     const choisi = await screen.findByRole("radio", { name: "Haie fruitière" });
     expect(choisi).toBeChecked();
     expect(screen.getByRole("radio", { name: "Un modèle du hub" })).toBeChecked();
     expect(screen.getByText("Laissé vide, il s'appellera « Haie fruitière (copie) ».")).toBeInTheDocument();
     cleanup();
-    renderPage("/projects/new?modele=999");
+    renderPage("/projects/new?template=999");
     expect(await screen.findByRole("radio", { name: "Un projet vierge" })).toBeChecked();
   });
 });

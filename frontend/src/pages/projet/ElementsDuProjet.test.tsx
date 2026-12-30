@@ -189,7 +189,7 @@ describe("Projets archivés du hub", () => {
 
   it("désarchive avec le hub, l'annonce et garde le focus dans la page", async () => {
     const appels = stub(ARCHIVES());
-    renderPage("/projects/archives?dossier=5");
+    renderPage("/projects/archives?folder=5");
     fireEvent.click(await screen.findByRole("button", { name: "Désarchiver Chantier rangé" }));
     await waitFor(() => expect(screen.queryByText("Chantier rangé")).toBeNull());
     expect(appels.some((a) => a.method === "PATCH" && a.url.endsWith("/projects/31") && a.hub === "1")).toBe(true);
@@ -200,7 +200,7 @@ describe("Projets archivés du hub", () => {
 
   it("dit quand un projet a été jeté, et nomme le dossier au fil d'Ariane sans renvoyer vers la v1", async () => {
     stub(ARCHIVES({ dossier: { id: 5, name: "Vergers" } }));
-    renderPage("/projects/archives?dossier=5");
+    renderPage("/projects/archives?folder=5");
     await screen.findByText("Projet jeté");
     expect(screen.getByText(/jeté le/).textContent).toContain("1 décembre 2026");
     expect(screen.getByTestId("archives-dossier")).toHaveTextContent("Dossier : Vergers");

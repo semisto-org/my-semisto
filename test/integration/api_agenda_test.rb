@@ -25,7 +25,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
   end
 
   def lire(params = {})
-    get "/api/v1/agenda", params: { debut: @lundi.iso8601, fin: (@lundi + 6).iso8601 }.merge(params)
+    get "/api/v1/agenda", params: { start: @lundi.iso8601, end: (@lundi + 6).iso8601 }.merge(params)
     assert_response :success
     JSON.parse(response.body)["agenda"]
   end
@@ -170,7 +170,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_not_includes corps["conges"].map { _1["label"] }, "Vacances d'ailleurs"
     assert_not_includes corps["hubs"].map { _1["id"] }, ailleurs.id
 
-    annee = lire(fin: (@lundi + 365).iso8601, periode: "annee", scope: "moi")
+    annee = lire(end: (@lundi + 365).iso8601, period: "annee", scope: "moi")
     assert_empty annee["evenements"], "la vue Année suit la même règle"
     assert_equal 0, annee["total"]
   end
@@ -186,14 +186,14 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
   end
 
   test "la période est bornée, et une période à l'envers est refusée" do
-    corps = lire(fin: (@lundi + 400).iso8601)
+    corps = lire(end: (@lundi + 400).iso8601)
     assert_equal (@lundi + 62).iso8601, corps["fin"]
 
-    get "/api/v1/agenda", params: { debut: @lundi.iso8601, fin: (@lundi - 1).iso8601 }
+    get "/api/v1/agenda", params: { start: @lundi.iso8601, end: (@lundi - 1).iso8601 }
     assert_response :unprocessable_entity
-    get "/api/v1/agenda", params: { debut: "300000-01-01" }
+    get "/api/v1/agenda", params: { start: "300000-01-01" }
     assert_response :unprocessable_entity
-    get "/api/v1/agenda", params: { debut: "pas-une-date" }
+    get "/api/v1/agenda", params: { start: "pas-une-date" }
     assert_response :unprocessable_entity
   end
 
@@ -203,7 +203,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     evenement("Les midis", jour: @lundi + 2, recurrence_role: "instance")
     evenement("Trop loin", jour: @lundi + 400)
 
-    corps = lire(fin: (@lundi + 400).iso8601, periode: "annee", show: "events_tasks")
+    corps = lire(end: (@lundi + 400).iso8601, period: "annee", show: "events_tasks")
     assert_equal (@lundi + 365).iso8601, corps["fin"]
     assert corps["annee"]
     assert_equal "events", corps["show"]
@@ -221,7 +221,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     end
     evenement("Salon")
 
-    annee = { fin: (@lundi + 365).iso8601, periode: "annee" }
+    annee = { end: (@lundi + 365).iso8601, period: "annee" }
     assert_equal [ "Salon", "Semisto Day", "Semisto Fest" ], lire(annee)["evenements"].map { _1["title"] }.sort
     filtre = lire(annee.merge(q: "Salon"))
     assert_equal [ "Salon" ], filtre["evenements"].map { _1["title"] }
@@ -382,7 +382,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_equal aujourdhui.iso8601, av["cette_semaine"].first["jour"]
 
     # Il obéit aux filtres de l'écran, et ne dépend pas de la période affichée.
-    moi = lire(scope: "moi", debut: (@lundi + 30).iso8601, fin: (@lundi + 36).iso8601)
+    moi = lire(scope: "moi", start: (@lundi + 30).iso8601, end: (@lundi + 36).iso8601)
     assert_equal [ "Cette semaine" ], moi["a_venir"].values.flatten.map { _1["title"] }
     assert_empty lire(show: "tasks")["a_venir"].values.flatten
   end
@@ -420,7 +420,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
   end
 
   def get_semaine_courante
-    get "/api/v1/agenda", params: { debut: (Date.current - 1).iso8601, fin: (Date.current + 1).iso8601 }
+    get "/api/v1/agenda", params: { start: (Date.current - 1).iso8601, end: (Date.current + 1).iso8601 }
     JSON.parse(response.body)["agenda"]["evenements"]
   end
 
@@ -467,7 +467,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_not_empty lire["abonnements"]
 
     jeton = ApiToken.create!(user: @moi, hub: @hub, name: "cli")
-    get "/api/v1/agenda", params: { debut: @lundi.iso8601, fin: (@lundi + 6).iso8601 }, headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    get "/api/v1/agenda", params: { start: @lundi.iso8601, end: (@lundi + 6).iso8601 }, headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
     assert_response :success
     assert_equal [], JSON.parse(response.body)["agenda"]["abonnements"]
     assert_not_includes response.body, "calendar/feed"

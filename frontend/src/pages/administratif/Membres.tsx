@@ -42,7 +42,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // membres du hub, filtrés par type et par cotisation comme en v1, le tableau
 // aux colonnes choisies par la personne et les cotisations à régler en pied ;
 // la date d'adhésion et le domicile se corrigent sur place. La fiche s'ouvre
-// dans le tiroir (`?piece=`) : changer le type à une date (une ligne de plus
+// dans le tiroir (`?record=`) : changer le type à une date (une ligne de plus
 // au journal, l'histoire ne se réécrit pas : c'est le registre légal de
 // l'ASBL), marquer la cotisation payée, envoyer un rappel à CE membre, tenir
 // le registre (domicile, sortie datée), créer le compte et gérer ses adresses.
@@ -60,7 +60,7 @@ const ECRAN: Ecran = {
   masculin: true,
 };
 // Le geste d'un lien v1 (`geste=type`) ne vaut que pour la fiche qu'il ouvre : aucun autre lien ne le porte.
-const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(ECRAN.base, params, { geste: null, ...changements });
+const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(ECRAN.base, params, { intent: null, ...changements });
 
 const TONS_COTISATION: Record<string, string> = {
   current: "bg-tuile-pousse text-ton-succes",
@@ -90,8 +90,8 @@ export function Membres() {
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
   const requete = useMembres(params, lentille === true);
-  const nouveau = params.get("piece") === "nouveau";
-  const piece = nouveau ? null : Number(params.get("piece")) || null;
+  const nouveau = params.get("record") === "new";
+  const piece = nouveau ? null : Number(params.get("record")) || null;
   const t = useTableauPieces<LigneMembre>({
     ecran: ECRAN,
     liste: requete.data,
@@ -129,7 +129,7 @@ export function Membres() {
               Promouvoir des contacts
             </Lien>
           )}
-          <Link to={avec(params, { piece: "nouveau" })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+          <Link to={avec(params, { record: "new" })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
             <span aria-hidden="true">+</span>Nouveau membre
           </Link>
         </>
@@ -159,7 +159,7 @@ export function Membres() {
                 <p className="m-0 text-encre-douce">
                   Aucun membre ne correspond à ces filtres.{" "}
                   <Link
-                    to={avec(params, { membership_type: null, fee_status: null, piece: null })}
+                    to={avec(params, { membership_type: null, fee_status: null, record: null })}
                     onClick={() => (reinitialise.current = true)}
                     className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}
                   >
@@ -178,8 +178,8 @@ export function Membres() {
               courante={piece}
               piedLibelle={`Total · ${membres(l.total)}`}
               onColonnes={t.poserColonnes}
-              onOuvrir={(d) => naviguer(avec(params, { piece: String(d.id) }))}
-              ouvrir={(d) => <OuvrirDetail to={avec(params, { piece: String(d.id) })} nom={d.member} />}
+              onOuvrir={(d) => naviguer(avec(params, { record: String(d.id) }))}
+              ouvrir={(d) => <OuvrirDetail to={avec(params, { record: String(d.id) })} nom={d.member} />}
             />
           )}
           {nouveau && (
@@ -187,7 +187,7 @@ export function Membres() {
               liste={l}
               onFermer={t.fermerTiroir}
               retour={t.retour}
-              onCree={(id) => naviguer(avec(params, { piece: String(id) }), { replace: true })}
+              onCree={(id) => naviguer(avec(params, { record: String(id) }), { replace: true })}
             />
           )}
           {piece !== null && (
@@ -195,7 +195,7 @@ export function Membres() {
               id={piece}
               liste={l}
               titre={l.lignes.find((d) => d.id === piece)?.member ?? null}
-              gesteInitial={params.get("geste")}
+              gesteInitial={params.get("intent")}
               onGesteUtilise={() => naviguer(avec(params, {}), { replace: true })}
               onFermer={t.fermerTiroir}
               retour={t.retour}
@@ -259,7 +259,7 @@ function Filtre({
           return (
             <li key={o.cle ?? "tous"} className="flex-none">
               <Link
-                to={avec(params, { [cle]: o.cle, piece: null })}
+                to={avec(params, { [cle]: o.cle, record: null })}
                 aria-current={actif ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
                   actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
@@ -295,7 +295,7 @@ function definitions(liste: ListeMembres, params: URLSearchParams, cellule: Retu
     member: {
       rendu: (d) => (
         <span className="flex min-w-0 flex-col">
-          <LibelleOuvrant to={avec(params, { piece: String(d.id) })} nom={d.member} />
+          <LibelleOuvrant to={avec(params, { record: String(d.id) })} nom={d.member} />
           {d.autres_adresses > 0 && (
             <span className="text-xs text-texte-discret">{d.autres_adresses === 1 ? "+ 1 autre adresse" : `+ ${d.autres_adresses} autres adresses`}</span>
           )}
@@ -481,7 +481,7 @@ function Fiche({
   onFermer: () => void;
 }) {
   const client = useQueryClient();
-  // `?geste=type`, `payer`, `registre` ou `adresses` (les anciennes pages « Changer le type », « Marquer payée »,
+  // `?intent=type`, `payer`, `registre` ou `adresses` (les anciennes pages « Changer le type », « Marquer payée »,
   // « Domicile et sortie » et « Adresses ») ouvre le formulaire du geste, mais seulement si la fiche l'offre : sans
   // cotisation à régler, « payer » laisse la fiche telle quelle, comme un lien partagé.
   const [geste, setGeste] = useState<Geste | null>(() =>
@@ -1020,7 +1020,7 @@ function Adresses({ membre: m, titreId, ouvrir }: { membre: FicheMembre; titreId
   const titre = useRef<HTMLHeadingElement>(null);
   const champAdresse = useRef<HTMLInputElement>(null);
   const declencheur = useRef<HTMLElement | null>(null);
-  // Le lien de l'ancienne page « Adresses » (`?geste=adresses`) amène la personne sur la section : titre visible et focalisé.
+  // Le lien de l'ancienne page « Adresses » (`?intent=adresses`) amène la personne sur la section : titre visible et focalisé.
   useEffect(() => {
     if (!ouvrir) return;
     titre.current?.scrollIntoView?.({ block: "start" });

@@ -35,7 +35,7 @@ export function Accueil() {
   const [params] = useSearchParams();
   const lentille = useLentilleAdministratif();
   const requete = useAccueilAdministratif(
-    { structure_id: params.get("structure_id"), exercice: params.get("exercice"), periode: params.get("periode") },
+    { structure_id: params.get("structure_id"), exercice: params.get("fiscal_year"), periode: params.get("period") },
     lentille === true,
   );
 
@@ -60,8 +60,8 @@ function ChoixPeriode({ accueil }: { accueil: AccueilAdministratif }) {
   if (!trimestre) return null;
   const vers = (periode: string | null) => {
     const p = new URLSearchParams(params);
-    if (periode) p.set("periode", periode);
-    else p.delete("periode");
+    if (periode) p.set("period", periode);
+    else p.delete("period");
     const q = p.toString();
     return `/app/administration${q ? `?${q}` : ""}`;
   };

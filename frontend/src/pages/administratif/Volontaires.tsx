@@ -28,8 +28,8 @@ import { Tiroir } from "../../ui/Tiroir";
 // v2 (A19) : les Volontaires d'Administratif (v1 `administratio/volunteers`).
 // La liste nominative annuelle des défraiements, une ligne par personne (notes
 // de frais km et forfaits), confrontée au barème légal de l'année ; la fiche
-// d'une personne dans le tiroir (`?personne=<clé>`) ; et pour un admin du hub,
-// enregistrer un défraiement forfaitaire (`?forfait=1`) ou retirer un forfait
+// d'une personne dans le tiroir (`?person=<clé>`) ; et pour un admin du hub,
+// enregistrer un défraiement forfaitaire (`?allowance=1`) ou retirer un forfait
 // pas encore payé. Les plafonds légaux (par jour, par an, majoré, cumul avec
 // les km) sont tenus par le serveur, comme en v1 : ce qui en sort est refusé.
 
@@ -54,8 +54,8 @@ export function Volontaires() {
   const client = useQueryClient();
   const lentille = useLentilleAdministratif();
   const requete = useVolontaires(params, lentille === true);
-  const personne = params.get("personne");
-  const forfait = params.get("forfait") === "1";
+  const personne = params.get("person");
+  const forfait = params.get("allowance") === "1";
   const [annonce, setAnnonce] = useState("");
   // Une personne qui quitte la liste (son dernier défraiement retiré) : le
   // focus va à la rangée voisine, sinon au titre.
@@ -78,7 +78,7 @@ export function Volontaires() {
           </a>
           {l.gestes.ajouter && (
             <Link
-              to={avec(params, { forfait: "1", personne: null })}
+              to={avec(params, { allowance: "1", person: null })}
               data-testid="ouvrir-forfait"
               className={`${bouton} bg-encre text-white hover:bg-encre-douce`}
             >
@@ -141,15 +141,15 @@ export function Volontaires() {
                 courante={personne ? (rangs.get(personne) ?? null) : null}
                 piedLibelle={`Total · ${l.totaux.personnes === 1 ? "1 personne" : `${l.totaux.personnes} personnes`}`}
                 onColonnes={poserColonnes}
-                onOuvrir={(r) => naviguer(avec(params, { personne: r.cle, forfait: null }))}
-                ouvrir={(r) => <OuvrirDetail to={avec(params, { personne: r.cle, forfait: null })} nom={r.nom} />}
+                onOuvrir={(r) => naviguer(avec(params, { person: r.cle, allowance: null }))}
+                ouvrir={(r) => <OuvrirDetail to={avec(params, { person: r.cle, allowance: null })} nom={r.nom} />}
               />
             )}
             {personne !== null && (
               <TiroirPersonne
                 cle={personne}
                 titre={l.lignes.find((r) => r.cle === personne)?.nom ?? null}
-                onFermer={() => naviguer(avec(params, { personne: null }), { replace: true })}
+                onFermer={() => naviguer(avec(params, { person: null }), { replace: true })}
                 annoncer={setAnnonce}
                 onPartie={(message) => {
                   const i = l.lignes.findIndex((r) => r.cle === personne);
@@ -161,7 +161,7 @@ export function Volontaires() {
                   );
                   void client.invalidateQueries({ queryKey: ["administratif", "volontaires"] });
                   setAnnonce(message);
-                  naviguer(avec(params, { personne: null }), { replace: true });
+                  naviguer(avec(params, { person: null }), { replace: true });
                 }}
                 retour={() => {
                   const cible = retourApres.current;
@@ -174,7 +174,7 @@ export function Volontaires() {
             {forfait && l.formulaire && (
               <TiroirForfait
                 formulaire={l.formulaire}
-                onFermer={() => naviguer(avec(params, { forfait: null }), { replace: true })}
+                onFermer={() => naviguer(avec(params, { allowance: null }), { replace: true })}
                 onEnregistre={(cle, annee, structure, message) => {
                   void client.invalidateQueries({ queryKey: ["administratif", "volontaires"] });
                   void client.invalidateQueries({ queryKey: ["administratif", "volontaire"] });
@@ -185,9 +185,9 @@ export function Volontaires() {
                   const filtre = params.get("structure_id");
                   naviguer(
                     avec(params, {
-                      forfait: null,
-                      personne: cle,
-                      exercice: String(annee),
+                      allowance: null,
+                      person: cle,
+                      fiscal_year: String(annee),
                       structure_id: filtre && structure && structure !== filtre ? structure : filtre,
                     }),
                     { replace: true },
@@ -283,7 +283,7 @@ function Controles({ controles }: { controles: Controle[] }) {
 function definitions(liste: ListeVolontaires, params: URLSearchParams): Record<string, DefinitionColonne<LigneVolontaire>> {
   const defraiements = (n: number) => (n === 1 ? "1 défraiement" : `${n} défraiements`);
   return {
-    person: { rendu: (r) => <LibelleOuvrant to={avec(params, { personne: r.cle, forfait: null })} nom={r.nom} /> },
+    person: { rendu: (r) => <LibelleOuvrant to={avec(params, { person: r.cle, allowance: null })} nom={r.nom} /> },
     email: { rendu: (r) => r.email && <span className="block max-w-60 truncate text-encre-douce">{r.email}</span> },
     payments: {
       rendu: (r) => <span className="whitespace-nowrap text-encre-douce">{defraiements(r.paiements)}</span>,

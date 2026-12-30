@@ -125,7 +125,7 @@ describe("Messages d'un projet", () => {
 
   it("une catégorie vide, entrée par l'URL : état vide, puis retour à tous avec le focus sur « Tous les messages »", async () => {
     stub({ ...DONNEES, messages: [message(103, "Qui a la clé ?", { category: QUESTION })] });
-    renderPage("/projects/7/messages?categorie=10");
+    renderPage("/projects/7/messages?category=10");
     expect(await screen.findByText("Aucun message dans cette catégorie.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "📢 Annonce" })).toHaveAttribute("aria-pressed", "true");
     expect(statut()?.textContent).toBe("");
@@ -147,27 +147,27 @@ describe("Messages d'un projet", () => {
     });
     renderPage("/projects/7/messages");
     const bloc = await screen.findByRole("region", { name: "Continuer la rédaction…" });
-    expect(within(bloc).getByRole("link", { name: "Compte rendu" })).toHaveAttribute("href", "/projects/7/messages/new?tableau=72&brouillon=5");
+    expect(within(bloc).getByRole("link", { name: "Compte rendu" })).toHaveAttribute("href", "/projects/7/messages/new?board=72&draft=5");
     expect(within(bloc).getByText(/Publication le 3 déc/)).toBeInTheDocument();
     expect(within(bloc).getByText("Première version")).toBeInTheDocument();
-    expect(within(bloc).getByRole("link", { name: "Brouillon sans titre" })).toHaveAttribute("href", "/projects/7/messages/new?tableau=72&brouillon=6");
+    expect(within(bloc).getByRole("link", { name: "Brouillon sans titre" })).toHaveAttribute("href", "/projects/7/messages/new?board=72&draft=6");
     expect(within(bloc).getByRole("link", { name: "Compte rendu" })).toHaveAccessibleDescription("Première version");
   });
 
-  it("plusieurs tableaux : un onglet par tableau, `?tableau=` choisit celui affiché", async () => {
+  it("plusieurs tableaux : un onglet par tableau, `?board=` choisit celui affiché", async () => {
     const appels = stub({
       ...DONNEES,
       tableaux: [{ id: 72, title: "Tableau de messages" }, { id: 73, title: "Annonces" }],
       tableau: { id: 73, title: "Annonces" },
     });
-    renderPage("/projects/7/messages?tableau=73");
+    renderPage("/projects/7/messages?board=73");
     const nav = await screen.findByRole("navigation", { name: "Outils du projet" });
-    expect(appels.some((u) => u.endsWith("/my/projects/7/messages?tableau=73"))).toBe(true);
+    expect(appels.some((u) => u.endsWith("/my/projects/7/messages?board=73"))).toBe(true);
     expect(within(nav).getByRole("link", { name: "Tableau de messages" })).toHaveAttribute("href", "/projects/7/messages");
     expect(within(nav).getByRole("link", { name: "Tableau de messages" })).not.toHaveAttribute("aria-current");
     expect(within(nav).getByRole("link", { name: "Annonces" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Annonces" })).toHaveAttribute("href", "/projects/7/messages?tableau=73");
-    expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/projects/7/messages/new?tableau=73");
+    expect(within(nav).getByRole("link", { name: "Annonces" })).toHaveAttribute("href", "/projects/7/messages?board=73");
+    expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/projects/7/messages/new?board=73");
   });
 
   it("lecture seule : pas de « Nouveau message »", async () => {
@@ -229,7 +229,7 @@ describe("Messages d'un projet", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation(async (url: string) => {
-        const second = url.includes("tableau=73");
+        const second = url.includes("board=73");
         if (second) await attente;
         const corps = second ? { ...DONNEES, tableau: { id: 73, title: "Annonces" }, messages: [] } : DONNEES;
         return new Response(JSON.stringify({ project_messages: corps }), { status: 200 });

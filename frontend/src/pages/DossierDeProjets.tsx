@@ -228,7 +228,7 @@ function Page({ d, h1, annoncer }: { d: Donnees; h1: React.RefObject<HTMLHeading
           {d.archives_total > 0 && (
             <p className="mt-8">
               <Link
-                to={`/projects/archives?dossier=${d.dossier.id}&hub=${d.hub.id}`}
+                to={`/projects/archives?folder=${d.dossier.id}&hub=${d.hub.id}`}
                 data-testid="folder-archived-link"
                 className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}
               >

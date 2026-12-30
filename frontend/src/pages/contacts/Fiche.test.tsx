@@ -339,7 +339,7 @@ describe("Contacts, la fiche et son formulaire", () => {
 
   it("la fiche : fil d'Ariane, coordonnées, liens, onglets dans l'adresse, l'onglet Accès", async () => {
     stub();
-    const router = renderPage("/contacts/5?onglet=fiche");
+    const router = renderPage("/contacts/5?tab=fiche");
     expect(
       await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" }),
     ).toBeInTheDocument();
@@ -381,7 +381,7 @@ describe("Contacts, la fiche et son formulaire", () => {
     expect(onglets[1]).toHaveAttribute("aria-current", "true");
     fireEvent.click(onglets[4]!);
     await waitFor(() =>
-      expect(router.state.location.search).toBe("?onglet=acces"),
+      expect(router.state.location.search).toBe("?tab=acces"),
     );
     expect(await screen.findByTestId("acces-hub")).toHaveTextContent(
       "Hub Semisto Wallonie",
@@ -534,7 +534,7 @@ describe("Contacts, la fiche et son formulaire", () => {
 
   it("une autre adresse se retire après confirmation", async () => {
     const appels = stub();
-    renderPage("/contacts/5?onglet=fiche");
+    renderPage("/contacts/5?tab=fiche");
     expect(
       await screen.findByRole("link", { name: "lea@travail.exemple.org" }),
     ).toBeInTheDocument();
@@ -608,7 +608,7 @@ describe("Contacts, la fiche et son formulaire", () => {
 
   it("commenter vide deux fois : l'alerte est un nouveau nœud, relu à chaque fois", async () => {
     stub();
-    renderPage("/contacts/5?onglet=commentaires");
+    renderPage("/contacts/5?tab=commentaires");
     fireEvent.click(await screen.findByRole("button", { name: "Commenter" }));
     const first = await screen.findByRole("alert");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
@@ -645,7 +645,7 @@ describe("Contacts, la fiche et son formulaire", () => {
 
   it("commenter : un commentaire vide n'est pas envoyé", async () => {
     const appels = stub();
-    renderPage("/contacts/5?onglet=commentaires");
+    renderPage("/contacts/5?tab=commentaires");
     fireEvent.click(await screen.findByRole("button", { name: "Commenter" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Écris ton commentaire avant de le publier.",

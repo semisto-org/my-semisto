@@ -38,14 +38,14 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
   const titreId = useId();
   const [params] = useSearchParams();
   const naviguer = useNavigate();
-  // `?nouvelle=1` (l'ancienne page « Nouvelle période ») ouvre le formulaire, pour un·e admin seulement : pour les
+  // `?new=1` (l'ancienne page « Nouvelle période ») ouvre le formulaire, pour un·e admin seulement : pour les
   // autres, la liste reste lisible sans formulaire.
-  const [ouvert, setOuvert] = useState(() => params.get("nouvelle") === "1" && b.admin);
+  const [ouvert, setOuvert] = useState(() => params.get("new") === "1" && b.admin);
   // Le lien est pris à l'ouverture : il quitte l'adresse (remplacée), recharger la page ne rouvre pas le formulaire.
   useEffect(() => {
-    if (!params.has("nouvelle")) return;
+    if (!params.has("new")) return;
     const p = new URLSearchParams(params);
-    p.delete("nouvelle");
+    p.delete("new");
     naviguer(`/administration/members/fee-scale${p.toString() ? `?${p}` : ""}`, { replace: true });
     // Une seule fois, à l'ouverture de la page.
     // eslint-disable-next-line react-hooks/exhaustive-deps

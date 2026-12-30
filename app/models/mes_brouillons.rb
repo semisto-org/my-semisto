@@ -71,9 +71,9 @@ class MesBrouillons
 
   def url_v2(draft, projet, cible)
     if draft.document?
-      "/projects/#{projet.id}/documents/new?dossier=#{cible.id}&brouillon=#{draft.id}"
+      "/projects/#{projet.id}/documents/new?folder=#{cible.id}&draft=#{draft.id}"
     else
-      "/projects/#{projet.id}/messages/new?tableau=#{cible.id}&brouillon=#{draft.id}"
+      "/projects/#{projet.id}/messages/new?board=#{cible.id}&draft=#{draft.id}"
     end
   end
 end

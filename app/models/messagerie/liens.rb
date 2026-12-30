@@ -23,7 +23,7 @@ module Messagerie::Liens
   end
 
   # Une ancienne adresse (`/campfires/:id`, `/pings/:id`) : on garde le hub
-  # demandé et le message visé (`?autour=` de la Messagerie v1 ou `?message=`).
+  # demandé et le message visé (`?around=` de la Messagerie v1 ou `?message=`).
   # Le reste de la query (`reply_to`, `edit`, `window`) n'a plus de sens.
   def depuis_ancienne_adresse(lieu, id, query)
     message, hub = message_et_hub(query)
@@ -61,7 +61,7 @@ module Messagerie::Liens
   end
 
   # Une ancienne adresse de la Messagerie v1 (`/messaging/...`) : on garde le
-  # hub, le message visé (`?message=` ou `?autour=`) et l'état « traités » de
+  # hub, le message visé (`?message=` ou `?around=`) et l'état « traités » de
   # la vue des gardés (`?status=completed`) ; le reste n'a plus de sens.
   def depuis_messaging(query, lieu: nil, id: nil, fil: nil, vue: nil)
     message, hub = message_et_hub(query)
@@ -80,7 +80,7 @@ module Messagerie::Liens
   end
 
   def message_et_hub(query)
-    message = query["message"].presence || query["autour"].presence
+    message = query["message"].presence || (query["around"] || query["autour"]).presence
     message = nil unless message.to_s.match?(/\A\d+\z/)
     hub = query["hub"].presence
     hub = nil unless hub.to_s.match?(/\A\d+\z/)
@@ -88,7 +88,7 @@ module Messagerie::Liens
   end
 
   def vue_react(nom, hub:, statut: nil)
-    query = { hub: hub, statut: statut }.compact.to_query
+    query = { hub: hub, status: statut }.compact.to_query
     "#{RACINE}/#{nom}#{"?#{query}" if query.present?}"
   end
   private_class_method :vue_react

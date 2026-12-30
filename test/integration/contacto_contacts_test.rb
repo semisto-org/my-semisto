@@ -120,7 +120,7 @@ class ContactoContactsTest < ActionDispatch::IntegrationTest
   test "the list keeps its filters and renames the sort params when it redirects (portal, sort, dir)" do
     grant_contacto!
     get contacto_contacts_path(sort: "email", dir: "asc", portal: "on", q: "lea")
-    assert_redirected_to "/app/contacts?acces=on&q=lea&sens=asc&tri=email" # la liste blanche des tris est celle de l'API
+    assert_redirected_to "/app/contacts?access=on&direction=asc&q=lea&sort=email" # la liste blanche des tris est celle de l'API
   end
   # Epic #355 (P4) — l'opt-out d'adhésion (inscription Academy) est visible et daté.
 end

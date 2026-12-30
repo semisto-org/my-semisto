@@ -18,7 +18,7 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
     @jour = Date.new(2026, 8, 1)
   end
 
-  def appelante(tx) = "/app/administration/vat?quarter=2026-T3&piece=#{tx.id}"
+  def appelante(tx) = "/app/administration/vat?quarter=2026-T3&record=#{tx.id}"
   def referer(tx) = { "Referer" => "http://www.example.com#{appelante(tx)}" }
 
   test "le volet propose la pièce de même TTC ; le geste la rapproche et revient à la page appelante" do
@@ -50,7 +50,7 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
     # Le formulaire est celui du tiroir React (préremplissage : `api_my_administratif_depuis_mouvement_test.rb`).
     # Un retour qui n'est pas le Rapprochement n'est pas repris : l'écran revient à son propre Rapprochement.
     get new_administratio_expense_path(from_transaction: tx.id, return_to: appelante(tx))
-    assert_redirected_to "/app/administration/expenses?depuis=#{tx.id}&piece=nouvelle"
+    assert_redirected_to "/app/administration/expenses?from=#{tx.id}&record=new"
 
     post administratio_expenses_path, params: { reconcile_transaction_id: tx.id, return_to: appelante(tx), expense: {
       name: "Visserie serre", amount_excl_vat_euros: "100", vat_rate: "21", status: "processing", payment_type: "bank_transfer",

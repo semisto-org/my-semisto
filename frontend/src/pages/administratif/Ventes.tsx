@@ -36,7 +36,7 @@ import { Empty } from "../../ui/Empty";
 // v2 : les Ventes du comptoir (v1 `administratio/sales`) : les ventes de
 // l'exercice de la barre, les plus récentes d'abord, au tableau aux colonnes
 // choisies (date, paiement et note se corrigent sur place), le total TTC en
-// pied. Le tiroir (`?piece=`) montre la fiche : articles, TVA par taux,
+// pied. Le tiroir (`?record=`) montre la fiche : articles, TVA par taux,
 // acheteur, recettes générées ; Modifier corrige la vente, « Nouvelle vente »
 // la saisit. Une vente d'un exercice clôturé est figée et le dit.
 
@@ -62,9 +62,9 @@ export function Ventes() {
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
   const requete = useVentes(params, lentille === true);
-  const nouvelle = params.get("piece") === "nouvelle";
-  const piece = nouvelle ? null : Number(params.get("piece")) || null;
-  const modifier = params.get("mode") === "modifier";
+  const nouvelle = params.get("record") === "new";
+  const piece = nouvelle ? null : Number(params.get("record")) || null;
+  const modifier = params.get("mode") === "edit";
   const t = useTableauPieces({ ecran: ECRAN, liste: requete.data, cle: "ventes", cleFiche: "vente", enregistrerChamp: enregistrerChampVente, nom: (l) => l.articles });
 
   return (
@@ -75,7 +75,7 @@ export function Ventes() {
       requete={requete}
       sousTitre={(l) => [l.contexte.structure?.nom ?? "Toutes les structures", l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices"].join(" · ")}
       actions={() => (
-        <Link to={avec(params, { piece: "nouvelle", mode: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+        <Link to={avec(params, { record: "new", mode: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
           <span aria-hidden="true">+</span>Nouvelle vente
         </Link>
       )}
@@ -111,8 +111,8 @@ export function Ventes() {
                   courante={piece}
                   piedLibelle={`Total · ${compte(l.total)}`}
                   onColonnes={t.poserColonnes}
-                  onOuvrir={(d) => naviguer(avec(params, { piece: String(d.id), mode: null }))}
-                  ouvrir={(d) => <OuvrirDetail to={avec(params, { piece: String(d.id), mode: null })} nom={d.articles} />}
+                  onOuvrir={(d) => naviguer(avec(params, { record: String(d.id), mode: null }))}
+                  ouvrir={(d) => <OuvrirDetail to={avec(params, { record: String(d.id), mode: null })} nom={d.articles} />}
                 />
               </>
             )}
@@ -140,7 +140,7 @@ export function Ventes() {
 function definitions(liste: ListeVentes, params: URLSearchParams, cellule: Cellules<LigneVente, ListeVentes["options"]>): Record<string, DefinitionColonne<LigneVente>> {
   const o = cellule.options;
   const editable = editables<LigneVente>(liste.colonnes.libelles, cellule);
-  const fiche = (d: LigneVente) => avec(params, { piece: String(d.id), mode: null });
+  const fiche = (d: LigneVente) => avec(params, { record: String(d.id), mode: null });
   // Exercice clôturé : la vente ne se corrige plus (la raison est dite).
   const figee = (d: LigneVente) => (d.figee ? "exercice clôturé : la vente ne se corrige plus" : null);
   return {
@@ -200,7 +200,7 @@ function TiroirVente({
   const titreId = useId();
   const enregistree = (fiche: FicheVente, creee: boolean) => {
     annoncer(creee ? `Vente enregistrée : ${fiche.articles}, ${euros(fiche.total_cents)}.` : "Vente enregistrée.");
-    aller({ piece: String(fiche.id) });
+    aller({ record: String(fiche.id) });
   };
   const formulaire = id === null || (modifier && requete.data && !requete.data.exercice_cloture);
   return (
@@ -211,7 +211,7 @@ function TiroirVente({
           titreId={titreId}
           entete={<Fermer onFermer={onFermer} />}
           onEnregistree={enregistree}
-          onAnnuler={() => (id === null ? onFermer() : aller({ piece: String(id) }))}
+          onAnnuler={() => (id === null ? onFermer() : aller({ record: String(id) }))}
         />
       ) : requete.data ? (
         <Fiche fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
@@ -266,7 +266,7 @@ function Fiche({
           </p>
         ) : (
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
+            <button type="button" onClick={() => aller({ record: String(fiche.id), mode: "edit" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
               Modifier
             </button>
           </div>
@@ -359,7 +359,7 @@ function Fiche({
               {fiche.recettes.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-3">
                   <span className="flex flex-wrap items-center gap-x-2">
-                    <Link to={`/administration/revenues?piece=${r.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                    <Link to={`/administration/revenues?record=${r.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                       {r.numero ?? "Sans numéro"}
                     </Link>
                     <span className="text-xs text-encre-douce">TVA {r.taux}</span>

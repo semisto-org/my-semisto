@@ -113,9 +113,9 @@ describe("Administratif, Ventes", () => {
 
   it("la liste de l'exercice : l'exercice part à l'API, le total en pied ; une vente d'un exercice clôturé le dit et ne s'ouvre pas en cellule", async () => {
     const appels = stub();
-    renderPage("/administration/sales?exercice=2026");
+    renderPage("/administration/sales?fiscal_year=2026");
     const tableau = await screen.findByTestId("tableau");
-    expect(appels.some((a) => a.url.includes("/my/administration/sales?exercice=2026"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("/my/administration/sales?fiscal_year=2026"))).toBe(true);
     const [libre, figee] = within(tableau).getAllByTestId("rangee");
     expect(within(libre!).getByRole("button", { name: /modifier paiement/i })).toBeInTheDocument();
     expect(within(figee!).queryByRole("button", { name: /modifier/i })).toBeNull();
@@ -127,19 +127,19 @@ describe("Administratif, Ventes", () => {
 
   it("la fiche : les articles, la TVA par taux, les recettes liées ; Supprimer dit ce qui suit", async () => {
     stub();
-    renderPage("/administration/sales?piece=1");
+    renderPage("/administration/sales?record=1");
     const fiche = await screen.findByTestId("fiche-vente");
     await waitFor(() => expect(document.activeElement).toBe(within(fiche).getByRole("heading", { name: "Vente du 20/11/2026" })));
     const tva = within(fiche).getByRole("table");
     expect(within(tva).getByRole("row", { name: /21 %.*10,33.*2,17.*12,50/ })).toBeInTheDocument();
-    expect(within(fiche).getByRole("link", { name: "R-2026-0042" }).getAttribute("href")).toBe("/administration/revenues?piece=71");
+    expect(within(fiche).getByRole("link", { name: "R-2026-0042" }).getAttribute("href")).toBe("/administration/revenues?record=71");
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer la vente" }));
     expect(within(fiche).getByText(/le stock est rendu/)).toBeInTheDocument();
   });
 
   it("une vente d'un exercice clôturé : pas de Modifier, la suppression refusée en clair", async () => {
     stub({ fiche: { ...FICHE, exercice_cloture: CLOTURE, suppression: { possible: false, motif_requis: false, refus: "exercice_cloture" } } });
-    renderPage("/administration/sales?piece=1&mode=modifier");
+    renderPage("/administration/sales?record=1&mode=edit");
     const fiche = await screen.findByTestId("fiche-vente");
     expect(within(fiche).getByTestId("exercice-cloture")).toHaveTextContent(CLOTURE);
     expect(within(fiche).queryByRole("button", { name: "Modifier" })).toBeNull();
@@ -184,7 +184,7 @@ describe("Administratif, Ventes", () => {
       sold_at: "2026-12-03", payment_method: "bank_card", note: "Retrait au marché de samedi", acheteur: "comptoir", contact_id: "", customer_label: "Camille",
       items_attributes: [{ shop_product_id: "5", quantity: "2" }, { shop_product_id: "6", quantity: "1" }],
     });
-    await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
+    await waitFor(() => expect(router.state.location.search).toBe("?record=1"));
     expect(await screen.findByTestId("fiche-vente")).toBeInTheDocument();
     expect(screen.getByTestId("annonce")).toHaveTextContent("Vente enregistrée : 2 × Pommier Reinette, 37,50 €.");
   });
@@ -198,7 +198,7 @@ describe("Administratif, Ventes", () => {
         return Promise.resolve(new Response(JSON.stringify({ vente: FICHE })));
       },
     });
-    renderPage("/administration/sales?piece=1");
+    renderPage("/administration/sales?record=1");
     const fiche = await screen.findByTestId("fiche-vente");
     fireEvent.click(within(fiche).getByRole("button", { name: "Modifier" }));
     const form = await screen.findByTestId("correction-vente");

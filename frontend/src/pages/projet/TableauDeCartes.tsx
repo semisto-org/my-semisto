@@ -339,7 +339,7 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: Tableau; projet
           </div>
         </div>
         {writable && premiere && (
-          <Link to={`/projects/${projetId}/card-tables/${donnees.tableau.id}/cards/new?colonne=${premiere.id}`} className={principal}>
+          <Link to={`/projects/${projetId}/card-tables/${donnees.tableau.id}/cards/new?column=${premiere.id}`} className={principal}>
             Ajouter une carte
           </Link>
         )}
@@ -662,7 +662,7 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
 
       {writable && (
         <Link
-          to={`/projects/${ctx.projetId}/card-tables/${ctx.donnees.tableau.id}/cards/new?colonne=${colonne.id}`}
+          to={`/projects/${ctx.projetId}/card-tables/${ctx.donnees.tableau.id}/cards/new?column=${colonne.id}`}
           className={`mt-3 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-filet-champ px-3 text-sm text-encre no-underline hover:border-prune/40 hover:bg-survol-liste ${focus}`}
         >
           Ajouter une carte
@@ -936,7 +936,7 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
               {erreur}
             </p>
           )}
-          <Link to={`/projects/${ctx.projetId}/card-tables/${ctx.donnees.tableau.id}/cards/new?colonne=${colonne.id}`} className={`${item} no-underline`}>
+          <Link to={`/projects/${ctx.projetId}/card-tables/${ctx.donnees.tableau.id}/cards/new?column=${colonne.id}`} className={`${item} no-underline`}>
             Ajouter une carte
           </Link>
 

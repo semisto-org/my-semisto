@@ -33,7 +33,7 @@ export function HoursPanel({ total, onNavigate }: { total: number | null | undef
       )}
       {form.isError && <p className={`${meta} mt-2`}>Le détail du jour n'a pas pu être chargé.</p>}
       <div className="mt-4">
-        <Link to="/my/timesheets?nouveau=1" onClick={onNavigate} className={`${classesBouton("primary")} h-11! pr-4!`}>
+        <Link to="/my/timesheets?new=1" onClick={onNavigate} className={`${classesBouton("primary")} h-11! pr-4!`}>
           Noter des heures
         </Link>
       </div>

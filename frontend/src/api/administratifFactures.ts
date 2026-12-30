@@ -170,7 +170,7 @@ export type Acompte = {
 
 function chemin(params: URLSearchParams) {
   const p = new URLSearchParams();
-  for (const cle of ["structure_id", "exercice", "status", "q"]) {
+  for (const cle of ["structure_id", "fiscal_year", "status", "q"]) {
     const v = params.get(cle);
     if (v) p.set(cle, v);
   }
@@ -198,8 +198,8 @@ export function useFacture(id: number | null) {
 
 export function useFormulaireFacture(source: { recette?: string | null; dupliquer?: string | null }, actif: boolean) {
   const p = new URLSearchParams();
-  if (source.recette) p.set("recette", source.recette);
-  if (source.dupliquer) p.set("dupliquer", source.dupliquer);
+  if (source.recette) p.set("revenue", source.recette);
+  if (source.dupliquer) p.set("duplicate", source.dupliquer);
   const q = p.toString();
   return useQuery<FormulaireFacture>({
     queryKey: ["administratif", "facture-formulaire", q],
@@ -259,7 +259,7 @@ export type FicheModele = { structure_id: number; pole_id: number | null; propre
 
 export function useModeles(params: URLSearchParams, actif: boolean) {
   const p = new URLSearchParams();
-  for (const cle of ["structure_id", "exercice"]) {
+  for (const cle of ["structure_id", "fiscal_year"]) {
     const v = params.get(cle);
     if (v) p.set(cle, v);
   }

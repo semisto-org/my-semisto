@@ -86,7 +86,7 @@ class ApiMyAdministratifPeppolTest < ActionDispatch::IntegrationTest
     assert_equal [ @banque.id, true, "sûr", 0, false ], [ p["id"], p["meilleure"], p["niveau"]["libelle"], p["ecart_cents"], p["justifiee"] ]
     assert_includes p["raisons"], "montant exact"
     assert_equal "1 jour après la facture", p["ecart"]
-    assert_match %r{\A/app/administration/expenses\?exercice=2026&piece=#{@banque.id}\z}, p["url"]
+    assert_match %r{\A/app/administration/expenses\?fiscal_year=2026&record=#{@banque.id}\z}, p["url"]
     assert_equal({ "q" => nil, "resultats" => [] }, f["recherche"])
 
     r = fiche(@facture, q: "Téléphonie")["recherche"]

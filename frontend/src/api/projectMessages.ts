@@ -42,9 +42,9 @@ export const triConnu = (v: string | null): TriMessages => TRIS_MESSAGES.find((t
 // accents ignorés, épinglés compris) ; `tri` : optional override (default « newest », never sent as a query param).
 export function useMessagesDuProjet(id: number, tableau: string | null = null, { q = "", tri = "newest" }: { q?: string; tri?: TriMessages } = {}) {
   const requete = new URLSearchParams();
-  if (tableau) requete.set("tableau", tableau);
+  if (tableau) requete.set("board", tableau);
   if (q.trim()) requete.set("q", q.trim());
-  if (tri !== "newest") requete.set("tri", tri);
+  if (tri !== "newest") requete.set("sort", tri);
   const suite = requete.toString() ? `?${requete.toString()}` : "";
   return useQuery<MessagesDuProjet>({
     queryKey: ["project-messages", id, tableau, q.trim(), tri],

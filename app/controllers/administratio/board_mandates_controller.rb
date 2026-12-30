@@ -3,7 +3,7 @@
 # de saisie. Admins du hub ; tout revient à l'écran Gouvernance.
 #
 # v2 : le formulaire est le tiroir de l'écran React Gouvernance
-# (`/app/administration/governance?piece=nouveau|:id`, API
+# (`/app/administration/governance?record=new|:id`, API
 # `/api/v1/administratio/mandates`) : `new` et `edit` y mènent. Les écritures
 # restent là pour les formulaires déjà ouverts ; un refus se lit sur l'écran React.
 class Administratio::BoardMandatesController < Administratio::BaseController
@@ -12,7 +12,7 @@ class Administratio::BoardMandatesController < Administratio::BaseController
 
   def new
     structure = current_hub.structures.find_by(id: params[:structure_id]) || Structure.default_for(current_hub)
-    redirect_to gouvernance_v2_path(structure_id: structure&.id, piece: "nouveau")
+    redirect_to gouvernance_v2_path(structure_id: structure&.id, record: "new")
   end
 
   def create
@@ -20,19 +20,19 @@ class Administratio::BoardMandatesController < Administratio::BaseController
     if @mandate.save
       redirect_to back_to_governance, notice: t("administratio.governance.mandate_created", name: @mandate.full_name)
     else
-      redirect_to gouvernance_v2_path(structure_id: @mandate.structure_id, piece: "nouveau"), alert: @mandate.errors.full_messages.to_sentence
+      redirect_to gouvernance_v2_path(structure_id: @mandate.structure_id, record: "new"), alert: @mandate.errors.full_messages.to_sentence
     end
   end
 
   def edit
-    redirect_to gouvernance_v2_path(structure_id: @mandate.structure_id, piece: @mandate.id)
+    redirect_to gouvernance_v2_path(structure_id: @mandate.structure_id, record: @mandate.id)
   end
 
   def update
     if @mandate.update(mandate_params)
       redirect_to back_to_governance, notice: t("administratio.governance.mandate_updated", name: @mandate.full_name)
     else
-      redirect_to gouvernance_v2_path(structure_id: @mandate.structure_id, piece: @mandate.id), alert: @mandate.errors.full_messages.to_sentence
+      redirect_to gouvernance_v2_path(structure_id: @mandate.structure_id, record: @mandate.id), alert: @mandate.errors.full_messages.to_sentence
     end
   end
 

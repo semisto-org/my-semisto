@@ -54,7 +54,7 @@ class Administratio::RecettesVue
   def poles = @poles ||= hub.poles.where(enabled: true).order(:position).to_a
   def pole = @pole ||= poles.find { |p| p.id.to_s == params[:pole_id].to_s }
   def sans_pole? = params[:pole_id] == "aucun"
-  def justificatif_manquant? = params[:justificatif] == "manquant"
+  def justificatif_manquant? = params[:receipt] == "manquant"
 
   def projets
     @projets ||= begin
@@ -67,7 +67,7 @@ class Administratio::RecettesVue
 
   def bornes
     @bornes ||= begin
-      min, max = D.cents(params[:montant_min]), D.cents(params[:montant_max])
+      min, max = D.cents(params[:amount_min]), D.cents(params[:amount_max])
       min, max = max, min if min && max && min > max
       [ min, max ]
     end
@@ -114,7 +114,7 @@ class Administratio::RecettesVue
       options: {
         trimestres: trimestres.map { |q| { cle: q.key, libelle: q.label } },
         poles: poles.map { |p| { cle: p.id.to_s, libelle: p.label } } + [ { cle: "aucun", libelle: I18n.t("administratio.liste.sans_pole") } ],
-        # Le filtre « Projet ventilé » se cherche (`/my/administration/projects?ventiles=…`) :
+        # Le filtre « Projet ventilé » se cherche (`/my/administration/projects?allocated=…`) :
         # l'écran ne reçoit que s'il a lieu d'être et le projet retenu.
         projets_ventiles: projets.any?
       }

@@ -33,8 +33,8 @@ class Administratio::MileageClaimsController < Administratio::BaseController
     # que la barre retient), même note ouverte dans le tiroir. Le statut est un statut connu, la note une note
     # que CETTE personne voit (un membre n'ouvre pas celle d'un autre) ; rien d'autre ne voyage.
     redirige_vers_react(status: (@status if MileageClaim::STATUSES.include?(@status)),
-                        piece: (visible_claims.find_by(id: params[:piece])&.id if params[:piece].present?),
-                        exercice: exercice_annee || Administratio::Exercice::TOUS)
+                        record: (visible_claims.find_by(id: params[:piece])&.id if params[:piece].present?),
+                        fiscal_year: exercice_annee || Administratio::Exercice::TOUS)
   end
 
   # La période, le trajet ou les kilomètres, depuis leur cellule. Mêmes règles

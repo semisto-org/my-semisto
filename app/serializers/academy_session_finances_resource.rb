@@ -35,7 +35,7 @@ class AcademySessionFinancesResource
           revenues: report.revenue_rows.map { |a| revenue(a) },
           expenses: report.expense_rows.map { |a| expense(a) },
           # Saisir une dépense : l'Administratif v2, pour qui porte son grant.
-          record_expense_url: user&.granted?("administratio", hub: hub) ? "/app/administration/expenses?piece=nouvelle" : nil
+          record_expense_url: user&.granted?("administratio", hub: hub) ? "/app/administration/expenses?record=new" : nil
         }
       }
     end

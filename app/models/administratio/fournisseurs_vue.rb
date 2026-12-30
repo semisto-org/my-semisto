@@ -44,8 +44,8 @@ class Administratio::FournisseursVue
 
   def requete = params[:q].to_s.strip.presence
   def roles = Array(params[:roles]).map(&:to_s) & AdministratioFournisseur::ROLES
-  def tri = params[:tri].presence_in(AdministratioFournisseur::TRIS.keys)
-  def sens = tri && params[:sens] == "asc" ? "asc" : "desc"
+  def tri = params[:sort].presence_in(AdministratioFournisseur::TRIS.keys)
+  def sens = tri && params[:direction] == "asc" ? "asc" : "desc"
 
   private
 

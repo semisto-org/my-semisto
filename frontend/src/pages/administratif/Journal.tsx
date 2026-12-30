@@ -155,7 +155,7 @@ function Filtres({ v, aller }: { v: VueJournal; aller: (c: Record<string, string
             type="button"
             onClick={() => {
               setF({ type: "", geste: "", du: "", au: "" });
-              aller({ type: null, geste: null, du: null, au: null, offset: null });
+              aller({ type: null, intent: null, since: null, until: null, offset: null });
             }}
             className={boutonSecondaire}
           >

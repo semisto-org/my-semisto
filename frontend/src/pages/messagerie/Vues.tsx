@@ -142,7 +142,7 @@ export function VueGardes({ hubId, statut }: { hubId: number | null; statut: Sta
 
   const onglets: [StatutGardes, string, string][] = [
     ["open", "À traiter", lienVue("gardes", hubId)],
-    ["completed", "Traités", lienVue("gardes", hubId, "statut=traites")],
+    ["completed", "Traités", lienVue("gardes", hubId, "status=traites")],
   ];
 
   return (

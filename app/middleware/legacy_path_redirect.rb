@@ -31,6 +31,11 @@ class LegacyPathRedirect
   API_PATHS = JSON.parse(File.read(File.expand_path("../../config/legacy_api_paths.json", __dir__)))
                   .map { |old, new| [ "/api/v1#{old}", "/api/v1#{new}" ] }.freeze
 
+  # The query parameters of the screens and of their API calls, renamed the same
+  # day: `names` first, then the `values` of a (renamed) parameter. Shared with
+  # the React router too.
+  QUERY = JSON.parse(File.read(File.expand_path("../../config/legacy_query_params.json", __dir__))).freeze
+
   PATHS = [
     [ "/academio/experience/deuxiemes-samedis", "/academio/experience/second-saturdays" ],
     [ "/academio/experience/formateurs", "/academio/experience/trainers" ],
@@ -300,22 +305,66 @@ class LegacyPathRedirect
     nil
   end
 
+  # A parsed query (`{ "piece" => "nouvelle" }`) in its current words. A current
+  # name already present wins over its former one.
+  def self.current_params(params)
+    params.each_with_object({}) do |(name, value), current|
+      renamed = QUERY["names"].fetch(name, name)
+      next if renamed != name && params.key?(renamed)
+
+      current[renamed] = value.is_a?(String) ? QUERY["values"].dig(renamed, value) || value : value
+    end
+  end
+
+  # The same for a raw query string, pair by pair: order, arrays and encoding are
+  # untouched, and the string comes back as is when nothing in it is old.
+  def self.current_query(query)
+    pairs = query.split("&")
+    names = pairs.map { |pair| pair.split("=", 2).first }
+    pairs.filter_map do |pair|
+      key, value = pair.split("=", 2)
+      name, suffix = key.to_s.match(/\A([^\[%]*)(.*)\z/m).captures
+      renamed = QUERY["names"].fetch(name, name)
+      next if renamed != name && names.include?(renamed + suffix)
+
+      value = QUERY["values"].dig(renamed, value) || value
+      value.nil? ? renamed + suffix : "#{renamed}#{suffix}=#{value}"
+    end.join("&")
+  end
+
   def initialize(app)
     @app = app
   end
 
   def call(env)
     request = Rack::Request.new(env)
-    target = self.class.target_for(request.path_info) unless design_host?(request)
-    return @app.call(env) unless target
+    return @app.call(env) if design_host?(request)
 
-    location = request.script_name + target
-    location += "?#{request.query_string}" if request.query_string.present?
+    target = self.class.target_for(request.path_info)
+    query = current_query_of(request, target || request.path_info)
+    unless target
+      return @app.call(env) if query == request.query_string
+      # An API call is answered at once: a redirect would only cost a round trip.
+      return @app.call(env.merge("QUERY_STRING" => query)) if request.path_info.start_with?("/api/")
+    end
+
+    location = request.script_name + (target || request.path_info)
+    location += "?#{query}" if query.present?
     status = request.get? || request.head? ? 301 : 308
     [ status, { "location" => location, "content-type" => "text/html" }, [] ]
   end
 
   private
+
+  # Only the React screens and the API changed their parameters: the v1 pages
+  # and the public ones keep theirs.
+  def current_query_of(request, path)
+    query = request.query_string.to_s
+    return query unless request.get? || request.head?
+    return query unless path.start_with?("/app/", "/api/v1/")
+
+    self.class.current_query(query)
+  end
 
   # La vitrine des plans publiés (#1326) : à la racine, tout segment y est un
   # slug, et rien de l'app interne n'y est monté.

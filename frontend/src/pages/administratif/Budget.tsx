@@ -137,7 +137,7 @@ export function Budget() {
           )}
           onChoisir={(cle) =>
             cle &&
-            naviguer(avecBase(BASE, params, { annee: cle }), { replace: true })
+            naviguer(avecBase(BASE, params, { year: cle }), { replace: true })
           }
           etiquette="Année du budget"
           className="w-36"

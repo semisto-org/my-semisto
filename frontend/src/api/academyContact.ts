@@ -212,7 +212,7 @@ const CHEMIN_REGISTRE: Record<BaseRegistreTva, string> = {
 export function useRegistreTva(numero: string | null, base: BaseRegistreTva = "/my/academy/contacts") {
   return useQuery({
     queryKey: ["academy", "tva", base, numero],
-    queryFn: ({ signal }) => api<{ vat_lookup: RegistreTva }>(`${CHEMIN_REGISTRE[base]}?numero=${encodeURIComponent(numero ?? "")}`, { signal }).then((r) => r.vat_lookup),
+    queryFn: ({ signal }) => api<{ vat_lookup: RegistreTva }>(`${CHEMIN_REGISTRE[base]}?number=${encodeURIComponent(numero ?? "")}`, { signal }).then((r) => r.vat_lookup),
     enabled: !!numero,
     retry: false,
     staleTime: 5 * 60 * 1000,

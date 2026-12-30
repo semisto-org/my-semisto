@@ -15,7 +15,7 @@ module VersEcranReact
   # garder : paramètres de requête v1 qui ont un sens côté React (`seance`,
   # `kind`, `participant`, `from`, `collect`).
   def vers_ecran_react(liste, onglet = nil, garder: [])
-    query = request.query_parameters.symbolize_keys.slice(*garder)
+    query = LegacyPathRedirect.current_params(request.query_parameters.slice(*garder.map(&:to_s))).symbolize_keys
     redirect_to helpers.academy_session_v2_path(liste, onglet, **query)
   end
 end

@@ -527,7 +527,7 @@ describe("Page d'une colonne", () => {
     renderPage("/projects/7/columns/63");
     await attendreFocus("heading", { level: 1, name: "Pas maintenant" });
     expect(screen.getByText("Rien ici, pour l'instant.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ajouter une carte" })).toHaveAttribute("href", "/projects/7/card-tables/50/cards/new?colonne=63");
+    expect(screen.getByRole("link", { name: "Ajouter une carte" })).toHaveAttribute("href", "/projects/7/card-tables/50/cards/new?column=63");
   });
 });
 
@@ -865,7 +865,7 @@ describe("Ajouter une carte", () => {
 
   it("titre obligatoire, colonne préchoisie, Terminé exclu, POST /card_columns/:id/cards", async () => {
     const { ecritures } = stub();
-    renderPage("/projects/7/card-tables/50/cards/new?colonne=62");
+    renderPage("/projects/7/card-tables/50/cards/new?column=62");
     await attendreFocus("heading", { level: 1, name: "Ajouter une carte" });
     const colonneChamp = await screen.findByLabelText("Colonne");
     expect(colonneChamp).toHaveValue("62");
@@ -896,7 +896,7 @@ describe("Ajouter une carte", () => {
 
   it("« Enregistrer et nouvelle » vide le formulaire et garde la colonne", async () => {
     stub();
-    renderPage("/projects/7/card-tables/50/cards/new?colonne=62");
+    renderPage("/projects/7/card-tables/50/cards/new?column=62");
     await attendreFocus("heading", { level: 1 });
     await userEvent.type(await screen.findByLabelText("Titre de la carte"), "Greffer");
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer et nouvelle" }));

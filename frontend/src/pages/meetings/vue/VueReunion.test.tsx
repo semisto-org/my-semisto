@@ -324,7 +324,7 @@ describe("Les slides du point", () => {
     fireEvent.click(await screen.findByTestId("slides-open"));
     fireEvent.click(await screen.findByTestId("slides-project"));
     await waitFor(() => expect(calls.some((c) => c.method === "PUT" && c.url.endsWith("/recordings/40/agenda_items/1/slides/projection"))).toBe(true));
-    expect(ouvrir).toHaveBeenCalledWith("/app/meetings/40/projection?point=1", "semisto-projection", expect.any(String));
+    expect(ouvrir).toHaveBeenCalledWith("/app/meetings/40/projection?item=1", "semisto-projection", expect.any(String));
   });
 
   it("joint un PDF à un point qui n'a pas de slides", async () => {

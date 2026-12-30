@@ -90,7 +90,7 @@ describe("Dossier de projets", () => {
     expect(screen.getByRole("link", { name: "Verger des Sources" })).toHaveAttribute("href", "/projects/1");
     expect(screen.getByText("Lecture seule")).toBeInTheDocument();
     expect(screen.getByTestId("folder-archived-link")).toHaveTextContent("Voir les projets archivés (3)");
-    expect(screen.getByTestId("folder-archived-link")).toHaveAttribute("href", "/projects/archives?dossier=12&hub=2");
+    expect(screen.getByTestId("folder-archived-link")).toHaveAttribute("href", "/projects/archives?folder=12&hub=2");
 
     const activite = within(screen.getByRole("complementary", { name: "Activité du dossier" }));
     expect(activite.getByRole("link", { name: /Julie Exemple a mis à jour le document « Plan de plantation »/ })).toHaveAttribute("href", "/projects/1/documents/document/5");

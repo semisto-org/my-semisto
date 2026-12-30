@@ -84,7 +84,7 @@ afterEach(() => {
 describe("Nouveau dossier", () => {
   it("un nom est exigé ; créé dans le dossier, retour au dossier avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projects/7/documents/folders/new?dossier=101");
+    const router = renderPage("/projects/7/documents/folders/new?folder=101");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Nouveau dossier" });
     await waitFor(() => expect(h1).toHaveFocus());
     const nom = await screen.findByRole("textbox", { name: "Nom du dossier" });
@@ -102,9 +102,9 @@ describe("Nouveau dossier", () => {
 });
 
 describe("Nouveau dossier ouvert depuis Academy › Documents", () => {
-  it("`retour=academy` : l'enregistrement et « Annuler » ramènent dans la lentille", async () => {
+  it("`return_to=academy` : l'enregistrement et « Annuler » ramènent dans la lentille", async () => {
     const appels = stub();
-    const router = renderPage("/projects/7/documents/folders/new?dossier=101&retour=academy");
+    const router = renderPage("/projects/7/documents/folders/new?folder=101&return_to=academy");
     const nom = await screen.findByRole("textbox", { name: "Nom du dossier" });
     expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/academy/documents/101");
     fireEvent.change(nom, { target: { value: "Relevés" } });

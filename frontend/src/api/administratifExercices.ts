@@ -104,7 +104,7 @@ export type FicheExercice = LigneExercice & {
 
 export function requeteExercices(params: URLSearchParams): string {
   const p = new URLSearchParams();
-  for (const cle of ["structure_id", "exercice"]) {
+  for (const cle of ["structure_id", "fiscal_year"]) {
     const v = params.get(cle);
     if (v) p.set(cle, v);
   }

@@ -16,7 +16,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // registre des membres. Les registres légaux se lisent tels qu'ils sont tenus :
 // un mandat qui prend fin reçoit sa date de fin effective et passe dans
 // l'historique ; la suppression ne sert qu'à corriger une erreur de saisie.
-// Le tiroir (`?piece=` un id, ou `nouveau`) inscrit ou corrige un mandat
+// Le tiroir (`?record=` un id, ou `nouveau`) inscrit ou corrige un mandat
 // (admins du hub).
 
 const BASE = "/administration/governance";
@@ -60,11 +60,11 @@ export function Gouvernance() {
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
   const requete = useGouvernance(params, lentille === true);
-  const piece = params.get("piece");
+  const piece = params.get("record");
   const [annonce, setAnnonce] = useState("");
   // Après un enregistrement ou une suppression, où rendre le focus.
   const retourApres = useRef<number | null | undefined>(undefined);
-  const fermer = () => naviguer(avec(params, { piece: null }), { replace: true });
+  const fermer = () => naviguer(avec(params, { record: null }), { replace: true });
 
   return (
     <CadreAdministratif
@@ -79,7 +79,7 @@ export function Gouvernance() {
       actions={(g) =>
         g.admin &&
         g.structure && (
-          <Link to={avec(params, { piece: "nouveau" })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+          <Link to={avec(params, { record: "new" })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
             <span aria-hidden="true">+</span>Nouveau mandat
           </Link>
         )
@@ -95,7 +95,7 @@ export function Gouvernance() {
           );
         const donnees = { ...g, structure: g.structure, ubo: g.ubo, registre: g.registre };
         const tous = [...g.conseil.en_fonction, ...g.conseil.termines];
-        const courant = piece === "nouveau" ? null : (tous.find((m) => m.id === Number(piece)) ?? null);
+        const courant = piece === "new" ? null : (tous.find((m) => m.id === Number(piece)) ?? null);
         return (
           <div className="flex min-w-0 flex-col gap-8" aria-busy={requete.isPlaceholderData || undefined}>
             <p role="status" className="sr-only" data-testid="annonce">
@@ -105,7 +105,7 @@ export function Gouvernance() {
             <Comptes g={donnees} />
             <Ubo g={donnees} annoncer={setAnnonce} />
             <Registre g={donnees} />
-            {g.admin && g.options && piece !== null && (piece === "nouveau" || courant) && (
+            {g.admin && g.options && piece !== null && (piece === "new" || courant) && (
               <TiroirMandat
                 key={piece}
                 mandat={courant}
@@ -188,7 +188,7 @@ function Conseil({ g, params }: { g: DonneesGouvernance; params: URLSearchParams
                   </ul>
                 )}
                 {g.admin && (
-                  <Link to={avec(params, { piece: String(m.id) })} data-ouvre-tiroir="" className={secondaire}>
+                  <Link to={avec(params, { record: String(m.id) })} data-ouvre-tiroir="" className={secondaire}>
                     Modifier<span className="sr-only"> le mandat de {m.full_name}</span>
                   </Link>
                 )}
@@ -208,7 +208,7 @@ function Conseil({ g, params }: { g: DonneesGouvernance; params: URLSearchParams
                 </span>
                 {g.admin && (
                   <Link
-                    to={avec(params, { piece: String(m.id) })}
+                    to={avec(params, { record: String(m.id) })}
                     data-ouvre-tiroir=""
                     className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}
                   >
