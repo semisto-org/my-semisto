@@ -41,7 +41,7 @@ const BUDGET: SessionBudget = {
   break_even_count: 6,
   categories: ["Plants"],
   search_suppliers: false,
-  price_url: "/app/academy/sessions/4/prix",
+  price_url: "/app/academy/sessions/4/pricing",
 };
 
 function open(budget: SessionBudget = BUDGET, answer: [unknown, number] = [{ budget_line: line }, 201]) {

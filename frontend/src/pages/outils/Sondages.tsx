@@ -13,7 +13,7 @@ import { bouton, boutonCreer, carte, focus } from "../academy/CadreAcademy";
 
 export const lienAriane = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
 
-// Le fil d'Ariane des Outils d'équipe : leur page est dans l'app (`/app/outils`).
+// Le fil d'Ariane des Outils d'équipe : leur page est dans l'app (`/app/tools`).
 export function Ariane({ outils, children }: { outils: string; children: ReactNode }) {
   return (
     <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
@@ -75,7 +75,7 @@ export function Sondages() {
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <Ariane outils={d?.actions.outils ?? "/app/outils"}>
+      <Ariane outils={d?.actions.outils ?? "/app/tools"}>
         <li>
           <span aria-current="page">Sondages</span>
         </li>
@@ -165,7 +165,7 @@ function Ligne({ s }: { s: SondageResume }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            to={`/outils/sondages/${s.id}`}
+            to={`/tools/polls/${s.id}`}
             className={`min-w-0 [overflow-wrap:anywhere] font-bold no-underline ${s.ouvert ? "text-encre" : "text-encre-douce"} after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-prune`}
             data-testid="sondage-titre"
           >

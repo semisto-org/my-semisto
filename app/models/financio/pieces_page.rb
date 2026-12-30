@@ -1,4 +1,4 @@
-# v2 (F3) : « Les pièces » (`/app/finances/pieces`), jumeau de l'écran v1
+# v2 (F3) : « Les pièces » (`/app/finances/records`), jumeau de l'écran v1
 # `financio/pieces` (ISC-1527) : chaque recette et chaque dépense de la
 # période, avec son justificatif, en lecture, 30 par page. Les filtres de la
 # v1 (sorte, catégorie, pôle, frais communs) se choisissent ici dans l'écran :

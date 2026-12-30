@@ -28,7 +28,7 @@ class AdministratioVolunteersTest < ActionDispatch::IntegrationTest
   test "la page redirige vers React avec l'année, l'export CSV reste servi, le cloisonnement tient" do
     enter @admin
     get administratio_volunteers_path
-    assert_redirected_to "/app/administratif/volontaires?exercice=#{@year}"
+    assert_redirected_to "/app/administration/volunteers?exercice=#{@year}"
 
     get administratio_volunteers_path(format: :csv)
     assert_response :success
@@ -38,16 +38,16 @@ class AdministratioVolunteersTest < ActionDispatch::IntegrationTest
     get administratio_volunteers_path(format: :csv)
     assert_equal 2, response.body.lines.size, "un membre n'exporte que sa propre ligne"
     get administratio_volunteers_path
-    assert_redirected_to "/app/administratif/volontaires?exercice=#{@year}"
+    assert_redirected_to "/app/administration/volunteers?exercice=#{@year}"
   end
 
   test "une structure d'un autre hub ne s'emporte pas ; la personne ouverte doit être dans la liste visible" do
     enter @admin
     autre = hubs(:catalunya).structures.create!(name: "Ailleurs ASBL")
     get administratio_volunteers_path(structure_id: autre.id, piece: "user-0")
-    assert_redirected_to "/app/administratif/volontaires?exercice=#{@year}"
+    assert_redirected_to "/app/administration/volunteers?exercice=#{@year}"
     get administratio_volunteers_path(piece: "user-#{@member.id}")
-    assert_redirected_to "/app/administratif/volontaires?exercice=#{@year}&personne=user-#{@member.id}"
+    assert_redirected_to "/app/administration/volunteers?exercice=#{@year}&personne=user-#{@member.id}"
   end
 
   test "le plafond légal dans les réglages de fiscalité" do

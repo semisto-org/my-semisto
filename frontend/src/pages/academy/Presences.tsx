@@ -135,7 +135,7 @@ function Grille({ page, id }: { page: PagePresences; id: string | undefined }) {
           </p>
         </div>
         {page.seances.length > 0 && (
-          <Link to={`/academy/sessions/${id}/jour-j`} className={`${bouton} bg-encre text-white`}>
+          <Link to={`/academy/sessions/${id}/day-of`} className={`${bouton} bg-encre text-white`}>
             Jour J
           </Link>
         )}

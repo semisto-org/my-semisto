@@ -53,7 +53,7 @@ class Draft < ApplicationRecord
 
   # L'adresse à donner à relire : la page React, dans le hub du brouillon. `nil`
   # tant que le lien n'a pas été demandé.
-  def share_path = shared? ? "/app/brouillons/partage/#{share_token}?hub=#{hub_id}" : nil
+  def share_path = shared? ? "/app/drafts/shared/#{share_token}?hub=#{hub_id}" : nil
 
   # Où ce brouillon retombera une fois publié. Une seule question posée au
   # brouillon, plutôt qu'un `if document?` recopié chez chaque appelant.

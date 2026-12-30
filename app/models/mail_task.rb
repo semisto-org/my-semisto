@@ -16,9 +16,9 @@ class MailTask < ApplicationRecord
   def done? = recording ? recording.recordable.completed? : personal_reminder.completed?
 
   def path
-    return "/app/taches" unless recording
+    return "/app/my/tasks" unless recording
 
-    recording.bucket.is_a?(Library) ? "/app/tasks/todos/#{recording.id}" : "/app/projets/#{recording.bucket_id}/todos/#{recording.id}"
+    recording.bucket.is_a?(Library) ? "/app/tasks/todos/#{recording.id}" : "/app/projects/#{recording.bucket_id}/todos/#{recording.id}"
   end
 
   def place = recording && (recording.bucket.is_a?(Library) ? recording.parent.title : recording.bucket.name)

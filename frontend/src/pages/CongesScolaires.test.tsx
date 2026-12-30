@@ -52,7 +52,7 @@ function stub({ role = "admin", etat = structuredClone(BASE), reponses = {} as R
 }
 
 function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/conges-scolaires"] });
+  const router = createMemoryRouter(routes, { initialEntries: ["/school-holidays"] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />

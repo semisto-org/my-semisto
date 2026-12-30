@@ -296,7 +296,7 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
     get "#{VENTES}/#{lie.id}"
     acheteur = response.parsed_body.dig("vente", "acheteur")
     assert_equal true, acheteur["contact"]
-    assert_equal "/app/administratif/fournisseurs?contact=#{contact.id}", acheteur["url"]
+    assert_equal "/app/administration/suppliers?contact=#{contact.id}", acheteur["url"]
     assert_match(/lambert/i, acheteur["nom"])
 
     get VENTES
@@ -308,7 +308,7 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
   test "la barre mène aux écrans v2 du comptoir" do
     get PRODUITS
     entrees = response.parsed_body["administratif_produits"]["barre"]["groupes"].flat_map { _1["entrees"] }
-    assert_match %r{\A/app/administratif/produits\?}, entrees.find { _1["cle"] == "products" }["url"]
-    assert_match %r{\A/app/administratif/ventes\?}, entrees.find { _1["cle"] == "sales" }["url"]
+    assert_match %r{\A/app/administration/products\?}, entrees.find { _1["cle"] == "products" }["url"]
+    assert_match %r{\A/app/administration/sales\?}, entrees.find { _1["cle"] == "sales" }["url"]
   end
 end

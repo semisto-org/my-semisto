@@ -82,9 +82,9 @@ function liste(
     autre_famille: q ? 2 : null,
     admin,
     liens: {
-      nouveau: type === "organisation" ? "/app/contacts/nouveau?kind=organisation" : "/app/contacts/nouveau",
-      doublons: "/app/contacts/doublons",
-      fusion: "/app/contacts/fusion",
+      nouveau: type === "organisation" ? "/app/contacts/new?kind=organisation" : "/app/contacts/new",
+      doublons: "/app/contacts/duplicates",
+      fusion: "/app/contacts/merge",
     },
     lignes,
   };
@@ -109,7 +109,7 @@ const ficheBruno = {
     liees: { titre: "Organisations liées", contacts: [{ id: 20, nom: "Coopérative Exemple", url: "/app/contacts/20" }] },
     notes_html: "",
   },
-  liens: { modifier: "/app/contacts/6/modifier", fusion: "/app/contacts/fusion?contact_id=6" },
+  liens: { modifier: "/app/contacts/6/edit", fusion: "/app/contacts/merge?contact_id=6" },
   onglet_acces: true,
   academy: null,
   bookmarked: false,
@@ -189,9 +189,9 @@ describe("Contacts, la liste", () => {
     expect(within(lignes[2]!).getByTestId("contact-acces")).toHaveTextContent("Pas d'e-mail");
 
     expect(screen.getByTestId("contacts-compte")).toHaveTextContent("3 personnes");
-    expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacts/nouveau");
-    expect(screen.getByRole("link", { name: "Doublons" })).toHaveAttribute("href", "/contacts/doublons");
-    expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacts/fusion");
+    expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacts/new");
+    expect(screen.getByRole("link", { name: "Doublons" })).toHaveAttribute("href", "/contacts/duplicates");
+    expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacts/merge");
     expect(screen.getByRole("link", { name: "Exporter en CSV" })).toHaveAttribute("href", "/api/v1/my/contacts/export");
     expect(screen.getByRole("region", { name: "Personnes" })).toHaveAttribute("tabindex", "0");
   });
@@ -256,7 +256,7 @@ describe("Contacts, la liste", () => {
       .map((t) => t.textContent);
     expect(entetes).toEqual(["Contact", "Étiquettes", "Mise à jour▾, tri décroissant", "Aperçu"]);
     expect(screen.getByTestId("contacts-compte")).toHaveTextContent("1 organisation");
-    expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacts/nouveau?kind=organisation");
+    expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacts/new?kind=organisation");
     expect(screen.getByRole("link", { name: "Exporter en CSV" })).toHaveAttribute("href", "/api/v1/my/contacts/export?q=exemple&type=organisation");
   });
 
@@ -356,7 +356,7 @@ describe("Contacts, la liste", () => {
     expect(tiroir).toHaveTextContent("bénévole");
     expect(within(tiroir).getByRole("link", { name: "Coopérative Exemple" })).toHaveAttribute("href", "/contacts/20");
     expect(within(tiroir).getByRole("link", { name: "Ouvrir la fiche" })).toHaveAttribute("href", "/contacts/6");
-    expect(within(tiroir).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/contacts/6/modifier");
+    expect(within(tiroir).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/contacts/6/edit");
     // La liste n'est pas relue pour l'aperçu.
     expect(appels.filter((a) => a.url.includes("apercu"))).toHaveLength(0);
 

@@ -120,7 +120,7 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
       "my_semisto/trainer#show" => "/app/member/trainer/12",
       "my_semisto/marketplace#edit" => "/app/marketplace/12/edit",
       "my_semisto/experience#conversation" => "/app/member/experience/12/messages/4",
-      "my_semisto/experience#attendance" => "/app/member/experience/12/presences",
+      "my_semisto/experience#attendance" => "/app/member/experience/12/attendance",
       "my_semisto/semos_outlets#show" => "/app/marketplace/semisto/12",
       "my_semisto/marketplace#show" => "/app/marketplace/12",
       "my_semisto/marketplace_orders#show" => "/app/marketplace/orders/12"
@@ -289,7 +289,7 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     get "/app/member/directory"
     assert_response :success
     assert_includes response.body, %(<meta name="session-kind" content="member_only">)
-    get "/app/projets"
+    get "/app/projects"
     assert_redirected_to "/app", "les écrans d'équipe de l'admin restent fermés pendant la prise d'identité"
   ensure
     SpaController.html_path = html_avant

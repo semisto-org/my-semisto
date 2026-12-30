@@ -72,7 +72,7 @@ export function DeplacerLesListes({
     deplacer.mutate(
       { todosetId, cible: d.id, hubId },
       {
-        onSuccess: () => navigate(`/projets/${d.id}/taches`, { state: { annonce: `Listes déplacées dans le projet ${d.name}.` } }),
+        onSuccess: () => navigate(`/projects/${d.id}/tasks`, { state: { annonce: `Listes déplacées dans le projet ${d.name}.` } }),
         onError: (err) => {
           setErreur(refusDe(err, "Les listes n'ont pas pu être déplacées. Rien n'a été changé."));
           annoncer("Le déplacement n'a pas pu être fait.");

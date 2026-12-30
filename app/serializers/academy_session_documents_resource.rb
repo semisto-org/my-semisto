@@ -15,7 +15,7 @@ class AcademySessionDocumentsResource
         academy_session_documents: {
           id: list.id,
           entete: { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
-                    reglages: "/app/academy/sessions/#{list.id}/reglages" },
+                    reglages: "/app/academy/sessions/#{list.id}/settings" },
           can_write: !read_only,
           total: documents.size,
           max_bytes: ApiDirectUpload.max_bytes("training_document"),

@@ -70,7 +70,7 @@ function stub(reponses: Record<string, [unknown, number]> = {}) {
       if (url.endsWith("/my/tasks/choices")) return json({ my_task_choices: { hubs: CHOIX } });
       if (url.endsWith("/my/tasks") && method === "GET") return json({ my_tasks: OUVERTES });
       if (url.endsWith("/my/reminders/3") && method === "GET") return json({ personal_reminder: { id: 3, title: "Rappeler Julie", due_on: "2026-12-01", completed: false, completed_at: null, notes_html: null, notes_source_html: "", saved_message_id: null } });
-      if (cle === "POST /my/tasks") return json({ my_task: { destination: "project", message: "Tâche ajoutée à « Chantier participatif ».", id: 90, url: "/app/projets/5/todos/90" } }, 201);
+      if (cle === "POST /my/tasks") return json({ my_task: { destination: "project", message: "Tâche ajoutée à « Chantier participatif ».", id: 90, url: "/app/projects/5/todos/90" } }, 201);
       if (/^PATCH \/my\/tasks\/\d+\/move$/.test(cle)) return json({ my_task: { id: 11, place: "Chantier participatif › Récolte", message: "Tâche déplacée vers « Chantier participatif › Récolte »." } });
       if (method !== "GET") return json({}, 201);
       return json({}, 404);
@@ -79,7 +79,7 @@ function stub(reponses: Record<string, [unknown, number]> = {}) {
   return appels;
 }
 
-function renderPage(entree = "/taches?vue=toutes") {
+function renderPage(entree = "/my/tasks?vue=toutes") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -145,7 +145,7 @@ describe("Mes tâches : les gestes", () => {
     expect(post.body).toEqual({ title: "Tailler les pommiers", destination: "project", due_on: "2026-12-12", project_id: 6, schedule_entry_id: null });
     expect(post.headers["X-Hub-Id"]).toBe("2");
     await waitFor(() => expect(statut()).toHaveTextContent("Tâche ajoutée à « Chantier participatif »."));
-    expect(screen.getByRole("link", { name: "Ouvrir" })).toHaveAttribute("href", "/projets/5/todos/90");
+    expect(screen.getByRole("link", { name: "Ouvrir" })).toHaveAttribute("href", "/projects/5/todos/90");
     expect(titre).toHaveValue("");
     await waitFor(() => expect(titre).toHaveFocus());
   });

@@ -52,7 +52,7 @@ export function Reporting() {
   return (
     <div className="flex max-w-page flex-col gap-6 pb-10">
       <header className="flex flex-col gap-2">
-        <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(donnees ? [{ libelle: donnees.projet.name, to: `/projets/${donnees.projet.id}` }] : [])]} />
+        <Breadcrumb items={[{ libelle: "Projets", to: "/projects" }, ...(donnees ? [{ libelle: donnees.projet.name, to: `/projects/${donnees.projet.id}` }] : [])]} />
         {donnees && (
           <p className="m-0 flex flex-wrap items-center gap-2">
             <PoleChip pole={poleFromKey(donnees.projet.pole?.key)} label={donnees.projet.pole?.label ?? donnees.projet.kind} />
@@ -74,7 +74,7 @@ export function Reporting() {
       {introuvable ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'as pas accès à son reporting.{" "}
-          <Link to="/projets" className={`${lienSouligne} text-prune`}>
+          <Link to="/projects" className={`${lienSouligne} text-prune`}>
             Voir les projets
           </Link>
         </p>

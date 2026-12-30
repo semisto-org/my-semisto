@@ -26,7 +26,7 @@ import { bouton, carte, champ, etiquette, focus, raison, useAdminDuHub } from ".
 // ni dans la recherche, ni dans Mes tâches ; cette page est sa seule porte. Messages, documents,
 // fichiers et cartes d'un modèle s'éditent encore dans la page v1 du modèle (lien en bas).
 
-const MODELES = "/app/hub/reglages/modeles";
+const MODELES = "/app/hub/settings/templates";
 
 export function ModeleDeProjet() {
   const { id } = useParams();

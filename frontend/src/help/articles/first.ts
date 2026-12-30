@@ -89,7 +89,7 @@ export const FIRST_ARTICLES: HelpArticle[] = [
   {
     id: "academy-session",
     title: "Une session Academy",
-    matches: [/^\/academy\/sessions\/\d+(\/.*)?$/, /^\/projets\/\d+\/participants\/\d+$/],
+    matches: [/^\/academy\/sessions\/\d+(\/.*)?$/, /^\/projects\/\d+\/participants\/\d+$/],
     intro:
       "Une session, c'est une édition d'une activité : ses dates, ses inscrit·es, ses paiements et tout ce qu'il faut préparer. Les onglets découpent le travail, du premier message au bilan.",
     sections: [
@@ -218,7 +218,7 @@ export const FIRST_ARTICLES: HelpArticle[] = [
   {
     id: "library",
     title: "La Bibliothèque",
-    matches: [/^\/bibliotheque\/?$/, /^\/bibliotheque\/dossiers\/\d+\/?$/],
+    matches: [/^\/library\/?$/, /^\/library\/folders\/\d+\/?$/],
     intro:
       "La Bibliothèque garde les documents du collectif qui n'appartiennent à aucun projet : modèles, chartes, comptes rendus, photos. Elle se range en dossiers, comme sur un ordinateur.",
     sections: [

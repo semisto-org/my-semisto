@@ -151,7 +151,7 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
     # prouvée par `AccueilDuProjet.test.tsx` : lecture seule, rien qui écrive).
     assert_ecran_sans_geste("page du projet", project_path(@projet, ancienne: 1))
     get project_path(@projet)
-    assert_redirected_to "/app/projets/#{@projet.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}"
   end
 
   # ── LA RÉCIPROQUE : LA CORRECTION NE RETIRE RIEN À QUI A LE DROIT ───────────

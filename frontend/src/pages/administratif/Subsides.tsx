@@ -50,7 +50,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // modifie (`mode=modifier`) et s'y supprime. `?piece=nouveau` en crée un.
 
 const ECRAN: Ecran = {
-  base: "/administratif/subsides",
+  base: "/administration/subsidies",
   singulier: "subside",
   pluriel: "subsides",
   Nom: "Subside",
@@ -81,7 +81,7 @@ const SORTES: Record<SorteSubside, { titre: string; aide: string; vide: string; 
     vide: "Aucune tranche reliée.",
     relier: "Relier des recettes",
     legende: "Recettes de la structure, sans subside",
-    ecran: "/administratif/recettes",
+    ecran: "/administration/revenues",
   },
   depenses: {
     titre: "Dépenses justifiées",
@@ -89,7 +89,7 @@ const SORTES: Record<SorteSubside, { titre: string; aide: string; vide: string; 
     vide: "Aucune dépense reliée.",
     relier: "Relier des dépenses",
     legende: "Dépenses de la structure, sans subside",
-    ecran: "/administratif/depenses",
+    ecran: "/administration/expenses",
   },
 };
 
@@ -362,7 +362,7 @@ function Fiche({
     ["Décision", jour(fiche.decided_on)],
     ["Période couverte", fiche.period_starts_on && fiche.period_ends_on ? `du ${jour(fiche.period_starts_on)} au ${jour(fiche.period_ends_on)}` : null],
     // Le projet financé s'ouvre, comme le lien de la fiche v1.
-    ["Projet", fiche.project ? <Link to={`/projets/${fiche.project.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>{fiche.project.name}</Link> : null],
+    ["Projet", fiche.project ? <Link to={`/projects/${fiche.project.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>{fiche.project.name}</Link> : null],
     ["Pôle", fiche.pole],
     ["Structure", fiche.structure.nom],
   ];

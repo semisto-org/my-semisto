@@ -649,24 +649,24 @@ Rails.application.routes.draw do
   # réponses libres, répondus par lien ouvert `/poll/:token`) en sont la
   # première sous-page. Les anciens liens `/polls…` y mènent toujours.
   scope path: "team-tools" do
-    # 2026-12 — la page « Outils d'équipe » est en React (`/app/outils`, API
+    # 2026-12 — la page « Outils d'équipe » est en React (`/app/tools`, API
     # `/api/v1/my/outils`) : l'écran v1 est retiré, son adresse y mène.
-    get "", to: redirect("/app/outils"), as: :team_tools
-    # 2026-12 — les Sondages sont en React (v2, `/app/outils/sondages`, API
+    get "", to: redirect("/app/tools"), as: :team_tools
+    # 2026-12 — les Sondages sont en React (v2, `/app/tools/polls`, API
     # `/api/v1/my/sondages`) : l'écran v1 est retiré, ses adresses y mènent.
-    get "polls", to: redirect("/app/outils/sondages"), as: :polls
-    get "polls/new", to: redirect { |_p, req| Poll::KINDS.include?(req.params[:kind]) ? "/app/outils/sondages/nouveau?sorte=#{req.params[:kind]}" : "/app/outils/sondages/nouveau" }, as: nil
-    get "polls/:id/edit", to: redirect("/app/outils/sondages/%{id}/modifier"), as: nil, constraints: { id: /\d+/ }
-    get "polls/:id", to: redirect("/app/outils/sondages/%{id}"), as: nil, constraints: { id: /\d+/ }
+    get "polls", to: redirect("/app/tools/polls"), as: :polls
+    get "polls/new", to: redirect { |_p, req| Poll::KINDS.include?(req.params[:kind]) ? "/app/tools/polls/new?sorte=#{req.params[:kind]}" : "/app/tools/polls/new" }, as: nil
+    get "polls/:id/edit", to: redirect("/app/tools/polls/%{id}/edit"), as: nil, constraints: { id: /\d+/ }
+    get "polls/:id", to: redirect("/app/tools/polls/%{id}"), as: nil, constraints: { id: /\d+/ }
   end
   get "polls(/*rest)", to: redirect { |p, _| [ "/team-tools/polls", p[:rest] ].compact.join("/") }, format: false
-  get "playbook/trash", to: redirect("/app/playbook/corbeille"), as: :playbook_corbeille
-  get "playbook/chapters/new", to: redirect("/app/playbook/chapitres/nouveau"), as: :new_playbook_chapter
-  get "playbook/chapters/:id", to: redirect("/app/playbook/chapitres/%{id}"), as: :playbook_chapter, constraints: { id: /\d+/ }
-  get "playbook/chapters/:playbook_chapter_id/pages/new", to: redirect("/app/playbook/chapitres/%{playbook_chapter_id}/pages/nouvelle"),
+  get "playbook/trash", to: redirect("/app/playbook/trash"), as: :playbook_corbeille
+  get "playbook/chapters/new", to: redirect("/app/playbook/chapters/new"), as: :new_playbook_chapter
+  get "playbook/chapters/:id", to: redirect("/app/playbook/chapters/%{id}"), as: :playbook_chapter, constraints: { id: /\d+/ }
+  get "playbook/chapters/:playbook_chapter_id/pages/new", to: redirect("/app/playbook/chapters/%{playbook_chapter_id}/pages/new"),
                                                            as: :new_playbook_chapter_playbook_page, constraints: { playbook_chapter_id: /\d+/ }
   get "playbook/pages/:id", to: redirect("/app/playbook/pages/%{id}"), as: :playbook_page, constraints: { id: /\d+/ }
-  get "playbook/pages/:id/history", to: redirect("/app/playbook/pages/%{id}/historique"), as: :historique_playbook_page, constraints: { id: /\d+/ }
+  get "playbook/pages/:id/history", to: redirect("/app/playbook/pages/%{id}/history"), as: :historique_playbook_page, constraints: { id: /\d+/ }
   resources :playbook_chapters, path: "playbook/chapters", only: %i[create edit update] do
     member { patch :deplacer, path: "move" }
     resources :playbook_pages, path: "pages", only: %i[create]
@@ -1108,7 +1108,7 @@ end
   end
 
   # La Messagerie v1 (`/messaging`, la vue « façon Slack » de 2026-10-05) est
-  # RETIRÉE (2026-12) : la Messagerie React (`/app/messagerie`) la remplace.
+  # RETIRÉE (2026-12) : la Messagerie React (`/app/messaging`) la remplace.
   # Chaque ancienne adresse REDIRIGE vers son équivalent React, sans jamais
   # tomber en 404 (lien d'e-mail, favori, notification d'hier) ; le hub
   # demandé (`?hub=`) et le message visé (`?message=` ou `?autour=`) sont gardés,
@@ -1329,9 +1329,9 @@ end
   resources :subscriptions, only: [ :create, :destroy ]
   resources :public_links, only: [ :create, :update ] # ISC-16/156 — Get a public link (spine)
   resources :push_subscriptions, only: [ :create ]
-  # L'historique est en React (`/app/notifications/historique`, API
+  # L'historique est en React (`/app/notifications/history`, API
   # `/api/v1/my/notifications/history`) ; l'adresse redirige, le nom de route reste.
-  get "notifications", to: redirect("/app/notifications/historique"), as: :notifications
+  get "notifications", to: redirect("/app/notifications/history"), as: :notifications
   resources :notifications, only: [ :update ] do
     collection { post :read_all }
     # Vitesse (2026-10-19) — le CORPS du panneau des notifications, chargé à
@@ -1349,7 +1349,7 @@ end
   # barre latérale : la Messagerie les remplace. Toutes ces adresses REDIRIGENT
   # (favori, lien collé dans un message ou un e-mail). `POST /pings` (créer une
   # conversation) reste : les boutons « Écrire à… » s'en servent.
-  get "pings", to: redirect("/app/messagerie"), as: nil
+  get "pings", to: redirect("/app/messaging"), as: nil
   get "pings/:id", to: redirect { |params, req| Messagerie::Liens.depuis_ancienne_adresse(:direct, params[:id], req.params) },
                    as: :ping, constraints: { id: /\d+/ }
   get "pings/:id/files", to: redirect { |params, _req| Messagerie::Liens.direct(params[:id]) },
@@ -1378,21 +1378,21 @@ end
   get "reports/upcoming", to: "reports#upcoming", as: :upcoming_report
   get "reports/overdue", to: "reports#overdue", as: :overdue_report
   get "reports/unassigned", to: "reports#unassigned", as: :unassigned_report
-  # Les deux rapports « par personne » sont en React (`/app/rapports/taches` et
-  # `/app/rapports/activite`) ; les adresses redirigent avec leur `person_id` (et la
+  # Les deux rapports « par personne » sont en React (`/app/reports/tasks` et
+  # `/app/reports/activity`) ; les adresses redirigent avec leur `person_id` (et la
   # période), les noms de route restent (la fiche d'une personne s'en sert).
   get "reports/assignments", as: :person_assignments_report,
-                             to: redirect { |_p, req| [ "/app/rapports/taches", req.params.slice("person_id").to_query.presence ].compact.join("?") }
+                             to: redirect { |_p, req| [ "/app/reports/tasks", req.params.slice("person_id").to_query.presence ].compact.join("?") }
   get "reports/activity", as: :person_activity_report,
-                          to: redirect { |_p, req| [ "/app/rapports/activite", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
+                          to: redirect { |_p, req| [ "/app/reports/activity", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
   get "reports/activity/page", as: :person_activity_report_page, # #802
-                               to: redirect { |_p, req| [ "/app/rapports/activite", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
+                               to: redirect { |_p, req| [ "/app/reports/activity", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
   get "reports/throughput", to: "reports#throughput", as: :throughput_report
   # v2 : la Frise et le rapport Finances vivent en React ; leurs anciennes adresses
   # (favoris, liens d'e-mail) y mènent, avec leurs filtres.
-  get "reports/finance", to: redirect { |_p, req| [ "/app/rapports/finances", req.params.slice("year").to_query.presence ].compact.join("?") }, as: :finance_report
+  get "reports/finance", to: redirect { |_p, req| [ "/app/reports/finances", req.params.slice("year").to_query.presence ].compact.join("?") }, as: :finance_report
   get "reports/timesheets", to: "reports#timesheets", as: :timesheets_report
-  get "reports/lineup", to: redirect { |_p, req| [ "/app/rapports/frise", req.params.slice("on", "weeks").to_query.presence ].compact.join("?") }, as: :lineup_report
+  get "reports/lineup", to: redirect { |_p, req| [ "/app/reports/timeline", req.params.slice("on", "weeks").to_query.presence ].compact.join("?") }, as: :lineup_report
   # #772 — « La totale » est un LANCEUR : `/everything` ne montre que quatre
   # cartes, et le contenu vit derrière elles, un écran par carte (relevé du
   # 2026-08-20, VISUAL-SPEC §23 ; décision Michael). Quatre routes nommées plutôt
@@ -1791,7 +1791,7 @@ end
     root to: finances_v2.("/app/finances")
     get "treasury", to: finances_v2.("/app/finances/treasury"), as: :treasury
     get "ledger", to: finances_v2.("/app/finances/ledger"), as: :ledger
-    get "documents", to: finances_v2.("/app/finances/pieces"), as: :pieces
+    get "documents", to: finances_v2.("/app/finances/records"), as: :pieces
     get "poles", to: finances_v2.("/app/finances/poles"), as: :poles
     # 2026-10-28 (Michael) — l'écran Design Lab a déménagé dans le Design Labs
     # Dashboard (onglet « Reporting ») ; les anciens liens y mènent.
@@ -2273,7 +2273,7 @@ end
     # 2026-10-28 — les congés sont devenus les « Congés scolaires » du HUB
     # (`/hub_settings/school_holidays`) : ils s'affichent sur le calendrier global.
     # Leur écran est en React (v2) : l'ancienne adresse y mène.
-    get "holidays", to: redirect("/app/conges-scolaires"), as: nil
+    get "holidays", to: redirect("/app/school-holidays"), as: nil
     resources :promo_codes, only: %i[index create edit update destroy] # 2026-10-07 — codes promo des inscriptions
     # 2026-10-27 — les SONDAGES ont quitté l'Academy pour toute l'équipe
     # (`/team-tools/polls` depuis le 2026-10-28) : les anciens liens y mènent toujours.

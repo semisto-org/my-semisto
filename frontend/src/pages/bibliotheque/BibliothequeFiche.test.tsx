@@ -75,11 +75,11 @@ describe("Bibliothèque : la fiche d'un fichier", () => {
   });
 
   it("dit ce qu'il est, où il vit, qui l'a ajouté et qui le voit", async () => {
-    renderPage("/bibliotheque/fichiers/80");
+    renderPage("/library/files/80");
     const details = await screen.findByRole("region", { name: "Détails" });
     expect(within(details).getByText("2 Ko")).toBeInTheDocument();
     expect(within(details).getByText("PDF")).toBeInTheDocument();
-    expect(within(details).getByRole("link", { name: "Gouvernance" })).toHaveAttribute("href", "/bibliotheque/dossiers/71");
+    expect(within(details).getByRole("link", { name: "Gouvernance" })).toHaveAttribute("href", "/library/folders/71");
     expect(within(details).getByText(/16 nov.* par Tom/)).toBeInTheDocument();
     expect(within(details).getByText("budget-final-v3.pdf")).toBeInTheDocument();
     expect(within(details).getByText("réservé à Bureau")).toBeInTheDocument();
@@ -87,26 +87,26 @@ describe("Bibliothèque : la fiche d'un fichier", () => {
     expect(screen.getByRole("link", { name: "Télécharger" })).toHaveAttribute("href", "https://exemple.org/dl/80");
     expect(screen.getByRole("link", { name: "Ouvrir à part" })).toHaveAttribute("target", "_blank");
     const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(fil).getByRole("link", { name: "Gouvernance" })).toHaveAttribute("href", "/bibliotheque/dossiers/71");
+    expect(within(fil).getByRole("link", { name: "Gouvernance" })).toHaveAttribute("href", "/library/folders/71");
   });
 
   it("passe au voisin par les flèches, à l'écran comme au clavier", async () => {
-    const { router } = renderPage("/bibliotheque/fichiers/80");
+    const { router } = renderPage("/library/files/80");
     expect(await screen.findByText("2 sur 3")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(router.state.location.pathname).toBe("/bibliotheque/documents/81");
+    expect(router.state.location.pathname).toBe("/library/documents/81");
   });
 
   it("le bouton précédent mène au fichier d'avant", async () => {
-    const { router } = renderPage("/bibliotheque/fichiers/80");
+    const { router } = renderPage("/library/files/80");
     fireEvent.click(await screen.findByRole("button", { name: "Élément précédent" }));
-    expect(router.state.location.pathname).toBe("/bibliotheque/fichiers/79");
+    expect(router.state.location.pathname).toBe("/library/files/79");
   });
 
   it("mettre à la corbeille ramène au dossier", async () => {
-    const { appels, router } = renderPage("/bibliotheque/fichiers/80");
+    const { appels, router } = renderPage("/library/files/80");
     fireEvent.click(await screen.findByRole("button", { name: "Corbeille" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/bibliotheque/dossiers/71"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/library/folders/71"));
     expect(appels).toContainEqual({ chemin: "/my/library/trash", corps: { ids: [80] } });
   });
 });
@@ -123,7 +123,7 @@ describe("Bibliothèque : convertir un fichier Word en PDF", () => {
   };
 
   it("lance la conversion, attend le PDF et garde le Word à télécharger", async () => {
-    const { appels } = renderPage("/bibliotheque/fichiers/80", [WORD, PDF]);
+    const { appels } = renderPage("/library/files/80", [WORD, PDF]);
     fireEvent.click(await screen.findByRole("button", { name: "Convertir en PDF" }));
     expect(await screen.findByRole("button", { name: "Conversion en cours…" })).toBeDisabled();
     expect(appels).toContainEqual({ chemin: "/my/library/uploads/80/convert_to_pdf", corps: {} });
@@ -133,17 +133,17 @@ describe("Bibliothèque : convertir un fichier Word en PDF", () => {
   });
 
   it("dit l'échec et laisse réessayer", async () => {
-    renderPage("/bibliotheque/fichiers/80", [{ ...WORD, pdf_conversion: { available: true, state: "failed" } }]);
+    renderPage("/library/files/80", [{ ...WORD, pdf_conversion: { available: true, state: "failed" } }]);
     expect(await screen.findByRole("alert")).toHaveTextContent("Le fichier Word est intact.");
     expect(screen.getByRole("button", { name: "Réessayer la conversion" })).toBeEnabled();
   });
 
   it("n'est pas proposée à qui ne peut que lire, ni pour un autre fichier", async () => {
-    renderPage("/bibliotheque/fichiers/80", [{ ...WORD, writable: false }]);
+    renderPage("/library/files/80", [{ ...WORD, writable: false }]);
     await screen.findByRole("region", { name: "Détails" });
     expect(screen.queryByRole("button", { name: "Convertir en PDF" })).toBeNull();
     cleanup();
-    renderPage("/bibliotheque/fichiers/80");
+    renderPage("/library/files/80");
     await screen.findByRole("region", { name: "Détails" });
     expect(screen.queryByRole("button", { name: "Convertir en PDF" })).toBeNull();
   });
@@ -156,7 +156,7 @@ describe("Bibliothèque : la corbeille", () => {
   });
 
   it("restaure un élément dans son dossier", async () => {
-    const { appels } = renderPage("/bibliotheque/corbeille");
+    const { appels } = renderPage("/library/trash");
     expect(await screen.findByText("Vieux dossier")).toBeInTheDocument();
     expect(screen.getByText(/Dossier, avec ce qu'il contient/)).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Restaurer" })[1]!);
@@ -165,7 +165,7 @@ describe("Bibliothèque : la corbeille", () => {
   });
 
   it("supprime définitivement après confirmation, et vide la corbeille", async () => {
-    const { appels } = renderPage("/bibliotheque/corbeille");
+    const { appels } = renderPage("/library/trash");
     fireEvent.click((await screen.findAllByRole("button", { name: "Supprimer définitivement" }))[1]!);
     const modale = screen.getByRole("alertdialog", { name: "Supprimer « Brouillon.pdf » définitivement ?" });
     fireEvent.click(within(modale).getByRole("button", { name: "Supprimer définitivement" }));

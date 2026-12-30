@@ -24,7 +24,7 @@ class QuestionsController < ApplicationController
   # question mène au projet, en React. Mêmes gardes de visibilité.
   def show
     question = visible_recording!("Question", params[:id])
-    redirect_to "/app/projets/#{question.bucket_id}"
+    redirect_to "/app/projects/#{question.bucket_id}"
   end
 
   private

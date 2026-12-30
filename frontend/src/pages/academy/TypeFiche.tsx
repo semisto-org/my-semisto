@@ -26,7 +26,7 @@ import { AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvab
 // web, question d'inscription, Semisto Experience, couleur, le prix de base et
 // les autres tarifs, les packs, les formateur·rices et les emails automatiques
 // par défaut. Tout s'enregistre d'un bouton (PATCH /academio/types/:id). Le
-// modèle de coûts se lit ici et se règle dans l'écran des coûts (`/academy/types/:id/couts`) ; supprimer le type
+// modèle de coûts se lit ici et se règle dans l'écran des coûts (`/academy/types/:id/costs`) ; supprimer le type
 // annonce son prix (les sessions qui le perdent), comme en v1.
 
 const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;

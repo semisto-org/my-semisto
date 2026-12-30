@@ -108,7 +108,7 @@ describe("Messagerie : gérer ses conversations", () => {
 
   it("nouveau message direct : chercher (accents ignorés), choisir, et la conversation s'ouvre", async () => {
     const appels = stub();
-    const router = renderPage("/messagerie");
+    const router = renderPage("/messaging");
     const ouvrir = await screen.findByRole("button", { name: "Nouveau message direct" });
     ouvrir.focus();
     fireEvent.click(ouvrir);
@@ -132,7 +132,7 @@ describe("Messagerie : gérer ses conversations", () => {
     fireEvent.change(within(boite).getByRole("textbox", { name: "Nom du groupe (facultatif)" }), { target: { value: "Semis" } });
     fireEvent.click(within(boite).getByRole("button", { name: "Écrire" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/my/messaging/pings"))?.body).toEqual({ user_ids: [4, 2], name: "Semis" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/direct/9"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/messaging/direct/9"));
     expect(screen.queryByRole("dialog")).toBeNull();
     // Le focus ne revient pas au bouton : il va au titre de la conversation
     // ouverte, et l'historique oublie la demande.
@@ -144,7 +144,7 @@ describe("Messagerie : gérer ses conversations", () => {
 
   it("retirer un jeton : le focus va au suivant, sinon au précédent, sinon à la recherche, et c'est annoncé", async () => {
     stub();
-    renderPage("/messagerie");
+    renderPage("/messaging");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau message direct" }));
     const boite = await trouverDialogue("Nouveau message direct");
     for (const nom of [/Julie Exemple/, /Marc Exemple/, /Élodie Exemple/]) fireEvent.click(await within(boite).findByRole("checkbox", { name: nom }));
@@ -167,7 +167,7 @@ describe("Messagerie : gérer ses conversations", () => {
   it("au doigt, le dialogue s'ouvre sur son titre (pas de clavier d'emblée) ; une liste en échec le dit en alerte", async () => {
     stub({ personnesEnEchec: true });
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(pointer: coarse)", media: q, addEventListener() {}, removeEventListener() {} }));
-    renderPage("/messagerie");
+    renderPage("/messaging");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau message direct" }));
     const boite = await trouverDialogue("Nouveau message direct");
     expect(within(boite).getByRole("heading", { name: "Nouveau message direct" })).toHaveFocus();
@@ -176,7 +176,7 @@ describe("Messagerie : gérer ses conversations", () => {
 
   it("nouveau message direct : sans personne, rien ne part ; un refus le dit ; Échap rend le focus", async () => {
     const appels = stub({ refus: true });
-    renderPage("/messagerie");
+    renderPage("/messaging");
     const ouvrir = await screen.findByRole("button", { name: "Nouveau message direct" });
     ouvrir.focus();
     fireEvent.click(ouvrir);
@@ -194,7 +194,7 @@ describe("Messagerie : gérer ses conversations", () => {
 
   it("le menu ··· d'un groupe : sourdine, renommer, ajouter quelqu'un, quitter", async () => {
     const appels = stub();
-    const router = renderPage("/messagerie/direct/10");
+    const router = renderPage("/messaging/direct/10");
     await screen.findByRole("heading", { level: 2, name: /Équipe verger/ });
     expect(screen.getByText("En sourdine")).toBeInTheDocument();
     let m = await menu();
@@ -241,7 +241,7 @@ describe("Messagerie : gérer ses conversations", () => {
     fireEvent.click(within(m).getByRole("menuitem", { name: "Quitter la conversation" }));
     expect(window.confirm).toHaveBeenCalledWith("Quitter cette conversation ?");
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/pings/10/membership"))?.method).toBe("DELETE"));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/messaging"));
     // Une seule annonce, celle de la Messagerie, qui reste (le fil démonté
     // n'en porte pas : c'était la source d'un test instable), et le titre
     // garde le focus. L'historique oublie l'annonce.
@@ -255,11 +255,11 @@ describe("Messagerie : gérer ses conversations", () => {
     stub();
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(max-width: 767px)" || q === "(max-width: 639px)", media: q, addEventListener() {}, removeEventListener() {} }));
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    const router = renderPage("/messagerie/direct/10");
+    const router = renderPage("/messaging/direct/10");
     await screen.findByRole("heading", { level: 2, name: /Équipe verger/ });
     const m = await menu();
     fireEvent.click(within(m).getByRole("menuitem", { name: "Quitter la conversation" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/messaging"));
     await waitFor(() => expect(router.state.location.state).toBeNull());
     expect(screen.getByRole("heading", { level: 1, name: "Messagerie" })).toHaveFocus();
     expect(await screen.findByText("Tu as quitté cette conversation.")).toBeInTheDocument();
@@ -268,7 +268,7 @@ describe("Messagerie : gérer ses conversations", () => {
 
   it("un message direct à deux ne se renomme ni ne se quitte (v1 : `if group?`) ; un canal n'a que la sourdine ; un canal archivé, rien", async () => {
     const appels = stub();
-    renderPage("/messagerie/direct/9");
+    renderPage("/messaging/direct/9");
     await screen.findByRole("heading", { level: 2, name: /Julie Exemple/ });
     let m = await menu();
     expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Ajouter aux favoris", "Mettre en sourdine", "Voir tous les fichiers", "Ajouter quelqu'un", "Archiver"]);
@@ -276,7 +276,7 @@ describe("Messagerie : gérer ses conversations", () => {
     fireEvent.keyDown(m, { key: "Escape" });
     cleanup();
 
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     m = await menu();
     expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Ajouter aux favoris", "Mettre en sourdine"]);
@@ -284,14 +284,14 @@ describe("Messagerie : gérer ses conversations", () => {
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/my/messaging/channels/40/mute"))?.method).toBe("POST"));
     cleanup();
 
-    renderPage("/messagerie/canal/41");
+    renderPage("/messaging/channel/41");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     expect(screen.queryByRole("button", { name: "Options de la conversation" })).toBeNull();
   });
 
   it("les favoris : l'étoile à côté du nom ajoute ou retire ; la colonne montre canaux et messages directs favoris en haut ; rien sur un canal archivé", async () => {
     const appels = stub();
-    renderPage("/messagerie/direct/9");
+    renderPage("/messaging/direct/9");
     await screen.findByRole("heading", { level: 2, name: /Julie Exemple/ });
     const etoile = screen.getByRole("button", { name: "Favori" });
     expect(etoile).toHaveAttribute("aria-pressed", "false");
@@ -307,7 +307,7 @@ describe("Messagerie : gérer ses conversations", () => {
     const avant = SOMMAIRE.favoris;
     SOMMAIRE.favoris = [{ ...SOMMAIRE.directs[0]!, favori: true }, { lieu: "canal", id: 42, nom: "Pépinière", projet_id: 6, non_lus: 0, sourdine: false, favori: true }];
     try {
-      renderPage("/messagerie/canal/40");
+      renderPage("/messaging/channel/40");
       const nav = await screen.findByRole("navigation", { name: "Conversations" });
       const favoris = await within(nav).findByRole("region", { name: /Favoris/ });
       expect(within(favoris).getAllByRole("link").map((l) => l.textContent)).toEqual([expect.stringContaining("Julie Exemple"), expect.stringContaining("Pépinière")]);
@@ -317,14 +317,14 @@ describe("Messagerie : gérer ses conversations", () => {
     expect(appels2.length).toBeGreaterThan(0);
     cleanup();
 
-    renderPage("/messagerie/canal/41");
+    renderPage("/messaging/channel/41");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     expect(screen.queryByRole("button", { name: "Favori" })).toBeNull();
   });
 
   it("la pastille « En ligne » : dans la colonne pour un message direct à deux, et dans l'en-tête", async () => {
     const appels = stub({ enLigne: [2] });
-    renderPage("/messagerie/direct/9");
+    renderPage("/messaging/direct/9");
     const nav = await screen.findByRole("navigation", { name: "Conversations" });
     await waitFor(() => expect(within(nav).getByRole("link", { name: /Julie Exemple.*\(en ligne\)/ })).toBeInTheDocument());
     // Un groupe n'a pas « une » personne en ligne ; il dit sa sourdine.

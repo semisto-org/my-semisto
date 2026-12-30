@@ -24,7 +24,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // AG : les documents s'AJOUTENT à ceux déjà là, et se retirent un par un. Une
 // AG qui a approuvé des comptes ne se supprime pas : le tiroir dit pourquoi.
 
-const BASE = "/administratif/assemblees";
+const BASE = "/administration/assemblies";
 const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(BASE, params, changements);
 
 // French: weekdays and months stay lowercase.

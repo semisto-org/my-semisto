@@ -59,7 +59,7 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     get "#{BASE}/exports"
     assert_response :success
     data = body_json.dig("hub_settings_exports", "navigation").find { |g| g["cle"] == "data" }
-    assert_equal({ "exports" => "/app/hub/reglages/exports", "trash" => "/app/hub/reglages/trash", "emails" => "/app/hub/reglages/emails" },
+    assert_equal({ "exports" => "/app/hub/settings/exports", "trash" => "/app/hub/settings/trash", "emails" => "/app/hub/settings/emails" },
                  data["entrees"].to_h { |e| [ e["cle"], e["url"] ] })
   end
 

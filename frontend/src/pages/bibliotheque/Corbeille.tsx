@@ -46,7 +46,7 @@ export function CorbeilleBibliotheque() {
       <div className="mb-sections">
         <PageHeader
           title="Corbeille"
-          breadcrumb={[ { libelle: "Bibliothèque", to: "/bibliotheque" }, { libelle: "Corbeille" } ]}
+          breadcrumb={[ { libelle: "Bibliothèque", to: "/library" }, { libelle: "Corbeille" } ]}
           lead={`${data && data.length > 0 ? `${data.length === 1 ? "1 élément" : `${data.length} éléments`}. ` : ""}Chaque élément y reste 30 jours, puis il part pour de bon, sauf si tu le restaures.`}
           actions={
             data && data.length > 0 ? (

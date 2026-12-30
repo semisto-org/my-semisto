@@ -26,7 +26,7 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
     assert nu.cost_model.blank?
 
     get new_academio_activity_path(training_type_id: nu.id)
-    assert_redirected_to "/app/academy/nouvelle?type=#{nu.id}" # le formulaire vide d'un type nu : api_my_academy_nouvelle_test
+    assert_redirected_to "/app/academy/sessions/new?type=#{nu.id}" # le formulaire vide d'un type nu : api_my_academy_nouvelle_test
 
     assert_difference -> { @hub.projects.where(kind: "academy").count }, 1 do
       post academio_activities_path, params: { session: {

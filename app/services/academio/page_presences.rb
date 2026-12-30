@@ -2,7 +2,7 @@ module Academio
   # v2 : ce que lisent les deux sous-pages « Présences » d'une session Academy,
   # la matrice (`ParticipantLists::AttendancesController#show`) et le Jour J
   # (`ParticipantLists::DayOfController#show`), pour les écrans React
-  # `/app/academy/sessions/:id/presences` et `/app/academy/sessions/:id/jour-j`.
+  # `/app/academy/sessions/:id/attendance` et `/app/academy/sessions/:id/day-of`.
   #
   # Les MÊMES requêtes que la v1, sur le même `scope` (`visible_recordings` de
   # la personne, comme l'écran) : l'API ne montre pas plus que l'écran.

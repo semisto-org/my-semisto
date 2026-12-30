@@ -86,9 +86,9 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
 
   test "liste + création d'une idée (titre, catégorie, tags, contenu)" do
     get academio_ideas_path
-    assert_redirected_to "/app/academy/idees"
+    assert_redirected_to "/app/academy/ideas"
     get academio_ideas_path(nouveau: 1) # « Noter une idée » ouvre le formulaire React
-    assert_redirected_to "/app/academy/idees/nouvelle"
+    assert_redirected_to "/app/academy/ideas/new"
 
     assert_difference -> { IdeaNote.count }, 1 do
       post academio_ideas_path, params: { idea_note: {
@@ -107,7 +107,7 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
   test "édition d'une idée" do
     idea = @hub.idea_notes.create!(title: "Idée", tags: [ "a" ])
     get edit_academio_idea_path(idea)
-    assert_redirected_to "/app/academy/idees/#{idea.id}" # le formulaire est en React
+    assert_redirected_to "/app/academy/ideas/#{idea.id}" # le formulaire est en React
 
     patch academio_idea_path(idea), params: { idea_note: { title: "Idée affinée", tags: "b, c" } }
     assert_response :redirect

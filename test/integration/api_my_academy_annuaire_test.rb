@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : l'onglet « Annuaire » de l'Academy (`/api/v1/my/academy/annuaire/…`),
-# pour les écrans React `/app/academy/annuaire/…`. Les mêmes lectures que les
+# pour les écrans React `/app/academy/directory/…`. Les mêmes lectures que les
 # écrans v1 (participants, people/trainers, people/venues, contacts), la même
 # garde (le grant `academio` dans le hub courant), les mêmes champs d'une
 # personne et rien d'un autre hub.
@@ -87,7 +87,7 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     assert_equal [ "Taille" ], a["filtres"]["types"].map { |t| t["nom"] }
     assert_equal [ "Focus forêt comestible" ], a["filtres"]["sessions"].map { |s| s["nom"] }
     assert_equal %w[participants facilitators venues directory], a["sous_onglets"].map { |o| o["cle"] }
-    assert_equal "/app/academy/annuaire", a["onglets"].find { |o| o["cle"] == "contacts" }["url"]
+    assert_equal "/app/academy/directory", a["onglets"].find { |o| o["cle"] == "contacts" }["url"]
   end
 
   test "participant·es : filtres par session, par type et recherche" do
@@ -141,8 +141,8 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     assert_equal "Ferme d'Ahinvaux", lieu["nom"]
     assert_equal "Focus forêt comestible", lieu["prochaine"]["nom"]
     assert_equal [ 1, 1 ], [ lieu["a_venir"], lieu["passees"] ]
-    assert_equal "/app/academy/reglages/lieux/#{@lieu.id}", lieu["fiche_url"]
-    assert_equal "/app/academy/reglages/lieux?new=1", a["actions"]["ajouter"]
+    assert_equal "/app/academy/settings/venues/#{@lieu.id}", lieu["fiche_url"]
+    assert_equal "/app/academy/settings/venues?new=1", a["actions"]["ajouter"]
   end
 
   test "une session datée seulement par ses séances : prochaine des formateur·rices et des lieux, filtre des participant·es" do

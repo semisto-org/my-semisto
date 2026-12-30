@@ -23,7 +23,7 @@ const brouillon = (id: number, title: string | null, extra: Partial<MonBrouillon
   share_url: null,
   destination: { project_id: 7, project: "Forêt comestible d'Erpent", place: "Tableau de messages" },
   v2: true,
-  url: `/projets/7/messages/nouveau?tableau=72&brouillon=${id}`,
+  url: `/projects/7/messages/new?tableau=72&brouillon=${id}`,
   ...extra,
 });
 
@@ -66,7 +66,7 @@ function stub(brouillons: MonBrouillon[], { hubs = HUBS, refus = false, disparu 
       const part = url.match(/^\/api\/v1\/drafts\/(\d+)\/share$/);
       if (part && method === "POST") {
         const id = Number(part[1]);
-        const chemin = `/app/brouillons/partage/jeton${id}?hub=1`;
+        const chemin = `/app/drafts/shared/jeton${id}?hub=1`;
         liste = liste.map((b) => (b.id === id ? { ...b, shared: true, share_url: chemin } : b));
         return ok({ url: `http://localhost${chemin}` });
       }
@@ -95,19 +95,19 @@ describe("Mes brouillons", () => {
         kind: "document",
         hub_id: 3,
         destination: { project_id: 8, project: "Verger", place: "Docs & fichiers" },
-        url: "/projets/8/documents/nouveau?dossier=100&brouillon=6",
+        url: "/projects/8/documents/new?dossier=100&brouillon=6",
       }),
       brouillon(7, "Ancien", { v2: false, destination: null, url: "/ouvrir/brouillon/7" }),
     ]);
-    renderPage("/brouillons");
+    renderPage("/drafts");
     const liste = await screen.findByTestId("brouillons-liste");
     const cr = within(liste).getByRole("link", { name: /^Compte rendu/ });
-    expect(cr).toHaveAttribute("href", "/projets/7/messages/nouveau?tableau=72&brouillon=5");
+    expect(cr).toHaveAttribute("href", "/projects/7/messages/new?tableau=72&brouillon=5");
     expect(cr).toHaveTextContent("Message");
     expect(cr).toHaveTextContent("Forêt comestible d'Erpent › Tableau de messages");
     expect(cr).toHaveTextContent("Première version");
     const doc = within(liste).getByRole("link", { name: /^Document sans titre/ });
-    expect(doc).toHaveAttribute("href", "/projets/8/documents/nouveau?dossier=100&brouillon=6");
+    expect(doc).toHaveAttribute("href", "/projects/8/documents/new?dossier=100&brouillon=6");
     expect(doc).toHaveTextContent("Semisto Catalunya");
     const ancien = within(liste).getByRole("link", { name: /^Ancien/ });
     expect(ancien).toHaveAttribute("href", "/ouvrir/brouillon/7");
@@ -118,19 +118,19 @@ describe("Mes brouillons", () => {
 
   it("un seul hub : pas de pastille de hub ; aucun brouillon : l'écran le dit", async () => {
     stub([brouillon(5, "Compte rendu")], { hubs: [HUBS[0]!] });
-    renderPage("/brouillons");
+    renderPage("/drafts");
     const lien = await screen.findByRole("link", { name: /^Compte rendu/ });
     expect(lien).not.toHaveTextContent("Semisto Wallonie");
     cleanup();
     vi.unstubAllGlobals();
     stub([]);
-    renderPage("/brouillons");
+    renderPage("/drafts");
     expect(await screen.findByTestId("brouillons-vide")).toBeInTheDocument();
   });
 
   it("la liste se filtre en tapant, sans accents", async () => {
     stub([brouillon(5, "Compte rendu"), brouillon(6, "Récolte"), brouillon(7, "Réunion")]);
-    renderPage("/brouillons");
+    renderPage("/drafts");
     const filtre = await screen.findByLabelText("Chercher dans mes brouillons");
     fireEvent.change(filtre, { target: { value: "re" } });
     expect(within(screen.getByTestId("brouillons-liste")).getAllByRole("listitem")).toHaveLength(3);
@@ -143,7 +143,7 @@ describe("Mes brouillons", () => {
 
   it("supprimer demande confirmation, l'annonce et pose le focus sur le voisin ; Annuler rend le focus au bouton", async () => {
     const appels = stub([brouillon(5, "Compte rendu", { hub_id: 3 }), brouillon(6, "Récolte")]);
-    renderPage("/brouillons");
+    renderPage("/drafts");
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer « Compte rendu »" }));
     const groupe = await screen.findByTestId("confirmer-supprimer-brouillon");
     fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
@@ -158,7 +158,7 @@ describe("Mes brouillons", () => {
 
   it("une suppression qui échoue le dit et garde le brouillon ; un brouillon disparu s'efface, focus jamais sur la page", async () => {
     stub([brouillon(5, "Compte rendu")], { refus: true });
-    renderPage("/brouillons");
+    renderPage("/drafts");
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer « Compte rendu »" }));
     fireEvent.click(within(await screen.findByTestId("confirmer-supprimer-brouillon")).getByRole("button", { name: "Supprimer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Le brouillon n'a pas pu être supprimé.");
@@ -168,7 +168,7 @@ describe("Mes brouillons", () => {
     vi.unstubAllGlobals();
 
     stub([brouillon(5, "Compte rendu"), brouillon(6, "Récolte")], { disparu: 5 });
-    renderPage("/brouillons");
+    renderPage("/drafts");
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer « Compte rendu »" }));
     fireEvent.click(within(await screen.findByTestId("confirmer-supprimer-brouillon")).getByRole("button", { name: "Supprimer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Ce brouillon n'existe plus.");
@@ -179,7 +179,7 @@ describe("Mes brouillons", () => {
 
   it("un brouillon programmé dit quand il partira, et se déprogramme : il reste un brouillon", async () => {
     const appels = stub([brouillon(5, "Compte rendu", { scheduled: true, publish_at: "2026-12-10T08:00:00Z" })]);
-    renderPage("/brouillons");
+    renderPage("/drafts");
     expect(await screen.findByText(/Publication programmée le jeudi 10 décembre à 09:00/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ne plus programmer « Compte rendu »" }));
     await waitFor(() => expect(screen.getByTestId("brouillons-annonce")).toHaveTextContent("n'est plus programmé. Il reste dans tes brouillons."));
@@ -190,7 +190,7 @@ describe("Mes brouillons", () => {
 
   it("publier d'un geste, comme en v1 : annoncé, la ligne s'en va, le focus passe au voisin ; un refus se dit sur place", async () => {
     const appels = stub([brouillon(5, "Compte rendu", { hub_id: 3 }), brouillon(6, "Récolte"), brouillon(7, "Sans lieu", { destination: null, v2: false, url: "/ouvrir/brouillon/7" })], { disparu: 6 });
-    renderPage("/brouillons");
+    renderPage("/drafts");
     expect(await screen.findByRole("button", { name: "Publier « Compte rendu »" })).toBeInTheDocument();
     // Sans destination, il se publie depuis la v1 (qui en demande une).
     expect(screen.queryByRole("button", { name: "Publier « Sans lieu »" })).toBeNull();
@@ -208,11 +208,11 @@ describe("Mes brouillons", () => {
     const ecrit = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText: ecrit }, configurable: true });
     const appels = stub([brouillon(5, "Compte rendu", { hub_id: 3 })]);
-    renderPage("/brouillons");
+    renderPage("/drafts");
     fireEvent.click(await screen.findByRole("button", { name: "Partager pour relecture « Compte rendu »" }));
-    await waitFor(() => expect(ecrit).toHaveBeenCalledWith(`${window.location.origin}/app/brouillons/partage/jeton5?hub=1`));
+    await waitFor(() => expect(ecrit).toHaveBeenCalledWith(`${window.location.origin}/app/drafts/shared/jeton5?hub=1`));
     expect(appels.find((a) => a.url === "/api/v1/drafts/5/share")).toMatchObject({ method: "POST", hub: "3" });
-    expect(await screen.findByTestId("brouillon-lien")).toHaveTextContent("/app/brouillons/partage/jeton5?hub=1");
+    expect(await screen.findByTestId("brouillon-lien")).toHaveTextContent("/app/drafts/shared/jeton5?hub=1");
     // Le lien existe : le bouton le recopie sans rappeler le serveur.
     fireEvent.click(await screen.findByRole("button", { name: "Copier le lien de relecture de « Compte rendu »" }));
     await waitFor(() => expect(ecrit).toHaveBeenCalledTimes(2));
@@ -222,7 +222,7 @@ describe("Mes brouillons", () => {
 
   it("« Nouveau brouillon » (sans destination) a sa page React", async () => {
     stub([brouillon(5, "Compte rendu")]);
-    renderPage("/brouillons");
-    expect(await screen.findByRole("link", { name: "Nouveau brouillon" })).toHaveAttribute("href", "/brouillons/nouveau");
+    renderPage("/drafts");
+    expect(await screen.findByRole("link", { name: "Nouveau brouillon" })).toHaveAttribute("href", "/drafts/new");
   });
 });

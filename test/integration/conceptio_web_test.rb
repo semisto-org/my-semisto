@@ -47,9 +47,9 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     # « ?type= » : posé, et inconnu ou « academy » retombe sur le défaut). Un `kind` inventé voyage
     # tel quel : c'est l'écran qui le refuse, jamais un formulaire condamné à échouer.
     get new_project_path(kind: "design")
-    assert_redirected_to "/app/projets/nouveau?hub=#{@hub.id}&type=design"
+    assert_redirected_to "/app/projects/new?hub=#{@hub.id}&type=design"
     get new_project_path(kind: "jardin-magique")
-    assert_redirected_to "/app/projets/nouveau?hub=#{@hub.id}&type=jardin-magique"
+    assert_redirected_to "/app/projects/new?hub=#{@hub.id}&type=jardin-magique"
   end
 
   test "un jardin créé DEPUIS Conceptio revient dans Conceptio" do

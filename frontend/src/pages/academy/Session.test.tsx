@@ -39,14 +39,14 @@ const PAGE: PageSession = {
     du: "2027-01-09", au: "2027-06-13", lieu: "Les 4 Sources", animateurs: ["Fanny Exemple", "Marc Exemple"], annulee: false, jour_j: null,
   },
   onglets: [
-    onglet("overview", "Aperçu", "/app/academy/sessions/4/apercu"),
+    onglet("overview", "Aperçu", "/app/academy/sessions/4/overview"),
     onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"),
-    onglet("tasks", "Tâches", "/app/academy/sessions/4/taches", 3),
+    onglet("tasks", "Tâches", "/app/academy/sessions/4/tasks", 3),
     onglet("finances", "Bilan", "/participant_lists/4/finances", null, 125000),
   ],
-  reglages: "/app/academy/sessions/4/reglages",
+  reglages: "/app/academy/sessions/4/settings",
   places: { prises: 2, capacite: 20, libres: 18, en_attente_acompte: 1 },
-  prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 0, packs: 1, modifier: "/app/academy/sessions/4/prix" },
+  prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 0, packs: 1, modifier: "/app/academy/sessions/4/pricing" },
   resume: { inscriptions: 5, confirmees: 1, a_confirmer: 2, liste_attente: 1, encaisse_cents: 175000, attendu_cents: 435000, reste_cents: 260000, reste_partiel: 1, reste_sans_paiement: 1 },
   inscriptions: [
     inscrit(
@@ -158,24 +158,24 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
     expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("aria-current", "page");
     expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("href", "/academy/sessions/4");
-    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/4/apercu");
+    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/4/overview");
     expect(within(onglets).getByRole("link", { name: "Tâches (3)" })).toHaveTextContent("3");
     expect(within(onglets).getByRole("link", { name: `Bilan, solde ${eurosBrut(125000)}` })).toHaveTextContent(euros(125000));
-    expect(within(onglets).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/sessions/4/reglages");
+    expect(within(onglets).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/sessions/4/settings");
   });
 
   it("le salon de la session s'ouvre dans la Messagerie ; plusieurs salons se nomment ; aucun, pas de bouton", async () => {
-    stub(200, { ...PAGE, session: { ...PAGE.session, salons: [{ nom: "Groupe Focus", url: "/app/messagerie/canal/77" }] } });
+    stub(200, { ...PAGE, session: { ...PAGE.session, salons: [{ nom: "Groupe Focus", url: "/app/messaging/channel/77" }] } });
     renderPage();
-    expect(await screen.findByRole("link", { name: "Salon de la session" })).toHaveAttribute("href", "/messagerie/canal/77");
+    expect(await screen.findByRole("link", { name: "Salon de la session" })).toHaveAttribute("href", "/messaging/channel/77");
     cleanup();
 
     stub(200, {
       ...PAGE,
-      session: { ...PAGE.session, salons: [{ nom: "Groupe Focus", url: "/app/messagerie/canal/77" }, { nom: "Coulisses", url: "/app/messagerie/canal/78" }] },
+      session: { ...PAGE.session, salons: [{ nom: "Groupe Focus", url: "/app/messaging/channel/77" }, { nom: "Coulisses", url: "/app/messaging/channel/78" }] },
     });
     renderPage();
-    expect(await screen.findByRole("link", { name: "Salon « Coulisses »" })).toHaveAttribute("href", "/messagerie/canal/78");
+    expect(await screen.findByRole("link", { name: "Salon « Coulisses »" })).toHaveAttribute("href", "/messaging/channel/78");
     cleanup();
 
     stub();
@@ -188,7 +188,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     stub();
     renderPage();
     expect(await screen.findByTestId("prix")).toHaveTextContent(`${euros(145000)} · acompte ${euros(30000)} · 1 pack`);
-    expect(screen.getByRole("link", { name: "Modifier le prix" })).toHaveAttribute("href", "/academy/sessions/4/prix");
+    expect(screen.getByRole("link", { name: "Modifier le prix" })).toHaveAttribute("href", "/academy/sessions/4/pricing");
     const filtres = within(screen.getByRole("group", { name: "Filtrer les inscriptions" })).getAllByRole("button");
     // À encaisser : 1 005 € de Bruno et 300 € de Carla.
     expect(filtres.map((f) => f.textContent?.replace(/\s/g, " "))).toEqual(["Toutes 3", "À confirmer 2", `À encaisser 2 · ${euros(130500)}`, "À traiter 1", "Liste d'attente 1"]);

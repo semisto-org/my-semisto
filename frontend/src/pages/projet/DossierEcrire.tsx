@@ -37,7 +37,7 @@ export function NouveauDossier() {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;
-  const retour = c ? lienDuDossierOuDeLaLentille(projetId, c.vault.id, params) : `/projets/${projetId}/documents`;
+  const retour = c ? lienDuDossierOuDeLaLentille(projetId, c.vault.id, params) : `/projects/${projetId}/documents`;
   const refus = requete.error instanceof ApiError ? requete.error : null;
 
   return (
@@ -45,7 +45,7 @@ export function NouveauDossier() {
       {!valide || (!c && refus && [403, 404].includes(refus.status)) ? (
         <Introuvable
           h1={h1}
-          lien={valide ? `/projets/${projetId}/documents` : "/projets"}
+          lien={valide ? `/projects/${projetId}/documents` : "/projects"}
           lienLibelle={valide ? "Voir les documents du projet" : "Voir les projets"}
           texte={
             refus?.code === "read_only_project"
@@ -158,7 +158,7 @@ export function ModifierDossier() {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const d = requete.data;
-  const retour = valide ? lienDuDossier(projetId, dossierId) : "/projets";
+  const retour = valide ? lienDuDossier(projetId, dossierId) : "/projects";
   const refus = requete.error instanceof ApiError ? requete.error : null;
 
   return (
@@ -166,7 +166,7 @@ export function ModifierDossier() {
       {!valide || (!d && refus && [403, 404, 422].includes(refus.status)) ? (
         <Introuvable
           h1={h1}
-          lien={valide ? retour : "/projets"}
+          lien={valide ? retour : "/projects"}
           lienLibelle={valide ? "Revenir au dossier" : "Voir les projets"}
           texte={
             refus?.code === "read_only_project"

@@ -19,7 +19,7 @@ class Administratio::SubsidiesController < Administratio::BaseController
     set_structure_filter(required: true)
     @structure = @filter_structure
     @piece = current_hub.subsidies.find_by(id: params[:piece]) if params[:piece].present?
-    # La liste est l'écran React (`/app/administratif/subsides`) : la structure est celle du hub que la garde
+    # La liste est l'écran React (`/app/administration/subsidies`) : la structure est celle du hub que la garde
     # vient de retenir, le subside ouvert un subside du hub (jamais un id d'ailleurs).
     redirige_vers_react(structure_id: @structure&.id, piece: @piece&.id)
   end

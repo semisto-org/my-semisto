@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : la sous-page « Réponses au formulaire » d'une session Academy
-    # (`/app/academy/sessions/:id/reponses`), jumelle de l'écran v1
+    # (`/app/academy/sessions/:id/answers`), jumelle de l'écran v1
     # `participant_lists/answers#show` (`ParticipantLists::AnswersController`).
     #
     # LECTURE PURE : la question libre du formulaire d'inscription (réglée sur le

@@ -35,7 +35,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // une échéance propre. Ajouter une échéance : `?nouvelle=1`. La structure et
 // l'exercice sont dans l'adresse.
 
-const BASE = "/administratif/echeancier";
+const BASE = "/administration/deadlines";
 const titreSection = "m-0 text-lg font-black text-encre";
 const etiquette = "flex flex-col gap-1 text-sm font-bold text-encre";
 const champ = `min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre aria-[invalid=true]:border-alerte ${focus}`;

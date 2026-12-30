@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : les Membres de l'ASBL en React (`/app/administratif/membres`) : la
+    # v2 : les Membres de l'ASBL en React (`/app/administration/members`) : la
     # liste (filtres type et cotisation de la v1, cotisations à régler en pied),
     # la fiche du tiroir, l'édition d'une cellule (date d'adhésion, domicile)
     # et les adresses e-mail d'un membre. Le jumeau de l'écran v1

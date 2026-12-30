@@ -29,10 +29,10 @@ class TrainingSessionFeedbacksWebTest < ActionDispatch::IntegrationTest
   end
 
   # Les retours groupés par séance et le formulaire de saisie sont l'écran React
-  # `/app/academy/sessions/:id/retours` (api_academy_session_feedbacks_test).
+  # `/app/academy/sessions/:id/feedback` (api_academy_session_feedbacks_test).
   test "l'adresse v1 des retours mène à l'écran React" do
     get participant_list_session_feedbacks_path(@training)
-    assert_redirected_to "/app/academy/sessions/#{@training.id}/retours"
+    assert_redirected_to "/app/academy/sessions/#{@training.id}/feedback"
   end
 
   test "creating a feedback composes a project-scoped SessionFeedback parented to the session" do
@@ -79,7 +79,7 @@ class TrainingSessionFeedbacksWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get participant_list_session_feedbacks_path(@training)
-    assert_redirected_to "/app/academy/sessions/#{@training.id}/retours"
+    assert_redirected_to "/app/academy/sessions/#{@training.id}/feedback"
 
     assert_difference -> { SessionFeedback.count }, 1 do
       post participant_list_session_feedbacks_path(@training), params: {

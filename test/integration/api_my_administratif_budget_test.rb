@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 (A22) : le budget annuel d'une structure (`/api/v1/my/administratif/budget`),
-# pour l'écran React `/app/administratif/budget`. Mêmes chiffres et mêmes gestes
+# pour l'écran React `/app/administration/budget`. Mêmes chiffres et mêmes gestes
 # que l'écran v1 (`administratio/budget`) : les lignes et les notes pour toute
 # la lentille tant que le budget est un brouillon, l'approbation pour les admins
 # du hub ; un budget ou une ligne d'un autre hub n'existe pas.
@@ -60,7 +60,7 @@ class ApiMyAdministratifBudgetTest < ActionDispatch::IntegrationTest
     connecter
     get "/api/v1/my/administratif/echeancier", params: { structure_id: @structure.id, exercice: @annee }
     assert_response :success
-    liens = response.body.scan(%r{"lien":"(/app/administratif/budget\?[^"]*)"}).flatten
+    liens = response.body.scan(%r{"lien":"(/app/administration/budget\?[^"]*)"}).flatten
     assert liens.any?, "un lien d'échéance vers le budget v2"
     assert_match(/year=#{@annee + 1}/, liens.first)
     get "/api/v1/my/administratif/budget", params: { structure_id: @structure.id, year: @annee + 1 }

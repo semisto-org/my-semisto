@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : les listes cherchées des champs Client, Fournisseur et Projet
-# d'Administratif (`/api/v1/my/administratif/contacts` et `/projets`). Une liste
+# d'Administratif (`/api/v1/my/administratif/contacts` et `/projects`). Une liste
 # de données dynamiques se cherche : l'écran demande ce que la personne tape,
 # dans le hub courant seulement, et les projets viennent groupés par type comme
 # le champ projet v1 de la ventilation.

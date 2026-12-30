@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : l'Échéancier d'Administratif (A20), pour l'écran React
-    # `/app/administratif/echeancier`, jumeau de `Administratio::DeadlinesController`.
+    # `/app/administration/deadlines`, jumeau de `Administratio::DeadlinesController`.
     #
     #   GET    /my/administratif/echeancier?structure_id=&exercice=
     #   POST   /my/administratif/echeancier        l'état d'une obligation, ou une échéance propre

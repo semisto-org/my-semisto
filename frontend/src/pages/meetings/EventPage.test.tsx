@@ -19,7 +19,7 @@ const EVENT: MeetingPage = {
   id: 40,
   title: "Chantier participatif",
   url_v1: "/schedule_entries/40",
-  project: { id: 11, name: "Chantiers", url: "/app/projets/11" },
+  project: { id: 11, name: "Chantiers", url: "/app/projects/11" },
   when_label: "samedi 12 décembre 2026, 9 h 00 à 16 h 00",
   location: "Le verger",
   training_location: null,
@@ -291,7 +291,7 @@ describe("La fiche d'un événement (v2)", () => {
     );
     const router = renderPage("/events/40");
     fireEvent.click(await screen.findByRole("button", { name: "Créer la page de l'événement" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/11/documents/document/77/modifier"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/11/documents/document/77/edit"));
     expect(calls.some((c) => c.method === "POST" && c.url === "/api/v1/recordings/40/page")).toBe(true);
   });
 
@@ -308,12 +308,12 @@ describe("La fiche d'un événement (v2)", () => {
       {
         ...EVENT,
         starts_at: "2026-10-15T09:00:00+02:00",
-        event: { ...EVENT.event, page: { id: 77, title: "Programme du chantier", url: "/app/projets/11/documents/document/77", excerpt: "Accueil à 9 h, outils fournis." }, can_create_page: false, registrations: { form: false, can_open: true } },
+        event: { ...EVENT.event, page: { id: 77, title: "Programme du chantier", url: "/app/projects/11/documents/document/77", excerpt: "Accueil à 9 h, outils fournis." }, can_create_page: false, registrations: { form: false, can_open: true } },
       },
       { "/my/events/40/registration_form": { notice: "ok" } },
     );
     const router = renderPage("/events/40");
-    expect(await screen.findByRole("link", { name: "Programme du chantier" })).toHaveAttribute("href", "/projets/11/documents/document/77");
+    expect(await screen.findByRole("link", { name: "Programme du chantier" })).toHaveAttribute("href", "/projects/11/documents/document/77");
     expect(screen.getByTestId("meeting-facts")).toHaveTextContent("Page");
     expect(screen.getByTestId("event-page")).toHaveTextContent("Programme du chantier");
     expect(screen.getByTestId("event-page-excerpt")).toHaveTextContent("Accueil à 9 h, outils fournis.");
@@ -328,7 +328,7 @@ describe("La fiche d'un événement (v2)", () => {
       starts_at: "2026-10-31T23:30:00+01:00",
       event: {
         ...EVENT.event,
-        page: { id: 77, title: "Compte-rendu : Atelier d'octobre", url: "/app/projets/11/documents/document/77", excerpt: null },
+        page: { id: 77, title: "Compte-rendu : Atelier d'octobre", url: "/app/projects/11/documents/document/77", excerpt: null },
         can_create_page: false,
         registrations: null,
       },
@@ -344,7 +344,7 @@ describe("La fiche d'un événement (v2)", () => {
       starts_at: "2026-11-01T00:00:00+01:00",
       event: {
         ...EVENT.event,
-        page: { id: 77, title: "Compte-rendu : Atelier de novembre", url: "/app/projets/11/documents/document/77", excerpt: null },
+        page: { id: 77, title: "Compte-rendu : Atelier de novembre", url: "/app/projects/11/documents/document/77", excerpt: null },
         can_create_page: false,
         registrations: null,
       },

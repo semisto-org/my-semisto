@@ -54,12 +54,12 @@ class ApiMyAcademyReglagesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Fanny EXEMPLE" ], r["animateurs_proposables"].map { |p| p["nom"] }
     assert_includes r["acces_proposables"].map { |p| p["id"] }, @fanny.id
     assert r["gabarit"]
-    assert_equal "/app/academy/sessions/#{@list.id}/prix", r.dig("prix", "modifier")
+    assert_equal "/app/academy/sessions/#{@list.id}/pricing", r.dig("prix", "modifier")
     assert_equal({ "admin" => false, "inscrits" => 0, "possible" => false, "jours" => 30 }, r["suppression"])
-    assert_equal "/app/academy/sessions/#{@list.id}/reglages", r.dig("entete", "reglages")
+    assert_equal "/app/academy/sessions/#{@list.id}/settings", r.dig("entete", "reglages")
 
     get "/api/v1/my/academy/sessions/#{@list.id}"
-    assert_equal "/app/academy/sessions/#{@list.id}/reglages", JSON.parse(response.body).dig("academy_session", "reglages")
+    assert_equal "/app/academy/sessions/#{@list.id}/settings", JSON.parse(response.body).dig("academy_session", "reglages")
   end
 
   test "les écritures passent par les portes existantes et se relisent" do

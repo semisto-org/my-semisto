@@ -2,7 +2,7 @@ require "test_helper"
 
 # v2 : le listing annuel des clients assujettis d'Administratif
 # (`GET /api/v1/my/administratif/tva/listing`) pour l'écran React
-# `/app/administratif/tva/listing`. Mêmes clients, mêmes seuils que la v1 et que l'API
+# `/app/administration/vat/listing`. Mêmes clients, mêmes seuils que la v1 et que l'API
 # `/administratio/vat/listing` (`ClientListing`) ; la garde est celle de la lentille
 # administratio ; rien d'un autre hub ; lecture seule. Le fichier XML reste un fichier.
 class ApiMyAdministratifTvaListingTest < ActionDispatch::IntegrationTest

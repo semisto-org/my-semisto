@@ -84,7 +84,7 @@ module EverythingHelper
   # show page when one exists, otherwise its project (Basecamp art. 1162 — every
   # item links back into its project).
   def everything_item_path(recording)
-    return LienV2.app_url_path(recording) || "#{LienV2::BASE}/bibliotheque" if recording.bucket.is_a?(Library)
+    return LienV2.app_url_path(recording) || "#{LienV2::BASE}/library" if recording.bucket.is_a?(Library)
 
     helper = DEEP_LINKED_TYPES[recording.recordable_type]
     helper ? public_send(helper, recording) : project_path(recording.bucket)

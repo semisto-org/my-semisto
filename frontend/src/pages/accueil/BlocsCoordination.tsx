@@ -111,7 +111,7 @@ function AdministratifATraiter({ lignes, autres }: { lignes: LigneATraiter[]; au
         <h2 id="t-administratif" className={titre}>
           Administratif à traiter
         </h2>
-        <Lien url="/app/administratif" className={lienTete}>
+        <Lien url="/app/administration" className={lienTete}>
           Tout l'Administratif
         </Lien>
       </div>

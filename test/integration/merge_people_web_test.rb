@@ -25,13 +25,13 @@ class MergePeopleWebTest < ActionDispatch::IntegrationTest
 
   test "the new merge page redirects to the React merge screen, keeping the chosen contact (candidates and kinds: api_my_contacts_fusion_test)" do
     get new_contacto_merge_path(contact_id: @loser.id)
-    assert_redirected_to "/app/contacts/fusion?contact_id=#{@loser.id}"
+    assert_redirected_to "/app/contacts/merge?contact_id=#{@loser.id}"
   end
 
   # #246 — sans contact_id : écran de choix (200), plus de 404 brut.
   test "the new merge page WITHOUT contact_id redirects to the React chooser, not a raw 404" do
     get new_contacto_merge_path
-    assert_redirected_to "/app/contacts/fusion"
+    assert_redirected_to "/app/contacts/merge"
   end
 
   # #246 — isolation hub conservée : un contact_id d'un autre hub → 404 (pas de raise).
@@ -105,7 +105,7 @@ class MergePeopleWebTest < ActionDispatch::IntegrationTest
     jumeau = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "MARTIN")
 
     get new_contacto_merge_path(contact_id: jumeau.id, q: "lea")
-    assert_redirected_to "/app/contacts/fusion?contact_id=#{jumeau.id}&q=lea" # les suggestions viennent de l'API
+    assert_redirected_to "/app/contacts/merge?contact_id=#{jumeau.id}&q=lea" # les suggestions viennent de l'API
 
     post contacto_merges_path, params: { loser_id: jumeau.id, winner_id: @winner.id, autre_winner_id: "" }
     assert_not Contact.exists?(jumeau.id)

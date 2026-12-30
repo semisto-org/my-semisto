@@ -56,7 +56,7 @@ class HomeDiscoverabilityTest < ActionDispatch::IntegrationTest
 
     # Le chemin n'a pas disparu, il a seulement quitté cet écran.
     get hub_settings_people_path
-    assert_redirected_to "/app/hub/reglages/personnes"
+    assert_redirected_to "/app/hub/settings/people"
   end
 
   # ── Le QG a sa place à part (Michael, 2026-09-09) ─────────────────────────

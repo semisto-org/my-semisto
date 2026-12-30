@@ -18,12 +18,12 @@ module Administratio::ReglagesVue
   # Les pièces que le journal connaît, l'association du hub qui les lit et
   # l'écran v2 qui les ouvre (nil : pas d'écran à ouvrir).
   PIECES = {
-    "Expense" => [ :expenses, "/app/administratif/depenses?piece=%d" ],
-    "Revenue" => [ :revenues, "/app/administratif/recettes?piece=%d" ],
-    "Transaction" => [ :transactions, "/app/administratif/mouvements?piece=%d" ],
-    "MileageClaim" => [ :mileage_claims, "/app/administratif/frais-km?piece=%d" ],
+    "Expense" => [ :expenses, "/app/administration/expenses?piece=%d" ],
+    "Revenue" => [ :revenues, "/app/administration/revenues?piece=%d" ],
+    "Transaction" => [ :transactions, "/app/administration/transactions?piece=%d" ],
+    "MileageClaim" => [ :mileage_claims, "/app/administration/mileage?piece=%d" ],
     "FiscalYear" => [ :fiscal_years, nil ],
-    "VatDeclaration" => [ :vat_declarations, "/app/administratif/tva" ]
+    "VatDeclaration" => [ :vat_declarations, "/app/administration/vat" ]
   }.freeze
   TYPES_PIECE = { "Expense" => "Dépense", "Revenue" => "Recette", "Transaction" => "Mouvement",
                   "MileageClaim" => "Note de frais km", "FiscalYear" => "Exercice", "VatDeclaration" => "Déclaration TVA" }.freeze
@@ -40,7 +40,7 @@ module Administratio::ReglagesVue
     {
       structures: hub.structures.ordered.map { |s| structure(s, depenses[s.id].to_i, recettes[s.id].to_i) },
       regimes: Structure::VAT_REGIMES.map { |r| { cle: r, libelle: I18n.t("administratio.structures.regime.#{r}") } },
-      liens: { messages_factures: "/app/administratif/modeles-factures" }
+      liens: { messages_factures: "/app/administration/invoice-templates" }
     }
   end
 

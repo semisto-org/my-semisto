@@ -26,12 +26,12 @@ class PlaybookTest < ActionDispatch::IntegrationTest
     connecter @membre
     {
       playbook_path => "/app/playbook",
-      playbook_corbeille_path => "/app/playbook/corbeille",
-      new_playbook_chapter_path => "/app/playbook/chapitres/nouveau",
-      playbook_chapter_path(@chapitre) => "/app/playbook/chapitres/#{@chapitre.id}",
-      new_playbook_chapter_playbook_page_path(@chapitre) => "/app/playbook/chapitres/#{@chapitre.id}/pages/nouvelle",
+      playbook_corbeille_path => "/app/playbook/trash",
+      new_playbook_chapter_path => "/app/playbook/chapters/new",
+      playbook_chapter_path(@chapitre) => "/app/playbook/chapters/#{@chapitre.id}",
+      new_playbook_chapter_playbook_page_path(@chapitre) => "/app/playbook/chapters/#{@chapitre.id}/pages/new",
       playbook_page_path(@publiee) => "/app/playbook/pages/#{@publiee.id}",
-      historique_playbook_page_path(@publiee) => "/app/playbook/pages/#{@publiee.id}/historique"
+      historique_playbook_page_path(@publiee) => "/app/playbook/pages/#{@publiee.id}/history"
     }.each do |v1, v2|
       get v1
       assert_redirected_to v2

@@ -23,7 +23,7 @@ const ENTETE: PageEmails["entete"] = {
     du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
   },
   onglets: [onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"), onglet("emails", "E-mails", "/app/academy/sessions/4/emails")],
-  reglages: "/app/academy/sessions/4/reglages",
+  reglages: "/app/academy/sessions/4/settings",
 };
 
 const KINDS = [

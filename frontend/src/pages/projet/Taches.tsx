@@ -187,7 +187,7 @@ export function Taches() {
       ) : introuvable ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className={`font-bold text-prune underline ${focusable}`}>
+          <Link to="/projects" className={`font-bold text-prune underline ${focusable}`}>
             Voir mes projets
           </Link>
         </p>
@@ -443,7 +443,7 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
   // ··· sits in the header band (title / tabs), top-right, same placement as Messages GestesDeLOutil.
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(p ? [{ libelle: p.name, to: `/projets/${p.id}` }] : [])]} />
+      <Breadcrumb items={[{ libelle: "Projets", to: "/projects" }, ...(p ? [{ libelle: p.name, to: `/projects/${p.id}` }] : [])]} />
       <div className="flex flex-wrap items-center gap-3">
         <h1 id="titre-projet" ref={titre} tabIndex={-1} className={`m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
           {p?.name ?? "Tâches"}
@@ -536,7 +536,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
     <>
       {!ecran.lectureSeule && !ecran.collectif && (
         <div className="flex flex-wrap items-center gap-x-4 text-sm">
-          <Link to={`/projets/${ecran.projetId}/taches/modeles`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
+          <Link to={`/projects/${ecran.projetId}/tasks/templates`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
             Utiliser un modèle de liste
           </Link>
         </div>

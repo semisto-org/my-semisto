@@ -13,7 +13,7 @@ import { aide, bouton, carte, champ, etiquette, focus, lienDiscret, useAlerte } 
 // Le projet naît dans le hub courant ; je le dis quand j'en ai plusieurs.
 
 const erreurDeChamp = "m-0 text-sm font-bold text-alerte";
-const RETOUR = "/projets";
+const RETOUR = "/projects";
 
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -147,7 +147,7 @@ function ProjetVierge({ f, typeDemande }: { f: FormulaireNouveauProjet; typeDema
     creer.mutate(
       { hubId: f.hub.id, name: nom.trim(), kind: type, time_tracking_enabled: timesheets, tools: [...outils, ...f.outils_toujours] },
       {
-        onSuccess: (r) => navigate(`/projets/${r.project.id}`, { state: { annonce: "Projet créé." } }),
+        onSuccess: (r) => navigate(`/projects/${r.project.id}`, { state: { annonce: "Projet créé." } }),
         onError: (e) => setAlerte(refus(e, "Le projet n'a pas pu être créé. Ta saisie est gardée.")),
       },
     );
@@ -295,7 +295,7 @@ function DepuisUnModele({ f, modeleDemande }: { f: FormulaireNouveauProjet; mode
     creer.mutate(
       { hubId: f.hub.id, template_id: modele.id, name: nom.trim() },
       {
-        onSuccess: (r) => navigate(`/projets/${r.project.id}`, { state: { annonce: `Projet créé depuis le modèle « ${modele.name} ».` } }),
+        onSuccess: (r) => navigate(`/projects/${r.project.id}`, { state: { annonce: `Projet créé depuis le modèle « ${modele.name} ».` } }),
         onError: (e) => setAlerte(refus(e, "Le projet n'a pas pu être créé. Ta saisie est gardée.")),
       },
     );

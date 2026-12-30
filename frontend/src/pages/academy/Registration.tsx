@@ -66,7 +66,7 @@ function messageCommun(e: unknown, repli: string, outil = false): string {
 }
 
 // `outil` : la fiche d'une inscription d'un ancien outil Participants posé sur un projet qui n'est pas une session
-// (`/projets/:id/participants/:listeId/inscriptions/:registrationId`). Mêmes cartes, mêmes gestes (ils passent par les
+// (`/projects/:id/participants/:listeId/registrations/:registrationId`). Mêmes cartes, mêmes gestes (ils passent par les
 // mêmes points d'API) ; seuls le fil d'Ariane et la lecture de la fiche changent.
 export function Registration({ outil = false }: { outil?: boolean }) {
   const params = useParams();
@@ -83,8 +83,8 @@ export function Registration({ outil = false }: { outil?: boolean }) {
       {outil ? (
         <Breadcrumb
           steps={[
-            { label: fiche.data?.outil?.projet.nom ?? "Projet", to: `/projets/${projetId}` },
-            { label: fiche.data?.outil?.titre ?? "Participants", to: `/projets/${projetId}/participants/${id}` },
+            { label: fiche.data?.outil?.projet.nom ?? "Projet", to: `/projects/${projetId}` },
+            { label: fiche.data?.outil?.titre ?? "Participants", to: `/projects/${projetId}/participants/${id}` },
           ]}
           current={page}
         />
@@ -230,7 +230,7 @@ function Coordonnees({ fiche, ecrit, annoncer }: Section) {
         {doublon && (
           <p className="m-0 text-sm text-encre-douce" data-testid="coord-doublon">
             {c.can_merge ? (
-              <Link to={`/contacts/fusion?contact_id=${c.id}`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+              <Link to={`/contacts/merge?contact_id=${c.id}`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                 Fusionner les deux contacts
               </Link>
             ) : (

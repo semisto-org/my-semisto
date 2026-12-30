@@ -45,7 +45,7 @@ const PAGE: SessionDocumentsPage = {
       du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
     },
     onglets: [onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"), onglet("documents", "Documents", "/app/academy/sessions/4/documents")],
-    reglages: "/app/academy/sessions/4/reglages",
+    reglages: "/app/academy/sessions/4/settings",
   },
   can_write: true,
   total: 3,

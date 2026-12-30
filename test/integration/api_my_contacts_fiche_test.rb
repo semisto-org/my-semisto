@@ -67,7 +67,7 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
     assert_equal [ { "id" => org.id, "nom" => "Ferme Exemple", "url" => "/app/contacts/#{org.id}" } ], c["liees"]["contacts"]
     assert_includes c["notes_html"], "<strong>matin</strong>"
     assert_not_includes response.body, "Tilleuls"
-    assert_equal "/app/contacts/#{@lea.id}/modifier", f["liens"]["modifier"]
+    assert_equal "/app/contacts/#{@lea.id}/edit", f["liens"]["modifier"]
     assert f["onglet_acces"], "users(:one) est admin du hub : l'onglet Accès est le sien"
     assert_nil f["academy"]
 

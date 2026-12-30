@@ -84,7 +84,7 @@ module Api
         case quick.destination
         when "project"
           { destination: "project", message: I18n.t("my_tasks.quick.done_project", project: quick.project.name),
-            id: quick.result.id, url: "/app/projets/#{quick.project.id}/todos/#{quick.result.id}" }
+            id: quick.result.id, url: "/app/projects/#{quick.project.id}/todos/#{quick.result.id}" }
         when "meeting"
           entree = quick.meeting
           cle = quick.result.is_a?(AgendaItem) ? "done_agenda_item" : "done_proposal"

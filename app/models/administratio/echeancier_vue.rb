@@ -1,4 +1,4 @@
-# v2 : l'ÉCHÉANCIER d'Administratif en React (`/app/administratif/echeancier`),
+# v2 : l'ÉCHÉANCIER d'Administratif en React (`/app/administration/deadlines`),
 # tel que l'écran v1 `Administratio::DeadlinesController#index` le compose :
 # les obligations d'UNE structure pour UN exercice, mois par mois, chacune à
 # faire, bientôt, en retard, faite ou sans objet, avec d'où vient son état

@@ -39,7 +39,7 @@ class ApiMyAdministratifMouvementsTest < ActionDispatch::IntegrationTest
     corps = response.parsed_body["administratif_mouvements"]
     assert_equal 2026, corps.dig("contexte", "exercice")
     entree = corps.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "transactions" }
-    assert_match %r{\A/app/administratif/mouvements\?}, entree["url"]
+    assert_match %r{\A/app/administration/transactions\?}, entree["url"]
     assert_equal "transactions", corps.dig("colonnes", "table")
     assert_includes corps.dig("colonnes", "ordre"), "credit"
     assert_includes corps.dig("colonnes", "requises"), "counterpart"

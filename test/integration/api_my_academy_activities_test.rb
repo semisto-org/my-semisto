@@ -148,10 +148,10 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal %w[activities tasks contacts ideas reporting documents settings], a["onglets"].map { |o| o["cle"] }
     assert_equal "/app/academy", a["onglets"].first["url"]
     assert_equal "Activités", a["onglets"].first["libelle"]
-    assert_equal "/app/academy/reglages/codes-promo", a["onglets"].find { |o| o["cle"] == "settings" }["url"]
+    assert_equal "/app/academy/settings/promo-codes", a["onglets"].find { |o| o["cle"] == "settings" }["url"]
     assert_equal [ [ "activities", "Prochainement", "/app/academy" ], [ "types", "Types d'activité", "/app/academy/types" ], [ "experience", "Experience", "/app/academy/experience" ] ],
                  a["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
-    assert_equal "/app/academy/nouvelle", a.dig("actions", "ajouter_activite")
+    assert_equal "/app/academy/sessions/new", a.dig("actions", "ajouter_activite")
   end
 
   test "le workflow d'une session : à lancer quand son type a des étapes et qu'il n'est pas lancé" do
@@ -326,7 +326,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
 
   test "une session sans son outil Formation mène au projet, pas à une page qui n'existe pas" do
     orpheline = session!("Atelier sans outil", jours: [ Date.current + 10 ])
-    assert_equal "/app/projets/#{orpheline.id}", lire["a_venir"].first["url"]
+    assert_equal "/app/projects/#{orpheline.id}", lire["a_venir"].first["url"]
   end
 
   test "sans le grant academio dans ce hub : 403, rien ne sort" do

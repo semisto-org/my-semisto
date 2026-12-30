@@ -7,7 +7,7 @@ import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 import { NouveauCanal, NouveauDirect } from "./Gestion";
 import { basculerSon, jouerSon, useSonActive } from "./Son";
-import { auTelephone, centrer, Fil, lienMessagerie, lienVue } from "./Fil";
+import { auTelephone, centrer, Fil, lienMessagerie, lienVue, placeFromSegment } from "./Fil";
 import { MapDiscussion } from "./maps/MapDiscussion";
 import { MapRoomRow, MapRoomSection, placeOf, sideOf, sortRooms, unreadSides } from "./maps/MapRoomList";
 import { PanneauFil } from "./PanneauFil";
@@ -23,7 +23,7 @@ import { VueFils, VueGardes } from "./Vues";
 // Le hub est celui de la session (comme en v1) ; avec plusieurs hubs, un
 // sélecteur pose `?hub=` et chaque lien le garde.
 //
-// Un fil de discussion ouvert (`/messagerie/:lieu/:id/fil/:racine`) se pose à
+// Un fil de discussion ouvert (`/messaging/:place/:id/thread/:root`) se pose à
 // droite de la conversation sur un grand écran, à sa place sur un petit. Les
 // vues « Fils » et « Gardés de côté » prennent la place de la conversation.
 
@@ -34,7 +34,7 @@ type Vue = "fils" | "gardes";
 export type Conversation = { lieu: Lieu | "map" | "client"; id: number };
 
 export function Messagerie({ vue = null, mapSide = "team" }: { vue?: Vue | null; mapSide?: MapSide }) {
-  const { lieu: lieuBrut, id: idBrut, racine: racineBrute, mapId: mapParam, root: rootParam } = useParams();
+  const { place: placeParam, id: idBrut, mapId: mapParam, root: rootParam } = useParams();
   const [params, setParams] = useSearchParams();
   const me = useMe();
   const hubs = me.data?.hubs ?? [];
@@ -62,11 +62,11 @@ export function Messagerie({ vue = null, mapSide = "team" }: { vue?: Vue | null;
     naviguer({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
   }, [annonceRecue, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const lieu: Lieu | null = lieuBrut === "canal" || lieuBrut === "direct" ? lieuBrut : null;
+  const lieu: Lieu | null = placeFromSegment(placeParam);
   const id = Number(idBrut);
   const ouverte = lieu && Number.isInteger(id) && id > 0 ? { lieu, id } : null;
   const cleOuverte = ouverte ? `${ouverte.lieu}-${ouverte.id}` : null;
-  const racineLue = Number(racineBrute);
+  const racineLue = Number(rootParam);
   const racine = ouverte && Number.isInteger(racineLue) && racineLue > 0 ? racineLue : null;
   // « Voir le message » : `?message=` désigne le message à montrer en arrivant.
   const cibleLue = Number(params.get("message"));

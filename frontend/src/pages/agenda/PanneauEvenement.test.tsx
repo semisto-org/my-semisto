@@ -41,7 +41,7 @@ const AGENDA: Agenda = {
 const page = (id: number, extra: Partial<MeetingPage> = {}) =>
   ({
     id, title: id === 1 ? "Réunion des bénévoles" : "Coordination Europe", url_v1: `/schedule_entries/${id}`,
-    project: { id: 5, name: "Chantier participatif", url: "/app/projets/5" },
+    project: { id: 5, name: "Chantier participatif", url: "/app/projects/5" },
     when_label: "mercredi 2 décembre 2026, 10 h 00 à 12 h 00", location: "Les 4 Sources", video_url: null,
     notes_html: "<div>Apporter des gants.</div>", cancelled: null, can_write: true, can_organize: true,
     organizers: ["Julie Collin"], participants: ["Julie Collin", "Louis Berger"], attendees: [],

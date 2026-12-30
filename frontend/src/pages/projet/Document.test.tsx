@@ -137,9 +137,9 @@ afterEach(() => {
 describe("La page d'un document", () => {
   it("montre le document, son dossier, son historique, et le marque lu dans le hub du projet", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents/document/301");
+    renderPage("/projects/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
-    expect(screen.getByRole("link", { name: /Plans/ })).toHaveAttribute("href", "/projets/7/documents/101");
+    expect(screen.getByRole("link", { name: /Plans/ })).toHaveAttribute("href", "/projects/7/documents/101");
     expect(screen.getByText("Les fruitiers au nord.")).toBeInTheDocument();
     const historique = screen.getByRole("region", { name: "Historique (1)" });
     expect(within(historique).getByText(/Version de/)).toHaveTextContent("Julie Exemple");
@@ -152,7 +152,7 @@ describe("La page d'un document", () => {
 
   it("à l'impression : le fil d'Ariane et les gestes du document ne sortent pas", async () => {
     stub();
-    renderPage("/projets/7/documents/document/301");
+    renderPage("/projects/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
     expect(screen.getByRole("navigation", { name: "Fil d'Ariane" })).toHaveClass("print:hidden");
     expect(screen.getByRole("list", { name: "Gestes sur le document" })).toHaveClass("print:hidden");
@@ -162,14 +162,14 @@ describe("La page d'un document", () => {
     const vocal = structuredClone(DOCUMENT);
     vocal.document.note_vocale = { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 };
     stub({ document: vocal });
-    renderPage("/projets/7/documents/document/301");
+    renderPage("/projects/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
     expect(screen.getByLabelText("Note vocale", { selector: "audio" })).toHaveAttribute("src", "/rails/active_storage/blobs/note.webm");
   });
 
   it("suivre le document : bouton nommé pour un document, annoncé, dans le hub du projet", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents/document/301");
+    renderPage("/projects/7/documents/document/301");
     const suivre = await screen.findByRole("button", { name: "Suivre ce document" });
     expect(suivre).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(suivre);
@@ -179,14 +179,14 @@ describe("La page d'un document", () => {
 
   it("ouvert par un lien, sans annonce : le titre du document prend le focus", async () => {
     stub();
-    renderPage("/projets/7/documents/document/301");
+    renderPage("/projects/7/documents/document/301");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
     await waitFor(() => expect(h1).toHaveFocus());
   });
 
   it("commentaire vide : rien ne part, l'alerte se redit à chaque tentative et le champ prend le focus", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents/document/301");
+    renderPage("/projects/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
     const champ = screen.getByRole("textbox", { name: "Ajouter un commentaire" });
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
@@ -202,10 +202,10 @@ describe("La page d'un document", () => {
 
   it("archiver puis restaurer, annoncés, dans le hub du projet", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents/document/301");
+    renderPage("/projects/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
     const gestes = screen.getByRole("list", { name: "Gestes sur le document" });
-    expect(within(gestes).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/projets/7/documents/document/301/modifier");
+    expect(within(gestes).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/projects/7/documents/document/301/edit");
     fireEvent.click(within(gestes).getByRole("button", { name: "Archiver" }));
     await within(gestes).findByRole("button", { name: "Restaurer" });
     expect(appels.find((a) => a.url.endsWith("/recordings/301/archive"))?.hub).toBe("3");
@@ -218,7 +218,7 @@ describe("La page d'un document", () => {
 
   it("corbeille : la question nomme le groupe ; Annuler rend le focus ; confirmer revient au dossier", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/documents/document/301");
+    const router = renderPage("/projects/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
     const declencheur = screen.getByRole("button", { name: "Mettre à la corbeille" });
     fireEvent.click(declencheur);
@@ -229,14 +229,14 @@ describe("La page d'un document", () => {
 
     fireEvent.click(declencheur);
     fireEvent.click(within(screen.getByRole("group", { name: "Mettre ce document à la corbeille ?" })).getByRole("button", { name: "Mettre à la corbeille" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
     expect(appels.find((a) => a.method === "DELETE")).toMatchObject({ hub: "3" });
     expect(router.state.location.state).toMatchObject({ annonce: "Document mis à la corbeille." });
   });
 
   it("un refus d'archiver est dit, en alerte", async () => {
     stub({ refus: { "POST /recordings/301/archive": { status: 500, code: "internal" } } });
-    renderPage("/projets/7/documents/document/301");
+    renderPage("/projects/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
     fireEvent.click(screen.getByRole("button", { name: "Archiver" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Le document n'a pas pu être archivé.");
@@ -247,7 +247,7 @@ describe("La page d'un document", () => {
     doc.projet.writable = false;
     doc.edit = null;
     stub({ document: doc });
-    renderPage("/projets/7/documents/document/301");
+    renderPage("/projects/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
     expect(screen.queryByRole("list", { name: "Gestes sur le document" })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Historique (1)" })).toBeInTheDocument();
@@ -255,10 +255,10 @@ describe("La page d'un document", () => {
 
   it("404 : introuvable, avec la v1 en recours", async () => {
     stub();
-    renderPage("/projets/7/documents/document/999");
+    renderPage("/projects/7/documents/document/999");
     await screen.findByRole("heading", { level: 1, name: "Document introuvable" });
-    expect(screen.getByRole("link", { name: "Voir les documents du projet" })).toHaveAttribute("href", "/projets/7/documents");
-    expect(screen.getByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projets/7/corbeille");
+    expect(screen.getByRole("link", { name: "Voir les documents du projet" })).toHaveAttribute("href", "/projects/7/documents");
+    expect(screen.getByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projects/7/trash");
     expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 });
@@ -266,10 +266,10 @@ describe("La page d'un document", () => {
 describe("Nouveau document", () => {
   it("publie dans le dossier choisi, prévient des personnes précises, puis ouvre le document et l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/documents/nouveau?dossier=101");
+    const router = renderPage("/projects/7/documents/new?dossier=101");
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.getByRole("heading", { level: 1, name: "Nouveau document" })).toHaveFocus();
-    expect(screen.getByRole("link", { name: /Plans/ })).toHaveAttribute("href", "/projets/7/documents/101");
+    expect(screen.getByRole("link", { name: /Plans/ })).toHaveAttribute("href", "/projects/7/documents/101");
     expect(appels.find((a) => a.url.includes("/documents/new"))?.url).toMatch(/\/my\/projects\/7\/documents\/new\?vault_id=101$/);
 
     fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: " Plan de plantation " } });
@@ -279,7 +279,7 @@ describe("Nouveau document", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ajouter Tom Exemple" }));
     fireEvent.click(screen.getByRole("button", { name: "Publier" }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/document/301"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/document/301"));
     const envoi = appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/documents"))!;
     expect(envoi.body).toMatchObject({ vault_id: 101, title: "Plan de plantation", notify: "selected", notify_user_ids: [3], commit_action: "publish" });
     expect(envoi.body?.body).toContain("<strong>au nord</strong>");
@@ -290,7 +290,7 @@ describe("Nouveau document", () => {
 
   it("sans titre : alerte redite à chaque tentative ; corrigé, un refus du serveur ne la redit pas", async () => {
     const appels = stub({ refus: { "POST /my/projects/7/documents": { status: 403, code: "read_only_project" } } });
-    renderPage("/projets/7/documents/nouveau");
+    renderPage("/projects/7/documents/new");
     const titre = await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Publier" }));
     await waitFor(() => expect(titre).toHaveFocus());
@@ -310,7 +310,7 @@ describe("Nouveau document", () => {
 
   it("brouillon : un corps est exigé, puis retour au dossier avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/documents/nouveau?dossier=101");
+    const router = renderPage("/projects/7/documents/new?dossier=101");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
     await attendreFocus("textbox", { name: "Document" });
@@ -318,14 +318,14 @@ describe("Nouveau document", () => {
 
     ecrire("<p>Premier jet</p>");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
     expect(appels.find((a) => a.method === "POST")?.body).toMatchObject({ vault_id: 101, commit_action: "draft", notify: "subscribers" });
     expect(router.state.location.state).toMatchObject({ annonce: "Brouillon enregistré." });
   });
 
   it("programmer : la date est exigée ; une date passée se dit sur le champ", async () => {
     const appels = stub({ refus: { "POST /my/projects/7/documents": { status: 422, code: "publish_at_past" } } });
-    renderPage("/projets/7/documents/nouveau");
+    renderPage("/projects/7/documents/new");
     await screen.findByRole("textbox", { name: "Titre" });
     ecrire("<p>Demain</p>");
     fireEvent.click(screen.getByRole("button", { name: "Programmer la publication" }));
@@ -350,7 +350,7 @@ describe("Nouveau document", () => {
     ];
     for (const [abonnes, phrase] of cas) {
       stub({ composeur: { ...COMPOSEUR, subscribers: abonnes } });
-      renderPage("/projets/7/documents/nouveau");
+      renderPage("/projects/7/documents/new");
       await screen.findByRole("textbox", { name: "Titre" });
       expect(screen.getByRole("radio", { name: phrase })).toBeChecked();
       for (const nom of [phrase, "Des personnes précises", "Ne prévenir personne"]) {
@@ -364,7 +364,7 @@ describe("Nouveau document", () => {
 
   it("projet en lecture seule : pas de composeur", async () => {
     stub({ composeur: 403 });
-    renderPage("/projets/7/documents/nouveau");
+    renderPage("/projects/7/documents/new");
     await screen.findByRole("heading", { level: 1, name: "Écriture impossible" });
     expect(screen.getByText(/tu ne peux pas y publier de document/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Publier" })).not.toBeInTheDocument();
@@ -374,14 +374,14 @@ describe("Nouveau document", () => {
 describe("Modifier un document", () => {
   it("reprend titre et corps, enregistre et revient au document avec l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/documents/document/301/modifier");
+    const router = renderPage("/projects/7/documents/document/301/edit");
     const titre = await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.getByRole("heading", { level: 1, name: "Modifier le document" })).toHaveFocus();
     expect(titre).toHaveValue("Plan de plantation");
     expect(screen.getByRole("textbox", { name: "Document" }).innerHTML).toContain("Les fruitiers au nord.");
     fireEvent.change(titre, { target: { value: "Plan corrigé" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/document/301"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/document/301"));
     const patch = appels.find((a) => a.method === "PATCH")!;
     expect(patch.url).toMatch(/\/api\/v1\/my\/projects\/7\/documents\/301$/);
     expect(patch.body).toMatchObject({ title: "Plan corrigé" });
@@ -393,7 +393,7 @@ describe("Modifier un document", () => {
     const doc = structuredClone(DOCUMENT);
     doc.edit = { body_editable: false, body_source_html: null };
     const appels = stub({ document: doc });
-    renderPage("/projets/7/documents/document/301/modifier");
+    renderPage("/projects/7/documents/document/301/edit");
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.queryByRole("textbox", { name: "Document" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /ancienne version/ })).not.toBeInTheDocument();
@@ -405,7 +405,7 @@ describe("Modifier un document", () => {
 
   it("titre vidé : rien ne part, l'alerte se redit", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents/document/301/modifier");
+    renderPage("/projects/7/documents/document/301/edit");
     const titre = await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.change(titre, { target: { value: " " } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -421,7 +421,7 @@ describe("Modifier un document", () => {
     doc.projet.writable = false;
     doc.edit = null;
     stub({ document: doc });
-    renderPage("/projets/7/documents/document/301/modifier");
+    renderPage("/projects/7/documents/document/301/edit");
     await screen.findByText(/Tu lis ce projet sans pouvoir y écrire/);
     expect(screen.queryByRole("button", { name: "Enregistrer" })).not.toBeInTheDocument();
   });
@@ -436,7 +436,7 @@ describe("La note vocale du document", () => {
   it("nouveau document : la note s'enregistre, se réécoute et part avec « Publier » ; pas dans un brouillon", async () => {
     simulerMicro();
     const appels = stub();
-    const router = renderPage("/projets/7/documents/nouveau?dossier=101");
+    const router = renderPage("/projects/7/documents/new?dossier=101");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Consigne parlée" } });
     ecrire("<p>À écouter.</p>");
@@ -446,7 +446,7 @@ describe("La note vocale du document", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
     expect(await screen.findByText("Une note vocale ne se garde pas dans un brouillon : publie le document, ou retire la note.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Publier" }));
-    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/projets\/7\/documents\/document\//));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/projects\/7\/documents\/document\//));
     const post = appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/documents"))!;
     expect(post.body).toMatchObject({ title: "Consigne parlée", voice_note: "signe-voice-note.webm" });
   });
@@ -456,7 +456,7 @@ describe("La note vocale du document", () => {
     const doc = structuredClone(DOCUMENT);
     doc.document.note_vocale = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
     const appels = stub({ document: doc });
-    renderPage("/projets/7/documents/document/301/modifier");
+    renderPage("/projects/7/documents/document/301/edit");
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.getByLabelText("Note vocale", { selector: "audio" }).tagName).toBe("AUDIO");
     fireEvent.click(screen.getByRole("button", { name: "Retirer la note actuelle" }));

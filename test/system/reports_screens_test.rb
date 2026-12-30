@@ -71,9 +71,9 @@ class ReportsScreensTest < ApplicationSystemTestCase
     sign_in_as @user
     visit reports_path(ancienne: 1)
 
-    # Les rapports « par personne » aussi (`/app/rapports/taches` et `/activite`).
-    # La Frise et le rapport Finances vivent en React (`/app/rapports/frise`,
-    # `/app/rapports/finances`) : leurs anciennes adresses redirigent, leurs
+    # Les rapports « par personne » aussi (`/app/reports/tasks` et `/activite`).
+    # La Frise et le rapport Finances vivent en React (`/app/reports/timeline`,
+    # `/app/reports/finances`) : leurs anciennes adresses redirigent, leurs
     # chiffres sont prouvés par l'API et par vitest.
     {
       "reports-index" => reports_path(ancienne: 1),

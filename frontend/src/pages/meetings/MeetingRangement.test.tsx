@@ -19,7 +19,7 @@ const BASE: MeetingPage = {
   id: 40,
   title: "Chantier participatif",
   url_v1: "/schedule_entries/40",
-  project: { id: 11, name: "Chantiers", url: "/app/projets/11" },
+  project: { id: 11, name: "Chantiers", url: "/app/projects/11" },
   when_label: "samedi 12 décembre 2026, 9 h 00 à 16 h 00",
   location: "Le verger",
   training_location: null,
@@ -154,7 +154,7 @@ describe("Le menu ··· (Organisation + Rangement) de la fiche d'événement (v
   });
 
   it("déplace l'événement vers un projet choisi dans une liste qu'on cherche, après confirmation", async () => {
-    const { calls } = stub(BASE, { "PATCH /my/meetings/40/move": [200, avec({}, { project: { id: 13, name: "Potager des écoles", url: "/app/projets/13" } })] });
+    const { calls } = stub(BASE, { "PATCH /my/meetings/40/move": [200, avec({}, { project: { id: 13, name: "Potager des écoles", url: "/app/projects/13" } })] });
     renderPage("/events/40");
     await ouvrirMenu();
     fireEvent.click(await screen.findByTestId("meeting-move"));

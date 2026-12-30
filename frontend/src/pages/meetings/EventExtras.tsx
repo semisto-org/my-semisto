@@ -158,7 +158,7 @@ export function PageDeLEvenement({ m, feedback, sansEtiquette = false }: { m: Me
           if (creer.isPending) return;
           feedback.clear();
           creer.mutate(undefined, {
-            onSuccess: (page) => void naviguer(`/projets/${projet}/documents/document/${page.id}/modifier`),
+            onSuccess: (page) => void naviguer(`/projects/${projet}/documents/document/${page.id}/edit`),
             onError: feedback.fail,
           });
         }}

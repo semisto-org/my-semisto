@@ -1,7 +1,7 @@
 require "test_helper"
 
 # 2026-12 (décision de Michael) : la Messagerie v1 (`/messaging`) est retirée, la
-# Messagerie React (`/app/messagerie`) la remplace. Ce banc garde ce qui doit
+# Messagerie React (`/app/messaging`) la remplace. Ce banc garde ce qui doit
 # rester : aucune ancienne adresse ne tombe en 404 (lien d'e-mail, favori,
 # notification d'hier), chacune mène à son équivalent React en gardant le hub
 # et le message visé, et les deux portes v1 qui restent (« Écrire à… » et le
@@ -19,24 +19,24 @@ class RetraitMessagerieV1Test < ActionDispatch::IntegrationTest
   end
 
   CORRESPONDANCES = {
-    "/messaging" => "/app/messagerie",
-    "/messaging?hub=3" => "/app/messagerie?hub=3",
-    "/messaging/channels/new" => "/app/messagerie",
-    "/messaging/threads" => "/app/messagerie/fils",
-    "/messaging/threads?hub=3" => "/app/messagerie/fils?hub=3",
-    "/messaging/saved" => "/app/messagerie/gardes",
-    "/messaging/saved?status=completed" => "/app/messagerie/gardes?statut=traites",
-    "/messaging/channels/42" => "/app/messagerie/canal/42",
-    "/messaging/channels/42?autour=7&hub=3&reply_to=9" => "/app/messagerie/canal/42?hub=3&message=7",
-    "/messaging/channels/42?message=7" => "/app/messagerie/canal/42?message=7",
-    "/messaging/channels/42/search" => "/app/messagerie/canal/42",
-    "/messaging/channels/42/older" => "/app/messagerie/canal/42",
-    "/messaging/channels/42/threads/9" => "/app/messagerie/canal/42/fil/9",
-    "/messaging/pings/17" => "/app/messagerie/direct/17",
-    "/messaging/pings/17?autour=5" => "/app/messagerie/direct/17?message=5",
-    "/messaging/pings/17/search" => "/app/messagerie/direct/17",
-    "/messaging/pings/17/older" => "/app/messagerie/direct/17",
-    "/messaging/pings/17/threads/9" => "/app/messagerie/direct/17/fil/9"
+    "/messaging" => "/app/messaging",
+    "/messaging?hub=3" => "/app/messaging?hub=3",
+    "/messaging/channels/new" => "/app/messaging",
+    "/messaging/threads" => "/app/messaging/threads",
+    "/messaging/threads?hub=3" => "/app/messaging/threads?hub=3",
+    "/messaging/saved" => "/app/messaging/saved",
+    "/messaging/saved?status=completed" => "/app/messaging/saved?statut=traites",
+    "/messaging/channels/42" => "/app/messaging/channel/42",
+    "/messaging/channels/42?autour=7&hub=3&reply_to=9" => "/app/messaging/channel/42?hub=3&message=7",
+    "/messaging/channels/42?message=7" => "/app/messaging/channel/42?message=7",
+    "/messaging/channels/42/search" => "/app/messaging/channel/42",
+    "/messaging/channels/42/older" => "/app/messaging/channel/42",
+    "/messaging/channels/42/threads/9" => "/app/messaging/channel/42/thread/9",
+    "/messaging/pings/17" => "/app/messaging/direct/17",
+    "/messaging/pings/17?autour=5" => "/app/messaging/direct/17?message=5",
+    "/messaging/pings/17/search" => "/app/messaging/direct/17",
+    "/messaging/pings/17/older" => "/app/messaging/direct/17",
+    "/messaging/pings/17/threads/9" => "/app/messaging/direct/17/thread/9"
   }.freeze
 
   CORRESPONDANCES.each do |ancienne, react|
@@ -48,7 +48,7 @@ class RetraitMessagerieV1Test < ActionDispatch::IntegrationTest
 
   test "une query forgée n'entre pas dans l'adresse de redirection" do
     get "/messaging/channels/42", params: { autour: "7\r\nX: y", hub: "<script>" }
-    assert_redirected_to "/app/messagerie/canal/42"
+    assert_redirected_to "/app/messaging/channel/42"
   end
 
   test "l'ancienne page des chatbots d'un salon mène à son écran React" do

@@ -36,7 +36,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // Supprimer ; « Nouveau produit » ouvre le même formulaire vide.
 
 const ECRAN: Ecran = {
-  base: "/administratif/produits",
+  base: "/administration/products",
   singulier: "produit",
   pluriel: "produits",
   Nom: "Produit",

@@ -44,28 +44,28 @@ describe("Brouillon partagé pour relecture", () => {
         },
       },
     });
-    renderPage("/brouillons/partage/jeton5?hub=3");
+    renderPage("/drafts/shared/jeton5?hub=3");
     expect(await screen.findByTestId("partage-titre")).toHaveTextContent("Rotation des cultures 2027");
     expect(screen.getByTestId("partage-badge")).toHaveTextContent("Brouillon, pas encore publié");
     expect(screen.getByTestId("partage-signature")).toHaveTextContent("Brouillon de Léa Martin · pour Annonces · Cercle IT");
     expect(screen.getByTestId("partage-corps")).toHaveTextContent("Trois parcelles");
     expect(document.querySelector("article script")).toBeNull();
     expect(document.querySelector("article input, article textarea, article button")).toBeNull();
-    expect(screen.getByTestId("partage-destination")).toHaveAttribute("href", "/projets/7/messages");
+    expect(screen.getByTestId("partage-destination")).toHaveAttribute("href", "/projects/7/messages");
     expect(screen.getByTestId("partage-destination")).toHaveTextContent("Annonces");
     expect(appels.find((a) => a.url === "/api/v1/drafts/shared/jeton5")?.hub).toBe("3");
   });
 
   it("un refus 404 se dit sans distinguer jeton inconnu et projet fermé", async () => {
     stub({ status: 404, body: { error: { code: "not_found" } } });
-    renderPage("/brouillons/partage/pasunjeton?hub=1");
+    renderPage("/drafts/shared/pasunjeton?hub=1");
     expect(await screen.findByTestId("partage-introuvable")).toHaveTextContent("tu n'as pas accès au projet");
     expect(screen.getByRole("heading", { level: 1, name: "Brouillon introuvable" })).toBeInTheDocument();
   });
 
   it("un 422 hub_required se dit comme un 404", async () => {
     stub({ status: 422, body: { error: { code: "hub_required" } } });
-    renderPage("/brouillons/partage/jeton?hub=1");
+    renderPage("/drafts/shared/jeton?hub=1");
     expect(await screen.findByTestId("partage-introuvable")).toBeInTheDocument();
   });
 });

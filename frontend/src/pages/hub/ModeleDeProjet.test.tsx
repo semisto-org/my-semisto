@@ -45,7 +45,7 @@ function stub(role = "admin", modele: unknown = MODELE, statut = 200) {
 }
 
 function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/hub/reglages/modeles/20"] });
+  const router = createMemoryRouter(routes, { initialEntries: ["/hub/settings/templates/20"] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -79,7 +79,7 @@ describe("Page d'un modèle de projet", () => {
     expect(screen.getByText("Les étapes d'une plantation.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "Avant" })).toBeInTheDocument();
     expect(screen.getByText("Commander les plants")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Modèles de projet" }).getAttribute("href")).toBe("/hub/reglages/modeles");
+    expect(screen.getByRole("link", { name: "Modèles de projet" }).getAttribute("href")).toBe("/hub/settings/templates");
   });
 
   it("ajoute une liste au todoset du modèle, et refuse un nom vide sur le champ", async () => {

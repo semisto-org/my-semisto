@@ -183,7 +183,7 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
         {
           onSuccess: (r) => {
             fin();
-            navigate(`/bibliotheque/documents/${r.document.id}`);
+            navigate(`/library/documents/${r.document.id}`);
           },
           onError: echec,
         },
@@ -334,7 +334,7 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
             )
           }
           // À la racine, le fil ne dirait que le titre de la page.
-          breadcrumb={data.root ? [] : data.breadcrumb.map((m, i) => ({ libelle: m.title, to: i === 0 ? "/bibliotheque" : `/bibliotheque/dossiers/${m.id}` }))}
+          breadcrumb={data.root ? [] : data.breadcrumb.map((m, i) => ({ libelle: m.title, to: i === 0 ? "/library" : `/library/folders/${m.id}` }))}
           meta={resume(data.items)}
           actions={
             data.writable && (
@@ -592,7 +592,7 @@ function LigneDossier({ item, gestes }: { item: ItemBibliotheque; gestes?: Geste
     >
       {gestes && <CaseDeChoix item={item} choisi={gestes.choisi} onBasculer={gestes.onBasculer} />}
       <Link
-        to={`/bibliotheque/dossiers/${item.id}`}
+        to={`/library/folders/${item.id}`}
         draggable={false}
         className="group flex min-h-11 min-w-0 flex-1 items-center gap-3 text-encre no-underline focus-visible:outline-2 focus-visible:outline-prune"
       >
@@ -627,12 +627,12 @@ export function DossierJaune() {
 
 const lienDe = (item: ItemBibliotheque) =>
   item.type === "vault"
-    ? `/bibliotheque/dossiers/${item.id}`
+    ? `/library/folders/${item.id}`
     : item.type === "document"
-      ? `/bibliotheque/documents/${item.id}`
+      ? `/library/documents/${item.id}`
       : item.type === "upload"
-        ? `/bibliotheque/fichiers/${item.id}`
-        : `/bibliotheque/liens/${item.id}`;
+        ? `/library/files/${item.id}`
+        : `/library/links/${item.id}`;
 
 function LigneFichier({
   item,

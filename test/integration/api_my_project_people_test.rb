@@ -333,7 +333,7 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
   test "la v1 « Personnes » redirige vers l'écran React, et un projet fermé reste un 404" do
     post switch_hub_path(@hub)
     get "/projects/#{@projet.id}/people"
-    assert_redirected_to "/app/projets/#{@projet.id}/personnes"
+    assert_redirected_to "/app/projects/#{@projet.id}/people"
     ailleurs = Project.create!(hub: hubs(:catalunya), name: "Catalan", kind: "circle", creator: @autre)
     get "/projects/#{ailleurs.id}/people"
     assert_response :not_found

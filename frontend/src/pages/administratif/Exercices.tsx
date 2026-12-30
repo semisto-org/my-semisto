@@ -29,7 +29,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // (`&mode=annexe`). Les gestes sont ceux de la v1, réservés aux admins du hub ;
 // clôturer et rouvrir demandent une confirmation.
 
-const BASE = "/administratif/exercices";
+const BASE = "/administration/fiscal-years";
 const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(BASE, params, changements);
 
 const TONS: Record<LigneExercice["etat"]["cle"], string> = {

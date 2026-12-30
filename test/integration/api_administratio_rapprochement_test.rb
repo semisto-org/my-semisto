@@ -68,7 +68,7 @@ class ApiAdministratioRapprochementTest < ActionDispatch::IntegrationTest
     assert_equal({ "id" => @banque.id, "name" => "Compte courant", "kind" => "bank" }, ligne["cash_account"])
     proposition = ligne["propositions"].sole
     assert_equal [ "expense", piece.id, true, 0 ], proposition.values_at("kind", "id", "obvious", "amount_gap_cents")
-    assert_equal "/app/administratif/depenses?piece=#{piece.id}", proposition["url"]
+    assert_equal "/app/administration/expenses?piece=#{piece.id}", proposition["url"]
     assert_equal({ "method" => "POST", "path" => "/administratio/transactions/#{evident.id}/reconcile",
                    "params" => { "document_type" => "Expense", "document_id" => piece.id } }, proposition["action"])
 
@@ -130,7 +130,7 @@ class ApiAdministratioRapprochementTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/administratio/reconciliation", params: { view: "reconciled" }, headers: @auth
     assert_equal({ "type" => "Expense", "id" => piece.id, "name" => nom,
-                   "url" => "/app/administratif/depenses?piece=#{piece.id}" },
+                   "url" => "/app/administration/expenses?piece=#{piece.id}" },
                  file[tx.id]["reconciled_document"])
     assert_equal [ 1, 1, 1, 50 ], body.values_at("total_count", "page", "pages", "per_page")
 
@@ -382,7 +382,7 @@ class ApiAdministratioRapprochementTest < ActionDispatch::IntegrationTest
     assert_equal "sur", proposition["level"]
     assert proposition["obvious"]
     assert_equal({ "participant_id" => lina.id }, proposition.dig("action", "params"))
-    assert_match %r{\A/app/projets/\d+/participants/\d+/inscriptions/#{lina.recording.id}\z}, proposition["url"]
+    assert_match %r{\A/app/projects/\d+/participants/\d+/registrations/#{lina.recording.id}\z}, proposition["url"]
 
     assert_difference -> { Payment.count } => 1, -> { Revenue.count } => 1 do
       geste(tx, "reconcile_inscription", participant_id: lina.id)

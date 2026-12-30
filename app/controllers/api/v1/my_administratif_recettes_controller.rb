@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : les Recettes d'Administratif en React (`/app/administratif/recettes`),
+    # v2 : les Recettes d'Administratif en React (`/app/administration/revenues`),
     # dans le hub courant, sur le patron des Dépenses (`MyAdministratifController`) :
     # la liste, la fiche, le formulaire du tiroir, l'édition d'une cellule, la
     # suppression et le retrait d'un justificatif.

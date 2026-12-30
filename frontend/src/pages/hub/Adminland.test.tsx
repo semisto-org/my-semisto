@@ -48,7 +48,7 @@ describe("Adminland", () => {
     const admins = within(screen.getByTestId("adminland-admins"));
     expect(admins.getByRole("heading", { name: "Administrateurs (2)" })).toBeInTheDocument();
     expect(admins.getAllByTestId("adminland-admin").map((n) => n.textContent)).toEqual(["Camille D.", "Noé L."]);
-    expect(admins.getByRole("link", { name: "Gérer les rôles" })).toHaveAttribute("href", "/hub/reglages/personnes");
+    expect(admins.getByRole("link", { name: "Gérer les rôles" })).toHaveAttribute("href", "/hub/settings/people");
   });
 
   it("le réseau des hubs et la prise d'identité ne sont offerts qu'aux superadmins", async () => {

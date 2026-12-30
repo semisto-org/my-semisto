@@ -28,7 +28,7 @@ const frame = {
         { cle: "language", libelle: "Langue", url: "/app/hub/settings/language" },
         { cle: "finances", libelle: "Finances", url: "/app/hub/settings/finances" },
         { cle: "taxes", libelle: "Fiscalité", url: "/app/hub/settings/taxes" },
-        { cle: "finance_categories", libelle: "Catégories comptables", url: "/app/administratif/categories" },
+        { cle: "finance_categories", libelle: "Catégories comptables", url: "/app/administration/categories" },
       ],
     },
   ],

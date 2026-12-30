@@ -54,7 +54,7 @@ function aujourdhuiLocal(): string {
 // L'émission, la numérotation et la TVA restent celles du serveur.
 
 const ECRAN: Ecran = {
-  base: "/administratif/factures",
+  base: "/administration/invoices",
   singulier: "facture",
   pluriel: "factures",
   Nom: "Facture",
@@ -95,7 +95,7 @@ export function Factures() {
       sousTitre={() => "Les factures de vente, écrites et émises ici. Le numéro est attribué à l'émission ; la recette suit."}
       actions={() => (
         <>
-          <Link to="/administratif/modeles-factures" className={`${bouton} border border-encre/10 bg-white text-encre`}>
+          <Link to="/administration/invoice-templates" className={`${bouton} border border-encre/10 bg-white text-encre`}>
             Message des factures
           </Link>
           <Link to={avec(params, { piece: "nouvelle", mode: null, recette: null, dupliquer: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
@@ -582,7 +582,7 @@ function Fiche({
             {fiche.credited_invoice && (
               <p className="m-0">
                 Annule la facture :{" "}
-                <Link to={`/administratif/factures?piece=${fiche.credited_invoice.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                <Link to={`/administration/invoices?piece=${fiche.credited_invoice.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                   {fiche.credited_invoice.label}
                 </Link>
               </p>
@@ -593,7 +593,7 @@ function Fiche({
                 <ul className="m-0 flex list-none flex-col p-0">
                   {fiche.credit_notes.map((n) => (
                     <li key={n.id} className="flex flex-wrap items-center justify-between gap-2">
-                      <Link to={`/administratif/factures?piece=${n.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                      <Link to={`/administration/invoices?piece=${n.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                         {n.label}
                       </Link>
                       <span className="tabular-nums text-encre-douce">{n.status === "draft" ? "Brouillon" : euros(-n.total_incl_vat_cents)}</span>
@@ -605,7 +605,7 @@ function Fiche({
             {fiche.revenue && (
               <p className="m-0">
                 Recette :{" "}
-                <Link to={`/administratif/recettes?piece=${fiche.revenue.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                <Link to={`/administration/revenues?piece=${fiche.revenue.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                   {fiche.revenue.name}
                 </Link>
                 {fiche.revenue.received && <span className={`${pastille} ml-2 bg-tuile-pousse text-ton-succes ring-ton-succes/20`}>Encaissée</span>}
@@ -810,7 +810,7 @@ function Envoi({
           </button>
         ))}
 
-      <Link to="/administratif/modeles-factures" className={`inline-flex min-h-11 items-center self-start text-xs ${lien}`}>
+      <Link to="/administration/invoice-templates" className={`inline-flex min-h-11 items-center self-start text-xs ${lien}`}>
         Le message des factures envoyées par courriel
       </Link>
     </section>

@@ -9,7 +9,7 @@ module HubSettings
     # garde : on retire la pastille, pas la fonctionnalité.
     MANAGEABLE_INTERFACES = InterfaceGrant::GERABLES_DEPUIS_LE_HUB
 
-    # La liste est en React (`/app/hub/reglages/personnes`) ; les gestes (POST, PATCH, DELETE) restent ici.
+    # La liste est en React (`/app/hub/settings/people`) ; les gestes (POST, PATCH, DELETE) restent ici.
     # La vue v1 reste en place : plus aucune route GET ne la rend, ses gestes redirigent vers l'écran React.
     def index
       redirige_vers_react

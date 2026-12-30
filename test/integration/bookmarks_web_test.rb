@@ -50,7 +50,7 @@ class BookmarksWebTest < ActionDispatch::IntegrationTest
     # tests menteurs cette nuit sur la My Bar.
     # La page d'un message est celle de l'app React (#293) : le lien v1 y mène, pas au projet.
     get lien["href"]
-    assert_redirected_to "/app/projets/#{@message.bucket_id}/messages/#{@message.id}"
+    assert_redirected_to "/app/projects/#{@message.bucket_id}/messages/#{@message.id}"
   end
 
   # 1108 — retrait ✕ directement depuis la tray My Bookmarks.

@@ -43,7 +43,7 @@ export function DossierDeProjets() {
   return (
     <div className="flex max-w-page flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to="/projets" className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
+        <Link to="/projects" className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           Projets
         </Link>
@@ -67,7 +67,7 @@ export function DossierDeProjets() {
           </h1>
           <p className="m-0 text-encre-douce">
             Ce dossier est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to="/projets" className={`font-bold text-prune underline ${focus}`}>
+            <Link to="/projects" className={`font-bold text-prune underline ${focus}`}>
               Voir les projets
             </Link>
           </p>
@@ -147,7 +147,7 @@ function Page({ d, h1, annoncer }: { d: Donnees; h1: React.RefObject<HTMLHeading
     if (supprimer.isPending) return;
     setAlerte(null);
     supprimer.mutate(undefined, {
-      onSuccess: () => navigate("/projets", { state: { annonce: `Dossier « ${d.dossier.name} » supprimé. Ses projets ont été déclassés.` } }),
+      onSuccess: () => navigate("/projects", { state: { annonce: `Dossier « ${d.dossier.name} » supprimé. Ses projets ont été déclassés.` } }),
       onError: () => {
         setAlerte("Le dossier n'a pas pu être supprimé. Réessaie.");
         setNAlerte((n) => n + 1);
@@ -228,7 +228,7 @@ function Page({ d, h1, annoncer }: { d: Donnees; h1: React.RefObject<HTMLHeading
           {d.archives_total > 0 && (
             <p className="mt-8">
               <Link
-                to={`/projets/archives?dossier=${d.dossier.id}&hub=${d.hub.id}`}
+                to={`/projects/archives?dossier=${d.dossier.id}&hub=${d.hub.id}`}
                 data-testid="folder-archived-link"
                 className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}
               >

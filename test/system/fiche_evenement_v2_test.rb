@@ -33,7 +33,7 @@ class FicheEvenementV2Test < ApplicationSystemTestCase
     visit "/app/events/#{@event.id}"
     assert_selector "[data-testid=event-registrations]", text: "Inscriptions ouvertes", wait: ATTENTE_SERVEUR
     js_click("[data-testid=event-page-create]")
-    assert_current_path %r{/app/projets/#{@projet.id}/documents/document/\d+/modifier}, wait: ATTENTE_SERVEUR
+    assert_current_path %r{/app/projects/#{@projet.id}/documents/document/\d+/edit}, wait: ATTENTE_SERVEUR
     assert @event.recordable.reload.page?, "la page de l'événement existe"
   end
 

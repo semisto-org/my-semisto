@@ -195,7 +195,7 @@ function Fiche({ id, name, hubId, panneau, fermer }: { id: number; name: string;
           </li>
           <li>
             {moi ? (
-              <Link to="/taches" className={action}>
+              <Link to="/my/tasks" className={action}>
                 Mes tâches
               </Link>
             ) : (

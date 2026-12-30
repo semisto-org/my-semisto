@@ -63,7 +63,7 @@ function ChoixPeriode({ accueil }: { accueil: AccueilAdministratif }) {
     if (periode) p.set("periode", periode);
     else p.delete("periode");
     const q = p.toString();
-    return `/app/administratif${q ? `?${q}` : ""}`;
+    return `/app/administration${q ? `?${q}` : ""}`;
   };
   const options = [
     { libelle: trimestre.libelle, url: vers(trimestre.cle), courant: actif === "trimestre" },

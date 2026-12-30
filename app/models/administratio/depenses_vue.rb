@@ -1,5 +1,5 @@
 # v2 : la liste des DÉPENSES d'Administratif en React
-# (`/app/administratif/depenses`), telle que l'écran v1
+# (`/app/administration/expenses`), telle que l'écran v1
 # `Administratio::ExpensesController#index` la compose : les mêmes filtres
 # (statut, recherche, trimestre de l'exercice, pôle ou « sans pôle », projet
 # ventilé, montant, « sans justificatif », structure), les mêmes comptes par
@@ -43,7 +43,7 @@ class Administratio::DepensesVue
       totaux: { amount_excl_vat: filtre.sum(:amount_excl_vat_cents), total_incl_vat: filtre.sum(:total_incl_vat_cents) },
       aucune: !hub.expenses.exists?,
       peppol_a_traiter: hub.billit_invoices.cost.pending.count,
-      liens: { nouvelle: Administratio::LiensReact.depense_neuve, peppol: "/app/administratif/peppol" }
+      liens: { nouvelle: Administratio::LiensReact.depense_neuve, peppol: "/app/administration/peppol" }
     }
   end
 

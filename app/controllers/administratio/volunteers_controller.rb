@@ -14,7 +14,7 @@ class Administratio::VolunteersController < Administratio::BaseController
 
   def index
     respond_to do |format|
-      # L'écran est en React (`/app/administratif/volontaires`) : la structure et
+      # L'écran est en React (`/app/administration/volunteers`) : la structure et
       # l'année sont celles que `charger_liste` a retenues ; une personne qui n'est
       # pas dans la liste visible de la personne connectée n'ouvre rien.
       format.html do

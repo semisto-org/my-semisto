@@ -52,7 +52,7 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
     ecrire_en_tant_que(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
 
     get trash_project_path(@ferme)
-    assert_redirected_to "/app/projets/#{@ferme.id}/corbeille"
+    assert_redirected_to "/app/projects/#{@ferme.id}/trash"
     get "/api/v1/my/projects/#{@ferme.id}/trash"
     assert_response :success
     assert_match "Secret du cercle fermé", response.body
@@ -81,7 +81,7 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
     ecrire_en_tant_que(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
 
     get hub_settings_trash_path
-    assert_redirected_to "/app/hub/reglages/trash"
+    assert_redirected_to "/app/hub/settings/trash"
     assert_no_match "Secret du cercle fermé", response.body
 
     # Restaurer un élément reste un geste PATCH servi, rejouable depuis l'écran.
@@ -93,7 +93,7 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
     Membership.find_by(user: @user, hub: @hub).update!(role: "admin")
 
     get hub_settings_trash_path(hub: hubs(:catalunya).id, q: "x")
-    assert_redirected_to "/app/hub/reglages/trash"
+    assert_redirected_to "/app/hub/settings/trash"
   end
 
   test "Adminland mène à la corbeille du hub" do
@@ -101,7 +101,7 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
 
     get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-trash-link]", 1 do |noeuds|
-      assert_equal "/app/hub/reglages/trash", noeuds.first["href"],
+      assert_equal "/app/hub/settings/trash", noeuds.first["href"],
         "un écran qu'aucun lien ne désigne n'existe que pour qui connaît son URL"
     end
   end

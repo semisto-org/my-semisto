@@ -26,6 +26,6 @@ class ApiMyAdministratifRapprochementTest < ActionDispatch::IntegrationTest
     corps = response.parsed_body["administratif_rapprochement"]
     assert_equal 2026, corps.dig("contexte", "exercice")
     entree = corps.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "reconciliation" }
-    assert_match %r{\A/app/administratif/rapprochement\?}, entree["url"]
+    assert_match %r{\A/app/administration/reconciliation\?}, entree["url"]
   end
 end

@@ -7,6 +7,7 @@ import { useSeDeconnecterDuPortail } from "./deconnexion";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
 import { InfobulleDeBarre } from "./InfobulleDeBarre";
+import { currentPathFor } from "./legacyPaths";
 import { MyBar } from "./MyBar";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
 import { PanneauPourToi, useBarrePourToi } from "../pages/PanneauPourToi";
@@ -24,18 +25,18 @@ type Entry = { label: string; icon: IconName } & ({ to: string } | { href: strin
 // The menu, group by group. First what is personal, for everyone.
 const PERSONAL_ENTRIES: Entry[] = [
   { label: "Accueil", icon: "accueil", to: "/" },
-  { label: "Messagerie", icon: "messagerie", to: "/messagerie" },
+  { label: "Messagerie", icon: "messagerie", to: "/messaging" },
   // Still listed so the mobile tab (tasks) can find it. The desktop rail skips it:
   // My Bar is enough. See RAIL_HIDDEN. Mes notes : My Bar only (desktop).
-  { label: "Mes tâches", icon: "taches", to: "/taches" },
+  { label: "Mes tâches", icon: "taches", to: "/my/tasks" },
 ];
 // Active members of the hub only (`me.active_member`).
 const ACTIVE_MEMBER_ENTRIES: Entry[] = [
   // Search is a spotlight, not a page. ⌘J / Ctrl+J opens the same overlay.
   { label: "Recherche", icon: "recherche", action: "recherche" },
   { label: "Agenda", icon: "agenda", to: "/agenda" },
-  { label: "Projets", icon: "projets", to: "/projets" },
-  { label: "Bibliothèque", icon: "bibliotheque", to: "/bibliotheque" },
+  { label: "Projets", icon: "projets", to: "/projects" },
+  { label: "Bibliothèque", icon: "bibliotheque", to: "/library" },
   // Les tâches du collectif, hors projet (≠ « Mes tâches », ce qui m'est assigné partout).
   { label: "Tâches", icon: "listes", to: "/tasks" },
   // Les messages du collectif, hors projet (≠ Messagerie, la conversation instantanée).
@@ -43,7 +44,7 @@ const ACTIVE_MEMBER_ENTRIES: Entry[] = [
   // Le Playbook du hub : le manuel de l'équipe (v1 : « Playbook » dans la barre).
   { label: "Playbook", icon: "playbook", to: "/playbook" },
   // « Outils d'équipe » : l'entrée reste allumée sur ses sous-pages (les Sondages).
-  { label: "Outils d'équipe", icon: "outils", to: "/outils" },
+  { label: "Outils d'équipe", icon: "outils", to: "/tools" },
 ];
 const POUR_TOI: Entry = { label: "Pour toi", icon: "cloche", to: "/notifications" };
 
@@ -51,7 +52,7 @@ const POUR_TOI: Entry = { label: "Pour toi", icon: "cloche", to: "/notifications
 // règle que l'écran v1 et que l'API, qui refuse sans elle).
 const ACADEMY: Entry = { label: "Academy", icon: "academy", to: "/academy" };
 // Administratif, de même, à qui a la lentille `administratio` dans ce hub.
-const ADMINISTRATIF: Entry = { label: "Administratif", icon: "administratif", to: "/administratif" };
+const ADMINISTRATIF: Entry = { label: "Administratif", icon: "administratif", to: "/administration" };
 // Finances, de même, à qui a le droit `financio` dans ce hub.
 const FINANCES: Entry = { label: "Finances", icon: "finances", to: "/finances" };
 
@@ -60,7 +61,7 @@ const MAIL: Entry = { label: "Mail", icon: "mail", to: "/mail" };
 // Contacts, de même, à qui a la lentille `contacto` dans ce hub.
 const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
 // « Rapports » : l'aperçu du menu v1, réservé aux mêmes comptes (`me.apercu_rapports`).
-const RAPPORTS: Entry = { label: "Rapports", icon: "sondages", to: "/rapports" };
+const RAPPORTS: Entry = { label: "Rapports", icon: "sondages", to: "/reports" };
 
 // « Changer de hub » : le sélecteur de la v1 (`/hubs`, lien du menu de saut pour qui a plusieurs hubs).
 const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hubs" };
@@ -98,7 +99,7 @@ const PERSONNELLES: Entry[] = [
   // commentaires du hub).
   { label: "Tout", icon: "tout", to: "/everything" },
   { label: "Signets", icon: "signets", to: "/bookmarks" },
-  { label: "Mes brouillons", icon: "brouillons", to: "/brouillons" },
+  { label: "Mes brouillons", icon: "brouillons", to: "/drafts" },
   { label: "Mon activité", icon: "activite", to: "/my/activity" },
   // Le fil du hub (v1 : « Activité » de la barre) : tout ce qui bouge dans les projets lisibles.
   { label: "Activité du hub", icon: "activite", to: "/activity" },
@@ -107,16 +108,16 @@ const PERSONNELLES: Entry[] = [
 // La barre mobile garde quatre entrées et « Plus » : cinq cibles de 44 px
 // tiennent à 320 px sans défiler. Le reste (lentilles comprises), les signets,
 // mon activité et « Mon compte » vivent dans la feuille « Plus ».
-const PRIMAIRES_MOBILE = ["/", "/agenda", "/taches", "/messagerie"];
+const PRIMAIRES_MOBILE = ["/", "/agenda", "/my/tasks", "/messaging"];
 // A member session has neither agenda, tasks nor messaging: its own four.
 const PRIMAIRES_MOBILE_MEMBRE = ["/", "/member/activities", "/member/missions", "/member/notebooks"];
 // Off the desktop rail only. Messagerie is the floating button; tasks, notes
 // and « Pour toi » open from My Bar (desktop). The mobile bar still has Tâches;
 // « Pour toi » stays in « Plus » (opens the side panel via /notifications).
-const RAIL_HIDDEN = new Set(["/messagerie", "/taches", "/notes", "/notifications"]);
+const RAIL_HIDDEN = new Set(["/messaging", "/my/tasks", "/notes", "/notifications"]);
 const estPrimaire = (primaires: string[]) => (e: Entry) => "to" in e && primaires.includes(e.to);
 // Short captions for the mobile tab bar.
-const MOBILE_LABELS: Record<string, string> = { "/taches": "Tâches" };
+const MOBILE_LABELS: Record<string, string> = { "/my/tasks": "Tâches" };
 
 // Desktop rail (DESIGN.md, « Layout ») : 36 px items on the floating ink pill,
 // the current page on a white square.
@@ -156,6 +157,9 @@ const bulleMessagerie =
   "bulle-messagerie relative flex size-14 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
 
 export function Shell() {
+  const { pathname, search, hash } = useLocation();
+  const moved = currentPathFor(pathname);
+  if (moved) return <Navigate to={{ pathname: moved, search, hash }} replace />;
   return (
     <VisagesProvider>
       <Cadre />
@@ -192,9 +196,9 @@ function Cadre() {
   const panneauCote = (barre.ouvert && barre.large) || (pourToi.ouvert && pourToi.large) || (aide.open && aide.wide);
   const location = useLocation();
   const navigate = useNavigate();
-  // `/recherche` is a deep link: the overlay opens on that address. From the
+  // `/search` is a deep link: the overlay opens on that address. From the
   // rail, the shortcut or « Plus », it opens over the page without navigating.
-  const parAdresse = location.pathname === "/recherche";
+  const parAdresse = location.pathname === "/search";
   const [demande, setDemande] = useState(false);
   // The tab bar steps aside while the phone keyboard is up (it floated above it on iOS).
   const clavierOuvert = useClavierOuvert();
@@ -203,7 +207,7 @@ function Cadre() {
   const searchShortcut = !portail && me.data?.active_member !== false;
   const fermerRecherche = () => {
     setDemande(false);
-    if (location.pathname === "/recherche") navigate("/", { replace: true });
+    if (location.pathname === "/search") navigate("/", { replace: true });
   };
   const relacherRecherche = () => setDemande(false);
   const basculerRecherche = () => (rechercheOuverte ? fermerRecherche() : setDemande(true));
@@ -211,7 +215,7 @@ function Cadre() {
   useEffect(() => {
     const fermer = () => {
       setDemande(false);
-      if (location.pathname === "/recherche") navigate("/", { replace: true });
+      if (location.pathname === "/search") navigate("/", { replace: true });
     };
     const raccourci = (e: KeyboardEvent) => {
       if (!searchShortcut || e.isComposing || e.repeat || e.altKey || e.shiftKey) return;
@@ -390,7 +394,7 @@ function Cadre() {
         {primaires.map((to) => entrees.find((e) => "to" in e && e.to === to))
           .filter((e): e is Entry => e !== undefined)
           .map((entry) =>
-            "to" in entry && entry.to === "/messagerie" ? (
+            "to" in entry && entry.to === "/messaging" ? (
               <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={mobileActive} taille={20} label={MOBILE_LABELS[entry.to] ?? entry.label} dense onLight />
             ) : "to" in entry ? (
               <NavLink

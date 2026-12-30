@@ -49,12 +49,12 @@ class ApiMyHubSettingsMemberSpaceTest < ActionDispatch::IntegrationTest
   test "the navigation and the dashboard tiles lead to the v2 screens" do
     get "#{BASE}/semos-outlets"
     entries = json["hub_reglages_semos_outlets"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/hub/reglages/semos-outlets", entries["debouches"]
-    assert_equal "/app/hub/reglages/marketplace", entries["marketplace"]
+    assert_equal "/app/hub/settings/semos-outlets", entries["debouches"]
+    assert_equal "/app/hub/settings/marketplace", entries["marketplace"]
 
     get "/hub_settings?ancienne=1"
-    assert_select "a[data-testid=hub-settings-semos-outlets-link][href='/app/hub/reglages/semos-outlets']"
-    assert_select "a[data-testid=hub-settings-marketplace-link][href='/app/hub/reglages/marketplace']"
+    assert_select "a[data-testid=hub-settings-semos-outlets-link][href='/app/hub/settings/semos-outlets']"
+    assert_select "a[data-testid=hub-settings-marketplace-link][href='/app/hub/settings/marketplace']"
   end
 
   test "Semos outlets: the catalogue by pole, labels as v1, never another hub's outlet" do

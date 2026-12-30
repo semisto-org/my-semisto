@@ -22,7 +22,7 @@ export { dates, euros } from "./EnteteSession";
 // Après un geste, le focus va là où la ligne se trouve maintenant (elle change de filtre avec son statut), jamais dans le vide.
 // Pas de texte d'intro sur les pages Academy.
 // Le même écran sert la liste d'un ancien outil Participants posé sur un projet qui n'est PAS une session
-// (`/projets/:id/participants/:liste`, `outil`) : son en-tête est celui du projet, sans parcours, onglets, prix, lien
+// (`/projects/:id/participants/:liste`, `outil`) : son en-tête est celui du projet, sans parcours, onglets, prix, lien
 // d'inscription publique ni e-mails prévus (rien de cela n'existe pour lui), et ses fiches mènent à sa propre fiche.
 
 const carte = "rounded-carte bg-white shadow-carte-douce";
@@ -31,7 +31,7 @@ const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? pl
 
 export function Session({ outil = false }: { outil?: boolean }) {
   const params = useParams();
-  // Une session : `/academy/sessions/:id` ; un outil Participants : `/projets/:id/participants/:listeId`.
+  // Une session : `/academy/sessions/:id` ; un outil Participants : `/projects/:id/participants/:listeId`.
   const id = outil ? params.listeId : params.id;
   const page = usePageSession(id, outil);
   const titre = useRef<HTMLHeadingElement>(null);
@@ -41,7 +41,7 @@ export function Session({ outil = false }: { outil?: boolean }) {
   return (
     <div className="flex max-w-page flex-col gap-6">
       {outil ? (
-        <FilReunion steps={[{ label: page.data?.outil?.projet.nom ?? "Projet", to: `/projets/${page.data?.outil?.projet.id ?? params.id}` }]} current={page.data?.outil?.titre ?? "Participants"} />
+        <FilReunion steps={[{ label: page.data?.outil?.projet.nom ?? "Projet", to: `/projects/${page.data?.outil?.projet.id ?? params.id}` }]} current={page.data?.outil?.titre ?? "Participants"} />
       ) : (
         <Breadcrumb items={[{ libelle: "Academy", to: "/academy" }, ...(nom ? [{ libelle: nom }] : [])]} />
       )}

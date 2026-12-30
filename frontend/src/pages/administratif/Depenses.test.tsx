@@ -22,7 +22,7 @@ const LIBELLES: Record<string, string> = {
 };
 
 const ligne = (id: number, name: string, extra: Partial<LigneDepense> = {}): LigneDepense => ({
-  id, date: "2026-11-20", number: `D-2026-${id}`, allocation: false, supplier: { nom: "Pépinière Exemple", url: "/app/administratif/fournisseurs?contact=3" }, especes: false,
+  id, date: "2026-11-20", number: `D-2026-${id}`, allocation: false, supplier: { nom: "Pépinière Exemple", url: "/app/administration/suppliers?contact=3" }, especes: false,
   name, category: "Plants", poles: [], project: [], amount_excl_vat: 10_000, vat_rate: "6 %", multi_taux: false, cloture: null,
   status: { cle: "ready_for_payment", libelle: "À payer" }, payment_date: null, payment_type: "Virement",
   piece: { etat: "manquant", nombre: 0, url: null }, rapprochements: 0, comptes: [], total_incl_vat: 10_600,
@@ -36,8 +36,8 @@ const ligne = (id: number, name: string, extra: Partial<LigneDepense> = {}): Lig
 const LISTE: ListeDepenses = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
   barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" },
-    groupes: [{ cle: "pieces", libelle: "Pièces", entrees: [{ cle: "expenses", libelle: "Dépenses", url: "/app/administratif/depenses?exercice=2026", badge: 1 }] }],
+    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
+    groupes: [{ cle: "pieces", libelle: "Pièces", entrees: [{ cle: "expenses", libelle: "Dépenses", url: "/app/administration/expenses?exercice=2026", badge: 1 }] }],
     reglages: [],
   },
   filtres: {
@@ -69,12 +69,12 @@ const LISTE: ListeDepenses = {
   totaux: { amount_excl_vat: 20_000, total_incl_vat: 21_200 },
   aucune: false,
   peppol_a_traiter: 0,
-  liens: { nouvelle: "/app/administratif/depenses?piece=nouvelle", peppol: "/app/administratif/peppol" },
+  liens: { nouvelle: "/app/administration/expenses?piece=nouvelle", peppol: "/app/administration/peppol" },
 };
 import { trouverDialogue } from "../../test/attentes";
 
 const FICHE: FicheDepense = {
-  id: 1, numero: "D-2026-1", statut: { cle: "ready_for_payment", libelle: "À payer" }, fournisseur: { nom: "Pépinière Exemple", url: "/app/administratif/fournisseurs?contact=3" },
+  id: 1, numero: "D-2026-1", statut: { cle: "ready_for_payment", libelle: "À payer" }, fournisseur: { nom: "Pépinière Exemple", url: "/app/administration/suppliers?contact=3" },
   especes: false, libelle: "Plants de haie", ttc_cents: 10_600, ht_cents: 10_000, tva_cents: 600, taux: "6 %", lignes: [], date_facture: "2026-11-20", date_paiement: null,
   categorie: "Plants", poles: [], structure: null, ventilation: [{ projet: "Forêt comestible d'Erpent", montant_cents: 10_000 }], justificatifs: [], justificatif_requis: true,
   mouvements: [], soldee: false, comptes: [], verrouillee: false, suppression: { possible: true, motif_requis: true, refus: null },
@@ -198,12 +198,12 @@ describe("Administratif, Dépenses", () => {
 
   it("le tableau : colonnes visibles dans l'ordre choisi, cellules lisibles, totaux en pied", async () => {
     stub();
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     expect(screen.getByRole("heading", { level: 1, name: "Dépenses" })).toBeInTheDocument();
     expect(entetes()).toEqual(["Date", "N° pièce", "Fournisseur", "Libellé", "Catégorie", "Pôles", "Projet", "TVA", "Statut", "Payée le", "Pièce", "TTC"]);
     const [plants, papeterie] = screen.getAllByTestId("rangee");
-    expect(within(plants!).getByRole("link", { name: "Plants de haie" })).toHaveAttribute("href", "/administratif/depenses?piece=1");
+    expect(within(plants!).getByRole("link", { name: "Plants de haie" })).toHaveAttribute("href", "/administration/expenses?piece=1");
     expect(within(plants!).getByText("20/11/2026")).toBeInTheDocument();
     expect(within(plants!).getByText("Manquant")).toBeInTheDocument();
     expect(within(papeterie!).getByRole("link", { name: /2 justificatifs/ })).toHaveAttribute("target", "_blank");
@@ -211,14 +211,14 @@ describe("Administratif, Dépenses", () => {
     const pied = screen.getByTestId("pied");
     expect(pied).toHaveTextContent("Total · 2 dépenses");
     expect(pied.textContent).toMatch(/212,00\s?€/);
-    expect(screen.getByRole("link", { name: "Nouvelle dépense" })).toHaveAttribute("href", "/administratif/depenses?piece=nouvelle");
+    expect(screen.getByRole("link", { name: "Nouvelle dépense" })).toHaveAttribute("href", "/administration/expenses?piece=nouvelle");
     // La barre : l'entrée Dépenses est l'écran courant.
     expect(within(screen.getByRole("navigation", { name: "Sections d'Administratif" })).getByRole("link", { name: /^Dépenses/ })).toHaveAttribute("aria-current", "page");
   });
 
   it("les onglets et les filtres : des liens et un formulaire, rien ne part en changeant une liste", async () => {
     const appels = stub();
-    const router = renderPage("/administratif/depenses?exercice=2026");
+    const router = renderPage("/administration/expenses?exercice=2026");
     await screen.findByTestId("tableau");
     const onglets = screen.getByRole("navigation", { name: "Statut des dépenses" });
     expect(within(onglets).getByRole("link", { name: "Tous 2" })).toHaveAttribute("aria-current", "page");
@@ -241,7 +241,7 @@ describe("Administratif, Dépenses", () => {
 
   it("le menu Colonnes : afficher, ordonner, retenu en arrière-plan, annoncé", async () => {
     const appels = stub();
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     const bouton = screen.getByRole("button", { name: /Colonnes/ });
     expect(bouton).toHaveTextContent("3 masquées");
@@ -276,7 +276,7 @@ describe("Administratif, Dépenses", () => {
       ],
     };
     stub({ fiche });
-    renderPage("/administratif/depenses?piece=1");
+    renderPage("/administration/expenses?piece=1");
     const visionneuse = await screen.findByTestId("visionneuse");
     expect(within(visionneuse).getByTitle("facture.pdf")).toHaveAttribute("src", "/rails/active_storage/blobs/a/facture.pdf");
     fireEvent.click(within(visionneuse).getByRole("button", { name: "Pièce 2 : photo.png" }));
@@ -286,7 +286,7 @@ describe("Administratif, Dépenses", () => {
 
   it("le tiroir : la fiche s'ouvre par le lien, se ferme par Fermer et rend le focus", async () => {
     stub();
-    const router = renderPage("/administratif/depenses");
+    const router = renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     const lien = screen.getByRole("link", { name: "Plants de haie" });
     lien.focus();
@@ -308,7 +308,7 @@ describe("Administratif, Dépenses", () => {
 
   it("le menu Colonnes se ferme par Échap (sans aller plus loin) et quand le focus le quitte", async () => {
     stub();
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     const bouton = screen.getByRole("button", { name: /Colonnes/ });
     fireEvent.click(bouton);
@@ -331,7 +331,7 @@ describe("Administratif, Dépenses", () => {
 
   it("le menu Colonnes : un clic sur le libellé d'une colonne la bascule, le menu reste ouvert", async () => {
     stub();
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     fireEvent.click(screen.getByRole("button", { name: /Colonnes/ }));
     const panneau = screen.getByRole("heading", { name: "Colonnes du tableau" }).parentElement!;
@@ -350,7 +350,7 @@ describe("Administratif, Dépenses", () => {
   it("le pied nomme sa rangée sans effacer le total de la première colonne", async () => {
     const colonnes = { ...LISTE.colonnes, ordre: ["total_incl_vat", ...LISTE.colonnes.ordre.filter((c) => c !== "total_incl_vat")] };
     stub({ liste: { ...LISTE, colonnes } });
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     const tete = within(screen.getByTestId("pied")).getByRole("rowheader");
     expect(tete).toHaveTextContent(/Total · 2 dépenses/);
@@ -359,7 +359,7 @@ describe("Administratif, Dépenses", () => {
 
   it("le tiroir porte le libellé de la rangée pendant le chargement ; ouvert d'une cellule, il rend le focus au lien de la rangée", async () => {
     stub({ ficheEnAttente: true });
-    const router = renderPage("/administratif/depenses");
+    const router = renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     (document.activeElement as HTMLElement | null)?.blur();
     fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByText("D-2026-1"));
@@ -374,19 +374,19 @@ describe("Administratif, Dépenses", () => {
     const stripe = { id: 5, nom: "Stripe", logo: "stripe", fond: "#635bff", lettres: null };
     const caisse = { id: 6, nom: "Caisse", logo: "caisse", fond: null, lettres: null };
     stub({ liste: { ...LISTE, lignes: [ligne(1, "Plants de haie", { rapprochements: 2, comptes: [stripe, caisse] })] } });
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
-    expect(screen.getByRole("link", { name: "Ouvrir le détail de « Plants de haie »" })).toHaveAttribute("href", "/administratif/depenses?piece=1");
+    expect(screen.getByRole("link", { name: "Ouvrir le détail de « Plants de haie »" })).toHaveAttribute("href", "/administration/expenses?piece=1");
     const rapprochement = screen.getByTestId("rapprochement");
     expect(rapprochement).toHaveAccessibleName("Rapprochée de 2 mouvements (Stripe et Caisse)");
-    expect(rapprochement).toHaveAttribute("href", "/administratif/depenses?piece=1");
+    expect(rapprochement).toHaveAttribute("href", "/administration/expenses?piece=1");
     expect(rapprochement.querySelectorAll("svg[data-logo]")).toHaveLength(2);
   });
 
   it("une dépense d'un exercice clôturé : ses cellules figées le disent (infobulle), seules les libres s'ouvrent", async () => {
     const libres = ["status", "payment_date", "payment_type", "project_id", "pole_id"];
     stub({ liste: { ...LISTE, lignes: [ligne(1, "Plants de haie", { cloture: { exercice: "2025", libres } })] } });
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     const rangee = screen.getAllByTestId("rangee")[0]!;
     expect(within(rangee).queryByRole("button", { name: /modifier catégorie/ })).toBeNull();
@@ -406,7 +406,7 @@ describe("Administratif, Dépenses", () => {
         return Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Plants de haie", { category: corps.value, status: { cle: "paid", libelle: "Payée" } }) })));
       },
     });
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     const rangee = screen.getAllByTestId("rangee")[0]!;
 
@@ -443,7 +443,7 @@ describe("Administratif, Dépenses", () => {
             })
           : undefined,
     });
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     fireEvent.click(screen.getAllByRole("button", { name: /modifier ttc/ })[0]!);
     const panneau = screen.getByRole("group", { name: "Modifier ttc" });
@@ -468,7 +468,7 @@ describe("Administratif, Dépenses", () => {
         return Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }));
       },
     });
-    const router = renderPage("/administratif/depenses");
+    const router = renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     fireEvent.click(screen.getByRole("link", { name: "Nouvelle dépense" }));
     const formulaire = await screen.findByTestId("formulaire-depense");
@@ -494,7 +494,7 @@ describe("Administratif, Dépenses", () => {
           ? Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }))
           : undefined,
     });
-    const router = renderPage("/administratif/depenses?piece=nouvelle&depuis=5");
+    const router = renderPage("/administration/expenses?piece=nouvelle&depuis=5");
     const formulaire = await screen.findByTestId("formulaire-depense");
     expect(appels.some((a) => a.url.includes("/depenses/formulaire") && a.url.includes("from_transaction=5"))).toBe(true);
     expect(screen.getByRole("dialog", { name: "Nouvelle dépense depuis un mouvement" })).toBeInTheDocument();
@@ -505,7 +505,7 @@ describe("Administratif, Dépenses", () => {
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/5/reconcile"))).toBe(true));
     const rapproche = appels.find((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/5/reconcile"))!;
     expect(JSON.parse(rapproche.body!)).toEqual({ document_type: "Expense", document_id: 42 });
-    await waitFor(() => expect(router.state.location.pathname).toBe("/administratif/rapprochement"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/administration/reconciliation"));
     // L'annonce voyage avec la navigation : le Rapprochement la dit, la région live de la page quittée n'existe plus.
     expect((router.state.location.state as { annonce?: string }).annonce).toBe("Dépense « Godets » créée et rapprochée du mouvement.");
   });
@@ -518,16 +518,16 @@ describe("Administratif, Dépenses", () => {
             ? Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }))
             : undefined,
       });
-      const router = renderPage(`/administratif/depenses?piece=nouvelle&depuis=5&retour=${encodeURIComponent(retour)}`);
+      const router = renderPage(`/administration/expenses?piece=nouvelle&depuis=5&retour=${encodeURIComponent(retour)}`);
       const formulaire = await screen.findByTestId("formulaire-depense");
       fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Godets" } });
       fireEvent.change(within(formulaire).getByRole("textbox", { name: "Montant, en euros" }), { target: { value: "12,50" } });
       fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
       await waitFor(() => expect(appels.some((a) => a.url.endsWith("/administratio/transactions/5/reconcile"))).toBe(true));
-      await waitFor(() => expect(router.state.location.pathname).toBe("/administratif/rapprochement"));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/administration/reconciliation"));
       return router.state.location.search;
     };
-    expect(await creer("/administratif/rapprochement?q=ferme&mois=2026-03")).toBe("?q=ferme&mois=2026-03");
+    expect(await creer("/administration/reconciliation?q=ferme&mois=2026-03")).toBe("?q=ferme&mois=2026-03");
     cleanup();
     expect(await creer("https://exemple.org/administratif/rapprochement")).toBe("");
   });
@@ -540,14 +540,14 @@ describe("Administratif, Dépenses", () => {
         return undefined;
       },
     });
-    const router = renderPage("/administratif/depenses?piece=nouvelle&depuis=5");
+    const router = renderPage("/administration/expenses?piece=nouvelle&depuis=5");
     const formulaire = await screen.findByTestId("formulaire-depense");
     fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Godets" } });
     fireEvent.change(within(formulaire).getByRole("textbox", { name: "Montant, en euros" }), { target: { value: "12,50" } });
     fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/depenses")).length).toBe(1));
     await waitFor(() => expect(router.state.location.search).toBe("?piece=42"));
-    expect(router.state.location.pathname).toBe("/administratif/depenses");
+    expect(router.state.location.pathname).toBe("/administration/expenses");
     expect(await screen.findByTestId("annonce")).toHaveTextContent(/créée/);
   });
 
@@ -558,7 +558,7 @@ describe("Administratif, Dépenses", () => {
           ? Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["Montant ne se lit pas comme un montant (par exemple 1 234,56)."], champs: { amount_euros: ["x"] } } }), { status: 422 }))
           : undefined,
     });
-    const router = renderPage("/administratif/depenses?piece=1");
+    const router = renderPage("/administration/expenses?piece=1");
     const fiche = await screen.findByTestId("fiche-depense");
     fireEvent.click(within(fiche).getByRole("button", { name: "Modifier" }));
     await waitFor(() => expect(router.state.location.search).toBe("?piece=1&mode=modifier"));
@@ -585,7 +585,7 @@ describe("Administratif, Dépenses", () => {
         return Promise.resolve(new Response(JSON.stringify({ depense: FICHE })));
       },
     });
-    renderPage("/administratif/depenses?piece=1&mode=modifier");
+    renderPage("/administration/expenses?piece=1&mode=modifier");
     const formulaire = await screen.findByTestId("formulaire-depense");
     expect(within(formulaire).getByText(/ne sait pas garder/)).toBeInTheDocument();
     expect(formulaire.querySelector("[contenteditable]")).toBeNull();
@@ -606,7 +606,7 @@ describe("Administratif, Dépenses", () => {
         return Promise.resolve(new Response(null, { status: 204 }));
       },
     });
-    const router = renderPage("/administratif/depenses?piece=1");
+    const router = renderPage("/administration/expenses?piece=1");
     const fiche = await screen.findByTestId("fiche-depense");
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer la dépense" }));
     const motif = within(fiche).getByRole("textbox", { name: /Motif de la suppression/ });
@@ -630,7 +630,7 @@ describe("Administratif, Dépenses", () => {
         return Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Plants de haie", { status: { cle: "paid", libelle: "Payée" } }) })));
       },
     });
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     const rangee = screen.getAllByTestId("rangee")[0]!;
     fireEvent.click(within(rangee).getByRole("button", { name: /À payer, modifier statut/ }));
@@ -663,7 +663,7 @@ describe("Administratif, Dépenses", () => {
       ecrire: (url) =>
         url.endsWith("/champ") ? Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Plants de haie", { status: { cle: "paid", libelle: "Payée" } }) }))) : undefined,
     });
-    renderPage("/administratif/depenses?status=ready_for_payment");
+    renderPage("/administration/expenses?status=ready_for_payment");
     await screen.findByTestId("tableau");
     fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByRole("button", { name: /À payer, modifier statut/ }));
     const statut = await screen.findByRole("combobox", { name: "Statut" });
@@ -680,7 +680,7 @@ describe("Administratif, Dépenses", () => {
       listeApres: { ...LISTE, lignes: [LISTE.lignes[1]!], total: 1 },
       ecrire: (url, init) => (init.method === "DELETE" && /depenses\/1$/.test(url) ? Promise.resolve(new Response(null, { status: 204 })) : undefined),
     });
-    renderPage("/administratif/depenses?piece=1");
+    renderPage("/administration/expenses?piece=1");
     const fiche = await screen.findByTestId("fiche-depense");
     fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer la dépense" }));
     const confirmer = within(fiche).getByRole("button", { name: "Supprimer définitivement" });
@@ -693,7 +693,7 @@ describe("Administratif, Dépenses", () => {
 
   it("Retirer une ligne ou un projet : le focus passe à la rangée voisine, puis à « Ajouter … »", async () => {
     stub();
-    renderPage("/administratif/depenses?piece=nouvelle");
+    renderPage("/administration/expenses?piece=nouvelle");
     const formulaire = await screen.findByTestId("formulaire-depense");
     const ajouter = within(formulaire).getByRole("button", { name: "Ajouter une ligne" });
     fireEvent.click(ajouter);
@@ -712,7 +712,7 @@ describe("Administratif, Dépenses", () => {
 
   it("une pièce rapprochée ne se supprime pas, et la fiche le dit", async () => {
     stub({ fiche: { ...FICHE, suppression: { possible: false, motif_requis: true, refus: "rapprochee" } } });
-    renderPage("/administratif/depenses?piece=1");
+    renderPage("/administration/expenses?piece=1");
     const fiche = await screen.findByTestId("fiche-depense");
     expect(within(fiche).queryByRole("button", { name: "Supprimer la dépense" })).toBeNull();
     expect(within(fiche).getByText(/défais d'abord le rapprochement/)).toBeInTheDocument();
@@ -720,19 +720,19 @@ describe("Administratif, Dépenses", () => {
 
   it("au-delà du plafond, la liste le dit ; une liste vide le dit aussi", async () => {
     stub({ liste: { ...LISTE, tronque: true, total: 6200 } });
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     expect(await screen.findByTestId("plafond")).toHaveTextContent(/5\s000 dépenses les plus récentes sont affichées, sur 6\s200/);
     cleanup();
     vi.unstubAllGlobals();
     stub({ liste: { ...LISTE, lignes: [], total: 0, filtres: { ...LISTE.filtres, actifs: true } } });
-    renderPage("/administratif/depenses?q=zzz");
+    renderPage("/administration/expenses?q=zzz");
     expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucune dépense ne correspond à ces filtres.");
   });
 
   it("une longue liste ne dessine que les rangées à l'écran, et dit leur place", async () => {
     const lignes = Array.from({ length: 600 }, (_, i) => ligne(i + 1, `Pièce ${i + 1}`));
     stub({ liste: { ...LISTE, lignes, total: 600 } });
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     const rangees = screen.getAllByTestId("rangee");
     expect(rangees.length).toBeLessThan(200);
@@ -742,21 +742,21 @@ describe("Administratif, Dépenses", () => {
 
   it("sans la lentille : l'accès réservé, sans requête", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/administratif/depenses");
+    renderPage("/administration/expenses");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
     expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
   });
 
   it("arrivée depuis un autre écran (Peppol, « Créer la dépense ») : son message est dit, une fois la liste là", async () => {
     stub();
-    renderPage({ pathname: "/administratif/depenses", state: { annonce: "Dépense créée depuis la facture. Complète le pôle et la catégorie." } });
+    renderPage({ pathname: "/administration/expenses", state: { annonce: "Dépense créée depuis la facture. Complète le pôle et la catégorie." } });
     await screen.findByTestId("tableau");
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense créée depuis la facture. Complète le pôle et la catégorie."));
   });
 
   it("J et K passent à la pièce suivante et précédente quand le tiroir en montre une, jamais pendant une saisie", async () => {
     stub();
-    const router = renderPage("/administratif/depenses?piece=1");
+    const router = renderPage("/administration/expenses?piece=1");
     await screen.findByTestId("fiche-depense");
     fireEvent.keyDown(document.body, { key: "j" });
     await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("2"));
@@ -771,7 +771,7 @@ describe("Administratif, Dépenses", () => {
 
   it("J pendant une confirmation de suppression : la confirmation disparaît, aucune autre pièce n'est supprimée", async () => {
     const appels = stub({ fiches: { 1: FICHE, 2: { ...FICHE, id: 2, libelle: "Papeterie", numero: "D-2026-2" } } });
-    const router = renderPage("/administratif/depenses?piece=1");
+    const router = renderPage("/administration/expenses?piece=1");
     await screen.findByTestId("fiche-depense");
     // Les deux fiches sont en cache : passer de l'une à l'autre est immédiat.
     fireEvent.keyDown(document.body, { key: "j" });
@@ -789,7 +789,7 @@ describe("Administratif, Dépenses", () => {
 
   it("J et K ignorent une touche répétée, déjà traitée, ou tapée dans un formulaire ou un champ éditable", async () => {
     stub();
-    const router = renderPage("/administratif/depenses?piece=1");
+    const router = renderPage("/administration/expenses?piece=1");
     await screen.findByTestId("fiche-depense");
     const piece = () => new URLSearchParams(router.state.location.search).get("piece");
     fireEvent.keyDown(document.body, { key: "j", repeat: true });
@@ -814,7 +814,7 @@ describe("Administratif, Dépenses", () => {
   it("le menu Exercice propose les années, garde la recherche et lâche les filtres de période", async () => {
     const liste = { ...LISTE, contexte: { ...LISTE.contexte, exercices: [{ annee: 2026, cloture: false }, { annee: 2025, cloture: true }] } };
     stub({ liste });
-    renderPage("/administratif/depenses?exercice=2026&q=terreau&quarter=2026-T1&piece=1");
+    renderPage("/administration/expenses?exercice=2026&q=terreau&quarter=2026-T1&piece=1");
     await screen.findByTestId("tableau");
     const menu = screen.getByTestId("exercice");
     fireEvent.click(within(menu).getByRole("button", { name: /Exercice/ }));
@@ -832,7 +832,7 @@ describe("Administratif, Dépenses", () => {
 
     it("une adresse nue rétablit les filtres retenus, la liste est lue avec eux", async () => {
       const appels = stub({ retenus: { q: "terreau", status: "paid" } });
-      const router = renderPage("/administratif/depenses?exercice=2026");
+      const router = renderPage("/administration/expenses?exercice=2026");
       await screen.findByTestId("tableau");
       expect(new URLSearchParams(router.state.location.search).get("q")).toBe("terreau");
       expect(new URLSearchParams(router.state.location.search).get("status")).toBe("paid");
@@ -846,7 +846,7 @@ describe("Administratif, Dépenses", () => {
 
     it("un trimestre retenu n'est pas remis quand on change d'exercice", async () => {
       stub({ retenus: { q: "terreau", quarter: "2025-T4" } });
-      const router = renderPage("/administratif/depenses?exercice=2025");
+      const router = renderPage("/administration/expenses?exercice=2025");
       await screen.findByTestId("tableau");
       expect(new URLSearchParams(router.state.location.search).get("q")).toBe("terreau");
       expect(new URLSearchParams(router.state.location.search).get("quarter")).toBeNull();
@@ -854,7 +854,7 @@ describe("Administratif, Dépenses", () => {
 
     it("seul le trimestre est retenu et l'adresse porte un exercice : la liste se charge, la mémoire est vidée", async () => {
       const appels = stub({ retenus: { quarter: "2025-T4" } });
-      const router = renderPage("/administratif/depenses?exercice=2025");
+      const router = renderPage("/administration/expenses?exercice=2025");
       await screen.findByTestId("tableau");
       expect(router.state.location.search).toBe("?exercice=2025");
       await waitFor(() => expect(filtresEnvoyes(appels)).toEqual([{}]));
@@ -873,14 +873,14 @@ describe("Administratif, Dépenses", () => {
           return undefined;
         },
       });
-      const router = renderPage("/administratif/depenses");
+      const router = renderPage("/administration/expenses");
       await screen.findByTestId("tableau");
       expect(new URLSearchParams(router.state.location.search).get("q")).toBe("terreau");
       // La personne efface son filtre : « aucun », retenu.
-      await router.navigate("/administratif/depenses?filtres=aucun");
+      await router.navigate("/administration/expenses?filtres=aucun");
       await waitFor(() => expect(memoire).toEqual({}));
       // Elle revient à l'adresse nue sans quitter l'écran : rien à rétablir.
-      await router.navigate("/administratif/depenses");
+      await router.navigate("/administration/expenses");
       await screen.findByTestId("tableau");
       // Un rétablissement périmé partirait au rendu qui suit : on le laisse venir.
       await new Promise((r) => setTimeout(r, 100));
@@ -889,7 +889,7 @@ describe("Administratif, Dépenses", () => {
 
     it("des filtres dans l'adresse sont retenus, et le marqueur « aucun » ne rétablit rien", async () => {
       const appels = stub({ retenus: { q: "terreau" } });
-      const router = renderPage("/administratif/depenses?q=outils");
+      const router = renderPage("/administration/expenses?q=outils");
       await screen.findByTestId("tableau");
       await waitFor(() => expect(filtresEnvoyes(appels)).toEqual([{ q: "outils" }]));
       expect(appels.some((a) => a.method === "GET" && a.url.includes("/filtres/"))).toBe(false);
@@ -897,7 +897,7 @@ describe("Administratif, Dépenses", () => {
 
       cleanup();
       const appels2 = stub({ retenus: { q: "terreau" } });
-      const routeur2 = renderPage("/administratif/depenses?filtres=aucun");
+      const routeur2 = renderPage("/administration/expenses?filtres=aucun");
       await screen.findByTestId("tableau");
       expect(routeur2.state.location.search).toBe("?filtres=aucun");
       await waitFor(() => expect(filtresEnvoyes(appels2)).toEqual([{}]));
@@ -906,17 +906,17 @@ describe("Administratif, Dépenses", () => {
     it("l'onglet Tous sans autre filtre dit « aucun » ; « Réinitialiser » aussi et oublie les filtres", async () => {
       const filtree = { ...LISTE, filtres: { ...LISTE.filtres, q: "terreau", status: "paid", actifs: true } };
       const appels = stub({ liste: filtree });
-      const router = renderPage("/administratif/depenses?status=paid");
+      const router = renderPage("/administration/expenses?status=paid");
       await screen.findByTestId("tableau");
       fireEvent.click(screen.getByRole("link", { name: /Tous 2/ }));
       await waitFor(() => expect(router.state.location.search).toBe("?filtres=aucun"));
       await waitFor(() => expect(filtresEnvoyes(appels).at(-1)).toEqual({}));
 
-      await router.navigate("/administratif/depenses?q=terreau&status=paid");
+      await router.navigate("/administration/expenses?q=terreau&status=paid");
       // « Réinitialiser » garde l'onglet (le statut n'est pas un filtre, cf. SANS_FILTRES) : on attend
       // que le lien du nouveau rendu porte l'adresse, sinon le clic part sur celui du rendu d'avant.
       const reinitialiser = await screen.findByRole("link", { name: "Réinitialiser les filtres" });
-      await waitFor(() => expect(reinitialiser).toHaveAttribute("href", "/administratif/depenses?status=paid"));
+      await waitFor(() => expect(reinitialiser).toHaveAttribute("href", "/administration/expenses?status=paid"));
       fireEvent.click(reinitialiser);
       await waitFor(() => expect(router.state.location.search).toBe("?status=paid"));
     });

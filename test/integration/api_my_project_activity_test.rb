@@ -80,13 +80,13 @@ class ApiMyProjectActivityTest < ActionDispatch::IntegrationTest
     ligne = jours.first["lignes"].find { _1["recording_id"] == message.id }
     assert_equal "objet", ligne["genre"]
     assert_equal "Plan de plantation", ligne["titre"]
-    assert_equal({ "app" => "/projets/#{p.id}/messages/#{message.id}" }, ligne["lien"])
+    assert_equal({ "app" => "/projects/#{p.id}/messages/#{message.id}" }, ligne["lien"])
     assert_includes ligne["acteurs"], @moi.display_name
     assert_includes ligne["acteurs"], @autre.display_name
     assert ligne["resume"].present?
 
     tache = jours.second["lignes"].find { _1["recording_id"] == liste.id }
-    assert_equal({ "app" => "/projets/#{p.id}/todolists/#{liste.id}" }, tache["lien"])
+    assert_equal({ "app" => "/projects/#{p.id}/todolists/#{liste.id}" }, tache["lien"])
     assert_nil corps["suite"], "moins d'une tranche : pas de suite"
   end
 

@@ -47,8 +47,8 @@ class ContactFicheResource
             notes_html: a.html(contact.notes, "h1" => "h3", "h2" => "h3")
           },
           liens: {
-            modifier: "/app/contacts/#{contact.id}/modifier",
-            fusion: "/app/contacts/fusion?contact_id=#{contact.id}"
+            modifier: "/app/contacts/#{contact.id}/edit",
+            fusion: "/app/contacts/merge?contact_id=#{contact.id}"
           },
           # L'onglet Accès (C4) : admins du hub, personnes seulement, comme en v1.
           onglet_acces: personne && admin,

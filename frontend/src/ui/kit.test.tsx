@@ -178,14 +178,14 @@ describe("Navigation", () => {
             label: "Sections de l'Academy",
             items: [
               { key: "activities", label: "Activités", url: "/app/academy", current: false },
-              { key: "settings", label: "Réglages", url: "/app/academy/reglages/lieux", current: true },
+              { key: "settings", label: "Réglages", url: "/app/academy/settings/venues", current: true },
             ],
           }}
           secondary={{
             label: "Réglages",
             items: [
-              { key: "locations", label: "Lieux", url: "/app/academy/reglages/lieux", current: true },
-              { key: "codes", label: "Codes promo", url: "/app/academy/reglages/codes", current: false },
+              { key: "locations", label: "Lieux", url: "/app/academy/settings/venues", current: true },
+              { key: "codes", label: "Codes promo", url: "/app/academy/settings/promo-codes", current: false },
             ],
           }}
         />

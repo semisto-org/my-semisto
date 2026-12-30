@@ -104,8 +104,8 @@ export function PersonnesDuProjet() {
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
-          { libelle: "Projets", to: "/projets" },
-          ...(valide ? [{ libelle: d?.projet.name ?? "Le projet", to: `/projets/${projetId}` }] : []),
+          { libelle: "Projets", to: "/projects" },
+          ...(valide ? [{ libelle: d?.projet.name ?? "Le projet", to: `/projects/${projetId}` }] : []),
           { libelle: "Personnes" },
         ]}
       />
@@ -115,7 +115,7 @@ export function PersonnesDuProjet() {
       {ferme ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className={`font-bold text-prune underline ${focus}`}>
+          <Link to="/projects" className={`font-bold text-prune underline ${focus}`}>
             Voir les projets
           </Link>
         </p>
@@ -232,7 +232,7 @@ function Membres({ d, annoncer }: Section) {
       onSuccess: () => {
         setConfirmer(null);
         if (m.moi) {
-          navigate("/projets", { state: { annonce: `Tu as quitté « ${d.projet.name} ».` } });
+          navigate("/projects", { state: { annonce: `Tu as quitté « ${d.projet.name} ».` } });
           return;
         }
         annoncer(`${m.name} est retiré·e du projet.`);
@@ -367,7 +367,7 @@ function Membres({ d, annoncer }: Section) {
       {d.admin_du_hub && (
         <p className={aide}>
           Le rôle choisi ici est celui du projet.{" "}
-          <Link to="/hub/reglages/personnes" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+          <Link to="/hub/settings/people" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             Changer le rôle dans le hub
           </Link>
         </p>

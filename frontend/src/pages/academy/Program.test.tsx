@@ -18,7 +18,7 @@ const ME = {
 const moment = (id: number, day: string, title: string, rest: Partial<ProgramItem> = {}): ProgramItem => ({
   id, day, title, starts: null, ends: null, details_html: null, details_source: "", facilitator_ids: [], facilitators: [], ...rest,
 });
-const seance = { id: 9, title: "Semaine Focus", url: "/app/academy/sessions/4/seances/9", day_program_html: null };
+const seance = { id: 9, title: "Semaine Focus", url: "/app/academy/sessions/4/classes/9", day_program_html: null };
 const PROGRAM: SessionProgram = {
   id: 4,
   project_id: 11,
@@ -29,7 +29,7 @@ const PROGRAM: SessionProgram = {
   },
   writable: true,
   shared: false,
-  overview_url: "/app/academy/sessions/4/apercu",
+  overview_url: "/app/academy/sessions/4/overview",
   days: [
     { date: "2027-03-01", in_session: false, seances: [], items: [moment(3, "2027-03-01", "Ancienne date")] },
     { date: "2027-03-15", in_session: true, seances: [{ ...seance, day_program_html: "<p>Bottes utiles</p>" }], items: [moment(1, "2027-03-15", "Accueil", { starts: "08:30", ends: "10:00", facilitator_ids: [7], facilitators: ["Ada Exemple"] })] },

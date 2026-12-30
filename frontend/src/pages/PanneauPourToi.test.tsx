@@ -113,7 +113,7 @@ describe("Panneau Pour toi", () => {
     expect(entree).toHaveAttribute("aria-expanded", "true");
     await waitFor(() => expect(within(panneau).getByRole("heading", { name: "Pour toi" })).toHaveFocus());
     expect(within(panneau).getByRole("region", { name: "À toi de jouer" })).toBeInTheDocument();
-    expect(within(panneau).getByRole("link", { name: "Tout l'historique" })).toHaveAttribute("href", "/notifications/historique");
+    expect(within(panneau).getByRole("link", { name: "Tout l'historique" })).toHaveAttribute("href", "/notifications/history");
 
     fireEvent.keyDown(panneau, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pour toi" })).toBeNull());

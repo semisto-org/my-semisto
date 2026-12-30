@@ -12,7 +12,7 @@ import { boutonPrincipal, boutonSecondaire, champ, etiquette, instant } from "./
 // chemin et ce qui a changé. En lecture seule : il s'écrit tout seul et ne se
 // réécrit jamais ; l'écran dit si la chaîne d'empreintes est intacte.
 
-const BASE = "/administratif/journal";
+const BASE = "/administration/journal";
 
 export function Journal() {
   const lentille = useLentilleAdministratif();

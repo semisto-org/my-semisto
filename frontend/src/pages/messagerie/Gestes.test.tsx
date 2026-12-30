@@ -114,7 +114,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("le menu ··· se tient au clavier : focus au premier item, flèches, Échap rend le focus au bouton", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const { bouton, menu } = await ouvrirMenu("On plante samedi ?");
     expect(bouton).toHaveAttribute("aria-expanded", "true");
     expect(bouton).toHaveAccessibleName("Actions sur le message de Julie Exemple");
@@ -133,7 +133,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("le menu d'autrui : la grille de réaction et Répondre, ni Modifier ni Supprimer", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const { menu } = await ouvrirMenu("On plante samedi ?");
     expect(within(menu).getByRole("menuitem", { name: "Répondre" })).toBeInTheDocument();
     expect(within(menu).getAllByRole("menuitem", { name: /^Réagir avec/ })).toHaveLength(8);
@@ -144,7 +144,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("réagir : la réaction part, la pastille apparaît, l'annonce le dit et le focus revient au menu du message", async () => {
     const { appels } = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const { menu } = await ouvrirMenu("On plante samedi ?");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Réagir avec 🎉" }));
     expect(await screen.findByText("Réaction 🎉 ajoutée.")).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe("Messagerie : agir sur un message", () => {
     const fil = structuredClone(CANAL);
     fil.messages[0]!.boosts.push({ id: 71, contenu: "👍", auteur: LEA, mien: true }, { id: 72, contenu: "🌱", auteur: JULIE, mien: false });
     const { appels } = stub(fil);
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const li = await ligne("On plante samedi ?");
     const reactions = within(li).getByRole("list", { name: "Réactions" });
     fireEvent.click(within(reactions).getByRole("button", { name: "2 réactions 👍 de Julie Exemple et toi. Retirer la tienne" }));
@@ -172,7 +172,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("ajouter une réaction : le sélecteur complet cherche par nom, comme sur Slack", async () => {
     const { appels } = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const li = await ligne("On plante samedi ?");
     fireEvent.click(within(li).getByRole("button", { name: "Ajouter une réaction" }));
     const choix = screen.getByRole("dialog", { name: "Choisir une réaction" });
@@ -187,7 +187,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("répondre en citant : le bandeau, l'envoi porte la citation, Annuler la retire", async () => {
     const { appels } = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     let { menu } = await ouvrirMenu("On plante samedi ?");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Répondre" }));
     const champ = screen.getByRole("textbox", { name: "Message à Verger d'Erpent" });
@@ -208,7 +208,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("une citation s'affiche et mène au message cité", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const li = await ligne("J'apporte les tuteurs.");
     const citation = within(li).getByRole("link", { name: /Julie Exemple · On plante samedi \?/ });
     fireEvent.click(citation);
@@ -217,7 +217,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("modifier son message : le champ prérempli, Enregistrer, le fil rechargé, le focus revient", async () => {
     const { appels } = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const { menu, li } = await ouvrirMenu("Oui, à 9 h.");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Modifier" }));
     const champ = within(li).getByRole("textbox", { name: "Modifier ton message" });
@@ -240,7 +240,7 @@ describe("Messagerie : agir sur un message", () => {
       corps_edition: '<p>Rendez-vous <strong>9 h</strong> <a href="https://exemple.org">ici</a></p>',
     });
     const { appels } = stub(riche);
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const li = (await screen.findByText("9 h", { selector: "strong" })).closest("li") as HTMLElement;
     expect(within(li).getByRole("link", { name: "ici" })).toHaveAttribute("target", "_blank");
     fireEvent.click(within(li).getByRole("button", { name: /^Actions sur/ }));
@@ -262,7 +262,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("flèche haut dans le champ vide ouvre la modification de sa dernière ligne", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const li = await ligne("Oui, à 9 h.");
     const envoi = screen.getByRole("textbox", { name: "Message à Verger d'Erpent" });
     fireEvent.keyDown(envoi, { key: "ArrowUp" });
@@ -285,7 +285,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("Échap annule la modification et rend le focus au menu", async () => {
     const { appels } = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const { menu, li, bouton } = await ouvrirMenu("Oui, à 9 h.");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Modifier" }));
     fireEvent.keyDown(within(li).getByRole("textbox", { name: "Modifier ton message" }), { key: "Escape" });
@@ -298,7 +298,7 @@ describe("Messagerie : agir sur un message", () => {
     const confirmer = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
     vi.stubGlobal("confirm", confirmer);
     const { appels } = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     let { menu } = await ouvrirMenu("Oui, à 9 h.");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Supprimer" }));
     expect(confirmer).toHaveBeenCalledWith("Supprimer ce message pour tout le monde ?");
@@ -317,7 +317,7 @@ describe("Messagerie : agir sur un message", () => {
     const fil = structuredClone(CANAL);
     Object.assign(fil.messages[2]!, { auteur: LEA, mien: true, destroyable: true });
     stub(fil);
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const { menu } = await ouvrirMenu("J'apporte les tuteurs.");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Supprimer" }));
     expect(await screen.findByText("Message supprimé.")).toBeInTheDocument();
@@ -326,7 +326,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("le menu sort de la zone qui défile ; au petit écran, c'est une feuille en bas", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const { menu } = await ouvrirMenu("J'apporte les tuteurs.");
     const region = screen.getByRole("region", { name: "Messages de Verger d'Erpent" });
     expect(region.contains(menu)).toBe(false);
@@ -356,7 +356,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("hors feuille, le focus va au premier item une fois le menu visible, et Tab le ferme", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const { menu, bouton } = await ouvrirMenu("On plante samedi ?");
     expect(menu).not.toHaveAttribute("data-feuille");
     expect(menu.style.visibility).not.toBe("hidden");
@@ -374,7 +374,7 @@ describe("Messagerie : agir sur un message", () => {
     const fil = structuredClone(CANAL);
     fil.messages[0]!.destroyable = true;
     stub(fil);
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const { menu } = await ouvrirMenu("On plante samedi ?");
     expect(within(menu).queryByRole("menuitem", { name: "Modifier" })).toBeNull();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Supprimer" }));
@@ -393,7 +393,7 @@ describe("Messagerie : agir sur un message", () => {
       apercu_masquable: true,
     });
     const { appels } = stub(fil);
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const titre = await screen.findByRole("link", { name: "Le verger" });
     expect(titre).toHaveAttribute("target", "_blank");
     expect(screen.getAllByRole("button", { name: "Retirer l'aperçu" })).toHaveLength(1);
@@ -409,7 +409,7 @@ describe("Messagerie : agir sur un message", () => {
     fil.messages[0]!.editable = true;
     fil.messages[0]!.mien = true;
     const { appels } = stub(fil);
-    renderPage("/messagerie/direct/9");
+    renderPage("/messaging/direct/9");
     const { menu } = await ouvrirMenu("On plante samedi ?");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Modifier" }));
     const champ = await screen.findByRole("textbox", { name: /Modifier/ });
@@ -425,7 +425,7 @@ describe("Messagerie : agir sur un message", () => {
     fil.conversation = { ...fil.conversation, archive: true, lecture_seule: true };
     fil.messages[1]!.editable = false;
     stub(fil);
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     // Le message d'autrui garde son menu, réduit à « Garder de côté » (toujours offert en v1).
     const autre = await ouvrirMenu("On plante samedi ?");
     // Les réactions se lisent, sans bouton : on ne réagit plus dans un canal archivé.
@@ -445,7 +445,7 @@ describe("Messagerie : agir sur un message", () => {
     fil.messages[0]!.apercu_masquable = true;
     vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
     stub(fil, { echec: true });
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     fireEvent.click(await screen.findByRole("button", { name: "Retirer l'aperçu" }));
     expect(await screen.findByText("Ce canal est en lecture seule : rien n'a changé.")).toBeInTheDocument();
   });

@@ -56,7 +56,7 @@ function stub({ writable, signetEnEchec = false }: { writable: boolean; signetEn
 }
 
 function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/projets/7/messages"] });
+  const router = createMemoryRouter(routes, { initialEntries: ["/projects/7/messages"] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />

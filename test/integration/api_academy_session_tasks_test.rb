@@ -31,7 +31,7 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     assert_nil t["todoset"]
     assert t["can_enable"]
     assert_nil t["outil_url"]
-    assert_equal "/app/academy/sessions/#{@list.id}/taches", t.dig("entete", "onglets").find { |o| o["cle"] == "tasks" }["url"]
+    assert_equal "/app/academy/sessions/#{@list.id}/tasks", t.dig("entete", "onglets").find { |o| o["cle"] == "tasks" }["url"]
 
     post "/api/v1/my/academy/sessions/#{@list.id}/tasks/seed", headers: ORIGIN
     assert_response :created
@@ -42,7 +42,7 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     t = lire
     assert t["todoset"]
     assert_not t["can_enable"]
-    assert_equal "/app/projets/#{@activity.id}/taches", t["outil_url"]
+    assert_equal "/app/projects/#{@activity.id}/tasks", t["outil_url"]
   end
 
   test "adding a task does not install the tool: 422 tool_missing" do

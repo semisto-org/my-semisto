@@ -15,8 +15,8 @@ const me = (grants: string[]) => ({
   },
 });
 
-const ECRANS: Record<string, string> = { transactions: "mouvements", reconciliation: "rapprochement", expenses: "depenses", revenues: "recettes", structures: "structures", finance_categories: "categories", caisse: "caisse" };
-const v1 = (chemin: string) => `/app/administratif/${ECRANS[chemin]}?exercice=2026`;
+const ECRANS: Record<string, string> = { transactions: "transactions", reconciliation: "reconciliation", expenses: "expenses", revenues: "revenues", structures: "structures", finance_categories: "categories", caisse: "cash" };
+const v1 = (chemin: string) => `/app/administration/${ECRANS[chemin]}?exercice=2026`;
 const entree = (cle: string, libelle: string, url: string, badge: number | null = null) => ({ cle, libelle, url, badge });
 
 const ACCUEIL: AccueilAdministratif = {
@@ -28,7 +28,7 @@ const ACCUEIL: AccueilAdministratif = {
     admin: false,
   },
   barre: {
-    accueil: entree("overview", "Accueil", "/app/administratif"),
+    accueil: entree("overview", "Accueil", "/app/administration"),
     groupes: [
       { cle: "argent", libelle: "Argent", entrees: [entree("transactions", "Mouvements", v1("transactions")), entree("reconciliation", "Rapprochement", v1("reconciliation"), 4)] },
       { cle: "pieces", libelle: "Pièces", entrees: [entree("expenses", "Dépenses", v1("expenses"), 2)] },
@@ -47,24 +47,24 @@ const ACCUEIL: AccueilAdministratif = {
   en_suspens: {
     a_payer: {
       titre: "Paiements à faire", vide: "Rien à payer, tout est réglé.", total_cents: 16_000, nombre: 3, en_traitement: 1, en_retard: 1, en_retard_cents: 3_000,
-      url: "/app/administratif/depenses?exercice=2026&status=ready_for_payment", autres: 1,
+      url: "/app/administration/expenses?exercice=2026&status=ready_for_payment", autres: 1,
       pieces: [
-        { id: 7, libelle: "Pépinière Exemple", detail: "Plants de haie", en_traitement: false, echeance: "2026-10-23", jours_de_retard: 10, montant_cents: 3_000, url: "/app/administratif/depenses?piece=7" },
-        { id: 8, libelle: "Facture récente", detail: null, en_traitement: true, echeance: "2026-12-30", jours_de_retard: null, montant_cents: 12_000, url: "/app/administratif/depenses?piece=8" },
+        { id: 7, libelle: "Pépinière Exemple", detail: "Plants de haie", en_traitement: false, echeance: "2026-10-23", jours_de_retard: 10, montant_cents: 3_000, url: "/app/administration/expenses?piece=7" },
+        { id: 8, libelle: "Facture récente", detail: null, en_traitement: true, echeance: "2026-12-30", jours_de_retard: null, montant_cents: 12_000, url: "/app/administration/expenses?piece=8" },
       ],
     },
     a_encaisser: {
       titre: "Recettes en attente de paiement", vide: "Aucune recette en attente.", total_cents: 0, nombre: 0, en_traitement: 0, en_retard: 0, en_retard_cents: 0,
-      url: "/app/administratif/recettes?exercice=2026&status=confirmed", autres: 0, pieces: [],
+      url: "/app/administration/revenues?exercice=2026&status=confirmed", autres: 0, pieces: [],
     },
   },
   a_traiter: {
     total: 3,
-    lignes: [{ cle: "depenses_sans_justificatif", libelle: "Dépenses sans justificatif", indice: null, ton: "a_faire", nombre: 3, montant_cents: 4_000, url: "/app/administratif/depenses?justificatif=manquant" }],
+    lignes: [{ cle: "depenses_sans_justificatif", libelle: "Dépenses sans justificatif", indice: null, ton: "a_faire", nombre: 3, montant_cents: 4_000, url: "/app/administration/expenses?justificatif=manquant" }],
   },
-  echeances: [{ cle: "tva", date: "2027-01-20", titre: "Déclaration TVA T4 2026", detail: "Semisto ASBL", jours: 5, url: "/app/administratif/tva?exercice=2026" }],
+  echeances: [{ cle: "tva", date: "2027-01-20", titre: "Déclaration TVA T4 2026", detail: "Semisto ASBL", jours: 5, url: "/app/administration/vat?exercice=2026" }],
   recentes: {
-    recettes: { url: v1("revenues"), pieces: [{ id: 3, libelle: "Atelier greffe", date: "2026-11-28", detail: "Formations", montant_cents: 50_000, url: "/app/administratif/recettes?piece=3" }] },
+    recettes: { url: v1("revenues"), pieces: [{ id: 3, libelle: "Atelier greffe", date: "2026-11-28", detail: "Formations", montant_cents: 50_000, url: "/app/administration/revenues?piece=3" }] },
     depenses: { url: v1("expenses"), pieces: [] },
   },
 };
@@ -105,29 +105,29 @@ describe("Administratif, accueil", () => {
 
   it("la barre : l'accueil courant, les groupes, les écrans v1 avec leurs badges, et l'entrée de navigation", async () => {
     stub();
-    renderPage("/administratif");
+    renderPage("/administration");
     await screen.findByTestId("indicateurs");
     expect(screen.getByRole("heading", { level: 1, name: "Administratif" })).toBeInTheDocument();
     expect(screen.getByText("Toutes les structures · Exercice 2026")).toBeInTheDocument();
 
     const nav = screen.getByRole("navigation", { name: "Sections d'Administratif" });
     expect(within(nav).getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Accueil" })).toHaveAttribute("href", "/administratif");
-    expect(within(nav).getByRole("link", { name: "Mouvements" })).toHaveAttribute("href", "/administratif/mouvements?exercice=2026");
+    expect(within(nav).getByRole("link", { name: "Accueil" })).toHaveAttribute("href", "/administration");
+    expect(within(nav).getByRole("link", { name: "Mouvements" })).toHaveAttribute("href", "/administration/transactions?exercice=2026");
     // Le badge se lit, pas seulement en couleur.
     const depenses = within(nav).getByRole("link", { name: /^Dépenses/ });
     expect(depenses).toHaveTextContent("Dépenses, 2 en attente");
-    expect(depenses).toHaveAttribute("href", "/administratif/depenses?exercice=2026");
+    expect(depenses).toHaveAttribute("href", "/administration/expenses?exercice=2026");
     expect(within(nav).getByRole("list", { name: "Argent" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Catégories" })).toBeInTheDocument();
 
     const principales = screen.getAllByRole("navigation", { name: "Navigation principale" });
-    expect(within(principales[0]!).getByRole("link", { name: "Administratif" })).toHaveAttribute("href", "/administratif");
+    expect(within(principales[0]!).getByRole("link", { name: "Administratif" })).toHaveAttribute("href", "/administration");
   });
 
   it("les indicateurs : montants, écart à l'an passé dit en texte, résultat négatif, caisse vers la v1", async () => {
     stub();
-    renderPage("/administratif");
+    renderPage("/administration");
     await screen.findByTestId("indicateurs");
     expect(screen.getByTestId("kpi-recettes").textContent).toMatch(/12\s?500,00\s?€/);
     expect(screen.getByText("+12 % vs 2025 à date")).toHaveClass("text-encre");
@@ -135,37 +135,37 @@ describe("Administratif, accueil", () => {
     expect(screen.getByText("+8 % vs 2025 à date")).toHaveClass("text-ton-erreur");
     expect(screen.getByTestId("kpi-resultat")).toHaveClass("text-ton-erreur");
     expect(screen.getByText(/dont pot commun 200,00/)).toBeInTheDocument();
-    expect(screen.getByTestId("kpi-caisse").closest("a")).toHaveAttribute("href", "/administratif/caisse?exercice=2026");
+    expect(screen.getByTestId("kpi-caisse").closest("a")).toHaveAttribute("href", "/administration/cash?exercice=2026");
   });
 
   it("l'argent en suspens, À traiter, les échéances et les pièces récentes", async () => {
     stub();
-    renderPage("/administratif");
+    renderPage("/administration");
     const payer = await screen.findByTestId("suspens-a-payer");
     expect(within(payer).getByRole("heading", { name: "Paiements à faire" })).toBeInTheDocument();
     expect(within(payer).getByText(/3 pièces · dont 1 en traitement/)).toBeInTheDocument();
     expect(within(payer).getByText(/1 en retard \(30,00\s?€\)/)).toBeInTheDocument();
     const [retard, traitement] = within(payer).getAllByTestId("piece-en-suspens");
-    expect(retard).toHaveAttribute("href", "/administratif/depenses?piece=7");
+    expect(retard).toHaveAttribute("href", "/administration/expenses?piece=7");
     expect(within(retard!).getByText("En retard de 10 jours")).toBeInTheDocument();
     expect(within(traitement!).getByText("En traitement")).toBeInTheDocument();
     expect(within(traitement!).getByText("Échéance 30 déc")).toBeInTheDocument();
-    expect(within(payer).getByRole("link", { name: "Et 1 autre pièce" })).toHaveAttribute("href", "/administratif/depenses?exercice=2026&status=ready_for_payment");
+    expect(within(payer).getByRole("link", { name: "Et 1 autre pièce" })).toHaveAttribute("href", "/administration/expenses?exercice=2026&status=ready_for_payment");
     expect(within(screen.getByTestId("suspens-a-encaisser")).getByText("Aucune recette en attente.")).toBeInTheDocument();
 
     const ligne = screen.getByTestId("ligne-depenses_sans_justificatif");
-    expect(ligne).toHaveAttribute("href", "/administratif/depenses?justificatif=manquant");
+    expect(ligne).toHaveAttribute("href", "/administration/expenses?justificatif=manquant");
     expect(within(ligne).getByText("Dépenses sans justificatif")).toBeInTheDocument();
     expect(screen.getByText("3 éléments demandent un geste")).toBeInTheDocument();
 
     expect(within(screen.getByTestId("echeance-tva")).getByText("Dans 5 j")).toBeInTheDocument();
-    expect(within(screen.getByTestId("recentes-recettes")).getByRole("link", { name: /Atelier greffe/ })).toHaveAttribute("href", "/administratif/recettes?piece=3");
+    expect(within(screen.getByTestId("recentes-recettes")).getByRole("link", { name: /Atelier greffe/ })).toHaveAttribute("href", "/administration/revenues?piece=3");
     expect(screen.getByText("Aucune dépense récente.")).toBeInTheDocument();
   });
 
   it("la structure et l'exercice : des liens qu'on déplie, qui réécrivent l'adresse et relisent les chiffres", async () => {
     const appels = stub();
-    const router = renderPage("/administratif");
+    const router = renderPage("/administration");
     await screen.findByTestId("indicateurs");
     const bouton = within(screen.getByTestId("structure")).getByRole("button", { name: /Structure/ });
     expect(bouton).toHaveAttribute("aria-expanded", "false");
@@ -197,7 +197,7 @@ describe("Administratif, accueil", () => {
 
   it("la période : Ce trimestre ou l'exercice, en liens", async () => {
     const appels = stub();
-    const router = renderPage("/administratif?exercice=2026");
+    const router = renderPage("/administration?exercice=2026");
     await screen.findByTestId("indicateurs");
     const periode = screen.getByRole("navigation", { name: "Période des indicateurs" });
     expect(within(periode).getByRole("link", { name: "Exercice 2026" })).toHaveAttribute("aria-current", "page");
@@ -208,14 +208,14 @@ describe("Administratif, accueil", () => {
 
   it("un hub sans pièce : l'état vide, sans blocs", async () => {
     stub({ accueil: { ...ACCUEIL, vide: true, en_suspens: null, a_traiter: null, echeances: [], recentes: null } });
-    renderPage("/administratif");
+    renderPage("/administration");
     expect(await screen.findByTestId("accueil-vide")).toHaveTextContent("Les finances du hub, en un coup d'œil");
     expect(screen.queryByTestId("a-traiter")).toBeNull();
   });
 
   it("sans la lentille : ni requête ni entrée, l'accès réservé", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/administratif");
+    renderPage("/administration");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
     expect(appels.some((u) => u.includes("/my/administratif"))).toBe(false);
     expect(screen.queryByRole("link", { name: "Administratif" })).toBeNull();
@@ -223,7 +223,7 @@ describe("Administratif, accueil", () => {
 
   it("un 403 du serveur dit aussi l'accès réservé", async () => {
     stub({ statut: 403 });
-    renderPage("/administratif");
+    renderPage("/administration");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
   });
 });

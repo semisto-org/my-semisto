@@ -184,13 +184,13 @@ describe("Documents d'un projet", () => {
 
   it("la racine : en-tête, onglets nommés comme les outils, éléments typés, tout avec le hub du projet", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     const h1 = screen.getByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
-    expect(within(h1.closest("header") as HTMLElement).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projets");
+    expect(within(h1.closest("header") as HTMLElement).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projects");
     const onglets = screen.getByRole("navigation", { name: "Outils du projet" });
-    expect(within(onglets).getByRole("link", { name: "Le fil" })).toHaveAttribute("href", "/projets/7/messages");
-    expect(within(onglets).getByRole("link", { name: "À faire" })).toHaveAttribute("href", "/projets/7/taches");
+    expect(within(onglets).getByRole("link", { name: "Le fil" })).toHaveAttribute("href", "/projects/7/messages");
+    expect(within(onglets).getByRole("link", { name: "À faire" })).toHaveAttribute("href", "/projects/7/tasks");
     expect(within(onglets).getByText("Docs & fichiers")).toHaveAttribute("aria-current", "page");
     expect(within(onglets).queryByRole("link", { name: "Activité" })).toBeNull();
     expect(within(onglets).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Le fil"]);
@@ -202,10 +202,10 @@ describe("Documents d'un projet", () => {
     expect(appels.some((a) => a.url.endsWith("/vaults/100"))).toBe(true);
     expect(appels.some((a) => a.url.includes("recursive"))).toBe(false);
 
-    expect(screen.getByRole("link", { name: "Plans" })).toHaveAttribute("href", "/projets/7/documents/101");
-    expect(screen.getByRole("link", { name: "Compte rendu de visite" })).toHaveAttribute("href", "/projets/7/documents/document/201");
-    expect(screen.getByRole("link", { name: "Bilan 2026.pdf" })).toHaveAttribute("href", "/projets/7/documents/fichier/202");
-    expect(screen.getByRole("link", { name: "Tableau des semis" })).toHaveAttribute("href", "/projets/7/documents/lien/203");
+    expect(screen.getByRole("link", { name: "Plans" })).toHaveAttribute("href", "/projects/7/documents/101");
+    expect(screen.getByRole("link", { name: "Compte rendu de visite" })).toHaveAttribute("href", "/projects/7/documents/document/201");
+    expect(screen.getByRole("link", { name: "Bilan 2026.pdf" })).toHaveAttribute("href", "/projects/7/documents/file/202");
+    expect(screen.getByRole("link", { name: "Tableau des semis" })).toHaveAttribute("href", "/projects/7/documents/link/203");
 
     const dossiers = [...document.querySelectorAll('li[data-type="Vault"] p:nth-of-type(2)')].map((p) => p.firstChild?.textContent);
     expect(dossiers).toEqual(["Dossier", "Dossier"]);
@@ -230,22 +230,22 @@ describe("Documents d'un projet", () => {
 
   it("le menu « + Nouveau » : les quatre écrans v2, dans ce dossier ; la racine ne se renomme pas", async () => {
     stub();
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     const bascule = screen.getByText("Nouveau", { selector: "summary" });
     expect(bascule).toHaveAccessibleName("Nouveau dans ce dossier");
     const menu = bascule.closest("details") as HTMLElement;
-    expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projets/7/documents/nouveau?dossier=100");
-    expect(within(menu).getByRole("link", { name: "Lien cloud" })).toHaveAttribute("href", "/projets/7/documents/liens/nouveau?dossier=100");
-    expect(within(menu).getByRole("link", { name: "Fichiers" })).toHaveAttribute("href", "/projets/7/documents/fichiers/nouveau?dossier=100");
-    expect(within(menu).getByRole("link", { name: "Dossier" })).toHaveAttribute("href", "/projets/7/documents/dossiers/nouveau?dossier=100");
+    expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projects/7/documents/new?dossier=100");
+    expect(within(menu).getByRole("link", { name: "Lien cloud" })).toHaveAttribute("href", "/projects/7/documents/links/new?dossier=100");
+    expect(within(menu).getByRole("link", { name: "Fichiers" })).toHaveAttribute("href", "/projects/7/documents/files/new?dossier=100");
+    expect(within(menu).getByRole("link", { name: "Dossier" })).toHaveAttribute("href", "/projects/7/documents/folders/new?dossier=100");
     expect(within(menu).getAllByRole("link")).toHaveLength(4);
     expect(screen.queryByRole("link", { name: /^Renommer ou déplacer/ })).not.toBeInTheDocument();
   });
 
   it("le menu se ferme à Échap et rend le focus à son bouton", async () => {
     stub();
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     const bascule = screen.getByText("Nouveau", { selector: "summary" });
     const menu = bascule.closest("details") as HTMLDetailsElement;
@@ -259,7 +259,7 @@ describe("Documents d'un projet", () => {
 
   it("le menu se ferme quand le focus le quitte, ou sur un clic dehors", async () => {
     stub();
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     const bascule = screen.getByText("Nouveau", { selector: "summary" });
     const menu = bascule.closest("details") as HTMLDetailsElement;
@@ -280,18 +280,18 @@ describe("Documents d'un projet", () => {
 
   it("un sous-dossier : le fil d'Ariane remonte les parents jusqu'à la racine du coffre", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents/102");
+    renderPage("/projects/7/documents/102");
     await dossierAffiche("Archives");
     const fil = screen.getByRole("navigation", { name: "Dossiers" });
-    expect(within(fil).getByRole("link", { name: "Docs & fichiers" })).toHaveAttribute("href", "/projets/7/documents");
-    expect(within(fil).getByRole("link", { name: "Plans" })).toHaveAttribute("href", "/projets/7/documents/101");
+    expect(within(fil).getByRole("link", { name: "Docs & fichiers" })).toHaveAttribute("href", "/projects/7/documents");
+    expect(within(fil).getByRole("link", { name: "Plans" })).toHaveAttribute("href", "/projects/7/documents/101");
     expect(within(fil).getByText("Archives")).toHaveAttribute("aria-current", "page");
     expect(appels.some((a) => a.url.endsWith("/recordings/101"))).toBe(true);
     expect(appels.some((a) => a.url.endsWith("/recordings/100"))).toBe(true);
     expect(screen.getByText("Ce dossier est vide.")).toBeInTheDocument();
     const menu = screen.getByText("Nouveau", { selector: "summary" }).closest("details") as HTMLElement;
-    expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projets/7/documents/nouveau?dossier=102");
-    expect(screen.getByRole("link", { name: "Renommer ou déplacer ce dossier" })).toHaveAttribute("href", "/projets/7/documents/dossier/102/modifier");
+    expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projects/7/documents/new?dossier=102");
+    expect(screen.getByRole("link", { name: "Renommer ou déplacer ce dossier" })).toHaveAttribute("href", "/projects/7/documents/folder/102/edit");
   });
 
   it.each<[string, string[]]>([
@@ -301,7 +301,7 @@ describe("Documents d'un projet", () => {
     ["?tri=manuel", ["Bilan 2026.pdf", "Compte rendu de visite", "Plans", "Tableau des semis", "Notes brutes", "Administratif", "Lien douteux"]],
   ])("tri %s, lu dans l'URL", async (requete, attendu) => {
     stub();
-    renderPage(`/projets/7/documents${requete}`);
+    renderPage(`/projects/7/documents${requete}`);
     await dossierAffiche("Docs & fichiers");
     expect(titres()).toEqual(attendu);
     const actif = { "": "Par type", "?tri=nom": "Par nom", "?tri=recents": "Récents", "?tri=manuel": "Rangés à la main" }[requete] as string;
@@ -310,7 +310,7 @@ describe("Documents d'un projet", () => {
 
   it("le filtre sur le nom, annoncé, et le compte complet quand on le vide", async () => {
     stub();
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     const champ = screen.getByRole("searchbox", { name: "Filtrer par nom" });
     fireEvent.change(champ, { target: { value: "plan" } });
@@ -325,7 +325,7 @@ describe("Documents d'un projet", () => {
 
   it("l'annonce laissée par l'écran d'avant : dite une fois le dossier affiché, focus au titre, puis effacée", async () => {
     stub();
-    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/projets/7/documents/101", state: { annonce: "Document mis à la corbeille." } }] });
+    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/projects/7/documents/101", state: { annonce: "Document mis à la corbeille." } }] });
     render(
       <QueryClientProvider client={makeQueryClient()}>
         <RouterProvider router={router} />
@@ -335,21 +335,21 @@ describe("Documents d'un projet", () => {
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Document mis à la corbeille."));
     await attendreFocus("heading", { level: 1 });
     expect(router.state.location.state).toBeNull();
-    expect(screen.getByRole("link", { name: "Plan de plantation" })).toHaveAttribute("href", "/projets/7/documents/document/301");
+    expect(screen.getByRole("link", { name: "Plan de plantation" })).toHaveAttribute("href", "/projects/7/documents/document/301");
   });
 
   it("« Continuer la rédaction… » : mes brouillons de document pour ce dossier seulement", async () => {
     stub();
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     const encart = await screen.findByRole("region", { name: "Continuer la rédaction…" });
-    expect(within(encart).getByRole("link", { name: "Compte rendu de juin" })).toHaveAttribute("href", "/projets/7/documents/nouveau?dossier=100&brouillon=41");
+    expect(within(encart).getByRole("link", { name: "Compte rendu de juin" })).toHaveAttribute("href", "/projects/7/documents/new?dossier=100&brouillon=41");
     expect(within(encart).getByText("Premières lignes")).toBeInTheDocument();
     expect(within(encart).getAllByRole("listitem")).toHaveLength(1);
   });
 
   it("projet en lecture seule : aucun geste d'écriture", async () => {
     stub({ fiche: { writable: false } });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByText("Lecture seule")).toBeInTheDocument();
     expect(screen.queryByText("Nouveau", { selector: "summary" })).not.toBeInTheDocument();
@@ -357,19 +357,19 @@ describe("Documents d'un projet", () => {
 
   it("zip du dossier entier : la demande est cachée au lecteur (la v1 la refuse), présente pour qui écrit", async () => {
     stub({ vue: sansArchive, fiche: { writable: false } });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.queryByRole("link", { name: "Télécharger ce dossier" })).not.toBeInTheDocument();
     cleanup();
     stub({ vue: sansArchive });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toBeInTheDocument();
   });
 
   it("zip : le lecteur garde le lien de l'archive prête, sans aucune demande", async () => {
     stub({ vue: { ...sansArchive, archive: { state: "ready", file: { filename: "docs.zip", byte_size: 2048, download_url: "https://exemple.org/zip/signe" } } }, fiche: { writable: false } });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByRole("link", { name: "Télécharger l'archive (2 Ko)" })).toHaveAttribute("href", "https://exemple.org/zip/signe");
     expect(screen.queryByRole("link", { name: "Préparer une nouvelle archive" })).not.toBeInTheDocument();
@@ -378,7 +378,7 @@ describe("Documents d'un projet", () => {
 
   it("zip : le lecteur voit l'état « en préparation », sans lien de demande", async () => {
     stub({ vue: { ...sansArchive, archive: { state: "preparing", file: null } }, fiche: { writable: false } });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByText("L'archive de ce dossier est en préparation…")).toHaveAttribute("role", "status");
     expect(screen.queryByRole("link", { name: "Télécharger ce dossier" })).not.toBeInTheDocument();
@@ -386,7 +386,7 @@ describe("Documents d'un projet", () => {
 
   it("projet archivé : la pastille, et les gestes restent (la v1 écrit encore)", async () => {
     stub({ fiche: { status: "archived" } });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByText("Archivé")).toBeInTheDocument();
     expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
@@ -395,7 +395,7 @@ describe("Documents d'un projet", () => {
 
   it("dossier coupé par le serveur : on le dit, sans lien qui bouclerait vers cet écran", async () => {
     stub({ tronque: true });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByText(/La liste est coupée/)).toBeInTheDocument();
     // `/ouvrir/recording/:id` renvoie vers cet écran (`LienV2`) : plus de lien « ancienne version ».
@@ -404,7 +404,7 @@ describe("Documents d'un projet", () => {
 
   it("erreur de chargement : Réessayer recharge et rend le focus au titre", async () => {
     stub({ panne: { fois: 3 } });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     fireEvent.click(await screen.findByRole("button", { name: "Réessayer" }, { timeout: 6000 }));
     await dossierAffiche("Docs & fichiers");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 })));
@@ -412,7 +412,7 @@ describe("Documents d'un projet", () => {
 
   it("projet introuvable ou d'un hub qui n'est pas le mien", async () => {
     stub();
-    renderPage("/projets/99/documents");
+    renderPage("/projects/99/documents");
     expect(await screen.findByText("Ce projet est introuvable, ou tu n'y as pas accès.")).toBeInTheDocument();
   });
 
@@ -422,29 +422,29 @@ describe("Documents d'un projet", () => {
     ["dont la remontée n'atteint aucun coffre du projet", 700],
   ])("dossier %s : introuvable", async (_, id) => {
     stub();
-    renderPage(`/projets/7/documents/${id}`);
+    renderPage(`/projects/7/documents/${id}`);
     expect(await screen.findByText("Ce dossier est introuvable, ou tu n'y as pas accès.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Revenir aux documents" })).toHaveAttribute("href", "/projets/7/documents");
+    expect(screen.getByRole("link", { name: "Revenir aux documents" })).toHaveAttribute("href", "/projects/7/documents");
   });
 
   it("un second coffre du projet : il s'ouvre, l'onglet prend son nom", async () => {
     stub({ fiche: { tools: [...FICHE.tools, { id: 9, kind: "vault", name: "Archives", enabled: true, root_recording_id: 900 }] } });
-    renderPage("/projets/7/documents/900");
+    renderPage("/projects/7/documents/900");
     await dossierAffiche("Archives du chantier");
     expect(within(screen.getByRole("navigation", { name: "Outils du projet" })).getByText("Archives")).toHaveAttribute("aria-current", "page");
   });
 
   it("outil Documents désactivé", async () => {
     stub({ fiche: { tools: FICHE.tools.map((t) => (t.kind === "vault" ? { ...t, enabled: false } : t)) } });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     expect(await screen.findByText("Cet outil est désactivé.")).toBeInTheDocument();
   });
 
   it("pas d'outil Documents, ni Messages : on le dit, et l'onglet absent n'est pas affiché", async () => {
     stub({ fiche: { tools: FICHE.tools.filter((t) => t.kind === "todoset") } });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     expect(await screen.findByText(/Ce projet n'a pas d'outil Documents\./)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Retour au projet" })).toHaveAttribute("href", "/projets/7");
+    expect(screen.getByRole("link", { name: "Retour au projet" })).toHaveAttribute("href", "/projects/7");
     expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     const onglets = screen.getByRole("navigation", { name: "Outils du projet" });
     expect(within(onglets).queryByRole("link", { name: "Le fil" })).not.toBeInTheDocument();
@@ -460,7 +460,7 @@ describe("gestes groupés d'un dossier", () => {
 
   const ouvrir = async () => {
     const appels = stub();
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     fireEvent.click(screen.getByRole("button", { name: "Sélectionner" }));
     // Le focus arrive sur la barre : on l'attend avant d'agir, comme le ferait une personne.
@@ -556,7 +556,7 @@ describe("gestes groupés d'un dossier", () => {
 
   it("refus du serveur : dit en clair, sans rien annoncer comme fait", async () => {
     const appels = stub({ refus: "read_only_project" });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     fireEvent.click(screen.getByRole("button", { name: "Sélectionner" }));
     await waitFor(() => expect(document.activeElement).not.toBe(document.body));
@@ -579,7 +579,7 @@ describe("filtres par type, archive et dossiers ouverts", () => {
 
   it("le type vient de l'URL : ?type=fichiers ne garde que les fichiers, et un bouton le change", async () => {
     stub({ vue: sansArchive });
-    renderPage("/projets/7/documents?type=fichiers");
+    renderPage("/projects/7/documents?type=fichiers");
     await dossierAffiche("Docs & fichiers");
     expect(titres()).toEqual(["Bilan 2026.pdf", "Notes brutes"]);
     expect(screen.getByRole("button", { name: "Fichiers" })).toHaveAttribute("aria-pressed", "true");
@@ -591,54 +591,54 @@ describe("filtres par type, archive et dossiers ouverts", () => {
 
   it("le type de fichier : les extensions présentes seulement, ?fichier= filtre, une extension inconnue ne filtre rien", async () => {
     stub({ vue: sansArchive });
-    renderPage("/projets/7/documents?fichier=pdf");
+    renderPage("/projects/7/documents?fichier=pdf");
     await dossierAffiche("Docs & fichiers");
     const liste = screen.getByRole("combobox", { name: "Type de fichier" });
     expect([...liste.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Tous les types", "PDF"]);
     expect(titres()).toEqual(["Bilan 2026.pdf"]);
     cleanup();
-    renderPage("/projets/7/documents?fichier=xyz");
+    renderPage("/projects/7/documents?fichier=xyz");
     await dossierAffiche("Docs & fichiers");
     expect(titres()).toHaveLength(7);
   });
 
   it("filtre sans résultat : on le dit", async () => {
     stub({ vue: sansArchive });
-    renderPage("/projets/7/documents/103?type=documents");
+    renderPage("/projects/7/documents/103?type=documents");
     await dossierAffiche("Administratif");
     expect(screen.getAllByText("Aucun élément ne correspond à ce filtre.").length).toBeGreaterThan(0);
   });
 
   it("zip : jamais demandé, le lien passe par la porte /ouvrir et ramène à l'écran React", async () => {
     stub({ vue: sansArchive });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=telecharger");
   });
 
   it("zip : en préparation, on le dit ; prêt, le lien télécharge ; disparu, on le prépare à nouveau", async () => {
     stub({ vue: { ...sansArchive, archive: { state: "preparing", file: null } } });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByText("L'archive de ce dossier est en préparation…")).toBeInTheDocument();
     // Comme en v1, « Télécharger ce dossier » reste visible à côté de l'état.
     expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=telecharger");
     cleanup();
     stub({ vue: { ...sansArchive, archive: { state: "ready", file: { filename: "docs.zip", byte_size: 2048, download_url: "https://exemple.org/zip/signe" } } } });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByRole("link", { name: "Télécharger l'archive (2 Ko)" })).toHaveAttribute("href", "https://exemple.org/zip/signe");
     expect(screen.getByRole("link", { name: "Préparer une nouvelle archive" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=telecharger");
     cleanup();
     stub({ vue: { ...sansArchive, archive: { state: "missing", file: null } } });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByRole("link", { name: "Préparer à nouveau l'archive de ce dossier" })).toBeInTheDocument();
   });
 
   it("un dossier s'ouvre en place : son contenu se charge, l'ouverture est enregistrée, replier la défait", async () => {
     const appels = stub({ vue: sansArchive });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     const bouton = screen.getByRole("button", { name: "Ouvrir le dossier Plans" });
     expect(bouton).toHaveAttribute("aria-expanded", "false");
@@ -654,7 +654,7 @@ describe("filtres par type, archive et dossiers ouverts", () => {
 
   it("un dossier ouvert et vide le dit ; ceux que j'avais ouverts le restent au chargement", async () => {
     stub({ vue: { ...sansArchive, open_folder_ids: [103] } });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(await screen.findByText("Ce dossier est vide.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Replier le dossier Administratif" })).toHaveAttribute("aria-expanded", "true");
@@ -662,7 +662,7 @@ describe("filtres par type, archive et dossiers ouverts", () => {
 
   it("garder les dossiers ouverts : la case ouvre tout et part au serveur ; replier un dossier éteint le réglage", async () => {
     const appels = stub({ vue: sansArchive });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     const case_ = screen.getByRole("checkbox", { name: "Garder les dossiers ouverts" });
     fireEvent.click(case_);
@@ -677,7 +677,7 @@ describe("filtres par type, archive et dossiers ouverts", () => {
 
   it("refus du serveur : le réglage revient à son état et l'erreur est dite", async () => {
     stub({ vue: sansArchive, refusExpansion: true });
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     fireEvent.click(screen.getByRole("checkbox", { name: "Garder les dossiers ouverts" }));
     await waitFor(() => expect(screen.getByRole("checkbox", { name: "Garder les dossiers ouverts" })).not.toBeChecked());
@@ -686,7 +686,7 @@ describe("filtres par type, archive et dossiers ouverts", () => {
 
   it("un dossier sans sous-dossier : pas de case « Garder les dossiers ouverts »", async () => {
     stub({ vue: sansArchive });
-    renderPage("/projets/7/documents/103");
+    renderPage("/projects/7/documents/103");
     await dossierAffiche("Administratif");
     expect(screen.queryByRole("checkbox", { name: "Garder les dossiers ouverts" })).not.toBeInTheDocument();
   });
@@ -726,7 +726,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   const ouvrirSelection = async (o: Options = {}) => {
     const appels = stub(o);
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     fireEvent.click(screen.getByRole("button", { name: "Sélectionner" }));
     await waitFor(() => expect(document.activeElement).not.toBe(document.body));
@@ -756,7 +756,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("rangés à la main : Descendre réordonne, part à l'API avec le hub, et le focus reste sur le bouton", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents?tri=manuel");
+    renderPage("/projects/7/documents?tri=manuel");
     await dossierAffiche("Docs & fichiers");
     const descendre = screen.getByRole("button", { name: "Descendre Bilan 2026.pdf" });
     expect(descendre).toHaveClass("min-h-11");
@@ -778,7 +778,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("rangés à la main : la première ligne ne monte pas, rien ne part", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents?tri=manuel");
+    renderPage("/projects/7/documents?tri=manuel");
     await dossierAffiche("Docs & fichiers");
     const monter = screen.getByRole("button", { name: "Monter Bilan 2026.pdf" });
     expect(monter).toHaveAttribute("aria-disabled", "true");
@@ -788,7 +788,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("rangés à la main : une ligne glissée sur une autre prend sa place", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents?tri=manuel");
+    renderPage("/projects/7/documents?tri=manuel");
     await dossierAffiche("Docs & fichiers");
     const lignes = () => [...document.querySelectorAll<HTMLElement>("li[data-type]")];
     const transfert = { types: [] as string[], data: {} as Record<string, string>, setData(t: string, v: string) { this.types.push(t); this.data[t] = v; }, effectAllowed: "", dropEffect: "" };
@@ -803,7 +803,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("rangement refusé : l'ordre revient et l'erreur est dite", async () => {
     stub({ refusRangement: true });
-    renderPage("/projets/7/documents?tri=manuel");
+    renderPage("/projects/7/documents?tri=manuel");
     await dossierAffiche("Docs & fichiers");
     fireEvent.click(screen.getByRole("button", { name: "Descendre Bilan 2026.pdf" }));
     expect(await screen.findByText("Impossible de ranger « Bilan 2026.pdf ». L'ordre n'a pas changé.")).toBeInTheDocument();
@@ -812,7 +812,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("pas de boutons Monter / Descendre hors du tri « Rangés à la main »", async () => {
     stub();
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.queryByRole("button", { name: /^Monter / })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Descendre / })).not.toBeInTheDocument();
@@ -820,7 +820,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("des fichiers déposés sur la liste partent comme « Envoyer des fichiers » (project_upload) ; la zone s'encadre au survol", async () => {
     const appels = stub();
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     const zone = screen.getByTestId("depot-liste");
     const fichier = new File(["x"], "plan.pdf", { type: "application/pdf" });
@@ -837,7 +837,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("un glissé qui n'est pas un fichier n'allume pas la zone", async () => {
     stub();
-    renderPage("/projets/7/documents");
+    renderPage("/projects/7/documents");
     await dossierAffiche("Docs & fichiers");
     fireEvent.dragEnter(screen.getByTestId("depot-liste"), { dataTransfer: { types: ["text/plain"] } });
     expect(screen.queryByText("Dépose les fichiers pour les envoyer dans ce dossier")).not.toBeInTheDocument();
@@ -845,7 +845,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
 
   it("lecture seule : ni zip de sélection, ni Monter / Descendre, ni zone de dépôt", async () => {
     const appels = stub({ fiche: { writable: false } });
-    renderPage("/projets/7/documents?tri=manuel");
+    renderPage("/projects/7/documents?tri=manuel");
     await dossierAffiche("Docs & fichiers");
     expect(screen.queryByRole("button", { name: "Sélectionner" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Monter / })).not.toBeInTheDocument();

@@ -10,7 +10,7 @@
 # une session Academy (`GET /api/v1/my/participant_lists/:id`, ancien outil que la v2
 # ne sait plus poser) : `outil` y dit le projet, et tout ce qui est propre à une session
 # (parcours, type, dates, onglets, prix, lien d'inscription publique, e-mails prévus)
-# sort neutre ; les fiches mènent à `/app/projets/:projet/participants/:liste/inscriptions/:id`.
+# sort neutre ; les fiches mènent à `/app/projects/:projet/participants/:liste/registrations/:id`.
 class AcademySessionResource
   include Alba::Resource
 
@@ -23,7 +23,7 @@ class AcademySessionResource
   attribute(:outil) { |p| self.class.outil(p) }
   attribute(:session) { |p| p.activity.academy? ? self.class.session(p) : self.class.session_sans_parcours(p) }
   attribute(:onglets) { |p| p.activity.academy? ? self.class.onglets(p, params[:lecture]) : [] }
-  attribute(:reglages) { |p| params[:lecture] || !p.activity.academy? ? nil : "/app/academy/sessions/#{p.list.id}/reglages" }
+  attribute(:reglages) { |p| params[:lecture] || !p.activity.academy? ? nil : "/app/academy/sessions/#{p.list.id}/settings" }
 
   attribute :places do |p|
     capacite = p.capacite
@@ -44,7 +44,7 @@ class AcademySessionResource
       tva: tva.positive? ? tva.to_f : nil,
       autres_tarifs: [ p.categories.size - 1, 0 ].max,
       packs: p.packs,
-      modifier: params[:lecture] || !p.activity.academy? ? nil : "/app/academy/sessions/#{p.list.id}/prix"
+      modifier: params[:lecture] || !p.activity.academy? ? nil : "/app/academy/sessions/#{p.list.id}/pricing"
     }
   end
 
@@ -149,7 +149,7 @@ class AcademySessionResource
       lieu: a.training_location&.name,
       animateurs: h.facilitators.map(&:display_name),
       annulee: a.academy_cancelled?,
-      jour_j: today && "/app/academy/sessions/#{page.list.id}/jour-j?seance=#{today.id}",
+      jour_j: today && "/app/academy/sessions/#{page.list.id}/day-of?seance=#{today.id}",
       salons: salons(a)
     }
   end
@@ -162,7 +162,7 @@ class AcademySessionResource
     return [] unless Project.accessible_to(Current.user, projet.hub).exists?(projet.id)
 
     projet.salons.select(&:enabled).map do |t|
-      { nom: t.root_recording.title.presence || t.display_name, url: "/app/messagerie/canal/#{t.root_recording.id}" }
+      { nom: t.root_recording.title.presence || t.display_name, url: "/app/messaging/channel/#{t.root_recording.id}" }
     end
   end
 
@@ -172,18 +172,18 @@ class AcademySessionResource
     l = page.list
     h = page.header
     o = [
-      onglet(:overview, I18n.t("academio.session.tabs.overview"), "/app/academy/sessions/#{l.id}/apercu"),
+      onglet(:overview, I18n.t("academio.session.tabs.overview"), "/app/academy/sessions/#{l.id}/overview"),
       onglet(:program, I18n.t("session_program.tab"), "/app/academy/sessions/#{l.id}/program"),
       onglet(:inscrits, I18n.t("academio.session.tabs.inscrits"), "/app/academy/sessions/#{l.id}"),
-      onglet(:tasks, I18n.t("academio.session.tabs.tasks"), "/app/academy/sessions/#{l.id}/taches", compte: h.open_tasks_count),
+      onglet(:tasks, I18n.t("academio.session.tabs.tasks"), "/app/academy/sessions/#{l.id}/tasks", compte: h.open_tasks_count),
       onglet(:workflow, I18n.t("academio.workflow.session.tab"), "/app/academy/sessions/#{l.id}/workflow"),
-      onglet(:attendance, I18n.t("training.attendance.link"), "/app/academy/sessions/#{l.id}/presences"),
-      onglet(:feedbacks, I18n.t("training.feedbacks.link"), "/app/academy/sessions/#{l.id}/retours"),
+      onglet(:attendance, I18n.t("training.attendance.link"), "/app/academy/sessions/#{l.id}/attendance"),
+      onglet(:feedbacks, I18n.t("training.feedbacks.link"), "/app/academy/sessions/#{l.id}/feedback"),
       onglet(:documents, I18n.t("training.documents.link"), "/app/academy/sessions/#{l.id}/documents", compte: h.documents_count),
       onglet(:emails, I18n.t("training.emails.link"), "/app/academy/sessions/#{l.id}/emails", compte: h.emails_count)
     ]
     answers = h.answers_count
-    o << onglet(:answers, I18n.t("training.answers.link"), "/app/academy/sessions/#{l.id}/reponses", compte: answers) if answers
+    o << onglet(:answers, I18n.t("training.answers.link"), "/app/academy/sessions/#{l.id}/answers", compte: answers) if answers
     o << onglet(:budget, I18n.t("session_budget.tab"), "/app/academy/sessions/#{l.id}/budget")
     o << onglet(:finances, I18n.t("training.finances.link"), "/app/academy/sessions/#{l.id}/finances", solde_cents: h.finances.net_cents)
     o
@@ -244,7 +244,7 @@ class AcademySessionResource
   def self.fiche(rec, academy)
     return "/app/academy/sessions/#{rec.parent_id}/registrations/#{rec.id}" if academy
 
-    "/app/projets/#{rec.bucket_id}/participants/#{rec.parent_id}/inscriptions/#{rec.id}"
+    "/app/projects/#{rec.bucket_id}/participants/#{rec.parent_id}/registrations/#{rec.id}"
   end
 
   # Le lien de paiement encore payable hors échéancier (`Payment#cancel!` le

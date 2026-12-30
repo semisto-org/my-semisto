@@ -900,7 +900,7 @@ class OpenapiGenerator
                        "get" => { "summary" => "My open tasks, all hubs merged: assigned to-dos and cards, plus « ma journée » " \
                                                "(Up Next, flagged prioritaire), and open personal reminders (rappels [{id, title, due_on, hub_id, completed_at, saved_message_id, notes_excerpt (the start of its details as plain text, or null)}]). Every line carries hub_id." } },
       "/my/tasks/completed" => { "get" => { "summary" => "My last completed tasks (50) and reminders, all hubs merged, most recent first." } },
-      "/my/drafts" => { "get" => { "summary" => "My drafts, all hubs merged (MesBrouillons, v1 drafts#index hub by hub), newest first: id, kind (message|document), title, extrait, hub_id, publish_at, scheduled, updated_at, shared, destination {project_id, project, place} or null, v2 (true when the React screen reopens it: the composer of its kind for an active destination in a project the v2 opens, or the free draft page /brouillons/<id> for a draft with no destination; and a body the React editor can round-trip, attached files included), url (that screen, else the v1 editor /ouvrir/brouillon/<id>). Gestures: POST /drafts/{id}/publish, DELETE /drafts/{id}, POST /drafts/{id}/unschedule, with the row's hub in X-Hub-Id." } },
+      "/my/drafts" => { "get" => { "summary" => "My drafts, all hubs merged (MesBrouillons, v1 drafts#index hub by hub), newest first: id, kind (message|document), title, extrait, hub_id, publish_at, scheduled, updated_at, shared, destination {project_id, project, place} or null, v2 (true when the React screen reopens it: the composer of its kind for an active destination in a project the v2 opens, or the free draft page /drafts/<id> for a draft with no destination; and a body the React editor can round-trip, attached files included), url (that screen, else the v1 editor /ouvrir/brouillon/<id>). Gestures: POST /drafts/{id}/publish, DELETE /drafts/{id}, POST /drafts/{id}/unschedule, with the row's hub in X-Hub-Id." } },
       "/my/tasks/choices" => { "get" => { "summary" => "What quick create and « Déplacer » offer, hub by hub: projects where a to-do can be born (QuickTask#projects), upcoming meetings where I can add or propose a point (organizes says which), and move destinations (TaskMove#destinations: « project:<id> » for the project's loose to-dos, « list:<recording id> » for a list or group)." } },
       "/my/tasks/{id}/move" => { "patch" => { "summary" => "Move one of my to-dos (TaskMove#move_todo!) to a destination offered by /my/tasks/choices, in the hub of X-Hub-Id. 422 move_refused otherwise. Scope projecto." } },
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
@@ -1816,7 +1816,7 @@ class OpenapiGenerator
         } } } }
       } },
       "/my/playbook/pages/{id}/history" => { "get" => {
-        "summary" => "The version history of a page (v1 /playbook/pages/{id}/historique): playbook_history {sommaire, id, titre, lien, intro, vide, " \
+        "summary" => "The version history of a page (v1 /playbook/pages/{id}/history): playbook_history {sommaire, id, titre, lien, intro, vide, " \
                      "versions [{auteur, libelle, titre {avant, apres} or null, morceaux [{genre: egal|retire|ajoute, texte}]}]}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -2794,7 +2794,7 @@ class OpenapiGenerator
                      "name, structure_id, status, supplier, supplier_contact_id, supplier_contact (its name or null), vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, billing_zone, eu_vat_rate, " \
                      "supply_nature, expense_type, category, pole_ids, payment_type, invoice_date, payment_date, reimbursed, notes (plain text) or notes_html (rich text, wins over notes), lines [{id, label, amount_euros, vat_rate}], " \
                      "allocations [{id, project_id, projet (its name), amount_euros, note}], justificatifs [{id, nom}], verrouillee}, options {structures, statuts, taux, zones, taux_autoliquidation, " \
-                     "natures, types, paiements, categories, poles} (each [{cle, libelle}], this hub only; contacts and projects are searched at /my/administratif/contacts and /projets)}. id: that expense; dupliquer: its copy " \
+                     "natures, types, paiements, categories, poles} (each [{cle, libelle}], this hub only; contacts and projects are searched at /my/administratif/contacts and /projects)}. id: that expense; dupliquer: its copy " \
                      "(amounts empty, today's date); neither: a new expense with the v1 defaults; from_transaction: a new expense prefilled from a movement of this hub (label, supplier, dates, " \
                      "bank transfer, paid, its amount including VAT; another hub's movement is ignored). 404 for another hub.",
         "parameters" => %w[id dupliquer from_transaction].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
@@ -2881,14 +2881,14 @@ class OpenapiGenerator
       # v2 (C5) : les Réglages du hub, Personnes et Groupes. Les autres gestes
       # passent par /hub_settings (role, people, invitation_assignments, groups).
       "/my/hub/reglages/personnes" => { "get" => {
-        "summary" => "Hub settings, People and roles (v2 /app/hub/reglages/personnes, v1 /hub_settings/people): hub_reglages_personnes {hub {id, nom}, " \
+        "summary" => "Hub settings, People and roles (v2 /app/hub/settings/people, v1 /hub_settings/people): hub_reglages_personnes {hub {id, nom}, " \
                      "navigation [{cle, libelle, entrees [{cle, libelle, url}]}], personnes [{membership_id, user_id, nom, email, role (admin|member), " \
                      "projects_access (own: « Ses projets », reads only the projects they can write; all: « Tous les projets », reads every project of the hub), seul_admin, " \
                      "moi, avatar_url or null, vu, lentilles [cle]}], lentilles [{cle, libelle}] (financio administratio contacto conceptio academio), " \
                      "projets [{id, nom, couleur}] (active, non-template: the « in which projects? » step; couleur = the hex of the project's pole, the dot before its name), periode_calme}. Hub ADMINS only (403 forbidden), scope projecto."
       } },
       "/my/hub/reglages/groupes" => { "get" => {
-        "summary" => "Hub settings, Groups (v2 /app/hub/reglages/groupes, v1 /hub_settings/groups): hub_reglages_groupes {hub, navigation, groupes [{id, nom, " \
+        "summary" => "Hub settings, Groups (v2 /app/hub/settings/groups, v1 /hub_settings/groups): hub_reglages_groupes {hub, navigation, groupes [{id, nom, " \
                      "handle, membres [{user_id, nom, email}], projets [{id, nom}]}], personnes [{user_id, nom, email}] (the hub's members)}. Write with " \
                      "/hub_settings/groups. Hub ADMINS only (403 forbidden), scope projecto."
       } },
@@ -2910,7 +2910,7 @@ class OpenapiGenerator
                      "Hub ADMINS only (403 forbidden)."
       } },
       "/my/hub/reglages/categories-financieres" => { "get" => {
-        "summary" => "Hub settings, Finance categories (v2 /app/hub/reglages/categories-financieres, v1 /hub_settings/finance_categories): " \
+        "summary" => "Hub settings, Finance categories (v2 /app/hub/settings/finance-categories, v1 /hub_settings/finance_categories): " \
                      "hub_reglages_categories_financieres {hub, navigation, categories [{id, libelle, cote (expense|revenue|both), actif}] (in order), cotes}. " \
                      "Write with /hub_settings/finance_categories (create, update: a rename moves the pieces). Hub ADMINS only (403 forbidden), scope projecto, " \
                      "no `administratio` lens needed (that lens opens /administratio/categories, which also orders, deletes and merges)."
@@ -2929,7 +2929,7 @@ class OpenapiGenerator
       "/my/hub/reglages/modeles" => { "get" => {
         "summary" => "Hub settings, Project templates (v1 /hub_settings/templates): hub_reglages_modeles {hub, navigation, modeles and archives " \
                      "[{id, nom, page, outils [name]}]}. Write with /hub_settings/templates; create a project from one with POST /projects/from_template. " \
-                     "`page` is the React page of the template (/app/hub/reglages/modeles/{id}), read with GET /hub_settings/templates/{id} " \
+                     "`page` is the React page of the template (/app/hub/settings/templates/{id}), read with GET /hub_settings/templates/{id} " \
                      "(template {id, name, status, tools, description_html, description_editable, description_source_html, todoset_id, listes [{id, title, todos [{id, title}]}]}; " \
                      "a project that is not a template, or a template of another hub, is a 404). PATCH /hub_settings/templates/{id} takes name and/or description; " \
                      "lists and tasks of a template are written with POST /todosets/{todoset_id}/todolists and POST /todolists/{id}/todos. " \
@@ -3150,7 +3150,7 @@ class OpenapiGenerator
         "parameters" => %w[structure_id confirmed_on].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
       "/my/administratif/rapprochement" => { "get" => {
-        "summary" => "The shell of the Administratif reconciliation screen (v2 /app/administratif/rapprochement): administratif_rapprochement {contexte, barre} " \
+        "summary" => "The shell of the Administratif reconciliation screen (v2 /app/administration/reconciliation): administratif_rapprochement {contexte, barre} " \
                      "(as /my/administratif/accueil). The queue, proposals, views and search are /administratio/reconciliation; the gestures are under " \
                      "/administratio/transactions/{id}. Requires administratio (403 insufficient_scope otherwise).",
         "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
@@ -3519,7 +3519,7 @@ class OpenapiGenerator
       },
       "/my/finances/pieces" => {
         "get" => {
-          "summary" => "The Finances pieces screen (/app/finances/pieces, « Les pièces »): every revenue or expense of the period with its document, read only, " \
+          "summary" => "The Finances pieces screen (/app/finances/records, « Les pièces »): every revenue or expense of the period with its document, read only, " \
                        "30 per page. frame, title, subtitle, periods, kinds [{key expenses|revenues, label, current}], filters {category {label, all, current, " \
                        "options [{value, label}]} (none = unclassified), pole {label, all, current, options} (none = without a pôle: for expenses, the " \
                        "common costs), clear}, summary, columns, empty, pieces [{id, date, name, who, poles, category, amount, document {label, url} or null, " \
@@ -3679,7 +3679,7 @@ class OpenapiGenerator
                      "name, structure_id, status, contact_id, contact (its name or null), category, legal_rubric (empty: follows the category), vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, " \
                      "pole_id, contribution_euros, registration_income, payment_method, date, received_at, notes (plain text) or notes_html (rich text, wins over notes), lines [{id, label, amount_euros, vat_rate}], " \
                      "allocations [{id, project_id, projet (its name), amount_euros, note}], justificatifs [{id, nom}], verrouillee, peppol}, options {structures, statuts, taux, rubriques, " \
-                     "encaissements, categories, poles} (this hub only; contacts and projects are searched at /my/administratif/contacts and /projets)}. id: that revenue; dupliquer: its copy (amounts empty, today's date, draft); " \
+                     "encaissements, categories, poles} (this hub only; contacts and projects are searched at /my/administratif/contacts and /projects)}. id: that revenue; dupliquer: its copy (amounts empty, today's date, draft); " \
                      "neither: a new revenue with the v1 defaults; from_transaction: a new revenue prefilled from a movement of this hub (label, dates, bank transfer, received, its amount including VAT; " \
                      "another hub's movement is ignored). 404 for another hub.",
         "parameters" => %w[id dupliquer from_transaction].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
@@ -4337,7 +4337,7 @@ class OpenapiGenerator
                      "({id} = the ParticipantList recording). Same guard as that screen: projecto and a list the bearer can open (project membership, or a project open to the hub, read only), no academio lens; " \
                      "404 otherwise, for an Academy session (its own screen, GET /my/academy/sessions/{id}), a template, or a tool the hub switched off or hides. " \
                      "Same shape as GET /my/academy/sessions/{id}, plus outil {projet {id, nom}, titre}; what belongs to a session is neutral (parcours empty, onglets [], reglages null, " \
-                     "prix.modifier null, inscription_publique and emails_auto empty) and each line's fiche is /app/projets/{projet}/participants/{id}/inscriptions/{registration}. " \
+                     "prix.modifier null, inscription_publique and emails_auto empty) and each line's fiche is /app/projects/{projet}/participants/{id}/registrations/{registration}. " \
                      "The gestures go through the registration endpoints: POST /participant_lists/{id}/participants, PATCH /participants/{id}, POST /payments, POST /participants/{id}/remind_deposit, " \
                      "the payment plan routes. Money gestures (payments, payment links, refunds) answer 403 impersonation_refused during an impersonation.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -4378,7 +4378,7 @@ class OpenapiGenerator
                      "facilitator_ids, access_contact_ids (contact ids), checklist (one item per line), coordinator_note, photo_album_url, activity_feedback}, " \
                      "types and lieux [{id, nom}] (the hub's referentials), statuts and modes [{cle, libelle}], animateurs_proposables and acces_proposables [{id, nom}] (as v1 offers them), " \
                      "gabarit (the session has a type: « Appliquer le gabarit » applies), checklist_progression {faits, total}, " \
-                     "prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier (v2 url /app/academy/sessions/{id}/prix)}, seances_url (the v2 « Aperçu » tab), " \
+                     "prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier (v2 url /app/academy/sessions/{id}/pricing)}, seances_url (the v2 « Aperçu » tab), " \
                      "suppression {admin, inscrits, possible, jours (trash retention)}. Writes go through PATCH /projects/{id} (name, starts_on, ends_on), " \
                      "PATCH /projects/{id}/training, POST /projects/{id}/training/apply_template and PATCH /projects/{id}/training/trash.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -4493,7 +4493,7 @@ class OpenapiGenerator
                      "Same guard as that screen: projecto and a list the bearer can open (project membership, or a project open to the hub, read only); " \
                      "no academio lens needed (ISC-838); 404 otherwise, or when the session is not an academy project. " \
                      "lecture (true when the bearer only reads the session), session {projet_id, nom, parcours {cle, libelle}, type {id, nom, couleur, url} or null, " \
-                     "du, au, lieu, animateurs, annulee, jour_j (v2 url of today's check-in, /app/academy/sessions/{id}/jour-j?seance=, or null), salons [{nom, url}] (the session project's enabled chat salons as Messagerie channels, /app/messagerie/canal/{recording_id}; [] when I cannot read the project or the hub hides the Chat)}, onglets [{cle, libelle, url, compte, solde_cents}] " \
+                     "du, au, lieu, animateurs, annulee, jour_j (v2 url of today's check-in, /app/academy/sessions/{id}/day-of?seance=, or null), salons [{nom, url}] (the session project's enabled chat salons as Messagerie channels, /app/messaging/channel/{recording_id}; [] when I cannot read the project or the hub hides the Chat)}, onglets [{cle, libelle, url, compte, solde_cents}] " \
                      "(the session tabs; inscrits and attendance are v2 urls), reglages (v2 url or null), places {prises (deposit received), capacite (null = unlimited), " \
                      "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
                      "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \

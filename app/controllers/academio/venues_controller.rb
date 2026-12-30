@@ -8,7 +8,7 @@ module Academio
     include Academio::ContactsDirectory
 
     def index
-      redirige_vers_react # les lieux de l'annuaire sont en React (`/app/academy/annuaire/lieux`)
+      redirige_vers_react # les lieux de l'annuaire sont en React (`/app/academy/directory/venues`)
     end
   end
 end

@@ -41,7 +41,7 @@ import { Empty } from "../../ui/Empty";
 // la saisit. Une vente d'un exercice clôturé est figée et le dit.
 
 const ECRAN: Ecran = {
-  base: "/administratif/ventes",
+  base: "/administration/sales",
   singulier: "vente",
   pluriel: "ventes",
   Nom: "Vente",
@@ -359,7 +359,7 @@ function Fiche({
               {fiche.recettes.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-3">
                   <span className="flex flex-wrap items-center gap-x-2">
-                    <Link to={`/administratif/recettes?piece=${r.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                    <Link to={`/administration/revenues?piece=${r.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                       {r.numero ?? "Sans numéro"}
                     </Link>
                     <span className="text-xs text-encre-douce">TVA {r.taux}</span>

@@ -40,7 +40,7 @@ import { AjouterUnOutil } from "./ReglagesOnglets";
 // colonnes d'un tableau), « Mis en avant » et les personnes du projet.
 // Messages, Tâches, Documents, Tableaux de cartes, Boîtes et Rétrospectives
 // s'ouvrent dans leurs onglets React, comme l'outil Participants (`chemin`, posé par
-// le serveur : l'écran `/projets/:id/participants/:liste`) ; les outils sans écran React
+// le serveur : l'écran `/projects/:id/participants/:liste`) ; les outils sans écran React
 // (le plan, la palette, un outil Participants de gabarit ou éteint : `OUTILS_SANS_ECRAN`)
 // ouvrent leur page v1 par la porte /ouvrir/recording. Seuls les outils-onglets ont une
 // carte : ni le calendrier ni le chat (2026-12-02), que la barre du projet porte.
@@ -114,7 +114,7 @@ export function AccueilDuProjet() {
         {arrivee}
       </p>
       <header className="flex flex-col gap-2">
-        <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(donnees ? [{ libelle: donnees.projet.name }] : [])]} />
+        <Breadcrumb items={[{ libelle: "Projets", to: "/projects" }, ...(donnees ? [{ libelle: donnees.projet.name }] : [])]} />
         {donnees && (
           <p className="m-0 flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
             <PoleChip pole={poleFromKey(donnees.projet.pole?.key)} label={donnees.projet.pole?.label ?? donnees.projet.kind} />
@@ -149,7 +149,7 @@ export function AccueilDuProjet() {
       {introuvable ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className={`${lienSouligne} text-prune`}>
+          <Link to="/projects" className={`${lienSouligne} text-prune`}>
             Voir les projets
           </Link>
         </p>
@@ -187,7 +187,7 @@ function Contenu({ donnees }: { donnees: Donnees }) {
               Demander l'accès
             </a>
           )}
-          <Link to="/projets?vue=tous" className={`${lienSouligne} inline-flex min-h-11 items-center text-ton-attention`}>
+          <Link to="/projects?vue=tous" className={`${lienSouligne} inline-flex min-h-11 items-center text-ton-attention`}>
             Tous les projets
           </Link>
         </div>
@@ -243,7 +243,7 @@ function Contenu({ donnees }: { donnees: Donnees }) {
           <span className={`${pastille} ${projet.access === "invite_only" ? "bg-tuile-ble text-ton-attention" : "bg-tuile-lavande text-prune"}`}>
             {projet.access === "invite_only" ? "Sur invitation" : "Tout le hub"}
           </span>
-          <Link to={`/projets/${projet.id}/personnes`} className={`${lienSouligne} inline-flex min-h-11 items-center px-1 text-sm text-prune`}>
+          <Link to={`/projects/${projet.id}/people`} className={`${lienSouligne} inline-flex min-h-11 items-center px-1 text-sm text-prune`}>
             Voir et gérer les personnes
           </Link>
         </div>
@@ -278,14 +278,14 @@ export const OUTILS_SANS_ECRAN = ["plan", "palette", "participant_list", "schedu
 // Où mène la carte : l'onglet React quand il existe (le premier outil de son
 // type ; un second tableau de messages ou coffre s'y ouvre aussi), sinon la v1.
 function cibleOutil(o: OutilAccueil, projetId: number, premier: boolean): Cible {
-  const base = `/projets/${projetId}`;
+  const base = `/projects/${projetId}`;
   if (o.kind === "reporting") return { to: `${base}/reporting` };
   if (o.racine !== null) {
     if (o.kind === "participant_list" && o.chemin) return { to: o.chemin };
     if (o.kind === "message_board") return { to: premier ? `${base}/messages` : `${base}/messages?tableau=${o.racine}` };
     if (o.kind === "vault") return { to: premier ? `${base}/documents` : `${base}/documents/${o.racine}` };
-    if (o.kind === "todoset" && premier) return { to: `${base}/taches` };
-    if (o.kind === "card_table") return { to: `${base}/tableaux/${o.racine}` };
+    if (o.kind === "todoset" && premier) return { to: `${base}/tasks` };
+    if (o.kind === "card_table") return { to: `${base}/card-tables/${o.racine}` };
     if (o.kind === "inbox") return { to: `${base}/inboxes/${o.racine}` };
     if (o.kind === "retrospective") return { to: premier ? `${base}/retrospectives` : `${base}/retrospectives?board=${o.racine}` };
     // Le reste (OUTILS_SANS_ECRAN, un second Tâches) : la page v1 de la racine.
@@ -386,9 +386,9 @@ const rowLink =
 // The one create gesture of a card header, toward the tool's own composer (only where its React screen exists).
 function createGesture(o: OutilAccueil, projetId: number, premier: boolean): { to: string; label: string } | null {
   if (o.racine === null) return null;
-  const base = `/projets/${projetId}`;
-  if (o.kind === "message_board") return { to: `${base}/messages/nouveau${premier ? "" : `?tableau=${o.racine}`}`, label: "Nouveau message" };
-  if (o.kind === "todoset" && premier) return { to: `${base}/taches`, label: "Nouvelle tâche" };
+  const base = `/projects/${projetId}`;
+  if (o.kind === "message_board") return { to: `${base}/messages/new${premier ? "" : `?tableau=${o.racine}`}`, label: "Nouveau message" };
+  if (o.kind === "todoset" && premier) return { to: `${base}/tasks`, label: "Nouvelle tâche" };
   if (o.kind === "vault") return { to: lienNouveauDocument(projetId, o.racine), label: "Nouveau document" };
   return null;
 }
@@ -410,7 +410,7 @@ function MessagesPreview({ rows, projetId }: { rows: LigneApercu[]; projetId: nu
         const comments = l.comments_count ?? 0;
         return (
           <li key={l.id}>
-            <Link to={`/projets/${projetId}/messages/${l.id}`} className={rowLink}>
+            <Link to={`/projects/${projetId}/messages/${l.id}`} className={rowLink}>
               {author && <Avatar name={author} size={36} />}
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2 font-bold [overflow-wrap:anywhere]">
@@ -451,7 +451,7 @@ function TodosPreview({ rows, forMe, projetId, vide }: { rows: LigneApercu[]; fo
             return (
               <li key={l.id}>
                 {/* The link reads « Logistique, 6 sur 9 faites »: the « 6 / 9 » and the bar are only its picture. */}
-                <Link to={`/projets/${projetId}/todolists/${l.id}`} className={`${rowLink} flex-col gap-2 py-2`}>
+                <Link to={`/projects/${projetId}/todolists/${l.id}`} className={`${rowLink} flex-col gap-2 py-2`}>
                   <span className="flex min-w-0 items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate font-bold">{l.title ?? "Sans titre"}</span>
                     <span className="sr-only">{`, ${done} sur ${total} faite${done > 1 ? "s" : ""}`}</span>
@@ -480,7 +480,7 @@ function TodosPreview({ rows, forMe, projetId, vide }: { rows: LigneApercu[]; fo
               const due = t.due_on ? dueState(t.due_on, today) : null;
               return (
                 <li key={t.id}>
-                  <Link to={`/projets/${projetId}/todos/${t.id}`} className={rowLink}>
+                  <Link to={`/projects/${projetId}/todos/${t.id}`} className={rowLink}>
                     <span aria-hidden="true" className="mt-0.5 h-5 w-5 flex-none rounded-md border-2 border-filet-champ" />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="[overflow-wrap:anywhere]">{t.title ?? "Sans titre"}</span>
@@ -645,7 +645,7 @@ function BarreDuProjet({ donnees, annoncer, boutonChat }: { donnees: Donnees; an
   return (
     <div data-testid="perma-toolbar" className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <Link
-        to={`/projets/${projet.id}/personnes`}
+        to={`/projects/${projet.id}/people`}
         data-testid="pt-project-people"
         className="inline-flex min-h-11 items-center gap-2 rounded-full px-1 text-sm no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune"
       >
@@ -660,7 +660,7 @@ function BarreDuProjet({ donnees, annoncer, boutonChat }: { donnees: Donnees; an
         <span className="sr-only">Voir les personnes du projet</span>
       </Link>
       {ecrit && (
-        <Link to={`/projets/${projet.id}/personnes`} data-testid="project-invite" className={`${gesteBouton} no-underline hover:underline`}>
+        <Link to={`/projects/${projet.id}/people`} data-testid="project-invite" className={`${gesteBouton} no-underline hover:underline`}>
           {adminDuHub ? "Inviter des personnes" : "Personnes du projet"}
         </Link>
       )}
@@ -853,7 +853,7 @@ function GestesDuProjet({
   const copier = async () => {
     setOuvert(false);
     declencheur.current?.focus();
-    const lien = `${window.location.origin}/app/projets/${projet.id}`;
+    const lien = `${window.location.origin}/app/projects/${projet.id}`;
     try {
       await navigator.clipboard.writeText(lien);
       annoncer("Lien copié.");
@@ -919,14 +919,14 @@ function GestesDuProjet({
             className="absolute right-0 top-full z-20 mt-1 w-72 max-w-[calc(100vw-1rem)] rounded-xl border border-encre/10 bg-white p-1 shadow-lg"
           >
             {projet.gerer && (
-              <Link to={`/projets/${projet.id}/reglages`} role="menuitem" className={itemMenu}>
+              <Link to={`/projects/${projet.id}/settings`} role="menuitem" className={itemMenu}>
                 Réglages du projet
               </Link>
             )}
-            <Link to={`/projets/${projet.id}/corbeille`} role="menuitem" className={itemMenu}>
+            <Link to={`/projects/${projet.id}/trash`} role="menuitem" className={itemMenu}>
               Corbeille
             </Link>
-            <Link to={`/projets/${projet.id}/elements-archives`} role="menuitem" className={itemMenu}>
+            <Link to={`/projects/${projet.id}/archived-items`} role="menuitem" className={itemMenu}>
               Éléments archivés
             </Link>
             <button type="button" role="menuitem" data-testid="project-copy-link" onClick={() => void copier()} className={itemMenu}>
@@ -1011,7 +1011,7 @@ function GestesDuProjet({
           onConfirmer={() => {
             if (quitter.isPending) return;
             quitter.mutate(projet.moi, {
-              onSuccess: () => navigate("/projets", { state: { annonce: `Tu as quitté « ${projet.name} ».` } }),
+              onSuccess: () => navigate("/projects", { state: { annonce: `Tu as quitté « ${projet.name} ».` } }),
               onError: (e) => setAlerte(refusDeDepart(e)),
             });
           }}
@@ -1050,7 +1050,7 @@ function GestesDuProjet({
         <p data-testid="project-template-saved" className="m-0 text-sm text-encre-douce">
           Modèle « {modele.name} » enregistré.{" "}
           {adminDuHub && (
-            <Link to="/hub/reglages/modeles" className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
+            <Link to="/hub/settings/templates" className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
               Voir les modèles du hub
             </Link>
           )}

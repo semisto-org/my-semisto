@@ -119,7 +119,7 @@ class ChatbotsWebTest < ActionDispatch::IntegrationTest
     bot = json["chatbots"].sole
     assert_equal [ "GitHub", true, chatbot_lines_url(@chatbot.token) ], bot.values_at("name", "active", "webhook_url")
     assert_equal [ @campfire.recording.id, "Chat" ], json["campfire"].values_at("id", "title")
-    assert_equal [ "Cercle IT", "/app/projets/#{@project.id}" ], json.dig("campfire", "project").values_at("name", "href")
+    assert_equal [ "Cercle IT", "/app/projects/#{@project.id}" ], json.dig("campfire", "project").values_at("name", "href")
 
     token = ApiToken.create!(user: @user, hub: @hub, name: "outil", scopes: %w[projecto])
     get "/api/v1/recordings/#{@campfire.recording.id}/chatbots", headers: { "Authorization" => "Bearer #{token.raw_token}" }

@@ -26,7 +26,7 @@ export function DocumentsAcademy() {
       echec="Impossible de charger les documents."
       actions={(d) =>
         d.projet && d.racine_id ? (
-          <Lien url={`/app/projets/${d.projet.id}/documents${dossierId ? `/${dossierId}` : ""}`} className={`${bouton} border border-encre/20 text-encre`}>
+          <Lien url={`/app/projects/${d.projet.id}/documents${dossierId ? `/${dossierId}` : ""}`} className={`${bouton} border border-encre/20 text-encre`}>
             Ouvrir dans le projet
           </Lien>
         ) : null

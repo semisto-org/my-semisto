@@ -36,7 +36,7 @@ class OuvrirTypesReactTest < ActionDispatch::IntegrationTest
       commentaire = Recording.compose!(bucket: p, creator: @moi, parent: message, recordable: Comment.new(body: "Bravo"), title: "Bravo")
     end
     get "/ouvrir/recording/#{commentaire.id}"
-    assert_redirected_to "/app/projets/#{projet.id}/messages/#{commentaire.parent_id}#comment-#{commentaire.id}"
+    assert_redirected_to "/app/projects/#{projet.id}/messages/#{commentaire.parent_id}#comment-#{commentaire.id}"
     assert_equal @hub.id, session[:hub_id]
   end
 
@@ -58,7 +58,7 @@ class OuvrirTypesReactTest < ActionDispatch::IntegrationTest
       groupe = Recording.compose!(bucket: p, creator: @moi, parent: liste, recordable: TodoGroup.new, title: "Taille")
     end
     get "/ouvrir/recording/#{groupe.id}"
-    assert_redirected_to "/app/projets/#{projet.id}/todolists/#{liste.id}"
+    assert_redirected_to "/app/projects/#{projet.id}/todolists/#{liste.id}"
   end
 
   test "les éléments d'une session Academy s'ouvrent sur la page React de la session" do
@@ -80,9 +80,9 @@ class OuvrirTypesReactTest < ActionDispatch::IntegrationTest
       projet = p
       liste = p.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
     end
-    assert_equal "/projets/#{projet.id}/participants/#{liste.id}", LienV2.app_path(liste)
+    assert_equal "/projects/#{projet.id}/participants/#{liste.id}", LienV2.app_path(liste)
     get "/ouvrir/recording/#{liste.id}"
-    assert_redirected_to "/app/projets/#{projet.id}/participants/#{liste.id}"
+    assert_redirected_to "/app/projects/#{projet.id}/participants/#{liste.id}"
   end
 
   test "la fiche d'un contact est clée par l'id du contact, pas par celui du recording" do

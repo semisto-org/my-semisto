@@ -88,7 +88,7 @@ class PlaybookVue
       chapitre: { id: chapitre.id, titre: chapitre.title, lien: lien_chapitre(chapitre) },
       auteurs: page.authors.map { personne_avec_avatar(_1) },
       mis_a_jour: t("playbook.mis_a_jour", date: I18n.l(page.updated_at.to_date, format: :long)),
-      historique: page.versions.any? ? { libelle: t("playbook.historique_lien", count: page.versions.size), lien: "#{lien_page(recording)}/historique" } : nil,
+      historique: page.versions.any? ? { libelle: t("playbook.historique_lien", count: page.versions.size), lien: "#{lien_page(recording)}/history" } : nil,
       statut: page.published? ? nil : statut(page),
       revision: editable && page.review_on ? { texte: t("playbook.revision_le", date: I18n.l(page.review_on, format: :long)), echue: page.review_on <= Date.current } : nil,
       # Le corps prêt à lire de la v1 : le rendu assaini d'ActionText, où seuls
@@ -181,7 +181,7 @@ class PlaybookVue
 
   def statut(page) = { cle: page.status, libelle: t("playbook.statuts.#{page.status}") }
 
-  def lien_chapitre(r) = "/app/playbook/chapitres/#{r.id}"
+  def lien_chapitre(r) = "/app/playbook/chapters/#{r.id}"
   def lien_page(r) = "/app/playbook/pages/#{r.id}"
 
   def personne_avec_avatar(u)

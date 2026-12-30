@@ -53,7 +53,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
 
     # Le lien n'est pas décoratif : il ouvre bien la page du message, qui est celle de l'app React (#293).
     get message_path(message)
-    assert_redirected_to "/app/projets/#{@project.id}/messages/#{message.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/messages/#{message.id}"
   end
 
   test "une ligne de chat boostée mène à SON salon, à la hauteur de la ligne" do

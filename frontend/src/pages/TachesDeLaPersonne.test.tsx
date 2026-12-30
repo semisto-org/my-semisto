@@ -61,9 +61,9 @@ describe("Les tâches de X", () => {
     const items = screen.getAllByTestId("taches-personne-item");
     expect(items).toHaveLength(3);
     const [premier, carte, sansTitre] = items as [HTMLElement, HTMLElement, HTMLElement];
-    expect(within(premier).getByRole("link", { name: "Tailler les groseilliers" })).toHaveAttribute("href", "/projets/4/todos/11");
+    expect(within(premier).getByRole("link", { name: "Tailler les groseilliers" })).toHaveAttribute("href", "/projects/4/todos/11");
     expect(within(premier).getByText("To-do")).toBeInTheDocument();
-    expect(within(premier).getByRole("link", { name: "Jardin des Tilleuls" })).toHaveAttribute("href", "/projets/4");
+    expect(within(premier).getByRole("link", { name: "Jardin des Tilleuls" })).toHaveAttribute("href", "/projects/4");
     expect(within(premier).getByTestId("taches-personne-echeance")).toHaveTextContent(/^En retard, pour le 15 janvier 2020$/);
 
     // Une carte s'ouvre encore dans la v1, par la porte /ouvrir.

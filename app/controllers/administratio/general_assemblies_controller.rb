@@ -8,7 +8,7 @@ class Administratio::GeneralAssembliesController < Administratio::BaseController
   before_action :set_structure_filter, only: %i[new create edit update]
 
   def index
-    # La liste est en React (`/app/administratif/assemblees`) : chaque structure tient sa
+    # La liste est en React (`/app/administration/assemblies`) : chaque structure tient sa
     # propre AG, le filtre est celui du hub (une structure d'ailleurs ne s'emporte pas).
     set_structure_filter
     redirige_vers_react(structure_id: @filter_structure&.id)

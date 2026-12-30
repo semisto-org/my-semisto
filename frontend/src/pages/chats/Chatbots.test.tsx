@@ -23,7 +23,7 @@ const me = {
 const URL_WEBHOOK = "http://www.example.com/chatbots/jeton-fictif/lines";
 const LISTE: ChatbotsDuChat = {
   chatbots: [{ id: 3, name: "GitHub", service: "github", active: true, created_at: "2026-12-01T10:00:00Z", token: "jeton-fictif", webhook_url: URL_WEBHOOK }],
-  campfire: { id: 9, title: "Chat", href: "/campfires/9", project: { id: 4, name: "Cercle IT", href: "/app/projets/4" } },
+  campfire: { id: 9, title: "Chat", href: "/campfires/9", project: { id: 4, name: "Cercle IT", href: "/app/projects/4" } },
 };
 
 type Appel = { url: string; method: string; body: unknown };
@@ -69,7 +69,7 @@ describe("Les chatbots d'un chat", () => {
     renderPage("/chats/9/chatbots");
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Chatbots"));
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Cercle IT" }).getAttribute("href")).toBe("/projets/4");
+    expect(within(ariane).getByRole("link", { name: "Cercle IT" }).getAttribute("href")).toBe("/projects/4");
     expect(within(ariane).getByRole("link", { name: "Chat" }).getAttribute("href")).toBe("/campfires/9");
     const ligne = screen.getByTestId("chatbot-ligne");
     expect((within(ligne).getByLabelText("Nom") as HTMLInputElement).value).toBe("GitHub");

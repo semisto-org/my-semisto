@@ -207,7 +207,7 @@ export function Projets() {
               <span aria-hidden="true">+</span>Nouveau dossier
             </button>
           )}
-          <Link to="/projets/nouveau" className={`${boutonCreer} gap-2 bg-vert-action text-white no-underline hover:bg-vert-action-fort`}>
+          <Link to="/projects/new" className={`${boutonCreer} gap-2 bg-vert-action text-white no-underline hover:bg-vert-action-fort`}>
             <span aria-hidden="true">+</span>Nouveau projet
           </Link>
         </div>
@@ -365,7 +365,7 @@ export function Projets() {
                 <ul className="m-0 mb-2 flex list-none flex-wrap gap-x-4 p-0">
                   {hubsDesArchives.map((h) => (
                     <li key={h.id}>
-                      <Link to={`/projets/archives?hub=${h.id}`} className="inline-flex min-h-11 items-center text-sm font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
+                      <Link to={`/projects/archives?hub=${h.id}`} className="inline-flex min-h-11 items-center text-sm font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
                         Gérer les projets archivés{plusieursHubs ? ` (${h.name})` : ""}
                       </Link>
                     </li>
@@ -427,7 +427,7 @@ function Vide({ vue, voirTous }: { vue: VueProjets; voirTous: () => void }) {
         Un projet, c'est là que vit le travail d'un chantier, d'une formation ou d'une saison. Crée le premier et invite ton monde.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <Link to="/projets/nouveau" className={`${boutonCreer} gap-2 bg-vert-action text-white no-underline hover:bg-vert-action-fort`}>
+        <Link to="/projects/new" className={`${boutonCreer} gap-2 bg-vert-action text-white no-underline hover:bg-vert-action-fort`}>
           <span aria-hidden="true">+</span>Nouveau projet
         </Link>
         <button type="button" onClick={voirTous} className={`${bouton} border border-encre/14 bg-white text-prune`}>
@@ -444,7 +444,7 @@ function Vide({ vue, voirTous }: { vue: VueProjets; voirTous: () => void }) {
 function CarteDossier({ dossier: f, hub, cible, onDepose }: { dossier: DossierLigne; hub: string | null; cible: boolean; onDepose: () => void }) {
   return (
     <Link
-      to={`/projets/dossiers/${f.id}?hub=${f.hub_id}`}
+      to={`/projects/folders/${f.id}?hub=${f.hub_id}`}
       data-dossier={f.id}
       onDragOver={(e) => {
         if (!cible) return;
@@ -638,7 +638,7 @@ function Carte({ p, nomDuHub, vue, basculerEpingle, occupe, rangement }: { p: Pr
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="m-0 text-base font-bold leading-snug">
-              <Link to={`/projets/${p.id}`} className="text-encre no-underline after:absolute after:inset-0 after:rounded-carte after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune">
+              <Link to={`/projects/${p.id}`} className="text-encre no-underline after:absolute after:inset-0 after:rounded-carte after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune">
                 {p.name}
               </Link>
               {p.nouveau && (

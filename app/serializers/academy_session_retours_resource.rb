@@ -15,7 +15,7 @@ class AcademySessionRetoursResource
         academy_session_feedbacks: {
           id: list.id,
           entete: { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
-                    reglages: "/app/academy/sessions/#{list.id}/reglages" },
+                    reglages: "/app/academy/sessions/#{list.id}/settings" },
           can_write: !lecture && seances.any?,
           notes: SessionFeedback::RATING_RANGE.map { |n| { value: n, label: I18n.t("training.feedbacks.rating_option", count: n) } },
           seances: seances.map do |rec|

@@ -60,8 +60,8 @@ class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
     assert_equal "members", corps.dig("colonnes", "table")
     assert_includes corps.dig("colonnes", "requises"), "member"
     entree = corps.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "members" }
-    assert_match %r{\A/app/administratif/membres\?}, entree["url"]
-    assert_equal({ "promouvoir" => "/app/administratif/membres/promouvoir", "bareme" => "/app/administratif/membres/bareme" }, corps["liens"].slice("promouvoir", "bareme"))
+    assert_match %r{\A/app/administration/members\?}, entree["url"]
+    assert_equal({ "promouvoir" => "/app/administration/members/promote", "bareme" => "/app/administration/members/fee-scale" }, corps["liens"].slice("promouvoir", "bareme"))
     assert_equal %w[nouveau promouvoir bareme], corps["liens"].keys
 
     get URL, params: { membership_type: "effectif" }

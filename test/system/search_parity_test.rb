@@ -204,7 +204,7 @@ class SearchParityTest < ApplicationSystemTestCase
     # GAP structurel : aucun toggle « Include archived / projets archivés » ni
     # « en bas du panneau » n'est rendu à l'écran (param piloté à la main).
     assert_no_selector "input[name='archived'], [data-testid='facet-archived']"
-    refute_match(/projets archiv/i, page.text)
+    refute_match(/projects archiv/i, page.text)
     screenshot_responsive "search-06-archived"
   end
 

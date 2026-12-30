@@ -119,18 +119,18 @@ describe("Messagerie", () => {
 
   it("la colonne : non lus en gras avec leur nombre, favoris, QG, autres canaux, messages directs, entrées v1", async () => {
     stub();
-    renderPage("/messagerie");
+    renderPage("/messaging");
     const nav = await screen.findByRole("navigation", { name: "Conversations" });
     const nonLus = within(nav).getByRole("region", { name: "Non lus" });
     const lien = within(nonLus).getByRole("link", { name: /Verger d'Erpent/ });
-    expect(lien).toHaveAttribute("href", "/messagerie/canal/40");
+    expect(lien).toHaveAttribute("href", "/messaging/channel/40");
     expect(lien).toHaveTextContent("3 messages non lus");
     expect(lien.className).toContain("font-bold");
     expect(within(nav).getByRole("region", { name: "Favoris" })).toHaveTextContent("Forêt comestible de Namur");
     expect(within(nav).getByRole("region", { name: "Semisto HQ" })).toHaveTextContent("général");
     expect(within(nav).getByRole("region", { name: "Autres canaux" })).toHaveTextContent(/Compta.*\(en sourdine\)/);
-    expect(within(within(nav).getByRole("region", { name: "Messages directs" })).getByRole("link", { name: /Julie/ })).toHaveAttribute("href", "/messagerie/direct/9");
-    expect(within(nav).getByRole("link", { name: /Gardés de côté/ })).toHaveAttribute("href", "/messagerie/gardes");
+    expect(within(within(nav).getByRole("region", { name: "Messages directs" })).getByRole("link", { name: /Julie/ })).toHaveAttribute("href", "/messaging/direct/9");
+    expect(within(nav).getByRole("link", { name: /Gardés de côté/ })).toHaveAttribute("href", "/messaging/saved");
     expect(within(nav).getByRole("link", { name: /Gardés de côté/ })).toHaveTextContent("2 à traiter");
     expect(within(nav).getByRole("button", { name: "Nouveau message direct" })).toHaveAttribute("aria-haspopup", "dialog");
     expect(screen.getByRole("heading", { level: 2, name: "Choisis un canal ou une conversation" })).toBeInTheDocument();
@@ -138,7 +138,7 @@ describe("Messagerie", () => {
 
   it("« Aller à » filtre la colonne, accents ignorés", async () => {
     stub();
-    renderPage("/messagerie");
+    renderPage("/messaging");
     const nav = await screen.findByRole("navigation", { name: "Conversations" });
     fireEvent.change(within(nav).getByRole("searchbox", { name: "Rechercher un canal ou une personne" }), { target: { value: "foret" } });
     expect(within(nav).getByRole("link", { name: /Forêt comestible de Namur/ })).toBeInTheDocument();
@@ -149,12 +149,12 @@ describe("Messagerie", () => {
 
   it("ouvrir un canal : les messages, le trait « Nouveaux messages », le fil et le fichier joint, et le canal marqué lu", async () => {
     const { appels } = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const region = await screen.findByRole("region", { name: "Messages de Verger d'Erpent" });
     expect(within(region).getByText("On plante samedi ?")).toBeInTheDocument();
     const items = within(region).getAllByRole("listitem");
     expect(items[1]).toHaveTextContent("Nouveaux messages");
-    expect(within(region).getByRole("link", { name: /^2 réponses/ })).toHaveAttribute("href", "/messagerie/canal/40/fil/12");
+    expect(within(region).getByRole("link", { name: /^2 réponses/ })).toHaveAttribute("href", "/messaging/channel/40/thread/12");
     expect(within(region).getByRole("link", { name: /plan\.pdf.*télécharger/ })).toHaveAttribute("href", "/rails/active_storage/blobs/x/plan.pdf?disposition=attachment");
     expect(within(region).getByRole("button", { name: "Aperçu rapide de plan.pdf" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
@@ -164,7 +164,7 @@ describe("Messagerie", () => {
 
   it("remonter dans l'historique charge les messages plus anciens", async () => {
     const { appels } = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     fireEvent.click(await screen.findByRole("button", { name: "Afficher les messages plus anciens" }));
     expect(await screen.findByText("Premier message")).toBeInTheDocument();
     expect(appels.some((a) => a.url.endsWith("/api/v1/my/messaging/channels/40?before=11"))).toBe(true);
@@ -173,7 +173,7 @@ describe("Messagerie", () => {
 
   it("envoyer : Entrée poste le texte, le champ se vide, le brouillon s'efface", async () => {
     const { appels } = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const champ = await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" });
     taper(champ, "<p>Je viens <strong>aussi</strong>.</p>");
     expect(JSON.parse(window.localStorage.getItem(CLE_VERGER) ?? "{}").html).toBe("<p>Je viens <strong>aussi</strong>.</p>");
@@ -188,7 +188,7 @@ describe("Messagerie", () => {
 
   it("citer quelqu'un : la liste arrive au premier « @ », Entrée cite, Entrée envoie", async () => {
     const { appels } = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const champ = await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" });
     await screen.findByText("On plante samedi ?");
     expect(appels.some((a) => a.url.endsWith("/mentionables"))).toBe(false);
@@ -207,7 +207,7 @@ describe("Messagerie", () => {
     // Le HTML que Lexxy écrit en v1, script compris : il revient, assaini.
     window.localStorage.setItem("my-semisto:messaging-draft:1:ping:9", JSON.stringify({ html: "<p>À <b>demain</b></p><p>&lt;3</p><script>alert(1)</script><img src=x onerror=alert(2)>", at: Date.now() }));
     const { appels } = stub({ fil: { ...FIL, conversation: { ...FIL.conversation, lieu: "direct", id: 9, nom: "Julie", projet: null} } });
-    renderPage("/messagerie/direct/9");
+    renderPage("/messaging/direct/9");
     const champ = await screen.findByRole("textbox", { name: "Message à Julie" });
     expect(champ.innerHTML).toBe("<p>À <b>demain</b></p><p>&lt;3</p>");
     fireEvent.keyDown(champ, { key: "Enter", shiftKey: true });
@@ -216,7 +216,7 @@ describe("Messagerie", () => {
 
   it("un canal en lecture seule n'offre pas d'écrire", async () => {
     stub({ fil: { ...FIL, conversation: { ...FIL.conversation, archive: true, lecture_seule: true } } });
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     expect(await screen.findByText(/Ce projet est archivé, son canal est en lecture seule/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: "Envoyer" })).toBeNull();
@@ -224,7 +224,7 @@ describe("Messagerie", () => {
 
   it("une conversation inaccessible dit introuvable, sans marquer quoi que ce soit", async () => {
     const { appels } = stub({ filStatus: 404 });
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     expect(await screen.findByRole("heading", { level: 2, name: "Conversation introuvable" })).toBeInTheDocument();
     expect(appels.some((a) => a.url.endsWith("/read"))).toBe(false);
   });
@@ -232,7 +232,7 @@ describe("Messagerie", () => {
   it("une relecture plus courte ne fait rien disparaître : la fenêtre de 40 reste, le trait aussi", async () => {
     const quarante = Array.from({ length: 40 }, (_, i) => msg(100 + i, `Message ${i}`));
     const etat = stub({ fil: { ...FIL, messages: quarante, frontiere_id: 105, plus_anciens: false } });
-    const { client } = renderPage("/messagerie/canal/40");
+    const { client } = renderPage("/messaging/channel/40");
     const region = await screen.findByRole("region", { name: "Messages de Verger d'Erpent" });
     expect(within(region).getAllByRole("article")).toHaveLength(40);
     etat.donnees = { ...etat.donnees, messages: quarante.slice(10), frontiere_id: null };
@@ -245,7 +245,7 @@ describe("Messagerie", () => {
 
   it("annonce les nouveaux messages d'autrui à la relecture, pas au premier chargement", async () => {
     const etat = stub();
-    const { client } = renderPage("/messagerie/canal/40");
+    const { client } = renderPage("/messaging/channel/40");
     await screen.findByText("On plante samedi ?");
     const zone = screen.getByTestId("annonce-nouveaux");
     expect(zone).toHaveTextContent("");
@@ -256,7 +256,7 @@ describe("Messagerie", () => {
 
   it("charger l'historique annonce combien et met le focus sur le dernier message chargé", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     fireEvent.click(await screen.findByRole("button", { name: "Afficher les messages plus anciens" }));
     await screen.findByText("1 message plus ancien chargé.");
     expect(document.activeElement).toHaveTextContent("Premier message");
@@ -264,7 +264,7 @@ describe("Messagerie", () => {
 
   it("ce qui a été tapé pendant l'envoi reste dans le champ", async () => {
     const etat = stub({ lent: true });
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const champ = await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" });
     taper(champ, "<p>Premier</p>");
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
@@ -279,7 +279,7 @@ describe("Messagerie", () => {
   it("un brouillon de plus de 30 jours est oublié", async () => {
     window.localStorage.setItem(CLE_VERGER, JSON.stringify({ html: "<p>Vieux</p>", at: Date.now() - 31 * 24 * 3600 * 1000 }));
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     expect(await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" })).toBeEmptyDOMElement();
     expect(window.localStorage.getItem(CLE_VERGER)).toBeNull();
   });
@@ -287,7 +287,7 @@ describe("Messagerie", () => {
   it("au doigt, Entrée passe à la ligne et l'aide le dit", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(pointer: coarse)", media: q, addEventListener() {}, removeEventListener() {} }));
     const { appels } = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const champ = await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" });
     expect(champ).toHaveAccessibleDescription(/^Le bouton Envoyer envoie ton message ; Entrée passe à la ligne\./);
     taper(champ, "<p>Bonjour</p>");
@@ -297,7 +297,7 @@ describe("Messagerie", () => {
 
   it("l'entrée Messagerie de la barre reste allumée dans une conversation", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("On plante samedi ?");
     const entrees = screen.getAllByRole("link", { name: /^Messagerie/ });
     expect(entrees.every((e) => e.getAttribute("aria-current") === "page")).toBe(true);
@@ -305,7 +305,7 @@ describe("Messagerie", () => {
 
   it("plus rien ne renvoie à l'ancienne version pour les fichiers ; l'aide dit « @ »", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     await screen.findByText("On plante samedi ?");
     expect(screen.queryByText(/restent dans l'ancienne version/)).toBeNull();
     expect(screen.getByRole("textbox", { name: "Message à Verger d'Erpent" })).toHaveAccessibleDescription(
@@ -315,7 +315,7 @@ describe("Messagerie", () => {
 
   it("l'espace d'écriture est un seul cadre : barre, champ, envoi par icône", async () => {
     const { appels } = stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const champ = await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" });
     const cadre = champ.closest("[data-composer=conversation]");
     expect(cadre).not.toBeNull();
@@ -349,7 +349,7 @@ describe("Messagerie", () => {
   it("plus de 30 messages entre deux lectures : pas de trou, le fil repart de la fenêtre et l'historique suit", async () => {
     const fenetre = (de: number, a: number) => Array.from({ length: a - de + 1 }, (_, i) => msg(de + i, `M${de + i}`, { created_at: `2026-12-01T${String(Math.floor((de + i) / 60)).padStart(2, "0")}:${String((de + i) % 60).padStart(2, "0")}:00Z` }));
     const etat = stub({ fil: { ...FIL, messages: fenetre(71, 100), frontiere_id: null, plus_anciens: true } });
-    const { client } = renderPage("/messagerie/canal/40");
+    const { client } = renderPage("/messaging/channel/40");
     const region = await screen.findByRole("region", { name: "Messages de Verger d'Erpent" });
     expect(within(region).getByText("M71")).toBeInTheDocument();
     etat.donnees = { ...etat.donnees, messages: fenetre(111, 140) };
@@ -362,7 +362,7 @@ describe("Messagerie", () => {
 
   it("un message supprimé ailleurs disparaît à la relecture", async () => {
     const etat = stub();
-    const { client } = renderPage("/messagerie/canal/40");
+    const { client } = renderPage("/messaging/channel/40");
     await screen.findByText("Oui, à 9 h.");
     etat.donnees = { ...etat.donnees, messages: etat.donnees.messages.filter((m) => m.id !== 12) };
     await client.refetchQueries({ queryKey: ["messagerie"] });

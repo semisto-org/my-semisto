@@ -1,4 +1,4 @@
-# Les adresses de la Messagerie React (`/app/messagerie`), en un seul endroit.
+# Les adresses de la Messagerie React (`/app/messaging`), en un seul endroit.
 #
 # Décision de Michael, 2026-12-04 : les pages Chat (Campfire) et Pings de la v1
 # sont retirées, la Messagerie les remplace. Tout ce qui menait à `/campfires/:id`
@@ -9,13 +9,13 @@
 # L'identifiant d'un canal est celui du RECORDING du salon, celui d'un message
 # direct est celui de la conversation : ceux que la Messagerie React attend.
 module Messagerie::Liens
-  RACINE = "/app/messagerie".freeze
+  RACINE = "/app/messaging".freeze
 
   module_function
 
   # `message` ramène le message au milieu de la conversation (`?message=`).
   def salon(recording_ou_id, message: nil, hub: nil)
-    chemin("canal", recording_ou_id, message: message, hub: hub)
+    chemin("channel", recording_ou_id, message: message, hub: hub)
   end
 
   def direct(conversation_ou_id, message: nil, hub: nil)
@@ -41,7 +41,7 @@ module Messagerie::Liens
     id = cible.respond_to?(:id) ? cible.id : cible
     racine_id = racine.respond_to?(:id) ? racine.id : racine
     query = { hub: hub }.compact.to_query
-    "#{RACINE}/#{lieu}/#{id}/fil/#{racine_id}#{"?#{query}" if query.present?}"
+    "#{RACINE}/#{lieu}/#{id}/thread/#{racine_id}#{"?#{query}" if query.present?}"
   end
 
   # The discussion of a map of Terranova, on one of its sides, or one of its threads.
@@ -52,12 +52,12 @@ module Messagerie::Liens
 
   # La vue « Fils » de la colonne.
   def fils(hub: nil)
-    vue_react("fils", hub: hub)
+    vue_react("threads", hub: hub)
   end
 
   # La vue « Gardés de côté » ; `traites: true` pour ceux qu'on a traités.
   def gardes(traites: false, hub: nil)
-    vue_react("gardes", hub: hub, statut: (traites ? "traites" : nil))
+    vue_react("saved", hub: hub, statut: (traites ? "traites" : nil))
   end
 
   # Une ancienne adresse de la Messagerie v1 (`/messaging/...`) : on garde le
@@ -72,7 +72,7 @@ module Messagerie::Liens
     elsif lieu.nil?
       accueil(hub: hub)
     else
-      lieu_react = lieu == :salon ? "canal" : "direct"
+      lieu_react = lieu == :salon ? "channel" : "direct"
       return fil(lieu_react, id, fil, hub: hub) if fil.to_s.match?(/\A\d+\z/)
 
       chemin(lieu_react, id, message: message, hub: hub)

@@ -14,8 +14,8 @@ import {
 
 const contacts = (rest: string) => new RegExp(String.raw`^\/contacts${rest}$`);
 const playbook = (rest: string) => new RegExp(String.raw`^\/playbook${rest}$`);
-const reports = (rest: string) => new RegExp(String.raw`^\/rapports${rest}$`);
-const tools = (rest: string) => new RegExp(String.raw`^\/outils${rest}$`);
+const reports = (rest: string) => new RegExp(String.raw`^\/reports${rest}$`);
+const tools = (rest: string) => new RegExp(String.raw`^\/tools${rest}$`);
 
 const REPORTS_NAV = step(
   ['[data-testid="rapports-nav"]'],
@@ -167,7 +167,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "contact-form",
     title: "Remplir une fiche contact",
-    matches: [contacts("\\/nouveau"), contacts("\\/\\d+\\/modifier")],
+    matches: [contacts("\\/new"), contacts("\\/\\d+\\/edit")],
     intro:
       "Une personne ou une organisation : ses coordonnées, ses étiquettes et les notes de l'équipe.",
     sections: [
@@ -190,7 +190,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "contacts-duplicates",
     title: "Les doublons",
-    matches: [contacts("\\/doublons")],
+    matches: [contacts("\\/duplicates")],
     intro: "Les fiches qui désignent sans doute la même personne, regroupées.",
     sections: [
       section(
@@ -215,7 +215,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "contacts-merge",
     title: "Fusionner des contacts",
-    matches: [contacts("\\/fusion")],
+    matches: [contacts("\\/merge")],
     intro:
       "Réunir deux fiches en une. La première disparaît, la seconde reçoit tout son historique.",
     sections: [
@@ -261,7 +261,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "library-trash",
     title: "La corbeille de la Bibliothèque",
-    matches: [/^\/bibliotheque\/corbeille$/],
+    matches: [/^\/library\/trash$/],
     intro:
       "Chaque élément y reste 30 jours, puis il part pour de bon, sauf si tu le restaures.",
     sections: [
@@ -286,7 +286,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "library-item",
     title: "Un document de la Bibliothèque",
-    matches: [/^\/bibliotheque\/(documents|fichiers|liens)\/\d+$/],
+    matches: [/^\/library\/(documents|files|links)\/\d+$/],
     intro:
       "Un document, un fichier ou un lien, ouvert dans la Bibliothèque avec ses détails et ses commentaires.",
     sections: [
@@ -351,7 +351,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "playbook-trash",
     title: "La corbeille du Playbook",
-    matches: [playbook("\\/corbeille")],
+    matches: [playbook("\\/trash")],
     intro:
       "Les chapitres et les pages supprimés. Ils restent ici sans limite de temps.",
     sections: [
@@ -372,10 +372,10 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     id: "playbook-write",
     title: "Écrire dans le Playbook",
     matches: [
-      playbook("\\/chapitres\\/nouveau"),
-      playbook("\\/chapitres\\/\\d+\\/modifier"),
-      playbook("\\/chapitres\\/\\d+\\/pages\\/nouvelle"),
-      playbook("\\/pages\\/\\d+\\/modifier"),
+      playbook("\\/chapters\\/new"),
+      playbook("\\/chapters\\/\\d+\\/edit"),
+      playbook("\\/chapters\\/\\d+\\/pages\\/new"),
+      playbook("\\/pages\\/\\d+\\/edit"),
     ],
     intro:
       "Un chapitre rassemble des pages sur un même sujet. Une page répond à une seule question.",
@@ -403,7 +403,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "playbook-history",
     title: "L'historique d'une page",
-    matches: [playbook("\\/pages\\/\\d+\\/historique")],
+    matches: [playbook("\\/pages\\/\\d+\\/history")],
     intro:
       "Toutes les versions d'une page du Playbook, avec leur auteur et leur date.",
     sections: [
@@ -423,7 +423,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "playbook-page",
     title: "Lire le Playbook",
-    matches: [playbook("\\/(chapitres|pages)\\/\\d+")],
+    matches: [playbook("\\/(chapters|pages)\\/\\d+")],
     intro:
       "Un chapitre et ses pages. Le sommaire te suit pour passer de l'une à l'autre.",
     sections: [
@@ -450,7 +450,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "report-upcoming",
     title: "Ce qui arrive à échéance",
-    matches: [reports("\\/a-venir")],
+    matches: [reports("\\/upcoming")],
     intro:
       "Le travail ouvert qui arrive à échéance dans les 14 prochains jours, dans les projets que tu peux voir.",
     sections: [
@@ -471,7 +471,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "report-late",
     title: "Ce qui est en retard",
-    matches: [reports("\\/retards")],
+    matches: [reports("\\/overdue")],
     intro:
       "Le travail dont l'échéance est passée, du plus récent au plus ancien.",
     sections: [
@@ -492,7 +492,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "report-unassigned",
     title: "Ce que personne n'a pris",
-    matches: [reports("\\/non-assignes")],
+    matches: [reports("\\/unassigned")],
     intro:
       "Le travail ouvert sans personne dessus. Un bon point de départ pour une réunion d'équipe.",
     sections: [
@@ -513,7 +513,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "report-person-tasks",
     title: "Les tâches d'une personne",
-    matches: [reports("\\/taches"), /^\/people\/\d+\/tasks$/],
+    matches: [reports("\\/tasks"), /^\/people\/\d+\/tasks$/],
     intro:
       "Le travail ouvert assigné à une personne, dans les projets que tu peux voir.",
     sections: [
@@ -536,7 +536,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     id: "report-person-activity",
     title: "L'activité d'une personne",
     matches: [
-      reports("\\/activite"),
+      reports("\\/activity"),
       /^\/my\/activity$/,
       /^\/people\/\d+\/activity$/,
     ],
@@ -566,7 +566,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "report-throughput",
     title: "Le débit",
-    matches: [reports("\\/debit")],
+    matches: [reports("\\/throughput")],
     intro:
       "Le travail créé et le travail terminé. Est-ce qu'on en ouvre plus qu'on n'en finit ?",
     sections: [
@@ -618,7 +618,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "report-timeline",
     title: "La frise des projets",
-    matches: [reports("\\/frise")],
+    matches: [reports("\\/timeline")],
     intro:
       "Les jalons de tous les projets sur les semaines passées et à venir.",
     sections: [
@@ -672,7 +672,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "report-hills",
     title: "Les collines",
-    matches: [reports("\\/collines")],
+    matches: [reports("\\/hill-charts")],
     intro:
       "Où en sont les listes suivies sur une colline : on grimpe tant qu'on cherche, on descend quand on sait comment faire.",
     sections: [
@@ -741,7 +741,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "activity-feed",
     title: "Le fil d'activité",
-    matches: [/^\/activity\/fil$/],
+    matches: [/^\/activity\/feed$/],
     intro:
       "Tout ce qui s'est passé dans le hub, jour par jour, dans les projets que tu peux voir.",
     sections: [
@@ -867,7 +867,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "draft",
     title: "Un brouillon",
-    matches: [/^\/brouillons\/(nouveau|\d+)$/],
+    matches: [/^\/drafts\/(new|\d+)$/],
     intro:
       "Écris maintenant, choisis où le publier plus tard. Toi seul·e le vois.",
     sections: [
@@ -888,7 +888,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "drafts",
     title: "Tes brouillons",
-    matches: [/^\/brouillons$/],
+    matches: [/^\/drafts$/],
     intro: "Les messages et documents que tu as commencés sans les publier.",
     sections: [
       section(
@@ -908,7 +908,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "draft-shared",
     title: "Un brouillon partagé avec toi",
-    matches: [/^\/brouillons\/partage\/[^/]+$/],
+    matches: [/^\/drafts\/shared\/[^/]+$/],
     intro:
       "Quelqu'un te montre son texte avant de le publier, pour avoir ton avis.",
     sections: [
@@ -957,7 +957,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "polls",
     title: "Les sondages",
-    matches: [tools("\\/sondages")],
+    matches: [tools("\\/polls")],
     intro:
       "Trouver une date ou recueillir des avis. Tout le monde peut répondre, avec ou sans compte.",
     sections: [
@@ -983,7 +983,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "poll-form",
     title: "Préparer un sondage",
-    matches: [tools("\\/sondages\\/(nouveau|\\d+\\/modifier)")],
+    matches: [tools("\\/polls\\/(new|\\d+\\/edit)")],
     intro: "Une question, des propositions, puis un lien à partager.",
     sections: [
       section(
@@ -1003,7 +1003,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "poll",
     title: "Un sondage",
-    matches: [tools("\\/sondages\\/\\d+")],
+    matches: [tools("\\/polls\\/\\d+")],
     intro:
       "Les réponses reçues, et le lien à partager pour en recevoir d'autres.",
     sections: [
@@ -1073,7 +1073,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "welcome",
     title: "La visite de bienvenue",
-    matches: [/^\/bienvenue(\/[^/]+)?$/],
+    matches: [/^\/welcome(\/[^/]+)?$/],
     intro:
       "Quelques étapes pour découvrir My Semisto : tes projets, Nova, les outils et les réunions.",
     sections: [
@@ -1102,7 +1102,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
   {
     id: "school-holidays",
     title: "Les congés scolaires",
-    matches: [/^\/conges-scolaires$/],
+    matches: [/^\/school-holidays$/],
     intro:
       "Les vacances et congés scolaires, affichés sur l'agenda et sur la frise d'Academy.",
     sections: [

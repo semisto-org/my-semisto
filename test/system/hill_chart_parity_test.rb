@@ -266,7 +266,7 @@ class HillChartParityTest < ApplicationSystemTestCase
     # et la reprise sur nœud périmé (#1344). Il vise par le texte depuis #1094.
     js_click :link, "Discuter"
     # La page de discussion est celle de React (`LienV2`) : la v1 y redirige.
-    assert_current_path %r{/app/projets/\d+/taches/hill-chart/instantanes/\d+}, wait: ATTENTE_SERVEUR
+    assert_current_path %r{/app/projects/\d+/tasks/hill-chart/snapshots/\d+}, wait: ATTENTE_SERVEUR
     assert_selector "h1", text: "Hill Chart", wait: ATTENTE_SERVEUR
     fill_in "Ajouter un commentaire", with: "Bien joué, on continue"
     click_button "Commenter"
@@ -287,7 +287,7 @@ class HillChartParityTest < ApplicationSystemTestCase
       "document.dispatchEvent(new KeyboardEvent('keydown', {key:'3', bubbles:true}))"
     )
     # Le raccourci mène désormais aux Rapports React ; la grille v1 reste lisible en `?ancienne=1`.
-    assert_current_path "/app/rapports", wait: ATTENTE_SERVEUR
+    assert_current_path "/app/reports", wait: ATTENTE_SERVEUR
     visit reports_path(ancienne: 1)
     assert_selector "[data-testid='hilltop-view']", wait: ATTENTE_SERVEUR
     assert_current_path reports_path(ancienne: 1)

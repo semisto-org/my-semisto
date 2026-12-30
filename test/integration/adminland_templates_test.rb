@@ -27,15 +27,15 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  # L'écran des modèles est en React (`/app/hub/reglages/modeles`) : la page v1 y mène après la garde admin,
+  # L'écran des modèles est en React (`/app/hub/settings/templates`) : la page v1 y mène après la garde admin,
   # et ce qu'elle liste se prouve sur l'API qu'il lit.
   test "the v1 templates pages lead to the React screen, after the admin guard" do
     sign_in_as @admin
     post switch_hub_path(@hub)
     get hub_settings_templates_path, params: { q: "Atelier", hub: @other.id }
-    assert_redirected_to "/app/hub/reglages/modeles"
+    assert_redirected_to "/app/hub/settings/templates"
     get archived_hub_settings_templates_path
-    assert_redirected_to "/app/hub/reglages/modeles"
+    assert_redirected_to "/app/hub/settings/templates"
   end
 
   test "lists only the current hub's templates (isolation)" do

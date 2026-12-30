@@ -103,7 +103,7 @@ afterEach(() => {
 describe("Accès d'un dossier de la Bibliothèque", () => {
   it("dit qui voit le dossier, puis le réserve à un groupe", async () => {
     const appels = stub();
-    renderPage("/bibliotheque/dossiers/20");
+    renderPage("/library/folders/20");
     expect(await screen.findByText(/tous les membres actifs du collectif/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Modifier les accès" }));
@@ -117,7 +117,7 @@ describe("Accès d'un dossier de la Bibliothèque", () => {
 
   it("refuse de réserver le dossier à des groupes dont je ne fais pas partie", async () => {
     const appels = stub();
-    renderPage("/bibliotheque/dossiers/20");
+    renderPage("/library/folders/20");
     await userEvent.click(await screen.findByRole("button", { name: "Modifier les accès" }));
     await userEvent.click(screen.getByRole("radio", { name: /Seulement certains groupes/ }));
     await userEvent.click(await screen.findByRole("checkbox", { name: /Pépinière/ }));
@@ -129,7 +129,7 @@ describe("Accès d'un dossier de la Bibliothèque", () => {
 
   it("rouvre un dossier restreint à tout le collectif", async () => {
     const appels = stub({ ...DOSSIER, groups: [{ id: 5, name: "Comité" }] });
-    renderPage("/bibliotheque/dossiers/20");
+    renderPage("/library/folders/20");
     expect(await screen.findByText(/réservé aux membres de « Comité »/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Modifier les accès" }));
     await userEvent.click(screen.getByRole("radio", { name: /Tous les membres actifs/ }));
@@ -139,14 +139,14 @@ describe("Accès d'un dossier de la Bibliothèque", () => {
 
   it("un sous-dossier nomme le parent qui le restreint", async () => {
     stub({ ...DOSSIER, inherited_restriction: { folder: { id: 15, title: "Bureau" }, groups: [{ id: 5, name: "Comité" }] } });
-    renderPage("/bibliotheque/dossiers/20");
+    renderPage("/library/folders/20");
     expect(await screen.findByText(/comme son dossier parent/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Bureau" })).toHaveAttribute("href", "/bibliotheque/dossiers/15");
+    expect(screen.getByRole("link", { name: "Bureau" })).toHaveAttribute("href", "/library/folders/15");
   });
 
   it("la racine n'a pas de réglage d'accès", async () => {
     stub({ ...DOSSIER, id: 10, root: true, title: "Bibliothèque", breadcrumb: [{ id: 10, title: "Bibliothèque" }] });
-    renderPage("/bibliotheque/dossiers/10");
+    renderPage("/library/folders/10");
     expect(await screen.findByRole("heading", { name: "Bibliothèque" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Modifier les accès" })).toBeNull();
   });

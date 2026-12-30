@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router";
 // Depuis Academy, le lien porte `?depuis=academy` : le fil d'Ariane et les retours reviennent alors à Academy › Tâches.
 // Borné : seule cette valeur exacte est reconnue, toute autre est ignorée (jamais une adresse libre).
 export const DEPUIS_ACADEMY = "?depuis=academy";
-export const TACHES_ACADEMY = "/academy/taches";
+export const TACHES_ACADEMY = "/academy/tasks";
 
 export function useDepuisAcademy(): boolean {
   const [params] = useSearchParams();

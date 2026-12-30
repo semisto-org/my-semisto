@@ -25,7 +25,7 @@ class AdministratioTableauSubsidesTest < ActionDispatch::IntegrationTest
   test "colonnes retenues par personne ; la liste v1 mène à l'écran React" do
     subside
     get administratio_subsidies_path
-    assert_redirected_to "/app/administratif/subsides?structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/subsidies?structure_id=#{@structure.id}"
 
     patch administratio_table_columns_path("subsidies"), params: { order: %w[granted title], hidden: %w[title funder] }, as: :json
     assert_response :no_content

@@ -18,7 +18,7 @@ const me = (grants: string[]) => ({
 
 const LISTE: ListeExercices = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: { id: 1, nom: "Semisto ASBL" }, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" }, groupes: [], reglages: [] },
+  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
   structure: { id: 1, nom: "Semisto ASBL" },
   sous_titre: "Les comptes de Semisto ASBL, exercice par exercice : on contrôle, puis on clôture.",
   aide: "Les exercices suivent l'année civile. Un exercice clôturé garde les chiffres figés le jour de sa clôture.",
@@ -37,13 +37,13 @@ const FICHE: FicheExercice = {
   chiffres: { recettes_cents: 50000, depenses_cents: 10000, resultat_cents: 40000, tresorerie_cents: 120000, tresorerie_au: "Tous comptes, au 31 décembre 2025" },
   controles: [
     { cle: "missing_documents_expenses", bloquant: false, niveau: "à vérifier", libelle: "Dépenses sans justificatif", aide: "Chaque pièce devrait porter sa facture.", nombre: 1,
-      elements: [{ libelle: "Terreau", detail: "02/03/2025 · 121,00 €", url: "/app/administratif/depenses?exercice=2025&piece=3&structure_id=1" }], plus: null },
+      elements: [{ libelle: "Terreau", detail: "02/03/2025 · 121,00 €", url: "/app/administration/expenses?exercice=2025&piece=3&structure_id=1" }], plus: null },
   ],
   cloturable: true,
   categories: { recettes: [{ categorie: "Formations", cents: 50000 }], depenses: [] },
   tresorerie: { ouverture_au: "Au 01/01/2025", cloture_au: "Au 31/12/2025", comptes: [{ nom: "Compte courant", ouverture_cents: 0, entrees_cents: 130000, sorties_cents: -10000, cloture_cents: 120000 }] },
   dettes_titre: "Dettes et créances au 31 décembre 2025",
-  dettes: { titre: "1 dette", aide: "Dépenses pas encore payées.", total_cents: 12100, elements: [{ id: 3, reference: "D-2025-001", libelle: "Terreau", tiers: "Jardinerie Exemple", total_cents: 12100, url: "/app/administratif/depenses?exercice=2025&piece=3&structure_id=1" }], plus: null },
+  dettes: { titre: "1 dette", aide: "Dépenses pas encore payées.", total_cents: 12100, elements: [{ id: 3, reference: "D-2025-001", libelle: "Terreau", tiers: "Jardinerie Exemple", total_cents: 12100, url: "/app/administration/expenses?exercice=2025&piece=3&structure_id=1" }], plus: null },
   creances: { titre: "Aucune créance", aide: "Recettes pas encore encaissées.", total_cents: 0, elements: [], plus: null },
   pieces: [{ libelle: "Dépenses", texte: "1 pièce" }, { libelle: "Recettes", texte: "aucune pièce" }],
   comptes_annuels: {
@@ -64,7 +64,7 @@ const FICHE: FicheExercice = {
   approbation: {
     etape: "to_close", en_retard: false, texte: "À clôturer, puis à faire approuver par l'AG avant le 30 juin 2026.", decharge: null,
     aide: "L'assemblée générale approuve les comptes dans les six mois.", assemblee_id: null, decharge_accordee: false, depose_le: null,
-    assemblees: [], nouvelle_assemblee: "/app/administratif/assemblees?piece=nouvelle",
+    assemblees: [], nouvelle_assemblee: "/app/administration/assemblies?piece=nouvelle",
   },
   gestes: { cloturer: true, rouvrir: false, annexe: true, approbation: false },
   confirmations: { cloturer: "Clôturer l'exercice 2025 de Semisto ASBL ? Ses pièces ne pourront plus être modifiées ni supprimées.", rouvrir: "Rouvrir l'exercice 2025 ? Ses pièces redeviendront modifiables." },
@@ -132,7 +132,7 @@ describe("Administratif, exercices", () => {
 
   it("la liste, puis la fiche dans le tiroir : chiffres, contrôles, comptes annuels et leur PDF", async () => {
     stub();
-    const router = renderPage("/administratif/exercices");
+    const router = renderPage("/administration/fiscal-years");
     const tableau = await screen.findByTestId("tableau");
     expect(within(tableau).getByText("À clôturer")).toBeInTheDocument();
     // Le sous-titre et la note de la liste v1.
@@ -143,7 +143,7 @@ describe("Administratif, exercices", () => {
     const fiche = await screen.findByTestId("fiche-exercice");
     expect(within(fiche).getByRole("heading", { level: 2, name: "Exercice 2025" })).toBeInTheDocument();
     expect(within(fiche).getByText("Dépenses sans justificatif")).toBeInTheDocument();
-    expect(within(within(fiche).getByTestId("controles")).getByRole("link", { name: "Terreau" })).toHaveAttribute("href", "/administratif/depenses?exercice=2025&piece=3&structure_id=1");
+    expect(within(within(fiche).getByTestId("controles")).getByRole("link", { name: "Terreau" })).toHaveAttribute("href", "/administration/expenses?exercice=2025&piece=3&structure_id=1");
     expect(within(fiche).getByTestId("dettes")).toHaveTextContent("Jardinerie Exemple");
     const pdf = within(fiche).getByRole("link", { name: /Télécharger le projet de comptes/ });
     expect(pdf).toHaveAttribute("href", "/administratio/fiscal-years/7/accounts");
@@ -152,7 +152,7 @@ describe("Administratif, exercices", () => {
 
   it("clôturer : bloqué par un contrôle, le bouton le dit et n'envoie rien", async () => {
     const appels = stub({ fiche: { ...FICHE, cloturable: false } });
-    renderPage("/administratif/exercices?fiche=7");
+    renderPage("/administration/fiscal-years?fiche=7");
     const fiche = await screen.findByTestId("fiche-exercice");
     const bouton = within(fiche).getByRole("button", { name: "Clôturer l'exercice 2025" });
     expect(bouton).toHaveAttribute("aria-disabled", "true");
@@ -164,7 +164,7 @@ describe("Administratif, exercices", () => {
 
   it("clôturer : une confirmation, Annuler rend le focus, puis la clôture annoncée et le focus au titre", async () => {
     const appels = stub({ geste: () => reponse(CLOTUREE, "Exercice 2025 clôturé : ses pièces sont figées.") });
-    renderPage("/administratif/exercices?fiche=7");
+    renderPage("/administration/fiscal-years?fiche=7");
     const fiche = await screen.findByTestId("fiche-exercice");
     fireEvent.click(within(fiche).getByRole("button", { name: "Clôturer l'exercice 2025" }));
     const oui = within(fiche).getByRole("button", { name: "Oui, clôturer" });
@@ -184,7 +184,7 @@ describe("Administratif, exercices", () => {
 
   it("clôturer : un refus du serveur se lit dans la confirmation et prend le focus", async () => {
     stub({ geste: () => refus("fiscal_year_not_closable", "L'exercice ne peut pas encore être clôturé : des contrôles bloquants restent ouverts.") });
-    renderPage("/administratif/exercices?fiche=7");
+    renderPage("/administration/fiscal-years?fiche=7");
     const fiche = await screen.findByTestId("fiche-exercice");
     fireEvent.click(within(fiche).getByRole("button", { name: "Clôturer l'exercice 2025" }));
     fireEvent.click(within(fiche).getByRole("button", { name: "Oui, clôturer" }));
@@ -195,7 +195,7 @@ describe("Administratif, exercices", () => {
 
   it("rouvrir : le motif est exigé, puis il part avec la confirmation", async () => {
     const appels = stub({ fiche: CLOTUREE, geste: () => reponse({ ...FICHE }, "Exercice 2025 rouvert. La réouverture est au journal.") });
-    renderPage("/administratif/exercices?fiche=7");
+    renderPage("/administration/fiscal-years?fiche=7");
     const fiche = await screen.findByTestId("fiche-exercice");
     expect(within(fiche).queryByRole("button", { name: /Clôturer/ })).not.toBeInTheDocument();
     fireEvent.click(within(fiche).getByRole("button", { name: "Rouvrir l'exercice" }));
@@ -216,7 +216,7 @@ describe("Administratif, exercices", () => {
 
   it("l'annexe : se complète dans le tiroir, puis le focus revient au titre de la fiche", async () => {
     const appels = stub({ geste: () => reponse(FICHE, "Annexe enregistrée.") });
-    const router = renderPage("/administratif/exercices?fiche=7");
+    const router = renderPage("/administration/fiscal-years?fiche=7");
     const fiche = await screen.findByTestId("fiche-exercice");
     fireEvent.click(within(fiche).getByRole("link", { name: "Compléter l'annexe" }));
     const annexe = await screen.findByTestId("annexe");
@@ -239,7 +239,7 @@ describe("Administratif, exercices", () => {
       fiche: CLOTUREE,
       geste: () => (++n === 1 ? refus("invalid", "Déposés au greffe le ne peut pas précéder l'AG qui a approuvé les comptes") : reponse(CLOTUREE, "Approbation des comptes enregistrée.")),
     });
-    renderPage("/administratif/exercices?fiche=7");
+    renderPage("/administration/fiscal-years?fiche=7");
     const fiche = await screen.findByTestId("fiche-exercice");
     const approbation = within(fiche).getByTestId("approbation");
     const choix = within(approbation).getByRole("combobox", { name: "Approuvés par l'AG du" });
@@ -259,7 +259,7 @@ describe("Administratif, exercices", () => {
 
   it("sans être admin : la fiche se lit, aucun geste", async () => {
     stub({ fiche: { ...FICHE, gestes: { cloturer: false, rouvrir: false, annexe: false, approbation: false } } });
-    renderPage("/administratif/exercices?fiche=7");
+    renderPage("/administration/fiscal-years?fiche=7");
     const fiche = await screen.findByTestId("fiche-exercice");
     expect(within(fiche).getByText("Seul un admin du hub clôture ou rouvre un exercice.")).toBeInTheDocument();
     expect(within(fiche).queryByRole("button", { name: /Clôturer|Rouvrir|Enregistrer/ })).not.toBeInTheDocument();
@@ -268,7 +268,7 @@ describe("Administratif, exercices", () => {
 
   it("sans la lentille : l'accès réservé, sans requête", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/administratif/exercices");
+    renderPage("/administration/fiscal-years");
     expect(await screen.findByText("Accès réservé")).toBeInTheDocument();
     expect(appels.some((a) => a.url.includes("/my/administratif/exercices"))).toBe(false);
   });

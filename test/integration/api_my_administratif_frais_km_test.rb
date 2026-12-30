@@ -63,7 +63,7 @@ class ApiMyAdministratifFraisKmTest < ActionDispatch::IntegrationTest
     assert_equal [ a.id ], lire(exercice: 2026, status: "submitted")["lignes"].map { _1["id"] }
     assert_equal 3, lire(exercice: "tous")["total"]
     entree = l.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "mileage_claims" }
-    assert_match %r{\A/app/administratif/frais-km\?}, entree["url"]
+    assert_match %r{\A/app/administration/mileage\?}, entree["url"]
   end
 
   # Reprise Notion (2026-10-20) : une note historique d'une personne sans compte, aux km décimaux, garde son

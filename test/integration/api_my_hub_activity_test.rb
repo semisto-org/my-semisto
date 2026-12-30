@@ -62,7 +62,7 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     assert_equal [ "Haie vive", "Verger des Sources" ], jours.first["projets"].map { _1["name"] }.sort
     ligne = jours.first["projets"].find { _1["id"] == a.id }["lignes"].sole
     assert_equal "Plan de plantation", ligne["titre"]
-    assert_equal({ "app" => "/projets/#{a.id}/messages/#{ligne["recording_id"]}" }, ligne["lien"])
+    assert_equal({ "app" => "/projects/#{a.id}/messages/#{ligne["recording_id"]}" }, ligne["lien"])
     assert_nil corps["suite"]
     assert_equal({ "project_id" => nil, "person_id" => nil, "q" => "" }, corps["filtres"])
   end

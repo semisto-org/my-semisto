@@ -65,7 +65,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     assert_equal "organisation", orgs["type"]
     assert_includes noms(orgs), "Pépinière Exemple"
     assert_not_includes noms(orgs), "Alice EXEMPLE"
-    assert_equal "/app/contacts/nouveau?kind=organisation", orgs["liens"]["nouveau"]
+    assert_equal "/app/contacts/new?kind=organisation", orgs["liens"]["nouveau"]
   end
 
   test "la recherche compte aussi ce qu'elle trouve dans l'autre famille" do

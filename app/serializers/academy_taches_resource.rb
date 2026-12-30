@@ -38,7 +38,7 @@ class AcademyTachesResource
   def self.ouvrir(racine)
     return unless racine
 
-    { libelle: I18n.t("academio.tasks.open_session"), url: Academio::LiensReact.session(racine.id, "taches") }
+    { libelle: I18n.t("academio.tasks.open_session"), url: Academio::LiensReact.session(racine.id, "tasks") }
   end
 
   def self.sessions_du_filtre(projets)

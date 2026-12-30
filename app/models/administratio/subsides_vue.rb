@@ -1,4 +1,4 @@
-# v2 : les SUBSIDES d'Administratif en React (`/app/administratif/subsides`),
+# v2 : les SUBSIDES d'Administratif en React (`/app/administration/subsidies`),
 # tels que l'écran v1 `Administratio::SubsidiesController` les compose : les
 # subsides d'UNE structure (accordé, reçu, à recevoir, justifié, à justifier,
 # l'échéance du rapport), et la fiche d'un subside pour le tiroir avec ses
@@ -85,7 +85,7 @@ class Administratio::SubsidesVue
   private
 
   # Les listes du formulaire et des cellules : structures, états, pôles. Le
-  # pouvoir subsidiant et le projet se cherchent (`/my/administratif/contacts`, `/projets`).
+  # pouvoir subsidiant et le projet se cherchent (`/my/administratif/contacts`, `/projects`).
   def options
     {
       structures: hub.structures.ordered.map { |s| { id: s.id, nom: s.name } },

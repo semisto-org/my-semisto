@@ -1,5 +1,5 @@
 # v2 : la liste des RECETTES d'Administratif en React
-# (`/app/administratif/recettes`), telle que l'écran v1
+# (`/app/administration/revenues`), telle que l'écran v1
 # `Administratio::RevenuesController#index` la compose : les mêmes filtres
 # (statut, recherche, trimestre de l'exercice, pôle ou « sans pôle », projet
 # ventilé, montant TTC, « sans justificatif », structure), les mêmes comptes par

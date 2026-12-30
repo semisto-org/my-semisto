@@ -1,7 +1,7 @@
 // Administratif (the books) and Finances (how to read them).
 import { BREADCRUMB, PAGE_ACTIONS, PAGE_TITLE, section, step, type HelpArticle } from "../types";
 
-const admin = (rest: string) => new RegExp(String.raw`^\/administratif${rest}$`);
+const admin = (rest: string) => new RegExp(String.raw`^\/administration${rest}$`);
 const finances = (rest: string) => new RegExp(String.raw`^\/finances${rest}$`);
 
 const SCOPE = step(['[data-testid="exercice"]', '[data-testid="structure"]'], "Structure et exercice", "Tout l'écran suit ce choix. Un chiffre t'étonne ? Vérifie d'abord ici.");
@@ -36,7 +36,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-expenses",
     title: "Les dépenses",
-    matches: [admin("\\/depenses")],
+    matches: [admin("\\/expenses")],
     intro: "Les factures reçues, les frais et toutes les sorties d'argent, de l'encodage au paiement.",
     sections: [
       section(
@@ -57,7 +57,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-revenues",
     title: "Les recettes",
-    matches: [admin("\\/recettes")],
+    matches: [admin("\\/revenues")],
     intro: "Les ventes, subsides, dons, cotisations et autres entrées d'argent.",
     sections: [section("D'où elles viennent", "Une facture émise crée sa recette toute seule. Une vente du comptoir aussi.", "« Nouvelle recette » sert pour le reste : un don, un subside, une rentrée ponctuelle."), TABLE_TIPS],
     tour: [step(PAGE_ACTIONS, "Nouvelle recette", "Pour ce qui n'est pas passé par une facture."), step(STATUSES, "Où en est chaque recette", "À encaisser, en brouillon ou encaissée."), step(FILTERS, "Retrouver une pièce", "Par mot, trimestre, pôle ou montant."), step(TABLE, "La liste", "L'icône ouvre le détail, une cellule se corrige sur place.")],
@@ -65,7 +65,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-invoices",
     title: "Les factures",
-    matches: [admin("\\/factures")],
+    matches: [admin("\\/invoices")],
     intro: "Les factures de vente : écrites en brouillon, émises, puis envoyées au client.",
     sections: [
       section(
@@ -84,7 +84,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-invoice-messages",
     title: "Le message des factures",
-    matches: [admin("\\/modeles-factures")],
+    matches: [admin("\\/invoice-templates")],
     intro: "Le texte qui accompagne une facture envoyée par e-mail, à un client hors Peppol.",
     sections: [section("Quel texte part", "Celui du pôle s'il en a un, sinon celui de la structure, sinon le texte par défaut.")],
     tour: [step(["main section"], "Les messages", "Ouvre une ligne pour écrire le texte."), step(BREADCRUMB, "Revenir", "Le chemin te ramène à Administratif.")],
@@ -92,7 +92,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-suppliers",
     title: "Les fournisseurs et clients",
-    matches: [admin("\\/fournisseurs")],
+    matches: [admin("\\/suppliers")],
     intro: "Avec qui l'argent circule, et pour combien. Une ligne apparaît dès qu'une dépense ou une recette cite quelqu'un.",
     sections: [section("À quoi ça sert", "Voir ce qu'on doit encore à quelqu'un, ou combien pèse un fournisseur sur l'année.", "Trie par montant, par reste à payer ou par dernière pièce."), TABLE_TIPS],
     tour: [step(FILTERS, "Filtrer et trier", "Le plus lourd d'abord, ou la dernière pièce."), step(TABLE, "La liste", "Ouvre une ligne pour voir toutes ses pièces.")],
@@ -108,7 +108,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-mileage",
     title: "Les frais kilométriques",
-    matches: [admin("\\/frais-km")],
+    matches: [admin("\\/mileage")],
     intro: "Les notes de frais de déplacement et leur état : à valider, approuvée, payée ou refusée.",
     sections: [section("Bon à savoir", "Le remboursement suit le circuit habituel, hors de My Semisto : les notes ne se créent pas toutes seules.", "Les kilomètres des feuilles de temps se lisent dans Finances, « Déplacements ».", "Une note déjà liée à une dépense garde ses kilomètres et son tarif.")],
     tour: [step(STATUSES, "Les états", "De « À valider » à « Payée »."), step(TABLE, "Les notes", "Ouvre une ligne pour la valider ou la refuser.")],
@@ -116,7 +116,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-ledger",
     title: "Les mouvements",
-    matches: [admin("\\/mouvements")],
+    matches: [admin("\\/transactions")],
     intro: "Le grand livre : chaque entrée et chaque sortie d'argent, sur les comptes en banque et en caisse.",
     sections: [
       section("Les alimenter", "Le plus simple : « Importer un extrait » de la banque.", "Un mouvement saisi à la main reste possible."),
@@ -127,7 +127,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-reconciliation",
     title: "Le rapprochement",
-    matches: [admin("\\/rapprochement")],
+    matches: [admin("\\/reconciliation")],
     intro: "Relier chaque mouvement de la banque à la pièce qu'il paie. Quand tout est rapproché, les comptes sont fiables.",
     sections: [
       section(
@@ -144,7 +144,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-cash",
     title: "La caisse",
-    matches: [admin("\\/caisse")],
+    matches: [admin("\\/cash")],
     intro: "Les espèces : ce qui entre, ce qui sort, et ce qu'il doit y avoir dans la boîte.",
     sections: [section("La règle d'or", "Encode chaque mouvement le jour même.", "Compare régulièrement le solde affiché avec le contenu réel de la caisse.", "Une vente ou une dépense payée en espèces s'inscrit ici toute seule.")],
     tour: [
@@ -164,7 +164,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-products",
     title: "Les produits du comptoir",
-    matches: [admin("\\/produits")],
+    matches: [admin("\\/products")],
     intro: "Ce qu'on vend sur place : livres, plants, boissons. Chaque produit a son prix et son taux de TVA.",
     sections: [section("Bon à savoir", "Un produit est proposé à la saisie d'une vente.", "Le retirer ne change rien aux ventes passées.")],
     tour: [step(PAGE_ACTIONS, "Nouveau produit", "Un nom, un prix, un taux de TVA."), step(TABLE, "Le catalogue", "Corrige un prix directement dans la liste.")],
@@ -172,7 +172,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-sales",
     title: "Les ventes du comptoir",
-    matches: [admin("\\/ventes")],
+    matches: [admin("\\/sales")],
     intro: "Les ventes faites sur place. Chacune alimente les recettes et, en espèces, la caisse.",
     sections: [section("Corriger", "Supprimer une vente retire sa recette et rend le stock ; le motif reste au journal.", "Si sa recette est rapprochée, défais d'abord le rapprochement.")],
     tour: [step(PAGE_ACTIONS, "Nouvelle vente", "Les produits, les quantités et le moyen de paiement."), step(TABLE, "Les ventes", "Ouvre une ligne pour le détail.")],
@@ -180,7 +180,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-vat",
     title: "La TVA",
-    matches: [admin("\\/tva")],
+    matches: [admin("\\/vat")],
     intro: "La déclaration du trimestre, calculée à partir des pièces, grille par grille.",
     sections: [
       section(
@@ -201,7 +201,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-client-listing",
     title: "Le listing clients",
-    matches: [admin("\\/tva\\/listing")],
+    matches: [admin("\\/vat\\/listing")],
     intro: "Une fois par an, la liste des clients assujettis à qui on a facturé 250 € ou plus, hors TVA.",
     sections: [section("Le déposer", "Vérifie que chaque client a son numéro de TVA.", "Télécharge le fichier XML et charge-le sur Intervat, rubrique « Listing des clients assujettis ».", "L'échéance est le 31 mars.")],
     tour: [step(['[data-testid="listing-kpis"]'], "L'essentiel", "La date limite, le nombre de clients et les montants."), step(['[data-testid="listing-fichier"]'], "Le fichier", "À charger tel quel sur Intervat.")],
@@ -209,7 +209,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-years",
     title: "Les exercices",
-    matches: [admin("\\/exercices")],
+    matches: [admin("\\/fiscal-years")],
     intro: "Les comptes année par année. On contrôle, puis on clôture : c'est ce bilan que l'assemblée générale approuve.",
     sections: [section("Clôturer", "Ouvre l'exercice et règle ce que les contrôles signalent.", "La clôture fige le bilan et verrouille les pièces de l'année.", "Seul un admin du hub clôture ou rouvre. Une réouverture demande un motif, gardé au journal.")],
     tour: [step(TABLE, "Année par année", "Recettes, dépenses, résultat et état de chaque exercice.")],
@@ -225,7 +225,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-deadlines",
     title: "L'échéancier",
-    matches: [admin("\\/echeancier")],
+    matches: [admin("\\/deadlines")],
     intro: "Toutes les obligations de l'année, de la première déclaration TVA au dépôt des comptes, avec leur date.",
     sections: [section("Le tenir à jour", "Marque une échéance faite dès que c'est déposé.", "« Ajouter une échéance » sert pour ce qui est propre à ta structure : une assurance, un rapport à un subsidiant.")],
     tour: [step(['[data-testid="compteurs"]', 'main section[aria-labelledby="compteurs"]'], "Où tu en es", "Fait, à faire, et la prochaine date."), step(['[data-testid="echeances"]', 'main section[aria-labelledby="echeances"]'], "Mois par mois", "Les retards ressortent en premier."), step(PAGE_ACTIONS, "Ajouter", "Une échéance qui t'est propre.")],
@@ -233,7 +233,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-grants",
     title: "Les subsides",
-    matches: [admin("\\/subsides")],
+    matches: [admin("\\/subsidies")],
     intro: "Chaque subside, de la décision d'octroi à la justification : accordé, reçu, à recevoir, à justifier.",
     sections: [section("Suivre un subside", "Encode la décision : qui, combien, pour quelle période, et quand rendre la justification.", "Relie les recettes qui le versent et les dépenses que tu présentes.")],
     tour: [step(PAGE_ACTIONS, "Nouveau subside", "Pars de la décision d'octroi."), step(['main section[aria-labelledby="en-cours"]', '[data-testid="en-cours"]', PAGE_TITLE[1]!], "Les subsides", "Ce qui reste à recevoir et à justifier.")],
@@ -241,7 +241,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-members",
     title: "Les membres de l'ASBL",
-    matches: [admin("\\/membres")],
+    matches: [admin("\\/members")],
     intro: "Le registre des adhérents et des effectifs, avec leur cotisation. À ne pas confondre avec les personnes du hub.",
     sections: [
       section("Cotisations", "Marquer une cotisation payée envoie la confirmation au membre.", "« Envois groupés » prépare un rappel pour plusieurs personnes.", "Le montant vient du barème des cotisations."),
@@ -252,7 +252,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-promote",
     title: "Promouvoir des contacts",
-    matches: [admin("\\/membres\\/promouvoir")],
+    matches: [admin("\\/members\\/promote")],
     intro: "Des contacts du hub qui ont une adresse e-mail mais ne sont pas encore membres. Coche, puis promeus.",
     sections: [section("Avant de promouvoir", "Assure-toi que la personne souhaite adhérer : elle entre au registre de l'association.")],
     tour: [step(['main section[aria-labelledby="contacts"]', '[data-testid="contacts"]', "main form"], "Choisir", "Cherche un nom, ou coche plusieurs personnes.")],
@@ -260,7 +260,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-fees",
     title: "Le barème des cotisations",
-    matches: [admin("\\/membres\\/bareme")],
+    matches: [admin("\\/members\\/fee-scale")],
     intro: "Le montant de la cotisation pour chaque type d'adhésion, période par période.",
     sections: [section("Changer un montant", "Crée une nouvelle période : les cotisations déjà réglées gardent leur montant.", "Une période commencée ne se supprime plus.")],
     tour: [step(['main form[aria-label="Nouvelle période tarifaire"]'], "Nouvelle période", "Un type, un montant, une date de début."), step(['main section[aria-labelledby="periodes"]', '[data-testid="periodes"]', "#periodes"], "Les périodes", "Celle qui s'applique aujourd'hui et les précédentes.")],
@@ -268,7 +268,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-assemblies",
     title: "Les assemblées générales",
-    matches: [admin("\\/assemblees")],
+    matches: [admin("\\/assemblies")],
     intro: "Convocations, procès-verbaux et documents. C'est l'AG qui accepte les nouveaux membres effectifs.",
     sections: [section("Organiser une AG", "Planifie la date, joins les documents, puis envoie la convocation.", "Après la réunion, dépose le procès-verbal : les membres le retrouvent dans leur espace.")],
     tour: [step(PAGE_ACTIONS, "Nouvelle AG", "Commence par la date."), step(['main section[aria-labelledby="ag-historique"]', "#ag-historique"], "Passées et planifiées", "Chacune garde ses documents.")],
@@ -276,7 +276,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-governance",
     title: "La gouvernance",
-    matches: [admin("\\/gouvernance")],
+    matches: [admin("\\/governance")],
     intro: "Ce que l'association doit tenir à côté de ses comptes : le conseil d'administration, le registre UBO et le registre des membres.",
     sections: [section("À ne pas oublier", "Chaque nomination et chaque fin de mandat se déposent au greffe dans le mois.", "Le registre UBO se confirme chaque année.")],
     tour: [step(PAGE_ACTIONS, "Nouveau mandat", "Qui, quelle fonction, depuis quand."), step(['[data-testid="conseil"]'], "Le conseil", "Les mandats en cours."), step(['[data-testid="ubo"]'], "Le registre UBO", "La date de la dernière confirmation.")],
@@ -284,7 +284,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   {
     id: "admin-volunteers",
     title: "Les défraiements des volontaires",
-    matches: [admin("\\/volontaires")],
+    matches: [admin("\\/volunteers")],
     intro: "Qui a été défrayé cette année, et pour combien, face aux plafonds légaux.",
     sections: [section("La règle", "Un défraiement forfaitaire a un plafond par jour et un plafond par an. L'écran prévient quand quelqu'un s'en approche.", "La liste nominative s'exporte en CSV, à garder en cas de contrôle.")],
     tour: [step(['[data-testid="bareme"]'], "Le barème légal", "Les plafonds en vigueur."), step(PAGE_ACTIONS, "Enregistrer", "Un défraiement forfaitaire, ou l'export de la liste."), step(['[data-testid="obligations"]'], "Les obligations", "Ce que la loi demande de tenir.")],
@@ -357,7 +357,7 @@ const FINANCE_ARTICLES: HelpArticle[] = [
   {
     id: "finances-documents",
     title: "Les pièces",
-    matches: [finances("\\/pieces")],
+    matches: [finances("\\/records")],
     intro: "Chaque recette et chaque dépense, avec son justificatif, en lecture seule.",
     sections: [section("Une erreur ?", "Préviens les personnes qui tiennent les comptes : la correction passe par Administratif.")],
     tour: [step(PAGE_TITLE, "Les pièces", "Ouvre une ligne pour voir le justificatif."), FINANCE_TABS],

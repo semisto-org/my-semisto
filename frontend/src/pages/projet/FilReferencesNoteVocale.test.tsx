@@ -75,7 +75,7 @@ function stub(etat: MessageDuProjet) {
 }
 
 function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/projets/7/messages/101"] });
+  const router = createMemoryRouter(routes, { initialEntries: ["/projects/7/messages/101"] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />

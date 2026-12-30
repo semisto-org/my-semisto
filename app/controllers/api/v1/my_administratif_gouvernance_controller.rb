@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : les Assemblées générales et la Gouvernance d'Administratif en React
-    # (`/app/administratif/assemblees` et `/app/administratif/gouvernance`), les
+    # (`/app/administration/assemblies` et `/app/administration/governance`), les
     # jumeaux des écrans v1 `Administratio::GeneralAssembliesController#index` et
     # `Administratio::GovernanceController#show` / `#confirm_ubo`.
     #

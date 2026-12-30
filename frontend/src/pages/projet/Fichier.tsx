@@ -96,7 +96,7 @@ export function Fichier() {
     focusPose.current = fichierId;
     titre.current?.focus();
   }, [pret, fichierId]);
-  const retour = donnees ? lienDuDossier(projetId, donnees.dossier.id) : `/projets/${projetId}/documents`;
+  const retour = donnees ? lienDuDossier(projetId, donnees.dossier.id) : `/projects/${projetId}/documents`;
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
@@ -119,7 +119,7 @@ export function Fichier() {
           </h1>
           <p className="m-0 text-encre-douce">
             Ce fichier est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valide ? `/projets/${projetId}/documents` : "/projets"} className={`font-bold text-prune underline ${focus}`}>
+            <Link to={valide ? `/projects/${projetId}/documents` : "/projects"} className={`font-bold text-prune underline ${focus}`}>
               {valide ? "Voir les documents du projet" : "Voir les projets"}
             </Link>
           </p>

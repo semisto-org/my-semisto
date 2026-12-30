@@ -29,11 +29,11 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     connecter @admin
 
     get hub_settings_root_path(ancienne: 1)
-    assert_select "[data-testid=hub-settings-meeting-types-link][href=?]", "/app/hub/reglages/types-reunion"
+    assert_select "[data-testid=hub-settings-meeting-types-link][href=?]", "/app/hub/settings/meeting-types"
 
     # La liste est en React : la page v1 y redirige, et l'API dit ce qu'elle affiche.
     get hub_settings_meeting_types_path
-    assert_redirected_to "/app/hub/reglages/types-reunion"
+    assert_redirected_to "/app/hub/settings/meeting-types"
     types = types_api
     assert_equal [ "Design Morning", "Semisto Day" ], types.map { |t| t["nom"] }, "les types de CE hub seulement"
     assert_equal [ 1, 0 ], types.map { |t| t["liens"].size }
@@ -95,7 +95,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     assert_equal [ "Dossier partagé" ], liens.map { |l| l["libelle"] }
     assert_equal false, liens.first["interne"]
     get hub_settings_meeting_type_path(@type, edit: lien.id)
-    assert_redirected_to "/app/hub/reglages/types-reunion"
+    assert_redirected_to "/app/hub/settings/meeting-types"
 
     patch hub_settings_meeting_type_link_path(@type, lien), params: { meeting_type_link: { label: "Tableau de suivi", url: "/projects/12" } }
     assert_redirected_to hub_settings_meeting_type_path(@type)

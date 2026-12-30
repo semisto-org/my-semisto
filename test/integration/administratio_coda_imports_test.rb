@@ -24,10 +24,10 @@ class AdministratioCodaImportsTest < ActionDispatch::IntegrationTest
   # contrôle de solde, mouvements) est prouvé par `api_my_administratif_reglages_test.rb`.
   test "la liste et la fiche d'un import redirigent vers React" do
     get administratio_coda_imports_path
-    assert_redirected_to "/app/administratif/coda"
+    assert_redirected_to "/app/administration/coda"
     import = CodaImport.import!(cash_account: @bank, text: @text, filename: "triodos.cod", user: @user)
     get administratio_coda_import_path(import)
-    assert_redirected_to "/app/administratif/coda?import=#{import.id}"
+    assert_redirected_to "/app/administration/coda?import=#{import.id}"
   end
 
   test "déposer, voir l'aperçu, importer, défaire" do

@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : les FACTURES DE VENTE d'Administratif en React
-    # (`/app/administratif/factures`) : le tableau « façon Airtable » (colonnes
+    # (`/app/administration/invoices`) : le tableau « façon Airtable » (colonnes
     # choisies, onglets, recherche, totaux en pied, sans pagination), la fiche
     # du tiroir, l'écriture d'un brouillon (lignes, acompte déduit, client) et
     # tous les gestes de la v1 : émettre, envoyer (Peppol via Recommand, ou

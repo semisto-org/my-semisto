@@ -211,14 +211,14 @@ class AdministratioClientListingTest < ActionDispatch::IntegrationTest
     @params = { year: 2025, structure_id: @structure.id }
   end
 
-  # La page est celle de l'écran React (`/app/administratif/tva/listing`) : ce que la v1 montrait
+  # La page est celle de l'écran React (`/app/administration/vat/listing`) : ce que la v1 montrait
   # (clients, à compléter, néant, fichier prêt ou non) est lu par `GET /my/administratif/tva/listing`
   # (`api_my_administratif_tva_listing_test.rb`) et rendu par `TvaListing.test.tsx`. Le lien de la page TVA
   # vers le listing est `liens.listing` de `GET /my/administratif/tva`. Ici, la redirection et le fichier
   # XML, qui reste servi par la v1.
   test "la page du listing mène à l'écran React ; le fichier XML reste servi" do
     get listing_administratio_tva_path(@params)
-    assert_redirected_to "/app/administratif/tva/listing?annee=2025&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/vat/listing?annee=2025&structure_id=#{@structure.id}"
 
     get listing_administratio_tva_path(@params.merge(format: :xml))
     assert_response :success
@@ -226,7 +226,7 @@ class AdministratioClientListingTest < ActionDispatch::IntegrationTest
     assert_includes response.body, %(<ns2:CompanyVATNumber issuedBy="BE">0412345614</ns2:CompanyVATNumber>)
 
     get listing_administratio_tva_path(year: 2024, structure_id: @structure.id)
-    assert_redirected_to "/app/administratif/tva/listing?annee=2024&structure_id=#{@structure.id}"
+    assert_redirected_to "/app/administration/vat/listing?annee=2024&structure_id=#{@structure.id}"
     get listing_administratio_tva_path(year: 2024, structure_id: @structure.id, format: :xml)
     assert_redirected_to listing_administratio_tva_path(year: 2024, structure_id: @structure.id)
   end

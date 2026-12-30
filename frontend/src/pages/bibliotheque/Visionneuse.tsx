@@ -138,14 +138,14 @@ function Fiche({
 
   const filAriane = data.breadcrumb
     ? [
-        ...data.breadcrumb.map((m, i) => ({ libelle: m.title, to: i === 0 ? "/bibliotheque" : `/bibliotheque/dossiers/${m.id}` })),
+        ...data.breadcrumb.map((m, i) => ({ libelle: m.title, to: i === 0 ? "/library" : `/library/folders/${m.id}` })),
         { libelle: data.title },
       ]
     : [];
 
   const mettreALaCorbeille = () =>
     jeter.mutate([ data.id ], {
-      onSuccess: () => navigate(`/bibliotheque/dossiers/${parentId}`, { state: { annonce: `« ${data.title} » mis à la corbeille.` } }),
+      onSuccess: () => navigate(`/library/folders/${parentId}`, { state: { annonce: `« ${data.title} » mis à la corbeille.` } }),
       onError: (e) => setAvis(raisonDuRefus(e)),
     });
 
@@ -432,7 +432,7 @@ function Details({
   if (data.folder)
     lignes.push([
       "Dossier",
-      <Link key="d" to={data.folder.path.length === 0 ? "/bibliotheque" : `/bibliotheque/dossiers/${data.folder.id}`} className="font-bold text-prune underline-offset-2 hover:underline">
+      <Link key="d" to={data.folder.path.length === 0 ? "/library" : `/library/folders/${data.folder.id}`} className="font-bold text-prune underline-offset-2 hover:underline">
         {[ ...data.folder.path.slice(1), data.folder.title ].join(" › ") || data.folder.title}
       </Link>,
     ]);

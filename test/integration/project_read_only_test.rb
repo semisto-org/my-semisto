@@ -52,7 +52,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
 
     # La page d'un message est celle de l'app React (#293) : la v1 y redirige un lecteur comme un membre.
     get message_path(@message)
-    assert_redirected_to "/app/projets/#{@projet.id}/messages/#{@message.id}"
+    assert_redirected_to "/app/projects/#{@projet.id}/messages/#{@message.id}"
 
     get todoset_path(@todoset, ancienne: 1)
     assert_response :success

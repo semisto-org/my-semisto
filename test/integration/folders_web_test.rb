@@ -28,7 +28,7 @@ class FoldersWebTest < ActionDispatch::IntegrationTest
     @project.update!(folder: folder, access: "all_access")
 
     get folder_path(folder)
-    assert_redirected_to "/app/projets/dossiers/#{folder.id}?hub=#{@hub.id}"
+    assert_redirected_to "/app/projects/folders/#{folder.id}?hub=#{@hub.id}"
 
     # Le contenu de la page (nom, projets) se lit par l'API du même écran.
     get "/api/v1/my/folders/#{folder.id}", headers: { "X-Hub-Id" => @hub.id.to_s }

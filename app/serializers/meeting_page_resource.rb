@@ -33,7 +33,7 @@ class MeetingPageResource
         id: recording.id,
         title: recording.title,
         url_v1: "/schedule_entries/#{recording.id}",
-        project: project && { id: project.id, name: project.name, url: "/app/projets/#{project.id}" },
+        project: project && { id: project.id, name: project.name, url: "/app/projects/#{project.id}" },
         when_label: HELPERS.schedule_entry_when(entry).presence,
         # Brussels calendar day of the start (ISO 8601); the v2 Page fact hides
         # for events on or after 2026-11-01 (legacy document page kept before).
@@ -175,7 +175,7 @@ class MeetingPageResource
         ics_url: URLS.ical_schedule_entry_path(recording),
         google_sync: (google == "off" ? nil : { state: google, label: I18n.t(GOOGLE_LIBELLES.fetch(google)), url: entry.google_sync_url }),
         # « Page : <titre> » et l'extrait de 140 caractères de la v1 `_details`.
-        page: page && { id: page.id, title: page.title, url: "/app/projets/#{page.bucket_id}/documents/document/#{page.id}", excerpt: extrait(page) },
+        page: page && { id: page.id, title: page.title, url: "/app/projects/#{page.bucket_id}/documents/document/#{page.id}", excerpt: extrait(page) },
         can_create_page: ecrit && page.nil?,
         registrations: (inscriptions(recording, entry) if ecrit),
         logistics: logistique(entry, recording.bucket),
@@ -506,7 +506,7 @@ class MeetingPageResource
         state: a.state.to_s,
         carried: a.carried_from_id.present?,
         detail: (detail_tache(a, todo) if todo),
-        todo: todo && { location: a.todo_location, list_id: todo.parent_id, url: (ouvrable ? "/app/projets/#{todo.bucket_id}/todos/#{todo.id}" : (todo.bucket.is_a?(Library) && todo.bucket.writable_by?(viewer) ? "/app/tasks/todos/#{todo.id}" : nil)),
+        todo: todo && { location: a.todo_location, list_id: todo.parent_id, url: (ouvrable ? "/app/projects/#{todo.bucket_id}/todos/#{todo.id}" : (todo.bucket.is_a?(Library) && todo.bucket.writable_by?(viewer) ? "/app/tasks/todos/#{todo.id}" : nil)),
                        # Still in the list born with the meeting (« à ranger ») or filed elsewhere.
                        in_meeting_list: liste_de_la_reunion?(todo, a) },
         # ISC-1058 : un fait, pas un refus. L'assigné ne pourra pas ouvrir la tâche.

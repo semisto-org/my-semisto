@@ -1,5 +1,5 @@
 # v2 : les FRAIS KILOMÉTRIQUES d'Administratif en React
-# (`/app/administratif/frais-km`), tels que l'écran v1
+# (`/app/administration/mileage`), tels que l'écran v1
 # `Administratio::MileageClaimsController#index` les compose : les notes que la
 # personne voit (un admin du hub voit tout, un membre les siennes), les onglets
 # de statut comptés sur l'exercice, le tableau aux colonnes choisies par la

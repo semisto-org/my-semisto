@@ -24,7 +24,7 @@ const PAGE: PagePrix = {
       du: "2027-01-09", au: "2027-01-10", lieu: null, animateurs: [], annulee: false, jour_j: null,
     },
     onglets: [{ cle: "inscrits", libelle: "Inscrit·es", url: "/app/academy/sessions/3", compte: null, solde_cents: null }],
-    reglages: "/app/academy/sessions/3/reglages",
+    reglages: "/app/academy/sessions/3/settings",
   },
   base: { id: 40, libelle: "Adulte", prix_cents: 25000, acompte_cents: 5000 },
   tva: 21,
@@ -89,7 +89,7 @@ function stub({ page = PAGE, reponse = [{}, 200] as [unknown, number], apres = u
   return { ecritures };
 }
 
-function renderPage(entree = "/academy/sessions/3/prix") {
+function renderPage(entree = "/academy/sessions/3/pricing") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -112,7 +112,7 @@ describe("Academy, le prix d'une session", () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 2, name: "Prix" })).toBeInTheDocument();
     const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(fil).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/sessions/3/reglages");
+    expect(within(fil).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/sessions/3/settings");
     expect(within(screen.getByRole("navigation", { name: "Pages de la session" })).getByRole("link", { name: "Réglages" })).toHaveAttribute("aria-current", "true");
     const prix = region("Prix");
     expect(within(prix).getByLabelText("Prix (€)")).toHaveValue("250");

@@ -1,4 +1,4 @@
-# v2 : les ASSEMBLÉES GÉNÉRALES du hub en React (`/app/administratif/assemblees`),
+# v2 : les ASSEMBLÉES GÉNÉRALES du hub en React (`/app/administration/assemblies`),
 # telles que l'écran v1 `Administratio::GeneralAssembliesController#index` les
 # compose : la prochaine AG mise en avant (de la structure choisie, sinon du
 # hub), puis toutes les autres de la plus récente à la plus ancienne, chacune

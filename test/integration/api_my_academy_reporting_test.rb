@@ -113,7 +113,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     assert_not f["argent_a_circule"]
     assert_empty f["par_activite"]
     assert_empty f["par_type"]
-    assert_equal "/app/administratif/depenses", f.dig("liens", "administratif_depenses")
+    assert_equal "/app/administration/expenses", f.dig("liens", "administratif_depenses")
   end
 
   test "finances : le reste à encaisser, quand rien n'est encore payé" do
@@ -238,7 +238,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     f = lire("finances")
     reporting = f["onglets"].find { |o| o["cle"] == "reporting" }
     assert_equal [ "Reporting", "/app/academy/reporting/finances" ], reporting.values_at("libelle", "url")
-    assert_equal [ [ "finances", "Finances", "/app/academy/reporting/finances" ], [ "filling", "Remplissage", "/app/academy/reporting/remplissage" ],
+    assert_equal [ [ "finances", "Finances", "/app/academy/reporting/finances" ], [ "filling", "Remplissage", "/app/academy/reporting/occupancy" ],
                    [ "channels", "Canaux", "/app/academy/reporting/channels" ] ],
                  f["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
     assert_equal "/app/academy", f["onglets"].first["url"]

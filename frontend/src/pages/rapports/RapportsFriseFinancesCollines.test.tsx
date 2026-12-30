@@ -53,11 +53,11 @@ describe("Frise, Finances et Collines du hub", () => {
 
   it("frise : une ligne par projet, jalons en texte, repère d'aujourd'hui, fenêtre", async () => {
     const { urls } = stub({ "/reports/lineup": frise([barre]) });
-    renderPage("/rapports/frise");
+    renderPage("/reports/timeline");
     await attendreFocus("heading", { level: 1, name: "Frise" });
     expect(urls[0]).toBe("/api/v1/reports/lineup?weeks=8");
     const ligne = screen.getByTestId("frise-ligne");
-    expect(within(ligne).getByRole("link", { name: "Verger nord" })).toHaveAttribute("href", "/projets/4");
+    expect(within(ligne).getByRole("link", { name: "Verger nord" })).toHaveAttribute("href", "/projects/4");
     expect(within(ligne).getByText("2 jalons")).toBeInTheDocument();
     expect(within(ligne).getAllByTestId("frise-jalon")).toHaveLength(2);
     expect(within(ligne).getByTestId("frise-aujourdhui-repere")).toHaveStyle({ left: "40%" });
@@ -70,7 +70,7 @@ describe("Frise, Finances et Collines du hub", () => {
 
   it("frise : ← et → déplacent la fenêtre de quatre semaines, « Aujourd'hui » revient", async () => {
     const { urls } = stub({ "/reports/lineup": frise([barre]) });
-    const router = renderPage("/rapports/frise?weeks=12");
+    const router = renderPage("/reports/timeline?weeks=12");
     await attendreFocus("heading", { level: 1, name: "Frise" });
     expect(urls[0]).toBe("/api/v1/reports/lineup?weeks=12");
     fireEvent.click(screen.getByTestId("frise-suivant"));
@@ -90,7 +90,7 @@ describe("Frise, Finances et Collines du hub", () => {
       if (sommaire) return sommaire;
       return url.includes("on=2027-01-06") ? ok({ error: { code: "boom" } }, 500) : ok(frise([barre]));
     }));
-    const router = renderPage("/rapports/frise?on=2026-12-09");
+    const router = renderPage("/reports/timeline?on=2026-12-09");
     await attendreFocus("heading", { level: 1, name: "Frise" });
     const suivant = screen.getByTestId("frise-suivant");
     suivant.focus();
@@ -108,13 +108,13 @@ describe("Frise, Finances et Collines du hub", () => {
 
   it("frise : l'état vide dit pourquoi", async () => {
     stub({ "/reports/lineup": frise([]) });
-    renderPage("/rapports/frise");
+    renderPage("/reports/timeline");
     expect(await screen.findByTestId("rapport-vide")).toHaveTextContent("Aucun projet n'a d'échéance ni d'événement sur cette fenêtre.");
   });
 
   it("frise : un échec se dit", async () => {
     stub({ "/reports/lineup": { error: { code: "boom" } } }, 500);
-    renderPage("/rapports/frise");
+    renderPage("/reports/timeline");
     expect(await screen.findByTestId("rapports-echec", {}, { timeout: 8000 })).toHaveTextContent("Impossible de charger ce rapport");
   }, 15000);
 
@@ -131,7 +131,7 @@ describe("Frise, Finances et Collines du hub", () => {
 
   it("finances : totaux, solde négatif, deux tableaux, renvoi Academy et note des dépenses sans pôle", async () => {
     const { urls } = stub({ "/reports/finance": finances });
-    renderPage("/rapports/finances?year=2026");
+    renderPage("/reports/finances?year=2026");
     await attendreFocus("heading", { level: 1, name: "Finances" });
     expect(urls[0]).toBe("/api/v1/reports/finance?year=2026");
     expect(screen.getByTestId("finances-recettes").textContent).toMatch(/^1 000,00 €$/);
@@ -152,7 +152,7 @@ describe("Frise, Finances et Collines du hub", () => {
       if (sommaire) return sommaire;
       return url.includes("year=2025") ? ok({ error: { code: "boom" } }, 500) : ok(finances);
     }));
-    const router = renderPage("/rapports/finances?year=2026");
+    const router = renderPage("/reports/finances?year=2026");
     await attendreFocus("heading", { level: 1, name: "Finances" });
     const champ = screen.getByRole("combobox", { name: "Exercice" });
     champ.focus();
@@ -166,7 +166,7 @@ describe("Frise, Finances et Collines du hub", () => {
 
   it("finances : l'état vide des tableaux, sans note quand tout est rattaché", async () => {
     stub({ "/reports/finance": { ...finances, by_pole: [], by_project: [], unallocated_expenses_cents: 0 } });
-    renderPage("/rapports/finances");
+    renderPage("/reports/finances");
     await attendreFocus("heading", { level: 1, name: "Finances" });
     expect(screen.getAllByText("Aucune écriture sur cet exercice.")).toHaveLength(2);
     expect(screen.queryByTestId("finances-sans-pole")).toBeNull();
@@ -179,10 +179,10 @@ describe("Frise, Finances et Collines du hub", () => {
         cards: [{ project: { id: 4, name: "Verger nord" }, todoset_id: 9, updated_at: new Date(Date.now() - 3 * 86400000).toISOString(), lists: [{ id: 1, title: "Conception", position: 40, color: "#15803d" }] }],
       },
     });
-    renderPage("/rapports/collines");
+    renderPage("/reports/hill-charts");
     await attendreFocus("heading", { level: 1, name: "Collines" });
     const carte = screen.getByTestId("collines-carte");
-    expect(carte).toHaveAttribute("href", "/projets/4/taches");
+    expect(carte).toHaveAttribute("href", "/projects/4/tasks");
     expect(within(carte).getByText("Verger nord")).toBeInTheDocument();
     expect(within(carte).getByTestId("collines-listes")).toHaveTextContent("Conception");
     expect(within(carte).getByTestId("hill-dot")).toHaveAttribute("data-position", "40");
@@ -191,7 +191,7 @@ describe("Frise, Finances et Collines du hub", () => {
 
   it("collines : l'état vide dit la fenêtre", async () => {
     stub({ "/reports/hilltop": { window_days: 90, cards: [] } });
-    renderPage("/rapports/collines");
+    renderPage("/reports/hill-charts");
     expect(await screen.findByTestId("collines-vide")).toHaveTextContent("Aucune liste suivie sur une colline ces 90 derniers jours.");
   });
 });

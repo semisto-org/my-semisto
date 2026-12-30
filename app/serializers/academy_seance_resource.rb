@@ -1,6 +1,6 @@
 # v2 : une séance d'une session Academy, à ajouter ou à modifier
 # (`GET /api/v1/my/academy/sessions/:id/seances/new` et `…/seances/:seance_id`),
-# pour l'écran React `/app/academy/sessions/:id/seances/…`.
+# pour l'écran React `/app/academy/sessions/:id/classes/…`.
 #
 # Les champs sont ceux du composer v1 (`schedule_entries/_form`) sur un projet
 # Academy : titre, début, fin, journée entière, et la logistique (point de
@@ -28,10 +28,10 @@ class AcademySeanceResource
 
   attribute :entete do |p|
     { session: AcademySessionResource.session(p), onglets: AcademySessionResource.onglets(p, p.lecture),
-      reglages: p.lecture ? nil : "/app/academy/sessions/#{p.list.id}/reglages" }
+      reglages: p.lecture ? nil : "/app/academy/sessions/#{p.list.id}/settings" }
   end
 
-  attribute(:retour) { |p| "/app/academy/sessions/#{p.list.id}/apercu" }
+  attribute(:retour) { |p| "/app/academy/sessions/#{p.list.id}/overview" }
 
   attribute :liens do |p|
     if p.recording

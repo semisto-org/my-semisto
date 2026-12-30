@@ -44,7 +44,7 @@ class ProjectRenameTest < ActionDispatch::IntegrationTest
 
   test "les réglages d'un projet ordinaire vont à l'écran React" do
     get edit_project_path(@project)
-    assert_redirected_to "/app/projets/#{@project.id}/reglages"
+    assert_redirected_to "/app/projects/#{@project.id}/settings"
   end
 
   test "renommer un projet change son nom, et le titre de l'écran suit" do

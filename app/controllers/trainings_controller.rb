@@ -22,12 +22,12 @@ class TrainingsController < ApplicationController
   # contenu réel », passe CDO 2026-07-06).
   def edit
     # v2 (2026-12) : « Réglages de la formation » est dans l'app React
-    # (`/app/academy/sessions/:id/reglages`). Sans outil Formation, la session n'a
+    # (`/app/academy/sessions/:id/settings`). Sans outil Formation, la session n'a
     # pas d'écran de réglages : le projet reste le point d'accueil.
     root = @activity.training_root
     return redirect_to project_path(@activity) unless root
 
-    redirect_to helpers.academy_session_v2_path(root, "reglages")
+    redirect_to helpers.academy_session_v2_path(root, "settings")
   end
 
   def update

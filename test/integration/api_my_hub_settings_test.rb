@@ -48,9 +48,9 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "/app/hub/settings/google-calendar", entrees["google"]
     assert_equal "/app/hub/settings/nova", entrees["nova"]
     assert_equal "/app/hub/settings/api-tokens", entrees["jetons"]
-    assert_equal "/app/conges-scolaires", entrees["conges"]
+    assert_equal "/app/school-holidays", entrees["conges"]
     # Sans la lentille administratio, la tuile mène à l'écran de hub (voir `HubReglagesVue#url_categories_financieres`).
-    assert_equal "/app/hub/reglages/categories-financieres", entrees["finance_categories"]
+    assert_equal "/app/hub/settings/finance-categories", entrees["finance_categories"]
 
     assert_equal "fr", s["language"]["current"]
     assert_includes s["language"]["choices"].map { |c| c["key"] }, "fr"

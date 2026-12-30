@@ -6,7 +6,7 @@ class Administratio::CodaImportsController < Administratio::BaseController
   before_action :set_bank_accounts, only: %i[index create]
 
   # La liste des imports et la fiche d'un import (contrôle de solde, mouvements) sont
-  # en React (`/app/administratif/coda`). Le dépôt d'un extrait (POST) garde son aperçu v1.
+  # en React (`/app/administration/coda`). Le dépôt d'un extrait (POST) garde son aperçu v1.
   def index = redirige_vers_react
 
   def show

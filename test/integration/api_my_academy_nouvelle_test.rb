@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : « Ajouter une activité » (`GET` et `POST /api/v1/my/academy/nouvelle`),
-# pour l'écran React `/app/academy/nouvelle`. Le même service que l'écran v1
+# pour l'écran React `/app/academy/sessions/new`. Le même service que l'écran v1
 # `/academio/activities/new` (Academio::NewSession), la même garde (le grant
 # `academio` dans le hub courant), rien d'un autre hub.
 class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
@@ -156,6 +156,6 @@ class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
 
   test "l'accueil Activités mène « Ajouter une activité » à la v2" do
     get "/api/v1/my/academy/activities"
-    assert_equal "/app/academy/nouvelle", JSON.parse(response.body).dig("academy_activities", "actions", "ajouter_activite")
+    assert_equal "/app/academy/sessions/new", JSON.parse(response.body).dig("academy_activities", "actions", "ajouter_activite")
   end
 end

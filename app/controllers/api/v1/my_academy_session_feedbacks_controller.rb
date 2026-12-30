@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : la sous-page « Retours de séance » d'une session Academy
-    # (`/app/academy/sessions/:id/retours`), jumelle de l'écran v1
+    # (`/app/academy/sessions/:id/feedback`), jumelle de l'écran v1
     # `participant_lists/session_feedbacks` (`ParticipantLists::SessionFeedbacksController`).
     #
     # Lecture : les séances datées de la formation, dans l'ordre chronologique, et

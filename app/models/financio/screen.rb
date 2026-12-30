@@ -27,7 +27,7 @@ module Financio
     # Les liens que `Financio::Calculs` écrit vers la v1 (ils servent aussi
     # l'écran v1) : en v2, ceux dont l'écran existe s'ouvrent en v2.
     V1_TO_V2 = { "/financio/treasury" => "/app/finances/treasury", "/financio/ledger" => "/app/finances/ledger",
-                 "/financio/documents" => "/app/finances/pieces", "/financio/poles" => "/app/finances/poles", "/financio/semos" => "/app/finances/semos", "/financio/decide" => "/app/finances/decide",
+                 "/financio/documents" => "/app/finances/records", "/financio/poles" => "/app/finances/poles", "/financio/semos" => "/app/finances/semos", "/financio/decide" => "/app/finances/decide",
                  "/financio/costs-and-budget" => "/app/finances/costs-and-budget",
                  "/financio/mileage" => "/app/finances/mileage", "/financio/methodology" => "/app/finances/method", "/financio" => "/app/finances" }.freeze
 

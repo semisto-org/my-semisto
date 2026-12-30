@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : l'Échéancier d'Administratif (`/api/v1/my/administratif/echeancier`), pour
-# l'écran React `/app/administratif/echeancier`. Le calcul est celui de la v1
+# l'écran React `/app/administration/deadlines`. Le calcul est celui de la v1
 # (`AdministrativeCalendar`) ; la garde est celle de la v1 (lentille
 # administratio dans le hub) ; les gestes sont ceux de l'écran v1 (fait, sans
 # objet, écarter pour la structure, échéance propre, remettre à faire).
@@ -67,7 +67,7 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
                  e["compteurs"].values_at("faites", "a_faire", "en_retard", "sans_objet", "progression")
     t3 = ligne(e, "vat_return", "T3")
     assert_equal "Déclaration TVA #{VatReturn::Quarter.new(@annee, 3).label}", t3["titre"]
-    assert_match %r{\A/app/administratif/tva\?}, t3["lien"], "la TVA du trimestre s'ouvre dans l'écran v2"
+    assert_match %r{\A/app/administration/vat\?}, t3["lien"], "la TVA du trimestre s'ouvre dans l'écran v2"
     assert_includes t3["lien"], "quarter=#{@annee}-T3"
     assert t3["gestes"]["fait"]
     assert_not t3["gestes"]["ecarter"], "la déclaration TVA ne s'écarte pas"
@@ -183,7 +183,7 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
   test "l'échéancier figure dans la barre, en v2" do
     connecter(@admin)
     entree = lire["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |x| x["cle"] == "deadlines" }
-    assert_match %r{\A/app/administratif/echeancier\?}, entree["url"]
+    assert_match %r{\A/app/administration/deadlines\?}, entree["url"]
   end
 
   test "un exercice, un subside et le listing TVA s'ouvrent dans leur écran React" do
@@ -195,19 +195,19 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
     e = lire
 
     exercice = Rack::Utils.parse_query(URI(ligne(e, "close_fiscal_year")["lien"]).query)
-    assert_match %r{\A/app/administratif/exercices\?}, ligne(e, "close_fiscal_year")["lien"]
+    assert_match %r{\A/app/administration/fiscal-years\?}, ligne(e, "close_fiscal_year")["lien"]
     assert_equal({ "fiche" => fy.id.to_s, "structure_id" => @semisto.id.to_s, "exercice" => @annee.to_s }, exercice)
     %w[general_assembly accounts_filing].each do |cle|
       assert_equal ligne(e, "close_fiscal_year")["lien"], ligne(e, cle)["lien"], "#{cle} ouvre la fiche v2 de l'exercice"
     end
 
     s = ligne(e, "subsidy_report", "subsidy-#{subsidy.id}")
-    assert_match %r{\A/app/administratif/subsides\?}, s["lien"]
+    assert_match %r{\A/app/administration/subsidies\?}, s["lien"]
     assert_equal({ "piece" => subsidy.id.to_s, "structure_id" => @semisto.id.to_s, "exercice" => @annee.to_s },
                  Rack::Utils.parse_query(URI(s["lien"]).query))
 
-    assert_match %r{\A/app/administratif/gouvernance\?}, ligne(e, "ubo_confirmation")["lien"], "la gouvernance a son écran v2"
-    assert_match %r{\A/app/administratif/tva/listing\?}, ligne(e, "client_listing")["lien"], "le listing TVA a son écran React"
+    assert_match %r{\A/app/administration/governance\?}, ligne(e, "ubo_confirmation")["lien"], "la gouvernance a son écran v2"
+    assert_match %r{\A/app/administration/vat/listing\?}, ligne(e, "client_listing")["lien"], "le listing TVA a son écran React"
     assert_no_match %r{/administratio/}, ligne(e, "client_listing")["lien"]
   end
 end

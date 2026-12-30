@@ -18,7 +18,7 @@ class AcademySessionReponsesResource
         academy_session_answers: {
           id: list.id,
           entete: { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
-                    reglages: "/app/academy/sessions/#{list.id}/reglages" },
+                    reglages: "/app/academy/sessions/#{list.id}/settings" },
           question: question,
           referral_question: ReferralChannel.question,
           # Comme `@can_open_type` v1 : le gabarit du type ne s'ouvre qu'avec le grant.

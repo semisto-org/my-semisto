@@ -56,7 +56,7 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
     assert_nil a["email"]
     assert_nil a["propositions_libelle"]
     assert_equal [ candidate.id ], f["candidats"].map { |c| c["id"] }, "l'annuaire Academy, sans les personnes déjà invitées"
-    assert_equal "/app/academy/experience/formateurs", f["volets"].find { |v| v["cle"] == "trainers" }["url"]
+    assert_equal "/app/academy/experience/trainers", f["volets"].find { |v| v["cle"] == "trainers" }["url"]
   end
 
   test "la convention : la version en vigueur, son texte, les versions et qui les a publiées" do

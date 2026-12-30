@@ -74,7 +74,7 @@ function avec(params: URLSearchParams, changements: Record<string, string | null
     else p.set(cle, valeur);
   }
   const q = p.toString();
-  return `/administratif/caisse${q ? `?${q}` : ""}`;
+  return `/administration/cash${q ? `?${q}` : ""}`;
 }
 
 const refus = (e: unknown, defaut: string) => {
@@ -451,7 +451,7 @@ function Rapprochement({ m }: { m: LigneMouvement }) {
     // Une dépense s'ouvre dans le tiroir des Dépenses v2 ; les autres pièces, à l'écran v1.
     if (doc.type === "Expense")
       return (
-        <Link to={`/administratif/depenses?piece=${doc.id}`} className={`inline-flex min-h-11 items-center text-xs ${lien}`}>
+        <Link to={`/administration/expenses?piece=${doc.id}`} className={`inline-flex min-h-11 items-center text-xs ${lien}`}>
           <span>
             Rapproché · <span aria-hidden="true">{nom}</span>
             <span className="sr-only">{complet}</span>

@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : les Ventes du comptoir en React (`/app/administratif/ventes`) : la
+    # v2 : les Ventes du comptoir en React (`/app/administration/sales`) : la
     # liste de l'exercice, la fiche (articles, TVA par taux, recettes générées),
     # la saisie d'une vente (produits et quantités), sa correction et sa
     # suppression depuis le tiroir, et l'édition d'une cellule (date, paiement,

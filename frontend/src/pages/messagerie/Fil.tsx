@@ -29,7 +29,7 @@ import { useStayAtBottom } from "./useStayAtBottom";
 // son menu ··· (réagir, répondre en citant, modifier, supprimer) ; après un
 // geste, le fil se recharge, le focus revient au message (au suivant s'il est
 // supprimé) et la zone role=status le dit. « Répondre dans le fil » et le
-// résumé d'un fil ouvrent son panneau (/messagerie/:lieu/:id/fil/:racine) ;
+// résumé d'un fil ouvrent son panneau (/messaging/:place/:id/thread/:root) ;
 // « Garder de côté » pose une marque à soi. Fichiers (Joindre, glisser-déposer,
 // coller) et note vocale partent avec le message (Pieces.tsx).
 
@@ -48,17 +48,23 @@ export function jourDuFil(jour: string): string {
   return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
 
+// The URL segments of the messaging screens. The values of the API (`canal`, `fils`…) never show up in an address.
+export const PLACE_SEGMENTS: Record<Lieu, string> = { canal: "channel", direct: "direct" };
+export const placeFromSegment = (segment: string | undefined): Lieu | null =>
+  segment === PLACE_SEGMENTS.canal ? "canal" : segment === PLACE_SEGMENTS.direct ? "direct" : null;
+const VIEW_SEGMENTS = { fils: "threads", gardes: "saved" } as const;
+
 export const lienMessagerie = (lieu: Lieu | null, id: number | null, hubId: number | null) =>
-  avecHub(`/messagerie${lieu && id ? `/${lieu}/${id}` : ""}`, hubId);
+  avecHub(`/messaging${lieu && id ? `/${PLACE_SEGMENTS[lieu]}/${id}` : ""}`, hubId);
 export const lienFil = (lieu: Lieu, id: number, racine: number, hubId: number | null, extra = "") =>
-  avecHub(`/messagerie/${lieu}/${id}/fil/${racine}`, hubId, extra);
+  avecHub(`/messaging/${PLACE_SEGMENTS[lieu]}/${id}/thread/${racine}`, hubId, extra);
 // « Voir le message » : la conversation, qui va chercher ce message et le montre.
 export const lienVersMessage = (lieu: Lieu, id: number, message: number, hubId: number | null) =>
-  avecHub(`/messagerie/${lieu}/${id}`, hubId, `message=${message}`);
+  avecHub(`/messaging/${PLACE_SEGMENTS[lieu]}/${id}`, hubId, `message=${message}`);
 // One side of a map's discussion (Semisto Terranova), and one of its threads.
 export const mapLink = (map: MapRef, hubId: number | null, root: number | null = null, extra = "") =>
-  avecHub(`/messagerie/maps/${map.id}${map.side === "client" ? "/client" : ""}${root ? `/thread/${root}` : ""}`, hubId, extra);
-export const lienVue = (vue: "fils" | "gardes", hubId: number | null, extra = "") => avecHub(`/messagerie/${vue}`, hubId, extra);
+  avecHub(`/messaging/maps/${map.id}${map.side === "client" ? "/client" : ""}${root ? `/thread/${root}` : ""}`, hubId, extra);
+export const lienVue = (vue: "fils" | "gardes", hubId: number | null, extra = "") => avecHub(`/messaging/${VIEW_SEGMENTS[vue]}`, hubId, extra);
 
 // Ramener un message au milieu de la zone qui défile, sans faire défiler la
 // page (jamais `scrollIntoView`).
@@ -86,7 +92,7 @@ export function annonceDesNouveaux(messages: Message[]): string {
 
 // `cible` : un message à montrer en arrivant (« Voir le message » d'un gardé).
 // `panneau` : la conversation compacte du panneau de la barre de navigation.
-// Son retour rend la colonne du panneau (au lieu de la page /messagerie), et
+// Son retour rend la colonne du panneau (au lieu de la page /messaging), et
 // quitter la conversation y revient aussi.
 type Panneau = { retour: () => void; partir: (annonce: string) => void };
 type Props = { hubId: number | null; userId: number; lieu: Lieu; id: number; cible?: number | null; panneau?: Panneau | null };
@@ -623,7 +629,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
         <div className="flex flex-none items-center md:gap-1.5">
           {c.projet && (
             <Link
-              to={`/projets/${c.projet.id}`}
+              to={`/projects/${c.projet.id}`}
               aria-label="Ouvrir le projet"
               title={`Ouvrir le projet ${c.projet.name}`}
               className={`inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-pastille font-bold text-prune no-underline hover:bg-survol-liste md:h-[29px] md:rounded-icone md:border md:border-encre/20 md:bg-white md:px-2.5 md:hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune`}

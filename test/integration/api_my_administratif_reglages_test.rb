@@ -54,7 +54,7 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     assert_equal [ 1, false ], s.values_at("depenses", "supprimable")
     assert_includes s["manquant"], "l'IBAN"
     assert_equal %w[normal franchise], v["regimes"].map { |r| r["cle"] }
-    assert v.dig("barre", "reglages").any? { |e| e["cle"] == "journal" && e["url"].start_with?("/app/administratif/journal?") }
+    assert v.dig("barre", "reglages").any? { |e| e["cle"] == "journal" && e["url"].start_with?("/app/administration/journal?") }
 
     r = ecrire(:post, "/structures", name: " Asso Exemple ", enterprise_number: "0123.456.789", vat_regime: "franchise")
     assert_response :created
@@ -267,7 +267,7 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     v = response.parsed_body["administratif_journal"]
     assert v.dig("chaine", "intacte")
     ev = v["evenements"].find { |e| e.dig("piece", "id") == depense.id && e["action"] == "updated" }
-    assert_equal [ "Dépense", "/app/administratif/depenses?piece=#{depense.id}" ], ev["piece"].values_at("type_libelle", "url")
+    assert_equal [ "Dépense", "/app/administration/expenses?piece=#{depense.id}" ], ev["piece"].values_at("type_libelle", "url")
     assert ev["changements"].any?
     assert_not v.to_json.include?("—"), "pas de tiret cadratin à l'écran"
 
@@ -337,7 +337,7 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
   test "les réglages s'ouvrent en v2 depuis la barre" do
     get "#{URL}/structures"
     reglages = response.parsed_body.dig("administratif_structures", "barre", "reglages")
-    assert_match %r{\A/app/administratif/structures\?}, reglages.find { |e| e["cle"] == "structures" }["url"]
-    assert_match %r{\A/app/administratif/categories\?}, reglages.find { |e| e["cle"] == "finance_categories" }["url"]
+    assert_match %r{\A/app/administration/structures\?}, reglages.find { |e| e["cle"] == "structures" }["url"]
+    assert_match %r{\A/app/administration/categories\?}, reglages.find { |e| e["cle"] == "finance_categories" }["url"]
   end
 end

@@ -33,7 +33,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // pas encore payé. Les plafonds légaux (par jour, par an, majoré, cumul avec
 // les km) sont tenus par le serveur, comme en v1 : ce qui en sort est refusé.
 
-const BASE = "/administratif/volontaires";
+const BASE = "/administration/volunteers";
 const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(BASE, params, changements);
 
 const nombre = (n: number, decimales = 1) => new Intl.NumberFormat("fr-BE", { maximumFractionDigits: decimales }).format(n);

@@ -45,10 +45,10 @@ const TASKS = {
     date: "2026-12-01",
     hubs: [{ id: 1, name: "Semisto Wallonie" }],
     taches: [
-      { id: 101, title: "Confirmer les outils", type: "Todo", due_on: "2026-11-30", project: "Chantier fictif", project_id: 3, hub_id: 1, list: null, prioritaire: false, completable: true, in_todoset: true, lien: "/projets/3/todos/101" },
-      { id: 102, title: "Vérifier le budget", type: "Todo", due_on: "2026-12-01", project: "Verger", project_id: 3, hub_id: 1, list: null, prioritaire: false, completable: true, in_todoset: true, lien: "/projets/3/todos/102" },
-      { id: 103, title: "Relire la lettre", type: "Todo", due_on: null, project: "Verger", project_id: 3, hub_id: 1, list: null, prioritaire: true, completable: true, in_todoset: true, lien: "/projets/3/todos/103" },
-      { id: 104, title: "Préparer samedi", type: "Todo", due_on: "2026-12-04", project: "Verger", project_id: 3, hub_id: 1, list: null, prioritaire: false, completable: true, in_todoset: true, lien: "/projets/3/todos/104" },
+      { id: 101, title: "Confirmer les outils", type: "Todo", due_on: "2026-11-30", project: "Chantier fictif", project_id: 3, hub_id: 1, list: null, prioritaire: false, completable: true, in_todoset: true, lien: "/projects/3/todos/101" },
+      { id: 102, title: "Vérifier le budget", type: "Todo", due_on: "2026-12-01", project: "Verger", project_id: 3, hub_id: 1, list: null, prioritaire: false, completable: true, in_todoset: true, lien: "/projects/3/todos/102" },
+      { id: 103, title: "Relire la lettre", type: "Todo", due_on: null, project: "Verger", project_id: 3, hub_id: 1, list: null, prioritaire: true, completable: true, in_todoset: true, lien: "/projects/3/todos/103" },
+      { id: 104, title: "Préparer samedi", type: "Todo", due_on: "2026-12-04", project: "Verger", project_id: 3, hub_id: 1, list: null, prioritaire: false, completable: true, in_todoset: true, lien: "/projects/3/todos/104" },
     ],
     rappels: [],
   },
@@ -72,7 +72,7 @@ function stubFetch() {
       if (u.includes("/recordings/")) return reply({});
       if (u.endsWith("/my/bookmarks"))
         return reply({
-          bookmarks: [{ bookmark_id: 5, id: 55, detail: null, type: "Message", type_label: "Message", title: "Plan de plantation", project: "Verger", project_id: 3, lien: "/projets/3/messages/55" }],
+          bookmarks: [{ bookmark_id: 5, id: 55, detail: null, type: "Message", type_label: "Message", title: "Plan de plantation", project: "Verger", project_id: 3, lien: "/projects/3/messages/55" }],
         });
       if (u.endsWith("/my/timesheets/form")) return reply({ timesheet_form: { today: "2026-12-01", note_max: 200, designer_url: "https://exemple.org", groups: [], today_entries: [{ id: 9, project: "Verger", hours: 2.5, nature: "volunteer" }] } });
       if (u.endsWith("/my/notes") && init.method === "PUT")
@@ -98,7 +98,7 @@ function renderBar({ docked = false, notifications }: { docked?: boolean; notifi
   const router = createMemoryRouter(
     [
       { path: "/", element: <><button type="button">Ailleurs</button><MyBar docked={docked} pourToi={notifications === undefined ? undefined : barrePourToi(notifications)} /></> },
-      { path: "/taches", element: <p>Page Mes tâches</p> },
+      { path: "/my/tasks", element: <p>Page Mes tâches</p> },
     ],
     { initialEntries: ["/"] },
   );
@@ -397,12 +397,12 @@ describe("the My Bar", () => {
     expect(within(prioritaires).getByText("Relire la lettre")).toBeInTheDocument();
 
     const aujourd = within(panel).getByRole("list", { name: "Pour aujourd'hui" });
-    expect(within(aujourd).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/projets/3/todos/101");
-    expect(within(aujourd).getByRole("link", { name: "Vérifier le budget" })).toHaveAttribute("href", "/projets/3/todos/102");
+    expect(within(aujourd).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/projects/3/todos/101");
+    expect(within(aujourd).getByRole("link", { name: "Vérifier le budget" })).toHaveAttribute("href", "/projects/3/todos/102");
     expect(within(aujourd).queryByText("Relire la lettre")).toBeNull();
     expect(within(aujourd).queryByText("Préparer samedi")).toBeNull();
     expect(within(aujourd).getByText(/En retard d'un jour/)).toBeInTheDocument();
-    expect(within(prioritaires).getByRole("link", { name: "Relire la lettre" })).toHaveAttribute("href", "/projets/3/todos/103");
+    expect(within(prioritaires).getByRole("link", { name: "Relire la lettre" })).toHaveAttribute("href", "/projects/3/todos/103");
 
     fireEvent.click(within(panel).getByRole("button", { name: /^En retard/ }));
     expect(within(panel).queryByRole("list", { name: "Pour aujourd'hui" })).toBeNull();
@@ -432,7 +432,7 @@ describe("the My Bar", () => {
       const post = calls.find((c) => c.url.endsWith("/my/tasks") && c.method === "POST");
       expect(JSON.parse(post!.body!)).toMatchObject({ title: "Arroser les semis", destination: "project", project_id: 3, due_on: null });
     });
-    expect(within(panel).getByRole("link", { name: "Toutes mes tâches" })).toHaveAttribute("href", "/taches");
+    expect(within(panel).getByRole("link", { name: "Toutes mes tâches" })).toHaveAttribute("href", "/my/tasks");
   });
 
   it("the Bookmarks panel opens each target; the Hours panel gives today's total and « Noter des heures »", async () => {
@@ -441,7 +441,7 @@ describe("the My Bar", () => {
     const b = await bar();
     fireEvent.click(within(b).getByRole("button", { name: "Signets" }));
     const signets = await screen.findByRole("dialog", { name: "Mes signets" });
-    expect(await within(signets).findByRole("link", { name: /Plan de plantation/ })).toHaveAttribute("href", "/projets/3/messages/55");
+    expect(await within(signets).findByRole("link", { name: /Plan de plantation/ })).toHaveAttribute("href", "/projects/3/messages/55");
 
     fireEvent.click(within(b).getByRole("button", { name: "Heures" }));
     const heures = await screen.findByRole("dialog", { name: "Mes heures" });

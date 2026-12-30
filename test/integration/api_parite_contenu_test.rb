@@ -256,7 +256,7 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
                                  title: "À relire", body: "<div>Le corps à relire</div>")
     post "/api/v1/drafts/#{draft.id}/share", headers: @auth, as: :json
     assert_response :success
-    assert_equal "http://www.example.com/app/brouillons/partage/#{draft.reload.share_token}?hub=#{@hub.id}", json["url"]
+    assert_equal "http://www.example.com/app/drafts/shared/#{draft.reload.share_token}?hub=#{@hub.id}", json["url"]
 
     # Un membre du projet le lit.
     @project.project_memberships.create!(user: @autre)

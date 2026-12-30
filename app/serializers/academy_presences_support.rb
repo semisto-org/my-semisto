@@ -7,8 +7,8 @@ module AcademyPresencesSupport
       id: list.id,
       nom: page.activity.name,
       url: "/app/academy/sessions/#{list.id}",
-      presences_url: "/app/academy/sessions/#{list.id}/presences",
-      jour_j_url: "/app/academy/sessions/#{list.id}/jour-j",
+      presences_url: "/app/academy/sessions/#{list.id}/attendance",
+      jour_j_url: "/app/academy/sessions/#{list.id}/day-of",
       bascule_url: "/api/v1/participant_lists/#{list.id}/attendance/toggle",
       lecture: lecture
     }
@@ -21,7 +21,7 @@ module AcademyPresencesSupport
     {
       session: AcademySessionResource.session(ps),
       onglets: AcademySessionResource.onglets(ps, lecture),
-      reglages: lecture ? nil : "/app/academy/sessions/#{ps.list.id}/reglages"
+      reglages: lecture ? nil : "/app/academy/sessions/#{ps.list.id}/settings"
     }
   end
 

@@ -15,7 +15,7 @@ class AcademySessionPrixResource
   attribute(:entete) do |r|
     ps = r[:page_session]
     { session: AcademySessionResource.session(ps), onglets: AcademySessionResource.onglets(ps, false),
-      reglages: "/app/academy/sessions/#{ps.list.id}/reglages" }
+      reglages: "/app/academy/sessions/#{ps.list.id}/settings" }
   end
 
   attribute :base do |r|

@@ -97,7 +97,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_nil t["projets"].first["du"], "le projet du pôle n'a pas de dates de session"
     assert_equal({ "miennes" => false, "session_id" => nil }, t["filtre"])
     assert_includes t["personnes"].map { |p| p["id"] }, @autre.id
-    assert_equal "/app/academy/taches", t["onglets"].find { |o| o["cle"] == "tasks" }["url"]
+    assert_equal "/app/academy/tasks", t["onglets"].find { |o| o["cle"] == "tasks" }["url"]
   end
 
   test "tâches : le filtre de session met à venir / en cours avant les passées (date décroissante)" do
@@ -117,7 +117,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal %w[a_venir a_venir a_venir passees passees passees], sessions.map { |s| s["groupe"] }
     assert_equal (Date.current - 10).iso8601, sessions.find { |s| s["id"] == recente.id }["du"]
     assert_equal "Ouvrir la session", t["projets"].find { |p| p["id"] == avenir.id }.dig("ouvrir", "libelle")
-    assert_match %r{/app/academy/sessions/\d+/taches}, t["projets"].find { |p| p["id"] == avenir.id }.dig("ouvrir", "url")
+    assert_match %r{/app/academy/sessions/\d+/tasks}, t["projets"].find { |p| p["id"] == avenir.id }.dig("ouvrir", "url")
     assert_nil t["projets"].find { |p| p["id"] == maison.id }&.dig("ouvrir")
   end
 
@@ -458,10 +458,10 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal 24, verger["capacite"]
     assert verger["hebergement"]
     assert_equal "Ferme", verger["type"]
-    assert_equal "/app/academy/reglages/lieux/#{verger["id"]}", verger["url"]
+    assert_equal "/app/academy/settings/venues/#{verger["id"]}", verger["url"]
     assert_nil l["lieux"].first["adresse"]
     assert_no_match(/Masia/, response.body)
-    assert_equal [ [ "promo_codes", "Codes promo", "/app/academy/reglages/codes-promo" ], [ "gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers" ] ],
+    assert_equal [ [ "promo_codes", "Codes promo", "/app/academy/settings/promo-codes" ], [ "gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers" ] ],
                  l["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
   end
 

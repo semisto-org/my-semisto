@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : les Volontaires d'Administratif (A19), pour l'écran React
-    # `/app/administratif/volontaires`, jumeau de `Administratio::VolunteersController`
+    # `/app/administration/volunteers`, jumeau de `Administratio::VolunteersController`
     # et `Administratio::VolunteerAllowancesController`.
     #
     #   GET    /my/administratif/volontaires?structure_id=&exercice=      la liste nominative de l'année

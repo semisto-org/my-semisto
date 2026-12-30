@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 (A22) : le BUDGET ANNUEL d'une structure (`/app/administratif/budget`),
+    # v2 (A22) : le BUDGET ANNUEL d'une structure (`/app/administration/budget`),
     # jumeau de l'écran v1 `Administratio::BudgetsController` et de ses lignes :
     # le lire contre le réalisé, le créer (vide ou pré-rempli du réalisé de
     # l'année d'avant), en ajuster les lignes et les notes tant qu'il est un

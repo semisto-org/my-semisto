@@ -83,7 +83,7 @@ describe("Corbeille du projet", () => {
 
   it("liste ce qui est jeté, annonce la purge et n'offre aucune suppression définitive", async () => {
     stub(CORBEILLE);
-    renderPage("/projets/7/corbeille");
+    renderPage("/projects/7/trash");
     expect(await screen.findByText("Plan de plantation")).toBeTruthy();
     expect(screen.getByText(/reste ici 30 jours/)).toBeTruthy();
     expect(screen.getByText(/Commentaire sur « Taille »/)).toBeTruthy();
@@ -93,7 +93,7 @@ describe("Corbeille du projet", () => {
 
   it("restaure un élément avec le hub du projet, l'annonce et ramène le focus sur la liste", async () => {
     const appels = stub(CORBEILLE);
-    renderPage("/projets/7/corbeille");
+    renderPage("/projects/7/trash");
     fireEvent.click(await screen.findByRole("button", { name: "Restaurer Plan de plantation" }));
     await waitFor(() => expect(screen.queryByText("Plan de plantation")).toBeNull());
     const envoi = appels.find((a) => a.method === "POST" && a.url.endsWith("/recordings/11/restore"));
@@ -104,7 +104,7 @@ describe("Corbeille du projet", () => {
 
   it("dit le refus quand le projet est en lecture seule", async () => {
     stub(CORBEILLE, { "POST /recordings/11/restore": 403 });
-    renderPage("/projets/7/corbeille");
+    renderPage("/projects/7/trash");
     fireEvent.click(await screen.findByRole("button", { name: "Restaurer Plan de plantation" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Tu lis ce projet sans pouvoir y écrire.");
     expect(screen.getByText("Plan de plantation")).toBeTruthy();
@@ -112,13 +112,13 @@ describe("Corbeille du projet", () => {
 
   it("dit l'état vide", async () => {
     stub({ project_trash: { ...CORBEILLE.project_trash, elements: [] } });
-    renderPage("/projets/7/corbeille");
+    renderPage("/projects/7/trash");
     expect(await screen.findByText("La corbeille est vide.")).toBeTruthy();
   });
 
   it("dit qu'un projet fermé est introuvable", async () => {
     stub({});
-    renderPage("/projets/7/corbeille");
+    renderPage("/projects/7/trash");
     expect(await screen.findByText(/introuvable, ou tu n'y as pas accès/)).toBeTruthy();
   });
 });
@@ -140,7 +140,7 @@ describe("Éléments archivés du projet", () => {
         ],
       },
     });
-    renderPage("/projets/7/elements-archives");
+    renderPage("/projects/7/archived-items");
     expect(await screen.findByText("À faire")).toBeTruthy();
     const enfant = screen.getByTestId("archived-child");
     expect(within(enfant).queryByRole("button")).toBeNull();
@@ -173,7 +173,7 @@ describe("Projets archivés du hub", () => {
 
   it("n'offre Désarchiver qu'à qui gère le projet, et montre la corbeille aux admins", async () => {
     stub(ARCHIVES());
-    renderPage("/projets/archives");
+    renderPage("/projects/archives");
     expect(await screen.findByText("Chantier rangé")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Désarchiver/ })).toHaveLength(1);
     expect(screen.getByTestId("archives-trash-section")).toBeTruthy();
@@ -182,14 +182,14 @@ describe("Projets archivés du hub", () => {
 
   it("cache la corbeille aux non admins", async () => {
     stub(ARCHIVES({ admin_du_hub: false, corbeille: [] }));
-    renderPage("/projets/archives");
+    renderPage("/projects/archives");
     await screen.findByText("Chantier rangé");
     expect(screen.queryByTestId("archives-trash-section")).toBeNull();
   });
 
   it("désarchive avec le hub, l'annonce et garde le focus dans la page", async () => {
     const appels = stub(ARCHIVES());
-    renderPage("/projets/archives?dossier=5");
+    renderPage("/projects/archives?dossier=5");
     fireEvent.click(await screen.findByRole("button", { name: "Désarchiver Chantier rangé" }));
     await waitFor(() => expect(screen.queryByText("Chantier rangé")).toBeNull());
     expect(appels.some((a) => a.method === "PATCH" && a.url.endsWith("/projects/31") && a.hub === "1")).toBe(true);
@@ -200,7 +200,7 @@ describe("Projets archivés du hub", () => {
 
   it("dit quand un projet a été jeté, et nomme le dossier au fil d'Ariane sans renvoyer vers la v1", async () => {
     stub(ARCHIVES({ dossier: { id: 5, name: "Vergers" } }));
-    renderPage("/projets/archives?dossier=5");
+    renderPage("/projects/archives?dossier=5");
     await screen.findByText("Projet jeté");
     expect(screen.getByText(/jeté le/).textContent).toContain("1 décembre 2026");
     expect(screen.getByTestId("archives-dossier")).toHaveTextContent("Dossier : Vergers");
@@ -209,7 +209,7 @@ describe("Projets archivés du hub", () => {
 
   it("lit ?hub= : archives de ce hub, nom du hub, et pas de corbeille à ouvrir depuis un autre hub", async () => {
     const appels = stub(ARCHIVES({ hub: { id: 3, name: "Semisto Bretagne" } }));
-    renderPage("/projets/archives?hub=3");
+    renderPage("/projects/archives?hub=3");
     expect(await screen.findByText("Chantier rangé")).toBeTruthy();
     expect(screen.getByText("Semisto Bretagne")).toBeTruthy();
     expect(appels.some((a) => a.url.includes("/my/project_archives") && a.hub === "3")).toBe(true);
@@ -219,7 +219,7 @@ describe("Projets archivés du hub", () => {
 
   it("dit un refus project_admins_only sans inviter à réessayer", async () => {
     stub(ARCHIVES(), { "PATCH /projects/31": 403 }, "project_admins_only");
-    renderPage("/projets/archives");
+    renderPage("/projects/archives");
     fireEvent.click(await screen.findByRole("button", { name: "Désarchiver Chantier rangé" }));
     const alerte = await screen.findByRole("alert");
     expect(alerte.textContent).toContain("Seuls les admins");

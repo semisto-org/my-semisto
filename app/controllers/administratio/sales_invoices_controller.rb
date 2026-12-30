@@ -23,7 +23,7 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
     @tab = params[:status].presence_in(TABS)
     @query = params[:q].presence
     @piece = current_hub.sales_invoices.find_by(id: params[:piece]) if params[:piece].present?
-    # La liste est l'écran React (`/app/administratif/factures`) : mêmes onglets, même recherche, même facture
+    # La liste est l'écran React (`/app/administration/invoices`) : mêmes onglets, même recherche, même facture
     # ouverte dans le tiroir. L'onglet est un onglet connu, la facture une facture du hub.
     redirige_vers_react(status: @tab, q: @query, piece: @piece&.id)
   end

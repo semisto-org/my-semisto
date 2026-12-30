@@ -54,7 +54,7 @@ export function Fiche() {
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <Ariane etapes={[{ libelle: "Annuaire", url: "/app/academy/annuaire" }]} courant={donnees?.contact.nom ?? "Contact"} />
+      <Ariane etapes={[{ libelle: "Annuaire", url: "/app/academy/directory" }]} courant={donnees?.contact.nom ?? "Contact"} />
       {refuse ? (
         <AccesReserve />
       ) : introuvable ? (

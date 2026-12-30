@@ -1,4 +1,4 @@
-# v2 : les VOLONTAIRES d'Administratif en React (`/app/administratif/volontaires`),
+# v2 : les VOLONTAIRES d'Administratif en React (`/app/administration/volunteers`),
 # tels que l'écran v1 `Administratio::VolunteersController` les compose : la
 # liste nominative annuelle des défraiements (une ligne par personne, notes de
 # frais km et forfaits), confrontée au barème légal de l'année

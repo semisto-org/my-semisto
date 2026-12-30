@@ -201,8 +201,8 @@ describe("Accueil", () => {
     stub(PLEIN);
     renderAccueil();
     const agir = await screen.findByRole("region", { name: "Ce qui t'attend" });
-    expect(within(agir).getByRole("link", { name: /3 messages non lus dont 1 message direct/ })).toHaveAttribute("href", "/messagerie");
-    expect(within(agir).getByRole("link", { name: /2 tâches pour aujourd'hui 1 en retard/ })).toHaveAttribute("href", "/taches");
+    expect(within(agir).getByRole("link", { name: /3 messages non lus dont 1 message direct/ })).toHaveAttribute("href", "/messaging");
+    expect(within(agir).getByRole("link", { name: /2 tâches pour aujourd'hui 1 en retard/ })).toHaveAttribute("href", "/my/tasks");
     const tache = within(agir).getByRole("link", { name: /Confirmer les outils/ });
     expect(tache).toHaveAttribute("href", "/ouvrir/recording/11");
     expect(tache).toHaveTextContent("En retard : Hier");
@@ -433,7 +433,7 @@ describe("Accueil", () => {
       </QueryClientProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Écris-nous." }));
-    await vi.waitFor(() => expect(router.state.location.pathname).toMatch(/messagerie/));
+    await vi.waitFor(() => expect(router.state.location.pathname).toMatch(/messaging/));
     expect(appels).toContain("POST /api/v1/my/messaging/pings");
   });
 
@@ -514,7 +514,7 @@ describe("Accueil : blocs de coordination (maquette « 4 · Coordination »)", (
   it("sessions Academy et Administratif à traiter, seulement avec la lentille", async () => {
     const meLentilles = { me: { ...ME.me, grants: ["academio", "administratio"] } };
     const session = { id: 4, nom: "Taille des fruitiers", url: "/app/academy/sessions/4", type: null, couleur: "#b01a19", du: "2099-01-05", au: "2099-01-05", statut: null, annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacite: 16, workflow: null };
-    const ligne = { cle: "depenses", libelle: "Dépenses sans justificatif", indice: null, ton: "a_faire", nombre: 7, montant_cents: 125000, url: "/app/administratif/depenses" };
+    const ligne = { cle: "depenses", libelle: "Dépenses sans justificatif", indice: null, ton: "a_faire", nombre: 7, montant_cents: 125000, url: "/app/administration/expenses" };
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation((url: string) =>
@@ -540,7 +540,7 @@ describe("Accueil : blocs de coordination (maquette « 4 · Coordination »)", (
     expect(within(sessions).queryByText("Annulée")).not.toBeInTheDocument();
     expect(within(sessions).queryByText("Octobre jamais clôturée")).not.toBeInTheDocument();
     const admin = (await screen.findByRole("heading", { name: "Administratif à traiter" })).closest("section")!;
-    const liens = within(admin).getAllByRole("link").filter((l) => l.getAttribute("href") !== "/administratif");
+    const liens = within(admin).getAllByRole("link").filter((l) => l.getAttribute("href") !== "/administration");
     expect(liens[0]).toHaveAccessibleName(/^2 Cotisations en retard/);
     expect(liens).toHaveLength(4);
     expect(within(admin).getByText("Et 2 autres choses à traiter dans l'Administratif.")).toBeInTheDocument();

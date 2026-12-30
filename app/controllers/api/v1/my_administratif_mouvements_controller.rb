@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'écran Mouvements d'Administratif (le grand livre, `/app/administratif/mouvements`).
+    # v2 : l'écran Mouvements d'Administratif (le grand livre, `/app/administration/transactions`).
     # Les mouvements eux-mêmes, leurs onglets, leurs totaux, la cellule, la
     # saisie, Écarter et Remettre passent par l'API du grand livre
     # (`Api::V1::Administratio::TransactionsController`, #76) ; ce contrôleur

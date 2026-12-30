@@ -47,7 +47,7 @@ const LISTE: ListeSubsides = {
     exercices: [{ annee: 2026, cloture: false }],
     admin: false,
   },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" }, groupes: [], reglages: [] },
+  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
   sous_titre: "Semisto ASBL · accordés, reçus, à recevoir et à justifier",
   en_cours: { granted_cents: 500_000, received_cents: 300_000, to_receive_cents: 200_000 },
   colonnes: {
@@ -191,7 +191,7 @@ const entetes = () =>
 const ecritures = (appels: Appel[]) => appels.filter((a) => a.method !== "GET");
 const corps = (a: Appel) => JSON.parse(a.body!);
 
-async function ouvrirFiche(entree = "/administratif/subsides?piece=7") {
+async function ouvrirFiche(entree = "/administration/subsidies?piece=7") {
   const router = renderPage(entree);
   const tiroir = await trouverDialogue("Haies 2026");
   await within(tiroir).findByTestId("fiche-subside");
@@ -206,20 +206,20 @@ describe("Administratif, Subsides", () => {
 
   it("sans la lentille administratio : accès réservé, aucune requête de liste", async () => {
     const appels = stub({ grants: [] });
-    renderPage("/administratif/subsides");
+    renderPage("/administration/subsidies");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
     expect(appels.some((a) => a.url.includes("/subsides"))).toBe(false);
   });
 
   it("la liste de la v1 : les subsides accordés en cours, colonnes choisies, totaux et rapport", async () => {
     stub();
-    renderPage("/administratif/subsides");
+    renderPage("/administration/subsidies");
     await screen.findByTestId("tableau");
     expect(screen.getByRole("heading", { level: 1, name: "Subsides" })).toBeInTheDocument();
     expect(screen.getByTestId("en-cours").textContent).toMatch(/accordé 5\s?000,00\s?€ · reçu 3\s?000,00\s?€ · à recevoir 2\s?000,00\s?€/);
     expect(entetes()).toEqual(["Ouvrir", "Subside", "Bailleur", "Projet", "Statut", "Accordé", "Reçu", "À recevoir", "Justifié", "Rapport"]);
     const [haies] = screen.getAllByTestId("rangee");
-    expect(within(haies!).getByRole("link", { name: "Haies 2026" })).toHaveAttribute("href", "/administratif/subsides?piece=7");
+    expect(within(haies!).getByRole("link", { name: "Haies 2026" })).toHaveAttribute("href", "/administration/subsidies?piece=7");
     expect(within(haies!).getByText("Justification pour le 31/03/2027")).toBeInTheDocument();
     expect(screen.getByTestId("pied")).toHaveTextContent("Total · 2 subsides");
     expect(screen.getByTestId("pied").textContent).toMatch(/6\s?000,00\s?€/);
@@ -227,7 +227,7 @@ describe("Administratif, Subsides", () => {
 
   it("le montant accordé se corrige sur place, tel qu'on l'a tapé, et c'est annoncé", async () => {
     const appels = stub({ ecriture: [{ status: 200, corps: { ligne: { ...LIGNE, granted_cents: 600_000 } } }] });
-    renderPage("/administratif/subsides");
+    renderPage("/administration/subsidies");
     await screen.findByTestId("tableau");
     fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByRole("button", { name: /modifier accordé/i }));
     const panneau = screen.getByRole("group", { name: "Modifier accordé" });
@@ -246,16 +246,16 @@ describe("Administratif, Subsides", () => {
     expect(within(tiroir).getByTestId("chiffres").textContent).toMatch(/\+ 500,00\s?€ annoncés/);
     expect(within(tiroir).getByTestId("faits")).toHaveTextContent("du 01/01/2026 au 31/12/2026");
     // Le projet financé s'ouvre, comme le lien de la fiche v1.
-    expect(within(within(tiroir).getByTestId("faits")).getByRole("link", { name: "Forêt comestible de Ciney" })).toHaveAttribute("href", "/projets/3");
+    expect(within(within(tiroir).getByTestId("faits")).getByRole("link", { name: "Forêt comestible de Ciney" })).toHaveAttribute("href", "/projects/3");
     const tranches = within(tiroir).getByTestId("pieces-tranches");
     expect(within(tranches).getAllByTestId("piece-reliee")).toHaveLength(2);
     expect(within(tranches).getByText("annoncée")).toBeInTheDocument();
     expect(within(tranches).getByText(/rubrique légale autre que « subsides »/)).toBeInTheDocument();
-    expect(within(tranches).getByRole("link", { name: "Tranche SPW" })).toHaveAttribute("href", "/administratif/recettes?piece=21");
+    expect(within(tranches).getByRole("link", { name: "Tranche SPW" })).toHaveAttribute("href", "/administration/revenues?piece=21");
     expect(within(tranches).queryByRole("button", { name: "Relier des recettes" })).toBeNull();
     expect(within(within(tiroir).getByTestId("pieces-depenses")).getByRole("link", { name: "Plants subsidiés" })).toHaveAttribute(
       "href",
-      "/administratif/depenses?piece=31",
+      "/administration/expenses?piece=31",
     );
   });
 
@@ -321,7 +321,7 @@ describe("Administratif, Subsides", () => {
         { status: 201, corps: { subside: FICHE, message: "Subside enregistré." } },
       ],
     });
-    const router = renderPage("/administratif/subsides?piece=nouveau");
+    const router = renderPage("/administration/subsidies?piece=nouveau");
     const tiroir = await trouverDialogue("Nouveau subside");
     await waitFor(() => expect(within(tiroir).getByRole("heading", { name: "Nouveau subside" })).toHaveFocus());
     fireEvent.click(within(tiroir).getByRole("button", { name: "Enregistrer" }));

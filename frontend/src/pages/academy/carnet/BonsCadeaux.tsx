@@ -496,7 +496,7 @@ function LigneCommande({ c, annoncer }: { c: Commande; annoncer: (t: string) => 
       </td>
       <td className="px-4 py-3">
         {c.facture?.numero ? (
-          <Link to={`/administratif/factures?piece=${c.facture.id}`} className="font-semibold text-encre underline">
+          <Link to={`/administration/invoices?piece=${c.facture.id}`} className="font-semibold text-encre underline">
             Facture {c.facture.numero}
           </Link>
         ) : (

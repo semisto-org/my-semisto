@@ -102,7 +102,7 @@ class WelcomeScreenTest < ApplicationSystemTestCase
   test "aucun écran du parcours ne déborde, à 320 comme à 1280 px" do
     @attendue.update!(full_name: "Alice Attendue-de-la-Grande-Pépinière-Communautaire-du-Plateau")
     ecrans = lambda do
-      [ "/app/bienvenue/nova", "/app/bienvenue/outils", "/app/bienvenue/reunions", "/app/bienvenue" ].each do |chemin|
+      [ "/app/welcome/nova", "/app/welcome/tools", "/app/welcome/meetings", "/app/welcome" ].each do |chemin|
         visit chemin
         assert_selector "[data-testid=bienvenue-passer]", wait: ATTENTE_SERVEUR
         assert_selector "h1", count: 1

@@ -33,7 +33,7 @@ module Academio
     # du gabarit de ce type. Le type voyage dans l'URL : changer de type, c'est
     # revenir aux cartes.
     def new
-      redirige_vers_react # « Ajouter une activité » est en React (`/app/academy/nouvelle`)
+      redirige_vers_react # « Ajouter une activité » est en React (`/app/academy/sessions/new`)
     end
 
     def create

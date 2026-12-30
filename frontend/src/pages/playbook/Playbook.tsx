@@ -122,10 +122,10 @@ function ColonneSommaire({ sommaire, courant }: { sommaire: Sommaire; courant: s
       )}
       {sommaire.gestion && (
         <p className="m-0 flex flex-wrap gap-1">
-          <Link to="/playbook/chapitres/nouveau" className={lienGestion}>
+          <Link to="/playbook/chapters/new" className={lienGestion}>
             Nouveau chapitre
           </Link>
-          <Link to="/playbook/corbeille" className={lienGestion}>
+          <Link to="/playbook/trash" className={lienGestion}>
             Corbeille du Playbook
           </Link>
         </p>
@@ -281,7 +281,7 @@ export function PlaybookChapitre() {
   const requete = useChapitrePlaybook(id);
   const h1 = useRef<HTMLHeadingElement>(null);
   const d = requete.data;
-  const courant = `/app/playbook/chapitres/${id}`;
+  const courant = `/app/playbook/chapters/${id}`;
   const [annonce, annoncer] = useAnnouncer();
   useAnnonceDArrivee(Boolean(d), h1, annoncer);
   useFocusALArrivee(d ? `chapitre-${d.id}` : null, h1);
@@ -319,12 +319,12 @@ export function PlaybookChapitre() {
         {(d.gestes.ecrire || d.gestes.modifier) && (
           <p className="m-0 flex flex-wrap gap-2">
             {d.gestes.ecrire && (
-              <Link to={`/playbook/chapitres/${d.id}/pages/nouvelle`} className={`${bouton} bg-encre text-white`}>
+              <Link to={`/playbook/chapters/${d.id}/pages/new`} className={`${bouton} bg-encre text-white`}>
                 Nouvelle page
               </Link>
             )}
             {d.gestes.modifier && (
-              <Link to={`/playbook/chapitres/${d.id}/modifier`} className={boutonSecondaire}>
+              <Link to={`/playbook/chapters/${d.id}/edit`} className={boutonSecondaire}>
                 Modifier le chapitre
               </Link>
             )}
@@ -509,7 +509,7 @@ export function PlaybookPage() {
           {d.revision && <p className={`m-0 text-sm font-bold ${d.revision.echue ? "text-alerte" : "text-encre-douce"}`}>{d.revision.texte}</p>}
           {d.gestes.modifier && (
             <p className="m-0">
-              <Link to={`/playbook/pages/${d.id}/modifier`} className={boutonSecondaire}>
+              <Link to={`/playbook/pages/${d.id}/edit`} className={boutonSecondaire}>
                 Modifier la page
               </Link>
             </p>

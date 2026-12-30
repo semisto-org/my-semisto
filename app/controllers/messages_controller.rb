@@ -135,7 +135,7 @@ class MessagesController < ApplicationController
   def ecran_react_de(recording)
     return "/app/messages/#{recording.id}/edit" if recording.bucket.is_a?(Library)
 
-    "/app/projets/#{recording.bucket_id}/messages/#{recording.id}/modifier"
+    "/app/projects/#{recording.bucket_id}/messages/#{recording.id}/edit"
   end
 
   # #793 — la garde d'édition, posée sur les DEUX portes (l'écran et l'écriture).

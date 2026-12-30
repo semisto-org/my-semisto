@@ -61,14 +61,14 @@ export function Carte() {
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
-        <Link to={donnees ? `/projets/${id}/tableaux/${donnees.tableau.id}` : `/projets/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
+        <Link to={donnees ? `/projects/${id}/card-tables/${donnees.tableau.id}` : `/projects/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {donnees ? donnees.tableau.title : "Projet"}
         </Link>
         {donnees && (
           <span className="text-encre-douce">
             {donnees.projet.name} ·{" "}
-            <Link to={`/projets/${id}/colonnes/${donnees.colonne.id}`} className={`inline-flex min-h-11 items-center underline ${focus}`}>
+            <Link to={`/projects/${id}/columns/${donnees.colonne.id}`} className={`inline-flex min-h-11 items-center underline ${focus}`}>
               {donnees.colonne.name}
             </Link>
           </span>
@@ -84,7 +84,7 @@ export function Carte() {
           </h1>
           <p className="m-0 text-encre-douce">
             Cette carte est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valide ? `/projets/${id}` : "/projets"} className={`font-bold text-prune underline ${focus}`}>
+            <Link to={valide ? `/projects/${id}` : "/projects"} className={`font-bold text-prune underline ${focus}`}>
               Voir le projet
             </Link>
           </p>
@@ -605,7 +605,7 @@ function Corbeille({ ctx }: { ctx: Ctx }) {
             jeter.mutate(
               { hubId: ctx.hubId, id: ctx.page.carte.id },
               {
-                onSuccess: () => navigate(`/projets/${ctx.projetId}/tableaux/${ctx.page.tableau.id}`, { state: { annonce: "Carte mise à la corbeille." } }),
+                onSuccess: () => navigate(`/projects/${ctx.projetId}/card-tables/${ctx.page.tableau.id}`, { state: { annonce: "Carte mise à la corbeille." } }),
                 onError: (e) => setErreur(refus(e, "La carte n'a pas pu être mise à la corbeille.")),
               },
             )

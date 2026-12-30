@@ -164,7 +164,7 @@ describe("Page d'une tâche", () => {
 
   it("les gestes d'organisation sont derrière ··· en haut à droite, pas en ligne toujours visible", async () => {
     stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     await screen.findByRole("button", { name: "Plus d'actions" });
     for (const nom of ["Déplacer", "Copier", "Ranger sous une tâche…", "Mettre dans les tâches prioritaires", "Archiver", "Mettre à la corbeille"]) {
       expect(screen.queryByRole("button", { name: nom })).toBeNull();
@@ -183,27 +183,27 @@ describe("Page d'une tâche", () => {
     const defile = vi.fn();
     Element.prototype.scrollIntoView = defile;
     stub();
-    renderPage("/projets/7/todos/101#comment-201");
+    renderPage("/projects/7/todos/101#comment-201");
     await waitFor(() => expect(document.activeElement?.id).toBe("comment-201"));
     expect(defile).toHaveBeenCalledTimes(1);
   });
 
   it("montre la tâche : titre, fil d'Ariane, assignées, notes, sous-tâches, commentaires", async () => {
     const appels = stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     expect(appels.some((a) => a.url.endsWith("/api/v1/my/projects/7/todos/101"))).toBe(true);
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: /Tâches/ })).toHaveAttribute("href", "/projets/7/taches");
+    expect(within(ariane).getByRole("link", { name: /Tâches/ })).toHaveAttribute("href", "/projects/7/tasks");
     expect(ariane).toHaveTextContent(/Forêt comestible d'Erpent · Plantation/);
     // La liste mène à sa page v2.
-    expect(within(ariane).getByRole("link", { name: "Plantation" })).toHaveAttribute("href", "/projets/7/todolists/71");
+    expect(within(ariane).getByRole("link", { name: "Plantation" })).toHaveAttribute("href", "/projects/7/todolists/71");
     expect(screen.getByRole("button", { name: "Marquer comme accomplie" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByText("la pépinière").tagName).toBe("STRONG");
 
     const sous = screen.getByRole("region", { name: /Sous-tâches/ });
     expect(within(sous).getByRole("checkbox", { name: "Faire la liste" })).toHaveAttribute("aria-checked", "true");
-    expect(within(sous).getByRole("link", { name: "Faire la liste" })).toHaveAttribute("href", "/projets/7/todos/111");
+    expect(within(sous).getByRole("link", { name: "Faire la liste" })).toHaveAttribute("href", "/projects/7/todos/111");
 
     const fil = screen.getByRole("region", { name: "Commentaires" });
     expect(within(fil).getByText("demain").tagName).toBe("EM");
@@ -213,7 +213,7 @@ describe("Page d'une tâche", () => {
 
   it("à l'impression : le fil d'Ariane et les boutons de modification ne sortent pas", async () => {
     stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     expect(screen.getByRole("navigation", { name: "Fil d'Ariane" })).toHaveClass("print:hidden");
     expect(screen.getByRole("button", { name: "Modifier le libellé" })).toHaveClass("print:hidden");
@@ -221,7 +221,7 @@ describe("Page d'une tâche", () => {
 
   it("accomplir puis rouvrir passe par PATCH /todos/:id dans le hub du projet", async () => {
     const appels = stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     fireEvent.click(await screen.findByRole("button", { name: "Marquer comme accomplie" }));
     await annonce("Tâche accomplie.");
     const envoi = appels.find((a) => a.method === "PATCH")!;
@@ -236,7 +236,7 @@ describe("Page d'une tâche", () => {
 
   it("renommer : un titre vide est refusé, puis le titre enregistré reprend le focus", async () => {
     const appels = stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     fireEvent.click(await screen.findByRole("button", { name: "Modifier le libellé" }));
     const champ = screen.getByLabelText("Titre de la tâche");
     fireEvent.change(champ, { target: { value: "   " } });
@@ -253,7 +253,7 @@ describe("Page d'une tâche", () => {
 
   it("double-clic sur le titre : édition inline, enregistrement au blur", async () => {
     const appels = stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     const titre = await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     fireEvent.doubleClick(titre);
     const champ = screen.getByLabelText("Titre de la tâche");
@@ -267,7 +267,7 @@ describe("Page d'une tâche", () => {
 
   it("assigner avec le sélecteur cherchable et dire qui est absent", async () => {
     const appels = stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     fireEvent.click(await screen.findByRole("button", { name: "Modifier : Assignée à" }));
     fireEvent.change(screen.getByRole("searchbox", { name: /Ajouter quelqu'un/ }), { target: { value: "tom" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter Tom Dupont" }));
@@ -286,7 +286,7 @@ describe("Page d'une tâche", () => {
 
   it("ajouter une sous-tâche, puis la cocher par son propre PATCH", async () => {
     const appels = stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     const champ = await screen.findByLabelText("Nouvelle sous-tâche");
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     const premiere = screen.getByRole("alert");
@@ -309,7 +309,7 @@ describe("Page d'une tâche", () => {
 
   it("déplacer vers un autre projet : la page suit la tâche", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/todos/101");
+    const router = renderPage("/projects/7/todos/101");
     const { menu } = await ouvrirMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Déplacer" }));
     const liste = await screen.findByLabelText("Déplacer vers");
@@ -321,7 +321,7 @@ describe("Page d'une tâche", () => {
     expect(liste.getAttribute("aria-describedby")).toBe(refus.id);
     fireEvent.change(liste, { target: { value: "81" } });
     fireEvent.click(within(liste.closest("form")!).getByRole("button", { name: "Déplacer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/8/todos/101"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/8/todos/101"));
     await annonce("Tâche déplacée dans Greffes (Verger de Namur).");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Commander les plants" })));
     expect(appels.find((a) => a.url.endsWith("/recordings/101/move"))).toMatchObject({ method: "PATCH", hub: "3", body: { destination_parent_id: 81 } });
@@ -329,12 +329,12 @@ describe("Page d'une tâche", () => {
 
   it("mettre à la corbeille demande confirmation, puis renvoie à l'onglet Tâches", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/todos/101");
+    const router = renderPage("/projects/7/todos/101");
     const { menu } = await ouvrirMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Mettre à la corbeille" }));
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);
     fireEvent.click(await screen.findByRole("button", { name: "Mettre à la corbeille" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/taches"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/tasks"));
     await annonce("« Commander les plants » est à la corbeille.");
     expect(appels.find((a) => a.method === "DELETE")).toMatchObject({ hub: "3" });
     expect(appels.find((a) => a.method === "DELETE")!.url).toMatch(/\/recordings\/101$/);
@@ -342,7 +342,7 @@ describe("Page d'une tâche", () => {
 
   it("archiver puis restaurer la tâche (v1 « Archiver » du menu ···) : POST dans le hub du projet, annoncé, le focus revient au ···", async () => {
     const appels = stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     let { bouton, menu } = await ouvrirMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Archiver" }));
     await annonce("« Commander les plants » est archivée.");
@@ -358,7 +358,7 @@ describe("Page d'une tâche", () => {
 
   it("un archivage refusé est dit sur le ···, qui reprend le focus", async () => {
     stub(DONNEES, { refus: { status: 403, code: "read_only_project" } });
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     const { bouton, menu } = await ouvrirMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Archiver" }));
     const alerte = await screen.findByRole("alert");
@@ -369,7 +369,7 @@ describe("Page d'une tâche", () => {
 
   it("tâche prioritaire : mettre puis retirer (POST puis DELETE /recordings/:id/up_next), le focus revient au ···", async () => {
     const appels = stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     let { bouton, menu } = await ouvrirMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Mettre dans les tâches prioritaires" }));
     await annonce("Tâche mise dans les tâches prioritaires.");
@@ -386,7 +386,7 @@ describe("Page d'une tâche", () => {
 
   it("tâche prioritaire absente d'une tâche cochée, d'une série ou en lecture seule (l'API ne l'offre pas)", async () => {
     stub({ ...DONNEES, todo: { ...DONNEES.todo, up_next: null } });
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     const { menu } = await ouvrirMenu();
     expect(within(menu).getByRole("menuitem", { name: "Déplacer" })).toBeInTheDocument();
     expect(within(menu).queryByRole("menuitem", { name: /tâches prioritaires/ })).toBeNull();
@@ -394,7 +394,7 @@ describe("Page d'une tâche", () => {
 
   it("ranger sous une tâche : liste cherchable des voisines, choix exigé, POST /todos/:id/nest, le focus revient au titre", async () => {
     const appels = stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     const { menu } = await ouvrirMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Ranger sous une tâche…" }));
     const formulaire = screen.getByTestId("todo-nest-form");
@@ -418,12 +418,12 @@ describe("Page d'une tâche", () => {
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Commander les plants" })).toBe(document.activeElement));
     const ouvert = await ouvrirMenu();
     expect(within(ouvert.menu).queryByRole("menuitem", { name: "Ranger sous une tâche…" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Choisir les essences" })).toHaveAttribute("href", "/projets/7/todos/103");
+    expect(screen.getByRole("link", { name: "Choisir les essences" })).toHaveAttribute("href", "/projects/7/todos/103");
   });
 
   it("ranger sous une tâche : refus du modèle dit sur le champ ; geste absent sans voisine possible", async () => {
     stub(DONNEES, { refus: { status: 422, code: "nest_refused" } });
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     let { menu } = await ouvrirMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Ranger sous une tâche…" }));
     const formulaire = screen.getByTestId("todo-nest-form");
@@ -437,38 +437,38 @@ describe("Page d'une tâche", () => {
     await waitFor(() => expect(document.activeElement).toBe(champ));
     cleanup();
     stub({ ...DONNEES, todo: { ...DONNEES.todo, nest_hosts: [] } });
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     ({ menu } = await ouvrirMenu());
     expect(within(menu).queryByRole("menuitem", { name: "Ranger sous une tâche…" })).toBeNull();
   });
 
   it("ouverte depuis Academy › Tâches (?depuis=academy) : le fil, la liste, la sous-tâche et la corbeille gardent l'origine", async () => {
     const appels = stub({ ...DONNEES, parent_todo: { id: 90, title: "Préparer le terrain" } });
-    const router = renderPage("/projets/7/todos/101?depuis=academy");
+    const router = renderPage("/projects/7/todos/101?depuis=academy");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Academy › Tâches" })).toHaveAttribute("href", "/academy/taches");
-    expect(within(ariane).getByRole("link", { name: "Plantation" })).toHaveAttribute("href", "/projets/7/todolists/71?depuis=academy");
-    expect(screen.getByRole("link", { name: "Préparer le terrain" })).toHaveAttribute("href", "/projets/7/todos/90?depuis=academy");
+    expect(within(ariane).getByRole("link", { name: "Academy › Tâches" })).toHaveAttribute("href", "/academy/tasks");
+    expect(within(ariane).getByRole("link", { name: "Plantation" })).toHaveAttribute("href", "/projects/7/todolists/71?depuis=academy");
+    expect(screen.getByRole("link", { name: "Préparer le terrain" })).toHaveAttribute("href", "/projects/7/todos/90?depuis=academy");
     const { menu } = await ouvrirMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Mettre à la corbeille" }));
     fireEvent.click(await screen.findByRole("button", { name: "Mettre à la corbeille" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/taches"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/tasks"));
     expect(appels.some((a) => a.method === "DELETE")).toBe(true);
   });
 
   it("une valeur de `depuis` autre que « academy » est ignorée : le fil reste celui du projet", async () => {
     stub();
-    renderPage("/projets/7/todos/101?depuis=//exemple.org");
+    renderPage("/projects/7/todos/101?depuis=//exemple.org");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: /Tâches/ })).toHaveAttribute("href", "/projets/7/taches");
-    expect(within(ariane).getByRole("link", { name: "Plantation" })).toHaveAttribute("href", "/projets/7/todolists/71");
+    expect(within(ariane).getByRole("link", { name: /Tâches/ })).toHaveAttribute("href", "/projects/7/tasks");
+    expect(within(ariane).getByRole("link", { name: "Plantation" })).toHaveAttribute("href", "/projects/7/todolists/71");
   });
 
   it("en lecture seule : aucun geste d'écriture", async () => {
     stub({ ...DONNEES, project: { ...DONNEES.project, writable: false }, people: [], todo: { ...DONNEES.todo, up_next: null, nest_hosts: [] } });
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     const titre = await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     expect(screen.getByText("Tâche à faire")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Plus d'actions" })).toBeNull();
@@ -482,7 +482,7 @@ describe("Page d'une tâche", () => {
 
   it("une série ne se coche pas : elle montre sa règle", async () => {
     stub({ ...DONNEES, todo: { ...DONNEES.todo, recurrence: { role: "series", label: "Chaque lundi", series: null, instances: [] } } });
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     expect(screen.queryByRole("button", { name: "Marquer comme accomplie" })).toBeNull();
     expect(screen.getAllByText("Chaque lundi").length).toBeGreaterThan(0);
@@ -491,7 +491,7 @@ describe("Page d'une tâche", () => {
 
   it("changer la règle de répétition : le choix et la date de fin partent dans PATCH /todos/:id, annoncés, le focus revient au bouton", async () => {
     const appels = stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     expect(await screen.findByTestId("todo-repeat-current")).toHaveTextContent("Ne se répète pas");
     fireEvent.click(screen.getByRole("button", { name: "Répéter cette tâche" }));
     const regle = screen.getByLabelText("Répéter");
@@ -515,7 +515,7 @@ describe("Page d'une tâche", () => {
         repeat: { rule: "weekly", until: "2027-06-30", options: OPTIONS },
       },
     });
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     expect(await screen.findByTestId("todo-repeat-current")).toHaveTextContent("Toutes les semaines, jusqu'au mercredi 30 juin");
     fireEvent.click(screen.getByRole("button", { name: /Modifier la répétition/ }));
     const regle = screen.getByLabelText("Répéter");
@@ -533,7 +533,7 @@ describe("Page d'une tâche", () => {
 
   it("Échap ferme aussi le formulaire de répétition depuis le champ « Jusqu'au »", async () => {
     const appels = stub();
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     await screen.findByTestId("todo-repeat-current");
     fireEvent.click(screen.getByRole("button", { name: "Répéter cette tâche" }));
     fireEvent.change(screen.getByLabelText("Répéter"), { target: { value: "weekly" } });
@@ -546,7 +546,7 @@ describe("Page d'une tâche", () => {
   it("des notes qui ne portent qu'un fichier s'enregistrent telles quelles : jamais envoyées vides", async () => {
     const piece = '<action-text-attachment sgid="sgid-piece-1" content-type="application/pdf" filename="devis.pdf"></action-text-attachment>';
     const appels = stub({ ...DONNEES, todo: { ...DONNEES.todo, notes_source_html: piece } });
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier les notes" }));
     await screen.findByLabelText("Notes de la tâche", { selector: "[contenteditable]" }).catch(() => undefined);
@@ -560,7 +560,7 @@ describe("Page d'une tâche", () => {
 
   it("sans échéance, sur une occurrence ou en lecture seule : pas de formulaire de répétition ; plus de renvoi vers l'ancienne version pour la règle", async () => {
     stub({ ...DONNEES, todo: { ...DONNEES.todo, repeat: null } });
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     expect(screen.queryByRole("button", { name: "Répéter cette tâche" })).toBeNull();
     expect(screen.queryByTestId("todo-repeat-current")).toBeNull();
@@ -568,7 +568,7 @@ describe("Page d'une tâche", () => {
 
   it("des notes avec fichiers se reprennent dans l'éditeur par leur source ; un corps que l'éditeur ne garde pas reste tel quel, sans renvoi v1", async () => {
     stub({ ...DONNEES, todo: { ...DONNEES.todo, notes_editable: false, notes_source_html: null } });
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     expect(screen.getByText(/elles restent telles quelles/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Modifier les notes" })).toBeNull();
@@ -577,16 +577,16 @@ describe("Page d'une tâche", () => {
 
   it("une tâche introuvable le dit et renvoie aux tâches du projet", async () => {
     stub(404);
-    renderPage("/projets/7/todos/999");
+    renderPage("/projects/7/todos/999");
     await screen.findByRole("heading", { level: 1, name: "Tâche introuvable" });
-    expect(screen.getByRole("link", { name: "Voir les tâches du projet" })).toHaveAttribute("href", "/projets/7/taches");
-    expect(screen.getByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projets/7/corbeille");
+    expect(screen.getByRole("link", { name: "Voir les tâches du projet" })).toHaveAttribute("href", "/projects/7/tasks");
+    expect(screen.getByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projects/7/trash");
     expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 
   it("un refus d'écriture est dit en clair", async () => {
     stub(DONNEES, { refus: { status: 403, code: "read_only_project" } });
-    renderPage("/projets/7/todos/101");
+    renderPage("/projects/7/todos/101");
     fireEvent.click(await screen.findByRole("button", { name: "Marquer comme accomplie" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire.");
   });

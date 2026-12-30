@@ -26,7 +26,7 @@ module ParticipantLists
     # Retours groupés par séance + formulaire de saisie (note, commentaire,
     # recommandation, séance choisie parmi les séances de la formation).
     def index
-      vers_ecran_react(@list, "retours")
+      vers_ecran_react(@list, "feedback")
     end
 
     def create

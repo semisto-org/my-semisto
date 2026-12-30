@@ -63,7 +63,7 @@ function Introuvable({ titre, h1, phrase, projetId }: { titre: React.RefObject<H
       </h1>
       <p className="m-0 text-encre-douce">
         {phrase}{" "}
-        <Link to={projetId ? `/projets/${projetId}` : "/projets"} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+        <Link to={projetId ? `/projects/${projetId}` : "/projects"} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           {projetId ? "Revenir au projet" : "Voir les projets"}
         </Link>
       </p>
@@ -93,7 +93,7 @@ export function BoiteDuProjetPage() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <Ariane vers={valide ? `/projets/${projetId}` : "/projets"} libelle={donnees ? donnees.project.name : "Le projet"} />
+      <Ariane vers={valide ? `/projects/${projetId}` : "/projects"} libelle={donnees ? donnees.project.name : "Le projet"} />
       <p role="status" className="sr-only">
         {annonce}
       </p>
@@ -222,7 +222,7 @@ export function TransfertDuProjetPage() {
   const introuvable = !valide || (!donnees && estIntrouvable(requete.error));
   const echec = !introuvable && echecInitial(requete);
   useFocusALArrivee(donnees ? `transfert-${donnees.forward.id}` : introuvable ? "introuvable" : echec ? "echec" : null, titre);
-  const retour = donnees?.inbox ? lienDeLaBoite(projetId, donnees.inbox.id) : valide ? `/projets/${projetId}` : "/projets";
+  const retour = donnees?.inbox ? lienDeLaBoite(projetId, donnees.inbox.id) : valide ? `/projects/${projetId}` : "/projects";
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
@@ -327,7 +327,7 @@ function Lecteur({ donnees, titre, annoncer, texte, setTexte }: PropsLecteur) {
         archive={forward.status === "archived"}
         page={projectForwardKey(project.id, forward.id)}
         listes={donnees.inbox ? [projectInboxKey(project.id, donnees.inbox.id)] : []}
-        sortie={donnees.inbox ? lienDeLaBoite(project.id, donnees.inbox.id) : `/projets/${project.id}`}
+        sortie={donnees.inbox ? lienDeLaBoite(project.id, donnees.inbox.id) : `/projects/${project.id}`}
         annoncer={annoncer}
       />
       <GestesDeLElement recordingId={forward.id} hubId={project.hub_id} annoncer={annoncer} nom="cet e-mail" />

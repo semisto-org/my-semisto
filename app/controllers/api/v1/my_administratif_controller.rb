@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'Administratif en React (`/app/administratif`), dans le hub courant.
+    # v2 : l'Administratif en React (`/app/administration`), dans le hub courant.
     #
     # La garde est celle de la lentille v1 (`Administratio::BaseController`,
     # `InterfaceController` → `User#granted?("administratio")`) : le scope

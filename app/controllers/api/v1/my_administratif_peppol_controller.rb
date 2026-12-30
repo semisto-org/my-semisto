@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 (A11) : les factures d'achat reçues par Peppol, à traiter
-    # (`/app/administratif/peppol`), jumelles de l'écran v1
+    # (`/app/administration/peppol`), jumelles de l'écran v1
     # `Administratio::PeppolInvoicesController` : la file et ses deux vues, la
     # fiche d'une facture (propositions, recherche), et les mêmes gestes :
     # créer la dépense, la rattacher à une dépense existante, l'écarter, la
@@ -85,7 +85,7 @@ module Api
       end
 
       def depense(expense)
-        { id: expense.id, nom: expense.name, url: "/app/administratif/depenses?#{{ exercice: expense.invoice_date&.year, piece: expense.id }.compact.to_query}" }
+        { id: expense.id, nom: expense.name, url: "/app/administration/expenses?#{{ exercice: expense.invoice_date&.year, piece: expense.id }.compact.to_query}" }
       end
     end
   end

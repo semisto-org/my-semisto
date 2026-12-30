@@ -76,7 +76,7 @@ class TimesheetKilometersTest < ActionDispatch::IntegrationTest
     # L'écran est React : la page v1 y mène, et l'API porte l'avis (affiché en tête de la liste).
     get administratio_mileage_claims_path
     assert_response :redirect
-    assert_match %r{\A(http://www\.example\.com)?/app/administratif/frais-km}, response.location
+    assert_match %r{\A(http://www\.example\.com)?/app/administration/mileage}, response.location
     get "/api/v1/my/administratif/frais-km"
     assert_response :success
     assert_equal I18n.t("administratio.mileage_claims.auto_notice"), response.parsed_body.dig("administratif_frais_km", "avis")

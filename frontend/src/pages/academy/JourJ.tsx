@@ -179,7 +179,7 @@ function Panneau({ page, id }: { page: PageJourJ; id: string | undefined }) {
         </div>
       )}
 
-      <Link to={`/academy/sessions/${id}/presences`} className={`inline-flex min-h-11 items-center self-center text-sm font-semibold text-white/80 underline ${focusClair}`}>
+      <Link to={`/academy/sessions/${id}/attendance`} className={`inline-flex min-h-11 items-center self-center text-sm font-semibold text-white/80 underline ${focusClair}`}>
         Voir toutes les présences
       </Link>
     </section>

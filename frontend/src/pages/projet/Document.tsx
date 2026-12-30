@@ -72,7 +72,7 @@ export function Document() {
     focusPose.current = true;
     titre.current?.focus();
   }, [pret]);
-  const retour = donnees ? lienDuDossier(projetId, donnees.dossier.id) : `/projets/${projetId}/documents`;
+  const retour = donnees ? lienDuDossier(projetId, donnees.dossier.id) : `/projects/${projetId}/documents`;
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
@@ -95,7 +95,7 @@ export function Document() {
           </h1>
           <p className="m-0 text-encre-douce">
             Ce document est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valide ? `/projets/${projetId}/documents` : "/projets"} className={`font-bold text-prune underline ${focus}`}>
+            <Link to={valide ? `/projects/${projetId}/documents` : "/projects"} className={`font-bold text-prune underline ${focus}`}>
               {valide ? "Voir les documents du projet" : "Voir les projets"}
             </Link>
           </p>
@@ -250,7 +250,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: DocumentDuProjet; titre
       <ul aria-label="Gestes sur le document" className="m-0 flex list-none flex-wrap items-center gap-2 p-0 print:hidden">
         {donnees.edit && (
           <li>
-            <Link to={`${lienDuDocument(projet.id, doc.id)}/modifier`} className={boutonSecondaire}>
+            <Link to={`${lienDuDocument(projet.id, doc.id)}/edit`} className={boutonSecondaire}>
               Modifier
             </Link>
           </li>

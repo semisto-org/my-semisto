@@ -16,11 +16,11 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // Le fil complet est celui du layout Rails : deux étapes publiques (ton nom,
 // ton mot de passe), puis les quatre d'ici.
-const ETAPES = ["projets", "nova", "outils", "reunions"] as const;
+const ETAPES = ["projects", "nova", "tools", "meetings"] as const;
 type Etape = (typeof ETAPES)[number];
 const DEJA_FAITES = 2;
 const TOTAL = DEJA_FAITES + ETAPES.length;
-const NOMS: Record<Etape, string> = { projets: "Tes projets", nova: "Nova", outils: "Les outils", reunions: "Les réunions" };
+const NOMS: Record<Etape, string> = { projects: "Tes projets", nova: "Nova", tools: "Les outils", meetings: "Les réunions" };
 
 // Le fond doux d'un pôle : sa couleur à 12 %, comme `pole_soft_bg` de la v1.
 function fondDoux(hex: string) {
@@ -37,8 +37,8 @@ const passer =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold text-texte-discret underline-offset-2 hover:text-encre hover:underline focus-visible:outline-2 focus-visible:outline-prune";
 
 export function Bienvenue() {
-  const { etape: param } = useParams();
-  const etape: Etape = param === undefined ? "projets" : (ETAPES.find((e) => e === param) ?? "projets");
+  const { step: param } = useParams();
+  const etape: Etape = param === undefined ? "projects" : (ETAPES.find((e) => e === param) ?? "projects");
   const requete = useMyWelcome();
   const navigate = useNavigate();
   const titre = useRef<HTMLHeadingElement>(null);
@@ -48,7 +48,7 @@ export function Bienvenue() {
   useFocusALArrivee(w ? `bienvenue-${etape}` : echec ? "echec" : null, titre);
 
   // Un pas inconnu dans l'adresse revient au premier écran.
-  if (param !== undefined && !ETAPES.some((e) => e === param)) return <Navigate to="/bienvenue" replace />;
+  if (param !== undefined && !ETAPES.some((e) => e === param)) return <Navigate to="/welcome" replace />;
   // Éteint, la visite n'existe pas : comme la v1, rien ne l'annonce.
   if (eteint) return <Navigate to="/" replace />;
 
@@ -76,7 +76,7 @@ export function Bienvenue() {
         </>
       ) : (
         <Fragment key={etape}>
-          {etape !== "projets" && (
+          {etape !== "projects" && (
             <p className="m-0 mb-1.5 text-sm font-bold text-ton-succes">
               Découverte {position} sur {ETAPES.length - 1}
             </p>
@@ -84,8 +84,8 @@ export function Bienvenue() {
           <Contenu etape={etape} w={w} prenom={prenom} titre={titre} />
           <div className="mt-8 flex flex-col gap-3 border-t border-encre/10 pt-6 sm:flex-row-reverse sm:items-center sm:justify-between">
             {suivante ? (
-              <Link to={`/bienvenue/${suivante}`} className={boutonClasse} data-testid="bienvenue-suivant">
-                {etape === "projets" ? "Trois choses à voir" : "Suivant"}
+              <Link to={`/welcome/${suivante}`} className={boutonClasse} data-testid="bienvenue-suivant">
+                {etape === "projects" ? "Trois choses à voir" : "Suivant"}
               </Link>
             ) : (
               <button type="button" onClick={finir} className={boutonClasse} data-testid="bienvenue-finir">
@@ -114,7 +114,7 @@ function Titre({ titre, children, sous }: { titre: React.RefObject<HTMLHeadingEl
 }
 
 function Contenu({ etape, w, prenom, titre }: { etape: Etape; w: MyWelcome; prenom: string; titre: React.RefObject<HTMLHeadingElement | null> }) {
-  if (etape === "projets")
+  if (etape === "projects")
     return (
       <>
         <Titre titre={titre} sous={w.projects.length ? "Voilà ce qui t'est ouvert aujourd'hui. Chaque projet a ses membres, ses outils et son fil." : undefined}>
@@ -186,7 +186,7 @@ function Contenu({ etape, w, prenom, titre }: { etape: Etape; w: MyWelcome; pren
       </>
     );
 
-  if (etape === "outils")
+  if (etape === "tools")
     return (
       <>
         <Titre titre={titre} sous="Un projet range ses outils sur son tableau de bord. Tu ouvres ce dont tu as besoin, tu ignores le reste.">

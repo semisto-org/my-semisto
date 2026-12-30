@@ -30,7 +30,7 @@ class PlaybookEdition
     {
       id: recording.id,
       titre: recording.title,
-      lien: "/app/playbook/chapitres/#{recording.id}",
+      lien: "/app/playbook/chapters/#{recording.id}",
       description: texte_riche(c.description),
       v1: CHEMINS.edit_playbook_chapter_path(recording),
       coauteurs: coauteurs.map { personne(_1) },
@@ -42,7 +42,7 @@ class PlaybookEdition
   # Le formulaire d'une nouvelle page : l'auteur proposé est la personne.
   def nouvelle_page(chapitre_recording)
     {
-      chapitre: { id: chapitre_recording.id, titre: chapitre_recording.title, lien: "/app/playbook/chapitres/#{chapitre_recording.id}" },
+      chapitre: { id: chapitre_recording.id, titre: chapitre_recording.title, lien: "/app/playbook/chapters/#{chapitre_recording.id}" },
       **reglages_communs,
       auteurs: [ user.id ]
     }
@@ -55,7 +55,7 @@ class PlaybookEdition
       id: recording.id,
       titre: recording.title,
       lien: "/app/playbook/pages/#{recording.id}",
-      chapitre: { id: chapitre.id, titre: chapitre.title, lien: "/app/playbook/chapitres/#{chapitre.id}" },
+      chapitre: { id: chapitre.id, titre: chapitre.title, lien: "/app/playbook/chapters/#{chapitre.id}" },
       corps: texte_riche(page.body),
       v1: CHEMINS.edit_playbook_page_path(recording),
       statut: page.status,

@@ -16,19 +16,19 @@ const me = {
 };
 const ONGLETS = [
   { cle: "activities", libelle: "Activités", url: "/app/academy" },
-  { cle: "ideas", libelle: "Idées", url: "/app/academy/idees" },
-  { cle: "settings", libelle: "Réglages", url: "/app/academy/reglages/codes-promo" },
+  { cle: "ideas", libelle: "Idées", url: "/app/academy/ideas" },
+  { cle: "settings", libelle: "Réglages", url: "/app/academy/settings/promo-codes" },
 ];
-const SOUS = [{ cle: "promo_codes", libelle: "Codes promo", url: "/app/academy/reglages/codes-promo" }];
+const SOUS = [{ cle: "promo_codes", libelle: "Codes promo", url: "/app/academy/settings/promo-codes" }];
 
 const IDEE: FicheIdee = {
-  onglets: ONGLETS, retour: "/app/academy/idees", categories: ["Atelier", "Visite"], tags_du_carnet: ["hiver"],
+  onglets: ONGLETS, retour: "/app/academy/ideas", categories: ["Atelier", "Visite"], tags_du_carnet: ["hiver"],
   idee: { id: 1, titre: "Atelier greffe", categorie: "Atelier", tags: ["hiver", "verger"], notes: "<p>Au verger</p>", notes_editable: true, notes_source_html: "<p>Au verger</p>" },
 };
 const IDEE_NEUVE: FicheIdee = { ...IDEE, idee: null };
 
 const CODE: FicheCodePromo = {
-  onglets: ONGLETS, sous_onglets: SOUS, retour: "/app/academy/reglages/codes-promo", utilisations: 0,
+  onglets: ONGLETS, sous_onglets: SOUS, retour: "/app/academy/settings/promo-codes", utilisations: 0,
   activites_proposables: [{ id: 11, nom: "Focus forêt comestible" }, { id: 12, nom: "Greffe" }],
   code: { id: 4, code: "FOCUS790", libelle: "Anciens", genre: "price", pourcentage: "", montant_retire: "", prix_cible: "790", du: "", au: "2027-03-31", max_utilisations: "10", actif: true, activites: [11], supprimable: true },
 };
@@ -74,7 +74,7 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
 
   it("noter une idée : titre obligatoire, focus sur le champ fautif, puis POST et retour au carnet qui annonce", async () => {
     const ecritures = stub({ "/my/academy/idees/nouvelle": { academy_idee: IDEE_NEUVE } });
-    const router = renderPage("/academy/idees/nouvelle");
+    const router = renderPage("/academy/ideas/new");
     const titre = await screen.findByLabelText("Titre");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     expect(titre).toHaveAttribute("aria-invalid", "true");
@@ -86,7 +86,7 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
     fireEvent.change(screen.getByLabelText("Catégorie"), { target: { value: "Visite" } });
     fireEvent.change(screen.getByLabelText("Tags"), { target: { value: "printemps, #verger ,," } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/idees"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/ideas"));
     expect(ecritures).toEqual([
       { url: "/academio/ideas", methode: "POST", corps: { title: "Visite d'une forêt comestible", category: "Visite", tags: ["printemps", "verger"], notes: "" } },
     ]);
@@ -95,13 +95,13 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
 
   it("modifier une idée : le formulaire reprend l'idée, PATCH avec les notes d'origine, lien de retour en React", async () => {
     const ecritures = stub({ "/my/academy/idees/1": { academy_idee: IDEE } });
-    const router = renderPage("/academy/idees/1");
+    const router = renderPage("/academy/ideas/1");
     expect(await screen.findByLabelText("Titre")).toHaveValue("Atelier greffe");
     expect(screen.getByLabelText("Tags")).toHaveValue("hiver, verger");
-    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "Idées" })).toHaveAttribute("href", "/academy/idees");
+    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "Idées" })).toHaveAttribute("href", "/academy/ideas");
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Atelier greffe d'hiver" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/idees"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/ideas"));
     expect(ecritures).toHaveLength(1);
     expect(ecritures[0]).toMatchObject({ url: "/academio/ideas/1", methode: "PATCH", corps: { title: "Atelier greffe d'hiver", category: "Atelier", tags: ["hiver", "verger"] } });
   });
@@ -109,7 +109,7 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
   it("des notes que l'éditeur ne sait pas garder ne sont pas renvoyées", async () => {
     const fiche: FicheIdee = { ...IDEE, idee: { ...IDEE.idee!, notes: "<p>Une vidéo</p>", notes_editable: false, notes_source_html: null } };
     const ecritures = stub({ "/my/academy/idees/1": { academy_idee: fiche } });
-    renderPage("/academy/idees/1");
+    renderPage("/academy/ideas/1");
     await screen.findByLabelText("Titre");
     expect(screen.getByText(/ne sait pas garder/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -119,7 +119,7 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
 
   it("nouveau code promo : trois façons de réduire, validation, POST avec les activités choisies", async () => {
     const ecritures = stub({ "/my/academy/codes-promo/nouveau": { academy_code_promo: CODE_NEUF } });
-    const router = renderPage("/academy/reglages/codes-promo/nouveau");
+    const router = renderPage("/academy/settings/promo-codes/new");
     const champCode = await screen.findByLabelText("Code");
     expect(screen.queryByRole("button", { name: "Supprimer" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -135,7 +135,7 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
 
     fireEvent.change(screen.getByLabelText("Pourcentage"), { target: { value: "20" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/reglages/codes-promo"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/settings/promo-codes"));
     expect(ecritures).toEqual([
       {
         url: "/academio/promo_codes",
@@ -148,30 +148,30 @@ describe("Academy, fiches d'une idée et d'un code promo", () => {
 
   it("modifier un code à prix final : montant en euros, PATCH, puis suppression confirmée", async () => {
     const ecritures = stub({ "/my/academy/codes-promo/4": { academy_code_promo: CODE } });
-    const router = renderPage("/academy/reglages/codes-promo/4");
+    const router = renderPage("/academy/settings/promo-codes/4");
     expect(await screen.findByLabelText("Code")).toHaveValue("FOCUS790");
     expect(screen.getByLabelText("Prix final (euros)")).toHaveValue("790");
     expect(screen.getByLabelText("Jusqu'au")).toHaveValue("2027-03-31");
     fireEvent.change(screen.getByLabelText("Prix final (euros)"), { target: { value: "790,50" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/reglages/codes-promo"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/settings/promo-codes"));
     expect(ecritures[0]).toMatchObject({ url: "/academio/promo_codes/4", methode: "PATCH", corps: { discount_kind: "price", amount_euros: "790,50", percent_off: "", max_uses: "10", activity_ids: [11] } });
   });
 
   it("supprimer un code jamais servi demande confirmation, un code servi ne se supprime pas", async () => {
     const ecritures = stub({ "/my/academy/codes-promo/4": { academy_code_promo: CODE } });
-    const router = renderPage("/academy/reglages/codes-promo/4");
+    const router = renderPage("/academy/settings/promo-codes/4");
     await screen.findByLabelText("Code");
     fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
     expect(await screen.findByRole("heading", { name: /Supprimer le code « FOCUS790 »/ })).toBeInTheDocument();
     expect(ecritures).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Supprimer le code" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/reglages/codes-promo"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/settings/promo-codes"));
     expect(ecritures).toEqual([{ url: "/academio/promo_codes/4", methode: "DELETE", corps: null }]);
     cleanup();
 
     stub({ "/my/academy/codes-promo/4": { academy_code_promo: CODE_SERVI } });
-    renderPage("/academy/reglages/codes-promo/4");
+    renderPage("/academy/settings/promo-codes/4");
     await screen.findByLabelText("Code");
     expect(screen.queryByRole("button", { name: "Supprimer" })).toBeNull();
     expect(screen.getByText(/déjà servi 3 fois/)).toBeInTheDocument();

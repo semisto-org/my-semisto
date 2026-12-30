@@ -39,7 +39,7 @@ class CloudLinksController < ApplicationController
     # non-fichier, que l'éditeur de l'app ne saurait pas garder.
     return if @cloud_link.bucket&.kind == "academy" || !FilDuRecording.source_editable_avec_pieces?(@cloud_link.recordable.notes)
 
-    redirect_to "/app/projets/#{@cloud_link.bucket_id}/documents/lien/#{@cloud_link.id}"
+    redirect_to "/app/projects/#{@cloud_link.bucket_id}/documents/link/#{@cloud_link.id}"
   end
 
   def update

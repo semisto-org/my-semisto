@@ -72,7 +72,7 @@ function stub(options: { modeles?: Modeles; hubCourant?: number } = {}) {
   return appels;
 }
 
-function renderPage(entree = "/projets/7/taches/modeles") {
+function renderPage(entree = "/projects/7/tasks/templates") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -90,14 +90,14 @@ describe("Anciennes URLs Hill Chart", () => {
 
   it("hill-chart redirige vers les tâches du projet", async () => {
     stub({ modeles: MODELES });
-    const router = renderPage("/projets/7/taches/hill-chart");
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/taches"));
+    const router = renderPage("/projects/7/tasks/hill-chart");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/tasks"));
   });
 
   it("un instantané redirige aussi vers les tâches", async () => {
     stub({ modeles: MODELES });
-    const router = renderPage("/projets/7/taches/hill-chart/instantanes/900");
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/taches"));
+    const router = renderPage("/projects/7/tasks/hill-chart/snapshots/900");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/tasks"));
   });
 });
 
@@ -114,12 +114,12 @@ describe("Utiliser un modèle de liste", () => {
     expect(await screen.findByText("7 tâches")).toBeInTheDocument();
     expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: /Tâches/ })).toHaveAttribute(
       "href",
-      "/projets/7/taches",
+      "/projects/7/tasks",
     );
     expect(screen.getByText("J-7")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Date d'ancrage"), { target: { value: "2027-03-15" } });
     fireEvent.click(screen.getByRole("button", { name: "Utiliser ce modèle : Plantation" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/taches"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/tasks"));
     const envoi = appels.find((a) => a.url.endsWith("/template_copies"))!;
     expect(envoi.body).toEqual({ template_id: 5, anchor: "2027-03-15" });
     expect(envoi.hub).toBe("2");
@@ -129,7 +129,7 @@ describe("Utiliser un modèle de liste", () => {
     stub({ modeles: { ...MODELES, todolist_templates: [] }, hubCourant: 2 });
     renderPage();
     expect(await screen.findByTestId("template-copy-blank")).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: /Créer un modèle/ })).toHaveAttribute("href", "/hub/reglages/modeles-listes");
+    expect(await screen.findByRole("link", { name: /Créer un modèle/ })).toHaveAttribute("href", "/hub/settings/list-templates");
   });
 
   it("sans modèle, depuis un autre hub que celui du projet : aucun lien, une phrase", async () => {

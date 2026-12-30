@@ -271,7 +271,7 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
 
     # L'écran React lit cette corbeille sur l'API ; la page v1 n'est plus qu'une porte vers lui.
     get hub_settings_trash_path
-    assert_redirected_to "/app/hub/reglages/trash"
+    assert_redirected_to "/app/hub/settings/trash"
 
     get "/api/v1/my/hub/reglages/trash"
     assert_response :success

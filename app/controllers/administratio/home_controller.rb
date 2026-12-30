@@ -2,6 +2,6 @@
 # (les KPIs qui relient caisse, dépenses et recettes), refaite en React (v2).
 class Administratio::HomeController < Administratio::BaseController
   def index
-    redirect_to "/app/administratif"
+    redirect_to "/app/administration"
   end
 end

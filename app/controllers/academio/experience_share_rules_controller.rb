@@ -6,7 +6,7 @@ module Academio
     self.interface_key = "academio"
 
     def index
-      redirige_vers_react # la répartition est en React (`/app/academy/experience/repartition`)
+      redirige_vers_react # la répartition est en React (`/app/academy/experience/share-rules`)
     end
 
     def create

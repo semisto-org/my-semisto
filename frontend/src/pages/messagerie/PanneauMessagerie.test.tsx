@@ -103,7 +103,7 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     stub();
     const router = renderPage("/nulle-part");
     const lien = await entree("Messagerie, 5 non lus");
-    expect(lien.getAttribute("href")).toBe("/messagerie");
+    expect(lien.getAttribute("href")).toBe("/messaging");
     expect(lien).toHaveAttribute("aria-expanded", "false");
     expect(screen.getAllByTestId("entree-non-lus")[0]).toHaveTextContent("5");
 
@@ -116,7 +116,7 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     expect(panneau).not.toHaveAttribute("aria-modal");
     expect(document.getElementById("contenu")).not.toHaveAttribute("inert");
     expect(within(panneau).getByRole("heading", { level: 2, name: "Messagerie" })).toHaveFocus();
-    expect(within(panneau).getByRole("link", { name: "Ouvrir en grand" }).getAttribute("href")).toBe("/messagerie");
+    expect(within(panneau).getByRole("link", { name: "Ouvrir en grand" }).getAttribute("href")).toBe("/messaging");
     await within(panneau).findByRole("navigation", { name: "Conversations" });
 
     fireEvent.keyDown(within(panneau).getByRole("searchbox"), { key: "Escape" });
@@ -146,14 +146,14 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     fireEvent.click(await entree());
     const panneau = await trouverDialogue("Messagerie");
     const ligne = (await within(panneau).findAllByRole("link", { name: /Verger d'Erpent/ }))[0]!;
-    expect(ligne.getAttribute("href")).toBe("/messagerie/canal/40");
+    expect(ligne.getAttribute("href")).toBe("/messaging/channel/40");
     fireEvent.click(ligne);
 
     const titre = await within(panneau).findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     await within(panneau).findByText("On plante samedi ?");
     await waitFor(() => expect(titre).toHaveFocus());
     expect(within(panneau).getByRole("textbox", { name: "Message à Verger d'Erpent" })).toBeInTheDocument();
-    expect(within(panneau).getByRole("link", { name: "Ouvrir en grand" }).getAttribute("href")).toBe("/messagerie/canal/40");
+    expect(within(panneau).getByRole("link", { name: "Ouvrir en grand" }).getAttribute("href")).toBe("/messaging/channel/40");
 
     fireEvent.click(within(panneau).getByRole("button", { name: /Conversations/ }));
     await waitFor(() => expect(within(panneau).getAllByRole("link", { name: /Verger d'Erpent/ })[0]).toHaveFocus());
@@ -195,21 +195,21 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     expect(document.getElementById("contenu")).not.toHaveAttribute("inert");
   });
 
-  it("sur /messagerie, l'entrée reste un lien : pas de panneau en doublon", async () => {
+  it("sur /messaging, l'entrée reste un lien : pas de panneau en doublon", async () => {
     stub();
-    renderPage("/messagerie");
+    renderPage("/messaging");
     const lien = await entree("Messagerie, 5 non lus");
     expect(lien).not.toHaveAttribute("aria-expanded");
     fireEvent.click(lien);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("aller sur /messagerie referme le panneau", async () => {
+  it("aller sur /messaging referme le panneau", async () => {
     stub();
     const router = renderPage("/nulle-part");
     fireEvent.click(await entree());
     await trouverDialogue("Messagerie");
-    await act(() => router.navigate("/messagerie"));
+    await act(() => router.navigate("/messaging"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 

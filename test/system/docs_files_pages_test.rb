@@ -57,7 +57,7 @@ class DocsFilesPagesTest < ApplicationSystemTestCase
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
 
     en_mobile do
-      visit "/app/projets/#{@project.id}/documents/lien/#{cl.id}"
+      visit "/app/projects/#{@project.id}/documents/link/#{cl.id}"
       assert_selector "h1", text: "Doc partagé", wait: ATTENTE_SERVEUR
       assert_text "Google Drive"
       assert_equal 0, page.evaluate_script(

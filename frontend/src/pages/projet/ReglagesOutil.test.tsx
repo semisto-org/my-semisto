@@ -74,7 +74,7 @@ afterEach(() => {
 describe("Réglages d'un outil", () => {
   it("renommer : le nom part dans le hub du projet, le défaut est en repli, le focus est sur le titre", async () => {
     const appels = stub([BASE]);
-    renderPage("/projets/7/reglages/outils/71");
+    renderPage("/projects/7/settings/tools/71");
     const nom = await screen.findByRole("textbox", { name: "Nom" });
     expect(screen.getByRole("heading", { level: 1, name: "Réglages de l'outil" })).toHaveFocus();
     expect(nom).toHaveAttribute("placeholder", "Tableau de messages");
@@ -90,7 +90,7 @@ describe("Réglages d'un outil", () => {
 
   it("un lien externe : l'adresse et la phrase se règlent ; une adresse vide est refusée sur le champ", async () => {
     const appels = stub([LIEN]);
-    renderPage("/projets/7/reglages/outils/72");
+    renderPage("/projects/7/settings/tools/72");
     const adresse = await screen.findByRole("textbox", { name: "Adresse du lien" });
     fireEvent.change(adresse, { target: { value: " " } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -107,7 +107,7 @@ describe("Réglages d'un outil", () => {
 
   it("carte du Designer, adresse refusée par le serveur : erreur rattachée au champ, focus sur le champ", async () => {
     const appels = stub([CARTE], { "PATCH /projects/7/tools/74": [{ error: { code: "invalid", messages: ["Url doit être l'adresse d'une carte du Semisto Designer."] } }, 422] });
-    renderPage("/projets/7/reglages/outils/74");
+    renderPage("/projects/7/settings/tools/74");
     const adresse = await screen.findByRole("textbox", { name: "URL de la carte sur le Semisto Designer" });
 
     fireEvent.change(adresse, { target: { value: " " } });
@@ -128,7 +128,7 @@ describe("Réglages d'un outil", () => {
 
   it("les cases du type : lues du serveur, décochées puis envoyées", async () => {
     const appels = stub([AVEC_CASE]);
-    renderPage("/projets/7/reglages/outils/73");
+    renderPage("/projects/7/settings/tools/73");
     const case_ = await screen.findByRole("checkbox", { name: /Abonner les membres du projet/ });
     expect(case_).toBeChecked();
     fireEvent.click(case_);
@@ -138,24 +138,24 @@ describe("Réglages d'un outil", () => {
 
   it("retirer un outil vide : confirmation, puis retour aux réglages du projet", async () => {
     const appels = stub([BASE]);
-    const router = renderPage("/projets/7/reglages/outils/71");
+    const router = renderPage("/projects/7/settings/tools/71");
     fireEvent.click(await screen.findByRole("button", { name: "Retirer Tableau de messages" }));
     fireEvent.click(await screen.findByRole("button", { name: "Retirer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/reglages"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/settings"));
     expect(appels.find((a) => a.method === "DELETE")?.url).toMatch(/\/projects\/7\/tools\/71$/);
     await waitFor(() => expect(statut()).toHaveTextContent("Tableau de messages retiré."));
   });
 
   it("un outil qui porte du travail ne se retire pas, et l'écran dit pourquoi", async () => {
     stub([{ ...BASE, removable: false }]);
-    renderPage("/projets/7/reglages/outils/71");
+    renderPage("/projects/7/settings/tools/71");
     expect(await screen.findByTestId("tool-remove-blocked")).toHaveTextContent("contient du travail");
     expect(screen.queryByRole("button", { name: /^Retirer/ })).not.toBeInTheDocument();
   });
 
   it("un refus du serveur est dit, la saisie est gardée", async () => {
     stub([BASE], { "PATCH /projects/7/tools/71": [{ error: { code: "project_admins_only" } }, 403] });
-    renderPage("/projets/7/reglages/outils/71");
+    renderPage("/projects/7/settings/tools/71");
     const nom = await screen.findByRole("textbox", { name: "Nom" });
     fireEvent.change(nom, { target: { value: "Annonces" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -165,27 +165,27 @@ describe("Réglages d'un outil", () => {
 
   it("un outil inconnu ou un projet fermé : introuvable, avec le chemin du retour", async () => {
     stub([BASE]);
-    renderPage("/projets/7/reglages/outils/999");
+    renderPage("/projects/7/settings/tools/999");
     expect(await screen.findByText(/introuvable, ou tu n'y as pas accès/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Revenir aux réglages du projet" })).toHaveAttribute("href", "/projets/7/reglages");
+    expect(screen.getByRole("link", { name: "Revenir aux réglages du projet" })).toHaveAttribute("href", "/projects/7/settings");
   });
 
   it("la liste des onglets mène aux réglages de chaque outil", async () => {
     stub([BASE, LIEN]);
-    renderPage("/projets/7/reglages");
-    expect(await screen.findByRole("link", { name: "Réglages de Drive" })).toHaveAttribute("href", "/projets/7/reglages/outils/72");
-    expect(screen.getByRole("link", { name: "Réglages de Tableau de messages" })).toHaveAttribute("href", "/projets/7/reglages/outils/71");
+    renderPage("/projects/7/settings");
+    expect(await screen.findByRole("link", { name: "Réglages de Drive" })).toHaveAttribute("href", "/projects/7/settings/tools/72");
+    expect(screen.getByRole("link", { name: "Réglages de Tableau de messages" })).toHaveAttribute("href", "/projects/7/settings/tools/71");
   });
 
   it("le Chat et le Calendrier n'ont pas d'onglet : la liste des onglets y mène, et leurs réglages sont les mêmes", async () => {
     const appels = stub([BASE], {}, [AVEC_CASE, CALENDRIER]);
-    renderPage("/projets/7/reglages");
+    renderPage("/projects/7/settings");
     const section = await screen.findByTestId("outils-hors-onglets");
-    expect(within(section).getByRole("link", { name: "Réglages de Salon" })).toHaveAttribute("href", "/projets/7/reglages/outils/73");
-    expect(within(section).getByRole("link", { name: "Réglages de Agenda des visites" })).toHaveAttribute("href", "/projets/7/reglages/outils/75");
+    expect(within(section).getByRole("link", { name: "Réglages de Salon" })).toHaveAttribute("href", "/projects/7/settings/tools/73");
+    expect(within(section).getByRole("link", { name: "Réglages de Agenda des visites" })).toHaveAttribute("href", "/projects/7/settings/tools/75");
     cleanup();
 
-    renderPage("/projets/7/reglages/outils/75");
+    renderPage("/projects/7/settings/tools/75");
     const afficher = await screen.findByRole("checkbox", { name: /Afficher les tâches datées/ });
     expect(afficher).toBeChecked();
     fireEvent.click(afficher);
@@ -195,7 +195,7 @@ describe("Réglages d'un outil", () => {
 
   it("un projet sans Chat ni Calendrier n'affiche pas la section", async () => {
     stub([BASE]);
-    renderPage("/projets/7/reglages");
+    renderPage("/projects/7/settings");
     await screen.findByRole("link", { name: "Réglages de Tableau de messages" });
     expect(screen.queryByTestId("outils-hors-onglets")).toBeNull();
   });

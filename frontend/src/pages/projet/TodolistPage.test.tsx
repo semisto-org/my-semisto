@@ -124,7 +124,7 @@ function stub(options: { donnees?: ProjectTodolist; statut?: number; echecEcritu
   return { appels };
 }
 
-function renderPage(entree = "/projets/7/todolists/200") {
+function renderPage(entree = "/projects/7/todolists/200") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -145,11 +145,11 @@ describe("Page d'une liste de tâches", () => {
     renderPage();
     await attendreFocus("heading", { level: 1, name: "Printemps" });
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projets/7/taches");
+    expect(within(ariane).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projects/7/tasks");
     expect(screen.getByText("1/4 accomplie")).toBeInTheDocument();
     expect(screen.getByText("végétation", { selector: "strong" })).toBeInTheDocument();
     const taches = screen.getByRole("region", { name: "Tâches de la liste" });
-    expect(within(taches).getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projets/7/todos/21");
+    expect(within(taches).getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projects/7/todos/21");
     expect(within(taches).getByRole("heading", { level: 2, name: "Semis" })).toBeInTheDocument();
     // Les accomplies, visibles sans pli comme sur la page v1.
     const accomplies = within(taches).getByRole("region", { name: "Accomplies" });
@@ -162,7 +162,7 @@ describe("Page d'une liste de tâches", () => {
     const defiler = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = defiler;
     stub();
-    renderPage("/projets/7/todolists/200#gestes-de-l-element");
+    renderPage("/projects/7/todolists/200#gestes-de-l-element");
     await waitFor(() => expect(defiler).toHaveBeenCalled(), { timeout: 4000 });
     expect(defiler.mock.contexts[0]).toBe(document.getElementById("gestes-de-l-element"));
     expect((defiler.mock.contexts[0] as HTMLElement).tagName).toBe("SECTION");
@@ -277,33 +277,33 @@ describe("Page d'une liste de tâches", () => {
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);
     const groupe = await screen.findByRole("group", { name: /Supprimer la liste « Printemps »/ });
     fireEvent.click(within(groupe).getByRole("button", { name: "Supprimer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/taches"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/tasks"));
     expect(appels.some((a) => a.url.endsWith("/recordings/200") && a.method === "DELETE" && a.hub === "2")).toBe(true);
   });
 
   it("ouverte depuis Academy › Tâches (?depuis=academy) : le fil et la corbeille y reviennent, les tâches gardent l'origine", async () => {
     const { appels } = stub({ donnees: { ...BASE, fraction: { done: 0, total: 0 } } });
-    const router = renderPage("/projets/7/todolists/200?depuis=academy");
+    const router = renderPage("/projects/7/todolists/200?depuis=academy");
     await attendreFocus("heading", { level: 1, name: "Printemps" });
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Academy › Tâches" })).toHaveAttribute("href", "/academy/taches");
+    expect(within(ariane).getByRole("link", { name: "Academy › Tâches" })).toHaveAttribute("href", "/academy/tasks");
     const taches = screen.getByRole("region", { name: "Tâches de la liste" });
-    expect(within(taches).getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projets/7/todos/21?depuis=academy");
+    expect(within(taches).getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projects/7/todos/21?depuis=academy");
     fireEvent.click(screen.getByRole("button", { name: "Actions de la liste Printemps" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Supprimer" }));
     const groupe = await screen.findByRole("group", { name: /Supprimer la liste « Printemps »/ });
     fireEvent.click(within(groupe).getByRole("button", { name: "Supprimer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/taches"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/tasks"));
     expect(appels.some((a) => a.url.endsWith("/recordings/200") && a.method === "DELETE")).toBe(true);
   });
 
   it("une valeur de `depuis` autre que « academy » est ignorée : le fil reste celui du projet", async () => {
     stub();
-    renderPage("/projets/7/todolists/200?depuis=https://exemple.org/ailleurs");
+    renderPage("/projects/7/todolists/200?depuis=https://exemple.org/ailleurs");
     await attendreFocus("heading", { level: 1, name: "Printemps" });
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projets/7/taches");
-    expect(screen.getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projets/7/todos/21");
+    expect(within(ariane).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projects/7/tasks");
+    expect(screen.getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projects/7/todos/21");
   });
 
   it("supprimer puis annuler : rien ne part et le focus revient au menu", async () => {
@@ -331,6 +331,6 @@ describe("Page d'une liste de tâches", () => {
     stub({ statut: 404 });
     renderPage();
     await attendreFocus("heading", { level: 1, name: "Liste introuvable" });
-    expect(screen.getByRole("link", { name: "Voir les tâches du projet" })).toHaveAttribute("href", "/projets/7/taches");
+    expect(screen.getByRole("link", { name: "Voir les tâches du projet" })).toHaveAttribute("href", "/projects/7/tasks");
   });
 });

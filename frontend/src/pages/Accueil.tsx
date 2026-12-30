@@ -278,7 +278,7 @@ function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
       <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-2.5 sm:gap-5">
         {a.messages_non_lus > 0 && (
           <Tuile
-            to="/messagerie"
+            to="/messaging"
             rang={1}
             nombre={a.messages_non_lus}
             libelle={pluriel(a.messages_non_lus, "message non lu", "messages non lus")}
@@ -287,7 +287,7 @@ function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
         )}
         {a.taches_pour_aujourdhui > 0 && (
           <Tuile
-            to="/taches"
+            to="/my/tasks"
             rang={2}
             nombre={a.taches_pour_aujourdhui}
             libelle={pluriel(a.taches_pour_aujourdhui, "tâche pour aujourd'hui", "tâches pour aujourd'hui")}
@@ -332,7 +332,7 @@ function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
         })}
         <p className={`${discret} flex flex-wrap items-center gap-x-1 border-t border-encre/10`}>
           {a.autres_taches > 0 ? `Et ${a.autres_taches} ${pluriel(a.autres_taches, "autre tâche ouverte", "autres tâches ouvertes")} · ` : ""}
-          <TextLink to="/taches" className="inline-flex min-h-11 items-center">
+          <TextLink to="/my/tasks" className="inline-flex min-h-11 items-center">
             Mes tâches
           </TextLink>
         </p>

@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : les Produits du comptoir en React (`/app/administratif/produits`) :
+    # v2 : les Produits du comptoir en React (`/app/administration/products`) :
     # la liste (tout le catalogue du hub, stock et valeur en pied), l'édition
     # d'une cellule, la création, la modification et la suppression depuis le
     # tiroir. Le jumeau de l'écran v1 `Administratio::ProductsController`.

@@ -29,7 +29,7 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
     # `GET /schedule_entries/:id` y redirige, sans vue propre.
     "ScheduleEntry" => "adresse v1 qui redirige vers l'app React, sans vue propre",
     # 2026-12 — le chat n'a plus d'écran : `GET /campfires/:id` redirige vers la
-    # Messagerie (`/app/messagerie/canal/:id`), sans vue propre.
+    # Messagerie (`/app/messaging/channel/:id`), sans vue propre.
     "Campfire" => "route de redirection vers la Messagerie, sans vue propre",
     # V1.x T3 (D7) — `GET /quotes/:id` REDIRIGE (aucune vue à lui) : la barre
     # est portée par la fiche du devis, sous son design.
@@ -44,7 +44,7 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
     # renvoie au calendrier du hub, filtré sur le projet.
     "Schedule" => "route de redirection vers le calendrier du hub filtré sur le projet, sans vue propre",
     # Nettoyage v1 : outil caché sans écran React, leur adresse mène au projet en
-    # React (`/app/projets/:id`) ; les gabarits v1 sont supprimés.
+    # React (`/app/projects/:id`) ; les gabarits v1 sont supprimés.
     "Question" => "adresse v1 qui redirige vers le projet en React, sans vue propre",
     "Questionnaire" => "adresse v1 qui redirige vers le projet en React, sans vue propre",
     "RetroNote" => "route de redirection vers sa rétrospective (ancre du post-it), sans vue propre : la barre vit sur la rétro"

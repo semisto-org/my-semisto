@@ -246,7 +246,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
     get my_tasks_path(ancienne: 1)
     assert_response :success
     rec = @liste.children.find_by(recordable_type: "Todo")
-    assert_select "[data-testid=my-task] a[href=?]", "/app/projets/#{@projet.id}/todos/#{rec.id}"
+    assert_select "[data-testid=my-task] a[href=?]", "/app/projects/#{@projet.id}/todos/#{rec.id}"
   end
 
   # --- 2026-11-27 (Michael) : cliquer une tâche mène à l'endroit où elle se modifie.
@@ -256,7 +256,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
     rec = tache("Pailler les fruitiers")
 
     get my_tasks_popup_path
-    assert_select "[data-testid=my-task-open][href=?][data-turbo-frame=_top]", "/app/projets/#{@projet.id}/todos/#{rec.id}", text: "Pailler les fruitiers"
+    assert_select "[data-testid=my-task-open][href=?][data-turbo-frame=_top]", "/app/projects/#{@projet.id}/todos/#{rec.id}", text: "Pailler les fruitiers"
   end
 
   test "une tâche libre ouvre aussi sa page React" do
@@ -266,7 +266,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
     rec.recordable.assignees << @user
 
     get my_tasks_popup_path
-    assert_select "[data-testid=my-task-open][href=?]", "/app/projets/#{@projet.id}/todos/#{rec.id}"
+    assert_select "[data-testid=my-task-open][href=?]", "/app/projects/#{@projet.id}/todos/#{rec.id}"
   end
 
   test "sans écran React (second outil Tâches), le titre garde le lien v1 en édition rapide" do
@@ -296,8 +296,8 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
     faite = tache("Tracer les lignes", completed: true)
 
     get my_tasks_popup_path(completed: "1")
-    assert_select "[data-testid=my-task-open][href=?]", "/app/projets/#{@projet.id}/todos/#{fille.id}"
-    assert_select "[data-testid=my-task-open][href=?]", "/app/projets/#{@projet.id}/todos/#{faite.id}"
+    assert_select "[data-testid=my-task-open][href=?]", "/app/projects/#{@projet.id}/todos/#{fille.id}"
+    assert_select "[data-testid=my-task-open][href=?]", "/app/projects/#{@projet.id}/todos/#{faite.id}"
   end
 
   test "une carte ouvre sa fiche" do

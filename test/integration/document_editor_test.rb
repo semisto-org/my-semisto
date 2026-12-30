@@ -54,7 +54,7 @@ class DocumentEditorTest < ActionDispatch::IntegrationTest
     assert_equal "Charte du cercle", document.title
     assert_redirected_to document_path(document)
     get document_path(document)
-    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{document.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/documents/document/#{document.id}"
   end
 
   test "l'écran de modification est celui de l'app React" do
@@ -62,7 +62,7 @@ class DocumentEditorTest < ActionDispatch::IntegrationTest
                                   recordable: Document.new, title: "Charte")
 
     get edit_document_path(document)
-    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{document.id}/modifier"
+    assert_redirected_to "/app/projects/#{@project.id}/documents/document/#{document.id}/edit"
   end
 
   # L'éditeur est bien monté, avec son texte d'attente — et, depuis le mandat

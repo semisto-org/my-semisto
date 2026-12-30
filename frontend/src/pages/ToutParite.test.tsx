@@ -24,7 +24,7 @@ const base = (id: number, extra: Partial<EverythingItem>): EverythingItem => ({
   created_at: "2026-12-02T10:00:00Z",
   completed: null,
   excerpt: null,
-  lien: { app: "/projets/4/messages/5" },
+  lien: { app: "/projects/4/messages/5" },
   ...extra,
 });
 
@@ -82,7 +82,7 @@ describe("Tout > Commentaires", () => {
     await attendreFocus("heading", { level: 1, name: "Tous les commentaires" });
     const liste = screen.getByRole("list", { name: "Tous les commentaires" });
     expect(within(liste).getByText("bêches")).toBeInTheDocument();
-    expect(within(liste).getByRole("link", { name: "Voir « Plantation »" })).toHaveAttribute("href", "/projets/4/messages/5");
+    expect(within(liste).getByRole("link", { name: "Voir « Plantation »" })).toHaveAttribute("href", "/projects/4/messages/5");
     expect(within(liste).getByTestId("tout-provenance")).toHaveTextContent("Verger des Sources");
     expect(within(liste).queryByRole("list", { name: /Réactions/ })).toBeNull();
   });
@@ -130,7 +130,7 @@ describe("Tout > Commentaires", () => {
 
   it("« Copier le lien » copie l'adresse du fil du commentaire, pas celle de Tout : React à #comment-<id>, v1 à #comment_<id>", async () => {
     servir("comments", [
-      base(9, { commentaire: commentaire(9), lien: { app: "/projets/4/messages/5" } }),
+      base(9, { commentaire: commentaire(9), lien: { app: "/projects/4/messages/5" } }),
       base(10, { commentaire: commentaire(10, { auteur: { id: 3, name: "Aliénor Petit" } }), lien: { v1: "/ouvrir/recording/5" } }),
     ]);
     const ecrire = vi.fn().mockResolvedValue(undefined);
@@ -140,7 +140,7 @@ describe("Tout > Commentaires", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Actions sur le commentaire de Noé Dubois" }));
     fireEvent.click(screen.getByRole("button", { name: "Copier le lien" }));
-    await waitFor(() => expect(ecrire).toHaveBeenCalledWith(`${window.location.origin}/app/projets/4/messages/5#comment-9`));
+    await waitFor(() => expect(ecrire).toHaveBeenCalledWith(`${window.location.origin}/app/projects/4/messages/5#comment-9`));
 
     fireEvent.click(screen.getByRole("button", { name: "Actions sur le commentaire de Aliénor Petit" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Copier le lien" }).at(-1)!);
@@ -166,18 +166,18 @@ describe("Tout > Fichiers", () => {
     type: "Upload",
     type_label: "Fichier",
     title: "Plan de la haie.png",
-    lien: { app: "/projets/4/documents/fichier/21" },
+    lien: { app: "/projects/4/documents/file/21" },
     fichier: fichier({ nom: "plan.png", type: "image/png", taille: 4096, apercu: "image", vignette: "/vignette/plan.png", url_apercu: "/blob/plan.png?inline", url_telechargement: "/blob/plan.png?dl", legende: "Plan de la haie" }),
   });
-  const document = base(22, { type: "Document", type_label: "Document", title: "Notes de plantation", lien: { app: "/projets/4/documents/document/22" }, fichier: fichier({ genre: "document" }) });
-  const lien = base(23, { type: "CloudLink", type_label: "Lien", title: "Tableur", lien: { app: "/projets/4/documents/lien/23" }, fichier: fichier({ genre: "lien", adresse: "https://drive.exemple.org/x", service: "Autre" }) });
+  const document = base(22, { type: "Document", type_label: "Document", title: "Notes de plantation", lien: { app: "/projects/4/documents/document/22" }, fichier: fichier({ genre: "document" }) });
+  const lien = base(23, { type: "CloudLink", type_label: "Lien", title: "Tableur", lien: { app: "/projects/4/documents/link/23" }, fichier: fichier({ genre: "lien", adresse: "https://drive.exemple.org/x", service: "Autre" }) });
 
   it("la vignette ouvre l'aperçu en place, Échap le ferme et rend le focus ; le titre mène à la page", async () => {
     servir("files", [image]);
     renderPage("/everything/files");
     await attendreFocus("heading", { level: 1, name: "Tous les docs et fichiers" });
     const liste = screen.getByRole("list", { name: "Tous les docs et fichiers" });
-    expect(within(liste).getByRole("link", { name: "Plan de la haie.png" })).toHaveAttribute("href", "/projets/4/documents/fichier/21");
+    expect(within(liste).getByRole("link", { name: "Plan de la haie.png" })).toHaveAttribute("href", "/projects/4/documents/file/21");
     expect(within(liste).getByText("Plan de la haie")).toBeInTheDocument();
     const vignette = within(liste).getByRole("button", { name: "Aperçu rapide de Plan de la haie.png" });
     expect(within(vignette).getByTestId("tout-vignette")).toHaveAttribute("src", "/vignette/plan.png");
@@ -198,18 +198,18 @@ describe("Tout > Fichiers", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Actions sur Plan de la haie.png" }));
     const fichierMenu = screen.getByRole("group", { name: "Actions sur Plan de la haie.png" });
-    expect(within(fichierMenu).getByRole("link", { name: "Ouvrir" })).toHaveAttribute("href", "/projets/4/documents/fichier/21");
+    expect(within(fichierMenu).getByRole("link", { name: "Ouvrir" })).toHaveAttribute("href", "/projects/4/documents/file/21");
     expect(within(fichierMenu).getByRole("link", { name: "Télécharger" })).toHaveAttribute("href", "/blob/plan.png?dl");
     expect(within(fichierMenu).queryByRole("link", { name: "Modifier" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Actions sur Notes de plantation" }));
     const docMenu = screen.getByRole("group", { name: "Actions sur Notes de plantation" });
-    expect(within(docMenu).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/projets/4/documents/document/22/modifier");
+    expect(within(docMenu).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/projects/4/documents/document/22/edit");
     expect(within(docMenu).queryByRole("link", { name: "Télécharger" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Actions sur Tableur" }));
     const lienMenu = screen.getByRole("group", { name: "Actions sur Tableur" });
-    expect(within(lienMenu).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/projets/4/documents/lien/23");
+    expect(within(lienMenu).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/projects/4/documents/link/23");
     expect(screen.queryByText(/Couleur/)).toBeNull();
     expect(screen.getByText("https://drive.exemple.org/x")).toBeInTheDocument();
   });

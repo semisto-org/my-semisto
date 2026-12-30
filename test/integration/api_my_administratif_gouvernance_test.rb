@@ -50,8 +50,8 @@ class ApiMyAdministratifGouvernanceTest < ActionDispatch::IntegrationTest
     assert_not_includes ids, prochaine.id
     assert_equal "AG ordinaire de printemps", corps["lignes"].find { _1["id"] == passee.id }["title"]
     entrees = corps.dig("barre", "groupes").flat_map { _1["entrees"] }
-    assert_match %r{\A/app/administratif/assemblees\?}, entrees.find { _1["cle"] == "general_assemblies" }["url"]
-    assert_match %r{\A/app/administratif/gouvernance\?}, entrees.find { _1["cle"] == "governance" }["url"]
+    assert_match %r{\A/app/administration/assemblies\?}, entrees.find { _1["cle"] == "general_assemblies" }["url"]
+    assert_match %r{\A/app/administration/governance\?}, entrees.find { _1["cle"] == "governance" }["url"]
   end
 
   test "les AG : la structure choisie filtre la liste et la prochaine, une structure d'un autre hub ne filtre rien, l'état vide le dit" do
@@ -185,7 +185,7 @@ class ApiMyAdministratifGouvernanceTest < ActionDispatch::IntegrationTest
     assert_operator registre["effectifs"], :>=, 1
     manque = registre["sans_domicile"].find { _1["id"] == e.id }
     assert_equal "Zoé Exemple", manque["nom"]
-    assert_equal "/app/administratif/membres?piece=#{e.id}&structure_id=#{e.structure_id}", manque["url"], "le domicile se corrige dans le tiroir du membre"
+    assert_equal "/app/administration/members?piece=#{e.id}&structure_id=#{e.structure_id}", manque["url"], "le domicile se corrige dans le tiroir du membre"
   end
 
   test "le membre lié et les notes d'un mandat ne vont qu'aux admins, ici comme à /administratio/mandates" do

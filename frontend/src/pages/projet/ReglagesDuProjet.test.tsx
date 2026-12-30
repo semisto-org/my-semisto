@@ -91,7 +91,7 @@ function stub(etat: { reglages?: ReglagesDuProjet; refus?: [unknown, number]; ec
   return appels;
 }
 
-function renderPage(entree = "/projets/7/reglages") {
+function renderPage(entree = "/projects/7/settings") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -114,7 +114,7 @@ describe("Réglages du projet", () => {
     renderPage();
     const nom = await screen.findByRole("textbox", { name: "Nom" });
     expect(screen.getByRole("heading", { level: 1, name: "Réglages du projet" })).toHaveFocus();
-    expect(screen.getByRole("link", { name: "Verger des Sources" })).toHaveAttribute("href", "/projets/7");
+    expect(screen.getByRole("link", { name: "Verger des Sources" })).toHaveAttribute("href", "/projects/7");
     fireEvent.change(nom, { target: { value: "Verger du Nord" } });
     const description = screen.getByRole("textbox", { name: "Description" });
     description.innerHTML = "<p>Un verger <strong>haute tige</strong> et une haie.</p>";
@@ -255,7 +255,7 @@ describe("Réglages du projet", () => {
     fireEvent.click(within(fin).getByRole("button", { name: "Mettre le projet à la corbeille" }));
     const groupe = within(fin).getByRole("group", { name: /pendant 30 jours/ });
     fireEvent.click(within(groupe).getByRole("button", { name: "Mettre à la corbeille" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projets"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects"));
     const post = appels.find((a) => a.method === "POST")!;
     expect(post.url).toMatch(/\/projects\/7\/trash$/);
     expect(post.hub).toBe("2");
@@ -273,7 +273,7 @@ describe("Réglages du projet", () => {
     stub({ refus: [{ error: { code: "project_admins_only" } }, 403] });
     renderPage();
     expect(await screen.findByText(/Seuls les admins du projet, ou du hub, ouvrent ses réglages./)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Revenir au projet" })).toHaveAttribute("href", "/projets/7");
+    expect(screen.getByRole("link", { name: "Revenir au projet" })).toHaveAttribute("href", "/projects/7");
   });
 
   it("les dates, le pôle et la veille de Nova partent avec le nom ; une date vidée efface la date", async () => {

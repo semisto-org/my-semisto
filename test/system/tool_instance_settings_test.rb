@@ -28,7 +28,7 @@ class ToolInstanceSettingsTest < ApplicationSystemTestCase
   end
 
   test "éditer un lien externe depuis les réglages du projet : titre, adresse et description" do
-    visit "/app/projets/#{@project.id}/reglages"
+    visit "/app/projects/#{@project.id}/settings"
     click_link "Réglages de Drive"
 
     assert_selector "h1", text: "Réglages de l'outil", wait: ATTENTE_SERVEUR
@@ -47,7 +47,7 @@ class ToolInstanceSettingsTest < ApplicationSystemTestCase
   test "renommer un outil métier depuis les réglages du projet, et voir l'onglet suivre" do
     tableau = @project.install_tool!(kind: "message_board", creator: @user)
 
-    visit "/app/projets/#{@project.id}/reglages/outils/#{tableau.id}"
+    visit "/app/projects/#{@project.id}/settings/tools/#{tableau.id}"
     assert_selector "h1", text: "Réglages de l'outil", wait: ATTENTE_SERVEUR
     fill_in "Nom", with: "Les annonces du verger"
     click_button "Enregistrer"

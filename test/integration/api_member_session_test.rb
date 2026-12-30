@@ -260,7 +260,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     get "/app"
     assert_response :success
     assert_includes response.body, %(<meta name="session-kind" content="member_only">)
-    get "/app/projets"
+    get "/app/projects"
     assert_redirected_to "/app"
   ensure
     SpaController.html_path = avant
@@ -358,7 +358,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
       assert_includes response.body, %(<div id="root"></div>), chemin
       assert_includes response.body, %(<meta name="session-kind" content="member_only">), chemin
     end
-    %w[/app/projets /app/administratif /app/academy /app/account /app/network/hubs].each do |chemin|
+    %w[/app/projects /app/administration /app/academy /app/account /app/network/hubs].each do |chemin|
       get chemin
       assert_redirected_to "/app", chemin
     end
@@ -382,7 +382,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     avant = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     sign_in_as users(:one)
-    get "/app/projets"
+    get "/app/projects"
     assert_response :success
     assert_not_includes response.body, "session-kind"
   ensure

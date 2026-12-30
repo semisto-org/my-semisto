@@ -13,28 +13,28 @@ class Academio::LiensReactTest < ActiveSupport::TestCase
     assert_equal "/app/academy/types/new", L.type_nouveau
     assert_equal "/app/academy/types/4", L.type(4)
     assert_equal "/app/academy/types/4/workflow", L.type_workflow(4)
-    assert_equal "/app/academy/types/4/couts", L.type_couts(4)
+    assert_equal "/app/academy/types/4/costs", L.type_couts(4)
     assert_equal "/app/academy/types/4/sessions", L.type_sessions(4)
     assert_equal "/app/academy/types/{id}/sessions", L.type_sessions("{id}")
-    assert_equal "/app/academy/nouvelle?type=4", L.organiser(4)
-    assert_equal "/app/academy/nouvelle", L.organiser
+    assert_equal "/app/academy/sessions/new?type=4", L.organiser(4)
+    assert_equal "/app/academy/sessions/new", L.organiser
   end
 
   test "une session, son workflow et ses séances" do
     assert_equal "/app/academy/sessions/9", L.session(9)
-    assert_equal "/app/academy/sessions/9/taches", L.session(9, "taches")
+    assert_equal "/app/academy/sessions/9/tasks", L.session(9, "tasks")
     assert_equal "/app/academy/sessions/9/workflow", L.workflow_de_session(9)
-    assert_equal "/app/academy/sessions/9/seances/new", L.seance_neuve(9)
-    assert_equal "/app/academy/sessions/9/seances/12", L.seance(9, 12)
+    assert_equal "/app/academy/sessions/9/classes/new", L.seance_neuve(9)
+    assert_equal "/app/academy/sessions/9/classes/12", L.seance(9, 12)
   end
 
   test "les codes promo, les idées et les contacts" do
-    assert_equal "/app/academy/reglages/codes-promo", L.codes_promo
-    assert_equal "/app/academy/reglages/codes-promo/nouveau", L.code_promo_neuf
-    assert_equal "/app/academy/reglages/codes-promo/3", L.code_promo(3)
-    assert_equal "/app/academy/idees", L.idees
-    assert_equal "/app/academy/idees/nouvelle", L.idee_neuve
-    assert_equal "/app/academy/idees/3", L.idee(3)
+    assert_equal "/app/academy/settings/promo-codes", L.codes_promo
+    assert_equal "/app/academy/settings/promo-codes/new", L.code_promo_neuf
+    assert_equal "/app/academy/settings/promo-codes/3", L.code_promo(3)
+    assert_equal "/app/academy/ideas", L.idees
+    assert_equal "/app/academy/ideas/new", L.idee_neuve
+    assert_equal "/app/academy/ideas/3", L.idee(3)
     assert_equal "/app/academy/contacts/5/edit", L.contact_a_modifier(5)
   end
 
@@ -46,16 +46,16 @@ class Academio::LiensReactTest < ActiveSupport::TestCase
   end
 
   test "un projet, et une dépense à enregistrer" do
-    assert_equal "/app/projets/11", L.projet(11)
-    assert_equal "/app/projets/11/taches", L.projet(11, "taches")
-    assert_equal "/app/administratif/depenses?piece=nouvelle", L.depense_neuve
-    assert_equal "/app/administratif/depenses", L.depenses
+    assert_equal "/app/projects/11", L.projet(11)
+    assert_equal "/app/projects/11/tasks", L.projet(11, "tasks")
+    assert_equal "/app/administration/expenses?piece=nouvelle", L.depense_neuve
+    assert_equal "/app/administration/expenses", L.depenses
   end
 
   test "l'activité d'une session mène à sa session React, sinon à son projet React" do
     avec = Struct.new(:training_root, :id)
     assert_equal "/app/academy/sessions/9", L.session_ou_projet(avec.new(Struct.new(:id).new(9), 11))
-    assert_equal "/app/projets/11", L.session_ou_projet(avec.new(nil, 11))
+    assert_equal "/app/projects/11", L.session_ou_projet(avec.new(nil, 11))
   end
 
   # Ce que l'API Academy construit encore avec une route Rails : des fichiers (CSV, blobs)

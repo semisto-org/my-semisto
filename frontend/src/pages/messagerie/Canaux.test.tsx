@@ -121,7 +121,7 @@ describe("Messagerie : les canaux et la recherche", () => {
 
   it("nouveau canal : le projet, puis le nom ; le canal s'ouvre, le focus sur son titre", async () => {
     const appels = stub();
-    const router = renderPage("/messagerie");
+    const router = renderPage("/messaging");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau canal" }));
     const boite = await trouverDialogue("Nouveau canal");
     const projet = await within(boite).findByRole("combobox", { name: "Projet" });
@@ -139,14 +139,14 @@ describe("Messagerie : les canaux et la recherche", () => {
     fireEvent.change(within(boite).getByRole("textbox", { name: "Nom du canal" }), { target: { value: "Semis" } });
     fireEvent.click(within(boite).getByRole("button", { name: "Créer le canal" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/my/messaging/channels"))?.body).toEqual({ project_id: 4, name: "Semis" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/canal/40"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/messaging/channel/40"));
     const titre = await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     await waitFor(() => expect(titre).toHaveFocus());
   });
 
   it("nouveau canal sans projet dont on est membre : l'écran le dit", async () => {
     stub({ projets: [] });
-    renderPage("/messagerie");
+    renderPage("/messaging");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau canal" }));
     const boite = await trouverDialogue("Nouveau canal");
     expect(await within(boite).findByText(/Tu n'es membre d'aucun projet actif/)).toBeInTheDocument();
@@ -155,7 +155,7 @@ describe("Messagerie : les canaux et la recherche", () => {
 
   it("le menu d'un canal : renommer, puis supprimer après confirmation ; la Messagerie l'annonce", async () => {
     const appels = stub();
-    const router = renderPage("/messagerie/canal/40");
+    const router = renderPage("/messaging/channel/40");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     let m = await menu();
     expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Ajouter aux favoris", "Mettre en sourdine", "Renommer le canal", "Supprimer le canal"]);
@@ -178,7 +178,7 @@ describe("Messagerie : les canaux et la recherche", () => {
     m = await menu();
     fireEvent.click(within(m).getByRole("menuitem", { name: "Supprimer le canal" }));
     await waitFor(() => expect(appels.find((a) => a.method === "DELETE")?.url).toMatch(/\/my\/messaging\/channels\/40$/));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/messaging"));
     await waitFor(() =>
       expect(screen.getAllByRole("status").map((x) => x.textContent)).toContain("Canal « Chat » supprimé. Il reste dans la corbeille du projet, d'où il peut être restauré."),
     );
@@ -187,7 +187,7 @@ describe("Messagerie : les canaux et la recherche", () => {
 
   it("les projets archivés : cachés dans la colonne, sauf pendant une recherche ou quand l'un est ouvert ; aucun geste de gestion", async () => {
     stub();
-    renderPage("/messagerie");
+    renderPage("/messaging");
     const nav = await screen.findByRole("navigation", { name: "Conversations" });
     await within(nav).findByRole("link", { name: /Verger d'Erpent/ });
     expect(within(nav).queryByRole("heading", { name: "Projets archivés" })).toBeNull();
@@ -199,7 +199,7 @@ describe("Messagerie : les canaux et la recherche", () => {
     expect(within(nav).getByRole("link", { name: /Ancienne pépinière.*archivé/ })).toBeInTheDocument();
     cleanup();
 
-    renderPage("/messagerie/canal/41");
+    renderPage("/messaging/channel/41");
     const nav2 = await screen.findByRole("navigation", { name: "Conversations" });
     expect(await within(nav2).findByRole("link", { name: /Ancienne pépinière/ })).toHaveAttribute("aria-current", "page");
     // Hors recherche, seulement celui qui est ouvert (v1).
@@ -212,7 +212,7 @@ describe("Messagerie : les canaux et la recherche", () => {
 
   it("chercher dans un canal : les résultats, « De : », et un résultat ouvre la conversation sur le message", async () => {
     const appels = stub();
-    const router = renderPage("/messagerie/canal/40");
+    const router = renderPage("/messaging/channel/40");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     fireEvent.click(screen.getByRole("button", { name: "Rechercher dans ce canal" }));
     const boite = await trouverDialogue("Rechercher dans ce canal");
@@ -242,7 +242,7 @@ describe("Messagerie : les canaux et la recherche", () => {
     const encore = await trouverDialogue("Rechercher dans ce canal");
     fireEvent.change(within(encore).getByRole("searchbox", { name: "Mots à chercher" }), { target: { value: "pommes" } });
     fireEvent.click(await within(encore).findByRole("button", { name: /Des pommes dans le fil/ }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/canal/40/fil/11"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/messaging/channel/40/thread/11"));
     expect(router.state.location.search).toBe("?message=99");
 
     // Une réponse envoyée aussi dans le canal s'ouvre dans le canal, au message.
@@ -250,13 +250,13 @@ describe("Messagerie : les canaux et la recherche", () => {
     const aussi = await trouverDialogue("Rechercher dans ce canal");
     fireEvent.change(within(aussi).getByRole("searchbox", { name: "Mots à chercher" }), { target: { value: "pommes" } });
     fireEvent.click(await within(aussi).findByRole("button", { name: /Des pommes aussi au canal/ }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/canal/40"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/messaging/channel/40"));
     expect(router.state.location.search).toBe("?message=13");
   });
 
   it("chercher depuis le champ de l'en-tête : les résultats tombent dessous, Échap les ferme, un résultat ouvre le message", async () => {
     stub();
-    const router = renderPage("/messagerie/canal/40");
+    const router = renderPage("/messaging/channel/40");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     const zone = screen.getByRole("search");
     const champ = within(zone).getByRole("searchbox", { name: "Rechercher dans ce canal" });
@@ -289,7 +289,7 @@ describe("Messagerie : les canaux et la recherche", () => {
 
   it("les membres du canal : visages et nombre dans l'en-tête, la liste en ligne d'abord, Échap referme", async () => {
     stub();
-    renderPage("/messagerie/canal/40");
+    renderPage("/messaging/channel/40");
     const bouton = await screen.findByRole("button", { name: "Membres du canal : 3 membres, dont 1 en ligne" });
     fireEvent.click(bouton);
     const boite = screen.getByRole("dialog", { name: /3 membres/ });
@@ -305,7 +305,7 @@ describe("Messagerie : les canaux et la recherche", () => {
 
   it("une section de la liste se replie, garde la conversation ouverte, et s'en souvient", async () => {
     stub();
-    renderPage("/messagerie");
+    renderPage("/messaging");
     const titre = await screen.findByRole("button", { name: "Messages directs" });
     const section = (await screen.findByRole("link", { name: /Verger d'Erpent/ })).closest("section")!;
     const replier = within(section).getAllByRole("button")[0]!;

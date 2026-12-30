@@ -2,7 +2,7 @@ class MyTasksController < ApplicationController
   before_action :require_hub
 
   def index
-    # L'écran React « Mes tâches » (`/app/taches`) remplace cette page ; `?ancienne=1` et la prise d'identité la gardent
+    # L'écran React « Mes tâches » (`/app/my/tasks`) remplace cette page ; `?ancienne=1` et la prise d'identité la gardent
     # servie (bancs, sondes des lentilles). Le filtre `q` s'emporte borné ; `completed=1` ouvre la vue « Terminées ».
     return if redirige_ecran_du_hub_vers_react(q: filtre_emporte)
 

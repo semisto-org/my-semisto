@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : la page « TVA » d'Administratif (A13, le trimestre), pour l'écran React
-    # `/app/administratif/tva`, jumelle de `Administratio::TvaController#show` et
+    # `/app/administration/vat`, jumelle de `Administratio::TvaController#show` et
     # de `Administratio::TvaPiecesController#champ`.
     #
     #   GET   /my/administratif/tva?structure_id=&exercice=&trimestre=&onglet=&a_corriger=1
@@ -34,7 +34,7 @@ module Api
       end
 
       # Le listing annuel des clients assujettis (v1 `tva#listing`), pour l'écran React
-      # `/app/administratif/tva/listing` : `annee` (défaut : l'année écoulée, celle qu'on
+      # `/app/administration/vat/listing` : `annee` (défaut : l'année écoulée, celle qu'on
       # dépose avant le 31 mars) et la structure. Le fichier XML est celui de
       # `/administratio/vat/listing/xml`. Lecture seule, comme la v1.
       def listing

@@ -107,9 +107,9 @@ class ContactsListe
       autre_famille: (q.present? ? cherche.where.not(kind: type).count : nil),
       admin: admin?,
       liens: {
-        nouveau: type == "organisation" ? "/app/contacts/nouveau?kind=organisation" : "/app/contacts/nouveau",
-        doublons: "/app/contacts/doublons",
-        fusion: "/app/contacts/fusion"
+        nouveau: type == "organisation" ? "/app/contacts/new?kind=organisation" : "/app/contacts/new",
+        doublons: "/app/contacts/duplicates",
+        fusion: "/app/contacts/merge"
       },
       lignes: lignes(contacts)
     }

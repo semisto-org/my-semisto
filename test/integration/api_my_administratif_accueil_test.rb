@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : l'accueil d'Administratif (`GET /api/v1/my/administratif/accueil`), pour
-# l'écran React `/app/administratif`. Les mêmes chiffres que l'écran v1
+# l'écran React `/app/administration`. Les mêmes chiffres que l'écran v1
 # `/administratio/overview` (mêmes services), la même garde (le grant
 # `administratio` dans le hub courant), et rien d'un autre hub.
 class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
@@ -46,10 +46,10 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     assert_nil a["en_suspens"]
     assert_equal [ "argent", "pieces", "comptoir", "association", "rapports" ], a.dig("barre", "groupes").map { |g| g["cle"] }
     assert_equal "Argent", a.dig("barre", "groupes", 0, "libelle")
-    assert_equal({ "cle" => "overview", "libelle" => "Accueil", "url" => "/app/administratif" }, a.dig("barre", "accueil"))
+    assert_equal({ "cle" => "overview", "libelle" => "Accueil", "url" => "/app/administration" }, a.dig("barre", "accueil"))
     mouvements = a.dig("barre", "groupes", 0, "entrees", 0)
     assert_equal [ "transactions", "Mouvements" ], mouvements.values_at("cle", "libelle")
-    assert_equal "/app/administratif/mouvements?exercice=#{Date.current.year}", mouvements["url"]
+    assert_equal "/app/administration/transactions?exercice=#{Date.current.year}", mouvements["url"]
     assert_equal [ "Réglages", "Catégories", "Journal des pièces" ], a.dig("barre", "reglages").map { |e| e["libelle"] }
     assert_equal [ @asbl.name, @yggdrasil.name ], a.dig("contexte", "structures").map { |s| s["nom"] }
     assert_nil a.dig("contexte", "structure")
@@ -80,8 +80,8 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     assert_equal "Facture ancienne", premiere["libelle"]
     assert_equal 10, premiere["jours_de_retard"]
     # Les dépenses ont leur écran v2 : la pièce s'ouvre dans son tiroir.
-    assert_equal "/app/administratif/depenses?exercice=#{Date.current.year}&piece=#{@hub.expenses.find_by!(name: "Facture ancienne").id}", premiere["url"]
-    assert_match %r{\A/app/administratif/depenses\?}, a.dig("barre", "groupes", 1, "entrees").find { |e| e["cle"] == "expenses" }["url"]
+    assert_equal "/app/administration/expenses?exercice=#{Date.current.year}&piece=#{@hub.expenses.find_by!(name: "Facture ancienne").id}", premiere["url"]
+    assert_match %r{\A/app/administration/expenses\?}, a.dig("barre", "groupes", 1, "entrees").find { |e| e["cle"] == "expenses" }["url"]
     assert_equal "Paiements à faire", payer["titre"]
     assert_match "status=ready_for_payment", payer["url"]
     assert_equal 50_000, a.dig("en_suspens", "a_encaisser", "total_cents")
@@ -99,12 +99,12 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     assert_equal [ "Dépenses sans justificatif", "a_faire", 1, 4_000 ], ligne.values_at("libelle", "ton", "nombre", "montant_cents")
     # Les montants sortent en cents entiers, jamais en chaîne décimale.
     a.dig("a_traiter", "lignes").each { |l| assert_kind_of Integer, l["montant_cents"] if l["montant_cents"] }
-    assert_match %r{\A/app/administratif/depenses\?}, ligne["url"]
+    assert_match %r{\A/app/administration/expenses\?}, ligne["url"]
     assert_match "justificatif=manquant", ligne["url"]
     tva = a["echeances"].find { |e| e["cle"] == "tva" }
     assert_match(/\ADéclaration TVA T\d \d{4}\z/, tva["titre"])
     assert_equal @asbl.name, tva["detail"]
-    assert_match %r{\A/app/administratif/tva\?}, tva["url"], "la TVA a son écran v2 (A14)"
+    assert_match %r{\A/app/administration/vat\?}, tva["url"], "la TVA a son écran v2 (A14)"
     assert_match "quarter=", tva["url"]
   end
 
@@ -113,10 +113,10 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     encaisser = recette("Atelier", 500, status: "confirmed")
     a = lire
     cloture = a.dig("a_traiter", "lignes").find { |l| l["cle"] == "exercices_a_cloturer" }
-    assert_match %r{\A/app/administratif/exercices\?}, cloture["url"]
+    assert_match %r{\A/app/administration/fiscal-years\?}, cloture["url"]
     assert_match "fiche=#{ancien.id}", cloture["url"]
     piece = a.dig("en_suspens", "a_encaisser", "pieces").find { |p| p["id"] == encaisser.id }
-    assert_match %r{\A/app/administratif/recettes\?}, piece["url"]
+    assert_match %r{\A/app/administration/revenues\?}, piece["url"]
     assert_match "piece=#{encaisser.id}", piece["url"]
     urls = []
     collecter = ->(n) { n.is_a?(Hash) ? n.each { |k, v| k == "url" && v.is_a?(String) ? urls << v : collecter.(v) } : (n.is_a?(Array) && n.each { |x| collecter.(x) }) }
@@ -130,7 +130,7 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     recette("Yggdrasil", 300, status: "confirmed", structure: @yggdrasil)
     a = lire(structure_id: @yggdrasil.id)
     assert_equal({ "id" => @yggdrasil.id, "nom" => @yggdrasil.name }, a.dig("contexte", "structure"))
-    assert_equal "/app/administratif?structure_id=#{@yggdrasil.id}", a.dig("barre", "accueil", "url")
+    assert_equal "/app/administration?structure_id=#{@yggdrasil.id}", a.dig("barre", "accueil", "url")
     assert_equal 30_000, a.dig("indicateurs", "recettes", "cents")
     assert_equal 30_000, a.dig("en_suspens", "a_encaisser", "total_cents")
     assert_match "structure_id=#{@yggdrasil.id}", a.dig("barre", "groupes", 0, "entrees", 0, "url")
@@ -155,12 +155,12 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     assert_equal passe, lire.dig("contexte", "exercice")
     # L'ancienne vue d'ensemble v1 redirige vers l'accueil React, la structure avec.
     get administratio_overview_path
-    assert_redirected_to "/app/administratif"
+    assert_redirected_to "/app/administration"
     get administratio_overview_path(structure_id: @yggdrasil.id)
-    assert_redirected_to "/app/administratif?structure_id=#{@yggdrasil.id}"
+    assert_redirected_to "/app/administration?structure_id=#{@yggdrasil.id}"
     # La barre v1 mène à l'accueil v2, la structure regardée avec.
     get administratio_deadlines_path(structure_id: @yggdrasil.id, ancienne: 1)
-    assert_select "[data-testid=administratio-barre] a[href='/app/administratif?structure_id=#{@yggdrasil.id}']"
+    assert_select "[data-testid=administratio-barre] a[href='/app/administration?structure_id=#{@yggdrasil.id}']"
 
     tous = lire(exercice: "tous")
     assert_nil tous.dig("contexte", "exercice")

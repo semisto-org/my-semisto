@@ -50,8 +50,8 @@ const LEDGER: FinancesLedger = {
   lines: [
     {
       key: "expenses", title: "Où va l'argent", previous: "même période l'an dernier", all_pieces: "Toutes les pièces",
-      all_pieces_url: "/app/finances/pieces?kind=expenses&period=ytd&structure_id=1", coverage: "12 % des dépenses de la période n'ont pas de catégorie.",
-      items: [{ label: "Plants", unclassified: false, url: "/app/finances/pieces?category=Plants&kind=expenses&period=ytd&structure_id=1", delta: "+20 %", delta_tone: "bad", value: "1 850 €", calcul: calcul("Plants", "1 850 €"), bar: 100, previous_bar: 80 }],
+      all_pieces_url: "/app/finances/records?kind=expenses&period=ytd&structure_id=1", coverage: "12 % des dépenses de la période n'ont pas de catégorie.",
+      items: [{ label: "Plants", unclassified: false, url: "/app/finances/records?category=Plants&kind=expenses&period=ytd&structure_id=1", delta: "+20 %", delta_tone: "bad", value: "1 850 €", calcul: calcul("Plants", "1 850 €"), bar: 100, previous_bar: 80 }],
     },
   ],
   team: {
@@ -138,7 +138,7 @@ describe("Finances, Recettes et dépenses", () => {
     expect(screen.getByRole("img", { name: "Design 65 €, Non classé 35 €" })).toBeInTheDocument();
     expect(screen.getByText("Rien à montrer sur cette période.")).toBeInTheDocument();
     const va = screen.getByRole("region", { name: "Où va l'argent" });
-    expect(within(va).getByRole("link", { name: "Plants" })).toHaveAttribute("href", "/finances/pieces?category=Plants&kind=expenses&period=ytd&structure_id=1");
+    expect(within(va).getByRole("link", { name: "Plants" })).toHaveAttribute("href", "/finances/records?category=Plants&kind=expenses&period=ytd&structure_id=1");
     expect(within(va).getByText("+20 %")).toHaveClass("text-ton-erreur");
     expect(within(va).getByRole("link", { name: "Toutes les pièces" })).toBeInTheDocument();
     const equipe = screen.getByRole("table");
@@ -160,7 +160,7 @@ describe("Finances, Les pièces", () => {
 
   it("lists the pieces with their document, filters by a searchable category, and says the new total", async () => {
     const urls = stub();
-    const router = renderPage("/finances/pieces?structure_id=1&kind=expenses&period=ytd");
+    const router = renderPage("/finances/records?structure_id=1&kind=expenses&period=ytd");
     await screen.findByRole("heading", { level: 2, name: "31 pièces · 3 100 €" });
     expect(screen.getByRole("link", { name: "Dépenses" })).toHaveAttribute("aria-current", "page");
     const table = screen.getByRole("table");
@@ -182,7 +182,7 @@ describe("Finances, Les pièces", () => {
 
   it("pagination: the next page moves the focus to the results and says them", async () => {
     stub();
-    const router = renderPage("/finances/pieces?structure_id=1");
+    const router = renderPage("/finances/records?structure_id=1");
     await screen.findByRole("heading", { level: 2, name: "31 pièces · 3 100 €" });
     const pages = screen.getByRole("navigation", { name: "Pages" });
     expect(within(pages).queryByRole("link", { name: "Page précédente" })).toBeNull();

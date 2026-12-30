@@ -51,17 +51,17 @@ describe("Bibliothèque : l'en-tête", () => {
   });
 
   it("à la racine : le titre seul, sans fil d'Ariane ni surtitre", async () => {
-    renderPage("/bibliotheque");
+    renderPage("/library");
     expect(await screen.findByRole("heading", { level: 1, name: "Bibliothèque" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).toBeNull();
     expect(within(screen.getByRole("main")).getAllByText("Bibliothèque")).toHaveLength(1);
   });
 
   it("dans un dossier : le fil d'Ariane ramène à la racine", async () => {
-    renderPage("/bibliotheque/dossiers/71");
+    renderPage("/library/folders/71");
     expect(await screen.findByRole("heading", { level: 1, name: "Modèles" })).toBeInTheDocument();
     const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(fil).getByRole("link", { name: "Bibliothèque" })).toHaveAttribute("href", "/bibliotheque");
+    expect(within(fil).getByRole("link", { name: "Bibliothèque" })).toHaveAttribute("href", "/library");
   });
 });
 
@@ -79,7 +79,7 @@ describe("Bibliothèque : glisser des fichiers depuis l'ordinateur", () => {
   });
 
   it("n'importe où sur la page : plusieurs fichiers arrivent dans le dossier ouvert", async () => {
-    const poses = renderPage("/bibliotheque");
+    const poses = renderPage("/library");
     const titre = await screen.findByRole("heading", { level: 1, name: "Bibliothèque" });
     const dataTransfer = transfert(["plan.pdf", "photo.jpg"]);
     // `false` : le geste est pris, le navigateur n'ouvre pas le fichier.
@@ -92,7 +92,7 @@ describe("Bibliothèque : glisser des fichiers depuis l'ordinateur", () => {
   });
 
   it("sur la carte d'un dossier : le fichier va dans ce dossier", async () => {
-    const poses = renderPage("/bibliotheque");
+    const poses = renderPage("/library");
     const carte = await screen.findByRole("link", { name: /Modèles/ });
     const dataTransfer = transfert(["plan.pdf"]);
     fireEvent.dragOver(carte, { dataTransfer });
@@ -103,7 +103,7 @@ describe("Bibliothèque : glisser des fichiers depuis l'ordinateur", () => {
   });
 
   it("un échec ou un dossier de l'ordinateur est nommé, le reste arrive", async () => {
-    const poses = renderPage("/bibliotheque");
+    const poses = renderPage("/library");
     const titre = await screen.findByRole("heading", { level: 1, name: "Bibliothèque" });
     fireEvent.drop(titre, { dataTransfer: transfert(["plan.pdf", "casse.pdf"], ["Photos"]) });
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/Photos \(un dossier ne s'envoie pas.*casse\.pdf \(envoi interrompu/));
@@ -111,7 +111,7 @@ describe("Bibliothèque : glisser des fichiers depuis l'ordinateur", () => {
   });
 
   it("un glisser sans fichier (un lien de la page) n'est pas pris", async () => {
-    renderPage("/bibliotheque");
+    renderPage("/library");
     const titre = await screen.findByRole("heading", { level: 1, name: "Bibliothèque" });
     expect(fireEvent.dragOver(titre, { dataTransfer: { types: ["text/uri-list"], files: [] } })).toBe(true);
     expect(screen.queryByText(/Dépose pour envoyer/)).toBeNull();
