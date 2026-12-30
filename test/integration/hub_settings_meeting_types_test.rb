@@ -57,7 +57,7 @@ class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
     type = @hub.meeting_types.create!(name: "Comité")
     entry = ScheduleEntry.create!(starts_at: 3.days.from_now, meeting_type: type)
     connecter @admin
-    get "/api/v1/my/hub/reglages/types-reunion"
+    get "/api/v1/my/hub/settings/meeting-types"
     ligne = JSON.parse(response.body)["hub_reglages_types_reunion"]["types"].find { |t| t["id"] == type.id }
     assert_equal 1, ligne["reunions"], "l'écran dit combien de réunions portent le type"
 

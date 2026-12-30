@@ -84,7 +84,7 @@ class OpenapiGenerator
                                       "invalid_role; 422 last_admin when the hub's only admin would become a member. #{ADMIN}" }
           },
           "/hub_settings/people/{id}/avatar" => {
-            "delete" => { "summary" => "Remove a member's avatar (back to initials). Set one with PUT /my/hub/reglages/personnes/{id}/avatar. " \
+            "delete" => { "summary" => "Remove a member's avatar (back to initials). Set one with PUT /my/hub/settings/people/{id}/avatar. " \
                                        "#{ADMIN}" }
           },
           "/hub_settings/invitation_assignments" => {

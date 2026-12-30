@@ -85,11 +85,11 @@ function stub({ grants = ["administratio"], liste = LISTE, note = fiche(), refus
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: liste.colonnes });
+      if (url.includes("/my/administration/columns/")) return ok({ colonnes: liste.colonnes });
       if (url.includes("/administratio/mileage_claims/") && method === "DELETE" && !refus) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.includes("/administratio/mileage_claims/") && method !== "GET") return refus ? ok({ error: refus }, 422) : ok({ mileage_claim: note });
       if (/\/administratio\/mileage_claims\/\d+/.test(url)) return ok({ mileage_claim: note });
-      if (url.includes("/my/administratif/frais-km")) return ok({ administratif_frais_km: liste });
+      if (url.includes("/my/administration/mileage")) return ok({ administratif_frais_km: liste });
       return ok({});
     }),
   );
@@ -177,11 +177,11 @@ describe("Administratif, Frais kilométriques", () => {
     expect(within(f).getByText(/Namur vers Ciney/)).toBeInTheDocument();
     // Le journal de la note (v1 `_piece_journal`) : le geste, son auteur, ce qui a changé.
     expect(within(within(f).getByTestId("journal")).getByText("Modifiée")).toBeInTheDocument();
-    const avant = appels.filter((a) => a.url.includes("/my/administratif/frais-km")).length;
+    const avant = appels.filter((a) => a.url.includes("/my/administration/mileage")).length;
     fireEvent.click(within(f).getByRole("button", { name: "Approuver" }));
     await waitFor(() => expect(ecritures(appels).map((a) => a.url)).toEqual(["/api/v1/administratio/mileage_claims/1/approve"]));
     expect(await within(f).findByText("Note approuvée.")).toBeInTheDocument();
-    expect(appels.filter((a) => a.url.includes("/my/administratif/frais-km")).length).toBeGreaterThan(avant);
+    expect(appels.filter((a) => a.url.includes("/my/administration/mileage")).length).toBeGreaterThan(avant);
   });
 
   it("refuser avec un motif ; payer avec une date", async () => {
@@ -369,6 +369,6 @@ describe("Administratif, Frais kilométriques", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/mileage");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration"))).toBe(false);
   });
 });

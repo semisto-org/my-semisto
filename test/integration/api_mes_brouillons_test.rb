@@ -195,7 +195,7 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/drafts"
     lignes = corps.dig("my_drafts", "brouillons").index_by { _1["id"] }
-    assert_equal [ false, "/ouvrir/brouillon/#{video.id}" ], lignes[video.id].values_at("v2", "url")
+    assert_equal [ false, "/open/draft/#{video.id}" ], lignes[video.id].values_at("v2", "url")
     [ filet, surligne ].each { |d| assert_equal true, lignes[d.id]["v2"], d.title }
     assert_equal true, lignes[simple.id]["v2"]
     assert_equal true, lignes[joint.id]["v2"], "un fichier joint se reprend dans l'éditeur"

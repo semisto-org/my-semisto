@@ -73,7 +73,7 @@ describe("Tasks panel of the My Bar", () => {
     const list = await screen.findByRole("list", { name: "Pour aujourd'hui" });
     expect(within(list).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/projects/7/todos/21");
     expect(within(list).getByRole("link", { name: "Préparer le terrain" })).toHaveAttribute("href", "/projects/7/todos/22");
-    expect(within(list).getByRole("link", { name: "Action de rétro" })).toHaveAttribute("href", "/ouvrir/recording/23");
+    expect(within(list).getByRole("link", { name: "Action de rétro" })).toHaveAttribute("href", "/open/recording/23");
   });
 
   it("« Toutes » lists every open task, dated first by due date, undated last", async () => {

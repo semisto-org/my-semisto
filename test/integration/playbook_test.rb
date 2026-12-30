@@ -47,7 +47,7 @@ class PlaybookTest < ActionDispatch::IntegrationTest
 
   test "la porte /ouvrir d'une page (recherche, notification) mène à l'app" do
     connecter @membre
-    get "/ouvrir/recording/#{@publiee.id}"
+    get "/open/recording/#{@publiee.id}"
     follow_redirect! while response.redirect? && !response.location.to_s.include?("/app/")
     assert_equal "/app/playbook/pages/#{@publiee.id}", URI(response.location.to_s).path
   end

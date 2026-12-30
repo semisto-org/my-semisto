@@ -221,29 +221,29 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
 
   test "Nouveau message : la porte pose le hub du tableau puis ouvre la rédaction v1" do
     p = projet("Huerta", hub: hubs(:catalunya))
-    get "/ouvrir/nouveau_message/#{@tableau.id}"
+    get "/open/new_message/#{@tableau.id}"
     assert_redirected_to "/message_boards/#{@tableau.id}/messages/new"
     assert_equal p.hub_id, session[:hub_id]
     message = poster(p, "Pas un tableau")
-    get "/ouvrir/nouveau_message/#{message.id}"
+    get "/open/new_message/#{message.id}"
     assert_response :not_found
   end
 
   test "Nouveau message : 404 pour un tableau en lecture seule, d'un autre hub, ou jeté" do
     projet("Lu seulement", membres: [])
-    get "/ouvrir/nouveau_message/#{@tableau.id}"
+    get "/open/new_message/#{@tableau.id}"
     assert_response :not_found
 
     ailleurs = hubs(:catalunya)
     projet("Huerta", hub: ailleurs)
     etranger = @tableau
     memberships(:one_catalunya).delete
-    get "/ouvrir/nouveau_message/#{etranger.id}"
+    get "/open/new_message/#{etranger.id}"
     assert_response :not_found
 
     projet("Verger")
     @tableau.update_columns(status: "trashed")
-    get "/ouvrir/nouveau_message/#{@tableau.id}"
+    get "/open/new_message/#{@tableau.id}"
     assert_response :not_found
   end
 
@@ -251,10 +251,10 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     projet("Huerta", hub: hubs(:catalunya))
     mien = brouillon(@moi, @tableau, "Le mien")
     sien = brouillon(@autre, @tableau, "Le sien")
-    get "/ouvrir/brouillon/#{mien.id}"
+    get "/open/draft/#{mien.id}"
     assert_redirected_to "/drafts/#{mien.id}/edit"
     assert_equal hubs(:catalunya).id, session[:hub_id]
-    get "/ouvrir/brouillon/#{sien.id}"
+    get "/open/draft/#{sien.id}"
     assert_response :not_found
   end
 

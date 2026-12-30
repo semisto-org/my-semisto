@@ -34,7 +34,7 @@ module Projects
     # défaut de l'onglet « Activité ».
     #
     # v2 : l'essentiel est refait en React (`/app/projects/:id/activity`, API
-    # `GET /api/v1/my/projects/:id/essentiel`). Visité en page, cet écran y
+    # `GET /api/v1/my/projects/:id/essentials`). Visité en page, cet écran y
     # redirige. Chargé dans le cadre paresseux de la page v1 du projet (en-tête
     # `Turbo-Frame`), il se rend toujours : une redirection y ferait un cadre vide.
     def show

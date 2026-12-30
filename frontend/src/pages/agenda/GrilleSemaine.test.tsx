@@ -74,7 +74,7 @@ function stub(agenda: Agenda = SEMAINE) {
             { status: 200 },
           ),
         );
-      if (url.includes("/agenda/filtres")) return Promise.resolve(new Response(JSON.stringify({ filtres: { personnes: [], projets: [] } }), { status: 200 }));
+      if (url.includes("/agenda/filters")) return Promise.resolve(new Response(JSON.stringify({ filtres: { personnes: [], projets: [] } }), { status: 200 }));
       return Promise.resolve(new Response(JSON.stringify({ agenda }), { status: 200 }));
     }),
   );
@@ -230,7 +230,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
   it("chaque événement mène à sa page, chaque jour au composer prérempli", async () => {
     stub();
     renderPage("/agenda?vue=semaine&date=2026-12-02");
-    expect(await screen.findByRole("link", { name: /^Réunion des bénévoles/ })).toHaveAttribute("href", "/ouvrir/recording/1");
+    expect(await screen.findByRole("link", { name: /^Réunion des bénévoles/ })).toHaveAttribute("href", "/open/recording/1");
     fireEvent.click(screen.getByRole("button", { name: "Ajouter un événement le mercredi 2 décembre" }));
     expect(await screen.findByTestId("panneau-nouvel-evenement")).toBeInTheDocument();
   });

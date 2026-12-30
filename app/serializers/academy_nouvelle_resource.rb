@@ -1,5 +1,5 @@
 # v2 : le formulaire « Ajouter une activité » de l'Academy
-# (`GET /api/v1/my/academy/nouvelle?type=`), d'après l'écran v1
+# (`GET /api/v1/my/academy/sessions/new?type=`), d'après l'écran v1
 # `/academio/activities/new` : les types du catalogue, puis, le type choisi, le
 # formulaire pré-rempli de son gabarit (`Academio::NewSession.for_type`), les
 # lieux (compatibles avec le type d'abord) et les animateur·rices proposables.

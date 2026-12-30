@@ -7,7 +7,7 @@ class Administratio::BudgetsController < Administratio::BaseController
   before_action :set_budget
   before_action :require_hub_admin!, only: %i[approve withdraw_approval]
 
-  # Le budget est en React (`/app/administration/budget`, API `my/administratif/budget`).
+  # Le budget est en React (`/app/administration/budget`, API `my/administration/budget`).
   # La structure et l'année sont celles que `set_budget` a retenues (structure du hub,
   # année de l'exercice) : l'écran React ouvre le même budget.
   def show = redirige_vers_react(structure_id: @structure.id, annee: @budget.year)

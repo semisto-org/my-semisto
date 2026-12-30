@@ -8,7 +8,7 @@
 #     (`AccueilDuProjet.trouver`) : « Nouveau message » ou « Nouveau document »
 #     rouvert sur le brouillon (`draft_id`, `RepriseDeBrouillon`) ;
 #     Il faut aussi que l'éditeur React sache relire son corps (`EditeurRiche`) ;
-#   · sinon dans l'éditeur v1 de son hub (`/ouvrir/brouillon/:id`), qui sait
+#   · sinon dans l'éditeur v1 de son hub (`/open/draft/:id`), qui sait
 #     aussi redemander un tableau à un brouillon d'avant #787.
 class MesBrouillons
   EXTRAIT_MAX = 120
@@ -28,7 +28,7 @@ class MesBrouillons
   end
 
   # L'adresse React qui rouvre ce brouillon (sans `/app`), ou nil s'il reste en
-  # v1 : écran v1 `drafts#edit` et `/ouvrir/brouillon/:id` y redirigent.
+  # v1 : écran v1 `drafts#edit` et `/open/draft/:id` y redirigent.
   def self.adresse_v2(user, draft)
     new(user).send(:adresse_v2, draft)
   end
@@ -65,7 +65,7 @@ class MesBrouillons
       shared: draft.shared?, share_url: draft.share_path,
       destination: cible && { project_id: projet&.id, project: projet&.name, place: cible.title },
       v2: v2 ? true : false,
-      url: v2 ? adresse : "/ouvrir/brouillon/#{draft.id}"
+      url: v2 ? adresse : "/open/draft/#{draft.id}"
     }
   end
 

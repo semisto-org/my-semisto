@@ -12,7 +12,7 @@ class AcademyDocumentsResource
   attribute(:racine_id) { |h| h[:racine_id] }
   attribute(:dossier_formateurs_id) { |h| h[:dossier_formateurs_id] }
   # Vrai si la personne peut écrire dans le projet du coffre : c'est elle qui fait naître le dossier des formateur·rices
-  # à l'ouverture de l'onglet (POST /my/academy/documents/dossier_formateurs), comme la page v1.
+  # à l'ouverture de l'onglet (POST /my/academy/documents/trainers_folder), comme la page v1.
   attribute(:peut_ecrire) { |h| h[:peut_ecrire] == true }
   attribute(:absence) do |h|
     next nil unless h[:absence]

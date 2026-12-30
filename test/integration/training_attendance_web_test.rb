@@ -36,7 +36,7 @@ class TrainingAttendanceWebTest < ActionDispatch::IntegrationTest
 
   # La grille (une ligne par participant·e, une colonne par séance non annulée, la
   # légende à trois états, l'état vide) est l'écran React des présences, lu par
-  # `GET /api/v1/my/academy/sessions/:id/presences` (api_my_academy_presences_test).
+  # `GET /api/v1/my/academy/sessions/:id/attendance` (api_my_academy_presences_test).
   test "l'adresse v1 de la grille mène à l'écran React des présences" do
     get participant_list_attendance_path(@list)
     assert_redirected_to "/app/academy/sessions/#{@list.id}/attendance"

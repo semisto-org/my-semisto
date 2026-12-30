@@ -1,13 +1,13 @@
 require "test_helper"
 
-# v2 : les Assemblées générales (`/api/v1/my/administratif/assemblees`) et la
+# v2 : les Assemblées générales (`/api/v1/my/administration/assemblies`) et la
 # Gouvernance (`…/gouvernance`, `…/gouvernance/ubo`) d'Administratif en React.
 # Les registres légaux de l'ASBL gardent la sémantique de la v1 : un mandat
 # terminé reste dans l'historique du conseil, une AG qui a approuvé des
 # comptes ne se supprime pas, la confirmation UBO est datée.
 class ApiMyAdministratifGouvernanceTest < ActionDispatch::IntegrationTest
-  AG = "/api/v1/my/administratif/assemblees".freeze
-  GOUV = "/api/v1/my/administratif/gouvernance".freeze
+  AG = "/api/v1/my/administration/assemblies".freeze
+  GOUV = "/api/v1/my/administration/governance".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do

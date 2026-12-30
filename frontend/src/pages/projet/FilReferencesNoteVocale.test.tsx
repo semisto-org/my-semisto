@@ -96,7 +96,7 @@ describe("Fil d'un élément : références et note vocale", () => {
     renderPage();
     const section = await screen.findByRole("region", { name: "Références" });
     const lien = within(section).getByRole("link", { name: "« Liste de courses »" });
-    expect(lien).toHaveAttribute("href", "/ouvrir/recording/555");
+    expect(lien).toHaveAttribute("href", "/open/recording/555");
     expect(section).toHaveTextContent("Tâche · Verger partagé");
     expect(section).toHaveTextContent("Tu ne vois que les références venant de projets auxquels tu as accès.");
   });

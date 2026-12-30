@@ -6,7 +6,7 @@ require "test_helper"
 # encadrée, le retrait d'un justificatif, le journal de la pièce, et le verrou
 # d'exercice clôturé sous son code `fiscal_year_closed`.
 class ApiMyAdministratifDepensesEditionTest < ActionDispatch::IntegrationTest
-  URL = "/api/v1/my/administratif/depenses".freeze
+  URL = "/api/v1/my/administration/expenses".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -24,7 +24,7 @@ class ApiMyAdministratifDepensesEditionTest < ActionDispatch::IntegrationTest
   end
 
   def champ(piece, field, value)
-    patch "#{URL}/#{piece.id}/champ", params: { field: field, value: value }, as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{piece.id}/field", params: { field: field, value: value }, as: :json, headers: MEME_ORIGINE
     JSON.parse(response.body)
   end
 
@@ -38,7 +38,7 @@ class ApiMyAdministratifDepensesEditionTest < ActionDispatch::IntegrationTest
     InterfaceGrant.where(user: @user, interface: "administratio").delete_all
     champ(piece, "name", "Autre")
     assert_response :forbidden
-    get "#{URL}/formulaire"
+    get "#{URL}/form"
     assert_response :forbidden
     post URL, params: { name: "X", amount_euros: "1" }, as: :json, headers: MEME_ORIGINE
     assert_response :forbidden
@@ -137,7 +137,7 @@ class ApiMyAdministratifDepensesEditionTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire : pièce neuve, pièce à modifier, copie aux montants vides ; les listes du hub" do
-    get "#{URL}/formulaire"
+    get "#{URL}/form"
     assert_response :success
     f = response.parsed_body["formulaire"]
     assert_nil f.dig("valeurs", "id")
@@ -145,24 +145,24 @@ class ApiMyAdministratifDepensesEditionTest < ActionDispatch::IntegrationTest
     assert_equal Date.current.iso8601, f.dig("valeurs", "invoice_date")
     assert_includes f.dig("options", "statuts").map { |o| o["cle"] }, "paid"
 
-    # Les contacts et les projets se cherchent (`/my/administratif/contacts`, `/projects`) : le formulaire ne les liste plus.
+    # Les contacts et les projets se cherchent (`/my/administration/contacts`, `/projects`) : le formulaire ne les liste plus.
     assert_nil f.dig("options", "contacts")
     assert_nil f.dig("options", "projets")
 
     piece = depense("Godets", euros: 1234.5)
-    get "#{URL}/formulaire", params: { id: piece.id }
+    get "#{URL}/form", params: { id: piece.id }
     v = response.parsed_body.dig("formulaire", "valeurs")
     assert_equal piece.id, v["id"]
     assert_equal "1234,50", v["amount_euros"]
 
-    get "#{URL}/formulaire", params: { dupliquer: piece.id }
+    get "#{URL}/form", params: { dupliquer: piece.id }
     v = response.parsed_body.dig("formulaire", "valeurs")
     assert_nil v["id"]
     assert_equal "Godets", v["name"]
     assert_equal "", v["amount_euros"]
 
     autre = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "paid")
-    get "#{URL}/formulaire", params: { id: autre.id }
+    get "#{URL}/form", params: { id: autre.id }
     assert_response :not_found
   end
 
@@ -212,7 +212,7 @@ class ApiMyAdministratifDepensesEditionTest < ActionDispatch::IntegrationTest
     piece = depense
     piece.documents.attach(fixture_file_upload("facture.png", "image/png"))
     attachment = piece.documents.attachments.first
-    delete "#{URL}/#{piece.id}/justificatifs/#{attachment.id}", headers: MEME_ORIGINE
+    delete "#{URL}/#{piece.id}/receipts/#{attachment.id}", headers: MEME_ORIGINE
     assert_response :success
     assert_empty response.parsed_body.dig("depense", "justificatifs")
     assert_includes response.parsed_body.dig("depense", "journal").map { |e| e["action"] }, "document_removed"

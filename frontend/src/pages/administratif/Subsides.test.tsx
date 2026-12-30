@@ -128,14 +128,14 @@ const FICHE: FicheSubside = {
   period_ends_on: "2026-12-31",
   reported_on: null,
   notes: "Plants et clôtures",
-  tranches: [
+  installments: [
     { id: 21, nom: "Tranche SPW", reference: "R-21", date: "2026-02-01", montant_cents: 300_000, categorie: null, recue: true, rubrique_subsides: true },
     { id: 22, nom: "Solde annoncé", reference: "R-22", date: "2026-06-01", montant_cents: 50_000, categorie: null, recue: false, rubrique_subsides: false },
   ],
-  depenses: [{ id: 31, nom: "Plants subsidiés", reference: "D-31", date: "2026-01-15", montant_cents: 120_000, categorie: "Plants" }],
+  expenses: [{ id: 31, nom: "Plants subsidiés", reference: "D-31", date: "2026-01-15", montant_cents: 120_000, categorie: "Plants" }],
   candidats: {
-    tranches: [],
-    depenses: [
+    installments: [],
+    expenses: [
       { id: 32, nom: "Clôture", reference: "D-32", date: "2026-03-02", montant_cents: 40_000, categorie: "Matériel" },
       { id: 33, nom: "Paillage", reference: "D-33", date: "2026-03-09", montant_cents: 10_000, categorie: null },
     ],
@@ -166,8 +166,8 @@ function stub({
         const r = file.shift() ?? { status: 200, corps: { subside: fiche, message: "Fait." } };
         return ok(r.corps, r.status);
       }
-      if (/\/my\/administratif\/subsides\/\d+/.test(url)) return ok({ subside: fiche });
-      if (url.includes("/my/administratif/subsides")) return ok({ administratif_subsides: liste });
+      if (/\/my\/administration\/subsidies\/\d+/.test(url)) return ok({ subside: fiche });
+      if (url.includes("/my/administration/subsidies")) return ok({ administratif_subsides: liste });
       return ok({});
     }),
   );
@@ -208,7 +208,7 @@ describe("Administratif, Subsides", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/subsidies");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/subsides"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/subsidies"))).toBe(false);
   });
 
   it("la liste de la v1 : les subsides accordés en cours, colonnes choisies, totaux et rapport", async () => {
@@ -235,7 +235,7 @@ describe("Administratif, Subsides", () => {
     fireEvent.change(within(panneau).getByRole("textbox"), { target: { value: "6 000" } });
     fireEvent.submit(panneau);
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
-    expect(ecritures(appels)[0]!.url).toContain("/my/administratif/subsides/7/champ");
+    expect(ecritures(appels)[0]!.url).toContain("/my/administration/subsidies/7/field");
     expect(corps(ecritures(appels)[0]!)).toEqual({ field: "granted", value: "6 000" });
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Modification enregistrée (accordé) pour « Haies 2026 »."));
   });
@@ -247,22 +247,22 @@ describe("Administratif, Subsides", () => {
     expect(within(tiroir).getByTestId("faits")).toHaveTextContent("du 01/01/2026 au 31/12/2026");
     // Le projet financé s'ouvre, comme le lien de la fiche v1.
     expect(within(within(tiroir).getByTestId("faits")).getByRole("link", { name: "Forêt comestible de Ciney" })).toHaveAttribute("href", "/projects/3");
-    const tranches = within(tiroir).getByTestId("pieces-tranches");
+    const tranches = within(tiroir).getByTestId("pieces-installments");
     expect(within(tranches).getAllByTestId("piece-reliee")).toHaveLength(2);
     expect(within(tranches).getByText("annoncée")).toBeInTheDocument();
     expect(within(tranches).getByText(/rubrique légale autre que « subsides »/)).toBeInTheDocument();
     expect(within(tranches).getByRole("link", { name: "Tranche SPW" })).toHaveAttribute("href", "/administration/revenues?piece=21");
     expect(within(tranches).queryByRole("button", { name: "Relier des recettes" })).toBeNull();
-    expect(within(within(tiroir).getByTestId("pieces-depenses")).getByRole("link", { name: "Plants subsidiés" })).toHaveAttribute(
+    expect(within(within(tiroir).getByTestId("pieces-expenses")).getByRole("link", { name: "Plants subsidiés" })).toHaveAttribute(
       "href",
       "/administration/expenses?piece=31",
     );
   });
 
   it("détacher : une confirmation dont le bouton prend le focus ; Annuler rend le focus ; détachée, c'est annoncé", async () => {
-    const appels = stub({ ecriture: [{ status: 200, corps: { subside: { ...FICHE, depenses: [] }, message: "Pièce détachée du subside." } }] });
+    const appels = stub({ ecriture: [{ status: 200, corps: { subside: { ...FICHE, expenses: [] }, message: "Pièce détachée du subside." } }] });
     const { tiroir } = await ouvrirFiche();
-    const depenses = within(tiroir).getByTestId("pieces-depenses");
+    const depenses = within(tiroir).getByTestId("pieces-expenses");
     fireEvent.click(within(depenses).getByRole("button", { name: "Détacher « Plants subsidiés » du subside" }));
     await waitFor(() => expect(within(depenses).getByRole("button", { name: "Détacher" })).toHaveFocus());
     fireEvent.click(within(depenses).getByRole("button", { name: "Annuler" }));
@@ -270,7 +270,7 @@ describe("Administratif, Subsides", () => {
     fireEvent.click(within(depenses).getByRole("button", { name: "Détacher « Plants subsidiés » du subside" }));
     fireEvent.click(within(depenses).getByRole("button", { name: "Détacher" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Pièce détachée du subside."));
-    expect(ecritures(appels)[0]).toMatchObject({ method: "DELETE", url: expect.stringContaining("/my/administratif/subsides/7/pieces/depenses/31") });
+    expect(ecritures(appels)[0]).toMatchObject({ method: "DELETE", url: expect.stringContaining("/my/administration/subsidies/7/records/expenses/31") });
     // La pièce partie, son bouton aussi : le focus va au titre de la section.
     await waitFor(() => expect(within(depenses).getByRole("heading", { name: "Dépenses justifiées" })).toHaveFocus());
   });
@@ -278,7 +278,7 @@ describe("Administratif, Subsides", () => {
   it("relier des dépenses : la première case prend le focus ; rien de coché, refusé ; reliées, c'est annoncé", async () => {
     const appels = stub({ ecriture: [{ status: 200, corps: { subside: FICHE, message: "1 pièce reliée au subside.", refus: [] } }] });
     const { tiroir } = await ouvrirFiche();
-    const depenses = within(tiroir).getByTestId("pieces-depenses");
+    const depenses = within(tiroir).getByTestId("pieces-expenses");
     fireEvent.click(within(depenses).getByRole("button", { name: "Relier des dépenses" }));
     await waitFor(() => expect(within(depenses).getByRole("checkbox", { name: /Clôture/ })).toHaveFocus());
     fireEvent.click(within(depenses).getByRole("button", { name: "Relier au subside" }));
@@ -289,7 +289,7 @@ describe("Administratif, Subsides", () => {
     fireEvent.click(within(depenses).getByRole("checkbox", { name: /Paillage/ }));
     fireEvent.click(within(depenses).getByRole("button", { name: "Relier au subside" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("1 pièce reliée au subside."));
-    expect(corps(ecritures(appels)[0]!)).toEqual({ sorte: "depenses", ids: [33] });
+    expect(corps(ecritures(appels)[0]!)).toEqual({ sorte: "expenses", ids: [33] });
   });
 
   it("relier en partie : ce qui a abouti reste annoncé, le refus se lit dans l'alerte", async () => {
@@ -302,7 +302,7 @@ describe("Administratif, Subsides", () => {
       ],
     });
     const { tiroir } = await ouvrirFiche();
-    const depenses = within(tiroir).getByTestId("pieces-depenses");
+    const depenses = within(tiroir).getByTestId("pieces-expenses");
     fireEvent.click(within(depenses).getByRole("button", { name: "Relier des dépenses" }));
     await waitFor(() => expect(within(depenses).getByRole("checkbox", { name: /Clôture/ })).toHaveFocus());
     fireEvent.click(within(depenses).getByRole("checkbox", { name: /Paillage/ }));
@@ -358,7 +358,7 @@ describe("Administratif, Subsides", () => {
     expect(within(form).getByLabelText(/Nom du pouvoir subsidiant/)).toHaveValue("SPW");
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(router.state.location.search).toBe("?piece=7"));
-    expect(ecritures(appels)[0]).toMatchObject({ method: "PATCH", url: expect.stringContaining("/my/administratif/subsides/7") });
+    expect(ecritures(appels)[0]).toMatchObject({ method: "PATCH", url: expect.stringContaining("/my/administration/subsidies/7") });
     expect(screen.getByTestId("annonce")).toHaveTextContent("Subside mis à jour.");
   });
 
@@ -369,7 +369,7 @@ describe("Administratif, Subsides", () => {
     expect(within(tiroir).getByText("Supprimer ce subside ? Les 3 pièces reliées restent en compta, sans subside.")).toBeInTheDocument();
     fireEvent.click(within(tiroir).getByRole("button", { name: "Supprimer définitivement" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
-    expect(ecritures(appels)[0]).toMatchObject({ method: "DELETE", url: expect.stringMatching(/\/my\/administratif\/subsides\/7$/) });
+    expect(ecritures(appels)[0]).toMatchObject({ method: "DELETE", url: expect.stringMatching(/\/my\/administration\/subsidies\/7$/) });
     expect(screen.getByTestId("annonce")).toHaveTextContent("Subside « Haies 2026 » supprimé.");
   });
 });

@@ -6,7 +6,7 @@ module Api
     # par les portes existantes, avec le hub du projet en X-Hub-Id :
     # POST /projects/{id}/people, POST /projects/{id}/invitations,
     # DELETE /projects/{id}/people/{user_id} et
-    # PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role.
+    # PATCH /my/hub/settings/projects/{id}/members/{user_id}/role.
     class MyProjectPeopleController < BaseController
       before_action -> { require_scope!(:projecto) }
       # Qui peut lire un projet n'en change pas les droits d'accès par un jeton :

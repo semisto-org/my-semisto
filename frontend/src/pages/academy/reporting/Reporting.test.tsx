@@ -111,7 +111,7 @@ function stub({ grants = ["academio"], finances = FINANCES, remplissage = REMPLI
       if (sommaire) return sommaire;
       if (statut !== 200 && url.includes("/my/academy/reporting/")) return ok({ error: { code: statut === 403 ? "insufficient_scope" : "oops" } }, statut);
       if (url.includes("/my/academy/reporting/finances")) return ok({ academy_finances: finances });
-      if (url.includes("/my/academy/reporting/remplissage")) return ok({ academy_remplissage: remplissage });
+      if (url.includes("/my/academy/reporting/occupancy")) return ok({ academy_remplissage: remplissage });
       return ok({});
     }),
   );

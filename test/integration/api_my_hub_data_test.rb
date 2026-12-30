@@ -1,13 +1,13 @@
 require "test_helper"
 require "zip"
 
-# v2 (C9) : Réglages du hub › Données (`/api/v1/my/hub/reglages/exports`,
+# v2 (C9) : Réglages du hub › Données (`/api/v1/my/hub/settings/exports`,
 # `/trash`, `/emails`). Admins du hub seulement ; rien d'un autre hub ;
 # l'archive ne sort que par un lien signé, nominatif et de 5 minutes.
 class ApiMyHubDataTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
-  BASE = "/api/v1/my/hub/reglages".freeze
+  BASE = "/api/v1/my/hub/settings".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -117,7 +117,7 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_kind_of Integer, prete["files"]
     url = download_link(export)
     assert_equal 300, body_json["expires_in"]
-    assert_match %r{\Ahttp://www\.example\.com/api/v1/my/hub/reglages/exports/#{export.id}/archive\?token=}, url
+    assert_match %r{\Ahttp://www\.example\.com/api/v1/my/hub/settings/exports/#{export.id}/archive\?token=}, url
 
     get url
     assert_response :success

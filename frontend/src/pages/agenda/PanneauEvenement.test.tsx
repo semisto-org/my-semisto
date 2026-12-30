@@ -59,7 +59,7 @@ function stub(pages: Record<number, MeetingPage | number> = { 1: page(1), 2: pag
       appels.push({ url, method: init.method ?? "GET", hub: headers.get("X-Hub-Id") });
       const ok = (corps: unknown, status = 200) => Promise.resolve(new Response(status === 204 ? null : JSON.stringify(corps), { status }));
       if (url.endsWith("/me")) return ok(ME);
-      if (url.includes("/agenda/filtres")) return ok({ filtres: { personnes: [], projets: [] } });
+      if (url.includes("/agenda/filters")) return ok({ filtres: { personnes: [], projets: [] } });
       if (url.includes("/agenda")) return ok({ agenda });
       const m = url.match(/\/my\/meetings\/(\d+)$/);
       if (m) {
@@ -287,7 +287,7 @@ describe("Agenda, panneau d'un événement", () => {
     expect(within(menu).queryByRole("menuitem", { name: "Modifier" })).toBeNull();
     expect(within(panneau).queryByTestId("panneau-ics")).toBeNull();
     // Another hub: the door sets the session hub, then the event page.
-    expect(within(panneau).getByRole("link", { name: "Voir le détail" })).toHaveAttribute("href", "/ouvrir/recording/2");
+    expect(within(panneau).getByRole("link", { name: "Voir le détail" })).toHaveAttribute("href", "/open/recording/2");
   });
 
   it("sans droit d'écrire ni de supprimer, ni « Modifier » ni « Supprimer » ; sans ligne, pas de liste vide", async () => {

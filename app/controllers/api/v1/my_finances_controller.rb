@@ -26,7 +26,7 @@ module Api
         render json: { finances_ledger: page.as_json }
       end
 
-      # GET /my/finances/pieces?structure_id=&period=&kind=&category=&pole=&common=&page= (F3)
+      # GET /my/finances/records?structure_id=&period=&kind=&category=&pole=&common=&page= (F3)
       def pieces
         page = ::Financio::PiecesPage.new(hub: current_hub, structure_id: params[:structure_id], period: params[:period], kind: params[:kind],
                                           category: params[:category], pole: params[:pole], common: params[:common], page: params[:page])

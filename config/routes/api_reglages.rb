@@ -15,7 +15,7 @@
 # exports du hub (leur seul produit est une archive à télécharger), et les
 # grants d'interface, déjà couverts par `/interface_grants`.
 #
-# 2026-12 (C5) : l'écran v2 des Réglages du hub ajoute, sous `my/hub/reglages`
+# 2026-12 (C5) : l'écran v2 des Réglages du hub ajoute, sous `my/hub/settings`
 # (config/routes.rb), l'avatar posé par un admin, les lentilles par adhésion et
 # le lien de connexion, ce dernier réservé à la session de l'écran.
 namespace :hub_settings do

@@ -334,7 +334,7 @@ class MissionsMembre
       engagement_href: "#{V1}/#{mission.id}/engagement",
       manage_href: "#{V1}/#{mission.id}#kit",
       welcome: t("missions.kit.welcome", name: member.first_name.presence || member.display_name),
-      project: mission.project && { name: mission.project.name, href: "/ouvrir/projet/#{mission.project_id}" },
+      project: mission.project && { name: mission.project.name, href: "/open/project/#{mission.project_id}" },
       referent: mission.referent ? t("missions.kit.referent", name: mission.referent.display_name) : t("missions.kit.no_referent"),
       mentor: assignment.mentor ? t("missions.together.kit_mentor", name: assignment.mentor.display_name) : nil,
       renewal_due: assignment.active? && assignment.renewal_due?,

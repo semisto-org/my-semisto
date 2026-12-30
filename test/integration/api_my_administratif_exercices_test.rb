@@ -1,6 +1,6 @@
 require "test_helper"
 
-# v2 (A21) : les exercices d'une structure (`/api/v1/my/administratif/exercices`),
+# v2 (A21) : les exercices d'une structure (`/api/v1/my/administration/fiscal-years`),
 # pour l'écran React `/app/administration/fiscal-years`. Mêmes chiffres, mêmes
 # contrôles et mêmes gestes que l'écran v1 (`administratio/fiscal_years`) ;
 # la garde est la lentille administratio du hub, les gestes sont réservés aux
@@ -27,7 +27,7 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
   end
 
   def lire(params = {})
-    get "/api/v1/my/administratif/exercices", params: params
+    get "/api/v1/my/administration/fiscal-years", params: params
     assert_response :success
     JSON.parse(response.body)["administratif_exercices"]
   end
@@ -35,13 +35,13 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
   def y2025 = FiscalYear.find_by!(structure: @structure, starts_on: Date.new(2025, 1, 1))
 
   def fiche(fy = y2025)
-    get "/api/v1/my/administratif/exercices/#{fy.id}"
+    get "/api/v1/my/administration/fiscal-years/#{fy.id}"
     assert_response :success
     JSON.parse(response.body)["exercice"]
   end
 
   def geste(verbe, nom, params = {}, fy = y2025)
-    send(verbe, "/api/v1/my/administratif/exercices/#{fy.id}/#{nom}", params: params, as: :json, headers: ORIGINE)
+    send(verbe, "/api/v1/my/administration/fiscal-years/#{fy.id}/#{nom}", params: params, as: :json, headers: ORIGINE)
     JSON.parse(response.body)
   end
 
@@ -104,7 +104,7 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
   test "clôturer, puis rouvrir avec un motif ; la pièce de l'exercice clôturé est figée" do
     connecter
     lire
-    r = geste(:post, "cloturer")
+    r = geste(:post, "close")
     assert_response :success
     assert_equal "closed", r.dig("exercice", "etat", "cle")
     assert_match "clôturé", r["message"]
@@ -114,15 +114,15 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     assert_equal({ "cloturer" => false, "rouvrir" => true, "annexe" => false, "approbation" => true }, r.dig("exercice", "gestes"))
     assert_raises(ActiveRecord::RecordInvalid) { @terreau.reload.update!(name: "Autre") }
 
-    r = geste(:post, "cloturer")
+    r = geste(:post, "close")
     assert_equal "already_closed", r.dig("error", "code")
 
-    r = geste(:post, "rouvrir", { motif: " " })
+    r = geste(:post, "reopen", { motif: " " })
     assert_response :unprocessable_content
     assert_equal "reopen_reason_required", r.dig("error", "code")
     assert y2025.reload.closed?
 
-    r = geste(:post, "rouvrir", { motif: "Facture oubliée" })
+    r = geste(:post, "reopen", { motif: "Facture oubliée" })
     assert_response :success
     assert y2025.reload.open?
     assert_equal %w[closed reopened], r.dig("exercice", "journal").map { |e| e["action"] }
@@ -138,7 +138,7 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     f = fiche
     assert_not f["cloturable"]
     assert f["controles"].find { |c| c["cle"] == "planned_expenses" }["bloquant"]
-    r = geste(:post, "cloturer")
+    r = geste(:post, "close")
     assert_response :unprocessable_content
     assert_equal "fiscal_year_not_closable", r.dig("error", "code")
     assert y2025.reload.open?
@@ -147,7 +147,7 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
   test "l'annexe : saisie en euros tant qu'il est ouvert, figée une fois clôturé" do
     connecter
     lire
-    r = geste(:patch, "annexe", { annexe: { informations: "Un bail de dix ans.", patrimoine: { machines: "1.234,50" } } })
+    r = geste(:patch, "annex", { annexe: { informations: "Un bail de dix ans.", patrimoine: { machines: "1.234,50" } } })
     assert_response :success
     assert_equal "Annexe enregistrée.", r["message"]
     poste = r.dig("exercice", "annexe", "patrimoine", 0, "postes").find { |p| p["cle"] == "machines" }
@@ -158,16 +158,16 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     assert_equal 123_450, machines["cents"]
 
     %w[1.234 12,345 abc].each do |illisible|
-      r = geste(:patch, "annexe", { annexe: { patrimoine: { machines: illisible } } })
+      r = geste(:patch, "annex", { annexe: { patrimoine: { machines: illisible } } })
       assert_response :unprocessable_content
       assert_equal [ "invalid_amount", [ "machines" ] ], [ r.dig("error", "code"), r.dig("error", "champs") ]
     end
     assert_equal 123_450, y2025.reload.annex_patrimoine["machines"]
-    geste(:patch, "annexe", { annexe: { patrimoine: { machines: "1.234.567" } } })
+    geste(:patch, "annex", { annexe: { patrimoine: { machines: "1.234.567" } } })
     assert_equal 123_456_700, y2025.reload.annex_patrimoine["machines"]
 
-    geste(:post, "cloturer")
-    r = geste(:patch, "annexe", { annexe: { informations: "Autre" } })
+    geste(:post, "close")
+    r = geste(:patch, "annex", { annexe: { informations: "Autre" } })
     assert_response :unprocessable_content
     assert_equal "fiscal_year_closed_annex", r.dig("error", "code")
   end
@@ -176,29 +176,29 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     connecter
     lire
     ag = @hub.general_assemblies.create!(structure: @structure, held_on: Date.new(2026, 6, 13), title: "AG ordinaire 2026")
-    r = geste(:patch, "approbation", { approbation: { assemblee_id: ag.id } })
+    r = geste(:patch, "approval", { approbation: { assemblee_id: ag.id } })
     assert_equal "fiscal_year_approve_open", r.dig("error", "code")
 
-    geste(:post, "cloturer")
+    geste(:post, "close")
     f = fiche
     assert_equal "to_approve", f.dig("approbation", "etape")
     assert_equal [ { "cle" => ag.id.to_s, "libelle" => "AG ordinaire 2026" } ], f.dig("approbation", "assemblees")
 
-    r = geste(:patch, "approbation", { approbation: { assemblee_id: ag.id, decharge_accordee: "1", depose_le: "2026-06-01" } })
+    r = geste(:patch, "approval", { approbation: { assemblee_id: ag.id, decharge_accordee: "1", depose_le: "2026-06-01" } })
     assert_response :unprocessable_content
     assert_equal "invalid", r.dig("error", "code")
 
-    r = geste(:patch, "approbation", { approbation: { assemblee_id: ag.id, decharge_accordee: "1", depose_le: "2026-07-01" } })
+    r = geste(:patch, "approval", { approbation: { assemblee_id: ag.id, decharge_accordee: "1", depose_le: "2026-07-01" } })
     assert_response :success
     assert_equal "filed", r.dig("exercice", "approbation", "etape")
     assert y2025.reload.discharge_granted?
 
-    r = geste(:patch, "approbation", { approbation: { depose_le: "2026-07-02" } })
+    r = geste(:patch, "approval", { approbation: { depose_le: "2026-07-02" } })
     assert_response :success
     fy = y2025.reload
     assert_equal [ ag.id, true, Date.new(2026, 7, 2) ], [ fy.approved_by_assembly_id, fy.discharge_granted?, fy.filed_on ]
 
-    r = geste(:post, "rouvrir", { motif: "Erreur" })
+    r = geste(:post, "reopen", { motif: "Erreur" })
     assert_equal "reopen_approved", r.dig("error", "code")
   end
 
@@ -208,14 +208,14 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     assert_not l["admin"]
     f = fiche
     assert_equal({ "cloturer" => false, "rouvrir" => false, "annexe" => false, "approbation" => false }, f["gestes"])
-    %w[cloturer rouvrir].each do |nom|
+    %w[close reopen].each do |nom|
       r = geste(:post, nom, { motif: "x" })
       assert_response :forbidden
       assert_equal "forbidden", r.dig("error", "code")
     end
-    geste(:patch, "annexe", { annexe: { informations: "x" } })
+    geste(:patch, "annex", { annexe: { informations: "x" } })
     assert_response :forbidden
-    geste(:patch, "approbation", { approbation: { assemblee_id: "" } })
+    geste(:patch, "approval", { approbation: { assemblee_id: "" } })
     assert_response :forbidden
     assert y2025.reload.open?
   end
@@ -225,9 +225,9 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     structure = autre.structures.first || autre.structures.create!(name: "Structure Exemple")
     etranger = autre.fiscal_years.create!(structure: structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     connecter
-    get "/api/v1/my/administratif/exercices/#{etranger.id}"
+    get "/api/v1/my/administration/fiscal-years/#{etranger.id}"
     assert_response :not_found
-    geste(:post, "cloturer", {}, etranger)
+    geste(:post, "close", {}, etranger)
     assert_response :not_found
     assert etranger.reload.open?
 
@@ -235,9 +235,9 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     assert_equal @structure.id, l.dig("structure", "id")
 
     lire
-    geste(:post, "cloturer")
+    geste(:post, "close")
     ag = autre.general_assemblies.create!(structure: structure, held_on: Date.new(2026, 6, 13))
-    r = geste(:patch, "approbation", { approbation: { assemblee_id: ag.id } })
+    r = geste(:patch, "approval", { approbation: { assemblee_id: ag.id } })
     assert_response :unprocessable_content
     assert_nil y2025.reload.approved_by_assembly_id
     assert_match "n'existe pas", r.dig("error", "messages", 0)
@@ -246,13 +246,13 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
   test "sans la lentille : 403 ; écrire exige la même origine" do
     InterfaceGrant.where(user: @membre).delete_all
     connecter(@membre)
-    get "/api/v1/my/administratif/exercices"
+    get "/api/v1/my/administration/fiscal-years"
     assert_response :forbidden
     sign_out rescue nil
 
     connecter
     lire
-    post "/api/v1/my/administratif/exercices/#{y2025.id}/cloturer", as: :json
+    post "/api/v1/my/administration/fiscal-years/#{y2025.id}/close", as: :json
     assert_response :forbidden
     assert y2025.reload.open?
   end

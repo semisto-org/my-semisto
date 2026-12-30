@@ -4,7 +4,7 @@ import { api } from "./client";
 
 // L'onglet Reporting de l'Academy, en lecture : Finances
 // (GET /my/academy/reporting/finances) et Remplissage
-// (GET /my/academy/reporting/remplissage), réservés à la lentille `academio`
+// (GET /my/academy/reporting/occupancy), réservés à la lentille `academio`
 // (403 `insufficient_scope` sans elle). Les types suivent les entrées OpenAPI
 // des mêmes routes. Les montants sont en centimes d'euro, les taux en fractions
 // (0.5 = 50 %) ou null quand ils n'existent pas.
@@ -157,7 +157,7 @@ export function useRemplissageAcademy(enabled = true) {
   return useQuery({
     queryKey: ["academy", "reporting", "remplissage"],
     queryFn: ({ signal }) =>
-      api<{ academy_remplissage: RemplissageAcademy }>("/my/academy/reporting/remplissage", { signal }).then((r) => r.academy_remplissage),
+      api<{ academy_remplissage: RemplissageAcademy }>("/my/academy/reporting/occupancy", { signal }).then((r) => r.academy_remplissage),
     enabled,
   });
 }

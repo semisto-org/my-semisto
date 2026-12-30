@@ -18,7 +18,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   end
 
   def types_api
-    get "/api/v1/my/hub/reglages/types-reunion"
+    get "/api/v1/my/hub/settings/meeting-types"
     assert_response :success
     JSON.parse(response.body)["hub_reglages_types_reunion"]["types"]
   end

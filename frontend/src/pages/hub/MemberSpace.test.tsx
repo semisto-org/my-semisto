@@ -89,7 +89,7 @@ function stub<E>(screenPath: string, key: string, state: E, { role = "admin", re
         if (r[1] < 300) r[2]?.(state);
         return ok(r[0], r[1]);
       }
-      if (url === `/api/v1/my/hub/reglages/${screenPath}`) return ok({ [key]: state });
+      if (url === `/api/v1/my/hub/settings/${screenPath}`) return ok({ [key]: state });
       return ok({});
     }),
   );

@@ -1,5 +1,5 @@
 # v2 : la matrice des présences d'une session (`GET
-# /api/v1/my/academy/sessions/:id/presences`), lue par `Academio::PagePresences`
+# /api/v1/my/academy/sessions/:id/attendance`), lue par `Academio::PagePresences`
 # comme la v1 `participant_lists/attendances#show` : une ligne par inscription
 # active (par date d'inscription), une colonne par séance datée non annulée,
 # une case à trois états (present, absent, unmarked).

@@ -85,8 +85,8 @@ function stub({ grants = ["academio"], statut = 200 }: { grants?: string[]; stat
       }
       if (url.includes("/academio/ideas/2/promote")) return ok({ activity_type: { id: 77, name: "Greffe" } }, 201);
       if (url.endsWith("/my/academy/types/77/sessions")) return ok({ academy_type_sessions: PAGE_GREFFE });
-      if (url.includes("/my/academy/idees")) return ok({ academy_idees: idees(new URL(url, "http://x").searchParams, supprimees) });
-      if (url.includes("/my/academy/codes-promo")) return ok({ academy_codes_promo: CODES });
+      if (url.includes("/my/academy/ideas")) return ok({ academy_idees: idees(new URL(url, "http://x").searchParams, supprimees) });
+      if (url.includes("/my/academy/promo-codes")) return ok({ academy_codes_promo: CODES });
       return ok({});
     }),
   );
@@ -154,7 +154,7 @@ describe("Academy, Idées et Codes promo", () => {
     expect(within(screen.getByRole("listbox", { name: "Filtrer par tag" })).getAllByRole("option").map((o) => o.textContent)).toEqual(["#hiver"]);
     fireEvent.keyDown(champ, { key: "Enter" });
     await waitFor(() => expect(router.state.location.search).toBe("?tag=hiver"));
-    await waitFor(() => expect(appels.some((a) => a.url.includes("/my/academy/idees?tag=hiver"))).toBe(true));
+    await waitFor(() => expect(appels.some((a) => a.url.includes("/my/academy/ideas?tag=hiver"))).toBe(true));
   });
 
   it("supprimer : confirmation, DELETE, annonce, et le focus va à l'idée suivante", async () => {

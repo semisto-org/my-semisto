@@ -71,7 +71,7 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/")) ecrit = true;
+      if (init?.method && init.method !== "GET" && !url.includes("/columns/")) ecrit = true;
       const gl = ecrit && grandLivreApres ? grandLivreApres : grandLivre;
       if (init?.method && init.method !== "GET" && ecrire) {
         const r = ecrire(url, init);
@@ -80,8 +80,8 @@ function stub({
       const id = url.match(/\/administratio\/transactions\/(\d+)$/)?.[1];
       if (id) return ok({ transaction: gl.transactions.find((t) => t.id === Number(id)) });
       if (url.includes("/administratio/transactions?")) return ok(gl);
-      if (/\/my\/administratif\/mouvements\/\d+/.test(url)) return ok({ mouvement });
-      if (url.includes("/my/administratif/mouvements")) return ok({ administratif_mouvements: COQUILLE });
+      if (/\/my\/administration\/transactions\/\d+/.test(url)) return ok({ mouvement });
+      if (url.includes("/my/administration/transactions")) return ok({ administratif_mouvements: COQUILLE });
       return ok({});
     }),
   );
@@ -285,6 +285,6 @@ describe("Administratif, Mouvements", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/transactions");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif") || a.url.includes("/administratio/"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration") || a.url.includes("/administratio/"))).toBe(false);
   });
 });

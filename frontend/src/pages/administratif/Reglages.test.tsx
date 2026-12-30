@@ -222,22 +222,22 @@ function stub({ grants = ["administratio"], refus }: { grants?: string[]; refus?
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (method !== "GET" && refus) return ok({ error: refus.error }, refus.status ?? 422);
-      if (url.includes("/my/administratif/coda/apercu")) return ok({ apercu: APERCU });
-      if (method === "POST" && url.endsWith("/my/administratif/coda")) return ok({ import_id: 30, message: "Extrait importé : 2 mouvements créés." }, 201);
-      if (method === "DELETE" && url.includes("/my/administratif/coda/")) return ok({ message: "Import défait : ses mouvements sont retirés du grand livre." });
-      if (url.includes("/my/administratif/coda/30")) return ok({ import: FICHE });
-      if (url.includes("/my/administratif/coda")) return ok({ administratif_coda: CODA });
-      if (url.includes("/my/administratif/structures") && method === "GET") return ok({ administratif_structures: STRUCTURES });
-      if (url.includes("/my/administratif/structures"))
+      if (url.includes("/my/administration/coda/preview")) return ok({ apercu: APERCU });
+      if (method === "POST" && url.endsWith("/my/administration/coda")) return ok({ import_id: 30, message: "Extrait importé : 2 mouvements créés." }, 201);
+      if (method === "DELETE" && url.includes("/my/administration/coda/")) return ok({ message: "Import défait : ses mouvements sont retirés du grand livre." });
+      if (url.includes("/my/administration/coda/30")) return ok({ import: FICHE });
+      if (url.includes("/my/administration/coda")) return ok({ administratif_coda: CODA });
+      if (url.includes("/my/administration/structures") && method === "GET") return ok({ administratif_structures: STRUCTURES });
+      if (url.includes("/my/administration/structures"))
         return ok({
           structure_id: 2,
           message: method === "DELETE" ? "Structure supprimée." : method === "POST" ? "Structure créée." : "Structure mise à jour.",
         });
-      if (url.includes("/my/administratif/categories") && method === "GET") return ok({ administratif_categories: CATEGORIES });
-      if (url.includes("/deplacer")) return ok({ deplace: true, message: "« Frais kilométriques » monte d'un cran." });
-      if (url.includes("/my/administratif/categories"))
+      if (url.includes("/my/administration/categories") && method === "GET") return ok({ administratif_categories: CATEGORIES });
+      if (url.includes("/move")) return ok({ deplace: true, message: "« Frais kilométriques » monte d'un cran." });
+      if (url.includes("/my/administration/categories"))
         return ok({ message: "Catégorie mise à jour. 4 pièces ont suivi.", resultat: "deleted", categorie_id: 13 });
-      if (url.includes("/my/administratif/journal")) return ok({ administratif_journal: JOURNAL });
+      if (url.includes("/my/administration/journal")) return ok({ administratif_journal: JOURNAL });
       return ok({});
     }),
   );
@@ -267,7 +267,7 @@ describe("Administratif, Réglages", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/structures");
     expect(await screen.findByText("Accès réservé")).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/administratif/structures"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration/structures"))).toBe(false);
   });
 
   it("structures : la liste, ce qui manque pour un devis, modifier puis rendre le focus", async () => {
@@ -289,7 +289,7 @@ describe("Administratif, Réglages", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Structure mise à jour."));
     const patch = ecritures(appels)[0]!;
-    expect(patch.url).toMatch(/\/my\/administratif\/structures\/1$/);
+    expect(patch.url).toMatch(/\/my\/administration\/structures\/1$/);
     expect(corps(patch)).toMatchObject({ iban: "BE00 0000 0000 0000", name: "Semisto ASBL", default: true });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Modifier « Semisto ASBL »" })));
   });
@@ -381,13 +381,13 @@ describe("Administratif, Réglages", () => {
     await waitFor(() => expect(document.activeElement).toBe(titre));
     expect(screen.getByText(/il recevra BE26112233445529/)).toBeInTheDocument();
     const apercu = ecritures(appels)[0]!;
-    expect(apercu.url).toMatch(/\/coda\/apercu$/);
+    expect(apercu.url).toMatch(/\/coda\/preview$/);
     expect(corps(apercu)).toEqual({ cash_account_id: 5, content: "0000002610...", filename: "extrait.cod" });
     expect(appels.every((a) => a.url.startsWith("/api/v1/"))).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Importer 2 mouvements" }));
     await waitFor(() => expect(router.state.location.search).toContain("import=30"));
-    expect(ecritures(appels)[1]!.url).toMatch(/\/my\/administratif\/coda$/);
+    expect(ecritures(appels)[1]!.url).toMatch(/\/my\/administration\/coda$/);
     const fiche = await screen.findByTestId("fiche-import");
     expect(within(fiche).getByTestId("controle")).toHaveTextContent("Le grand livre tombe juste");
     expect(within(fiche).getByRole("link", { name: "JEANNE EXEMPLE" })).toHaveAttribute("href", "/administration/transactions?piece=70");
@@ -438,7 +438,7 @@ describe("Administratif, Réglages", () => {
 
     fireEvent.change(screen.getByLabelText("Pièce"), { target: { value: "Expense" } });
     fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
-    await waitFor(() => expect(appels.some((a) => a.url.endsWith("/my/administratif/journal?type=Expense"))).toBe(true));
+    await waitFor(() => expect(appels.some((a) => a.url.endsWith("/my/administration/journal?type=Expense"))).toBe(true));
     fireEvent.click(screen.getByRole("button", { name: "Plus anciens" }));
     await waitFor(() => expect(appels.some((a) => a.url.includes("type=Expense&offset=100"))).toBe(true));
   });

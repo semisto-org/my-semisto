@@ -30,7 +30,7 @@ class AcademioPromoCodesWebTest < ActionDispatch::IntegrationTest
     assert_equal 79_000, code.amount_cents
     assert_equal [ @activity.id ], code.activity_ids
 
-    get "/api/v1/my/academy/codes-promo"
+    get "/api/v1/my/academy/promo-codes"
     assert_match "FOCUS790", response.body
   end
 

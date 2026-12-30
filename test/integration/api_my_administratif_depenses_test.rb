@@ -1,11 +1,11 @@
 require "test_helper"
 
-# v2 : la liste des Dépenses d'Administratif (`GET /api/v1/my/administratif/depenses`),
+# v2 : la liste des Dépenses d'Administratif (`GET /api/v1/my/administration/expenses`),
 # sa fiche pour le tiroir et les colonnes choisies par personne. Les mêmes
 # filtres, comptes et totaux que l'écran v1 `/administratio/expenses`, la même
 # garde (grant `administratio` du hub courant), rien d'un autre hub.
 class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
-  URL = "/api/v1/my/administratif/depenses".freeze
+  URL = "/api/v1/my/administration/expenses".freeze
 
   setup do
     @user = users(:one)
@@ -39,7 +39,7 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     get "#{URL}/#{piece.id}"
     assert_response :forbidden
-    patch "/api/v1/my/administratif/colonnes/expenses", params: { order: [ "name" ], hidden: [] }, as: :json, headers: MEME_ORIGINE
+    patch "/api/v1/my/administration/columns/expenses", params: { order: [ "name" ], hidden: [] }, as: :json, headers: MEME_ORIGINE
     assert_response :forbidden
   end
 
@@ -136,7 +136,7 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
   test "les colonnes : retenues par personne, inconnues ignorées, retour au défaut" do
     # L'écran envoie toujours l'ordre complet.
     ordre = %w[name] + (Administratio::TableColumns::TABLES.dig("expenses", :columns) - %w[name]) + %w[bidon]
-    patch "/api/v1/my/administratif/colonnes/expenses", params: { order: ordre, hidden: %w[date name] }, as: :json, headers: MEME_ORIGINE
+    patch "/api/v1/my/administration/columns/expenses", params: { order: ordre, hidden: %w[date name] }, as: :json, headers: MEME_ORIGINE
     assert_response :success
     c = JSON.parse(response.body)["colonnes"]
     assert_equal %w[name date], c["ordre"].first(2)
@@ -144,10 +144,10 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
     assert_not c["defaut"]
     assert_equal %w[name date], lire.dig("colonnes", "ordre").first(2)
 
-    delete "/api/v1/my/administratif/colonnes/expenses", as: :json, headers: MEME_ORIGINE
+    delete "/api/v1/my/administration/columns/expenses", as: :json, headers: MEME_ORIGINE
     assert_response :success
     assert JSON.parse(response.body).dig("colonnes", "defaut")
-    patch "/api/v1/my/administratif/colonnes/inconnue", params: { order: [] }, as: :json, headers: MEME_ORIGINE
+    patch "/api/v1/my/administration/columns/inconnue", params: { order: [] }, as: :json, headers: MEME_ORIGINE
     assert_response :not_found
   end
 

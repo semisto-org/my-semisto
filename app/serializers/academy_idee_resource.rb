@@ -1,5 +1,5 @@
 # v2 : le formulaire d'une idée du carnet de l'Academy, pour la noter ou la
-# modifier (`GET /api/v1/my/academy/idees/nouvelle` et `…/idees/:id`), comme
+# modifier (`GET /api/v1/my/academy/ideas/new` et `…/idees/:id`), comme
 # l'écran v1 `/academio/ideas/:id/edit` : titre, catégorie, notes en éditeur
 # riche et tags. Les écritures passent par `POST`, `PATCH` et `DELETE
 # /api/v1/academio/ideas`, les mêmes que l'écran v1 (même garde `academio`, même hub).

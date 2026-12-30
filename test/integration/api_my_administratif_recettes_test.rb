@@ -1,6 +1,6 @@
 require "test_helper"
 
-# v2 : les Recettes d'Administratif (`/api/v1/my/administratif/recettes`), sur le
+# v2 : les Recettes d'Administratif (`/api/v1/my/administration/revenues`), sur le
 # patron des Dépenses. La liste (mêmes filtres, comptes et totaux que l'écran v1
 # `/administratio/revenues`, un seul pôle par recette), la fiche (client, facture
 # de vente et son envoi Peppol, import Peppol, origine interne, journal), le
@@ -8,7 +8,7 @@ require "test_helper"
 # d'exercice clôturé ; la garde (grant `administratio` du hub courant), rien
 # d'un autre hub.
 class ApiMyAdministratifRecettesTest < ActionDispatch::IntegrationTest
-  URL = "/api/v1/my/administratif/recettes".freeze
+  URL = "/api/v1/my/administration/revenues".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -34,7 +34,7 @@ class ApiMyAdministratifRecettesTest < ActionDispatch::IntegrationTest
   end
 
   def champ(piece, field, value)
-    patch "#{URL}/#{piece.id}/champ", params: { field: field, value: value }, as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{piece.id}/field", params: { field: field, value: value }, as: :json, headers: MEME_ORIGINE
     response.parsed_body
   end
 
@@ -52,7 +52,7 @@ class ApiMyAdministratifRecettesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     get "#{URL}/#{piece.id}"
     assert_response :forbidden
-    get "#{URL}/formulaire"
+    get "#{URL}/form"
     assert_response :forbidden
     post URL, params: { name: "X", amount_euros: "1" }, as: :json, headers: MEME_ORIGINE
     assert_response :forbidden
@@ -157,7 +157,7 @@ class ApiMyAdministratifRecettesTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire : recette neuve aux défauts v1, à modifier, copie aux montants vides ; les listes du hub" do
-    get "#{URL}/formulaire"
+    get "#{URL}/form"
     assert_response :success
     f = response.parsed_body["formulaire"]
     v = f["valeurs"]
@@ -167,16 +167,16 @@ class ApiMyAdministratifRecettesTest < ActionDispatch::IntegrationTest
     assert_nil f.dig("options", "contacts")
 
     piece = recette("Cotisation 2026", 1234.5, category: "Cotisations", contribution_euros: "12,5")
-    get "#{URL}/formulaire", params: { id: piece.id }
+    get "#{URL}/form", params: { id: piece.id }
     v = response.parsed_body.dig("formulaire", "valeurs")
     assert_equal [ piece.id, "1234,50", "cotisations", "12,50" ], v.values_at("id", "amount_euros", "legal_rubric", "contribution_euros")
 
-    get "#{URL}/formulaire", params: { dupliquer: piece.id }
+    get "#{URL}/form", params: { dupliquer: piece.id }
     v = response.parsed_body.dig("formulaire", "valeurs")
     assert_equal [ nil, "Cotisation 2026", "", "", "draft" ], v.values_at("id", "name", "amount_euros", "contribution_euros", "status")
 
     autre = hubs(:catalunya).revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft", date: Date.current)
-    get "#{URL}/formulaire", params: { id: autre.id }
+    get "#{URL}/form", params: { id: autre.id }
     assert_response :not_found
   end
 
@@ -290,7 +290,7 @@ class ApiMyAdministratifRecettesTest < ActionDispatch::IntegrationTest
     assert_equal 1, lire["lignes"].find { |r| r["id"] == rapprochee.id }["rapprochements"]
 
     rapprochee.documents.attach(fixture_file_upload("facture.png", "image/png"))
-    delete "#{URL}/#{rapprochee.id}/justificatifs/#{rapprochee.documents.attachments.first.id}", headers: MEME_ORIGINE
+    delete "#{URL}/#{rapprochee.id}/receipts/#{rapprochee.documents.attachments.first.id}", headers: MEME_ORIGINE
     assert_response :success
     assert_empty response.parsed_body.dig("recette", "justificatifs")
     assert_includes response.parsed_body.dig("recette", "journal").map { |e| e["action"] }, "document_removed"

@@ -54,7 +54,7 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
     assert_equal :hub, Group.scope_regime_value if Group.respond_to?(:scope_regime_value)
     etranger = @autre_hub.groups.create!(name: "Cercle Design") # même nom, autre hub : permis
     assert etranger.persisted?, "l'unicité est [hub_id, name], pas globale"
-    get "/api/v1/my/hub/reglages/groupes"
+    get "/api/v1/my/hub/settings/groups"
     ids = JSON.parse(response.body)["hub_reglages_groupes"]["groupes"].map { |g| g["id"] }
     assert_includes ids, @groupe.id
     assert_not_includes ids, etranger.id, "aucun groupe d'un autre hub à l'écran"

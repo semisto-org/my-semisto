@@ -35,7 +35,7 @@ module Api
         )
       end
 
-      # GET /my/academy/contacts/tva?numero=… : `VatLookupsController#show`, ce
+      # GET /my/academy/contacts/vat?numero=… : `VatLookupsController#show`, ce
       # qu'un n° de TVA dit d'une entreprise (VIES : nom et adresse du siège ;
       # Recommand : Peppol), pour remplir la fiche pendant la saisie. Données
       # publiques, en lecture seule, mises en cache une journée (`VatLookup`).

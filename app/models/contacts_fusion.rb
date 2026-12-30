@@ -25,7 +25,7 @@ class ContactsFusion
 
   def groupes = @groupes ||= ContactDoublons.du_hub(@hub)
 
-  # GET /my/contacts/doublons
+  # GET /my/contacts/duplicates
   def doublons_json
     {
       total: groupes.size,
@@ -42,7 +42,7 @@ class ContactsFusion
     }
   end
 
-  # GET /my/contacts/fusion : sans `contact_id`, le choix de la fiche à
+  # GET /my/contacts/merge : sans `contact_id`, le choix de la fiche à
   # fusionner (recherche, 60 premières) ; avec, la comparaison : la fiche qui
   # sera absorbée, les fiches de son groupe de doublons d'abord, puis les
   # autres fiches du même type (recherche, 60 premières).
@@ -74,7 +74,7 @@ class ContactsFusion
     }
   end
 
-  # POST /my/contacts/fusion : la fiche gardée absorbe les fiches cochées.
+  # POST /my/contacts/merge : la fiche gardée absorbe les fiches cochées.
   # Rend la fiche gardée relue.
   def fusionner!(garder_id:, absorber_ids:, actor:)
     gardee = @hub.contacts.find(garder_id)

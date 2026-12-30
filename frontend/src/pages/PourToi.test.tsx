@@ -75,7 +75,7 @@ describe("Pour toi (contenu du panneau)", () => {
     renderContenu();
     const aToi = await screen.findByRole("region", { name: "À toi de jouer" });
     const lien = within(aToi).getByRole("link", { name: /Julie t'a mentionné dans «\sTailler les pommiers\s»/ });
-    expect(lien).toHaveAttribute("href", "/ouvrir/recording/101");
+    expect(lien).toHaveAttribute("href", "/open/recording/101");
     expect(within(aToi).getByRole("link", { name: /Julie, Tom, Zoé et 2 autres ont commenté «\sCommander les plants\s»/ })).toBeInTheDocument();
     expect(within(aToi).getByText("3 notifications")).toBeInTheDocument();
     expect(within(aToi).getByText("Semisto Catalunya")).toBeInTheDocument();
@@ -87,8 +87,8 @@ describe("Pour toi (contenu du panneau)", () => {
   it("a line about an email opens its conversation, on the comment when it speaks of one", async () => {
     stub({ ...DONNEES, du_nouveau: [], a_toi: [ligne(1, "La cour", { recording_id: null, mail_conversation_id: 7 }), ligne(2, "Le verger", { recording_id: null, mail_conversation_id: 8, kind: "mail_message" })] });
     renderContenu();
-    expect(await screen.findByRole("link", { name: /La cour/ })).toHaveAttribute("href", "/ouvrir/mail/7?to=comments");
-    expect(screen.getByRole("link", { name: /Le verger/ })).toHaveAttribute("href", "/ouvrir/mail/8");
+    expect(await screen.findByRole("link", { name: /La cour/ })).toHaveAttribute("href", "/open/mail/7?to=comments");
+    expect(screen.getByRole("link", { name: /Le verger/ })).toHaveAttribute("href", "/open/mail/8");
   });
 
   it("Fait marque toute la ligne et passe le focus au suivant", async () => {

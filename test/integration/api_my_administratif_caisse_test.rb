@@ -1,12 +1,12 @@
 require "test_helper"
 
-# v2 (A7) : la Caisse d'Administratif (`GET /api/v1/my/administratif/caisse`),
+# v2 (A7) : la Caisse d'Administratif (`GET /api/v1/my/administration/cash`),
 # jumelle de l'écran v1 `/administratio/cash` : une caisse par structure, le
 # solde sur toutes les dates, les mouvements de l'exercice, le verrou
 # d'exercice, et les saisies lues strictement (`MontantSaisi`) par
 # `/administratio/transactions`. Rien d'un autre hub.
 class ApiMyAdministratifCaisseTest < ActionDispatch::IntegrationTest
-  URL = "/api/v1/my/administratif/caisse".freeze
+  URL = "/api/v1/my/administration/cash".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do

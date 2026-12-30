@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { AccueilAdministratif, Colonnes, Option } from "./administratif";
 
-// Les Membres de l'ASBL (GET /my/administratif/membres et /membres/:id),
+// Les Membres de l'ASBL (GET /my/administration/members et /membres/:id),
 // réservés à la lentille `administratio`, comme l'écran v1. Les gestes de la
 // fiche passent par /administratio/members/:id/…, qui appellent les mêmes
 // méthodes de modèle que la v1 : un changement de type AJOUTE une ligne datée
@@ -96,7 +96,7 @@ export function requeteMembres(params: URLSearchParams): string {
     if (v) p.set(cle, v);
   }
   const q = p.toString();
-  return `/my/administratif/membres${q ? `?${q}` : ""}`;
+  return `/my/administration/members${q ? `?${q}` : ""}`;
 }
 
 export function useMembres(params: URLSearchParams, actif: boolean) {
@@ -112,14 +112,14 @@ export function useMembres(params: URLSearchParams, actif: boolean) {
 export function useMembre(id: number | null) {
   return useQuery<FicheMembre>({
     queryKey: ["administratif", "membre", id],
-    queryFn: ({ signal }) => api<{ membre: FicheMembre }>(`/my/administratif/membres/${id}`, { signal }).then((r) => r.membre),
+    queryFn: ({ signal }) => api<{ membre: FicheMembre }>(`/my/administration/members/${id}`, { signal }).then((r) => r.membre),
     enabled: id !== null,
   });
 }
 
 // UNE cellule du tableau (date d'adhésion ou domicile), comme la v1.
 export function enregistrerChampMembre(id: number, champ: string, valeur: string | string[]) {
-  return api<{ ligne: LigneMembre }>(`/my/administratif/membres/${id}/champ`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
+  return api<{ ligne: LigneMembre }>(`/my/administration/members/${id}/field`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
 }
 
 const geste = (id: number, nom: string) => `/administratio/members/${id}/${nom}`;
@@ -137,14 +137,14 @@ export const ajouterMembre = (corps: { name: string; email: string; membership_t
   api<{ member_enrollment: { id: number } }>("/administratio/members", { method: "POST", body: corps }).then((r) => r.member_enrollment);
 export const creerCompte = (id: number) => api<{ email_sent: boolean }>(geste(id, "create_user_account"), { method: "POST" });
 
-const adresses = (id: number, suite = "") => `/my/administratif/membres/${id}/adresses${suite}`;
+const adresses = (id: number, suite = "") => `/my/administration/members/${id}/addresses${suite}`;
 
 export const ajouterAdresse = (id: number, email: string) => api<{ membre: FicheMembre }>(adresses(id), { method: "POST", body: { email } }).then((r) => r.membre);
 export const retirerAdresse = (id: number, emailId: number) => api<{ membre: FicheMembre }>(adresses(id, `/${emailId}`), { method: "DELETE" }).then((r) => r.membre);
 export const renvoyerLien = (id: number, emailId: number) =>
-  api<{ membre: FicheMembre }>(adresses(id, `/${emailId}/renvoyer`), { method: "POST" }).then((r) => r.membre);
+  api<{ membre: FicheMembre }>(adresses(id, `/${emailId}/resend`), { method: "POST" }).then((r) => r.membre);
 export const rendrePrincipale = (id: number, emailId: number) =>
-  api<{ membre: FicheMembre }>(adresses(id, `/${emailId}/principale`), { method: "PATCH" }).then((r) => r.membre);
+  api<{ membre: FicheMembre }>(adresses(id, `/${emailId}/primary`), { method: "PATCH" }).then((r) => r.membre);
 
 // ── A17 : les gestes de masse (réservés aux admins du hub) ───────────────────
 
@@ -169,7 +169,7 @@ export type Promotion = Pick<AccueilAdministratif, "contexte" | "barre"> & {
 export function usePromotion(actif: boolean) {
   return useQuery<Promotion>({
     queryKey: ["administratif", "promotion"],
-    queryFn: ({ signal }) => api<{ administratif_promotion: Promotion }>("/my/administratif/membres/contacts", { signal }).then((r) => r.administratif_promotion),
+    queryFn: ({ signal }) => api<{ administratif_promotion: Promotion }>("/my/administration/members/contacts", { signal }).then((r) => r.administratif_promotion),
     enabled: actif,
   });
 }
@@ -197,7 +197,7 @@ export type Bareme = Pick<AccueilAdministratif, "contexte" | "barre"> & {
 export function useBareme(actif: boolean) {
   return useQuery<Bareme>({
     queryKey: ["administratif", "bareme"],
-    queryFn: ({ signal }) => api<{ administratif_bareme: Bareme }>("/my/administratif/membres/bareme", { signal }).then((r) => r.administratif_bareme),
+    queryFn: ({ signal }) => api<{ administratif_bareme: Bareme }>("/my/administration/members/fee-scale", { signal }).then((r) => r.administratif_bareme),
     enabled: actif,
   });
 }

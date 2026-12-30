@@ -190,7 +190,7 @@ class CarnetsTest < ActionDispatch::IntegrationTest
     online.record_read!(@two)
     online.record_read!(@one)
     sign_in_admin
-    get "/api/v1/my/hub/reglages/notebooks"
+    get "/api/v1/my/hub/settings/notebooks"
     ligne = response.parsed_body["hub_reglages_notebooks"]["carnets"].find { |c| c["id"] == online.id }
     assert_match(/\A2 lecteurs · 3 ouvertures · dernière le /, ligne["stats_label"])
     get hub_settings_carnet_path(online)

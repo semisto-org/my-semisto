@@ -18,7 +18,7 @@ module Api
         return render_error("title_missing", :unprocessable_content) if params[:title].blank?
 
         task = tasks.create!(conversation, title: params[:title], place: params[:place], due_on: params[:due_on], assignee_id: params[:assignee_id],
-                                           link: "#{request.base_url}/ouvrir/mail/#{conversation.id}")
+                                           link: "#{request.base_url}/open/mail/#{conversation.id}")
         render json: { task: space.task(task) }, status: :created
       rescue TodoComposer::NotProjectMembers
         render_error("not_a_member", :unprocessable_content)

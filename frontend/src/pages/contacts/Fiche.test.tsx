@@ -239,9 +239,9 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/contacts/nouveau"))
+      if (url.includes("/my/contacts/new"))
         return ok({ contacts_formulaire: NOUVEAU });
-      if (url.endsWith("/my/contacts/5/modifier"))
+      if (url.endsWith("/my/contacts/5/edit"))
         return ok({ contacts_formulaire: EDITION });
       if (url.endsWith("/my/contacts/5") && method === "DELETE")
         return deleteStatus === 200
@@ -262,7 +262,7 @@ function stub({
         );
       if (url.endsWith("/my/contacts/5/bookmark"))
         return ok({ bookmarked: method === "POST" });
-      if (url.endsWith("/my/contacts/5/acces"))
+      if (url.endsWith("/my/contacts/5/access"))
         return ok({ contact_acces: ACCES });
       if (url.endsWith("/my/contacts/5/relationship"))
         return ok({ contact_relationship: RELATION });
@@ -587,7 +587,7 @@ describe("Contacts, la fiche et son formulaire", () => {
     ).toBeInTheDocument();
     expect(
       appels.some((a) =>
-        a.url.endsWith("/api/v1/my/contacts/nouveau?kind=organisation"),
+        a.url.endsWith("/api/v1/my/contacts/new?kind=organisation"),
       ),
     ).toBe(true);
     expect(

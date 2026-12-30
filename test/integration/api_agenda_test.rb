@@ -354,7 +354,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     Current.set(user: @autre, hub: ailleurs) { etranger.install_tool!(kind: "schedule", name: "Agenda", creator: @autre) }
     @projet.project_memberships.find_by(user: @moi).update!(starred: true)
 
-    get "/api/v1/agenda/filtres"
+    get "/api/v1/agenda/filters"
     assert_response :success
     filtres = JSON.parse(response.body)["filtres"]
     assert_includes filtres["personnes"].map { _1["id"] }, @autre.id

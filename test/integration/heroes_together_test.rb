@@ -55,19 +55,19 @@ class HeroesTogetherTest < ActionDispatch::IntegrationTest
     travel_to Date.new(2026, 12, 3)
     sheet!(2, Date.new(2026, 11, 10))
     sign_in_portal(@admin)
-    get "/my/missions/hero-du-mois", params: { hub_id: @hub.id }
+    get "/my/missions/hero-month", params: { hub_id: @hub.id }
     assert_select "[data-testid=hero-month-candidate]", text: /Mohammad Ali/
-    post "/my/missions/hero-du-mois", params: { hub_id: @hub.id, candidate_id: @hero.id }
+    post "/my/missions/hero-month", params: { hub_id: @hub.id, candidate_id: @hero.id }
     assert_equal @hero, HeroMonthVote.sole.candidate
 
     sign_in_portal(@hero)
-    post "/my/missions/hero-du-mois", params: { hub_id: @hub.id, candidate_id: @hero.id }
+    post "/my/missions/hero-month", params: { hub_id: @hub.id, candidate_id: @hero.id }
     assert_equal 1, HeroMonthVote.count, "pas pour soi"
 
     travel_to Date.new(2026, 12, 8)
     get "/my/missions"
     assert_select "[data-testid=hero-month-winner]", text: "Mohammad Ali"
-    post "/my/missions/hero-du-mois", params: { hub_id: @hub.id, candidate_id: @hero.id }
+    post "/my/missions/hero-month", params: { hub_id: @hub.id, candidate_id: @hero.id }
     assert_match "1er au 7", flash[:alert]
   end
 

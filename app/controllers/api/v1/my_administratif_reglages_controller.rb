@@ -6,22 +6,22 @@ module Api
     # `FinanceCategoriesController` et `CodaImportsController`, et du journal
     # des pièces de l'API (`administratio/journal`).
     #
-    #   GET    /my/administratif/structures                  les structures du hub
-    #   POST   /my/administratif/structures                  en ajouter une
-    #   PATCH  /my/administratif/structures/:id              la modifier
-    #   DELETE /my/administratif/structures/:id              la supprimer (sans pièce)
-    #   GET    /my/administratif/categories                  le référentiel
-    #   POST   /my/administratif/categories                  ajouter (ou adopter un libellé hors liste)
-    #   PATCH  /my/administratif/categories/:id              renommer, changer de côté, archiver, réactiver
-    #   DELETE /my/administratif/categories/:id              supprimer (replace_with : qui reçoit les pièces)
-    #   PATCH  /my/administratif/categories/:id/deplacer     monter ou descendre
-    #   POST   /my/administratif/categories/rattacher        un libellé hors liste rejoint une catégorie
-    #   GET    /my/administratif/coda                        comptes bancaires et imports
-    #   GET    /my/administratif/coda/:id                    un import
-    #   POST   /my/administratif/coda/apercu                 l'aperçu d'un extrait (rien n'est écrit)
-    #   POST   /my/administratif/coda                        l'importer
-    #   DELETE /my/administratif/coda/:id                    le défaire
-    #   GET    /my/administratif/journal                     le journal des pièces
+    #   GET    /my/administration/structures                  les structures du hub
+    #   POST   /my/administration/structures                  en ajouter une
+    #   PATCH  /my/administration/structures/:id              la modifier
+    #   DELETE /my/administration/structures/:id              la supprimer (sans pièce)
+    #   GET    /my/administration/categories                  le référentiel
+    #   POST   /my/administration/categories                  ajouter (ou adopter un libellé hors liste)
+    #   PATCH  /my/administration/categories/:id              renommer, changer de côté, archiver, réactiver
+    #   DELETE /my/administration/categories/:id              supprimer (replace_with : qui reçoit les pièces)
+    #   PATCH  /my/administration/categories/:id/move     monter ou descendre
+    #   POST   /my/administration/categories/attach        un libellé hors liste rejoint une catégorie
+    #   GET    /my/administration/coda                        comptes bancaires et imports
+    #   GET    /my/administration/coda/:id                    un import
+    #   POST   /my/administration/coda/preview                 l'aperçu d'un extrait (rien n'est écrit)
+    #   POST   /my/administration/coda                        l'importer
+    #   DELETE /my/administration/coda/:id                    le défaire
+    #   GET    /my/administration/journal                     le journal des pièces
     #
     # LA GARDE EST CELLE DE LA v1 : le scope `administratio` croisé avec le grant
     # du hub. Tout se cherche dans le hub courant (404 sinon). L'extrait CODA est

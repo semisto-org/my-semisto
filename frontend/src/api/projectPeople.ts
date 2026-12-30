@@ -7,7 +7,7 @@ import { api } from "./client";
 //   · ajouter une personne du hub : POST /projects/:id/people (qui écrit le
 //     projet) ; l'admin du hub passe par POST /projects/:id/invitations, qui
 //     prévient par e-mail et invite aussi des adresses inconnues ;
-//   · le rôle dans le projet : PATCH /my/hub/reglages/projets/:id/members/:user_id/role ;
+//   · le rôle dans le projet : PATCH /my/hub/settings/projects/:id/members/:user_id/role ;
 //   · retirer ou se retirer : DELETE /projects/:id/people/:user_id.
 
 export type RoleProjet = "admin" | "member";
@@ -105,7 +105,7 @@ export function useChangerRole(id: number, hubId: number) {
   const relire = useRelire(id);
   return useMutation({
     mutationFn: ({ userId, role }: { userId: number; role: RoleProjet }) =>
-      api(`/my/hub/reglages/projets/${id}/members/${userId}/role`, { method: "PATCH", body: { role }, hubId }),
+      api(`/my/hub/settings/projects/${id}/members/${userId}/role`, { method: "PATCH", body: { role }, hubId }),
     onSettled: relire,
   });
 }

@@ -97,14 +97,14 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: liste.colonnes });
+      if (url.includes("/my/administration/columns/")) return ok({ colonnes: liste.colonnes });
       if (method !== "GET" && refus) return ok({ error: refus }, 422);
       if (method === "POST" && url.endsWith("/administratio/members")) return ok({ member_enrollment: { id: 2 } }, 201);
-      if (url.includes("/champ")) return ok({ ligne: { ...liste.lignes[0]!, joined_on: "2025-09-20", valeurs: { ...liste.lignes[0]!.valeurs, joined_on: "2025-09-20" } } });
-      if (url.includes("/adresses")) return ok({ membre }, method === "POST" && /adresses$/.test(url) ? 201 : 200);
+      if (url.includes("/field")) return ok({ ligne: { ...liste.lignes[0]!, joined_on: "2025-09-20", valeurs: { ...liste.lignes[0]!.valeurs, joined_on: "2025-09-20" } } });
+      if (url.includes("/addresses")) return ok({ membre }, method === "POST" && /addresses$/.test(url) ? 201 : 200);
       if (url.includes("/administratio/members/")) return ok({});
-      if (/\/my\/administratif\/membres\/\d+/.test(url)) return ok({ membre });
-      if (url.includes("/my/administratif/membres")) return ok({ administratif_membres: listePour?.(url) ?? liste });
+      if (/\/my\/administration\/members\/\d+/.test(url)) return ok({ membre });
+      if (url.includes("/my/administration/members")) return ok({ administratif_membres: listePour?.(url) ?? liste });
       return ok({});
     }),
   );
@@ -187,7 +187,7 @@ describe("Administratif, Membres", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/members");
     expect(await screen.findByText("Accès réservé")).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/administratif/membres"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration/members"))).toBe(false);
   });
 
   it("la date d'adhésion se corrige sur place ; un domicile sur plusieurs lignes est figé et dit pourquoi", async () => {
@@ -203,7 +203,7 @@ describe("Administratif, Membres", () => {
     fireEvent.change(panneau.querySelector("input")!, { target: { value: "2025-09-20" } });
     fireEvent.submit(panneau);
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
-    expect(ecritures(appels)[0]!.url).toContain("/my/administratif/membres/1/champ");
+    expect(ecritures(appels)[0]!.url).toContain("/my/administration/members/1/field");
     expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({ field: "joined_on", value: "2025-09-20" });
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent(/Modification enregistrée \(membre depuis\)/));
   });
@@ -362,7 +362,7 @@ describe("Administratif, Membres", () => {
     fireEvent.change(within(section).getByLabelText("Ajouter une adresse"), { target: { value: "anna.quater@exemple.org" } });
     fireEvent.click(within(section).getByRole("button", { name: "Ajouter l'adresse" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
-    expect(ecritures(appels)[0]!.url).toBe("/api/v1/my/administratif/membres/1/adresses");
+    expect(ecritures(appels)[0]!.url).toBe("/api/v1/my/administration/members/1/addresses");
     expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({ email: "anna.quater@exemple.org" });
     expect(await within(section).findByText("Lien de confirmation envoyé à anna.quater@exemple.org.")).toBeInTheDocument();
 
@@ -376,7 +376,7 @@ describe("Administratif, Membres", () => {
     fireEvent.click(within(section).getByRole("button", { name: /^Retirer\s?anna\.ter@exemple\.org$/ }));
     fireEvent.click(within(within(section).getByRole("group", { name: "Retirer l'adresse" })).getByRole("button", { name: "Retirer l'adresse" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(2));
-    expect(ecritures(appels)[1]).toMatchObject({ url: "/api/v1/my/administratif/membres/1/adresses/32", method: "DELETE" });
+    expect(ecritures(appels)[1]).toMatchObject({ url: "/api/v1/my/administration/members/1/addresses/32", method: "DELETE" });
     expect(await within(section).findByText("anna.ter@exemple.org est retirée.")).toBeInTheDocument();
   });
 

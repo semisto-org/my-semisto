@@ -1,6 +1,6 @@
 require "test_helper"
 
-# v2 (C4) : l'onglet Accès de la fiche d'un contact (`/api/v1/my/contacts/:id/acces`)
+# v2 (C4) : l'onglet Accès de la fiche d'un contact (`/api/v1/my/contacts/:id/access`)
 # et les gestes déjà dans l'API qu'il appelle (lentilles, rôle, départ du hub,
 # lien de connexion). Admins du hub, personnes seulement, rien d'un autre hub.
 class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
@@ -20,7 +20,7 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     @projet = Project.create!(hub: @hub, name: "Verger Exemple", kind: "circle", creator: @admin, access: "invite_only")
   end
 
-  def url(contact, suite = "") = "/api/v1/my/contacts/#{contact.id}/acces#{suite}"
+  def url(contact, suite = "") = "/api/v1/my/contacts/#{contact.id}/access#{suite}"
 
   def acces(contact = @bruno)
     get url(contact)
@@ -35,7 +35,7 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get url(@bruno)
     assert_response :forbidden
-    post url(@bruno, "/prise-identite"), headers: MEME_ORIGINE
+    post url(@bruno, "/impersonation"), headers: MEME_ORIGINE
     assert_response :forbidden
 
     sign_in_as @admin
@@ -51,11 +51,11 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     post url(ailleurs, "/hub"), headers: MEME_ORIGINE
     assert_response :not_found
-    post url(ailleurs, "/projets"), params: { project_id: @projet.id }, as: :json, headers: MEME_ORIGINE
+    post url(ailleurs, "/projects"), params: { project_id: @projet.id }, as: :json, headers: MEME_ORIGINE
     assert_response :not_found
-    delete url(ailleurs, "/projets/#{@projet.id}"), headers: MEME_ORIGINE
+    delete url(ailleurs, "/projects/#{@projet.id}"), headers: MEME_ORIGINE
     assert_response :not_found
-    post url(ailleurs, "/prise-identite"), headers: MEME_ORIGINE
+    post url(ailleurs, "/impersonation"), headers: MEME_ORIGINE
     assert_response :not_found
 
     org = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme Exemple")
@@ -105,23 +105,23 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
 
   test "projets : un admin ajoute à un projet du hub dont il n'est pas membre, puis retire, sous les gardes" do
     @projet.project_memberships.where(user: @admin).delete_all
-    post url(@bruno, "/projets"), params: { project_id: @projet.id }, as: :json, headers: MEME_ORIGINE
+    post url(@bruno, "/projects"), params: { project_id: @projet.id }, as: :json, headers: MEME_ORIGINE
     assert_response :created
     assert @projet.project_memberships.exists?(user: @deux)
     assert_equal [ "Verger Exemple" ], corps.dig("contact_acces", "projets").map { |p| p["nom"] }
 
     # Seul humain du projet : on ne le retire pas.
-    delete url(@bruno, "/projets/#{@projet.id}"), headers: MEME_ORIGINE
+    delete url(@bruno, "/projects/#{@projet.id}"), headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "last_member", corps.dig("error", "code")
 
     @projet.project_memberships.find_or_create_by!(user: @admin)
-    delete url(@bruno, "/projets/#{@projet.id}"), headers: MEME_ORIGINE
+    delete url(@bruno, "/projects/#{@projet.id}"), headers: MEME_ORIGINE
     assert_response :success
     assert_not @projet.project_memberships.exists?(user: @deux)
 
     ailleurs = Project.create!(hub: hubs(:catalunya), name: "Projet Ailleurs", kind: "circle", creator: @admin)
-    post url(@bruno, "/projets"), params: { project_id: ailleurs.id }, as: :json, headers: MEME_ORIGINE
+    post url(@bruno, "/projects"), params: { project_id: ailleurs.id }, as: :json, headers: MEME_ORIGINE
     assert_response :not_found
   end
 
@@ -132,7 +132,7 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     assert_equal [ [ "Verger Exemple", "member" ] ], a["projets"].map { |p| [ p["nom"], p["role"] ] }
     wide = a["voit"]["projets_lisibles"]
 
-    patch "/api/v1/my/hub/reglages/personnes/#{a["hub"]["membership_id"]}/projects_access", params: { projects_access: "own" }, headers: MEME_ORIGINE
+    patch "/api/v1/my/hub/settings/people/#{a["hub"]["membership_id"]}/projects_access", params: { projects_access: "own" }, headers: MEME_ORIGINE
     assert_response :success
     a = acces
     assert_equal "own", a["hub"]["projects_access"]
@@ -142,16 +142,16 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
 
   test "projets : pas pour quelqu'un qui n'est pas actif dans le hub" do
     memberships(:two_wallonie).destroy!
-    post url(@bruno, "/projets"), params: { project_id: @projet.id }, as: :json, headers: MEME_ORIGINE
+    post url(@bruno, "/projects"), params: { project_id: @projet.id }, as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "not_in_hub", corps.dig("error", "code")
   end
 
   test "les gestes repris des Réglages : lentilles en liste blanche, dernier admin gardé, lien de connexion" do
     adhesion = acces["hub"]["membership_id"]
-    post "/api/v1/my/hub/reglages/personnes/#{adhesion}/lentilles", params: { lentille: "contacto" }, as: :json, headers: MEME_ORIGINE
+    post "/api/v1/my/hub/settings/people/#{adhesion}/lenses", params: { lentille: "contacto" }, as: :json, headers: MEME_ORIGINE
     assert_response :created
-    post "/api/v1/my/hub/reglages/personnes/#{adhesion}/lentilles", params: { lentille: "nurserio" }, as: :json, headers: MEME_ORIGINE
+    post "/api/v1/my/hub/settings/people/#{adhesion}/lenses", params: { lentille: "nurserio" }, as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal [ "contacto" ], acces["hub"]["lentilles"]
 
@@ -164,7 +164,7 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     assert_equal "admin", @hub.memberships.find_by(user: @admin).role
 
     assert_enqueued_email_with PasswordsMailer, :reset, args: [ @deux, { from_admin: true } ] do
-      post "/api/v1/my/hub/reglages/personnes/#{adhesion}/lien-connexion", headers: MEME_ORIGINE
+      post "/api/v1/my/hub/settings/people/#{adhesion}/login-link", headers: MEME_ORIGINE
     end
   end
 
@@ -173,12 +173,12 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     assert acces["prise_identite"]["possible"]
 
     jeton = ApiToken.create!(user: @admin, hub: @hub, name: "script", scopes: %w[contacto])
-    post url(@bruno, "/prise-identite"), headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    post url(@bruno, "/impersonation"), headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
     assert_response :forbidden
     assert_equal "screen_only", corps.dig("error", "code")
 
     assert_difference -> { Event.where(action: "my_semisto.impersonated").count }, 1 do
-      post url(@bruno, "/prise-identite"), headers: MEME_ORIGINE
+      post url(@bruno, "/impersonation"), headers: MEME_ORIGINE
     end
     assert_response :created
     jeton_rendu = Rack::Utils.parse_query(URI(corps["url"]).query)["token"]
@@ -189,7 +189,7 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     end
 
     sans = @hub.contacts.create!(kind: "person", first_name: "Sans", last_name: "Membre", email: "sans@exemple.org")
-    post url(sans, "/prise-identite"), headers: MEME_ORIGINE
+    post url(sans, "/impersonation"), headers: MEME_ORIGINE
     assert_response :unprocessable_content
   end
 
@@ -202,7 +202,7 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     assert_equal({ "possible" => true, "mode" => "team", "partielle" => false }, acces["prise_identite"])
 
     assert_difference -> { ImpersonationSession.count } => 1, -> { Event.where(action: "my_semisto.impersonated").count } => 1 do
-      post url(@bruno, "/prise-identite"), headers: MEME_ORIGINE
+      post url(@bruno, "/impersonation"), headers: MEME_ORIGINE
     end
     assert_response :created
     assert_equal "team", corps["mode"]
@@ -220,7 +220,7 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     @bruno.update!(member: members(:two_member))
     assert_equal({ "possible" => true, "mode" => "member", "partielle" => true }, acces["prise_identite"])
     assert_no_difference -> { ImpersonationSession.count } do
-      post url(@bruno, "/prise-identite"), headers: MEME_ORIGINE
+      post url(@bruno, "/impersonation"), headers: MEME_ORIGINE
     end
     assert_response :created
     assert_equal "member", corps["mode"]
@@ -232,10 +232,10 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     moi = @hub.contacts.create!(kind: "person", first_name: "Moi", last_name: "Admin", email: @admin.email_address)
     assert_equal "member", acces(moi)["prise_identite"]["mode"], "pas soi-même (ImpersonationSession.refus)"
 
-    post url(@bruno, "/prise-identite"), headers: MEME_ORIGINE
+    post url(@bruno, "/impersonation"), headers: MEME_ORIGINE
     assert_response :created
     # Bruno n'est pas admin : la porte de l'onglet se ferme d'elle-même pendant la prise.
-    post url(@bruno, "/prise-identite"), headers: MEME_ORIGINE
+    post url(@bruno, "/impersonation"), headers: MEME_ORIGINE
     assert_response :forbidden
     assert_equal 1, ImpersonationSession.count
   end

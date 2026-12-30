@@ -99,8 +99,8 @@ function stub({ grants = ["administratio"], fiche = FICHE, geste }: { grants?: s
         if (geste) return geste(url, init.body as string);
         return ok({});
       }
-      if (/\/my\/administratif\/exercices\/\d+/.test(url)) return ok({ exercice: fiche });
-      if (url.includes("/my/administratif/exercices")) return ok({ administratif_exercices: LISTE });
+      if (/\/my\/administration\/fiscal-years\/\d+/.test(url)) return ok({ exercice: fiche });
+      if (url.includes("/my/administration/fiscal-years")) return ok({ administratif_exercices: LISTE });
       return ok({});
     }),
   );
@@ -127,7 +127,7 @@ describe("Administratif, exercices", () => {
   });
 
   it("la requête garde la structure et l'exercice", () => {
-    expect(requeteExercices(new URLSearchParams("structure_id=2&exercice=2025&fiche=7"))).toBe("/my/administratif/exercices?structure_id=2&exercice=2025");
+    expect(requeteExercices(new URLSearchParams("structure_id=2&exercice=2025&fiche=7"))).toBe("/my/administration/fiscal-years?structure_id=2&exercice=2025");
   });
 
   it("la liste, puis la fiche dans le tiroir : chiffres, contrôles, comptes annuels et leur PDF", async () => {
@@ -177,7 +177,7 @@ describe("Administratif, exercices", () => {
     fireEvent.click(within(fiche).getByRole("button", { name: "Clôturer l'exercice 2025" }));
     fireEvent.click(within(fiche).getByRole("button", { name: "Oui, clôturer" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Exercice 2025 clôturé"));
-    expect(appels.find((a) => a.method === "POST")!.url).toBe("/api/v1/my/administratif/exercices/7/cloturer");
+    expect(appels.find((a) => a.method === "POST")!.url).toBe("/api/v1/my/administration/fiscal-years/7/close");
     expect(await within(fiche).findByTestId("cloture")).toHaveTextContent("Clôturé le 03/12/2026");
     await waitFor(() => expect(within(fiche).getByRole("heading", { level: 2, name: "Exercice 2025" })).toHaveFocus());
   });
@@ -209,7 +209,7 @@ describe("Administratif, exercices", () => {
     fireEvent.click(within(fiche).getByRole("button", { name: "Oui, rouvrir" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Exercice 2025 rouvert."));
     const post = appels.find((a) => a.method === "POST")!;
-    expect(post.url).toBe("/api/v1/my/administratif/exercices/7/rouvrir");
+    expect(post.url).toBe("/api/v1/my/administration/fiscal-years/7/reopen");
     expect(JSON.parse(post.body!)).toEqual({ motif: "Facture oubliée" });
     await waitFor(() => expect(within(fiche).getByRole("heading", { level: 2, name: "Exercice 2025" })).toHaveFocus());
   });
@@ -227,7 +227,7 @@ describe("Administratif, exercices", () => {
     fireEvent.click(within(annexe).getByRole("button", { name: "Enregistrer l'annexe" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Annexe enregistrée."));
     const patch = appels.find((a) => a.method === "PATCH")!;
-    expect(patch.url).toBe("/api/v1/my/administratif/exercices/7/annexe");
+    expect(patch.url).toBe("/api/v1/my/administration/fiscal-years/7/annex");
     expect(JSON.parse(patch.body!)).toEqual({ annexe: { informations: "Un bail de dix ans.", patrimoine: { machines: "1.234,50" } } });
     await waitFor(() => expect(router.state.location.search).toBe("?fiche=7"));
     await attendreFocus("heading", { level: 2, name: "Exercice 2025" });
@@ -270,6 +270,6 @@ describe("Administratif, exercices", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/fiscal-years");
     expect(await screen.findByText("Accès réservé")).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/administratif/exercices"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration/fiscal-years"))).toBe(false);
   });
 });

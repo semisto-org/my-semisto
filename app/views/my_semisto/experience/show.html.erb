@@ -52,7 +52,7 @@
     <h2 class="my-serif text-xl text-feuille-700"><%= t("my_semisto.experience.after.title") %></h2>
     <p class="mt-2 text-sm text-loam-600"><%= t("my_semisto.experience.after.body") %></p>
     <div class="mt-4 flex flex-wrap gap-2">
-      <%= link_to t("my_semisto.experience.attendance.title"), my_semisto_path("/experience/#{@activity.id}/presences"),
+      <%= link_to t("my_semisto.experience.attendance.title"), my_semisto_path("/experience/#{@activity.id}/attendance"),
             class: "my-btn-save inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold", data: { testid: "link-attendance" } %>
       <%= link_to t("my_semisto.experience.expenses.title"), my_semisto_path("/experience/#{@activity.id}/expenses"),
             class: "my-btn-save inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold", data: { testid: "link-expenses" } %>

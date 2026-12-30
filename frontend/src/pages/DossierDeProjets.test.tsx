@@ -30,7 +30,7 @@ const PAGE: PageDuDossier = {
   projets: [projet(1, "Verger des Sources"), projet(2, "Haie fruitière", { member: false, read_only: true })],
   activite: [
     { id: 90, acteur: "Julie Exemple", texte: "a mis à jour le document « Plan de plantation »", contexte: "Verger des Sources", le: maintenant, lien: { app: "/projects/1/documents/document/5" } },
-    { id: 91, acteur: "Tom Exemple", texte: "a modifié le projet", contexte: "Haie fruitière", le: maintenant, lien: { v1: "/ouvrir/recording/9" } },
+    { id: 91, acteur: "Tom Exemple", texte: "a modifié le projet", contexte: "Haie fruitière", le: maintenant, lien: { v1: "/open/recording/9" } },
   ],
   archives_total: 3,
 };
@@ -94,7 +94,7 @@ describe("Dossier de projets", () => {
 
     const activite = within(screen.getByRole("complementary", { name: "Activité du dossier" }));
     expect(activite.getByRole("link", { name: /Julie Exemple a mis à jour le document « Plan de plantation »/ })).toHaveAttribute("href", "/projects/1/documents/document/5");
-    expect(activite.getByRole("link", { name: /Tom Exemple a modifié le projet/ })).toHaveAttribute("href", "/ouvrir/recording/9");
+    expect(activite.getByRole("link", { name: /Tom Exemple a modifié le projet/ })).toHaveAttribute("href", "/open/recording/9");
   });
 
   it("un dossier vide, sans archivé ni activité, le dit", async () => {

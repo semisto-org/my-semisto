@@ -45,7 +45,7 @@ export type ResultatFusion = { message: string; absorbees: string[]; gardee: Fic
 export function useDoublons(enabled = true) {
   return useQuery<Doublons>({
     queryKey: ["contacts", "doublons"],
-    queryFn: ({ signal }) => api<{ contacts_doublons: Doublons }>("/my/contacts/doublons", { signal }).then((r) => r.contacts_doublons),
+    queryFn: ({ signal }) => api<{ contacts_doublons: Doublons }>("/my/contacts/duplicates", { signal }).then((r) => r.contacts_doublons),
     enabled,
   });
 }
@@ -57,7 +57,7 @@ export function useComparaison(contactId: string | null, q: string, enabled = tr
   const requete = p.toString();
   return useQuery<Comparaison>({
     queryKey: ["contacts", "fusion", requete],
-    queryFn: ({ signal }) => api<{ contacts_fusion: Comparaison }>(`/my/contacts/fusion${requete ? `?${requete}` : ""}`, { signal }).then((r) => r.contacts_fusion),
+    queryFn: ({ signal }) => api<{ contacts_fusion: Comparaison }>(`/my/contacts/merge${requete ? `?${requete}` : ""}`, { signal }).then((r) => r.contacts_fusion),
     placeholderData: keepPreviousData,
     enabled,
   });
@@ -67,7 +67,7 @@ export function useComparaison(contactId: string | null, q: string, enabled = tr
 export function useFusionner() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (corps: { garder_id: number; absorber_ids: number[] }) => api<ResultatFusion>("/my/contacts/fusion", { method: "POST", body: corps }),
+    mutationFn: (corps: { garder_id: number; absorber_ids: number[] }) => api<ResultatFusion>("/my/contacts/merge", { method: "POST", body: corps }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["contacts"] }),
   });
 }

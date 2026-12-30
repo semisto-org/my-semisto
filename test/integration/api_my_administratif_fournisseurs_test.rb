@@ -1,12 +1,12 @@
 require "test_helper"
 
 # v2 : le répertoire des Fournisseurs d'Administratif
-# (`GET /api/v1/my/administratif/fournisseurs`) et la fiche du tiroir
+# (`GET /api/v1/my/administration/suppliers`) et la fiche du tiroir
 # (`/fournisseurs/:id`, `/fournisseurs/par-nom`). Le calcul de l'écran v1
 # `/administratio/fournisseurs`, l'exercice choisi par l'écran, la même garde
 # (grant `administratio` du hub courant), rien d'un autre hub.
 class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
-  URL = "/api/v1/my/administratif/fournisseurs".freeze
+  URL = "/api/v1/my/administration/suppliers".freeze
 
   setup do
     @user = users(:one)
@@ -39,7 +39,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     get "#{URL}/#{@brico.id}"
     assert_response :forbidden
-    get "#{URL}/par-nom", params: { nom: "Papeterie" }
+    get "#{URL}/by-name", params: { nom: "Papeterie" }
     assert_response :forbidden
   end
 
@@ -144,14 +144,14 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
 
   test "la fiche d'un nom tapé ; un nom qui désigne un contact rend sa fiche ; un nom vide est refusé" do
     depense(supplier: "Papeterie Exemple", euros: 10)
-    get "#{URL}/par-nom", params: { nom: "  Papeterie Exemple " }
+    get "#{URL}/by-name", params: { nom: "  Papeterie Exemple " }
     f = JSON.parse(response.body)["fournisseur"]
     assert_equal [ nil, "Papeterie Exemple", nil, 1 ], [ f["contact_id"], f["nom"], f["facturation"], f.dig("chiffres", "depenses_nb") ]
 
-    get "#{URL}/par-nom", params: { nom: "brico exemple" }
+    get "#{URL}/by-name", params: { nom: "brico exemple" }
     assert_equal @brico.id, JSON.parse(response.body).dig("fournisseur", "contact_id")
 
-    get "#{URL}/par-nom", params: { nom: " " }
+    get "#{URL}/by-name", params: { nom: " " }
     assert_response :unprocessable_content
   end
 
@@ -297,7 +297,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
 
   test "un nom tapé sans contact : fiche sans facturation, répartition et mouvements portés aussi" do
     depense(supplier: "SNCB", euros: 20)
-    f = fiche("par-nom", nom: "sncb", exercice: "tous")
+    f = fiche("by-name", nom: "sncb", exercice: "tous")
     assert_nil f["facturation"]
     assert_equal [ 1, 1 ], [ f["pieces"].size, f.dig("par_periode", "lignes").size ]
     assert_equal 2_000, f.dig("repartition", "par_pole").sole["cents"]
@@ -441,7 +441,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal({ "depenses" => 20_500, "recettes" => 0, "a_payer" => 12_100 }, l["totaux"])
 
     ordre = %w[vat_number name] + (Administratio::TableColumns::TABLES["suppliers"][:columns] - %w[vat_number name])
-    patch "/api/v1/my/administratif/colonnes/suppliers", params: { order: ordre, hidden: %w[name semos] }, as: :json, headers: { "Origin" => "http://www.example.com" }
+    patch "/api/v1/my/administration/columns/suppliers", params: { order: ordre, hidden: %w[name semos] }, as: :json, headers: { "Origin" => "http://www.example.com" }
     assert_response :success
     c = lire(exercice: "tous")["colonnes"]
     assert_equal ordre, c["ordre"]
@@ -451,9 +451,9 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
   test "l'OpenAPI décrit le répertoire et la fiche" do
     get "/api/v1/openapi.json"
     paths = JSON.parse(response.body)["paths"]
-    assert_match(/no(ne)? per row/, paths.dig("/my/administratif/fournisseurs", "get", "summary"))
-    assert paths.dig("/my/administratif/fournisseurs/{id}", "get")
-    assert paths.dig("/my/administratif/fournisseurs/{id}", "patch")
-    assert paths.dig("/my/administratif/fournisseurs/par-nom", "get")
+    assert_match(/no(ne)? per row/, paths.dig("/my/administration/suppliers", "get", "summary"))
+    assert paths.dig("/my/administration/suppliers/{id}", "get")
+    assert paths.dig("/my/administration/suppliers/{id}", "patch")
+    assert paths.dig("/my/administration/suppliers/by-name", "get")
   end
 end

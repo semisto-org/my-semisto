@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { AccueilAdministratif, Colonnes } from "./administratif";
 
-// La Caisse d'Administratif (GET /my/administratif/caisse), réservée à la
+// La Caisse d'Administratif (GET /my/administration/cash), réservée à la
 // lentille `administratio` : UNE structure à la fois, son solde sur toutes
 // les dates, les mouvements de l'exercice. Les écritures passent par
 // /administratio/transactions, avec les gardes du modèle (verrou d'exercice,
@@ -57,7 +57,7 @@ export function requeteCaisse(params: URLSearchParams): string {
     if (v) p.set(cle, v);
   }
   const q = p.toString();
-  return `/my/administratif/caisse${q ? `?${q}` : ""}`;
+  return `/my/administration/cash${q ? `?${q}` : ""}`;
 }
 
 export function useCaisse(params: URLSearchParams, actif: boolean) {

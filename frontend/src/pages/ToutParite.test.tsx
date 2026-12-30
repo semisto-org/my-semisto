@@ -131,7 +131,7 @@ describe("Tout > Commentaires", () => {
   it("« Copier le lien » copie l'adresse du fil du commentaire, pas celle de Tout : React à #comment-<id>, v1 à #comment_<id>", async () => {
     servir("comments", [
       base(9, { commentaire: commentaire(9), lien: { app: "/projects/4/messages/5" } }),
-      base(10, { commentaire: commentaire(10, { auteur: { id: 3, name: "Aliénor Petit" } }), lien: { v1: "/ouvrir/recording/5" } }),
+      base(10, { commentaire: commentaire(10, { auteur: { id: 3, name: "Aliénor Petit" } }), lien: { v1: "/open/recording/5" } }),
     ]);
     const ecrire = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText: ecrire }, configurable: true });
@@ -144,7 +144,7 @@ describe("Tout > Commentaires", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Actions sur le commentaire de Aliénor Petit" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Copier le lien" }).at(-1)!);
-    await waitFor(() => expect(ecrire).toHaveBeenCalledWith(`${window.location.origin}/ouvrir/recording/5#comment_10`));
+    await waitFor(() => expect(ecrire).toHaveBeenCalledWith(`${window.location.origin}/open/recording/5#comment_10`));
   });
 
   it("une réponse de check-in (sans fiche de commentaire) garde la ligne sobre", async () => {

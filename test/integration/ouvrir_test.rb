@@ -1,6 +1,6 @@
 require "test_helper"
 
-# v2, la porte /ouvrir/:type/:id. Ce que ce banc gèle :
+# v2, la porte /open/:type/:id. Ce que ce banc gèle :
 # - elle pose le hub de l'objet dans la session, puis redirige vers l'écran v1 ;
 # - un objet d'un hub dont je ne suis pas membre répond 404, comme un objet absent ;
 # - un objet d'un projet que je ne peux ni modifier ni lire (session Academy
@@ -29,7 +29,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert @moi.memberships.exists?(hub: ailleurs), "le décor : je suis membre des deux hubs"
     projet, tache = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Planter")
 
-    get "/ouvrir/recording/#{tache.id}"
+    get "/open/recording/#{tache.id}"
     assert_redirected_to "/app/projects/#{projet.id}/todos/#{tache.id}"
     assert_equal ailleurs.id, session[:hub_id]
   end
@@ -44,26 +44,26 @@ class OuvrirTest < ActionDispatch::IntegrationTest
                          recordable: ScheduleEntry.new(starts_at: 3.days.from_now.change(hour: 9)))
     end
 
-    get "/ouvrir/recording/#{evenement.id}"
+    get "/open/recording/#{evenement.id}"
     assert_redirected_to "/app/events/#{evenement.id}"
     assert_equal ailleurs.id, session[:hub_id]
   end
 
   test "un projet : redirige vers sa page v1" do
     projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Tailler")
-    get "/ouvrir/projet/#{projet.id}"
+    get "/open/project/#{projet.id}"
     assert_redirected_to "/app/projects/#{projet.id}"
     assert_equal @hub.id, session[:hub_id]
   end
 
-  test "vers=rapports : la page Rapports du projet, même garde" do
+  test "to=reporting : la page Rapports du projet, même garde" do
     projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Rapports")
-    get "/ouvrir/projet/#{projet.id}", params: { vers: "rapports" }
+    get "/open/project/#{projet.id}", params: { to: "reporting" }
     assert_redirected_to "/app/projects/#{projet.id}/reporting"
     assert_equal @hub.id, session[:hub_id]
     projet.update_column(:kind, "academy")
     sign_in_as @autre
-    get "/ouvrir/projet/#{projet.id}", params: { vers: "rapports" }
+    get "/open/project/#{projet.id}", params: { to: "reporting" }
     assert_response :not_found
   end
 
@@ -73,9 +73,9 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     ailleurs.memberships.create!(user: @autre, role: "admin")
     projet, tache = projet_avec_tache(hub: ailleurs, createur: @autre, membres: [ @autre ], titre: "Secret")
 
-    get "/ouvrir/recording/#{tache.id}"
+    get "/open/recording/#{tache.id}"
     assert_response :not_found
-    get "/ouvrir/projet/#{projet.id}"
+    get "/open/project/#{projet.id}"
     assert_response :not_found
     assert_not_equal ailleurs.id, session[:hub_id]
   end
@@ -83,9 +83,9 @@ class OuvrirTest < ActionDispatch::IntegrationTest
   test "un projet sur invitation où je ne suis pas : il s'ouvre en lecture, comme en v1" do
     projet, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Privé")
     sign_in_as @autre
-    get "/ouvrir/recording/#{tache.id}"
+    get "/open/recording/#{tache.id}"
     assert_response :redirect
-    get "/ouvrir/projet/#{projet.id}"
+    get "/open/project/#{projet.id}"
     assert_redirected_to "/app/projects/#{projet.id}"
     assert_not projet.writable_by?(@autre), "lire n'ouvre pas l'écriture"
   end
@@ -94,9 +94,9 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     projet, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Session")
     projet.update_column(:kind, "academy")
     sign_in_as @autre
-    get "/ouvrir/recording/#{tache.id}"
+    get "/open/recording/#{tache.id}"
     assert_response :not_found
-    get "/ouvrir/projet/#{projet.id}"
+    get "/open/project/#{projet.id}"
     assert_response :not_found
   end
 
@@ -104,7 +104,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     _, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi, @autre ], titre: "Greffer")
     mention = Notification.create!(recipient: @moi, actor: @autre, recording: tache, kind: "mention", hub: @hub)
 
-    get "/ouvrir/notification/#{mention.id}"
+    get "/open/notification/#{mention.id}"
     assert_response :redirect
     assert mention.reload.read_at, "suivre une mention la marque lue, comme en v1"
   end
@@ -113,7 +113,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     _, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi, @autre ], titre: "Greffer")
     sienne = Notification.create!(recipient: @autre, actor: @moi, recording: tache, kind: "mention", hub: @hub)
 
-    get "/ouvrir/notification/#{sienne.id}"
+    get "/open/notification/#{sienne.id}"
     assert_response :not_found
     assert_nil sienne.reload.read_at
   end
@@ -124,7 +124,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     liste = tache.parent
     liste.archive!
 
-    get "/ouvrir/recording/#{liste.id}"
+    get "/open/recording/#{liste.id}"
     assert_redirected_to "/app/projects/#{projet.id}/todolists/#{liste.id}"
     assert_equal ailleurs.id, session[:hub_id]
   end
@@ -135,12 +135,12 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     liste = tache.parent
     liste.trash!
 
-    get "/ouvrir/recording/#{liste.id}"
+    get "/open/recording/#{liste.id}"
     assert_response :not_found
   end
 
   test "un identifiant inconnu : 404" do
-    get "/ouvrir/recording/0"
+    get "/open/recording/0"
     assert_response :not_found
   end
   # Onglet Documents v2 : les gestes d'écriture confiés à la v1, sur un dossier.
@@ -153,7 +153,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     projet, = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Semer")
     coffre = coffre_de(projet, hub: ailleurs, createur: @moi)
 
-    get "/ouvrir/recording/#{coffre.id}?geste=nouveau_document"
+    get "/open/recording/#{coffre.id}?geste=nouveau_document"
     assert_redirected_to "/vaults/#{coffre.id}/documents/new"
     assert_equal ailleurs.id, session[:hub_id]
     # L'adresse v1 du composeur mène à celui de l'app React (#294), dans le hub posé par la porte.
@@ -164,14 +164,14 @@ class OuvrirTest < ActionDispatch::IntegrationTest
   test "geste nouveau_lien : le formulaire v1 d'un lien cloud dans ce dossier" do
     projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Lier")
     coffre = coffre_de(projet, hub: @hub, createur: @moi)
-    get "/ouvrir/recording/#{coffre.id}?geste=nouveau_lien"
+    get "/open/recording/#{coffre.id}?geste=nouveau_lien"
     assert_redirected_to "/vaults/#{coffre.id}/cloud_links/new"
   end
 
   test "geste nouveau : le dossier v1 s'ouvre avec son menu « + Nouveau » déplié" do
     projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Ranger")
     coffre = coffre_de(projet, hub: @hub, createur: @moi)
-    get "/ouvrir/recording/#{coffre.id}?geste=nouveau"
+    get "/open/recording/#{coffre.id}?geste=nouveau"
     assert_redirected_to "/vaults/#{coffre.id}?ancienne=1&nouveau=1"
     follow_redirect!
     assert_response :success
@@ -184,10 +184,10 @@ class OuvrirTest < ActionDispatch::IntegrationTest
   test "geste telecharger : redirige vers la route v1 du zip pour qui écrit ; ailleurs que sur un dossier, ignoré" do
     projet, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Archiver")
     coffre = coffre_de(projet, hub: @hub, createur: @moi)
-    get "/ouvrir/recording/#{coffre.id}?geste=telecharger"
+    get "/open/recording/#{coffre.id}?geste=telecharger"
     assert_redirected_to "/vaults/#{coffre.id}/download"
 
-    get "/ouvrir/recording/#{tache.id}?geste=telecharger"
+    get "/open/recording/#{tache.id}?geste=telecharger"
     assert_response :redirect
     assert_not_includes response.location, "/download"
   end
@@ -197,9 +197,9 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     coffre = coffre_de(projet, hub: @hub, createur: @moi)
     document = Current.set(user: @moi, hub: @hub) { Document.post!(coffre, creator: @moi, title: "Compte rendu", body: "Texte") }
 
-    get "/ouvrir/recording/#{document.id}?geste=nouveau_document"
+    get "/open/recording/#{document.id}?geste=nouveau_document"
     assert_redirected_to "/app/projects/#{projet.id}/documents/document/#{document.id}"
-    get "/ouvrir/recording/#{tache.id}?geste=nouveau_document"
+    get "/open/recording/#{tache.id}?geste=nouveau_document"
     assert_response :redirect
     assert_not_includes response.location, "documents/new"
   end
@@ -211,7 +211,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
                                    recordable: ScheduleEntry.new(starts_at: Time.current), title: "Atelier taille")
     page = Recording.compose!(bucket: projet, creator: @moi, parent: evenement, recordable: Document.new, title: "Compte rendu")
 
-    get "/ouvrir/recording/#{page.id}"
+    get "/open/recording/#{page.id}"
     assert_redirected_to document_path(page)
     follow_redirect!
     assert_response :success
@@ -224,7 +224,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     projet, = projet_avec_tache(hub: ailleurs, createur: @autre, membres: [ @autre ], titre: "Loin")
     coffre = coffre_de(projet, hub: ailleurs, createur: @autre)
 
-    get "/ouvrir/recording/#{coffre.id}?geste=nouveau_document"
+    get "/open/recording/#{coffre.id}?geste=nouveau_document"
     assert_response :not_found
     assert_not_equal ailleurs.id, session[:hub_id]
   end
@@ -239,7 +239,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_not projet.writable_by?(@autre), "le décor : l'autre ne fait que lire"
 
     %w[nouveau_document nouveau_lien nouveau telecharger].each do |geste|
-      get "/ouvrir/recording/#{coffre.id}?geste=#{geste}"
+      get "/open/recording/#{coffre.id}?geste=#{geste}"
       assert_redirected_to "/app/projects/#{projet.id}/documents/#{coffre.id}", geste
     end
   end
@@ -251,11 +251,11 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     mien = Draft.create!(user: @moi, hub: ailleurs, kind: "document", vault_recording: coffre, title: "Compte rendu", body: "Premières lignes")
     sien = Draft.create!(user: @autre, hub: ailleurs, kind: "document", vault_recording: coffre, title: "Le sien", body: "Texte")
 
-    get "/ouvrir/brouillon/#{mien.id}"
+    get "/open/draft/#{mien.id}"
     assert_redirected_to "/drafts/#{mien.id}/edit"
     assert_equal ailleurs.id, session[:hub_id]
 
-    get "/ouvrir/brouillon/#{sien.id}"
+    get "/open/draft/#{sien.id}"
     assert_response :not_found
   end
   # #154 : l'écran v2 renvoie vers la v1 sur l'étape où l'on est. Seule une
@@ -269,14 +269,14 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     end
 
     base = "/app/projects/#{retro.bucket_id}/retrospectives/#{retro.id}?board=#{retro.parent_id}"
-    get "/ouvrir/recording/#{retro.id}?step=kiss"
+    get "/open/recording/#{retro.id}?step=kiss"
     assert_redirected_to "#{base}&step=kiss"
     assert_equal @hub.id, session[:hub_id]
 
-    get "/ouvrir/recording/#{retro.id}?step=observations"
+    get "/open/recording/#{retro.id}?step=observations"
     assert_redirected_to base
 
-    get "/ouvrir/recording/#{retro.id}?step=//ailleurs.exemple.org"
+    get "/open/recording/#{retro.id}?step=//ailleurs.exemple.org"
     assert_redirected_to base
   end
 end

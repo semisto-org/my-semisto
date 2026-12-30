@@ -1,4 +1,4 @@
-# v2 (C4) : l'onglet Accès de la fiche d'un contact (`GET /api/v1/my/contacts/:id/acces`),
+# v2 (C4) : l'onglet Accès de la fiche d'un contact (`GET /api/v1/my/contacts/:id/access`),
 # d'après la maquette « Fiche contact et accès » et les gestes v1 de la fiche
 # (`contacts/_detail` : promotion en membre adhérent, prise d'identité).
 #

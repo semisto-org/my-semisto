@@ -1,6 +1,6 @@
 require "test_helper"
 
-# v2 : le « Prix » d'une session (`GET /api/v1/my/academy/sessions/:id/prix`), lu
+# v2 : le « Prix » d'une session (`GET /api/v1/my/academy/sessions/:id/pricing`), lu
 # comme la section « Prix » de l'écran v1 `trainings#edit`, et la suppression
 # d'un autre tarif (`DELETE /api/v1/participant_categories/:id`) avec la raison
 # de l'écran. Ce que ce banc gèle :
@@ -27,7 +27,7 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
   end
 
   def lire(id = @list.id)
-    get "/api/v1/my/academy/sessions/#{id}/prix"
+    get "/api/v1/my/academy/sessions/#{id}/pricing"
     assert_response :success
     JSON.parse(response.body)["academy_session_prix"]
   end
@@ -129,7 +129,7 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
   end
 
   test "les liens qui menaient à la section v1 mènent à l'écran v2" do
-    get "/api/v1/my/academy/sessions/#{@list.id}/reglages"
+    get "/api/v1/my/academy/sessions/#{@list.id}/settings"
     assert_equal "/app/academy/sessions/#{@list.id}/pricing", JSON.parse(response.body).dig("academy_session_reglages", "prix", "modifier")
     get "/api/v1/my/academy/sessions/#{@list.id}"
     assert_equal "/app/academy/sessions/#{@list.id}/pricing", JSON.parse(response.body).dig("academy_session", "prix", "modifier")
@@ -153,7 +153,7 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
       @cercle = cercle.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
     end
     [ @fermee, @ailleurs, @cercle ].each do |l|
-      get "/api/v1/my/academy/sessions/#{l.id}/prix"
+      get "/api/v1/my/academy/sessions/#{l.id}/pricing"
       assert_response :not_found
     end
     delete "/api/v1/participant_categories/#{@autre_tarif_ferme.id}", headers: ORIGINE
@@ -163,7 +163,7 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
     assert_not InterfaceGrant.exists?(user: @moi, hub: @hub, interface: "academio")
     lire
     @hub.update!(disabled_tools: [ "participant_list" ])
-    get "/api/v1/my/academy/sessions/#{@list.id}/prix"
+    get "/api/v1/my/academy/sessions/#{@list.id}/pricing"
     assert_response :not_found
   end
 

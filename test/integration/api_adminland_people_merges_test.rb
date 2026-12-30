@@ -136,7 +136,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
     put "/api/v1/my/current_hub", params: { hub_id: @autre_hub.id }, as: :json, headers: ecran
     assert_response :success
     assert_equal({ "id" => @autre_hub.id, "name" => @autre_hub.name }, corps["current_hub"])
-    get "/api/v1/my/hub/reglages/categories-financieres"
+    get "/api/v1/my/hub/settings/finance-categories"
     assert_response :success, "le hub de la session a changé : les écrans de hub lisent le nouveau"
   end
 
@@ -145,7 +145,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
     put "/api/v1/my/current_hub", params: { hub_id: @autre_hub.id }, as: :json, headers: ecran
     assert_response :not_found
     assert_equal "not_a_member", corps.dig("error", "code")
-    get "/api/v1/my/hub/reglages/categories-financieres"
+    get "/api/v1/my/hub/settings/finance-categories"
     assert_response :success
   end
 

@@ -29,7 +29,7 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "contacto").destroy_all
     get "/api/v1/my/contacts/#{@lea.id}"
     assert_response :forbidden
-    get "/api/v1/my/contacts/nouveau"
+    get "/api/v1/my/contacts/new"
     assert_response :forbidden
     post "/api/v1/my/contacts", params: { contact: { first_name: "Zoé" } }, as: :json, headers: MEME_ORIGINE
     assert_response :forbidden
@@ -41,7 +41,7 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
   test "un contact d'un autre hub est un 404, en lecture comme en écriture" do
     get "/api/v1/my/contacts/#{@ailleurs.id}"
     assert_response :not_found
-    get "/api/v1/my/contacts/#{@ailleurs.id}/modifier"
+    get "/api/v1/my/contacts/#{@ailleurs.id}/edit"
     assert_response :not_found
     patch "/api/v1/my/contacts/#{@ailleurs.id}", params: { contact: { first_name: "Pirate" } }, as: :json, headers: MEME_ORIGINE
     assert_response :not_found
@@ -101,7 +101,7 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
 
   test "créer : la liste blanche, les étiquettes alignées sur la casse du hub, les notes" do
     @hub.tags.find_or_create_by!(name: "Bénévole")
-    get "/api/v1/my/contacts/nouveau", params: { kind: "organisation" }
+    get "/api/v1/my/contacts/new", params: { kind: "organisation" }
     assert_response :success
     assert_equal "organisation", JSON.parse(response.body).dig("contacts_formulaire", "valeurs", "kind")
 
@@ -128,7 +128,7 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
 
   test "modifier : le formulaire pré-rempli, puis les organisations liées et créées à la volée" do
     org = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme Exemple")
-    get "/api/v1/my/contacts/#{@lea.id}/modifier"
+    get "/api/v1/my/contacts/#{@lea.id}/edit"
     assert_response :success
     f = JSON.parse(response.body).fetch("contacts_formulaire")
     assert_equal @lea.id, f["contact_id"]

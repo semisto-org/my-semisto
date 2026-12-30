@@ -1,5 +1,5 @@
 # v2 : une séance d'une session Academy, à ajouter ou à modifier
-# (`GET /api/v1/my/academy/sessions/:id/seances/new` et `…/seances/:seance_id`),
+# (`GET /api/v1/my/academy/sessions/:id/classes/new` et `…/seances/:seance_id`),
 # pour l'écran React `/app/academy/sessions/:id/classes/…`.
 #
 # Les champs sont ceux du composer v1 (`schedule_entries/_form`) sur un projet

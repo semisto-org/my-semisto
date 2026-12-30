@@ -97,7 +97,7 @@ describe("Mes brouillons", () => {
         destination: { project_id: 8, project: "Verger", place: "Docs & fichiers" },
         url: "/projects/8/documents/new?dossier=100&brouillon=6",
       }),
-      brouillon(7, "Ancien", { v2: false, destination: null, url: "/ouvrir/brouillon/7" }),
+      brouillon(7, "Ancien", { v2: false, destination: null, url: "/open/draft/7" }),
     ]);
     renderPage("/drafts");
     const liste = await screen.findByTestId("brouillons-liste");
@@ -110,7 +110,7 @@ describe("Mes brouillons", () => {
     expect(doc).toHaveAttribute("href", "/projects/8/documents/new?dossier=100&brouillon=6");
     expect(doc).toHaveTextContent("Semisto Catalunya");
     const ancien = within(liste).getByRole("link", { name: /^Ancien/ });
-    expect(ancien).toHaveAttribute("href", "/ouvrir/brouillon/7");
+    expect(ancien).toHaveAttribute("href", "/open/draft/7");
     expect(ancien).toHaveTextContent("Sans destination");
     expect(ancien).not.toHaveTextContent("ancienne version");
     await attendreFocus("heading", { level: 1, name: "Mes brouillons" });
@@ -189,7 +189,7 @@ describe("Mes brouillons", () => {
   });
 
   it("publier d'un geste, comme en v1 : annoncé, la ligne s'en va, le focus passe au voisin ; un refus se dit sur place", async () => {
-    const appels = stub([brouillon(5, "Compte rendu", { hub_id: 3 }), brouillon(6, "Récolte"), brouillon(7, "Sans lieu", { destination: null, v2: false, url: "/ouvrir/brouillon/7" })], { disparu: 6 });
+    const appels = stub([brouillon(5, "Compte rendu", { hub_id: 3 }), brouillon(6, "Récolte"), brouillon(7, "Sans lieu", { destination: null, v2: false, url: "/open/draft/7" })], { disparu: 6 });
     renderPage("/drafts");
     expect(await screen.findByRole("button", { name: "Publier « Compte rendu »" })).toBeInTheDocument();
     // Sans destination, il se publie depuis la v1 (qui en demande une).

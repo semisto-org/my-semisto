@@ -183,7 +183,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_exports_path
     assert_enqueued_jobs 1, only: HubExportJob
 
-    get "/api/v1/my/hub/reglages/exports"
+    get "/api/v1/my/hub/settings/exports"
     assert_equal 1, response.parsed_body["hub_settings_exports"]["exports"].size
   end
 

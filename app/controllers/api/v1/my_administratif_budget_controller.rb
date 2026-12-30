@@ -24,7 +24,7 @@ module Api
         render_error(code.to_s, :unprocessable_content, messages: e.record.errors.full_messages)
       end
 
-      # GET /my/administratif/budget?structure_id=&annee=
+      # GET /my/administration/budget?structure_id=&annee=
       def show
         structure = structure_demandee || ::Structure.default_for(current_hub)
         return render_error("no_structure", :not_found) unless structure
@@ -32,7 +32,7 @@ module Api
         render json: { administratif_budget: cadre(structure, exercice_demande).merge(vue.as_json) }
       end
 
-      # POST /my/administratif/budget {structure_id, annee, preremplir}
+      # POST /my/administration/budget {structure_id, annee, preremplir}
       # Créer le budget de l'année : vide, ou pré-rempli du réalisé de l'année
       # d'avant. Sur un brouillon existant, `preremplir` remplace ses lignes.
       # Écrire vise la structure nommée : une structure inconnue de ce hub donne
@@ -54,27 +54,27 @@ module Api
         end
       end
 
-      # PATCH /my/administratif/budget/:id {notes} : seulement un brouillon, comme l'écran v1.
+      # PATCH /my/administration/budget/:id {notes} : seulement un brouillon, comme l'écran v1.
       def notes
         return refuser_approuve unless @budget.draft?
         @budget.update!(notes: params[:notes].to_s)
         repondre(t("saved"))
       end
 
-      # PATCH /my/administratif/budget/:id/approbation {assemblee_id} : une AG de ce hub
+      # PATCH /my/administration/budget/:id/approval {assemblee_id} : une AG de ce hub
       # (et, par le modèle, de la structure du budget).
       def approuver
         @budget.approve!(current_hub.general_assemblies.find_by(id: params[:assemblee_id].presence))
         repondre(t("approved"))
       end
 
-      # DELETE /my/administratif/budget/:id/approbation
+      # DELETE /my/administration/budget/:id/approval
       def retirer_approbation
         @budget.withdraw_approval!
         repondre(t("approval_withdrawn"))
       end
 
-      # POST /my/administratif/budget/:id/lignes {sens, pole_id, categorie, montant}
+      # POST /my/administration/budget/:id/lines {sens, pole_id, categorie, montant}
       def ajouter_ligne
         attrs = attributs_ligne(montant_exige: true)
         return if performed?
@@ -84,7 +84,7 @@ module Api
         repondre(t("line_added"), ligne: ligne.id)
       end
 
-      # PATCH /my/administratif/budget/lignes/:id {montant, sens, pole_id, categorie} : les clés envoyées.
+      # PATCH /my/administration/budget/lines/:id {montant, sens, pole_id, categorie} : les clés envoyées.
       def modifier_ligne
         attrs = attributs_ligne(montant_exige: false)
         return if performed?
@@ -92,7 +92,7 @@ module Api
         repondre(t("line_saved"), ligne: @ligne.id)
       end
 
-      # DELETE /my/administratif/budget/lignes/:id
+      # DELETE /my/administration/budget/lines/:id
       def retirer_ligne
         return refuser_approuve unless @ligne.destroy
         repondre(t("line_removed"))

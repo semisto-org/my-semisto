@@ -35,7 +35,7 @@ class OuvrirTypesReactTest < ActionDispatch::IntegrationTest
       _, message = poser_message(p, @moi)
       commentaire = Recording.compose!(bucket: p, creator: @moi, parent: message, recordable: Comment.new(body: "Bravo"), title: "Bravo")
     end
-    get "/ouvrir/recording/#{commentaire.id}"
+    get "/open/recording/#{commentaire.id}"
     assert_redirected_to "/app/projects/#{projet.id}/messages/#{commentaire.parent_id}#comment-#{commentaire.id}"
     assert_equal @hub.id, session[:hub_id]
   end
@@ -57,7 +57,7 @@ class OuvrirTypesReactTest < ActionDispatch::IntegrationTest
       liste = Recording.compose!(bucket: p, creator: @moi, parent: todoset, recordable: Todolist.new, title: "Chantier")
       groupe = Recording.compose!(bucket: p, creator: @moi, parent: liste, recordable: TodoGroup.new, title: "Taille")
     end
-    get "/ouvrir/recording/#{groupe.id}"
+    get "/open/recording/#{groupe.id}"
     assert_redirected_to "/app/projects/#{projet.id}/todolists/#{liste.id}"
   end
 
@@ -68,7 +68,7 @@ class OuvrirTypesReactTest < ActionDispatch::IntegrationTest
       Recording.compose!(bucket: session_a, creator: @moi, parent: liste, recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 9000), title: "Plein tarif")
     end
     [ liste, categorie ].each do |element|
-      get "/ouvrir/recording/#{element.id}"
+      get "/open/recording/#{element.id}"
       assert_redirected_to "/app/academy/sessions/#{liste.id}", element.recordable_type
     end
   end
@@ -81,7 +81,7 @@ class OuvrirTypesReactTest < ActionDispatch::IntegrationTest
       liste = p.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
     end
     assert_equal "/projects/#{projet.id}/participants/#{liste.id}", LienV2.app_path(liste)
-    get "/ouvrir/recording/#{liste.id}"
+    get "/open/recording/#{liste.id}"
     assert_redirected_to "/app/projects/#{projet.id}/participants/#{liste.id}"
   end
 
@@ -108,7 +108,7 @@ class OuvrirTypesReactTest < ActionDispatch::IntegrationTest
     liste = Current.set(user: @autre, hub: ailleurs) { session_a.install_tool!(kind: "participant_list", name: "Participants", creator: @autre).root_recording }
 
     [ commentaire, groupe, liste ].each do |element|
-      get "/ouvrir/recording/#{element.id}"
+      get "/open/recording/#{element.id}"
       assert_response :not_found, element.recordable_type
       assert_not_equal ailleurs.id, session[:hub_id], element.recordable_type
     end

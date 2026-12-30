@@ -135,7 +135,7 @@ class Administratio::DepensesVue
       options: {
         trimestres: trimestres.map { |q| { cle: q.key, libelle: q.label } },
         poles: poles.map { |p| { cle: p.id.to_s, libelle: p.label } } + [ { cle: "aucun", libelle: I18n.t("administratio.liste.sans_pole") } ],
-        # Le filtre « Projet ventilé » se cherche (`/my/administratif/projets?ventiles=…`) :
+        # Le filtre « Projet ventilé » se cherche (`/my/administration/projects?ventiles=…`) :
         # l'écran ne reçoit que s'il a lieu d'être et le projet retenu.
         projets_ventiles: projets.any?
       }

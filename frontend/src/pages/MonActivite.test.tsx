@@ -12,7 +12,7 @@ const entree = (id: string, phrase: string, extra: Partial<EntreeActivite> = {})
   phrase,
   contexte: "Jardin des Tilleuls",
   extrait: null,
-  lien: { v1: `/ouvrir/recording/${id.slice(1)}` },
+  lien: { v1: `/open/recording/${id.slice(1)}` },
   elements: [],
   ...extra,
 });
@@ -76,8 +76,8 @@ describe("Mon activité", () => {
             entree("e2", "a ajouté 2 tâches", {
               lien: null,
               elements: [
-                { id: "e3", titre: "Semer les fèves", coche: true, lien: { v1: "/ouvrir/recording/3" } },
-                { id: "e4", titre: "Repiquer les choux", coche: false, lien: { v1: "/ouvrir/recording/4" } },
+                { id: "e3", titre: "Semer les fèves", coche: true, lien: { v1: "/open/recording/3" } },
+                { id: "e4", titre: "Repiquer les choux", coche: false, lien: { v1: "/open/recording/4" } },
               ],
             }),
           ],
@@ -101,8 +101,8 @@ describe("Mon activité", () => {
     // La fournée n'est pas un lien d'ensemble ; chacun de ses éléments l'est, et dit s'il est fait.
     expect(screen.queryByRole("link", { name: /a ajouté 2 tâches/ })).toBeNull();
     const fournee = screen.getByTestId("mon-activite-fournee");
-    expect(within(fournee).getByRole("link", { name: "Semer les fèves, faite" })).toHaveAttribute("href", "/ouvrir/recording/3");
-    expect(within(fournee).getByRole("link", { name: "Repiquer les choux" })).toHaveAttribute("href", "/ouvrir/recording/4");
+    expect(within(fournee).getByRole("link", { name: "Semer les fèves, faite" })).toHaveAttribute("href", "/open/recording/3");
+    expect(within(fournee).getByRole("link", { name: "Repiquer les choux" })).toHaveAttribute("href", "/open/recording/4");
     expect(screen.getByRole("link", { name: /a créé la liste « Semis »/ })).toHaveTextContent("09:12");
   });
 

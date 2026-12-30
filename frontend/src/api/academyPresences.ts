@@ -3,8 +3,8 @@ import type { OngletSession, PageSession } from "./academySession";
 import { api } from "./client";
 
 // Les présences d'une session Academy : la matrice
-// (GET /my/academy/sessions/:id/presences, v1 `participant_lists/attendances#show`)
-// et le Jour J (GET /my/academy/sessions/:id/jour-j, v1 `participant_lists/day_of#show`).
+// (GET /my/academy/sessions/:id/attendance, v1 `participant_lists/attendances#show`)
+// et le Jour J (GET /my/academy/sessions/:id/day-of, v1 `participant_lists/day_of#show`).
 // Garde de l'outil Formation : membre du projet, sans grant `academio`. Une case
 // se bascule par le point existant POST /participant_lists/:id/attendance/toggle :
 // nouvelle → présent·e, sinon présent·e ⇄ absent·e. La v1 n'a pas d'état
@@ -61,7 +61,7 @@ export function usePresences(id: string | undefined) {
   return useQuery({
     queryKey: ["academy", "presences", id],
     queryFn: ({ signal }) =>
-      api<{ academy_presences: PagePresences }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/presences`, { signal }).then((r) => r.academy_presences),
+      api<{ academy_presences: PagePresences }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/attendance`, { signal }).then((r) => r.academy_presences),
     enabled: valide(id),
     retry: false,
   });
@@ -72,7 +72,7 @@ export function useJourJ(id: string | undefined, seance: string | null) {
     queryKey: ["academy", "jour-j", id, seance ?? "auto"],
     queryFn: ({ signal }) =>
       api<{ academy_jour_j: PageJourJ }>(
-        `/my/academy/sessions/${encodeURIComponent(id ?? "")}/jour-j${seance ? `?seance=${encodeURIComponent(seance)}` : ""}`,
+        `/my/academy/sessions/${encodeURIComponent(id ?? "")}/day-of${seance ? `?seance=${encodeURIComponent(seance)}` : ""}`,
         { signal },
       ).then((r) => r.academy_jour_j),
     enabled: valide(id),

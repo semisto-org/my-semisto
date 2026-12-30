@@ -138,7 +138,7 @@ module Api
       def lien(recording)
         cible = recording.recordable_type.in?(%w[Comment Answer]) && recording.parent ? recording.parent : recording
         app = LienV2.app_path(cible)
-        app ? { app: app } : { v1: "/ouvrir/recording/#{cible.id}" }
+        app ? { app: app } : { v1: "/open/recording/#{cible.id}" }
       end
 
       def type_label(recording)

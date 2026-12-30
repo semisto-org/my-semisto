@@ -22,7 +22,7 @@ module Api
         render_error(code.to_s, :unprocessable_content, messages: e.record.errors.full_messages)
       end
 
-      # GET /my/administratif/exercices?structure_id=
+      # GET /my/administration/fiscal-years?structure_id=
       def show
         structure = structure_demandee || ::Structure.default_for(current_hub)
         return render_error("no_structure", :not_found) unless structure
@@ -30,26 +30,26 @@ module Api
         render json: { administratif_exercices: cadre.merge(vue(structure).as_json) }
       end
 
-      # GET /my/administratif/exercices/:id : la fiche du tiroir.
+      # GET /my/administration/fiscal-years/:id : la fiche du tiroir.
       def fiche
         render json: { exercice: vue.fiche(@exercice) }
       end
 
-      # POST /my/administratif/exercices/:id/cloturer
+      # POST /my/administration/fiscal-years/:id/close
       def cloturer
         return render_error("already_closed", :unprocessable_content, messages: [ I18n.t("administratif.exercices.deja_cloture") ]) if @exercice.closed?
         @exercice.close!(by: Current.user)
         repondre("flash.administratio_fiscal_years.closed")
       end
 
-      # POST /my/administratif/exercices/:id/rouvrir {motif}
+      # POST /my/administration/fiscal-years/:id/reopen {motif}
       def rouvrir
         return render_error("not_closed", :unprocessable_content, messages: [ I18n.t("administratif.exercices.pas_cloture") ]) unless @exercice.closed?
         @exercice.reopen!(by: Current.user, reason: params[:motif])
         repondre("flash.administratio_fiscal_years.reopened")
       end
 
-      # PATCH /my/administratif/exercices/:id/annexe {annexe: {regles_evaluation, droits_engagements, informations, patrimoine: {cle: "1.234,56"}}}
+      # PATCH /my/administration/fiscal-years/:id/annex {annexe: {regles_evaluation, droits_engagements, informations, patrimoine: {cle: "1.234,56"}}}
       def annexe
         attrs = params.require(:annexe).permit(*::FiscalYear::ANNEX_TEXTS, patrimoine: ::FiscalYear::MANUAL_PATRIMOINE).to_h
         if attrs["patrimoine"].is_a?(Hash)
@@ -68,7 +68,7 @@ module Api
         render json: { exercice: vue.fiche(@exercice.reload), message: I18n.t("administratio.fiscal_years.annex_saved") }
       end
 
-      # PATCH /my/administratif/exercices/:id/approbation {approbation: {assemblee_id, decharge_accordee, depose_le}}
+      # PATCH /my/administration/fiscal-years/:id/approval {approbation: {assemblee_id, decharge_accordee, depose_le}}
       def approbation
         p = params.require(:approbation).permit(:assemblee_id, :decharge_accordee, :depose_le)
         assemblee = p[:assemblee_id].presence

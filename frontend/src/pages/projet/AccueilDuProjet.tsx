@@ -42,7 +42,7 @@ import { AjouterUnOutil } from "./ReglagesOnglets";
 // s'ouvrent dans leurs onglets React, comme l'outil Participants (`chemin`, posé par
 // le serveur : l'écran `/projects/:id/participants/:liste`) ; les outils sans écran React
 // (le plan, la palette, un outil Participants de gabarit ou éteint : `OUTILS_SANS_ECRAN`)
-// ouvrent leur page v1 par la porte /ouvrir/recording. Seuls les outils-onglets ont une
+// ouvrent leur page v1 par la porte /open/recording. Seuls les outils-onglets ont une
 // carte : ni le calendrier ni le chat (2026-12-02), que la barre du projet porte.
 // La barre permanente de la v1 (`projects/show`) : les personnes et l'accès du
 // projet, « Inviter », le bouton Chat, l'étoile du titre, « Ajouter un outil »,
@@ -269,8 +269,8 @@ function Contenu({ donnees }: { donnees: Donnees }) {
 type Cible = { to: string } | { href: string; externe: boolean } | { aucune: true };
 
 // Les outils-onglets qui n'ont pas d'écran React : leur racine garde sa page v1 (la porte
-// /ouvrir/recording y mène, et ne ramène jamais à cette page). Hors de cette liste et des écrans
-// ci-dessous, une carte sans cible n'est PAS un lien (jamais /ouvrir/projet : la page du projet est
+// /open/recording y mène, et ne ramène jamais à cette page). Hors de cette liste et des écrans
+// ci-dessous, une carte sans cible n'est PAS un lien (jamais /open/project : la page du projet est
 // cet écran, le lien bouclerait sur lui-même).
 // `participant_list` y reste pour un projet sans écran (gabarit, outil éteint) : sa carte a alors `chemin` nul.
 export const OUTILS_SANS_ECRAN = ["plan", "palette", "participant_list", "schedule"] as const;

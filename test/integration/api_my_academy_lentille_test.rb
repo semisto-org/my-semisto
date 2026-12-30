@@ -356,7 +356,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     sans_lentille!
     get "/api/v1/my/academy/documents"
     assert_response :forbidden
-    post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     assert_response :forbidden
   end
 
@@ -385,7 +385,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_nil MySemisto::TrainerResources.folder_for(@hub)
 
     assert_difference -> { coffre.children.where(recordable_type: "Vault").count }, 1 do
-      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+      post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     end
     assert_response :created
     dossier = MySemisto::TrainerResources.folder_for(@hub)
@@ -395,7 +395,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal @moi.id, dossier.creator_id
 
     assert_no_difference -> { Recording.count } do
-      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+      post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     end
     assert_response :ok
     assert_equal dossier.id, JSON.parse(response.body)["dossier_formateurs_id"]
@@ -404,12 +404,12 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
 
   test "dossier des formateur·rices : en lecture seule 403, sans coffre 404, en prise d'identité 403, et rien n'est créé" do
     maison = maison!(membre: false)
-    post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     assert_response :not_found, "sans outil Docs et fichiers"
 
     coffre = en_coulisse { maison.install_tool!(kind: "vault", name: "Docs", creator: @autre).root_recording }
     assert_no_difference -> { Recording.count } do
-      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+      post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     end
     assert_response :forbidden
     assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
@@ -422,7 +422,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     post "/api/v1/network/impersonations", params: { user_id: @autre.id, hub_id: @hub.id }, as: :json, headers: ORIGINE
     assert_response :created
     assert_no_difference -> { Recording.count } do
-      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+      post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     end
     assert_response :forbidden
     assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
@@ -438,7 +438,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
       projet.install_tool!(kind: "vault", name: "Docs", creator: @autre).root_recording
     end
 
-    post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGINE
     assert_response :not_found
     assert_empty coffre.children.where(recordable_type: "Vault")
   end

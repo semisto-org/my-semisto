@@ -58,7 +58,7 @@ class AcademioContactsWebTest < ActionDispatch::IntegrationTest
     post add_to_academy_academio_contact_path(@hors)
     assert_redirected_to academio_contact_path(@hors)
     assert_includes @hors.reload.tags.map(&:name), "academy"
-    get "/api/v1/my/academy/annuaire/reseau", params: { q: "paul" }
+    get "/api/v1/my/academy/directory/network", params: { q: "paul" }
     assert_match "Paul", response.body
   end
 end

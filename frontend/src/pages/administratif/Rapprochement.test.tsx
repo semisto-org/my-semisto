@@ -85,7 +85,7 @@ function stub({ grants = ["administratio"], vues = {}, apres, ecrire, recherche,
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/")) {
+      if (init?.method && init.method !== "GET" && !url.includes("/columns/")) {
         ecrit = true;
         const r = ecrire?.(url, init);
         if (r) return r;
@@ -97,7 +97,7 @@ function stub({ grants = ["administratio"], vues = {}, apres, ecrire, recherche,
         const vue = new URL(url, "http://x").searchParams.get("view") ?? "to_process";
         return ok((ecrit && apres?.[vue]) || toutes[vue]);
       }
-      if (url.includes("/my/administratif/rapprochement")) return ok({ administratif_rapprochement: COQUILLE });
+      if (url.includes("/my/administration/reconciliation")) return ok({ administratif_rapprochement: COQUILLE });
       return ok({});
     }),
   );

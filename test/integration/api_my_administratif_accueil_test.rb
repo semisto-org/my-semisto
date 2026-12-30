@@ -1,11 +1,11 @@
 require "test_helper"
 
-# v2 : l'accueil d'Administratif (`GET /api/v1/my/administratif/accueil`), pour
+# v2 : l'accueil d'Administratif (`GET /api/v1/my/administration/home`), pour
 # l'écran React `/app/administration`. Les mêmes chiffres que l'écran v1
 # `/administratio/overview` (mêmes services), la même garde (le grant
 # `administratio` dans le hub courant), et rien d'un autre hub.
 class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
-  URL = "/api/v1/my/administratif/accueil".freeze
+  URL = "/api/v1/my/administration/home".freeze
 
   setup do
     @user = users(:one)

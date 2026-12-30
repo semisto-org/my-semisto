@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { Calcul, ChampsCalcul } from "./academyPrix";
 
-// Le modèle de coûts d'un type d'activité (GET /my/academy/types/:id/couts), le
+// Le modèle de coûts d'un type d'activité (GET /my/academy/types/:id/costs), le
 // calculateur de l'écran v1 `/academio/types/:id/edit`. Même forme que le calcul
 // du prix d'une session, pour réutiliser le même calculateur. Garde : le grant
 // `academio`. Il s'écrit par PATCH /academio/types/:id/cost_model (tout le modèle
@@ -19,7 +19,7 @@ export const cleCouts = (id: number) => ["academy", "types", id, "couts"] as con
 export function useCoutsType(id: number, enabled = true) {
   return useQuery({
     queryKey: cleCouts(id),
-    queryFn: ({ signal }) => api<{ academy_type_couts: CoutsDuType }>(`/my/academy/types/${id}/couts`, { signal }).then((r) => r.academy_type_couts),
+    queryFn: ({ signal }) => api<{ academy_type_couts: CoutsDuType }>(`/my/academy/types/${id}/costs`, { signal }).then((r) => r.academy_type_couts),
     enabled,
   });
 }

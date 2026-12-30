@@ -94,7 +94,7 @@ function stub<E>(ecran: string, cle: string, etat: E, { role = "admin", reponses
         if (r[1] < 300) r[2]?.(etat);
         return ok(r[0], r[1]);
       }
-      if (url === `/api/v1/my/hub/reglages/${ecran}`) return ok({ [cle]: etat });
+      if (url === `/api/v1/my/hub/settings/${ecran}`) return ok({ [cle]: etat });
       return ok({});
     }),
   );
@@ -196,7 +196,7 @@ describe("Réglages du hub : Pôles, autres refus", () => {
 
 describe("Réglages du hub : Outils", () => {
   it("le nom, le nom d'origine, l'usage, la conséquence et l'outil sans bascule", async () => {
-    stub("outils", "hub_reglages_outils", structuredClone(OUTILS));
+    stub("tools", "hub_reglages_outils", structuredClone(OUTILS));
     renderPage("/hub/settings/tools");
     await screen.findByRole("heading", { level: 3, name: "Annonces" });
     expect(carte("Annonces")).toHaveTextContent("Par défaut : Messages");
@@ -208,7 +208,7 @@ describe("Réglages du hub : Outils", () => {
   });
 
   it("désactiver se confirme, puis le focus revient au bouton ; renommer l'annonce", async () => {
-    const appels = stub("outils", "hub_reglages_outils", structuredClone(OUTILS), {
+    const appels = stub("tools", "hub_reglages_outils", structuredClone(OUTILS), {
       reponses: {
         "PATCH /api/v1/hub_settings/tools/message_board/toggle": [{}, 200, (e) => (e.outils[0]!.actif = false)],
         "PATCH /api/v1/hub_settings/tools/message_board": [{}, 200, (e) => ((e.outils[0]!.nom = "Messages"), (e.outils[0]!.nom_personnalise = null))],
@@ -233,7 +233,7 @@ describe("Réglages du hub : Outils", () => {
 
 describe("Réglages du hub : Catégories de messages", () => {
   it("modifier la liste, retirer une ligne, en ajouter une, puis enregistrer d'un bloc", async () => {
-    const appels = stub("categories-messages", "hub_reglages_categories", structuredClone(CATEGORIES), {
+    const appels = stub("message-categories", "hub_reglages_categories", structuredClone(CATEGORIES), {
       reponses: { "PUT /api/v1/hub_settings/message_categories": [{}, 200, (e) => ((e.personnalisees = true), (e.categories = [{ emoji: "📣", name: "Annonce" }, { emoji: null, name: "Chantier" }]))] },
     });
     renderPage("/hub/settings/message-categories");
@@ -253,7 +253,7 @@ describe("Réglages du hub : Catégories de messages", () => {
 
   it("une liste vide est refusée avant l'envoi, à chaque fois ; revenir à l'origine se confirme", async () => {
     const etat: ReglagesCategories = { ...structuredClone(CATEGORIES), personnalisees: true, categories: [{ emoji: null, name: "Chantier" }] };
-    const appels = stub("categories-messages", "hub_reglages_categories", etat, {
+    const appels = stub("message-categories", "hub_reglages_categories", etat, {
       reponses: { "DELETE /api/v1/hub_settings/message_categories": [{}, 200, (e) => ((e.personnalisees = false), (e.categories = ORIGINE))] },
     });
     renderPage("/hub/settings/message-categories");
@@ -280,7 +280,7 @@ describe("Réglages du hub : Catégories de messages", () => {
 
 describe("Réglages du hub : Types de réunion", () => {
   it("les types, leurs réunions, leurs liens dans l'ordre, interne ou externe", async () => {
-    stub("types-reunion", "hub_reglages_types_reunion", structuredClone(TYPES));
+    stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES));
     renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Semisto Day" });
     const day = carte("Semisto Day");
@@ -295,7 +295,7 @@ describe("Réglages du hub : Types de réunion", () => {
   });
 
   it("descendre un lien : l'ordre relu, et le focus passe à l'autre flèche au bout", async () => {
-    const appels = stub("types-reunion", "hub_reglages_types_reunion", structuredClone(TYPES), {
+    const appels = stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES), {
       reponses: { "PATCH /api/v1/meeting_types/4/links/11/move": [{}, 200, (e) => e.types[0]!.liens.reverse()] },
     });
     renderPage("/hub/settings/meeting-types");
@@ -310,7 +310,7 @@ describe("Réglages du hub : Types de réunion", () => {
     // Le navigateur peut servir une frame avant le rendu qui rend le bouton : on joue ce cas,
     // un requestAnimationFrame immédiat. Seul un effet post-commit retrouve alors la cible.
     vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => (f(0), 0));
-    stub("types-reunion", "hub_reglages_types_reunion", structuredClone(TYPES), {
+    stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES), {
       reponses: {
         "PATCH /api/v1/meeting_types/4": [{}, 200, (e) => void (e.types[0]!.nom = "Journée Semisto")],
         "PATCH /api/v1/meeting_types/4/links/11": [{}, 200, (e) => void (e.types[0]!.liens[0]!.libelle = "Classeur")],
@@ -340,7 +340,7 @@ describe("Réglages du hub : Types de réunion", () => {
   });
 
   it("un lien à l'adresse invalide est refusé sur son champ, avant l'envoi", async () => {
-    const appels = stub("types-reunion", "hub_reglages_types_reunion", structuredClone(TYPES));
+    const appels = stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES));
     renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Pépinière" });
     const form = screen.getByRole("form", { name: "Ajouter un lien à Pépinière" });
@@ -355,7 +355,7 @@ describe("Réglages du hub : Types de réunion", () => {
   });
 
   it("ajouter un type avec ses deux cases, puis le supprimer : le focus suit", async () => {
-    const appels = stub("types-reunion", "hub_reglages_types_reunion", structuredClone(TYPES), {
+    const appels = stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES), {
       reponses: {
         "POST /api/v1/meeting_types": [
           { meeting_type: { id: 6 } },

@@ -115,7 +115,7 @@ export function ListeTravail({ items, vide, nom }: { items: TravailAssigne[]; vi
                   {titre}
                 </Link>
               ) : (
-                <a href={`/ouvrir/recording/${t.id}`} className={classeTitre}>
+                <a href={`/open/recording/${t.id}`} className={classeTitre}>
                   {titre}
                 </a>
               )}

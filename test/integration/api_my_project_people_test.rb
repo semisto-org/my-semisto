@@ -76,7 +76,7 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
     ecrire(:post, "/projects/#{@projet.id}/invitations", emails: [ "nouvelle@exemple.org" ])
     assert_response :forbidden
 
-    ecrire(:patch, "/my/hub/reglages/projets/#{@projet.id}/members/#{@candidate.id}/role", role: "admin")
+    ecrire(:patch, "/my/hub/settings/projects/#{@projet.id}/members/#{@candidate.id}/role", role: "admin")
     assert_response :forbidden
   end
 
@@ -106,7 +106,7 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert_equal 2, JSON.parse(response.body)["added"].size
 
-    ecrire(:patch, "/my/hub/reglages/projets/#{@projet.id}/members/#{@candidate.id}/role", role: "admin")
+    ecrire(:patch, "/my/hub/settings/projects/#{@projet.id}/members/#{@candidate.id}/role", role: "admin")
     assert_response :success
     assert_equal "admin", lire["membres"].find { _1["id"] == @candidate.id }["role"]
 

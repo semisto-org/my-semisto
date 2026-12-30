@@ -531,7 +531,7 @@ function EditionClient({ acheteur, onFerme }: { acheteur: Acheteur; onFerme: (ma
               poser={poser}
               erreurs={invalides}
               personne={personne}
-              base="/my/administratif"
+              base="/my/administration"
               libelle={LIBELLES_CONTACT[c]}
               aide="Le registre TVA européen remplit seulement les champs vides ; ce que tu as saisi reste."
               classeChamp={champ}

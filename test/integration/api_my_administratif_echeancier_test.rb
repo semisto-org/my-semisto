@@ -1,6 +1,6 @@
 require "test_helper"
 
-# v2 : l'Échéancier d'Administratif (`/api/v1/my/administratif/echeancier`), pour
+# v2 : l'Échéancier d'Administratif (`/api/v1/my/administration/deadlines`), pour
 # l'écran React `/app/administration/deadlines`. Le calcul est celui de la v1
 # (`AdministrativeCalendar`) ; la garde est celle de la v1 (lentille
 # administratio dans le hub) ; les gestes sont ceux de l'écran v1 (fait, sans
@@ -24,7 +24,7 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
   end
 
   def lire(params = {})
-    get "/api/v1/my/administratif/echeancier", params: { structure_id: @semisto.id, exercice: @annee }.merge(params)
+    get "/api/v1/my/administration/deadlines", params: { structure_id: @semisto.id, exercice: @annee }.merge(params)
     assert_response :success
     JSON.parse(response.body)["echeancier"]
   end
@@ -33,14 +33,14 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
   def ligne(e, cle, periode = "") = echeances(e).find { |x| x["cle"] == cle && x["periode"] == periode }
 
   def ecrire(verbe, chemin, corps)
-    send(verbe, "/api/v1/my/administratif/echeancier#{chemin}", params: corps, as: :json, headers: ORIGINE)
+    send(verbe, "/api/v1/my/administration/deadlines#{chemin}", params: corps, as: :json, headers: ORIGINE)
     JSON.parse(response.body) if response.body.present?
   end
 
   test "sans la lentille administratio, rien" do
     InterfaceGrant.where(user: @membre).destroy_all
     connecter(@membre)
-    get "/api/v1/my/administratif/echeancier"
+    get "/api/v1/my/administration/deadlines"
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
     ecrire(:post, "", { structure_id: @semisto.id, key: "client_listing", year: @annee, status: "done" })

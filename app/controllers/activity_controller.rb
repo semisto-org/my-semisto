@@ -16,7 +16,7 @@ class ActivityController < ApplicationController
   # tâches, déplacements, réglages) vit dans le fil complet (`feed`).
   #
   # v2 : l'essentiel est refait en React (`/app/activity`, API
-  # `GET /api/v1/my/hub/essentiel`, `EssentielDeLaPeriode`). Cette adresse, encore
+  # `GET /api/v1/my/hub/essentials`, `EssentielDeLaPeriode`). Cette adresse, encore
   # dans des signets, des e-mails et la barre v1, y redirige en gardant la période
   # et les filtres projet et personne.
   def index

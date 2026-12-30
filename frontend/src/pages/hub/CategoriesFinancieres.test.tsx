@@ -71,7 +71,7 @@ function stub(etat: ReglagesCategoriesFinancieres, { role = "admin", refus = {} 
         etat.categories.push({ id: 9, libelle: corps.label, cote: corps.kind as "both", actif: true });
         return ok({ finance_category: {} }, 201);
       }
-      if (url === "/api/v1/my/hub/reglages/categories-financieres") return ok({ hub_reglages_categories_financieres: etat });
+      if (url === "/api/v1/my/hub/settings/finance-categories") return ok({ hub_reglages_categories_financieres: etat });
       return ok({});
     }),
   );

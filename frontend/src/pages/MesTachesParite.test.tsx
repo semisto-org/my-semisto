@@ -118,7 +118,7 @@ describe("Mes tâches : la parité de la v1", () => {
     stub();
     renderPage("/my/tasks?vue=toutes");
     const voir = await screen.findByRole("link", { name: "Voir le message" });
-    expect(voir).toHaveAttribute("href", "/ouvrir/message_garde/9");
+    expect(voir).toHaveAttribute("href", "/open/saved_message/9");
     expect(screen.getAllByRole("link", { name: "Voir le message" })).toHaveLength(1);
     expect(voir).toHaveClass("min-h-11");
   });
@@ -149,7 +149,7 @@ describe("Mes tâches : la parité de la v1", () => {
     expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["Mes rappels", "Tâches prioritaires", "Le reste de mes tâches"]);
 
     const prioritaires = screen.getByRole("region", { name: "Tâches prioritaires" });
-    expect(within(prioritaires).getByRole("link", { name: "Verger nord" })).toHaveAttribute("href", "/ouvrir/projet/6");
+    expect(within(prioritaires).getByRole("link", { name: "Verger nord" })).toHaveAttribute("href", "/open/project/6");
     expect(within(prioritaires).getByRole("link", { name: "Devis" })).toHaveAttribute("href", "/projects/6/todolists/71");
 
     const reste = screen.getByRole("region", { name: "Le reste de mes tâches" });

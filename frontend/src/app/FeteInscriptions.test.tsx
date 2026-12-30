@@ -29,7 +29,7 @@ describe("FeteInscriptions", () => {
     monter([ligne(3, "Alice MARTIN")]);
     expect(screen.getByText("Nouvelle inscription")).toBeTruthy();
     expect(screen.getByText("Alice MARTIN · Focus forêt comestible")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Voir" }).getAttribute("href")).toBe("/ouvrir/recording/903");
+    expect(screen.getByRole("link", { name: "Voir" }).getAttribute("href")).toBe("/open/recording/903");
     expect(document.querySelector("[data-pluie-de-fruits]")).toBeTruthy();
     expect(window.localStorage.getItem("semisto:inscriptions-fetees:7")).toBe("3");
   });

@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
-// Les Réglages du hub (C5) : la lecture de chaque écran (GET /my/hub/reglages/…)
+// Les Réglages du hub (C5) : la lecture de chaque écran (GET /my/hub/settings/…)
 // et ses gestes. Ceux qui existaient déjà passent par /hub_settings (rôle,
 // retirer, inviter, « dans quels projets ? », retirer l'avatar, groupes) ; les
-// autres par /my/hub/reglages (lentilles, avatar, lien de connexion). Admins du
+// autres par /my/hub/settings (lentilles, avatar, lien de connexion). Admins du
 // hub seulement. Les types suivent les entrées OpenAPI.
 
 export type EntreeReglages = { cle: string; libelle: string; url: string };
@@ -48,7 +48,7 @@ const CLE = ["hub-reglages"] as const;
 export function useReglagesPersonnes(enabled = true) {
   return useQuery({
     queryKey: [...CLE, "personnes"],
-    queryFn: ({ signal }) => api<{ hub_reglages_personnes: ReglagesPersonnes }>("/my/hub/reglages/personnes", { signal }).then((r) => r.hub_reglages_personnes),
+    queryFn: ({ signal }) => api<{ hub_reglages_personnes: ReglagesPersonnes }>("/my/hub/settings/people", { signal }).then((r) => r.hub_reglages_personnes),
     enabled,
   });
 }
@@ -56,7 +56,7 @@ export function useReglagesPersonnes(enabled = true) {
 export function useReglagesGroupes(enabled = true) {
   return useQuery({
     queryKey: [...CLE, "groupes"],
-    queryFn: ({ signal }) => api<{ hub_reglages_groupes: ReglagesGroupes }>("/my/hub/reglages/groupes", { signal }).then((r) => r.hub_reglages_groupes),
+    queryFn: ({ signal }) => api<{ hub_reglages_groupes: ReglagesGroupes }>("/my/hub/settings/groups", { signal }).then((r) => r.hub_reglages_groupes),
     enabled,
   });
 }
@@ -77,7 +77,7 @@ export const useChangerRole = () =>
 // C0: the projects level of a person in this hub.
 export const useSetProjectsAccess = () =>
   useEcriture<{ id: number; projectsAccess: ProjectsAccess }, unknown>(({ id, projectsAccess }) =>
-    api(`/my/hub/reglages/personnes/${id}/projects_access`, { method: "PATCH", body: { projects_access: projectsAccess } }),
+    api(`/my/hub/settings/people/${id}/projects_access`, { method: "PATCH", body: { projects_access: projectsAccess } }),
   );
 
 export const useRetirerPersonne = () => useEcriture<number, unknown>((id) => api(`/hub_settings/people/${id}`, { method: "DELETE" }));
@@ -85,18 +85,18 @@ export const useRetirerPersonne = () => useEcriture<number, unknown>((id) => api
 export const useBasculerLentille = () =>
   useEcriture<{ id: number; lentille: string; accorder: boolean }, unknown>(({ id, lentille, accorder }) =>
     accorder
-      ? api(`/my/hub/reglages/personnes/${id}/lentilles`, { method: "POST", body: { lentille } })
-      : api(`/my/hub/reglages/personnes/${id}/lentilles/${encodeURIComponent(lentille)}`, { method: "DELETE" }),
+      ? api(`/my/hub/settings/people/${id}/lenses`, { method: "POST", body: { lentille } })
+      : api(`/my/hub/settings/people/${id}/lenses/${encodeURIComponent(lentille)}`, { method: "DELETE" }),
   );
 
 export const usePoserAvatar = () =>
-  useEcriture<{ id: number; signedId: string }, unknown>(({ id, signedId }) => api(`/my/hub/reglages/personnes/${id}/avatar`, { method: "PUT", body: { avatar: signedId } }));
+  useEcriture<{ id: number; signedId: string }, unknown>(({ id, signedId }) => api(`/my/hub/settings/people/${id}/avatar`, { method: "PUT", body: { avatar: signedId } }));
 
 export const useRetirerAvatar = () => useEcriture<number, unknown>((id) => api(`/hub_settings/people/${id}/avatar`, { method: "DELETE" }));
 
 export function useLienConnexion() {
   return useMutation({
-    mutationFn: (id: number) => api<{ envoye_a: string }>(`/my/hub/reglages/personnes/${id}/lien-connexion`, { method: "POST" }),
+    mutationFn: (id: number) => api<{ envoye_a: string }>(`/my/hub/settings/people/${id}/login-link`, { method: "POST" }),
   });
 }
 
@@ -127,7 +127,7 @@ export const useRetirerMembre = () =>
   useEcriture<{ id: number; userId: number }, unknown>(({ id, userId }) => api(`/hub_settings/groups/${id}/members/${userId}`, { method: "DELETE" }));
 
 // ── C6 : l'organisation du hub ─────────────────────────────────────────────
-// Lectures sous /my/hub/reglages ; écritures par l'API existante.
+// Lectures sous /my/hub/settings ; écritures par l'API existante.
 
 export type Regle = { id: number; taux: number; taux_pole: number; a_partir_du: string; retirable: boolean };
 export type Pole = { id: number; cle: string | null; libelle: string; actif: boolean; regles: Regle[] };
@@ -165,7 +165,7 @@ export type ReglagesTypesReunion = CadreReglages & { types: TypeReunion[] };
 function lecture<T>(ecran: string, cle: string, enabled: boolean) {
   return {
     queryKey: [...CLE, ecran],
-    queryFn: ({ signal }: { signal: AbortSignal }) => api<Record<string, T>>(`/my/hub/reglages/${ecran}`, { signal }).then((r) => r[cle] as T),
+    queryFn: ({ signal }: { signal: AbortSignal }) => api<Record<string, T>>(`/my/hub/settings/${ecran}`, { signal }).then((r) => r[cle] as T),
     enabled,
   };
 }
@@ -176,7 +176,7 @@ export type CategorieFinanciere = { id: number; libelle: string; cote: CoteCateg
 export type ReglagesCategoriesFinancieres = CadreReglages & { categories: CategorieFinanciere[]; cotes: CoteCategorie[] };
 
 export const useReglagesCategoriesFinancieres = (enabled = true) =>
-  useQuery(lecture<ReglagesCategoriesFinancieres>("categories-financieres", "hub_reglages_categories_financieres", enabled));
+  useQuery(lecture<ReglagesCategoriesFinancieres>("finance-categories", "hub_reglages_categories_financieres", enabled));
 export const useCreerCategorieFinanciere = () =>
   useEcriture<{ label: string; kind: CoteCategorie }, unknown>((v) => api("/hub_settings/finance_categories", { method: "POST", body: v }));
 export const useModifierCategorieFinanciere = () =>
@@ -185,9 +185,9 @@ export const useModifierCategorieFinanciere = () =>
   );
 
 export const useReglagesPoles = (enabled = true) => useQuery(lecture<ReglagesPoles>("poles", "hub_reglages_poles", enabled));
-export const useReglagesOutils = (enabled = true) => useQuery(lecture<ReglagesOutils>("outils", "hub_reglages_outils", enabled));
-export const useReglagesCategories = (enabled = true) => useQuery(lecture<ReglagesCategories>("categories-messages", "hub_reglages_categories", enabled));
-export const useReglagesTypesReunion = (enabled = true) => useQuery(lecture<ReglagesTypesReunion>("types-reunion", "hub_reglages_types_reunion", enabled));
+export const useReglagesOutils = (enabled = true) => useQuery(lecture<ReglagesOutils>("tools", "hub_reglages_outils", enabled));
+export const useReglagesCategories = (enabled = true) => useQuery(lecture<ReglagesCategories>("message-categories", "hub_reglages_categories", enabled));
+export const useReglagesTypesReunion = (enabled = true) => useQuery(lecture<ReglagesTypesReunion>("meeting-types", "hub_reglages_types_reunion", enabled));
 
 export const useCreerPole = () => useEcriture<string, unknown>((label) => api("/hub_settings/poles", { method: "POST", body: { label } }));
 export const useModifierPole = () =>
@@ -257,15 +257,15 @@ export type ReglagesModeles = CadreReglages & { modeles: ModeleProjet[]; archive
 export type ModeleListe = { id: number; nom: string; description: string; taches: number; lignes: string };
 export type ReglagesModelesListes = CadreReglages & { modeles: ModeleListe[] };
 
-export const useReglagesProjets = (enabled = true) => useQuery(lecture<ReglagesProjets>("projets", "hub_reglages_projets", enabled));
-export const useReglagesModeles = (enabled = true) => useQuery(lecture<ReglagesModeles>("modeles", "hub_reglages_modeles", enabled));
-export const useReglagesModelesListes = (enabled = true) => useQuery(lecture<ReglagesModelesListes>("modeles-listes", "hub_reglages_modeles_listes", enabled));
+export const useReglagesProjets = (enabled = true) => useQuery(lecture<ReglagesProjets>("projects", "hub_reglages_projets", enabled));
+export const useReglagesModeles = (enabled = true) => useQuery(lecture<ReglagesModeles>("templates", "hub_reglages_modeles", enabled));
+export const useReglagesModelesListes = (enabled = true) => useQuery(lecture<ReglagesModelesListes>("list-templates", "hub_reglages_modeles_listes", enabled));
 
 export type ReglageProjet = { access?: "all_access" | "invite_only"; time_tracking_enabled?: boolean; featured?: boolean; nova_watch?: boolean };
 // C0: a member's role in a project of the hub.
 export const useSetProjectRole = () =>
   useEcriture<{ projectId: number; userId: number; role: ProjectRole }, unknown>(({ projectId, userId, role }) =>
-    api(`/my/hub/reglages/projets/${projectId}/members/${userId}/role`, { method: "PATCH", body: { role } }),
+    api(`/my/hub/settings/projects/${projectId}/members/${userId}/role`, { method: "PATCH", body: { role } }),
   );
 
 export const useReglerProjet = () =>

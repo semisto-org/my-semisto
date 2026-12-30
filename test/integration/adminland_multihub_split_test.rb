@@ -96,7 +96,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
     connecte @admin, @hub
     # La liste des projets est en React (la page v1 redirige) : c'est l'API qu'elle lit.
-    get "/api/v1/my/hub/reglages/projets"
+    get "/api/v1/my/hub/settings/projects"
     assert_response :success
     p = JSON.parse(response.body)["hub_reglages_projets"]
     noms = (p["ouverts"] + p["invitation"] + p["archives"]).map { |x| x["nom"] }

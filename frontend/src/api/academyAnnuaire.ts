@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { api } from "./client";
 import type { Onglet } from "./academy";
 
-// L'onglet « Annuaire » de l'Academy (GET /my/academy/annuaire/…), réservé à la
+// L'onglet « Annuaire » de l'Academy (GET /my/academy/directory/…), réservé à la
 // lentille `academio` (403 `insufficient_scope` sans elle). Les types suivent
 // les entrées OpenAPI des mêmes routes. Une personne n'y porte que ce que
 // l'écran v1 montre : nom, initiales, une ligne (e-mail, sinon téléphone),
@@ -80,15 +80,15 @@ export type Reseau = Cadre &
     hors_annuaire: HorsAnnuaire | null;
   };
 
-export type VueAnnuaire = "participants" | "formateurs" | "lieux" | "reseau";
-type Reponses = { participants: Participants; formateurs: Formateurs; lieux: Lieux; reseau: Reseau };
+export type VueAnnuaire = "participants" | "trainers" | "venues" | "network";
+type Reponses = { participants: Participants; trainers: Formateurs; venues: Lieux; network: Reseau };
 
 export function useAnnuaire<V extends VueAnnuaire>(vue: V, params: URLSearchParams, enabled = true) {
   const requete = params.toString();
   return useQuery<Reponses[V]>({
     queryKey: ["academy", "annuaire", vue, requete],
     queryFn: ({ signal }) =>
-      api<{ academy_annuaire: Reponses[V] }>(`/my/academy/annuaire/${vue}${requete ? `?${requete}` : ""}`, { signal }).then((r) => r.academy_annuaire),
+      api<{ academy_annuaire: Reponses[V] }>(`/my/academy/directory/${vue}${requete ? `?${requete}` : ""}`, { signal }).then((r) => r.academy_annuaire),
     // Filtrer ou changer de page garde la liste affichée le temps de lire la suivante.
     placeholderData: keepPreviousData,
     enabled,
@@ -99,7 +99,7 @@ export function useAnnuaire<V extends VueAnnuaire>(vue: V, params: URLSearchPara
 export function useAjouterAuReseau() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api<{ contact: { id: number; nom: string }; message: string }>(`/my/academy/annuaire/reseau/${id}/ajouter`, { method: "POST" }),
+    mutationFn: (id: number) => api<{ contact: { id: number; nom: string }; message: string }>(`/my/academy/directory/network/${id}/add`, { method: "POST" }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy", "annuaire"] }),
   });
 }

@@ -49,7 +49,7 @@ class MailAgenda
     {
       id: i.id, title: i.title, starts_at: from.in_time_zone.iso8601, ends_at: i.last_moment(from, to).in_time_zone.iso8601, all_day: i.all_day, location: i.location, video_url: i.video_url,
       organizer: i.organizer_name || i.organizer_email, tentative: i.answer == "tentative", hub_id: box.hub_id, mailbox: box.name, personal: box.personal?,
-      url: i.mail_message && "/ouvrir/mail/#{i.mail_message.mail_conversation_id}"
+      url: i.mail_message && "/open/mail/#{i.mail_message.mail_conversation_id}"
     }
   end
 end

@@ -93,8 +93,8 @@ function stub({ matrice = MATRICE, jourJ = JOUR_J, bascule = [{ attendance: { pr
         return ok(bascule[0], bascule[1]);
       }
       lectures.push(url);
-      if (url.includes("/presences")) return ok({ academy_presences: matrice });
-      if (url.includes("/jour-j")) return ok({ academy_jour_j: jourJ });
+      if (url.includes("/attendance")) return ok({ academy_presences: matrice });
+      if (url.includes("/day-of")) return ok({ academy_jour_j: jourJ });
       return ok({}, 404);
     }),
   );
@@ -216,7 +216,7 @@ describe("Academy, présences et Jour J", () => {
     const { lectures } = stub({ jourJ: { ...JOUR_J, personnes: [...JOUR_J.personnes, ...beaucoup] } });
     renderPage("/academy/sessions/4/day-of?seance=71");
     await screen.findByTestId("personnes");
-    expect(lectures.some((u) => u.includes("/my/academy/sessions/4/jour-j?seance=71"))).toBe(true);
+    expect(lectures.some((u) => u.includes("/my/academy/sessions/4/day-of?seance=71"))).toBe(true);
     fireEvent.change(screen.getByLabelText("Chercher un nom"), { target: { value: "bruno" } });
     expect(within(screen.getByTestId("personnes")).getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("1 personne trouvée.")).toHaveAttribute("role", "status");

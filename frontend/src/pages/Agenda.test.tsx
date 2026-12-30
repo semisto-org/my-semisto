@@ -67,7 +67,7 @@ function stub(agenda: Agenda | null = SEMAINE) {
     vi.fn().mockImplementation((url: string) => {
       urls.push(url);
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
-      if (url.includes("/agenda/filtres")) return Promise.resolve(new Response(JSON.stringify({ filtres: FILTRES }), { status: 200 }));
+      if (url.includes("/agenda/filters")) return Promise.resolve(new Response(JSON.stringify({ filtres: FILTRES }), { status: 200 }));
       if (url.includes("/my/events/new"))
         return Promise.resolve(
           new Response(
@@ -130,7 +130,7 @@ describe("Agenda", () => {
     const mercredi = await screen.findByRole("region", { name: "mercredi 2 décembre" });
     expect(urls.some((u) => u.endsWith("/agenda?debut=2026-11-30&fin=2026-12-06&scope=tout"))).toBe(true);
     expect(screen.getByRole("heading", { level: 1, name: "30 novembre au 6 décembre 2026" })).toBeInTheDocument();
-    expect(within(mercredi).getByRole("link", { name: "Réunion des bénévoles" })).toHaveAttribute("href", "/ouvrir/recording/1");
+    expect(within(mercredi).getByRole("link", { name: "Réunion des bénévoles" })).toHaveAttribute("href", "/open/recording/1");
     expect(within(mercredi).getByText("Tu y participes")).toBeInTheDocument();
     expect(within(mercredi).getByText("Anniversaire de Julie Collin")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "mardi 1 décembre" })).getByText("Aujourd'hui")).toBeInTheDocument();
@@ -249,7 +249,7 @@ describe("Agenda", () => {
     renderPage("/agenda?vue=semaine&date=2026-12-02&show=events_tasks");
     const jeudi = await screen.findByRole("region", { name: "jeudi 3 décembre" });
     expect(urls.some((u) => u.includes("show=events_tasks"))).toBe(true);
-    expect(within(jeudi).getByRole("link", { name: /Commander les greffons/ })).toHaveAttribute("href", "/ouvrir/recording/90");
+    expect(within(jeudi).getByRole("link", { name: /Commander les greffons/ })).toHaveAttribute("href", "/open/recording/90");
     expect(screen.getByRole("button", { name: "Événements et tâches" })).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -273,7 +273,7 @@ describe("Agenda", () => {
     stub();
     renderPage("/agenda?vue=semaine&date=2026-12-02&poles=academy");
     const aVenir = await screen.findByTestId("agenda-a-venir");
-    expect(within(within(aVenir).getByTestId("a-venir-cette_semaine")).getByRole("link", { name: /Réunion des bénévoles/ })).toHaveAttribute("href", "/ouvrir/recording/1");
+    expect(within(within(aVenir).getByTestId("a-venir-cette_semaine")).getByRole("link", { name: /Réunion des bénévoles/ })).toHaveAttribute("href", "/open/recording/1");
     expect(within(within(aVenir).getByTestId("a-venir-semaine_prochaine")).getByText("Rien de prévu.")).toBeInTheDocument();
     expect(within(within(aVenir).getByTestId("a-venir-plus_tard")).getByRole("link", { name: /Greffe de printemps/ })).toBeInTheDocument();
     const abonnement = within(aVenir).getByRole("link", { name: /S'abonner/ });
@@ -498,7 +498,7 @@ describe("Agenda", () => {
     stub({ ...SEMAINE, date, debut: "2027-01-01", fin: "2027-12-31", show: "events", annee: true, evenements: [seance(31, "2027-03-13"), seance(32, "2027-03-20"), seance(33, "2027-03-27")], conges: [] });
     renderPage("/agenda?vue=annee&date=2027-01-01");
     const mars = await screen.findByRole("region", { name: "Mars 2027" });
-    expect(await within(mars).findByRole("link", { name: "Formation pro" })).toHaveAttribute("href", `/ouvrir/recording/${id}`);
+    expect(await within(mars).findByRole("link", { name: "Formation pro" })).toHaveAttribute("href", `/open/recording/${id}`);
     expect(within(mars).getByText("13, 20, 27")).toBeInTheDocument();
   });
 

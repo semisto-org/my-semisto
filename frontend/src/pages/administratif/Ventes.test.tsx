@@ -85,10 +85,10 @@ function stub({ grants = ["administratio"], fiche = FICHE, ecrire }: { grants?: 
         const r = ecrire(url, init);
         if (r) return r;
       }
-      if (url.includes("/my/administratif/ventes/formulaire")) return ok({ formulaire: FORMULAIRE });
-      if (/\/my\/administratif\/ventes\/\d+$/.test(url)) return ok({ vente: fiche });
-      if (url.includes("/my/administratif/ventes")) return ok({ administratif_ventes: LISTE });
-      if (url.includes("/my/administratif/contacts")) return ok({ contacts: [{ cle: "9", libelle: "Camille Exemple" }] });
+      if (url.includes("/my/administration/sales/form")) return ok({ formulaire: FORMULAIRE });
+      if (/\/my\/administration\/sales\/\d+$/.test(url)) return ok({ vente: fiche });
+      if (url.includes("/my/administration/sales")) return ok({ administratif_ventes: LISTE });
+      if (url.includes("/my/administration/contacts")) return ok({ contacts: [{ cle: "9", libelle: "Camille Exemple" }] });
       return ok({});
     }),
   );
@@ -115,7 +115,7 @@ describe("Administratif, Ventes", () => {
     const appels = stub();
     renderPage("/administration/sales?exercice=2026");
     const tableau = await screen.findByTestId("tableau");
-    expect(appels.some((a) => a.url.includes("/my/administratif/ventes?exercice=2026"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("/my/administration/sales?exercice=2026"))).toBe(true);
     const [libre, figee] = within(tableau).getAllByTestId("rangee");
     expect(within(libre!).getByRole("button", { name: /modifier paiement/i })).toBeInTheDocument();
     expect(within(figee!).queryByRole("button", { name: /modifier/i })).toBeNull();
@@ -151,7 +151,7 @@ describe("Administratif, Ventes", () => {
     const envois: Record<string, unknown>[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!/\/my\/administratif\/ventes$/.test(url)) return undefined;
+        if (!/\/my\/administration\/sales$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ vente: FICHE }), { status: 201 }));
       },
@@ -193,7 +193,7 @@ describe("Administratif, Ventes", () => {
     const envois: Record<string, unknown>[] = [];
     stub({
       ecrire: (url, init) => {
-        if (init.method !== "PATCH" || !/\/my\/administratif\/ventes\/1$/.test(url)) return undefined;
+        if (init.method !== "PATCH" || !/\/my\/administration\/sales\/1$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ vente: FICHE })));
       },
@@ -229,6 +229,6 @@ describe("Administratif, Ventes", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/sales");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration"))).toBe(false);
   });
 });

@@ -99,7 +99,7 @@ describe("Historique des notifications", () => {
     expect(within(groupes[0]!).getByRole("heading", { level: 3, name: "Verger" })).toBeInTheDocument();
     expect(within(groupes[2]!).getByRole("heading", { level: 3, name: "Sans projet" })).toBeInTheDocument();
     // La ligne mène à la cible par la porte qui la marque lue ; sans élément, pas de lien.
-    expect(within(groupes[0]!).getByRole("link", { name: /Julie a commenté «\sTailler les pommiers\s»/ })).toHaveAttribute("href", "/ouvrir/notification/1");
+    expect(within(groupes[0]!).getByRole("link", { name: /Julie a commenté «\sTailler les pommiers\s»/ })).toHaveAttribute("href", "/open/notification/1");
     expect(within(groupes[2]!).queryByRole("link")).not.toBeInTheDocument();
     expect(within(groupes[2]!).getByText(/Ton export est prêt/)).toBeInTheDocument();
     expect(within(groupes[2]!).queryByRole("button", { name: /Arrêter les notifications/ })).not.toBeInTheDocument();
@@ -121,7 +121,7 @@ describe("Historique des notifications", () => {
     stub(donnees);
     renderPage();
     const groupe = (await screen.findAllByTestId("historique-groupe"))[0]!;
-    expect(within(groupe).getByRole("link", { name: "Verger" })).toHaveAttribute("href", "/ouvrir/projet/7");
+    expect(within(groupe).getByRole("link", { name: "Verger" })).toHaveAttribute("href", "/open/project/7");
     expect(within(groupe).getByTestId("historique-groupe-compte")).toHaveTextContent("2 notifications");
     expect(within(groupe).getByText("3 voix à attribuer")).toBeInTheDocument();
     const lien = within(groupe).getByRole("link", { name: "Préparer l'ordre du jour" });

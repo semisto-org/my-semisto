@@ -159,16 +159,16 @@ class MailCommentsTest < ActionDispatch::IntegrationTest
   end
 
   test "the door opens the conversation in its hub, only with the lens there" do
-    get "/ouvrir/mail/#{@conversation.id}"
+    get "/open/mail/#{@conversation.id}"
     assert_redirected_to "/app/mail/conversations/#{@conversation.id}"
     MailNotice.tell(@conversation, kind: "mention", to: @me, actor: @colleague)
     line = Notification.unread.find_by!(recipient: @me)
-    get "/ouvrir/notification/#{line.id}"
+    get "/open/notification/#{line.id}"
     assert_redirected_to "/app/mail/conversations/#{@conversation.id}#comments"
     assert_predicate line.reload, :read?
 
     enter(@outsider)
-    get "/ouvrir/mail/#{@conversation.id}"
+    get "/open/mail/#{@conversation.id}"
     assert_response :not_found
   end
 

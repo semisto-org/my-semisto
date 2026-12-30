@@ -82,7 +82,7 @@ function stub({ page = PAGE, reponse = [{}, 200] as [unknown, number], apres = u
         if (apres && reponse[1] < 300) page = apres;
         return ok(reponse[0], reponse[1]);
       }
-      if (url.includes("/my/academy/sessions/3/prix")) return ok({ academy_session_prix: page });
+      if (url.includes("/my/academy/sessions/3/pricing")) return ok({ academy_session_prix: page });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );

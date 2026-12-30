@@ -125,7 +125,7 @@ describe("Accueil d'un projet", () => {
     expect(lien("Tâches")).toHaveAttribute("href", "/projects/7/tasks");
     expect(lien("Docs et fichiers")).toHaveAttribute("href", "/projects/7/documents");
     expect(lien("Suivi")).toHaveAttribute("href", "/projects/7/card-tables/40");
-    expect(lien("Questions")).toHaveAttribute("href", "/ouvrir/recording/80");
+    expect(lien("Questions")).toHaveAttribute("href", "/open/recording/80");
     expect(lien("Reporting")).toHaveAttribute("href", "/projects/7/reporting");
     expect(lien("Rétrospectives")).toHaveAttribute("href", "/projects/7/retrospectives");
     expect(lien("Transferts d'e-mails")).toHaveAttribute("href", "/projects/7/inboxes/110");
@@ -270,7 +270,7 @@ describe("Accueil d'un projet", () => {
     renderPage("/projects/7");
     const outils = await screen.findByRole("region", { name: "Outils" });
     expect(within(outils).getByRole("link", { name: /^Participants$/ })).toHaveAttribute("href", "/projects/7/participants/120");
-    expect(within(outils).getByRole("link", { name: /^Participants d'un gabarit/ })).toHaveAttribute("href", "/ouvrir/recording/130");
+    expect(within(outils).getByRole("link", { name: /^Participants d'un gabarit/ })).toHaveAttribute("href", "/open/recording/130");
   });
 
   it("Mis en avant et les personnes du projet", async () => {
@@ -279,8 +279,8 @@ describe("Accueil d'un projet", () => {
     stub(donnees);
     renderPage("/projects/7");
     const avant = await screen.findByRole("region", { name: "Mis en avant" });
-    expect(within(avant).getByRole("link", { name: /Règles du chantier/ })).toHaveAttribute("href", "/ouvrir/recording/300");
-    expect(within(avant).getByRole("link", { name: "Fichier" })).toHaveAttribute("href", "/ouvrir/recording/301");
+    expect(within(avant).getByRole("link", { name: /Règles du chantier/ })).toHaveAttribute("href", "/open/recording/300");
+    expect(within(avant).getByRole("link", { name: "Fichier" })).toHaveAttribute("href", "/open/recording/301");
     const personnes = screen.getByRole("region", { name: "Personnes du projet" });
     expect(within(personnes).getByText("Sur invitation")).toBeInTheDocument();
     expect(within(personnes).getByText("Odile")).toBeInTheDocument();

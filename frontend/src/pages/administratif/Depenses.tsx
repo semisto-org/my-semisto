@@ -55,7 +55,7 @@ import { Empty } from "../../ui/Empty";
 
 const ECRAN: Ecran = {
   base: "/administration/expenses",
-  memoire: "depenses",
+  memoire: "expenses",
   singulier: "dépense",
   pluriel: "dépenses",
   ventiles: "depenses",
@@ -76,7 +76,7 @@ export function Depenses() {
   const [params] = useSearchParams();
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
-  const pret = useFiltresMemorises("depenses", lentille === true);
+  const pret = useFiltresMemorises("expenses", lentille === true);
   const requete = useDepenses(params, lentille === true && pret);
   const nouvelle = params.get("piece") === "nouvelle";
   const piece = nouvelle ? null : Number(params.get("piece")) || null;

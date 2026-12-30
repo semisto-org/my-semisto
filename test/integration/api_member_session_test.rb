@@ -23,7 +23,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   # conversations, personnes, réglages du hub.
   ROUTES_D_EQUIPE = %w[
     /api/v1/projects /api/v1/administratio/journal /api/v1/my/tasks /api/v1/pings
-    /api/v1/recordings /api/v1/my/projects /api/v1/hubs /api/v1/my/administratif/journal
+    /api/v1/recordings /api/v1/my/projects /api/v1/hubs /api/v1/my/administration/journal
   ].freeze
 
   setup do

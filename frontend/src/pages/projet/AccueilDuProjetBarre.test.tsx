@@ -10,7 +10,7 @@ import { OUTILS_SANS_ECRAN } from "./AccueilDuProjet";
 
 // La barre permanente de la page d'un projet (v1 `projects/show`) : l'étoile du titre, les personnes et
 // l'accès, « Inviter », le bouton Chat, « Ajouter un outil », et les gestes du ··· (copier le lien,
-// enregistrer comme modèle, quitter). Et la règle des cartes : aucune ne mène à /ouvrir/projet (la page
+// enregistrer comme modèle, quitter). Et la règle des cartes : aucune ne mène à /open/project (la page
 // redirigée y bouclerait).
 
 const ME = (role: string) => ({
@@ -410,7 +410,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("aucune carte, aucun lien de la page ne mène à /ouvrir/projet : les outils sans écran React ouvrent leur page v1", async () => {
+  it("aucune carte, aucun lien de la page ne mène à /open/project : les outils sans écran React ouvrent leur page v1", async () => {
     const donnees = structuredClone(BASE);
     donnees.outils.push(outil(9, "message_board", "Sans racine", { racine: null }));
     stub(donnees);
@@ -418,12 +418,12 @@ describe("Accueil d'un projet : la barre permanente", () => {
     const outils = await screen.findByRole("region", { name: "Outils" });
     for (const kind of OUTILS_SANS_ECRAN.filter((k) => donnees.outils.some((o) => o.kind === k))) {
       const o = donnees.outils.find((x) => x.kind === kind)!;
-      expect(within(outils).getByRole("link", { name: new RegExp(`^${o.name}`) })).toHaveAttribute("href", `/ouvrir/recording/${o.racine}`);
+      expect(within(outils).getByRole("link", { name: new RegExp(`^${o.name}`) })).toHaveAttribute("href", `/open/recording/${o.racine}`);
     }
     // Un outil sans racine ni adresse n'est pas un lien, et le dit.
     expect(within(outils).queryByRole("link", { name: /Sans racine/ })).not.toBeInTheDocument();
     expect(within(outils).getByText("Sans racine")).toBeInTheDocument();
     expect(within(outils).getByText("Cet outil n'a pas encore d'écran dans cette version.")).toBeInTheDocument();
-    for (const lien of screen.getAllByRole("link")) expect(lien.getAttribute("href") ?? "").not.toMatch(/\/ouvrir\/projet\//);
+    for (const lien of screen.getAllByRole("link")) expect(lien.getAttribute("href") ?? "").not.toMatch(/\/open\/project\//);
   });
 });

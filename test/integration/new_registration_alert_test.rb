@@ -65,7 +65,7 @@ class NewRegistrationAlertTest < ActionDispatch::IntegrationTest
     push = envois.find { _1[:user] == @admin }
     assert push, "un push part vers l'équipe"
     assert_equal "Nouvelle inscription · Alice MARTIN · Focus forêt comestible", push[:body]
-    assert_match %r{\A/ouvrir/recording/\d+\z}, push[:path]
+    assert_match %r{\A/open/recording/\d+\z}, push[:path]
   end
 
   test "la case « Quoi » coupe ces notifications, et n'est montrée qu'à l'équipe Academy" do

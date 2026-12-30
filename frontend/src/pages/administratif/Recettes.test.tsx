@@ -157,23 +157,23 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/") && !url.includes("/filtres/")) ecrit = true;
+      if (init?.method && init.method !== "GET" && !url.includes("/columns/") && !url.includes("/filters/")) ecrit = true;
       if (init?.method && init.method !== "GET" && ecrire) {
         const r = ecrire(url, init);
         if (r) return r;
       }
-      if (url.includes("/my/administratif/filtres/")) return ok({ filtres: init?.method === "PUT" ? JSON.parse(init.body as string).filtres : retenus });
-      if (url.includes("/my/administratif/contacts?")) {
+      if (url.includes("/my/administration/filters/")) return ok({ filtres: init?.method === "PUT" ? JSON.parse(init.body as string).filtres : retenus });
+      if (url.includes("/my/administration/contacts?")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
         return ok({ contacts: CONTACTS.filter((c) => c.libelle.toLowerCase().includes(q.toLowerCase())) });
       }
-      if (url.includes("/my/administratif/projets?")) return ok({ groupes: PROJETS });
-      if (url.includes("/my/administratif/recettes/formulaire")) {
+      if (url.includes("/my/administration/projects?")) return ok({ groupes: PROJETS });
+      if (url.includes("/my/administration/revenues/form")) {
         const id = new URL(url, "http://x").searchParams.get("id");
         return ok({ formulaire: id ? { ...formulaire, valeurs: { ...formulaire.valeurs, id: Number(id), name: "Vente de plants", amount_euros: "100,00" } } : formulaire });
       }
-      if (/\/my\/administratif\/recettes\/\d+/.test(url)) return ok({ recette: fiche });
-      if (url.includes("/my/administratif/recettes")) return ok({ administratif_recettes: listePour ? listePour(url) : ecrit && listeApres ? listeApres : liste });
+      if (/\/my\/administration\/revenues\/\d+/.test(url)) return ok({ recette: fiche });
+      if (url.includes("/my/administration/revenues")) return ok({ administratif_recettes: listePour ? listePour(url) : ecrit && listeApres ? listeApres : liste });
       return ok({});
     }),
   );
@@ -263,7 +263,7 @@ describe("Administratif, Recettes", () => {
     const champs: { url: string; corps: unknown }[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!url.endsWith("/champ")) return undefined;
+        if (!url.endsWith("/field")) return undefined;
         champs.push({ url, corps: JSON.parse(init.body as string) });
         return Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Vente de plants", { pole: { id: 4, nom: "Pépinière", couleur: "#88aa44" } }) })));
       },
@@ -278,7 +278,7 @@ describe("Administratif, Recettes", () => {
     fireEvent.change(pole, { target: { value: "4" } });
     expect(champs).toHaveLength(0);
     fireEvent.submit(screen.getByTestId("panneau-cellule"));
-    await waitFor(() => expect(champs).toEqual([{ url: "/api/v1/my/administratif/recettes/1/champ", corps: { field: "pole_id", value: "4" } }]));
+    await waitFor(() => expect(champs).toEqual([{ url: "/api/v1/my/administration/revenues/1/field", corps: { field: "pole_id", value: "4" } }]));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Modification enregistrée (pôle) pour « Vente de plants »."));
   });
 
@@ -299,7 +299,7 @@ describe("Administratif, Recettes", () => {
     const champs: unknown[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!url.endsWith("/champ")) return undefined;
+        if (!url.endsWith("/field")) return undefined;
         champs.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Vente de plants") })));
       },
@@ -369,7 +369,7 @@ describe("Administratif, Recettes", () => {
     const envois: Record<string, unknown>[] = [];
     stub({
       ecrire: (url, init) => {
-        if (!/\/my\/administratif\/recettes$/.test(url)) return undefined;
+        if (!/\/my\/administration\/revenues$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ recette: { ...FICHE, id: 42, libelle: "Subside 2026" } }), { status: 201 }));
       },
@@ -412,7 +412,7 @@ describe("Administratif, Recettes", () => {
     stub({
       formulaire: { ...FORMULAIRE, valeurs: { ...FORMULAIRE.valeurs, notes_html: "<p>Avant</p>", notes_editable: false } },
       ecrire: (url, init) => {
-        if (init.method !== "PATCH" || !/recettes\/1$/.test(url)) return undefined;
+        if (init.method !== "PATCH" || !/revenues\/1$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ recette: FICHE })));
       },
@@ -434,7 +434,7 @@ describe("Administratif, Recettes", () => {
     stub({
       formulaire: { ...FORMULAIRE, valeurs: { ...FORMULAIRE.valeurs, verrouillee: true } },
       ecrire: (url, init) => {
-        if (init.method !== "PATCH" || !/recettes\/1$/.test(url)) return undefined;
+        if (init.method !== "PATCH" || !/revenues\/1$/.test(url)) return undefined;
         envois.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ recette: FICHE })));
       },
@@ -459,7 +459,7 @@ describe("Administratif, Recettes", () => {
       fiche: { ...FICHE, facture: null, suppression: { possible: true, motif_requis: true, refus: null } },
       listeApres: { ...LISTE, lignes: [LISTE.lignes[1]!], total: 1 },
       ecrire: (url, init) => {
-        if (init.method !== "DELETE" || !/recettes\/1$/.test(url)) return undefined;
+        if (init.method !== "DELETE" || !/revenues\/1$/.test(url)) return undefined;
         suppressions.push(init.body as string);
         return Promise.resolve(new Response(null, { status: 204 }));
       },
@@ -481,7 +481,7 @@ describe("Administratif, Recettes", () => {
     const appels = stub({ grants: [] });
     renderPage("/administration/revenues");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
-    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration"))).toBe(false);
   });
 
   it("les filtres retenus (mémoire partagée avec la v1) : rétablis sur l'adresse nue, retenus quand on filtre", async () => {
@@ -491,10 +491,10 @@ describe("Administratif, Recettes", () => {
     const p = new URLSearchParams(router.state.location.search);
     expect(p.get("pole_id")).toBe("4");
     expect(p.get("q")).toBe("plants");
-    const lectures = appels.filter((a) => a.method === "GET" && /\/my\/administratif\/recettes(\?|$)/.test(a.url));
+    const lectures = appels.filter((a) => a.method === "GET" && /\/my\/administration\/revenues(\?|$)/.test(a.url));
     expect(lectures.every((a) => a.url.includes("q=plants"))).toBe(true);
 
     await router.navigate("/administration/revenues?status=draft");
-    await waitFor(() => expect(appels.some((a) => a.method === "PUT" && a.url.endsWith("/filtres/recettes") && JSON.parse(a.body!).filtres.status === "draft")).toBe(true));
+    await waitFor(() => expect(appels.some((a) => a.method === "PUT" && a.url.endsWith("/filters/revenues") && JSON.parse(a.body!).filtres.status === "draft")).toBe(true));
   });
 });

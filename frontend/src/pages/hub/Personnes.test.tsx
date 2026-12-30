@@ -61,7 +61,7 @@ function stub({ role = "admin", etat = structuredClone(BASE), reponses = {} as R
         if (r[1] < 300) r[2]?.(etat);
         return ok(r[0], r[1]);
       }
-      if (url === "/api/v1/my/hub/reglages/personnes") return ok({ hub_reglages_personnes: etat });
+      if (url === "/api/v1/my/hub/settings/people") return ok({ hub_reglages_personnes: etat });
       return ok({});
     }),
   );
@@ -91,7 +91,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
     const appels = stub({ role: "member" });
     renderPage();
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/hub/reglages"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/hub/settings"))).toBe(false);
   });
 
   it("/hub/settings/people mène aux Personnes ; la navigation, le fil d'Ariane, les personnes et leurs lentilles", async () => {
@@ -132,8 +132,8 @@ describe("Réglages du hub : Personnes et rôles", () => {
   it("cocher une lentille l'accorde, la décocher la retire, et l'écran l'annonce", async () => {
     const appels = stub({
       reponses: {
-        "POST /api/v1/my/hub/reglages/personnes/12/lentilles": [{}, 201, (e) => (e.personnes[1]!.lentilles = ["contacto"])],
-        "DELETE /api/v1/my/hub/reglages/personnes/12/lentilles/contacto": [{}, 200, (e) => (e.personnes[1]!.lentilles = [])],
+        "POST /api/v1/my/hub/settings/people/12/lenses": [{}, 201, (e) => (e.personnes[1]!.lentilles = ["contacto"])],
+        "DELETE /api/v1/my/hub/settings/people/12/lenses/contacto": [{}, 200, (e) => (e.personnes[1]!.lentilles = [])],
       },
     });
     renderPage();
@@ -149,7 +149,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
 
   it("le niveau Projets : « Ses projets » ou « Tous les projets », envoyé puis annoncé", async () => {
     const appels = stub({
-      reponses: { "PATCH /api/v1/my/hub/reglages/personnes/12/projects_access": [{}, 200, (e) => (e.personnes[1]!.projects_access = "own")] },
+      reponses: { "PATCH /api/v1/my/hub/settings/people/12/projects_access": [{}, 200, (e) => (e.personnes[1]!.projects_access = "own")] },
     });
     renderPage();
     await screen.findByText("Tom Dupont");
@@ -200,13 +200,13 @@ describe("Réglages du hub : Personnes et rôles", () => {
   });
 
   it("envoyer un lien de connexion l'annonce et rend le focus au menu", async () => {
-    const appels = stub({ reponses: { "POST /api/v1/my/hub/reglages/personnes/13/lien-connexion": [{ envoye_a: "Zoé Leroy" }, 202] } });
+    const appels = stub({ reponses: { "POST /api/v1/my/hub/settings/people/13/login-link": [{ envoye_a: "Zoé Leroy" }, 202] } });
     renderPage();
     await screen.findByText("Zoé Leroy");
     fireEvent.click(within(ligne("Zoé Leroy")).getByRole("button", { name: "Actions pour Zoé Leroy" }));
     fireEvent.click(within(ligne("Zoé Leroy")).getByRole("button", { name: "Envoyer un lien de connexion" }));
     await waitFor(() => expect(annonce()).toHaveTextContent("Lien de connexion envoyé à Zoé Leroy."));
-    expect(appels.some((a) => a.url.endsWith("/13/lien-connexion"))).toBe(true);
+    expect(appels.some((a) => a.url.endsWith("/13/login-link"))).toBe(true);
   });
 
   it("la note du droit « Design Labs Dashboard » dit ce qu'il donne, là où on l'attribue (v1 ISC-951)", async () => {

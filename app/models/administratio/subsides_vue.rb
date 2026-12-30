@@ -57,9 +57,9 @@ class Administratio::SubsidesVue
       announced_cents: s.announced_cents,
       period_starts_on: s.period_starts_on&.iso8601, period_ends_on: s.period_ends_on&.iso8601, reported_on: s.reported_on&.iso8601,
       notes: s.notes.presence,
-      tranches: tranches.map { |r| tranche(r) },
-      depenses: depenses.map { |e| depense(e) },
-      candidats: { tranches: s.candidate_revenues.map { |r| tranche(r) }, depenses: s.candidate_expenses.map { |e| depense(e) } }
+      installments: tranches.map { |r| tranche(r) },
+      expenses: depenses.map { |e| depense(e) },
+      candidats: { installments: s.candidate_revenues.map { |r| tranche(r) }, expenses: s.candidate_expenses.map { |e| depense(e) } }
     )
   end
 
@@ -85,7 +85,7 @@ class Administratio::SubsidesVue
   private
 
   # Les listes du formulaire et des cellules : structures, états, pôles. Le
-  # pouvoir subsidiant et le projet se cherchent (`/my/administratif/contacts`, `/projects`).
+  # pouvoir subsidiant et le projet se cherchent (`/my/administration/contacts`, `/projects`).
   def options
     {
       structures: hub.structures.ordered.map { |s| { id: s.id, nom: s.name } },

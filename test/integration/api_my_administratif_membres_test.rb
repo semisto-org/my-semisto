@@ -1,13 +1,13 @@
 require "test_helper"
 
-# v2 : les Membres de l'ASBL en React. La liste (`/api/v1/my/administratif/membres`,
+# v2 : les Membres de l'ASBL en React. La liste (`/api/v1/my/administration/members`,
 # filtres type et cotisation de la v1, cotisations à régler en pied), la fiche du
 # tiroir (`…/membres/:id`), la cellule (date d'adhésion, domicile) et les
 # adresses e-mail ; les gestes de la fiche passent par l'API existante
 # `/administratio/members/:id/…`. Le registre des membres est un registre légal :
 # un changement de type AJOUTE une ligne datée, il ne réécrit jamais l'histoire.
 class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
-  URL = "/api/v1/my/administratif/membres".freeze
+  URL = "/api/v1/my/administration/members".freeze
   GESTES = "/api/v1/administratio/members".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
@@ -38,7 +38,7 @@ class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     get "#{URL}/#{e.id}"
     assert_response :forbidden
-    patch "#{URL}/#{e.id}/champ", params: { field: "address", value: "Rue Exemple 1" }, as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{e.id}/field", params: { field: "address", value: "Rue Exemple 1" }, as: :json, headers: MEME_ORIGINE
     assert_response :forbidden
   end
 
@@ -79,26 +79,26 @@ class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
 
   test "la cellule : date d'adhésion et domicile, avec les refus de la v1" do
     e = membre("emile@exemple.org", nom: "Émile Exemple")
-    patch "#{URL}/#{e.id}/champ", params: { field: "joined_on", value: "2025-09-20" }, as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{e.id}/field", params: { field: "joined_on", value: "2025-09-20" }, as: :json, headers: MEME_ORIGINE
     assert_response :success
     assert_equal "2025-09-20", response.parsed_body.dig("ligne", "joined_on")
     assert_equal Date.new(2025, 9, 20), e.reload.joined_on
 
-    patch "#{URL}/#{e.id}/champ", params: { field: "joined_on", value: "20/09/2025" }, as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{e.id}/field", params: { field: "joined_on", value: "20/09/2025" }, as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "joined_on", response.parsed_body.dig("error", "field")
     assert_match(/\AMembre depuis : /, response.parsed_body.dig("error", "messages", 0))
 
-    patch "#{URL}/#{e.id}/champ", params: { field: "address", value: "  Rue des Sources 4, 5530 Yvoir " }, as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{e.id}/field", params: { field: "address", value: "  Rue des Sources 4, 5530 Yvoir " }, as: :json, headers: MEME_ORIGINE
     assert_response :success
     assert_equal "Rue des Sources 4, 5530 Yvoir", e.member.reload.address
 
     e.member.update!(address: "Rue Exemple 1\n5000 Namur")
-    patch "#{URL}/#{e.id}/champ", params: { field: "address", value: "Ailleurs" }, as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{e.id}/field", params: { field: "address", value: "Ailleurs" }, as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "Rue Exemple 1\n5000 Namur", e.member.reload.address, "un domicile sur plusieurs lignes se corrige dans le registre"
 
-    patch "#{URL}/#{e.id}/champ", params: { field: "membership_type", value: "effectif" }, as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{e.id}/field", params: { field: "membership_type", value: "effectif" }, as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "adherent", e.reload.membership_type, "le type change par un geste daté, jamais en cellule"
   end
@@ -170,30 +170,30 @@ class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
     e = membre("ines@exemple.org", nom: "Inès Exemple")
     get "#{URL}/#{e.id}"
     assert_nil response.parsed_body.dig("membre", "adresses", "refus")
-    post "#{URL}/#{e.id}/adresses", params: { email: "ines.bis@exemple.org" }, as: :json, headers: MEME_ORIGINE
+    post "#{URL}/#{e.id}/addresses", params: { email: "ines.bis@exemple.org" }, as: :json, headers: MEME_ORIGINE
     assert_response :created
     secondaire = response.parsed_body.dig("membre", "adresses", "secondaires").sole
     assert_equal({ "email" => "ines.bis@exemple.org", "confirmee" => false }, secondaire.slice("email", "confirmee"))
 
-    post "#{URL}/#{e.id}/adresses", params: { email: "pas-une-adresse" }, as: :json, headers: MEME_ORIGINE
+    post "#{URL}/#{e.id}/addresses", params: { email: "pas-une-adresse" }, as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert response.parsed_body.dig("error", "champs", "email").present?
 
-    post "#{URL}/#{e.id}/adresses/#{secondaire['id']}/renvoyer", as: :json, headers: MEME_ORIGINE
+    post "#{URL}/#{e.id}/addresses/#{secondaire['id']}/resend", as: :json, headers: MEME_ORIGINE
     assert_response :success
 
-    patch "#{URL}/#{e.id}/adresses/#{secondaire['id']}/principale", as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{e.id}/addresses/#{secondaire['id']}/primary", as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "not_confirmed", response.parsed_body.dig("error", "code")
     assert_equal "ines@exemple.org", e.member.reload.email
 
     MemberEmail.find(secondaire["id"]).confirm!
-    patch "#{URL}/#{e.id}/adresses/#{secondaire['id']}/principale", as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{e.id}/addresses/#{secondaire['id']}/primary", as: :json, headers: MEME_ORIGINE
     assert_response :success
     assert_equal "ines.bis@exemple.org", response.parsed_body.dig("membre", "adresses", "principale")
 
     ancienne = e.member.reload.secondary_emails.sole
-    delete "#{URL}/#{e.id}/adresses/#{ancienne.id}", as: :json, headers: MEME_ORIGINE
+    delete "#{URL}/#{e.id}/addresses/#{ancienne.id}", as: :json, headers: MEME_ORIGINE
     assert_response :success
     assert_empty response.parsed_body.dig("membre", "adresses", "secondaires")
   end
@@ -204,13 +204,13 @@ class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
     Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
     e = membre("jade@exemple.org", nom: "Jade Exemple")
     adresse = e.member.secondary_emails.create!(email: "jade.bis@exemple.org", confirmed_at: Time.current)
-    post "#{URL}/#{e.id}/adresses", params: { email: "intrus@exemple.org" }, as: :json, headers: MEME_ORIGINE
+    post "#{URL}/#{e.id}/addresses", params: { email: "intrus@exemple.org" }, as: :json, headers: MEME_ORIGINE
     assert_response :forbidden
-    patch "#{URL}/#{e.id}/adresses/#{adresse.id}/principale", as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{e.id}/addresses/#{adresse.id}/primary", as: :json, headers: MEME_ORIGINE
     assert_response :forbidden
-    delete "#{URL}/#{e.id}/adresses/#{adresse.id}", as: :json, headers: MEME_ORIGINE
+    delete "#{URL}/#{e.id}/addresses/#{adresse.id}", as: :json, headers: MEME_ORIGINE
     assert_response :forbidden
-    post "#{URL}/#{e.id}/adresses/#{adresse.id}/renvoyer", as: :json, headers: MEME_ORIGINE
+    post "#{URL}/#{e.id}/addresses/#{adresse.id}/resend", as: :json, headers: MEME_ORIGINE
     assert_response :forbidden
     assert_equal [ "jade.bis@exemple.org" ], e.member.reload.secondary_emails.map(&:email)
     get "#{URL}/#{e.id}"
@@ -226,15 +226,15 @@ class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
     adresse = cible.member.secondary_emails.create!(email: "two.bis@exemple.org", confirmed_at: Time.current)
     avant = cible.email_address
 
-    post "#{URL}/#{e.id}/adresses", params: { email: "intrus@exemple.org" }, as: :json, headers: MEME_ORIGINE
+    post "#{URL}/#{e.id}/addresses", params: { email: "intrus@exemple.org" }, as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "compte_gere_par_la_personne", response.parsed_body.dig("error", "code")
     assert_match(/Mon compte/, response.parsed_body.dig("error", "messages", 0))
-    patch "#{URL}/#{e.id}/adresses/#{adresse.id}/principale", as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{e.id}/addresses/#{adresse.id}/primary", as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
-    delete "#{URL}/#{e.id}/adresses/#{adresse.id}", as: :json, headers: MEME_ORIGINE
+    delete "#{URL}/#{e.id}/addresses/#{adresse.id}", as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
-    post "#{URL}/#{e.id}/adresses/#{adresse.id}/renvoyer", as: :json, headers: MEME_ORIGINE
+    post "#{URL}/#{e.id}/addresses/#{adresse.id}/resend", as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
 
     assert_equal avant, cible.reload.email_address
@@ -357,9 +357,9 @@ class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
     assert_nil ligne(response.parsed_body["administratif_membres"], ailleurs.id)
     get "#{URL}/#{ailleurs.id}"
     assert_response :not_found
-    patch "#{URL}/#{ailleurs.id}/champ", params: { field: "address", value: "Ici" }, as: :json, headers: MEME_ORIGINE
+    patch "#{URL}/#{ailleurs.id}/field", params: { field: "address", value: "Ici" }, as: :json, headers: MEME_ORIGINE
     assert_response :not_found
-    delete "#{URL}/#{ici.id}/adresses/#{adresse.id}", as: :json, headers: MEME_ORIGINE
+    delete "#{URL}/#{ici.id}/addresses/#{adresse.id}", as: :json, headers: MEME_ORIGINE
     assert_response :not_found
     assert MemberEmail.exists?(adresse.id)
   end

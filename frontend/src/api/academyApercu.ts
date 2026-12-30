@@ -3,7 +3,7 @@ import type { Choix, Personne } from "./academyReglages";
 import type { EnteteSessionApi } from "./academyPresences";
 import { api } from "./client";
 
-// L'onglet « Aperçu » d'une session Academy (GET /my/academy/sessions/:id/apercu,
+// L'onglet « Aperçu » d'une session Academy (GET /my/academy/sessions/:id/overview,
 // v1 `/participant_lists/:id/overview`) : ce qui partira tout seul, la note du
 // coordinateur, les séances et la fiche modifiable sur place. Garde de l'outil
 // Formation (membre du projet, sans grant `academio`). Les écritures passent
@@ -55,7 +55,7 @@ export function useApercu(id: string | undefined) {
   return useQuery({
     queryKey: ["academy", "apercu", id],
     queryFn: ({ signal }) =>
-      api<{ academy_session_apercu: PageApercu }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/apercu`, { signal }).then((r) => r.academy_session_apercu),
+      api<{ academy_session_apercu: PageApercu }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/overview`, { signal }).then((r) => r.academy_session_apercu),
     enabled: valide(id),
     retry: false,
   });

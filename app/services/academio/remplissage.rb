@@ -2,7 +2,7 @@ module Academio
   # Le REMPLISSAGE d'Academio (ex-« Reporting », Phase 6b.2) : inscrits, places et
   # présence, activité par activité, groupés par type. Extrait tel quel de
   # `Academio::ReportingController` pour que l'écran v1 et l'API v2
-  # (`GET /api/v1/my/academy/reporting/remplissage`) lisent UN SEUL calcul : deux
+  # (`GET /api/v1/my/academy/reporting/occupancy`) lisent UN SEUL calcul : deux
   # copies diraient deux taux pour la même activité.
   #
   # Entrée : les activités qu'on a le droit de compter (relation de projets, déjà

@@ -36,7 +36,7 @@ function stub(listing: ListingClients = LISTING) {
       if (url.endsWith("/me")) return ok(me);
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/administratif/tva/listing")) return ok({ tva_listing: listing });
+      if (url.includes("/my/administration/vat/listing")) return ok({ tva_listing: listing });
       return ok({});
     }),
   );
@@ -78,6 +78,6 @@ describe("Administratif, listing annuel des clients de TVA", () => {
     expect(await screen.findByRole("link", { name: "Télécharger le fichier Intervat" })).toHaveAttribute("href", "/api/v1/administratio/vat/listing/xml?structure_id=1&year=2026");
     expect(screen.queryByTestId("listing-blocages")).toBeNull();
     fireEvent.change(screen.getByTestId("listing-annee"), { target: { value: "2025" } });
-    await waitFor(() => expect(urls.some((u) => u.includes("/my/administratif/tva/listing") && u.includes("annee=2025"))).toBe(true));
+    await waitFor(() => expect(urls.some((u) => u.includes("/my/administration/vat/listing") && u.includes("annee=2025"))).toBe(true));
   });
 });

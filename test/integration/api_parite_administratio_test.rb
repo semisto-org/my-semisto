@@ -585,7 +585,7 @@ class ApiPariteAdministratioTest < ActionDispatch::IntegrationTest
     assert_equal seconde, assembly.structure
     assert_not_equal structures(:semisto_asbl), assembly.structure
 
-    get "/api/v1/my/administratif/assemblees", headers: @auth
+    get "/api/v1/my/administration/assemblies", headers: @auth
     assert_response :success
     ligne = JSON.parse(response.body).dig("administratif_assemblees", "lignes").find { |l| l["id"] == assembly.id }
     assert_equal seconde.id, ligne.dig("structure", "id")

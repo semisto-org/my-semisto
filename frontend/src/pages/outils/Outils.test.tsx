@@ -41,7 +41,7 @@ function stub(reponse: () => Promise<Response>) {
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(me), { status: 200 }));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.endsWith("/my/outils")) return reponse();
+      if (url.endsWith("/my/tools")) return reponse();
       return Promise.resolve(
         new Response(JSON.stringify({ sondages: { compte: "", sous_titre: "", actions: { nouveau: "", outils: "/app/tools" }, sondages: [] } })),
       );

@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { AccueilAdministratif, Colonnes } from "./administratif";
 
-// La TVA du trimestre d'Administratif (GET /my/administratif/tva), réservée à
+// La TVA du trimestre d'Administratif (GET /my/administration/vat), réservée à
 // la lentille `administratio`. Les montants sont en cents, au cent près de la
 // v1 (`VatReturn`). Les types suivent l'entrée OpenAPI de la même route.
 
@@ -181,7 +181,7 @@ export function requeteTva(params: URLSearchParams): string {
     if (v) p.set(vers, v);
   }
   const q = p.toString();
-  return `/my/administratif/tva${q ? `?${q}` : ""}`;
+  return `/my/administration/vat${q ? `?${q}` : ""}`;
 }
 
 export function useTva(params: URLSearchParams, actif: boolean) {
@@ -196,9 +196,9 @@ export function useTva(params: URLSearchParams, actif: boolean) {
 
 // Un champ d'une pièce (PATCH) : la réponse rend la page recalculée.
 export function corrigerPiece(chemin: string, piece: Piece, champ: string, valeur: string | string[]) {
-  const sorte = piece.sorte === "depense" ? "depense" : "recette";
+  const sorte = piece.sorte === "depense" ? "expense" : "revenue";
   const filtres = Object.fromEntries(new URLSearchParams(chemin.split("?")[1] ?? ""));
-  return api<{ piece: Piece; tva: Omit<Tva, "contexte" | "barre">; message: string }>(`/my/administratif/tva/pieces/${sorte}/${piece.id}`, {
+  return api<{ piece: Piece; tva: Omit<Tva, "contexte" | "barre">; message: string }>(`/my/administration/vat/records/${sorte}/${piece.id}`, {
     method: "PATCH",
     body: { ...filtres, champ, valeur },
   });
@@ -260,7 +260,7 @@ export function useListingTva(params: URLSearchParams, actif: boolean) {
   const q = p.toString();
   return useQuery<ListingClients>({
     queryKey: ["administratif", "tva-listing", q],
-    queryFn: ({ signal }) => api<{ tva_listing: ListingClients }>(`/my/administratif/tva/listing${q ? `?${q}` : ""}`, { signal }).then((r) => r.tva_listing),
+    queryFn: ({ signal }) => api<{ tva_listing: ListingClients }>(`/my/administration/vat/listing${q ? `?${q}` : ""}`, { signal }).then((r) => r.tva_listing),
     enabled: actif,
     placeholderData: keepPreviousData,
   });

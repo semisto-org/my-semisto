@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 # v2, la fiche d'un événement en React (`/app/events/:id`), où mènent l'Agenda,
-# l'Accueil et « Tout » par la porte `/ouvrir/recording/:id` : le titre, les
+# l'Accueil et « Tout » par la porte `/open/recording/:id` : le titre, les
 # inscriptions publiques (les ouvrir mène au pointage), la page de l'événement
 # (la créer ouvre son éditeur). Ni débordement à 1280, 390 ou 320 px.
 # Personnes fictives.
@@ -20,7 +20,7 @@ class FicheEvenementV2Test < ApplicationSystemTestCase
 
   test "la porte mène à la fiche React ; ouvrir les inscriptions, puis créer la page" do
     sign_in_as @moi
-    visit "/ouvrir/recording/#{@event.id}"
+    visit "/open/recording/#{@event.id}"
     assert_current_path "/app/events/#{@event.id}", wait: ATTENTE_SERVEUR
     assert_selector "h1", text: "Chantier participatif", wait: ATTENTE_SERVEUR
     assert_no_selector "[data-testid=event-ics]"
@@ -39,7 +39,7 @@ class FicheEvenementV2Test < ApplicationSystemTestCase
 
   test "annuler l'événement avec un motif, puis le rétablir" do
     sign_in_as @moi
-    visit "/ouvrir/recording/#{@event.id}"
+    visit "/open/recording/#{@event.id}"
     assert_selector "h1", text: "Chantier participatif", wait: ATTENTE_SERVEUR
     js_click("[data-testid=event-cancel-open]")
     find("[data-testid=event-cancel-reason]").click
@@ -58,7 +58,7 @@ class FicheEvenementV2Test < ApplicationSystemTestCase
   test "la fiche ne déborde pas, à 1280, 390 et 320 px" do
     @event.recordable.create_registration_form!(enabled: true)
     sign_in_as @moi
-    visit "/ouvrir/recording/#{@event.id}"
+    visit "/open/recording/#{@event.id}"
     assert_selector "h1", text: "Chantier participatif", wait: ATTENTE_SERVEUR
     page.current_window.resize_to(1280, 900)
     assert_not deborde?, "la fiche déborde à 1280 px"

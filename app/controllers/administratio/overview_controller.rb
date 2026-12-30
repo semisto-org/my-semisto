@@ -1,6 +1,6 @@
 # Administratio : l'ancienne VUE D'ENSEMBLE v1 (`/administratio/overview`).
 # L'accueil d'Administratif est refait en React (`/app/administration`, API
-# `GET /api/v1/my/administratif/accueil`, `Administratio::AccueilVue`) : cette
+# `GET /api/v1/my/administration/home`, `Administratio::AccueilVue`) : cette
 # adresse, encore dans des signets et des e-mails, y redirige en gardant la
 # structure, l'exercice et la période demandés. Les constantes de date servent toujours à
 # `AccueilVue`.

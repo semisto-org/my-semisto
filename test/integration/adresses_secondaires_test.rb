@@ -118,7 +118,7 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
     assert_equal "sans.compte.perso@exemple.org", membre.reload.email
 
     # La liste est l'écran React : « + 1 autre adresse » vient de l'API de la liste.
-    get "/api/v1/my/administratif/membres"
+    get "/api/v1/my/administration/members"
     assert_equal 1, response.parsed_body.dig("administratif_membres", "lignes").find { _1["id"] == enrollment.id }["autres_adresses"]
   end
 

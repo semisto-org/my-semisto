@@ -2,7 +2,7 @@ require "test_helper"
 
 # v2: the « Budget » tab (`GET /api/v1/my/academy/sessions/:id/budget`), its
 # planned costs (`/projects/:id/budget_lines`) and the question asked in
-# Administratif (`GET /my/administratif/budget_lines`).
+# Administratif (`GET /my/administration/budget_lines`).
 class ApiAcademySessionBudgetTest < ActionDispatch::IntegrationTest
   ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
@@ -66,7 +66,7 @@ class ApiAcademySessionBudgetTest < ActionDispatch::IntegrationTest
     connect!(@member)
     add(supplier_contact_id: contact.id)
     assert_nil body.dig("budget_line", "supplier")
-    get "/api/v1/my/administratif/budget_lines", params: { project_id: @session.id }
+    get "/api/v1/my/administration/budget_lines", params: { project_id: @session.id }
     assert_response :forbidden
   end
 
@@ -84,19 +84,19 @@ class ApiAcademySessionBudgetTest < ActionDispatch::IntegrationTest
     @admin.interface_grants.find_or_create_by!(hub: @hub, interface: "administratio")
     add
     id = body.dig("budget_line", "id")
-    get "/api/v1/my/administratif/budget_lines", params: { project_id: @session.id }
+    get "/api/v1/my/administration/budget_lines", params: { project_id: @session.id }
     assert_equal [ [ id, 15_000 ] ], body["budget_lines"].map { |l| l.values_at("id", "remaining_cents") }
 
-    post "/api/v1/my/administratif/depenses", headers: ORIGIN, as: :json, params: {
+    post "/api/v1/my/administration/expenses", headers: ORIGIN, as: :json, params: {
       name: "Facture plants", amount_euros: "162", vat_rate: "21", payment_type: "bank_transfer", status: "processing", invoice_date: "2027-03-02",
       allocations_attributes: [ { project_id: @session.id, amount_euros: "162", budget_line_id: id, budget_line_settled: true } ]
     }
     assert_response :created
     expense = @hub.expenses.order(:id).last
     assert_equal id, expense.allocations.sole.budget_line_id
-    get "/api/v1/my/administratif/budget_lines", params: { project_id: @session.id }
+    get "/api/v1/my/administration/budget_lines", params: { project_id: @session.id }
     assert_empty body["budget_lines"]
-    get "/api/v1/my/administratif/budget_lines", params: { project_id: @session.id, expense_id: expense.id }
+    get "/api/v1/my/administration/budget_lines", params: { project_id: @session.id, expense_id: expense.id }
     assert_equal [ id ], body["budget_lines"].map { |l| l["id"] }
     assert_equal "done", read_budget["scenarios"].last["rows"].sole["state"]
   end

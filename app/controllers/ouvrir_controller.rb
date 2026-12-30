@@ -18,11 +18,11 @@ class OuvrirController < ApplicationController
   def show
     case params[:type]
     when "recording" then ouvrir_recording
-    when "projet" then ouvrir_projet
+    when "project" then ouvrir_projet
     when "notification" then ouvrir_notification
-    when "nouveau_message" then ouvrir_nouveau_message
-    when "brouillon" then ouvrir_brouillon
-    when "message_garde" then ouvrir_message_garde
+    when "new_message" then ouvrir_nouveau_message
+    when "draft" then ouvrir_brouillon
+    when "saved_message" then ouvrir_message_garde
     when "mail" then open_mail_conversation
     when "mail-review" then open_mail_review
     else head :not_found
@@ -51,9 +51,9 @@ class OuvrirController < ApplicationController
     # L'accueil du projet et ses Rapports existent en React (`/app/projects/:id`,
     # `/app/projects/:id/reporting`). Une session Academy garde sa page v1.
     if projet.kind == "academy"
-      redirect_to params[:vers] == "rapports" ? project_reporting_path(projet) : project_path(projet)
+      redirect_to params[:to] == "reporting" ? project_reporting_path(projet) : project_path(projet)
     else
-      redirect_to params[:vers] == "rapports" ? "/app/projects/#{projet.id}/reporting" : "/app/projects/#{projet.id}"
+      redirect_to params[:to] == "reporting" ? "/app/projects/#{projet.id}/reporting" : "/app/projects/#{projet.id}"
     end
   end
 
@@ -97,7 +97,7 @@ class OuvrirController < ApplicationController
     redirect_to saved_message_path(garde)
   end
 
-  # Les portes `/ouvrir/messagerie/:hub` (les vues « Gardés de côté », « Fils »,
+  # Les portes `/open/messagerie/:hub` (les vues « Gardés de côté », « Fils »,
   # « Nouveau message direct »), puis `/ouvrir/salon` et `/ouvrir/ping` (le lien
   # « Ancienne version » d'une conversation) sont retirées : la v2 a tous ces
   # gestes, et aucun e-mail ni aucune notification ne les emprunte.

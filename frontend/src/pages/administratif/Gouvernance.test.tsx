@@ -89,14 +89,14 @@ function stub({
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (method !== "GET" && refus) return ok({ error: refus }, 422);
-      if (url.includes("/gouvernance/ubo")) {
+      if (url.includes("/governance/ubo")) {
         gouv = { ...gouv, ubo: { statut: "ok", texte: "Registre confirmé le 3 décembre 2026.", confirme_le: "2026-12-03", echeance: "2027-12-03" } };
         return ok({ administratif_gouvernance: gouv });
       }
       if (url.includes("/administratio/mandates")) return method === "DELETE" ? ok(null, 204) : ok({ board_mandate: { id: 1 } }, method === "POST" ? 201 : 200);
       if (url.includes("/administratio/general_assemblies")) return method === "DELETE" ? ok(null, 204) : ok({ assembly: { id: 2 } }, method === "POST" ? 201 : 200);
-      if (url.includes("/my/administratif/gouvernance")) return ok({ administratif_gouvernance: gouv });
-      if (url.includes("/my/administratif/assemblees")) return ok({ administratif_assemblees: assemblees });
+      if (url.includes("/my/administration/governance")) return ok({ administratif_gouvernance: gouv });
+      if (url.includes("/my/administration/assemblies")) return ok({ administratif_assemblees: assemblees });
       return ok({});
     }),
   );
@@ -133,7 +133,7 @@ describe("Administratif, Gouvernance", () => {
     );
     renderPage("/administration/governance");
     expect((await screen.findAllByText(/réservé/i))[0]).toBeInTheDocument();
-    expect(appels.some((a) => a.url.includes("/my/administratif/gouvernance"))).toBe(false);
+    expect(appels.some((a) => a.url.includes("/my/administration/governance"))).toBe(false);
   });
 
   it("le conseil en fonction avec ce qui demande un geste, l'historique, les comptes, l'UBO et le registre", async () => {
@@ -182,7 +182,7 @@ describe("Administratif, Gouvernance", () => {
     fireEvent.change(within(form).getByLabelText("Confirmé le"), { target: { value: "2026-12-01" } });
     fireEvent.click(within(form).getByRole("button", { name: "Inscrire la confirmation" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
-    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/my/administratif/gouvernance/ubo", method: "POST" });
+    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/my/administration/governance/ubo", method: "POST" });
     expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({ structure_id: 1, confirmed_on: "2026-12-01" });
     await waitFor(() => expect(screen.getByTestId("ubo-texte")).toHaveTextContent("Registre confirmé le 3 décembre 2026."));
     expect(screen.getByTestId("annonce")).toHaveTextContent("Confirmation du registre UBO inscrite.");

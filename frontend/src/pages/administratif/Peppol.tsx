@@ -366,7 +366,7 @@ function Remettre({
         if (enCours) return;
         setEnCours(true);
         noter(id);
-        gestePeppol(id, "remettre").then(
+        gestePeppol(id, "restore").then(
           (r) => {
             annoncer(`${r.message} « ${nom} »`);
             apres();
@@ -447,7 +447,7 @@ function Fermer({ onFermer }: { onFermer: () => void }) {
   );
 }
 
-type Geste = "creer" | "rattacher" | "ecarter" | "remettre";
+type Geste = "create" | "attach" | "dismiss" | "restore";
 
 function Fiche({
   fiche,
@@ -486,14 +486,14 @@ function Fiche({
       (r) => {
         setEnCours(null);
         client.setQueriesData<FichePeppol>({ queryKey: ["administratif", "peppol-fiche", fiche.id] }, () => r.facture);
-        if (geste === "creer" && r.depense) {
+        if (geste === "create" && r.depense) {
           // Comme la v1 : la fiche de la dépense, à compléter (pôle, catégorie).
           annoncer(r.message);
           void client.invalidateQueries({ queryKey: ["administratif"] });
           allerDepense(`${r.depense.url}&mode=modifier`, r.message);
           return;
         }
-        if (geste === "remettre") {
+        if (geste === "restore") {
           apres(r.message, false);
           titre.current?.focus();
           return;
@@ -599,7 +599,7 @@ function Fiche({
                 <ul className="m-0 flex list-none flex-col gap-2 p-0">
                   {fiche.propositions.map((p) => (
                     <li key={p.id}>
-                      <Candidate depense={p} proposition={p} enCours={enCours} rattacher={() => agir("rattacher", `rattacher-${p.id}`, { expense_id: p.id })} />
+                      <Candidate depense={p} proposition={p} enCours={enCours} rattacher={() => agir("attach", `rattacher-${p.id}`, { expense_id: p.id })} />
                     </li>
                   ))}
                 </ul>
@@ -611,7 +611,7 @@ function Fiche({
                 chercher={chercher}
                 resultats={fiche.recherche?.q ? fiche.recherche.resultats : null}
                 enCours={enCours}
-                rattacher={(d) => agir("rattacher", `rattacher-${d.id}`, { expense_id: d.id })}
+                rattacher={(d) => agir("attach", `rattacher-${d.id}`, { expense_id: d.id })}
               />
             </section>
 
@@ -631,20 +631,20 @@ function Fiche({
               <div>
                 <button
                   type="button"
-                  onClick={() => !fiche.verrou_creation && agir("creer", "creer")}
+                  onClick={() => !fiche.verrou_creation && agir("create", "create")}
                   aria-disabled={Boolean(fiche.verrou_creation) || enCours !== null || undefined}
                   aria-describedby={fiche.verrou_creation ? `${titreId}-verrou` : undefined}
                   className={secondaire}
                 >
-                  {enCours === "creer" ? "Création…" : "Créer la dépense"}
+                  {enCours === "create" ? "Création…" : "Créer la dépense"}
                 </button>
               </div>
             </section>
 
             <div className="flex flex-wrap items-center gap-x-3 text-sm text-encre-douce">
               <span>Déjà en compta autrement ?</span>
-              <button type="button" onClick={() => agir("ecarter", "ecarter")} aria-disabled={enCours !== null || undefined} className={`inline-flex min-h-11 items-center ${lien}`}>
-                {enCours === "ecarter" ? "Mise à l'écart…" : "Écarter cette facture"}
+              <button type="button" onClick={() => agir("dismiss", "dismiss")} aria-disabled={enCours !== null || undefined} className={`inline-flex min-h-11 items-center ${lien}`}>
+                {enCours === "dismiss" ? "Mise à l'écart…" : "Écarter cette facture"}
               </button>
             </div>
           </>
@@ -663,8 +663,8 @@ function Fiche({
             )}
             {fiche.gestes.remettre && (
               <div>
-                <button type="button" onClick={() => agir("remettre", "remettre")} aria-disabled={enCours !== null || undefined} className={secondaire}>
-                  {enCours === "remettre" ? "Remise…" : "Remettre à traiter"}
+                <button type="button" onClick={() => agir("restore", "restore")} aria-disabled={enCours !== null || undefined} className={secondaire}>
+                  {enCours === "restore" ? "Remise…" : "Remettre à traiter"}
                 </button>
               </div>
             )}

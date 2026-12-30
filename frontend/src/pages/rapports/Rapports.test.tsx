@@ -78,7 +78,7 @@ describe("Rapports du hub", () => {
     expect(screen.getByTestId("retard-today")).toBeInTheDocument();
     expect(screen.queryByTestId("retard-this_week")).toBeNull();
     const vieux = within(screen.getByTestId("retard-older"));
-    expect(vieux.getByRole("link", { name: "Vieux" })).toHaveAttribute("href", "/ouvrir/recording/2");
+    expect(vieux.getByRole("link", { name: "Vieux" })).toHaveAttribute("href", "/open/recording/2");
     expect(vieux.getByTestId("rapport-echeance")).toHaveTextContent("En retard, pour le 1 janvier 2020");
   });
 

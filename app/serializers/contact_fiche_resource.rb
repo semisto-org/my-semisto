@@ -1,6 +1,6 @@
 # v2 (C2) : la fiche d'un contact dans la lentille Contacts
-# (`GET /api/v1/my/contacts/:id`) et son formulaire (`GET /api/v1/my/contacts/nouveau`,
-# `GET /api/v1/my/contacts/:id/modifier`), sérialisés depuis ce que lit
+# (`GET /api/v1/my/contacts/:id`) et son formulaire (`GET /api/v1/my/contacts/new`,
+# `GET /api/v1/my/contacts/:id/edit`), sérialisés depuis ce que lit
 # `Api::V1::MyContactsController`.
 #
 # DONNÉES PERSONNELLES : la fiche porte ce que l'écran v1 `/contacto/contacts/:id`

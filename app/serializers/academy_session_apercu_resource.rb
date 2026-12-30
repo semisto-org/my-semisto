@@ -1,4 +1,4 @@
-# v2 : l'onglet « Aperçu » d'une session (`GET /api/v1/my/academy/sessions/:id/apercu`),
+# v2 : l'onglet « Aperçu » d'une session (`GET /api/v1/my/academy/sessions/:id/overview`),
 # lu comme l'écran v1 `ParticipantLists::OverviewsController#show` :
 #   • ce qui partira tout seul (les e-mails automatiques et leur date) ;
 #   • la note du coordinateur ;

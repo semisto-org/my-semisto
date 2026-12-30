@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2 : l'onglet « Aperçu » d'une session Academy
-# (`GET /api/v1/my/academy/sessions/:id/apercu`), pour l'écran React
+# (`GET /api/v1/my/academy/sessions/:id/overview`), pour l'écran React
 # `/app/academy/sessions/:id/overview`. Les lectures de l'écran v1
 # `/participant_lists/:id/overview`, la même garde que l'onglet « Inscrit·es »
 # (l'outil Formation : membre du projet, sans grant `academio`), et les
@@ -38,7 +38,7 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
   end
 
   def lire(id = @liste.id, headers: {})
-    get "/api/v1/my/academy/sessions/#{id}/apercu", headers: headers
+    get "/api/v1/my/academy/sessions/#{id}/overview", headers: headers
     assert_response :success
     JSON.parse(response.body).fetch("academy_session_apercu")
   end
@@ -133,7 +133,7 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
     fermee = session!("Session secrète", membre: @autre)
     fermee.update!(coordinator_note: "Note secrète")
     memberships(:one_wallonie).update_column(:role, "member")
-    get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/apercu"
+    get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/overview"
     assert_response :not_found
     assert_not_includes response.body, "secrète"
   end
@@ -141,13 +141,13 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
   test "isolation : la session d'un autre hub sort en 404" do
     Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
     ailleurs = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda catalana", hub: hubs(:catalunya)) }
-    get "/api/v1/my/academy/sessions/#{ailleurs.training_root.id}/apercu"
+    get "/api/v1/my/academy/sessions/#{ailleurs.training_root.id}/overview"
     assert_response :not_found
   end
 
   test "un jeton sans le scope projecto : 403" do
     delete session_path
-    get "/api/v1/my/academy/sessions/#{@liste.id}/apercu", headers: auth_for(@moi, %w[academio])
+    get "/api/v1/my/academy/sessions/#{@liste.id}/overview", headers: auth_for(@moi, %w[academio])
     assert_response :forbidden
     assert_equal "Taille d'hiver", lire(headers: auth_for(@moi, %w[projecto])).dig("fiche", "nom")
   end

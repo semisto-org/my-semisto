@@ -4,7 +4,7 @@ import type { AccueilAdministratif, Option } from "./administratif";
 
 // Les Réglages d'Administratif (A24), réservés à la lentille `administratio` :
 // les structures juridiques, le référentiel des catégories, l'import CODA et
-// le journal des pièces. Les écrans lisent leur vue (GET /my/administratif/…)
+// le journal des pièces. Les écrans lisent leur vue (GET /my/administration/…)
 // et écrivent par les gestes de la v1, avec les mêmes modèles.
 
 type Cadre = Pick<AccueilAdministratif, "contexte" | "barre">;
@@ -48,7 +48,7 @@ export type Structure = {
 export type VueStructures = Cadre & { structures: Structure[]; regimes: Option[]; liens: { messages_factures: string } };
 
 export function useStructures(params: URLSearchParams, actif: boolean) {
-  const url = chemin("/my/administratif/structures", params);
+  const url = chemin("/my/administration/structures", params);
   return useQuery<VueStructures>({
     queryKey: ["administratif", "structures", url],
     queryFn: ({ signal }) => api<{ administratif_structures: VueStructures }>(url, { signal }).then((r) => r.administratif_structures),
@@ -72,10 +72,10 @@ export type SaisieStructure = Partial<{
   recommand_company_id: string;
 }>;
 
-export const creerStructure = (s: SaisieStructure) => api<Message & { structure_id: number }>("/my/administratif/structures", { method: "POST", body: s });
+export const creerStructure = (s: SaisieStructure) => api<Message & { structure_id: number }>("/my/administration/structures", { method: "POST", body: s });
 export const modifierStructure = (id: number, s: SaisieStructure) =>
-  api<Message & { structure_id: number }>(`/my/administratif/structures/${id}`, { method: "PATCH", body: s });
-export const supprimerStructure = (id: number) => api<Message>(`/my/administratif/structures/${id}`, { method: "DELETE" });
+  api<Message & { structure_id: number }>(`/my/administration/structures/${id}`, { method: "PATCH", body: s });
+export const supprimerStructure = (id: number) => api<Message>(`/my/administration/structures/${id}`, { method: "DELETE" });
 
 // ── Catégories ───────────────────────────────────────────────────────────────
 
@@ -96,7 +96,7 @@ export type HorsListe = { libelle: string; depenses: number; recettes: number; c
 export type VueCategories = Cadre & { actives: Categorie[]; archivees: Categorie[]; hors_liste: HorsListe[]; cotes: Option[] };
 
 export function useCategories(params: URLSearchParams, actif: boolean) {
-  const url = chemin("/my/administratif/categories", params);
+  const url = chemin("/my/administration/categories", params);
   return useQuery<VueCategories>({
     queryKey: ["administratif", "categories", url],
     queryFn: ({ signal }) => api<{ administratif_categories: VueCategories }>(url, { signal }).then((r) => r.administratif_categories),
@@ -106,15 +106,15 @@ export function useCategories(params: URLSearchParams, actif: boolean) {
 }
 
 export const creerCategorie = (label: string, kind: string) =>
-  api<Message & { categorie_id: number }>("/my/administratif/categories", { method: "POST", body: { label, kind } });
+  api<Message & { categorie_id: number }>("/my/administration/categories", { method: "POST", body: { label, kind } });
 export const modifierCategorie = (id: number, champs: { label?: string; kind?: string; enabled?: boolean }) =>
-  api<Message>(`/my/administratif/categories/${id}`, { method: "PATCH", body: champs });
+  api<Message>(`/my/administration/categories/${id}`, { method: "PATCH", body: champs });
 export const supprimerCategorie = (id: number, remplacante: number | null) =>
-  api<Message & { resultat: string }>(`/my/administratif/categories/${id}${remplacante ? `?replace_with=${remplacante}` : ""}`, { method: "DELETE" });
+  api<Message & { resultat: string }>(`/my/administration/categories/${id}${remplacante ? `?replace_with=${remplacante}` : ""}`, { method: "DELETE" });
 export const deplacerCategorie = (id: number, direction: "up" | "down") =>
-  api<Message & { deplace: boolean }>(`/my/administratif/categories/${id}/deplacer`, { method: "PATCH", body: { direction } });
+  api<Message & { deplace: boolean }>(`/my/administration/categories/${id}/move`, { method: "PATCH", body: { direction } });
 export const rattacherLibelle = (from: string, into: number) =>
-  api<Message>("/my/administratif/categories/rattacher", { method: "POST", body: { from, into } });
+  api<Message>("/my/administration/categories/attach", { method: "POST", body: { from, into } });
 
 // ── Import CODA ──────────────────────────────────────────────────────────────
 
@@ -164,7 +164,7 @@ export type Apercu = {
 export type VueCoda = Cadre & { comptes: { id: number; nom: string; iban: string | null }[]; imports: LigneImport[] };
 
 export function useCoda(params: URLSearchParams, actif: boolean) {
-  const url = chemin("/my/administratif/coda", params);
+  const url = chemin("/my/administration/coda", params);
   return useQuery<VueCoda>({
     queryKey: ["administratif", "coda", url],
     queryFn: ({ signal }) => api<{ administratif_coda: VueCoda }>(url, { signal }).then((r) => r.administratif_coda),
@@ -176,7 +176,7 @@ export function useCoda(params: URLSearchParams, actif: boolean) {
 export function useImportCoda(id: number | null) {
   return useQuery<FicheImport>({
     queryKey: ["administratif", "coda-import", id],
-    queryFn: ({ signal }) => api<{ import: FicheImport }>(`/my/administratif/coda/${id}`, { signal }).then((r) => r.import),
+    queryFn: ({ signal }) => api<{ import: FicheImport }>(`/my/administration/coda/${id}`, { signal }).then((r) => r.import),
     enabled: id !== null,
   });
 }
@@ -206,9 +206,9 @@ export async function texteExtrait(fichier: Blob): Promise<string> {
 
 export type Extrait = { cash_account_id: number; content: string; filename: string };
 
-export const apercuCoda = (e: Extrait) => api<{ apercu: Apercu }>("/my/administratif/coda/apercu", { method: "POST", body: e }).then((r) => r.apercu);
-export const importerCoda = (e: Extrait) => api<Message & { import_id: number }>("/my/administratif/coda", { method: "POST", body: e });
-export const defaireCoda = (id: number) => api<Message>(`/my/administratif/coda/${id}`, { method: "DELETE" });
+export const apercuCoda = (e: Extrait) => api<{ apercu: Apercu }>("/my/administration/coda/preview", { method: "POST", body: e }).then((r) => r.apercu);
+export const importerCoda = (e: Extrait) => api<Message & { import_id: number }>("/my/administration/coda", { method: "POST", body: e });
+export const defaireCoda = (id: number) => api<Message>(`/my/administration/coda/${id}`, { method: "DELETE" });
 
 // ── Journal des pièces ───────────────────────────────────────────────────────
 
@@ -239,7 +239,7 @@ export type VueJournal = Cadre & {
 export const FILTRES_JOURNAL = ["type", "geste", "du", "au", "offset"] as const;
 
 export function useJournal(params: URLSearchParams, actif: boolean) {
-  const url = chemin("/my/administratif/journal", params, FILTRES_JOURNAL);
+  const url = chemin("/my/administration/journal", params, FILTRES_JOURNAL);
   return useQuery<VueJournal>({
     queryKey: ["administratif", "journal", url],
     queryFn: ({ signal }) => api<{ administratif_journal: VueJournal }>(url, { signal }).then((r) => r.administratif_journal),

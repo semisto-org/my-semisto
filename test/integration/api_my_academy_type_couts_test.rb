@@ -1,6 +1,6 @@
 require "test_helper"
 
-# v2 : le modèle de coûts d'un type d'activité (`GET /api/v1/my/academy/types/:id/couts`),
+# v2 : le modèle de coûts d'un type d'activité (`GET /api/v1/my/academy/types/:id/costs`),
 # pour l'écran React `/app/academy/types/:id/costs`. Le calculateur de l'écran v1
 # `/academio/types/:id/edit` : la même garde (le grant `academio` dans le hub
 # courant), les mêmes chiffres (`PriceEstimate`), rien d'un autre hub. Il s'écrit
@@ -23,7 +23,7 @@ class ApiMyAcademyTypeCoutsTest < ActionDispatch::IntegrationTest
   end
 
   def lire(type = @type)
-    get "/api/v1/my/academy/types/#{type.id}/couts"
+    get "/api/v1/my/academy/types/#{type.id}/costs"
     assert_response :success
     JSON.parse(response.body).fetch("academy_type_couts")
   end
@@ -63,21 +63,21 @@ class ApiMyAcademyTypeCoutsTest < ActionDispatch::IntegrationTest
 
   test "sans le grant academio dans ce hub : 403" do
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
-    get "/api/v1/my/academy/types/#{@type.id}/couts"
+    get "/api/v1/my/academy/types/#{@type.id}/costs"
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end
 
   test "un jeton sans le scope academio : 403 ; avec lui, 200" do
-    get "/api/v1/my/academy/types/#{@type.id}/couts", headers: auth_for(@moi, %w[projecto])
+    get "/api/v1/my/academy/types/#{@type.id}/costs", headers: auth_for(@moi, %w[projecto])
     assert_response :forbidden
-    get "/api/v1/my/academy/types/#{@type.id}/couts", headers: auth_for(@moi, %w[projecto academio])
+    get "/api/v1/my/academy/types/#{@type.id}/costs", headers: auth_for(@moi, %w[projecto academio])
     assert_response :success
   end
 
   test "isolation : un type d'un autre hub n'existe pas (404)" do
     ailleurs = hubs(:catalunya).training_types.create!(name: "Taille ailleurs", color: "#3B82F6")
-    get "/api/v1/my/academy/types/#{ailleurs.id}/couts"
+    get "/api/v1/my/academy/types/#{ailleurs.id}/costs"
     assert_response :not_found
   end
 end

@@ -129,7 +129,7 @@ function stub({
       if (url.includes("/my/academy/tasks") && method === "POST") return ok({ tache: { id: 99, title: body.title, project_id: body.project_id } }, 201);
       if (url.includes("/my/academy/tasks")) return ok({ academy_tasks: taches });
       if (/\/recordings\/\d+$/.test(url) && method === "PATCH") return ok({});
-      if (url.endsWith("/my/academy/documents/dossier_formateurs") && method === "POST") {
+      if (url.endsWith("/my/academy/documents/trainers_folder") && method === "POST") {
         if (ecriture === 422) return ok({ error: { code: "read_only_project" } }, 403);
         return ok({ dossier_formateurs_id: 101 }, 201);
       }
@@ -587,7 +587,7 @@ describe("Academy › Documents", () => {
     const appels = stub({ documents: { ...DOCUMENTS, dossier_formateurs_id: null, peut_ecrire: true } });
     renderPage("/academy/documents");
     expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
-    expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/my/academy/documents/dossier_formateurs"))).toHaveLength(1);
+    expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/my/academy/documents/trainers_folder"))).toHaveLength(1);
   });
 
   it("le dossier existe déjà, ou la personne ne fait que lire : rien n'est créé", async () => {

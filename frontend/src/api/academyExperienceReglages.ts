@@ -3,7 +3,7 @@ import { api } from "./client";
 import type { Onglet } from "./academy";
 
 // Les volets de réglage de Semisto Experience dans l'Academy : les
-// formateur·rices invité·es (GET /my/academy/experience/formateurs), la
+// formateur·rices invité·es (GET /my/academy/experience/trainers), la
 // convention (…/convention) et la répartition (…/repartition), réservés à la
 // lentille `academio`. Les gestes passent par les routes de la lentille déjà
 // là (`/academio/experience_trainers`, `/academio/experience_agreements`,
@@ -42,7 +42,7 @@ const CLE = ["academy", "experience"] as const;
 export function usePageFormateurs(enabled = true) {
   return useQuery({
     queryKey: [...CLE, "formateurs"],
-    queryFn: () => api<{ academy_experience_formateurs: PageFormateurs }>("/my/academy/experience/formateurs").then((r) => r.academy_experience_formateurs),
+    queryFn: () => api<{ academy_experience_formateurs: PageFormateurs }>("/my/academy/experience/trainers").then((r) => r.academy_experience_formateurs),
     enabled,
   });
 }
@@ -58,7 +58,7 @@ export function usePageConvention(enabled = true) {
 export function usePageRepartition(enabled = true) {
   return useQuery({
     queryKey: [...CLE, "repartition"],
-    queryFn: () => api<{ academy_experience_repartition: PageRepartition }>("/my/academy/experience/repartition").then((r) => r.academy_experience_repartition),
+    queryFn: () => api<{ academy_experience_repartition: PageRepartition }>("/my/academy/experience/share-rules").then((r) => r.academy_experience_repartition),
     enabled,
   });
 }

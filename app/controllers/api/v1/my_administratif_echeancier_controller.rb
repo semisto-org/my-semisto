@@ -3,10 +3,10 @@ module Api
     # v2 : l'Échéancier d'Administratif (A20), pour l'écran React
     # `/app/administration/deadlines`, jumeau de `Administratio::DeadlinesController`.
     #
-    #   GET    /my/administratif/echeancier?structure_id=&exercice=
-    #   POST   /my/administratif/echeancier        l'état d'une obligation, ou une échéance propre
-    #   PATCH  /my/administratif/echeancier/:id    une ligne posée (échéance propre : fait, remise à faire, titre…)
-    #   DELETE /my/administratif/echeancier/:id    retirer l'état posé, ou supprimer l'échéance propre
+    #   GET    /my/administration/deadlines?structure_id=&exercice=
+    #   POST   /my/administration/deadlines        l'état d'une obligation, ou une échéance propre
+    #   PATCH  /my/administration/deadlines/:id    une ligne posée (échéance propre : fait, remise à faire, titre…)
+    #   DELETE /my/administration/deadlines/:id    retirer l'état posé, ou supprimer l'échéance propre
     #
     # LA GARDE EST CELLE DE LA v1 : le scope `administratio` croisé avec le grant
     # du hub, et rien hors du hub courant (une structure ou une ligne d'un autre

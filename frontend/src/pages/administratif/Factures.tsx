@@ -301,7 +301,7 @@ function TiroirFacture({
   );
 }
 
-type Demande = "emettre" | "envoyer" | "note-de-credit" | "supprimer" | "retirer-mention" | null;
+type Demande = "issue" | "send" | "credit-note" | "supprimer" | "remove-mention" | null;
 
 function Fiche({
   fiche,
@@ -437,17 +437,17 @@ function Fiche({
 
         {brouillon && (
           <section aria-label="Émission" className="flex flex-col gap-2">
-            {demande === "emettre" ? (
+            {demande === "issue" ? (
               <ConfirmationEnLigne
                 texte={note ? "Émettre la note de crédit ? Elle reçoit son numéro et ne pourra plus être modifiée." : "Émettre la facture ? Elle reçoit son numéro et ne pourra plus être modifiée."}
                 libelle={note ? "Émettre la note de crédit" : "Émettre la facture"}
                 envoi={envoi}
-                onConfirmer={() => faire("emettre", note ? "Note de crédit émise." : "Facture émise : son numéro est attribué, la recette est en compta.")}
+                onConfirmer={() => faire("issue", note ? "Note de crédit émise." : "Facture émise : son numéro est attribué, la recette est en compta.")}
                 onAnnuler={annuler}
                 testId="confirmer-emission"
               />
             ) : (
-              <button type="button" disabled={!a.issue} onClick={demander("emettre")} className={`${principal} self-start disabled:opacity-50`}>
+              <button type="button" disabled={!a.issue} onClick={demander("issue")} className={`${principal} self-start disabled:opacity-50`}>
                 {note ? "Émettre la note de crédit" : "Émettre la facture"}
               </button>
             )}
@@ -457,17 +457,17 @@ function Fiche({
         {!brouillon && a.credit_note && (
           <section aria-label="Note de crédit" className="flex flex-col gap-2">
             {fiche.creditable_cents !== null && <p className="m-0 text-sm text-encre-douce">Reste à créditer : {euros(fiche.creditable_cents)}</p>}
-            {demande === "note-de-credit" ? (
+            {demande === "credit-note" ? (
               <ConfirmationEnLigne
                 texte="Créer un brouillon de note de crédit pour cette facture ? Il reprend toutes ses lignes ; tu pourras les ajuster avant de l'émettre."
                 libelle="Créer la note de crédit"
                 envoi={envoi}
-                onConfirmer={() => faire("note-de-credit", "Brouillon de note de crédit créé.", undefined, (n) => aller({ piece: String(n.id), mode: "modifier" }))}
+                onConfirmer={() => faire("credit-note", "Brouillon de note de crédit créé.", undefined, (n) => aller({ piece: String(n.id), mode: "modifier" }))}
                 onAnnuler={annuler}
                 testId="confirmer-note"
               />
             ) : (
-              <button type="button" onClick={demander("note-de-credit")} className={`${secondaire} self-start`}>
+              <button type="button" onClick={demander("credit-note")} className={`${secondaire} self-start`}>
                 Créer une note de crédit
               </button>
             )}
@@ -733,18 +733,18 @@ function Envoi({
         </ul>
       )}
 
-      {demande === "envoyer" ? (
+      {demande === "send" ? (
         <ConfirmationEnLigne
           texte={texteEnvoi}
           libelle={envoyee && !manuel ? "Renvoyer" : "Envoyer"}
           envoi={envoi}
-          onConfirmer={() => faire("envoyer", fiche.direct_email ? "Facture envoyée par courriel." : "Facture envoyée.")}
+          onConfirmer={() => faire("send", fiche.direct_email ? "Facture envoyée par courriel." : "Facture envoyée.")}
           onAnnuler={annuler}
           testId="confirmer-envoi"
         />
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" aria-disabled={!a.deliver || undefined} onClick={a.deliver ? demander("envoyer") : undefined} className={principal}>
+          <button type="button" aria-disabled={!a.deliver || undefined} onClick={a.deliver ? demander("send") : undefined} className={principal}>
             {envoyee && !manuel ? "Renvoyer" : "Envoyer au client"}
           </button>
           {a.mark_sent && (
@@ -753,7 +753,7 @@ function Envoi({
             </button>
           )}
           {a.refresh_delivery && (
-            <button type="button" onClick={() => faire("actualiser-envoi", "Suivi de livraison actualisé.")} className={`${secondaire} border-0 text-encre-douce`}>
+            <button type="button" onClick={() => faire("refresh-delivery", "Suivi de livraison actualisé.")} className={`${secondaire} border-0 text-encre-douce`}>
               Actualiser le suivi
             </button>
           )}
@@ -764,7 +764,7 @@ function Envoi({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            faire("marquer-envoyee", `Facture marquée comme envoyée le ${jour(date)}.`, { sent_on: date });
+            faire("mark-sent", `Facture marquée comme envoyée le ${jour(date)}.`, { sent_on: date });
             setFormulaire(false);
           }}
           className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3"
@@ -795,17 +795,17 @@ function Envoi({
       )}
 
       {a.unmark_sent &&
-        (demande === "retirer-mention" ? (
+        (demande === "remove-mention" ? (
           <ConfirmationEnLigne
             texte="Retirer la mention « envoyée » ? La facture redevient « pas encore envoyée »."
             libelle="Retirer la mention"
             envoi={envoi}
-            onConfirmer={() => faire("demarquer-envoyee", "Mention « envoyée » retirée.")}
+            onConfirmer={() => faire("unmark-sent", "Mention « envoyée » retirée.")}
             onAnnuler={annuler}
             testId="confirmer-retrait"
           />
         ) : (
-          <button type="button" onClick={demander("retirer-mention")} className={`inline-flex min-h-11 items-center self-start text-xs font-bold text-encre-douce underline ${focus}`}>
+          <button type="button" onClick={demander("remove-mention")} className={`inline-flex min-h-11 items-center self-start text-xs font-bold text-encre-douce underline ${focus}`}>
             Retirer la mention « envoyée »
           </button>
         ))}

@@ -70,7 +70,7 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
     assert_includes idea.notes.body.to_html, "<em>riches</em>"
     assert_equal "", idea.content, "le texte brut est repris par les notes, puis vidé"
 
-    get "/api/v1/my/academy/idees"
+    get "/api/v1/my/academy/ideas"
     assert_match "riches", response.body
   end
 
@@ -100,7 +100,7 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
     assert_equal %w[vannerie automne débutant], idea.tags
     assert_equal "2 jours en automne", idea.notes.to_plain_text
 
-    get "/api/v1/my/academy/idees"
+    get "/api/v1/my/academy/ideas"
     assert_match "Stage vannerie sauvage", response.body
   end
 

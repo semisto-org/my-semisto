@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { EnteteSessionApi } from "./academyPresences";
 import { api } from "./client";
 
-// Le « Prix » d'une session Academy (GET /my/academy/sessions/:id/prix), d'après
+// Le « Prix » d'une session Academy (GET /my/academy/sessions/:id/pricing), d'après
 // la section « Prix » de l'écran v1 `trainings#edit`. Garde de l'onglet Réglages :
 // membre du projet, sans grant `academio`. Les écritures passent par les portes
 // existantes : PATCH /projects/:id/training (prix de base, acompte, TVA,
@@ -71,7 +71,7 @@ export function usePrix(id: string | undefined) {
   return useQuery({
     queryKey: ["academy", "prix", id] as const,
     queryFn: ({ signal }) =>
-      api<{ academy_session_prix: PagePrix }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/prix`, { signal }).then((r) => r.academy_session_prix),
+      api<{ academy_session_prix: PagePrix }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/pricing`, { signal }).then((r) => r.academy_session_prix),
     enabled: valide(id),
     retry: false,
   });

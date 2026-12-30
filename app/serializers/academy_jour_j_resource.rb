@@ -1,4 +1,4 @@
-# v2 : le Jour J d'une session (`GET /api/v1/my/academy/sessions/:id/jour-j`),
+# v2 : le Jour J d'une session (`GET /api/v1/my/academy/sessions/:id/day-of`),
 # lu par `Academio::PagePresences` comme la v1 `participant_lists/day_of#show` :
 # la séance montrée, les autres séances, les inscrit·es qui ont une place (par
 # nom) avec leurs remarques et leur arrivée, le compteur, les adresses pour

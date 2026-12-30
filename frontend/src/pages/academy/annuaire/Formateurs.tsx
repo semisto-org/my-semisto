@@ -10,7 +10,7 @@ import { useFiltres } from "./Filtres";
 export function Formateurs() {
   const lentille = useLentille();
   const { params } = useFiltres();
-  const requete = useAnnuaire("formateurs", params, lentille === true);
+  const requete = useAnnuaire("trainers", params, lentille === true);
 
   return (
     <Cadre

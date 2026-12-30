@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { AccueilAdministratif, Colonnes } from "./administratif";
 
-// Les Volontaires d'Administratif (GET /my/administratif/volontaires), réservés
+// Les Volontaires d'Administratif (GET /my/administration/volunteers), réservés
 // à la lentille `administratio` : la liste nominative annuelle des
 // défraiements (notes de frais km et forfaits), confrontée au barème légal de
 // l'année, et la fiche d'une personne pour le tiroir. Un admin du hub voit
@@ -92,7 +92,7 @@ function filtres(params: URLSearchParams, extra: Record<string, string> = {}) {
 
 export function useVolontaires(params: URLSearchParams, actif: boolean) {
   const q = filtres(params);
-  const chemin = `/my/administratif/volontaires${q ? `?${q}` : ""}`;
+  const chemin = `/my/administration/volunteers${q ? `?${q}` : ""}`;
   return useQuery<ListeVolontaires>({
     queryKey: ["administratif", "volontaires", chemin],
     queryFn: ({ signal }) => api<{ administratif_volontaires: ListeVolontaires }>(chemin, { signal }).then((r) => r.administratif_volontaires),
@@ -103,7 +103,7 @@ export function useVolontaires(params: URLSearchParams, actif: boolean) {
 
 // La personne du tiroir, dans la même structure et la même année que la liste.
 export function useVolontaire(cle: string | null, params: URLSearchParams) {
-  const chemin = `/my/administratif/volontaires/personne?${filtres(params, { cle: cle ?? "" })}`;
+  const chemin = `/my/administration/volunteers/person?${filtres(params, { cle: cle ?? "" })}`;
   return useQuery<FicheVolontaire>({
     queryKey: ["administratif", "volontaire", chemin],
     queryFn: ({ signal }) => api<{ volontaire: FicheVolontaire }>(chemin, { signal }).then((r) => r.volontaire),
@@ -127,12 +127,12 @@ export type SaisieForfait = {
 // Le montant part tel qu'on l'a tapé : le serveur le lit (`MontantSaisi`) et
 // refuse ce qui ne se lit pas, comme ce qui sort du barème.
 export function creerForfait(saisie: SaisieForfait) {
-  return api<{ forfait: { id: number; cle: string; annee: number }; message: string }>("/my/administratif/volontaires/forfaits", {
+  return api<{ forfait: { id: number; cle: string; annee: number }; message: string }>("/my/administration/volunteers/allowances", {
     method: "POST",
     body: saisie,
   });
 }
 
 export function retirerForfait(id: number) {
-  return api<{ message: string }>(`/my/administratif/volontaires/forfaits/${id}`, { method: "DELETE" });
+  return api<{ message: string }>(`/my/administration/volunteers/allowances/${id}`, { method: "DELETE" });
 }

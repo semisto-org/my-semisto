@@ -56,7 +56,7 @@ class Administratio::RecetteFormulaire
       structure_id: (r.structure_id || Structure.default_for(@hub)&.id).to_s,
       status: r.status.to_s,
       contact_id: r.contact_id.to_s,
-      # Le nom du client choisi : la liste des contacts se cherche (`/my/administratif/contacts`).
+      # Le nom du client choisi : la liste des contacts se cherche (`/my/administration/contacts`).
       contact: r.contact&.display_name,
       category: r.category.to_s,
       # Vide sur une recette neuve : la rubrique suit alors la catégorie (v1).

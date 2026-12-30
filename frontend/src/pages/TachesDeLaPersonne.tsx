@@ -82,7 +82,7 @@ function Travail({ travail: t, personId }: { travail: TravailAssigne; personId: 
             {titre}
           </Link>
         ) : (
-          <a href={`/ouvrir/recording/${t.id}`} className={classeTitre}>
+          <a href={`/open/recording/${t.id}`} className={classeTitre}>
             {titre}
           </a>
         )}

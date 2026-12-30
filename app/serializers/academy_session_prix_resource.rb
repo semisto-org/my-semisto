@@ -1,4 +1,4 @@
-# v2 : le « Prix » d'une session (`GET /api/v1/my/academy/sessions/:id/prix`), lu
+# v2 : le « Prix » d'une session (`GET /api/v1/my/academy/sessions/:id/pricing`), lu
 # comme la section « Prix » de l'écran v1 `trainings#edit` (#activity-price) : le
 # prix de base (le PREMIER tarif de la formation, `ParticipantList#base_category`),
 # son acompte, la TVA de la session et l'intitulé lu sur le formulaire public,

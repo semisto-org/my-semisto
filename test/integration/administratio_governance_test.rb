@@ -14,7 +14,7 @@ class AdministratioGovernanceTest < ActionDispatch::IntegrationTest
   end
 
   # v2 : l'écran Gouvernance est en React (`/app/administration/governance`, lu par
-  # `/api/v1/my/administratif/gouvernance`, vérifié dans api_my_administratif_gouvernance_test.rb).
+  # `/api/v1/my/administration/governance`, vérifié dans api_my_administratif_gouvernance_test.rb).
   # Les adresses v1 y mènent, avec la structure ; le registre PDF reste un fichier du serveur.
   test "l'adresse v1 de la gouvernance mène à l'écran React, avec la structure" do
     get administratio_governance_path
