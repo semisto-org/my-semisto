@@ -11,7 +11,7 @@ class Notification < ApplicationRecord
   # rattachement direct, elle était invisible dans la sidebar, exclue par la
   # jointure elle-même. Rempli à la création depuis le recording quand il existe.
   belongs_to :hub, optional: true
-  before_validation :deduire_le_hub, on: :create
+  before_validation :infer_hub, on: :create
 
   scope :unread, -> { where(read_at: nil) }
   scope :read, -> { where.not(read_at: nil) }
@@ -38,7 +38,7 @@ class Notification < ApplicationRecord
   # plus que du reste. Sont des messages de la Messagerie : tout ce qui naît
   # d'un salon (lignes, citations, réponses, boosts d'une ligne : leur recording
   # est un Campfire) et le boost d'un message direct (kind boost, sans
-  # recording, voir `PingMessage#notifier_le_boost`).
+  # recording, voir `PingMessage#notify_boost`).
   #
   # Les notifications NAISSENT toujours (push du navigateur, résumé du jour,
   # API) : seul l'affichage dans le panneau et son compteur les ignorent.
@@ -87,8 +87,8 @@ class Notification < ApplicationRecord
   # Le rendu au chargement reste la vérité : sans JS (ou sans cable), la page
   # affiche exactement ce qu'elle affichait avant. Le temps réel n'ajoute rien
   # à l'état, il évite d'avoir à recharger pour le voir.
-  after_create_commit :diffuser_arrivee
-  after_update_commit :diffuser_lecture
+  after_create_commit :broadcast_arrival
+  after_update_commit :broadcast_reading
 
   # Le badge après un `update_all` — qui ne déclenche aucun callback. « Tout
   # marquer lu » passe par là ; sans cet appel explicite, le compteur mentait
@@ -127,7 +127,7 @@ class Notification < ApplicationRecord
                                               locals: file.tally.to_locals.merge(a_lire: file, viewer: recipient)
   ensure
     # v2 : la colonne de la Messagerie relit ses non-lus (signal JSON, après la v1).
-    Messagerie::Diffusion.colonne!(recipient, hub)
+    MessagingHub::Diffusion.colonne!(recipient, hub)
   end
 
   # Michael, 2026-11-16 : les notifications sont PAR HUB. Le compteur suit le
@@ -201,19 +201,19 @@ class Notification < ApplicationRecord
 
   private
 
-  def deduire_le_hub
+  def infer_hub
     self.hub_id ||= recording&.bucket&.hub_id
   end
 
   # Les flux Turbo à viser. Une notification sans hub ne diffuse RIEN : elle
   # n'a pas de flux à viser, et en inventer un l'enverrait dans des onglets qui
   # ne l'attendent pas.
-  def hubs_de_diffusion
+  def broadcast_hubs
     hub ? [ hub ] : []
   end
 
-  def diffuser_arrivee
-    return if hubs_de_diffusion.empty?
+  def broadcast_arrival
+    return if broadcast_hubs.empty?
     # #794 — pendant « Chut… », la notification EXISTE mais ne s'annonce PAS :
     # ni ligne qui surgit dans la sidebar, ni badge qui bondit. C'est là toute la
     # différence entre « différer » et « supprimer », et entre Shhh et les heures
@@ -228,19 +228,19 @@ class Notification < ApplicationRecord
 
     # 2026-11-16 — la ligne arrive DANS SON GROUPE : le groupe entier est
     # re-rendu et posé en tête (Turbo retire l'ancien exemplaire du même `id`).
-    hubs_de_diffusion.each do |target|
+    broadcast_hubs.each do |target|
       Turbo::StreamsChannel.broadcast_render_to recipient, target, :notifications,
                                                 partial: "shared/notif_group_broadcast",
                                                 locals: { recipient: recipient, hub: target, key: group_key }
     end
-    diffuser_compteur
+    broadcast_counter
   end
 
   # Lue ailleurs : la ligne quitte « Nouveau pour toi » dans les autres onglets.
   # La laisser en non-lue après lecture est pire qu'un léger retard — c'est une
   # notification qui redemande une attention déjà donnée.
-  def diffuser_lecture
-    targets = hubs_de_diffusion
+  def broadcast_reading
+    targets = broadcast_hubs
     return if targets.empty?
 
     # ISC-1350 (#1274) — la ligne DÉMÉNAGE au lieu de s'évaporer, et dans les
@@ -256,13 +256,13 @@ class Notification < ApplicationRecord
                                                   locals: { n: self, unread: unread?, hub: target }
       end
     end
-    diffuser_compteur
+    broadcast_counter
   end
 
   # #1261 — le compteur ne se rend plus ici : il vit dans `broadcast_count_to`,
   # qui est aussi la porte des pings. Deux écritures du même rendu auraient
   # divergé au premier changement de surface.
-  def diffuser_compteur
-    hubs_de_diffusion.each { |target| self.class.broadcast_count_to(recipient, target) }
+  def broadcast_counter
+    broadcast_hubs.each { |target| self.class.broadcast_count_to(recipient, target) }
   end
 end

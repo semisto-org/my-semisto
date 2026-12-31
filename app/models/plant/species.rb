@@ -22,7 +22,7 @@ module Plant
 
     # Vocabulaires (repris du legacy) — servent aux libellés FR et aux formulaires.
     PLANT_TYPES        = %w[tree shrub small-shrub climber herbaceous ground-cover].freeze
-    STRATES            = %w[canopy tree shrub low vine ground-cover aquatic subterranean].freeze
+    LAYERS            = %w[canopy tree shrub low vine ground-cover aquatic subterranean].freeze
     SUCCESSIONAL_ROLES = %w[pioneer nurse climax].freeze
     FOLIAGE_TYPES      = %w[deciduous semi-evergreen evergreen marcescent].freeze
     LIFE_CYCLES        = %w[annual biennial perennial].freeze
@@ -54,13 +54,13 @@ module Plant
     # n'est PAS celui de `PaletteItem::STRATA` (« low » ici, « herbaceous » là) :
     # d'où une table à part, et pas un emprunt qui rangerait l'herbacée dans une
     # strate que le catalogue ne connaît pas.
-    STRATE_BY_PLANT_TYPE = {
+    LAYER_BY_PLANT_TYPE = {
       "tree" => "tree", "shrub" => "shrub", "small-shrub" => "shrub",
       "climber" => "vine", "herbaceous" => "low", "ground-cover" => "ground-cover",
       "aquatic" => "aquatic"
     }.freeze
 
-    def self.strate_for_plant_type(plant_type) = STRATE_BY_PLANT_TYPE[plant_type.to_s]
+    def self.layer_for_plant_type(plant_type) = LAYER_BY_PLANT_TYPE[plant_type.to_s]
 
     scope :alphabetical, -> { order(Arel.sql("LOWER(latin_name)")) }
     scope :edible, -> { where.not(edible_rating: nil) }

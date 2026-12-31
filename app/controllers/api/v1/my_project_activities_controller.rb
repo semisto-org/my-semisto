@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'onglet « Activité » d'un projet (`ActiviteDuProjet`). Le fil est
+    # v2 : l'onglet « Activité » d'un projet (`ProjectActivity`). Le fil est
     # celui de la v1, tranche par tranche, calculé par le MÊME moteur
     # (`ActivityDays`, `EventCursor`) avec les MÊMES réglages que
     # `Projects::ActivityController` : `activity_feed_scope` borné au projet,
@@ -23,7 +23,7 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        project = ActiviteDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        project = ProjectActivity.find(Current.user, params[:project_id]) or return render_not_found
         Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
@@ -32,8 +32,8 @@ module Api
                                     limit: PAGE_LIMIT)
         rest = next_event_cursor(events, PAGE_LIMIT)
         days = build_days(events, fold_ancestors: true,
-                           pointages: activity_pointages(events, rest, hub: project.hub, project: project.id))
-        view = ActiviteDuProjet.new(Current.user, project, jours: days, suite: rest, continuation: continuation_of?(days))
+                           pointages: activity_clockings(events, rest, hub: project.hub, project: project.id))
+        view = ProjectActivity.new(Current.user, project, jours: days, suite: rest, continuation: continuation_of?(days))
         render json: { project_activity: view.as_json }
       end
     end

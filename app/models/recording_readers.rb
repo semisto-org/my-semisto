@@ -23,20 +23,20 @@
 #     projet ouvert, quarante noms « pas encore vu » ne diraient rien d'utile. Seulement des humains — Nova est membre de chaque
 #     projet (voir `Project#people_candidates`) et ne lit pas.
 class RecordingReaders
-  Lecteur = Struct.new(:user, :first_seen_at, :last_seen_at, keyword_init: true)
+  ReaderView = Struct.new(:user, :first_seen_at, :last_seen_at, keyword_init: true)
 
   def initialize(recording)
     @recording = recording
   end
 
   def vus
-    @vus ||= @recording.reads.includes(user: { avatar_attachment: :blob })
+    @seen ||= @recording.reads.includes(user: { avatar_attachment: :blob })
                        .where.not(user_id: @recording.creator_id)
                        .order(:created_at, :id)
                        .filter_map do |read|
       next unless read.user&.human?
 
-      Lecteur.new(user: read.user, first_seen_at: read.created_at, last_seen_at: read.read_at)
+      ReaderView.new(user: read.user, first_seen_at: read.created_at, last_seen_at: read.read_at)
     end
   end
 
@@ -50,7 +50,7 @@ class RecordingReaders
   end
 
   def pas_vus
-    @pas_vus ||= begin
+    @not_seen ||= begin
       already = vus.map { |reader| reader.user.id } << @recording.creator_id
       audience.where(kind: "human").where.not(id: already)
               .includes(avatar_attachment: :blob).par_nom.to_a

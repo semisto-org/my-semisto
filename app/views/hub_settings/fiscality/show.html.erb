@@ -13,9 +13,9 @@
         inputmode: "decimal", class: "input w-full tabular-nums", data: { testid: "fiscality-mileage-rate" } %>
   <p class="mt-1 text-xs text-loam-400"><%= t("ui.fiscality_mileage_hint") %></p>
   <%# Priorité 8 — le plafond légal en vigueur (barème des volontaires). %>
-  <% plafond = BaremeVolontariat.km_voiture %>
+  <% plafond = VolunteeringScale.km_voiture %>
   <% if plafond %>
-    <% au_dessus = BaremeVolontariat.tarif_au_dessus?(current_hub.mileage_rate_cents) %>
+    <% au_dessus = VolunteeringScale.rate_above?(current_hub.mileage_rate_cents) %>
     <p class="mt-1 text-xs <%= au_dessus ? "font-semibold text-danger-700" : "text-loam-500" %>" data-testid="fiscality-mileage-ceiling">
       <%= t(au_dessus ? "ui.fiscality_mileage_over" : "ui.fiscality_mileage_ceiling", amount: number_with_precision(plafond, precision: 4, separator: ",")) %>
     </p>

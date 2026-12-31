@@ -29,9 +29,9 @@ class MailCorrespondent
 
   def card
     c = contact
-    related = c.person? ? c.linked_organisations.order(:organisation_name) : c.linked_people.tries_par_nom_affiche
-    { id: c.id, name: c.nom_civil, organisation: c.organisation?, emails: [ c.email.presence, *c.other_emails.order(:id).pluck(:email) ].compact, phone: c.phone.presence,
-      place: c.city.presence || c.region.presence, related: related.map { |r| { id: r.id, name: r.nom_civil } }, tags: c.tags.map(&:name).sort_by(&:downcase) }
+    related = c.person? ? c.linked_organisations.order(:organisation_name) : c.linked_people.sorted_by_poster_name
+    { id: c.id, name: c.civil_name, organisation: c.organisation?, emails: [ c.email.presence, *c.other_emails.order(:id).pluck(:email) ].compact, phone: c.phone.presence,
+      place: c.city.presence || c.region.presence, related: related.map { |r| { id: r.id, name: r.civil_name } }, tags: c.tags.map(&:name).sort_by(&:downcase) }
   end
 
   def registrations
@@ -39,7 +39,7 @@ class MailCorrespondent
 
     sessions = @projects.where(kind: "academy", is_template: false, status: %w[active archived])
     (Academio::PeopleHistory.new(sessions).participations([ contact.id ])[contact.id] || []).map do |pa|
-      { id: pa.recording.id, name: pa.project.name, url: AcademyActivitiesResource.lien_session(pa.project), from: pa.project.academy_first_day&.iso8601,
+      { id: pa.recording.id, name: pa.project.name, url: AcademyActivitiesResource.session_link(pa.project), from: pa.project.academy_first_day&.iso8601,
         to: pa.project.academy_last_day&.iso8601, status: I18n.t("academio.people.history.status.#{pa.status}", default: pa.status).upcase_first, due_cents: pa.due_cents }
     end
   end

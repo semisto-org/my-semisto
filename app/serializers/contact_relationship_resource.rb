@@ -93,7 +93,7 @@ class ContactRelationshipResource
     sessions = @academy_projects.where(kind: "academy", is_template: false, status: %w[active archived])
     (Academio::PeopleHistory.new(sessions).participations([ @contact.id ])[@contact.id] || []).map do |pa|
       { id: "registration-#{pa.recording.id}", type: "registration", kind: "registration", at: pa.recording.created_at.iso8601, automatic: true,
-        title: pa.project.name, url: AcademyActivitiesResource.lien_session(pa.project), from: pa.project.academy_first_day&.iso8601,
+        title: pa.project.name, url: AcademyActivitiesResource.session_link(pa.project), from: pa.project.academy_first_day&.iso8601,
         status: I18n.t("academio.people.history.status.#{pa.status}", default: pa.status).upcase_first }
     end
   end

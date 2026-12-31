@@ -11,9 +11,9 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
   include Administratio::DrawerEditing
 
   TABS = %w[draft issued].freeze
-  CHAMPS_EN_LIGNE = %w[title due_date].freeze
+  INLINE_FIELDS = %w[title due_date].freeze
   # Le montant signé : une note de crédit se retranche.
-  SIGNE = "CASE WHEN sales_invoices.kind = 'credit_note' THEN -1 ELSE 1 END"
+  SIGN = "CASE WHEN sales_invoices.kind = 'credit_note' THEN -1 ELSE 1 END"
 
   before_action :set_invoice, only: %i[show edit update destroy issue pdf deliver mark_sent unmark_sent refresh_delivery credit_note champ]
   before_action :drafts_only, only: %i[edit update destroy]
@@ -25,7 +25,7 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
     @piece = current_hub.sales_invoices.find_by(id: params[:piece]) if params[:piece].present?
     # La liste est l'écran React (`/app/administration/invoices`) : mêmes onglets, même recherche, même facture
     # ouverte dans le tiroir. L'onglet est un onglet connu, la facture une facture du hub.
-    redirige_vers_react(status: @tab, q: @query, record: @piece&.id)
+    redirects_to_react(status: @tab, q: @query, record: @piece&.id)
   end
 
   # 2026-12-01 : les acomptes qu'on peut déduire pour ce client (JSON pour le
@@ -47,7 +47,7 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
   # est figée (la cellule le dit, et le serveur refuse).
   def champ
     field = params[:field].to_s
-    return head :unprocessable_entity unless CHAMPS_EN_LIGNE.include?(field)
+    return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     error = nil
     if !@invoice.draft?
       error = { field: field, message: t("administratio.sales_invoices.tableau.figee"), valeur: params[:value] }
@@ -69,7 +69,7 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
   # La fiche d'une facture est le tiroir React (`?piece=<id>`) ; le panneau (Turbo Frame) reste servi. Son PDF,
   # son envoi (Peppol, courriel), « Marquer comme envoyée » et les autres gestes (POST) restent servis ici.
   def show
-    redirige_vers_react(id: @invoice.id) unless turbo_frame_request?
+    redirects_to_react(id: @invoice.id) unless turbo_frame_request?
   end
 
   def new
@@ -78,7 +78,7 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
     revenue = current_hub.revenues.find(params[:revenue_id]) if @source.nil? && params[:revenue_id].present?
     # Le brouillon neuf est le tiroir `?piece=nouvelle` de la liste React, dupliqué ou prérempli depuis la
     # facture ou la recette du hub que les `find` ci-dessus viennent de retrouver (404 sinon).
-    return if !turbo_frame_request? && redirige_vers_react(duplicate: @source&.id, revenue: revenue&.id)
+    return if !turbo_frame_request? && redirects_to_react(duplicate: @source&.id, revenue: revenue&.id)
 
     if @source
       @invoice = @source.duplicata(Current.user)
@@ -105,7 +105,7 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
   # « Modifier » (un brouillon : `drafts_only` renvoie une facture émise à sa fiche) est le formulaire du tiroir
   # React (`?piece=<id>&mode=modifier`) ; le panneau (Turbo Frame) reste servi.
   def edit
-    redirige_vers_react(id: @invoice.id) unless turbo_frame_request?
+    redirects_to_react(id: @invoice.id) unless turbo_frame_request?
   end
 
   def update
@@ -198,7 +198,7 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
 
   private
 
-  def rangee_locals(invoice) = { invoice: invoice }
+  def row_locals(invoice) = { invoice: invoice }
 
   def set_invoice
     @invoice = current_hub.sales_invoices.find(params[:id])

@@ -8,7 +8,7 @@ require "test_helper"
 class MyTasksPopupTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
@@ -16,14 +16,14 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
     @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user)
     @projet.project_memberships.create!(user: @user)
     @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Plantation")
     @table = @projet.install_tool!(kind: "card_table", name: "Cartes", creator: @user).root_recording
-    @colonne = @table.children.find { |c| c.recordable_type == "CardColumn" && !c.recordable.done? }
+    @column = @table.children.find { |c| c.recordable_type == "CardColumn" && !c.recordable.done? }
   end
 
   def tache(title, due_on: nil, completed: false)
-    rec = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
+    rec = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
                              recordable: Todo.new(due_on: due_on), title: title)
     rec.recordable.assignees << @user
     rec.recordable.complete!(by: @user) if completed
@@ -31,7 +31,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   end
 
   def carte(title)
-    rec = Recording.compose!(bucket: @projet, creator: @user, parent: @colonne,
+    rec = Recording.compose!(bucket: @projet, creator: @user, parent: @column,
                              recordable: Card.new, title: title)
     rec.recordable.assignees << @user
     rec
@@ -68,10 +68,10 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "l'onglet « Ce que j'ai confié » se rend dans la popup" do
-    entrusted = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
+    entrusted = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
                                  recordable: Todo.new, title: "Déléguée à l'autre")
-    @projet.project_memberships.find_or_create_by!(user: @autre)
-    TodoAssignment.create!(todo_id: entrusted.recordable_id, user: @autre, assigner: @user)
+    @projet.project_memberships.find_or_create_by!(user: @other_one)
+    TodoAssignment.create!(todo_id: entrusted.recordable_id, user: @other_one, assigner: @user)
 
     get my_tasks_popup_path(tab: "assigned")
     assert_response :success
@@ -118,7 +118,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=my-tasks-project-name]", text: @projet.name
     assert_select "[data-testid=my-tasks-sublist]", text: "Plantation"
     assert_select "[data-testid=my-tasks-sublist]",
-                  text: I18n.t("ui.my_tasks_card_table", colonne: @colonne.recordable.display_name)
+                  text: I18n.t("ui.my_tasks_card_table", colonne: @column.recordable.display_name)
     assert_select "[data-testid=my-task][data-kind=todo]", 1
     assert_select "[data-testid=my-task][data-kind=card]", 1
     # L'échéance dépassée se signale sur la ligne (le groupe par date a disparu).
@@ -162,10 +162,10 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
     recent = tache("Récente", completed: true)
     recent.recordable.update!(completed_at: 1.hour.ago)
     # Celle d'un autre ne m'appartient pas.
-    others = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
+    others = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
                                 recordable: Todo.new, title: "Terminée par autrui")
-    others.recordable.assignees << @autre
-    others.recordable.complete!(by: @autre)
+    others.recordable.assignees << @other_one
+    others.recordable.complete!(by: @other_one)
 
     get my_tasks_popup_path(completed: "1")
     body = response.body
@@ -230,10 +230,10 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "le titre d'un élément confié sort lui aussi en _top" do
-    entrusted = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
+    entrusted = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
                                  recordable: Todo.new, title: "Déléguée à l'autre")
-    @projet.project_memberships.find_or_create_by!(user: @autre)
-    TodoAssignment.create!(todo_id: entrusted.recordable_id, user: @autre, assigner: @user)
+    @projet.project_memberships.find_or_create_by!(user: @other_one)
+    TodoAssignment.create!(todo_id: entrusted.recordable_id, user: @other_one, assigner: @user)
 
     get my_tasks_popup_path(tab: "assigned")
     assert_response :success
@@ -245,7 +245,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
 
     get my_tasks_path(ancienne: 1)
     assert_response :success
-    rec = @liste.children.find_by(recordable_type: "Todo")
+    rec = @selected_list.children.find_by(recordable_type: "Todo")
     assert_select "[data-testid=my-task] a[href=?]", "/app/projects/#{@projet.id}/todos/#{rec.id}"
   end
 
@@ -276,7 +276,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
     rec = Recording.compose!(bucket: @projet, creator: @user, parent: list2,
                              recordable: Todo.new, title: "Tâche bis")
     rec.recordable.assignees << @user
-    assert_nil LienV2.app_path(rec)
+    assert_nil LinkV2.app_path(rec)
 
     get my_tasks_popup_path
     link = todolist_path(list2, edition: rec.id, anchor: "edition-#{rec.id}", ancienne: 1)

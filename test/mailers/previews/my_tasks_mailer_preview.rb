@@ -6,7 +6,7 @@
 class MyTasksMailerPreview < ActionMailer::Preview
   # Preview at http://localhost:3000/rails/mailers/my_tasks_mailer/weekly
   def weekly
-    MyTasksMailer.weekly(personne_avec_taches || User.take)
+    MyTasksMailer.weekly(person_with_tasks || User.take)
   end
 
   private
@@ -14,7 +14,7 @@ class MyTasksMailerPreview < ActionMailer::Preview
   # La première personne qui a vraiment des tâches ouvertes : sur une base de dev
   # vide, une preview qui rend `nil` n'apprend rien — celle-ci dit au moins qui
   # elle a essayé.
-  def personne_avec_taches
+  def person_with_tasks
     User.where(kind: "human").joins(:memberships).distinct.find do |u|
       u.hubs.any? { |hub| MyTasksQuery.new(u, hub).open_recordings.any? }
     end

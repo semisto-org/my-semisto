@@ -34,7 +34,7 @@ class FinanceAuditEvent < ApplicationRecord
   before_destroy { raise ActiveRecord::ReadOnlyRecord, I18n.t("finance_audit.errors.immutable") }
 
   scope :chronological, -> { order(:sequence) }
-  scope :for_piece, ->(record) { where(auditable_type: record.class.name, auditable_id: record.id) }
+  scope :for_record, ->(record) { where(auditable_type: record.class.name, auditable_id: record.id) }
 
   def readonly? = persisted? || super
 

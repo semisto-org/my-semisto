@@ -103,7 +103,7 @@ class MemberMembershipScreen
   # Un effectif voit les AG qui tombent dans une de ses périodes de statut effectif.
   def assemblies
     enrollments.flat_map do |enrollment|
-      enrollment.hub.general_assemblies.with_attached_documents.select { enrollment.effectif_on?(_1.held_on) }
+      enrollment.hub.general_assemblies.with_attached_documents.select { enrollment.full_member_on?(_1.held_on) }
     end.uniq.sort_by(&:held_on).reverse
   end
 

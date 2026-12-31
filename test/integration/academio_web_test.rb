@@ -54,7 +54,7 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
   # Les deux sessions sont rangées sous la même activité du catalogue : c'est sa
   # page qui porte le widget « Prochaines sessions » depuis l'étape 6.
   def taille
-    @taille ||= @hub.training_types.create!(name: "Taille", color: TrainingType::COLORS.first).tap do |type|
+    @size ||= @hub.training_types.create!(name: "Taille", color: TrainingType::COLORS.first).tap do |type|
       @activity.update!(training_type: type)
     end
   end
@@ -85,7 +85,7 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
     # Hors lentille, « Formation » n'est plus proposé (Michael, 2026-10-28) :
     # le type demandé retombe sur le défaut.
     # La page v1 passe alors à l'écran React, qui retombe lui aussi sur le défaut pour « academy »
-    # (`NouveauProjet.test.tsx`, « ?type= inconnu ou academy »), et le type « Formation » n'est pas
+    # (`NewProject.test.tsx`, « ?type= inconnu ou academy »), et le type « Formation » n'est pas
     # dans la liste de son formulaire (`api_my_projects_test`, « sans Formation ni QG »).
     get new_project_path(kind: "academy")
     assert_redirected_to "/app/projects/new?hub=#{@hub.id}&type=academy"

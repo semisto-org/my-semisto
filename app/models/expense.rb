@@ -30,7 +30,7 @@ class Expense < ApplicationRecord
   # saisie ; le régime TVA de la structure pilote la déclaration périodique.
   belongs_to :structure
   validate :structure_in_hub
-  include MontantsSaisis
+  include EnteredAmounts
   belongs_to :supplier_contact, class_name: "Contact", optional: true
   # Semisto Experience (2026-10-08) — à QUI rembourser (`paid_by` reste un texte
   # libre), et le formateur qui l'a encodée depuis My Semisto.
@@ -74,13 +74,13 @@ class Expense < ApplicationRecord
   # Audit comptable 2026-10-20 (priorité 1) — numéro de pièce et journal des
   # gestes : voir les deux concerns. Inclus APRÈS les associations, pour que la
   # garde de suppression passe avant leurs `dependent: :destroy`.
-  include PieceNumbered
+  include NumberedRecord
   include FinanceJournaled
   before_save :capture_journal_lines
   # Audit comptable (priorité 2) — une dépense d'un exercice clôturé est figée ;
   # son paiement et son affectation analytique restent libres.
   include FiscalYearGuarded
-  include PieceDuplicable
+  include DuplicableRecord
   FISCAL_FREE_ATTRIBUTES = %w[status payment_date payment_type paid_by reimbursed cash_transaction_id
                               project_id pole_id requested_by_id billit_order_id external_ref subsidy_id].freeze
 
@@ -203,7 +203,7 @@ class Expense < ApplicationRecord
       "expenses.name ILIKE :p OR expenses.supplier ILIKE :p OR expenses.category ILIKE :p " \
       "OR expenses.external_ref ILIKE :p OR contacts.first_name ILIKE :p " \
       "OR contacts.last_name ILIKE :p OR contacts.organisation_name ILIKE :p " \
-      "OR #{piece_reference_sql} ILIKE :p", p: pattern # numéro de pièce (2026-10-20)
+      "OR #{record_reference_sql} ILIKE :p", p: pattern # numéro de pièce (2026-10-20)
     )
   }
 
@@ -222,7 +222,7 @@ class Expense < ApplicationRecord
   # Lignes vivantes (hors _destroy) — base des totaux multi-taux.
   def multi_rate_lines = lines.reject(&:marked_for_destruction?)
 
-  # ── Duplication (PieceDuplicable) ─────────────────────────────────────────
+  # ── Duplication (DuplicableRecord) ─────────────────────────────────────────
   DUPLICATED_ATTRIBUTES = %w[
     name supplier supplier_contact_id structure_id pole_id vat_included vat_rate billing_zone expense_type category
     payment_type paid_by eu_vat_rate supply_nature
@@ -231,16 +231,16 @@ class Expense < ApplicationRecord
   # Multi-pôles : la source de vérité est `expense_poles`, pas le miroir `pole_id`.
   def duplicata = super.tap { |copy| copy.pole_ids = pole_ids }
 
-  # ── Numéro de pièce et journal (PieceNumbered, FinanceJournaled) ──────────
-  def piece_kind = "expense"
+  # ── Numéro de pièce et journal (NumberedRecord, FinanceJournaled) ──────────
+  def record_kind = "expense"
   def justificatif_requis? = numbered?
   def justificatif_manquant? = !documents.attached?
-  def piece_date = invoice_date || created_at&.to_date
+  def record_date = invoice_date || created_at&.to_date
   def in_register? = status != "planned"
   def journal_reconciled? = reconciled_transactions.exists?
 
   # ── Verrou d'exercice (FiscalYearGuarded) ─────────────────────────────────
-  def fiscal_date = piece_date
+  def fiscal_date = record_date
   def fiscal_date_was = invoice_date_in_database || created_at&.to_date
   def fiscal_free_attributes = FISCAL_FREE_ATTRIBUTES
   def fiscal_payment_dates = will_save_change_to_payment_date? ? [ payment_date ] : []
@@ -253,11 +253,11 @@ class Expense < ApplicationRecord
 
   # Saisir le HT, c'est dire que le HT fait foi (les scripts, l'API, l'espace formateur).
   # Un montant illisible n'est jamais lu 0 : il laisse le montant tel quel et
-  # la pièce refuse de s'enregistrer (`montants_lisibles`). Les milliers se
-  # lisent (« 12.345,67 », « 1 234,56 ») : voir `MontantSaisi`.
+  # la pièce refuse de s'enregistrer (`readable_amounts`). Les milliers se
+  # lisent (« 12.345,67 », « 1 234,56 ») : voir `EnteredAmount`.
   def amount_excl_vat_euros=(value)
     self.vat_included = false
-    cents = lire_montant(:amount_excl_vat_euros, value)
+    cents = read_amount(:amount_excl_vat_euros, value)
     self.amount_excl_vat_cents = cents if cents
   end
 
@@ -270,7 +270,7 @@ class Expense < ApplicationRecord
   end
 
   def amount_euros=(value)
-    cents = lire_montant(:amount_euros, value)
+    cents = read_amount(:amount_euros, value)
     @entered_amount_cents = cents if cents
   end
 
@@ -411,7 +411,7 @@ class Expense < ApplicationRecord
       attrs = {
         amount_cents: -total_incl_vat_cents, currency: "EUR",
         date: (payment_date || invoice_date || Date.current),
-        counterpart: supplier.presence || supplier_contact&.nom_civil.to_s, # #1176 (ISC-1104)
+        counterpart: supplier.presence || supplier_contact&.civil_name.to_s, # #1176 (ISC-1104)
         memo: name, category: category, source: "cash_expense", status: "matched",
         updated_at: Time.current
       }
@@ -419,7 +419,7 @@ class Expense < ApplicationRecord
         cash_transaction.update_columns(attrs) # bypass callbacks : amount déjà signé
       else
         # #405 — la caisse de LA structure de la pièce (une caisse par structure).
-        tx = CashAccount.caisse_for(hub, structure: structure).transactions.create!(attrs.except(:updated_at))
+        tx = CashAccount.cash_register_for(hub, structure: structure).transactions.create!(attrs.except(:updated_at))
         update_column(:cash_transaction_id, tx.id)
       end
     else

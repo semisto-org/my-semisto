@@ -10,24 +10,24 @@ require "test_helper"
 # - « Fait » (ids) et « Tout vu » (sans ids, « Du nouveau » seulement).
 class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @moi)
-    @projet.project_memberships.create!(user: @moi)
-    @liste = @projet.install_tool!(kind: "todoset", name: "Tâches", creator: @moi).root_recording
-    sign_in_as @moi
+    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
+    @projet.project_memberships.create!(user: @me)
+    @selected_list = @projet.install_tool!(kind: "todoset", name: "Tâches", creator: @me).root_recording
+    sign_in_as @me
   end
 
-  def tache(title, projet: @projet, parent: @liste)
-    Recording.compose!(bucket: projet, creator: @autre, parent: parent, title: title, recordable: Todo.new)
+  def tache(title, projet: @projet, parent: @selected_list)
+    Recording.compose!(bucket: projet, creator: @other_one, parent: parent, title: title, recordable: Todo.new)
   end
 
-  def notif(recording, kind, quand: Time.current, pour: @moi)
-    Notification.create!(recipient: pour, actor: @autre, recording: recording, kind: kind, created_at: quand)
+  def notif(recording, kind, quand: Time.current, pour: @me)
+    Notification.create!(recipient: pour, actor: @other_one, recording: recording, kind: kind, created_at: quand)
   end
 
-  def lire
+  def read
     get "/api/v1/my/notifications"
     assert_response :success
     JSON.parse(response.body)["my_notifications"]
@@ -45,37 +45,37 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     notif(tache("Semer"), "todo_completed")
     notif(tache("Vieux semis"), "todo_completed", quand: 8.days.ago)
 
-    body = lire
+    body = read
     assert_equal [ "Commander les plants", "Tailler les pommiers" ], titres(body["a_toi"])
     assert_equal [ "Semer" ], titres(body["du_nouveau"]), "le nouveau s'efface après 7 jours, l'action jamais"
     l = body["a_toi"].first
     assert_equal "t'a assigné", l["phrase"]
     assert_equal "Verger", l["project"]
     assert_equal @hub.id, l["hub_id"]
-    assert_equal [ @autre.display_name ], l["acteurs"]
+    assert_equal [ @other_one.display_name ], l["acteurs"]
   end
 
   test "attendent un geste : point proposé, appel aux points" do
     notif(tache("Point"), "agenda_proposal")
     notif(tache("Réunion"), "meeting_topics")
-    body = lire
+    body = read
     assert_equal [ "Point", "Réunion" ].sort, titres(body["a_toi"]).sort
   end
 
   test "plusieurs personnes : le verbe s'accorde ; jamais soi-même" do
     r = tache("Clôture")
     notif(r, "comment")
-    Notification.create!(recipient: @moi, actor: User.create!(full_name: "Zoé Exemple", email_address: "zoe@exemple.org", password: "password123"), recording: r, kind: "comment")
-    Notification.create!(recipient: @moi, actor: @moi, recording: r, kind: "comment")
-    l = lire["a_toi"].first
+    Notification.create!(recipient: @me, actor: User.create!(full_name: "Zoé Exemple", email_address: "zoe@exemple.org", password: "password123"), recording: r, kind: "comment")
+    Notification.create!(recipient: @me, actor: @me, recording: r, kind: "comment")
+    l = read["a_toi"].first
     assert_equal "ont commenté", l["phrase"]
     assert_equal 2, l["acteurs_total"]
-    assert_not_includes l["acteurs"], @moi.display_name
+    assert_not_includes l["acteurs"], @me.display_name
   end
 
   test "seul sur la ligne : la phrase sans sujet" do
-    Notification.create!(recipient: @moi, actor: @moi, recording: tache("Dossier"), kind: "vault_archive")
-    l = lire["du_nouveau"].first
+    Notification.create!(recipient: @me, actor: @me, recording: tache("Dossier"), kind: "vault_archive")
+    l = read["du_nouveau"].first
     assert_equal "Ton archive est prête :", l["phrase"]
     assert_empty l["acteurs"]
   end
@@ -83,7 +83,7 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
   test "une ligne par fil" do
     r = tache("Clôture")
     3.times { |i| notif(r, "comment", quand: i.minutes.ago) }
-    rows = lire["a_toi"]
+    rows = read["a_toi"]
     assert_equal 1, rows.size
     assert_equal 3, rows.first["count"]
     assert_equal 3, rows.first["ids"].size
@@ -93,24 +93,24 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     %w[boost reminder created updated].each { |k| notif(tache("Écarté #{k}"), k) }
     notif(tache("Déjà lu"), "mention").update!(read_at: Time.current)
     notif(tache("Annulé"), "cancelled")
-    body = lire
+    body = read
     assert_empty body["a_toi"]
     assert_equal [ "Annulé" ], titres(body["du_nouveau"])
   end
 
   test "rien d'un autre hub ni d'une autre personne" do
-    notif(tache("Pour l'autre"), "mention", pour: @autre)
+    notif(tache("Pour l'autre"), "mention", pour: @other_one)
     elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    Notification.create!(recipient: @moi, actor: @autre, kind: "mention", hub: elsewhere)
-    body = lire
+    Notification.create!(recipient: @me, actor: @other_one, kind: "mention", hub: elsewhere)
+    body = read
     assert_empty body["a_toi"]
     assert_not_includes body["hubs"].map { _1["id"] }, elsewhere.id
   end
 
   test "Fait : marque les ids donnés, seulement les miens" do
     mine = notif(tache("À moi"), "mention")
-    own = notif(tache("À lui"), "mention", pour: @autre)
+    own = notif(tache("À lui"), "mention", pour: @other_one)
     marquer(ids: [ mine.id, own.id ])
     assert_response :success
     assert_equal 1, JSON.parse(response.body)["marked_read"]
@@ -179,9 +179,9 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     read = notif(tache("Déjà vu"), "todo_completed")
     read.update!(read_at: Time.current)
     # Hors champ : la Messagerie (un salon), la notification d'un autre.
-    channel = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
+    channel = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording
     notif(channel, "chat")
-    notif(tache("Pour l'autre"), "mention", pour: @autre)
+    notif(tache("Pour l'autre"), "mention", pour: @other_one)
 
     body = historique
     assert_equal @hub.id, body["hub"]["id"]
@@ -198,8 +198,8 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
   test "historique : l'indice (appel aux points) et le brief du rappel J-5 comme en v1" do
     notif(tache("Réunion"), "meeting_topics")
     type = @hub.meeting_types.create!(name: "Semisto Day")
-    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
-    meeting = Recording.compose!(bucket: @projet, creator: @moi, parent: agenda, title: "Semisto Day : automne",
+    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
+    meeting = Recording.compose!(bucket: @projet, creator: @me, parent: agenda, title: "Semisto Day : automne",
                                  recordable: ScheduleEntry.new(starts_at: 4.days.from_now, meeting_type: type))
     meeting.recordable.agenda_items.create!(kind: "point", title: "Météo", position: 1)
     notif(meeting, "reminder")
@@ -218,7 +218,7 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
 
   test "historique : jamais un autre hub" do
     elsewhere = hubs(:catalunya)
-    Notification.create!(recipient: @moi, actor: @autre, kind: "mention", hub: elsewhere, created_at: Time.current)
+    Notification.create!(recipient: @me, actor: @other_one, kind: "mention", hub: elsewhere, created_at: Time.current)
     assert_empty historique["nouveautes"]
   end
 
@@ -235,9 +235,9 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
   end
 
   test "tout marquer lu : un seul groupe (le projet) quand group est donné" do
-    other_project = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @moi)
-    other_project.project_memberships.create!(user: @moi)
-    list2 = other_project.install_tool!(kind: "todoset", name: "Tâches", creator: @moi).root_recording
+    other_project = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @me)
+    other_project.project_memberships.create!(user: @me)
+    list2 = other_project.install_tool!(kind: "todoset", name: "Tâches", creator: @me).root_recording
     a = notif(tache("Verger"), "comment")
     b = notif(tache("Potager", projet: other_project, parent: list2), "comment")
     post "/api/v1/notifications/read_all", params: { group: @projet.id.to_s }, as: :json,

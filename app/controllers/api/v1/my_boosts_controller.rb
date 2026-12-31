@@ -1,9 +1,9 @@
 module Api
   module V1
-    # v2 : « Mes boosts » (`MesBoosts`), d'après la v1 `/boosts` (ISC-188,
+    # v2 : « Mes boosts » (`MyBoosts`), d'après la v1 `/boosts` (ISC-188,
     # #1040) : les boosts que d'autres ont donnés sur ce que j'ai créé dans le
     # hub courant, une journée puis une carte par élément boosté. Le calcul est
-    # celui de l'écran v1, écrit une fois dans `MesBoosts`. Et le réglage
+    # celui de l'écran v1, écrit une fois dans `MyBoosts`. Et le réglage
     # « toutes les 3 h » (ISC-189) : jamais en temps réel, au plus un avis par
     # fenêtre de trois heures.
     class MyBoostsController < BaseController
@@ -13,7 +13,7 @@ module Api
         render json: {
           my_boosts: {
             notify: Current.user.boost_notifications?,
-            days: MesBoosts.jours(Current.user, Current.hub).map do |date, cards|
+            days: MyBoosts.jours(Current.user, Current.hub).map do |date, cards|
               { date: date, label: I18n.l(date, format: :long), cards: cards.map { |boosts| carte(boosts) } }
             end
           }
@@ -32,16 +32,16 @@ module Api
 
       private
 
-      def aides = ApplicationController.helpers
-      def chemins = (@chemins ||= MesBoosts::Chemins.new)
+      def helps = ApplicationController.helpers
+      def paths = (@paths ||= MyBoosts::Paths.new)
 
       def carte(boosts)
         target = boosts.first.boostable
         {
           key: "#{boosts.first.boostable_type}-#{boosts.first.boostable_id}",
-          type_label: aides.boostable_type_label(target),
-          title: aides.boostable_title(target),
-          excerpt: aides.boostable_excerpt(target),
+          type_label: helps.boostable_type_label(target),
+          title: helps.boostable_title(target),
+          excerpt: helps.boostable_excerpt(target),
           lien: lien(target),
           boosts: boosts.map do |b|
             { id: b.id, content: b.content, booster: { id: b.booster_id, name: b.booster&.full_name }, created_at: b.created_at }
@@ -53,10 +53,10 @@ module Api
       # dans leur page React ; le reste au chemin de l'écran v1 (le hub de la
       # session est celui des boosts). Un élément à la corbeille n'a pas de lien.
       def lien(target)
-        path = chemins.boostable_path(target)
+        path = paths.boostable_path(target)
         return nil unless path
 
-        app = target.is_a?(Recording) ? LienV2.app_path(target) : nil
+        app = target.is_a?(Recording) ? LinkV2.app_path(target) : nil
         app ? { app: app } : { v1: path }
       end
     end

@@ -32,7 +32,7 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
     sign_in_member
     # La page est en React ; ajouter, renommer, archiver et supprimer restent des gestes v1.
     # Ce que l'écran montre (actives, archivées, hors liste) est prouvé par
-    # `api_my_administratif_reglages_test.rb`.
+    # `api_my_administration_settings_test.rb`.
     get administratio_finance_categories_path
     assert_redirected_to "/app/administration/categories"
 

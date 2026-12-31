@@ -8,27 +8,27 @@ class ApiAgendaSlidesTest < ActionDispatch::IntegrationTest
   PNG = "\x89PNG\r\n\x1A\n".b + ("\x00" * 24)
 
   setup do
-    @orga = users(:one)
-    @membre = users(:two)
+    @organizer = users(:one)
+    @member = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga, access: "invite_only")
-    [ @orga, @membre ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule, title: "Semisto Day 12/2026",
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer, access: "invite_only")
+    [ @organizer, @member ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule, title: "Semisto Day 12/2026",
       recordable: ScheduleEntry.new(starts_at: 1.hour.ago, ends_at: 5.hours.from_now, meeting_mode: true))
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
-    Current.set(user: @orga) do
+    @entry.designate_organizers!([ @organizer.id ])
+    Current.set(user: @organizer) do
       @point = @entry.agenda_items.create!(kind: "point", title: "L'écosystème", duration_minutes: 30, position: 0)
       @pause = @entry.agenda_items.create!(kind: "pause", duration_minutes: 10, position: 1)
     end
-    @auth = { "Authorization" => "Bearer #{ApiToken.create!(user: @membre, hub: @hub, name: "cli-membre").raw_token}" }
+    @auth = { "Authorization" => "Bearer #{ApiToken.create!(user: @member, hub: @hub, name: "cli-membre").raw_token}" }
   end
 
   def base(item = @point) = "/api/v1/recordings/#{@recording.id}/agenda_items/#{item.id}/slides"
   def json = JSON.parse(response.body)
 
-  def envoi(name, bytes, type, user: @membre)
+  def envoi(name, bytes, type, user: @member)
     blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: name, byte_size: bytes.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
     blob.upload(StringIO.new(bytes))
@@ -40,18 +40,18 @@ class ApiAgendaSlidesTest < ActionDispatch::IntegrationTest
     assert_response :success
     s = json["slides"]
     assert_equal [ "pdf", "ecosysteme.pdf", 12, 0 ], s.values_at("kind", "label", "count", "current_index")
-    assert_equal @membre.display_name, s["uploaded_by"]
+    assert_equal @member.display_name, s["uploaded_by"]
 
     patch "#{base}/position", params: { index: 2 }, headers: @auth, as: :json
     assert_response :success
     assert_equal 2, json["slides"]["current_index"]
-    assert_equal @membre.display_name, json["slides"]["moved_by"]
+    assert_equal @member.display_name, json["slides"]["moved_by"]
 
     patch "#{base}/position", params: { index: 40 }, headers: @auth, as: :json
     assert_equal 11, json["slides"]["current_index"], "la position reste dans le jeu"
 
     put "#{base}/projection", headers: @auth
-    assert_equal @membre.display_name, json["slides"]["projector"]
+    assert_equal @member.display_name, json["slides"]["projector"]
     delete "#{base}/projection", headers: @auth
     assert_nil json["slides"]["projector"]
 
@@ -87,7 +87,7 @@ class ApiAgendaSlidesTest < ActionDispatch::IntegrationTest
   end
 
   test "un fichier envoyé par quelqu'un d'autre ne s'attache pas" do
-    put base, params: { signed_ids: [ envoi("a.pdf", PDF, "application/pdf", user: @orga) ], page_count: 1 }, headers: @auth, as: :json
+    put base, params: { signed_ids: [ envoi("a.pdf", PDF, "application/pdf", user: @organizer) ], page_count: 1 }, headers: @auth, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", json.dig("error", "code")
   end

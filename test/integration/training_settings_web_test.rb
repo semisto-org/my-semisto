@@ -18,16 +18,16 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
     # AUCUN InterfaceGrant : c'est tout le propos d'ISC-838. Le grant `academio`
     # n'ouvre plus que la lentille ; l'outil du projet s'ouvre par l'appartenance.
     # Les animateurs sont des CONTACTS de l'annuaire Academy (2026-10-07).
-    @formatrice = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice", email: "iris@example.org")
-    @formatrice.ranger_dans_academy!
-    @type = @hub.training_types.create!(name: "Stage", trainer_ids: [ @formatrice.id ])
+    @trainer = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice", email: "iris@example.org")
+    @trainer.file_in_academy!
+    @type = @hub.training_types.create!(name: "Stage", trainer_ids: [ @trainer.id ])
     @activity = Project.create!(hub: @hub, name: "Taille douce", kind: "academy", creator: @user, training_type: @type)
     @activity.project_memberships.create!(user: @user)
   end
 
   # Les champs, le gabarit et les listes de l'écran « Réglages de la formation » sont
   # ceux de l'écran React `/app/academy/sessions/:id/settings`
-  # (api_my_academy_reglages_test) ; l'adresse v1 y mène, ou au projet quand la
+  # (api_my_academy_settings_test) ; l'adresse v1 y mène, ou au projet quand la
   # session n'a pas d'outil Formation.
   test "les Réglages v1 mènent à l'écran React" do
     get edit_project_training_path(@activity)
@@ -42,7 +42,7 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
     patch project_training_path(@activity), params: { project: {
       academy_status: "confirmed", price_euros: "120,50", deposit_euros: "30", vat_rate: "6",
       max_participants: 12, registration_mode: "invite", requires_accommodation: "1",
-      facilitator_ids: [ @formatrice.id ], checklist: "Réserver\nEnvoyer le programme",
+      facilitator_ids: [ @trainer.id ], checklist: "Réserver\nEnvoyer le programme",
       coordinator_note: "Prévoir le café."
     } }
     assert_redirected_to edit_project_training_path(@activity)
@@ -55,7 +55,7 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
     assert_equal BigDecimal("6"), @activity.vat_rate
     assert_equal 12, @activity.max_participants
     assert @activity.requires_accommodation
-    assert_equal [ @formatrice.id ], @activity.facilitator_ids
+    assert_equal [ @trainer.id ], @activity.facilitator_ids
     assert_equal [ "Réserver", "Envoyer le programme" ], @activity.checklist.map { |i| i[:label] }
     assert_equal "Prévoir le café.", @activity.coordinator_note
   end
@@ -64,7 +64,7 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
     outside_directory = @hub.contacts.create!(kind: "person", first_name: "Hors", last_name: "Annuaire")
 
     proposed = Contact.animateurs_proposables(@hub, @activity.facilitator_ids)
-    assert_includes proposed, @formatrice
+    assert_includes proposed, @trainer
     assert_not_includes proposed, outside_directory
   end
 
@@ -79,8 +79,8 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
     elsewhere = Contact.create!(hub: Hub.where.not(id: @hub.id).first, kind: "person", first_name: "Autre", last_name: "Hub")
     # Une ligne ANCIENNE : le modèle refuse désormais l'id étranger à l'écriture
     # (durcissement), on le pose donc en base pour vérifier la lecture.
-    @activity.update_columns(facilitator_ids: [ elsewhere.id, @formatrice.id ])
-    assert_equal [ @formatrice ], @activity.facilitators.to_a
+    @activity.update_columns(facilitator_ids: [ elsewhere.id, @trainer.id ])
+    assert_equal [ @trainer ], @activity.facilitators.to_a
   end
 
   test "pose le type et le lieu (référentiels du hub)" do
@@ -100,7 +100,7 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
     # 2026-10-28 — les gabarits de checklist et de tâches du type sont retirés :
     # les tâches d'une session viennent de son workflow.
     assert_empty @activity.checklist
-    assert_equal [ @formatrice.id ], @activity.facilitator_ids
+    assert_equal [ @trainer.id ], @activity.facilitator_ids
   end
 
   test "appliquer le gabarit compose les catégories/packs par défaut (idempotent)" do

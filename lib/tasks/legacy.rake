@@ -175,12 +175,12 @@ namespace :legacy do
   task structurel: :environment do
     hub = legacy_target_hub
     creator = hub.memberships.find_by!(role: "admin").user
-    extractor = Legacy::StructurelExtractor.new
+    extractor = Legacy::StructuralExtractor.new
     puts "[legacy:structurel] hub=#{hub.slug} creator=#{creator.email_address}"
     # Cutover 2026-07-09 : le map absent de l'image Docker a laissé 181 actions
     # sans assigné, en silence — on prévient au lieu de deviner.
-    unless File.exist?(Legacy::Structurel::MemberMap.path)
-      warn "[legacy:structurel] ⚠️ MEMBER-MAP introuvable (#{Legacy::Structurel::MemberMap.path}) — " \
+    unless File.exist?(Legacy::Structural::MemberMap.path)
+      warn "[legacy:structurel] ⚠️ MEMBER-MAP introuvable (#{Legacy::Structural::MemberMap.path}) — " \
            "les assignés ambigus resteront non résolus (surcharge : STRUCTUREL_MEMBER_MAP=/chemin.yml)"
     end
 
@@ -278,9 +278,9 @@ namespace :legacy do
         [ slug.strip, id.strip ] if slug.present? && id.present?
       }.to_h
 
-    matcher = Object.new.extend(Legacy::Structurel::MemberNameMatching)
+    matcher = Object.new.extend(Legacy::Structural::MemberNameMatching)
     matcher.send(:member_overrides).merge!(overrides)
-    matcher.send(:member_email_overrides).merge!(Legacy::Structurel::MemberMap.load)
+    matcher.send(:member_email_overrides).merge!(Legacy::Structural::MemberMap.load)
 
     swept = 0
     remaining = Hash.new(0)
@@ -353,8 +353,8 @@ namespace :legacy do
   desc "Ré-attribue les heures legacy restées au créateur de l'import (marqueur en tête de description). DRY_RUN=0 pour écrire."
   task reattribute_timesheets: :environment do
     dry = ENV["DRY_RUN"] != "0"
-    unless File.exist?(Legacy::Structurel::MemberMap.path)
-      warn "[legacy:reattribute_timesheets] ⚠️ MEMBER-MAP introuvable (#{Legacy::Structurel::MemberMap.path}) — " \
+    unless File.exist?(Legacy::Structural::MemberMap.path)
+      warn "[legacy:reattribute_timesheets] ⚠️ MEMBER-MAP introuvable (#{Legacy::Structural::MemberMap.path}) — " \
            "seuls les identifiants résolus par rapprochement de nom seront guéris."
     end
 

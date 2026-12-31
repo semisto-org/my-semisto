@@ -113,7 +113,7 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
     # @user (non-admin) is NOT a member of `locked`.
     locked.project_memberships.find_or_create_by!(user: @admin)
     # #1170 — le décor est écrit par @admin, membre du projet fermé.
-    ecrire_en_tant_que(@admin) do
+    write_as(@admin) do
       locked_board = locked.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
       compose(Message.new, "Donnée confidentielle", parent: locked_board, at: 0.minutes.ago, bucket: locked)
     end

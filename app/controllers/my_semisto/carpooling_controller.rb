@@ -7,7 +7,7 @@ module MySemisto
   #             par le HTML. Message vide → 422. Cible hors activité → 404.
   class CarpoolingController < BaseController
     before_action :require_asbl_member!
-    include MySemisto::FicheLoader
+    include MySemisto::RecordLoader
 
     def update
       activity = accessible_activity
@@ -18,7 +18,7 @@ module MySemisto
 
       choice = params[:carpooling].to_s
       unless Participant::CARPOOLINGS.include?(choice)
-        return fiche_error(activity, t("my_semisto.academy.carpooling.errors.invalid_option"), :unprocessable_entity)
+        return record_error(activity, t("my_semisto.academy.carpooling.errors.invalid_option"), :unprocessable_entity)
       end
 
       participant.update!(
@@ -27,7 +27,7 @@ module MySemisto
         departure_postal_code: params[:departure_postal_code].to_s.strip,
         departure_country: params[:departure_country].to_s.strip
       )
-      redirect_to fiche_anchor(activity), notice: t("my_semisto.academy.carpooling.saved")
+      redirect_to record_anchor(activity), notice: t("my_semisto.academy.carpooling.saved")
     end
 
     def contact
@@ -41,7 +41,7 @@ module MySemisto
 
       message = params[:message].to_s.strip
       if message.blank?
-        return fiche_error(activity, t("my_semisto.academy.carpooling.errors.empty_message"), :unprocessable_entity)
+        return record_error(activity, t("my_semisto.academy.carpooling.errors.empty_message"), :unprocessable_entity)
       end
 
       MySemistoMailer.carpooling_message(
@@ -49,17 +49,17 @@ module MySemisto
         reply_to: current_member.email, message: message
       ).deliver_later
 
-      redirect_to fiche_anchor(activity), notice: t("my_semisto.academy.carpooling.message_sent")
+      redirect_to record_anchor(activity), notice: t("my_semisto.academy.carpooling.message_sent")
     end
 
     private
 
-    def fiche_error(activity, message, status)
-      load_fiche(activity)
+    def record_error(activity, message, status)
+      load_record(activity)
       flash.now[:alert] = message
-      render_fiche(status: status)
+      render_record(status: status)
     end
 
-    def fiche_anchor(activity) = "#{fiche_path(activity)}#covoiturage"
+    def record_anchor(activity) = "#{record_path(activity)}#covoiturage"
   end
 end

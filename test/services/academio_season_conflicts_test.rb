@@ -6,11 +6,11 @@ class AcademioSeasonConflictsTest < ActiveSupport::TestCase
     @user = users(:one)
     @hub = hubs(:wallonie)
     @day = 10.days.from_now.to_date
-    @lieu = @hub.training_locations.create!(name: "Naninne")
+    @venue = @hub.training_locations.create!(name: "Naninne")
   end
 
   test "deux séances d'une MÊME session ne se gênent jamais" do
-    project = academy("Focus", location: @lieu)
+    project = academy("Focus", location: @venue)
     a = seance(project, @day, 9, 12)
     b = seance(project, @day, 10, 13)
 
@@ -18,22 +18,22 @@ class AcademioSeasonConflictsTest < ActiveSupport::TestCase
   end
 
   test "même lieu : seulement si les heures se chevauchent" do
-    morning = seance(academy("Taille", location: @lieu), @day, 9, 12)
-    aprem = seance(academy("Greffe", location: @lieu), @day, 13, 17)
+    morning = seance(academy("Taille", location: @venue), @day, 9, 12)
+    aprem = seance(academy("Greffe", location: @venue), @day, 13, 17)
     assert_empty Academio::SeasonConflicts.for([ morning, aprem ], hub: @hub)
 
-    day = seance(academy("Visite", location: @lieu), @day, nil, nil, all_day: true)
+    day = seance(academy("Visite", location: @venue), @day, nil, nil, all_day: true)
     conflicts = Academio::SeasonConflicts.for([ morning, aprem, day ], hub: @hub)
     assert_equal %i[location location], conflicts[day.id].map(&:kind)
     assert_equal [ "Visite" ], conflicts[morning.id].map(&:detail)
   end
 
   test "le lieu écrit sur la séance prime sur celui de la session, sauf un lien de visio" do
-    a = seance(academy("Taille", location: @lieu), @day, 9, 12, location: "Ahinvaux")
-    b = seance(academy("Greffe", location: @lieu), @day, 9, 12)
+    a = seance(academy("Taille", location: @venue), @day, 9, 12, location: "Ahinvaux")
+    b = seance(academy("Greffe", location: @venue), @day, 9, 12)
     assert_empty Academio::SeasonConflicts.for([ a, b ], hub: @hub)
 
-    c = seance(academy("Visio", location: @lieu), @day, 9, 12, location: "https://meet.google.com/abc")
+    c = seance(academy("Visio", location: @venue), @day, 9, 12, location: "https://meet.google.com/abc")
     assert_equal [ :location ], Academio::SeasonConflicts.for([ b, c ], hub: @hub)[c.id].map(&:kind)
   end
 

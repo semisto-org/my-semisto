@@ -20,7 +20,7 @@ require "application_system_test_case"
 class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
   MOBILE_390 = [ 390, 844 ].freeze
 
-  class ClientDeSonde < ImmichClient
+  class ProbeClient < ImmichClient
     def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
       @medias = media
@@ -51,12 +51,12 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
     @scene.update!(width_m: 40, height_m: 25)
     @scene.link_album!(id: "album-123", name: "Chantier 2026")
 
-    @pommier = Recording.compose!(
+    @apple_tree = Recording.compose!(
       bucket: @design, creator: @user, parent: @concept,
       recordable: PlantMarker.new(x: 0.35, y: 0.45, number: 1, species_name: "Malus domestica 'Reinette étoilée'"),
       title: "Malus domestica 'Reinette étoilée'"
     )
-    @mare = Recording.compose!(
+    @pond = Recording.compose!(
       bucket: @design, creator: @user, parent: @concept,
       recordable: CanvasFeature.new(kind: "water", name: "Mare du bas",
                                     geometry: { "points" => [ [ 0.6, 0.6 ], [ 0.75, 0.6 ], [ 0.7, 0.75 ] ] }),
@@ -65,7 +65,7 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
   end
 
   teardown do
-    rendre_le_viewport_desktop!
+    restore_desktop_viewport!
     page.driver.browser.manage.window.resize_to(*DESKTOP)
   end
 
@@ -80,8 +80,8 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
                               latitude: 50.3283, longitude: 4.8804) ]
   end
 
-  def avec_immich(&block)
-    client = ClientDeSonde.new(medias)
+  def with_immich(&block)
+    client = ProbeClient.new(medias)
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }, &block)
   end
 
@@ -91,18 +91,18 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
   # confirme pas 390. Une capture prise à 500 px et légendée « mobile » est pire
   # que pas de capture du tout.
   #
-  # #1358 — c'est `emuler_viewport!` qui porte ce refus désormais, et il le
+  # #1358 — c'est `emulate_viewport!` qui porte ce refus désormais, et il le
   # porte mieux : son oracle est `documentElement.clientWidth` (le viewport de
   # MISE EN PAGE) et non `window.innerWidth` (le viewport VISUEL, qui suit le
   # dézoom et retarde d'un `resize` — #1215/#1347), et il ne le lit qu'APRÈS
   # l'événement `resize`.
-  def rendre_le_viewport_mobile!
-    emuler_viewport!(MOBILE_390.first, MOBILE_390.last, dpr: 1, mobile: true)
+  def set_mobile_viewport!
+    emulate_viewport!(MOBILE_390.first, MOBILE_390.last, dpr: 1, mobile: true)
     page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: true, maxTouchPoints: 1)
   end
 
-  def rendre_le_viewport_desktop!
-    rendre_la_fenetre_au_desktop!
+  def restore_desktop_viewport!
+    restore_desktop_window!
     page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: false)
   rescue StandardError
     nil
@@ -122,10 +122,10 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
   # HTML, câblée sur le MÊME `worksite-viewer#open` que l'épingle : c'est le même
   # chemin de code, joué par la porte qui se clique. (Même choix que le banc
   # `conceptio_worksite_viewer_test` de la phase 1.)
-  def ouvrir_la_visionneuse!(asset_id)
-    assert_selector "[data-testid=media-#{asset_id}]", wait: ATTENTE_SERVEUR
+  def open_viewer!(asset_id)
+    assert_selector "[data-testid=media-#{asset_id}]", wait: SERVER_WAIT
     js_click "[data-testid=media-#{asset_id}]"
-    assert_selector "[data-testid=worksite-viewer][open]", visible: :all, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=worksite-viewer][open]", visible: :all, wait: SERVER_WAIT
   end
 
   # « Ce que montre cette photo » DOIT tomber dans la boîte visible de la modale,
@@ -134,7 +134,7 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
   # pour un humain — exactement le défaut mesuré au premier passage de ce banc,
   # que seule une capture a montré. L'assertion le rend impossible à refaire en
   # silence : on compare les DEUX bas, celui du bloc et celui de la modale.
-  def assert_bloc_des_liens_dans_le_pli!
+  def assert_link_block_in_fold!
     overflowed = page.evaluate_script(<<~JS)
       (() => {
         const boite = document.querySelector('[data-testid=worksite-viewer]').getBoundingClientRect()
@@ -148,21 +148,21 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
   end
 
   test "depuis la visionneuse, on rattache la photo OUVERTE à ce qu'elle montre" do
-    avec_immich do
+    with_immich do
       sign_in_as @user
       page.driver.browser.manage.window.resize_to(*DESKTOP)
       visit project_worksite_photos_path(@design)
 
       # On ouvre la SECONDE photo : c'est le seul moyen d'éprouver que le
       # contrôleur suit la photo courante et ne retombe pas sur la première.
-      ouvrir_la_visionneuse!("asset-deux")
-      assert_selector "[data-testid=viewer-caption]", text: "La mare, juin", wait: ATTENTE_SERVEUR
+      open_viewer!("asset-deux")
+      assert_selector "[data-testid=viewer-caption]", text: "La mare, juin", wait: SERVER_WAIT
 
       # La liste montrée est CELLE DE LA PHOTO OUVERTE, et aucune autre.
-      assert_selector "[data-testid=viewer-links-asset-deux]", visible: true, wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=viewer-links-asset-deux]", visible: true, wait: SERVER_WAIT
       assert_no_selector "[data-testid=viewer-links-asset-un]", visible: true
       assert_selector "[data-testid=viewer-links-empty-asset-deux]", visible: true
-      assert_bloc_des_liens_dans_le_pli!
+      assert_link_block_in_fold!
 
       # Le geste livré : on désigne ce que la photo montre, on rattache.
       select "Mare du bas", from: "worksite-link-subject"
@@ -181,8 +181,8 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
       js_click "[data-testid=viewer-link-submit]"
 
       # L'ORACLE EST EN BASE, et il porte l'identifiant de la photo OUVERTE.
-      link = attendre_en_base!("le rattachement n'a pas atterri") do
-        WorksitePhotoLink.find_by(subject_recording_id: @mare.id)
+      link = wait_for_database!("le rattachement n'a pas atterri") do
+        WorksitePhotoLink.find_by(subject_recording_id: @pond.id)
       end
       assert_equal "asset-deux", link.asset_id,
                    "le formulaire a rattaché une autre photo que celle qu'on regardait"
@@ -193,43 +193,43 @@ class ConceptioWorksiteLinksTest < ApplicationSystemTestCase
       # et un hit-test tiré pendant cet aperçu tombe sur l'image de la modale
       # (mesuré : « [data-testid=media-asset-deux] est recouvert par <img> »).
       visit project_worksite_photos_path(@design)
-      assert_no_selector "[data-testid=worksite-viewer][open]", visible: :all, wait: ATTENTE_SERVEUR
-      ouvrir_la_visionneuse!("asset-deux")
-      assert_selector "[data-testid=viewer-links-asset-deux]", text: /Mare du bas/, wait: ATTENTE_SERVEUR
-      assert_bloc_des_liens_dans_le_pli!
+      assert_no_selector "[data-testid=worksite-viewer][open]", visible: :all, wait: SERVER_WAIT
+      open_viewer!("asset-deux")
+      assert_selector "[data-testid=viewer-links-asset-deux]", text: /Mare du bas/, wait: SERVER_WAIT
+      assert_link_block_in_fold!
       capture! "1051-p2-viewer-desktop-1440"
 
       # L'AUTRE BORD, dans la foulée : la fiche de l'élément montre sa photo.
       # Le panneau s'ouvre par l'URL de l'éditeur, comme après une pose.
-      visit project_conception_editor_path(@design, feature: @mare.id)
-      assert_selector "[data-testid=subject-photos]", wait: ATTENTE_SERVEUR
-      assert_selector "[data-testid=subject-photo-#{link.recording.id}]", wait: ATTENTE_SERVEUR
+      visit project_conception_editor_path(@design, feature: @pond.id)
+      assert_selector "[data-testid=subject-photos]", wait: SERVER_WAIT
+      assert_selector "[data-testid=subject-photo-#{link.recording.id}]", wait: SERVER_WAIT
       capture! "1051-p2-autre-bord-desktop-1440"
     end
   end
 
   test "à 390 px, la visionneuse nomme ce que la photo montre et le geste reste atteignable" do
-    WorksitePhotoLink.create!(asset_id: "asset-un", subject_recording: @pommier).then do |link|
+    WorksitePhotoLink.create!(asset_id: "asset-un", subject_recording: @apple_tree).then do |link|
       Recording.compose!(bucket: @design, creator: @user, parent: @concept,
                          recordable: link, title: link.recording_title)
     end
 
-    avec_immich do
+    with_immich do
       sign_in_as @user
       visit project_worksite_photos_path(@design)
-      rendre_le_viewport_mobile!
+      set_mobile_viewport!
       visit project_worksite_photos_path(@design)
       assert_equal MOBILE_390.first, page.evaluate_script("window.innerWidth"),
                    "la page ne confirme pas 390 px — la capture ne prouverait rien"
 
-      ouvrir_la_visionneuse!("asset-un")
+      open_viewer!("asset-un")
       assert_selector "[data-testid=viewer-links-asset-un]",
-                      text: /Reinette étoilée/, wait: ATTENTE_SERVEUR
+                      text: /Reinette étoilée/, wait: SERVER_WAIT
       # Le geste ne doit pas se replier hors de l'écran à 390 px : le sélecteur
       # et son bouton restent VISIBLES, pas seulement présents.
       assert_selector "[data-testid=viewer-link-subject]", visible: true
       assert_selector "[data-testid=viewer-link-submit]", visible: true
-      assert_bloc_des_liens_dans_le_pli!
+      assert_link_block_in_fold!
       capture! "1051-p2-viewer-mobile-390"
     end
   end

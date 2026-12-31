@@ -56,7 +56,7 @@ module Api
         # laisser derrière lui des horaires enregistrés à moitié.
         target = requested_target_project(entry_recording)
         scope = recurring_scope
-        completer_les_champs_absents!(entry_recording.recordable, scope)
+        complete_absent_fields!(entry_recording.recordable, scope)
         update_schedule_entry!(entry_recording, entry_recording.recordable, scope: scope, cible: target)
         render json: RecordingResource.new(entry_recording.reload).serialize
       end
@@ -76,15 +76,15 @@ module Api
 
       # Les champs que `apply_attributes` réécrit TOUJOURS. Les autres n'y sont
       # touchés que si leur clé est présente : rien à compléter pour eux.
-      CHAMPS_DE_FORMULAIRE = %i[starts_at ends_at all_day location].freeze
+      FORM_FIELDS = %i[starts_at ends_at all_day location].freeze
 
       # La valeur actuelle de chaque champ absent, lue sur l'entrée que la
       # portée va réécrire : la SÉRIE pour following/all (ses horaires ne sont
       # pas ceux de l'occurrence visée), l'occurrence sinon.
-      def completer_les_champs_absents!(entry, scope)
+      def complete_absent_fields!(entry, scope)
         source = %w[all following].include?(scope) ? series_for(entry).recordable : entry
         fields = params[:schedule_entry]
-        CHAMPS_DE_FORMULAIRE.each do |field|
+        FORM_FIELDS.each do |field|
           fields[field] = source.public_send(field) unless fields.key?(field)
         end
       end
@@ -96,7 +96,7 @@ module Api
 
       # L'hébergement et les repas passent par l'éditeur riche de l'écran : les pièces
       # et les blocs gardés (vidéo, cadre intégré…) du texte actuel reviennent tels quels,
-      # rien d'autre ne s'attache (`CorpsRicheAvecPieces.resoudre`). Un texte que
+      # rien d'autre ne s'attache (`RichBodyWithAttachments.resoudre`). Un texte que
       # l'éditeur ne sait pas relire reste en lecture seule pour l'écran.
       #
       # Série de séances : en portée « toutes » ou « suivantes », `entry` est l'entrée de
@@ -105,18 +105,18 @@ module Api
       # contre la seule série en perdrait en silence ceux qui n'y sont pas (ou ferait
       # revenir ceux que la personne n'a jamais vus). On résout contre l'inventaire RÉUNI
       # de l'occurrence affichée et de la série (même famille : aucun bloc étranger, et
-      # `BlocsGardes.reunir` ne donne jamais plus d'exemplaires que l'un des deux corps ne
+      # `PreservedBlocks.reunir` ne donne jamais plus d'exemplaires que l'un des deux corps ne
       # porte). Le 422 de non-relisibilité se juge, lui, sur le texte réellement servi à
       # l'écran, celui de l'occurrence. Sans `:id` (création), il n'y a qu'`entry`.
-      def logistique_riche(entry, field, html)
+      def rich_logistics(entry, field, html)
         shown = params[:id].present? ? entry_recording.recordable : entry
         served = shown.public_send(field)
         code = "#{field}_not_editable"
-        exiger_corps_relisible!(code, field.to_s, true, served) if entry.persisted?
+        require_readable_body!(code, field.to_s, true, served) if entry.persisted?
         return html if html.blank?
 
-        existing = CorpsRicheAvecPieces.sgids_de(served, entry.public_send(field))
-        CorpsRicheAvecPieces.resoudre(html.to_s, user: Current.user, hub: Current.hub, existants: existing)
+        existing = RichBodyWithAttachments.sgids_of(served, entry.public_send(field))
+        RichBodyWithAttachments.resolve(html.to_s, user: Current.user, hub: Current.hub, existants: existing)
       end
 
       def organizers_only = render_error("organizers_only", :forbidden)

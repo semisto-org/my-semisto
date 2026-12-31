@@ -39,7 +39,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
     post conception_backgrounds_path, params: { concept_id: @scene.id, background: { image: photo(name) } }
   end
 
-  def deux_fonds!
+  def two_backgrounds!
     a = concept.add_background!({ io: StringIO.new("a"), filename: "a.jpg", content_type: "image/jpeg" },
                                 name: "Drone automne 2025")
     b = concept.add_background!({ io: StringIO.new("b"), filename: "b.jpg", content_type: "image/jpeg" },
@@ -78,7 +78,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
   end
 
   test "le rail liste les fonds, marque le défaut et porte le formulaire d'ajout" do
-    a, b = deux_fonds!
+    a, b = two_backgrounds!
 
     get project_conception_editor_path(@design)
     assert_response :success
@@ -92,7 +92,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
   end
 
   test "renommer, définir par défaut et réordonner passent par le menu du fond" do
-    a, b = deux_fonds!
+    a, b = two_backgrounds!
 
     patch conception_background_path(b), params: { background: { name: "Vue drone été 2026" } }
     assert_equal "Vue drone été 2026", b.reload.name
@@ -108,7 +108,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
   end
 
   test "supprimer le défaut promeut le suivant ; le dernier parti, la scène retrouve son état vide" do
-    a, b = deux_fonds!
+    a, b = two_backgrounds!
 
     delete conception_background_path(a)
     assert_equal b.id, concept.default_background_id, "le suivant prend la place"
@@ -125,7 +125,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
   # Le bouton de suppression PORTE sa confirmation : toute suppression confirme
   # (règle Michael) — une ortho de 15 ha ne se retéléverse pas d'un clic.
   test "la suppression d'un fond demande confirmation dans la page" do
-    a, = deux_fonds!
+    a, = two_backgrounds!
 
     get project_conception_editor_path(@design)
     assert_select %(form[action="#{conception_background_path(a)}"][data-turbo-confirm]), 1
@@ -133,7 +133,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1373 : la garde d'écriture ──────────────────────────────────────
   test "un lecteur ne peut ni ajouter, ni renommer, ni supprimer un fond" do
-    a, = deux_fonds!
+    a, = two_backgrounds!
     patch conception_role_path, params: { design_id: @design.id, role: "reader" }
 
     assert_no_difference -> { concept.backgrounds.count } do
@@ -146,7 +146,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1374 : chacun regarde le fond qu'il veut ────────────────────────
   test "la page sert le fond choisi par CETTE personne, rendu — pas le défaut" do
-    a, b = deux_fonds!
+    a, b = two_backgrounds!
 
     get project_conception_editor_path(@design)
     assert_select %([data-testid="background-image"][data-background-id="#{a.id}"]), 1
@@ -165,7 +165,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
   # bascule de la vue d'automne à celle de l'été. La garde d'éditeur n'a rien à
   # faire ici — et c'est exactement le piège d'ISC-1212.
   test "un LECTEUR peut choisir le fond qu'il regarde" do
-    _a, b = deux_fonds!
+    _a, b = two_backgrounds!
     patch conception_role_path, params: { design_id: @design.id, role: "reader" }
 
     patch conception_layer_preferences_path,
@@ -177,7 +177,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
   end
 
   test "une préférence qui désigne un fond disparu retombe sur le défaut au lieu d'un écran vide" do
-    a, b = deux_fonds!
+    a, b = two_backgrounds!
     patch conception_layer_preferences_path,
           params: { concept_id: @scene.id, preferences: { backgrounds: { active: b.id } } }
     delete conception_background_path(b)
@@ -189,7 +189,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1375 : la pose ──────────────────────────────────────────────────
   test "poser un fond rend un JSON et le transform suit, sans toucher à la scène" do
-    a, = deux_fonds!
+    a, = two_backgrounds!
     before = [ concept.width_m, concept.height_m, concept.calibration ]
 
     patch conception_background_path(a),
@@ -213,7 +213,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
   end
 
   test "le panneau de pose n'existe que pour un éditeur" do
-    deux_fonds!
+    two_backgrounds!
 
     get project_conception_editor_path(@design)
     assert_select '[data-testid="background-pose-panel"]', 1
@@ -224,7 +224,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
   end
 
   test "un lecteur ne peut pas poser un fond" do
-    a, = deux_fonds!
+    a, = two_backgrounds!
     patch conception_role_path, params: { design_id: @design.id, role: "reader" }
 
     patch conception_background_path(a),
@@ -236,7 +236,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
 
   # ── L'isolation inter-hubs ──────────────────────────────────────────────
   test "un utilisateur d'un autre hub ne voit ni ne touche les fonds de cette scène" do
-    a, = deux_fonds!
+    a, = two_backgrounds!
 
     stranger = users(:two)
     other_hub = hubs(:catalunya)
@@ -260,7 +260,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
   # cette personne, puisque c'est lui que le serveur a rendu. Rien à réécrire
   # côté client : c'est le rendu qui décide, et c'est ce qu'on prouve ici.
   test "la page hors ligne emporte le fond ACTIF, pas seulement le défaut" do
-    _a, b = deux_fonds!
+    _a, b = two_backgrounds!
     patch conception_layer_preferences_path,
           params: { concept_id: @scene.id, preferences: { backgrounds: { active: b.id } } }
 
@@ -272,7 +272,7 @@ class ConceptioBackgroundsTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1377 : l'API ────────────────────────────────────────────────────
   test "l'API rend les fonds d'une scène — id, nom, défaut, pose, URL d'affichage" do
-    a, b = deux_fonds!
+    a, b = two_backgrounds!
     a.update_pose!(scale: 0.8, dx: 0.1, dy: 0.0, rotation: 12)
 
     token = ApiToken.create!(user: @user, hub: @hub, name: "banc #1325", scopes: %w[projecto])

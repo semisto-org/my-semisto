@@ -7,11 +7,11 @@
 # ligne (`champ`), totaux des entrées et sorties en pied, sans pagination ; un
 # mouvement s'ouvre ET se modifie dans le panneau latéral (`show`).
 class Administratio::TransactionsController < Administratio::BaseController
-  include Administratio::EditionEnLigne
-  include Administratio::VersReact
+  include Administratio::InlineEditing
+  include Administratio::ToReact
 
   # Les onglets de la liste : le rapprochement de chaque mouvement.
-  ONGLETS = %w[to_reconcile reconciled ignored cash].freeze
+  TABS = %w[to_reconcile reconciled ignored cash].freeze
 
   before_action :set_transaction, only: %i[show champ edit update destroy reconcile unreconcile ignore restore reconcile_panel reconcile_km reconcile_inscription]
 
@@ -20,9 +20,9 @@ class Administratio::TransactionsController < Administratio::BaseController
   # propositions notées (pièces, notes km, paiements en attente), créer la pièce,
   # écarter — sans quitter l'écran appelant.
   def reconcile_panel
-    engine = Transaction::Propositions.new(current_hub, [ @transaction ])
-    @propositions = engine.pour(@transaction)
-    @evidente = engine.evidente(@transaction)
+    engine = Transaction::ProposalsList.new(current_hub, [ @transaction ])
+    @proposals = engine.pour(@transaction)
+    @obvious = engine.evidente(@transaction)
     render layout: false
   end
 
@@ -61,24 +61,24 @@ class Administratio::TransactionsController < Administratio::BaseController
   # La liste, la fiche, « nouveau » et « modifier » sont l'écran React `/app/administration/transactions` (la fiche
   # EST son formulaire). Compte et mouvement ouvert sont ceux du hub. Le panneau (Turbo Frame) reste servi.
   def index
-    redirige_vers_react(cash_account_id: id_du_hub(current_hub.cash_accounts, params[:cash_account_id]),
-                        status: chaine(params[:status]).presence_in(ONGLETS), q: chaine(params[:q]).to_s.strip.first(200).presence,
-                        record: id_du_hub(current_hub.transactions, params[:piece]),
-                        fiscal_year: exercice_annee || Administratio::Exercice::TOUS)
+    redirects_to_react(cash_account_id: resolved_hub_id(current_hub.cash_accounts, params[:cash_account_id]),
+                        status: chaine(params[:status]).presence_in(TABS), q: chaine(params[:q]).to_s.strip.first(200).presence,
+                        record: resolved_hub_id(current_hub.transactions, params[:piece]),
+                        fiscal_year: fiscal_year_year || Administratio::FiscalYearScope::ALL)
   end
 
   # 2026-11-01 — le mouvement dans le panneau latéral : sa fiche EST son
   # formulaire (on corrige sans quitter le tableau). Par URL directe, la page
   # d'édition complète.
   def show
-    return redirige_vers_react(id: @transaction.id) unless turbo_frame_request?
+    return redirects_to_react(id: @transaction.id) unless turbo_frame_request?
 
     @accounts = current_hub.cash_accounts.ordered
     render :show
   end
 
   def new
-    redirige_vers_react
+    redirects_to_react
   end
 
   def create
@@ -90,7 +90,7 @@ class Administratio::TransactionsController < Administratio::BaseController
   end
 
   def edit
-    redirige_vers_react(id: @transaction.id)
+    redirects_to_react(id: @transaction.id)
   end
 
   def update
@@ -98,17 +98,17 @@ class Administratio::TransactionsController < Administratio::BaseController
     if params[:tiroir].present?
       # Le panneau : un mouvement figé (banque, caisse) garde date, sens et montant ;
       # les autres peuvent changer de compte (résolu dans le hub).
-      if helpers.mouvement_fige(@transaction)
+      if helpers.frozen_transaction(@transaction)
         attributes = attributes.except(:amount_euros, :direction, :date)
       elsif (account = params.dig(:transaction, :cash_account_id)).present?
         @transaction.cash_account = current_hub.cash_accounts.find(account)
       end
     end
     @transaction.update!(attributes)
-    return rendre_tiroir(enregistre: true) if params[:tiroir].present?
+    return render_drawer(enregistre: true) if params[:tiroir].present?
     redirect_to administratio_transactions_path, notice: t("flash.administratio_transactions.updated")
   rescue ActiveRecord::RecordInvalid => e
-    return rendre_tiroir(status: :unprocessable_entity) if params[:tiroir].present?
+    return render_drawer(status: :unprocessable_entity) if params[:tiroir].present?
     redirect_to edit_administratio_transaction_path(@transaction), alert: e.record.errors.full_messages.to_sentence
   end
 
@@ -159,33 +159,33 @@ class Administratio::TransactionsController < Administratio::BaseController
 
   # Le panneau après « Enregistrer » : la rangée du tableau suit, et le panneau
   # se redessine (enregistré, ou les erreurs à leur place).
-  def rendre_tiroir(status: :ok, enregistre: false)
+  def render_drawer(status: :ok, enregistre: false)
     @accounts = current_hub.cash_accounts.ordered
     stream = [ turbo_stream.replace("document_modal", template: "administratio/transactions/show", locals: { enregistre: enregistre }) ]
     if enregistre
-      stream << turbo_stream.replace(helpers.dom_id(@transaction, :rangee), partial: "rangee", locals: rangee_locals(@transaction.reload).merge(courante: true))
+      stream << turbo_stream.replace(helpers.dom_id(@transaction, :rangee), partial: "rangee", locals: row_locals(@transaction.reload).merge(courante: true))
       stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre"))
     end
     render turbo_stream: stream, status: status
   end
 
-  # ── Édition en ligne (Administratio::EditionEnLigne) ──────────────────────
+  # ── Édition en ligne (Administratio::InlineEditing) ──────────────────────
   # Un mouvement venu de la banque (CODA) ou né d'une pièce payée en espèces
   # garde sa date, son compte et son montant : ce sont ceux de l'extrait ou de
   # la pièce. Sa contrepartie, sa note et sa catégorie se corrigent.
-  CHAMPS_FIGES = %w[date cash_account_id credit debit].freeze
+  FROZEN_FIELDS = %w[date cash_account_id credit debit].freeze
 
-  def piece_en_ligne = @transaction
-  def champs_en_ligne = %w[date cash_account_id counterpart memo category credit debit]
-  def rangee_locals(transaction) = { tx: transaction, accounts: current_hub.cash_accounts.ordered }
+  def inline_record = @transaction
+  def inline_fields = %w[date cash_account_id counterpart memo category credit debit]
+  def row_locals(transaction) = { tx: transaction, accounts: current_hub.cash_accounts.ordered }
 
-  def appliquer_en_ligne(transaction, field, raw)
-    if CHAMPS_FIGES.include?(field) && helpers.mouvement_fige(transaction)
-      transaction.errors.add(field.to_sym, helpers.mouvement_fige(transaction))
+  def apply_online(transaction, field, raw)
+    if FROZEN_FIELDS.include?(field) && helpers.frozen_transaction(transaction)
+      transaction.errors.add(field.to_sym, helpers.frozen_transaction(transaction))
       raise ActiveRecord::RecordInvalid, transaction
     end
     case field
-    when "credit", "debit" then appliquer_montant_mouvement(transaction, field, raw)
+    when "credit", "debit" then apply_transaction_amount(transaction, field, raw)
     when "cash_account_id" then transaction.update!(cash_account: current_hub.cash_accounts.find(raw))
     when "memo" then transaction.update!(memo: raw.to_s.strip.presence)
     when "counterpart", "category" then transaction.update!(field => raw.to_s.strip) # NOT NULL, vide = ""
@@ -195,7 +195,7 @@ class Administratio::TransactionsController < Administratio::BaseController
 
   # L'entrée ou la sortie : le montant saisi (positif) et la colonne disent le
   # sens. Saisir dans la colonne vide retourne le sens du mouvement.
-  def appliquer_montant_mouvement(transaction, field, raw)
+  def apply_transaction_amount(transaction, field, raw)
     text = raw.to_s.gsub(/[[:space:]€]/, "").delete_prefix("-").delete_prefix("−")
     unless text.match?(/\A\d+([.,]\d{1,2})?\z/)
       transaction.errors.add(field.to_sym, t("administratio.liste.en_ligne.montant_invalide"))
@@ -216,7 +216,7 @@ class Administratio::TransactionsController < Administratio::BaseController
   # Toujours résoudre le compte via current_hub → aucune fuite inter-hubs.
   def pick_account
     id = params.dig(:transaction, :cash_account_id)
-    (id.present? && current_hub.cash_accounts.find_by(id: id)) || CashAccount.caisse_for(current_hub)
+    (id.present? && current_hub.cash_accounts.find_by(id: id)) || CashAccount.cash_register_for(current_hub)
   end
 
   def set_transaction

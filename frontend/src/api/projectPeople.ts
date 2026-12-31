@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
 // « Les personnes du projet » : GET /api/v1/my/projects/:id/people
-// (app/models/personnes_du_projet.rb). Les gestes passent par les portes de
+// (app/models/project_people.rb). Les gestes passent par les portes de
 // l'API, avec le hub du projet en X-Hub-Id :
 //   · ajouter une personne du hub : POST /projects/:id/people (qui écrit le
 //     projet) ; l'admin du hub passe par POST /projects/:id/invitations, qui

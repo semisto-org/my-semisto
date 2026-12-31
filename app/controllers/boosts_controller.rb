@@ -9,13 +9,13 @@ class BoostsController < ApplicationController
   # boosté. Trois personnes qui boostent le même message faisaient trois lignes
   # qui se répétaient ; elles font maintenant une carte et trois pastilles.
   # L'ordre — le plus récent d'abord, dans les journées comme dans les cartes —
-  # tient tout seul : `MesBoosts.recus` trie déjà en `created_at: :desc`
+  # tient tout seul : `MyBoosts.recus` trie déjà en `created_at: :desc`
   # et `group_by` conserve l'ordre de première apparition.
   def index
-    return if redirige_ecran_du_hub_vers_react
+    return if redirects_hub_screen_to_react
 
-    # Le calcul vit au modèle (`MesBoosts`), lu aussi par l'API de l'écran v2.
-    @groups = MesBoosts.jours(Current.user, current_hub)
+    # Le calcul vit au modèle (`MyBoosts`), lu aussi par l'API de l'écran v2.
+    @groups = MyBoosts.jours(Current.user, current_hub)
   end
 
   # ISC-183/184 — boost a recording with an emoji and/or short text. No length

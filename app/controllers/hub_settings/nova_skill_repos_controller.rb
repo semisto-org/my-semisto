@@ -3,7 +3,7 @@ module HubSettings
   class NovaSkillReposController < BaseController
     # Les dépôts de skills sont dans l'écran Nova en React (`/app/hub/settings/nova`).
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create

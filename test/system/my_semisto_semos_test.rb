@@ -4,7 +4,7 @@ require "application_system_test_case"
 # vrai navigateur : la charte, la case à cocher obligatoire, l'activation, puis
 # le solde et l'historique. Captures desktop + mobile.
 class MySemistoSemosSystemTest < ApplicationSystemTestCase
-  include PortailEnBancSysteme
+  include PortalInSystemBench
   setup do
     @hub = hubs(:wallonie)
     @member = Member.create!(email: "lou.semos@example.com", name: "Lou Martin", locale: "fr")

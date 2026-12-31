@@ -7,7 +7,7 @@ module Api
     #     todoset du projet (`TodolistTemplate#instantiate!`), les échéances calées
     #     sur la date d'ancrage (une date illisible retombe sur aujourd'hui, comme en v1).
     class MyProjectTemplateCopiesController < BaseController
-      before_action :resoudre_le_projet
+      before_action :resolve_project
 
       def index
         templates = Current.hub.todolist_templates.ordered.includes(:items)
@@ -27,7 +27,7 @@ module Api
         return render_error("impersonation_refused", :forbidden, message: I18n.t("missions.impersonation_refused")) if Current.impersonation
 
         template = Current.hub.todolist_templates.find(params.require(:template_id))
-        list = template.instantiate!(todoset: @todoset, actor: Current.user, anchor: ancrage(params[:anchor]))
+        list = template.instantiate!(todoset: @todoset, actor: Current.user, anchor: anchoring(params[:anchor]))
         render json: { liste: { id: list.id, title: list.title, tasks: list.children.count } }, status: :created
       rescue ActiveRecord::RecordNotFound
         render_not_found
@@ -35,17 +35,17 @@ module Api
 
       private
 
-      def resoudre_le_projet
-        @projet = TachesDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+      def resolve_project
+        @projet = ProjectTasks.find(Current.user, params[:project_id]) or return render_not_found
         Current.hub = @projet.hub
         require_scope!(:projecto)
         return if performed?
 
-        @todoset = TachesDuProjet.new(Current.user, @projet).todoset
+        @todoset = ProjectTasks.new(Current.user, @projet).todoset
         render_not_found unless @todoset
       end
 
-      def ancrage(value)
+      def anchoring(value)
         Date.parse(value.to_s)
       rescue ArgumentError, TypeError
         Date.current

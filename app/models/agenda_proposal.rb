@@ -31,7 +31,7 @@ class AgendaProposal < ApplicationRecord
   # ISC-1072 (#1170) — une proposition est une donnée écrite DANS le projet de
   # la réunion : qui n'y est que lecteur ne l'écrit pas, comme un commentaire —
   # SAUF le participant désigné, pour SA proposition (décision Michael du
-  # 2026-09-29, voir `exception_du_participant?`).
+  # 2026-09-29, voir `participant_exception?`).
   include ProjectWriteGuarded
 
   # Les refus NOMMÉS — l'API les traduit chacun en son code, l'écran en 403/422.
@@ -85,23 +85,23 @@ class AgendaProposal < ApplicationRecord
   # un geste sur la proposition : ni garde d'acteur ni garde de mode — sinon
   # supprimer un événement hors mode réunion, ou par quelqu'un qui n'organise
   # pas, buterait sur ses propositions.
-  before_destroy :garde_mode_reunion!, unless: :destroyed_by_association
+  before_destroy :meeting_mode_guard!, unless: :destroyed_by_association
   # `prepend` : ces deux gardes passent AVANT celle du projet (#1170), pour que
   # le refus porte son vrai nom — « tu ne participes pas », « tu n'organises
   # pas » — plutôt qu'un « projet en lecture seule » qui dirait autre chose.
-  before_save :garde_organisateur!, prepend: true, unless: :new_record?
-  before_save :garde_depot!, prepend: true, if: :new_record?
+  before_save :organizer_guard!, prepend: true, unless: :new_record?
+  before_save :upload_guard!, prepend: true, if: :new_record?
   # Et le mode réunion avant tout (déclaré en DERNIER : `prepend` empile en tête).
-  before_save :garde_mode_reunion!, prepend: true
-  before_destroy :garde_retrait!, unless: :destroyed_by_association
+  before_save :meeting_mode_guard!, prepend: true
+  before_destroy :removal_guard!, unless: :destroyed_by_association
 
-  after_create_commit :prevenir_les_organisateurs
-  after_commit :diffuser, on: [ :create, :update, :destroy ]
+  after_create_commit :notify_organizers
+  after_commit :broadcast, on: [ :create, :update, :destroy ]
 
   # ── VALIDER (ISC-1578) ───────────────────────────────────────────────────────
   # La proposition devient un POINT en fin d'ordre du jour : titre et descriptif
   # repris, porteur = l'auteur (s'il est encore un humain du hub — la garde de
-  # l'ODJ le vérifie, `porteur_recevable`), puis elle disparaît. Une seule
+  # l'ODJ le vérifie, `admissible_holder`), puis elle disparaît. Une seule
   # transaction : un point sans que la proposition parte, ou l'inverse, serait
   # un doublon ou une perte. La garde est celle de l'ODJ, posée ici sur
   # l'utilisateur REÇU puis rejouée par `AgendaItem` sur `Current.user`.
@@ -120,7 +120,7 @@ class AgendaProposal < ApplicationRecord
       item.save!
       destroy!
     end
-    prevenir_l_auteur("agenda_proposal_accepted", schedule_entry.recording, user)
+    notify_author("agenda_proposal_accepted", schedule_entry.recording, user)
     item
   end
 
@@ -135,14 +135,14 @@ class AgendaProposal < ApplicationRecord
     target = schedule_entry.postpone_target(user)
     raise NoNextMeeting, schedule_entry.meeting_type unless target
 
-    @origine = schedule_entry
+    @origin = schedule_entry
     # Reporter, c'est redonner sa chance au point : un refus porté ici ne
     # suit pas la proposition dans l'autre réunion.
     update!(schedule_entry: target, postponed_from: schedule_entry, postponed_at: Time.current,
             refused_at: nil, refused_by: nil, refusal_note: nil)
     # La notification pointe la réunion CIBLE : c'est elle que la phrase nomme
     # (« a reporté ton point à « Semisto Day — hiver » ») et là que tout se joue.
-    prevenir_l_auteur("agenda_proposal_postponed", target.recording, user)
+    notify_author("agenda_proposal_postponed", target.recording, user)
     target
   end
 
@@ -160,7 +160,7 @@ class AgendaProposal < ApplicationRecord
     raise NotOrganizer unless user && schedule_entry.organized_by?(user)
 
     update!(refused_at: Time.current, refused_by: user, refusal_note: note)
-    prevenir_l_auteur("agenda_proposal_refused", schedule_entry.recording, user, replace: true)
+    notify_author("agenda_proposal_refused", schedule_entry.recording, user, replace: true)
     self
   end
 
@@ -174,7 +174,7 @@ class AgendaProposal < ApplicationRecord
     before = refusal_note
     update!(refusal_note: note)
     if refusal_note.present? && refusal_note != before
-      prevenir_l_auteur("agenda_proposal_refused", schedule_entry.recording, user, replace: true)
+      notify_author("agenda_proposal_refused", schedule_entry.recording, user, replace: true)
     end
     self
   end
@@ -209,16 +209,16 @@ class AgendaProposal < ApplicationRecord
     raise NotAuthor unless user && removable_by?(user)
 
     destroy!
-    prevenir_l_auteur("agenda_proposal_discarded", schedule_entry.recording, user)
+    notify_author("agenda_proposal_discarded", schedule_entry.recording, user)
   end
 
   # Le retrait passe par `destroy` : c'est le seul moment où l'exception du
-  # participant vaut pour un enregistrement déjà là (voir `exception_du_participant?`).
+  # participant vaut pour un enregistrement déjà là (voir `participant_exception?`).
   def destroy
-    @en_retrait = true
+    @set_back = true
     super
   ensure
-    @en_retrait = false
+    @set_back = false
   end
 
   def removable_by?(user) = user.present? && (author_id == user.id || schedule_entry.organized_by?(user))
@@ -235,7 +235,7 @@ class AgendaProposal < ApplicationRecord
   # contrat que l'ODJ : `update` (le partial ne ré-émet pas le div cible), HTML
   # rendu hors requête donc user-agnostique — les gestes y sont, et c'est le
   # wrapper PAR UTILISATEUR qui décide de les révéler.
-  def self.diffuser(schedule_entry)
+  def self.broadcast(schedule_entry)
     return unless schedule_entry
 
     Turbo::StreamsChannel.broadcast_update_to(
@@ -250,9 +250,9 @@ class AgendaProposal < ApplicationRecord
 
   private
 
-  def garde_mode_reunion! = schedule_entry&.ensure_meeting!
+  def meeting_mode_guard! = schedule_entry&.ensure_meeting!
 
-  def garde_depot!
+  def upload_guard!
     raise EventCancelled if schedule_entry&.cancelled?
     # Décision Michael 29/09 — pas de nouvelle proposition sur une réunion
     # terminée ou passée ; hors requête non plus (même régime que l'annulation).
@@ -262,7 +262,7 @@ class AgendaProposal < ApplicationRecord
     raise NotProposer unless schedule_entry&.proposable_by?(Current.user)
   end
 
-  def garde_organisateur!
+  def organizer_guard!
     return if Current.user.nil?
 
     # La réunion d'ORIGINE fait autorité sur un report : c'est elle que
@@ -271,7 +271,7 @@ class AgendaProposal < ApplicationRecord
     raise NotOrganizer unless source&.organized_by?(Current.user)
   end
 
-  def garde_retrait!
+  def removal_guard!
     return if Current.user.nil?
 
     raise NotAuthor unless removable_by?(Current.user)
@@ -281,7 +281,7 @@ class AgendaProposal < ApplicationRecord
   # Les DÉSIGNÉS ; sans aucun désigné, la personne qui a créé l'événement (le
   # repli d'`organized_by?`, sans les admins du hub : prévenir tous les admins
   # de chaque proposition de chaque réunion serait du bruit). Jamais l'auteur.
-  def prevenir_les_organisateurs
+  def notify_organizers
     rec = schedule_entry.recording or return
     recipients = schedule_entry.organizers.to_a.presence || [ rec.creator ].compact
     recipients = recipients.reject { |u| u.id == author_id || u.ai? }
@@ -294,25 +294,25 @@ class AgendaProposal < ApplicationRecord
   # prévient les organisateurs (`Recording#notify!`, donc mute, Chut… et portée
   # respectés). Jamais quand l'auteur agit lui-même — retirer sa propre
   # proposition, ou décider en organisateur de la sienne.
-  def prevenir_l_auteur(kind, recording, actor, replace: false)
+  def notify_author(kind, recording, actor, replace: false)
     return if recording.nil? || actor.nil? || actor.id == author_id || author.ai?
 
     recording.notify!(kind: kind, actor: actor, recipients: [ author ], replace: replace)
   end
 
-  def diffuser
-    self.class.diffuser(schedule_entry)
+  def broadcast
+    self.class.broadcast(schedule_entry)
     # Un report vide la section de l'origine autant qu'il remplit la cible.
-    self.class.diffuser(@origine) if @origine
-    @origine = nil
+    self.class.broadcast(@origin) if @origin
+    @origin = nil
   end
 
   # ISC-1072 (#1170) — le projet dont l'appartenance gouverne cette écriture.
   # Nil — donc pas de garde de projet — dans le seul cas de l'exception du
   # participant désigné ; la garde de dépôt (`proposable_by?`) et celle du
   # retrait (`removable_by?`) continuent de s'appliquer, elles.
-  def projet_garde_ecriture
-    return nil if exception_du_participant?
+  def project_write_guard
+    return nil if participant_exception?
 
     schedule_entry&.bucket
   end
@@ -325,10 +325,10 @@ class AgendaProposal < ApplicationRecord
   #     (qui déplacerait la donnée dans un autre projet) ;
   #   • il est participant désigné de CET événement ;
   #   • il ne vaut que pour ce modèle : rien d'autre dans le projet ne s'ouvre.
-  def exception_du_participant?
+  def participant_exception?
     actor = Current.user
     return false unless actor && author_id == actor.id
-    return false unless new_record? || (@en_retrait && !schedule_entry_id_changed?)
+    return false unless new_record? || (@set_back && !schedule_entry_id_changed?)
 
     schedule_entry&.participant_ids&.include?(actor.id) || false
   end

@@ -10,7 +10,7 @@
     <%= f.label :title, "Titre", class: "block text-sm font-medium text-loam-700" %>
     <%= f.text_field :title, class: "input w-full mt-1" %>
   </div>
-  <div data-controller="category-notice" data-category-notice-id-value="<%= MySemisto::NouvellesDuMois.categorie_id_dans(@categories) %>">
+  <div data-controller="category-notice" data-category-notice-id-value="<%= MySemisto::MonthlyNews.category_id_in(@categories) %>">
     <%# La catégorie se CHOISIT dans le référentiel du projet — elle ne se retape
         plus à chaque message. « Annonce » et « annonces » en faisaient deux, et
         aucune ne portait d'emoji. %>

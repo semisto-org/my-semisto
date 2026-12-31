@@ -10,18 +10,18 @@ class VaultGroupGrant < ApplicationRecord
   belongs_to :recording
   belongs_to :group
 
-  validate :recording_est_un_dossier
-  validate :groupe_du_meme_hub
+  validate :recording_is_folder
+  validate :same_hub_group
 
   private
 
-  def recording_est_un_dossier
+  def recording_is_folder
     return if recording&.recordable_type == "Vault"
 
     errors.add(:recording, :invalid)
   end
 
-  def groupe_du_meme_hub
+  def same_hub_group
     return if recording.nil? || group.nil?
     return if recording.bucket.is_a?(Library) && recording.bucket.hub_id == group.hub_id
 

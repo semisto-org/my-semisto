@@ -5,20 +5,20 @@ require "test_helper"
 # personne peut le corriger, et la routine ne l'écrase plus ensuite.
 class ApiRecapSummariesTest < ActionDispatch::IntegrationTest
   setup do
-    @orga = users(:one)
+    @organizer = users(:one)
     @lecteur = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11)),
       title: "OA Semisto")
     @entry = @recording.recordable
-    @auth = entetes(@orga)
+    @auth = request_headers(@organizer)
   end
 
-  def entetes(user)
+  def request_headers(user)
     token = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
     { "Authorization" => "Bearer #{token.raw_token}" }
   end
@@ -58,7 +58,7 @@ class ApiRecapSummariesTest < ActionDispatch::IntegrationTest
     get "/api/v1/recap_summaries", headers: @auth, params: { since: 6.days.ago.to_date.iso8601 }
     assert_equal [ @recording.id ], ids, "compte rendu modifié après le résumé"
 
-    @entry.write_recap_summary_by_hand!(@orga, "Corrigé par Michael.")
+    @entry.write_recap_summary_by_hand!(@organizer, "Corrigé par Michael.")
     get "/api/v1/recap_summaries", headers: @auth, params: { since: 6.days.ago.to_date.iso8601 }
     assert_empty ids, "un résumé corrigé à la main ne revient jamais"
   end
@@ -80,7 +80,7 @@ class ApiRecapSummariesTest < ActionDispatch::IntegrationTest
     patch "#{base}/recap_summary", headers: @auth, as: :json, params: { summary: "Ma version." }
     assert_response :success
     assert @entry.reload.recap_summary_by_hand?
-    assert_equal @orga.id, @entry.recap_summary_edited_by_id
+    assert_equal @organizer.id, @entry.recap_summary_edited_by_id
 
     patch "#{base}/recap_summary", headers: @auth, as: :json, params: { summary: "Écrasement.", source: "routine" }
     assert_response :conflict
@@ -100,13 +100,13 @@ class ApiRecapSummariesTest < ActionDispatch::IntegrationTest
 
     @project.project_memberships.find_by(user: @lecteur)&.destroy
     @project.update!(access: "invite_only")
-    patch "#{base}/recap_summary", headers: entetes(@lecteur), as: :json, params: { summary: "Intrus." }
+    patch "#{base}/recap_summary", headers: request_headers(@lecteur), as: :json, params: { summary: "Intrus." }
     assert_includes [ 403, 404 ], response.status
   end
 
   test "vider un résumé corrigé rend la main à la routine" do
     @entry.update!(minutes: "<p>Texte</p>")
-    @entry.write_recap_summary_by_hand!(@orga, "Corrigé.")
+    @entry.write_recap_summary_by_hand!(@organizer, "Corrigé.")
     patch "#{base}/recap_summary", headers: @auth, as: :json, params: { summary: "" }
     assert_response :success
     assert_nil @entry.reload.recap_summary
@@ -116,11 +116,11 @@ class ApiRecapSummariesTest < ActionDispatch::IntegrationTest
   test "retoucher le compte rendu garde un résumé corrigé à la main, efface celui de la routine" do
     @entry.update!(minutes: "<p>Texte</p>")
     @entry.write_recap_summary!("De la routine.")
-    @entry.write_minutes_by_hand!(@orga, "<p>Texte retouché</p>")
+    @entry.write_minutes_by_hand!(@organizer, "<p>Texte retouché</p>")
     assert_nil @entry.reload.recap_summary
 
-    @entry.write_recap_summary_by_hand!(@orga, "À la main.")
-    @entry.write_minutes_by_hand!(@orga, "<p>Texte retouché encore</p>")
+    @entry.write_recap_summary_by_hand!(@organizer, "À la main.")
+    @entry.write_minutes_by_hand!(@organizer, "<p>Texte retouché encore</p>")
     assert_equal "À la main.", @entry.reload.recap_summary
   end
 

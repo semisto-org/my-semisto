@@ -7,7 +7,7 @@ import { Confirmation, Header, SummaryRecord, errorMessage, Refusal } from "./Me
 
 // v2 (C3) : les DOUBLONS de la lentille Contacts, d'après l'écran v1
 // `/contacto/duplicates` : les groupes de fiches qui se ressemblent
-// (`ContactDoublons`), la fiche à garder proposée (celle qui porte le plus),
+// (`ContactDuplicates`), la fiche à garder proposée (celle qui porte le plus),
 // et la fusion d'un groupe en un geste. Une fiche rapprochée par erreur (un
 // couple qui partage un téléphone) se décoche. La fusion est définitive : elle
 // se confirme dans la page, et elle est tout ou rien.

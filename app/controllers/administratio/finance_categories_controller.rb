@@ -13,7 +13,7 @@ class Administratio::FinanceCategoriesController < Administratio::BaseController
 
   # Le référentiel est en React (`/app/administration/categories`) ; ajouter, renommer,
   # ordonner, archiver, supprimer et rattacher (POST, PATCH, DELETE) restent ici.
-  def index = redirige_vers_react
+  def index = redirects_to_react
 
   def create
     current_hub.add_finance_category!(label: category_params[:label], kind: category_params[:kind])
@@ -50,7 +50,7 @@ class Administratio::FinanceCategoriesController < Administratio::BaseController
   # Un libellé hors liste rejoint une catégorie existante : ses pièces la reçoivent.
   def merge
     target = current_hub.finance_categories.find(params[:into])
-    outcome = FinanceCategory.reassign_pieces!(current_hub, from: params[:from].to_s, to: target.label)
+    outcome = FinanceCategory.reassign_records!(current_hub, from: params[:from].to_s, to: target.label)
     redirect_to administratio_finance_categories_path, notice: notice_for(outcome, "merged", label: target.label)
   end
 

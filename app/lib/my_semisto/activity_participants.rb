@@ -22,7 +22,7 @@ module MySemisto
     def to_person(contact)
       return nil if contact.nil?
 
-      Person.new(name: contact.nom_civil, email: contact.email.presence, phone: contact.phone.presence)
+      Person.new(name: contact.civil_name, email: contact.email.presence, phone: contact.phone.presence)
     end
   end
 end

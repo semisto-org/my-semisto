@@ -46,14 +46,14 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     @type = @hub.training_types.create!(name: "Focus sur mon jardin-forêt")
-    @animatrice = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Formatrice", email: "lea@example.com")
+    @facilitator = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Formatrice", email: "lea@example.com")
     @activity = session!("Focus mars 2027")
-    @activity.update!(facilitator_ids: [ @animatrice.id ])
+    @activity.update!(facilitator_ids: [ @facilitator.id ])
     @list = liste!(@activity)
 
-    @ada = inscrire!(@activity, @list, "Ada", "ada@example.com")
-    @bruno = inscrire!(@activity, @list, "Bruno", "bruno@example.com", status: "registered")
-    @attente = inscrire!(@activity, @list, "Chloé", "chloe@example.com", status: "waitlist")
+    @ada = register!(@activity, @list, "Ada", "ada@example.com")
+    @bruno = register!(@activity, @list, "Bruno", "bruno@example.com", status: "registered")
+    @waiting = register!(@activity, @list, "Chloé", "chloe@example.com", status: "waitlist")
     GmailAcademy.reset_token!
   end
 
@@ -80,7 +80,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/academy/sessions/#{@list.id}/messages/#{msg.id}"
 
     other = session!("Taille d'hiver")
-    registered = inscrire!(other, liste!(other), "Zoé", "zoe@example.com")
+    registered = register!(other, liste!(other), "Zoé", "zoe@example.com")
     foreign = Academio::TrainingMessages.compose!(project: other, author: @user,
       attributes: { subject: "Ailleurs", body: "<p>x</p>" },
       participant_ids: [ registered.recordable_id ], cc_facilitators: false)
@@ -159,7 +159,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
     perform_enqueued_jobs { envoyer!(participant_ids: [ @ada.recordable_id ]) }
     assert_equal [ "ada@example.com" ], ActionMailer::Base.deliveries.last.bcc
 
-    diane = inscrire!(@activity, @list, "Diane", "diane@example.com")
+    diane = register!(@activity, @list, "Diane", "diane@example.com")
     ActionMailer::Base.deliveries.clear
     post participant_list_catch_ups_path(@list), params: { participant_id: diane.id }
     assert_redirected_to participant_list_emails_path(@list)
@@ -173,7 +173,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
 
   test "ignorer un rattrapage ne l'envoie pas et ne le propose plus" do
     perform_enqueued_jobs { envoyer! }
-    eve = inscrire!(@activity, @list, "Ève", "eve@example.com")
+    eve = register!(@activity, @list, "Ève", "eve@example.com")
     ActionMailer::Base.deliveries.clear
 
     delete participant_list_catch_up_path(@list, eve)
@@ -183,7 +183,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
 
   test "repartir d'un email d'une autre session de la MÊME activité" do
     other = session!("Focus mars 2026")
-    inscrire!(other, liste!(other), "Ancien", "ancien@example.com")
+    register!(other, liste!(other), "Ancien", "ancien@example.com")
     former = nil
     perform_enqueued_jobs do
       former = Academio::TrainingMessages.compose!(project: other, author: @user, attributes: { subject: "Infos pratiques 2026", body: "<p>Bottes !</p>" },
@@ -192,7 +192,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
     end
     assert former.reload.sent?
     elsewhere = session!("Taille fruitière", type: @hub.training_types.create!(name: "Taille"))
-    inscrire!(elsewhere, liste!(elsewhere), "Zoé", "zoe@example.com")
+    register!(elsewhere, liste!(elsewhere), "Zoé", "zoe@example.com")
     perform_enqueued_jobs do
       Academio::TrainingMessages.compose!(project: elsewhere, author: @user, attributes: { subject: "Sécateur", body: "<p>x</p>" },
                                           participant_ids: Academio::TrainingMessages.recipients_for(elsewhere).map { |c| c.participant.id },
@@ -240,7 +240,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
 
   def liste!(project) = project.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
 
-  def inscrire!(project, list, first_name, email, status: "confirmed")
+  def register!(project, list, first_name, email, status: "confirmed")
     contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Martin", email: email)
     Recording.compose!(bucket: project, creator: @user, parent: list,
       recordable: Participant.new(contact: contact, status: status, source: "manual"), title: contact.display_name)

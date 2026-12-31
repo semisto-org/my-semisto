@@ -16,8 +16,8 @@ class ApiAcademySessionFeedbacksTest < ActionDispatch::IntegrationTest
                                 registration_mode: "closed", creator: @user, access: "invite_only")
     @activity.project_memberships.create!(user: @user)
     @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    @deux = seance!("Week-end 2", Time.zone.local(2026, 11, 7, 9))
-    @un = seance!("Week-end 1", Time.zone.local(2026, 10, 3, 9))
+    @second_one = seance!("Week-end 2", Time.zone.local(2026, 11, 7, 9))
+    @first_one = seance!("Week-end 1", Time.zone.local(2026, 10, 3, 9))
   end
 
   def seance!(title, start)
@@ -25,23 +25,23 @@ class ApiAcademySessionFeedbacksTest < ActionDispatch::IntegrationTest
                        recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 8.hours))
   end
 
-  def lire
+  def read
     get "/api/v1/my/academy/sessions/#{@list.id}/feedbacks"
     assert_response :success
     JSON.parse(response.body)["academy_session_feedbacks"]
   end
 
-  def noter(params) = post("/api/v1/my/academy/sessions/#{@list.id}/feedbacks", params: params, headers: ORIGIN, as: :json)
+  def record_note(params) = post("/api/v1/my/academy/sessions/#{@list.id}/feedbacks", params: params, headers: ORIGIN, as: :json)
 
   test "seances in time order, each with its feedbacks newest first, and the tab points to v2" do
-    travel_to(Time.zone.local(2026, 10, 4, 10)) { noter(seance_id: @un.id, rating: 4, comment: "Très concret.", would_recommend: true) }
-    travel_to(Time.zone.local(2026, 10, 5, 10)) { noter(seance_id: @un.id, rating: 2, would_recommend: false) }
+    travel_to(Time.zone.local(2026, 10, 4, 10)) { record_note(seance_id: @first_one.id, rating: 4, comment: "Très concret.", would_recommend: true) }
+    travel_to(Time.zone.local(2026, 10, 5, 10)) { record_note(seance_id: @first_one.id, rating: 2, would_recommend: false) }
     assert_response :created
 
-    f = lire
+    f = read
     assert f["can_write"]
     assert_equal [ 1, 2, 3, 4, 5 ], f["notes"].map { |n| n["value"] }
-    assert_equal [ @un.id, @deux.id ], f["seances"].map { |s| s["id"] }
+    assert_equal [ @first_one.id, @second_one.id ], f["seances"].map { |s| s["id"] }
     assert_equal "Week-end 1 · 3 oct. 2026", f["seances"].first["label"]
     one = f["seances"].first
     assert_equal "2 retours", one["count_label"]
@@ -51,17 +51,17 @@ class ApiAcademySessionFeedbacksTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/sessions/#{@list.id}/feedback", f.dig("entete", "onglets").find { |o| o["cle"] == "feedbacks" }["url"]
 
     rec = SessionFeedback.last.recording
-    assert_equal [ @activity.id, @un.id ], [ rec.bucket_id, rec.parent_id ]
+    assert_equal [ @activity.id, @first_one.id ], [ rec.bucket_id, rec.parent_id ]
   end
 
   test "recommendation not said stays nil; a rating off the scale or unreadable is refused, nothing composed" do
-    noter(seance_id: @deux.id, rating: "5", would_recommend: "")
+    record_note(seance_id: @second_one.id, rating: "5", would_recommend: "")
     assert_response :created
     assert_nil SessionFeedback.last.would_recommend
 
     [ 0, 6, "trois", "4.5", nil ].each do |note|
       assert_no_difference -> { SessionFeedback.count } do
-        noter(seance_id: @deux.id, rating: note)
+        record_note(seance_id: @second_one.id, rating: note)
       end
       assert_response :unprocessable_content
       assert_equal [ "invalid", "rating" ], JSON.parse(response.body)["error"].values_at("code", "field"), note.inspect
@@ -74,29 +74,29 @@ class ApiAcademySessionFeedbacksTest < ActionDispatch::IntegrationTest
     elsewhere = Recording.compose!(bucket: other, creator: @user, title: "Ailleurs",
                                   recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 3, 9), ends_at: Time.zone.local(2026, 10, 3, 17)))
     assert_no_difference -> { SessionFeedback.count } do
-      noter(seance_id: elsewhere.id, rating: 3)
+      record_note(seance_id: elsewhere.id, rating: 3)
     end
     assert_response :not_found
   end
 
   test "who only reads sees the feedbacks but cannot note; no seance, nothing to note" do
-    noter(seance_id: @un.id, rating: 3)
+    record_note(seance_id: @first_one.id, rating: 3)
     activity = @activity
     stub_singleton(Project, :accessible_to, ->(*_a, **_k) { Project.none }) do
       stub_singleton(Project, :readable_in_hub, ->(*_a, **_k) { Project.where(id: activity.id) }) do
-        f = lire
+        f = read
         assert_not f["can_write"]
         assert_equal 1, f["seances"].first["retours"].size
         assert_no_difference -> { SessionFeedback.count } do
-          noter(seance_id: @un.id, rating: 4)
+          record_note(seance_id: @first_one.id, rating: 4)
         end
         assert_response :forbidden
         assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
       end
     end
 
-    [ @un, @deux ].each { |s| s.recordable.update!(starts_at: nil, ends_at: nil) }
-    f = lire
+    [ @first_one, @second_one ].each { |s| s.recordable.update!(starts_at: nil, ends_at: nil) }
+    f = read
     assert_empty f["seances"]
     assert_not f["can_write"]
   end
@@ -108,7 +108,7 @@ class ApiAcademySessionFeedbacksTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get "/api/v1/my/academy/sessions/#{@list.id}/feedbacks"
     assert_response :not_found
-    noter(seance_id: @un.id, rating: 3)
+    record_note(seance_id: @first_one.id, rating: 3)
     assert_response :not_found
 
     sign_in_as users(:one)

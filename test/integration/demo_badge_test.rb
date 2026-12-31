@@ -16,7 +16,7 @@ class DemoBadgeTest < ActionDispatch::IntegrationTest
 
     @demo = @hub.projects.create!(name: "DÉMO — Cursus", kind: "academy", creator: @user,
                                   demo: true, access: "all_access")
-    @vrai = @hub.projects.create!(name: "Cursus 2026-2027", kind: "academy", creator: @user,
+    @genuine = @hub.projects.create!(name: "Cursus 2026-2027", kind: "academy", creator: @user,
                                   access: "all_access")
   end
 
@@ -25,7 +25,7 @@ class DemoBadgeTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=demo-badge]", 1, "le projet de démonstration ne s'annonce pas"
 
-    get project_path(@vrai, ancienne: 1)
+    get project_path(@genuine, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=demo-badge]", 0, "un projet RÉEL est marqué comme démonstration"
   end
@@ -35,7 +35,7 @@ class DemoBadgeTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_select "[data-testid=project-card-#{@demo.id}] [data-testid=demo-badge]", 1
-    assert_select "[data-testid=project-card-#{@vrai.id}] [data-testid=demo-badge]", 0
+    assert_select "[data-testid=project-card-#{@genuine.id}] [data-testid=demo-badge]", 0
   end
 
   # Le filet contre l'oubli le plus probable : quelqu'un retire le badge de la

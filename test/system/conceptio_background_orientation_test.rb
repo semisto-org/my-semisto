@@ -203,7 +203,7 @@ class ConceptioBackgroundOrientationTest < ApplicationSystemTestCase
     # d'AVANT (186494.89, soit exactement 4 m de moins — le dx demandé).
     #
     # On attend donc le FAIT : l'ancre à sa nouvelle abscisse.
-    attendre_en_base!("le décalage de l'ancre n'a pas atterri") do
+    wait_for_database!("le décalage de l'ancre n'a pas atterri") do
       (@concept.reload.geo["anchor"]["x"].to_f - 186498.89).abs <= 0.01
     end
 

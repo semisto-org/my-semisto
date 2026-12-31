@@ -17,9 +17,9 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
     @admin = users(:one)      # admin du hub (fixture memberships one_wallonie)
-    @createur = users(:two)   # simple membre du hub — c'est tout l'intérêt
-    @tiers = User.create!(email_address: "tiers@example.com", password: "password", full_name: "Tiers")
-    @hub.memberships.create!(user: @tiers, role: "member")
+    @creator = users(:two)   # simple membre du hub — c'est tout l'intérêt
+    @third_party = User.create!(email_address: "tiers@example.com", password: "password", full_name: "Tiers")
+    @hub.memberships.create!(user: @third_party, role: "member")
 
     # `all_access` : les trois lecteurs voient la fiche. La question posée ici
     # n'est PAS « qui a accès » — elle est « qui compte comme organisateur »
@@ -30,7 +30,7 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   end
 
   # L'événement typique de prod : PASSÉ, jamais démarré, sans aucun organisateur.
-  def evenement(creator: @createur, starts_at: 15.days.ago.change(hour: 18), ends_at: 15.days.ago.change(hour: 20))
+  def evenement(creator: @creator, starts_at: 15.days.ago.change(hour: 18), ends_at: 15.days.ago.change(hour: 20))
     Recording.compose!(bucket: @project, creator: creator, parent: @schedule,
                        recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at),
                        title: "CA du 17 août").recordable
@@ -42,10 +42,10 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
     entry = evenement
 
     assert_empty entry.organizer_ids, "c'est le cas de 1082 événements passés sur 1084 en prod"
-    assert entry.organized_by?(@createur)
-    assert entry.agenda_editable_by?(@createur), "l'ordre du jour suit la même notion, pas une seconde"
+    assert entry.organized_by?(@creator)
+    assert entry.agenda_editable_by?(@creator), "l'ordre du jour suit la même notion, pas une seconde"
 
-    entry.record_past_meeting!(@createur)
+    entry.record_past_meeting!(@creator)
     assert entry.meeting_ended?, "le geste de rattrapage rattrape enfin quelque chose"
   end
 
@@ -60,16 +60,16 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   test "sans organisateur, un tiers qui a accès mais n'est ni créateur ni admin ne peut pas" do
     entry = evenement
 
-    assert_not entry.organized_by?(@tiers)
-    assert_not entry.agenda_editable_by?(@tiers)
-    assert_raises(ScheduleEntry::NotOrganizerError) { entry.record_past_meeting!(@tiers) }
+    assert_not entry.organized_by?(@third_party)
+    assert_not entry.agenda_editable_by?(@third_party)
+    assert_raises(ScheduleEntry::NotOrganizerError) { entry.record_past_meeting!(@third_party) }
     assert_nil entry.reload.meeting_started_at
   end
 
   test "le repli ne fait autorité de personne quand l'événement n'a pas de recording" do
     orphaned = ScheduleEntry.new(starts_at: 1.day.ago)
 
-    assert_not orphaned.organized_by?(@createur), "sans recording on ne sait ni qui a créé ni quel hub"
+    assert_not orphaned.organized_by?(@creator), "sans recording on ne sait ni qui a créé ni quel hub"
   end
 
   test "Nova est exclue du repli, même quand son jeton a composé l'événement" do
@@ -83,18 +83,18 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
 
   test "avec un organisateur désigné, le créateur qui n'organise pas ne peut plus" do
     entry = evenement
-    entry.designate_organizers!([ @tiers.id ])
+    entry.designate_organizers!([ @third_party.id ])
 
-    assert entry.organized_by?(@tiers)
-    assert_not entry.organized_by?(@createur), "le repli s'éteint au premier organisateur nommé"
-    assert_not entry.agenda_editable_by?(@createur)
-    assert_raises(ScheduleEntry::NotOrganizerError) { entry.record_past_meeting!(@createur) }
+    assert entry.organized_by?(@third_party)
+    assert_not entry.organized_by?(@creator), "le repli s'éteint au premier organisateur nommé"
+    assert_not entry.agenda_editable_by?(@creator)
+    assert_raises(ScheduleEntry::NotOrganizerError) { entry.record_past_meeting!(@creator) }
     assert_nil entry.reload.meeting_started_at
   end
 
   test "avec un organisateur désigné, un admin du hub qui n'organise pas ne peut plus" do
     entry = evenement
-    entry.designate_organizers!([ @tiers.id ])
+    entry.designate_organizers!([ @third_party.id ])
 
     assert_not entry.organized_by?(@admin)
     assert_raises(ScheduleEntry::NotOrganizerError) { entry.record_past_meeting!(@admin) }
@@ -102,19 +102,19 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
 
   test "retirer le dernier organisateur rallume le repli — et en désigner un le rééteint" do
     entry = evenement
-    entry.designate_organizers!([ @tiers.id ])
-    assert_not entry.organized_by?(@createur)
+    entry.designate_organizers!([ @third_party.id ])
+    assert_not entry.organized_by?(@creator)
 
     entry.designate_organizers!([])
-    assert entry.organized_by?(@createur), "personne n'est désigné : l'événement redevient rattrapable"
+    assert entry.organized_by?(@creator), "personne n'est désigné : l'événement redevient rattrapable"
 
-    entry.designate_organizers!([ @tiers.id ])
-    assert_not entry.organized_by?(@createur)
+    entry.designate_organizers!([ @third_party.id ])
+    assert_not entry.organized_by?(@creator)
   end
 
   test "personne n'est jamais organisateur par repli : la liste désignée reste vide" do
     entry = evenement
-    assert entry.organized_by?(@createur)
+    assert entry.organized_by?(@creator)
 
     assert_empty entry.reload.organizer_ids,
       "le repli répond à une question, il ne désigne personne — le badge « organise » ne ment pas"
@@ -129,16 +129,16 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   test "le repli ouvre aussi le démarrage, l'ordre du jour et le compte rendu" do
     upcoming = evenement(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
 
-    upcoming.start_meeting!(@createur)
+    upcoming.start_meeting!(@creator)
     assert upcoming.meeting_running?
 
-    Current.user = @createur
+    Current.user = @creator
     point = upcoming.agenda_items.create!(title: "Budget 2027")
-    upcoming.move_to_agenda_item!(point, @createur)
+    upcoming.move_to_agenda_item!(point, @creator)
     assert_equal point.id, upcoming.reload.current_agenda_item_id
 
-    upcoming.end_meeting!(@createur)
-    assert_nothing_raised { upcoming.request_minutes!(@createur) }
+    upcoming.end_meeting!(@creator)
+    assert_nothing_raised { upcoming.request_minutes!(@creator) }
   ensure
     Current.user = nil
   end

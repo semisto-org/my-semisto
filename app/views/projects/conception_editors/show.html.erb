@@ -749,9 +749,9 @@
               ÉCRITES ICI, une fois par pastille : le scanner les lit telles
               quelles (`bande_pastille_class` / `bande_libelle_class`). %>
           <details class="relative" data-testid="data-layers-panel">
-        <summary class="<%= bande_pastille_class %>" aria-label="<%= t("conceptio.editor.data_layers.title") %>" data-testid="band-pill-data-layers">
+        <summary class="<%= strip_badge_class %>" aria-label="<%= t("conceptio.editor.data_layers.title") %>" data-testid="band-pill-data-layers">
           <%= render "projects/conception_editors/tool_icon", tool: "layers" %>
-          <span class="<%= bande_libelle_class %>" data-band-label><%= t("conceptio.editor.data_layers.title") %> <span class="ml-1 rounded bg-loam-100 px-1.5 py-0.5 text-xs font-bold text-loam-500" data-testid="walonmap-badge">WalOnMap</span></span>
+          <span class="<%= strip_label_class %>" data-band-label><%= t("conceptio.editor.data_layers.title") %> <span class="ml-1 rounded bg-loam-100 px-1.5 py-0.5 text-xs font-bold text-loam-500" data-testid="walonmap-badge">WalOnMap</span></span>
         </summary>
         <%# Même règle que le tiroir des paramètres de la vue : à l'écran sous
             `sm`, ancré au bouton au-dessus. Ce panneau-ci porte quatorze
@@ -890,10 +890,10 @@
             <%# #1384 (ISC-1487) — le compteur de croquis reste visible au repos,
                 en pastille sur l'icône : c'est une information d'état, pas un
                 libellé. `data-canvas-live` le tient à jour au rafraîchissement. %>
-            <summary class="<%= bande_pastille_class %>" aria-label="<%= t("conceptio.editor.sketch.panel_title") %>"
+            <summary class="<%= strip_badge_class %>" aria-label="<%= t("conceptio.editor.sketch.panel_title") %>"
                      data-testid="band-pill-sketch" data-canvas-live="band-pill-sketch">
               <%= render "projects/conception_editors/tool_icon", tool: "draw" %>
-              <span class="<%= bande_libelle_class %>" data-band-label><%= t("conceptio.editor.sketch.panel_title") %></span>
+              <span class="<%= strip_label_class %>" data-band-label><%= t("conceptio.editor.sketch.panel_title") %></span>
               <% if @sketch_layers.any? %>
                 <span class="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-loam-600 px-1 text-glyph font-bold tabular-nums leading-none text-white ring-2 ring-white"
                       data-testid="sketch-count"><%= @sketch_layers.size %></span>
@@ -957,9 +957,9 @@
               point GPS n'a nulle part où se poser, et le tiroir le dit plutôt
               que de rendre un bouton muet. %>
           <details class="relative" data-testid="survey-panel">
-            <summary class="<%= bande_pastille_class %>" aria-label="<%= t("conceptio.editor.survey.title") %>" data-testid="band-pill-survey">
+            <summary class="<%= strip_badge_class %>" aria-label="<%= t("conceptio.editor.survey.title") %>" data-testid="band-pill-survey">
               <svg class="h-[18px] w-[18px] flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Z"/><circle cx="12" cy="9" r="2.5"/></svg>
-              <span class="<%= bande_libelle_class %>" data-band-label><%= t("conceptio.editor.survey.title") %></span>
+              <span class="<%= strip_label_class %>" data-band-label><%= t("conceptio.editor.survey.title") %></span>
             </summary>
             <div class="fixed inset-x-4 bottom-20 z-20 flex max-h-[70dvh] flex-col gap-2 overflow-y-auto rounded-2xl bg-white p-4 shadow-xl
                         sm:absolute sm:inset-x-auto sm:bottom-12 sm:left-0 sm:max-h-[70dvh] sm:w-80"
@@ -1008,9 +1008,9 @@
               `Échelle` du moteur d'alertes, qui parle plus fort et au bon
               endroit (onglet Patches). %>
           <details class="relative" data-testid="view-settings">
-            <summary class="<%= bande_pastille_class %>" aria-label="<%= t("conceptio.editor.view_settings.title") %>" data-testid="band-pill-view-settings">
+            <summary class="<%= strip_badge_class %>" aria-label="<%= t("conceptio.editor.view_settings.title") %>" data-testid="band-pill-view-settings">
               <svg class="h-[18px] w-[18px] flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-              <span class="<%= bande_libelle_class %>" data-band-label><%= t("conceptio.editor.view_settings.title") %></span>
+              <span class="<%= strip_label_class %>" data-band-label><%= t("conceptio.editor.view_settings.title") %></span>
             </summary>
 
             <%# LE TIROIR DÉBORDAIT EN ÉTROIT. Ancré `left-0` sur son propre
@@ -1218,10 +1218,10 @@
                     data-concept-canvas-target="offlineButton" data-testid="offline-toggle"
                     title="<%= t("conceptio.editor.offline.button_off") %>"
                     aria-label="<%= t("conceptio.editor.offline.button_off") %>"
-                    class="<%= bande_pastille_base_class %> text-loam-500">
+                    class="<%= strip_badge_base_class %> text-loam-500">
               <svg class="h-[18px] w-[18px] flex-none" data-offline-icon="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg>
               <svg class="hidden h-[18px] w-[18px] flex-none" data-offline-icon="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M2 9.289a15 15 0 0 1 20 0"/></svg>
-              <span class="<%= bande_libelle_class %>" data-band-label data-offline-label><%= t("conceptio.editor.offline.button_off") %></span>
+              <span class="<%= strip_label_class %>" data-band-label data-offline-label><%= t("conceptio.editor.offline.button_off") %></span>
               <span class="absolute -right-1.5 -top-1.5 hidden h-[18px] min-w-[18px] rounded-full bg-amber-500 px-1 text-center text-glyph font-bold leading-[18px] tabular-nums text-white ring-2 ring-white"
                     data-offline-pending data-testid="offline-pending"></span>
             </button>

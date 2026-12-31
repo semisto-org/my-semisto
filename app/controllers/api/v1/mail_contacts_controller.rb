@@ -46,7 +46,7 @@ module Api
 
       def saved(status)
         contact = yield
-        render json: { contact: { id: contact.id, name: contact.nom_civil } }, status: status
+        render json: { contact: { id: contact.id, name: contact.civil_name } }, status: status
       rescue ActiveRecord::RecordInvalid => e
         taken = e.record.errors.details[:email]&.any? { |d| %i[taken taken_in_hub].include?(d[:error]) }
         render_error(taken ? "email_taken" : "invalid", :unprocessable_content, messages: e.record.errors.full_messages)

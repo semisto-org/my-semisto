@@ -2,7 +2,7 @@ require "test_helper"
 require "tempfile"
 
 # Étape structurel — Legacy::StructurelImporter + sous-importeurs
-# Legacy::Structurel::*. Données legacy SYNTHÉTIQUES inline (mêmes noms de
+# Legacy::Structural::*. Données legacy SYNTHÉTIQUES inline (mêmes noms de
 # colonnes que le snapshot prod ; les pré-jointures de l'extracteur —
 # event_type_label, service_type_label — sont posées sur les lignes).
 class LegacyStructurelImporterTest < ActiveSupport::TestCase
@@ -15,7 +15,7 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
     @hub.ensure_default_poles!
   end
 
-  def importer(member_overrides: {}, member_email_overrides: {})
+  def import(member_overrides: {}, member_email_overrides: {})
     Legacy::StructurelImporter.new(hub: @hub, creator: @creator,
                                    member_overrides: member_overrides,
                                    member_email_overrides: member_email_overrides)
@@ -144,7 +144,7 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
 
   test "importe la chaîne structurel complète et chaîne via LegacyRef" do
     create_linked_member!
-    importer.run(**full_args)
+    import.run(**full_args)
     eric = ref("members", 26).user
 
     # guild → Project kind: circle (ISA L.612), couleur hex, description sans HTML.
@@ -282,7 +282,7 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
 
   test "timestamps legacy posés à la création (cercle, todo, heures)" do
     create_linked_member!
-    importer.run(**full_args)
+    import.run(**full_args)
     assert_equal LEGACY_CREATED, ref("guilds", 1).created_at
     assert_equal LEGACY_UPDATED, ref("guilds", 1).updated_at
     assert_equal LEGACY_CREATED, ref("tasks", 1).created_at
@@ -293,7 +293,7 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
 
   test "rejeu × 2 = zéro doublon sur toute la chaîne" do
     create_linked_member!
-    imp = importer
+    imp = import
     imp.run(**full_args)
 
     assert_no_difference [ -> { Project.count }, -> { Recording.count }, -> { Todolist.count },
@@ -310,7 +310,7 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
     # Le legacy portait les mêmes items dans `tasks` (natif, FK assignee) ET
     # `actions` (import Notion, assignee par nom) — constaté par Michael au smoke
     # du 2026-07-06 : 205 doublons dans la DB de build. La version tasks gagne.
-    imp = importer
+    imp = import
     imp.run(
       pole_projects: [ pole_project_row ],
       task_lists: [ task_list_row ],
@@ -328,7 +328,7 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
 
   test "membre sans User → adhésion différée, réparée au rejeu (healing)" do
     member = create_linked_member!(with_user: false)
-    imp = importer
+    imp = import
     assert_no_difference -> { ProjectMembership.where.not(user: User.nova).count } do
       imp.run(guilds: [ guild_row ], project_memberships: [ membership_row ])
     end
@@ -341,7 +341,7 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
   end
 
   test "porteur pas encore importé (Academy::Training) → différé et loggé" do
-    imp = importer
+    imp = import
     assert_no_difference -> { Todolist.count } do
       imp.run(task_lists: [ task_list_row(taskable_type: "Academy::Training", taskable_id: 55) ])
     end
@@ -357,13 +357,13 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
     Member.create!(name: "Michael Collignon", email: "md@example.org", locale: "fr")
 
     assert_difference -> { Timesheet.count }, 1 do
-      importer.run(timesheets: [ timesheet_row(member_id: "michael", member_name: "") ])
+      import.run(timesheets: [ timesheet_row(member_id: "michael", member_name: "") ])
     end
     ts = ref("timesheets", 1)
     assert_match(/\A\[Membre legacy non rattaché : michael\]/, ts.description)
 
     assert_no_difference -> { Timesheet.count } do
-      importer(member_overrides: { "michael" => "26" })
+      import(member_overrides: { "michael" => "26" })
         .run(timesheets: [ timesheet_row(member_id: "michael", member_name: "") ])
     end
     ts.reload
@@ -378,12 +378,12 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
     brasseur = michael_homonyms!
     row = timesheet_row(member_id: "michael", member_name: "")
 
-    importer.run(timesheets: [ row ]) # run 1 — sans map : ambigu → créateur + marqueur
+    import.run(timesheets: [ row ]) # run 1 — sans map : ambigu → créateur + marqueur
     ts = ref("timesheets", 1)
     assert_equal @creator, ts.user
     assert_match(/\A\[Membre legacy non rattaché : michael\]/, ts.description)
 
-    importer(member_email_overrides: { "michael" => "m.brasseur@exemple.org" })
+    import(member_email_overrides: { "michael" => "m.brasseur@exemple.org" })
       .run(timesheets: [ row ]) # run 2 — le map arbitre → guérison en place
     ts.reload
     assert_equal brasseur.user, ts.user
@@ -397,7 +397,7 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
   test "membre résolu mais sans compte Terranova → fallback tracé malgré le map" do
     Member.create!(name: "Coralie Morelle", email: "coralie@example.org", locale: "fr") # sans promote_to_user!
 
-    importer(member_email_overrides: { "coralie-morelle" => "coralie@example.org" })
+    import(member_email_overrides: { "coralie-morelle" => "coralie@example.org" })
       .run(timesheets: [ timesheet_row(member_id: "coralie-morelle", member_name: "") ])
 
     ts = ref("timesheets", 1)
@@ -407,7 +407,7 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
 
   test "deux adhésions legacy (deux rôles) → une seule ProjectMembership" do
     create_linked_member!
-    importer.run(guilds: [ guild_row ], project_memberships: [
+    import.run(guilds: [ guild_row ], project_memberships: [
       membership_row(id: 1, role: "member"), membership_row(id: 2, role: "project-manager")
     ])
     assert_equal ref("project_memberships", 1), ref("project_memberships", 2)
@@ -426,11 +426,11 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
     file = Tempfile.new([ "member_map", ".yml" ])
     file.write(%(---\n"Michael": m.brasseur@exemple.org\n"Eric Renaux": e.renaux@exemple.org\n"Vide":\n))
     file.close
-    map = Legacy::Structurel::MemberMap.load(file.path)
+    map = Legacy::Structural::MemberMap.load(file.path)
     assert_equal "m.brasseur@exemple.org", map["michael"]
     assert_equal "e.renaux@exemple.org", map["eric-renaux"]
     assert_not map.key?("vide")
-    assert_equal({}, Legacy::Structurel::MemberMap.load("/n/existe/pas.yml"))
+    assert_equal({}, Legacy::Structural::MemberMap.load("/n/existe/pas.yml"))
   ensure
     file&.unlink
   end
@@ -439,7 +439,7 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
 
   test "assignee ambigu MAPPÉ → résolu par email (tranche l'homonymie)" do
     brasseur = michael_homonyms!
-    importer(member_email_overrides: { "michael" => "m.brasseur@exemple.org" })
+    import(member_email_overrides: { "michael" => "m.brasseur@exemple.org" })
       .run(actions: [ action_row(id: 5, name: "Rédiger le bilan", assignee_name: "Michael") ])
 
     todo = ref("actions", 5)
@@ -448,7 +448,7 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
   end
 
   test "assignee NON mappé et introuvable → reste en texte (non résolu)" do
-    importer(member_email_overrides: { "michael" => "m.brasseur@exemple.org" })
+    import(member_email_overrides: { "michael" => "m.brasseur@exemple.org" })
       .run(actions: [ action_row(id: 6, name: "Contacter le juriste", assignee_name: "John Cooper") ])
 
     todo = ref("actions", 6)
@@ -461,7 +461,7 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
   test "map vide (fichier absent) → import OK, assignee ambigu laissé en texte" do
     michael_homonyms!
     assert_nothing_raised do
-      importer(member_email_overrides: {})
+      import(member_email_overrides: {})
         .run(actions: [ action_row(id: 7, name: "Trier la boîte mail", assignee_name: "Michael") ])
     end
     todo = ref("actions", 7)
@@ -478,16 +478,16 @@ class LegacyStructurelImporterTest < ActiveSupport::TestCase
     brasseur = michael_homonyms!
     action = action_row(id: 8, name: "Boucler le budget", assignee_name: "Michael")
 
-    importer(member_email_overrides: {}).run(actions: [ action ]) # run 1 — ambigu → texte
+    import(member_email_overrides: {}).run(actions: [ action ]) # run 1 — ambigu → texte
     assert_empty ref("actions", 8).todo_assignments
 
     assert_difference -> { TodoAssignment.count }, 1 do # run 2 — map arrive → guérit
-      importer(member_email_overrides: { "michael" => "m.brasseur@exemple.org" }).run(actions: [ action ])
+      import(member_email_overrides: { "michael" => "m.brasseur@exemple.org" }).run(actions: [ action ])
     end
     assert ref("actions", 8).todo_assignments.exists?(user: brasseur.user)
 
     assert_no_difference -> { TodoAssignment.count } do # run 3 — idempotent
-      importer(member_email_overrides: { "michael" => "m.brasseur@exemple.org" }).run(actions: [ action ])
+      import(member_email_overrides: { "michael" => "m.brasseur@exemple.org" }).run(actions: [ action ])
     end
   end
 end

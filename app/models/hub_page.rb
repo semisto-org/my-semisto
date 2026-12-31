@@ -1,4 +1,4 @@
-# Shared helpers for hub life on Accueil (`Accueil::Personnel`): newcomers of
+# Shared helpers for hub life on Accueil (`HomePage::Personal`): newcomers of
 # one hub as the member directory shows them, and the upcoming window size.
 # The per-hub page (`GET /my/hubs/:id/page`) is gone — `/` is the only door.
 class HubPage
@@ -11,11 +11,11 @@ class HubPage
   # `welcome`): nobody for a viewer the directory refuses, only people who
   # opted in, never the viewer. `actor` is a User (team) or a Member (portal).
   def self.newcomer_members(actor, hub, impersonation: false, today: Date.current, limit: NEWCOMERS)
-    directory = AnnuaireMembres.new(actor, impersonation: impersonation)
+    directory = MemberDirectory.new(actor, impersonation: impersonation)
     return [] if directory.introuvable? || !directory.autorise?
 
     joined = "COALESCE(member_enrollments.joined_on, member_enrollments.created_at::date)"
-    AnnuaireMembres.scope
+    MemberDirectory.scope
                    .joins(:member_enrollments)
                    .where(member_enrollments: { hub_id: hub.id, left_on: nil })
                    .where("#{joined} >= ?", today - MySemisto::Home::NEWCOMERS_WINDOW)

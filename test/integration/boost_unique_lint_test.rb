@@ -28,7 +28,7 @@ class BoostUniqueLintTest < ActiveSupport::TestCase
   #   bouton : c'est une autre affordance, pour une autre densité.
   # · `boosts/index` — l'écran « Mes boosts » est une LISTE de boosts reçus
   #   (`boost-badge`), sans déclencheur (#1040).
-  REGISTRE_DES_REACTIONS = %w[
+  REACTION_REGISTER = %w[
     app/views/shared/_comment_line.html.erb
     app/views/shared/_comment_menu.html.erb
     app/views/boosts/index.html.erb
@@ -37,7 +37,7 @@ class BoostUniqueLintTest < ActiveSupport::TestCase
   test "aucun balisage de boost hors des partials partagés et du registre des réactions" do
     offenders = Dir.glob(Rails.root.join("app/views/**/*.erb")).filter_map do |path|
       relative = Pathname(path).relative_path_from(Rails.root).to_s
-      next if PARTIALS.include?(relative) || REGISTRE_DES_REACTIONS.include?(relative)
+      next if PARTIALS.include?(relative) || REACTION_REGISTER.include?(relative)
 
       source = File.read(path)
       # Le balisage de boost, c'est : poster un boost, ou en retirer un.

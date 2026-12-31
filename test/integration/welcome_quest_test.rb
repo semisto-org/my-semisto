@@ -4,7 +4,7 @@ require "test_helper"
 # faisables sur place (se présenter, lever la main, rencontrer l'équipe) donnent
 # le badge « Semeur », une seule fois.
 class WelcomeQuestTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!

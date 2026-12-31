@@ -8,7 +8,7 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @headers = auth(@user)
   end
 
@@ -18,20 +18,20 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["project_todoset"]
   end
 
-  def creer_liste(title = "Rangement de la grange")
+  def create_list(title = "Rangement de la grange")
     todoset_id = todoset_json.dig("todoset", "id")
     post "/api/v1/todosets/#{todoset_id}/todolists", params: { title: title }, headers: @headers, as: :json
     assert_response :created
     JSON.parse(response.body).dig("recording", "id")
   end
 
-  def creer_tache(list_id, title = "Trier les outils")
+  def create_task(list_id, title = "Trier les outils")
     post "/api/v1/todolists/#{list_id}/todos", params: { title: title }, headers: @headers, as: :json
     assert_response :created
     JSON.parse(response.body).dig("recording", "id")
   end
 
-  def projet_avec_liste
+  def project_with_list
     project = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @user, access: "invite_only")
     project.project_memberships.create!(user: @user)
     todoset = project.install_tool!(kind: "todoset", name: "Tâches", creator: @user).root_recording
@@ -50,7 +50,7 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
     assert_equal "Library", library.todoset_recording.bucket_type
 
     assert_no_difference "Recording.where(recordable_type: 'Todoset').count" do
-      todoset_json(auth(@autre))
+      todoset_json(auth(@other_one))
     end
   end
 
@@ -61,21 +61,21 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
   end
 
   test "lists and to-dos are written through the usual doors, and every active member sees them" do
-    list_id = creer_liste
-    task_id = creer_tache(list_id)
+    list_id = create_list
+    task_id = create_task(list_id)
 
-    body = todoset_json(auth(@autre))
+    body = todoset_json(auth(@other_one))
     list = body.dig("todoset", "listes").find { _1["id"] == list_id }
     assert_equal [ "Trier les outils" ], list["taches"].map { _1["title"] }
-    assert_includes body.dig("todoset", "personnes").map { _1["id"] }, @autre.id
+    assert_includes body.dig("todoset", "personnes").map { _1["id"] }, @other_one.id
 
-    patch "/api/v1/recordings/#{task_id}", params: { completed: true }, headers: auth(@autre), as: :json
+    patch "/api/v1/recordings/#{task_id}", params: { completed: true }, headers: auth(@other_one), as: :json
     assert_response :success
     assert Recording.find(task_id).recordable.completed?
   end
 
   test "a list of the section answers its gestures (bookmark), without spotlight" do
-    list_id = creer_liste
+    list_id = create_list
     get "/api/v1/recordings/#{list_id}/gestures", headers: @headers
     assert_response :success
     body = JSON.parse(response.body)
@@ -85,10 +85,10 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
   end
 
   test "drag and drop: a to-do changes place within its list and moves to another list" do
-    a_list = creer_liste
-    b_list = creer_liste
-    t1 = creer_tache(a_list, "Un")
-    t2 = creer_tache(a_list, "Deux")
+    a_list = create_list
+    b_list = create_list
+    t1 = create_task(a_list, "Un")
+    t2 = create_task(a_list, "Deux")
 
     patch "/api/v1/todolists/#{a_list}/todos/reorder", params: { order: [ { id: t2, position: 0 }, { id: t1, position: 1 } ] }, headers: @headers, as: :json
     assert_response :no_content
@@ -100,22 +100,22 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
   end
 
   test "a to-do is assigned to any active member, never to someone who left" do
-    task_id = creer_tache(creer_liste)
+    task_id = create_task(create_list)
 
-    patch "/api/v1/todos/#{task_id}", params: { assignee_ids: [ @autre.id ] }, headers: @headers, as: :json
+    patch "/api/v1/todos/#{task_id}", params: { assignee_ids: [ @other_one.id ] }, headers: @headers, as: :json
     assert_response :success
-    assert_equal [ @autre.id ], Recording.find(task_id).recordable.assignee_ids
+    assert_equal [ @other_one.id ], Recording.find(task_id).recordable.assignee_ids
 
-    other_task = creer_tache(Recording.find(task_id).parent_id, "Balayer")
-    @autre.member.member_enrollments.find_by!(hub: @hub).update!(left_on: Date.current - 1, leave_reason: "demission")
-    patch "/api/v1/todos/#{other_task}", params: { assignee_ids: [ @autre.id ] }, headers: @headers, as: :json
+    other_task = create_task(Recording.find(task_id).parent_id, "Balayer")
+    @other_one.member.member_enrollments.find_by!(hub: @hub).update!(left_on: Date.current - 1, leave_reason: "demission")
+    patch "/api/v1/todos/#{other_task}", params: { assignee_ids: [ @other_one.id ] }, headers: @headers, as: :json
     assert_response :unprocessable_content
     assert_equal "not_project_members", JSON.parse(response.body).dig("error", "code")
   end
 
   test "the list page and the to-do page answer for the section" do
-    list_id = creer_liste
-    task_id = creer_tache(list_id)
+    list_id = create_list
+    task_id = create_task(list_id)
 
     get "/api/v1/my/hub_tasks/todolists/#{list_id}", headers: @headers
     assert_response :success
@@ -128,19 +128,19 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
     body = JSON.parse(response.body)["project_todo"]
     assert body.dig("project", "collectif")
     assert body.dig("project", "writable")
-    assert_includes body["people"].map { _1["id"] }, @autre.id
+    assert_includes body["people"].map { _1["id"] }, @other_one.id
   end
 
   test "groups: a list of the section becomes a group of another one and back; the list page offers people and other lists" do
-    barn = creer_liste
-    orchard = creer_liste("Verger")
-    task = creer_tache(orchard, "Tailler")
+    barn = create_list
+    orchard = create_list("Verger")
+    task = create_task(orchard, "Tailler")
 
     get "/api/v1/my/hub_tasks/todolists/#{barn}", headers: @headers
     assert_response :success
     todoset = JSON.parse(response.body).dig("project_todolist", "todoset")
     assert_equal [ orchard ], todoset["autres_listes"].map { _1["id"] }
-    assert_includes todoset["personnes"].map { _1["id"] }, @autre.id
+    assert_includes todoset["personnes"].map { _1["id"] }, @other_one.id
 
     post "/api/v1/todolists/#{orchard}/demote", params: { target_todolist_id: barn }, headers: @headers, as: :json
     assert_response :success
@@ -155,7 +155,7 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
   end
 
   test "a project list is not reachable through the section's pages" do
-    _project, list, task = projet_avec_liste
+    _project, list, task = project_with_list
     get "/api/v1/my/hub_tasks/todolists/#{list.id}", headers: @headers
     assert_response :not_found
     get "/api/v1/my/hub_tasks/todos/#{task.id}", headers: @headers
@@ -163,7 +163,7 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
   end
 
   test "import moves a whole project list into the section, nothing left in the project" do
-    project, list, task = projet_avec_liste
+    project, list, task = project_with_list
 
     post "/api/v1/my/hub_tasks/import", params: { recording_id: list.id }, headers: @headers, as: :json
     assert_response :success
@@ -177,40 +177,40 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
     assert_not Recording.where(bucket: project, recordable_type: "Todo").exists?
 
     # Tout membre actif la voit, sans être membre du projet d'origine.
-    body = todoset_json(auth(@autre))
+    body = todoset_json(auth(@other_one))
     assert_includes body.dig("todoset", "listes").map { _1["id"] }, list.id
   end
 
   test "import moves a single project to-do into a list of the section, or with the loose ones" do
-    _project, _list, task = projet_avec_liste
-    destination = creer_liste("Accueil")
+    _project, _list, task = project_with_list
+    destination = create_list("Accueil")
 
     post "/api/v1/my/hub_tasks/import", params: { recording_id: task.id, destination_id: destination }, headers: @headers, as: :json
     assert_response :success
     assert_equal destination, task.reload.parent_id
     assert_equal "Library", task.bucket_type
 
-    _p2, _l2, other_task = projet_avec_liste
+    _p2, _l2, other_task = project_with_list
     post "/api/v1/my/hub_tasks/import", params: { recording_id: other_task.id }, headers: @headers, as: :json
     assert_response :success
     assert other_task.reload.parent.recordable.loose
   end
 
   test "import is refused from a project one only reads, and to a destination outside the section" do
-    project, list, task = projet_avec_liste
-    post "/api/v1/my/hub_tasks/import", params: { recording_id: list.id }, headers: auth(@autre), as: :json
+    project, list, task = project_with_list
+    post "/api/v1/my/hub_tasks/import", params: { recording_id: list.id }, headers: auth(@other_one), as: :json
     assert_includes [ 403, 404 ], response.status
     assert_equal project, list.reload.bucket
 
-    _p, other_list, _t = projet_avec_liste
+    _p, other_list, _t = project_with_list
     post "/api/v1/my/hub_tasks/import", params: { recording_id: task.id, destination_id: other_list.id }, headers: @headers, as: :json
     assert_response :not_found
     assert_equal project, task.reload.bucket
   end
 
   test "a project to-do can also be moved into the section by « Déplacer… »" do
-    project, _list, task = projet_avec_liste
-    destination = creer_liste("Accueil")
+    project, _list, task = project_with_list
+    destination = create_list("Accueil")
 
     get "/api/v1/my/projects/#{project.id}/todos/#{task.id}/destinations", headers: @headers
     assert_response :success
@@ -225,15 +225,15 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
   end
 
   test "a to-do of the section opens on its React page, and « Mes tâches » names the section" do
-    list_id = creer_liste
-    task_id = creer_tache(list_id)
+    list_id = create_list
+    task_id = create_task(list_id)
     task = Recording.find(task_id)
 
-    assert_equal "/tasks/todos/#{task_id}", LienV2.app_path(task)
-    assert_equal "/tasks/todolists/#{list_id}", LienV2.app_path(task.parent)
-    assert_equal "/tasks", LienV2.app_path(task.ancestor_todoset)
+    assert_equal "/tasks/todos/#{task_id}", LinkV2.app_path(task)
+    assert_equal "/tasks/todolists/#{list_id}", LinkV2.app_path(task.parent)
+    assert_equal "/tasks", LinkV2.app_path(task.ancestor_todoset)
 
-    row = MesTaches.ligne(task, detail: true)
+    row = MyTasks.ligne(task, detail: true)
     assert_equal "Tâches", row[:project]
     assert_nil row[:project_id]
     assert row[:collectif]
@@ -242,10 +242,10 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
 
   test "the library folders keep their own access rule" do
     library = Library.ensure_for!(@hub, creator: @user)
-    task = Recording.find(creer_tache(creer_liste))
-    assert Bibliotheque.peut_voir?(@autre, task)
-    assert Bibliotheque.dans_les_dossiers?(library.root_recording)
-    assert_not Bibliotheque.dans_les_dossiers?(task)
+    task = Recording.find(create_task(create_list))
+    assert LibraryAccess.can_see?(@other_one, task)
+    assert LibraryAccess.in_folders?(library.root_recording)
+    assert_not LibraryAccess.in_folders?(task)
   end
 
   private

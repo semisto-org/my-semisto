@@ -13,10 +13,10 @@ module ScheduleEntries
     before_action :require_hub
     before_action :set_entry
 
-    rescue_from ScheduleEntry::NotOrganizerError, with: :organisateurs_seulement
-    rescue_from ScheduleEntry::MeetingStateError, with: :mauvais_etat
+    rescue_from ScheduleEntry::NotOrganizerError, with: :organizers_only
+    rescue_from ScheduleEntry::MeetingStateError, with: :wrong_state
     rescue_from ScheduleEntry::MinutesOverwriteError, with: :ecrasement_refuse
-    rescue_from ScheduleEntry::NotAMeeting, with: :pas_une_reunion # ISC-1260 (#1255)
+    rescue_from ScheduleEntry::NotAMeeting, with: :not_a_meeting # ISC-1260 (#1255)
 
     def create
       @entry.request_minutes!(Current.user, force: params[:force].present?)
@@ -54,9 +54,9 @@ module ScheduleEntries
       @entry = @recording.recordable
     end
 
-    def organisateurs_seulement = head(:forbidden)
-    def mauvais_etat = head(:conflict)
+    def organizers_only = head(:forbidden)
+    def wrong_state = head(:conflict)
     def ecrasement_refuse = head(:conflict)
-    def pas_une_reunion = head(:unprocessable_content)
+    def not_a_meeting = head(:unprocessable_content)
   end
 end

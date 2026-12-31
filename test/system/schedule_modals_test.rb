@@ -40,7 +40,7 @@ class ScheduleModalsTest < ApplicationSystemTestCase
   # showModal() déplace le focus vers le premier focusable du <dialog> de façon
   # asynchrone : interagir avant fait perdre les frappes. À appeler après
   # l'assertion [open], avant toute saisie.
-  def wait_for_dialog_focus(timeout: ATTENTE_SERVEUR)
+  def wait_for_dialog_focus(timeout: SERVER_WAIT)
     deadline = Time.now + timeout
     until page.evaluate_script("!!(document.activeElement && document.activeElement.closest('dialog[open]'))")
       raise "le focus n'est jamais entré dans le <dialog> ouvert" if Time.now > deadline

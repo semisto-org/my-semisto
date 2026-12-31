@@ -8,7 +8,7 @@ module Api
     # lequel d'entre eux (`Library#assignable_users`).
     #
     # Les lectures rendent la même forme que l'onglet Tâches d'un projet
-    # (`TachesDuProjet`, `ProjectTodolistPage`, `ProjectTodoPage`, le seau en
+    # (`ProjectTasks`, `ProjectTodolistPage`, `ProjectTodoPage`, le seau en
     # guise de projet, `collectif: true`), si bien que les écrans React sont les
     # mêmes. Les gestes passent par les portes existantes de l'API (cocher,
     # ajouter, assigner, commenter, déplacer…) : `Recording.openable_by` y ouvre
@@ -16,13 +16,13 @@ module Api
     # l'écriture par `Library#writable_by?`.
     class MyHubTasksController < BaseController
       before_action -> { require_scope!(:projecto) }
-      before_action :exiger_membre_actif!
-      rescue_from Bibliotheque::AccesRefuse, with: :render_acces_refuse
+      before_action :require_active_member!
+      rescue_from LibraryAccess::AccessDenied, with: :render_access_denied
 
       # GET /my/hub_tasks/todoset
       def show
-        tasks = TachesDuProjet.new(Current.user, library, q: params[:q])
-        noter_la_visite(tasks.todoset)
+        tasks = ProjectTasks.new(Current.user, library, q: params[:q])
+        record_visit(tasks.todoset)
         render json: { project_todoset: tasks.as_json }
       end
 
@@ -43,7 +43,7 @@ module Api
       # GET /my/hub_tasks/todolists/:id
       def todolist
         page = ProjectTodolistPage.new(Current.user, library, params[:id])
-        noter_la_visite(page.liste_recording)
+        record_visit(page.list_recording)
         render json: { project_todolist: page.as_json }
       rescue ActiveRecord::RecordNotFound
         render_not_found
@@ -52,7 +52,7 @@ module Api
       # GET /my/hub_tasks/todos/:id
       def todo
         page = ProjectTodoPage.new(Current.user, library, current_hub, params[:id])
-        noter_la_visite(page.todo)
+        record_visit(page.todo)
         render json: { project_todo: page.as_json }
       rescue ActiveRecord::RecordNotFound
         render_not_found
@@ -101,18 +101,18 @@ module Api
         Recording.where(bucket: library, recordable_type: Recording::TODO_CONTAINER_TYPES).active.find(params[:destination_id])
       end
 
-      def exiger_membre_actif!
-        return if Bibliotheque.membre_actif?(Current.user, current_hub)
+      def require_active_member!
+        return if LibraryAccess.active_member?(Current.user, current_hub)
 
         render_error("hub_tasks_forbidden", :forbidden)
       end
 
-      def render_acces_refuse
+      def render_access_denied
         render_error("hub_tasks_forbidden", :forbidden)
       end
 
       # Comme l'onglet d'un projet : ouvrir compte comme une visite.
-      def noter_la_visite(recording)
+      def record_visit(recording)
         RecordingVisit.touch_visit(user: Current.user, recording: recording) if recording
       rescue StandardError
         nil

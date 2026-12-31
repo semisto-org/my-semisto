@@ -2,14 +2,14 @@ class ReportsController < ApplicationController
   before_action :require_hub
 
   def index
-    return if redirige_ecran_du_hub_vers_react
+    return if redirects_hub_screen_to_react
 
     @projects = current_hub.projects.active.order(:name)
     @hours_by_project = Hash.new(0.0)
-    # #893 — `hors_demo` : les heures des projets de DÉMONSTRATION ne comptent
+    # #893 — `outside_demo` : les heures des projets de DÉMONSTRATION ne comptent
     # pas. Le total d'heures du hub est un chiffre qu'on lit pour décider ; y
     # mêler des heures inventées pour une présentation le rendrait faux.
-    visible_recordings.hors_demo.where(recordable_type: "Timesheet").preload(:recordable, :bucket).each do |r|
+    visible_recordings.outside_demo.where(recordable_type: "Timesheet").preload(:recordable, :bucket).each do |r|
       @hours_by_project[r.bucket] += r.recordable.hours.to_f
     end
     @total_hours = @hours_by_project.values.sum
@@ -19,21 +19,21 @@ class ReportsController < ApplicationController
 
   # ISC-39 (art. 1161 #4) — ce qui arrive à échéance dans les jours qui viennent.
   def upcoming
-    return if redirige_ecran_du_hub_vers_react
+    return if redirects_hub_screen_to_react
 
     @items = work_query.upcoming
   end
 
   # ISC-39 (art. 1161 #5) — en retard, groupé par ampleur du retard.
   def overdue
-    return if redirige_ecran_du_hub_vers_react
+    return if redirects_hub_screen_to_react
 
     @buckets = work_query.overdue_buckets
   end
 
   # ISC-39 (art. 1161 #6) — le travail que personne n'a pris.
   def unassigned
-    return if redirige_ecran_du_hub_vers_react
+    return if redirects_hub_screen_to_react
 
     @items = work_query.unassigned
   end
@@ -42,7 +42,7 @@ class ReportsController < ApplicationController
   # type et par période. Les deux courbes ensemble : « on en crée plus qu'on n'en
   # termine » est la lecture utile, une seule série ne la donne pas.
   def throughput
-    return if redirige_ecran_du_hub_vers_react
+    return if redirects_hub_screen_to_react
 
     @days = params[:days].presence&.to_i&.clamp(7, 365) || 30
     @kind = %w[all todo card].include?(params[:kind]) ? params[:kind] : "all"
@@ -61,7 +61,7 @@ class ReportsController < ApplicationController
     @person = @people.find_by(id: params[:person_id])
     @project = @projects.find_by(id: params[:project_id])
     # Les dates lues, la personne et le projet que la garde a retrouvés dans le hub (les autres tombent).
-    return if redirige_ecran_du_hub_vers_react(from: parse_date(params[:from])&.iso8601, to: parse_date(params[:to])&.iso8601,
+    return if redirects_hub_screen_to_react(from: parse_date(params[:from])&.iso8601, to: parse_date(params[:to])&.iso8601,
                                                person_id: @person&.id, project_id: @project&.id)
 
     @timesheets = Reports::TimesheetQuery.new(

@@ -8,16 +8,16 @@ require "test_helper"
 # refuse de rendre.
 class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
   setup do
-    @un = users(:one)
-    @deux = users(:two)
+    @first_one = users(:one)
+    @second_one = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @un)
-    [ @un, @deux ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @un, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @first_one)
+    [ @first_one, @second_one ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @first_one).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @first_one, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_participants!([ @un.id, @deux.id ])
+    @entry.designate_participants!([ @first_one.id, @second_one.id ])
   end
 
   def macwhisper
@@ -26,7 +26,7 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
       { "speaker" => "SPEAKER_00", "text" => "D'accord, on le met dans les actions." } ]
   end
 
-  def deposer(rows = macwhisper) = MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: rows)
+  def deposer(rows = macwhisper) = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: rows)
 
   # ── Ce que la méthode rend ──────────────────────────────────────────────────
 
@@ -47,10 +47,10 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
 
   test "une voix attribuée porte le nom de la personne, une voix libre garde son étiquette brute" do
     transcript = deposer
-    transcript.speakers.find_by(label: "SPEAKER_00").attribuer!(@deux.id)
+    transcript.speakers.find_by(label: "SPEAKER_00").assign!(@second_one.id)
 
     text = @entry.reload.transcript_text
-    assert_includes text, "#{@deux.display_name} : On attaque la parcelle sud."
+    assert_includes text, "#{@second_one.display_name} : On attaque la parcelle sud."
     assert_includes text, "SPEAKER_01 : Le goutte-à-goutte revient à 2 400 € posé."
     refute_includes text, "SPEAKER_00", "la voix attribuée ne garde plus son étiquette"
   end

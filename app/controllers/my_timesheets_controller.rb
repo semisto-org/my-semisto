@@ -9,7 +9,7 @@ class MyTimesheetsController < ApplicationController
 
   # Les champs qu'on édite depuis la cellule. Le projet n'y est pas : déplacer une
   # ligne est un geste d'admin, journalisé (#1647).
-  CHAMPS_EN_LIGNE = %w[worked_on hours nature phase kilometers description].freeze
+  INLINE_FIELDS = %w[worked_on hours nature phase kilometers description].freeze
 
   # La nature se lit en TROIS valeurs (#1242) et s'écrit de même : une seule
   # liste plutôt que deux cases, si bien qu'un « hors forfait bénévole » ne peut
@@ -25,16 +25,16 @@ class MyTimesheetsController < ApplicationController
     # L'écran React « Mes heures » (plage libre, ratio, édition en ligne) ; le CSV reste servi. Le preset est un preset
     # connu, les dates des dates lues (jamais la forme brute de la requête).
     return if request.format.html? &&
-              redirige_ecran_du_hub_vers_react(preset: (params[:preset] if MyTimesheetsReport::PRESETS.key?(params[:preset].to_s)),
+              redirects_hub_screen_to_react(preset: (params[:preset] if MyTimesheetsReport::PRESETS.key?(params[:preset].to_s)),
                                                from: MyTimesheetsReport.date(params[:from]), to: MyTimesheetsReport.date(params[:to]))
 
-    charger
+    load_data
     respond_to do |format|
       format.html
       # 1163 — export CSV des timesheets (parité Basecamp), borné à la plage
       # choisie : un export qui ignore le filtre à l'écran est un piège.
       format.csv do
-        report = MyTimesheetsReport.new(Current.user, current_hub, @plage)
+        report = MyTimesheetsReport.new(Current.user, current_hub, @range)
         send_data report.to_csv, filename: report.csv_filename, type: "text/csv"
       end
     end
@@ -70,22 +70,22 @@ class MyTimesheetsController < ApplicationController
     recording = mine!
     sheet = recording.recordable
     field = params[:field].to_s
-    return head :unprocessable_entity unless CHAMPS_EN_LIGNE.include?(field)
+    return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     return head :unprocessable_entity if field == "nature" && !NATURES.key?(params[:value].to_s)
 
     resolve_range
-    if sheet.corriger(attributs_en_ligne(sheet, field, params[:value]))
-      rendre_en_ligne(enregistre: { id: recording.id, field: field })
+    if sheet.correct(inline_attributes(sheet, field, params[:value]))
+      render_inline(enregistre: { id: recording.id, field: field })
     else
-      message = message_en_ligne(sheet, field)
-      rendre_en_ligne(erreur: { id: recording.id, field: field, message: message, valeur: params[:value] },
+      message = online_message(sheet, field)
+      render_inline(erreur: { id: recording.id, field: field, message: message, valeur: params[:value] },
                       status: :unprocessable_entity)
     end
   end
 
   private
 
-  def charger
+  def load_data
     # Une seule source de calcul pour les trois écrans (#747) : « Mes heures », le
     # Reporting et le profil lisent le MÊME objet. Deux implémentations du même
     # chiffre finissent toujours par ne plus dire la même chose.
@@ -115,9 +115,9 @@ class MyTimesheetsController < ApplicationController
     recording
   end
 
-  def attributs_en_ligne(sheet, field, raw)
+  def inline_attributes(sheet, field, raw)
     case field
-    when "worked_on" then { worked_on: date_en_ligne(raw) }
+    when "worked_on" then { worked_on: inline_date(raw) }
     # La virgule est la décimale qu'on tape en Belgique : « 1,5 » vaut 1.5.
     when "hours" then { hours: raw.to_s.strip.tr(",", ".") }
     when "nature" then NATURES.fetch(raw.to_s)
@@ -128,7 +128,7 @@ class MyTimesheetsController < ApplicationController
 
   # Le libellé de la COLONNE (« Heures : doit être supérieur à 0 »), pas le nom
   # anglais de l'attribut ; une erreur portée ailleurs garde son message complet.
-  def message_en_ligne(sheet, field)
+  def online_message(sheet, field)
     own = sheet.errors.messages_for(field.to_sym)
     return sheet.errors.full_messages.to_sentence if own.empty?
 
@@ -137,10 +137,10 @@ class MyTimesheetsController < ApplicationController
 
   # Une date illisible devient `nil`, que la validation de présence refuse avec
   # sa phrase — plutôt qu'une exception.
-  def date_en_ligne(raw) = parse_date(raw)
+  def inline_date(raw) = parse_date(raw)
 
-  def rendre_en_ligne(status: :ok, **state)
-    charger
+  def render_inline(status: :ok, **state)
+    load_data
     stream = [
       turbo_stream.replace("mes-heures-resume", partial: "my_timesheets/resume"),
       turbo_stream.replace("mes-heures-detail", partial: "my_timesheets/detail", locals: state)
@@ -152,8 +152,8 @@ class MyTimesheetsController < ApplicationController
   # La plage : un preset, ou deux dates libres (qui priment). L'URL les porte
   # toutes les deux : l'écran est partageable et rechargeable.
   def resolve_range
-    @plage = MyTimesheetsReport.range(Current.user, preset: params[:preset], from: params[:from], to: params[:to])
-    @from, @to, @preset = @plage.from, @plage.to, @plage.preset
+    @range = MyTimesheetsReport.range(Current.user, preset: params[:preset], from: params[:from], to: params[:to])
+    @from, @to, @preset = @range.from, @range.to, @range.preset
   end
 
   def parse_date(value) = MyTimesheetsReport.date(value)

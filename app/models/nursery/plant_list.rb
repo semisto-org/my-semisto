@@ -4,7 +4,7 @@ module Nursery
   # pépinière et un formulaire de contact ». One row per publication; members
   # read the latest one of the hubs where their membership is in order.
   #
-  # Not the frozen online shop (`Nursery::Gel`, stock batches, cart, orders):
+  # Not the frozen online shop (`Nursery::FreezeSwitch`, stock batches, cart, orders):
   # nothing is reserved here, a request is an e-mail to the nursery.
   #
   # sections: [{ name, price_note, plants: [{ name, variety, latin, quantity,

@@ -6,12 +6,12 @@ require "test_helper"
 class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:one)
-    @membre = users(:two)
+    @member = users(:two)
     @hub = hubs(:wallonie)
     @type = @hub.meeting_types.create!(name: "Semisto Day")
   end
 
-  def connecter(user)
+  def sign_in(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
@@ -25,7 +25,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
   end
 
   test "la page v1 de l'index redirige vers l'écran Nova en React" do
-    connecter @admin
+    sign_in @admin
     get hub_settings_nova_skills_path
     assert_redirected_to "/app/hub/settings/nova"
   end
@@ -36,7 +36,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     NovaSkill.create!(hub: @hub, title: "CR Semisto Day", kind: NovaSkill::MINUTES_TEMPLATE,
                       meeting_type: @type, body: "## Plan du jour")
 
-    connecter @admin
+    sign_in @admin
     nova = nova_api
     assert_equal [ "Tarifs pépinière" ], nova["skills"].map { |k| k["title"] }
     assert_equal 2, nova["templates"].size
@@ -46,15 +46,15 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
   end
 
   test "un gabarit de compte rendu se crée, se corrige et se retire" do
-    connecter @admin
+    sign_in @admin
 
-    assert_difference -> { NovaSkill.gabarits.count }, 1 do
+    assert_difference -> { NovaSkill.templates.count }, 1 do
       post hub_settings_nova_skills_path, params: { nova_skill: {
         title: "Compte rendu Semisto Day", kind: NovaSkill::MINUTES_TEMPLATE,
         meeting_type_id: @type.id, enabled: "1", body: "<p>## L'essentiel</p>"
       } }
     end
-    skill = NovaSkill.gabarits.last
+    skill = NovaSkill.templates.last
     assert_equal @hub, skill.hub
     assert_equal @type, skill.meeting_type
     assert_equal skill, NovaSkill.minutes_template_for(@hub, @type)
@@ -68,23 +68,23 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
   end
 
   test "un savoir avec un type de réunion est refusé — et l'écran le dit" do
-    connecter @admin
+    sign_in @admin
     post hub_settings_nova_skills_path, params: { nova_skill: {
-      title: "Tarifs", kind: NovaSkill::SAVOIR, meeting_type_id: @type.id, body: "<p>Un tarif.</p>"
+      title: "Tarifs", kind: NovaSkill::KNOWLEDGE, meeting_type_id: @type.id, body: "<p>Un tarif.</p>"
     } }
     assert_response :unprocessable_content
     assert_select "[data-testid=nova-skill-errors]"
   end
 
   test "l'écran est réservé aux admins du hub" do
-    connecter @membre
+    sign_in @member
     get hub_settings_nova_skills_path
     assert_redirected_to root_path
   end
 
   test "un savoir d'un autre hub reste introuvable ici" do
     foreign = NovaSkill.create!(hub: hubs(:catalunya), title: "Savoir voisin", body: "…")
-    connecter @admin
+    sign_in @admin
     get edit_hub_settings_nova_skill_path(foreign)
     assert_response :not_found
   end
@@ -92,18 +92,18 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
   # ── ISC-620 (#777) — l'écran de hub ────────────────────────────────────────
 
   test "un savoir se crée depuis l'écran et revient à l'index avec un flash" do
-    connecter @admin
+    sign_in @admin
 
-    assert_difference -> { NovaSkill.savoirs.count }, 1 do
+    assert_difference -> { NovaSkill.knowledge.count }, 1 do
       post hub_settings_nova_skills_path, params: { nova_skill: {
         title: "Tarifs pépinière", usage: "quand on demande un prix",
-        kind: NovaSkill::SAVOIR, enabled: "1", body: "<p>Un scion : 12 €.</p>"
+        kind: NovaSkill::KNOWLEDGE, enabled: "1", body: "<p>Un scion : 12 €.</p>"
       } }
     end
     assert_redirected_to hub_settings_nova_skills_path
     assert_equal "Savoir ajouté.", flash[:notice]
 
-    skill = NovaSkill.savoirs.order(:created_at).last
+    skill = NovaSkill.knowledge.order(:created_at).last
     assert_equal @hub, skill.hub
     assert_equal "quand on demande un prix", skill.usage
   end
@@ -112,7 +112,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     NovaSkill.create!(hub: @hub, title: "Tarifs pépinière", usage: "quand on demande un prix", body: "12 €.")
     NovaSkill.create!(hub: @hub, title: "Brouillon", enabled: false, body: "Pas prêt.")
 
-    connecter @admin
+    sign_in @admin
     knowledge = nova_api["skills"].index_by { |k| k["title"] }
 
     assert_equal [ "Brouillon", "Tarifs pépinière" ], knowledge.keys.sort
@@ -125,7 +125,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     global = NovaSkill.create!(hub: nil, title: "Comment fonctionne Terranova",
                                usage: "quand on demande comment ça marche", body: "Tout est un recording.")
 
-    connecter @admin
+    sign_in @admin
     the_global = nova_api["network_skills"]
     assert_equal [ "Comment fonctionne Terranova" ], the_global.map { |k| k["title"] }
     assert_equal "quand on demande comment ça marche", the_global.first["usage"]
@@ -136,7 +136,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
 
   test "un savoir se coupe et se rallume depuis l'index, sans ouvrir le formulaire" do
     skill = NovaSkill.create!(hub: @hub, title: "Tarifs pépinière", body: "12 €.")
-    connecter @admin
+    sign_in @admin
 
     patch toggle_hub_settings_nova_skill_path(skill)
     assert_redirected_to hub_settings_nova_skills_path
@@ -150,7 +150,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
 
   test "un savoir du hub s'édite, et l'index montre la correction" do
     skill = NovaSkill.create!(hub: @hub, title: "Tarifs pépinière", body: "<p>Un scion : 10 €.</p>")
-    connecter @admin
+    sign_in @admin
 
     patch hub_settings_nova_skill_path(skill), params: { nova_skill: {
       title: "Tarifs pépinière 2027", usage: "au téléphone", body: "<p>Un scion : 12 €.</p>"
@@ -166,7 +166,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
   # n'existe pas DANS CE HUB.
   test "un savoir global ne s'édite, ne se coupe ni ne se supprime depuis un hub" do
     global = NovaSkill.create!(hub: nil, title: "Savoir du réseau", body: "…")
-    connecter @admin
+    sign_in @admin
 
     get edit_hub_settings_nova_skill_path(global)
     assert_response :not_found
@@ -186,7 +186,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
 
   test "le savoir d'un AUTRE hub ne se corrige ni ne se supprime d'ici" do
     foreign = NovaSkill.create!(hub: hubs(:catalunya), title: "Savoir voisin", body: "…")
-    connecter @admin
+    sign_in @admin
 
     patch hub_settings_nova_skill_path(foreign), params: { nova_skill: { title: "Détourné" } }
     assert_response :not_found
@@ -200,7 +200,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
 
   test "un savoir du hub se supprime, et le bouton demande confirmation" do
     skill = NovaSkill.create!(hub: @hub, title: "Périmé", body: "…")
-    connecter @admin
+    sign_in @admin
 
     # La confirmation avant de retirer est dans l'écran React (`NovaSettings.test.tsx`).
     assert_difference -> { NovaSkill.count }, -1 do
@@ -211,7 +211,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
 
   # v2 (C7) : la carte ouvre l'écran Nova de l'app React.
   test "la carte « Savoirs de Nova » ouvre l'écran depuis les paramètres du hub" do
-    connecter @admin
+    sign_in @admin
     get hub_settings_root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=hub-settings-nova-skills-link][href=?]", "/app/hub/settings/nova"
@@ -221,11 +221,11 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
   # ce qu'un admin écrit ici part dans le prompt système au message suivant.
   test "un savoir écrit depuis l'écran arrive dans le prompt de Nova" do
     Rails.cache.clear
-    connecter @admin
+    sign_in @admin
 
     post hub_settings_nova_skills_path, params: { nova_skill: {
       title: "Horaires de la pépinière", usage: "quand on demande quand venir",
-      kind: NovaSkill::SAVOIR, enabled: "1", body: "<p>Ouvert le samedi de 9 h à 12 h.</p>"
+      kind: NovaSkill::KNOWLEDGE, enabled: "1", body: "<p>Ouvert le samedi de 9 h à 12 h.</p>"
     } }
     assert_redirected_to hub_settings_nova_skills_path
 
@@ -235,7 +235,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     assert_includes blob, "Ouvert le samedi de 9 h à 12 h."
 
     # …et un savoir coupé en sort, toujours par l'écran.
-    patch toggle_hub_settings_nova_skill_path(NovaSkill.savoirs.order(:created_at).last)
+    patch toggle_hub_settings_nova_skill_path(NovaSkill.knowledge.order(:created_at).last)
     assert_not_includes NovaSkills.load(@hub), "Horaires de la pépinière"
   ensure
     Rails.cache.clear
@@ -244,10 +244,10 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
 
   test "les propositions de Nova s'affichent en tête, se valident ou se refusent" do
     to_validate = NovaSkill.create!(hub: @hub, title: "Tarif régie", body: "80 €/h", pending: true, enabled: false,
-                                  proposed_by: @membre)
+                                  proposed_by: @member)
     to_refuse = NovaSkill.create!(hub: @hub, title: "Rumeur", body: "Passager", pending: true, enabled: false)
 
-    connecter @admin
+    sign_in @admin
     nova = nova_api
     assert_equal [ "Tarif régie", "Rumeur" ], nova["proposals"].map { |k| k["title"] }
     assert_not_includes nova["skills"].map { |k| k["title"] }, "Tarif régie"
@@ -264,7 +264,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
 
   test "un membre non admin ne valide rien" do
     skill = NovaSkill.create!(hub: @hub, title: "Tarif", body: "80 €/h", pending: true, enabled: false)
-    connecter @membre
+    sign_in @member
     patch approve_hub_settings_nova_skill_path(skill)
     assert skill.reload.pending
   end

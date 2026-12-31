@@ -23,22 +23,22 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
                                   title: "Point météo de la semaine")
 
     @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Chantier")
-    @tache = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
+    @task = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
                                 recordable: Todo.new(due_on: Date.current + 3), title: "Tailler les pommiers")
-    TodoAssignment.create!(todo: @tache.recordable, user: @user, assigner: @user)
+    TodoAssignment.create!(todo: @task.recordable, user: @user, assigner: @user)
 
     @vault = @projet.install_tool!(kind: "vault", name: "Coffre", creator: @user).root_recording
     @doc = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
                               recordable: Document.new, title: "Compte-rendu de chantier")
 
-    @commentaire = Recording.compose!(bucket: @projet, creator: @user, parent: @message,
+    @comment = Recording.compose!(bucket: @projet, creator: @user, parent: @message,
                                       recordable: Comment.new(body: "Bien noté"), title: "Comment")
   end
 
   # Les marqueurs de présentation d'un élément, tels qu'ils sont RENDUS.
-  def reperes(body, around)
+  def landmarks(body, around)
     fragment = body[/#{Regexp.escape(around)}.{0,2500}/m].to_s
     fragment.scan(/data-testid="([a-z0-9-]+)"/).flatten.uniq
   end
@@ -87,9 +87,9 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   test "un COMMENTAIRE est rendu par la ligne de commentaire de la spine" do
     # La page d'un message est celle de l'app React (#293) : le fil v1 se lit sur la page d'une tâche,
     # qui rend la même ligne de commentaire.
-    Recording.compose!(bucket: @projet, creator: @user, parent: @tache,
+    Recording.compose!(bucket: @projet, creator: @user, parent: @task,
                        recordable: Comment.new(body: "À tailler en février"), title: "Comment")
-    get todo_path(@tache, ancienne: 1)
+    get todo_path(@task, ancienne: 1)
     assert_match(/data-testid="comment"/, response.body, "outil")
 
     get everything_comments_path(ancienne: 1)
@@ -119,7 +119,7 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
     # `message_path` sont exactement ce que rend `everything_item_path` pour ces
     # deux types ; les nommer ici rend le test lisible sans le rendre faux.
     get everything_tasks_path(ancienne: 1)
-    assert_select "a[href=?]", todo_path(@tache), minimum: 1
+    assert_select "a[href=?]", todo_path(@task), minimum: 1
 
     get everything_messages_path(ancienne: 1)
     assert_select "a[href=?]", message_path(@message), minimum: 1

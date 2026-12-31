@@ -98,8 +98,8 @@
 
       <%# ── Le mouvement choisi ── %>
       <%= turbo_frame_tag "reconcile_detail", class: "block min-w-0", data: { rapprochement_target: "detail" } do %>
-        <%= render "detail", tx: @selected, propositions: @propositions, evidente: @evidente,
-              suivant: @suivant, recherche: @recherche, resultats: @resultats, garder: garder %>
+        <%= render "detail", tx: @selected, propositions: @proposals, evidente: @obvious,
+              suivant: @following, recherche: @search_query, resultats: @results, garder: garder %>
       <% end %>
     </div>
   <% end %>
@@ -141,7 +141,7 @@
               <span class="tabular-nums"><%= tx.date.strftime("%d/%m/%Y") %></span>
               <span aria-hidden="true">·</span>
               <span><%= t("#{dv}.vers") %></span>
-              <% lien = rapprochement_lien_piece(doc) %>
+              <% lien = reconciliation_record_link(doc) %>
               <% libelle = "#{t("administratio.reconciliation.doc_#{doc.class.name.underscore}", default: "")} · #{doc&.name.presence || "–"}" %>
               <%= lien ? link_to(libelle, lien, class: "font-medium text-adm-ink hover:underline", data: { turbo_frame: "_top" }) : libelle %>
             </div>

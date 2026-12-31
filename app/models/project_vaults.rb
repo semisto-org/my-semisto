@@ -1,0 +1,48 @@
+# v2 : les coffres « Docs & fichiers » visibles d'un projet, et ce qui vit
+# dessous. Un élément (document, fichier, lien, dossier) appartient à l'écran
+# s'il remonte, de dossier en dossier du MÊME projet et hors corbeille, jusqu'à
+# la racine active d'un outil « vault » visible (`Tool.visible`) : la règle v1
+# « outil éteint = introuvable », comme `ProjectMessages#tableaux`.
+class ProjectVaults
+  MAX_DEPTH = 50
+
+  attr_reader :projet, :hub
+
+  def initialize(project, hub)
+    @projet = project
+    @hub = hub
+  end
+
+  # Les racines actives des coffres visibles, dans l'ordre des onglets.
+  def racines
+    @roots ||= projet.tools.visible(hub).tab_ordered.includes(:root_recording).to_a
+                       .select { |t| t.kind == "vault" && t.root_recording&.status == "active" }
+                       .map(&:root_recording).uniq
+  end
+
+  # Le dossier (Vault) `id` du projet, rattaché à une racine visible ; la
+  # première racine sans `id`. RecordNotFound sinon.
+  def dossier!(id)
+    return racines.first || raise(ActiveRecord::RecordNotFound) if id.blank?
+
+    folder = Recording.where(bucket: projet, recordable_type: "Vault").where.not(status: "trashed").find(id)
+    raise ActiveRecord::RecordNotFound unless attached?(folder)
+
+    folder
+  end
+
+  # Le recording remonte-t-il jusqu'à une racine visible, par des dossiers
+  # du projet hors corbeille ?
+  def attached?(recording)
+    ids = racines.map(&:id)
+    current = recording
+    MAX_DEPTH.times do
+      return true if ids.include?(current.id) && current.recordable_type == "Vault"
+      return false if current.parent_id.nil?
+
+      current = Recording.find_by(id: current.parent_id)
+      return false if current.nil? || current.bucket_id != projet.id || current.recordable_type != "Vault" || current.status == "trashed"
+    end
+    false
+  end
+end

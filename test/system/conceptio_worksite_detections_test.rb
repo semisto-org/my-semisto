@@ -29,7 +29,7 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
     "A1rQgBY8dgFrx3jiPCSy0QAAAABJRU5ErkJggg=="
   ).freeze
 
-  class ClientDeSonde < ImmichClient
+  class ProbeClient < ImmichClient
     def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
       @medias = media
@@ -69,22 +69,22 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
                               latitude: 50.3282, longitude: 4.8802) ]
   end
 
-  def reponse_outil(plants)
+  def tool_answer(plants)
     { "stop_reason" => "tool_use", "usage" => { "input_tokens" => 2_400, "output_tokens" => 250 },
       "content" => [ { "type" => "tool_use", "id" => "tu_1", "name" => "report_plants",
                        "input" => { "plants" => plants } } ] }
   end
 
-  def avec_immich_et_nova(plants, &block)
-    client = ClientDeSonde.new(medias)
+  def with_immich_and_nova(plants, &block)
+    client = ProbeClient.new(medias)
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) do
       stub_singleton(NovaBrain, :api_key, -> { "cle-de-banc" }) do
-        stub_singleton(NovaBrain, :request, ->(_k, _b, **_kw) { reponse_outil(plants) }, &block)
+        stub_singleton(NovaBrain, :request, ->(_k, _b, **_kw) { tool_answer(plants) }, &block)
       end
     end
   end
 
-  def cassis_vu
+  def cassis_seen
     [ { "latin_name" => "Ribes nigrum", "common_name_fr" => "Cassissier", "confidence" => "high",
         "palette_item_ref" => @cassis.id, "bbox" => { "x" => 0.15, "y" => 0.2, "w" => 0.4, "h" => 0.5 },
         "note" => "feuilles palmées, port buissonnant" },
@@ -93,14 +93,14 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
   end
 
   # Le clic est REJOUÉ tant que la boîte ne s'ouvre pas — même motif que
-  # `ouvrir_le_menu!` du banc voisin. Après un placement, la page revient avec
+  # `open_menu!` du banc voisin. Après un placement, la page revient avec
   # son bandeau de confirmation, qui décale la liste ENTRE le test de survol de
   # `js_click` et le clic lui-même : le geste tombait alors sur le bloc de
   # dessous. On ne rejoue que tant que rien ne s'est ouvert (un second clic sur
   # une vignette déjà ouverte serait sans effet, mais autant ne pas le tirer).
-  def ouvrir_la_visionneuse!(asset = "asset-1")
-    assert_selector "[data-testid=media-#{asset}]", wait: ATTENTE_SERVEUR
-    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_SERVEUR
+  def open_viewer!(asset = "asset-1")
+    assert_selector "[data-testid=media-#{asset}]", wait: SERVER_WAIT
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + SERVER_WAIT
     loop do
       begin
         js_click "[data-testid=media-#{asset}]"
@@ -116,7 +116,7 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
   # `object-contain` a réellement peint. L'oracle compare les deux : une boîte
   # posée en pourcentages du conteneur (le défaut qu'on évite) tomberait hors du
   # cadre peint dès que la photo n'a pas le rapport de sa boîte.
-  def mesure_de_la_boite
+  def box_measure
     page.evaluate_script(<<~JS)
       (() => {
         const box = document.querySelector('[data-testid=viewer-detection-box]')
@@ -134,14 +134,14 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
   end
 
   test "détecter depuis la visionneuse : la liste arrive sans fermer la boîte, et la boîte se dessine au survol" do
-    avec_immich_et_nova(cassis_vu) do
+    with_immich_and_nova(cassis_seen) do
       sign_in_as @user
       page.driver.browser.manage.window.resize_to(*DESKTOP)
       visit project_worksite_photos_path(@design)
-      ouvrir_la_visionneuse!
+      open_viewer!
 
       # Avant : la photo n'a jamais été analysée, et l'écran le dit.
-      assert_selector "[data-testid=detection-none-yet-asset-1]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=detection-none-yet-asset-1]", wait: SERVER_WAIT
       assert_equal "Détecter les espèces", find("[data-testid=viewer-detect]").value
 
       js_click "[data-testid=viewer-detect]"
@@ -149,7 +149,7 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
       # APRÈS : la liste est là, ET la visionneuse est toujours ouverte sur la
       # MÊME photo. C'est la moitié de l'ISC que seul un navigateur prouve.
       assert_selector "[data-testid=viewer-detections-asset-1] [data-testid=detection-row-0]",
-                      wait: ATTENTE_SERVEUR
+                      wait: SERVER_WAIT
       assert_selector "[data-testid=worksite-viewer][open]", visible: :all
       assert_selector "[data-testid=viewer-caption]", text: "Le talus, mai"
       # Le bouton dit maintenant « Relancer » : la photo EST analysée, et le
@@ -162,9 +162,9 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
       # ── LA BOÎTE, AU SURVOL ───────────────────────────────────────────────
       assert_no_selector "[data-testid=viewer-detection-box]:not([hidden])"
       find("[data-testid=viewer-detections-asset-1] [data-testid=detection-row-0]").hover
-      assert_selector "[data-testid=viewer-detection-box]:not([hidden])", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=viewer-detection-box]:not([hidden])", wait: SERVER_WAIT
 
-      measure = mesure_de_la_boite
+      measure = box_measure
       assert measure, "la boîte n'a pas été posée"
       assert_in_delta 0.15, measure["fx"], 0.02, "la boîte se cale sur l'image PEINTE, pas sur son conteneur"
       assert_in_delta 0.20, measure["fy"], 0.02
@@ -176,7 +176,7 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
 
       # ── LA PHOTO SUIVANTE MONTRE SA PROPRE DÉTECTION (ici : aucune) ───────
       js_click "[data-testid=viewer-next]"
-      assert_selector "[data-testid=detection-none-yet-asset-2]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=detection-none-yet-asset-2]", wait: SERVER_WAIT
       assert_equal "Détecter les espèces", find("[data-testid=viewer-detect]").value,
                    "le libellé suit la photo, pas la dernière action"
       assert_no_selector "[data-testid=viewer-detections-asset-1] [data-testid=detection-row-0]", visible: true
@@ -187,31 +187,31 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
   end
 
   test "placer sur le plan depuis la visionneuse : le plant apparaît, et le bouton devient un lien" do
-    avec_immich_et_nova(cassis_vu) do
+    with_immich_and_nova(cassis_seen) do
       sign_in_as @user
       page.driver.browser.manage.window.resize_to(*DESKTOP)
       visit project_worksite_photos_path(@design)
-      ouvrir_la_visionneuse!
+      open_viewer!
       js_click "[data-testid=viewer-detect]"
       assert_selector "[data-testid=viewer-detections-asset-1] [data-testid=detection-place-0]",
-                      wait: ATTENTE_SERVEUR
+                      wait: SERVER_WAIT
 
       assert_difference -> { PlantMarker.count }, 1 do
         js_click "[data-testid=viewer-detections-asset-1] [data-testid=detection-place-0]"
-        attendre_en_base!("le plant n'a pas été posé") { PlantMarker.exists? }
+        wait_for_database!("le plant n'a pas été posé") { PlantMarker.exists? }
       end
 
       # ON ATTEND LA PAGE REVENUE, et pas seulement l'écriture en base. Sans ce
       # point d'ancrage, la vignette de l'ANCIENNE page est encore cliquable :
       # la visionneuse s'y ouvre, puis la navigation la remplace, et l'assertion
       # suivante cherche dans une boîte fermée. Mesuré, pas supposé.
-      assert_text "posé sur le plan", wait: ATTENTE_SERVEUR
+      assert_text "posé sur le plan", wait: SERVER_WAIT
 
       # Le retour se fait sur la page des photos, et la proposition PLACÉE ne
       # propose plus de l'être : elle mène au plan.
-      ouvrir_la_visionneuse!
+      open_viewer!
       assert_selector "[data-testid=viewer-detections-asset-1] [data-testid=detection-placed-0]",
-                      text: /n° 1/, wait: ATTENTE_SERVEUR
+                      text: /n° 1/, wait: SERVER_WAIT
       assert_no_selector "[data-testid=viewer-detections-asset-1] [data-testid=detection-place-0]"
 
       page.save_screenshot(Rails.root.join("tmp/detection-placee.png").to_s)

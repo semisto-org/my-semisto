@@ -13,14 +13,14 @@ module Api
     # POST /payments, ...), qui ne regardent pas le genre du projet.
     class MyParticipantListsController < TrainingToolController
       def show
-        list = outil_list!
+        list = tool_list!
         reading = !list.bucket.writable_by?(Current.user)
         page = ::Academio::PageSession.new(list)
         render json: AcademySessionResource.new(page, params: { lecture: reading, base_url: request.base_url }).serialize
       end
 
       def registration
-        list = outil_list!
+        list = tool_list!
         recording = openable_recordings.where(recordable_type: "Participant", parent_id: list.id).find(params[:registration_id])
         render json: AcademyRegistrationResource.call(recording, writable: list.bucket.writable_by?(Current.user),
                                                                  user: Current.user, base_url: request.base_url)
@@ -28,11 +28,11 @@ module Api
 
       private
 
-      def outil_list!
+      def tool_list!
         list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
         project = list.bucket
         raise ActiveRecord::RecordNotFound unless project.is_a?(Project) && !project.academy? && !project.is_template?
-        raise ActiveRecord::RecordNotFound unless LienV2.outil_affiche?(list)
+        raise ActiveRecord::RecordNotFound unless LinkV2.tool_shown?(list)
 
         list
       end

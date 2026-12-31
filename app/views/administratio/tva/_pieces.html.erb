@@ -3,14 +3,14 @@
     les champs qui pèsent sur la déclaration éditables en ligne (comme les listes
     Dépenses / Recettes). Les onglets naviguent dans le cadre `tva-pieces`.
     Locals : vat, quarter, structure, onglet, a_corriger. %>
-<%= render "shared/section_header", label: t("administratio.tva.pieces.titre"), icon: "file-text", accent: tva_accent %>
+<%= render "shared/section_header", label: t("administratio.tva.pieces.titre"), icon: "file-text", accent: vat_accent %>
 <%= turbo_frame_tag "tva-pieces", data: { turbo_action: "advance" } do %>
   <%= render "administratio/tva/pieces_onglets", vat: vat, quarter: quarter, structure: structure, onglet: onglet, a_corriger: a_corriger %>
   <% pieces = case onglet
-              when "recettes" then vat.pieces_revenues
-              when "shop" then vat.pieces_shop
-              else vat.pieces_expenses end %>
-  <% pieces = pieces.select { |p| vat.piece_issue?(p) } if a_corriger %>
+              when "recettes" then vat.records_revenues
+              when "shop" then vat.records_shop
+              else vat.records_expenses end %>
+  <% pieces = pieces.select { |p| vat.record_issue?(p) } if a_corriger %>
   <% contexte = { quarter: quarter.key, structure_id: structure&.id, onglet: onglet, a_corriger: (a_corriger ? "1" : nil) }.compact %>
   <% poles = current_hub.poles.where(enabled: true).order(:position) %>
   <% if pieces.any? %>

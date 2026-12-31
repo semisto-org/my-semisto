@@ -8,13 +8,13 @@
 # 2026-10-22 — l'utilisateur d'Administratif GÈRE ce référentiel (Administratif ›
 # Catégories) : créer, renommer, ordonner, archiver, supprimer. Comme le libellé
 # est un texte recopié sur chaque pièce, renommer et supprimer DÉPLACENT les
-# pièces (`reassign_pieces!`), une par une à travers leur modèle : chaque
+# pièces (`reassign_records!`), une par une à travers leur modèle : chaque
 # changement est journalisé et le verrou d'exercice tient — une pièce d'un
 # exercice clôturé garde son libellé.
 class FinanceCategory < ApplicationRecord
   KINDS = %w[expense revenue both].freeze
 
-  # Ce que `rename!`, `remove!` et `reassign_pieces!` ont fait : pièces
+  # Ce que `rename!`, `remove!` et `reassign_records!` ont fait : pièces
   # déplacées, pièces gardées (exercice clôturé, ou pièce que son modèle refuse),
   # et l'issue d'une suppression (:deleted, ou :archived quand des pièces gardent
   # le libellé).
@@ -83,19 +83,19 @@ class FinanceCategory < ApplicationRecord
     usage
   end
 
-  def self.pieces_scopes(hub, label)
+  def self.records_scopes(hub, label)
     key = label.to_s.strip.downcase
     [ hub.expenses, hub.revenues ].map { |scope| scope.where("LOWER(TRIM(category)) = ?", key) }
   end
 
-  def self.pieces_count(hub, label) = pieces_scopes(hub, label).sum(&:count)
+  def self.pieces_count(hub, label) = records_scopes(hub, label).sum(&:count)
 
   # Déplace les pièces du hub qui portent `from` vers `to`, une par une à
   # travers leur modèle (journal + verrou d'exercice). Une pièce que le verrou
   # ou une validation refuse garde son libellé : elle est comptée dans `kept`.
-  def self.reassign_pieces!(hub, from:, to:)
+  def self.reassign_records!(hub, from:, to:)
     moved = kept = 0
-    pieces_scopes(hub, from).each do |scope|
+    records_scopes(hub, from).each do |scope|
       scope.find_each do |record|
         if record.fiscal_locked?
           kept += 1
@@ -117,7 +117,7 @@ class FinanceCategory < ApplicationRecord
       former = label
       update!(attrs)
       next Outcome.none if former == label
-      self.class.reassign_pieces!(hub, from: former, to: label)
+      self.class.reassign_records!(hub, from: former, to: label)
     end
   end
 
@@ -138,7 +138,7 @@ class FinanceCategory < ApplicationRecord
       raise ActiveRecord::RecordInvalid, self
     end
     transaction do
-      moved = self.class.reassign_pieces!(hub, from: label, to: replacement.label)
+      moved = self.class.reassign_records!(hub, from: label, to: replacement.label)
       if moved.kept.positive?
         update!(enabled: false)
         moved.with(result: :archived)

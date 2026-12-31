@@ -31,7 +31,7 @@ class Shop::SaleTest < ActiveSupport::TestCase
   end
 
   test "une vente cash génère UNE recette et crédite la caisse UNE fois" do
-    cash_register = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.cash_register_for(@hub)
     sale = build_sale(payment: "cash", qty: 2) # 200 € TTC
     assert_equal 1, sale.revenues.count
     revenue = sale.revenues.first
@@ -46,7 +46,7 @@ class Shop::SaleTest < ActiveSupport::TestCase
   end
 
   test "une vente non-cash génère la recette mais ne touche pas la caisse" do
-    cash_register = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.cash_register_for(@hub)
     sale = build_sale(payment: "bank_transfer", qty: 1)
     assert_equal 1, sale.revenues.count
     assert_nil sale.revenues.first.cash_transaction_id
@@ -64,7 +64,7 @@ class Shop::SaleTest < ActiveSupport::TestCase
   end
 
   test "supprimer une vente restaure le stock et retire recette + caisse" do
-    cash_register = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.cash_register_for(@hub)
     sale = build_sale(payment: "cash", qty: 3) # stock 10 → 7
     assert_equal 7, @product.reload.stock_quantity
     assert_equal 1, Revenue.where(shop_sale_id: sale.id).count
@@ -83,7 +83,7 @@ class Shop::SaleTest < ActiveSupport::TestCase
   # ── Correction d'une vente (Michael, 2026-10-21) ──────────────────────────
 
   test "corriger quantité et prix met à jour la recette en place, le stock et la caisse" do
-    cash_register = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.cash_register_for(@hub)
     sale = build_sale(payment: "cash", qty: 2) # 200 € TTC, stock 8
     revenue = sale.revenues.sole
     number = revenue.piece_reference
@@ -101,7 +101,7 @@ class Shop::SaleTest < ActiveSupport::TestCase
     assert_includes revenue.name, "3× Pommier (abîmé)"
     assert_equal 27_150, cash_register.reload.balance_cents
     assert_equal 1, cash_register.transactions.count
-    assert FinanceAuditEvent.for_piece(revenue).where(action: "updated").exists?, "la correction est au journal"
+    assert FinanceAuditEvent.for_record(revenue).where(action: "updated").exists?, "la correction est au journal"
   end
 
   test "changer le taux de TVA d'une ligne recalcule la TVA de la recette sans changer le TTC" do
@@ -132,7 +132,7 @@ class Shop::SaleTest < ActiveSupport::TestCase
     revenue_21 = sale.revenues.find_by(vat_rate: "21")
     assert sale.update(items_attributes: [ { id: delivery.id, _destroy: "1" } ])
     assert_equal [ "6" ], sale.revenues.reload.pluck(:vat_rate)
-    deleted = FinanceAuditEvent.for_piece(revenue_21).find_by(action: "deleted")
+    deleted = FinanceAuditEvent.for_record(revenue_21).find_by(action: "deleted")
     assert_equal Shop::Sale::UPDATE_REASON, deleted.reason
   end
 
@@ -204,7 +204,7 @@ class Shop::SaleTest < ActiveSupport::TestCase
     sale = build_sale(qty: 1)
     revenue = sale.revenues.sole
     assert sale.destroy
-    deleted = FinanceAuditEvent.for_piece(revenue).find_by(action: "deleted")
+    deleted = FinanceAuditEvent.for_record(revenue).find_by(action: "deleted")
     assert_equal Shop::Sale::DELETION_REASON, deleted.reason
   end
 end

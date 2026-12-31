@@ -12,15 +12,15 @@ require "test_helper"
 class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
   setup do
     travel_to Time.zone.now.change(hour: 12)
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member") # un admin du hub voit tout
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
-  def projet(name, membres: [ @moi ], hub: @hub, createur: @autre, access: "invite_only")
+  def projet(name, membres: [ @me ], hub: @hub, createur: @other_one, access: "invite_only")
     Current.set(user: createur, hub: hub) do
       p = Project.create!(hub: hub, name: name, kind: "circle", creator: createur, access: access)
       ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
@@ -30,7 +30,7 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def poster(project, title, il_y_a:, acteur: @autre)
+  def poster(project, title, il_y_a:, acteur: @other_one)
     Current.set(user: acteur, hub: project.hub) do
       root = Recording.find_by!(bucket: project, recordable_type: "MessageBoard")
       r = Recording.compose!(bucket: project, creator: acteur, parent: root, recordable: Message.new, title: title)
@@ -40,7 +40,7 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def lire(**params)
+  def read(**params)
     get "/api/v1/my/hub/activity", params: params
     assert_response :success
     JSON.parse(response.body)["hub_activity"]
@@ -55,7 +55,7 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     poster(b, "Choix des essences", il_y_a: 2.hours)
     poster(a, "Vieux message", il_y_a: 4.days)
 
-    body = lire
+    body = read
     days = body["jours"]
     assert_equal [ Date.current.iso8601, 4.days.ago.to_date.iso8601 ], days.map { _1["date"] }
     assert_equal 3, days.second["silence"]
@@ -71,34 +71,34 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     open = projet("Ouvert", membres: [], access: "all_access")
     mine = projet("Mien")
     closed = projet("Standard fermé", membres: [])
-    body = lire
+    body = read
     assert_includes body["projets"].map { _1["id"] }, open.id
     assert_includes body["projets"].map { _1["id"] }, mine.id
     assert_not_includes body["projets"].map { _1["id"] }, closed.id
     assert_not_includes response.body, "Standard fermé"
-    assert_includes body["personnes"].map { _1["id"] }, @autre.id
+    assert_includes body["personnes"].map { _1["id"] }, @other_one.id
   end
 
   test "filtre par projet, par personne et par texte" do
     a = projet("Verger des Sources")
     b = projet("Haie vive")
-    poster(a, "Plan de plantation", il_y_a: 1.hour, acteur: @autre)
-    poster(b, "Choix des essences", il_y_a: 2.hours, acteur: @moi)
+    poster(a, "Plan de plantation", il_y_a: 1.hour, acteur: @other_one)
+    poster(b, "Choix des essences", il_y_a: 2.hours, acteur: @me)
 
-    assert_equal [ "Plan de plantation" ], titres(lire(project_id: a.id))
-    assert_equal [ a.id ], lire(project_id: a.id)["filtres"].values_at("project_id")
-    assert_equal [ "Choix des essences" ], titres(lire(person_id: @moi.id))
-    assert_equal [ "Choix des essences" ], titres(lire(q: "essences"))
-    assert_equal [ "Plan de plantation" ], titres(lire(q: "verger")), "le nom du projet se cherche aussi"
-    assert_equal [ "Choix des essences" ], titres(lire(project_id: b.id, person_id: @moi.id))
-    assert_empty titres(lire(project_id: a.id, person_id: @moi.id))
+    assert_equal [ "Plan de plantation" ], titres(read(project_id: a.id))
+    assert_equal [ a.id ], read(project_id: a.id)["filtres"].values_at("project_id")
+    assert_equal [ "Choix des essences" ], titres(read(person_id: @me.id))
+    assert_equal [ "Choix des essences" ], titres(read(q: "essences"))
+    assert_equal [ "Plan de plantation" ], titres(read(q: "verger")), "le nom du projet se cherche aussi"
+    assert_equal [ "Choix des essences" ], titres(read(project_id: b.id, person_id: @me.id))
+    assert_empty titres(read(project_id: a.id, person_id: @me.id))
   end
 
   test "une personne d'un autre hub est ignorée, pas honorée" do
     a = projet("Verger")
     poster(a, "Ici", il_y_a: 1.hour)
     foreign = User.create!(full_name: "Camille Etrangere", email_address: "camille.etrangere@exemple.org", password: "secret-123456")
-    body = lire(person_id: foreign.id)
+    body = read(person_id: foreign.id)
     assert_nil body["filtres"]["person_id"]
     assert_equal [ "Ici" ], titres(body)
   end
@@ -107,25 +107,25 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     closed = projet("Standard fermé", membres: [])
     poster(closed, "Secret de famille", il_y_a: 1.hour)
     poster(projet("Ouvert", access: "all_access"), "Public", il_y_a: 2.hours)
-    assert_equal [ "Public" ], titres(lire)
-    assert_empty titres(lire(project_id: closed.id))
+    assert_equal [ "Public" ], titres(read)
+    assert_empty titres(read(project_id: closed.id))
     assert_not_includes response.body, "Secret de famille"
-    assert_empty titres(lire(q: "Secret"))
+    assert_empty titres(read(q: "Secret"))
   end
 
   test "un projet d'un autre hub ne s'y lit pas" do
     elsewhere = hubs(:catalunya)
     p = projet("Huerta", hub: elsewhere)
     poster(p, "Autre hub", il_y_a: 1.hour)
-    assert_not_includes titres(lire), "Autre hub"
-    assert_not_includes titres(lire(project_id: p.id)), "Autre hub"
+    assert_not_includes titres(read), "Autre hub"
+    assert_not_includes titres(read(project_id: p.id)), "Autre hub"
   end
 
   test "un élément à la corbeille ne remonte pas" do
     p = projet("Verger")
     poster(p, "Visible", il_y_a: 1.hour)
     poster(p, "Jeté", il_y_a: 2.hours).update_columns(status: "trashed")
-    assert_equal [ "Visible" ], titres(lire)
+    assert_equal [ "Visible" ], titres(read)
     assert_not_includes response.body, "Jeté"
   end
 
@@ -134,11 +134,11 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     limit = ActivityController::PAGE_LIMIT
     all = (1..limit + 4).map { |i| poster(p, "Message #{i}", il_y_a: (i * 5).minutes) }
 
-    first = lire(project_id: p.id)
+    first = read(project_id: p.id)
     rest = first["suite"]
     assert rest
     assert_equal %w[after_day cursor_at cursor_id], rest.keys.sort
-    second = lire(project_id: p.id, **rest.symbolize_keys)
+    second = read(project_id: p.id, **rest.symbolize_keys)
     assert_nil second["suite"]
     ids = ->(body) { body["jours"].flat_map { _1["projets"] }.flat_map { _1["lignes"] }.filter_map { _1["recording_id"] } }
     a, b = ids.(first), ids.(second)
@@ -169,15 +169,15 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     b = projet("Haie vive")
     poster(a, "Plan", il_y_a: 1.hour)
     poster(b, "Choix", il_y_a: 2.hours)
-    a.project_memberships.find_by!(user: @moi).update!(starred: true)
-    groups = lire["jours"].first["projets"]
+    a.project_memberships.find_by!(user: @me).update!(starred: true)
+    groups = read["jours"].first["projets"]
     assert_equal true, groups.find { _1["id"] == a.id }["starred"]
     assert_equal false, groups.find { _1["id"] == b.id }["starred"]
   end
 
   test "un jeton sans projecto : 403" do
     reset!
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test", scopes: %w[network]).raw_token
     get "/api/v1/my/hub/activity", headers: { "Authorization" => "Bearer #{token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")

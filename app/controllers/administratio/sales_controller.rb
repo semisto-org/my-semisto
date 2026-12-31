@@ -10,7 +10,7 @@
 class Administratio::SalesController < Administratio::BaseController
   include Administratio::DrawerEditing
 
-  CHAMPS_EN_LIGNE = %w[sold_at payment_method note].freeze
+  INLINE_FIELDS = %w[sold_at payment_method note].freeze
 
   before_action :set_products, only: %i[new create edit update]
   before_action :set_sale, only: %i[show edit update destroy champ]
@@ -19,7 +19,7 @@ class Administratio::SalesController < Administratio::BaseController
   def index
     # La liste est en React (`/app/administration/sales`) : l'exercice est retenu par la
     # session (concern `Exercice`), la vente ouverte est une vente du hub.
-    redirige_vers_react(record: current_hub.shop_sales.find_by(id: params[:piece])&.id)
+    redirects_to_react(record: current_hub.shop_sales.find_by(id: params[:piece])&.id)
   end
 
   # La date, le moyen de paiement ou la note, depuis sa cellule. Mêmes règles que
@@ -27,7 +27,7 @@ class Administratio::SalesController < Administratio::BaseController
   # clôturé fige la vente.
   def champ
     field = params[:field].to_s
-    return head :unprocessable_entity unless CHAMPS_EN_LIGNE.include?(field)
+    return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     message = locked_message if @sale.fiscal_locked?
     message ||= t("administratio.sales.tableau.note_fiche") if field == "note" && @sale.note.to_s.include?("\n")
     if message.nil?
@@ -49,14 +49,14 @@ class Administratio::SalesController < Administratio::BaseController
   # La fiche d'une vente est le tiroir React (`/app/administration/sales?record=`) ; le
   # panneau (Turbo Frame) reste servi.
   def show
-    return redirige_vers_react(id: @sale.id) unless turbo_frame_request?
+    return redirects_to_react(id: @sale.id) unless turbo_frame_request?
     load_revenues
   end
 
   # « Nouvelle vente » est le tiroir de la liste React (`?piece=nouvelle`). Un échec de `create` rend toujours le
   # formulaire v1.
   def new
-    return if !turbo_frame_request? && redirige_vers_react
+    return if !turbo_frame_request? && redirects_to_react
 
     @sale = current_hub.shop_sales.new(sold_at: Date.current, payment_method: "cash")
   end
@@ -74,7 +74,7 @@ class Administratio::SalesController < Administratio::BaseController
   def edit
     return redirect_to(administratio_sale_path(@sale), alert: locked_message) if @sale.fiscal_locked?
 
-    redirige_vers_react(id: @sale.id) unless turbo_frame_request?
+    redirects_to_react(id: @sale.id) unless turbo_frame_request?
   end
 
   def update
@@ -107,7 +107,7 @@ class Administratio::SalesController < Administratio::BaseController
     @revenues = @sale.revenues.includes(:reconciled_transactions).order(:id)
   end
 
-  def rangee_locals(sale) = { sale: sale }
+  def row_locals(sale) = { sale: sale }
 
   def set_products
     @products = current_hub.shop_products.active.ordered

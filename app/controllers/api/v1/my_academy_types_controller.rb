@@ -24,7 +24,7 @@ module Api
       def new
         taken = Current.hub.training_types.pluck(:color)
         type = Current.hub.training_types.new(color: (TrainingType::COLORS - taken).first || TrainingType::COLORS.last)
-        render json: AcademyTypeNouveauResource.new(Nouveau.new(type, Contact.animateurs_proposables(Current.hub, []).to_a)).serialize
+        render json: AcademyNewTypeResource.new(NewItem.new(type, Contact.animateurs_proposables(Current.hub, []).to_a)).serialize
       end
 
       def show
@@ -39,15 +39,15 @@ module Api
       # sessions que la personne peut ouvrir, ses prochaines séances.
       def sessions
         type = find_type
-        home = ::Academio::AccueilActivites.new(user: Current.user, hub: Current.hub, type: type)
+        home = ::Academio::ActivitiesHome.new(user: Current.user, hub: Current.hub, type: type)
         render json: AcademyTypeSessionsResource.new(PageSessions.new(type, home, type.workflow_steps.count)).serialize
       end
 
       # Le modèle de coûts du type (v1 `Academio::TypeCostModelsController`, le
       # calculateur de `types/:id/edit`) : les entrées et les résultats du
       # calcul. L'écriture passe par `PATCH /academio/types/:type_id/cost_model`.
-      def couts
-        render json: AcademyTypeCoutsResource.new(find_type).serialize
+      def costs
+        render json: AcademyTypeCostsResource.new(find_type).serialize
       end
 
       private
@@ -55,8 +55,8 @@ module Api
       def find_type = Current.hub.training_types.find(params[:id])
 
       Catalogue = Data.define(:types, :a_venir, :etapes)
-      Nouveau = Data.define(:type, :proposables)
-      Fiche = Data.define(:type, :sessions_rattachees, :proposables, :etapes)
+      NewItem = Data.define(:type, :proposables)
+      RecordView = Data.define(:type, :sessions_rattachees, :proposables, :etapes)
       PageSessions = Data.define(:type, :accueil, :etapes)
 
       # « À venir » : les sessions ni faites ni annulées que la personne peut
@@ -75,7 +75,7 @@ module Api
       def fiche(type)
         attached = Current.hub.projects.active
                             .where(kind: "academy", is_template: false, training_type_id: type.id).count
-        Fiche.new(type, attached, Contact.animateurs_proposables(Current.hub, type.trainer_ids).to_a,
+        RecordView.new(type, attached, Contact.animateurs_proposables(Current.hub, type.trainer_ids).to_a,
                   type.workflow_steps.count)
       end
     end

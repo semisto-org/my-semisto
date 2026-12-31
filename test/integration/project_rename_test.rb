@@ -7,11 +7,11 @@ require "test_helper"
 class ProjectRenameTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @dehors = users(:two)
+    @outside = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    Membership.find_or_create_by!(user: @dehors, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @outside, hub: @hub) { |m| m.role = "member" }
     @project = Project.create!(hub: @hub, name: "Abbaye de Leffe", kind: "circle",
                                creator: @user, access: "invite_only")
     @project.project_memberships.find_or_create_by!(user: @user)
@@ -76,7 +76,7 @@ class ProjectRenameTest < ActionDispatch::IntegrationTest
   # projet `invite_only` pouvait le renommer par un PATCH direct, sans jamais voir
   # l'écran. La porte d'écriture est celle qui compte le plus.
   test "un membre du hub hors du projet ne peut ni ouvrir l'écran ni renommer" do
-    sign_in_as @dehors
+    sign_in_as @outside
     post switch_hub_path(@hub)
 
     get edit_project_path(@project, ancienne: 1)

@@ -58,7 +58,7 @@ module Api
 
           @project.trash!
           head :no_content
-        rescue Project::HqProtege
+        rescue Project::ProtectedHq
           render_error("hq_protected", :unprocessable_content)
         end
 
@@ -73,7 +73,7 @@ module Api
                                     archive: params[:archive].to_s != "false")
                                .call(dry_run: ActiveModel::Type::Boolean.new.cast(params[:dry_run]) || false)
           render json: result.as_json
-        rescue Project::HqProtege
+        rescue Project::ProtectedHq
           render_error("hq_protected", :unprocessable_content)
         rescue ProjectMerge::Error => e
           render_error(e.message.split(":").first, :unprocessable_content)
@@ -123,7 +123,7 @@ module Api
                                                            name: params[:name].presence || "#{template.name} (copie)",
                                                            creator: Current.user)
           render json: ProjectResource.new(project.reload).serialize, status: :created
-        rescue Project::HqProtege
+        rescue Project::ProtectedHq
           render_error("hq_protected", :unprocessable_content)
         end
 

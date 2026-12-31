@@ -41,7 +41,7 @@ module Demo
     # Un projet de démonstration ne devrait JAMAIS porter de comptabilité. S'il
     # en porte, quelqu'un s'est trompé de projet, et détruire serait pire que
     # refuser : on effacerait une dépense réelle. On s'arrête et on le dit.
-    Bloque = Class.new(StandardError)
+    Blocked = Class.new(StandardError)
 
     def initialize(hub:)
       @hub = hub
@@ -54,7 +54,7 @@ module Demo
       contacts = @hub.contacts.demos
       recordings = Recording.where(bucket_id: targets.map(&:id)).count
 
-      verifier_comptabilite!(targets)
+      check_accounting!(targets)
 
       result = Result.new(projects: targets.map(&:name), recordings: recordings, contacts: contacts.count)
       return result if dry_run
@@ -76,11 +76,11 @@ module Demo
 
     private
 
-    def verifier_comptabilite!(targets)
+    def check_accounting!(targets)
       salis = targets.select { |p| p.expenses.exists? || p.revenues.exists? || p.expense_allocations.exists? }
       return if salis.empty?
 
-      raise Bloque, "ces projets de démonstration portent de la comptabilité réelle, " \
+      raise Blocked, "ces projets de démonstration portent de la comptabilité réelle, " \
                     "le retrait est refusé : #{salis.map(&:name).join(', ')}. " \
                     "Détacher les dépenses et recettes avant de relancer."
     end

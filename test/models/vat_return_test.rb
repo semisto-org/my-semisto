@@ -109,7 +109,7 @@ class VatReturnTest < ActiveSupport::TestCase
                                   invoice_date: @in_q)
     vat = VatReturn.new(@hub, @quarter)
     assert_equal 8_000, vat.grid_87
-    assert_not_includes vat.piece_issues(belgian).map { |i| i[:key] }, :reverse_charge
+    assert_not_includes vat.record_issues(belgian).map { |i| i[:key] }, :reverse_charge
   end
 
   test "ventilation par taux ne liste que les taux mouvementés" do

@@ -96,7 +96,7 @@ class HubHqSingletonTest < ActionDispatch::IntegrationTest
   # ── Déplacer vers l'Agenda du hub ──────────────────────────────────────────
 
   # La page d'un message d'un projet ordinaire est celle de l'app React (#293) (« Agenda du hub en tête des
-  # destinations » s'y prouve dans `api_gestes_de_l_element_test`) ; la v1 sert encore celle d'une session
+  # destinations » s'y prouve dans `api_item_actions_test`) ; la v1 sert encore celle d'une session
   # Academy, et son menu Déplacer (partial partagé `shared/_recording_management`) reste prouvé ici.
   test "the move menu offers Agenda du hub first and the move lands in the HQ" do
     session = session_academy!(hub: @hub, user: @user, name: "Session source")

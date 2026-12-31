@@ -23,11 +23,11 @@ class NotifyChooserTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid=notify-picker]:not([hidden])"
 
     choose I18n.t("ui.notify_selected")
-    assert_selector "[data-testid=notify-picker]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=notify-picker]:not([hidden])", wait: SERVER_WAIT
     # 2026-10-31 — le choix se fait dans le champ de personnes avec recherche.
     assert_selector "[data-testid=notify-user-field]"
     find("[data-testid=notify-user-input]").fill_in with: "two"
-    assert_selector "[data-testid=notify-user-field] [role=option]", minimum: 1, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=notify-user-field] [role=option]", minimum: 1, wait: SERVER_WAIT
     screenshot_responsive("notify-chooser")
   end
 end

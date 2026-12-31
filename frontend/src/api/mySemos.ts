@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 
-// GET /api/v1/my/semos/wallet et son relevé (app/models/mes_semos.rb) : « Mes
+// GET /api/v1/my/semos/wallet et son relevé (app/models/my_semos.rb) : « Mes
 // Semos » comme l'écran My Semisto, en lecture. Le portefeuille est global
 // (domicilié dans un hub) : aucun X-Hub-Id. Montants en centi-Semos.
 

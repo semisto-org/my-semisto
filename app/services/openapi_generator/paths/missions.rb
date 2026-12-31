@@ -79,7 +79,7 @@ class OpenapiGenerator
           },
           "/my/heroes/positioning" => {
             "patch" => { "summary" => "Update my positioning by present key: path (#{HeroProfile::PATHS.join(", ")}), chantiers " \
-                                      "(up to 3 of #{HeroProfile::CHANTIERS.join(", ")}), time (#{HeroProfile::TIMES.join(", ")}), " \
+                                      "(up to 3 of #{HeroProfile::WORKSITES.join(", ")}), time (#{HeroProfile::TIMES.join(", ")}), " \
                                       "duration (#{HeroProfile::DURATIONS.join(", ")}), location, profession, attracted, " \
                                       "contributions, message, hero_alerts (email me when a mission opens in my chantiers). " \
                                       "422 too_many_chantiers.",

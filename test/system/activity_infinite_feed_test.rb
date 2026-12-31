@@ -61,7 +61,7 @@ class ActivityInfiniteFeedTest < ApplicationSystemTestCase
   # d'aucune autre façon. On mesure le retrait de chaque bloc dans SA section —
   # `corps.left - section.left` — et on demande que toutes les journées aient le
   # même, non nul.
-  RETRAITS = <<~JS.freeze
+  REMOVALS = <<~JS.freeze
     Array.from(document.querySelectorAll('[data-testid=activity-day]')).map(jour => {
       const corps = jour.querySelector('[data-testid=activity-wrapup]')
       return Math.round(corps.getBoundingClientRect().left - jour.getBoundingClientRect().left)
@@ -84,7 +84,7 @@ class ActivityInfiniteFeedTest < ApplicationSystemTestCase
     assert_selector "[data-testid=date-chip]", count: 1
     assert_selector "[data-testid=activity-day-gutter]", visible: :all, count: 1
 
-    withdrawals = page.evaluate_script(RETRAITS)
+    withdrawals = page.evaluate_script(REMOVALS)
     assert_equal 2, withdrawals.size
     assert_operator withdrawals.first, :>, 40,
       "sur écran large, le bloc du jour se lit à DROITE de la pastille — il est donc retiré du bord"

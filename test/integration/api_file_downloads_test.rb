@@ -13,8 +13,8 @@ class ApiFileDownloadsTest < ActionDispatch::IntegrationTest
 
     @project = Project.create!(hub: @hub, name: "Barsy", kind: "design", creator: @user)
     @vault = Recording.compose!(bucket: @project, creator: @user, recordable: Vault.new, title: "Docs et fichiers")
-    @offre = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Vault.new, title: "Offre")
-    @pdf = upload_in(@offre, "document.pdf", "application/pdf")
+    @offer = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Vault.new, title: "Offre")
+    @pdf = upload_in(@offer, "document.pdf", "application/pdf")
   end
 
   def upload_in(folder, name, type)
@@ -52,7 +52,7 @@ class ApiFileDownloadsTest < ActionDispatch::IntegrationTest
   # v2 (onglet Documents) : la légende que la carte v1 affiche sous le nom.
   test "an upload carries its caption, null when there is none" do
     @pdf.recordable.update!(caption: "Plan signé par le client")
-    get "/api/v1/vaults/#{@offre.id}", headers: @auth
+    get "/api/v1/vaults/#{@offer.id}", headers: @auth
     assert_response :success
     item = response.parsed_body.dig("vault", "items").find { |r| r["id"] == @pdf.id }
     assert_equal "Plan signé par le client", item["caption"]
@@ -166,12 +166,12 @@ class ApiFileDownloadsTest < ActionDispatch::IntegrationTest
   end
 
   test "recursive=true returns the whole tree with a download_url for every file" do
-    analyses = Recording.compose!(bucket: @project, creator: @user, parent: @offre, recordable: Vault.new, title: "Analyses de sol")
+    analyses = Recording.compose!(bucket: @project, creator: @user, parent: @offer, recordable: Vault.new, title: "Analyses de sol")
     photo = upload_in(analyses, "avatar.png", "image/png")
 
     get "/api/v1/vaults/#{@vault.id}", params: { recursive: true }, headers: @auth
     assert_response :success
-    offer = response.parsed_body.dig("vault", "folders").find { |f| f["id"] == @offre.id }
+    offer = response.parsed_body.dig("vault", "folders").find { |f| f["id"] == @offer.id }
 
     assert_equal [ @pdf.id ], offer["items"].map { |i| i["id"] }
     assert offer["items"].first.dig("file", "download_url").present?
@@ -182,7 +182,7 @@ class ApiFileDownloadsTest < ActionDispatch::IntegrationTest
 
   test "trashed items stay out of the tree" do
     @pdf.update!(status: "trashed")
-    get "/api/v1/vaults/#{@offre.id}", headers: @auth
+    get "/api/v1/vaults/#{@offer.id}", headers: @auth
     assert_equal [], response.parsed_body.dig("vault", "items")
   end
 
@@ -192,8 +192,8 @@ class ApiFileDownloadsTest < ActionDispatch::IntegrationTest
   end
 
   test "a tree larger than the item budget comes back truncated" do
-    upload_in(@offre, "avatar.png", "image/png")
-    stub_const(Api::V1::Contenu::VaultItemsController, :MAX_ITEMS, 1) do
+    upload_in(@offer, "avatar.png", "image/png")
+    stub_const(Api::V1::Content::VaultItemsController, :MAX_ITEMS, 1) do
       get "/api/v1/vaults/#{@vault.id}", params: { recursive: true }, headers: @auth
     end
     assert response.parsed_body["truncated"]

@@ -94,12 +94,12 @@ class MeetingMinutesJob < ApplicationJob
     # appel qui l'a produit, et c'est ici qu'il doit atterrir pour que re-rédiger
     # le compte rendu le régénère tout seul (ce job est déjà rejouable).
     entry.write_recap_summary!(MeetingMinutes.parse_summary(reply))
-    ranger_suggestions(entry, MeetingMinutes.parse_oublis(reply))
+    file_suggestions(entry, MeetingMinutes.parse_omissions(reply))
 
     # ISC-832 — le CR est prêt : il apparaît chez ceux qui regardent la page, et
     # ceux qui n'y sont pas l'apprennent par Hey!.
     entry.broadcast_minutes!
-    MeetingActionSuggestion.diffuser(entry)
+    MeetingActionSuggestion.broadcast(entry)
     entry.notify_minutes!(actor: User.nova)
     recording.record_event!(actor: User.nova, action: "minutes_written")
   ensure
@@ -112,7 +112,7 @@ class MeetingMinutesJob < ApplicationJob
   # elles décrivaient une lecture que celle-ci vient de remplacer. Celles qu'on
   # a acceptées ou écartées survivent — on ne repropose pas ce qu'un humain a
   # déjà tranché, et on ne réécrit pas sa décision.
-  def ranger_suggestions(entry, oversights)
+  def file_suggestions(entry, oversights)
     entry.meeting_action_suggestions.pending.destroy_all
     already = entry.meeting_actions.pluck(:body).map { |b| b.to_s.squish.downcase }
     oversights.each do |oversight|

@@ -16,7 +16,7 @@ module Api
     # inchangée : la version lue voyage avec le geste (`charter_version`), un
     # texte changé entre-temps est refusé. Les gardes sont celles de la v1, plus
     # celles de l'API :
-    #   · réservé aux membres de l'association (`MesSemos#reserve?`) ;
+    #   · réservé aux membres de l'association (`MySemos#reserve?`) ;
     #   · la case « J'ai lu la charte » est exigée (`confirm`) ;
     #   · accepter est un geste personnel : refusé en prise d'identité (P50) ;
     #   · c'est un geste de l'ÉCRAN : l'activation crédite le portefeuille et
@@ -51,7 +51,7 @@ module Api
 
       def load_semos
         return if performed?
-        @semos = MesSemos.new(member_actor)
+        @semos = MySemos.new(member_actor)
         return render_error("asbl_members_only", :forbidden) if @semos.reserve?
         render_error("not_open", :not_found, message: I18n.t("my_semisto.semos.not_open")) unless @semos.charter
       end
@@ -66,7 +66,7 @@ module Api
       end
 
       def done(message, status)
-        @semos = MesSemos.new(member_actor)
+        @semos = MySemos.new(member_actor)
         render json: { my_semos_charter: charter_json, message: message }, status: status
       end
 

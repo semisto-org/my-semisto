@@ -91,7 +91,7 @@ module ConceptionEditorRole
   # rentre dans le projet).
   def default_editor_fallback_path = root_path
 
-  def ensure_editor!(design_id) = refus_ou_vrai(conception_access(design_id).write_refusal)
+  def ensure_editor!(design_id) = refusal_or_true(conception_access(design_id).write_refusal)
 
   # #1059 (ISC-950) — LA GARDE DES GESTES QUE LE LECTEUR DE SESSION GARDE.
   #
@@ -107,22 +107,22 @@ module ConceptionEditorRole
   def ensure_project_member!(design_id)
     return true unless coordination_only?(design_id)
 
-    refuser_ecriture!("conceptio.editor.roles.coordination_read_only")
+    refuse_write!("conceptio.editor.roles.coordination_read_only")
   end
 
   # #1059 (ISC-950) — LES DEUX GESTES DE COORDINATION : « prochaine étape » et
   # « passage de phase ». Décision de Michael : en réunion, on note la décision
   # sur le chantier qu'on regarde, sans être membre. Le Lecteur de session, lui,
   # reste refusé — il a CHOISI de ne pas écrire.
-  def ensure_coordination_editor!(design_id) = refus_ou_vrai(conception_access(design_id).coordination_refusal)
+  def ensure_coordination_editor!(design_id) = refusal_or_true(conception_access(design_id).coordination_refusal)
 
-  def refus_ou_vrai(refusal)
+  def refusal_or_true(refusal)
     return true unless refusal
 
-    refuser_ecriture!(ConceptionWriteAccess.translation_key(refusal))
+    refuse_write!(ConceptionWriteAccess.translation_key(refusal))
   end
 
-  def refuser_ecriture!(key)
+  def refuse_write!(key)
     respond_to do |format|
       # #1384 — le refus DIT ce qu'il refuse : l'éditeur écrit désormais ses
       # créations en JSON (ISC-1481/1482) et affiche ce message sans quitter le

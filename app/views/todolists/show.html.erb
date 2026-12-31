@@ -33,14 +33,14 @@
   </details>
 <% end %>
 
-<% total = @restantes.size + @accomplies.size %>
+<% total = @remaining.size + @completed.size %>
 <%# La fraction, rendue — camembert de 20 px puis « n/m accomplies ». %>
 <div class="mt-3 flex items-center gap-2 text-sm text-loam-500" data-testid="todolist-fraction">
   <span class="relative h-5 w-5 flex-none rounded-full"
-        style="background: conic-gradient(var(--color-feuille-600) <%= total > 0 ? (@accomplies.size * 360 / total) : 0 %>deg, var(--color-loam-200) 0deg)">
+        style="background: conic-gradient(var(--color-feuille-600) <%= total > 0 ? (@completed.size * 360 / total) : 0 %>deg, var(--color-loam-200) 0deg)">
     <span class="absolute inset-[3px] rounded-full bg-white"></span>
   </span>
-  <%= t("ui.fraction_accomplies", done: @accomplies.size, total: total) %>
+  <%= t("ui.fraction_accomplies", done: @completed.size, total: total) %>
 </div>
 
 <% if @list.recordable.description.present? %>
@@ -62,13 +62,13 @@
   <%# #649 — les non groupées d'abord, puis chaque GROUPE dans son ordre. Ici
       l'en-tête de groupe est MUETTE : les gestes (renommer, archiver, ajouter)
       vivent sur l'écran To-dos, comme ceux de la liste elle-même. %>
-  <% hors_groupe = @restantes.select { |t| t.parent_id == @list.id } %>
+  <% hors_groupe = @remaining.select { |t| t.parent_id == @list.id } %>
   <ul id="todo_container_<%= @list.id %>" class="mt-1 <%= "min-h-7" if hors_groupe.empty? %>" data-todo-drag-container-id="<%= @list.id %>"
       data-action="dragover->todo-drag#containerDragOver drop->todo-drag#containerDrop">
     <%= render partial: "todosets/todo_line", collection: hors_groupe, as: :todo %>
   </ul>
   <% @groups.each_value do |groupe| %>
-    <% group_todos = @restantes.select { |t| t.parent_id == groupe.id } %>
+    <% group_todos = @remaining.select { |t| t.parent_id == groupe.id } %>
     <div class="mt-4 text-xs font-semibold uppercase tracking-wide text-feuille-600" data-testid="todo-group-title"><%= groupe.title %></div>
     <ul id="todo_container_<%= groupe.id %>" class="mt-1 <%= "min-h-7" if group_todos.empty? %>" data-todo-drag-container-id="<%= groupe.id %>"
         data-action="dragover->todo-drag#containerDragOver drop->todo-drag#containerDrop">
@@ -79,8 +79,8 @@
         cancel_url: todolist_path(@list) %>
   <%# Les accomplies : VISIBLES d'office ici (mesuré — pas de pli sur cette
       page), sous les restantes, à la même densité. %>
-  <% if @accomplies.any? %>
-    <ul class="mt-5" data-testid="todolist-accomplies"><%= render partial: "todosets/todo_line", collection: @accomplies, as: :todo %></ul>
+  <% if @completed.any? %>
+    <ul class="mt-5" data-testid="todolist-accomplies"><%= render partial: "todosets/todo_line", collection: @completed, as: :todo %></ul>
   <% end %>
 </div>
 

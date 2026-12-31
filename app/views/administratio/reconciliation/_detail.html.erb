@@ -106,7 +106,7 @@
                     <div class="min-w-0 flex-[1_1_240px]">
                       <div class="truncate text-sm font-semibold text-loam-900"><%= r.titre %></div>
                       <div class="text-xs text-loam-600">
-                        <span class="tabular-nums"><%= r.date.strftime("%d/%m/%Y") %></span> (<%= rapprochement_ecart(r.date, tx.date) %>)<%
+                        <span class="tabular-nums"><%= r.date.strftime("%d/%m/%Y") %></span> (<%= reconciliation_gap(r.date, tx.date) %>)<%
                         %><% [ r.tiers, r.statut ].compact_blank.each do |bout| %> · <%= bout %><% end %>
                       </div>
                     </div>

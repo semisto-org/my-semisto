@@ -20,7 +20,7 @@ class NewRegistrationAlertTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @admin, hub: @hub, interface: "academio")
   end
 
-  def s_inscrire(name: "Alice Martin", email: "alice@exemple.org")
+  def register(name: "Alice Martin", email: "alice@exemple.org")
     perform_enqueued_jobs(only: NewRegistrationAlertJob) do
       post public_inscription_path(@token), params: { participant: {
         contact_name: name, email: email, phone: "0470 12 34 56", terms: "1",
@@ -31,14 +31,14 @@ class NewRegistrationAlertTest < ActionDispatch::IntegrationTest
 
   test "une inscription publique notifie l'équipe Academy qui ouvre la session" do
     assert_difference -> { Notification.where(recipient: @admin, kind: "registration").count }, 1 do
-      s_inscrire
+      register
     end
     notif = Notification.where(recipient: @admin, kind: "registration").last
     assert_nil notif.actor
     assert_equal "Alice MARTIN", notif.recording.title
     assert_equal @hub.id, notif.hub_id
 
-    row = NotificationsPersonnelles.new(@admin).as_json[:du_nouveau].find { _1[:kind] == "registration" }
+    row = PersonalNotifications.new(@admin).as_json[:du_nouveau].find { _1[:kind] == "registration" }
     assert row, "la ligne arrive dans « Du nouveau »"
     assert_equal "Nouvelle inscription :", row[:phrase]
     assert_equal [], row[:acteurs]
@@ -48,19 +48,19 @@ class NewRegistrationAlertTest < ActionDispatch::IntegrationTest
   test "pas de lentille Academy, ou une session qu'on ne peut pas ouvrir : rien" do
     # La lentille sans accès à la session (simple membre, pas dans le projet).
     InterfaceGrant.create!(user: @member, hub: @hub, interface: "academio")
-    s_inscrire
+    register
     assert_equal 0, Notification.where(recipient: @member, kind: "registration").count
 
     # Membre de la session : elle l'apprend.
     @activity.project_memberships.create!(user: @member)
-    s_inscrire(name: "Bob Durand", email: "bob@exemple.org")
+    register(name: "Bob Durand", email: "bob@exemple.org")
     assert_equal 1, Notification.where(recipient: @member, kind: "registration").count
   end
 
   test "le push nomme la personne et la session, et mène à la session" do
     sendings = []
     stub_singleton(WebPushService, :deliver, ->(**kw) { sendings << kw; :sent }) do
-      s_inscrire
+      register
     end
     push = sendings.find { _1[:user] == @admin }
     assert push, "un push part vers l'équipe"
@@ -74,7 +74,7 @@ class NewRegistrationAlertTest < ActionDispatch::IntegrationTest
 
     @admin.keep_notification_kinds!(%w[mention comment assignment checkin todo_completed])
     @admin.save!
-    s_inscrire
+    register
     assert_equal 0, Notification.where(recipient: @admin, kind: "registration").count
 
     # Enregistrer l'écran d'une personne sans la case ne touche pas à son état.

@@ -31,7 +31,7 @@ module AdministratioHelper
   end
 
   # Priorité 6 — un montant de budget dans son champ : « 1200 » ou « 1200,50 »,
-  # milliers séparés d'une espace, que la relecture (`montant_borne`) ignore.
+  # milliers séparés d'une espace, que la relecture (`clamped_amount`) ignore.
   def budget_euros(cents)
     euros = cents.to_i / 100.0
     number_with_precision(euros, precision: (euros % 1).zero? ? 0 : 2, separator: ",", delimiter: " ")
@@ -164,7 +164,7 @@ module AdministratioHelper
   end
 
   # Montant d'un mouvement, signé et teinté (crédit vert / débit rouge).
-  def tx_amount(transaction) = montant_signe(transaction.amount_cents)
+  def tx_amount(transaction) = signed_amount(transaction.amount_cents)
 
   # Priorité 7 — le résultat d'un import CODA : « 6 créés · 1 reconnu · 0 déjà là ».
   def coda_import_result(import)
@@ -174,7 +174,7 @@ module AdministratioHelper
   end
 
   # Un montant signé, coloré : « +12,50 € » en vert, « −8,00 € » en rouge.
-  def montant_signe(cents)
+  def signed_amount(cents)
     cents = cents.to_i
     sign  = cents.positive? ? "+" : (cents.negative? ? "−" : "")
     color = cents.positive? ? "text-feuille-600" : (cents.negative? ? "text-danger-600" : "text-loam-400")
@@ -186,8 +186,8 @@ module AdministratioHelper
   # les initiales du compte. Logos dessinés ici, en SVG local — même parti pris
   # que `LinkPreviewsHelper` : reconnaissables à leur couleur et à leur glyphe,
   # sans rien charger d'ailleurs. Ajouter une banque = une entrée dans
-  # COMPTE_LOGOS (le motif est cherché dans « nom IBAN », sans casse).
-  COMPTE_LOGOS = {
+  # ACCOUNT_LOGOS (le motif est cherché dans « nom IBAN », sans casse).
+  ACCOUNT_LOGOS = {
     "stripe" => { motif: /stripe/i, fond: "#635bff",
                   glyphe: '<path d="M12.6 9.6c-1.1-.4-1.7-.7-1.7-1.2 0-.4.4-.7 1-.7 1.1 0 2.3.4 3.1.9V5.9a8 8 0 0 0-3.1-.6c-2.5 0-4.2 1.3-4.2 3.5 0 3.4 4.6 2.9 4.6 4.3 0 .5-.5.7-1.1.7-1 0-2.4-.4-3.4-1v2.8c1.2.5 2.4.7 3.4.7 2.6 0 4.4-1.3 4.4-3.5 0-3.7-4.6-3-4.6-4.4z" fill="#fff" transform="translate(0 1.3)"/>' },
     "triodos" => { motif: /triodos/i, fond: "#00826d",
@@ -199,28 +199,28 @@ module AdministratioHelper
     "paypal" => { motif: /paypal/i, fond: "#003087", lettres: "P" }
   }.freeze
 
-  def compte_logo_cle(cash_account)
+  def account_logo_key(cash_account)
     return if cash_account.nil?
     return "caisse" if cash_account.caisse?
     target = "#{cash_account.name} #{cash_account.iban}"
-    COMPTE_LOGOS.find { |_, l| l[:motif].match?(target) }&.first
+    ACCOUNT_LOGOS.find { |_, l| l[:motif].match?(target) }&.first
   end
 
-  def compte_logo(cash_account, css: "h-5 w-5")
+  def account_logo(cash_account, css: "h-5 w-5")
     return if cash_account.nil?
-    key = compte_logo_cle(cash_account)
-    logo = COMPTE_LOGOS[key]
+    key = account_logo_key(cash_account)
+    logo = ACCOUNT_LOGOS[key]
     shape = if key == "caisse"
       '<rect width="24" height="24" rx="6" fill="#efe9df"/>' \
         '<g fill="none" stroke="#6b5a45" stroke-width="1.6"><ellipse cx="10" cy="9" rx="4.5" ry="2"/>' \
         '<path d="M5.5 9v3c0 1.1 2 2 4.5 2s4.5-.9 4.5-2V9M5.5 12v3c0 1.1 2 2 4.5 2s4.5-.9 4.5-2v-3"/>' \
         '<path d="M14.5 13.2c.5-.1 1-.2 1.5-.2 2.5 0 4.5.9 4.5 2v3c0 1.1-2 2-4.5 2-1.4 0-2.6-.3-3.4-.7"/></g>'
     elsif logo
-      content = logo[:glyphe] || compte_logo_lettres(logo[:lettres], "#fff")
+      content = logo[:glyphe] || account_logo_letters(logo[:lettres], "#fff")
       %(<rect width="24" height="24" rx="6" fill="#{logo[:fond]}"/>) + content
     else
       initials = cash_account.name.to_s.scan(/[[:alnum:]]+/).first(2).map { |m| m[0] }.join.upcase.presence || "?"
-      '<rect width="24" height="24" rx="6" fill="#e9e4dc"/>' + compte_logo_lettres(initials, "#5c4f3f")
+      '<rect width="24" height="24" rx="6" fill="#e9e4dc"/>' + account_logo_letters(initials, "#5c4f3f")
     end
     tag.svg(shape.html_safe, viewBox: "0 0 24 24", class: "flex-none #{css}", role: "img",
             aria: { label: cash_account.name }, data: { testid: "compte-logo", logo: key || "initiales" })
@@ -229,7 +229,7 @@ module AdministratioHelper
   # La date d'un mouvement en petit calendrier : le mois sur une bande rouge,
   # le jour en grand dessous, l'année en petit (une pièce peut être soldée par
   # un mouvement d'une autre année — elle ne doit pas disparaître).
-  def calendrier_date(date)
+  def calendar_date(date)
     return if date.nil?
     month = I18n.l(date, format: "%b").delete(".")
     tag.span(class: "flex w-10 flex-none flex-col overflow-hidden rounded-md bg-white text-center ring-1 ring-inset ring-loam-200 shadow-sm",
@@ -244,7 +244,7 @@ module AdministratioHelper
 
   private
 
-  def compte_logo_lettres(letters, color)
+  def account_logo_letters(letters, color)
     size = { 1 => 13, 2 => 10 }.fetch(letters.size, 7.5)
     %(<text x="12" y="12" dy=".35em" text-anchor="middle" font-family="Lato, system-ui, sans-serif" font-weight="800" ) +
       %(font-size="#{size}" fill="#{color}">#{ERB::Util.html_escape(letters)}</text>)

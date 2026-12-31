@@ -386,7 +386,7 @@ class ScheduleEntry < ApplicationRecord
     todoset = project.tools.find_by(kind: "todoset")&.root_recording
     raise MeetingAction::NoTodolist if todoset.nil?
 
-    meeting_todolist_existante(todoset) || composer_liste_de_reunion(todoset, creator)
+    existing_meeting_todolist(todoset) || compose_meeting_list(todoset, creator)
   end
 
   # Le titre que l'humain lit : « Weekly Academy du 9 septembre 2026 ». Avant
@@ -778,7 +778,7 @@ class ScheduleEntry < ApplicationRecord
   # Décision Michael, 2026-09-29 (PR #1406) — L'EXCEPTION DU PARTICIPANT DÉSIGNÉ :
   # un participant désigné de CET événement propose même s'il n'a que la lecture
   # du projet. Elle est étroite : déposer et retirer SA proposition, ici, rien
-  # d'autre (le modèle la borne, `AgendaProposal#exception_du_participant?`). Un
+  # d'autre (le modèle la borne, `AgendaProposal#participant_exception?`). Un
   # organisateur non participant reste soumis à #1170, un lecteur non
   # participant reste refusé.
   def proposable_by?(user)
@@ -896,7 +896,7 @@ class ScheduleEntry < ApplicationRecord
     else
       update!(current_agenda_item: nil, current_agenda_item_since: nil)
     end
-    AgendaItem.diffuser(self)
+    AgendaItem.broadcast(self)
   end
 
   # ISC-1061 (#1168) — « Terminer ce point » EST le geste « marquer traité »
@@ -1268,7 +1268,7 @@ class ScheduleEntry < ApplicationRecord
 
   # Les lignes RATTACHÉES : celles qui portent l'id de cet événement. Un fait,
   # pas une supposition — et le seul ensemble que le total additionne.
-  def timesheets_rattaches
+  def attached_timesheets
     Timesheet.joins(:recording).merge(Recording.active)
              .where(schedule_entry_id: id)
              .preload(:user, :recording).order(:worked_on, :id)
@@ -1284,7 +1284,7 @@ class ScheduleEntry < ApplicationRecord
   # lignes qu'il retient, alors qu'ici on ne fait que montrer. Le coût d'une
   # ligne montrée en trop est une seconde de lecture ; celui d'une ligne
   # manquante est la suppression qu'on regrette.
-  def timesheets_presumes
+  def presumed_timesheets
     project = recording&.bucket
     day = group_timesheet_day
     return Timesheet.none if project.nil? || day.nil?
@@ -1297,7 +1297,7 @@ class ScheduleEntry < ApplicationRecord
 
   # Le total des lignes rattachées, pour la phrase de l'en-tête et celle de la
   # modale du calendrier — calculé ici, jamais recompté dans une vue.
-  def timesheets_rattaches_hours = timesheets_rattaches.sum(&:hours)
+  def attached_timesheets_hours = attached_timesheets.sum(&:hours)
 
   # ── Mode projection (ISC-830, T10 Réunions) ─────────────────────────────────
   # LE MUR. La même réunion, rendue pour être lue de l'autre bout de la salle :
@@ -1695,7 +1695,7 @@ class ScheduleEntry < ApplicationRecord
 
   def facilitators
     hub = recording&.bucket&.hub || Current.hub
-    hub ? hub.contacts.where(id: facilitator_ids).tries_par_nom_affiche : Contact.none
+    hub ? hub.contacts.where(id: facilitator_ids).sorted_by_poster_name : Contact.none
   end
 
   # Y a-t-il de la logistique renseignée (pour n'afficher le bloc que si utile) ?
@@ -1717,8 +1717,8 @@ class ScheduleEntry < ApplicationRecord
   # avant le début à 30 min après la fin prévue (2 h sans heure de fin). Hors
   # de là, la pastille n'existe pas — aucune lecture chez Google pour un
   # événement de la semaine prochaine. Seulement un lien Google Meet.
-  PRESENCE_AVANT = 15.minutes
-  PRESENCE_APRES = 30.minutes
+  PRESENCE_BEFORE = 15.minutes
+  PRESENCE_AFTER = 30.minutes
   def meet_presence_window?(now = Time.current)
     return false if cancelled? || meeting_ended?
     return false if GoogleMeet.meeting_code(meeting_url).nil?
@@ -1726,7 +1726,7 @@ class ScheduleEntry < ApplicationRecord
     return false if starts_at.nil?
 
     finish = ends_at || (starts_at + 2.hours)
-    now.between?(starts_at - PRESENCE_AVANT, finish + PRESENCE_APRES)
+    now.between?(starts_at - PRESENCE_BEFORE, finish + PRESENCE_AFTER)
   end
 
   # ── G1 Phase 14 (ISC-1084, #1172) — LE MIROIR GOOGLE, DÉCLENCHÉ AU MODÈLE ────
@@ -1783,10 +1783,10 @@ class ScheduleEntry < ApplicationRecord
     # L'annulation a son propre geste côté Google (`status: "cancelled"`), qui
     # laisse l'événement barré dans l'agenda des invités et les prévient — au
     # lieu de le faire disparaître sans un mot.
-    enqueue_google_calendar_sync(action: annulation_vient_de_tomber? ? "cancel" : "push")
+    enqueue_google_calendar_sync(action: just_cancelled? ? "cancel" : "push")
   end
 
-  private def annulation_vient_de_tomber?
+  private def just_cancelled?
     saved_change_to_cancelled_at? && cancelled_at.present?
   end
 
@@ -1841,7 +1841,7 @@ class ScheduleEntry < ApplicationRecord
   # Déjà là ? Par la colonne d'abord (la vérité de la machine), par le titre
   # exact sous CE todoset ensuite — une liste écrite à la main sous ce nom est
   # adoptée (on lui pose la colonne) plutôt que doublée.
-  private def meeting_todolist_existante(todoset)
+  private def existing_meeting_todolist(todoset)
     by_column = Recording.active.where(recordable_type: "Todolist",
                                          recordable_id: Todolist.where(schedule_entry_id: id).select(:id)).first
     return by_column if by_column
@@ -1850,13 +1850,13 @@ class ScheduleEntry < ApplicationRecord
     by_title&.tap { |l| l.recordable.update!(schedule_entry_id: id) }
   end
 
-  private def composer_liste_de_reunion(todoset, creator)
+  private def compose_meeting_list(todoset, creator)
     Recording.compose!(bucket: todoset.bucket, creator: creator, parent: todoset,
                        recordable: Todolist.new(schedule_entry_id: id),
                        title: meeting_todolist_title,
                        position: (todoset.children.where(recordable_type: "Todolist").maximum(:position) || -1) + 1)
   rescue ActiveRecord::RecordNotUnique
     # L'autre transaction a gagné la course : on relit sa liste.
-    meeting_todolist_existante(todoset) || raise
+    existing_meeting_todolist(todoset) || raise
   end
 end

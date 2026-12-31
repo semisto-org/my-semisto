@@ -43,7 +43,7 @@ class OrganisationLogo::Finder
   # Best first, each address once.
   def candidates(page)
     html = page.corps.b
-    html = html.force_encoding(LinkPreview::Parser.encodage(html, page.charset)).encode("UTF-8", invalid: :replace, undef: :replace)
+    html = html.force_encoding(LinkPreview::Parser.encoding(html, page.charset)).encode("UTF-8", invalid: :replace, undef: :replace)
     doc = Nokogiri::HTML5(html, max_tree_depth: 1000)
     base = absolute(page.url, doc.at_css("base[href]")&.[]("href")) || page.url
     (declared(doc) + pictures(doc) + drawings(doc) + icons(doc) + [ Candidate.new(score: 5, url: "/favicon.ico") ])
@@ -57,7 +57,7 @@ class OrganisationLogo::Finder
   def home_page(site)
     [ site, with_www(site), site.sub(/\Ahttps:/, "http:") ].compact.uniq.each do |url|
       return @fetcher.get(url, accepte: ->(type) { type.in?(%w[text/html application/xhtml+xml]) }, max_octets: MAX_PAGE_BYTES)
-    rescue LinkPreview::Fetcher::Refus
+    rescue LinkPreview::Fetcher::Refusal
       next
     end
     nil
@@ -78,7 +78,7 @@ class OrganisationLogo::Finder
     picture = OrganisationLogo::Picture.new(bytes)
     # A small icon, enlarged, is worse than the organisation's initials.
     picture if candidate.score > 60 || [ picture.width, picture.height ].max >= 48
-  rescue LinkPreview::Fetcher::Refus, OrganisationLogo::Unreadable
+  rescue LinkPreview::Fetcher::Refusal, OrganisationLogo::Unreadable
     nil
   end
 

@@ -13,7 +13,7 @@ module VaultScreen
   private
 
   # Docs & Files (art. 1069) : contenu du coffre, trié et filtrable par type.
-  def charger_ecran_du_coffre(vault)
+  def load_vault_screen(vault)
     @vault = vault
     @sort  = VaultOrdering.normalize(params[:sort])
     @type  = TYPES.include?(params[:type]) ? params[:type] : nil

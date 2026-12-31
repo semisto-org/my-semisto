@@ -1,7 +1,7 @@
 # Administratio — un DÉFRAIEMENT FORFAITAIRE de volontaire (audit comptable
 # 2026-10-20, priorité 8 ; loi du 3 juillet 2005 relative aux droits des
 # volontaires). Un forfait couvre des frais sans justificatif, dans les plafonds
-# de l'année (`BaremeVolontariat`) : par jour, par an, et sans frais réels en
+# de l'année (`VolunteeringScale`) : par jour, par an, et sans frais réels en
 # plus, sauf des déplacements jusqu'à 2 000 km par an.
 #
 # Les plafonds sont des GARDE-FOUS, pas des avertissements : un défraiement qui
@@ -22,14 +22,14 @@ class VolunteerAllowance < ApplicationRecord
   belongs_to :user, optional: true
   belongs_to :expense, optional: true
   belongs_to :created_by, class_name: "User", optional: true
-  include MontantsSaisis
+  include EnteredAmounts
 
   validates :on, presence: true
   validates :days, numericality: { only_integer: true, greater_than: 0 }
   validates :amount_cents, numericality: { only_integer: true, greater_than: 0 }
   validate :volunteer_present
-  validate :within_bareme, on: :create
-  validate :exercice_ouvert, on: :create
+  validate :within_scale, on: :create
+  validate :fiscal_year_open, on: :create
 
   after_create :create_payment_expense!
   before_destroy :ensure_unpaid
@@ -40,17 +40,17 @@ class VolunteerAllowance < ApplicationRecord
   def volunteer_label = user&.full_name || volunteer_name.to_s
   def volunteer_contact = user&.email_address || volunteer_email
 
-  # La même clé que les notes de frais km (`VolontariatAnnuel`). Une personne
+  # La même clé que les notes de frais km (`YearlyVolunteering`). Une personne
   # extérieure se reconnaît à son e-mail quand il est donné, sans égard à la casse.
   def person_key = user_id ? "user-#{user_id}" : "ext-#{volunteer_email.to_s.downcase.presence || volunteer_name}"
 
   def amount_euros = amount_cents.to_i / 100.0
 
-  # Saisie FR en euros, lue par `MontantSaisi` (« 44,02 », « 1 760,83 ») : une
+  # Saisie FR en euros, lue par `EnteredAmount` (« 44,02 », « 1 760,83 ») : une
   # saisie qui ne se lit pas (« 44,025 », « abc ») est refusée sous
   # `montant_illisible`, jamais arrondie ; vide, le montant manque.
   def amount_euros=(value)
-    cents = lire_montant(:amount_euros, value)
+    cents = read_amount(:amount_euros, value)
     return self.amount_cents = nil if value.blank?
     self.amount_cents = cents if cents
   end
@@ -73,7 +73,7 @@ class VolunteerAllowance < ApplicationRecord
   end
 
   def same_person_kilometers
-    claims = hub.mileage_claims.where(status: VolontariatAnnuel::COUNTED_STATUSES)
+    claims = hub.mileage_claims.where(status: YearlyVolunteering::COUNTED_STATUSES)
                 .where("COALESCE(paid_on, created_at::date) BETWEEN ? AND ?", Date.new(on.year, 1, 1), Date.new(on.year, 12, 31))
     claims = if user_id then claims.where(user_id: user_id)
     # Une personne extérieure : par son e-mail quand il est donné, comme ses forfaits.
@@ -87,9 +87,9 @@ class VolunteerAllowance < ApplicationRecord
     errors.add(:base, :volunteer_missing) if user_id.nil? && volunteer_name.blank?
   end
 
-  def within_bareme
+  def within_scale
     return if on.nil? || amount_cents.to_i <= 0 || days.to_i <= 0
-    flat_rate = BaremeVolontariat.forfait(on.year)
+    flat_rate = VolunteeringScale.forfait(on.year)
     return errors.add(:on, :bareme_unknown, year: on.year) unless flat_rate
 
     day = (flat_rate[:jour] * 100).to_i
@@ -98,14 +98,14 @@ class VolunteerAllowance < ApplicationRecord
     total = same_person_allowances.sum(:amount_cents) + amount_cents
     errors.add(:amount_cents, :over_year, max: format_eur(yearly), total: format_eur(total)) if total > yearly
     km = same_person_kilometers
-    if km > BaremeVolontariat::KM_CUMUL_MAX
-      errors.add(:base, :over_km, km: km.round, max: BaremeVolontariat::KM_CUMUL_MAX)
+    if km > VolunteeringScale::MAX_RUNNING_KM
+      errors.add(:base, :over_km, km: km.round, max: VolunteeringScale::MAX_RUNNING_KM)
     end
   end
 
   # La dépense du défraiement s'écrit à sa date : dans un exercice clôturé,
   # elle serait refusée (et le refus perdu dans `after_create`). On le dit avant.
-  def exercice_ouvert
+  def fiscal_year_open
     return if on.nil?
     year = FiscalYear.closed_covering(structure_id || Structure.default_for(hub)&.id, on) or return
     errors.add(:base, :fiscal_year_closed, label: year.label, structure: year.structure.name)

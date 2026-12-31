@@ -23,7 +23,7 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
 
   # Les gestes d'ÉTAT, chacun avec la raison qui le sort de la règle. La clé est
   # « fichier → helper de route » : elle survit à un déplacement de ligne.
-  GESTES_D_ETAT = {
+  STATE_ACTIONS = {
     "app/views/administratio/deadlines/_item.html.erb → administratio_deadline_path" =>
       "remettre une échéance à faire (2026-10-29) : retire la coche posée, l'obligation reste ; la suppression d'une échéance propre confirme",
     "app/views/administratio/deadlines/index.html.erb → administratio_deadline_path" =>
@@ -99,7 +99,7 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
   # forme : `turbo_confirm` ne sait pas nommer la tâche emportée avec la ligne
   # (« La tâche créée dans Projet · Liste sera mise à la corbeille »), et la
   # doctrine demande justement d'annoncer le prix.
-  PORTEURS_DE_LA_CONFIRMATION = [
+  CONFIRMATION_HOLDERS = [
     "app/views/shared/_confirm_delete.html.erb",
     "app/views/schedule_entries/meeting_actions/deletion.html.erb",
     # ISC-1581 — la suppression (ou le retrait par son auteur) d'une PROPOSITION
@@ -109,7 +109,7 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
   ].freeze
 
   test "aucune suppression muette : chaque DELETE confirme, ou se justifie" do
-    muted = deletes_sans_confirmation.reject { |key, _| GESTES_D_ETAT.key?(key) }
+    muted = deletes_without_confirmation.reject { |key, _| STATE_ACTIONS.key?(key) }
 
     assert_empty muted.keys,
       "Suppressions sans confirmation (règle Michael 2026-08-05) :\n  " +
@@ -123,8 +123,8 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
   # Le filet inverse : une justification qui ne correspond plus à rien ferait
   # croire qu'un geste est qualifié alors qu'il a changé de forme — ou disparu.
   test "aucune justification fantôme" do
-    present = deletes_sans_confirmation.keys + deletes_avec_confirmation
-    orphaned = GESTES_D_ETAT.keys - present
+    present = deletes_without_confirmation.keys + deletes_with_confirmation
+    orphaned = STATE_ACTIONS.keys - present
 
     assert_empty orphaned,
       "Ces gestes d'état ne se retrouvent plus dans les vues : #{orphaned.join(', ')}. " \
@@ -132,7 +132,7 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
   end
 
   test "chaque justification dit POURQUOI, pas seulement que c'est permis" do
-    thin = GESTES_D_ETAT.select { |_, reason| reason.to_s.strip.length < 15 }.keys
+    thin = STATE_ACTIONS.select { |_, reason| reason.to_s.strip.length < 15 }.keys
     assert_empty thin, "justifications trop maigres : #{thin.join(', ')}"
   end
 
@@ -160,7 +160,7 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
   def scan_deletes
     Dir.glob(Rails.root.join("app/views/**/*.erb")).sort.each_with_object([]) do |path, acc|
       relative = Pathname(path).relative_path_from(Rails.root).to_s
-      next if PORTEURS_DE_LA_CONFIRMATION.include?(relative)
+      next if CONFIRMATION_HOLDERS.include?(relative)
       src = File.read(path)
       src.enum_for(:scan, DELETE_CALL).each do
         position = Regexp.last_match.begin(0)
@@ -173,11 +173,11 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
     end
   end
 
-  def deletes_sans_confirmation
+  def deletes_without_confirmation
     scan_deletes.reject { |(_, _, confirmed)| confirmed }.to_h { |(key, row, _)| [ key, row ] }
   end
 
-  def deletes_avec_confirmation
+  def deletes_with_confirmation
     scan_deletes.select { |(_, _, confirmed)| confirmed }.map(&:first)
   end
 end

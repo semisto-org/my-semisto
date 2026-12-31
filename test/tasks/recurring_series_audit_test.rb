@@ -10,11 +10,11 @@ class RecurringSeriesAuditTest < ActiveSupport::TestCase
     @project = Project.create!(hub: hubs(:wallonie), name: "Midis", kind: "academy", creator: @user)
     @project.project_memberships.create!(user: @user)
     schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    @serie_rec = Recording.compose!(bucket: @project, creator: @user, parent: schedule, title: "Les midis",
+    @recurring_series = Recording.compose!(bucket: @project, creator: @user, parent: schedule, title: "Les midis",
                                     recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 2, 12),
                                                                   recurrence: "weekly", recurrence_role: "series"))
-    @serie = @serie_rec.recordable
-    RecurrenceExpander.expand!(@serie, until_date: Date.new(2026, 11, 30))
+    @series = @recurring_series.recordable
+    RecurrenceExpander.expand!(@series, until_date: Date.new(2026, 11, 30))
     Rails.application.load_tasks unless Rake::Task.task_defined?("schedule:recurring_audit")
   end
 
@@ -29,14 +29,14 @@ class RecurringSeriesAuditTest < ActiveSupport::TestCase
     ENV.delete("CONFIRM")
   end
 
-  def actives = @serie.series_instances.reload.select { |i| i.recording.status == "active" }
+  def actives = @series.series_instances.reload.select { |i| i.recording.status == "active" }
 
   test "avenir vidé : signalé en lecture seule, reposé avec CONFIRM, l'occurrence supprimée seule reste supprimée" do
-    single = @serie.series_instances.find_by!(starts_at: Time.zone.local(2026, 11, 2, 12)).recording
+    single = @series.series_instances.find_by!(starts_at: Time.zone.local(2026, 11, 2, 12)).recording
     single.trash!
     travel 1.minute
     # L'ancien geste de « modifier toute la série » : tout l'avenir jeté d'un coup, resté attaché.
-    @serie.series_instances.where("starts_at > ?", Time.zone.local(2026, 11, 3)).each { |i| i.recording.trash! }
+    @series.series_instances.where("starts_at > ?", Time.zone.local(2026, 11, 3)).each { |i| i.recording.trash! }
     assert_empty actives
 
     output = run_task
@@ -49,10 +49,10 @@ class RecurringSeriesAuditTest < ActiveSupport::TestCase
   end
 
   test "doublon : deux occurrences actives à la même date sont signalées, pas fusionnées" do
-    first = @serie.series_instances.find_by!(starts_at: Time.zone.local(2026, 11, 9, 12))
-    Recording.compose!(bucket: @project, creator: @user, parent: @serie_rec.parent, title: "Les midis",
+    first = @series.series_instances.find_by!(starts_at: Time.zone.local(2026, 11, 9, 12))
+    Recording.compose!(bucket: @project, creator: @user, parent: @recurring_series.parent, title: "Les midis",
                        recordable: ScheduleEntry.new(starts_at: first.starts_at, recurrence_role: "instance",
-                                                     series_id: @serie.id))
+                                                     series_id: @series.id))
 
     output = run_task(confirm: "oui-reparer")
     assert_match(/DOUBLON le 2026-11-09/, output)

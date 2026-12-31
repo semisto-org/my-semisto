@@ -9,7 +9,7 @@
       <span class="font-semibold tabular-nums text-loam-800"><%= expense.invoice_date&.strftime("%d/%m/%Y") %></span>
       <% if expense.piece_reference.present? %><span aria-hidden="true">·</span><span class="tabular-nums"><%= expense.piece_reference %></span><% end %>
       <% if expense.supplier.present? %><span aria-hidden="true">·</span><span><%= expense.supplier %></span><% end %>
-      <span aria-hidden="true">·</span><%= liste_badge(badge_cls, status_label) %>
+      <span aria-hidden="true">·</span><%= list_badge(badge_cls, status_label) %>
     </span>
   </div>
   <span class="text-base font-black tabular-nums text-loam-900"><%= eur_cents(expense.total_incl_vat_cents) %></span>

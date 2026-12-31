@@ -21,12 +21,12 @@ module RedesignHelper
   end
 
   # La couleur du soulignement d'un onglet courant : l'encre du pôle, prune sinon.
-  def section_tabs_couleur(pole)
+  def section_tabs_color(pole)
     ink = POLES[pole&.to_sym]&.second
     ink ? "var(#{ink})" : "var(--color-brand-600)"
   end
 
-  STATUTS = {
+  STATUSES = {
     ok:     "bg-ok-bg text-ok-fg",
     alerte: "bg-alerte-bg text-alerte-fg",
     erreur: "bg-erreur-bg text-erreur-fg",
@@ -34,11 +34,11 @@ module RedesignHelper
     neutre: "bg-loam-100 text-loam-700"
   }.freeze
 
-  def status_pill_classes(kind) = STATUTS.fetch(kind.to_sym, STATUTS[:neutre])
+  def status_pill_classes(kind) = STATUSES.fetch(kind.to_sym, STATUSES[:neutre])
 
   # Icônes au trait (style Lucide), 14 px. Une par sens, pour que le statut se
   # lise aussi sans la couleur.
-  STATUT_ICONES = {
+  STATUS_ICONS = {
     ok:       %(<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>),
     alerte:   %(<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>),
     erreur:   %(<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>),
@@ -48,8 +48,8 @@ module RedesignHelper
     calendrier: %(<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>)
   }.freeze
 
-  def status_pill_icone(name)
-    path = STATUT_ICONES.fetch(name.to_sym, STATUT_ICONES[:neutre])
+  def status_pill_icon(name)
+    path = STATUS_ICONS.fetch(name.to_sym, STATUS_ICONS[:neutre])
     tag.svg(path.html_safe, class: "h-3.5 w-3.5 flex-none", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
             "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true")
   end

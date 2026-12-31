@@ -5,31 +5,31 @@ require "test_helper"
 # (`GET /my/academy/experience/:id`) ; même garde que l'écran v1 (le grant
 # `academio` dans le hub courant), et rien d'un autre hub.
 class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     travel_to Time.zone.local(2026, 10, 7, 10)
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    InterfaceGrant.find_or_create_by!(user: @moi, hub: @hub, interface: "academio") { |g| g.granted_by = @moi }
+    @me = users(:one)
+    InterfaceGrant.find_or_create_by!(user: @me, hub: @hub, interface: "academio") { |g| g.granted_by = @me }
     @type = @hub.training_types.create!(name: "Semisto Experience", experience: true)
-    @lieu = @hub.training_locations.create!(name: "Jardins d'ici")
-    @mars = @hub.experience_slots.create!(training_type: @type, training_location: @lieu, date: Date.new(2027, 3, 13),
+    @venue = @hub.training_locations.create!(name: "Jardins d'ici")
+    @mars = @hub.experience_slots.create!(training_type: @type, training_location: @venue, date: Date.new(2027, 3, 13),
                                           start_time: "09:30", end_time: "15:30", theme: "Greffe")
-    @avril = @hub.experience_slots.create!(training_type: @type, date: Date.new(2027, 4, 10), start_time: "10:00", end_time: "16:00")
-    @nov = @hub.experience_slots.create!(training_type: @type, training_location: @lieu, date: Date.new(2026, 11, 14),
+    @april = @hub.experience_slots.create!(training_type: @type, date: Date.new(2027, 4, 10), start_time: "10:00", end_time: "16:00")
+    @nov = @hub.experience_slots.create!(training_type: @type, training_location: @venue, date: Date.new(2026, 11, 14),
                                          start_time: "09:30", end_time: "15:30", status: "closed")
-    @convention = @hub.experience_agreements.create!(body: "<p>Article 1</p>")
-    sign_in_as @moi
+    @agreement = @hub.experience_agreements.create!(body: "<p>Article 1</p>")
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
   teardown { travel_back }
 
-  def proposer(slot, title, prenom:, montrer_email: false)
+  def propose(slot, title, prenom:, montrer_email: false)
     contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
     trainer = ExperienceTrainer.for_contact!(hub: @hub, contact: contact)
-    @hub.experience_proposals.create!(experience_slot: slot, experience_trainer: trainer, experience_agreement: @convention,
+    @hub.experience_proposals.create!(experience_slot: slot, experience_trainer: trainer, experience_agreement: @agreement,
                                       agreement_accepted_at: Time.current, title: title, summary: "Une journée au jardin.",
                                       program: "10h théorie, 11h pratique", max_participants: 14, billing_name: "#{prenom} Exemple",
                                       billing_number: "BE0000000000", show_email: montrer_email,
@@ -37,8 +37,8 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
   end
 
   test "le calendrier : l'année d'office, les dates, leur état, les propositions à examiner, les volets" do
-    proposer(@mars, "Greffer ses fruitiers", prenom: "Julie")
-    proposer(@mars, "Tailler en hiver", prenom: "Hugo")
+    propose(@mars, "Greffer ses fruitiers", prenom: "Julie")
+    propose(@mars, "Tailler en hiver", prenom: "Hugo")
     get "/api/v1/my/academy/experience"
     assert_response :success
     e = JSON.parse(response.body)["academy_experience"]
@@ -50,7 +50,7 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
                  nov.slice("date", "etat", "etat_libelle", "lieu", "date_limite"))
     assert_equal "/app/academy/experience/#{@nov.id}", nov["url"]
     assert_equal [ { "id" => @type.id, "nom" => "Semisto Experience" } ], e["types"]
-    assert_equal({ "date" => "2027-01-09", "debut" => "09:30", "fin" => "15:30", "type_id" => @type.id, "lieu_id" => @lieu.id }, e["modele"],
+    assert_equal({ "date" => "2027-01-09", "debut" => "09:30", "fin" => "15:30", "type_id" => @type.id, "lieu_id" => @venue.id }, e["modele"],
                  "le prochain deuxième samedi libre et encore ouvrable, les heures de la dernière date, le lieu d'office")
     assert_equal "/app/academy/experience", e["volets"].first["url"]
     assert_equal "/app/academy/experience/trainers", e["volets"].find { |v| v["cle"] == "trainers" }["url"]
@@ -73,12 +73,12 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
   end
 
   test "la page d'une date : ses propositions, ce qu'on peut y faire, sa suppression impossible" do
-    julie = proposer(@mars, "Greffer ses fruitiers", prenom: "Julie")
-    hugo = proposer(@mars, "Tailler en hiver", prenom: "Hugo", montrer_email: true)
+    julie = propose(@mars, "Greffer ses fruitiers", prenom: "Julie")
+    hugo = propose(@mars, "Tailler en hiver", prenom: "Hugo", montrer_email: true)
     get "/api/v1/my/academy/experience/#{@mars.id}"
     assert_response :success
     p = JSON.parse(response.body)["academy_experience_date"]
-    assert_equal({ "date" => "2027-03-13", "etat" => "open", "theme" => "Greffe", "lieu_id" => @lieu.id, "type_id" => @type.id,
+    assert_equal({ "date" => "2027-03-13", "etat" => "open", "theme" => "Greffe", "lieu_id" => @venue.id, "type_id" => @type.id,
                    "date_limite" => "2026-12-13", "statut" => "open", "fermable" => true },
                  p["date"].slice("date", "etat", "theme", "lieu_id", "type_id", "date_limite", "statut", "fermable"))
     assert_equal false, p["supprimable"]
@@ -100,7 +100,7 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/experience?year=2027", p.dig("liens", "calendrier")
 
     # Retenir passe par la route existante : la date est attribuée, la session créée.
-    post "/api/v1/academio/experience_proposals/#{hugo.id}/select", headers: ORIGINE, as: :json
+    post "/api/v1/academio/experience_proposals/#{hugo.id}/select", headers: ORIGIN, as: :json
     assert_response :success
     get "/api/v1/my/academy/experience/#{@mars.id}"
     p = JSON.parse(response.body)["academy_experience_date"]
@@ -115,12 +115,12 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
   end
 
   test "une date sans proposition se supprime" do
-    get "/api/v1/my/academy/experience/#{@avril.id}"
+    get "/api/v1/my/academy/experience/#{@april.id}"
     assert JSON.parse(response.body).dig("academy_experience_date", "supprimable")
   end
 
   test "sans le grant academio : 403 sur les deux lectures" do
-    InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
+    InterfaceGrant.where(user: @me, hub: @hub, interface: "academio").delete_all
     get "/api/v1/my/academy/experience"
     assert_response :forbidden
     get "/api/v1/my/academy/experience/#{@mars.id}"

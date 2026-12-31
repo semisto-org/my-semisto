@@ -14,7 +14,7 @@ class Note < ApplicationRecord
   belongs_to :user
   belongs_to :hub
   scope_regime :hub # ISC-204
-  include PiecesRichesSures
+  include SafeRichAttachments
   has_rich_text :body
 
   validates :title, length: { maximum: TITLE_MAX }
@@ -46,13 +46,13 @@ class Note < ApplicationRecord
   # que l'éditeur garde : `href` sûr d'un lien, `colspan`/`rowspan` d'une
   # cellule, `style` de couleur d'un surlignage, `role`/`aria-checked` d'une
   # case à cocher. Les pièces jointes, de toute nature, traversent l'éditeur
-  # (`CorpsRicheAvecPieces`). Le reste (langage d'un bloc de code, alignement,
+  # (`RichBodyWithAttachments`). Le reste (langage d'un bloc de code, alignement,
   # tableau dimensionné…) se lit dans l'app et reste tel quel.
   EDITOR_TAGS = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4 h5 h6 sup sub hr
                    table thead tbody tfoot tr th td mark figure span].to_set.freeze
   SAFE_HREF = /\A\s*(https?:|mailto:)/i
   # Un style de surlignage : couleur du texte et du fond, valeurs sans piège.
-  SAFE_STYLE = CorpsRicheAvecPieces::STYLE_SUR
+  SAFE_STYLE = RichBodyWithAttachments::SAFE_STYLE
   # L'ancien éditeur (Lexxy) enregistre ses classes de thème dans le HTML
   # (`<strong class="lexxy-content__bold">`). Celles-ci ne font que répéter la
   # balise : l'éditeur de l'app les retire sans rien perdre. Le surlignage
@@ -73,11 +73,11 @@ class Note < ApplicationRecord
     return true if content.nil?
 
     fragment = Nokogiri::HTML5.fragment(content.to_html.to_s)
-    return false if CorpsRicheAvecPieces.piece_perdue?(fragment)
+    return false if RichBodyWithAttachments.lost_attachment?(fragment)
 
-    # Un bloc gardé intact (`BlocsGardes` : vidéo, cadre intégré…) et ce qu'il contient
+    # Un bloc gardé intact (`PreservedBlocks` : vidéo, cadre intégré…) et ce qu'il contient
     # reviennent tels que stockés : l'éditeur n'y touche pas.
-    fragment.css("*").reject { _1.name == ActionText::Attachment.tag_name || EditeurRiche::REFUSEES.include?(_1.name) || BlocsGardes.dans_un_bloc?(_1) }
+    fragment.css("*").reject { _1.name == ActionText::Attachment.tag_name || RichEditor::REFUSED.include?(_1.name) || PreservedBlocks.in_block?(_1) }
             .all? { |item| editor_keeps?(item) }
   end
 

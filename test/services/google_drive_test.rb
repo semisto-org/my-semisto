@@ -3,7 +3,7 @@ require "test_helper"
 # Les aperçus des liens Google — reconnaître un lien à son adresse, puis lire
 # les métadonnées du fichier par l'API Drive, sans jamais appeler Google.
 class GoogleDriveTest < ActiveSupport::TestCase
-  IDENTIFIANTS = { "GOOGLE_MEET_CLIENT_ID" => "1234-abc.apps.googleusercontent.com",
+  CREDENTIALS = { "GOOGLE_MEET_CLIENT_ID" => "1234-abc.apps.googleusercontent.com",
                    "GOOGLE_MEET_CLIENT_SECRET" => "GOCSPX-un-secret",
                    "GOOGLE_MEET_REFRESH_TOKEN" => "1//04-un-jeton-tres-long" }.freeze
   ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEf".freeze
@@ -26,7 +26,7 @@ class GoogleDriveTest < ActiveSupport::TestCase
       "https://drive.google.com/drive/folders/#{ID}" => "dossier",
       "https://drive.google.com/drive/u/0/folders/#{ID}" => "dossier"
     }.each do |url, kind|
-      link = GoogleDrive::Lien.depuis(url)
+      link = GoogleDrive::LinkItem.depuis(url)
       assert link, "#{url} devrait être reconnu"
       assert_equal kind, link.genre, url
       assert_equal ID, link.id, url
@@ -37,27 +37,27 @@ class GoogleDriveTest < ActiveSupport::TestCase
     [ "https://docs.google.com/forms/d/e/1FAIpQLSf-un-formulaire-publie/viewform",
       "https://drive.google.com/drive/my-drive", "https://exemple.org/document/d/#{ID}",
       "https://www.google.com/search?q=semisto", "pas une adresse" ].each do |url|
-      assert_nil GoogleDrive::Lien.depuis(url), url
+      assert_nil GoogleDrive::LinkItem.depuis(url), url
     end
   end
 
   test "l'aperçu intégré pointe vers la page d'aperçu de Google" do
     assert_equal "https://docs.google.com/document/d/#{ID}/preview",
-                 GoogleDrive::Lien.depuis("https://docs.google.com/document/d/#{ID}/edit").adresse_integree
+                 GoogleDrive::LinkItem.depuis("https://docs.google.com/document/d/#{ID}/edit").embed_address
     assert_equal "https://docs.google.com/spreadsheets/d/#{ID}/preview",
-                 GoogleDrive::Lien.depuis("https://docs.google.com/spreadsheets/d/#{ID}/edit").adresse_integree
+                 GoogleDrive::LinkItem.depuis("https://docs.google.com/spreadsheets/d/#{ID}/edit").embed_address
     assert_equal "https://drive.google.com/file/d/#{ID}/preview",
-                 GoogleDrive::Lien.depuis("https://drive.google.com/open?id=#{ID}").adresse_integree
+                 GoogleDrive::LinkItem.depuis("https://drive.google.com/open?id=#{ID}").embed_address
     assert_equal "https://drive.google.com/embeddedfolderview?id=#{ID}#list",
-                 GoogleDrive::Lien.depuis("https://drive.google.com/drive/folders/#{ID}").adresse_integree
-    assert_equal "Google Sheets", GoogleDrive::Lien.depuis("https://docs.google.com/spreadsheets/d/#{ID}").service
+                 GoogleDrive::LinkItem.depuis("https://drive.google.com/drive/folders/#{ID}").embed_address
+    assert_equal "Google Sheets", GoogleDrive::LinkItem.depuis("https://docs.google.com/spreadsheets/d/#{ID}").service
   end
 
   # ── L'API ───────────────────────────────────────────────────────────────────
 
   test "sans jeton : NotConfigured, sans appel" do
     double = Double.new
-    avec_env(IDENTIFIANTS.transform_values { nil }) do
+    with_env(CREDENTIALS.transform_values { nil }) do
       assert_raises(GoogleDrive::NotConfigured) { GoogleDrive::Client.new(transport: double).fichier(ID) }
     end
     assert_empty double.appels
@@ -65,7 +65,7 @@ class GoogleDriveTest < ActiveSupport::TestCase
 
   test "avec jeton : files.get sur les Drive partagés, métadonnées seulement" do
     double = Double.new
-    file = avec_env(IDENTIFIANTS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
+    file = with_env(CREDENTIALS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
 
     assert_equal "Synthèse des ateliers de design", file.nom
     assert_equal "Eric", file.modifie_par
@@ -81,18 +81,18 @@ class GoogleDriveTest < ActiveSupport::TestCase
 
   test "la vignette n'est suivie que vers un hôte de Google" do
     double = Double.new(vignette: "https://evil.example.org/x.png")
-    file = avec_env(IDENTIFIANTS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
+    file = with_env(CREDENTIALS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
     assert_nil file.vignette
     assert_equal 2, double.appels.size
 
     double = Double.new(vignette: "https://lh3.googleusercontent.com/drive-storage/abc=s220")
-    file = avec_env(IDENTIFIANTS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
+    file = with_env(CREDENTIALS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
     assert_equal "image/png", file.vignette.content_type
   end
 
   test "un refus de Google ne fuit jamais le secret" do
     double = Double.new(refus: -> { GoogleDrive::ApiError.new("403 refusé GOCSPX-un-secret", code: "forbidden") })
-    error = avec_env(IDENTIFIANTS) do
+    error = with_env(CREDENTIALS) do
       assert_raises(GoogleDrive::ApiError) { GoogleDrive::Client.new(transport: double).fichier(ID) }
     end
     assert_not_includes error.message, "GOCSPX-un-secret"
@@ -103,8 +103,8 @@ class GoogleDriveTest < ActiveSupport::TestCase
 
     def initialize(vignette: nil, refus: nil)
       @appels = []
-      @vignette = vignette
-      @refus = refus
+      @thumbnail = vignette
+      @refusal = refus
     end
 
     def post_form(url, params)
@@ -114,22 +114,22 @@ class GoogleDriveTest < ActiveSupport::TestCase
 
     def get_json(url, bearer:)
       @appels << { type: :json, url:, bearer: }
-      raise @refus.call if @refus
+      raise @refusal.call if @refusal
 
       { "name" => "Synthèse des ateliers de design", "mimeType" => "application/vnd.google-apps.document",
         "modifiedTime" => "2026-09-18T07:19:00.000Z", "lastModifyingUser" => { "displayName" => "Eric" },
-        "thumbnailLink" => @vignette }.compact
+        "thumbnailLink" => @thumbnail }.compact
     end
 
-    def get_binaire(url, bearer:, max_octets:)
+    def get_binary(url, bearer:, max_octets:)
       @appels << { type: :binaire, url:, bearer: }
-      GoogleDrive::Transport::Binaire.new(content_type: "image/png", corps: "PNG")
+      GoogleDrive::Transport::Binary.new(content_type: "image/png", corps: "PNG")
     end
   end
 
   private
 
-  def avec_env(values)
+  def with_env(values)
     before = values.keys.index_with { |key| ENV[key] }
     values.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
     yield

@@ -13,7 +13,7 @@ module Academio
     # `seances`: the ScheduleEntry recordings the reader may see.
     def initialize(activity, seances: MySemisto::AcademySessions.for(activity))
       @activity = activity
-      @seances = seances.reject { |r| r.recordable.starts_at.nil? || r.recordable.cancelled? }
+      @class_sessions = seances.reject { |r| r.recordable.starts_at.nil? || r.recordable.cancelled? }
     end
 
     def days
@@ -31,7 +31,7 @@ module Academio
     def items = @items ||= activity.session_program_items.in_order.with_rich_text_details.to_a.group_by(&:day)
 
     def by_day
-      @by_day ||= @seances.each_with_object({}) do |recording, days|
+      @by_day ||= @class_sessions.each_with_object({}) do |recording, days|
         dates_of(recording.recordable).each { |d| (days[d] ||= []) << recording }
       end
     end

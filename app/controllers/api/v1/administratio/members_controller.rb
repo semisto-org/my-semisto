@@ -20,8 +20,8 @@ module Api
         # A17 (sécurité) : la promotion de contacts et les trois envois en masse
         # écrivent à des dizaines de personnes au nom de l'ASBL (et la promotion
         # ouvre une adhésion) : admins du hub, comme à l'écran (v1 et v2).
-        GESTES_DE_MASSE = %i[promote_contacts fee_campaign conversion_value_emails conversion_invitations].freeze
-        before_action :require_api_admin!, only: GESTES_DE_MASSE
+        BULK_ACTIONS = %i[promote_contacts fee_campaign conversion_value_emails conversion_invitations].freeze
+        before_action :require_api_admin!, only: BULK_ACTIONS
 
         # POST /administratio/members — nom + email → Member global (créé ou
         # retrouvé) + adhésion dans le hub.

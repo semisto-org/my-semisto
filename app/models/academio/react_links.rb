@@ -1,0 +1,60 @@
+# Les adresses des écrans React de l'Academy (`/app/academy/…`), pour les liens
+# que l'API donne à l'écran. Un seul endroit, pour qu'aucun lien de l'Academy ne
+# mène à une page v1 Hotwire (`/academio/…`, `/schedule_entries/…`, `/projects/…`).
+# Les fichiers (CSV, blobs) restent des routes Rails : ils n'ont pas leur place ici.
+module Academio
+  module ReactLinks
+    BASE = "/app/academy".freeze
+    PROJECTS = "/app/projects".freeze
+    EVENTS = "/app/events".freeze
+    ADMINISTRATION = "/app/administration".freeze
+
+    def self.vers(path = "", **params)
+      q = params.compact.to_query
+      "#{BASE}#{path}#{q.empty? ? "" : "?#{q}"}"
+    end
+
+    # Le catalogue et les types d'activité.
+    def self.types = vers("/types")
+    def self.new_type = vers("/types/new")
+    def self.type(id) = vers("/types/#{id}")
+    def self.type_workflow(id) = vers("/types/#{id}/workflow")
+    def self.type_costs(id) = vers("/types/#{id}/costs")
+    def self.type_sessions(id) = vers("/types/#{id}/sessions")
+    def self.organiser(type_id = nil) = vers("/sessions/new", type: type_id)
+
+    # Une session (l'outil « Formation » d'un projet) et ses écrans.
+    def self.session(list_id, screen = nil) = vers("/sessions/#{list_id}#{"/#{screen}" if screen}")
+    def self.session_workflow(list_id) = session(list_id, "workflow")
+    def self.new_class_session(list_id) = session(list_id, "classes/new")
+    def self.seance(list_id, id) = session(list_id, "classes/#{id}")
+
+    # Les réglages et le carnet.
+    def self.promo_codes = vers("/settings/promo-codes")
+    def self.new_promo_code = vers("/settings/promo-codes/new")
+    def self.promo_code(id) = vers("/settings/promo-codes/#{id}")
+    def self.idees = vers("/ideas")
+    def self.new_idea = vers("/ideas/new")
+    def self.idee(id) = vers("/ideas/#{id}")
+    def self.contact_to_edit(id) = vers("/contacts/#{id}/edit")
+
+    # Un projet ordinaire (une activité sans outil « Formation » n'a pas d'écran de session).
+    def self.projet(id, tool = nil) = "#{PROJECTS}/#{id}#{"/#{tool}" if tool}"
+
+    # L'écran d'une activité : la vue d'ensemble de sa session quand elle a un outil « Formation », son projet sinon.
+    def self.session_or_project(activity)
+      root = activity.training_root
+      root ? session(root.id, "overview") : projet(activity.id)
+    end
+
+    # Une séance est un événement du calendrier : sa page, et son composer complet
+    # (récurrence, réunion, organisateurs, participants) sont ceux de l'agenda.
+    def self.evenement(recording_id) = "#{EVENTS}/#{recording_id}"
+    def self.event_to_edit(recording_id) = "#{EVENTS}/#{recording_id}/edit"
+    def self.new_event(projet_id:, date: nil) = "#{EVENTS}/new?#{{ target_project_id: projet_id, date: date }.compact.to_query}"
+
+    # Une dépense à enregistrer : l'écran d'Administratif, dont le droit est vérifié par le serveur.
+    def self.new_expense = Administratio::ReactLinks.new_expense
+    def self.depenses = "#{ADMINISTRATION}/expenses"
+  end
+end

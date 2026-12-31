@@ -12,26 +12,26 @@ class HubInvitationsTest < ApplicationSystemTestCase
     sign_in_as @user
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
-    assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
+    assert_no_current_path hubs_path, wait: SERVER_WAIT
   end
 
   test "la page v1 mène à l'écran React, la personne y est listée avec son accès" do
     visit hub_settings_people_path
-    assert_current_path "/app/hub/settings/people", wait: ATTENTE_SERVEUR
-    assert_selector "h2", text: "Personnes du hub", wait: ATTENTE_SERVEUR
+    assert_current_path "/app/hub/settings/people", wait: SERVER_WAIT
+    assert_selector "h2", text: "Personnes du hub", wait: SERVER_WAIT
     assert_selector "[data-testid=personne]", text: @user.email_address
   end
 
   test "inviter deux personnes d'un coup, avec un mot, puis les mettre dans un projet" do
     visit hub_settings_people_path
-    assert_selector "h2", text: "Ajouter des personnes au hub", wait: ATTENTE_SERVEUR
+    assert_selector "h2", text: "Ajouter des personnes au hub", wait: SERVER_WAIT
 
     fill_in "invite-0-prenom", with: "Anne"
     fill_in "invite-0-nom", with: "Dubois"
     fill_in "invite-0-email", with: "anne@exemple.org"
 
     click_button "+ Une autre personne"
-    assert_selector "[id=invite-1-email]", wait: ATTENTE_SERVEUR
+    assert_selector "[id=invite-1-email]", wait: SERVER_WAIT
     fill_in "invite-1-prenom", with: "Luc"
     fill_in "invite-1-nom", with: "Martin"
     fill_in "invite-1-email", with: "luc@exemple.org"
@@ -41,9 +41,9 @@ class HubInvitationsTest < ApplicationSystemTestCase
     click_button "Ajouter au hub"
 
     # L'étape « dans quels projets ? » enchaîne.
-    assert_selector "h2", text: "Et maintenant, dans quels projets ?", wait: ATTENTE_SERVEUR
-    assert_text "Anne Dubois et Luc Martin", wait: ATTENTE_SERVEUR
-    assert_selector "label span[aria-hidden=true]", wait: ATTENTE_SERVEUR
+    assert_selector "h2", text: "Et maintenant, dans quels projets ?", wait: SERVER_WAIT
+    assert_text "Anne Dubois et Luc Martin", wait: SERVER_WAIT
+    assert_selector "label span[aria-hidden=true]", wait: SERVER_WAIT
     screenshot_responsive("812-dans-quels-projets")
     assert User.exists?(email_address: "anne@exemple.org")
     assert User.exists?(email_address: "luc@exemple.org")
@@ -51,7 +51,7 @@ class HubInvitationsTest < ApplicationSystemTestCase
     check "Verger nord"
     click_button "Ajouter aux projets"
 
-    attendre_en_base!("l'affectation au projet n'a pas atterri") do
+    wait_for_database!("l'affectation au projet n'a pas atterri") do
       @projet.reload.members.map(&:email_address).include?("anne@exemple.org")
     end
     assert_includes @projet.members.map(&:email_address), "luc@exemple.org"

@@ -1,7 +1,7 @@
 module Legacy
   # Étape structurel (lot D « structurel + photos », arbitrage 2026-07-02 i) —
   # importe la couche collaboration de l'ancienne app vers Terranova-2026, en
-  # étrangleur idempotent. Orchestre les sous-importeurs Legacy::Structurel::*
+  # étrangleur idempotent. Orchestre les sous-importeurs Legacy::Structural::*
   # dans l'ORDRE DE DÉPENDANCE — chaînage FK exclusivement via LegacyRef :
   #
   #    1. guild              → Project (kind: circle)      ← racine (ISA L.612)
@@ -35,7 +35,7 @@ module Legacy
   # (#unmaterialized). Knowledge et Stratégie ont leurs propres orchestrateurs
   # (KnowledgeImporter, StrategyArchiveImporter).
   #
-  # FORME DES LIGNES (extraction : Legacy::StructurelExtractor — synthétique en
+  # FORME DES LIGNES (extraction : Legacy::StructuralExtractor — synthétique en
   # test) : chaque collection est un tableau de Hash mimant une ligne legacy
   # (clé `:id` = PK legacy). Un run cible un unique hub (mono-lab).
   class StructurelImporter
@@ -54,7 +54,7 @@ module Legacy
     # `actions.assignee_name` ambigus. Lu PAR DÉFAUT depuis
     # Reference/StructurelMemberMap.yml (env `STRUCTUREL_MEMBER_MAP` surchargeable ;
     # fichier absent → map vide → assignation par nom inchangée).
-    def initialize(hub:, creator:, member_overrides: {}, member_email_overrides: Structurel::MemberMap.load)
+    def initialize(hub:, creator:, member_overrides: {}, member_email_overrides: Structural::MemberMap.load)
       @hub = hub
       @creator = creator
       @member_overrides = member_overrides
@@ -67,20 +67,20 @@ module Legacy
             timesheets: [])
       prepare_hq!
 
-      @guild_importer            = Structurel::GuildImporter.new(hub: hub, creator: creator).tap { |i| i.run(guilds) }
-      @guild_document_importer   = Structurel::GuildDocumentImporter.new(hub: hub, creator: creator).tap { |i| i.run(guild_documents) }
-      @pole_project_importer     = Structurel::PoleProjectImporter.new(hub: hub, creator: creator).tap { |i| i.run(pole_projects) }
-      @membership_importer       = Structurel::ProjectMembershipImporter.new(hub: hub, creator: creator).tap { |i| i.run(project_memberships) }
-      @task_list_importer        = Structurel::TaskListImporter.new(hub: hub, creator: creator).tap { |i| i.run(task_lists) }
-      @task_importer             = Structurel::TaskImporter.new(hub: hub, creator: creator).tap { |i| i.run(tasks) }
-      @action_importer           = Structurel::ActionImporter.new(hub: hub, creator: creator, member_overrides: member_overrides, member_email_overrides: member_email_overrides).tap { |i| i.run(actions) }
-      @event_importer            = Structurel::EventImporter.new(hub: hub, creator: creator).tap { |i| i.run(events) }
-      @post_importer             = Structurel::PostImporter.new(hub: hub, creator: creator).tap { |i| i.run(posts) }
-      @album_importer            = Structurel::AlbumImporter.new(hub: hub, creator: creator).tap { |i| i.run(albums) }
-      @album_media_item_importer = Structurel::AlbumMediaItemImporter.new(hub: hub, creator: creator).tap { |i| i.run(album_media_items) }
-      @idea_list_importer        = Structurel::IdeaListImporter.new(hub: hub, creator: creator).tap { |i| i.run(idea_lists) }
-      @idea_item_importer        = Structurel::IdeaItemImporter.new(hub: hub, creator: creator).tap { |i| i.run(idea_items) }
-      @timesheet_importer        = Structurel::TimesheetImporter.new(hub: hub, creator: creator, member_overrides: member_overrides, member_email_overrides: member_email_overrides).tap { |i| i.run(timesheets) }
+      @guild_importer            = Structural::GuildImporter.new(hub: hub, creator: creator).tap { |i| i.run(guilds) }
+      @guild_document_importer   = Structural::GuildDocumentImporter.new(hub: hub, creator: creator).tap { |i| i.run(guild_documents) }
+      @pole_project_importer     = Structural::PoleProjectImporter.new(hub: hub, creator: creator).tap { |i| i.run(pole_projects) }
+      @membership_importer       = Structural::ProjectMembershipImporter.new(hub: hub, creator: creator).tap { |i| i.run(project_memberships) }
+      @task_list_importer        = Structural::TaskListImporter.new(hub: hub, creator: creator).tap { |i| i.run(task_lists) }
+      @task_importer             = Structural::TaskImporter.new(hub: hub, creator: creator).tap { |i| i.run(tasks) }
+      @action_importer           = Structural::ActionImporter.new(hub: hub, creator: creator, member_overrides: member_overrides, member_email_overrides: member_email_overrides).tap { |i| i.run(actions) }
+      @event_importer            = Structural::EventImporter.new(hub: hub, creator: creator).tap { |i| i.run(events) }
+      @post_importer             = Structural::PostImporter.new(hub: hub, creator: creator).tap { |i| i.run(posts) }
+      @album_importer            = Structural::AlbumImporter.new(hub: hub, creator: creator).tap { |i| i.run(albums) }
+      @album_media_item_importer = Structural::AlbumMediaItemImporter.new(hub: hub, creator: creator).tap { |i| i.run(album_media_items) }
+      @idea_list_importer        = Structural::IdeaListImporter.new(hub: hub, creator: creator).tap { |i| i.run(idea_lists) }
+      @idea_item_importer        = Structural::IdeaItemImporter.new(hub: hub, creator: creator).tap { |i| i.run(idea_items) }
+      @timesheet_importer        = Structural::TimesheetImporter.new(hub: hub, creator: creator, member_overrides: member_overrides, member_email_overrides: member_email_overrides).tap { |i| i.run(timesheets) }
 
       Rails.logger.info("[Legacy::StructurelImporter] #{summary}")
       summary

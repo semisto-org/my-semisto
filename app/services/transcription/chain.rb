@@ -53,20 +53,20 @@ module Transcription
     # doit pas bloquer la queue `transcription`, dont la concurrence est déjà
     # à 1 : une réunion en attente derrière un `--help` qui ne rend jamais la
     # main, c'est la file entière à l'arrêt.
-    PROBE_TIMEOUT_DEFAUT = "10".freeze
+    DEFAULT_PROBE_TIMEOUT = "10".freeze
 
     # Une chaîne EN PANNE se re-sonde, une chaîne SAINE non. Asymétrie voulue :
     # le jour où Michael répare le montage, « Relancer la transcription » doit
     # marcher sans redémarrer le conteneur — alors qu'une chaîne qui va bien n'a
     # aucune raison de se dégrader sous les pieds d'un worker.
-    RECHECK_DEFAUT = "60".freeze
+    DEFAULT_RECHECK = "60".freeze
 
-    GARDE = Mutex.new
+    GUARD = Mutex.new
 
     module_function
 
-    def probe_timeout = ENV.fetch("TRANSCRIPTION_PROBE_TIMEOUT", PROBE_TIMEOUT_DEFAUT).to_f
-    def retry_after = ENV.fetch("TRANSCRIPTION_RECHECK_SECONDS", RECHECK_DEFAUT).to_f
+    def probe_timeout = ENV.fetch("TRANSCRIPTION_PROBE_TIMEOUT", DEFAULT_PROBE_TIMEOUT).to_f
+    def retry_after = ENV.fetch("TRANSCRIPTION_RECHECK_SECONDS", DEFAULT_RECHECK).to_f
 
     def root = ENV.fetch("TRANSCRIPTION_ROOT", DEFAULT_ROOT)
 
@@ -200,10 +200,10 @@ module Transcription
     # indexé sur les CHEMINS (les changer le périme) et une chaîne en panne se
     # re-sonde après `retry_after`.
     def report
-      GARDE.synchronize do
-        @rapport = nil if @signature != signature || perime?
+      GUARD.synchronize do
+        @rapport = nil if @signature != signature || expired?
         @signature = signature
-        @rapport ||= sonder_tout
+        @rapport ||= poll_all
       end
     end
 
@@ -237,7 +237,7 @@ module Transcription
     # Repartir de zéro : les tests, et une console qui vient de corriger un
     # montage sans vouloir attendre `retry_after`.
     def oublier!
-      GARDE.synchronize { @rapport = nil }
+      GUARD.synchronize { @rapport = nil }
     end
 
     # Un chemin absolu doit être exécutable ; un nom nu se cherche dans le PATH
@@ -253,14 +253,14 @@ module Transcription
 
     def signature = elements.map { |e| e[:chemin] }
 
-    def perime?
+    def expired?
       return false if @rapport.nil? || @rapport.all? { |e| e[:demarre] }
 
-      Process.clock_gettime(Process::CLOCK_MONOTONIC) - @sonde_a.to_f > retry_after
+      Process.clock_gettime(Process::CLOCK_MONOTONIC) - @probe_a.to_f > retry_after
     end
 
-    def sonder_tout
-      @sonde_a = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    def poll_all
+      @probe_a = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       elements.map { |item| etat(item) }
     end
 
@@ -269,7 +269,7 @@ module Transcription
       return item.merge(present: false, demarre: false, message: nil) unless present
       return item.merge(present: true, demarre: true, message: nil) unless item[:sonde]
 
-      started, message = lancer([ item[:chemin], *item[:sonde] ])
+      started, message = launch([ item[:chemin], *item[:sonde] ])
       item.merge(present: true, demarre: started, message: message)
     end
 
@@ -277,15 +277,15 @@ module Transcription
     # SON groupe : un binaire qui se relance en enfant meurt avec lui quand le
     # délai coupe. La sortie est lue en continu — sans quoi un `--help` bavard
     # remplirait le tuyau et se bloquerait tout seul.
-    def lancer(command)
+    def launch(command)
       reading, writing = IO.pipe
       pid = Process.spawn(*command, out: File::NULL, err: writing, pgroup: true)
       writing.close
       harvest = Thread.new { reading.read.to_s }
 
-      status = attendre(pid)
+      status = wait(pid)
       unless status
-        tuer(pid)
+        kill(pid)
         harvest.kill
         reading.close
         return [ false, "présent mais n'a pas répondu en #{probe_timeout.round} s" ]
@@ -295,12 +295,12 @@ module Transcription
       reading.close
       return [ true, nil ] if status.success?
 
-      [ false, "présent mais ne démarre pas (code #{status.exitstatus}) : #{premiere_ligne(output)}" ]
+      [ false, "présent mais ne démarre pas (code #{status.exitstatus}) : #{first_row(output)}" ]
     rescue Errno::ENOENT, Errno::EACCES, Errno::ENOEXEC => e
       [ false, "présent mais ne démarre pas : #{e.message}" ]
     end
 
-    def attendre(pid)
+    def wait(pid)
       finish = Process.clock_gettime(Process::CLOCK_MONOTONIC) + probe_timeout
       loop do
         _, status = Process.waitpid2(pid, Process::WNOHANG)
@@ -311,7 +311,7 @@ module Transcription
       end
     end
 
-    def tuer(pid)
+    def kill(pid)
       Process.kill("KILL", -Process.getpgid(pid))
       Process.waitpid(pid)
     rescue Errno::ESRCH, Errno::ECHILD
@@ -320,7 +320,7 @@ module Transcription
 
     # Le message de l'éditeur de liens tient sur une ligne et c'est CELLE-LÀ
     # qui nomme la bibliothèque manquante ; le reste est du bruit d'usage.
-    def premiere_ligne(output)
+    def first_row(output)
       output.to_s.lines.map(&:strip).find(&:present?)&.truncate(200) || "aucun message"
     end
   end

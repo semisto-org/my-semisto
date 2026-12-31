@@ -13,7 +13,7 @@ module ParticipantLists
   # Même porte que les autres sous-pages de l'outil : la visibilité du recording
   # (appartenance au projet), aucun grant — et l'écriture refusée au lecteur seul.
   class MessagesController < ApplicationController
-    include VersEcranReact
+    include ToReactScreen
 
     before_action :require_hub
     before_action :load_list
@@ -23,7 +23,7 @@ module ParticipantLists
       with: -> { redirect_to participant_list_emails_path(params[:participant_list_id]), alert: t("training_messages.too_many") }
 
     def new
-      vers_ecran_react(@list, "messages/new", garder: %i[from])
+      to_react_screen(@list, "messages/new", garder: %i[from])
     end
 
     def create

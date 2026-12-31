@@ -32,20 +32,20 @@ class StructurePhase2Test < ActiveSupport::TestCase
 
   # ── Une caisse PAR structure ─────────────────────────────────────────────
   test "chaque structure a sa propre caisse, distincte et créée à la demande" do
-    default_cash_register = CashAccount.caisse_for(@hub)
-    ygg_cash_register = CashAccount.caisse_for(@hub, structure: @yggdrasil)
+    default_cash_register = CashAccount.cash_register_for(@hub)
+    ygg_cash_register = CashAccount.cash_register_for(@hub, structure: @yggdrasil)
 
     assert_not_equal default_cash_register.id, ygg_cash_register.id
     assert_equal @default, default_cash_register.structure
     assert_equal @yggdrasil, ygg_cash_register.structure
     # Idempotent : re-demander la caisse ne la recrée pas.
-    assert_equal ygg_cash_register.id, CashAccount.caisse_for(@hub, structure: @yggdrasil).id
+    assert_equal ygg_cash_register.id, CashAccount.cash_register_for(@hub, structure: @yggdrasil).id
     # `structure:` omis = structure par défaut (compat des appels de phase 1).
-    assert_equal default_cash_register.id, CashAccount.caisse_for(@hub).id
+    assert_equal default_cash_register.id, CashAccount.cash_register_for(@hub).id
   end
 
   test "deux caisses pour la même structure sont refusées" do
-    CashAccount.caisse_for(@hub, structure: @yggdrasil)
+    CashAccount.cash_register_for(@hub, structure: @yggdrasil)
     duplicate = @hub.cash_accounts.new(name: "Caisse bis", kind: "cash", structure: @yggdrasil)
     assert_not duplicate.valid?
   end
@@ -60,8 +60,8 @@ class StructurePhase2Test < ActiveSupport::TestCase
     assert_equal @yggdrasil, tx.cash_account.structure
     assert_equal(-5_000, tx.amount_cents)
     # La caisse de la structure par défaut n'a pas bougé.
-    assert_equal 0, CashAccount.caisse_for(@hub, structure: @default).balance_cents
-    assert_equal(-5_000, CashAccount.caisse_for(@hub, structure: @yggdrasil).balance_cents)
+    assert_equal 0, CashAccount.cash_register_for(@hub, structure: @default).balance_cents
+    assert_equal(-5_000, CashAccount.cash_register_for(@hub, structure: @yggdrasil).balance_cents)
   end
 
   test "une recette en espèces crédite la caisse de sa structure" do
@@ -69,7 +69,7 @@ class StructurePhase2Test < ActiveSupport::TestCase
                                     status: "received", payment_method: "cash", date: Date.current,
                                     structure: @yggdrasil)
     assert_equal @yggdrasil, revenue.reload.cash_transaction.cash_account.structure
-    assert_equal 3_000, CashAccount.caisse_for(@hub, structure: @yggdrasil).balance_cents
+    assert_equal 3_000, CashAccount.cash_register_for(@hub, structure: @yggdrasil).balance_cents
   end
 
   # ── Frais km → dépense de remboursement ──────────────────────────────────

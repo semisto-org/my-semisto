@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { homeQueryKey } from "./home";
 
-// « Pour toi », tous hubs fusionnés (app/models/notifications_personnelles.rb).
+// « Pour toi », tous hubs fusionnés (app/models/personal_notifications.rb).
 
 export type NotifRow = {
   ids: number[];

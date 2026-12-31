@@ -11,7 +11,7 @@ class MailFiling
   end
 
   def places
-    folders = library ? library.arbre_des_dossiers.map { |f| { value: "folder:#{f[:id]}", name: f[:root] ? nil : [ *f[:path].drop(1), f[:title] ].join(" › "), kind: "library" } } : []
+    folders = library ? library.folder_tree.map { |f| { value: "folder:#{f[:id]}", name: f[:root] ? nil : [ *f[:path].drop(1), f[:title] ].join(" › "), kind: "library" } } : []
     folders + projects.order(:name).map { |p| { value: "project:#{p.id}", name: p.name, kind: "project" } }
   end
 
@@ -34,7 +34,7 @@ class MailFiling
   def library
     return @library if defined?(@library)
 
-    @library = (BibliothequeDuHub.new(@user, @hub) if Bibliotheque.membre_actif?(@user, @hub))
+    @library = (HubLibrary.new(@user, @hub) if LibraryAccess.active_member?(@user, @hub))
   end
 
   def projects
@@ -44,7 +44,7 @@ class MailFiling
   def vault_at(place)
     kind, id = place.to_s.split(":", 2)
     vault = case kind
-    when "folder" then library&.dossier!(id.to_i)&.then { |folder| folder if Bibliotheque.peut_ecrire?(@user, folder) }
+    when "folder" then library&.dossier!(id.to_i)&.then { |folder| folder if LibraryAccess.peut_ecrire?(@user, folder) }
     when "project" then projects.find_by(id: id)&.tools&.enabled&.find_by(kind: "vault")&.root_recording
     end
     vault or raise Refused

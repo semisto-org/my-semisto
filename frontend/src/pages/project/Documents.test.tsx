@@ -398,7 +398,7 @@ describe("Documents d'un projet", () => {
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(screen.getByText(/La liste est coupée/)).toBeInTheDocument();
-    // `/open/recording/:id` renvoie vers cet écran (`LienV2`) : plus de lien « ancienne version ».
+    // `/open/recording/:id` renvoie vers cet écran (`LinkV2`) : plus de lien « ancienne version ».
     expect(screen.queryByRole("link", { name: "Tout voir dans l'ancienne version" })).toBeNull();
   });
 

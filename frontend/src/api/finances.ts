@@ -199,7 +199,7 @@ export function usePlannedExpenseForm(structureId: string | null, enabled: boole
 }
 
 // Le montant part tel que la personne l'a écrit, relu au format serveur
-// (`toInput`) : le serveur le lit avec le même `MontantSaisi`, TVA comprise.
+// (`toInput`) : le serveur le lit avec le même `EnteredAmount`, TVA comprise.
 export type PlannedExpenseInput = {
   name: string;
   amount_excl_vat_euros: string;

@@ -23,7 +23,7 @@ class CalendarGeneralModalsTest < ApplicationSystemTestCase
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
   end
 
-  def wait_for_dialog_focus(timeout: ATTENTE_SERVEUR)
+  def wait_for_dialog_focus(timeout: SERVER_WAIT)
     deadline = Time.now + timeout
     until page.evaluate_script("!!(document.activeElement && document.activeElement.closest('dialog[open]'))")
       raise "le focus n'est jamais entré dans le <dialog> ouvert" if Time.now > deadline
@@ -54,7 +54,7 @@ class CalendarGeneralModalsTest < ApplicationSystemTestCase
 
     within("[data-testid=calendar-grid]") { click_link "Atelier taille douce", match: :first }
     assert_selector "[data-testid=cal-bubble]:not([hidden]) [data-testid=bubble-title]",
-                    text: "Atelier taille douce", wait: ATTENTE_SERVEUR
+                    text: "Atelier taille douce", wait: SERVER_WAIT
     find("[data-testid=cal-bubble] [data-testid=bubble-open]").click
 
     assert_current_path schedule_entry_path(rec)
@@ -73,7 +73,7 @@ class CalendarGeneralModalsTest < ApplicationSystemTestCase
     wait_for_stimulus("schedule-grid")
     find("[data-testid=day-cell-#{day.iso8601}]").click
 
-    assert_selector "[data-testid=schedule-composer-modal][open]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=schedule-composer-modal][open]", wait: SERVER_WAIT
     assert_selector "[data-testid=schedule-entry-form]"
     assert_selector "[data-testid=target-project-select]" # cross-projet : choix de la cible
     assert_field "schedule_entry[starts_at_date]", with: day.iso8601
@@ -88,7 +88,7 @@ class CalendarGeneralModalsTest < ApplicationSystemTestCase
     wait_for_stimulus("schedule-grid")
     find("[data-testid=day-cell-#{day.iso8601}]").click
 
-    assert_selector "[data-testid=schedule-composer-modal][open]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=schedule-composer-modal][open]", wait: SERVER_WAIT
     assert_field "schedule_entry[starts_at_date]", with: day.iso8601
     wait_for_dialog_focus
 
@@ -102,7 +102,7 @@ class CalendarGeneralModalsTest < ApplicationSystemTestCase
       click_button I18n.t("ui.ajouter_l_evenement")
     end
 
-    assert_text "Réunion de chantier", wait: ATTENTE_SERVEUR
+    assert_text "Réunion de chantier", wait: SERVER_WAIT
     assert_no_selector "[data-testid=schedule-composer-modal]"
     assert_equal 1, @schedule.children.where(recordable_type: "ScheduleEntry").count
   end

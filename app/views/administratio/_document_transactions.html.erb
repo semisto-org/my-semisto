@@ -19,11 +19,11 @@
       <% transactions.each do |tx| %>
         <li class="flex items-center justify-between gap-3 px-3 py-2.5" data-testid="document-transaction">
           <div class="flex min-w-0 items-center gap-3">
-            <%= calendrier_date(tx.date) %>
+            <%= calendar_date(tx.date) %>
             <div class="min-w-0">
               <% if tx.cash_account %>
                 <div class="flex items-center gap-2 text-xs font-semibold text-loam-700">
-                  <%= compte_logo(tx.cash_account, css: "h-5 w-5") %>
+                  <%= account_logo(tx.cash_account, css: "h-5 w-5") %>
                   <span class="truncate"><%= tx.cash_account.name %></span>
                 </div>
               <% end %>

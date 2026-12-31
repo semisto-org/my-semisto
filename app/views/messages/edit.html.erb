@@ -23,7 +23,7 @@
     <%= f.label :title, t("ui.titre"), class: "block text-sm font-medium text-loam-700" %>
     <%= text_field_tag "message[title]", @message.title, class: "input w-full mt-1", data: { testid: "message-edit-title" } %>
   </div>
-  <div data-controller="category-notice" data-category-notice-id-value="<%= MySemisto::NouvellesDuMois.categorie_id_dans(@categories) %>">
+  <div data-controller="category-notice" data-category-notice-id-value="<%= MySemisto::MonthlyNews.category_id_in(@categories) %>">
     <%= f.label :message_category_id, t("message_categories.title"), class: "block text-sm font-medium text-loam-700" %>
     <%= f.select :message_category_id,
           @categories.map { |c| [ c.label, c.id ] },

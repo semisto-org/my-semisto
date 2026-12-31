@@ -9,7 +9,7 @@ class MySemistoMailer < ApplicationMailer
     @token      = MySemisto::Token.login_link(member)
     @verify_url = MySemisto::Routing.verify_url(token: @token, redirect: redirect)
 
-    mail_confidentiel to: to.presence || member.email, subject: t("my_semisto.mailer.login_link.subject")
+    confidential_mail to: to.presence || member.email, subject: t("my_semisto.mailer.login_link.subject")
   end
 
   # 2026-10-27 (Michael) — l'invitation à marquer son intérêt pour un stage au
@@ -18,19 +18,19 @@ class MySemistoMailer < ApplicationMailer
   #
   # 2026-10-28 (Michael) — une copie part aussi à l'adresse de supervision
   # (MAIL_BCC_ALL). Pas en CCI : le bouton porte un lien de connexion, et la
-  # règle du 2026-09-29 (`mail_confidentiel`) tient. La copie est un envoi à part,
+  # règle du 2026-09-29 (`confidential_mail`) tient. La copie est un envoi à part,
   # même texte, dont le bouton mène à l'écran de connexion sans jeton.
   def internship_invitation(contact, copy: false)
-    @first_name = contact.first_name.presence || contact.nom_civil
+    @first_name = contact.first_name.presence || contact.civil_name
 
     if copy
       to = ENV["MAIL_BCC_ALL"].presence or return
-      @copy_of = "#{contact.nom_civil} <#{contact.email}>"
+      @copy_of = "#{contact.civil_name} <#{contact.email}>"
       @verify_url = MySemisto::Routing.home_url
-      mail_confidentiel to: to, subject: t("internships.mailer.copy_subject", subject: t("internships.mailer.subject"), name: contact.nom_civil)
+      confidential_mail to: to, subject: t("internships.mailer.copy_subject", subject: t("internships.mailer.subject"), name: contact.civil_name)
     else
       @verify_url = MySemisto::Routing.verify_url(token: MySemisto::Token.login_link(contact.member, expires_in: MySemisto::Token::INVITATION_TTL), redirect: "/profile")
-      mail_confidentiel to: contact.email, subject: t("internships.mailer.subject")
+      confidential_mail to: contact.email, subject: t("internships.mailer.subject")
     end
   end
 
@@ -41,7 +41,7 @@ class MySemistoMailer < ApplicationMailer
   def carpooling_message(activity:, from_participant:, to_participant:, reply_to:, message:)
     @activity      = activity
     @message       = message.to_s
-    @sender_name   = from_participant.contact&.nom_civil # #1176 (ISC-1104) — ce qui SORT : casse civile
+    @sender_name   = from_participant.contact&.civil_name # #1176 (ISC-1104) — ce qui SORT : casse civile
     @sender_city   = from_participant.departure_city.presence
     @sender_status = t("my_semisto.academy.carpooling.status.#{from_participant.carpooling}")
 
@@ -57,7 +57,7 @@ class MySemistoMailer < ApplicationMailer
     @amount    = Semos.amount(@entry.amount_cents)
     @url       = MySemisto::Routing.semos_url
 
-    mail_confidentiel to: member.email, subject: t("my_semisto.mailer.semos_received.subject", name: from_name, amount: @amount)
+    confidential_mail to: member.email, subject: t("my_semisto.mailer.semos_received.subject", name: from_name, amount: @amount)
   end
 
   # Semos (ISC-1610, D7) — prévenir une personne que le contrôle nocturne retient
@@ -68,7 +68,7 @@ class MySemistoMailer < ApplicationMailer
     return if @flags.empty?
     @url = MySemisto::Routing.semos_url
 
-    mail_confidentiel to: member.email, subject: t("my_semisto.mailer.semos_flagged.subject", count: @flags.size)
+    confidential_mail to: member.email, subject: t("my_semisto.mailer.semos_flagged.subject", count: @flags.size)
   end
 
   # Semos (ISC-1610) — la décision du groupe de pilotage sur une ligne retenue :
@@ -77,6 +77,6 @@ class MySemistoMailer < ApplicationMailer
     @flag = SemosFlag.includes(timesheet: { recording: :bucket }).find(flag_id)
     @url = MySemisto::Routing.semos_url
 
-    mail_confidentiel to: member.email, subject: t("my_semisto.mailer.semos_flag_reviewed.#{@flag.status}.subject")
+    confidential_mail to: member.email, subject: t("my_semisto.mailer.semos_flag_reviewed.#{@flag.status}.subject")
   end
 end

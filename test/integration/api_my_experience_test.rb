@@ -284,7 +284,7 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
   end
 
   # Réservé comme le fait l'écran : pour MOI, dans mon hub courant (`POST /direct_uploads` sans X-Hub-Id).
-  def televerser(name = "ticket.pdf", bytes = "%PDF-1.4 fictif", type = "application/pdf")
+  def upload(name = "ticket.pdf", bytes = "%PDF-1.4 fictif", type = "application/pdf")
     get "/api/v1/me"
     hub = Hub.find(body.dig("me", "current_hub", "id"))
     blob = ApiDirectUpload.reserve!(user: @user, hub: hub, filename: name, byte_size: bytes.bytesize,
@@ -310,7 +310,7 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
 
     assert_no_enqueued_emails do
       post url, headers: origin, as: :json, params: { planned_cost: "0", name: "", supplier: "Pépinière X", invoice_date: "2026-10-05",
-                                                      amount: "38,50", document: televerser }
+                                                      amount: "38,50", document: upload }
     end
     assert_response :created
     assert_match(/Frais encodé/, body["notice"])
@@ -323,7 +323,7 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     assert_match(/Pépinière X · 5 octobre 2026 · en traitement/, item["meta"])
 
     assert_enqueued_emails 1 do
-      post url, headers: origin, as: :json, params: { planned_cost: "unplanned", name: "Ficelle", amount: "6", document: televerser("ficelle.jpg", "\xFF\xD8\xFF\xE0\x00\x10JFIF".b, "image/jpeg") }
+      post url, headers: origin, as: :json, params: { planned_cost: "unplanned", name: "Ficelle", amount: "6", document: upload("ficelle.jpg", "\xFF\xD8\xFF\xE0\x00\x10JFIF".b, "image/jpeg") }
     end
     assert Expense.last.experience_unplanned?
     assert_equal "non prévu", body.dig("experience_expenses", "items", 1, "unplanned")
@@ -334,31 +334,31 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal [ "invalid_expense", %w[planned_cost amount document] ], [ body.dig("error", "code"), body.dig("error", "fields") ]
     # Un justificatif qui n'est ni une image ni un PDF, ou déjà attaché ailleurs : refusé.
-    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", document: televerser("note.txt", "texte", "text/plain") }
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", document: upload("note.txt", "texte", "text/plain") }
     assert_equal %w[document], body.dig("error", "fields")
     # Un HTML déclaré image/png n'en est pas une : on relit les octets, pas le type annoncé.
-    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", document: televerser("faux.png", "<html><script>alert(1)</script></html>", "image/png") }
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", document: upload("faux.png", "<html><script>alert(1)</script></html>", "image/png") }
     assert_equal %w[document], body.dig("error", "fields")
     post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", document: expense.documents.first.blob.signed_id }
     assert_equal %w[document], body.dig("error", "fields")
     # Les garde-fous d'un geste d'argent : un montant hors de proportion, une date hors de propos.
     assert_no_difference -> { Expense.count } do
-      post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "100 000,01", document: televerser }
+      post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "100 000,01", document: upload }
       assert_equal [ "invalid_expense", %w[amount] ], [ body.dig("error", "code"), body.dig("error", "fields") ]
       assert_match(/100 000 €/, body.dig("error", "message"))
       [ "1999-12-31", (Date.current + 366).iso8601, "2026-02-30", "demain" ].each do |date|
-        post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", invoice_date: date, document: televerser }
+        post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", invoice_date: date, document: upload }
         assert_equal %w[invoice_date], body.dig("error", "fields"), date
       end
     end
-    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "100 000", invoice_date: (Date.current + 300).iso8601, document: televerser }
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "100 000", invoice_date: (Date.current + 300).iso8601, document: upload }
     assert_response :created
 
     # Un geste d'argent est un geste de l'écran : un jeton reçoit 403 screen_only, à l'encodage comme au retrait.
     token = ApiToken.create!(user: @user, hub: @hub, name: "outil", scopes: %w[projecto])
     bearer = { "Authorization" => "Bearer #{token.raw_token}" }
     assert_no_difference -> { Expense.count } do
-      post url, headers: bearer, as: :json, params: { planned_cost: "0", amount: "5", document: televerser }
+      post url, headers: bearer, as: :json, params: { planned_cost: "0", amount: "5", document: upload }
       assert_response :forbidden
       assert_equal "screen_only", body.dig("error", "code")
       delete "#{url}/#{expense.id}", headers: bearer
@@ -394,7 +394,7 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
          params: { filename: "t.pdf", byte_size: 4, checksum: OpenSSL::Digest::MD5.base64digest("%PDF"), content_type: "application/pdf" }
     assert_equal "hub_required", body.dig("error", "code")
 
-    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "12", document: televerser }
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "12", document: upload }
     assert_response :created, response.body
     expense = Expense.last
     assert_equal [ other, activity, "Plants" ], [ expense.hub, expense.project, expense.name ]
@@ -406,9 +406,9 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     @proposal.save!(validate: false)
     url = "/api/v1/my/experience/#{@activity.id}/expenses"
     origin = { "Origin" => "http://www.example.com" }
-    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "10", document: televerser }
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "10", document: upload }
     first = Expense.last
-    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "12", document: televerser }
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "12", document: upload }
     second = Expense.last
 
     delete "#{url}/#{first.id}", headers: origin

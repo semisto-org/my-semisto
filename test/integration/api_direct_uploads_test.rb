@@ -40,7 +40,7 @@ class ApiDirectUploadsTest < ActionDispatch::IntegrationTest
     assert_equal [ "5652553589.pdf" ], response.parsed_body.dig("expense", "documents").map { _1["filename"] }
     assert_not response.parsed_body.dig("expense", "justificatif_manquant")
     assert_equal @bytes, @expense.reload.documents.first.download
-    assert FinanceAuditEvent.for_piece(@expense).where(action: "document_added").exists?, "l'ajout est journalisé"
+    assert FinanceAuditEvent.for_record(@expense).where(action: "document_added").exists?, "l'ajout est journalisé"
   end
 
   test "une recette reçoit aussi ses justificatifs par signed_id, à la création" do

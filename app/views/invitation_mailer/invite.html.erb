@@ -1,6 +1,6 @@
 <p><%= t("mailers.invitation.greeting", name: @user.full_name) %><%# #1063 (ISC-968 b) — nom complet %></p>
 
-<p><%= t("mailers.invitation.intro", inviter: @inviter.full_name, hub: @hub.name) %></p>
+<p><%= t("mailers.invitation.intro", inviter: @invite.full_name, hub: @hub.name) %></p>
 
 <%# La note de la personne qui invite, mise en avant : c'est elle qui fait la
     différence entre un email système et un email de quelqu'un. %>

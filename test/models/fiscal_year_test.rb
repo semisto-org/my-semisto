@@ -88,7 +88,7 @@ class FiscalYearTest < ActiveSupport::TestCase
     assert @y2025.closed?
     assert_equal 13_000, @y2025.closing["expenses_cents"]
     assert @y2025.closing.dig("journal_seal", "entry_hash").present?
-    event = FinanceAuditEvent.for_piece(@y2025).last
+    event = FinanceAuditEvent.for_record(@y2025).last
     assert_equal "closed", event.action
     assert_nil FinanceAuditEvent.verify_chain(@hub)
 
@@ -127,7 +127,7 @@ class FiscalYearTest < ActiveSupport::TestCase
     @y2025.reopen!(by: @user, reason: "Facture fournisseur oubliée")
     assert @y2025.reload.open?
     assert_nil @y2025.closing
-    event = FinanceAuditEvent.for_piece(@y2025).last
+    event = FinanceAuditEvent.for_record(@y2025).last
     assert_equal [ "reopened", "Facture fournisseur oubliée" ], [ event.action, event.reason ]
     assert event.snapshot["expenses_cents"].present?, "le bilan figé reste au journal"
     assert record.reload.update(amount_excl_vat_euros: "90")
@@ -143,7 +143,7 @@ class FiscalYearTest < ActiveSupport::TestCase
 
   test "a_cloturer liste les exercices terminés encore ouverts" do
     @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31))
-    assert_equal [ @y2025 ], FiscalYear.a_cloturer(@hub, today: Date.new(2026, 10, 20)).to_a
+    assert_equal [ @y2025 ], FiscalYear.to_close(@hub, today: Date.new(2026, 10, 20)).to_a
   end
 
   # ── Priorité 3 — états légaux ─────────────────────────────────────────
@@ -190,7 +190,7 @@ class FiscalYearTest < ActiveSupport::TestCase
     assert_equal 12_100, assets.dig("dettes", "dettes_fournisseurs")
     assert_match "Région", @y2025.legal["droits_engagements"]
     assert_match "comptabilité simplifiée", @y2025.legal["regles_evaluation"], "les règles par défaut"
-    assert_equal "updated", FinanceAuditEvent.for_piece(@y2025).last.action
+    assert_equal "updated", FinanceAuditEvent.for_record(@y2025).last.action
   end
 
   test "l'annexe se fige avec l'exercice et les états légaux avec elle" do
@@ -246,7 +246,7 @@ class FiscalYearTest < ActiveSupport::TestCase
     assert_equal :to_file, @y2025.approval_stage(today)
     assert_equal Date.new(2026, 7, 13), @y2025.filing_due_on
     assert @y2025.discharge_granted?
-    event = FinanceAuditEvent.for_piece(@y2025).last
+    event = FinanceAuditEvent.for_record(@y2025).last
     assert_equal [ nil, assembly.id ], event.changeset["approval.assembly_id"]
 
     @y2025.record_approval!("filed_on" => Date.new(2026, 7, 2))

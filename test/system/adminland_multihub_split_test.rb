@@ -15,8 +15,8 @@ class AdminlandMultihubSplitSystemTest < ApplicationSystemTestCase
     sign_in_as @admin
 
     visit adminland_root_path
-    assert_current_path "/app/hub/settings/adminland", wait: ATTENTE_SERVEUR
-    assert_selector "[data-testid=adminland-nova-usage-link]", wait: ATTENTE_SERVEUR
+    assert_current_path "/app/hub/settings/adminland", wait: SERVER_WAIT
+    assert_selector "[data-testid=adminland-nova-usage-link]", wait: SERVER_WAIT
     assert_selector "[data-testid=adminland-people-merge-link]"
     assert_no_selector "[data-testid=adminland-trash-link]"
     screenshot_fullpage("875-adminland-reseau")

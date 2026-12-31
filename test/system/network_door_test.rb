@@ -8,9 +8,9 @@ class NetworkDoorTest < ApplicationSystemTestCase
     @hub = hubs(:wallonie)
     @superadmin = users(:one)
     @superadmin.update!(superadmin: true, full_name: "Michael Brasseur")
-    @cible = users(:two)
-    @cible.update!(full_name: "Louis Berger")
-    Membership.find_or_create_by!(user: @cible, hub: @hub) { |m| m.role = "admin" }.update!(role: "admin")
+    @target = users(:two)
+    @target.update!(full_name: "Louis Berger")
+    Membership.find_or_create_by!(user: @target, hub: @hub) { |m| m.role = "admin" }.update!(role: "admin")
   end
 
   test "la porte, le journal et le bandeau" do
@@ -23,7 +23,7 @@ class NetworkDoorTest < ApplicationSystemTestCase
     # cadre) ; le lien direct vers le journal, lui, est resté dans le menu de saut.
     assert_no_selector "[data-testid=cadre] [data-testid=cadre-network]"
 
-    ouvrir_le_saut!
+    open_jump!
     assert_selector "[data-testid=jump-impersonations]"
     screenshot_responsive("impersonation-01-porte")
 
@@ -72,11 +72,11 @@ class NetworkDoorTest < ApplicationSystemTestCase
 
   private
 
-  def ouvrir_le_saut!
+  def open_jump!
     # Sur grand écran, le menu de saut s'ouvre depuis « Rechercher », en tête
     # de la barre du cadre (l'en-tête du haut y est replié).
     find("[data-testid=cadre-recherche]").click
-    unless has_selector?("[data-jump-menu-target=panel]:not([hidden])", wait: ATTENTE_SERVEUR)
+    unless has_selector?("[data-jump-menu-target=panel]:not([hidden])", wait: SERVER_WAIT)
       # Filet de révélation (#696) : depuis le mouvement de menus
       # (docs/design-motion.md partie II), .tn-menu part opacity:0 au repos —
       # .is-open est requis en plus de `hidden` pour que le panneau soit visible.

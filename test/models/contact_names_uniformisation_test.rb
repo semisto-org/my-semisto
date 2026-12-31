@@ -6,7 +6,7 @@ require "test_helper"
 class ContactNamesUniformisationTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
   end
 
   # ── ISC-1102 — la simulation n'écrit RIEN ────────────────────────────────
@@ -51,7 +51,7 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
     assert_equal [ "Peeters", "Leroux" ], [ ambiguous.first_name, ambiguous.last_name ]
     row = rows.find { |l| l.id == ambiguous.id }
     assert row.ambigu?, "la fiche doit être signalée ambiguë"
-    assert_match "##{ambiguous.id}", ContactNamesUniformisation.ambigues_to_text(rows)
+    assert_match "##{ambiguous.id}", ContactNamesUniformisation.ambiguous_to_text(rows)
   end
 
   test "un contact organisation n'est jamais touché par la passe" do
@@ -94,9 +94,9 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
   test "le lexique d'un hub ne décide jamais du CRM d'un autre hub" do
     # « Maëlle » n'est un prénom que dans le hub wallon.
     @hub.contacts.create!(kind: "person", first_name: "Maëlle", last_name: "Dubois")
-    foreign = @autre_hub.contacts.create!(kind: "person", first_name: "Peeters", last_name: "Maëlle")
+    foreign = @other_hub.contacts.create!(kind: "person", first_name: "Peeters", last_name: "Maëlle")
 
-    ContactNamesUniformisation.perform!(hubs: Hub.where(id: @autre_hub.id))
+    ContactNamesUniformisation.perform!(hubs: Hub.where(id: @other_hub.id))
 
     assert_equal [ "Peeters", "Maëlle" ], [ foreign.reload.first_name, foreign.last_name ],
                  "aucune fuite inter-hubs : le lexique wallon n'existe pas ici"

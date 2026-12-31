@@ -29,8 +29,8 @@ class MeetingNote < ApplicationRecord
 
   validates :user_id, uniqueness: { scope: :schedule_entry_id }
 
-  before_save :garde_auteur!
-  before_destroy :garde_auteur!
+  before_save :author_guard!
+  before_destroy :author_guard!
 
   # ISC-1093 (#1173) — CEINTURE ET BRETELLES. Le garde-fou qui compte vit au
   # navigateur (`autosave_guard.js`) : c'est lui qui refuse d'envoyer un corps
@@ -38,7 +38,7 @@ class MeetingNote < ApplicationRecord
   # reste un geste légitime, et un modèle qui l'interdirait ferait un défaut de
   # plus. Il LAISSE UNE TRACE : si un cas résiduel passait encore, il se verrait
   # dans les logs de production au lieu de disparaître comme la première fois.
-  before_update :journaliser_le_vidage
+  before_update :log_emptying
 
   # ── Live (D6, record-level) ────────────────────────────────────────────────
   # Chaque sauvegarde rejoue chez tous les abonnés de la page :
@@ -51,8 +51,8 @@ class MeetingNote < ApplicationRecord
   # dialog qui manquait à leur DOM. Le HTML diffusé est rendu hors requête
   # (`Current.user` nul) : il est user-agnostique par construction — c'est le
   # wrapper par utilisateur (`_section`) qui masque sa propre ligne.
-  after_create_commit :diffuser_creation
-  after_update_commit :diffuser_mise_a_jour
+  after_create_commit :broadcast_creation
+  after_update_commit :broadcast_change
 
   # « La note dit-elle quelque chose ? » — un rich text vide n'est pas nil :
   # ActionText garde un `<div>` vide dès qu'on a ouvert l'éditeur sans rien
@@ -62,7 +62,7 @@ class MeetingNote < ApplicationRecord
   # Le prénom porte les libellés du mockup (« Notes de Maëlle »).
   def author_first_name = user.display_name.split(" ").first
 
-  def self.diffuser_liste(entry)
+  def self.broadcast_list(entry)
     Turbo::StreamsChannel.broadcast_update_to(
       [ entry, :notes ],
       target: ActionView::RecordIdentifier.dom_id(entry, :meeting_notes_list),
@@ -73,7 +73,7 @@ class MeetingNote < ApplicationRecord
 
   private
 
-  def garde_auteur!
+  def author_guard!
     return if Current.user.nil?
     raise NotAuthor unless user_id == Current.user.id
   end
@@ -83,7 +83,7 @@ class MeetingNote < ApplicationRecord
   # porte le corps, et sa piste de modifications dit ce qu'il y avait avant.
   # Niveau `info` et pas `warn` : ce n'est pas une anomalie en soi — c'est une
   # trace, et c'est la trace qui a manqué le 2026-09-09.
-  def journaliser_le_vidage
+  def log_emptying
     rich = body
     return if rich.nil? || rich.new_record? || !rich.body_changed?
     return if vide?(rich.body_was) || !vide?(rich.body)
@@ -96,8 +96,8 @@ class MeetingNote < ApplicationRecord
 
   def vide?(content) = content.blank? || content.to_plain_text.strip.empty?
 
-  def diffuser_creation
-    self.class.diffuser_liste(schedule_entry)
+  def broadcast_creation
+    self.class.broadcast_list(schedule_entry)
     Turbo::StreamsChannel.broadcast_append_to(
       [ schedule_entry, :notes ],
       target: ActionView::RecordIdentifier.dom_id(schedule_entry, :meeting_note_modals),
@@ -106,8 +106,8 @@ class MeetingNote < ApplicationRecord
     )
   end
 
-  def diffuser_mise_a_jour
-    self.class.diffuser_liste(schedule_entry)
+  def broadcast_change
+    self.class.broadcast_list(schedule_entry)
     Turbo::StreamsChannel.broadcast_update_to(
       [ schedule_entry, :notes ],
       target: ActionView::RecordIdentifier.dom_id(self, :modal_body),
@@ -117,5 +117,5 @@ class MeetingNote < ApplicationRecord
   end
 
   # ISC-1072 (#1170) — le projet dont l'appartenance gouverne cette écriture.
-  def projet_garde_ecriture = schedule_entry&.bucket
+  def project_write_guard = schedule_entry&.bucket
 end

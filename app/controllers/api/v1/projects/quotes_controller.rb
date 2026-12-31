@@ -29,7 +29,7 @@ module Api
 
           recording = @design.recordings.active.where(recordable_type: "QuoteLine").find(params[:id])
           line = recording.recordable
-          line.reviser!(params.permit(:description, :quantity, :unit, :unit_price))
+          line.revise!(params.permit(:description, :quantity, :unit, :unit_price))
           # Les totaux voyagent avec la ligne, comme dans la réponse de l'autosave
           # de l'écran : ils se CALCULENT au modèle, jamais chez le client.
           quote = line.quote

@@ -151,9 +151,9 @@ class AcademyMailer < ApplicationMailer
 
     @installment = installment
     @days = Academio::InstallmentDebits::ALERT_AFTER_DAYS
-    @name = @participant.contact&.nom_civil.to_s
-    path = @participant.recording && LienV2.page_de_session(@participant.recording)
-    @url = path && root_url.chomp("/") + LienV2::BASE + path
+    @name = @participant.contact&.civil_name.to_s
+    path = @participant.recording && LinkV2.session_page(@participant.recording)
+    @url = path && root_url.chomp("/") + LinkV2::BASE + path
     mail(to: ACADEMY_INBOX,
          subject: t("echeancier.mail.alert.subject", days: @days, name: @name, activity: @activity.name))
   end
@@ -220,7 +220,7 @@ class AcademyMailer < ApplicationMailer
     contact = participant.contact
     return nil if contact&.email.blank? || activity.nil?
 
-    member = contact.member || Member.for_email!(contact.email, name: contact.nom_civil) # #1176 (ISC-1103)
+    member = contact.member || Member.for_email!(contact.email, name: contact.civil_name) # #1176 (ISC-1103)
     # Epic #355 P6 — pas de bloc portail si la personne n'est pas membre de l'ASBL
     # (le gate est l'adhésion) : l'email s'affiche sans bouton « Accéder à My Semisto ».
     return nil unless member.asbl_member?

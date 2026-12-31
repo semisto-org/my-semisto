@@ -16,9 +16,9 @@ class NovaSkill < ApplicationRecord
   #   • `minutes_template` — un GABARIT DE COMPTE RENDU, appliqué au moment de
   #     rédiger le CR d'une réunion et JAMAIS collé au système : il n'a rien à
   #     dire au reste de la conversation, et il encombrerait chaque message.
-  SAVOIR = "savoir".freeze
+  KNOWLEDGE = "savoir".freeze
   MINUTES_TEMPLATE = "minutes_template".freeze
-  KINDS = [ SAVOIR, MINUTES_TEMPLATE ].freeze
+  KINDS = [ KNOWLEDGE, MINUTES_TEMPLATE ].freeze
 
   belongs_to :hub, optional: true
   scope_regime :hub, optional: true # ISC-204 — hub_id NULL = savoir global hérité par tous les hubs
@@ -32,13 +32,13 @@ class NovaSkill < ApplicationRecord
 
   validates :title, presence: true
   validates :kind, inclusion: { in: KINDS }
-  validate :corps_borne
-  validate :gabarit_coherent
-  validate :proposition_coupee
+  validate :clamped_body
+  validate :consistent_template
+  validate :cut_proposal
 
   scope :enabled, -> { where(enabled: true) }
-  scope :savoirs, -> { where(kind: SAVOIR) }
-  scope :gabarits, -> { where(kind: MINUTES_TEMPLATE) }
+  scope :knowledge, -> { where(kind: KNOWLEDGE) }
+  scope :templates, -> { where(kind: MINUTES_TEMPLATE) }
 
   # ── LA MÉMOIRE D'ÉQUIPE ──────────────────────────────────────────────────────
   # Nova PROPOSE un savoir quand une décision, une préférence, un tarif ou une
@@ -48,10 +48,10 @@ class NovaSkill < ApplicationRecord
   #
   # La borne du nombre en attente : Nova ne doit pas pouvoir remplir l'écran
   # plus vite que les admins ne le relisent.
-  MAX_PROPOSITIONS = 20
+  MAX_PROPOSALS = 20
 
-  scope :proposes, -> { where(pending: true) }
-  scope :valides, -> { where(pending: false) }
+  scope :proposed, -> { where(pending: true) }
+  scope :valid, -> { where(pending: false) }
 
   # Les savoirs GLOBAUX d'abord, puis ceux du hub — comme `NovaSkillRepo.for_hub`.
   # L'ordre compte : ce qui vient après précise ce qui vient avant, et un hub doit
@@ -61,7 +61,7 @@ class NovaSkill < ApplicationRecord
   # généraux, et Nova n'a pas à porter le plan d'un compte rendu dans chaque
   # message de chat. Ils entrent dans le prompt du seul job qui les applique.
   scope :for_hub, ->(hub) {
-    enabled.valides.savoirs.where(hub_id: [ nil, hub&.id ]).order(Arel.sql("hub_id NULLS FIRST"), :title)
+    enabled.valid.knowledge.where(hub_id: [ nil, hub&.id ]).order(Arel.sql("hub_id NULLS FIRST"), :title)
   }
 
   # ISC-835 — LE RÉSOLVEUR : le gabarit de CR qui s'applique à cette réunion.
@@ -72,7 +72,7 @@ class NovaSkill < ApplicationRecord
   def self.minutes_template_for(hub, meeting_type = nil)
     return nil if hub.nil?
 
-    reach = enabled.gabarits.where(hub_id: hub.id)
+    reach = enabled.templates.where(hub_id: hub.id)
     (meeting_type && reach.find_by(meeting_type_id: meeting_type.id)) ||
       reach.find_by(meeting_type_id: nil)
   end
@@ -86,14 +86,14 @@ class NovaSkill < ApplicationRecord
   def gabarit? = kind == MINUTES_TEMPLATE
 
   # Valider une proposition : elle devient un savoir ordinaire, actif.
-  def valider! = update!(pending: false, enabled: true)
+  def mark_valid! = update!(pending: false, enabled: true)
 
   private
 
   # Deux incohérences, refusées au MODÈLE plutôt qu'au formulaire : un savoir
   # ordinaire ne vise aucun type de réunion, et un gabarit de type appartient au
   # hub qui porte ce type (l'isolation ne se délègue pas au select de l'écran).
-  def gabarit_coherent
+  def consistent_template
     if meeting_type_id.present? && !gabarit?
       errors.add(:meeting_type, :invalid)
     elsif meeting_type_id.present? && meeting_type&.hub_id != hub_id
@@ -103,11 +103,11 @@ class NovaSkill < ApplicationRecord
 
   # Une proposition n'entre dans aucun prompt avant validation : l'activer sans
   # la valider serait la faire passer par la porte de côté.
-  def proposition_coupee
+  def cut_proposal
     errors.add(:enabled, :invalid) if pending && enabled
   end
 
-  def corps_borne
+  def clamped_body
     return if body.blank? || corps.length <= MAX_BODY
 
     errors.add(:body, "dépasse #{MAX_BODY} caractères (#{corps.length}) : découpe ce savoir en plusieurs")

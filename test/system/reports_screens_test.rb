@@ -86,7 +86,7 @@ class ReportsScreensTest < ApplicationSystemTestCase
       visit path
       # La barre de rapports est le fil conducteur : sa présence prouve que
       # l'écran a rendu, pas seulement répondu 200.
-      assert_selector "[data-testid=reports-nav]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=reports-nav]", wait: SERVER_WAIT
       assert_no_text "translation missing"
       assert_no_text "<%"
       take_screenshot

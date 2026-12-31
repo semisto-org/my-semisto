@@ -51,15 +51,15 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   end
 
   # ── Membres ──────────────────────────────────────────────────────────────
-  # La liste est l'écran React : le filtre par structure se prouve dans `api_my_administratif_membres_test.rb`
+  # La liste est l'écran React : le filtre par structure se prouve dans `api_my_administration_members_test.rb`
   # (« la structure de la barre filtre les adhésions »), les pastilles qui le conservent dans `Membres.test.tsx`,
   # le sélecteur (absent d'un hub mono-structure) dans `Membres.test.tsx` aussi ; la redirection emporte la structure
-  # du hub, jamais celle d'un autre (`redirections_react_test.rb`).
+  # du hub, jamais celle d'un autre (`react_redirects_test.rb`).
 
   # ── Caisse : une par structure ───────────────────────────────────────────
   # La caisse est l'écran React : « la caisse affichée est celle de la structure demandée » (le solde de chaque caisse)
-  # est prouvé par `api_my_administratif_caisse_test.rb`, la redirection qui emporte la structure du hub par
-  # `redirections_react_test.rb`. Les sélecteurs de la barre se mesurent sur l'Échéancier, qui regarde UNE structure
+  # est prouvé par `api_my_administration_cash_register_test.rb`, la redirection qui emporte la structure du hub par
+  # `react_redirects_test.rb`. Les sélecteurs de la barre se mesurent sur l'Échéancier, qui regarde UNE structure
   # comme la caisse (sans choix « toutes »).
 
   # ── Barème par structure ─────────────────────────────────────────────────

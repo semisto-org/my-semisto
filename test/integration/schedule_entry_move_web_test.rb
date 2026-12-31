@@ -8,15 +8,15 @@ require "test_helper"
 class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one) # admin du hub
-    @autre = users(:two) # simple membre
+    @other_one = users(:two) # simple membre
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
     @source = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @user, access: "all_access")
-    @cible = Project.create!(hub: @hub, name: "Pépinière-école", kind: "circle", creator: @user, access: "all_access")
-    [ @source, @cible ].each do |p|
+    @target = Project.create!(hub: @hub, name: "Pépinière-école", kind: "circle", creator: @user, access: "all_access")
+    [ @source, @target ].each do |p|
       p.project_memberships.create!(user: @user)
-      p.project_memberships.create!(user: @autre)
+      p.project_memberships.create!(user: @other_one)
       p.install_tool!(kind: "schedule", name: "Agenda", creator: @user)
     end
     @schedule = @source.tools.find_by!(kind: "schedule").root_recording
@@ -34,7 +34,7 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=event-project-select]", 1
     assert_select "[data-testid=event-project-select] option[selected][value='#{@source.id}']", 1
-    assert_select "[data-testid=event-project-select] option[value='#{@cible.id}']", 1
+    assert_select "[data-testid=event-project-select] option[value='#{@target.id}']", 1
   end
 
   test "la création, elle, ne porte pas ce champ" do
@@ -47,12 +47,12 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
   # d'un événement ». Enregistrer depuis l'ancien écran avec un autre
   # projet range l'événement dans l'Agenda du hub, jamais dans ce projet.
   test "calendrier unique : enregistrer avec un autre projet range l'événement dans l'Agenda du hub" do
-    patch schedule_entry_path(@recording), params: champs.merge(target_project_id: @cible.id)
+    patch schedule_entry_path(@recording), params: champs.merge(target_project_id: @target.id)
 
     qg = @hub.ensure_hq!(@user)
     @recording.reload
     assert_equal qg.id, @recording.bucket_id
-    assert_not_equal @cible.id, @recording.bucket_id
+    assert_not_equal @target.id, @recording.bucket_id
     assert_equal qg.schedule_root!(creator: @user), @recording.parent
   end
 
@@ -76,7 +76,7 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
 
     patch schedule_entry_path(occurrences.first),
           params: champs(schedule_entry: { title: "Point hebdo", starts_at: "2026-10-05T09:00" })
-                    .merge(target_project_id: @cible.id, recurring_scope: "all")
+                    .merge(target_project_id: @target.id, recurring_scope: "all")
 
     qg = @hub.ensure_hq!(@user)
     assert_equal qg.id, series.reload.bucket_id
@@ -90,7 +90,7 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
   test "un projet où l'on n'écrit pas est refusé, et rien n'est écrit" do
     secret = Project.create!(hub: @hub, name: "Secret", kind: "circle", creator: @user, access: "invite_only")
     secret.project_memberships.create!(user: @user)
-    sign_in_as @autre
+    sign_in_as @other_one
     post switch_hub_path(@hub)
 
     get edit_schedule_entry_path(@recording, ancienne: 1)

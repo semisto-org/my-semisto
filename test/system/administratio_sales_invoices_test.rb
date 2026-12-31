@@ -3,8 +3,8 @@ require "application_system_test_case"
 # 2026-10-27 : les factures de vente émises dans Administratif : rendu réel de l'écran React
 # (`/app/administration/invoices`) + captures PR. Le formulaire (lignes, ordre, séparateurs, retrait,
 # prix TVAC, client), l'émission, l'envoi et le suivi sont prouvés par `Factures.test.tsx` et
-# `api_my_administratif_factures_test.rb` ; les anciennes pages v1 y mènent
-# (`redirections_react_test.rb`). Le PDF reste servi par Rails.
+# `api_my_administration_invoices_test.rb` ; les anciennes pages v1 y mènent
+# (`react_redirects_test.rb`). Le PDF reste servi par Rails.
 class AdministratioSalesInvoicesSystemTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)

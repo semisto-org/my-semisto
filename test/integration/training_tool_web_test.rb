@@ -16,9 +16,9 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
     # Aucun grant `academio` : il n'ouvre plus que la lentille (ISC-838).
 
     @type = @hub.training_types.create!(name: "Stage", color: "#22C55E")
-    @lieu = @hub.training_locations.create!(name: "Les 4 Sources")
+    @venue = @hub.training_locations.create!(name: "Les 4 Sources")
     @activity = Project.create!(hub: @hub, name: "Taille douce", kind: "academy", creator: @user,
-                                training_type: @type, training_location: @lieu, max_participants: 12,
+                                training_type: @type, training_location: @venue, max_participants: 12,
                                 registration_mode: "open", academy_status: "confirmed",
                                 coordinator_note: "Prévoir le café.",
                                 starts_on: Date.new(2026, 10, 3), ends_on: Date.new(2026, 10, 4))
@@ -46,7 +46,7 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
   # ── La page de la session et ses onglets sont en React ───────────────────────
   # L'en-tête, les sections de l'ancienne fiche, l'Aperçu (note, séances, fiche,
   # e-mails à venir) et les portes sont ceux de l'app React
-  # (api_my_academy_session_test, api_my_academy_session_apercu_test) ; chaque
+  # (api_my_academy_session_test, api_my_academy_session_preview_test) ; chaque
   # adresse v1 y mène.
 
   test "le nom par défaut de l'outil est « Formation »" do
@@ -165,7 +165,7 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
     circle.project_memberships.create!(user: @user)
     list = circle.install_tool!(kind: "participant_list", creator: @user).root_recording
 
-    # Une liste vide mène à l'accueil React du projet ; `?ancienne=1` garde la page v1 (voir redirections_react_test).
+    # Une liste vide mène à l'accueil React du projet ; `?ancienne=1` garde la page v1 (voir react_redirects_test).
     get participant_list_path(list, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=training-header]", false

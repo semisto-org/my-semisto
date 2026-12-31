@@ -8,7 +8,7 @@ class HubsController < ApplicationController
     # d'un hub pour lire `me`, et la page v1 sait dire « Aucun hub ».
     return if @hubs.empty?
 
-    redirige_ecran_du_hub_vers_react
+    redirects_hub_screen_to_react
   end
 
   # Switch the active hub. Only hubs the user is a member of are accepted

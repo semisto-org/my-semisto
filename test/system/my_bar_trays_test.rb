@@ -24,16 +24,16 @@ class MyBarTraysTest < ApplicationSystemTestCase
     find("[data-testid=tray-toggle-events]").click
     # Filet sous charge de batterie (#696) : si le clic s'est perdu, ouvrir le
     # details du tray comme le ferait le second clic.
-    unless has_selector?("[data-testid=tray-see-all]", wait: ATTENTE_SERVEUR)
+    unless has_selector?("[data-testid=tray-see-all]", wait: SERVER_WAIT)
       page.execute_script("const d = document.querySelector('[data-testid=tray-events]'); if (d && !d.open) d.open = true")
     end
 
     # Le contenu arrive par Turbo Frame — le `src` est posé à l'ouverture.
-    assert_selector "[data-testid=tray-see-all]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-see-all]", wait: SERVER_WAIT
     assert_no_text "Chargement…"
 
     find("[data-testid=tray-toggle-events]").click
-    assert_no_selector "[data-testid=tray-see-all]", wait: ATTENTE_SERVEUR
+    assert_no_selector "[data-testid=tray-see-all]", wait: SERVER_WAIT
   end
 
   test "ouvrir un panneau referme celui d'à côté" do
@@ -41,10 +41,10 @@ class MyBarTraysTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
 
     find("[data-testid=tray-toggle-events]").click
-    assert_selector "[data-testid=tray-events][open]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-events][open]", wait: SERVER_WAIT
 
     find("[data-testid=tray-toggle-bookmarks]").click
-    assert_selector "[data-testid=tray-bookmarks][open]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-bookmarks][open]", wait: SERVER_WAIT
     # Deux panneaux superposés au-dessus d'une barre de 40 px se recouvrent et on
     # ne sait plus lequel on lit.
     assert_no_selector "[data-testid=tray-events][open]"
@@ -55,10 +55,10 @@ class MyBarTraysTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
 
     find("[data-testid=tray-toggle-events]").click
-    assert_selector "[data-testid=tray-events][open]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-events][open]", wait: SERVER_WAIT
 
     page.driver.browser.action.send_keys(:escape).perform
-    assert_no_selector "[data-testid=tray-events][open]", wait: ATTENTE_SERVEUR
+    assert_no_selector "[data-testid=tray-events][open]", wait: SERVER_WAIT
     assert page.evaluate_script("document.activeElement.dataset.testid") == "tray-toggle-events",
       "après Échap, le focus doit revenir sur l'onglet — sinon on repart du haut de la page"
   end
@@ -80,26 +80,26 @@ class MyBarTraysTest < ApplicationSystemTestCase
   # Turbo écrit lui-même : le chercher, c'est chercher le symptôme exact.
 
   test "une ligne de « Mes événements » ouvre la page de l'événement" do
-    entry = evenement_a_venir!("Chantier au verger")
+    entry = upcoming_event!("Chantier au verger")
     sign_in_as @user
     visit root_path(ancienne: 1)
 
-    ouvrir_panneau!("events")
-    assert_selector "[data-testid=tray-row]", text: "Chantier au verger", wait: ATTENTE_SERVEUR
+    open_panel!("events")
+    assert_selector "[data-testid=tray-row]", text: "Chantier au verger", wait: SERVER_WAIT
     js_click "[data-testid=tray-row]", text: "Chantier au verger"
 
     # La fiche vit dans l'app React : l'adresse v1 y redirige.
-    assert_current_path "/app/events/#{entry.id}", wait: ATTENTE_SERVEUR
+    assert_current_path "/app/events/#{entry.id}", wait: SERVER_WAIT
   end
 
   test "une ligne des signets ouvre l'élément mis en signet" do
-    mark = evenement_a_venir!("Bouture de cassis")
+    mark = upcoming_event!("Bouture de cassis")
     Bookmark.create!(user: @user, bookmarkable: mark)
     sign_in_as @user
     visit root_path(ancienne: 1)
 
-    ouvrir_panneau!("bookmarks")
-    assert_selector "[data-testid=tray-row]", text: "Bouture de cassis", wait: ATTENTE_SERVEUR
+    open_panel!("bookmarks")
+    assert_selector "[data-testid=tray-row]", text: "Bouture de cassis", wait: SERVER_WAIT
     row = find("[data-testid=tray-row]", text: "Bouture de cassis")
     # `everything_item_path` est un helper de VUE, pas une route : on lit la
     # destination sur le lien lui-même, ce qui prouve aussi qu'elle est posée.
@@ -109,25 +109,25 @@ class MyBarTraysTest < ApplicationSystemTestCase
     # On a QUITTÉ l'accueil : sans ça, le test passerait sur le seul texte du
     # panneau, qui porte déjà le titre du signet — il l'a fait, et c'est la
     # contre-épreuve qui l'a montré.
-    assert_current_path destination, wait: ATTENTE_SERVEUR
+    assert_current_path destination, wait: SERVER_WAIT
     refute_content_missing!
     assert_text "Bouture de cassis"
   end
 
   test "une ligne de « Mon activité » ouvre l'objet dont elle parle" do
-    recording = evenement_a_venir!("Taille des fruitiers")
+    recording = upcoming_event!("Taille des fruitiers")
     Event.create!(bucket: recording.bucket, target: recording,
                   actor: @user, action: "created", created_at: 1.minute.ago)
     sign_in_as @user
     visit root_path(ancienne: 1)
 
-    ouvrir_panneau!("my-activity")
-    assert_selector "[data-testid=my-activity-link]", wait: ATTENTE_SERVEUR
+    open_panel!("my-activity")
+    assert_selector "[data-testid=my-activity-link]", wait: SERVER_WAIT
     target = first("[data-testid=my-activity-link][href]")
     destination = URI.parse(target[:href]).path
     js_click "[data-testid=my-activity-link][href]", match: :first
 
-    assert_current_path destination, wait: ATTENTE_SERVEUR
+    assert_current_path destination, wait: SERVER_WAIT
     refute_content_missing!
   end
 
@@ -136,15 +136,15 @@ class MyBarTraysTest < ApplicationSystemTestCase
   # Turbo écrit CE texte quand un frame nommé est absent de la réponse. On le
   # cherche tel quel : c'est le symptôme exact que Michael a lu à l'écran.
   def refute_content_missing!
-    assert_no_text "Content missing", wait: ATTENTE_SERVEUR
+    assert_no_text "Content missing", wait: SERVER_WAIT
     assert_no_text "Contenu manquant"
   end
 
   # Le clic sur l'onglet peut se perdre en headless (#696) ; on rouvre le
   # `details` comme le ferait le second clic, exactement comme les bancs voisins.
-  def ouvrir_panneau!(name)
+  def open_panel!(name)
     find("[data-testid=tray-toggle-#{name}]").click
-    unless has_selector?("[data-testid=tray-panel-#{name}] a", wait: ATTENTE_SERVEUR)
+    unless has_selector?("[data-testid=tray-panel-#{name}] a", wait: SERVER_WAIT)
       page.execute_script("const d = document.querySelector('[data-testid=tray-#{name}]'); if (d && !d.open) d.open = true")
     end
   end
@@ -159,8 +159,8 @@ class MyBarTraysTest < ApplicationSystemTestCase
   # l'heure — deux jours de marge sous le bord bas, cinq au-dessus du bord haut —
   # alors qu'une borne en minutes le ferait dès 23h40. C'est pour ça que ce banc
   # n'a pas eu à figer son instant là où ses voisins l'ont fait. Registre des
-  # verdicts : `test/integration/bornes_de_journee_lint_test.rb`.
-  def evenement_a_venir!(title)
+  # verdicts : `test/integration/day_bounds_lint_test.rb`.
+  def upcoming_event!(title)
     project = Project.create!(hub: @hub, name: "Verger #{title}", kind: "circle", creator: @user)
     project.project_memberships.create!(user: @user)
     calendar = project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
@@ -181,7 +181,7 @@ class MyBarTraysTest < ApplicationSystemTestCase
     assert_selector "[data-testid=tray-toggle-events]", visible: true
 
     find("[data-testid=tray-toggle-events]").click
-    assert_selector "[data-testid=tray-see-all]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-see-all]", wait: SERVER_WAIT
 
     box = page.evaluate_script(<<~JS)
       (() => { const r = document.querySelector('[data-testid="tray-panel-events"]').getBoundingClientRect();

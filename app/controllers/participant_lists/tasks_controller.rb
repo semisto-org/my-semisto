@@ -14,13 +14,13 @@ module ParticipantLists
   #
   # Porte Projecto, gardée par la visibilité du recording — aucun grant.
   class TasksController < ApplicationController
-    include VersEcranReact
+    include ToReactScreen
 
     before_action :require_hub
     before_action :set_session
 
     def show
-      vers_ecran_react(@list, "tasks")
+      to_react_screen(@list, "tasks")
     end
 
     # « Activer les tâches » : installe l'outil To-dos sur une session qui n'en a pas.

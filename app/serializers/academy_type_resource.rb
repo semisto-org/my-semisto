@@ -16,12 +16,12 @@ class AcademyTypeResource
   attribute(:id) { |f| f.type.id }
   attribute(:nom) { |f| f.type.name }
   attribute(:description) { |f| f.type.description.to_s }
-  attribute(:notes) { |f| HtmlRiche.assaini(f.type.notes) } # durcissement : HTML passé au crible
+  attribute(:notes) { |f| RichHtml.assaini(f.type.notes) } # durcissement : HTML passé au crible
   # L'éditeur garde les fichiers joints : le corps avec ses pièces
   # (`<action-text-attachment sgid>`, renvoyé tel quel par PATCH) tant que chacune
   # est un fichier du stockage ; autre chose, et les notes se modifient en v1.
-  attribute(:notes_editable) { |f| EditeurRiche.relisible_avec_pieces?(f.type.notes) }
-  attribute(:notes_source_html) { |f| CorpsRicheAvecPieces.source_html(f.type.notes) if EditeurRiche.relisible_avec_pieces?(f.type.notes) }
+  attribute(:notes_editable) { |f| RichEditor.readable_back_with_attachments?(f.type.notes) }
+  attribute(:notes_source_html) { |f| RichBodyWithAttachments.source_html(f.type.notes) if RichEditor.readable_back_with_attachments?(f.type.notes) }
   attribute(:site_web) { |f| f.type.website_url.to_s }
   attribute(:question) { |f| { texte: f.type.registration_question.to_s, obligatoire: f.type.registration_question_required } }
   attribute(:experience) { |f| f.type.experience }
@@ -41,7 +41,7 @@ class AcademyTypeResource
     f.type.default_packs.map { |p| { nom: p[:name].to_s, prix_cents: p[:price_cents], acompte_cents: p[:deposit_cents] } }
   end
 
-  attribute(:formateurs) { |f| f.type.trainer_ids_du_hub } # durcissement : sans les contacts disparus
+  attribute(:formateurs) { |f| f.type.hub_trainer_ids } # durcissement : sans les contacts disparus
   attribute(:formateurs_proposables) { |f| f.proposables.map { |c| { id: c.id, nom: c.display_name } } }
 
   attribute(:emails) do |f|
@@ -57,11 +57,11 @@ class AcademyTypeResource
 
   attribute(:liens) do |f|
     {
-      catalogue: Academio::LiensReact.types,
-      workflow: Academio::LiensReact.type_workflow(f.type.id),
-      activite: Academio::LiensReact.type_sessions(f.type.id),
+      catalogue: Academio::ReactLinks.types,
+      workflow: Academio::ReactLinks.type_workflow(f.type.id),
+      activite: Academio::ReactLinks.type_sessions(f.type.id),
       # Le calculateur du modèle de coûts a son écran v2.
-      modele_couts: Academio::LiensReact.type_couts(f.type.id)
+      modele_couts: Academio::ReactLinks.type_costs(f.type.id)
     }
   end
 

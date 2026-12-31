@@ -2,11 +2,11 @@ module MySemisto
   # Espace « Membre de l'association » (Epic #355, sorti du profil le 2026-07-23) :
   #   show             → l'adhésion du membre (statut, cotisation, devenir effectif)
   #                      + les Assemblées Générales de ses périodes de membre effectif.
-  #   request_effectif → demande de statut effectif, décidée à la prochaine AG.
+  #   request_full_membership → demande de statut effectif, décidée à la prochaine AG.
   class MembershipController < BaseController
     before_action :require_asbl_member!
     def show
-      return if redirige_vers_react
+      return if redirects_to_react
 
       @member = current_member
       @enrollments = @member.member_enrollments
@@ -21,14 +21,14 @@ module MySemisto
       # Un effectif voit les AG qui tombent dans une de ses périodes de statut effectif.
       @accessible_assemblies = @enrollments.flat_map do |enrollment|
         enrollment.hub.general_assemblies.with_attached_documents
-          .select { |assembly| enrollment.effectif_on?(assembly.held_on) }
+          .select { |assembly| enrollment.full_member_on?(assembly.held_on) }
       end.uniq.sort_by(&:held_on).reverse
     end
 
     # Epic #355 (P6) — demande « devenir membre effectif » : enregistrée pour décision
     # à la prochaine AG. Email de confirmation au demandeur + notification aux admins
     # du hub. Jamais deux demandes en attente.
-    def request_effectif
+    def request_full_membership
       # Une candidature à l'AG est un geste de la personne : pas en prise
       # d'identité (comme l'API v2).
       if impersonating?

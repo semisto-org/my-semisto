@@ -14,7 +14,7 @@ class ConceptioUpstreamImporterTest < ActiveSupport::TestCase
     @creator = users(:one)
   end
 
-  def importer = Legacy::ConceptioImporter.new(hub: @hub, creator: @creator)
+  def import = Legacy::ConceptioImporter.new(hub: @hub, creator: @creator)
 
   def project_row = { id: 1, name: "Jardin-forêt Dupont", status: "active", phase: "design",
                       created_at: LEGACY_CREATED, updated_at: LEGACY_UPDATED }
@@ -58,7 +58,7 @@ class ConceptioUpstreamImporterTest < ActiveSupport::TestCase
   end
 
   def run_all(**overrides)
-    importer.run(**{ projects: [ project_row ], site_analyses: [ site_analysis_row ],
+    import.run(**{ projects: [ project_row ], site_analyses: [ site_analysis_row ],
                      methodology_items: [ methodology_row ], analysis_sections: [ analysis_section_row ],
                      interviews: [ interview_row ], observation_notes: [ observation_row ],
                      soil_samples: [ soil_row ] }.merge(overrides))
@@ -145,7 +145,7 @@ class ConceptioUpstreamImporterTest < ActiveSupport::TestCase
   end
 
   test "l'amont d'un projet non importé est différé, pas perdu" do
-    importer.run(site_analyses: [ site_analysis_row(project_id: 999) ],
+    import.run(site_analyses: [ site_analysis_row(project_id: 999) ],
                  soil_samples: [ soil_row(project_id: 999) ])
 
     assert_equal 0, SiteAnalysis.count
@@ -178,7 +178,7 @@ class ConceptioUpstreamImporterTest < ActiveSupport::TestCase
   end
 
   test "un devis legacy SANS ses lignes garde ses montants d'origine, et le dit" do
-    importer.run(projects: [ project_row ], quotes: [ quote_row ])
+    import.run(projects: [ project_row ], quotes: [ quote_row ])
 
     quote = Quote.first
     assert_equal 2, quote.version
@@ -192,7 +192,7 @@ class ConceptioUpstreamImporterTest < ActiveSupport::TestCase
   end
 
   test "dès qu'une ligne existe, elle fait foi et le repli legacy s'efface" do
-    importer.run(projects: [ project_row ], quotes: [ quote_row ], quote_lines: [ quote_line_row ])
+    import.run(projects: [ project_row ], quotes: [ quote_row ], quote_lines: [ quote_line_row ])
 
     quote = Quote.first
     assert_equal 1, quote.lines.size
@@ -202,20 +202,20 @@ class ConceptioUpstreamImporterTest < ActiveSupport::TestCase
   end
 
   test "un devis accepté au legacy arrive accepté ; le rejeu ne duplique rien" do
-    importer.run(projects: [ project_row ],
+    import.run(projects: [ project_row ],
                  quotes: [ quote_row(status: "brouillon", accepted_at: Date.new(2024, 6, 1)) ],
                  quote_lines: [ quote_line_row ])
     assert_equal "accepted", Quote.first.status
 
     assert_no_difference [ "Quote.count", "QuoteLine.count", "Recording.count" ] do
-      importer.run(projects: [ project_row ],
+      import.run(projects: [ project_row ],
                    quotes: [ quote_row(status: "brouillon", accepted_at: Date.new(2024, 6, 1)) ],
                    quote_lines: [ quote_line_row ])
     end
   end
 
   test "un taux de TVA hors grille du hub retombe sur 21 sans perdre le montant d'origine" do
-    importer.run(projects: [ project_row ], quotes: [ quote_row(vat_rate: 19) ])
+    import.run(projects: [ project_row ], quotes: [ quote_row(vat_rate: 19) ])
 
     quote = Quote.first
     assert_equal "21", quote.vat_rate
@@ -239,7 +239,7 @@ class ConceptioUpstreamImporterTest < ActiveSupport::TestCase
 
   test "le porteur legacy devient un ProjectHolder, et le rejeu ne duplique rien" do
     contact = contact_for_project
-    importer.run(projects: [ project_row ], project_clients: [ project_client_row ])
+    import.run(projects: [ project_row ], project_clients: [ project_client_row ])
 
     holder = ProjectHolder.first
     assert_equal contact.id, holder.contact_id
@@ -247,19 +247,19 @@ class ConceptioUpstreamImporterTest < ActiveSupport::TestCase
     assert_equal LegacyRef.for("design_projects", 1).new_record.id, holder.project_id
 
     assert_no_difference -> { ProjectHolder.count } do
-      importer.run(projects: [ project_row ], project_clients: [ project_client_row ])
+      import.run(projects: [ project_row ], project_clients: [ project_client_row ])
     end
   end
 
   test "un porteur dont le contact n'est pas encore importé est différé, pas perdu" do
-    importer.run(projects: [ project_row ], project_clients: [ project_client_row ])
+    import.run(projects: [ project_row ], project_clients: [ project_client_row ])
 
     assert_equal 0, ProjectHolder.count
     assert LegacyUnresolvedRef.where(target_table: "contacts", target_legacy_id: "77").any?
   end
 
   test "une contribution VIDE ne crée rien — pas même une analyse" do
-    importer.run(projects: [ project_row ],
+    import.run(projects: [ project_row ],
                  client_contributions: [ { id: 1, project_id: 1, terrain_questionnaire: {}, wishlist: [],
                                            plant_journal: nil, created_at: LEGACY_CREATED, updated_at: LEGACY_UPDATED } ])
 
@@ -267,7 +267,7 @@ class ConceptioUpstreamImporterTest < ActiveSupport::TestCase
   end
 
   test "une contribution PLEINE atterrit dans l'analyse, aplatie en texte lisible" do
-    importer.run(projects: [ project_row ],
+    import.run(projects: [ project_row ],
                  client_contributions: [ { id: 1, project_id: 1,
                                            terrain_questionnaire: { "sol" => "argileux", "eau" => "puits" },
                                            wishlist: [ "cerisier", "framboises" ],

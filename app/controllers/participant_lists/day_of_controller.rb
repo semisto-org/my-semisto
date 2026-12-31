@@ -13,13 +13,13 @@ module ParticipantLists
   # `?seance=` en choisit une autre. Porte Projecto, gardée par la visibilité du
   # recording — aucun grant.
   class DayOfController < ApplicationController
-    include VersEcranReact
+    include ToReactScreen
 
     before_action :require_hub
     before_action :set_session
 
     def show
-      vers_ecran_react(@list, "day-of", garder: %i[seance])
+      to_react_screen(@list, "day-of", garder: %i[seance])
     end
 
     # Une arrivée : pas encore pointé·e → présent·e ; sinon bascule. On ne
@@ -27,15 +27,15 @@ module ParticipantLists
     def toggle
       return head :forbidden if lecture_seule?(@list)
 
-      @seance = seance_recordings.find(params[:seance])
+      @class_session = class_session_recordings.find(params[:seance])
       participant = participant_recordings.find(params[:participant]).recordable
-      Attendance.toggle!(schedule_entry: @seance.recordable, participant: participant)
+      Attendance.toggle!(schedule_entry: @class_session.recordable, participant: participant)
       load_people
       @rec = @people.find { |rec| rec.recordable_id == participant.id }
 
       respond_to do |format|
         format.turbo_stream
-        format.html { redirect_to participant_list_day_of_path(@list, seance: @seance.id) }
+        format.html { redirect_to participant_list_day_of_path(@list, seance: @class_session.id) }
       end
     end
 
@@ -46,10 +46,10 @@ module ParticipantLists
       @activity = @list.bucket
       raise ActiveRecord::RecordNotFound unless @activity.academy?
 
-      @lecture = lecture_seule?(@list)
+      @reading = lecture_seule?(@list)
     end
 
-    def seance_recordings
+    def class_session_recordings
       visible_recordings.active.without_cancelled_events
                         .where(recordable_type: "ScheduleEntry", bucket_id: @activity.id)
                         .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
@@ -69,8 +69,8 @@ module ParticipantLists
     def load_people
       @people = participant_recordings.preload(recordable: :contact).to_a
                                       .sort_by { |rec| rec.recordable.contact.display_name.to_s.downcase }
-      @attendance = if @seance
-        Attendance.where(schedule_entry_id: @seance.recordable_id, participant_id: @people.map(&:recordable_id))
+      @attendance = if @class_session
+        Attendance.where(schedule_entry_id: @class_session.recordable_id, participant_id: @people.map(&:recordable_id))
                   .index_by(&:participant_id)
       else
         {}

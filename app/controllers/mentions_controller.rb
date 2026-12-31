@@ -32,13 +32,13 @@ class MentionsController < ApplicationController
       @items =
         if params[:campfire_id].present?
           campfire = visible_recordings.of_tool("Campfire").find(params[:campfire_id])
-          Mentions::PieceDeChat.new(hub: Current.hub, personnes: campfire.bucket.members, canal: true).items
+          Mentions::ChatAttachment.new(hub: Current.hub, personnes: campfire.bucket.members, canal: true).items
         elsif params[:ping_id].present?
           conversation = current_hub.ping_conversations
                                     .joins(:ping_participants)
                                     .where(ping_participants: { user_id: Current.user.id })
                                     .find(params[:ping_id])
-          Mentions::PieceDeChat.new(hub: Current.hub, personnes: conversation.participants).items
+          Mentions::ChatAttachment.new(hub: Current.hub, personnes: conversation.participants).items
         elsif params[:project_id].present?
           project_room_items(visible_project!(params[:project_id]))
         else
@@ -88,9 +88,9 @@ class MentionsController < ApplicationController
       "#{user.display_name} #{user.handle} #{user.email_address}".downcase.include?(filter)
     end
 
-    def person_prompt_item(user, insert:) = Mentions::PieceDeChat.personne(user, insert:)
+    def person_prompt_item(user, insert:) = Mentions::ChatAttachment.personne(user, insert:)
 
-    def group_prompt_item(group, count: nil) = Mentions::PieceDeChat.groupe(group, count:)
+    def group_prompt_item(group, count: nil) = Mentions::ChatAttachment.groupe(group, count:)
 
     # Le projet demandé, seulement s'il est OUVRABLE par l'utilisateur courant
     # (la règle d'accès de partout : all_access, membre, ou admin du hub) —
@@ -110,7 +110,7 @@ class MentionsController < ApplicationController
       people = Current.hub.users
       groups = Current.hub.groups
       if q.present?
-        people = people.nom_ou_email_like(like) # #1063 — nom composé, insensible à la casse (ILIKE)
+        people = people.name_or_email_like(like) # #1063 — nom composé, insensible à la casse (ILIKE)
         groups = groups.where("LOWER(groups.name) LIKE :l", l: like)
       end
 

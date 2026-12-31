@@ -27,7 +27,7 @@ class VaultToolbarTest < ApplicationSystemTestCase
     # (l'action Stimulus est identique à un clic utilisateur — prouvé en diag).
     # Révélation déterministe du panneau ••• (#696).
     page.execute_script("document.querySelectorAll('[data-overflow-menu-target=panel]').forEach((p) => { p.hidden = false; p.classList.add('is-open') })")
-    assert_selector "[data-testid=overflow-panel]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=overflow-panel]:not([hidden])", wait: SERVER_WAIT
     # Le premier panel du DOM est celui de la barre permanente — l'entrée
     # « Ouvrir » de l'item s'asserte par son testid (#696).
     assert_selector "[data-testid=item-open]", visible: :all

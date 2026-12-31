@@ -5,13 +5,13 @@
     locals : tx, proposition, meilleure, compact (opt.). %>
 <% p = proposition %>
 <% dv = "administratio.reconciliation.deux_volets" %>
-<% chemin, params_action, verbe = rapprochement_action(tx, p) %>
-<% lien = rapprochement_lien_piece(p.record) %>
+<% chemin, params_action, verbe = reconciliation_action(tx, p) %>
+<% lien = reconciliation_record_link(p.record) %>
 <% if local_assigns[:compact] %>
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-3 py-2 hover:bg-loam-50" data-testid="reconcile-proposition" data-niveau="<%= p.niveau %>">
     <span class="min-w-0 flex-[1_1_260px] text-xs text-loam-700">
       <span class="font-semibold tabular-nums text-loam-900" data-testid="reconcile-proposition-date"><%= p.date&.strftime("%d/%m/%Y") %></span>
-      <% if p.date %><span class="text-loam-500">(<%= rapprochement_ecart(p.date, tx.date) %>)</span> · <% end %><%= lien ? link_to(p.titre, lien, class: "hover:text-adm-ink hover:underline", data: { turbo_frame: "_top" }) : p.titre %>
+      <% if p.date %><span class="text-loam-500">(<%= reconciliation_gap(p.date, tx.date) %>)</span> · <% end %><%= lien ? link_to(p.titre, lien, class: "hover:text-adm-ink hover:underline", data: { turbo_frame: "_top" }) : p.titre %>
       <% [ p.tiers, p.statut ].compact_blank.each do |bout| %> · <%= bout %><% end %>
     </span>
     <% p.alertes.each do |alerte| %>
@@ -36,7 +36,7 @@
     <div class="flex flex-wrap items-center gap-x-1.5 text-xs text-loam-600" data-testid="reconcile-proposition-meta">
       <% if p.date %>
         <span class="font-semibold tabular-nums text-loam-800" data-testid="reconcile-proposition-date"><%= p.date.strftime("%d/%m/%Y") %></span>
-        <span class="text-loam-500">(<%= rapprochement_ecart(p.date, tx.date) %>)</span>
+        <span class="text-loam-500">(<%= reconciliation_gap(p.date, tx.date) %>)</span>
       <% end %>
       <% [ p.tiers, (p.reference && t("#{dv}.ref", reference: p.reference)), p.statut ].compact_blank.each_with_index do |bout, i| %>
         <% if p.date || i.positive? %><span aria-hidden="true">·</span><% end %><span><%= bout %></span>

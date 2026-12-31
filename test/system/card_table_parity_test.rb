@@ -54,7 +54,7 @@ class CardTableParityTest < ApplicationSystemTestCase
 
   def board!
     visit card_table_path(@table, ancienne: 1)
-    assert_selector "h1", text: "Tableau", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Tableau", wait: SERVER_WAIT
   end
 
   # ---- ISC-120 / 121 / 122 / 123 : le tableau ------------------------------
@@ -107,7 +107,7 @@ class CardTableParityTest < ApplicationSystemTestCase
     )
     # La cible Shift+M ouvre le formulaire en MODALE (turbo-frame card_modal),
     # plus une page pleine (#696, tri « périmé »).
-    assert_selector "turbo-frame#card_modal input[name='card[title]']", wait: ATTENTE_SERVEUR
+    assert_selector "turbo-frame#card_modal input[name='card[title]']", wait: SERVER_WAIT
   end
 
   # ---- ISC-124 : formulaire de création ------------------------------------
@@ -197,7 +197,7 @@ class CardTableParityTest < ApplicationSystemTestCase
     # La case est devenue un BOUTON rond (button_to, même affordance que la fiche
     # to-do — #696 tri « périmé ») : on clique le premier bouton de bascule.
     page.execute_script("document.querySelector('[data-testid=subtask-check]').closest('form').requestSubmit()")
-    assert_text "1/3", wait: ATTENTE_SERVEUR
+    assert_text "1/3", wait: SERVER_WAIT
     board!
     within "[data-column-id='#{@wip.id}']" do
       assert_text "Détail carte"              # toujours en « En cours »
@@ -305,11 +305,11 @@ class CardTableParityTest < ApplicationSystemTestCase
     # ISC-131 — ajouter une colonne : le « + » rond ouvre une MODALE (#696,
     # tri « périmé » — le champ permanent « + Colonne » a disparu du board).
     find("[data-testid='board-add-column']").click
-    add_field = find("turbo-frame#card_modal input[name='card_column[title]']", wait: ATTENTE_SERVEUR)
+    add_field = find("turbo-frame#card_modal input[name='card_column[title]']", wait: SERVER_WAIT)
     add_field.set("Révision")
     add_field.native.send_keys(:return)
     # #245 : le titre de la nouvelle colonne est un champ d'édition inline (valeur, pas texte).
-    assert_selector "input[name='card_column[title]'][value='Révision']", wait: ATTENTE_SERVEUR
+    assert_selector "input[name='card_column[title]'][value='Révision']", wait: SERVER_WAIT
     new_rec = Recording.where(recordable_type: "CardColumn", title: "Révision").order(:created_at).last
 
     # ISC-131.2 — recolorer « En cours » en vert via le menu •••.
@@ -323,7 +323,7 @@ class CardTableParityTest < ApplicationSystemTestCase
     # ne quitte jamais le tableau pour colorer une colonne. Le titre est le même
     # avant et après, l'attente passait instantanément, et la base se lisait avant
     # que la couleur ait atterri.
-    attendre_en_base!("la couleur de la colonne n'a pas atterri") do
+    wait_for_database!("la couleur de la colonne n'a pas atterri") do
       @wip.recordable.reload.color == "green"
     end
     assert_equal "green", @wip.recordable.reload.color
@@ -335,7 +335,7 @@ class CardTableParityTest < ApplicationSystemTestCase
       field.set("Développement")
       field.native.send_keys(:tab)   # blur → requestSubmit
     end
-    assert_selector "input[name='card_column[title]'][value='Développement']", wait: ATTENTE_SERVEUR
+    assert_selector "input[name='card_column[title]'][value='Développement']", wait: SERVER_WAIT
     assert_equal "Développement", @wip.reload.title
 
     # ISC-131.3 — archiver la colonne « Révision » (vide, colonne de travail).
@@ -403,7 +403,7 @@ class CardTableParityTest < ApplicationSystemTestCase
     # première action promue sur chaque écran ; #696 tri « périmé »).
     assert_selector "[data-testid='pt-bookmark'][data-state='off']"
     find("[data-testid='pt-bookmark']").click
-    assert_selector "[data-testid='pt-bookmark'][data-state='on']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='pt-bookmark'][data-state='on']", wait: SERVER_WAIT
 
     # Notify me / Suivre (spine subscriptions).
     assert_button "Suivre"

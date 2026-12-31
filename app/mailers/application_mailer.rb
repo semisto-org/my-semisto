@@ -47,7 +47,7 @@ class ApplicationMailer < ActionMailer::Base
   #
   # `bcc: nil` explicite : ActionMailer n'applique un défaut que pour les en-têtes
   # que l'appel ne nomme pas — nommé à nil, il n'y a plus de copie.
-  def mail_confidentiel(**headers)
+  def confidential_mail(**headers)
     mail(**headers, bcc: nil)
   end
 

@@ -1468,7 +1468,7 @@ export default class extends Controller {
   // `data-canvas-panel`. La croix (partiel `_panel_close`) ne sait rien de ce
   // qu'elle ferme — elle remonte jusqu'à la carte déclarée. Un neuvième panneau
   // n'écrit donc aucune ligne de JavaScript, et la garde
-  // `test/integration/conceptio_panneaux_fermables_test.rb` refuse toute carte
+  // `test/integration/conceptio_closable_panels_test.rb` refuse toute carte
   // flottante non déclarée : c'est la FORME qui est gardée, pas les noms.
   PANNEAUX = "[data-canvas-panel]"
 

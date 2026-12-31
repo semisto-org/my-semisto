@@ -107,7 +107,7 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
     private_project.project_memberships.find_or_create_by!(user: @other)
     # #1170 — le décor est écrit par son membre ; la personne connectée n'en est
     # pas membre, et c'est ce que le rapport doit continuer d'ignorer.
-    ecrire_en_tant_que(@other) do
+    write_as(@other) do
       set = private_project.install_tool!(kind: "todoset", name: "To-dos", creator: @other).root_recording
       list = Recording.compose!(bucket: private_project, creator: @other, parent: set, recordable: Todolist.new, title: "Privé")
       Recording.compose!(bucket: private_project, creator: @other, parent: list,

@@ -12,7 +12,7 @@ module MySemisto
     before_action :load_guide
 
     def index
-      return if redirige_vers_react
+      return if redirects_to_react
 
       @query = params[:q].to_s.strip.first(100)
       @results = @guide.search(@query) if @query.present?
@@ -20,7 +20,7 @@ module MySemisto
 
     def show
       return redirect_to(my_semisto_semos_guide_path) unless SemosGuide.chapter?(params[:chapitre])
-      return if redirige_vers_react(chapitre: params[:chapitre])
+      return if redirects_to_react(chapitre: params[:chapitre])
 
       @chapter = @guide.chapter_for(params[:chapitre])
       @previous, @next = @guide.neighbours(@chapter.key).map { |key| key && @guide.chapter_for(key) }

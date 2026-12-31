@@ -13,7 +13,7 @@ module HubSettings
   class ToolsController < BaseController
     # Les outils sont en React (`/app/hub/settings/tools`) ; renommer et basculer restent ici.
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def update

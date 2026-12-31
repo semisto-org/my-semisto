@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 
-// GET /api/v1/my/search, tous hubs fusionnés ou un seul (app/models/recherche_personnelle.rb).
+// GET /api/v1/my/search, tous hubs fusionnés ou un seul (app/models/personal_search.rb).
 // Même index et même règle d'accès que l'écran v1, hub par hub : les contenus, et les
 // sections projets, conversations (chat et messages directs) et contacts de la page v1.
 

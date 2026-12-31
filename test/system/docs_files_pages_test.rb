@@ -33,7 +33,7 @@ class DocsFilesPagesTest < ApplicationSystemTestCase
     sign_in_as @user
     visit upload_path(up, ancienne: 1)
 
-    assert_selector "h1", text: "avatar", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "avatar", wait: SERVER_WAIT
     assert_selector "[data-testid='upload-preview'] img"                 # aperçu image inline
     assert_text "Plan de masse — parcelle nord"                          # légende
     assert_text "Type"                                                   # métadonnées
@@ -54,11 +54,11 @@ class DocsFilesPagesTest < ApplicationSystemTestCase
     sign_in_as @user
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-    assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
+    assert_no_current_path hubs_path, wait: SERVER_WAIT
 
-    en_mobile do
+    on_mobile do
       visit "/app/projects/#{@project.id}/documents/link/#{cl.id}"
-      assert_selector "h1", text: "Doc partagé", wait: ATTENTE_SERVEUR
+      assert_selector "h1", text: "Doc partagé", wait: SERVER_WAIT
       assert_text "Google Drive"
       assert_equal 0, page.evaluate_script(
         "document.documentElement.scrollWidth - document.documentElement.clientWidth"),

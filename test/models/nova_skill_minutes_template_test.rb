@@ -6,7 +6,7 @@ require "test_helper"
 class NovaSkillMinutesTemplateTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     @semisto_day = @hub.meeting_types.create!(name: "Semisto Day")
     @ca = @hub.meeting_types.create!(name: "Conseil d'administration")
   end
@@ -46,7 +46,7 @@ class NovaSkillMinutesTemplateTest < ActiveSupport::TestCase
 
   test "aucune fuite inter-hubs : le gabarit d'un hub ne sert jamais l'autre" do
     gabarit("Compte rendu Semisto")
-    assert_nil NovaSkill.minutes_template_for(@autre_hub, nil)
+    assert_nil NovaSkill.minutes_template_for(@other_hub, nil)
   end
 
   test "sans hub, pas de gabarit — on ne devine pas à qui appartient un compte rendu" do
@@ -65,13 +65,13 @@ class NovaSkillMinutesTemplateTest < ActiveSupport::TestCase
   end
 
   test "un savoir ordinaire ne vise aucun type de réunion" do
-    skill = NovaSkill.new(hub: @hub, title: "Tarifs", kind: NovaSkill::SAVOIR, meeting_type: @semisto_day)
+    skill = NovaSkill.new(hub: @hub, title: "Tarifs", kind: NovaSkill::KNOWLEDGE, meeting_type: @semisto_day)
     refute skill.valid?
     assert skill.errors[:meeting_type].any?
   end
 
   test "un gabarit ne vise que les types de SON hub — l'isolation ne se délègue pas au select" do
-    foreign = @autre_hub.meeting_types.create!(name: "Réunion voisine")
+    foreign = @other_hub.meeting_types.create!(name: "Réunion voisine")
     skill = NovaSkill.new(hub: @hub, title: "CR", kind: NovaSkill::MINUTES_TEMPLATE, meeting_type: foreign)
     refute skill.valid?
     assert skill.errors[:meeting_type].any?

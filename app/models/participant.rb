@@ -161,7 +161,7 @@ class Participant < ApplicationRecord
   # #1176 (ISC-1104) : casse CIVILE. Ce nom part aussi dans la confirmation
   # d'inscription (`AcademyMailer#registration_confirmation`), et une phrase en
   # prose qui crie un nom de famille se lit mal des deux côtés.
-  def pack_payer_name = companion_of_participant&.contact&.nom_civil
+  def pack_payer_name = companion_of_participant&.contact&.civil_name
 
   # Lieu de départ formaté (coordination covoiturage).
   def departure = [ departure_postal_code, departure_city, departure_country ].map(&:presence).compact.join(" ")
@@ -277,7 +277,7 @@ class Participant < ApplicationRecord
     normalized = email.to_s.strip.downcase
     return hub.contacts.people.new if normalized.blank?
 
-    Contact.personne_par_email(hub, normalized) || # 2026-10-21 — et les adresses secondaires
+    Contact.person_by_email(hub, normalized) || # 2026-10-21 — et les adresses secondaires
       hub.contacts.people.new(email: normalized)
   end
   private_class_method :person_for_registration

@@ -1,6 +1,6 @@
 module Academio
   # 2026-10-08 (Michael) — les DOCUMENTS de l'Academy dans la lentille : le coffre
-  # Docs & Files du projet « maison » du pôle Academy (`Pole#projet_maison`),
+  # Docs & Files du projet « maison » du pôle Academy (`Pole#home_project`),
   # rendu avec l'écran de toujours (`vaults/_screen`). Aucun modèle, aucune copie :
   # un lien cloud posé dans le projet apparaît ici, et inversement, parce que ce
   # sont LES MÊMES recordings.
@@ -15,20 +15,20 @@ module Academio
     self.interface_key = "academio"
 
     def show
-      @projet = current_hub.poles.find_by(canonical_key: "academy")&.projet_maison
-      @racine = racine_du_coffre(@projet)
-      @dossier = dossier_demande if @racine
+      @projet = current_hub.poles.find_by(canonical_key: "academy")&.home_project
+      @root = vault_root(@projet)
+      @dossier = requested_folder if @root
       # v2 (2026-12) : le coffre du pôle est l'écran React `/app/academy/documents` (mêmes dossiers, tris, filtres, gestes
       # que le coffre d'un projet ; y compris la page « absent », que l'écran dit lui-même). Redirigé APRÈS la garde (la
-      # lentille `academio`, le coffre par `visible_recording!`) et AVANT `dossier_formateurs`, qui écrit : l'écran React
+      # lentille `academio`, le coffre par `visible_recording!`) et AVANT `trainers_folder`, qui écrit : l'écran React
       # le fait naître par son propre geste. Un dossier que l'écran React ne lit pas (corbeille, hors coffre visible) reste servi par la v1.
-      return if redirige_vers_l_ecran_react
+      return if redirects_to_react_screen
 
-      return render(:absent) unless @racine
+      return render(:absent) unless @root
 
-      @coffre_lentille = @racine
-      @dossier_formateurs = dossier_formateurs
-      charger_ecran_du_coffre(@dossier || @racine)
+      @lens_vault = @root
+      @trainers_folder = trainers_folder
+      load_vault_screen(@dossier || @root)
     end
 
     private
@@ -36,20 +36,20 @@ module Academio
     # `?ancienne=1` (sondes des lentilles, bancs) et un cadre Turbo gardent la page v1. Le dossier
     # est celui que la garde a retrouvé sous la racine (jamais l'id de la requête) ; sans lui, la racine. Tri, type et
     # extension sont bornés comme le fait `VaultsController#show`.
-    def redirige_vers_l_ecran_react
-      return false if turbo_frame_request? || (@dossier && !recording_du_coffre_lisible_en_react?(@dossier))
+    def redirects_to_react_screen
+      return false if turbo_frame_request? || (@dossier && !vault_recording_readable_in_react?(@dossier))
 
       sort = VaultOrdering.normalize(params[:sort])
       type = params[:type] if VaultScreen::TYPES.include?(params[:type])
       extension = params[:file_type].to_s.downcase[/\A[a-z0-9]{1,12}\z/]
-      redirige_ecran_du_hub_vers_react(id: @dossier&.id, sort: (sort unless sort == VaultOrdering::DEFAULT), type: type, file_type: extension)
+      redirects_hub_screen_to_react(id: @dossier&.id, sort: (sort unless sort == VaultOrdering::DEFAULT), type: type, file_type: extension)
     end
 
     # 2026-10-28 — le dossier « Espace formateur », partagé avec les
     # formateur·rices dans My Semisto (`MySemisto::TrainerResources`). Il naît
     # ici, là où l'équipe range ses documents, dès que quelqu'un qui peut écrire
     # dans le projet ouvre l'onglet.
-    def dossier_formateurs
+    def trainers_folder
       resources = MySemisto::TrainerResources.new(current_hub)
       return resources.folder unless @projet.writable_by?(Current.user)
 
@@ -58,7 +58,7 @@ module Academio
 
     # Pose `@absence` (:no_project, :no_vault, :no_access) quand il n'y a rien à
     # montrer : la page vide dit laquelle des trois, et donc quoi faire.
-    def racine_du_coffre(project)
+    def vault_root(project)
       return absent(:no_project) unless project
 
       tool = project.tools.visible.where(kind: "vault").ordered.first
@@ -76,19 +76,19 @@ module Academio
 
     # `?dossier=` — un sous-dossier du MÊME coffre, jamais un autre : on remonte
     # ses parents jusqu'à la racine. Un id étranger retombe sur la racine.
-    def dossier_demande
-      return nil if params[:dossier].blank? || params[:dossier].to_s == @racine.id.to_s
+    def requested_folder
+      return nil if params[:dossier].blank? || params[:dossier].to_s == @root.id.to_s
 
       folder = visible_recording!("Vault", params[:dossier])
-      folder if sous_la_racine?(folder)
+      folder if under_root?(folder)
     rescue ActiveRecord::RecordNotFound
       nil
     end
 
-    def sous_la_racine?(folder)
+    def under_root?(folder)
       parent = folder.parent
       while parent
-        return true if parent.id == @racine.id
+        return true if parent.id == @root.id
 
         parent = parent.parent
       end

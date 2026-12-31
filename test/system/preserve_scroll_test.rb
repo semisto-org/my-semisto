@@ -96,15 +96,15 @@ class PreserveScrollTest < ApplicationSystemTestCase
 
   def scroll_to_center!(selector)
     page.execute_script("document.querySelector(arguments[0]).scrollIntoView({ block: 'center' })", selector)
-    lire_le_defilement!
+    read_scroll!
   end
 
   def scroll_to_bottom!
     page.execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
-    lire_le_defilement!
+    read_scroll!
   end
 
-  def lire_le_defilement!
+  def read_scroll!
     y = page.evaluate_script("window.scrollY")
     assert_operator y, :>, 300, "la page doit défiler pour que le banc ait un sens"
     y
@@ -113,7 +113,7 @@ class PreserveScrollTest < ApplicationSystemTestCase
   # Turbo remet la page en haut, puis le script la replace : on attend que la
   # position revienne, au lieu de lire un instant intermédiaire.
   def assert_scroll_kept(before)
-    guard = Time.current + ATTENTE_SERVEUR
+    guard = Time.current + SERVER_WAIT
     y = nil
     loop do
       y = page.evaluate_script("window.scrollY")

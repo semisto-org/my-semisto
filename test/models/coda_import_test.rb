@@ -103,7 +103,7 @@ class CodaImportTest < ActiveSupport::TestCase
 
     broken = coda_text([ @m1 ]).sub(/^8.*$/) { |l| l.sub("0000000000150000", "0000000000999000") }
     assert_raises(CodaImport::Refused) { CodaImport.plan(@bank, broken) }
-    assert_raises(CodaImport::Refused) { CodaImport.plan(CashAccount.caisse_for(@hub), coda_text([ @m1 ])) }
+    assert_raises(CodaImport::Refused) { CodaImport.plan(CashAccount.cash_register_for(@hub), coda_text([ @m1 ])) }
 
     import = CodaImport.import!(cash_account: @bank, text: coda_text([ @m1 ]), filename: "x.cod")
     revenue = @hub.revenues.create!(name: "Inscription", amount_excl_vat_cents: 150_00, vat_rate: "exempt", status: "confirmed", date: Date.new(2026, 10, 2))

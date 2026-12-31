@@ -24,7 +24,7 @@ class AdministratioVolunteersTest < ActionDispatch::IntegrationTest
 
   # L'écran est en React ; l'export CSV reste servi ici. Ce que l'écran montre (barème,
   # une ligne par personne, plus de 2 000 km, un membre ne voit que sa ligne) est prouvé
-  # par `api_my_administratif_volontaires_test.rb`.
+  # par `api_my_administration_volunteers_test.rb`.
   test "la page redirige vers React avec l'année, l'export CSV reste servi, le cloisonnement tient" do
     enter @admin
     get administratio_volunteers_path
@@ -75,7 +75,7 @@ class AdministratioVolunteersTest < ActionDispatch::IntegrationTest
                                                                                     days: 1, amount_euros: "40,00", purpose: "Plantation" } }
     allowance = @hub.volunteer_allowances.last
     assert_equal 40_00, allowance.amount_cents
-    assert_equal 3, VolontariatAnnuel.new(@hub, @year).rows.size, "Luc Exemple s'ajoute aux deux personnes"
+    assert_equal 3, YearlyVolunteering.new(@hub, @year).rows.size, "Luc Exemple s'ajoute aux deux personnes"
     assert_redirected_to administratio_volunteers_path(exercice: @year)
     # 2026-11-01 : le retrait vit dans le détail de la personne (panneau latéral).
     get administratio_volunteer_person_path(key: allowance.person_key), headers: { "Turbo-Frame" => "document_modal" }

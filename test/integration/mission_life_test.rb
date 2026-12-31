@@ -4,7 +4,7 @@ require "test_helper"
 # nouvelles, la pause, « Je continue », le relais, le retrait par un admin
 # (motif privé) et la mission accomplie.
 class MissionLifeTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   include ActionMailer::TestHelper
 

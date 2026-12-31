@@ -16,11 +16,11 @@ class SemosLedgerConcurrencyTest < ActiveSupport::TestCase
     @hub = hubs(:wallonie)
     @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 1, 1)))
     @emission = SemosAccount.system!(@hub, :emission)
-    @payer = SemosAccount.create!(hub: @hub, kind: "member", member: members(:one_member))
-    @payees = Array.new(4) do |i|
+    @pay = SemosAccount.create!(hub: @hub, kind: "member", member: members(:one_member))
+    @paid = Array.new(4) do |i|
       SemosAccount.create!(hub: @hub, kind: "member", member: Member.create!(email: "payee-#{i}@semos.test", name: "Payee #{i}", locale: "fr"))
     end
-    Semos::Ledger.post!(debit: @emission, credit: @payer, amount_cents: 500, kind: "volunteer_grant")
+    Semos::Ledger.post!(debit: @emission, credit: @pay, amount_cents: 500, kind: "volunteer_grant")
   end
 
   teardown do
@@ -32,28 +32,28 @@ class SemosLedgerConcurrencyTest < ActiveSupport::TestCase
 
   test "ISC-218 — quatre dépenses simultanées de 8 Semos sur un solde de 5 (plancher −5) : une seule passe" do
     gate = Queue.new
-    results = @payees.map do |paid|
+    results = @paid.map do |paid|
       Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
           gate.pop
-          Semos::Ledger.post!(debit: @payer.id, credit: paid.id, amount_cents: 800, kind: "transfer")
+          Semos::Ledger.post!(debit: @pay.id, credit: paid.id, amount_cents: 800, kind: "transfer")
           :ok
         rescue Semos::Ledger::FloorReached
           :refused
         end
       end
     end
-    @payees.size.times { gate << :go }
+    @paid.size.times { gate << :go }
     outcomes = results.map(&:value)
 
     assert_equal 1, outcomes.count(:ok), outcomes.inspect
     assert_equal 3, outcomes.count(:refused)
-    assert_equal(-300, @payer.balance_cents)
+    assert_equal(-300, @pay.balance_cents)
     assert Semos::Ledger.verify_chain.ok?, "les écritures concurrentes se suivent sans trou dans la chaîne"
   end
 
   test "des écritures simultanées sur des comptes différents gardent une chaîne sans trou ni doublon" do
-    threads = @payees.map do |paid|
+    threads = @paid.map do |paid|
       Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
           3.times { Semos::Ledger.post!(debit: @emission.id, credit: paid.id, amount_cents: 100, kind: "volunteer_grant") }

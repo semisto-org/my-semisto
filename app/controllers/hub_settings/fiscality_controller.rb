@@ -4,7 +4,7 @@
 module HubSettings
   class FiscalityController < BaseController
     def show
-      redirige_vers_react
+      redirects_to_react
     end
 
     def update

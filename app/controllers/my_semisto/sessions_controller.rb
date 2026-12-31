@@ -26,7 +26,7 @@ module MySemisto
     def create
       email = params[:email].to_s.strip.downcase
       if MySemisto::AuthThrottle.email_exceeded?(email)
-        journaliser_lien_retenu(email, "rate_limited") if Member.find_by_any_email(email)
+        log_retained_link(email, "rate_limited") if Member.find_by_any_email(email)
         return render_rate_limited
       end
 
@@ -42,7 +42,7 @@ module MySemisto
         # Journal des emails (2026-10-27) : une personne CONNUE a demandé son lien
         # et rien n'est parti — c'est exactement ce qu'un admin doit pouvoir lire
         # quand elle dit « je n'ai rien reçu ». La réponse à l'écran ne change pas.
-        journaliser_lien_retenu(email, "no_portal_access")
+        log_retained_link(email, "no_portal_access")
       end
 
       redirect_to my_semisto_path("/login"), notice: t("my_semisto.auth.link_sent")
@@ -70,13 +70,13 @@ module MySemisto
     # avec. Sinon le portail rouvrirait aussitôt la porte par le pont.
     def destroy
       sign_out_member
-      fermer_la_session_de_l_app
+      close_app_session
       redirect_to my_semisto_path("/login"), notice: t("my_semisto.auth.logged_out")
     end
 
     private
 
-    def fermer_la_session_de_l_app
+    def close_app_session
       return if cookies.signed[:impersonation_id].present?
 
       id = cookies.signed[:session_id]
@@ -85,12 +85,12 @@ module MySemisto
     end
 
     # ISC-210.7 — garde anti open-redirect : un chemin interne seulement
-    # (`CheminInterne` refuse aussi « //hote » et « /\hote »). Tout le reste → "/".
+    # (`InternalPath` refuse aussi « //hote » et « /\hote »). Tout le reste → "/".
     def safe_redirect_path(raw)
-      CheminInterne.sur(raw) || "/"
+      InternalPath.sur(raw) || "/"
     end
 
-    def journaliser_lien_retenu(email, reason)
+    def log_retained_link(email, reason)
       EmailDelivery.record_skipped!(kind: "MySemistoMailer#login_link", recipient: email, reason: reason)
     end
 

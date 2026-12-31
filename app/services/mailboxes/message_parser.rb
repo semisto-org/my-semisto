@@ -134,7 +134,7 @@ module Mailboxes
     # « method=REQUEST », beside the type of the part: what a program that invites says.
     def invitation_kind(part)
       kind = part_header(part, "Content-Type").to_s[/method="?(\w+)/i, 1].to_s.upcase
-      kind if CalendarFile::INVITES.include?(kind)
+      kind if CalendarFile::GUESTS.include?(kind)
     end
 
     def add_attachment(part, type, filename, attached)

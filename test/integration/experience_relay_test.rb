@@ -6,7 +6,7 @@ require "action_mailbox/test_helper"
 # formateur répond (par email ou depuis My Semisto), l'inscrit reçoit sans voir
 # celle du formateur. Tout autre expéditeur est refusé.
 class ExperienceRelayTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   include ActionMailbox::TestHelper
   include ActionMailer::TestHelper

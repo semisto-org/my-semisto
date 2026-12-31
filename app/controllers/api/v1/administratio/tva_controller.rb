@@ -37,7 +37,7 @@ module Api
           ClientListing.new(current_hub, params[:year].presence || ClientListing.default_year, structure: @vat.structure)
         end
 
-        def listing_json(listing) = ::Administratio::ListingVue.json(listing)
+        def listing_json(listing) = ::Administratio::ListingView.json(listing)
 
         def set_vat_return
           quarter = VatReturn::Quarter.from_key(params[:quarter]) || VatReturn.default_quarter

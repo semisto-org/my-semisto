@@ -6,14 +6,14 @@ class ProjectMenuLeaveTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
     @user.update!(full_name: "Michael Brasseur")
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = @user.memberships.order(:created_at, :id).first.hub
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
 
     @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle",
                                creator: @user, access: "all_access")
     @project.project_memberships.find_or_create_by!(user: @user)
-    @project.project_memberships.find_or_create_by!(user: @autre)
+    @project.project_memberships.find_or_create_by!(user: @other_one)
     sign_in_as @user
   end
 
@@ -41,10 +41,10 @@ class ProjectMenuLeaveTest < ApplicationSystemTestCase
   # On attend donc le FAIT lui-même. La page d'arrivée, elle, n'est pas le
   # sujet : quitter un projet peut mener à la grille ou ailleurs selon le
   # contexte, et l'asserter reviendrait à figer une redirection.
-  attendre_en_base!("le départ du projet n'a pas atterri") do
+  wait_for_database!("le départ du projet n'a pas atterri") do
     !@project.reload.members.include?(@user)
   end
   assert_not_includes @project.members, @user
-    assert_includes @project.members, @autre
+    assert_includes @project.members, @other_one
   end
 end

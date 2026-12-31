@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'onglet « Messages » d'un projet (`MessagesDuProjet`). L'app React
+    # v2 : l'onglet « Messages » d'un projet (`ProjectMessages`). L'app React
     # ne connaît que l'identifiant du projet : il se résout dans SON hub, qui
     # doit être l'un des miens, puis dans `Project.openable_by` de ce hub (la
     # porte de l'écran v1). Un projet d'un hub dont je ne suis pas membre, une
@@ -8,32 +8,32 @@ module Api
     # projet absent. `tableau` (facultatif) choisit l'un des tableaux visibles du
     # projet ; un autre identifiant répond 404.
     class MyProjectMessagesController < BaseController
-      include RepriseDeBrouillon
-      include NoteVocaleDuCorps
+      include DraftResumption
+      include BodyVoiceNote
 
       before_action -> { require_scope!(:projecto) }
 
       def index
-        dans_le_hub_du_projet do |project, hub|
-          view = MessagesDuProjet.new(Current.user, project, hub, tableau_id: params[:board], q: params[:q], tri: params[:sort])
+        in_project_hub do |project, hub|
+          view = ProjectMessages.new(Current.user, project, hub, tableau_id: params[:board], q: params[:q], tri: params[:sort])
           render json: { project_messages: view.as_json }
-        rescue MessagesDuProjet::TableauInconnu
+        rescue ProjectMessages::UnknownTable
           render_not_found
         end
       end
 
-      # La page d'un message (`MessageDuProjet`), par la même porte que l'onglet :
+      # La page d'un message (`ProjectMessage`), par la même porte que l'onglet :
       # un message hors des tableaux visibles du projet, ou à la corbeille, 404.
       def show
-        dans_le_hub_du_projet do |project, hub|
-          view = MessageDuProjet.new(Current.user, project, hub, params[:id])
-          noter_la_visite(view.message)
+        in_project_hub do |project, hub|
+          view = ProjectMessage.new(Current.user, project, hub, params[:id])
+          record_visit(view.message)
           render json: { project_message: view.as_json }
         end
       rescue ActiveRecord::RecordNotFound
         # Un message rangé depuis dans les Discussions du collectif : l'ancien lien
         # dit où il est (l'écran y mène), pour qui peut l'y lire.
-        moved = message_range_dans_le_collectif
+        moved = message_filed_in_collective
         return render_error("moved_to_hub_messages", :not_found, hub_message_id: moved.id) if moved
 
         render_not_found
@@ -43,12 +43,12 @@ module Api
       # les abonnés que « prévenir » touchera et les personnes à choisir. Un
       # projet en lecture seule répond 403 `read_only_project`, comme l'écriture.
       def new
-        dans_le_hub_du_projet do |project, hub|
+        in_project_hub do |project, hub|
           composer = MessageComposer.new(Current.user, project, hub, board_id: params[:board_id])
           json = composer.as_json
-          # `draft_id` : rouvrir MON brouillon de ce tableau (`RepriseDeBrouillon`).
-          draft = brouillon_repris(hub, "message", composer.board)
-          json = json.merge(draft: brouillon_json(draft)) if draft
+          # `draft_id` : rouvrir MON brouillon de ce tableau (`DraftResumption`).
+          draft = resumed_draft(hub, "message", composer.board)
+          json = json.merge(draft: draft_json(draft)) if draft
           render json: { message_composer: json }
         rescue MessageComposer::NotWritable
           render_read_only_project
@@ -60,15 +60,15 @@ module Api
       # que l'écran : `Message.post!` (catégorie gardée, « qui est prévenu »,
       # nouvelle du mois) et le brouillon qui retient tableau, catégorie et choix.
       def create
-        dans_le_hub_du_projet do |project, hub|
+        in_project_hub do |project, hub|
           composer = MessageComposer.new(Current.user, project, hub, board_id: params[:board_id])
-          draft = brouillon_repris(hub, "message", composer.board)
-          next reprendre_brouillon(draft, hub, publie: :message, destination: composer.board) if draft
+          draft = resumed_draft(hub, "message", composer.board)
+          next resume_draft(draft, hub, publie: :message, destination: composer.board) if draft
 
-          resoudre_les_fichiers_du_corps(hub)
+          resolve_body_files(hub)
           # Une note vocale ne survit qu'à la publication directe (le brouillon n'a
           # que titre et corps, comme en v1) : on le dit au lieu de la perdre.
-          note = note_vocale_demandee(hub)
+          note = requested_voice_note(hub)
           action = params[:commit_action].presence || "publish"
           next render_error("voice_note_publish_only", :unprocessable_content, field: "voice_note") if note && action != "publish"
 
@@ -88,10 +88,10 @@ module Api
           render_read_only_project
         rescue Message::CategoryReserved
           render_error("category_reserved", :forbidden)
-        rescue NoteVocaleDuCorps::Refusee => e
+        rescue BodyVoiceNote::RefusedError => e
           render_error(e.code, :unprocessable_content, field: "voice_note")
         rescue ActiveRecord::RecordInvalid => e
-          refus_de_validation_de_la_note(e)
+          note_validation_refusal(e)
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
         end
@@ -101,8 +101,8 @@ module Api
       # (`Message#editable_by?`, l'auteur ou un admin du hub), puis `revise!`.
       # Seules les clés présentes bougent.
       def update
-        dans_le_hub_du_projet do |project, hub|
-          view = MessageDuProjet.new(Current.user, project, hub, params[:id])
+        in_project_hub do |project, hub|
+          view = ProjectMessage.new(Current.user, project, hub, params[:id])
           message = view.message
           next render_error("not_editable", :forbidden) unless message.recordable.editable_by?(Current.user)
           next render_error("title_required", :unprocessable_content) if params.key?(:title) && params[:title].blank?
@@ -110,33 +110,33 @@ module Api
           # v1) ne se réécrit que dans la v1 : refusé, comme l'écran.
           next render_error("body_not_editable", :unprocessable_content) if params.key?(:body) && !view.body_editable?
 
-          note = note_vocale_demandee(hub)
+          note = requested_voice_note(hub)
           attrs = params.permit(:title, :body, :category_id).to_h
           if attrs.key?("body")
             # Les fichiers joints : gardés, neufs (envoi direct) ou retirés.
-            attrs["body"] = CorpsRicheAvecPieces.resoudre(attrs["body"], user: Current.user, hub: hub,
-                                                          existants: CorpsRicheAvecPieces.sgids_de(message.recordable.body))
+            attrs["body"] = RichBodyWithAttachments.resolve(attrs["body"], user: Current.user, hub: hub,
+                                                          existants: RichBodyWithAttachments.sgids_of(message.recordable.body))
           end
           attrs[:message_category_id] = attrs.delete(:category_id) if attrs.key?(:category_id)
           # Comme la v1 : une nouvelle note remplace l'ancienne (has_one) et gagne sur
           # « Retirer » ; « Retirer » seul la purge.
           # Tout ou rien : une note que le modèle refuse ne laisse pas la correction à moitié faite.
           ApplicationRecord.transaction do
-            message.recordable.revise!(actor: Current.user, attrs: attrs) do
+            message.recordable.revised!(actor: Current.user, attrs: attrs) do
               if note
                 message.recordable.update!(voice_note: note)
-              elsif retirer_la_note_vocale?
+              elsif remove_voice_note?
                 message.recordable.voice_note.purge_later
               end
             end
           end
-          render json: { project_message: MessageDuProjet.new(Current.user, project, hub, message.id).as_json }
+          render json: { project_message: ProjectMessage.new(Current.user, project, hub, message.id).as_json }
         rescue Message::CategoryReserved
           render_error("category_reserved", :forbidden)
-        rescue NoteVocaleDuCorps::Refusee => e
+        rescue BodyVoiceNote::RefusedError => e
           render_error(e.code, :unprocessable_content, field: "voice_note")
         rescue ActiveRecord::RecordInvalid => e
-          refus_de_validation_de_la_note(e)
+          note_validation_refusal(e)
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
         end
@@ -145,8 +145,8 @@ module Api
       # Épingler / désépingler (`messages#pin`). Le plafond de dix par tableau
       # est une validation du modèle : on le dit en 422 `pin_cap`.
       def pin
-        dans_le_hub_du_projet do |project, hub|
-          message = MessageDuProjet.new(Current.user, project, hub, params[:id]).message
+        in_project_hub do |project, hub|
+          message = ProjectMessage.new(Current.user, project, hub, params[:id]).message
           message.recordable.pin!(actor: Current.user) unless message.recordable.pinned?
           head :no_content
         rescue ActiveRecord::RecordInvalid
@@ -155,8 +155,8 @@ module Api
       end
 
       def unpin
-        dans_le_hub_du_projet do |project, hub|
-          message = MessageDuProjet.new(Current.user, project, hub, params[:id]).message
+        in_project_hub do |project, hub|
+          message = ProjectMessage.new(Current.user, project, hub, params[:id]).message
           message.recordable.unpin! if message.recordable.pinned?
           head :no_content
         end
@@ -166,10 +166,10 @@ module Api
 
       # Les fichiers d'un texte neuf : seuls ceux que j'ai envoyés moi-même dans ce
       # hub s'attachent ; tout sgid étranger est retiré.
-      def resoudre_les_fichiers_du_corps(hub)
+      def resolve_body_files(hub)
         return unless params[:body].is_a?(String)
 
-        params[:body] = CorpsRicheAvecPieces.resoudre(params[:body], user: Current.user, hub: hub)
+        params[:body] = RichBodyWithAttachments.resolve(params[:body], user: Current.user, hub: hub)
       end
 
       def publish(composer, note = nil)
@@ -202,13 +202,13 @@ module Api
 
       # Comme `messages#show` (`note_visit`) : ouvrir le message compte comme une
       # visite. Une trace de confort n'échoue jamais la lecture.
-      def noter_la_visite(message)
+      def record_visit(message)
         RecordingVisit.touch_visit(user: Current.user, recording: message)
       rescue StandardError
         nil
       end
 
-      def message_range_dans_le_collectif
+      def message_filed_in_collective
         recording = Recording.find_by(id: params[:id], bucket_type: "Library", recordable_type: "Message")
         return nil unless recording
 
@@ -218,7 +218,7 @@ module Api
         Recording.visible_to(Current.user, hub).where.not(status: "trashed").find_by(id: recording.id)
       end
 
-      def dans_le_hub_du_projet
+      def in_project_hub
         project = Project.find(params[:project_id])
         hub = Current.user.memberships.find_by(hub_id: project.hub_id)&.hub
         raise ActiveRecord::RecordNotFound unless hub

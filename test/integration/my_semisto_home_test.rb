@@ -5,7 +5,7 @@ require "test_helper"
 # sont épinglées sur l'illustration, les racines disent l'adhésion ; puis les
 # billets, le bocal de Semos, les mercis de la semaine et les nouveaux visages.
 class MySemistoHomeTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!

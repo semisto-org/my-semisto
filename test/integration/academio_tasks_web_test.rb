@@ -10,34 +10,34 @@ class AcademioTasksWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
 
-    @taille = session_project("Taille d'hiver", starts_on: 10.days.from_now.to_date)
-    @greffe = session_project("Greffe en fente", starts_on: 40.days.from_now.to_date)
+    @size = session_project("Taille d'hiver", starts_on: 10.days.from_now.to_date)
+    @graft = session_project("Greffe en fente", starts_on: 40.days.from_now.to_date)
     @hub.ensure_default_poles!
-    @maison = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @user,
+    @house = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @user,
                               pole: @hub.poles.find_by!(canonical_key: "academy"))
-    @maison.project_memberships.create!(user: @user)
+    @house.project_memberships.create!(user: @user)
 
-    tache(@taille, "Réserver la salle", assignee: @user)
-    tache(@greffe, "Commander les porte-greffes")
-    tache(@maison, "Préparer le catalogue 2027")
-    done = tache(@taille, "Envoyer le programme")
+    tache(@size, "Réserver la salle", assignee: @user)
+    tache(@graft, "Commander les porte-greffes")
+    tache(@house, "Préparer le catalogue 2027")
+    done = tache(@size, "Envoyer le programme")
     done.recordable.complete!(by: @user)
   end
 
-  # L'écran est en React : la page v1 y mène en gardant la session et le filtre (redirections_react_test), et il lit
-  # `GET /api/v1/my/academy/tasks` (api_my_academy_lentille_test : projets dans l'ordre, listes, avatars, accomplies,
+  # L'écran est en React : la page v1 y mène en gardant la session et le filtre (react_redirects_test), et il lit
+  # `GET /api/v1/my/academy/tasks` (api_my_academy_lens_test : projets dans l'ordre, listes, avatars, accomplies,
   # « Les miennes », une session). Ici restent les écritures que la v1 sert encore (POST, PATCH).
   test "la page v1 mène à l'écran React, session et filtre gardés" do
-    get academio_tasks_path(session_id: @taille.id, filtre: "miennes")
-    assert_redirected_to "/app/academy/tasks?filter=mine&session_id=#{@taille.id}"
+    get academio_tasks_path(session_id: @size.id, filtre: "miennes")
+    assert_redirected_to "/app/academy/tasks?filter=mine&session_id=#{@size.id}"
   end
 
   test "renommer une liste revient dans Academy, avec la session choisie" do
-    root = Academio::SessionTasks.todoset(@taille)
+    root = Academio::SessionTasks.todoset(@size)
     list = Todolist.add_to!(root, creator: @user, title: "Logistique")
     patch rename_todolist_path(list), params: { todolist: { title: "Logistique terrain" } },
-                                      headers: { "HTTP_REFERER" => academio_tasks_url(session_id: @taille.id, edition_liste: list.id) }
-    assert_redirected_to academio_tasks_path(session_id: @taille.id)
+                                      headers: { "HTTP_REFERER" => academio_tasks_url(session_id: @size.id, edition_liste: list.id) }
+    assert_redirected_to academio_tasks_path(session_id: @size.id)
     assert_equal "Logistique terrain", list.reload.title
 
     # Hors de la lentille, rien ne change : on revient à l'écran To-dos.
@@ -55,9 +55,9 @@ class AcademioTasksWebTest < ActionDispatch::IntegrationTest
   end
 
   test "ajouter une tâche dans une session, et la cocher sans quitter Academy" do
-    post academio_tasks_path, params: { project_id: @greffe.id, todo: { title: "Imprimer les fiches", due_on: Date.current + 5 } }
+    post academio_tasks_path, params: { project_id: @graft.id, todo: { title: "Imprimer les fiches", due_on: Date.current + 5 } }
     assert_redirected_to academio_tasks_path
-    rec = Recording.where(bucket: @greffe, recordable_type: "Todo").find_by!(title: "Imprimer les fiches")
+    rec = Recording.where(bucket: @graft, recordable_type: "Todo").find_by!(title: "Imprimer les fiches")
     assert_equal Date.current + 5, rec.recordable.due_on
 
     patch todo_path(rec), headers: { "HTTP_REFERER" => academio_tasks_url }
@@ -77,10 +77,10 @@ class AcademioTasksWebTest < ActionDispatch::IntegrationTest
     @hub.memberships.create!(user: colleague, role: "member")
 
     assert_no_difference -> { Notification.where(recipient: foreign).count } do
-      post academio_tasks_path, params: { project_id: @greffe.id,
+      post academio_tasks_path, params: { project_id: @graft.id,
                                           todo: { title: "Etiqueter", assignee_ids: [ foreign.id, colleague.id ] } }
     end
-    rec = Recording.where(bucket: @greffe, recordable_type: "Todo").find_by!(title: "Etiqueter")
+    rec = Recording.where(bucket: @graft, recordable_type: "Todo").find_by!(title: "Etiqueter")
     assert_equal [ colleague.id ], rec.recordable.assignee_ids
     assert_empty TodoAssignment.where(user: foreign)
   end

@@ -19,13 +19,13 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
     @list = Recording.compose!(bucket: @project, creator: @user, parent: @set, recordable: Todolist.new, title: "Sprint")
   end
 
-  def creer_groupe(title)
+  def create_group(title)
     post todolist_todo_groups_path(@list), params: { todo_group: { title: title } }
     Recording.where(recordable_type: "TodoGroup").order(:created_at).last
   end
 
   test "un groupe naît VIDE et s'affiche — ce que la chaîne interdisait" do
-    group = creer_groupe("Phase 1")
+    group = create_group("Phase 1")
     assert_redirected_to todoset_path(@set)
     assert_equal @list.id, group.parent_id, "un groupe est enfant de sa LISTE"
     assert_equal 0, group.children.count, "et il naît vide"
@@ -36,7 +36,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une tâche naît DANS le groupe et l'écran la range dessous" do
-    group = creer_groupe("Phase 1")
+    group = create_group("Phase 1")
 
     post todolist_todos_path(group), params: { todo: { title: "Designer la home" } }
     todo = Recording.where(recordable_type: "Todo").order(:created_at).last
@@ -53,7 +53,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
 
   test "les non groupées se rendent AVANT les groupes" do
     post todolist_todos_path(@list), params: { todo: { title: "À plat" } }
-    group = creer_groupe("Phase 1")
+    group = create_group("Phase 1")
     post todolist_todos_path(group), params: { todo: { title: "Dans le groupe" } }
 
     get todoset_path(@set, ancienne: 1)
@@ -67,7 +67,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le camembert et le pli des accomplies comptent les tâches GROUPÉES" do
-    group = creer_groupe("Phase 1")
+    group = create_group("Phase 1")
     post todolist_todos_path(group), params: { todo: { title: "Faite" } }
     done = Recording.where(recordable_type: "Todo").order(:created_at).last
     done.recordable.update!(completed: true)
@@ -97,7 +97,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un groupe se RENOMME depuis son propre grip" do
-    group = creer_groupe("Phase 1")
+    group = create_group("Phase 1")
 
     get todoset_path(@set, ancienne: 1)
     edit = css_select("[data-testid=todo-group-menu-edit]").first
@@ -113,7 +113,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "archiver un groupe l'emmène AVEC ses tâches (spine, EN BLOC)" do
-    group = creer_groupe("Phase 1")
+    group = create_group("Phase 1")
     post todolist_todos_path(group), params: { todo: { title: "Emportée" } }
     todo = Recording.where(recordable_type: "Todo").order(:created_at).last
 
@@ -129,7 +129,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "archiver un groupe depuis le cadre de sa liste ne retire PAS la liste" do
-    group = creer_groupe("Phase 1")
+    group = create_group("Phase 1")
 
     # Le grip d'un groupe vit dans le cadre `todolist_<id>` de sa liste : la
     # requête porte l'id de ce cadre, pas celui du groupe.
@@ -142,9 +142,9 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "les groupes s'ajoutent au PIED, dans leur ordre de création" do
-    creer_groupe("Phase 1")
-    creer_groupe("Phase 2")
-    creer_groupe("Phase 3")
+    create_group("Phase 1")
+    create_group("Phase 2")
+    create_group("Phase 3")
 
     assert_equal [ "Phase 1", "Phase 2", "Phase 3" ], @list.todo_groups.map(&:title)
     assert_equal [ 0, 1, 2 ], @list.todo_groups.map(&:position),
@@ -152,7 +152,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une tâche DÉJÀ écrite se déplace dans un groupe (T-g étendue)" do
-    group = creer_groupe("Phase 1")
+    group = create_group("Phase 1")
     post todolist_todos_path(@list), params: { todo: { title: "À ranger" } }
     todo = Recording.where(recordable_type: "Todo").order(:created_at).last
 
@@ -168,7 +168,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
 
   test "un groupe est un recordable de la spine, comme les autres" do
     assert_includes Recording::RECORDABLE_TYPES, "TodoGroup"
-    group = creer_groupe("Phase 1")
+    group = create_group("Phase 1")
     assert_equal "groupe de tâches", TodoGroup.model_name.human,
       "nommé en français : la spine mélange 35 types à l'écran"
     assert_equal @project.id, group.bucket_id, "isolé par hub comme tout recording"

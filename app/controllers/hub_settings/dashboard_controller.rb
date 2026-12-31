@@ -5,7 +5,7 @@ module HubSettings
     # Les tuiles sont en React (`/app/hub/settings`, après la garde admin du hub). `?ancienne=1` garde la page v1 :
     # c'est celle que mesurent les sondes de lentille (cadre, barre, avatar, en-tête).
     def index
-      return if params[:ancienne].blank? && redirige_vers_react
+      return if params[:ancienne].blank? && redirects_to_react
 
       @members_count = current_hub.memberships.count
     end

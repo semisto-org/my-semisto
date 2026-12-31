@@ -14,22 +14,22 @@ require "test_helper"
 class NotificationFamilyContrastTest < ActiveSupport::TestCase
   include WcagContrastHelper
 
-  BLANC = "#ffffff".freeze # la surface du panneau depuis ISC-902
+  WHITESPACE = "#ffffff".freeze # la surface du panneau depuis ISC-902
 
   # Le seuil des composants d'interface (WCAG 2.1 §1.4.11), repris tel quel de
-  # `SidebarSurfacesContrastTest::SEUIL_APPEL_TRAIT` : il n'y a pas deux
+  # `SidebarSurfacesContrastTest::CALL_STROKE_THRESHOLD` : il n'y a pas deux
   # définitions du « ça se voit » dans la même app.
-  SEUIL_GLYPHE = 3.0
+  GLYPH_THRESHOLD = 3.0
   # La tuile contre le panneau se juge au seuil de PERCEPTIBILITÉ des surfaces
-  # (`BackgroundTintContrastTest::SEUIL_SURFACE`), pas à celui du texte : elle
+  # (`BackgroundTintContrastTest::SURFACE_THRESHOLD`), pas à celui du texte : elle
   # porte une famille, elle ne se lit pas.
-  SEUIL_TUILE = 1.03
+  TILE_THRESHOLD = 1.03
 
   test "le glyphe de chaque famille tient sur sa tuile" do
-    statement = NotificationsHelper::FAMILLES.map do |family, tints|
+    statement = NotificationsHelper::FAMILIES.map do |family, tints|
       tile = token(tints[:tuile])
       ink = token(tints[:encre])
-      [ family, tile, ink, contraste(tile, ink), contraste(tile, BLANC) ]
+      [ family, tile, ink, contraste(tile, ink), contraste(tile, WHITESPACE) ]
     end
 
     # Le relevé, IMPRIMÉ : c'est ce qui va dans la PR, et il vient du calcul.
@@ -37,12 +37,12 @@ class NotificationFamilyContrastTest < ActiveSupport::TestCase
     statement.each { |f, t, e, g, p| puts format("  %-12s %-9s %-9s %10.2f:1 %12.2f:1", f, t, e, g, p) }
 
     statement.each do |family, tile, ink, glyph, panel|
-      assert_operator glyph, :>=, SEUIL_GLYPHE,
+      assert_operator glyph, :>=, GLYPH_THRESHOLD,
         "famille « #{family} » : glyphe #{ink} sur tuile #{tile} = #{glyph}:1, " \
-        "sous le seuil des composants d'interface #{SEUIL_GLYPHE}"
-      assert_operator panel, :>=, SEUIL_TUILE,
+        "sous le seuil des composants d'interface #{GLYPH_THRESHOLD}"
+      assert_operator panel, :>=, TILE_THRESHOLD,
         "famille « #{family} » : tuile #{tile} sur le panneau blanc = #{panel}:1, " \
-        "sous le seuil de perceptibilité #{SEUIL_TUILE} — une tuile qu'on ne voit pas " \
+        "sous le seuil de perceptibilité #{TILE_THRESHOLD} — une tuile qu'on ne voit pas " \
         "ne dit aucune famille"
     end
   end
@@ -52,7 +52,7 @@ class NotificationFamilyContrastTest < ActiveSupport::TestCase
   # ramené à une mesure. Le `data-famille` de la tuile reste l'oracle du banc
   # système ; ici on garde la COULEUR.
   test "deux familles ne portent jamais la même teinte" do
-    tints = NotificationsHelper::FAMILLES.transform_values { |t| t[:tuile] }
+    tints = NotificationsHelper::FAMILIES.transform_values { |t| t[:tuile] }
     duplicates = tints.values.tally.select { |_, n| n > 1 }.keys
 
     assert_empty duplicates,

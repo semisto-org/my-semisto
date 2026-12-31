@@ -49,7 +49,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     # Le formulaire est celui de l'app React (`/app/projects/new`) : la page v1 y redirige, et
     # l'écran lit dans GET /api/v1/my/projects/new quels types naissent avec la case cochée (#1284).
     # La case elle-même (cochée d'office pour un design, décochée sinon) est prouvée par
-    # `NouveauProjet.test.tsx` (« ?type= » et « la case des timesheets suit le type »).
+    # `NewProject.test.tsx` (« ?type= » et « la case des timesheets suit le type »).
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     form = JSON.parse(response.body)["new_project"]

@@ -3,7 +3,7 @@
 # (2026-10-07, Michael). Le détail est dans `AnimateursEnContacts`.
 class ConvertirAnimateursEnContacts < ActiveRecord::Migration[8.1]
   def up
-    ::AnimateursEnContacts.call
+    ::FacilitatorsAsContacts.call
   end
 
   def down

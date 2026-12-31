@@ -5,17 +5,17 @@ require "test_helper"
 class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:one)
-    @membre = users(:two)
+    @member = users(:two)
     @hub = hubs(:wallonie)
   end
 
-  def connecter(user, hub = @hub)
+  def sign_in(user, hub = @hub)
     sign_in_as user
     post switch_hub_path(hub)
   end
 
   test "un admin crée un type depuis la liste" do
-    connecter @admin
+    sign_in @admin
     get hub_settings_meeting_types_path
     assert_redirected_to "/app/hub/settings/meeting-types" # l'écran React porte le formulaire d'ajout
 
@@ -28,7 +28,7 @@ class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
 
   test "un nom déjà pris, sans casse, revient avec son message" do
     @hub.meeting_types.create!(name: "Semisto Day")
-    connecter @admin
+    sign_in @admin
     assert_no_difference -> { MeetingType.count } do
       post hub_settings_meeting_types_path, params: { meeting_type: { name: "semisto DAY" } }
     end
@@ -39,7 +39,7 @@ class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
   test "renommer garde le nom enregistré en titre quand il est refusé" do
     type = @hub.meeting_types.create!(name: "Design Morning")
     @hub.meeting_types.create!(name: "Semisto Day")
-    connecter @admin
+    sign_in @admin
 
     get hub_settings_meeting_type_path(type, rename: 1)
     assert_redirected_to "/app/hub/settings/meeting-types" # le renommage se fait dans la carte du type, en React
@@ -56,7 +56,7 @@ class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
   test "supprimer garde les réunions, qui perdent leur type" do
     type = @hub.meeting_types.create!(name: "Comité")
     entry = ScheduleEntry.create!(starts_at: 3.days.from_now, meeting_type: type)
-    connecter @admin
+    sign_in @admin
     get "/api/v1/my/hub/settings/meeting-types"
     row = JSON.parse(response.body)["hub_reglages_types_reunion"]["types"].find { |t| t["id"] == type.id }
     assert_equal 1, row["reunions"], "l'écran dit combien de réunions portent le type"
@@ -70,7 +70,7 @@ class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
 
   test "un membre non admin ne crée, ne renomme ni ne supprime rien" do
     type = @hub.meeting_types.create!(name: "Comité")
-    connecter @membre
+    sign_in @member
     assert_no_difference -> { MeetingType.count } do
       post hub_settings_meeting_types_path, params: { meeting_type: { name: "X" } }
       delete hub_settings_meeting_type_path(type)
@@ -81,7 +81,7 @@ class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
 
   test "un type d'un autre hub est un 404" do
     intruder = hubs(:catalunya).meeting_types.create!(name: "Mañana")
-    connecter @admin
+    sign_in @admin
     delete hub_settings_meeting_type_path(intruder)
     assert_response :not_found
     assert MeetingType.exists?(intruder.id)

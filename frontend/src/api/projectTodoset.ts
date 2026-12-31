@@ -4,7 +4,7 @@ import { homeQueryKey } from "./home";
 import { bucketApi } from "../pages/project/taskBucket";
 
 // L'onglet « Tâches » d'un projet : GET /api/v1/my/projects/:id/todoset
-// (app/models/taches_du_projet.rb). Le projet est pris dans n'importe lequel de
+// (app/models/project_tasks.rb). Le projet est pris dans n'importe lequel de
 // mes hubs ; les gestes passent par les portes existantes, avec le hub du
 // projet en X-Hub-Id, comme « Mes tâches » (api/myTasks.ts).
 

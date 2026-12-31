@@ -38,7 +38,7 @@ class PlaybookPage < ApplicationRecord
     page = new(position: position, status: status, key_page: key_page, review_on: review_on, notion_id: notion_id)
     recording = Recording.compose!(bucket: chapter_recording.bucket, creator: creator, parent: chapter_recording,
                                    title: title, recordable: page)
-    recording.recordable.update!(body: avec_envois(body)) if body.present?
+    recording.recordable.update!(body: with_sendings(body)) if body.present?
     recording.recordable.set_authors!(author_ids.presence || [ creator.id ])
     recording.subscribe!(creator)
     recording.record_event!(actor: creator, action: "created")
@@ -47,8 +47,8 @@ class PlaybookPage < ApplicationRecord
 
   # Modifier une page : la version d'AVANT est gardée (titre et corps), puis
   # le titre, le corps et les réglages. Qui modifie devient auteur.
-  def revise!(author:, title: nil, body: nil, **settings)
-    body = self.class.avec_envois(body) unless body.nil?
+  def revised!(author:, title: nil, body: nil, **settings)
+    body = self.class.with_sendings(body) unless body.nil?
     change_body = !body.nil? && body.to_s != self.body.to_s
     change_title = title.present? && title != recording.title
     if change_body || change_title
@@ -68,7 +68,7 @@ class PlaybookPage < ApplicationRecord
   # par `<action-text-attachment signed-id="…">` : on le change en pièce jointe
   # ActionText (image, vidéo ou document affiché dans la page). C'est la porte
   # de l'import du Manuel depuis Notion. Un identifiant inconnu est retiré.
-  def self.avec_envois(html)
+  def self.with_sendings(html)
     return html unless html.to_s.include?("signed-id")
 
     fragment = Nokogiri::HTML::DocumentFragment.parse(html.to_s)

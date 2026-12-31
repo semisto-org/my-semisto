@@ -33,10 +33,10 @@
 
       <%# Les strates, en liste sur le téléphone (les épingles n'y tiennent pas). %>
       <div class="mh-strates-list">
-        <% home.strates.each do |strate| %>
-          <%= link_to my_semisto_home_strate_path(strate), class: "link-plain" do %>
+        <% home.layers.each do |strate| %>
+          <%= link_to my_semisto_home_layer_path(strate), class: "link-plain" do %>
             <b><%= t("my_semisto.home.strates.#{strate.key}.name") %></b>
-            <span><%= my_semisto_home_strate_detail(strate) %></span>
+            <span><%= my_semisto_home_layer_detail(strate) %></span>
           <% end %>
         <% end %>
       </div>
@@ -60,12 +60,12 @@
         <% end %>
       <% end %>
       <% pins = { canopee: [ 47, 12, false ], arbustes: [ 22, 44, true ], herbacees: [ 47, 74, false ] } %>
-      <% home.strates.each do |strate| %>
+      <% home.layers.each do |strate| %>
         <% x, y, right = pins.fetch(strate.key) %>
         <div class="mh-pin <%= "mh-pin--right" if right %>" style="left:<%= x %>%;top:<%= y %>%" data-testid="accueil-strate-<%= strate.key %>">
-          <%= link_to my_semisto_home_strate_path(strate), class: "mh-pin__label link-plain" do %>
+          <%= link_to my_semisto_home_layer_path(strate), class: "mh-pin__label link-plain" do %>
             <span class="mh-pin__name"><%= t("my_semisto.home.strates.#{strate.key}.name") %></span>
-            <%= my_semisto_home_strate_detail(strate) %>
+            <%= my_semisto_home_layer_detail(strate) %>
           <% end %>
           <span class="mh-pin__line" aria-hidden="true"></span>
           <span class="mh-pin__dot" aria-hidden="true"></span>

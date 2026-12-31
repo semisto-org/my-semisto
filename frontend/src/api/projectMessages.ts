@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { api } from "./client";
 
 // GET /api/v1/my/projects/:id/messages : l'onglet « Messages » d'un projet,
-// résolu dans le hub du projet (app/models/messages_du_projet.rb).
+// résolu dans le hub du projet (app/models/project_messages.rb).
 
 export type MessageCategory = { id: number | null; label: string };
 

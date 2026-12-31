@@ -6,12 +6,12 @@
 #
 # C'est la mesure qui a ouvert #1250, rendue rejouable : le 2026-09-16 elle
 # aurait dit « 3 colonnes + 1 index manquants sur schedule_entries, 1 colonne en
-# trop sur timesheets ». On réutilise l'analyseur de `lib/garde_schema.rb` pour
+# trop sur timesheets ». On réutilise l'analyseur de `lib/schema_guard.rb` pour
 # lire le fichier, et l'introspection PostgreSQL pour lire la base.
 
 connection = ActiveRecord::Base.connection
 base_name = connection.current_database
-expected = GardeSchema.objets(Rails.root.join("db/schema.rb").read)
+expected = SchemaGuard.objets(Rails.root.join("db/schema.rb").read)
 
 SYSTEME = %w[schema_migrations ar_internal_metadata].freeze
 
@@ -19,7 +19,7 @@ actual = {}
 tables = connection.tables - SYSTEME
 tables.each do |table|
   addition = ->(object) { actual[object.cle] = object }
-  addition.call(GardeSchema::Objet.new(sorte: :table, table: table, nom: table))
+  addition.call(SchemaGuard::ObjectItem.new(sorte: :table, table: table, nom: table))
 
   primary_key = Array(connection.primary_key(table))
   connection.columns(table).each do |column|
@@ -27,11 +27,11 @@ tables.each do |table|
     # compte des deux côtés que si le schéma la déclare (tables `id: false`).
     next if primary_key.include?(column.name) && !expected.key?("colonne/#{table}/#{column.name}")
 
-    addition.call(GardeSchema::Objet.new(sorte: :colonne, table: table, nom: column.name))
+    addition.call(SchemaGuard::ObjectItem.new(sorte: :colonne, table: table, nom: column.name))
   end
 
   connection.indexes(table).each do |index|
-    addition.call(GardeSchema::Objet.new(sorte: :index, table: table, nom: index.name, colonnes: Array(index.columns)))
+    addition.call(SchemaGuard::ObjectItem.new(sorte: :index, table: table, nom: index.name, colonnes: Array(index.columns)))
   end
 end
 

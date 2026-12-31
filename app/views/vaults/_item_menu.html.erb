@@ -42,7 +42,7 @@
         <%= form_with url: bulk_vault_items_path(vault_id: vault.id), class: "contents" do %>
           <%= hidden_field_tag "ids[]", recording.id, id: nil %>
           <%= hidden_field_tag :bulk_action, "color", id: nil %>
-          <%= champ_retour_coffre %>
+          <%= vault_return_field %>
           <%= button_tag type: "submit", name: "color", value: "",
                 class: "h-5 w-5 cursor-pointer rounded-full border border-loam-300 bg-white",
                 title: t("ui.docs_bulk_color_none"), "aria-label": t("ui.docs_bulk_color_none"),

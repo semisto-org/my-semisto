@@ -22,7 +22,7 @@ class Subsidy < ApplicationRecord
   belongs_to :pole, optional: true
   has_many :revenues, dependent: :nullify
   has_many :expenses, dependent: :nullify
-  include MontantsSaisis
+  include EnteredAmounts
 
   before_validation { self.funder_name = funder.display_name if funder && funder_name.blank? }
   validates :title, presence: true
@@ -34,13 +34,13 @@ class Subsidy < ApplicationRecord
   scope :ordered, -> { order(Arel.sql("COALESCE(subsidies.decided_on, subsidies.created_at::date) DESC"), id: :desc) }
   scope :active, -> { where(status: %w[requested granted]) }
 
-  # v2 : le montant accordé saisi en euros, lu par `MontantSaisi` (« 12 500 »,
+  # v2 : le montant accordé saisi en euros, lu par `EnteredAmount` (« 12 500 »,
   # « 12.500,50 ») : une saisie qui ne se lit pas (« 12,345 », « abc ») est
   # refusée sous `montant_illisible`, jamais arrondie ; vide, il vaut 0.
   def granted_euros = granted_cents.to_i / 100.0
 
   def granted_euros=(value)
-    cents = lire_montant(:granted_euros, value)
+    cents = read_amount(:granted_euros, value)
     self.granted_cents = cents if cents
   end
 

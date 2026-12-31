@@ -20,9 +20,9 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
     @project.project_memberships.find_or_create_by!(user: @user)
     @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
 
-    @autre_projet = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @user)
-    @autre_projet.project_memberships.find_or_create_by!(user: @user)
-    @autre_board = @autre_projet.install_tool!(kind: "message_board", name: "Nouvelles", creator: @user).root_recording
+    @other_project = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @user)
+    @other_project.project_memberships.find_or_create_by!(user: @user)
+    @other_board = @other_project.install_tool!(kind: "message_board", name: "Nouvelles", creator: @user).root_recording
   end
 
   # Des événements posés en base directement : le fil se lit, il ne se fabrique
@@ -40,7 +40,7 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
 
   # Le texte des journées rendues, normalisé — la matière que les deux écrans
   # doivent avoir en commun.
-  def journees_de(body)
+  def days_of(body)
     Nokogiri::HTML5(body).css("[data-testid=activity-day]").map { |n| n.text.squish }
   end
 
@@ -64,7 +64,7 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
     assert_equal "lazy", frame["loading"],
       "sans `loading=lazy`, la page du projet paierait le fil avant d'afficher ses outils"
     # Et la page elle-même ne rend AUCUNE journée : c'est tout l'intérêt.
-    assert_empty journees_de(response.body),
+    assert_empty days_of(response.body),
       "le fil ne doit pas être rendu par `projects#show` — il arrive par le cadre"
   end
 
@@ -93,15 +93,15 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
     base = Time.current.change(hour: 14)
     seed(4, bucket: @project, target: @board, base: base)
     seed(3, bucket: @project, target: @board, base: base - 2.days)
-    seed(5, bucket: @autre_projet, target: @autre_board, base: base - 1.day)
+    seed(5, bucket: @other_project, target: @other_board, base: base - 1.day)
 
     get activity_feed_path(project_id: @project.id)
     assert_response :success
-    global = journees_de(response.body)
+    global = days_of(response.body)
 
     get feed_project_activity_path(@project)
     assert_response :success
-    project = journees_de(response.body)
+    project = days_of(response.body)
 
     assert global.any?, "le montage doit produire au moins une journée, sinon la comparaison ne prouve rien"
     assert_equal global, project,
@@ -110,7 +110,7 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
 
   test "ISC-908 — l'activité d'un AUTRE projet n'entre jamais dans le fil" do
     seed(2, bucket: @project, target: @board)
-    seed(2, bucket: @autre_projet, target: @autre_board)
+    seed(2, bucket: @other_project, target: @other_board)
 
     get feed_project_activity_path(@project)
     assert_response :success
@@ -155,7 +155,7 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
     seed(PAGE + 10, bucket: @project, target: @board, base: base)
     # Un gros paquet d'événements de l'AUTRE projet dans la même fenêtre : si la
     # borne au bucket se perdait dans la tranche suivante, ils y remonteraient.
-    seed(50, bucket: @autre_projet, target: @autre_board, base: base)
+    seed(50, bucket: @other_project, target: @other_board, base: base)
 
     get feed_project_activity_path(@project)
     at, id = cursor_from(response.body)
@@ -214,7 +214,7 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
   test "ISC-908 — l'écran global est inchangé, filtre par projet compris" do
     base = Time.current.change(hour: 9)
     seed(3, bucket: @project, target: @board, base: base)
-    seed(2, bucket: @autre_projet, target: @autre_board, base: base)
+    seed(2, bucket: @other_project, target: @other_board, base: base)
 
     # Les assertions portent sur les JOURNÉES rendues, pas sur le corps entier :
     # les deux noms de projets vivent aussi dans le sélecteur de filtre, qui ne
@@ -222,19 +222,19 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
     get activity_feed_path
     assert_response :success
     assert_select "[data-testid=activity-filter]", 1
-    thread = journees_de(response.body).join(" ")
+    thread = days_of(response.body).join(" ")
     assert_includes thread, "Cercle IT"
     assert_includes thread, "Pépinière"
 
     get activity_feed_path(project_id: @project.id)
     assert_response :success
-    thread = journees_de(response.body).join(" ")
+    thread = days_of(response.body).join(" ")
     assert_includes thread, "Cercle IT"
     refute_includes thread, "Pépinière", "le filtre projet de l'écran global doit toujours filtrer"
 
     get activity_feed_path(q: "Pépinière")
     assert_response :success
-    thread = journees_de(response.body).join(" ")
+    thread = days_of(response.body).join(" ")
     assert_includes thread, "Pépinière"
     refute_includes thread, "Cercle IT", "le filtre texte de l'écran global doit toujours filtrer"
   end

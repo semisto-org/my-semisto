@@ -10,24 +10,24 @@ require "test_helper"
 class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
   setup do
     travel_to Time.zone.now.change(hour: 12)
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member")
-    sign_in_as @moi
+    sign_in_as @me
   end
 
   def projet(name, membres:, access: "invite_only")
-    Current.set(user: @autre, hub: @hub) do
-      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @autre, access: access)
-      ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      p.install_tool!(kind: "message_board", creator: @autre)
+    Current.set(user: @other_one, hub: @hub) do
+      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @other_one, access: access)
+      ([ @other_one ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      p.install_tool!(kind: "message_board", creator: @other_one)
       Event.where(bucket: p).delete_all
       p
     end
   end
 
-  def publier(project, title, acteur:, il_y_a:)
+  def publish(project, title, acteur:, il_y_a:)
     Current.set(user: acteur, hub: @hub) do
       table = Recording.find_by!(bucket: project, recordable_type: "MessageBoard")
       r = Recording.compose!(bucket: project, creator: acteur, parent: table, recordable: Message.new(body: "Texte."), title: title)
@@ -37,24 +37,24 @@ class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def lire(person, **params)
+  def read(person, **params)
     get "/api/v1/people/#{person.id}/activity", params: params, headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     JSON.parse(response.body)["person_activity"]
   end
 
-  def phrases(thread) = thread["jours"].flat_map { |j| j["entrees"].map { |e| "#{e["phrase"]} #{e["contexte"]}" } }
+  def sentences(thread) = thread["jours"].flat_map { |j| j["entrees"].map { |e| "#{e["phrase"]} #{e["contexte"]}" } }
 
   test "ce que la personne a fait, dans les projets que je vois ; rien de ce que fait quelqu'un d'autre" do
-    shared = projet("Verger des Sources", membres: [ @moi ])
+    shared = projet("Verger des Sources", membres: [ @me ])
     closed = projet("Cercle fermé", membres: [])
-    publier(shared, "Plan de taille", acteur: @autre, il_y_a: 2.hours)
-    publier(closed, "Secret du cercle", acteur: @autre, il_y_a: 1.hour)
-    publier(shared, "Mon message", acteur: @moi, il_y_a: 3.hours)
+    publish(shared, "Plan de taille", acteur: @other_one, il_y_a: 2.hours)
+    publish(closed, "Secret du cercle", acteur: @other_one, il_y_a: 1.hour)
+    publish(shared, "Mon message", acteur: @me, il_y_a: 3.hours)
 
-    thread = lire(@autre)
-    assert_equal({ "id" => @autre.id, "name" => @autre.full_name, "display_name" => @autre.display_name, "me" => false }, thread["person"])
-    text = phrases(thread).join(" | ")
+    thread = read(@other_one)
+    assert_equal({ "id" => @other_one.id, "name" => @other_one.full_name, "display_name" => @other_one.display_name, "me" => false }, thread["person"])
+    text = sentences(thread).join(" | ")
     assert_includes text, "Verger des Sources"
     assert_not_includes text, "Cercle fermé"
     assert_equal 1, thread["jours"].sum { |j| j["entrees"].size }
@@ -62,26 +62,26 @@ class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   test "le filtre q et ma propre fiche" do
-    shared = projet("Verger des Sources", membres: [ @moi ])
-    publier(shared, "Plan de taille", acteur: @autre, il_y_a: 2.hours)
-    publier(shared, "Haie fruitière", acteur: @autre, il_y_a: 3.hours)
-    assert_equal 1, lire(@autre, q: "Haie")["jours"].sum { |j| j["entrees"].size }
-    assert_equal true, lire(@moi)["person"]["me"]
+    shared = projet("Verger des Sources", membres: [ @me ])
+    publish(shared, "Plan de taille", acteur: @other_one, il_y_a: 2.hours)
+    publish(shared, "Haie fruitière", acteur: @other_one, il_y_a: 3.hours)
+    assert_equal 1, read(@other_one, q: "Haie")["jours"].sum { |j| j["entrees"].size }
+    assert_equal true, read(@me)["person"]["me"]
   end
 
   test "la période de la v1 : 30 jours par défaut, `days` au choix (borné à 1..365)" do
-    shared = projet("Verger des Sources", membres: [ @moi ])
-    publier(shared, "Plan de taille", acteur: @autre, il_y_a: 3.days)
-    publier(shared, "Haie fruitière", acteur: @autre, il_y_a: 20.days)
-    publier(shared, "Mare tampon", acteur: @autre, il_y_a: 60.days)
+    shared = projet("Verger des Sources", membres: [ @me ])
+    publish(shared, "Plan de taille", acteur: @other_one, il_y_a: 3.days)
+    publish(shared, "Haie fruitière", acteur: @other_one, il_y_a: 20.days)
+    publish(shared, "Mare tampon", acteur: @other_one, il_y_a: 60.days)
     account = ->(the_thread) { the_thread["jours"].sum { |j| j["entrees"].size } }
 
-    thread = lire(@autre)
+    thread = read(@other_one)
     assert_equal 30, thread["days"]
     assert_equal 2, account.(thread)
-    assert_equal 1, account.(lire(@autre, days: 7))
-    assert_equal 3, account.(lire(@autre, days: 90))
-    assert_equal 365, lire(@autre, days: 9999)["days"]
+    assert_equal 1, account.(read(@other_one, days: 7))
+    assert_equal 3, account.(read(@other_one, days: 90))
+    assert_equal 365, read(@other_one, days: 9999)["days"]
   end
 
   test "une personne d'un autre hub : 404" do

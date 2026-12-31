@@ -7,12 +7,12 @@ class DigestMailerPreview < ActionMailer::Preview
   # Preview at http://localhost:3000/rails/mailers/digest_mailer/daily
   def daily
     user = User.where(kind: "human").joins(:memberships).first || User.take
-    DigestMailer.daily(user, day: dernier_jour_actif(user) || Date.current)
+    DigestMailer.daily(user, day: last_active_day(user) || Date.current)
   end
 
   private
 
-  def dernier_jour_actif(user)
+  def last_active_day(user)
     hub = user.hubs.first
     return nil unless hub
 

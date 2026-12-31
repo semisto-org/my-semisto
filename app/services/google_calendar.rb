@@ -1,7 +1,7 @@
 # G1 Phase 14 (ISC-1082→1088, #1172) — LES ÉVÉNEMENTS TERRANOVA DANS L'AGENDA GOOGLE.
 #
 # La façade, et les quatre refus qu'elle peut opposer. Tout ce qui pousse vers
-# Google passe par `GoogleCalendar.pousser!` / `.mettre_a_jour!` / `.annuler!` /
+# Google passe par `GoogleCalendar.pousser!` / `.update!` / `.annuler!` /
 # `.supprimer!` — le modèle, le job, l'écran, l'API, la console : une seule
 # porte, donc un seul endroit à doubler dans les tests, et un seul endroit où
 # l'absence de configuration se constate. Même patron que `GoogleMeet`, dont ce
@@ -84,13 +84,13 @@ module GoogleCalendar
   # Retourne l'identifiant de l'événement Google, ou nil quand l'entrée n'est
   # pas poussable (parent de série, entrée non composée).
   def pousser!(entry, client: Client.new, skip_unchanged: false) =
-    Poussee.new(entry, client: client).pousser!(skip_unchanged: skip_unchanged)
+    PushResult.new(entry, client: client).pousser!(skip_unchanged: skip_unchanged)
 
   # Les trois autres gestes portent le nom de ce qu'ils font, et passent par le
   # même chemin gardé (bascule du hub, configuration, entrée poussable).
-  def mettre_a_jour!(entry, client: Client.new) = Poussee.new(entry, client: client).pousser!
-  def annuler!(entry, client: Client.new) = Poussee.new(entry, client: client).annuler!
-  def supprimer!(entry, client: Client.new) = Poussee.new(entry, client: client).supprimer!
+  def update!(entry, client: Client.new) = PushResult.new(entry, client: client).pousser!
+  def annuler!(entry, client: Client.new) = PushResult.new(entry, client: client).annuler!
+  def supprimer!(entry, client: Client.new) = PushResult.new(entry, client: client).supprimer!
 
   # Supprimer un événement Google dont l'entrée Terranova N'EXISTE PLUS : le job
   # de suppression n'a plus d'objet à relire, il ne porte que l'identifiant

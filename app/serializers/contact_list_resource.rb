@@ -12,7 +12,7 @@ class ContactListResource
       id: entry.id, skills: entry.skills, note: entry.note,
       contact: { id: c.id, name: c.display_name, url: "/app/contacts/#{c.id}", person: c.person? },
       organisation: org && { id: org.organisation.id, name: org.organisation.display_name, role: org.role },
-      city: ContactPlace.city(c) && CommunePosition.commune_of(ContactPlace.city(c)),
+      city: ContactPlace.city(c) && CommunePosition.municipality_of(ContactPlace.city(c)),
       province: ContactPlace.province(c),
       point: point, km: ContactPlace.km(from, point)
     }

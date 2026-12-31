@@ -29,7 +29,7 @@ class AcademyExperienceDateResource
 
   attribute :session do |p|
     s = p.slot
-    s.assigned? && s.project ? { nom: s.project.name, url: AcademyActivitiesResource.lien_session(s.project) } : nil
+    s.assigned? && s.project ? { nom: s.project.name, url: AcademyActivitiesResource.session_link(s.project) } : nil
   end
 
   # La session retenue : annulée, ou annulable avec son remplissage.
@@ -51,7 +51,7 @@ class AcademyExperienceDateResource
   attribute(:supprimable) { |p| p.propositions.empty? }
 
   attribute :liens do |p|
-    { calendrier: "#{AcademyExperienceResource::RACINE}?year=#{p.slot.date.year}" }
+    { calendrier: "#{AcademyExperienceResource::ROOT}?year=#{p.slot.date.year}" }
   end
 
   def self.proposition(slot, x)

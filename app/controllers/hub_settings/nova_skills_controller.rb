@@ -17,16 +17,16 @@ module HubSettings
 
     # La liste, l'ajout et la modification (corps avec pièces jointes compris) sont en React
     # (`/app/hub/settings/nova`) et l'écran React ne renvoie plus ici : `index`, `new` et `edit` y redirigent. `?ancienne=1`
-    # garde les deux formulaires v1 servis : le banc système `hub_settings_nova_savoirs_test` y prouve l'éditeur Lexxy
+    # garde les deux formulaires v1 servis : le banc système `hub_settings_nova_knowledge_test` y prouve l'éditeur Lexxy
     # partagé de la v1.
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def new
-      return if params[:ancienne].blank? && redirige_vers_react
+      return if params[:ancienne].blank? && redirects_to_react
 
-      @skill = current_hub.nova_skills.new(kind: params[:kind].presence_in(NovaSkill::KINDS) || NovaSkill::SAVOIR)
+      @skill = current_hub.nova_skills.new(kind: params[:kind].presence_in(NovaSkill::KINDS) || NovaSkill::KNOWLEDGE)
     end
 
     def create
@@ -37,7 +37,7 @@ module HubSettings
     end
 
     def edit
-      redirige_vers_react if params[:ancienne].blank?
+      redirects_to_react if params[:ancienne].blank?
     end
 
     def update
@@ -65,7 +65,7 @@ module HubSettings
     # Mémoire d'équipe — VALIDER un savoir que Nova a proposé : il devient un
     # savoir ordinaire, actif dès le message suivant. Refuser, c'est `destroy`.
     def approve
-      @skill.valider!
+      @skill.mark_valid!
       redirect_to hub_settings_nova_skills_path, notice: t("flash.nova_skills.valide")
     end
 

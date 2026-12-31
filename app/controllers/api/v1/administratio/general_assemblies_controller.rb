@@ -13,14 +13,14 @@ module Api
         before_action :set_assembly, only: %i[update destroy purge_document]
 
         def create
-          documents = piece_documents_param
+          documents = record_documents_param
           assembly = current_hub.general_assemblies.create!(assembly_params)
           assembly.documents.attach(documents) if documents.any?
           render json: { assembly: serialize(assembly) }, status: :created
         end
 
         def update
-          documents = piece_documents_param
+          documents = record_documents_param
           @assembly.update!(assembly_params)
           @assembly.documents.attach(documents) if documents.any?
           render json: { assembly: serialize(@assembly) }

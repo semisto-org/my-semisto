@@ -30,7 +30,7 @@ module Financio
             participants: paying ? training.participants.to_s : "–",
             revenue_pp: per_participant(training, :revenues, paying), cost_pp: per_participant(training, :expenses, paying),
             margin_pp: { value: margin ? eur(margin, signed: true) : "–", negative: margin.to_i.negative?,
-                         calcul: (calcul_json(calculs.calcul_formation(training, :margin)) if margin) } }
+                         calcul: (calculation_json(calculations.calcul_formation(training, :margin)) if margin) } }
         end }
     end
 
@@ -38,7 +38,7 @@ module Financio
       return { value: "–", calcul: nil } unless paying
 
       { value: eur(training.per_participant(training.public_send(:"#{what}_cents"))),
-        calcul: calcul_json(calculs.calcul_formation(training, what)) }
+        calcul: calculation_json(calculations.calcul_formation(training, what)) }
     end
 
     def designs_json
@@ -54,7 +54,7 @@ module Financio
           { id: design.project.id, name: design.project.name, url: project_reporting_path(design.project),
             area: t("#{U}.designs.m2", value: number_with_delimiter(design.area_m2.to_f.round, delimiter: " ")),
             expenses: eur(design.expenses_cents), hours: financio_hours(design.hours),
-            per_m2: { value: calculs.financio_m2_amount(design.per_m2_cents), calcul: calcul_json(calculs.calcul_m2(design, rate)) } }
+            per_m2: { value: calculations.financio_m2_amount(design.per_m2_cents), calcul: calculation_json(calculations.calcul_m2(design, rate)) } }
         end }
     end
 

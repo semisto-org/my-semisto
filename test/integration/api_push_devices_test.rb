@@ -6,7 +6,7 @@ require "test_helper"
 class ApiPushDevicesTest < ActionDispatch::IntegrationTest
   BASE = "/api/v1/account".freeze
   ORIGIN = { "Origin" => "http://www.example.com" }.freeze
-  SOUS = { subscription: { endpoint: "https://push.exemple.org/abc", keys: { p256dh: "pkey", auth: "akey" } } }.freeze
+  UNDER = { subscription: { endpoint: "https://push.exemple.org/abc", keys: { p256dh: "pkey", auth: "akey" } } }.freeze
 
   setup do
     @user = users(:one)
@@ -27,17 +27,17 @@ class ApiPushDevicesTest < ActionDispatch::IntegrationTest
 
   test "déposer l'abonnement est idempotent ; la même adresse chez une autre personne passe à moi" do
     assert_difference -> { @user.push_subscriptions.count }, 1 do
-      post "#{BASE}/push_subscriptions", params: SOUS, headers: ORIGIN, as: :json
+      post "#{BASE}/push_subscriptions", params: UNDER, headers: ORIGIN, as: :json
     end
     assert_response :created
     assert_equal 1, json.dig("push", "devices")
     assert_no_difference -> { PushSubscription.count } do
-      post "#{BASE}/push_subscriptions", params: SOUS, headers: ORIGIN, as: :json
+      post "#{BASE}/push_subscriptions", params: UNDER, headers: ORIGIN, as: :json
     end
     assert_response :created
 
     PushSubscription.find_by!(endpoint: "https://push.exemple.org/abc").update!(user: users(:two))
-    post "#{BASE}/push_subscriptions", params: SOUS, headers: ORIGIN, as: :json
+    post "#{BASE}/push_subscriptions", params: UNDER, headers: ORIGIN, as: :json
     assert_response :created
     assert_equal @user.id, PushSubscription.find_by!(endpoint: "https://push.exemple.org/abc").user_id
   end
@@ -85,7 +85,7 @@ class ApiPushDevicesTest < ActionDispatch::IntegrationTest
     token = { "Authorization" => "Bearer #{ApiToken.create!(user: @user, hub: @hub, name: "essai-#{SecureRandom.hex(3)}").raw_token}" }
     get "#{BASE}/push", headers: token
     assert_equal [ 403, "screen_only" ], [ response.status, error_code ]
-    post "#{BASE}/push_subscriptions", params: SOUS, headers: token, as: :json
+    post "#{BASE}/push_subscriptions", params: UNDER, headers: token, as: :json
     assert_equal [ 403, "screen_only" ], [ response.status, error_code ]
   end
 
@@ -96,7 +96,7 @@ class ApiPushDevicesTest < ActionDispatch::IntegrationTest
     get "#{BASE}/push"
     assert_response :success
 
-    post "#{BASE}/push_subscriptions", params: SOUS, headers: ORIGIN, as: :json
+    post "#{BASE}/push_subscriptions", params: UNDER, headers: ORIGIN, as: :json
     assert_equal [ 403, "impersonation_refused" ], [ response.status, error_code ]
     delete "#{BASE}/push_subscriptions", params: { endpoint: "https://push.exemple.org/abc" }, headers: ORIGIN, as: :json
     assert_equal [ 403, "impersonation_refused" ], [ response.status, error_code ]

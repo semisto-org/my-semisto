@@ -14,7 +14,7 @@ class ToolScreenTypeGuardLintTest < ActiveSupport::TestCase
   # Chemins relatifs à app/controllers. L'API (`api/`) est hors périmètre
   # déclaré : son RecordingsController polymorphe EST l'invariant
   # d'auto-complétude de l'ISA.
-  POLYMORPHES_DECLARES = {
+  DECLARED_POLYMORPHIC = {
     "recordings_controller.rb"    => "spine — archive/corbeille/move/copy agissent sur tout recordable",
     "comments_controller.rb"      => "spine — commenter est hérité par tout recordable",
     "bookmarks_controller.rb"     => "geste spine — marquer n'importe quel recording",
@@ -30,16 +30,16 @@ class ToolScreenTypeGuardLintTest < ActiveSupport::TestCase
   # contrôleur résout-il un id sans borner son type ? » — et non sur le nom du
   # scope : il lit les deux, sans quoi les cinq contrôleurs polymorphes déclarés
   # se seraient présentés comme des déclarations mortes.
-  MOTIF = /(?:visible|openable)_recordings\s*\.\s*find(_by!?)?\s*\(/
+  PATTERN = /(?:visible|openable)_recordings\s*\.\s*find(_by!?)?\s*\(/
 
   test "toute résolution de recording hors spine passe par visible_recording!(type, id)" do
     offenders = []
     Dir.glob(Rails.root.join("app/controllers/**/*.rb")).sort.each do |f|
       rel = Pathname(f).relative_path_from(Rails.root.join("app/controllers")).to_s
       next if rel.start_with?("api/")
-      next if POLYMORPHES_DECLARES.key?(rel)
+      next if DECLARED_POLYMORPHIC.key?(rel)
       code = File.read(f).lines.reject { |l| l.strip.start_with?("#") }.join
-      offenders << rel if code.match?(MOTIF)
+      offenders << rel if code.match?(PATTERN)
     end
 
     assert_empty offenders, <<~MSG
@@ -51,9 +51,9 @@ class ToolScreenTypeGuardLintTest < ActiveSupport::TestCase
   end
 
   test "aucune déclaration polymorphe morte — une exception qui ne couvre plus rien se raye" do
-    dead = POLYMORPHES_DECLARES.keys.reject do |rel|
+    dead = DECLARED_POLYMORPHIC.keys.reject do |rel|
       f = Rails.root.join("app/controllers", rel)
-      File.exist?(f) && File.read(f).lines.reject { |l| l.strip.start_with?("#") }.join.match?(MOTIF)
+      File.exist?(f) && File.read(f).lines.reject { |l| l.strip.start_with?("#") }.join.match?(PATTERN)
     end
     assert_empty dead, "déclaration(s) sans motif correspondant — à retirer : #{dead.join(', ')}"
   end

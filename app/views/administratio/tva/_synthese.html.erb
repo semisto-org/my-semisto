@@ -30,7 +30,7 @@
 </div>
 
 <%# ── Complétude ──────────────────────────────────────────────────────── %>
-<%= render "shared/section_header", label: t("administratio.tva.completeness"), icon: "check-square", accent: tva_accent %>
+<%= render "shared/section_header", label: t("administratio.tva.completeness"), icon: "check-square", accent: vat_accent %>
 <% if vat.ready? %>
   <div class="flex items-center gap-3 rounded-2xl border border-lichen-200 bg-lichen-50/60 p-4 text-sm font-medium text-lichen-800" data-testid="tva-ready">
     <%= dash_icon("check-square", size: 18) %><%= t("administratio.tva.ready") %>

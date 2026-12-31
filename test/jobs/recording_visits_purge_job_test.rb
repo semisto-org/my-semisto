@@ -23,7 +23,7 @@ class RecordingVisitsPurgeJobTest < ActiveJob::TestCase
 
   test "chaque personne garde ses GARDE dernières visites, et pas celles des autres" do
     surplus = 5
-    items = Array.new(RecordingVisit::GARDE + surplus) { |i| recording("Doc #{i}") }
+    items = Array.new(RecordingVisit::GUARD + surplus) { |i| recording("Doc #{i}") }
     items.each_with_index do |r, i|
       RecordingVisit.create!(user: @alice, recording: r, visited_at: i.minutes.ago)
     end

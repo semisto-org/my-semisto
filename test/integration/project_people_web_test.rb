@@ -30,7 +30,7 @@ class ProjectPeopleWebTest < ActionDispatch::IntegrationTest
   # L'écran est en React : la v1 y redirige, et son contenu (liste, couronne,
   # gestes réservés aux admins, phrase « à qui demander » #1283, groupes,
   # bannière d'accès) est couvert par api_my_project_people_test et par
-  # PersonnesDuProjet.test.tsx.
+  # ProjectPeople.test.tsx.
   test "l'écran Personnes de la v1 redirige vers l'écran React" do
     sign_in_as @admin
     post switch_hub_path(@hub)

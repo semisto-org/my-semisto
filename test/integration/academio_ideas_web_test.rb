@@ -61,7 +61,7 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
   end
 
   # « Description » devient « Notes », en éditeur riche. Le formulaire est en React : l'ancien texte
-  # brut qu'il reprend en paragraphes est prouvé dans `api_my_academy_idees_codes_promo_test`.
+  # brut qu'il reprend en paragraphes est prouvé dans `api_my_academy_ideas_promo_codes_test`.
   test "les notes riches d'une idée remplacent l'ancien texte brut, qui est vidé" do
     idea = @hub.idea_notes.create!(title: "Idée", content: "Première ligne\nseconde <b>ligne</b>\n\nAutre paragraphe")
 

@@ -81,7 +81,7 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     invoice.lines.create!(description: "Plants", quantity: 3, unit_price_euros: "10", vat_rate: "6", position: 1)
     kept, gone = invoice.lines.reload.to_a
 
-    # Le formulaire (React) lit l'id de chaque ligne dans `valeurs.lignes` de l'API (`api_my_administratif_factures_test.rb`,
+    # Le formulaire (React) lit l'id de chaque ligne dans `valeurs.lignes` de l'API (`api_my_administration_invoices_test.rb`,
     # « la fiche ») et le renvoie avec `_destroy` : c'est ce que ce PATCH rejoue.
     patch administratio_sales_invoice_path(invoice), params: { sales_invoice: { lines_attributes: {
       "0" => { id: kept.id, _destroy: "0", position: "0" },
@@ -349,7 +349,7 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     post issue_administratio_sales_invoice_path(note)
     assert_equal 40, note.reload.number
     # Les liens croisés (la note nomme sa facture, la facture liste ses notes) sont lus par l'écran React
-    # dans la fiche de l'API : `api_my_administratif_factures_test.rb`, « une note de crédit corrige une émise ».
+    # dans la fiche de l'API : `api_my_administration_invoices_test.rb`, « une note de crédit corrige une émise ».
     assert_equal [ note ], invoice.reload.credit_notes.to_a
     assert_match(/Note de crédit 40/, note.label)
   end
@@ -536,7 +536,7 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     assert_equal 24_200, invoice.total_incl_vat_cents
     assert_equal deposit, invoice.lines.find(&:advance?).advance_revenue
     # Le formulaire (React) remontre l'acompte à 100,00 : `valeurs.lignes` de l'API.
-    assert_equal "100,00", Administratio::DepensesVue.saisie(invoice.ordered_lines.find(&:advance?).unit_price_cents)
+    assert_equal "100,00", Administratio::ExpensesView.saisie(invoice.ordered_lines.find(&:advance?).unit_price_cents)
   end
 
   # Relecture sécurité #83 : supprimer une recette citée comme acompte

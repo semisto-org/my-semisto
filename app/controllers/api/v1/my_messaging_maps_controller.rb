@@ -1,7 +1,7 @@
 module Api
   module V1
     # « Projets de design » in the Messagerie: the discussions of the hub's maps
-    # in Semisto Terranova (`Messagerie::MapRooms`), and the ones with their
+    # in Semisto Terranova (`MessagingHub::MapRooms`), and the ones with their
     # clients, under `/client`. Terranova says what the
     # caller may read and write; an impersonated session does neither.
     class MyMessagingMapsController < BaseController
@@ -68,7 +68,7 @@ module Api
       end
 
       # From the route alone: a parameter never sends to a client what was meant for the team.
-      def map_rooms = Messagerie::MapRooms.new(hub: current_hub, user: Current.user, side: request.path_parameters[:side] || "team")
+      def map_rooms = MessagingHub::MapRooms.new(hub: current_hub, user: Current.user, side: request.path_parameters[:side] || "team")
 
       def refuse_impersonation!
         render_error("impersonation_refused", :forbidden) if !performed? && impersonating?

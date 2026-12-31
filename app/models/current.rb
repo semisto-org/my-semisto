@@ -18,7 +18,7 @@ class Current < ActiveSupport::CurrentAttributes
   attribute :session, :hub, :user, :interface, :impersonation, :member, :projets_ecrivables,
             :geste_gouverne_ailleurs, :liens_v2
 
-  # :liens_v2 : mémo de requête de `LienV2.contexte` (todoset lisible et outils
+  # :liens_v2 : mémo de requête de `LinkV2.contexte` (todoset lisible et outils
   # affichés, par projet). Caché le temps d'une requête, jamais conservé.
 
   # Web requests set :session (user derived from it); API requests set :user

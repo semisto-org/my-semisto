@@ -9,14 +9,14 @@ require "test_helper"
 class TimesheetTrayTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     sign_in_as @user
     post switch_hub_path(@hub)
 
     @project = projet!(name: "Verger de Yvoir")
-    @sans_suivi = projet!(name: "Chantier sans suivi", time_tracking: false)
+    @without_tracking = projet!(name: "Chantier sans suivi", time_tracking: false)
   end
 
   def projet!(name:, hub: @hub, time_tracking: true, membre: @user, kind: "circle")
@@ -34,7 +34,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   end
 
   # Le frame du tray : sans lui, la réponse est une redirection et la page bouge.
-  def entete_panneau = { "Turbo-Frame" => "tray-timesheets" }
+  def panel_header = { "Turbo-Frame" => "tray-timesheets" }
 
   # ── Le panneau ─────────────────────────────────────────────────────────────
 
@@ -67,7 +67,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Timesheet.count } do
       post my_timesheets_entry_path,
            params: { project_id: @project.id, timesheet: { worked_on: Date.current, hours: "2" } },
-           headers: entete_panneau
+           headers: panel_header
     end
 
     assert_select "[data-testid=tray-timesheet-no-project]", 1, "il n'y a effectivement plus rien à pointer"
@@ -127,7 +127,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     assert_difference -> { Timesheet.count }, 1 do
       post my_timesheets_entry_path,
            params: { project_id: @project.id, timesheet: { worked_on: yesterday, hours: "1.5" } },
-           headers: entete_panneau
+           headers: panel_header
     end
 
     assert_equal yesterday, Timesheet.order(:created_at).last.worked_on
@@ -137,7 +137,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Timesheet.count } do
       post my_timesheets_entry_path,
            params: { project_id: @project.id, timesheet: { worked_on: "", hours: "2" } },
-           headers: entete_panneau
+           headers: panel_header
     end
 
     assert_response :unprocessable_entity
@@ -154,7 +154,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
       post my_timesheets_entry_path,
            params: { project_id: @project.id,
                      timesheet: { worked_on: Date.current, hours: "2.25", kilometers: "12", billable: "1" } },
-           headers: entete_panneau
+           headers: panel_header
     end
 
     assert_response :success
@@ -187,7 +187,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
 
     post my_timesheets_entry_path,
          params: { project_id: @project.id, timesheet: { worked_on: Date.current, hours: "4", billable: "0" } },
-         headers: entete_panneau
+         headers: panel_header
 
     assert_not Timesheet.order(:created_at).last.billable?
   end
@@ -212,7 +212,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   test "la confirmation remercie et mène à tous ses timesheets" do
     post my_timesheets_entry_path,
          params: { project_id: @project.id, timesheet: { worked_on: Date.current, hours: "1", billable: "0" } },
-         headers: entete_panneau
+         headers: panel_header
     assert_select "[data-testid=tray-timesheet-saved]", text: /Merci, ton timesheet est enregistré/
     assert_select "[data-testid=tray-timesheet-saved-link][href=?][data-turbo-frame=_top]", my_timesheets_path,
                   text: I18n.t("ui.tray_timesheet_saved_link")
@@ -236,7 +236,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   test "après un enregistrement, la nouvelle ligne rejoint la liste du jour" do
     post my_timesheets_entry_path,
          params: { project_id: @project.id, timesheet: { worked_on: Date.current, hours: "2", billable: "0", description: "Taille" } },
-         headers: entete_panneau
+         headers: panel_header
     assert_select "[data-testid=tray-timesheet-today-row]", 1
     assert_select "[data-testid=tray-timesheet-today-row]", text: /Taille/
   end
@@ -252,7 +252,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   test "les kilomètres sont optionnels et valent zéro" do
     post my_timesheets_entry_path,
          params: { project_id: @project.id, timesheet: { worked_on: Date.current, hours: "1" } },
-         headers: entete_panneau
+         headers: panel_header
 
     assert_equal 0, Timesheet.order(:created_at).last.kilometers
   end
@@ -283,7 +283,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
       post my_timesheets_entry_path,
            params: { project_id: @project.id,
                      timesheet: { worked_on: Date.current, hours: "6", description: "Semisto Day" } },
-           headers: entete_panneau
+           headers: panel_header
     end
 
     assert_response :success
@@ -302,7 +302,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     assert_difference -> { Timesheet.count }, 1 do
       post my_timesheets_entry_path,
            params: { project_id: @project.id, timesheet: { worked_on: Date.current, hours: "2", description: "" } },
-           headers: entete_panneau
+           headers: panel_header
     end
 
     assert_response :success
@@ -314,7 +314,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
       post my_timesheets_entry_path,
            params: { project_id: @project.id,
                      timesheet: { worked_on: Date.current, hours: "0", description: "Semisto Day" } },
-           headers: entete_panneau
+           headers: panel_header
     end
 
     assert_response :unprocessable_entity
@@ -326,7 +326,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     post my_timesheets_entry_path,
          params: { project_id: @project.id,
                    timesheet: { worked_on: Date.current, hours: "2", description: "Semisto Day" } },
-         headers: entete_panneau
+         headers: panel_header
 
     assert_response :success
     assert_select "[data-testid=tray-timesheet-saved]", 1
@@ -339,7 +339,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
       post my_timesheets_entry_path,
            params: { project_id: @project.id,
                      timesheet: { worked_on: Date.current, hours: "2", description: "x" * (Timesheet::NOTE_MAX + 1) } },
-           headers: entete_panneau
+           headers: panel_header
     end
 
     assert_response :unprocessable_entity
@@ -352,7 +352,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
         post my_timesheets_entry_path,
              params: { project_id: @project.id,
                        timesheet: { worked_on: Date.current, hours: value, kilometers: "42" } },
-             headers: entete_panneau
+             headers: panel_header
       end
 
       assert_response :unprocessable_entity
@@ -366,23 +366,23 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
 
   test "un projet sans suivi du temps n'est pas proposé, et un id forcé ne crée rien" do
     get my_timesheets_tray_path
-    assert_select "[data-testid=tray-timesheet-project] option[value=?]", @sans_suivi.id.to_s, 0
+    assert_select "[data-testid=tray-timesheet-project] option[value=?]", @without_tracking.id.to_s, 0
 
     assert_no_difference -> { Timesheet.count } do
       post my_timesheets_entry_path,
-           params: { project_id: @sans_suivi.id, timesheet: { worked_on: Date.current, hours: "2" } },
-           headers: entete_panneau
+           params: { project_id: @without_tracking.id, timesheet: { worked_on: Date.current, hours: "2" } },
+           headers: panel_header
     end
     assert_response :unprocessable_entity
   end
 
   test "un projet d'un autre hub est un 404, pas une ligne" do
-    elsewhere = projet!(name: "Bosc Català", hub: @autre_hub)
+    elsewhere = projet!(name: "Bosc Català", hub: @other_hub)
 
     assert_no_difference -> { Timesheet.count } do
       post my_timesheets_entry_path,
            params: { project_id: elsewhere.id, timesheet: { worked_on: Date.current, hours: "2" } },
-           headers: entete_panneau
+           headers: panel_header
     end
     assert_response :not_found
   end
@@ -394,10 +394,10 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   test "un projet du hub auquel je n'ai pas accès est un 404" do
     private = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", creator: @user,
                             time_tracking_enabled: true, access: "invite_only")
-    private.project_memberships.where(user: @autre).destroy_all
-    assert_not Membership.exists?(user: @autre, hub: @hub, role: "admin"), "le témoin doit être un simple membre"
+    private.project_memberships.where(user: @other_one).destroy_all
+    assert_not Membership.exists?(user: @other_one, hub: @hub, role: "admin"), "le témoin doit être un simple membre"
 
-    sign_in_as @autre
+    sign_in_as @other_one
     post switch_hub_path(@hub)
 
     get my_timesheets_tray_path
@@ -406,7 +406,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Timesheet.count } do
       post my_timesheets_entry_path,
            params: { project_id: private.id, timesheet: { worked_on: Date.current, hours: "2" } },
-           headers: entete_panneau
+           headers: panel_header
     end
     assert_response :not_found
   end
@@ -447,7 +447,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     assert_difference "Timesheet.count", 1 do
       post my_timesheets_entry_path,
            params: { project_id: worksite.id, timesheet: { worked_on: Date.current, hours: "2" } },
-           headers: entete_panneau
+           headers: panel_header
     end
   end
 
@@ -491,7 +491,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     assert_no_difference "Timesheet.count" do
       post my_timesheets_entry_path,
            params: { project_id: range.id, timesheet: { worked_on: Date.current, hours: "3" } },
-           headers: entete_panneau
+           headers: panel_header
     end
     assert_select "[data-testid=tray-timesheet-error]", text: I18n.t("flash.timesheets.archived")
   end
@@ -592,7 +592,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Timesheet.count } do
       post my_timesheets_entry_path,
            params: { project_id: "", timesheet: { worked_on: Date.current, hours: "2", kilometers: "7" } },
-           headers: entete_panneau
+           headers: panel_header
     end
 
     assert_response :unprocessable_entity
@@ -611,7 +611,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Timesheet.count } do
       post my_timesheets_entry_path,
            params: { project_id: @project.id, timesheet: { worked_on: Date.current, hours: "0" } },
-           headers: entete_panneau
+           headers: panel_header
     end
 
     assert_select "[data-testid=tray-timesheet-project] option[selected]", 1
@@ -626,7 +626,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
 
     post my_timesheets_entry_path,
          params: { project_id: range.id, timesheet: { worked_on: Date.current, hours: "3", kilometers: "9" } },
-         headers: entete_panneau
+         headers: panel_header
 
     assert_select "[data-testid=tray-timesheet-error]", text: I18n.t("flash.timesheets.archived")
     assert_equal 3.0, css_select("[data-testid=tray-timesheet-hours]").sole["value"].to_f
@@ -681,7 +681,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   end
 
   test "les heures d'autrui sont un 404, en lecture comme en écriture" do
-    own = pointer!(user: @autre)
+    own = pointer!(user: @other_one)
 
     get edit_timesheet_path(own.recording, ancienne: 1)
     assert_response :not_found
@@ -761,8 +761,8 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
 
   test "un membre ne met pas à la corbeille les heures d'autrui" do
     ts = pointer!
-    @project.project_memberships.find_or_create_by!(user: @autre)
-    sign_in_as @autre
+    @project.project_memberships.find_or_create_by!(user: @other_one)
+    sign_in_as @other_one
     post switch_hub_path(@hub)
 
     patch trash_recording_path(ts.recording)
@@ -772,7 +772,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
 
   test "l'admin du hub garde le droit de faire le ménage" do
     # `users(:one)` est admin de wallonie : la ligne d'un membre lui reste jetable.
-    own = pointer!(user: @autre)
+    own = pointer!(user: @other_one)
 
     patch trash_recording_path(own.recording)
     assert_equal "trashed", own.recording.reload.status
@@ -820,7 +820,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
       post my_timesheets_entry_path,
            params: { project_id: @project.id,
                      timesheet: { worked_on: Date.current, hours: "2", billable: "1", beyond_package: "1" } },
-           headers: entete_panneau
+           headers: panel_header
     end
 
     sheet = Timesheet.order(:created_at).last
@@ -831,7 +831,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   test "sans la case, une heure facturable reste dans le forfait" do
     post my_timesheets_entry_path,
          params: { project_id: @project.id, timesheet: { worked_on: Date.current, hours: "2", billable: "1" } },
-         headers: entete_panneau
+         headers: panel_header
 
     assert_not Timesheet.order(:created_at).last.beyond_package?
   end
@@ -844,7 +844,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
       post my_timesheets_entry_path,
            params: { project_id: @project.id,
                      timesheet: { worked_on: Date.current, hours: "2", billable: "0", beyond_package: "1" } },
-           headers: entete_panneau
+           headers: panel_header
     end
 
     sheet = Timesheet.order(:created_at).last

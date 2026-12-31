@@ -7,10 +7,10 @@ require "test_helper"
 class ApiMyContactsTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)    # admin du hub
-    @autre = users(:two)  # membre du hub
-    [ @moi, @autre ].each { |u| InterfaceGrant.find_or_create_by!(user: u, hub: @hub, interface: "contacto") { |g| g.granted_by = @moi } }
-    sign_in_as @moi
+    @me = users(:one)    # admin du hub
+    @other_one = users(:two)  # membre du hub
+    [ @me, @other_one ].each { |u| InterfaceGrant.find_or_create_by!(user: u, hub: @hub, interface: "contacto") { |g| g.granted_by = @me } }
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
@@ -22,7 +22,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     hub.contacts.create!(kind: "organisation", organisation_name: name, **attrs)
   end
 
-  def lire(params = {})
+  def read(params = {})
     get "/api/v1/my/contacts", params: params
     assert_response :success
     JSON.parse(response.body).fetch("contacts_liste")
@@ -36,7 +36,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
   end
 
   test "sans le grant contacto : 403, liste et export" do
-    InterfaceGrant.where(user: @moi, hub: @hub, interface: "contacto").destroy_all
+    InterfaceGrant.where(user: @me, hub: @hub, interface: "contacto").destroy_all
     get "/api/v1/my/contacts"
     assert_response :forbidden
     get "/api/v1/my/contacts/export"
@@ -44,9 +44,9 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
   end
 
   test "un jeton sans la portée contacto est refusé" do
-    get "/api/v1/my/contacts", headers: auth_for(@moi, %w[academio])
+    get "/api/v1/my/contacts", headers: auth_for(@me, %w[academio])
     assert_response :forbidden
-    get "/api/v1/my/contacts", headers: auth_for(@moi, %w[contacto])
+    get "/api/v1/my/contacts", headers: auth_for(@me, %w[contacto])
     assert_response :success
   end
 
@@ -55,13 +55,13 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     organisation!("Pépinière Exemple")
     personne!("Bruno", "Ailleurs", hub: hubs(:catalunya))
 
-    list = lire
+    list = read
     assert_equal "person", list["type"]
     assert_includes noms(list), "Alice EXEMPLE"
     assert_not_includes noms(list), "Pépinière Exemple"
     assert_not_includes noms(list), "Bruno AILLEURS"
 
-    orgs = lire(type: "organisation")
+    orgs = read(type: "organisation")
     assert_equal "organisation", orgs["type"]
     assert_includes noms(orgs), "Pépinière Exemple"
     assert_not_includes noms(orgs), "Alice EXEMPLE"
@@ -71,10 +71,10 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
   test "la recherche compte aussi ce qu'elle trouve dans l'autre famille" do
     personne!("Alice", "Verger", email: "alice@exemple.org")
     organisation!("Verger Exemple")
-    list = lire(q: "verger")
+    list = read(q: "verger")
     assert_equal [ "Alice VERGER" ], noms(list)
     assert_equal 1, list["autre_famille"]
-    assert_nil lire["autre_famille"]
+    assert_nil read["autre_famille"]
   end
 
   test "le filtre par étiquette, limité aux étiquettes du hub" do
@@ -83,7 +83,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     tag = @hub.tags.create!(name: "Bénévole")
     ContactTag.create!(contact: alice, tag: tag)
 
-    list = lire(tag_id: tag.id)
+    list = read(tag_id: tag.id)
     assert_equal [ "Alice EXEMPLE" ], noms(list)
     assert_equal [ "Bénévole" ], list["lignes"].first["etiquettes"]
     assert_includes list["etiquettes"], { "id" => tag.id, "nom" => "Bénévole" }
@@ -96,9 +96,9 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     personne!("Mia", "Membre", email: "Membre@exemple.org")
     personne!("Noé", "Externe", email: "noe@exemple.org")
 
-    assert_equal [ "Mia MEMBRE" ], noms(lire(acces: "on"))
-    assert_equal [ "Noé EXTERNE" ], noms(lire(acces: "off"))
-    assert_nil lire(type: "organisation", acces: "on")["filtres"]["acces"]
+    assert_equal [ "Mia MEMBRE" ], noms(read(acces: "on"))
+    assert_equal [ "Noé EXTERNE" ], noms(read(acces: "off"))
+    assert_nil read(type: "organisation", acces: "on")["filtres"]["acces"]
   end
 
   test "deux tris : Nom et Mise à jour (par défaut, décroissante)" do
@@ -107,21 +107,21 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     a.update_columns(updated_at: 2.days.ago)
     b.update_columns(updated_at: 1.day.ago)
 
-    assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], noms(lire)
-    assert_equal "updated", lire["filtres"]["tri"]
-    assert_equal [ "Zoé ABEILLE", "Yves BOURDON" ], noms(lire(tri: "nom", sens: "asc"))
-    assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], noms(lire(tri: "nom", sens: "desc"))
-    assert_equal "updated", lire(tri: "n'importe quoi")["filtres"]["tri"]
+    assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], noms(read)
+    assert_equal "updated", read["filtres"]["tri"]
+    assert_equal [ "Zoé ABEILLE", "Yves BOURDON" ], noms(read(tri: "nom", sens: "asc"))
+    assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], noms(read(tri: "nom", sens: "desc"))
+    assert_equal "updated", read(tri: "n'importe quoi")["filtres"]["tri"]
   end
 
   test "60 par page, la page demandée bornée" do
     61.times { |i| personne!("P#{i}", "Exemple") }
-    first = lire
+    first = read
     assert_equal 60, first["lignes"].size
     assert_equal 2, first["pages"]
     assert_equal 61, first["total"]
-    assert_equal 1, lire(page: 2)["lignes"].size
-    assert_equal 2, lire(page: 99)["page"]
+    assert_equal 1, read(page: 2)["lignes"].size
+    assert_equal 2, read(page: 99)["page"]
   end
 
   test "la cellule Accès n'est donnée qu'aux admins du hub, comme le partiel v1" do
@@ -131,14 +131,14 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     personne!("Noé", "Externe", email: "noe@exemple.org")
     personne!("Sam", "Sansmail")
 
-    list = lire(tri: "nom")
+    list = read(tri: "nom")
     assert list["admin"]
     assert_equal({ "Mia MEMBRE" => "membre", "Noé EXTERNE" => "promouvoir", "Sam SANSMAIL" => "sans_email" },
                  list["lignes"].to_h { |l| [ l["nom"], l["acces"] ] })
 
-    sign_in_as @autre
+    sign_in_as @other_one
     post switch_hub_path(@hub)
-    list = lire
+    list = read
     assert_not list["admin"]
     assert(list["lignes"].all? { |l| l["acces"].nil? })
   end
@@ -181,7 +181,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     assert_equal [ "Noé EXTERNE" ], rows.drop(1).map(&:first)
     assert_equal "Non membre", rows[1][5]
 
-    sign_in_as @autre
+    sign_in_as @other_one
     post switch_hub_path(@hub)
     get "/api/v1/my/contacts/export"
     rows = CSV.parse(response.body.force_encoding("UTF-8").delete_prefix("\uFEFF"), col_sep: ";")
@@ -201,9 +201,9 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
   test "l'export est plafonné : au-delà, un refus nommé que l'écran annonce d'avance" do
     personne!("Léa", "Exemple")
     personne!("Zoé", "Exemple")
-    assert_equal ContactsListe::EXPORT_MAX, lire["export_max"]
-    ContactsListe.export_max = 1
-    assert_equal 1, lire["export_max"]
+    assert_equal ContactsList::EXPORT_MAX, read["export_max"]
+    ContactsList.export_max = 1
+    assert_equal 1, read["export_max"]
     get "/api/v1/my/contacts/export"
     assert_response :unprocessable_content
     assert_equal "export_trop_grand", response.parsed_body.dig("error", "code")
@@ -211,11 +211,11 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/contacts/export", params: { q: "Zoé" }
     assert_response :success
   ensure
-    ContactsListe.export_max = nil
+    ContactsList.export_max = nil
   end
 
   test "au-delà de 10 exports par minute : 429 nommé" do
-    ContactsListe::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
+    ContactsList::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
     10.times do
       get "/api/v1/my/contacts/export"
       assert_response :success
@@ -224,7 +224,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     assert_response :too_many_requests
     assert_equal "rate_limited", response.parsed_body.dig("error", "code")
   ensure
-    ContactsListe::Cadence.backend = nil
+    ContactsList::Cadence.backend = nil
   end
   test "la dernière visite : le plus récent du portail et de l'app ; « jamais venu » pour un accès jamais utilisé ; « promouvoir » pour un non-membre" do
     member = Member.create!(email: "visiteuse@exemple.org", name: "Visiteuse Portail")
@@ -238,7 +238,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     MemberEnrollment.create!(member: never_member, hub: @hub, status: "active", joined_on: Date.current)
     never = personne!("Jamais", "Venue", email: "jamais@exemple.org", member: never_member)
 
-    rows = lire["lignes"].index_by { |l| l["id"] }
+    rows = read["lignes"].index_by { |l| l["id"] }
     assert_in_delta 3.days.ago.to_i, Time.zone.parse(rows[visitor.id]["derniere_visite"]).to_i, 60
     assert_in_delta 2.hours.ago.to_i, Time.zone.parse(rows[internal.id]["derniere_visite"]).to_i, 60
     assert_nil rows[without.id]["derniere_visite"], "le contact sans accès n'affiche pas de date"

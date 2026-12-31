@@ -4,8 +4,8 @@ import { ApiError } from "../../api/client";
 import { messagingKey, setInDirect, type Venue } from "../../api/messaging";
 import { consumer } from "../../lib/cable";
 
-// Le temps réel de la Messagerie, sur `MessagerieChannel` (Action Cable).
-// Le serveur n'envoie que des signaux sans contenu (`Messagerie::Diffusion`) :
+// Le temps réel de la Messagerie, sur `MessagingChannel` (Action Cable).
+// Le serveur n'envoie que des signaux sans contenu (`MessagingHub::Diffusion`) :
 // « un message a bougé ici », « ta colonne a changé », « X écrit ». L'écran
 // relit alors ce qu'il montre, avec ses propres droits ; rien de ce qu'il
 // affiche ne vient de la websocket.
@@ -165,7 +165,7 @@ export function useActualTime(hubId: number | null | undefined, hubKey: number |
     const c = consumer();
     if (!c || !hubId) return;
     const base = messagingKey(hubKey);
-    const identifier: Record<string, unknown> = { channel: "MessagerieChannel", hub_id: hubId };
+    const identifier: Record<string, unknown> = { channel: "MessagingChannel", hub_id: hubId };
     if (venue && id) Object.assign(identifier, { lieu: venue, id });
 
     const subscription = c.subscribe(identifier, {

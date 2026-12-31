@@ -6,7 +6,7 @@ require "application_system_test_case"
 # titre n'est plus tronqué par l'heure » se prouve en comparant ce qui est peint
 # à ce qui tiendrait — regarder une capture ne le prouve pas.
 class Calendar887SystemTest < ApplicationSystemTestCase
-  TITRE_LONG = "Conseil d'administration Semisto — préparation budgétaire".freeze
+  LONG_TITLE = "Conseil d'administration Semisto — préparation budgétaire".freeze
 
   setup do
     @user = users(:one)
@@ -20,10 +20,10 @@ class Calendar887SystemTest < ApplicationSystemTestCase
 
     # LE CAS QUI CASSE UNE MISE EN PAGE QUI MARCHE AVEC UN SEUL : trois
     # événements le même jour, dont un au titre long.
-    @jour = Date.current.beginning_of_month + 14
-    evenement(TITRE_LONG, @jour.to_time.change(hour: 9, min: 30))
-    evenement("Point météo", @jour.to_time.change(hour: 14))
-    evenement("Chantier participatif", @jour.to_time.change(hour: 18))
+    @day = Date.current.beginning_of_month + 14
+    evenement(LONG_TITLE, @day.to_time.change(hour: 9, min: 30))
+    evenement("Point météo", @day.to_time.change(hour: 14))
+    evenement("Chantier participatif", @day.to_time.change(hour: 18))
   end
 
   def evenement(title, start)
@@ -42,8 +42,8 @@ class Calendar887SystemTest < ApplicationSystemTestCase
 
   test "le titre passe AVANT l'heure et prend toute la largeur de la case" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
+    visit calendar_path(view: "calendar", month: @day.strftime("%Y-%m"), ancienne: 1)
+    assert_selector "[data-testid=cal-event]", minimum: 3, wait: SERVER_WAIT
     capture("887-case-desktop")
 
     measures = page.evaluate_script(<<~JS)
@@ -91,8 +91,8 @@ class Calendar887SystemTest < ApplicationSystemTestCase
 
   test "trois événements le même jour ne font pas déborder la grille" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
+    visit calendar_path(view: "calendar", month: @day.strftime("%Y-%m"), ancienne: 1)
+    assert_selector "[data-testid=cal-event]", minimum: 3, wait: SERVER_WAIT
 
     assert_equal 0, page.evaluate_script("window.scrollX")
     assert page.evaluate_script(
@@ -106,8 +106,8 @@ class Calendar887SystemTest < ApplicationSystemTestCase
     # information, sans cadre autour de ce qui ne me concerne pas ; et posée
     # dans le titre, elle ne lui vole aucune largeur (test précédent).
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-event] [data-testid=cal-event-pole-dot]", wait: ATTENTE_SERVEUR
+    visit calendar_path(view: "calendar", month: @day.strftime("%Y-%m"), ancienne: 1)
+    assert_selector "[data-testid=cal-event] [data-testid=cal-event-pole-dot]", wait: SERVER_WAIT
 
     badge = page.evaluate_script(<<~JS)
       (() => {
@@ -124,13 +124,13 @@ class Calendar887SystemTest < ApplicationSystemTestCase
 
   test "rien ne déborde à 390 px" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-event]", wait: ATTENTE_SERVEUR
+    visit calendar_path(view: "calendar", month: @day.strftime("%Y-%m"), ancienne: 1)
+    assert_selector "[data-testid=cal-event]", wait: SERVER_WAIT
 
     # 900 px de haut, pas les 844 du socle : ce banc juge une grille de calendrier,
     # qui n'a de sens que si le mois tient dans la vue. Hauteur propre au banc,
-    # conservée telle quelle au passage au `en_mobile` du socle (#1225).
-    en_mobile(hauteur: 900) do |width|
+    # conservée telle quelle au passage au `on_mobile` du socle (#1225).
+    on_mobile(hauteur: 900) do |width|
       assert_equal 390, width, "l'émulation CDP a bien pris"
       capture("887-case-mobile")
       assert page.evaluate_script(
@@ -144,8 +144,8 @@ class Calendar887SystemTest < ApplicationSystemTestCase
 
   test "le titre du mois ouvre un sélecteur de deux ans, et on y navigue" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-month-picker]", wait: ATTENTE_SERVEUR
+    visit calendar_path(view: "calendar", month: @day.strftime("%Y-%m"), ancienne: 1)
+    assert_selector "[data-testid=cal-month-picker]", wait: SERVER_WAIT
 
     js_click "[data-testid=cal-month-picker-toggle]"
     assert_selector "[data-testid=cal-month-picker-panel]"
@@ -163,14 +163,14 @@ class Calendar887SystemTest < ApplicationSystemTestCase
     # flèche auparavant.
     target = Date.new(year + 1, 3, 1)
     js_click "[data-testid=cal-month-#{target.strftime("%Y-%m")}]"
-    assert_selector "[data-testid=calendar-title]", wait: ATTENTE_SERVEUR,
+    assert_selector "[data-testid=calendar-title]", wait: SERVER_WAIT,
                     text: I18n.l(target, format: "%B %Y").capitalize
   end
 
   test "le sélecteur recule et avance d'une année" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-month-picker-toggle]", wait: ATTENTE_SERVEUR
+    visit calendar_path(view: "calendar", month: @day.strftime("%Y-%m"), ancienne: 1)
+    assert_selector "[data-testid=cal-month-picker-toggle]", wait: SERVER_WAIT
     js_click "[data-testid=cal-month-picker-toggle]"
     assert_selector "[data-testid=cal-year-next]"
     js_click "[data-testid=cal-year-next]"
@@ -178,8 +178,8 @@ class Calendar887SystemTest < ApplicationSystemTestCase
     # La page a rechargé : le `<details>` repart fermé, on le rouvre. On ATTEND
     # que l'URL porte la nouvelle fenêtre avant de cliquer — sinon on rouvre le
     # panneau de la page d'AVANT, et le test rougit sur un écran correct.
-    assert_current_path(/picker_year=#{Date.current.year + 1}/, wait: ATTENTE_SERVEUR)
-    assert_selector "[data-testid=cal-month-picker-toggle]", wait: ATTENTE_SERVEUR
+    assert_current_path(/picker_year=#{Date.current.year + 1}/, wait: SERVER_WAIT)
+    assert_selector "[data-testid=cal-month-picker-toggle]", wait: SERVER_WAIT
     find("[data-testid=cal-month-picker-toggle]").click
     assert_selector "[data-testid=cal-month-picker-panel]", visible: true
     # La fenêtre a glissé d'un an : la ligne de gauche est désormais l'an prochain.
@@ -189,8 +189,8 @@ class Calendar887SystemTest < ApplicationSystemTestCase
 
   test "le sélecteur s'ouvre et se ferme au CLAVIER, et au clic extérieur" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-month-picker]", wait: ATTENTE_SERVEUR
+    visit calendar_path(view: "calendar", month: @day.strftime("%Y-%m"), ancienne: 1)
+    assert_selector "[data-testid=cal-month-picker]", wait: SERVER_WAIT
 
     # Ouverture au clavier : `<details>` natif — Entrée sur la poignée.
     handle = find("[data-testid=cal-month-picker-toggle]")

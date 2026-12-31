@@ -12,7 +12,7 @@ require "test_helper"
 class NovaSkillsBaseTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
-    @autre = hubs(:catalunya)
+    @other_one = hubs(:catalunya)
     Rails.cache.clear
   end
 
@@ -63,7 +63,7 @@ class NovaSkillsBaseTest < ActiveSupport::TestCase
 
   # Isolation ISC-40 : le savoir d'un hub ne fuit pas dans un autre.
   test "le savoir d'un AUTRE hub n'apparaît jamais" do
-    savoir("Secret catalan", "Réservé à la Catalogne.", hub: @autre)
+    savoir("Secret catalan", "Réservé à la Catalogne.", hub: @other_one)
 
     assert_not_includes NovaSkills.load(@hub), "Secret catalan"
   end
@@ -99,7 +99,7 @@ class NovaSkillsBaseTest < ActiveSupport::TestCase
     blob = NovaSkills.load(@hub)
 
     assert_operator blob.length, :<=, NovaSkills::MAX_BLOB + 200, "l'en-tête mise à part, le blob tient dans la borne"
-    assert_includes blob, NovaSkills::TRONQUE, "un catalogue amputé en silence ferait chercher longtemps"
+    assert_includes blob, NovaSkills::TRUNCATED, "un catalogue amputé en silence ferait chercher longtemps"
     # Le dernier savoir retenu est entier : son corps fait bien 19 000 signes.
     retained = blob.scan(/^## Savoir \d/).size
     assert_operator retained, :>=, 1

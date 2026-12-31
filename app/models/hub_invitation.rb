@@ -10,9 +10,9 @@
 class HubInvitation
   # `name` reste toléré (#1063) : l'ancienne forme à un seul champ se découpe au
   # premier espace, cf. `assign_name`.
-  CHAMPS = %i[first_name last_name name email_address].freeze
+  FIELDS = %i[first_name last_name name email_address].freeze
 
-  Resultat = Struct.new(:invites, :ajoutes, keyword_init: true) do
+  Outcome = Struct.new(:invites, :ajoutes, keyword_init: true) do
     def touches = invites + ajoutes
   end
 
@@ -59,7 +59,7 @@ class HubInvitation
       hub.memberships.find_or_create_by!(user: user) { |m| m.role = role }
     end
 
-    Resultat.new(invites: guests, ajoutes: added)
+    Outcome.new(invites: guests, ajoutes: added)
   end
 
   # Les personnes désignées par `ids`, BORNÉES AU HUB : un `user_ids` forgé ne
@@ -76,7 +76,7 @@ class HubInvitation
   # « Et maintenant, dans quels projets ? » — les projets où l'on peut mettre
   # quelqu'un : ACTIFS, du hub. Idempotent (`find_or_create_by!`). Rend les
   # projets effectivement touchés.
-  def self.affecter!(hub:, users:, project_ids:)
+  def self.allocate!(hub:, users:, project_ids:)
     projects = hub.projects.active.where(id: Array(project_ids))
     projects.each do |project|
       users.each { |user| project.project_memberships.find_or_create_by!(user: user) }

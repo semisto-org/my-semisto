@@ -3,11 +3,11 @@ require "test_helper"
 # v2 — l'app React est servie sous /app, derrière la connexion.
 class SpaTest < ActionDispatch::IntegrationTest
   setup do
-    @html_avant = SpaController.html_path
+    @previous_html = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
   end
 
-  teardown { SpaController.html_path = @html_avant }
+  teardown { SpaController.html_path = @previous_html }
 
   test "sans session, /app renvoie vers la connexion" do
     get "/app"
@@ -35,7 +35,7 @@ class SpaTest < ActionDispatch::IntegrationTest
   test "aucun HTML de l'app dans public/ : il passe toujours par la connexion" do
     html = Dir[Rails.root.join("public/app/**/*.html")]
     assert_empty html, "un HTML dans public/ est servi par le serveur statique SANS connexion (Vite l'écrit dans build/spa)"
-    assert_equal Rails.root.join("build/spa/spa.html"), @html_avant
+    assert_equal Rails.root.join("build/spa/spa.html"), @previous_html
   end
 
   test "un fichier d'/app/assets absent répond 404, pas le HTML de l'app" do

@@ -75,12 +75,12 @@ module Api
 
           raw = params[:items]
           raw = raw.to_unsafe_h if raw.respond_to?(:to_unsafe_h)
-          raise ItemsInvalid unless raw.is_a?(Hash) && raw.all? { |id, qte| entier?(id) && entier?(qte) }
+          raise ItemsInvalid unless raw.is_a?(Hash) && raw.all? { |id, qte| integer?(id) && integer?(qte) }
 
           raw
         end
 
-        def entier?(value) = value.is_a?(Integer) ? value >= 0 : value.is_a?(String) && value.match?(/\A\d+\z/)
+        def integer?(value) = value.is_a?(Integer) ? value >= 0 : value.is_a?(String) && value.match?(/\A\d+\z/)
 
         def serialize(recording)
           pack = recording.recordable

@@ -6,7 +6,7 @@ module MySemisto
   # traduisent en statuts (422/409) — la fiche est ré-affichée avec le flash d'erreur.
   class SessionFeedbacksController < BaseController
     before_action :require_asbl_member!
-    include MySemisto::FicheLoader
+    include MySemisto::RecordLoader
 
     def create
       activity = accessible_activity
@@ -18,11 +18,11 @@ module MySemisto
       )
 
       if result.ok?
-        redirect_to fiche_path(activity), notice: result.message
+        redirect_to record_path(activity), notice: result.message
       else
-        load_fiche(activity)
+        load_record(activity)
         flash.now[:alert] = result.message
-        render_fiche(status: result.status)
+        render_record(status: result.status)
       end
     end
   end

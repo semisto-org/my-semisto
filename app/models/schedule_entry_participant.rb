@@ -10,5 +10,5 @@ class ScheduleEntryParticipant < ApplicationRecord
   validates :user_id, uniqueness: { scope: :schedule_entry_id }
 
   # ISC-1072 (#1170) — le projet dont l'appartenance gouverne cette écriture.
-  def projet_garde_ecriture = schedule_entry&.bucket
+  def project_write_guard = schedule_entry&.bucket
 end

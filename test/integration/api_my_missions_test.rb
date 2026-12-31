@@ -13,7 +13,7 @@ require "test_helper"
 # - sans fiche : 404 ; sans adhésion : 403 ; sans session : 401 ; sans projecto : 403.
 # Personnes fictives.
 class ApiMyMissionsTest < ActionDispatch::IntegrationTest
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @hub = hubs(:wallonie)
@@ -29,7 +29,7 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
     @filled = mission!(title: "Accueillir Semisto Experience", status: "filled", category: "experience")
     @completed = mission!(title: "Planter la haie du verger", status: "completed")
     @archived = mission!(title: "Ancienne mission", status: "archived")
-    @idee = mission!(title: "Un atelier de greffe", status: "proposed", created_by: @admin_user.member, proposed_at: 1.day.ago)
+    @idea = mission!(title: "Un atelier de greffe", status: "proposed", created_by: @admin_user.member, proposed_at: 1.day.ago)
   end
 
   def mission!(**attrs)
@@ -39,7 +39,7 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
 
   def json = JSON.parse(response.body)
 
-  def lire(params = {}, user: @user)
+  def read(params = {}, user: @user)
     sign_in_as user
     get "/api/v1/my/missions", params: params
     assert_response :success
@@ -49,7 +49,7 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
   def titres(cards) = cards.map { _1["title"] }
 
   test "un membre lit la liste : sections, cartes, idées ; ni archives ni liens d'admin" do
-    d = lire
+    d = read
     assert_not d["admin"]
     assert_equal [ "Tenir la grainothèque" ], titres(d["open"])
     assert_equal [ "Accueillir Semisto Experience" ], titres(d["filled"])
@@ -77,22 +77,22 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'admin du hub voit les archivées et ses liens ; recherche et chantier filtrent, « Pour toi » se tait" do
-    d = lire(user: @admin_user)
+    d = read(user: @admin_user)
     assert d["admin"]
     assert_equal [ "Ancienne mission" ], titres(d["archived"])
     assert_equal "/my/missions/new", d["links"]["new"]
 
-    d = lire({ category: "experience" })
+    d = read({ category: "experience" })
     assert_equal "experience", d["category"]
     assert_equal [], titres(d["open"])
     assert_equal [ "Accueillir Semisto Experience" ], titres(d["filled"])
     assert_nil d["for_you"]
 
-    d = lire({ q: "grainothèque" })
+    d = read({ q: "grainothèque" })
     assert_equal [ "Tenir la grainothèque" ], titres(d["open"])
     assert_equal [], titres(d["filled"])
 
-    d = lire({ category: "inconnu", q: [ "x" ] })
+    d = read({ category: "inconnu", q: [ "x" ] })
     assert_nil d["category"]
     assert_equal "", d["q"]
   end
@@ -100,7 +100,7 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
   test "l'isolation : pas de mission d'un autre hub ; une archivée se lit par l'admin seul" do
     elsewhere = Hub.create!(name: "Hub lointain", slug: "lointain-#{SecureRandom.hex(3)}")
     far = mission!(hub: elsewhere, title: "Mission lointaine")
-    assert_not_includes titres(lire["open"]), "Mission lointaine"
+    assert_not_includes titres(read["open"]), "Mission lointaine"
 
     get "/api/v1/my/missions/#{far.id}"
     assert_response :not_found
@@ -140,27 +140,27 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/missions/#{@open.id}/interest", params: { note: "Libre le samedi" }, as: :json
     assert_response :forbidden
 
-    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: "Libre le samedi" }, headers: ORIGINE, as: :json
+    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: "Libre le samedi" }, headers: ORIGIN, as: :json
     assert_response :success
     assert_equal "Libre le samedi", json["member_mission"]["interest"]["mine"]["note"]
     assert json["notice"].present?
     assert_equal "Libre le samedi", @open.interest_of(@member).note
 
-    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: "Et le dimanche" }, headers: ORIGINE, as: :json
+    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: "Et le dimanche" }, headers: ORIGIN, as: :json
     assert_equal 1, @open.interests.where(member: @member).count
     assert_equal "Et le dimanche", @open.reload.interest_of(@member).note
 
-    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: "x" * 501 }, headers: ORIGINE, as: :json
+    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: "x" * 501 }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
-    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: [ "x" ] }, headers: ORIGINE, as: :json
+    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: [ "x" ] }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
 
-    delete "/api/v1/my/missions/#{@open.id}/interest", headers: ORIGINE
+    delete "/api/v1/my/missions/#{@open.id}/interest", headers: ORIGIN
     assert_response :success
     assert_nil json["member_mission"]["interest"]["mine"]
     assert_not @open.interests.exists?(member: @member)
 
-    post "/api/v1/my/missions/#{@filled.id}/interest", headers: ORIGINE, as: :json
+    post "/api/v1/my/missions/#{@filled.id}/interest", headers: ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal "mission_closed", json.dig("error", "code")
     assert_not @filled.interests.exists?(member: @member)
@@ -168,25 +168,25 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
 
   test "le « +1 » d'une idée, le retirer ; jamais sur sa propre idée ni une mission décidée" do
     sign_in_as @user
-    post "/api/v1/my/missions/#{@idee.id}/vote", headers: ORIGINE
+    post "/api/v1/my/missions/#{@idea.id}/vote", headers: ORIGIN
     assert_response :success
     assert json["member_mission"]["proposal"]["vote"]["voted"]
-    assert_equal 1, @idee.votes.count
+    assert_equal 1, @idea.votes.count
 
-    delete "/api/v1/my/missions/#{@idee.id}/vote", headers: ORIGINE
+    delete "/api/v1/my/missions/#{@idea.id}/vote", headers: ORIGIN
     assert_response :success
-    assert_equal 0, @idee.votes.count
+    assert_equal 0, @idea.votes.count
 
-    post "/api/v1/my/missions/#{@open.id}/vote", headers: ORIGINE
+    post "/api/v1/my/missions/#{@open.id}/vote", headers: ORIGIN
     assert_response :unprocessable_content
     assert_equal "not_a_proposal", json.dig("error", "code")
 
     sign_in_as @admin_user
-    get "/api/v1/my/missions/#{@idee.id}"
+    get "/api/v1/my/missions/#{@idea.id}"
     assert_not json["member_mission"]["proposal"]["vote"]["can_vote"]
-    post "/api/v1/my/missions/#{@idee.id}/vote", headers: ORIGINE
+    post "/api/v1/my/missions/#{@idea.id}/vote", headers: ORIGIN
     assert_response :unprocessable_content
-    assert_equal 0, @idee.votes.count
+    assert_equal 0, @idea.votes.count
   end
 
   test "en prise d'identité : on lit comme le membre, les gestes sont refusés" do
@@ -203,13 +203,13 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
     assert_not json["member_mission"]["interest"]["can_act"]
 
     [ [ :post, "interest" ], [ :delete, "interest" ], [ :post, "vote" ], [ :delete, "vote" ] ].each do |verb, action|
-      target = action == "vote" ? @idee : @open
-      send(verb, "/api/v1/my/missions/#{target.id}/#{action}", headers: ORIGINE)
+      target = action == "vote" ? @idea : @open
+      send(verb, "/api/v1/my/missions/#{target.id}/#{action}", headers: ORIGIN)
       assert_response :forbidden
       assert_equal "impersonation_refused", json.dig("error", "code")
     end
     assert_not @open.interests.exists?(member: @member)
-    assert_equal 0, @idee.votes.count
+    assert_equal 0, @idea.votes.count
   end
 
   test "sans fiche : 404 ; sans adhésion : 403 ; sans session : 401 ; un jeton sans projecto : 403" do

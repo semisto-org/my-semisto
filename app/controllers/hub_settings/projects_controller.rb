@@ -25,7 +25,7 @@ module HubSettings
     # archivés (qui gardent ici une porte pour revenir).
     # Les projets du hub sont en React (`/app/hub/settings/projects`) ; les gestes restent ici.
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     # Archiver depuis la liste : même transition que le ··· du projet
@@ -35,7 +35,7 @@ module HubSettings
       project.archive!
       redirect_to hub_settings_projects_path(anchor: "projets-archives"),
                   notice: t("flash.projects.archived_named", name: project.name)
-    rescue Project::HqProtege => e
+    rescue Project::ProtectedHq => e
       redirect_to hub_settings_projects_path, alert: e.message
     end
 

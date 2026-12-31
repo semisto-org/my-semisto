@@ -12,17 +12,17 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
     @admin = users(:one)  # admin de Wallonie
     @member = users(:two) # membre simple de Wallonie
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
 
-    @ouvert = Project.create!(hub: @hub, name: "Aaa Verger commun", kind: "circle",
+    @open = Project.create!(hub: @hub, name: "Aaa Verger commun", kind: "circle",
                               access: "all_access", creator: @admin)
-    @ferme = Project.create!(hub: @hub, name: "Bbb Dossier sensible", kind: "circle",
+    @closed = Project.create!(hub: @hub, name: "Bbb Dossier sensible", kind: "circle",
                              access: "invite_only", creator: @member)
-    @ailleurs = Project.create!(hub: @autre_hub, name: "Zzz Projecte català", kind: "circle",
+    @elsewhere = Project.create!(hub: @other_hub, name: "Zzz Projecte català", kind: "circle",
                                 creator: @admin)
     # Une adhésion ne naît pas d'une création : elle se pose (comme partout ailleurs).
-    @ouvert.project_memberships.create!(user: @admin)
-    @ferme.project_memberships.create!(user: @member)
+    @open.project_memberships.create!(user: @admin)
+    @closed.project_memberships.create!(user: @member)
 
     # Un projet RATTACHÉ À UN PÔLE. La fixture `poles.yml` est vide à dessein
     # (#503) et aucun projet de la base de dév n'a de `pole_id` : la branche
@@ -33,17 +33,17 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
     # On RATTACHE le pôle à un projet existant plutôt que d'en créer un
     # troisième : les décomptes de la page sont eux-mêmes sous test.
     @pole = Pole.create!(hub: @hub, label: "Pépinière-école", canonical_key: "nursery")
-    @ferme.update!(pole: @pole)
+    @closed.update!(pole: @pole)
   end
 
-  def connecte(user)
+  def connected(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
 
   # La liste est en React : la page v1 y redirige, et c'est l'API qui dit ce que l'écran affiche
   # (mêmes projets, même rangement en trois sections).
-  def projets_api
+  def api_projects
     get "/api/v1/my/hub/settings/projects"
     assert_response :success
     JSON.parse(response.body)["hub_reglages_projets"]
@@ -52,13 +52,13 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   def ids(section) = section.map { |p| p["id"] }
 
   test "un admin du hub est redirigé vers l'écran React des projets" do
-    connecte @admin
+    connected @admin
     get hub_settings_projects_path
     assert_redirected_to "/app/hub/settings/projects"
   end
 
   test "un membre non-admin est refoulé, comme partout dans l'Adminland" do
-    connecte @member
+    connected @member
     get hub_settings_projects_path
     assert_redirected_to root_path
     assert_equal I18n.t("flash.tenancy.admins_only"), flash[:alert]
@@ -67,31 +67,31 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   # Le cœur de l'écran : un projet SUR INVITATION dont l'admin n'est pas membre doit y
   # figurer, sinon la vue de gouvernance ne gouverne rien.
   test "un projet sur invitation dont l'admin n'est PAS membre apparaît quand même" do
-    refute @ferme.members.exists?(@admin.id), "l'admin n'est pas membre de ce projet"
-    connecte @admin
-    p = projets_api
-    assert_equal [ @ferme.id ], ids(p["invitation"])
-    assert_equal [ @ouvert.id ], ids(p["ouverts"])
+    refute @closed.members.exists?(@admin.id), "l'admin n'est pas membre de ce projet"
+    connected @admin
+    p = api_projects
+    assert_equal [ @closed.id ], ids(p["invitation"])
+    assert_equal [ @open.id ], ids(p["ouverts"])
   end
 
   test "aucun projet d'un autre hub n'apparaît" do
-    connecte @admin
-    p = projets_api
-    assert_not_includes ids(p["ouverts"]) + ids(p["invitation"]) + ids(p["archives"]), @ailleurs.id
+    connected @admin
+    p = api_projects
+    assert_not_includes ids(p["ouverts"]) + ids(p["invitation"]) + ids(p["archives"]), @elsewhere.id
   end
 
   test "le QG du hub est listé comme les autres projets" do
     qg = Project.create!(hub: @hub, name: "Ccc Quartier général", kind: "hq", creator: @admin)
-    connecte @admin
-    p = projets_api
+    connected @admin
+    p = api_projects
     assert_includes ids(p["ouverts"]) + ids(p["invitation"]), qg.id
     assert_equal 3, (p["ouverts"] + p["invitation"]).size
     assert qg.hq?
   end
 
   test "le mode d'accès de chaque projet est celui de sa section, et chaque ligne le dit" do
-    connecte @admin
-    p = projets_api
+    connected @admin
+    p = api_projects
     assert_equal [ "all_access" ], p["ouverts"].map { |x| x["acces"] }
     assert_equal [ "invite_only" ], p["invitation"].map { |x| x["acces"] }
   end
@@ -99,18 +99,18 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   # Nova est membre de CHAQUE projet : la compter ferait mentir l'écran sur la taille réelle des équipes.
   test "un compte non humain n'est ni affiché ni compté parmi les membres" do
     nova = User.nova
-    @ouvert.project_memberships.find_or_create_by!(user: nova)
-    assert @ouvert.members.exists?(nova.id), "Nova est bien membre en base"
+    @open.project_memberships.find_or_create_by!(user: nova)
+    assert @open.members.exists?(nova.id), "Nova est bien membre en base"
 
-    connecte @admin
-    row = projets_api["ouverts"].find { |x| x["id"] == @ouvert.id }
+    connected @admin
+    row = api_projects["ouverts"].find { |x| x["id"] == @open.id }
     assert_equal [ @admin.display_name ], row["membres"].map { |m| m["nom"] }, "seul le créateur humain est compté"
   end
 
   test "un projet sans membre humain a une liste de membres vide, que l'écran dit « Personne »" do
     empty = Project.create!(hub: @hub, name: "Fff Chantier désert", kind: "circle", creator: @admin)
-    connecte @admin
-    row = (projets_api["ouverts"] + projets_api["invitation"]).find { |x| x["id"] == empty.id }
+    connected @admin
+    row = (api_projects["ouverts"] + api_projects["invitation"]).find { |x| x["id"] == empty.id }
     assert_equal [], row["membres"]
   end
 
@@ -119,8 +119,8 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
                              creator: @admin, is_template: true)
     old = Project.create!(hub: @hub, name: "Eee Vieux chantier", kind: "circle",
                            creator: @admin, status: "archived")
-    connecte @admin
-    p = projets_api
+    connected @admin
+    p = api_projects
     all = ids(p["ouverts"]) + ids(p["invitation"]) + ids(p["archives"])
     assert_not_includes all, template.id
     assert_equal 2, (p["ouverts"] + p["invitation"]).size
@@ -130,33 +130,33 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   # ── 2026-10-28 — trois sections : ouverts, sur invitation, archivés ────────
 
   test "les projets ouverts à tout le hub sont regroupés en tête, avant ceux sur invitation" do
-    connecte @admin
-    p = projets_api
+    connected @admin
+    p = api_projects
     assert_equal %w[ouverts invitation archives], p.keys.grep(/\A(ouverts|invitation|archives)\z/)
-    assert_equal [ @ouvert.id ], ids(p["ouverts"])
-    assert_equal [ @ferme.id ], ids(p["invitation"])
+    assert_equal [ @open.id ], ids(p["ouverts"])
+    assert_equal [ @closed.id ], ids(p["invitation"])
   end
 
   # La confirmation avant d'archiver vit dans l'écran React (`ProjetsModeles.test.tsx`,
   # « archiver se confirme »).
   test "un admin archive un projet depuis la liste, puis le désarchive" do
-    connecte @admin
-    patch hub_settings_archive_project_path(@ferme)
+    connected @admin
+    patch hub_settings_archive_project_path(@closed)
     assert_redirected_to hub_settings_projects_path(anchor: "projets-archives")
-    assert_equal "archived", @ferme.reload.status
+    assert_equal "archived", @closed.reload.status
 
-    p = projets_api
-    assert_equal [ @ferme.id ], ids(p["archives"])
-    assert_not_includes ids(p["ouverts"]) + ids(p["invitation"]), @ferme.id
+    p = api_projects
+    assert_equal [ @closed.id ], ids(p["archives"])
+    assert_not_includes ids(p["ouverts"]) + ids(p["invitation"]), @closed.id
 
-    patch hub_settings_unarchive_project_path(@ferme)
-    assert_equal "active", @ferme.reload.status
+    patch hub_settings_unarchive_project_path(@closed)
+    assert_equal "active", @closed.reload.status
   end
 
   test "le QG ne propose pas Archiver, et un PATCH forgé est refusé" do
     qg = Project.create!(hub: @hub, name: "Ccc Quartier général", kind: "hq", creator: @admin)
-    connecte @admin
-    row = (projets_api["ouverts"] + projets_api["invitation"]).find { |x| x["id"] == qg.id }
+    connected @admin
+    row = (api_projects["ouverts"] + api_projects["invitation"]).find { |x| x["id"] == qg.id }
     assert_equal false, row["archivable"]
 
     patch hub_settings_archive_project_path(qg)
@@ -165,26 +165,26 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre non-admin n'archive rien, et un projet d'un autre hub est introuvable" do
-    connecte @member
-    patch hub_settings_archive_project_path(@ferme)
+    connected @member
+    patch hub_settings_archive_project_path(@closed)
     assert_redirected_to root_path
-    assert_equal "active", @ferme.reload.status
+    assert_equal "active", @closed.reload.status
 
-    connecte @admin
-    patch hub_settings_archive_project_path(@ailleurs)
+    connected @admin
+    patch hub_settings_archive_project_path(@elsewhere)
     assert_response :not_found
-    assert_equal "active", @ailleurs.reload.status
+    assert_equal "active", @elsewhere.reload.status
   end
 
   test "le nom du projet mène au projet" do
-    connecte @admin
-    row = projets_api["ouverts"].find { |x| x["id"] == @ouvert.id }
-    assert_equal "/app/projects/#{@ouvert.id}", row["page"]
+    connected @admin
+    row = api_projects["ouverts"].find { |x| x["id"] == @open.id }
+    assert_equal "/app/projects/#{@open.id}", row["page"]
   end
 
   # v2 (C6, partie B) : la carte mène à l'écran React ; la page v1 reste en place.
   test "le tableau de bord de l'Adminland porte une carte vers la page" do
-    connecte @admin
+    connected @admin
     get hub_settings_root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=?][href=?]", "hub-settings-projects-link", "/app/hub/settings/projects"
@@ -192,48 +192,48 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   # Régression du 500 de prod : la lecture doit tenir, et nommer le pôle avec le libellé que
   # le modèle porte réellement (`label`, pas `name`).
   test "un projet rattaché à un pôle affiche le libellé du pôle, et la lecture tient" do
-    connecte @admin
-    row = projets_api["invitation"].find { |x| x["id"] == @ferme.id }
+    connected @admin
+    row = api_projects["invitation"].find { |x| x["id"] == @closed.id }
     assert_equal "Pépinière-école", row["pole"]
   end
 
   # ── 2026-10-07 — les réglages de chaque projet, depuis l'admin du hub ───────
 
   test "un admin bascule la veille de Nova d'un projet dont il n'est pas membre" do
-    refute @ferme.members.exists?(@admin.id)
-    connecte @admin
-    row = projets_api["invitation"].find { |x| x["id"] == @ferme.id }
-    assert_equal "/app/projects/#{@ferme.id}/settings", row["reglages_url"]
+    refute @closed.members.exists?(@admin.id)
+    connected @admin
+    row = api_projects["invitation"].find { |x| x["id"] == @closed.id }
+    assert_equal "/app/projects/#{@closed.id}/settings", row["reglages_url"]
     assert_equal false, row["nova_watch"]
 
-    patch hub_settings_project_path(@ferme), params: { project: { nova_watch: "true" } }
-    assert_redirected_to hub_settings_projects_path(anchor: "projet-#{@ferme.id}")
-    assert @ferme.reload.nova_watch
+    patch hub_settings_project_path(@closed), params: { project: { nova_watch: "true" } }
+    assert_redirected_to hub_settings_projects_path(anchor: "projet-#{@closed.id}")
+    assert @closed.reload.nova_watch
 
-    patch hub_settings_project_path(@ferme), params: { project: { nova_watch: "false" } }
-    refute @ferme.reload.nova_watch
+    patch hub_settings_project_path(@closed), params: { project: { nova_watch: "false" } }
+    refute @closed.reload.nova_watch
   end
 
   test "suivi du temps, mise en avant et accès se basculent d'ici ; le statut, non" do
-    connecte @admin
-    patch hub_settings_project_path(@ouvert),
+    connected @admin
+    patch hub_settings_project_path(@open),
           params: { project: { time_tracking_enabled: "true", featured: "true", access: "invite_only", status: "archived" } }
-    @ouvert.reload
-    assert @ouvert.time_tracking_enabled
-    assert @ouvert.featured
-    assert_equal "invite_only", @ouvert.access
-    assert_equal "active", @ouvert.status, "archiver a sa propre porte, confirmée"
+    @open.reload
+    assert @open.time_tracking_enabled
+    assert @open.featured
+    assert_equal "invite_only", @open.access
+    assert_equal "active", @open.status, "archiver a sa propre porte, confirmée"
   end
 
   test "un membre non-admin ne bascule rien, et un projet d'un autre hub est introuvable" do
-    connecte @member
-    patch hub_settings_project_path(@ferme), params: { project: { nova_watch: "true" } }
+    connected @member
+    patch hub_settings_project_path(@closed), params: { project: { nova_watch: "true" } }
     assert_redirected_to root_path
-    refute @ferme.reload.nova_watch
+    refute @closed.reload.nova_watch
 
-    connecte @admin
-    patch hub_settings_project_path(@ailleurs), params: { project: { nova_watch: "true" } }
+    connected @admin
+    patch hub_settings_project_path(@elsewhere), params: { project: { nova_watch: "true" } }
     assert_response :not_found
-    refute @ailleurs.reload.nova_watch
+    refute @elsewhere.reload.nova_watch
   end
 end

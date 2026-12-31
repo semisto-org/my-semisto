@@ -11,19 +11,19 @@ require "test_helper"
 #   3. **une sauvegarde de fond ne vide jamais rien** (ISA, 2026-09-09).
 class AgendaNoteTest < ActiveSupport::TestCase
   setup do
-    @orga = users(:one)
-    @autre = users(:two)
+    @organizer = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @autre ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @other_one ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.hours.ago, ends_at: 2.hours.from_now),
       title: "Point Academy")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_organizers!([ @organizer.id ])
 
-    Current.user = @orga
+    Current.user = @organizer
     @point = @entry.agenda_items.create!(kind: "point", title: "Budget pépinière", position: 0)
     @pause = @entry.agenda_items.create!(kind: "pause", position: 1, duration_minutes: 20)
     Current.user = nil
@@ -36,19 +36,19 @@ class AgendaNoteTest < ActiveSupport::TestCase
   test "la note naît à la PREMIÈRE écriture, et il n'y en a jamais deux" do
     assert_nil @point.reload.note
 
-    first = AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>Le devis est arrivé</div>")
+    first = AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div>Le devis est arrivé</div>")
     assert first.persisted?
-    assert_equal @orga, first.last_author
+    assert_equal @organizer, first.last_author
     assert_equal "Le devis est arrivé", first.plain_text
 
-    second = AgendaNote.write!(agenda_item: @point, user: @autre, html: "<div>Le devis est arrivé. Signé.</div>")
+    second = AgendaNote.write!(agenda_item: @point, user: @other_one, html: "<div>Le devis est arrivé. Signé.</div>")
     assert_equal first.id, second.id, "une seconde écriture doit RÉÉCRIRE la note, pas en créer une deuxième"
     assert_equal 1, AgendaNote.where(agenda_item_id: @point.id).count
-    assert_equal @autre, second.reload.last_author, "la dernière plume est celle qui vient d'écrire"
+    assert_equal @other_one, second.reload.last_author, "la dernière plume est celle qui vient d'écrire"
   end
 
   test "l'unicité est posée par la BASE, pas par une promesse" do
-    AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>un</div>")
+    AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div>un</div>")
     duplicate = AgendaNote.new(agenda_item: @point)
     assert_not duplicate.valid?
     assert_raises(ActiveRecord::RecordNotUnique) do
@@ -58,7 +58,7 @@ class AgendaNoteTest < ActiveSupport::TestCase
 
   test "une PAUSE n'a pas de note — on ne documente pas un café" do
     assert_raises(AgendaNote::PauseHasNoNote) do
-      AgendaNote.write!(agenda_item: @pause, user: @orga, html: "<div>café</div>")
+      AgendaNote.write!(agenda_item: @pause, user: @organizer, html: "<div>café</div>")
     end
     assert_nil @pause.reload.note
 
@@ -67,28 +67,28 @@ class AgendaNoteTest < ActiveSupport::TestCase
   end
 
   test "supprimer le point emporte sa note" do
-    AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>quelque chose</div>")
-    Current.user = @orga
+    AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div>quelque chose</div>")
+    Current.user = @organizer
     assert_difference -> { AgendaNote.count }, -1 do
       @point.destroy!
     end
   end
 
   test "content? — un rich text « vide » n'est pas nil" do
-    note = AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div></div>")
+    note = AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div></div>")
     assert note.persisted?
     assert_not note.content?, "ouvrir l'éditeur sans rien écrire ne documente pas un point"
     assert_not @point.reload.note?
     assert_nil @point.note_excerpt
 
-    note = AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>Trois cents plants commandés</div>")
+    note = AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div>Trois cents plants commandés</div>")
     assert note.content?
     assert @point.reload.note?
     assert_equal "Trois cents plants commandés", @point.note_excerpt
   end
 
   test "l'extrait est coupé, et c'est du texte brut — jamais du HTML" do
-    AgendaNote.write!(agenda_item: @point, user: @orga,
+    AgendaNote.write!(agenda_item: @point, user: @organizer,
                       html: "<div><strong>Décision</strong> : #{'très long ' * 40}fin</div>")
     excerpt = @point.reload.note_excerpt
     assert_equal AgendaNote::EXCERPT_LENGTH, excerpt.length
@@ -99,10 +99,10 @@ class AgendaNoteTest < ActiveSupport::TestCase
   test "AUCUNE garde de rôle : un participant qui n'organise pas écrit la note" do
     # `AgendaItem` refuserait cette écriture à `@autre` (garde organisateurs) ;
     # la note, elle, est celle de la RÉUNION.
-    Current.user = @autre
-    note = AgendaNote.write!(agenda_item: @point, user: @autre, html: "<div>vu en séance</div>")
+    Current.user = @other_one
+    note = AgendaNote.write!(agenda_item: @point, user: @other_one, html: "<div>vu en séance</div>")
     assert note.persisted?
-    assert_equal @autre, note.last_author
+    assert_equal @other_one, note.last_author
   end
 
   # ── LA RÈGLE DE L'ISA, 2026-09-09 ───────────────────────────────────────────
@@ -115,39 +115,39 @@ class AgendaNoteTest < ActiveSupport::TestCase
   # parce qu'une garde de contrôleur se contourne par la porte d'à côté.
 
   test "UNE SAUVEGARDE DE FOND NE VIDE JAMAIS UNE NOTE QUI DIT QUELQUE CHOSE" do
-    AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>Trois cents plants commandés</div>")
+    AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div>Trois cents plants commandés</div>")
 
-    surviving = AgendaNote.write!(agenda_item: @point, user: @autre, html: "", background: true)
+    surviving = AgendaNote.write!(agenda_item: @point, user: @other_one, html: "", background: true)
 
     assert_equal "Trois cents plants commandés", surviving.plain_text
     assert_equal "Trois cents plants commandés", @point.reload.note.plain_text
-    assert_equal @orga, surviving.reload.last_author, "une sauvegarde refusée ne change même pas la dernière plume"
+    assert_equal @organizer, surviving.reload.last_author, "une sauvegarde refusée ne change même pas la dernière plume"
   end
 
   test "le vide HABILLÉ est du vide : <div><br></div> ne vide pas non plus en fond" do
-    AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>Trois cents plants</div>")
-    AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div><br></div>", background: true)
+    AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div>Trois cents plants</div>")
+    AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div><br></div>", background: true)
     assert_equal "Trois cents plants", @point.reload.note.plain_text
   end
 
   test "vider est un geste HUMAIN explicite — et celui-là passe" do
-    AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>Trois cents plants</div>")
+    AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div>Trois cents plants</div>")
 
-    AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div></div>")
+    AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div></div>")
 
     assert_not @point.reload.note.content?, "une sauvegarde au premier plan vide, elle : c'est un geste"
   end
 
   test "une sauvegarde de fond ÉCRIT quand elle a quelque chose à dire" do
-    AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>un</div>")
-    AgendaNote.write!(agenda_item: @point, user: @autre, html: "<div>un puis deux</div>", background: true)
+    AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div>un</div>")
+    AgendaNote.write!(agenda_item: @point, user: @other_one, html: "<div>un puis deux</div>", background: true)
     assert_equal "un puis deux", @point.reload.note.plain_text
   end
 
   test "une note qui ne dit rien peut être réécrite vide en fond, sans drame" do
-    AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div></div>")
+    AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div></div>")
     assert_nothing_raised do
-      AgendaNote.write!(agenda_item: @point, user: @orga, html: "", background: true)
+      AgendaNote.write!(agenda_item: @point, user: @organizer, html: "", background: true)
     end
   end
 
@@ -159,7 +159,7 @@ class AgendaNoteTest < ActiveSupport::TestCase
     # `AgendaItem.diffuser`, qui emporte aussi le bandeau et le mur). Le texte
     # lui-même voyage par le document Yjs (`CollabDocChannel`), plus par Turbo.
     assert_broadcasts stream, 1 do
-      AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>en direct</div>")
+      AgendaNote.write!(agenda_item: @point, user: @organizer, html: "<div>en direct</div>")
     end
   end
 end

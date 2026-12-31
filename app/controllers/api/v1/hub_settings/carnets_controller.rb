@@ -14,12 +14,12 @@ module Api
         def index
           notebooks = current_hub.carnets.recent_first.includes(:authors, :rich_text_description).with_attached_pdf.to_a
           stats = Carnet.read_stats(notebooks)
-          render json: { carnets: notebooks.map { carnet_json(_1, stats: stats[_1.id]) } }
+          render json: { carnets: notebooks.map { notebook_json(_1, stats: stats[_1.id]) } }
         end
 
         def show
-          notebook = find_carnet
-          render json: { carnet: carnet_json(notebook, stats: Carnet.read_stats([ notebook ])[notebook.id])
+          notebook = find_notebook
+          render json: { carnet: notebook_json(notebook, stats: Carnet.read_stats([ notebook ])[notebook.id])
                                    .merge(readers: notebook.readers_summary) }
         end
 
@@ -28,34 +28,34 @@ module Api
         end
 
         def update
-          save_and_render(find_carnet, :ok)
+          save_and_render(find_notebook, :ok)
         end
 
         def destroy
-          find_carnet.destroy!
+          find_notebook.destroy!
           head :no_content
         end
 
         # A proposal without its formatted PDF is refused by the model (v1 says
         # so in a flash): 422 `invalid` with its messages, never a 500.
         def publish
-          notebook = find_carnet
+          notebook = find_notebook
           notebook.publish!
-          render json: { carnet: carnet_json(notebook) }
+          render json: { carnet: notebook_json(notebook) }
         rescue ActiveRecord::RecordInvalid
           render_error("invalid", :unprocessable_content, messages: notebook.errors.full_messages)
         end
 
         def unpublish
-          notebook = find_carnet
+          notebook = find_notebook
           notebook.unpublish!
-          render json: { carnet: carnet_json(notebook) }
+          render json: { carnet: notebook_json(notebook) }
         end
 
         def decline
-          notebook = find_carnet
+          notebook = find_notebook
           notebook.decline!(params[:decline_note] || params.dig(:carnet, :decline_note))
-          render json: { carnet: carnet_json(notebook) }
+          render json: { carnet: notebook_json(notebook) }
         rescue Carnet::Editorial::StepRefused
           render_error("wrong_stage", :unprocessable_content)
         end
@@ -65,12 +65,12 @@ module Api
         STEPS = %w[approve_topic request_changes approve_manuscript publish_design].freeze
 
         def step
-          notebook = find_carnet
+          notebook = find_notebook
           step = params[:step].to_s
           return render_error("unknown_step", :unprocessable_content) unless STEPS.include?(step)
 
           step == "publish_design" ? notebook.publish_design!(uploaded_pdf(params[:pdf])) : notebook.public_send(:"#{step}!", params[:note])
-          render json: { carnet: carnet_json(notebook.reload) }
+          render json: { carnet: notebook_json(notebook.reload) }
         rescue Carnet::Editorial::StepRefused
           render_error("wrong_stage", :unprocessable_content)
         rescue ActiveRecord::RecordInvalid
@@ -88,7 +88,7 @@ module Api
           signed_id.present? ? ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: current_hub) : nil
         end
 
-        def find_carnet = current_hub.carnets.find(params[:id])
+        def find_notebook = current_hub.carnets.find(params[:id])
 
         def save_and_render(notebook, status)
           fields = attrs(:carnet, *FIELDS)
@@ -96,7 +96,7 @@ module Api
           publish = fields.key?(:published) ? boolean(fields[:published]) : nil
           pdf = uploaded_pdf(fields[:pdf])
           if notebook.apply(fields.slice(*Carnet::EDITABLE_ATTRIBUTES), pdf: pdf, author_ids: author_ids, publish: publish)
-            render json: { carnet: carnet_json(notebook.reload) }, status: status
+            render json: { carnet: notebook_json(notebook.reload) }, status: status
           else
             render_error("invalid", :unprocessable_content, messages: notebook.errors.full_messages, fields: notebook.errors.attribute_names)
           end
@@ -104,7 +104,7 @@ module Api
           render_error(e.code, :unprocessable_content, field: "pdf")
         end
 
-        def carnet_json(notebook, stats: nil)
+        def notebook_json(notebook, stats: nil)
           { id: notebook.id, title: notebook.title, description: notebook.description&.body&.to_html.to_s,
             published: notebook.published?, published_at: notebook.published_at,
             proposed_by: notebook.proposed_by && { id: notebook.proposed_by.id, name: notebook.proposed_by.display_name },

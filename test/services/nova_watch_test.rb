@@ -5,15 +5,15 @@ require "test_helper"
 class NovaWatchTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
-  LUNDI = Date.new(2026, 10, 12)
+  MONDAY = Date.new(2026, 10, 12)
 
   setup do
     @hub = hubs(:wallonie)
     @owner = users(:one)
-    @collegue = users(:two)
+    @colleague = users(:two)
     @project = Project.create!(hub: @hub, name: "Verger d'Erpent", kind: "design", creator: @owner, nova_watch: true)
     @project.project_memberships.find_or_create_by!(user: @owner)
-    @project.project_memberships.find_or_create_by!(user: @collegue)
+    @project.project_memberships.find_or_create_by!(user: @colleague)
     @project.project_memberships.find_or_create_by!(user: User.nova)
     set = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @owner).root_recording
     @list = Recording.compose!(bucket: @project, creator: @owner, parent: set, recordable: Todolist.new, title: "Chantier")
@@ -28,15 +28,15 @@ class NovaWatchTest < ActiveSupport::TestCase
   end
 
   def message!(title, body:, at:)
-    rec = Message.post!(@board, creator: @collegue, title: title, body: body, notify: "none")
+    rec = Message.post!(@board, creator: @colleague, title: title, body: body, notify: "none")
     rec.update_columns(created_at: at, updated_at: at)
     rec
   end
 
-  def watch = NovaWatch.new(@project, today: LUNDI)
+  def watch = NovaWatch.new(@project, today: MONDAY)
 
   test "rien qui coince : pas de modèle, pas de message" do
-    todo!("Pailler", due_on: LUNDI + 3)
+    todo!("Pailler", due_on: MONDAY + 3)
     calls = 0
     stub_singleton(NovaBrain, :respond, ->(**) { calls += 1; "jamais" }) do
       assert_no_difference -> { Recording.where(recordable_type: "Message").count } do
@@ -48,25 +48,25 @@ class NovaWatchTest < ActiveSupport::TestCase
   end
 
   test "les tâches en retard sont relevées, avec leur responsable ou son absence" do
-    todo!("Commander les plants", due_on: LUNDI - 5, assignees: [ @collegue ])
-    todo!("Tailler la haie", due_on: LUNDI - 1)
-    todo!("Déjà fait", due_on: LUNDI - 9, completed: true)
+    todo!("Commander les plants", due_on: MONDAY - 5, assignees: [ @colleague ])
+    todo!("Tailler la haie", due_on: MONDAY - 1)
+    todo!("Déjà fait", due_on: MONDAY - 9, completed: true)
 
     done = watch.facts
     assert_match "En retard (2)", done
     assert_match "« Commander les plants »", done
-    assert_match "assignée à #{@collegue.display_name}", done
+    assert_match "assignée à #{@colleague.display_name}", done
     assert_match "« Tailler la haie »", done
     assert_match "sans responsable", done
     assert_no_match "Déjà fait", done
   end
 
   test "une question sans réponse est relevée ; une question commentée ne l'est pas" do
-    message!("Qui vient au chantier samedi ?", body: "Il faut deux personnes.", at: LUNDI - 4)
-    answered = message!("On garde les merisiers ?", body: "", at: LUNDI - 5)
+    message!("Qui vient au chantier samedi ?", body: "Il faut deux personnes.", at: MONDAY - 4)
+    answered = message!("On garde les merisiers ?", body: "", at: MONDAY - 5)
     answered.comment!(creator: @owner, body: "Oui.")
-    message!("Plan v2 en ligne", body: "Pour info.", at: LUNDI - 4)
-    message!("Trop récente ?", body: "", at: LUNDI)
+    message!("Plan v2 en ligne", body: "Pour info.", at: MONDAY - 4)
+    message!("Trop récente ?", body: "", at: MONDAY)
 
     titles = watch.signals.unanswered.map { |i| i[:title] }
     assert_equal [ "Qui vient au chantier samedi ?" ], titles
@@ -74,16 +74,16 @@ class NovaWatchTest < ActiveSupport::TestCase
 
   test "un projet endormi avec du travail ouvert est relevé" do
     rec = todo!("Pailler", due_on: nil)
-    Recording.where(bucket: @project).update_all(updated_at: LUNDI - 30)
-    assert_equal (LUNDI - 30), watch.signals.dormant_since
+    Recording.where(bucket: @project).update_all(updated_at: MONDAY - 30)
+    assert_equal (MONDAY - 30), watch.signals.dormant_since
     rec.recordable.update!(completed: true)
     assert_nil watch.signals.dormant_since, "sans travail ouvert, un projet calme n'est pas endormi"
   end
 
   test "quand il y a quelque chose, Nova rédige et poste sur le tableau de messages" do
-    todo!("Commander les plants", due_on: LUNDI - 5, assignees: [ @collegue ])
+    todo!("Commander les plants", due_on: MONDAY - 5, assignees: [ @colleague ])
     received = nil
-    stub_singleton(NovaBrain, :respond, ->(**kw) { received = kw; "Les plants ne sont pas commandés. @#{@collegue.first_name}, tu reprends ?" }) do
+    stub_singleton(NovaBrain, :respond, ->(**kw) { received = kw; "Les plants ne sont pas commandés. @#{@colleague.first_name}, tu reprends ?" }) do
       message = watch.run!
       assert message
       assert_equal User.nova, message.creator
@@ -99,7 +99,7 @@ class NovaWatchTest < ActiveSupport::TestCase
   end
 
   test "Nova peut juger que rien ne mérite d'être dit, et une panne ne poste rien" do
-    todo!("Commander les plants", due_on: LUNDI - 5)
+    todo!("Commander les plants", due_on: MONDAY - 5)
     [ NovaBrain::SILENCE, NovaBrain::PLACEHOLDER, I18n.t("nova.failure.generic") ].each do |answer|
       stub_singleton(NovaBrain, :respond, ->(**) { answer }) do
         assert_no_difference -> { Recording.where(recordable_type: "Message").count } do

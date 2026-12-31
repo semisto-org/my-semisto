@@ -185,7 +185,7 @@ module Academio
     # ── Événements ───────────────────────────────────────────────────────────
 
     def create_event(run)
-      hq = project.hub.poles.find_by(canonical_key: "academy")&.projet_maison
+      hq = project.hub.poles.find_by(canonical_key: "academy")&.home_project
       return run.update!(status: "blocked", error: I18n.t("academio.workflow.run.no_hq")) unless hq
 
       holder = WorkflowRoles.holder(project, "coordination")

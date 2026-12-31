@@ -29,7 +29,7 @@ class ConceptBackgroundMigrationTest < ActiveSupport::TestCase
   # le concept, sa pyramide `background_pyramid`, sa rotation et son jsonb de
   # tuiles. On les pose en SQL/ActiveStorage bruts — les associations du modèle
   # n'existent plus, c'est tout le sujet de la migration.
-  def scene_heritee!(rotation: 242.4, tiles: nil, avec_pyramide: true)
+  def inherited_scene!(rotation: 242.4, tiles: nil, avec_pyramide: true)
     image = ActiveStorage::Blob.create_and_upload!(
       io: StringIO.new("ortho"), filename: "ortho.jpg", content_type: "image/jpeg"
     )
@@ -55,7 +55,7 @@ class ConceptBackgroundMigrationTest < ActiveSupport::TestCase
   def rollback! = MigrateConceptBackgroundToList.rollback!
 
   test "une scène avec fond reçoit un ConceptBackground qui porte le MÊME blob" do
-    image, pyramide, tiles = scene_heritee!
+    image, pyramide, tiles = inherited_scene!
 
     migrate!
     @concept.reload
@@ -79,7 +79,7 @@ class ConceptBackgroundMigrationTest < ActiveSupport::TestCase
   end
 
   test "l'attachement CHANGE de receveur au lieu d'être dupliqué" do
-    image, = scene_heritee!
+    image, = inherited_scene!
 
     assert_no_difference -> { ActiveStorage::Blob.count } do
       assert_no_difference -> { ActiveStorage::Attachment.where(blob_id: image.id).count } do
@@ -99,7 +99,7 @@ class ConceptBackgroundMigrationTest < ActiveSupport::TestCase
   end
 
   test "un fond sans pyramide migre aussi, et sans pyramide" do
-    scene_heritee!(avec_pyramide: false, tiles: {})
+    inherited_scene!(avec_pyramide: false, tiles: {})
 
     migrate!
     background = @concept.reload.backgrounds.first
@@ -109,7 +109,7 @@ class ConceptBackgroundMigrationTest < ActiveSupport::TestCase
   end
 
   test "la passe est idempotente : la rejouer ne double aucun fond" do
-    scene_heritee!
+    inherited_scene!
 
     migrate!
     assert_no_difference -> { ConceptBackground.count } do
@@ -118,7 +118,7 @@ class ConceptBackgroundMigrationTest < ActiveSupport::TestCase
   end
 
   test "le retour rend l'attachement à la scène et vide la liste" do
-    image, pyramide, = scene_heritee!
+    image, pyramide, = inherited_scene!
     migrate!
 
     rollback!

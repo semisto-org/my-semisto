@@ -84,7 +84,7 @@ module EverythingHelper
   # show page when one exists, otherwise its project (Basecamp art. 1162 — every
   # item links back into its project).
   def everything_item_path(recording)
-    return LienV2.app_url_path(recording) || "#{LienV2::BASE}/library" if recording.bucket.is_a?(Library)
+    return LinkV2.app_url_path(recording) || "#{LinkV2::BASE}/library" if recording.bucket.is_a?(Library)
 
     helper = DEEP_LINKED_TYPES[recording.recordable_type]
     helper ? public_send(helper, recording) : project_path(recording.bucket)
@@ -94,11 +94,11 @@ module EverythingHelper
   # peuvent pas être relatifs. Dérivé de la MÊME table, pour qu'un type ajouté
   # au deep-link soit joignable des deux côtés sans qu'on y repense.
   #
-  # Quand l'écran React de l'élément existe (`LienV2`), le mail y mène : la
+  # Quand l'écran React de l'élément existe (`LinkV2`), le mail y mène : la
   # personne arrive dans l'app v2, pas sur la page v1 qu'on retire écran par
   # écran. Les autres types gardent leur page v1.
   def everything_item_url(recording)
-    react = LienV2.app_url_path(recording)
+    react = LinkV2.app_url_path(recording)
     return "#{root_url.chomp('/')}#{react}" if react
 
     helper = DEEP_LINKED_TYPES[recording.recordable_type]

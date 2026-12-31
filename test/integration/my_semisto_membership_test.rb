@@ -3,7 +3,7 @@ require "test_helper"
 # Epic #355 (P6) — My Semisto : gate adhésion, carte « Mon adhésion » du profil,
 # demande « devenir effectif » (+ emails), accès aux fichiers d'AG par période.
 class MySemistoMembershipTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   include ActionMailer::TestHelper
 

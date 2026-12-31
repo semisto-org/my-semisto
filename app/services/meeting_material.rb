@@ -39,14 +39,14 @@ class MeetingMaterial
 
   # Le texte complet, prêt à partir en contexte.
   def to_s
-    [ fiche, ordre_du_jour, notes_de_points, notes, decisions, actions, commentaires, transcript_bloc ].compact.join("\n\n")
+    [ fiche, agenda, point_notes, notes, decisions, actions, commentaires, transcript_block ].compact.join("\n\n")
   end
 
   # ISC-1068 (#1169) — « la matière du compte rendu suit l'ordre du jour ».
   # `MeetingMinutes.prompt` s'en sert pour le DIRE à Nova : quand un scribe a
   # documenté les points, c'est cette structure-là qui porte la réunion, et pas
   # un fil de notes personnelles qu'il faudrait recoudre.
-  def point_notes? = points_documentes.any?
+  def point_notes? = documented_points.any?
 
   # SUR QUOI le compte rendu a été écrit (Michael, 2026-10-26 : « qu'il soit noté
   # sur base de quoi le compte rendu a été rédigé : juste l'audio, la
@@ -64,7 +64,7 @@ class MeetingMaterial
       "audio" => transcription&.from_server? || false,
       "transcript" => transcription && { "source" => transcription.source, "lines" => transcription.lines.size },
       "points" => entry.agenda_items.ordered.includes(note: :rich_text_body).select(&:point?).map do |item|
-        { "title" => item.display_title, "note" => item.note?, "state" => etat_cle(item) }
+        { "title" => item.display_title, "note" => item.note?, "state" => key_state(item) }
       end,
       "notes_by" => entry.meeting_notes.includes(:user).select(&:content?).map { |n| n.user.display_name },
       "actions" => entry.meeting_actions.count,
@@ -96,7 +96,7 @@ class MeetingMaterial
     rows.join("\n")
   end
 
-  def ordre_du_jour
+  def agenda
     items = entry.agenda_items.to_a
     return nil if items.empty?
 
@@ -109,20 +109,20 @@ class MeetingMaterial
       # invention, passer sous silence un point réglé au café serait un oubli.
       # « En séance » = le curseur s'y est arrêté un jour (`addressed_at`) ;
       # « hors séance » = marqué traité sans y être jamais passé.
-      details << etat_du_point(item) if item.point?
+      details << point_state(item) if item.point?
       suffix = details.any? ? " (#{details.join(' · ')})" : ""
       "#{item.pause? ? 'Pause' : 'Point'} : #{item.display_title}#{suffix}"
     end
     "# Ordre du jour\n#{rows.join("\n")}"
   end
 
-  def etat_cle(item)
+  def key_state(item)
     return "skipped" unless item.covered?
 
     item.addressed? ? "addressed" : "covered"
   end
 
-  def etat_du_point(item)
+  def point_state(item)
     return "non traité" unless item.covered?
 
     item.addressed? ? "traité en séance" : "traité hors séance"
@@ -141,21 +141,21 @@ class MeetingMaterial
   # Chaque bloc redit le titre, le porteur et l'état du point : le compte rendu
   # se rédige point par point, et un point traité hors séance ne se raconte pas
   # comme un point qu'on a discuté.
-  def notes_de_points
-    documented = points_documentes
+  def point_notes
+    documented = documented_points
     return nil if documented.empty?
 
     blocks = documented.map do |item|
       details = []
       details << item.owner.display_name if item.owner
-      details << etat_du_point(item)
+      details << point_state(item)
       "## #{item.display_title} (#{details.join(' · ')})\n#{item.note.plain_text}"
     end
     "# Notes prises par point d'ordre du jour\n#{blocks.join("\n\n")}"
   end
 
-  def points_documentes
-    @points_documentes ||= entry.agenda_items.ordered.includes(:owner, note: :rich_text_body)
+  def documented_points
+    @documented_points ||= entry.agenda_items.ordered.includes(:owner, note: :rich_text_body)
                                 .select { |item| item.point? && item.note? }
   end
 
@@ -214,7 +214,7 @@ class MeetingMaterial
     "après"
   end
 
-  def transcript_bloc
+  def transcript_block
     return nil if transcript.blank?
     "# Transcription\n#{transcript}"
   end

@@ -20,9 +20,9 @@ class HqProtectedTest < ActionDispatch::IntegrationTest
     Membership.find_or_create_by!(user: @user, hub: @hub) { |m| m.role = "admin" }
               .update!(role: "admin")
     @qg = @hub.ensure_hq!(@user)
-    @ordinaire = Project.create!(hub: @hub, name: "Verger conservatoire", kind: "circle",
+    @ordinary = Project.create!(hub: @hub, name: "Verger conservatoire", kind: "circle",
                                  access: "all_access", creator: @user)
-    @ordinaire.project_memberships.find_or_create_by!(user: @user)
+    @ordinary.project_memberships.find_or_create_by!(user: @user)
   end
 
   def etat(project) = project.reload.slice(:status, :trashed_at)
@@ -55,15 +55,15 @@ class HqProtectedTest < ActionDispatch::IntegrationTest
 
   # ── Non-régression : un projet ordinaire garde ses trois gestes ─────────
   test "un projet ordinaire s'archive, se jette et se copie toujours" do
-    post save_as_template_project_path(@ordinaire)
+    post save_as_template_project_path(@ordinary)
     assert_nil flash[:alert], flash[:alert].to_s
 
-    patch project_path(@ordinaire), params: { project: { status: "archived" } }
-    assert_equal "archived", @ordinaire.reload.status
+    patch project_path(@ordinary), params: { project: { status: "archived" } }
+    assert_equal "archived", @ordinary.reload.status
 
-    @ordinaire.update!(status: "active")
-    patch move_to_trash_project_path(@ordinaire)
-    assert_equal "trashed", @ordinaire.reload.status
+    @ordinary.update!(status: "active")
+    patch move_to_trash_project_path(@ordinary)
+    assert_equal "trashed", @ordinary.reload.status
   end
 
   # ── Le menu ne les propose plus ─────────────────────────────────────────
@@ -77,7 +77,7 @@ class HqProtectedTest < ActionDispatch::IntegrationTest
   end
 
   test "le menu ••• d'un projet ordinaire les offre toujours" do
-    get project_path(@ordinaire, ancienne: 1)
+    get project_path(@ordinary, ancienne: 1)
 
     assert_select "[data-testid='project-save-as-template']", { minimum: 1 }
     assert_select "[data-testid='project-archive']", { minimum: 1 }

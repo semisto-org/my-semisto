@@ -6,7 +6,7 @@ module Public
   # les robots. Aucune donnée d'autres inscrit·es n'est exposée.
   class EventRegistrationsController < ActionController::Base
     layout "public"
-    helper PublicInscriptionsHelper
+    helper PublicRegistrationsHelper
     helper EventRegistrationsHelper
     allow_browser versions: :modern
     protect_from_forgery with: :exception

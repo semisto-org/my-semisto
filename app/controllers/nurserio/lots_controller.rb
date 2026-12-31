@@ -2,7 +2,7 @@
 # CRUD simple + changement de statut. Hub-scopé via le site (batches_scope). La
 # validation « date OU étiquette en production » fait foi côté modèle (P.1).
 class Nurserio::LotsController < Nurserio::BaseController
-  before_action :set_lot, only: %i[edit update status]
+  before_action :set_batch, only: %i[edit update status]
   before_action :set_referentials, only: %i[new create edit update]
 
   def index
@@ -12,20 +12,20 @@ class Nurserio::LotsController < Nurserio::BaseController
     scope = scope.where(status: @status) if @status
     scope = scope.where(site_id: @site_id) if @site_id
     @counts = batches_scope.group(:status).count
-    @lots = paginate(scope.order(created_at: :desc).includes(:site, :container, :species, :variety))
+    @batches = paginate(scope.order(created_at: :desc).includes(:site, :container, :species, :variety))
     @sites = sites_scope.ordered
   end
 
   def new
-    @lot = Nursery::StockBatch.new(status: "available", growth_stage: "young", quantity: 0, available_quantity: 0)
+    @batch = Nursery::StockBatch.new(status: "available", growth_stage: "young", quantity: 0, available_quantity: 0)
   end
 
   def create
-    @lot = build_lot(lot_params)
-    @lot.save!
+    @batch = build_batch(batch_params)
+    @batch.save!
     redirect_to nurserio_lots_path, notice: t("nurserio.flash.lot_created")
   rescue ActiveRecord::RecordInvalid => e
-    @lot = e.record
+    @batch = e.record
     render :new, status: :unprocessable_entity
   rescue ActiveRecord::RecordNotFound
     head :not_found
@@ -34,12 +34,12 @@ class Nurserio::LotsController < Nurserio::BaseController
   def edit; end
 
   def update
-    @lot.assign_attributes(lot_params.except(:site_id))
-    @lot.site = sites_scope.find(lot_params[:site_id]) if lot_params[:site_id].present?
-    @lot.save!
+    @batch.assign_attributes(batch_params.except(:site_id))
+    @batch.site = sites_scope.find(batch_params[:site_id]) if batch_params[:site_id].present?
+    @batch.save!
     redirect_to nurserio_lots_path, notice: t("nurserio.flash.lot_updated")
   rescue ActiveRecord::RecordInvalid => e
-    @lot = e.record
+    @batch = e.record
     render :edit, status: :unprocessable_entity
   rescue ActiveRecord::RecordNotFound
     head :not_found
@@ -51,7 +51,7 @@ class Nurserio::LotsController < Nurserio::BaseController
     unless Nursery::StockBatch::STATUSES.include?(new_status)
       return redirect_to nurserio_lots_path, alert: t("nurserio.flash.lot_bad_status")
     end
-    @lot.update!(status: new_status)
+    @batch.update!(status: new_status)
     redirect_to nurserio_lots_path, notice: t("nurserio.flash.lot_updated")
   rescue ActiveRecord::RecordInvalid => e
     redirect_to nurserio_lots_path, alert: e.record.errors.full_messages.to_sentence
@@ -59,8 +59,8 @@ class Nurserio::LotsController < Nurserio::BaseController
 
   private
 
-  def set_lot
-    @lot = batches_scope.find(params[:id])
+  def set_batch
+    @batch = batches_scope.find(params[:id])
   end
 
   def set_referentials
@@ -71,12 +71,12 @@ class Nurserio::LotsController < Nurserio::BaseController
   end
 
   # Construit un lot en imposant un site DU HUB (404 si étranger).
-  def build_lot(attrs)
+  def build_batch(attrs)
     site = sites_scope.find(attrs[:site_id])
     Nursery::StockBatch.new(attrs.except(:site_id).merge(site: site))
   end
 
-  def lot_params
+  def batch_params
     params.require(:stock_batch).permit(
       :site_id, :species_id, :variety_id, :container_id, :quantity, :available_quantity,
       :reserved_quantity, :status, :growth_stage, :price_euros, :accepts_semos,

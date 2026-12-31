@@ -39,7 +39,7 @@ SCOPE = ARGV[2] || ENV["GOOGLE_OAUTH_SCOPE"] || SCOPE_MEET
 # été collé et a remplacé celui de google@ (Meet, Agenda, Drive).
 SCOPE_GMAIL_SEND = "https://www.googleapis.com/auth/gmail.send".freeze
 GMAIL = SCOPE.split(/\s+/).include?(SCOPE_GMAIL_SEND)
-COMPTE = GMAIL ? "formations@semisto.org" : "google@semisto.org"
+ACCOUNT = GMAIL ? "formations@semisto.org" : "google@semisto.org"
 VARIABLE = GMAIL ? "GMAIL_ACADEMY_REFRESH_TOKEN" : "GOOGLE_MEET_REFRESH_TOKEN"
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -69,7 +69,7 @@ permission.query = URI.encode_www_form(
   state: state
 )
 
-puts "\n1. Ouvre cette adresse dans un navigateur CONNECTÉ AVEC #{COMPTE} :\n\n"
+puts "\n1. Ouvre cette adresse dans un navigateur CONNECTÉ AVEC #{ACCOUNT} :\n\n"
 puts permission
 puts "\n2. Autorise, puis reviens ici. J'attends…\n\n"
 

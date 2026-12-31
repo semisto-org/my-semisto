@@ -46,16 +46,16 @@ module Api
       # Les refus du service sont des exceptions NOMMÉES : elles sortent en
       # codes d'erreur nommés, jamais en `invalid` fourre-tout.
       def import
-        document = WordImport.lire!(params[:file])
+        document = WordImport.read!(params[:file])
         note = entry.meeting_notes.find_or_initialize_by(user_id: Current.user.id)
         new = note.new_record?
-        note.update!(body: corps_importe(note, document))
+        note.update!(body: imported_body(note, document))
         render json: { meeting_note: serialize(note.reload), warnings: document.warnings },
                status: (new ? :created : :ok)
       rescue ActiveRecord::RecordNotUnique
         retry
       rescue WordImport::Error => e
-        code, status = ERREURS.fetch(e.class, [ "unreadable_docx", :unprocessable_entity ])
+        code, status = ERRORS.fetch(e.class, [ "unreadable_docx", :unprocessable_entity ])
         render_error(code, status)
       end
 
@@ -63,15 +63,15 @@ module Api
 
       # `mode` = append (défaut) | replace — la même règle que l'écran, tenue
       # au même endroit (`WordImport.joindre` rabote les blocs vides de la fin).
-      def corps_importe(note, document)
+      def imported_body(note, document)
         return document.to_html if params[:mode].to_s == "replace"
 
-        WordImport.joindre(note.body&.body&.to_html, document.to_html)
+        WordImport.attach(note.body&.body&.to_html, document.to_html)
       end
 
       # 413 en NOMBRE et non en symbole : Rack a renommé `:payload_too_large`
       # en `:content_too_large`, et le code, lui, ne bouge pas.
-      ERREURS = {
+      ERRORS = {
         WordImport::MissingFile => [ "param_missing", :bad_request ],
         WordImport::UnsupportedFile => [ "unsupported_file", :unsupported_media_type ],
         WordImport::TooLarge => [ "file_too_large", 413 ],

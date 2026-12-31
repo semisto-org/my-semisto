@@ -25,7 +25,7 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
   end
 
   def former(activity)
-    activity.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    activity.update!(facilitator_ids: [ Contact.for_user!(@hub, @user).id ])
     activity
   end
 
@@ -34,7 +34,7 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: activity, creator: @user, parent: schedule, recordable: ScheduleEntry.new(starts_at: starts_at, **attrs), title: title)
   end
 
-  def inscrire(activity, email, status: "registered")
+  def register(activity, email, status: "registered")
     contact = Contact.create!(hub: activity.hub, kind: "person", first_name: "Part", last_name: "Icipant", email: email)
     Recording.compose!(bucket: activity, creator: @user, parent: activity.participant_list_root(creator: @user),
                        recordable: Participant.new(contact: contact, status: status), title: "Part")
@@ -60,7 +60,7 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
     upcoming = former(create_activity("Taille fruitière", Date.new(2026, 11, 20), Date.new(2026, 11, 21), max_participants: 12))
     add_session(upcoming, "Jour 1", Time.zone.local(2026, 11, 20, 9), location: "Ferme du Bois")
     add_session(upcoming, "Jour 2", Time.zone.local(2026, 11, 21, 9))
-    inscrire(upcoming, "acompte@exemple.org", status: "confirmed")
+    register(upcoming, "acompte@exemple.org", status: "confirmed")
     former(create_activity("Greffer", Date.new(2026, 3, 1), Date.new(2026, 3, 1), academy_status: "done"))
     create_activity("Pas la mienne", Date.new(2026, 11, 20), Date.new(2026, 11, 20))
 
@@ -113,8 +113,8 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
     j1 = add_session(a, "Les outils", Time.zone.local(2026, 11, 20, 9), ends_at: Time.zone.local(2026, 11, 20, 17), location: "Ferme du Bois").recordable
     j1.update!(photo_album_url: "https://photos.exemple.org/j1")
     add_session(a, "Taille fruitière", Time.zone.local(2026, 11, 21, 9), cancelled_at: Time.current)
-    inscrire(a, "acompte@exemple.org", status: "confirmed")
-    inscrire(a, "attente@exemple.org")
+    register(a, "acompte@exemple.org", status: "confirmed")
+    register(a, "attente@exemple.org")
     doc = TrainingDocument.new(name: "Programme", uploaded_by: "team", uploaded_at: Time.current, schedule_entry: j1)
     doc.file.attach(fixture_file_upload("sample.txt", "text/plain"))
     Recording.compose!(bucket: a, creator: @user, recordable: doc, title: "Programme")
@@ -144,7 +144,7 @@ class ApiMyTrainerTest < ActionDispatch::IntegrationTest
 
   test "un formateur aussi inscrit lit sa page sans dépôt, avec la raison" do
     a = former(create_activity("Taille", Date.new(2026, 11, 20), Date.new(2026, 11, 20)))
-    contact = Contact.pour_utilisateur!(@hub, @user)
+    contact = Contact.for_user!(@hub, @user)
     Recording.compose!(bucket: a, creator: @user, parent: a.participant_list_root(creator: @user), recordable: Participant.new(contact: contact, status: "registered"), title: "Moi")
     get "/api/v1/my/trainer/#{a.id}"
     p = body["trainer_activity"]

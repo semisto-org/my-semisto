@@ -21,7 +21,7 @@ class AdministratioCodaImportsTest < ActionDispatch::IntegrationTest
 
   # La liste des imports et la fiche d'un import sont en React ; le dépôt (aperçu, import) et
   # « défaire » restent des gestes v1. Ce que l'écran montre (liste vide, historique,
-  # contrôle de solde, mouvements) est prouvé par `api_my_administratif_reglages_test.rb`.
+  # contrôle de solde, mouvements) est prouvé par `api_my_administration_settings_test.rb`.
   test "la liste et la fiche d'un import redirigent vers React" do
     get administratio_coda_imports_path
     assert_redirected_to "/app/administration/coda"

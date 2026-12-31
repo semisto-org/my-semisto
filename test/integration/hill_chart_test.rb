@@ -25,7 +25,7 @@ class HillChartTest < ActionDispatch::IntegrationTest
                               access: "all_access", creator: @user)
     @projet.project_memberships.find_or_create_by!(user: @user)
     @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
                                 recordable: Todolist.new(tracked_on_hill: true, hill_position: 10),
                                 title: "Semis de printemps")
     sign_in_as @user
@@ -41,17 +41,17 @@ class HillChartTest < ActionDispatch::IntegrationTest
     assert svg, "le composeur doit rendre la colline"
     refute_match(/positions\[/, svg,
       "un <input> dans un <svg> est re-namespacé en SVG et n'est JAMAIS soumis (#877 A)")
-    assert_match(/name="positions\[#{@liste.id}\]"/, body,
+    assert_match(/name="positions\[#{@selected_list.id}\]"/, body,
       "le champ doit exister — hors du svg, mais dans le formulaire")
   end
 
   test "poster une position l'écrit ET la relit au rendu suivant" do
     # Le test qui distingue « écrit en base » de « visible à l'écran » : le
     # symptôme de Michael était exactement cet écart.
-    post hill_chart_updates_path(@todoset), params: { positions: { @liste.id.to_s => "70" } }
+    post hill_chart_updates_path(@todoset), params: { positions: { @selected_list.id.to_s => "70" } }
     assert_response :redirect
 
-    assert_equal 70, @liste.recordable.reload.hill_position
+    assert_equal 70, @selected_list.recordable.reload.hill_position
 
     get todoset_path(@todoset, ancienne: 1)
     assert_response :success
@@ -69,7 +69,7 @@ class HillChartTest < ActionDispatch::IntegrationTest
     Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
     @projet.project_memberships.find_or_create_by!(user: other)
 
-    post hill_chart_updates_path(@todoset), params: { positions: { @liste.id.to_s => "80" } }
+    post hill_chart_updates_path(@todoset), params: { positions: { @selected_list.id.to_s => "80" } }
 
     sign_in_as other
     post switch_hub_path(@hub)
@@ -79,9 +79,9 @@ class HillChartTest < ActionDispatch::IntegrationTest
 
   test "le déplacement entre dans l'historique" do
     assert_difference "HillChartSnapshot.count", 1 do
-      post hill_chart_updates_path(@todoset), params: { positions: { @liste.id.to_s => "45" } }
+      post hill_chart_updates_path(@todoset), params: { positions: { @selected_list.id.to_s => "45" } }
     end
-    assert_equal 45, HillChartSnapshot.order(:created_at).last.position_for(@liste.id)
+    assert_equal 45, HillChartSnapshot.order(:created_at).last.position_for(@selected_list.id)
   end
 
   # ── B ──────────────────────────────────────────────────────────────────────

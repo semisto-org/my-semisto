@@ -20,7 +20,7 @@ module ParticipantLists
   # isolation de hub, un 404 (jamais un 403) pour tout le reste. Aucun
   # `InterfaceGrant` sur ce chemin (ISC-838).
   class AttendancesController < ApplicationController
-    include VersEcranReact
+    include ToReactScreen
 
     before_action :require_hub
     before_action :set_list
@@ -28,7 +28,7 @@ module ParticipantLists
     # La grille : lignes = participants de la formation, colonnes = séances datées
     # en ordre chronologique.
     def show
-      vers_ecran_react(@list, "attendance")
+      to_react_screen(@list, "attendance")
     end
 
     # Une cellule. Nouvelle → présent ; sinon bascule présent ⇄ absent. On ne

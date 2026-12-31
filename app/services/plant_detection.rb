@@ -134,7 +134,7 @@ class PlantDetection
   def run
     block = image_block
     answer = appeler(block)
-    detection = normaliser(answer)
+    detection = normalize(answer)
     @concept.remember_detection!(asset_id: @media.id, payload: detection)
     detection
   end
@@ -220,7 +220,7 @@ class PlantDetection
   # entrées : tout ça arrive, et rien de tout ça ne doit atteindre l'écran ni le
   # plan. Ce qui est douteux est ramené dans ses bornes ou écarté, jamais
   # propagé.
-  def normaliser(answer)
+  def normalize(answer)
     entries = Array(answer.input["plants"]).first(MAX_PLANTS)
     entries = [] if answer.input["none"] == true
 
@@ -228,11 +228,11 @@ class PlantDetection
       "at" => Time.current.iso8601,
       "by" => @actor&.id,
       "model" => answer.model,
-      "plants" => entries.filter_map { |entry| normaliser_plante(entry) }
+      "plants" => entries.filter_map { |entry| normalize_plant(entry) }
     }
   end
 
-  def normaliser_plante(entry)
+  def normalize_plant(entry)
     return nil unless entry.is_a?(Hash)
 
     latin = entry["latin_name"].to_s.strip
@@ -260,8 +260,8 @@ class PlantDetection
       # cinquante détections, et une requête catalogue par plante en ferait
       # deux cents au chargement. C'est aussi ce qui rend « Ajouter à la
       # palette » possible d'un clic, sans re-chercher.
-      "species_id" => item_id ? nil : espece_du_catalogue(latin)&.id,
-      "bbox" => normaliser_bbox(entry["bbox"]),
+      "species_id" => item_id ? nil : catalogue_species(latin)&.id,
+      "bbox" => normalize_bbox(entry["bbox"]),
       "note" => entry["note"].to_s.strip.presence&.slice(0, MAX_NOTE_CHARS),
       # La proposition n'a encore rien posé. C'est ce champ qui fait que rejouer
       # la page ne propose pas de replacer un plant déjà là.
@@ -269,13 +269,13 @@ class PlantDetection
     }
   end
 
-  def normaliser_bbox(raw)
+  def normalize_bbox(raw)
     return nil unless raw.is_a?(Hash)
 
-    x = borne(raw["x"])
-    y = borne(raw["y"])
-    w = borne(raw["w"])
-    h = borne(raw["h"])
+    x = bound(raw["x"])
+    y = bound(raw["y"])
+    w = bound(raw["w"])
+    h = bound(raw["h"])
     return nil if w.nil? || h.nil? || x.nil? || y.nil?
     return nil unless w.positive? && h.positive?
 
@@ -284,7 +284,7 @@ class PlantDetection
     { "x" => x, "y" => y, "w" => [ w, 1.0 - x ].min.round(4), "h" => [ h, 1.0 - y ].min.round(4) }
   end
 
-  def borne(value)
+  def bound(value)
     return nil unless value.is_a?(Numeric) || value.to_s.match?(/\A-?\d+(\.\d+)?\z/)
 
     value.to_f.clamp(0.0, 1.0).round(4)
@@ -293,7 +293,7 @@ class PlantDetection
   # Le nom latin rendu par le modèle, cherché au catalogue botanique. Sert au
   # bouton « Ajouter à la palette » : quand l'espèce existe, un clic suffit ;
   # sinon l'écran renvoie vers la création de fiche (#1323).
-  def espece_du_catalogue(latin)
+  def catalogue_species(latin)
     return nil if latin.blank?
 
     # Le binôme d'abord : le modèle rend souvent « Ribes nigrum 'Andega' », et

@@ -21,20 +21,20 @@ require "test_helper"
 class TraySegmentContrastTest < ActiveSupport::TestCase
   include WcagContrastHelper
 
-  BLANC = "#ffffff".freeze
+  WHITESPACE = "#ffffff".freeze
 
   # AA exige 4,5:1 pour du texte courant. Le libellé d'un segment est court, en
   # 15 px, et il porte une décision qui coûte une ligne de facture : on tient le
   # seuil AA sans discuter, et on affiche le chiffre obtenu.
-  SEUIL_TEXTE = 4.5
+  TEXT_THRESHOLD = 4.5
   # La pastille retenue doit se DÉTACHER de la gouttière qui la porte : c'est
   # tout ce que Michael cherchait des yeux le 2026-08-21. On exige bien plus que
   # le seuil de perceptibilité d'un fond (1,03) — un état qu'on doit chercher est
   # un état qu'on lira de travers.
-  SEUIL_PASTILLE = 4.0
+  BADGE_THRESHOLD = 4.0
   # Et le choix ne doit plus se confondre avec l'action. Deux aplats identiques
   # mesurent 1,00:1 l'un contre l'autre ; on exige un écart franc.
-  SEUIL_CHOIX_CONTRE_ACTION = 2.0
+  CHOICE_VS_ACTION_THRESHOLD = 2.0
 
   test "les deux états du sélecteur et le bouton restent lisibles" do
     gutter = token("loam-100") # le fond de la barre — `.tn-segbar`
@@ -43,9 +43,9 @@ class TraySegmentContrastTest < ActiveSupport::TestCase
     action    = token("brand-600") # le bouton `.btn-primary`
 
     couples = {
-      "segment RETENU : blanc sur l'encre"        => [ BLANC, ink ],
+      "segment RETENU : blanc sur l'encre"        => [ WHITESPACE, ink ],
       "segment au repos : loam-500 sur gouttière" => [ rest, gutter ],
-      "bouton d'action : blanc sur brand-600"     => [ BLANC, action ]
+      "bouton d'action : blanc sur brand-600"     => [ WHITESPACE, action ]
     }
 
     statement = couples.map { |what, (a, b)| [ what, a, b, contraste(a, b) ] }
@@ -55,15 +55,15 @@ class TraySegmentContrastTest < ActiveSupport::TestCase
     statement.each { |what, a, b, e| puts format("  %-44s %-9s %-9s %5.2f:1", what, a, b, e) }
 
     statement.each do |what, _a, _b, gap|
-      assert_operator gap, :>=, SEUIL_TEXTE, "#{what} : #{gap}:1 — sous AA (#{SEUIL_TEXTE})"
+      assert_operator gap, :>=, TEXT_THRESHOLD, "#{what} : #{gap}:1 — sous AA (#{TEXT_THRESHOLD})"
     end
   end
 
   test "la pastille retenue se détache franchement de sa gouttière" do
     gap = contraste(token("loam-900"), token("loam-100"))
     puts format("\n  pastille retenue (loam-900) sur sa gouttière (loam-100) : %.2f:1", gap)
-    assert_operator gap, :>=, SEUIL_PASTILLE,
-      "le segment retenu ne se détache plus : #{gap}:1 contre #{SEUIL_PASTILLE} exigés"
+    assert_operator gap, :>=, BADGE_THRESHOLD,
+      "le segment retenu ne se détache plus : #{gap}:1 contre #{BADGE_THRESHOLD} exigés"
   end
 
   test "le choix ne porte plus la couleur de l'action" do
@@ -75,8 +75,8 @@ class TraySegmentContrastTest < ActiveSupport::TestCase
 
     gap = contraste(choice, action)
     puts format("\n  segment retenu (%s) contre bouton (%s) : %.2f:1", choice, action, gap)
-    assert_operator gap, :>=, SEUIL_CHOIX_CONTRE_ACTION,
-      "les deux aplats se ressemblent trop : #{gap}:1 contre #{SEUIL_CHOIX_CONTRE_ACTION} exigés"
+    assert_operator gap, :>=, CHOICE_VS_ACTION_THRESHOLD,
+      "les deux aplats se ressemblent trop : #{gap}:1 contre #{CHOICE_VS_ACTION_THRESHOLD} exigés"
   end
 
   # Sans ce cas, une teinte changée dans la vue et pas ici laisserait le banc

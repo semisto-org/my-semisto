@@ -50,7 +50,7 @@ class RecordingReferencesUniquenessTest < ActionDispatch::IntegrationTest
   # rendu en clair d'une vue à l'autre, ce compte-ci le dirait.
   test "la page d'un document rend elle aussi le bloc des références une seule fois" do
     # Session Academy : la page v1 d'un document d'un projet ordinaire est celle de l'app React (#294), dont
-    # le bloc « Référencé dans » est celui de `FilDuRecording.test.tsx` et de `api_fil_gestes_commentaire_test`.
+    # le bloc « Référencé dans » est celui de `RecordingThread.test.tsx` et de `api_thread_comment_actions_test`.
     session = session_academy!(hub: @hub, user: @user)
     vault = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
     document = Recording.compose!(bucket: session, creator: @user, parent: vault,
@@ -81,7 +81,7 @@ class RecordingReferencesUniquenessTest < ActionDispatch::IntegrationTest
       if academy
         @session ||= session_academy!(hub: @hub, user: @user)
         project = @session
-        table = (@tableau_session ||= @session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording)
+        table = (@session_table ||= @session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording)
       else
         project = @project
         table = @board

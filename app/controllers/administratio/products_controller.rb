@@ -8,21 +8,21 @@
 class Administratio::ProductsController < Administratio::BaseController
   include Administratio::DrawerEditing
 
-  CHAMPS_EN_LIGNE = %w[name sku price_euros vat_rate stock_quantity stock_kind active].freeze
-  MONTANT = /\A\d+([.,]\d{1,2})?\z/
-  ENTIER = /\A-?\d+\z/
+  INLINE_FIELDS = %w[name sku price_euros vat_rate stock_quantity stock_kind active].freeze
+  AMOUNT = /\A\d+([.,]\d{1,2})?\z/
+  INTEGER = /\A-?\d+\z/
 
   before_action :set_product, only: %i[edit update destroy champ]
 
   def index
     # La liste est en React (`/app/administration/products`) ; le produit ouvert est un produit du hub.
-    redirige_vers_react(record: current_hub.shop_products.find_by(id: params[:piece])&.id)
+    redirects_to_react(record: current_hub.shop_products.find_by(id: params[:piece])&.id)
   end
 
   # « Nouveau produit » est le tiroir de la liste React (`?piece=nouveau`). Un échec de `create` rend toujours le
   # formulaire v1.
   def new
-    return if !turbo_frame_request? && redirige_vers_react
+    return if !turbo_frame_request? && redirects_to_react
 
     @product = current_hub.shop_products.new(vat_rate: current_hub.default_vat_rate, active: true, stock_kind: "owned")
   end
@@ -37,7 +37,7 @@ class Administratio::ProductsController < Administratio::BaseController
 
   # « Modifier » est le tiroir du produit (`?piece=`) ; le panneau (Turbo Frame) reste servi.
   def edit
-    redirige_vers_react(id: @product.id) unless turbo_frame_request?
+    redirects_to_react(id: @product.id) unless turbo_frame_request?
   end
 
   def update
@@ -53,11 +53,11 @@ class Administratio::ProductsController < Administratio::BaseController
   # son type ou l'état actif. Mêmes validations que le formulaire.
   def champ
     field = params[:field].to_s
-    return head :unprocessable_entity unless CHAMPS_EN_LIGNE.include?(field)
+    return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     raw = params[:value].to_s.strip
     message = case field
-    when "price_euros" then t("administratio.liste.en_ligne.montant_invalide") unless raw.gsub(/[[:space:]€]/, "").match?(MONTANT)
-    when "stock_quantity" then t("administratio.products.tableau.entier_invalide") unless raw.gsub(/[[:space:]]/, "").match?(ENTIER)
+    when "price_euros" then t("administratio.liste.en_ligne.montant_invalide") unless raw.gsub(/[[:space:]€]/, "").match?(AMOUNT)
+    when "stock_quantity" then t("administratio.products.tableau.entier_invalide") unless raw.gsub(/[[:space:]]/, "").match?(INTEGER)
     end
     if message.nil?
       value = case field
@@ -92,7 +92,7 @@ class Administratio::ProductsController < Administratio::BaseController
     @product = current_hub.shop_products.find(params[:id])
   end
 
-  def rangee_locals(product) = { product: product }
+  def row_locals(product) = { product: product }
 
   def product_params
     params.require(:shop_product).permit(:name, :sku, :description, :price_euros, :vat_rate, :stock_quantity, :stock_kind, :active)

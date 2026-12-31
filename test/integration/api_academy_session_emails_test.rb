@@ -23,24 +23,24 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
                                 registration_mode: "closed", creator: @user, access: "invite_only", training_type: @type)
     @activity.project_memberships.create!(user: @user)
     @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    @ada = inscrire!("Ada")
-    @bruno = inscrire!("Bruno")
-    @seance = Recording.compose!(bucket: @activity, creator: @user, title: "Week-end 1",
+    @ada = register!("Ada")
+    @bruno = register!("Bruno")
+    @class_session = Recording.compose!(bucket: @activity, creator: @user, title: "Week-end 1",
                                  recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 3, 9), ends_at: Time.zone.local(2026, 10, 4, 17))).recordable
-    journaliser!(@ada, "confirmation", Time.zone.local(2026, 8, 1, 9, 15))
-    journaliser!(@ada, "reminder", Time.zone.local(2026, 9, 26, 8, 0), seance: @seance)
-    journaliser!(@bruno, "payment_link", Time.zone.local(2026, 9, 30, 17, 42), manual: true)
+    record_log!(@ada, "confirmation", Time.zone.local(2026, 8, 1, 9, 15))
+    record_log!(@ada, "reminder", Time.zone.local(2026, 9, 26, 8, 0), seance: @class_session)
+    record_log!(@bruno, "payment_link", Time.zone.local(2026, 9, 30, 17, 42), manual: true)
   end
 
   teardown { GmailAcademy.reset_token! }
 
-  def inscrire!(first_name)
+  def register!(first_name)
     contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
     Recording.compose!(bucket: @activity, creator: @user, parent: @list, title: first_name,
                        recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"))
   end
 
-  def journaliser!(rec, kind, at, seance: nil, manual: false)
+  def record_log!(rec, kind, at, seance: nil, manual: false)
     AcademyEmailDelivery.create!(participant: rec.recordable, kind: kind, schedule_entry: seance, sent_at: at, manual: manual)
   end
 
@@ -51,14 +51,14 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def lire(path = "/api/v1/my/academy/sessions/#{@list.id}/emails")
+  def read(path = "/api/v1/my/academy/sessions/#{@list.id}/emails")
     get path
     assert_response :success
     JSON.parse(response.body)
   end
 
   test "the journal, newest first, says who, what, which seance and whether it was by hand" do
-    e = lire["academy_session_emails"]
+    e = read["academy_session_emails"]
     rows = e.dig("journal", "rows")
     assert_equal %w[payment_link reminder confirmation], rows.map { |r| r["kind"] }
     assert_equal [ "Bruno EXEMPLE", true, "30/09/2026 à 17:42" ], rows.first.values_at("name", "manual", "sent_at_label")
@@ -70,7 +70,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
   end
 
   test "the matrix holds the last send per person and kind, on the whole journal" do
-    m = lire.dig("academy_session_emails", "matrix")
+    m = read.dig("academy_session_emails", "matrix")
     col = ->(kind) { m["kinds"].index { |k| k["value"] == kind } }
     ada, bruno = m["rows"]
     assert_equal "01/08/2026 à 09:15", ada["cells"][col.("confirmation")]["label"]
@@ -82,7 +82,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
   test "what will leave comes from the job's rule, and a kind switched off says so" do
     @type.update!(email_settings: { "reminder" => "0" })
     travel_to Time.zone.local(2026, 9, 1, 10) do
-      u = lire.dig("academy_session_emails", "upcoming")
+      u = read.dig("academy_session_emails", "upcoming")
       assert_equal "Cursus", u.dig("type", "name")
       assert_nil u.dig("type", "url"), "no link to the type without the academio grant"
       reminder = u["settings"].find { |s| s["kind"] == "reminder" }
@@ -93,14 +93,14 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
       assert_equal "2026-10-05", cells.dig("feedback", "date")
     end
     travel_to Time.zone.local(2026, 12, 1, 10) do
-      assert_empty lire.dig("academy_session_emails", "upcoming", "sessions")
+      assert_empty read.dig("academy_session_emails", "upcoming", "sessions")
     end
   end
 
   test "written emails are listed; someone who registered after is offered the catch-up, through the API" do
     message = ecrire!
-    cleo = inscrire!("Cleo")
-    e = lire["academy_session_emails"]
+    cleo = register!("Cleo")
+    e = read["academy_session_emails"]
     assert e["can_write"]
     assert_equal [ [ "Infos pratiques", "sent", "/app/academy/sessions/#{@list.id}/messages/#{message.id}" ] ], e["messages"].map { |m| m.values_at("subject", "status", "url") }
     assert_match(/2 destinataires, en Cci/, e["messages"].first["meta"])
@@ -109,12 +109,12 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     post "/api/v1/participants/#{cleo.id}/catch_up_messages", headers: ORIGIN, as: :json
     assert_response :success
     assert_equal 1, JSON.parse(response.body)["sent_count"]
-    assert_empty lire.dig("academy_session_emails", "catch_ups")
+    assert_empty read.dig("academy_session_emails", "catch_ups")
   end
 
   test "a catch-up that cannot leave says so in French, without the technical detail" do
     ecrire!
-    cleo = inscrire!("Cleo")
+    cleo = register!("Cleo")
     boom = ->(*_a, **_k) { raise IOError, "smtp.exemple.org:587 connection reset" }
     stub_singleton(Academio::TrainingMessages, :catch_up!, boom) do
       post "/api/v1/participants/#{cleo.id}/catch_up_messages", headers: ORIGIN, as: :json
@@ -127,7 +127,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
 
   test "one written email, as it left: headers, body, who got it, retry only when failed" do
     message = ecrire!
-    m = lire("/api/v1/my/academy/sessions/#{@list.id}/messages/#{message.id}")["academy_session_message"]
+    m = read("/api/v1/my/academy/sessions/#{@list.id}/messages/#{message.id}")["academy_session_message"]
     assert_equal "Infos pratiques", m["subject"]
     assert_includes m["body_html"], "Prends tes bottes."
     assert_equal I18n.t("training_messages.modes.bcc"), m["mode"]
@@ -135,28 +135,28 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     assert_not m["can_retry"]
 
     message.update!(status: "failed", error: "Le serveur a refusé l'envoi.")
-    m = lire("/api/v1/my/academy/sessions/#{@list.id}/messages/#{message.id}")["academy_session_message"]
+    m = read("/api/v1/my/academy/sessions/#{@list.id}/messages/#{message.id}")["academy_session_message"]
     assert m["can_retry"]
     assert_equal "Le serveur a refusé l'envoi.", m["error"]
   end
 
   test "the compose form: live registrations checked, no address not checkable, documents, modes and who is copied" do
     @activity.update!(facilitator_ids: [ @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Formatrice", email: "fanny@exemple.org").id ])
-    without = inscrire!("Sans")
+    without = register!("Sans")
     without.recordable.contact.update!(email: nil)
-    inscrire!("Attente").recordable.update!(status: "waitlist")
+    register!("Attente").recordable.update!(status: "waitlist")
     doc = Recording.compose!(bucket: @activity, creator: @user, title: "plan.pdf",
                              recordable: TrainingDocument.new(name: "Plan d'accès", uploaded_by: "team", uploaded_at: Time.current))
     doc.recordable.file.attach(io: StringIO.new("%PDF"), filename: "plan.pdf", content_type: "application/pdf")
 
-    f = lire("/api/v1/my/academy/sessions/#{@list.id}/messages/new")["academy_session_message_form"]
+    f = read("/api/v1/my/academy/sessions/#{@list.id}/messages/new")["academy_session_message_form"]
     assert_equal [ [ @ada.id, true ], [ @bruno.id, true ], [ without.id, false ] ], f["candidates"].map { |c| c.values_at("registration_id", "checked") }
     assert_nil f["candidates"].last["email"]
     assert_equal %w[bcc visible], f["modes"].map { |m| m["value"] }
     assert_equal [ "fanny@exemple.org" ], f["facilitators"].map { |c| c["email"] }
     assert_equal [ [ doc.id, "Plan d'accès" ] ], f["documents"].map { |d| d.values_at("id", "name") }
     assert_nil f["source"]
-    assert_equal "/app/academy/sessions/#{@list.id}/messages/new", lire.dig("academy_session_emails", "write_url")
+    assert_equal "/app/academy/sessions/#{@list.id}/messages/new", read.dig("academy_session_emails", "write_url")
   end
 
   test "starting from an email of another session: prefilled, and only its own files travel" do
@@ -172,9 +172,9 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     end
     foreign = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "ailleurs.pdf")
 
-    f = lire("/api/v1/my/academy/sessions/#{@list.id}/messages/new")["academy_session_message_form"]
+    f = read("/api/v1/my/academy/sessions/#{@list.id}/messages/new")["academy_session_message_form"]
     assert_equal [ source.id ], f["reusable"].map { |r| r["id"] }
-    f = lire("/api/v1/my/academy/sessions/#{@list.id}/messages/new?from=#{source.id}")["academy_session_message_form"]
+    f = read("/api/v1/my/academy/sessions/#{@list.id}/messages/new?from=#{source.id}")["academy_session_message_form"]
     assert_equal [ "Infos de l'an passé", "visible" ], f["source"].values_at("subject", "recipients_mode")
     assert_includes f.dig("source", "body_html"), "Rendez-vous à la ferme."
     assert_equal [ "carte.pdf" ], f.dig("source", "files").map { |x| x["name"] }
@@ -234,7 +234,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     ecrire!
     message = @activity.training_messages.last
     message.update!(status: "failed")
-    cleo = inscrire!("Cleo")
+    cleo = register!("Cleo")
     token = ApiToken.create!(user: @user, hub: @hub, name: "script", scopes: %w[projecto])
     bearer = { "Authorization" => "Bearer #{token.raw_token}" }
     [ [ "/api/v1/participant_lists/#{@list.id}/messages", { subject: "Non", body: "<p>Non</p>" } ],

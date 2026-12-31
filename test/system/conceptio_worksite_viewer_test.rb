@@ -24,7 +24,7 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
 
   # Le client de sonde : aucun banc n'a d'instance Immich. Il HÉRITE du vrai —
   # `album_web_url` et `web_url` restent ceux du produit.
-  class ClientDeSonde < ImmichClient
+  class ProbeClient < ImmichClient
     def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
       @medias = media
@@ -68,7 +68,7 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
   end
 
   teardown do
-    rendre_le_viewport_desktop!
+    restore_desktop_viewport!
     page.driver.browser.manage.window.resize_to(*DESKTOP)
   end
 
@@ -82,18 +82,18 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
   # PAGE — `100vw`, `100dvh` et les media queries suivent.
   #
   # #1358 — ET PAR LE HELPER DU SOCLE, plus par un
-  # `Emulation.setDeviceMetricsOverride` local. `emuler_viewport!` vérifie que
+  # `Emulation.setDeviceMetricsOverride` local. `emulate_viewport!` vérifie que
   # l'émulation a pris (#1215), pose l'échelle à 1 (le dézoom mobile de #1215),
   # garantit le `<meta name="viewport">` d'un fragment sans gabarit, et ATTEND
   # l'événement `resize` avant de rendre la main (#1347) — sans quoi la mesure
   # de centrage qui suit lirait une géométrie que Blink n'a pas encore
   # rafraîchie.
-  def rendre_le_viewport_mobile!
-    emuler_viewport!(MOBILE_390.first, MOBILE_390.last, dpr: 1, mobile: true)
+  def set_mobile_viewport!
+    emulate_viewport!(MOBILE_390.first, MOBILE_390.last, dpr: 1, mobile: true)
   end
 
-  def rendre_le_viewport_desktop!
-    rendre_la_fenetre_au_desktop!
+  def restore_desktop_viewport!
+    restore_desktop_window!
   rescue StandardError
     nil
   end
@@ -105,8 +105,8 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
                               taken_at: Time.zone.parse("2026-05-02 10:00"), latitude: 50.3282, longitude: 4.8802) ]
   end
 
-  def avec_immich(&block)
-    client = ClientDeSonde.new(medias)
+  def with_immich(&block)
+    client = ProbeClient.new(medias)
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }, &block)
   end
 
@@ -114,7 +114,7 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
   # contre `innerWidth` : un `position: fixed` se cale sur le viewport de mise en
   # page, qui EXCLUT la barre de défilement — comparer à `innerWidth` ferait
   # échouer un centrage parfait de la moitié d'une barre.
-  def ecart_au_centre
+  def gap_to_center
     page.evaluate_script(<<~JS)
       (() => {
         const d = document.querySelector('[data-testid=worksite-viewer]')
@@ -134,11 +134,11 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
   # cliquer), mais un clic tiré juste après un `visit` peut arriver AVANT que
   # Stimulus n'ait connecté le contrôleur du menu : le geste part dans le vide et
   # l'échec se lit plus loin, sur une entrée « introuvable » — le motif que
-  # `ouvrir_le_tiroir!` neutralise pour les `<details>`. On rejoue donc le clic
+  # `open_drawer!` neutralise pour les `<details>`. On rejoue donc le clic
   # tant que le panneau n'est pas visible, et on ne le rejoue QUE dans ce cas
   # (un second clic sur un menu ouvert le refermerait).
-  def ouvrir_le_menu!
-    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_SERVEUR
+  def open_menu!
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + SERVER_WAIT
     loop do
       exceeded = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit }
       begin
@@ -146,7 +146,7 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
       rescue *VOLATILES => e
         # Le nœud trouvé a été remplacé entre le `find` et le clic — la barre
         # permanente est re-rendue à chaque visite, et le geste précédent en
-        # déclenche une. Motif et liste d'erreurs de `cliquer_volatil!`.
+        # déclenche une. Motif et liste d'erreurs de `click_volatile!`.
         raise e if exceeded.call
         next
       end
@@ -155,14 +155,14 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
     end
   end
 
-  def ouvrir_la_visionneuse!
-    assert_selector "[data-testid=media-asset-1]", wait: ATTENTE_SERVEUR
+  def open_viewer!
+    assert_selector "[data-testid=media-asset-1]", wait: SERVER_WAIT
     js_click "[data-testid=media-asset-1]"
-    assert_selector "[data-testid=worksite-viewer][open]", visible: :all, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=worksite-viewer][open]", visible: :all, wait: SERVER_WAIT
   end
 
-  def assert_centree(context)
-    measure = ecart_au_centre
+  def assert_centered(context)
+    measure = gap_to_center
     assert measure, "#{context} : la visionneuse n'est pas ouverte"
     assert measure["w"].positive? && measure["h"].positive?,
            "#{context} : boîte de #{measure['w']}×#{measure['h']} — rien à centrer"
@@ -175,27 +175,27 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
   end
 
   test "la visionneuse s'ouvre CENTRÉE en 1440 px et en 390 px" do
-    avec_immich do
+    with_immich do
       sign_in_as @user
       page.driver.browser.manage.window.resize_to(*DESKTOP)
       visit project_worksite_photos_path(@design)
-      ouvrir_la_visionneuse!
+      open_viewer!
       # On vérifie le viewport réel avant de conclure : un `resize_to` qui n'a
       # pas pris rendrait la mesure vraie pour une largeur qu'on ne teste pas.
       assert_operator page.evaluate_script("document.documentElement.clientWidth"), :>=, 1200,
                       "le viewport desktop n'a pas pris — la mesure ne dirait rien de 1440 px"
-      assert_centree "desktop"
+      assert_centered "desktop"
       page.save_screenshot(Rails.root.join("tmp/screenshots/1050-visionneuse-desktop.png"))
 
       # 390 px : la variante large change de largeur (`calc(100vw - 1rem)`, puis
       # le plafond de la feuille UA), donc le centrage s'y rejoue — ce n'est pas
       # la même mesure.
-      rendre_le_viewport_mobile!
+      set_mobile_viewport!
       visit project_worksite_photos_path(@design)
       assert_equal MOBILE_390.first, page.evaluate_script("document.documentElement.clientWidth"),
                    "le viewport mobile n'a pas pris — la mesure ne dirait rien de 390 px"
-      ouvrir_la_visionneuse!
-      assert_centree "mobile 390"
+      open_viewer!
+      assert_centered "mobile 390"
       page.save_screenshot(Rails.root.join("tmp/screenshots/1050-visionneuse-mobile.png"))
     end
   end
@@ -203,17 +203,17 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
   # ISC-928 — la surface vidéo n'est pas seulement PRÉSENTE dans le HTML : elle
   # prend la place de l'image quand le média est une vidéo, et l'inverse.
   test "un média vidéo montre le lecteur, une photo montre l'image" do
-    avec_immich do
+    with_immich do
       sign_in_as @user
       visit project_worksite_photos_path(@design)
-      ouvrir_la_visionneuse!
+      open_viewer!
 
       state = ->(sel) { page.evaluate_script("getComputedStyle(document.querySelector('#{sel}')).display") }
       assert_equal "none", state.call("[data-testid=worksite-viewer] video"),
                    "sur une photo, le lecteur vidéo ne doit pas occuper la scène"
 
       js_click "[data-testid=viewer-next]"
-      assert_selector "[data-testid=viewer-video]", visible: :all, wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=viewer-video]", visible: :all, wait: SERVER_WAIT
       assert_equal "none", state.call("[data-testid=worksite-viewer] img"),
                    "sur une vidéo, l'image fixe cède la place"
       source = page.evaluate_script("document.querySelector('[data-testid=viewer-video]').getAttribute('src')")
@@ -229,15 +229,15 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
   # ISC-926 — le ··· s'ouvre pour de vrai, et « Détacher » demande confirmation
   # AVANT d'agir : un détachement silencieux depuis un menu serait pire.
   test "le ··· de la page porte les gestes d'album, et le détachement se confirme" do
-    avec_immich do
+    with_immich do
       sign_in_as @user
       visit project_worksite_photos_path(@design)
 
       @scene.update!(album: @scene.album.merge("synced_at" => 2.hours.ago.iso8601))
       visit project_worksite_photos_path(@design)
 
-      ouvrir_le_menu!
-      assert_selector "[data-testid=overflow-panel] [data-testid=refresh-album]", wait: ATTENTE_SERVEUR
+      open_menu!
+      assert_selector "[data-testid=overflow-panel] [data-testid=refresh-album]", wait: SERVER_WAIT
       assert_selector "[data-testid=overflow-panel] [data-testid=detach-album]"
       page.save_screenshot(Rails.root.join("tmp/screenshots/1050-menu-album.png"))
 
@@ -256,22 +256,22 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
       # 23:26:33 to be > 01:25:41 ») — la famille d'échecs que #955/#956
       # documentent : l'oracle était déjà vrai avant l'action.
       js_click "[data-testid=overflow-panel] [data-testid=refresh-album]"
-      attendre_en_base!("« Rafraîchir » depuis le menu n'a pas relu l'album") do
+      wait_for_database!("« Rafraîchir » depuis le menu n'a pas relu l'album") do
         @scene.reload.album_synced_at > 1.minute.ago
       end
 
       # « Détacher » : refuser ne détache RIEN. C'est ce que la confirmation
       # promet, et le seul moyen de prouver qu'elle est branchée.
-      ouvrir_le_menu!
+      open_menu!
       dismiss_confirm { js_click "[data-testid=overflow-panel] [data-testid=detach-album]" }
       assert_equal "album-123", @scene.reload.album_id, "un refus doit laisser l'album en place"
 
       # On repart d'une page neuve : l'état du menu après un refus n'est pas ce
       # qu'on éprouve ici.
       visit project_worksite_photos_path(@design)
-      ouvrir_le_menu!
+      open_menu!
       accept_confirm { js_click "[data-testid=overflow-panel] [data-testid=detach-album]" }
-      assert_selector "[data-testid=album-select]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=album-select]", wait: SERVER_WAIT
       assert_nil @scene.reload.album_id, "accepter détache"
     end
   end

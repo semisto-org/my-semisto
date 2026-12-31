@@ -12,8 +12,8 @@ require "test_helper"
 class HubInvitationsTest < ActionDispatch::IntegrationTest
   # La période calme (ISC-614) court jusqu'au 4 septembre 2026 : pour observer un
   # email il faut se placer APRÈS, sinon la garde le tait — et c'est ce qu'on veut.
-  APRES = Date.new(2026, 9, 10)
-  PENDANT = Date.new(2026, 8, 20)
+  AFTER = Date.new(2026, 9, 10)
+  DURING = Date.new(2026, 8, 20)
 
   setup do
     @admin = users(:one)
@@ -69,7 +69,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
 
   # ── L'email d'invitation ────────────────────────────────────────────────────
   test "chaque invité reçoit l'invitation dédiée, avec la note d'accompagnement" do
-    travel_to APRES do
+    travel_to AFTER do
       assert_enqueued_emails 2 do
         post hub_settings_people_path, params: {
           invitees: [ { name: "Anne Dubois", email_address: "anne@example.com" },
@@ -81,7 +81,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
 
       mail = InvitationMailer.invite(User.find_by!(email_address: "anne@example.com"), @hub, @admin,
                                          "On se voit lundi aux 4 Sources pour la mise en route.")
-      body = corps_de(mail)
+      body = body_of(mail)
       assert_equal [ "anne@example.com" ], mail.to
       assert_match @hub.name, mail.subject
       assert_match @admin.display_name, body, "l'invitation dit QUI invite"
@@ -91,19 +91,19 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'invitation part sans note, et n'en invente pas" do
-    travel_to APRES do
+    travel_to AFTER do
       post hub_settings_people_path, params: {
         invitees: [ { name: "Anne Dubois", email_address: "anne@example.com" } ], role: "member"
       }
       mail = InvitationMailer.invite(User.find_by!(email_address: "anne@example.com"), @hub, @admin, nil)
-      assert_match @admin.display_name, corps_de(mail)
+      assert_match @admin.display_name, body_of(mail)
     end
   end
 
   # ISC-614 — la garde de la période calme est INCHANGÉE : seul le contenu du
   # message a changé, pas la règle qui décide s'il part.
   test "période calme : les invitations restent muettes" do
-    travel_to PENDANT do
+    travel_to DURING do
       assert_no_enqueued_emails do
         post hub_settings_people_path, params: {
           invitees: [ { name: "Anne Dubois", email_address: "anne-calme@example.com" } ],
@@ -115,7 +115,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   test "quelqu'un qui a déjà un compte ne reçoit pas d'invitation" do
-    travel_to APRES do
+    travel_to AFTER do
       @hub.memberships.find_by(user: users(:two))&.destroy
 
       assert_no_enqueued_emails do
@@ -184,7 +184,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # écran quand l'email part, il peut n'ouvrir sa boîte que le lendemain. Les 15
   # minutes du jeton de reset de Rails lui livraient un lien déjà mort.
   test "le lien d'invitation ouvre encore l'écran neuf jours après l'envoi" do
-    travel_to APRES do
+    travel_to AFTER do
       token = invite!("anne@example.com").invitation_token
       travel 9.days
       get edit_password_path(token)
@@ -193,7 +193,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   test "le lien d'invitation ne pose plus de mot de passe passé dix jours" do
-    travel_to APRES do
+    travel_to AFTER do
       token = invite!("anne@example.com").invitation_token
       travel 10.days + 1.minute
       get edit_password_path(token)
@@ -206,7 +206,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # Une fenêtre longue ne veut pas dire un lien réutilisable : le sel du digest
   # est dans la charge utile du jeton, poser le mot de passe le tue.
   test "le lien d'invitation ne sert qu'une fois" do
-    travel_to APRES do
+    travel_to AFTER do
       token = invite!("anne@example.com").invitation_token
       put password_path(token), params: { password: "motdepasse", password_confirmation: "motdepasse" }
       assert_redirected_to %r{/session/new\?.*with=password}
@@ -225,7 +225,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # passe oublié » — où il aurait fallu retaper son adresse et deviner qu'un
   # mot de passe jamais posé peut être « oublié ».
   test "un clic sur le lien périmé suffit à en recevoir un neuf" do
-    travel_to APRES do
+    travel_to AFTER do
       token = invite!("anne@example.com").invitation_token
       travel 10.days + 1.minute
       get edit_password_path(token)
@@ -242,7 +242,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
 
   # Le lien reposté est un vrai lien neuf : il rouvre l'écran du mot de passe.
   test "le lien reposté remet la personne sur les rails" do
-    travel_to APRES do
+    travel_to AFTER do
       invited = invite!("anne@example.com")
       travel 10.days + 1.minute
       post resend_password_path(invited.invitation_token)
@@ -266,9 +266,9 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'email d'invitation annonce la durée qu'il a vraiment" do
-    travel_to APRES do
+    travel_to AFTER do
       mail = InvitationMailer.invite(invite!("anne@example.com"), @hub, @admin, nil)
-      assert_match "10 jours", corps_de(mail)
+      assert_match "10 jours", body_of(mail)
     end
   end
 
@@ -277,7 +277,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # Un mail multipart : `body.to_s` ne rend que le conteneur MIME. On lit les
   # DEUX parts, pour que la version texte soit couverte comme la version HTML —
   # c'est celle que voient les clients qui refusent le HTML.
-  def corps_de(mail)
+  def body_of(mail)
     mail.parts.presence&.map { |p| p.body.to_s }&.join("\n") || mail.body.to_s
   end
 

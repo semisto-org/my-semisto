@@ -208,7 +208,7 @@ module Legacy
     def album_fallback_project(item)
       album = side_rows("albums")[item[:album_id]] or return nil
       return hub.hq_project if album[:albumable_type].blank?
-      table = Structurel::BaseImporter::PORTEUR_TABLES[album[:albumable_type].to_s] or return nil
+      table = Structural::BaseImporter::HOLDER_TABLES[album[:albumable_type].to_s] or return nil
       new_record(table, album[:albumable_id])
     end
 

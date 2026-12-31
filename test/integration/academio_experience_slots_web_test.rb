@@ -9,7 +9,7 @@ class AcademioExperienceSlotsWebTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
-    @lieu = @hub.training_locations.create!(name: "Naninne")
+    @venue = @hub.training_locations.create!(name: "Naninne")
   end
 
   test "sans type Experience, l'écran dit où le cocher ; cocher le type ouvre le calendrier" do
@@ -26,7 +26,7 @@ class AcademioExperienceSlotsWebTest < ActionDispatch::IntegrationTest
 
     assert_difference -> { @hub.experience_slots.count }, 1 do
       post academio_experience_slots_path, params: { experience_slot: {
-        training_type_id: type.id, training_location_id: @lieu.id, date: "2027-03-13",
+        training_type_id: type.id, training_location_id: @venue.id, date: "2027-03-13",
         start_time: "09:30", end_time: "15:30", theme: "Greffe", proposals_deadline: ""
       } }
     end

@@ -34,7 +34,7 @@ module Academio
 
     # Le périmètre de la fiche vue depuis l'Academy, celui de la v1.
     def academy_contacts
-      current_hub.contacts.where(id: current_hub.contacts.etiquetes(Contact::ACADEMY_TAG).select(:id))
+      current_hub.contacts.where(id: current_hub.contacts.labelled(Contact::ACADEMY_TAG).select(:id))
                  .or(current_hub.contacts.where(id: academy_participants.select(:contact_id)))
                  .or(current_hub.contacts.where(id: people_history.facilitations.keys))
     end

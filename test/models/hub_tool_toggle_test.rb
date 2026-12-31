@@ -8,7 +8,7 @@ require "test_helper"
 class HubToolToggleTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
-    @autre = hubs(:catalunya)
+    @other_one = hubs(:catalunya)
   end
 
   test "un hub neuf n'a aucun outil désactivé" do
@@ -53,8 +53,8 @@ class HubToolToggleTest < ActiveSupport::TestCase
     @hub.disable_tool!("card_table")
 
     assert @hub.reload.tool_disabled?("card_table")
-    assert_not @autre.reload.tool_disabled?("card_table"), "aucune fuite inter-hubs"
-    assert_includes Tool.installable_kinds_for(@autre), "card_table"
+    assert_not @other_one.reload.tool_disabled?("card_table"), "aucune fuite inter-hubs"
+    assert_includes Tool.installable_kinds_for(@other_one), "card_table"
     assert_not_includes Tool.installable_kinds_for(@hub), "card_table"
   end
 
@@ -63,16 +63,16 @@ class HubToolToggleTest < ActiveSupport::TestCase
   test "Tool.visible exclut le type éteint du hub, et de lui seul" do
     user = users(:one)
     here = Project.create!(hub: @hub, name: "Ici", kind: "circle", creator: user)
-    elsewhere = Project.create!(hub: @autre, name: "Ailleurs", kind: "circle", creator: user)
+    elsewhere = Project.create!(hub: @other_one, name: "Ailleurs", kind: "circle", creator: user)
     tool_here = here.install_tool!(kind: "card_table", creator: user)
     tool_elsewhere = elsewhere.install_tool!(kind: "card_table", creator: user)
 
     @hub.disable_tool!("card_table")
 
     assert_not_includes here.tools.visible(@hub.reload), tool_here
-    assert_includes elsewhere.tools.visible(@autre), tool_elsewhere
+    assert_includes elsewhere.tools.visible(@other_one), tool_elsewhere
     assert_not tool_here.shown?(@hub), "`shown?` est la même règle, à l'instance"
-    assert tool_elsewhere.shown?(@autre)
+    assert tool_elsewhere.shown?(@other_one)
   end
 
   # Le masquage PRODUIT reste au-dessus du réglage de hub : un type non

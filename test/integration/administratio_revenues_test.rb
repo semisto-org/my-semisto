@@ -24,7 +24,7 @@ class AdministratioRevenuesTest < ActionDispatch::IntegrationTest
   end
 
   test "une recette encaissée en espèces crédite la caisse (du TTC)" do
-    cash_register = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.cash_register_for(@hub)
     post administratio_revenues_path, params: { revenue: {
       name: "Vente de plants", amount_excl_vat_euros: "200", vat_rate: "0",
       payment_method: "cash", status: "received", date: Date.current
@@ -38,14 +38,14 @@ class AdministratioRevenuesTest < ActionDispatch::IntegrationTest
 
   test "repasser une recette cash en virement retire le crédit de caisse" do
     rev = @hub.revenues.create!(name: "X", amount_excl_vat_euros: "10", vat_rate: "0", payment_method: "cash", status: "received")
-    assert_equal 1000, CashAccount.caisse_for(@hub).balance_cents
+    assert_equal 1000, CashAccount.cash_register_for(@hub).balance_cents
     patch administratio_revenue_path(rev), params: { revenue: { payment_method: "bank_transfer" } }
     assert_nil rev.reload.cash_transaction_id
-    assert_equal 0, CashAccount.caisse_for(@hub).balance_cents
+    assert_equal 0, CashAccount.cash_register_for(@hub).balance_cents
   end
 
   test "dépense cash + recette cash : le solde de caisse combine les deux" do
-    cash_register = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.cash_register_for(@hub)
     @hub.revenues.create!(name: "Vente", amount_excl_vat_euros: "50", vat_rate: "0", payment_method: "cash", status: "received")
     @hub.expenses.create!(name: "Achat", amount_excl_vat_euros: "20", vat_rate: "0", payment_type: "cash", status: "paid")
     assert_equal 3000, cash_register.balance_cents # +5000 − 2000

@@ -5,8 +5,8 @@ require "application_system_test_case"
 # Basecamp (labels, espace, un bouton primaire) et fonctionnent de bout en bout.
 class PlantoFormsTest < ApplicationSystemTestCase
   # La base est gelée (étape 8) : ces tests éprouvent son écriture.
-  setup    { lever_le_gel_des_plantes! }
-  teardown { regeler_les_plantes! }
+  setup    { lift_plant_freeze! }
+  teardown { refreeze_plants! }
 
   setup do
     @user = users(:one)
@@ -45,7 +45,7 @@ class PlantoFormsTest < ApplicationSystemTestCase
       click_button I18n.t("planto.form.add_name")
     end
 
-    assert_text "Apple", wait: ATTENTE_SERVEUR
+    assert_text "Apple", wait: SERVER_WAIT
     assert @species.common_names.exists?(name: "Apple")
     screenshot_responsive("planto-fiche-ajout-nom")
   end

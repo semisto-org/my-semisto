@@ -11,8 +11,8 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     @user = users(:one)
     @hub = hubs(:wallonie)
     @type = @hub.training_types.create!(name: "Semisto Experience", experience: true)
-    @lieu = @hub.training_locations.create!(name: "Naninne")
-    @slot = @hub.experience_slots.create!(training_type: @type, training_location: @lieu, date: Date.new(2027, 3, 13),
+    @venue = @hub.training_locations.create!(name: "Naninne")
+    @slot = @hub.experience_slots.create!(training_type: @type, training_location: @venue, date: Date.new(2027, 3, 13),
                                           start_time: "09:30", end_time: "15:30", theme: "Greffe")
   end
 
@@ -43,7 +43,7 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     assert_equal 1, ExperienceAgreement.current_for(@hub).version
     assert_includes ExperienceAgreement.current_for(@hub).body.to_trix_html, "<strong>membre</strong>"
     post academio_experience_agreement_path, params: { experience_agreement: { body: "Article 1 revu." } }
-    assert_equal 2, ExperienceAgreement.current_for(@hub).version # la convention en vigueur et ses versions : api_my_academy_experience_reglages_test
+    assert_equal 2, ExperienceAgreement.current_for(@hub).version # la convention en vigueur et ses versions : api_my_academy_experience_settings_test
 
     get academio_experience_trainers_path
     assert_redirected_to "/app/academy/experience/trainers"

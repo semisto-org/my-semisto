@@ -44,7 +44,7 @@ class LinkAffordanceTest < ApplicationSystemTestCase
 
   # Le survol réel : `hover` CSS ne se simule pas en posant une classe. On amène
   # le pointeur sur l'élément et on relève ce que le navigateur applique.
-  def releve_au_survol(selector)
+  def raised_on_hover(selector)
     el = find(selector, match: :first)
     scroll_to el, align: :center
     el.hover
@@ -61,7 +61,7 @@ class LinkAffordanceTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
     link = "a[class*='text-loam-'], a[class*='text-brand-']"
     assert_selector link, match: :first
-    assert_affordance releve_au_survol(link), "lien à utilitaire de couleur (accueil)"
+    assert_affordance raised_on_hover(link), "lien à utilitaire de couleur (accueil)"
   end
 
   test "l'affordance vaut sur plusieurs écrans" do
@@ -72,8 +72,8 @@ class LinkAffordanceTest < ApplicationSystemTestCase
       [ my_bookmarks_path(ancienne: 1), "mes bookmarks" ] ].each do |path, name|
       visit path
       target = "main a:not([role]):not(.btn)"
-      next unless has_selector?(target, match: :first, wait: ATTENTE_SERVEUR)
-      assert_affordance releve_au_survol(target), name
+      next unless has_selector?(target, match: :first, wait: SERVER_WAIT)
+      assert_affordance raised_on_hover(target), name
     end
   end
 
@@ -109,7 +109,7 @@ class LinkAffordanceTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
     %w[menuitem tab button].each do |role|
       next unless has_selector?("a[role=#{role}]", match: :first, wait: 1)
-      statement = releve_au_survol("a[role=#{role}]")
+      statement = raised_on_hover("a[role=#{role}]")
       refute_equal LINK, statement["color"], "a[role=#{role}] n'est pas un lien de contenu"
     end
   end

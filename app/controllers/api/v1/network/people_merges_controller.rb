@@ -69,23 +69,23 @@ module Api
         # refus doit dire la vraie raison.
         def require_scope!(scope)
           return if performed?
-          return refuser_prise_identite if Current.impersonation
+          return refuse_impersonation if Current.impersonation
           super
         end
 
         def require_superadmin!
           return if performed?
-          return refuser_prise_identite if Current.impersonation
+          return refuse_impersonation if Current.impersonation
           super
         end
 
-        def refuser_prise_identite
+        def refuse_impersonation
           render_error("impersonation_refused", :forbidden, message: I18n.t("network.people_merges.impersonation_refused"))
         end
 
         def search(pattern)
           User.where(kind: "human")
-              .merge(User.nom_ou_email_like("%#{pattern}%"))
+              .merge(User.name_or_email_like("%#{pattern}%"))
               .order(:first_name, :last_name, :id)
               .limit(RESULTS_MAX + 1)
               .preload(memberships: :hub)

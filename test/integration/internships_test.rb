@@ -17,7 +17,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     @contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Stagiaire",
                                      email: "lea.stagiaire@example.org", phone: "+32 470 12 34 56")
     @design_labs = Project.create!(hub: @hub, name: "Design Labs", kind: "circle", creator: @user, access: "invite_only")
-    @pole_bureau = @design_labs.install_tool!(kind: "campfire", name: "pole-bureau", creator: @user).root_recording.recordable
+    @office_pole = @design_labs.install_tool!(kind: "campfire", name: "pole-bureau", creator: @user).root_recording.recordable
   end
 
   teardown { MySemisto::AuthThrottle.reset! }
@@ -196,7 +196,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     assert_not_nil member.internship_available_since
 
     perform_enqueued_jobs only: InternshipAnnouncementJob
-    line = @pole_bureau.lines.order(:id).last
+    line = @office_pole.lines.order(:id).last
     assert_equal User.nova, line.creator
     assert_includes line.rich_body.to_s, "Namur"
     assert_includes line.rich_body.to_s, "/conceptio/interns"
@@ -221,7 +221,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   end
 
   test "sans salon pole-bureau, l'annonce va au premier salon du projet maison du pôle design" do
-    @pole_bureau.recording.tool_instance.update!(name: "général")
+    @office_pole.recording.tool_instance.update!(name: "général")
     pole = @hub.poles.find_by(canonical_key: "design_lab") || @hub.poles.create!(canonical_key: "design_lab", label: "Design Lab")
     @design_labs.update!(pole: pole)
     member = invite!

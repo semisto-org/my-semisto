@@ -15,33 +15,33 @@ require "test_helper"
 #     porte — la garde est au modèle, l'écran la traduit.
 class LastTimeWebTest < ActionDispatch::IntegrationTest
   setup do
-    @orga = users(:one)      # admin du hub — voit tout
+    @organizer = users(:one)      # admin du hub — voit tout
     @lecteur = users(:two)   # membre simple — borne les tests d'accès
     @hub = hubs(:wallonie)
     @type = @hub.meeting_types.create!(name: "Semisto Day")
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer,
                                access: "all_access")
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @juin = editer!("Semisto Day — été", 90.days.ago)
-    @recording = recording_de("Semisto Day — automne", 7.days.from_now)
-    @septembre = @recording.recordable
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @june = edit!("Semisto Day — été", 90.days.ago)
+    @recording = recording_of("Semisto Day — automne", 7.days.from_now)
+    @september = @recording.recordable
   end
 
-  def recording_de(title, at_time, projet: @project, calendrier: @schedule, type: @type)
-    recording = Recording.compose!(bucket: projet, creator: @orga, parent: calendrier,
+  def recording_of(title, at_time, projet: @project, calendrier: @schedule, type: @type)
+    recording = Recording.compose!(bucket: projet, creator: @organizer, parent: calendrier,
                                    recordable: ScheduleEntry.new(starts_at: at_time, meeting_type: type),
                                    title: title)
-    recording.recordable.designate_organizers!([ @orga.id ])
+    recording.recordable.designate_organizers!([ @organizer.id ])
     recording
   end
 
-  def editer!(...) = recording_de(...).recordable
+  def edit!(...) = recording_of(...).recordable
 
   def action!(entry, body, owner: nil)
-    entry.meeting_actions.create!(body: body, created_by: @orga, owner: owner)
+    entry.meeting_actions.create!(body: body, created_by: @organizer, owner: owner)
   end
 
-  def connecter(user)
+  def sign_in(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
@@ -51,11 +51,11 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
   # ── Le détail par personne (D14) ───────────────────────────────────────────
 
   test "le détail d'une personne s'ouvre en modale, avec l'état de chacune de ses actions" do
-    action!(@juin, "Recompter la caisse du bar", owner: @lecteur).settle!
-    action!(@juin, "Écrire le protocole d'accueil", owner: @lecteur)
-    action!(@juin, "Ce que porte quelqu'un d'autre", owner: @orga)
+    action!(@june, "Recompter la caisse du bar", owner: @lecteur).settle!
+    action!(@june, "Écrire le protocole d'accueil", owner: @lecteur)
+    action!(@june, "Ce que porte quelqu'un d'autre", owner: @organizer)
 
-    connecter @lecteur
+    sign_in @lecteur
     get person_schedule_entry_last_time_path(@recording, user_id: @lecteur.id)
     assert_response :success
 
@@ -68,8 +68,8 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une personne sans action dans l'édition précédente n'ouvre aucune modale" do
-    action!(@juin, "Une action portée par l'orga", owner: @orga)
-    connecter @lecteur
+    action!(@june, "Une action portée par l'orga", owner: @organizer)
+    sign_in @lecteur
     get person_schedule_entry_last_time_path(@recording, user_id: @lecteur.id)
     assert_response :not_found
   end
@@ -77,54 +77,54 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
   # ── La reprise (ISC-817) ───────────────────────────────────────────────────
 
   test "« Reprendre » crée l'action sur l'édition courante et rejoue les deux zones" do
-    source = action!(@juin, "Planifier la fête d'inauguration", owner: @orga)
+    source = action!(@june, "Planifier la fête d'inauguration", owner: @organizer)
 
-    connecter @lecteur
-    assert_difference -> { MeetingAction.where(schedule_entry_id: @septembre.id).count }, 1 do
+    sign_in @lecteur
+    assert_difference -> { MeetingAction.where(schedule_entry_id: @september.id).count }, 1 do
       post carry_schedule_entry_last_time_path(@recording, action_id: source.id),
            as: :turbo_stream
     end
     assert_response :success
 
-    resumption = MeetingAction.find_by(schedule_entry_id: @septembre.id, carried_from_id: source.id)
+    resumption = MeetingAction.find_by(schedule_entry_id: @september.id, carried_from_id: source.id)
     assert_equal source.body, resumption.body
-    assert_equal @orga.id, resumption.owner_id
+    assert_equal @organizer.id, resumption.owner_id
     assert_equal @lecteur, resumption.created_by
 
     # Les deux cibles rejouées : l'encart (« Reprendre » → « Reprise ») et le
     # relevé d'aujourd'hui, qui porte maintenant la ligne.
-    assert_match "last_time_body_schedule_entry_#{@septembre.id}", response.body
-    assert_match "meeting_actions_stream_schedule_entry_#{@septembre.id}", response.body
+    assert_match "last_time_body_schedule_entry_#{@september.id}", response.body
+    assert_match "meeting_actions_stream_schedule_entry_#{@september.id}", response.body
     assert_match ERB::Util.html_escape(source.body), response.body
   end
 
   test "« Tout reprendre » ramène toutes les ouvertes, et rien d'autre" do
-    action!(@juin, "Ouverte A", owner: @orga)
-    action!(@juin, "Ouverte B")
-    action!(@juin, "Soldée").settle!
+    action!(@june, "Ouverte A", owner: @organizer)
+    action!(@june, "Ouverte B")
+    action!(@june, "Soldée").settle!
 
-    connecter @lecteur
-    assert_difference -> { MeetingAction.where(schedule_entry_id: @septembre.id).count }, 2 do
+    sign_in @lecteur
+    assert_difference -> { MeetingAction.where(schedule_entry_id: @september.id).count }, 2 do
       post carry_all_schedule_entry_last_time_path(@recording), as: :turbo_stream
     end
     assert_response :success
 
     # Idempotent : rejouer le geste n'empile rien.
-    assert_no_difference -> { MeetingAction.where(schedule_entry_id: @septembre.id).count } do
+    assert_no_difference -> { MeetingAction.where(schedule_entry_id: @september.id).count } do
       post carry_all_schedule_entry_last_time_path(@recording), as: :turbo_stream
     end
   end
 
   test "une action d'une réunion qu'on ne voit pas ne se reprend pas" do
-    closed = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle", creator: @orga,
+    closed = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle", creator: @organizer,
                             access: "invite_only")
-    closed.project_memberships.create!(user: @orga)
-    calendar = closed.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    secret = editer!("Semisto Day — huis clos", 10.days.ago, projet: closed, calendrier: calendar)
+    closed.project_memberships.create!(user: @organizer)
+    calendar = closed.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    secret = edit!("Semisto Day — huis clos", 10.days.ago, projet: closed, calendrier: calendar)
     hidden = action!(secret, "Ce que le lecteur ne doit pas voir")
 
-    connecter @lecteur
-    assert_no_difference -> { MeetingAction.where(schedule_entry_id: @septembre.id).count } do
+    sign_in @lecteur
+    assert_no_difference -> { MeetingAction.where(schedule_entry_id: @september.id).count } do
       post carry_schedule_entry_last_time_path(@recording, action_id: hidden.id), as: :turbo_stream
     end
     assert_redirected_to schedule_entry_path(@recording)

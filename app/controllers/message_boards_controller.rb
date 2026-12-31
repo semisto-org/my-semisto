@@ -5,7 +5,7 @@ class MessageBoardsController < ApplicationController
   # Newest post · Latest comment · Alphabetically (A-Z). Le deuxième est le plus
   # utile et c'est celui qu'on n'avait pas : il répond à « quel fil est vivant »,
   # pas à « qu'a-t-on écrit en dernier ».
-  SORTS = MessageBoardTri::TRIS
+  SORTS = MessageBoardSort::SORTS
 
   def show
     @board = visible_recording!("MessageBoard", params[:id])
@@ -21,11 +21,11 @@ class MessageBoardsController < ApplicationController
     @q = params[:q].to_s.strip.presence
     @sort = SORTS.include?(params[:sort]) ? params[:sort] : "newest"
 
-    # Le tableau vit dans l'app React (`RedirectionReact`) avec son tri, son filtre et sa catégorie : ceux que la
+    # Le tableau vit dans l'app React (`ReactRedirect`) avec son tri, son filtre et sa catégorie : ceux que la
     # garde vient de BORNER (un tri inconnu, une catégorie d'un autre projet ne voyagent pas), jamais ceux de la
     # requête. Restent servis : une session Academy, un outil éteint, la prise d'identité et `?ancienne=1` (la page
     # v1 que mesurent les sondes des lentilles et les bancs).
-    return if redirige_outil_vers_react(@board, q: @q, sort: (@sort == "newest" ? nil : @sort), category: @current_category&.id)
+    return if redirects_tool_to_react(@board, q: @q, sort: (@sort == "newest" ? nil : @sort), category: @current_category&.id)
 
     if @current_category
       scope = scope.where(recordable_id: Message.where(message_category_id: @current_category.id).select(:id))
@@ -52,5 +52,5 @@ class MessageBoardsController < ApplicationController
 
   private
 
-  def sorted(scope) = MessageBoardTri.trier(scope, @sort)
+  def sorted(scope) = MessageBoardSort.sort_rows(scope, @sort)
 end

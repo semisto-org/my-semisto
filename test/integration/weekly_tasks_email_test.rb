@@ -16,7 +16,7 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
     @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
     @projet.project_memberships.create!(user: @user)
     @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Chantier")
   end
 
@@ -213,7 +213,7 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
   private
 
   def tache(title, due_on: nil)
-    recording = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
+    recording = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
                                    recordable: Todo.new(due_on: due_on), title: title)
     recording.recordable.assignees << @user
     recording

@@ -22,7 +22,7 @@ module Projects
 
       @design.drop_design!(outcome: params.require(:project)[:design_outcome],
                            note: params.dig(:project, :design_outcome_note))
-      redirect_to apres_classement, notice: t("conceptio.outcome.done"), status: :see_other
+      redirect_to after_filing, notice: t("conceptio.outcome.done"), status: :see_other
     rescue Project::DesignNotARequest, ActiveRecord::RecordInvalid => e
       redirect_to return_location(@design), alert: e.message, status: :see_other
     end
@@ -53,7 +53,7 @@ module Projects
     # sans suite » de l'écran « Demandes » — sauf pour qui n'a pas la lentille :
     # un membre du projet sans le grant `conceptio` rentre dans son projet, dont
     # la page reste ouverte (archivé n'est pas à la corbeille).
-    def apres_classement
+    def after_filing
       Current.user&.granted?("conceptio", hub: current_hub) ? conceptio_requests_path : project_path(@design)
     end
   end

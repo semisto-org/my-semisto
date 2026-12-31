@@ -11,7 +11,7 @@ class MailContacts
   def known(email)
     return if email.blank?
 
-    Contact.personne_par_email(@hub, email) || @hub.contacts.organisations.portant_l_adresse(email).first
+    Contact.person_by_email(@hub, email) || @hub.contacts.organisations.portant_address(email).first
   end
 
   # Those who wrote here and have no card. The team needs none, nor do machines.
@@ -31,12 +31,12 @@ class MailContacts
 
   # The same name, whatever its order, accents and case.
   def likely(name)
-    words = ContactDoublons.mots_de(name)
+    words = ContactDuplicates.words_of(name)
     return [] if words.size < 2
 
     @hub.contacts.people.where("unaccent(lower(concat_ws(' ', first_name, last_name))) LIKE ?", "%#{Contact.sanitize_sql_like(words.max_by(&:length))}%")
-        .limit(200).select { |c| ContactDoublons.mots_de("#{c.first_name} #{c.last_name}").sort == words.sort }.first(LIKELY)
-        .map { |c| { id: c.id, name: c.nom_civil, email: c.email } }
+        .limit(200).select { |c| ContactDuplicates.words_of("#{c.first_name} #{c.last_name}").sort == words.sort }.first(LIKELY)
+        .map { |c| { id: c.id, name: c.civil_name, email: c.email } }
   end
 
   # A person, linked to their organisation; without any name, the organisation.
@@ -64,9 +64,9 @@ class MailContacts
   end
 
   def organisation_named(name)
-    wanted = ContactDoublons.raison_normalisee(name) or return
+    wanted = ContactDuplicates.normalized_reason(name) or return
     @hub.contacts.organisations.where("unaccent(lower(organisation_name)) LIKE ?", "%#{Contact.sanitize_sql_like(wanted.split.max_by(&:length))}%")
-        .find { |c| ContactDoublons.raison_normalisee(c.organisation_name) == wanted }
+        .find { |c| ContactDuplicates.normalized_reason(c.organisation_name) == wanted }
   end
 
   private

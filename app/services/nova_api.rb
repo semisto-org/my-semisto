@@ -113,7 +113,7 @@ class NovaApi
     op = catalog.find(input[:method], input[:path])
     return "Opération inconnue : #{input[:method]} #{input[:path]}. Cherche-la avec api_operations." unless op
 
-    tronquer(JSON.pretty_generate(catalog.describe(op)))
+    truncate(JSON.pretty_generate(catalog.describe(op)))
   end
 
   def write(input)
@@ -128,7 +128,7 @@ class NovaApi
       client.call(method, input[:path], query: hash_arg(input[:query]),
                   body: method == "GET" ? nil : hash_arg(input[:body]), hub_id: hub.id)
     end
-    tronquer("HTTP #{response.status}\n#{response.body}")
+    truncate("HTTP #{response.status}\n#{response.body}")
   end
 
   # L'API pose `Current.user` et `Current.hub` pour la requête qu'elle sert. Ici,
@@ -165,7 +165,7 @@ class NovaApi
     value.is_a?(Hash) ? value.to_h : nil
   end
 
-  def tronquer(text)
+  def truncate(text)
     return text if text.length <= MAX_TEXT
 
     "#{text[0, MAX_TEXT]}\n…[réponse tronquée à #{MAX_TEXT} caractères — pagine (offset, limit) ou filtre davantage]"

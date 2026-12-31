@@ -13,13 +13,13 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
   # Les trois portes, pour éprouver 401 / 403 / 404 en boucle plutôt que route
   # par route : une garde recopiée trois fois est une garde qui finit par
   # manquer sur la troisième.
-  GESTES = %w[quote_send quote_accept quote_new_version].freeze
+  ACTIONS = %w[quote_send quote_accept quote_new_version].freeze
 
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "admin")
 
     @token = ApiToken.create!(user: @user, hub: @hub, name: "test", scopes: %w[projecto])
@@ -242,7 +242,7 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
   # ── Gardes ─────────────────────────────────────────────────────────────────
 
   test "sans jeton, les trois gestes répondent 401" do
-    GESTES.each do |action|
+    ACTIONS.each do |action|
       post "/api/v1/recordings/#{@recording.id}/#{action}"
       assert_response :unauthorized, action
     end
@@ -252,7 +252,7 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
     planto = ApiToken.create!(user: @user, hub: @hub, name: "planto", scopes: %w[planto])
     header = { "Authorization" => "Bearer #{planto.raw_token}" }
 
-    GESTES.each do |action|
+    ACTIONS.each do |action|
       post "/api/v1/recordings/#{@recording.id}/#{action}", headers: header
       assert_response :forbidden, action
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
@@ -260,12 +260,12 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-4 — un devis d'un autre hub répond 404 sur les trois gestes, et rien n'y bouge" do
-    Membership.find_or_create_by!(user: @user, hub: @autre_hub).update!(role: "admin")
-    elsewhere = Project.create!(hub: @autre_hub, name: "Hort de Vic", kind: "design",
+    Membership.find_or_create_by!(user: @user, hub: @other_hub).update!(role: "admin")
+    elsewhere = Project.create!(hub: @other_hub, name: "Hort de Vic", kind: "design",
                                creator: @user, access: "all_access")
     quote = compose_quote(elsewhere, lines: [])
 
-    GESTES.each do |action|
+    ACTIONS.each do |action|
       assert_no_difference -> { elsewhere.recordings.count } do
         post "/api/v1/recordings/#{quote.id}/#{action}", headers: @auth
       end
@@ -275,15 +275,15 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
   end
 
   test "un coordinateur non-membre du projet reçoit 403 coordination_read_only, jamais un 404" do
-    Membership.find_or_create_by!(user: @autre, hub: @hub).update_column(:role, "member")
-    InterfaceGrant.find_or_create_by!(user: @autre, hub: @hub, interface: "conceptio")
+    Membership.find_or_create_by!(user: @other_one, hub: @hub).update_column(:role, "member")
+    InterfaceGrant.find_or_create_by!(user: @other_one, hub: @hub, interface: "conceptio")
     private = Project.create!(hub: @hub, name: "Jardin-forêt Dupont", kind: "design",
                             creator: @user, access: "invite_only")
     quote = compose_quote(private, lines: [])
-    token = ApiToken.create!(user: @autre, hub: @hub, name: "coord", scopes: %w[projecto])
+    token = ApiToken.create!(user: @other_one, hub: @hub, name: "coord", scopes: %w[projecto])
     header = { "Authorization" => "Bearer #{token.raw_token}" }
 
-    GESTES.each do |action|
+    ACTIONS.each do |action|
       post "/api/v1/recordings/#{quote.id}/#{action}", headers: header
       assert_response :forbidden, action
       assert_equal "coordination_read_only", JSON.parse(response.body).dig("error", "code")
@@ -295,7 +295,7 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
     todoset = Recording.compose!(bucket: @design, creator: @user, title: "Tâches", recordable: Todoset.new)
     todo = Recording.compose!(bucket: @design, creator: @user, parent: todoset, title: "Relancer", recordable: Todo.new)
 
-    GESTES.each do |action|
+    ACTIONS.each do |action|
       post "/api/v1/recordings/#{todo.id}/#{action}", headers: @auth
       assert_response :unprocessable_entity, action
       assert_equal "not_a_quote", JSON.parse(response.body).dig("error", "code")
@@ -309,7 +309,7 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
     assert_response :success
     spec = JSON.parse(response.body)
 
-    GESTES.each do |action|
+    ACTIONS.each do |action|
       assert spec.dig("paths", "/recordings/{id}/#{action}", "post"), "/recordings/{id}/#{action} absent du spec"
     end
 

@@ -13,12 +13,12 @@ class ApiCampfireLineFilesTest < ActionDispatch::IntegrationTest
     @auth = { "Authorization" => "Bearer #{@token.raw_token}" }
     @project = Project.create!(hub: @hub, name: "Chiny", kind: "design", creator: @user)
     @project.project_memberships.create!(user: @user)
-    @salon = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
-    @lines = @salon.recordable.lines
+    @channel = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
+    @lines = @channel.recordable.lines
   end
 
   def api_lines
-    get "/api/v1/recordings/#{@salon.id}/lines", headers: @auth
+    get "/api/v1/recordings/#{@channel.id}/lines", headers: @auth
     assert_response :success
     response.parsed_body["lines"].index_by { |line| line["id"] }
   end

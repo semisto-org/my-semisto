@@ -5,7 +5,7 @@ require "test_helper"
 # ses inscrits (jamais leurs coordonnées), et écrit à tous avec copie à
 # formations@. Une session qui n'est pas la sienne répond 404.
 class MySemistoExperienceTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   include ActionMailer::TestHelper
 

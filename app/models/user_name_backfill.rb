@@ -23,7 +23,7 @@
 # C'est aussi ce qu'on veut d'une migration — elle ne doit pas dépendre de la
 # forme que le modèle aura dans six mois.
 class UserNameBackfill
-  Ligne = Struct.new(:id, :email, :ancien, :prenom, :nom, :etat, keyword_init: true)
+  Row = Struct.new(:id, :email, :ancien, :prenom, :nom, :etat, keyword_init: true)
 
   # Découpe « Prénom Nom » au premier espace. Rendu : [prénom, nom] — chacun
   # `nil` plutôt que `""` quand il manque, pour qu'une moitié absente soit
@@ -70,7 +70,7 @@ class UserNameBackfill
     rows.map do |row|
       first_name, name = self.class.split(row["name"])
       already = row["first_name"].present? || row["last_name"].present?
-      Ligne.new(
+      Row.new(
         id: row["id"], email: row["email_address"], ancien: row["name"],
         prenom: already ? row["first_name"] : first_name,
         nom: already ? row["last_name"] : name,

@@ -24,7 +24,7 @@ class PriceEstimateWebTest < ActionDispatch::IntegrationTest
     @activity.participant_list_root(creator: @user)
   end
 
-  # La fiche du type est en React ; son calculateur (lignes proposées d'office : api_my_academy_type_couts_test) s'écrit
+  # La fiche du type est en React ; son calculateur (lignes proposées d'office : api_my_academy_type_costs_test) s'écrit
   # par cette porte v1, qui reste servie.
   test "le modèle de coûts du type s'enregistre" do
     patch academio_type_cost_model_path(@type), params: { price_estimate: { participants: "12", margin_percent: "30", lines: LINES } }

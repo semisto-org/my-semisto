@@ -12,9 +12,9 @@ class TodoTitleEditTest < ApplicationSystemTestCase
     @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
     @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Semis")
-    @todo = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    @todo = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                recordable: Todo.new, title: "Trier les graines")
     sign_in_as @user
   end

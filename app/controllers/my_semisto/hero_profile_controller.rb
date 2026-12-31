@@ -8,7 +8,7 @@ module MySemisto
     before_action :require_asbl_member!
 
     def show
-      return if redirige_vers_react
+      return if redirects_to_react
 
       @profile = HeroProfile.new(current_member)
     end
@@ -21,7 +21,7 @@ module MySemisto
         current_member.update!(hero_alerts: params[:hero_alerts] == "1")
         redirect_to my_semisto_path("/missions"), notice: t("missions.positioning.saved")
       else
-        flash.now[:alert] = t("missions.positioning.too_many", max: HeroProfile::MAX_CHANTIERS)
+        flash.now[:alert] = t("missions.positioning.too_many", max: HeroProfile::MAX_WORKSITES)
         render :show, status: :unprocessable_entity
       end
     end

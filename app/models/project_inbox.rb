@@ -7,12 +7,12 @@
 #   · the recording is read through `Recording.openable_by`, in that project,
 #     out of the trash, like v1 `visible_recording!`;
 #   · a tool kind the hub has switched off answers 404, as in v1
-#     (`tool_disabled_dans_le_hub?`).
+#     (`tool_disabled_in_hub?`).
 #
 # Bodies come out as HTML rendered by ActionText (its sanitizer), the only HTML
-# the React app injects (`FilDuRecording#html`).
+# the React app injects (`RecordingThread#html`).
 class ProjectInbox
-  include FilDuRecording
+  include RecordingThread
 
   SNIPPET_LENGTH = 120
 

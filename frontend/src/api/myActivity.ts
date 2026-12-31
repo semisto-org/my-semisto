@@ -3,7 +3,7 @@ import { api } from "./client";
 import type { Cursor, ActivityLink } from "./projectActivity";
 
 // GET /api/v1/my/activity : « Mon activité », mes événements du hub courant,
-// par tranches (app/models/mon_activite.rb, moteur v1 `ActivityDays`).
+// par tranches (app/models/my_activity.rb, moteur v1 `ActivityDays`).
 
 export type BatchItem = { id: string; titre: string; coche: boolean; lien: ActivityLink | null };
 

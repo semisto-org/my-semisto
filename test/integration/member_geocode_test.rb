@@ -11,7 +11,7 @@ class MemberGeocodeTest < ActionDispatch::IntegrationTest
   # Nominatim donnerait. Parmi les lieux habités (`featureType=settlement`),
   # seuls ceux-là sortent, comme chez Nominatim.
   class FakeTransport
-    LIEUX_HABITES = %w[city town village municipality hamlet].freeze
+    INHABITED_PLACES = %w[city town village municipality hamlet].freeze
     attr_reader :queries, :settlement_queries
 
     def initialize(answers, settlements = {}) = (@answers = answers; @settlements = settlements; @queries = []; @settlement_queries = [])
@@ -20,7 +20,7 @@ class MemberGeocodeTest < ActionDispatch::IntegrationTest
       if params[:addressdetails]
         @settlement_queries << params[:q]
         lat, lng, type, address = @settlements[params[:q]]
-        return [] if lat.nil? || (params[:featureType] && !LIEUX_HABITES.include?(type))
+        return [] if lat.nil? || (params[:featureType] && !INHABITED_PLACES.include?(type))
         return [ { "lat" => lat.to_s, "lon" => lng.to_s, "addresstype" => type, "address" => address || {} } ]
       end
       @queries << params[:q]
@@ -106,20 +106,20 @@ class MemberGeocodeTest < ActionDispatch::IntegrationTest
 
   test "the profile save enqueues the commune pass only when the city moves to an unknown commune" do
     sign_in_portal
-    assert_enqueued_with(job: CommuneGeocodeJob) do
+    assert_enqueued_with(job: MunicipalityGeocodeJob) do
       patch "/my/profile", params: { member: { city: "Rue du Bois 12, Gembloux" } }
     end
     assert_equal [ "Rue du Bois 12, Gembloux" ], @transport.queries, "le profil ne fait qu'une requête : la sienne"
     assert_empty @transport.settlement_queries
     assert_in_delta 50.611111, @member.reload.latitude.to_f, 0.0001, "le profil garde sa position précise"
 
-    perform_enqueued_jobs(only: CommuneGeocodeJob)
+    perform_enqueued_jobs(only: MunicipalityGeocodeJob)
     municipality = CommunePosition.find_by(key: "gembloux")
     assert_equal "Gembloux", municipality.name
     assert_in_delta 50.5614, municipality.latitude.to_f, 0.0001
     assert_equal [ "gembloux" ], @transport.settlement_queries.uniq, "la requête est la clé normalisée, pas l'orthographe saisie"
 
-    assert_no_enqueued_jobs(only: CommuneGeocodeJob) do
+    assert_no_enqueued_jobs(only: MunicipalityGeocodeJob) do
       patch "/my/profile", params: { member: { city: "Rue du Bois 14, GEMBLOUX" } } # commune connue
       patch "/my/profile", params: { member: { city: "Rue du Bois 14, GEMBLOUX", bio: "Bonjour" } } # ville inchangée
     end
@@ -127,11 +127,11 @@ class MemberGeocodeTest < ActionDispatch::IntegrationTest
 
   test "a city typed as an address gives the commune no point, so the member no pin" do
     @member.update_columns(city: "Rue des Tilleuls 4 Namur", latitude: 50.466912, longitude: 4.867531)
-    CommuneGeocodeJob.perform_now(pause: 0)
+    MunicipalityGeocodeJob.perform_now(pause: 0)
     row = CommunePosition.find_by(key: "rue des tilleuls 4 namur")
     assert_nil row.latitude, "un résultat qui n'est pas un lieu habité est refusé"
-    assert_nil AnnuaireMembres.position_de(@member)
-    assert_nil AnnuaireMembres.positions_communes[@member.id]
+    assert_nil MemberDirectory.position_of(@member)
+    assert_nil MemberDirectory.municipality_positions[@member.id]
   end
 
   test "the nightly pass geocodes communes not yet known, retries those not found and refreshes stale ones" do

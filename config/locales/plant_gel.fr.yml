@@ -1,5 +1,5 @@
 fr:
-  # Refonte, étape 8 — la base de plantes est gelée (`Plant::Gel`).
+  # Refonte, étape 8 — la base de plantes est gelée (`Plant::FreezeSwitch`).
   planto:
     gel:
       titre: La base de plantes a déménagé

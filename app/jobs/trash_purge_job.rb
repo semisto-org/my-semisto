@@ -32,7 +32,7 @@ class TrashPurgeJob < ApplicationJob
       next unless Recording.exists?(recording.id)
       next if recording.purge_kept_reason
 
-      detruire(recording)
+      destroy(recording)
     end
     purge_projects
   end
@@ -54,7 +54,7 @@ class TrashPurgeJob < ApplicationJob
     Project.trashed.where(trashed_at: ...RETENTION.ago).find_each do |project|
       next unless project.purgeable?
 
-      detruire(project)
+      destroy(project)
     end
   end
 
@@ -63,7 +63,7 @@ class TrashPurgeJob < ApplicationJob
   # entièrement, l'élément reste intact à la corbeille et sera retenté la nuit
   # suivante — ce qui est juste si le défaut a été corrigé entre-temps, et
   # rapporté de nouveau sinon.
-  def detruire(item)
+  def destroy(item)
     item.destroy
   rescue StandardError => e
     Rails.error.report(e, handled: true, severity: :error, source: "trash_purge_job",

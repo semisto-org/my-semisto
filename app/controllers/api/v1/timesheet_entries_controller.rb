@@ -7,7 +7,7 @@ module Api
     # ne fait pas, et que l'écran fait :
     #   · la ligne est TOUJOURS celle du porteur du jeton (jamais un `user_id`
     #     de la requête) ;
-    #   · les deux refus du projet, lus au MODÈLE (`Timesheet.refus_de_pointage`) :
+    #   · les deux refus du projet, lus au MODÈLE (`Timesheet.clocking_refusal`) :
     #     suivi du temps éteint (422 `time_tracking_disabled`), projet rangé
     #     (422 `project_archived`) ;
     #   · la correction passe par `Timesheet#corriger` (verrou des kilomètres
@@ -16,16 +16,16 @@ module Api
     class TimesheetEntriesController < BaseController
       before_action { require_scope!(:projecto) }
 
-      REFUS = { disabled: "time_tracking_disabled", archived: "project_archived" }.freeze
+      REFUSAL = { disabled: "time_tracking_disabled", archived: "project_archived" }.freeze
 
       def create
         project = accessible_projects.find(params.require(:project_id))
-        if (refusal = Timesheet.refus_de_pointage(project))
-          return render_error(REFUS.fetch(refusal), :unprocessable_content)
+        if (refusal = Timesheet.clocking_refusal(project))
+          return render_error(REFUSAL.fetch(refusal), :unprocessable_content)
         end
 
-        sheet = Timesheet.new(user: Current.user, **attributs)
-        return refuser(sheet) unless sheet.valid?
+        sheet = Timesheet.new(user: Current.user, **attributes)
+        return refuse(sheet) unless sheet.valid?
 
         recording = Timesheet.compose_for!(project: project, creator: Current.user, sheet: sheet)
         render json: RecordingResource.new(recording.reload).serialize, status: :created
@@ -35,13 +35,13 @@ module Api
       # `timesheets#edit`, y compris la phase, que « Mes heures » ne porte pas.
       def show
         recording = mine!
-        render json: { timesheet: ligne_json(recording) }
+        render json: { timesheet: row_json(recording) }
       end
 
       def update
         recording = mine!
         sheet = recording.recordable
-        return refuser(sheet) unless sheet.corriger(corrections(sheet))
+        return refuse(sheet) unless sheet.correct(corrections(sheet))
 
         render json: RecordingResource.new(recording.reload).serialize
       end
@@ -55,7 +55,7 @@ module Api
         recording
       end
 
-      def ligne_json(recording)
+      def row_json(recording)
         sheet = recording.recordable
         { id: recording.id,
           project: recording.bucket && { id: recording.bucket.id, name: recording.bucket.name },
@@ -74,20 +74,20 @@ module Api
       # plutôt qu'en tête de formulaire.
       #
       # Chaque message porte le libellé FRANÇAIS de sa colonne (« Heures : doit
-      # être supérieur à 0 »), comme `MyTimesheetsController#message_en_ligne`
+      # être supérieur à 0 »), comme `MyTimesheetsController#online_message`
       # en v1, et non le nom anglais de l'attribut (« Hours doit… »).
-      def refuser(sheet)
-        render_error("invalid", :unprocessable_content, messages: messages_lisibles(sheet),
+      def refuse(sheet)
+        render_error("invalid", :unprocessable_content, messages: readable_messages(sheet),
                                                         fields: sheet.errors.attribute_names.map(&:to_s))
       end
 
-      COLONNE = { billable: "nature", beyond_package: "nature" }.freeze
+      COLUMN = { billable: "nature", beyond_package: "nature" }.freeze
 
-      def messages_lisibles(sheet)
+      def readable_messages(sheet)
         sheet.errors.map do |error|
           next error.message if error.attribute == :base
 
-          key = COLONNE.fetch(error.attribute, error.attribute.to_s)
+          key = COLUMN.fetch(error.attribute, error.attribute.to_s)
           label = I18n.t("ui.mes_heures_champs.#{key}", default: Timesheet.human_attribute_name(error.attribute))
           "#{label} : #{error.message}"
         end
@@ -96,7 +96,7 @@ module Api
       # La même lecture des champs que l'écran : facturable sauf `billable=0`
       # (ou false), « hors forfait » seulement si facturable, kilomètres à 0
       # par défaut.
-      def attributs
+      def attributes
         billable = !params.key?(:billable) || ActiveModel::Type::Boolean.new.cast(params[:billable]) != false
         { worked_on: params[:worked_on], hours: params[:hours], billable: billable,
           description: params[:description], phase: params[:phase],
@@ -110,7 +110,7 @@ module Api
       # facturable » se lit sur l'état RÉSULTANT.
       def corrections(sheet)
         fields = %i[worked_on hours billable description phase kilometers beyond_package].select { |k| params.key?(k) }
-        attrs = attributs.slice(*fields)
+        attrs = attributes.slice(*fields)
         attrs[:billable] = sheet.billable unless params.key?(:billable)
         attrs[:beyond_package] = sheet.beyond_package unless params.key?(:beyond_package)
         attrs[:beyond_package] &&= attrs[:billable]

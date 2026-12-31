@@ -6,7 +6,7 @@ require "application_system_test_case"
 class MyTasksQuickCreateTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user)
     @projet.project_memberships.create!(user: @user)
@@ -14,14 +14,14 @@ class MyTasksQuickCreateTest < ApplicationSystemTestCase
     schedule = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     type = @hub.meeting_types.create!(name: "Cercle Pépinière")
     at_time = 3.days.from_now.change(hour: 14)
-    @reunion = Recording.compose!(bucket: @projet, creator: @user, parent: schedule,
+    @meeting = Recording.compose!(bucket: @projet, creator: @user, parent: schedule,
       recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 2.hours, meeting_type: type),
       title: "Cercle Pépinière de novembre").recordable
-    @reunion.designate_organizers!([ @user.id ])
+    @meeting.designate_organizers!([ @user.id ])
     sign_in_as @user
   end
 
-  def ouvrir_popup
+  def open_popup
     visit calendar_path(ancienne: 1)
     find("[data-testid=tray-toggle-tasks]").click
     assert_selector "[data-testid=my-tasks-popup]", visible: true
@@ -29,7 +29,7 @@ class MyTasksQuickCreateTest < ApplicationSystemTestCase
   end
 
   test "créer une tâche de projet, un point de réunion et un rappel sans quitter la popup" do
-    ouvrir_popup
+    open_popup
     departure = current_path
 
     find("[data-testid=quick-task-open]").click
@@ -56,7 +56,7 @@ class MyTasksQuickCreateTest < ApplicationSystemTestCase
     screenshot_desktop("2-nouvelle-tache-reunion")
     find("[data-testid=quick-task-submit]").click
     assert_selector "[data-testid=quick-task-done]", text: "Point ajouté à l'ordre du jour"
-    assert_eventually(1) { @reunion.agenda_items.count }
+    assert_eventually(1) { @meeting.agenda_items.count }
 
     # Rappel perso.
     find("label", text: "Rappel perso").click

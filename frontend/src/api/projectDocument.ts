@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { RecordingThread, Person } from "./recordingThread";
 
-// Les documents d'un coffre « Docs & fichiers » (app/models/document_du_projet.rb,
+// Les documents d'un coffre « Docs & fichiers » (app/models/project_document.rb,
 // app/models/document_composer.rb), résolus dans le hub du projet :
 //   · GET   /my/projects/:id/documents/:documentId : la page ;
 //   · PATCH /my/projects/:id/documents/:documentId : modifier ;

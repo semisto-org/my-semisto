@@ -24,19 +24,19 @@ module Api
 
         before_action :set_contact, only: %i[show update destroy portal_access]
 
-        PAR_PAGE = 100
+        PER_PAGE = 100
 
         # La liste de Contacto : `q` cherche dans tous les champs (comme l'écran),
         # `email` retrouve une adresse exacte, `kind` filtre. Paginé par 100.
         def index
-          scope = Current.hub.contacts.hors_demo
-          scope = scope.recherche_complete(params[:q]) if params[:q].present?
+          scope = Current.hub.contacts.outside_demo
+          scope = scope.complete_search(params[:q]) if params[:q].present?
           scope = scope.where("LOWER(contacts.email) = ?", params[:email].to_s.strip.downcase) if params[:email].present?
           scope = scope.where(kind: params[:kind]) if Contact::KINDS.include?(params[:kind])
           page = [ params[:page].to_i, 1 ].max
           total = scope.count
-          contacts = scope.tries_par_nom_affiche.includes(:tags, :recording, logo_attachment: :blob).offset((page - 1) * PAR_PAGE).limit(PAR_PAGE)
-          render json: { contacts: contacts.map { |c| contact_json(c) }, page: page, per_page: PAR_PAGE, total: total }
+          contacts = scope.sorted_by_poster_name.includes(:tags, :recording, logo_attachment: :blob).offset((page - 1) * PER_PAGE).limit(PER_PAGE)
+          render json: { contacts: contacts.map { |c| contact_json(c) }, page: page, per_page: PER_PAGE, total: total }
         end
 
         def show
@@ -44,10 +44,10 @@ module Api
         end
 
         # 2026-10-22 — les fiches qui décrivent probablement la même personne
-        # (`ContactDoublons`). Lecture seule : la fusion passe par
+        # (`ContactDuplicates`). Lecture seule : la fusion passe par
         # `POST /recordings/{recording_id}/merge`.
         def doublons
-          groups = ContactDoublons.du_hub(Current.hub)
+          groups = ContactDuplicates.of_the_hub(Current.hub)
           render json: {
             groupes: groups.map { |g|
               { kind: g.kind, raisons: g.raisons, a_garder: g.a_garder.contact.id,

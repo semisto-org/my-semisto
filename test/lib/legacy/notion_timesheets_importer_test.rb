@@ -12,7 +12,7 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
     @project = @hub.projects.create!(kind: "design", name: "Walhain", creator: @creator)
   end
 
-  def importer = Legacy::NotionTimesheetsImporter.new(hub: @hub, creator: @creator)
+  def import = Legacy::NotionTimesheetsImporter.new(hub: @hub, creator: @creator)
 
   def row(overrides = {})
     {
@@ -28,7 +28,7 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
   def timesheets_of(project) = Timesheet.joins(:recording).where(recordings: { bucket_id: project.id })
 
   test "crée une timesheet composée sur le projet choisi, bénévole, datée de Notion" do
-    imp = importer
+    imp = import
     imp.run([ row ])
 
     assert_equal 1, imp.report.created
@@ -46,7 +46,7 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
   end
 
   test "statut facturé → billable ; kilomètres « À envoyer » repris dans le champ des trajets" do
-    imp = importer
+    imp = import
     imp.run([ row(status: "facture", km: 92, km_status: "À envoyer") ])
 
     sheet = timesheets_of(@project).sole
@@ -57,7 +57,7 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
   end
 
   test "kilomètres déjà « Envoyé » ou « Payé » via Notion → 0 dans le champ, notés dans la description, listés" do
-    imp = importer
+    imp = import
     imp.run([ row(km: 44, km_status: "Envoyé") ])
 
     sheet = timesheets_of(@project).sole
@@ -67,12 +67,12 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
   end
 
   test "la description est bornée à 140 caractères" do
-    importer.run([ row(title: "x" * 300) ])
+    import.run([ row(title: "x" * 300) ])
     assert_equal Timesheet::NOTE_MAX, timesheets_of(@project).sole.description.length
   end
 
   test "ignore → rien n'est créé, compté à part" do
-    imp = importer
+    imp = import
     imp.run([ row(status: "ignore") ])
 
     assert_equal 0, imp.report.created
@@ -81,7 +81,7 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
   end
 
   test "membre inconnu → créateur de l'import, marqueur en tête de description et de titre" do
-    imp = importer
+    imp = import
     imp.run([ row(member_email: "inconnu@example.com", notion_member: "Inconnu") ])
 
     sheet = timesheets_of(@project).sole
@@ -92,10 +92,10 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
   end
 
   test "rejeu = zéro doublon" do
-    imp = importer
+    imp = import
     rows = [ row, row(status: "facture") ]
     imp.run(rows)
-    imp2 = importer
+    imp2 = import
     imp2.run(rows)
 
     assert_equal 2, timesheets_of(@project).count
@@ -106,7 +106,7 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
   test "doublon probable (même personne, jour, heures, hors chaîne Notion) → laissé de côté et listé" do
     Timesheet.compose_for!(project: @project, creator: @creator,
                            sheet: Timesheet.new(user: users(:two), worked_on: "2026-03-02", hours: 2.5))
-    imp = importer
+    imp = import
     imp.run([ row ])
 
     assert_equal 0, imp.report.created
@@ -117,7 +117,7 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
   test "jumelle déclarée distincte (distinct_from) → la ligne Notion est créée quand même" do
     twin = Timesheet.compose_for!(project: @project, creator: @creator,
                                   sheet: Timesheet.new(user: users(:two), worked_on: "2026-03-02", hours: 2.5))
-    imp = importer
+    imp = import
     imp.run([ row(distinct_from: [ twin.id ]) ])
 
     assert_equal 1, imp.report.created
@@ -131,7 +131,7 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
                                       sheet: Timesheet.new(user: @creator, worked_on: "2025-04-02", hours: 2, billable: true)).recordable
     LegacyRef.link!("timesheets", "4242", existing)
 
-    imp = importer
+    imp = import
     imp.run([ row(worked_on: "2025-04-02", hours: 2, status: "benevole", km: 30, km_status: "À envoyer", legacy_table: "timesheets", legacy_id: "4242") ])
 
     existing.reload
@@ -146,13 +146,13 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
     assert_equal existing, LegacyRef.for("notion_timesheets", imp.corrections.sole[:notion_id]).new_record
 
     # rejeu : plus rien à corriger
-    imp2 = importer
+    imp2 = import
     imp2.run([ row(worked_on: "2025-04-02", hours: 2, status: "benevole", km: 30, km_status: "À envoyer", legacy_table: "timesheets", legacy_id: "4242") ])
     assert_empty imp2.corrections
   end
 
   test "projet hors hub → ligne skippée et journalisée, jamais bloquante" do
-    imp = importer
+    imp = import
     imp.run([ row(project_id: 0), row ])
 
     assert_equal 1, imp.report.created

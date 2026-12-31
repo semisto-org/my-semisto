@@ -16,7 +16,7 @@ require "test_helper"
 class ApiMyMembershipTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
-  MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  SAME_ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @user = users(:one)
@@ -29,25 +29,25 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
   end
 
   def body = JSON.parse(response.body)
-  def jeton_entetes
+  def header_token
     token = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
     { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
   end
 
-  def lire(headers = {})
+  def read(headers = {})
     get "/api/v1/my/membership", headers: headers
     assert_response :success
     body["member_membership"]
   end
 
-  def demander(params) = post("/api/v1/my/membership/full_member_request", params: params, headers: MEME_ORIGINE, as: :json)
+  def ask_for(params) = post("/api/v1/my/membership/full_member_request", params: params, headers: SAME_ORIGIN, as: :json)
 
   test "l'adhésion : statut, membre depuis, cotisation à régler et son lien, l'effectif à demander" do
     fee = @enrollment.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31),
                                              amount_cents: 2000, source: "paid_online", status: "pending")
     payment = Payment.create!(payable: fee, amount_cents: 2000, kind: "full", status: "pending")
 
-    e = lire["enrollments"].sole
+    e = read["enrollments"].sole
     assert_equal "adherent", e["type"]
     assert_equal I18n.t("my_semisto.membership.type_adherent"), e["type_label"]
     assert_equal "10 janvier 2026", e["joined_on"]
@@ -57,17 +57,17 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
     assert_includes e["pay"]["url"], "/pay/#{payment.pay_token}"
     assert_match "20,00", e["pay"]["label"]
     assert_equal({ "pending" => nil }, e["effectif_request"])
-    assert_empty lire["assemblies"]
-    assert lire["can_request"]
+    assert_empty read["assemblies"]
+    assert read["can_request"]
   end
 
   test "un jeton lit l'adhésion sans le lien de paiement, et ne demande pas à devenir effectif" do
     fee = @enrollment.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31),
                                              amount_cents: 2000, source: "paid_online", status: "pending")
     Payment.create!(payable: fee, amount_cents: 2000, kind: "full", status: "pending")
-    headers = jeton_entetes
+    headers = header_token
     reset!
-    assert_nil lire(headers)["enrollments"].sole["pay"]
+    assert_nil read(headers)["enrollments"].sole["pay"]
 
     assert_no_difference -> { EffectifRequest.count } do
       post "/api/v1/my/membership/full_member_request", params: { enrollment_id: @enrollment.id }, headers: headers, as: :json
@@ -83,7 +83,7 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
 
     assert_difference -> { EffectifRequest.pending.count }, 1 do
       assert_enqueued_emails 1 + admins do
-        demander enrollment_id: @enrollment.id, motivation: "Je veux voter."
+        ask_for enrollment_id: @enrollment.id, motivation: "Je veux voter."
       end
     end
     assert_response :success
@@ -92,29 +92,29 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
     assert_match "Demande envoyée le", body.dig("member_membership", "enrollments", 0, "effectif_request", "pending")
 
     assert_no_difference -> { EffectifRequest.count } do
-      demander enrollment_id: @enrollment.id
+      ask_for enrollment_id: @enrollment.id
     end
     assert_response :unprocessable_content
     assert_equal "request_pending", body.dig("error", "code")
 
     other = MemberEnrollment.create!(member: Member.create!(email: "autre@exemple.org", name: "Autre Personne"),
                                      hub: @hub, status: "active", joined_on: Date.current)
-    demander enrollment_id: other.id
+    ask_for enrollment_id: other.id
     assert_response :not_found
 
-    demander enrollment_id: @enrollment.id, motivation: { "x" => 1 }
+    ask_for enrollment_id: @enrollment.id, motivation: { "x" => 1 }
     assert_response :unprocessable_content
   end
 
   test "une motivation de plus de 2000 caractères est refusée au champ, rien n'est enregistré" do
     assert_no_difference -> { EffectifRequest.count } do
-      demander enrollment_id: @enrollment.id, motivation: "x" * (EffectifRequest::MOTIVATION_MAX + 1)
+      ask_for enrollment_id: @enrollment.id, motivation: "x" * (EffectifRequest::MOTIVATION_MAX + 1)
     end
     assert_response :unprocessable_content
     assert_equal "invalid", body.dig("error", "code")
     assert_equal [ I18n.t("my_semisto.membership.motivation_too_long", max: 2000) ], body.dig("error", "fields", "motivation")
 
-    demander enrollment_id: @enrollment.id, motivation: "x" * EffectifRequest::MOTIVATION_MAX
+    ask_for enrollment_id: @enrollment.id, motivation: "x" * EffectifRequest::MOTIVATION_MAX
     assert_response :success
   end
 
@@ -124,7 +124,7 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
     covered.documents.attach(io: StringIO.new("PV"), filename: "pv.txt", content_type: "text/plain")
     @enrollment.change_type!("effectif", effective_on: Date.new(2026, 8, 1))
 
-    m = lire
+    m = read
     e = m["enrollments"].sole
     assert_equal "effectif", e["type"]
     assert_equal "1 août 2026", e["effectif_since"]
@@ -133,7 +133,7 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
     assert_equal "/my/assemblies/#{covered.id}", m["assemblies"].sole["url"]
     assert_equal "1 document", m["assemblies"].sole["documents"]
 
-    demander enrollment_id: @enrollment.id
+    ask_for enrollment_id: @enrollment.id
     assert_response :unprocessable_content
     assert_equal "already_effectif", body.dig("error", "code")
   end
@@ -151,9 +151,9 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
     @user.update!(superadmin: true)
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
-    m = lire
+    m = read
     assert_not m["can_request"]
-    demander enrollment_id: target.member.member_enrollments.sole.id
+    ask_for enrollment_id: target.member.member_enrollments.sole.id
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")
     assert_equal I18n.t("my_semisto.membership.impersonation_refused"), body.dig("error", "message")

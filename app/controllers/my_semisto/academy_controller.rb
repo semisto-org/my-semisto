@@ -6,7 +6,7 @@ module MySemisto
   # activité non accessible → 404 (jamais 403).
   class AcademyController < BaseController
     before_action :require_asbl_member!
-    include MySemisto::FicheLoader
+    include MySemisto::RecordLoader
 
     # 2026-10-28 (Michael) — « Mes formations » est l'espace des participant·es.
     # Un formateur sans inscription a le sien : l'Espace formateur.
@@ -15,7 +15,7 @@ module MySemisto
         return redirect_to(my_semisto_path("/trainer"))
       end
 
-      return if redirige_vers_react
+      return if redirects_to_react
 
       @activities = accessible.all
       ids = @activities.map(&:id)
@@ -34,9 +34,9 @@ module MySemisto
       # Le dépôt de documents d'un formateur passe par l'envoi direct du membre
       # (`training_document`, `ApiDirectUpload::MEMBER_PURPOSES`) : l'écran React
       # (`DepotDocuments`) le porte, la fiche redirige pour lui aussi.
-      return if redirige_vers_react_sauf_ancienne(id: activity.id)
+      return if redirects_to_react_unless_former(id: activity.id)
 
-      load_fiche(activity)
+      load_record(activity)
     end
 
     private

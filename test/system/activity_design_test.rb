@@ -11,23 +11,23 @@ require "application_system_test_case"
 class ActivityDesignSystemTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @user.memberships.where.not(hub_id: @hub.id).delete_all
     @user.update!(full_name: "Michael Brasseur")
-    @autre.update!(full_name: "Anne Dupont")
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
+    @other_one.update!(full_name: "Anne Dupont")
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
     @hub.ensure_default_poles!
 
     @projet = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user,
                               pole: @hub.poles.find_by(canonical_key: "in_situ"))
     @projet.project_memberships.find_or_create_by!(user: @user) { |m| m.starred = true }
-    @projet.project_memberships.find_or_create_by!(user: @autre)
+    @projet.project_memberships.find_or_create_by!(user: @other_one)
     @cursus = Project.create!(hub: @hub, name: "Cursus 2026-2027", kind: "circle", creator: @user,
                               pole: @hub.poles.find_by(canonical_key: "academy"))
     @cursus.project_memberships.find_or_create_by!(user: @user)
-    @sans_pole = Project.create!(hub: @hub, name: "Ateliers du samedi", kind: "circle", creator: @user)
-    @sans_pole.project_memberships.find_or_create_by!(user: @user)
+    @without_pole = Project.create!(hub: @hub, name: "Ateliers du samedi", kind: "circle", creator: @user)
+    @without_pole.project_memberships.find_or_create_by!(user: @user)
 
     # Deux journées séparées par un trou : la pastille, le silence et le nombre de
     # personnes actives se lisent alors tous les trois. Même fabrique que
@@ -36,9 +36,9 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
     # modèle n'a pas.
     scene = [
       [ @projet, Message.new, "Point météo de la semaine", @user, Time.current.middle_of_day ],
-      [ @projet, Todo.new, "Commander les tuteurs", @autre, Time.current.middle_of_day - 1.hour ],
+      [ @projet, Todo.new, "Commander les tuteurs", @other_one, Time.current.middle_of_day - 1.hour ],
       [ @cursus, Document.new, "Guide de plantation", @user, Time.current.middle_of_day - 2.hours ],
-      [ @sans_pole, Message.new, "Programme d'automne", @user, Time.current.middle_of_day - 3.hours ],
+      [ @without_pole, Message.new, "Programme d'automne", @user, Time.current.middle_of_day - 3.hours ],
       [ @projet, Message.new, "Stock de godets", @user, 9.days.ago.middle_of_day ]
     ]
     scene.each do |project, recordable, title, actor, at_time|
@@ -51,7 +51,7 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
   end
 
   # La géométrie de la journée : où est la pastille par rapport au bloc d'activités.
-  GEOMETRIE = <<~JS.freeze
+  GEOMETRY = <<~JS.freeze
     (() => {
       const jour = document.querySelector('[data-testid=activity-day]')
       const chip = jour.querySelector('[data-testid=date-chip]')
@@ -66,10 +66,10 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
   test "la pastille de date est à gauche en large, au-dessus en étroit" do
     sign_in_as @user
     visit activity_feed_path
-    assert_selector "[data-testid=activity-day]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=activity-day]", wait: SERVER_WAIT
     assert_selector "[data-testid=date-chip]"
 
-    wide = page.evaluate_script(GEOMETRIE)
+    wide = page.evaluate_script(GEOMETRY)
     assert_operator wide["chipDroite"], :<=, wide["corpsGauche"],
       "sur écran large, les activités du jour se lisent À DROITE de la pastille"
     # L'infobulle porte la date COMPLÈTE : la pastille abrège par construction.
@@ -77,9 +77,9 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
 
     screenshot_responsive("1030-apres-activite")
 
-    en_mobile do |viewport|
+    on_mobile do |viewport|
       assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
-      narrow = page.evaluate_script(GEOMETRIE)
+      narrow = page.evaluate_script(GEOMETRY)
       assert_operator narrow["chipBas"], :<=, narrow["corpsHaut"],
         "en étroit, la pastille reprend sa place AU-DESSUS du bloc"
       assert_operator narrow["corpsGauche"], :<, 40,
@@ -91,12 +91,12 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
   test "aucun débordement horizontal, desktop et téléphone" do
     sign_in_as @user
     visit activity_feed_path
-    assert_selector "[data-testid=activity-day]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=activity-day]", wait: SERVER_WAIT
 
     overflow = page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     assert overflow <= 0, "débordement de #{overflow} px au bureau"
 
-    en_mobile do |viewport|
+    on_mobile do |viewport|
       assert_equal 390, viewport
       deb = page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
       assert deb <= 0, "débordement de #{deb} px à 390"
@@ -108,7 +108,7 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
   test "la pastille de projet prend la couleur de son pôle, et reste neutre sans pôle" do
     sign_in_as @user
     visit activity_feed_path
-    assert_selector "[data-testid=wrapup-project-pill]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=wrapup-project-pill]", wait: SERVER_WAIT
 
     measures = page.evaluate_script(<<~JS)
       (() => {
@@ -145,7 +145,7 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
   test "les personnes actives montrent leurs visages, et chaque ligne son icône" do
     sign_in_as @user
     visit activity_feed_path
-    assert_selector "[data-testid=activity-day]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=activity-day]", wait: SERVER_WAIT
 
     assert_selector "[data-testid=activity-actor-avatars]", minimum: 1
     faces = page.evaluate_script(

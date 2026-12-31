@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
-// « Nouveau projet » : GET /api/v1/my/projects/new (app/models/nouveau_projet.rb)
+// « Nouveau projet » : GET /api/v1/my/projects/new (app/models/new_project.rb)
 // dit ce que le formulaire propose dans le hub courant ; la création passe par
 // POST /projects (projet vierge) ou POST /projects/from_template (modèle), avec
 // le hub du formulaire en X-Hub-Id.

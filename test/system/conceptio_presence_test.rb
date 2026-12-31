@@ -45,7 +45,7 @@ class ConceptioPresenceTest < ApplicationSystemTestCase
       # racine de l'éditeur en porte deux depuis #752 (« concept-canvas
       # surveying »). Un sélecteur d'égalité stricte a donc cessé de matcher le
       # jour où un second contrôleur s'est posé là — sans que rien de l'éditeur
-      # ne soit cassé (#1190). `test/selecteurs_de_controleur_test.rb` le garde.
+      # ne soit cassé (#1190). `test/controller_selectors_test.rb` le garde.
       page.execute_script(<<~JS)
         const c = document.querySelector('[data-controller~=concept-canvas]')
         c.querySelector('[data-concept-canvas-target=patchVertices]').value = JSON.stringify([[0.2,0.2],[0.6,0.2],[0.6,0.6]])
@@ -66,7 +66,7 @@ class ConceptioPresenceTest < ApplicationSystemTestCase
     #
     # Ce n'est pas la famille des oracles faibles : `data-cursor-user` n'existe
     # bien qu'APRÈS l'action. C'est l'action elle-même qui devait être répétable.
-    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_SERVEUR
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + SERVER_WAIT
     seen = false
     until seen
       using_session(:deuxieme) do

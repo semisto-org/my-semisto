@@ -6,7 +6,7 @@ require "test_helper"
 # Ce que ces tests gardent en priorité : quatre nouveaux écrans, c'est quatre
 # nouvelles portes. Chacune doit refuser ce que l'ancienne page refusait.
 class EverythingLauncherTest < ActionDispatch::IntegrationTest
-  ECRANS = %w[messages files tasks comments].freeze
+  SCREENS = %w[messages files tasks comments].freeze
 
   setup do
     # `two` est membre NON-admin : le filtrage par accès projet est donc
@@ -14,7 +14,7 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
     @user = users(:two)
     @admin = users(:one)
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     sign_in_as @user
     post switch_hub_path(@hub)
 
@@ -22,7 +22,7 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
     @projet.project_memberships.find_or_create_by!(user: @user)
   end
 
-  def chemins = ECRANS.map { |k| send("everything_#{k}_path", ancienne: 1) }
+  def paths = SCREENS.map { |k| send("everything_#{k}_path", ancienne: 1) }
 
   # ── Le lanceur ─────────────────────────────────────────────────────────────
 
@@ -31,7 +31,7 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=everything-launcher] > a.tn-launch-card", 4,
       "la carte EST le lien — pas une div avec un lien dedans"
     # Une icône par carte, et un titre.
-    ECRANS.each do |key|
+    SCREENS.each do |key|
       assert_select "[data-testid=everything-card-#{key}] .tn-launch-card__icon svg", 1
       assert_select "[data-testid=everything-card-#{key}] h2", 1
     end
@@ -52,9 +52,9 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
     private.project_memberships.find_or_create_by!(user: @admin)
     # #1170 — le décor est écrit par @admin, membre du cercle fermé ; la personne
     # connectée, elle, ne l'est pas, et c'est ce que le banc éprouve.
-    ecrire_en_tant_que(@admin) { remplir!(private, @admin, "SECRET") }
+    write_as(@admin) { fill!(private, @admin, "SECRET") }
 
-    chemins.each do |path|
+    paths.each do |path|
       get path
       assert_response :success
       assert_no_match(/SECRET/, response.body, "fuite sur #{path}")
@@ -62,12 +62,12 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
   end
 
   test "un autre hub ne fuit sur AUCUN des quatre écrans" do
-    Membership.find_or_create_by!(user: @user, hub: @autre_hub).update_column(:role, "member")
-    elsewhere = Project.create!(hub: @autre_hub, name: "Bosc Català", kind: "circle", creator: @user)
+    Membership.find_or_create_by!(user: @user, hub: @other_hub).update_column(:role, "member")
+    elsewhere = Project.create!(hub: @other_hub, name: "Bosc Català", kind: "circle", creator: @user)
     elsewhere.project_memberships.find_or_create_by!(user: @user)
-    remplir!(elsewhere, @user, "CATALAN")
+    fill!(elsewhere, @user, "CATALAN")
 
-    chemins.each do |path|
+    paths.each do |path|
       get path
       assert_response :success
       assert_no_match(/CATALAN/, response.body, "fuite inter-hub sur #{path}")
@@ -144,7 +144,7 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
   # ── La barre permanente remonte à « La totale » ────────────────────────────
 
   test "chaque écran porte l'ancêtre « La totale »" do
-    chemins.each do |path|
+    paths.each do |path|
       get path
       assert_select "[data-testid=perma-toolbar] a[href=?]", everything_path(ancienne: 1), { minimum: 1 },
         "depuis #{path}, on doit pouvoir remonter au lanceur"
@@ -168,7 +168,7 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
 
   # Un message, un document, une tâche et un commentaire — de quoi peupler les
   # quatre écrans d'un coup, pour qu'un test d'accès les éprouve tous.
-  def remplir!(project, author, marker)
+  def fill!(project, author, marker)
     board = project.install_tool!(kind: "message_board", name: "Annonces", creator: author).root_recording
     message = Recording.compose!(bucket: project, creator: author, parent: board,
                                  recordable: Message.new, title: "#{marker} message")

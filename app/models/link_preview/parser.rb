@@ -9,16 +9,16 @@
 # que dans l'en-tête). Ordre : en-tête Content-Type, puis `<meta charset>`,
 # puis UTF-8 si les octets en sont, sinon Windows-1252.
 class LinkPreview::Parser
-  TITRE_MAX = 200
+  MAX_TITLE = 200
   DESCRIPTION_MAX = 300
 
   def initialize(html, base:, charset: nil)
     bytes = html.to_s.b
-    @doc = Nokogiri::HTML(bytes, nil, self.class.encodage(bytes, charset))
+    @doc = Nokogiri::HTML(bytes, nil, self.class.encoding(bytes, charset))
     @base = base
   end
 
-  def self.encodage(bytes, charset = nil)
+  def self.encoding(bytes, charset = nil)
     [ charset, bytes.byteslice(0, 2048)[/<meta[^>]+charset\s*=\s*["']?([\w.:-]+)/i, 1] ].each do |name|
       encoding = Encoding.find(name.to_s.strip) rescue nil
       return encoding.name if encoding && encoding != Encoding::BINARY
@@ -28,7 +28,7 @@ class LinkPreview::Parser
 
   def meta
     {
-      title: propre(premier("og:title", "twitter:title") || @doc.at_css("title")&.text, TITRE_MAX),
+      title: propre(premier("og:title", "twitter:title") || @doc.at_css("title")&.text, MAX_TITLE),
       description: propre(premier("og:description", "twitter:description", "description"), DESCRIPTION_MAX),
       site_name: propre(premier("og:site_name", "application-name"), 80),
       image: image

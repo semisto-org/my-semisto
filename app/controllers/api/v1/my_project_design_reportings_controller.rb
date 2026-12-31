@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : le reporting d'un projet de design (`RapportDesignDuProjet`), ce que
+    # v2 : le reporting d'un projet de design (`ProjectDesignReport`), ce que
     # l'onglet Reporting v1 rend dans `reporting/_design_finances`. Lecture :
     # les deux gestes de l'écran (montant du devis, « Projet interne ») passent
     # par `PATCH /api/v1/projects/{id}`.
@@ -13,7 +13,7 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        project = RapportDesignDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        project = ProjectDesignReport.find(Current.user, params[:project_id]) or return render_not_found
         Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
@@ -22,7 +22,7 @@ module Api
         # en arrière-plan ; une lecture périmée en redemande une, jamais pendant
         # la réponse.
         project.tools.where(kind: "designer_map", enabled: true).each { _1.refresh_designer_card_later if _1.designer_card_stale? }
-        render json: { project_design_reporting: RapportDesignDuProjet.new(Current.user, project).as_json }
+        render json: { project_design_reporting: ProjectDesignReport.new(Current.user, project).as_json }
       end
     end
   end

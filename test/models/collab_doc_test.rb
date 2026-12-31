@@ -5,11 +5,11 @@ require "test_helper"
 # désigné une fois (avec délai de grâce).
 class CollabDocTest < ActiveSupport::TestCase
   setup do
-    @orga = users(:one)
+    @organizer = users(:one)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 1.hour.ago, ends_at: 2.hours.from_now), title: "Réunion")
     @item = @recording.recordable.agenda_items.create!(kind: "point", title: "Budget", position: 0)
     @doc = CollabDoc.for!(@item)

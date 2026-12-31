@@ -28,7 +28,7 @@ module Api
         # (facultatif), prérempli par l'édition précédente ou par le projet d'où
         # l'on compose (`target_project_id`, lu parmi ceux que l'on lit).
         hq = hub.ensure_hq!(Current.user)
-        previous = edition_precedente(hub)
+        previous = previous_edition(hub)
         start = start_for(params[:date])
         people = personnes(hq.people_candidates)
         # À l'ouverture du composer neuf : la personne courante comme
@@ -44,8 +44,8 @@ module Api
           target: "hub",
           poles: poles(hub),
           pole_id: pole_prerempli(hub, previous),
-          starts: date_et_heure(start),
-          ends: date_et_heure(start + 1.hour),
+          starts: date_and_hour(start),
+          ends: date_and_hour(start + 1.hour),
           people: people,
           organizer_ids: me,
           participant_ids: me,
@@ -57,12 +57,12 @@ module Api
           # titre, les organisateurs et les participants de l'édition donnée ; la
           # date reste VIDE (décision Michael), c'est au composer de la demander.
           prefill: (prochaine(previous) if previous),
-          **types_de_reunion(hub)
+          **meeting_types(hub)
         } }
       end
 
       def edit
-        recording, hub = evenement_et_hub
+        recording, hub = event_and_hub
         raise ActiveRecord::RecordNotFound unless recording
 
         entry = recording.recordable
@@ -76,15 +76,15 @@ module Api
           id: recording.id,
           hub_id: hub.id,
           title: recording.title,
-          starts: date_et_heure(entry.starts_at),
-          ends: entry.ends_at && date_et_heure(entry.ends_at),
+          starts: date_and_hour(entry.starts_at),
+          ends: entry.ends_at && date_and_hour(entry.ends_at),
           all_day: entry.all_day?,
           in_series: entry.instance? || entry.series?,
           # La RÈGLE de la série : « et les suivants » et « toute la série »
           # écrivent sur elle, jamais aux dates de l'occurrence (le composer y
           # reporte le décalage choisi par la personne).
-          series_starts: (entry.instance? || entry.series?) ? date_et_heure(series.starts_at) : nil,
-          series_ends: (entry.instance? || entry.series?) && series.ends_at ? date_et_heure(series.ends_at) : nil,
+          series_starts: (entry.instance? || entry.series?) ? date_and_hour(series.starts_at) : nil,
+          series_ends: (entry.instance? || entry.series?) && series.ends_at ? date_and_hour(series.ends_at) : nil,
           recurrence_label: series.recurring? ? series.recurrence_label : nil,
           meeting_mode: entry.meeting_mode?,
           meeting_type_id: entry.meeting_type_id,
@@ -95,7 +95,7 @@ module Api
           public_registrations: entry.registration_form&.enabled? || false,
           # Lieu saisi, sans le lien visio (comme la fiche réunion) : le composer le réécrit en le
           # réassemblant avec `video_url`, pour ne pas effacer « Rejoindre ».
-          location: lieu_sans_visio(entry),
+          location: venue_without_video(entry),
           video_url: entry.meeting_url,
           project_id: current_project.id,
           # Le pôle de l'événement (nul = Transversal) ; une séance Academy garde celui de sa session.
@@ -108,16 +108,16 @@ module Api
           # L'hébergement et les repas sont du texte riche (HTML assaini) ; « à emporter » une ligne par entrée.
           logistics: {
             meeting_point: entry.meeting_point.to_s,
-            day_program: HtmlRiche.assaini(entry.day_program),
-            accommodation_info: HtmlRiche.assaini(entry.accommodation_info),
-            meals_info: HtmlRiche.assaini(entry.meals_info),
+            day_program: RichHtml.assaini(entry.day_program),
+            accommodation_info: RichHtml.assaini(entry.accommodation_info),
+            meals_info: RichHtml.assaini(entry.meals_info),
             packing_list: entry.packing_list.join("\n"),
             facilitator_ids: entry.facilitator_ids
           },
           # Vide hors d'une activité Academy : ni le projet de l'événement ni ceux où la personne peut le
           # déplacer n'en sont une, l'annuaire n'a rien à faire dans la réponse.
           facilitators: projects.any?(&:academy?) ? animateurs(current_project.hub, entry.facilitator_ids) : [],
-          **types_de_reunion(hub)
+          **meeting_types(hub)
         } }
       end
 
@@ -125,7 +125,7 @@ module Api
 
       # L'édition TERMINÉE, d'un type, non annulée, que ce lecteur voit et où il
       # écrit : la même condition que la v1 (`next_editions#new`), sinon rien.
-      def edition_precedente(hub)
+      def previous_edition(hub)
         return nil if params[:next_from].blank?
 
         rec = Recording.visible_to(Current.user, hub).where(recordable_type: "ScheduleEntry").find_by(id: params[:next_from])
@@ -149,7 +149,7 @@ module Api
       # Le hub où la personne voit cet événement : celui de son projet d'abord.
       # Un événement jeté, d'un hub qui n'est pas le sien, ou dont l'outil
       # Calendrier est éteint dans le hub répond 404, comme un id inconnu.
-      def evenement_et_hub
+      def event_and_hub
         hubs = Current.user.memberships.includes(:hub).map(&:hub)
         target = Recording.where(recordable_type: "ScheduleEntry").find_by(id: params[:id])
         return [ nil, nil ] unless target
@@ -193,7 +193,7 @@ module Api
 
       # La rangée « Type de réunion » du composer v1 : les types du hub, et la
       # phrase qui dit où ils se gèrent (avec le lien pour un admin du hub).
-      def types_de_reunion(hub)
+      def meeting_types(hub)
         admin = Current.user.memberships.find_by(hub_id: hub.id)&.admin? || false
         {
           meeting_types: hub.meeting_types.order(:name).map { |t| { id: t.id, name: t.name } },
@@ -202,14 +202,14 @@ module Api
       end
 
       # Date et heure telles que le composer les affiche, dans le fuseau de l'app.
-      def date_et_heure(moment)
+      def date_and_hour(moment)
         local = moment.in_time_zone
         { date: local.to_date.iso8601, time: local.strftime("%H:%M") }
       end
 
       # Same strip as MeetingPageResource#lieu: the video URL lives in `location` in
       # the DB, but the composer field is the place alone.
-      def lieu_sans_visio(entry)
+      def venue_without_video(entry)
         place = entry.location.to_s
         join = entry.meeting_url
         place = place.sub(join, "").sub(/[\s·,;:|–-]+\z/, "") if join

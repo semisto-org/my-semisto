@@ -3,7 +3,7 @@ import { api } from "./client";
 import type { PoleProject } from "./myProjects";
 
 // GET /api/v1/my/projects/:id/activity : le fil d'activité d'un projet, par
-// tranches (app/models/activite_du_projet.rb, moteur v1 `ActivityDays`).
+// tranches (app/models/project_activity.rb, moteur v1 `ActivityDays`).
 
 export type ActivityLink = { app: string } | { v1: string };
 

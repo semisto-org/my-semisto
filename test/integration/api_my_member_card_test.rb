@@ -11,7 +11,7 @@ require "test_helper"
 #   la prise d'identité lit la carte sans pouvoir la changer.
 # Personnes fictives.
 class ApiMyMemberCardTest < ActionDispatch::IntegrationTest
-  MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  SAME_ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @user = users(:one)
@@ -25,16 +25,16 @@ class ApiMyMemberCardTest < ActionDispatch::IntegrationTest
   end
 
   def body = JSON.parse(response.body)
-  def ecrire(params) = patch("/api/v1/my/card", params: params, headers: MEME_ORIGINE, as: :json)
+  def ecrire(params) = patch("/api/v1/my/card", params: params, headers: SAME_ORIGIN, as: :json)
 
-  def lire
+  def read
     get "/api/v1/my/card"
     assert_response :success
     body["member_card"]
   end
 
   test "la carte : recto, verso, QR vers la fiche du portail, et les choix « À ton image »" do
-    c = lire
+    c = read
     card = MySemisto::MemberCard.new(@member)
     assert_equal "Camille Essai", c["name"]
     assert_equal "CE", c["initials"]
@@ -49,11 +49,11 @@ class ApiMyMemberCardTest < ActionDispatch::IntegrationTest
     assert c["can_edit"]
 
     @member.update!(visible_in_directory: false)
-    assert_nil lire["qr_svg"], "pas de QR hors de l'annuaire"
+    assert_nil read["qr_svg"], "pas de QR hors de l'annuaire"
   end
 
   test "le QR mène à la fiche de l'annuaire du portail" do
-    svg = lire["qr_svg"]
+    svg = read["qr_svg"]
     url = "http://www.example.com/my/directory/#{@member.id}"
     expected = RQRCode::QRCode.new(url).as_svg(module_size: 4, use_path: true, viewbox: true, standalone: true, color: "000")
     path = expected[/ d="([^"]+)"/, 1]
@@ -103,7 +103,7 @@ class ApiMyMemberCardTest < ActionDispatch::IntegrationTest
     @user.update!(superadmin: true)
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
-    c = lire
+    c = read
     assert_not c["can_edit"]
     ecrire card_fruit: "cherry"
     assert_response :forbidden

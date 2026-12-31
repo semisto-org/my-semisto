@@ -68,7 +68,7 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   # Le plafond est abaissé le temps du test plutôt que de fabriquer un fichier de
   # 5 Go : c'est la VRAIE validation (`file_within_size_limit`, sur `byte_size` du
   # blob) qui refuse, pas une simulation. Restauré dans un `ensure`.
-  def avec_plafond(bytes)
+  def with_cap(bytes)
     original = Upload.instance_method(:max_file_bytes)
     Upload.define_method(:max_file_bytes) { bytes }
     yield
@@ -77,7 +77,7 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   end
 
   test "un fichier trop lourd ne fait pas perdre les autres, et se nomme" do
-    avec_plafond(20) do
+    with_cap(20) do
       assert_difference -> { @vault.children.where(recordable_type: "Upload").count }, 2 do
         post vault_uploads_path(@vault),
              params: { upload: { files: [ fichier("a.txt", "court"),
@@ -94,7 +94,7 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   # Un Upload sans fichier occuperait le coffre en promettant un document qu'on
   # ne pourrait jamais ouvrir.
   test "un fichier refusé ne laisse aucun Upload vide derrière lui" do
-    avec_plafond(20) do
+    with_cap(20) do
       post vault_uploads_path(@vault), params: { upload: { files: [ fichier("enorme.txt", "x" * 500) ] } }
     end
 

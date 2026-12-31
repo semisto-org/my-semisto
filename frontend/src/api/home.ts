@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 
-// GET /api/v1/home, l'accueil unique (app/models/accueil/personnel.rb).
+// GET /api/v1/home, l'accueil unique (app/models/home_page/personal.rb).
 // Un bloc sans contenu vaut null : l'écran ne le montre pas.
 
 export type HomeTask = {
@@ -93,12 +93,12 @@ export type HomeActivity = { id: number; name: string; day: string | null };
 
 export type HomeHerbarium = { lived: number };
 
-// Mes Semos on `/` (Accueil::Personnel#semos): activate | wallet. Same shape as AccueilMembre.
+// Mes Semos on `/` (HomePage::Personal#semos): activate | wallet. Same shape as AccueilMembre.
 export type HomeSemos =
   | { state: "activate" }
   | { state: "wallet"; balance_cents: number; month_gain_cents: number; month_gain_reason: string | null };
 
-// Two latest Carnets on `/` (Accueil::Personnel#notebooks).
+// Two latest Carnets on `/` (HomePage::Personal#notebooks).
 export type HomeNotebook = { id: number; title: string; authors: string | null; cover: string | null; url: string };
 
 export type Home = {

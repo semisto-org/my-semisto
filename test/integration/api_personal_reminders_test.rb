@@ -5,12 +5,12 @@ require "test_helper"
 class ApiPersonalRemindersTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @auth = entetes(@user)
+    @auth = request_headers(@user)
   end
 
-  def entetes(user)
+  def request_headers(user)
     token = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
     { "Authorization" => "Bearer #{token.raw_token}" }
   end
@@ -42,7 +42,7 @@ class ApiPersonalRemindersTest < ActionDispatch::IntegrationTest
   end
 
   test "le rappel d'un autre répond 404, et un titre vide 422" do
-    own = PersonalReminder.create!(user: @autre, hub: @hub, title: "Le sien")
+    own = PersonalReminder.create!(user: @other_one, hub: @hub, title: "Le sien")
     get "/api/v1/my/reminders/#{own.id}", headers: @auth
     assert_response :not_found
     patch "/api/v1/my/reminders/#{own.id}", params: { personal_reminder: { completed: true } }, headers: @auth, as: :json
@@ -92,7 +92,7 @@ class ApiPersonalRemindersTest < ActionDispatch::IntegrationTest
   test "un fichier réservé par quelqu'un d'autre ne s'attache pas aux détails" do
     reminder = PersonalReminder.create!(user: @user, hub: @hub, title: "Le mien")
     patch "/api/v1/my/reminders/#{reminder.id}",
-          params: { personal_reminder: { notes: %(<action-text-attachment signed-id="#{envoi(user: @autre)}"></action-text-attachment>) } },
+          params: { personal_reminder: { notes: %(<action-text-attachment signed-id="#{envoi(user: @other_one)}"></action-text-attachment>) } },
           headers: @auth, as: :json
     assert_response :unprocessable_content
     assert_not reminder.reload.notes?

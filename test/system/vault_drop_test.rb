@@ -21,7 +21,7 @@ class VaultDropTest < ApplicationSystemTestCase
     assert_selector "[data-testid=vault-dropzone]"
     assert_no_selector "[data-testid=vault-drop-overlay]", visible: true
 
-    survoler_avec_fichiers
+    hover_with_files
     assert_selector "[data-testid=vault-drop-overlay]", visible: true
     screenshot_fullpage("815-coffre-glisser-deposer")
   end
@@ -31,7 +31,7 @@ class VaultDropTest < ApplicationSystemTestCase
 
     assert_selector "[data-testid=vault-item]", count: 0
 
-    lacher_deux_fichiers
+    drop_two_files
 
     # On attend LES CARTES, pas le texte : le libellé de progression contient lui
     # aussi « photo-1.txt », et s'y accrocher validait le test avant même que le
@@ -44,7 +44,7 @@ class VaultDropTest < ApplicationSystemTestCase
 
   private
 
-  def survoler_avec_fichiers
+  def hover_with_files
     page.execute_script(<<~JS)
       const dt = new DataTransfer()
       dt.items.add(new File(["des octets"], "photo-1.txt", { type: "text/plain" }))
@@ -53,7 +53,7 @@ class VaultDropTest < ApplicationSystemTestCase
     JS
   end
 
-  def lacher_deux_fichiers
+  def drop_two_files
     page.execute_script(<<~JS)
       const dt = new DataTransfer()
       dt.items.add(new File(["premier"], "photo-1.txt", { type: "text/plain" }))

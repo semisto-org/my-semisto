@@ -8,14 +8,14 @@ require "test_helper"
 class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:one)
-    @membre = users(:two)
+    @member = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @admin
     post switch_hub_path(@hub)
     @hub.ensure_hq!(@admin)
     @academy = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @admin,
                                access: "all_access", featured: true)
-    @ordinaire = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin, access: "all_access")
+    @ordinary = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin, access: "all_access")
     @hub.folders.create!(name: "Chantiers")
   end
 
@@ -24,7 +24,7 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_select "[data-testid=home-featured] [data-testid=featured-project-#{@academy.id}]", 1
-    assert_select "[data-testid=home-featured] [data-testid=featured-project-#{@ordinaire.id}]", 0
+    assert_select "[data-testid=home-featured] [data-testid=featured-project-#{@ordinary.id}]", 0
     body = response.body
     qg = body.index('data-testid="home-hq-band"')
     row = body.index('data-testid="home-featured"')
@@ -38,8 +38,8 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
   # les projets de pôle.
   test "« À lire » passe entre le QG et les projets mis en avant" do
     conv = PingConversation.create!(hub: @hub, name: "Coordination")
-    [ @admin, @membre ].each { |u| conv.ping_participants.create!(user: u) }
-    conv.ping_messages.create!(creator: @membre, body: "Tu as vu ?")
+    [ @admin, @member ].each { |u| conv.ping_participants.create!(user: u) }
+    conv.ping_messages.create!(creator: @member, body: "Tu as vu ?")
 
     get root_path(ancienne: 1)
     body = response.body
@@ -55,14 +55,14 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
     @academy.project_memberships.create!(user: @admin, starred: true)
     get root_path(ancienne: 1)
     assert_select "[data-testid=project-card-#{@academy.id}]", 0
-    assert_select "[data-testid=project-card-#{@ordinaire.id}]", 1
+    assert_select "[data-testid=project-card-#{@ordinary.id}]", 1
   end
 
   test "seuls ceux auxquels la personne a accès sont rendus" do
     cache = Project.create!(hub: @hub, name: "Design Lab", kind: "circle", creator: @admin,
                             access: "invite_only", featured: true)
     cache.project_memberships.create!(user: @admin)
-    sign_in_as @membre
+    sign_in_as @member
     post switch_hub_path(@hub)
 
     get root_path(ancienne: 1)
@@ -77,24 +77,24 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "un admin met en avant depuis le ··· du projet, et retire" do
-    get project_path(@ordinaire, ancienne: 1)
+    get project_path(@ordinary, ancienne: 1)
     assert_select "[data-testid=toggle-featured]", 1
 
-    patch project_path(@ordinaire), params: { project: { featured: true } }
-    assert @ordinaire.reload.featured?
-    patch project_path(@ordinaire), params: { project: { featured: false } }
-    assert_not @ordinaire.reload.featured?
+    patch project_path(@ordinary), params: { project: { featured: true } }
+    assert @ordinary.reload.featured?
+    patch project_path(@ordinary), params: { project: { featured: false } }
+    assert_not @ordinary.reload.featured?
   end
 
   test "un simple membre n'a ni la bascule ni la porte" do
-    @ordinaire.project_memberships.create!(user: @membre)
-    sign_in_as @membre
+    @ordinary.project_memberships.create!(user: @member)
+    sign_in_as @member
     post switch_hub_path(@hub)
 
-    get project_path(@ordinaire, ancienne: 1)
+    get project_path(@ordinary, ancienne: 1)
     assert_select "[data-testid=toggle-featured]", 0
-    patch project_path(@ordinaire), params: { project: { featured: true } }
-    assert_not @ordinaire.reload.featured?
+    patch project_path(@ordinary), params: { project: { featured: true } }
+    assert_not @ordinary.reload.featured?
   end
 
   test "l'API lit le drapeau, et le refuse en le nommant à un non-admin" do
@@ -102,13 +102,13 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
     get "/api/v1/projects/#{@academy.id}", headers: { "Authorization" => "Bearer #{admin_token.raw_token}" }
     assert_equal true, JSON.parse(response.body).dig("project", "featured")
 
-    patch "/api/v1/projects/#{@ordinaire.id}", params: { featured: true },
+    patch "/api/v1/projects/#{@ordinary.id}", params: { featured: true },
           headers: { "Authorization" => "Bearer #{admin_token.raw_token}" }
     assert_response :success
-    assert @ordinaire.reload.featured?
+    assert @ordinary.reload.featured?
 
-    @academy.project_memberships.create!(user: @membre)
-    token = ApiToken.create!(user: @membre, hub: @hub, name: "m", scopes: %w[projecto])
+    @academy.project_memberships.create!(user: @member)
+    token = ApiToken.create!(user: @member, hub: @hub, name: "m", scopes: %w[projecto])
     patch "/api/v1/projects/#{@academy.id}", params: { featured: false },
           headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden

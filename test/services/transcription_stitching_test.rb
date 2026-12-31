@@ -76,7 +76,7 @@ class TranscriptionStitchingTest < ActiveSupport::TestCase
     vector = result["embeddings"]["speaker_0"]
     assert_in_delta 1.0, Math.sqrt(vector.sum { |x| x * x }), 1e-9, "normalisée"
     # (30·A + 10·A2/‖A2‖) / 40, puis renormalisé : la composante 1 domine, la 2 pèse un quart de celle de A2.
-    expected = Transcription::Stitching.normaliser(A.each_with_index.map { |x, i| (x * 30 + Transcription::Stitching.normaliser(A2)[i] * 10) / 40.0 })
+    expected = Transcription::Stitching.normalize(A.each_with_index.map { |x, i| (x * 30 + Transcription::Stitching.normalize(A2)[i] * 10) / 40.0 })
     expected.each_with_index { |x, i| assert_in_delta x, vector[i], 1e-9 }
   end
 

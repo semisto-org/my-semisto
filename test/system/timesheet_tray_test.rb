@@ -19,11 +19,11 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     path_before = current_path
 
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
     # #883 — le panneau ne porte PLUS de liste des dernières lignes : il n'a
     # que son formulaire. Rien à assert sur un « état vide » qui n'existe plus.
 
-    choisir_le_projet_du_tiroir! "Verger de Yvoir"
+    choose_drawer_project! "Verger de Yvoir"
     js_fill "timesheet[hours]", "2"
     js_submit "[data-testid=tray-timesheet-submit]"
 
@@ -32,7 +32,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     # sans interrompre) au lieu d'insérer une ligne dans une liste qu'on a
     # retirée. On assert donc la confirmation ET la ligne EN BASE, ce qui est
     # plus fort que la présence d'un `<li>`.
-    assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-saved]", wait: SERVER_WAIT
     assert_equal 2.0, Timesheet.where(user: @user).order(:created_at).last.hours.to_f
     # …le panneau est TOUJOURS ouvert…
     assert_selector "[data-testid=tray-panel-timesheets]"
@@ -58,7 +58,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     sign_in_as @user
     visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
 
     # Au départ : Semos (Michael, 2026-10-28). #1094 — par `assert_selector`,
     # qui ré-interroge : `find(…).checked?` lit une fois, et le panneau arrive
@@ -92,30 +92,30 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     # classe `transition` anime le fond sur 150 ms.
     #
     # #1094 — CE BANC ROUGISSAIT ICI, et le helper qu'il portait en était la
-    # cause. `teinte_posee` rendait DEUX LECTURES IDENTIQUES comme preuve
+    # cause. `applied_tint` rendait DEUX LECTURES IDENTIQUES comme preuve
     # d'arrivée, avec un budget de 2 s en dur. Mais l'état de DÉPART est stable
     # lui aussi : deux lectures prises avant le recalcul de style sont
     # identiques, et le helper rendait alors la teinte d'avant le clic. Relevé
     # le 2026-09-06, charge 107 : « Expected: [27, 23, 18] Actual: [0, 0, 0] » —
     # soit `rgba(0, 0, 0, 0)`, le fond TRANSPARENT du segment non retenu.
     #
-    # `couleur_posee!` (partagé) attend l'ARRIVÉE de la couleur attendue, borné
+    # `applied_color!` (partagé) attend l'ARRIVÉE de la couleur attendue, borné
     # par le seuil de la maison, et dit ce qu'il a lu quand elle ne vient pas.
     # Oracle positif : une régression de style rougit toujours.
-    couleur_posee!(segment, attendue: [ 27, 23, 18, 1.0 ])
+    applied_color!(segment, attendue: [ 27, 23, 18, 1.0 ])
     # Comparé par VALEUR : Chrome rend tantôt `rgb(...)`, tantôt `rgba(..., 1)`.
-    assert_equal [ 255, 255, 255, 1.0 ], lire_couleur(segment.native.css_value("color")),
+    assert_equal [ 255, 255, 255, 1.0 ], read_color(segment.native.css_value("color")),
                  "texte blanc sur le plein — c'est le renversement qui le rend lisible"
     # Le voisin, lui, n'est PAS peint : il laisse voir la gouttière `loam-100` de
     # la barre, et c'est elle qui fait lire le contrôle comme un choix.
     neighbour = find("[data-testid=tray-timesheet-billable]", visible: false).find(:xpath, "..")
-    assert_equal [ 0, 0, 0, 0.0 ], lire_couleur(neighbour.native.css_value("background-color"))
+    assert_equal [ 0, 0, 0, 0.0 ], read_color(neighbour.native.css_value("background-color"))
     screenshot_responsive("timesheet-segment-semos")
 
-    choisir_le_projet_du_tiroir! "Verger de Yvoir"
+    choose_drawer_project! "Verger de Yvoir"
     js_fill "timesheet[hours]", "3"
     js_submit "[data-testid=tray-timesheet-submit]"
-    assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR # #883 — la confirmation, plus la liste
+    assert_selector "[data-testid=tray-timesheet-saved]", wait: SERVER_WAIT # #883 — la confirmation, plus la liste
 
     assert_not Timesheet.where(user: @user).order(:created_at).last.billable?,
                "le clic sur le libellé doit produire une ligne SEMOS (billable=false)"
@@ -126,7 +126,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
 
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
 
     # #1094 — LA TOUCHE ÉTAIT PERDUE, et le banc accusait `closeOnEsc`. Relevé
     # le 2026-09-06, charge 107 : « expected not to find visible css
@@ -134,10 +134,10 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     # Échap. On rejoue la VRAIE touche (pas un `KeyboardEvent` fabriqué, qui
     # passerait même si plus personne n'écoutait le clavier) jusqu'à ce que sa
     # conséquence soit là.
-    frapper_touche!("body", :escape) { has_no_selector?("[data-testid=tray-timesheet-form]") }
+    press_key!("body", :escape) { has_no_selector?("[data-testid=tray-timesheet-form]") }
 
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
     # Deux panneaux superposés se recouvrent : le tray ouvert ferme les autres
     # (mécanique partagée de `tray_controller`). Depuis le 2026-10-28, le
     # pointage est une modale qui couvre la barre — l'autre panneau s'ouvre
@@ -155,14 +155,14 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
 
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-panel-timesheets]:modal [data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-panel-timesheets]:modal [data-testid=tray-timesheet-form]", wait: SERVER_WAIT
 
     js_click "[data-testid=tray-close]"
     assert_no_selector "[data-testid=tray-timesheet-form]"
     assert_no_selector "[data-testid=tray-timesheets][open]"
 
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
 
     # Le fond : un clic dont la cible est le `<dialog>` lui-même.
     page.execute_script("document.querySelector('[data-testid=tray-panel-timesheets]').dispatchEvent(new MouseEvent('click', { bubbles: true }))")
@@ -184,7 +184,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     sign_in_as @user
     visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
 
     # Le JS a pris la main : le bouton paraît (il est `hidden` sans JS).
     js_click "[data-testid=tray-timesheet-project-button]"
@@ -217,7 +217,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     # Et la ligne pointée atterrit sur CE projet : le sélecteur n'est pas décoratif.
     js_fill "timesheet[hours]", "3"
     js_submit "[data-testid=tray-timesheet-submit]"
-    assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR # #883
+    assert_selector "[data-testid=tray-timesheet-saved]", wait: SERVER_WAIT # #883
     assert_equal 3.0, Timesheet.where(user: @user).order(:created_at).last.hours.to_f
     assert_equal training.id, Timesheet.where(user: @user).order(:created_at).last.recording.bucket_id
   end
@@ -233,7 +233,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     sign_in_as @user
     visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
 
     guest = I18n.t("ui.tray_timesheet_projet_choisir")
     assert_selector "[data-testid=tray-timesheet-project-button]", text: guest
@@ -262,7 +262,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     js_fill "timesheet[hours]", "2"
     js_fill "timesheet[kilometers]", "7"
     js_submit "[data-testid=tray-timesheet-submit]"
-    assert_selector "[data-testid=tray-timesheet-error]", wait: ATTENTE_SERVEUR,
+    assert_selector "[data-testid=tray-timesheet-error]", wait: SERVER_WAIT,
                     text: I18n.t("flash.timesheets.projet_manquant")
     assert_no_selector "[data-testid=tray-timesheet-saved]", visible: :all
     assert_equal 0, Timesheet.where(user: @user).count
@@ -271,12 +271,12 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=tray-timesheet-project-button]", text: guest
 
     # On choisit : le libellé quitte le registre atténué, et l'envoi passe.
-    choisir_le_projet_du_tiroir! "Verger de Yvoir"
+    choose_drawer_project! "Verger de Yvoir"
     assert_not_equal dimmed, label_color.call,
       "le libellé du bouton garde la couleur de l'invite après un vrai choix"
     js_fill "timesheet[hours]", "2"
     js_submit "[data-testid=tray-timesheet-submit]"
-    assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-saved]", wait: SERVER_WAIT
     assert_equal @project.id, Timesheet.where(user: @user).sole.recording.bucket_id
     # …et le formulaire repart sur l'invite : pas de projet posé pour la ligne suivante.
     assert_selector "[data-testid=tray-timesheet-project-button]", text: guest
@@ -286,7 +286,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     sign_in_as @user
     visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
     js_click "[data-testid=tray-timesheet-project-button]"
     js_fill "project_q", "zzzz-rien"
     assert_selector "[data-testid=tray-timesheet-project-empty]"
@@ -300,14 +300,14 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     sign_in_as @user
     visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
 
     # Au départ : « Semos » est retenu (2026-10-28), donc la case est absente.
     assert_selector "[data-testid=tray-timesheet-volunteer]:checked", visible: :all
     assert_no_selector "[data-testid=tray-timesheet-beyond-row]"
 
     # « Facturable » la fait paraître — décochée.
-    basculer!("[data-testid=tray-timesheet-billable]")
+    toggle!("[data-testid=tray-timesheet-billable]")
     assert_selector "[data-testid=tray-timesheet-beyond-row]", visible: true
     assert_not find("[data-testid=tray-timesheet-beyond]", visible: :all).checked?
 
@@ -315,14 +315,14 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     cocher!("[data-testid=tray-timesheet-beyond]")
     screenshot_responsive("1242-tiroir-hors-forfait")
 
-    basculer!("[data-testid=tray-timesheet-volunteer]")
+    toggle!("[data-testid=tray-timesheet-volunteer]")
     assert_no_selector "[data-testid=tray-timesheet-beyond-row]"
     assert_not find("[data-testid=tray-timesheet-beyond]", visible: :all).checked?,
                "une case masquée mais cochée serait un piège — et le serveur la refuserait"
 
     # Retour à « Facturable » : elle revient, décochée (on ne restaure pas un
     # choix que l'utilisateur vient d'abandonner).
-    basculer!("[data-testid=tray-timesheet-billable]")
+    toggle!("[data-testid=tray-timesheet-billable]")
     assert_selector "[data-testid=tray-timesheet-beyond-row]", visible: true
     assert_not find("[data-testid=tray-timesheet-beyond]", visible: :all).checked?
   end
@@ -331,15 +331,15 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     sign_in_as @user
     visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
 
-    choisir_le_projet_du_tiroir! "Verger de Yvoir"
+    choose_drawer_project! "Verger de Yvoir"
     js_fill "timesheet[hours]", "2"
-    basculer!("[data-testid=tray-timesheet-billable]")
+    toggle!("[data-testid=tray-timesheet-billable]")
     cocher!("[data-testid=tray-timesheet-beyond]")
     js_submit "[data-testid=tray-timesheet-submit]"
 
-    assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-saved]", wait: SERVER_WAIT
     row = Timesheet.where(user: @user).order(:created_at).last
     assert row.beyond_package?
     assert row.billable?
@@ -364,7 +364,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
   end
 
   # #1350 — même enveloppe que `cocher!`, pour la même raison.
-  def basculer!(radio_selector)
+  def toggle!(radio_selector)
     sur_le_noeud_vivant!("basculer #{radio_selector}") do
       el = find(radio_selector, visible: :all)
       page.execute_script(

@@ -8,7 +8,7 @@ class TodosController < ApplicationController
   rescue_from TodoComposer::NotProjectMembers do
     redirect_back fallback_location: root_path, alert: t("flash.todos.assignees_not_members")
   end
-  after_action :poser_avertissement_absence, only: %i[create update bulk]
+  after_action :set_absence_warning, only: %i[create update bulk]
 
   # #598 — le formulaire de création porte désormais les MÊMES champs que la page
   # tâche (titre, assigné·e·s, échéance, notes, sous-tâches). Notes et sous-tâches
@@ -33,7 +33,7 @@ class TodosController < ApplicationController
     # complète vit dans `TodoComposer.add!` (parité interface ↔ API).
     recording = TodoComposer.add!(list, creator: Current.user, attrs: todo_params,
                                         apres: params[:apres], en_tete: params[:en_tete])
-    avertir_si_absents(recording.recordable)
+    warn_if_absent(recording.recordable)
     if params[:retour] == "session"
       # Refonte, étape 6 — ajoutée depuis l'onglet « Tâches » d'une session : on
       # y revient, la tâche à sa place dans la liste.
@@ -88,7 +88,7 @@ class TodosController < ApplicationController
     batch = TodoBulk.new(selection: selection, actor: Current.user)
     count = batch.call(op, assignee_ids: params[:assignee_ids], due_on: params[:due_on],
                          days: params[:days], target: target)
-    avertir_absents(batch.absents)
+    warn_absentees(batch.absent)
 
     redirect_to todoset_path(todoset), notice: t("flash.todos.bulk_#{op}", count: count)
   end
@@ -178,9 +178,9 @@ class TodosController < ApplicationController
   # Page tâche (design « Projet et homepage ») : détails éditables + sous-tâches + commentaires.
   def show
     @todo = visible_recording!("Todo", params[:id])
-    # La page d'une tâche vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, une tâche que
+    # La page d'une tâche vit dans l'app React (`ReactRedirect`), sauf pour une session Academy, une tâche que
     # l'écran React ne lit pas (sous-tâche d'une carte, second outil Tâches), la prise d'identité et `?ancienne=1`.
-    return if redirige_outil_vers_react(@todo)
+    return if redirects_tool_to_react(@todo)
 
     @subtasks = @todo.children.where(recordable_type: "Todo").active.order(:position, :created_at)
     @comments = @todo.comments.includes(:recordable, :creator).order(:created_at)
@@ -200,8 +200,8 @@ class TodosController < ApplicationController
       # Parité interface ↔ API — l'édition par clé présente (plage, notes,
       # assignés, guetteurs, sous-tâches, récurrence, case « fait ») vit dans
       # `TodoComposer.revise!`.
-      TodoComposer.revise!(recording, p, actor: Current.user)
-      avertir_si_absents(todo) if p.key?(:assignee_ids)
+      TodoComposer.revised!(recording, p, actor: Current.user)
+      warn_if_absent(todo) if p.key?(:assignee_ids)
       if params[:contexte] == "todoset"
         # TF-a — enregistrée depuis le CADRE de sa ligne, l'édition répond par
         # le remplacement du cadre : la ligne à jour, en place, formulaire
@@ -270,13 +270,13 @@ class TodosController < ApplicationController
   # répond par un turbo_stream qui remplace une seule ligne (il n'en a pas).
   # Un `flash[:alert]` persistant sur ce second chemin ne s'afficherait pas
   # maintenant — il ressortirait à la navigation SUIVANTE, sur un écran sans
-  # rapport. `poser_avertissement_absence` tranche sur la réponse réelle.
-  def avertir_si_absents(todo) = avertir_absents(TodoComposer.absent_assignees(todo))
+  # rapport. `set_absence_warning` tranche sur la réponse réelle.
+  def warn_if_absent(todo) = warn_absentees(TodoComposer.absent_assignees(todo))
 
-  def avertir_absents(absent)
+  def warn_absentees(absent)
     return if absent.empty?
 
-    @avertissement_absence = t("flash.todos.assignee_away",
+    @absence_warning = t("flash.todos.assignee_away",
                                names: absent.map(&:display_name).to_sentence,
                                count: absent.size,
                                on: l(absent.first.away_return_on, format: :short))
@@ -284,8 +284,8 @@ class TodosController < ApplicationController
 
   # Posé seulement si la réponse REDIRIGE. `flash[:alert]` coexiste alors avec le
   # `redirect_to … notice:` de l'action : l'écran montre le succès ET la nuance.
-  def poser_avertissement_absence
-    flash[:alert] = @avertissement_absence if @avertissement_absence.present? && response.redirect?
+  def set_absence_warning
+    flash[:alert] = @absence_warning if @absence_warning.present? && response.redirect?
   end
 
   # ISC-613 — le contrat du drag : `{ order: [ { id, position } ] }`, comme les

@@ -12,7 +12,7 @@ class RecordingReferencesShotTest < ApplicationSystemTestCase
     set = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
     list = Recording.compose!(bucket: @project, creator: @user, parent: set,
                                recordable: Todolist.new, title: "Préparation du terrain")
-    @tache = Recording.compose!(bucket: @project, creator: @user, parent: list,
+    @task = Recording.compose!(bucket: @project, creator: @user, parent: list,
                                 recordable: Todo.new, title: "Décompacter la bande nord")
 
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
@@ -20,14 +20,14 @@ class RecordingReferencesShotTest < ApplicationSystemTestCase
       "Plan de plantation 2026" => "Dépend du décompactage" }.each do |title, sentence|
       message = Recording.compose!(bucket: @project, creator: @user, parent: board,
                                    recordable: Message.new, title: title)
-      message.recordable.update!(body: %(<div>#{sentence} — voir <a href="/todos/#{@tache.id}">la tâche</a>.</div>))
+      message.recordable.update!(body: %(<div>#{sentence} — voir <a href="/todos/#{@task.id}">la tâche</a>.</div>))
     end
   end
 
   test "la page d'une tâche montre qui la mentionne" do
     sign_in_as @user
 
-    visit todo_path(@tache, ancienne: 1)
+    visit todo_path(@task, ancienne: 1)
     assert_selector "[data-testid=recording-references]"
     assert_text "Compte rendu du chantier de mars"
     assert_text "Plan de plantation 2026"

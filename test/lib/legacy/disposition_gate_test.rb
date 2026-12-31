@@ -3,7 +3,7 @@ require "tempfile"
 require Rails.root.join("lib", "legacy_disposition_gate")
 
 # Gate ISC-250 (SEQUENCING Phase 10.1) : zéro modèle legacy sans disposition.
-class LegacyDispositionGateTest < ActiveSupport::TestCase
+class LegacyLayoutGateTest < ActiveSupport::TestCase
   setup { @gate = LegacyDispositionGate.new }
 
   test "les 158 modèles legacy sont couverts" do

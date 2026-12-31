@@ -65,7 +65,7 @@ class ConceptioSketchTest < ApplicationSystemTestCase
     # #1224 — même raison qu'au banc de l'éditeur : la préférence part groupée,
     # et on ne recharge qu'une fois le serveur l'ayant acquittée. Ce n'est pas un
     # délai, c'est une condition — la page publie son état de rangement.
-    attendre_les_prefs_rangees!
+    wait_for_saved_prefs!
 
     visit project_conception_editor_path(@design)
     assert_selector "[data-testid=sketch-panel]"

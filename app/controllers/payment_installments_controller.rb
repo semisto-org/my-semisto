@@ -28,7 +28,7 @@ class PaymentInstallmentsController < ApplicationController
     raise ActiveRecord::RecordNotFound if participant_rec.nil?
 
     @recording = visible_recording!("Participant", participant_rec.id)
-    exiger_ecriture!(@recording.bucket)
+    require_write!(@recording.bucket)
     @installment = installment
   end
 

@@ -9,26 +9,26 @@ require "application_system_test_case"
 class ActivityFiltersSystemTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @user.memberships.where.not(hub_id: @hub.id).delete_all
     @user.update!(full_name: "Michael Brasseur")
-    @autre.update!(full_name: "Anne Dupont")
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
+    @other_one.update!(full_name: "Anne Dupont")
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
     @hub.ensure_default_poles!
 
-    @pepiniere = projet("Pépinière-école", pole: "nursery")
+    @nursery = projet("Pépinière-école", pole: "nursery")
     @cursus = projet("Cursus 2026-2027", pole: "academy")
-    [ @pepiniere, @cursus ].each { |p| p.project_memberships.find_or_create_by!(user: @autre) }
+    [ @nursery, @cursus ].each { |p| p.project_memberships.find_or_create_by!(user: @other_one) }
 
-    evenement(@pepiniere, "Rempoter les jeunes plants", @user)
-    evenement(@cursus, "Inscriptions ouvertes", @autre)
+    evenement(@nursery, "Rempoter les jeunes plants", @user)
+    evenement(@cursus, "Inscriptions ouvertes", @other_one)
   end
 
   test "le sélecteur de projet cherche sans accents, montre la couleur du pôle, et filtre" do
     sign_in_as @user
     visit activity_feed_path
-    assert_selector "[data-testid=activity-project-button]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=activity-project-button]", wait: SERVER_WAIT
 
     # Le <select> natif est bien remplacé — mais toujours là, c'est lui qui part.
     assert_selector "[data-testid=activity-project-select]", visible: :all
@@ -61,10 +61,10 @@ class ActivityFiltersSystemTest < ApplicationSystemTestCase
     assert_equal rgb(DashboardHelper::POLE_HEX["nursery"]), color
 
     # Choisir filtre POUR DE VRAI : le formulaire part au changement.
-    js_click "[data-testid=activity-project-list] [data-value='#{@pepiniere.id}']"
+    js_click "[data-testid=activity-project-list] [data-value='#{@nursery.id}']"
     assert_text "Rempoter les jeunes plants"
     assert_no_text "Inscriptions ouvertes"
-    assert_equal @pepiniere.id.to_s, page.evaluate_script("new URL(window.location).searchParams.get('project_id')")
+    assert_equal @nursery.id.to_s, page.evaluate_script("new URL(window.location).searchParams.get('project_id')")
 
     # Et le bouton refermé garde la pastille : sinon la couleur ne dirait le pôle
     # que dans la liste ouverte, c'est-à-dire jamais.
@@ -77,7 +77,7 @@ class ActivityFiltersSystemTest < ApplicationSystemTestCase
   test "le filtre par personne ne garde qu'un nom, et la croix efface tout" do
     sign_in_as @user
     visit activity_feed_path
-    assert_selector "[data-testid=activity-person-input]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=activity-person-input]", wait: SERVER_WAIT
 
     find("[data-testid=activity-person-input]").click
     js_fill "pf-activity-person-input", "anne"
@@ -86,7 +86,7 @@ class ActivityFiltersSystemTest < ApplicationSystemTestCase
 
     assert_text "Inscriptions ouvertes"
     assert_no_text "Rempoter les jeunes plants"
-    assert_equal @autre.id.to_s, page.evaluate_script("new URL(window.location).searchParams.get('person_id')")
+    assert_equal @other_one.id.to_s, page.evaluate_script("new URL(window.location).searchParams.get('person_id')")
 
     # SÉLECTION UNIQUE : un seul jeton, quoi qu'on choisisse ensuite.
     assert_selector "[data-testid=activity-person-token]", count: 1

@@ -224,27 +224,27 @@ class WordImportTest < ActiveSupport::TestCase
   end
 
   test "lire! refuse l'absence de fichier, le mauvais type et le trop-lourd" do
-    assert_raises(WordImport::MissingFile) { WordImport.lire!(nil) }
-    assert_raises(WordImport::MissingFile) { WordImport.lire!("") }
-    assert_raises(WordImport::UnsupportedFile) { WordImport.lire!(televerse("test/fixtures/files/notes-reunion.html", type: "text/html")) }
+    assert_raises(WordImport::MissingFile) { WordImport.read!(nil) }
+    assert_raises(WordImport::MissingFile) { WordImport.read!("") }
+    assert_raises(WordImport::UnsupportedFile) { WordImport.read!(televerse("test/fixtures/files/notes-reunion.html", type: "text/html")) }
 
     stub_singleton(WordImport, :taille, ->(_file) { WordImport::MAX_BYTES + 1 }) do
-      assert_raises(WordImport::TooLarge) { WordImport.lire!(televerse("test/fixtures/files/notes-reunion.docx")) }
+      assert_raises(WordImport::TooLarge) { WordImport.read!(televerse("test/fixtures/files/notes-reunion.docx")) }
     end
   end
 
   test "lire! accepte un .docx annoncé sans type précis, refuse un .doc" do
-    assert WordImport.lire!(televerse("test/fixtures/files/notes-reunion.docx", type: "application/octet-stream"))
+    assert WordImport.read!(televerse("test/fixtures/files/notes-reunion.docx", type: "application/octet-stream"))
     doc97 = televerse("test/fixtures/files/notes-reunion.docx", type: "application/msword")
-    assert_raises(WordImport::UnsupportedFile) { WordImport.lire!(doc97) }
+    assert_raises(WordImport::UnsupportedFile) { WordImport.read!(doc97) }
   end
 
   # ── Ajouter à la suite ─────────────────────────────────────────────────────
 
   test "joindre rabote les blocs vides de la fin avant de coller" do
-    assert_equal "<p>déjà</p><p>ajouté</p>", WordImport.joindre("<p>déjà</p><p></p><p><br></p>", "<p>ajouté</p>")
-    assert_equal "<p>ajouté</p>", WordImport.joindre("<div><br></div>", "<p>ajouté</p>")
-    assert_equal "<p>ajouté</p>", WordImport.joindre(nil, "<p>ajouté</p>")
+    assert_equal "<p>déjà</p><p>ajouté</p>", WordImport.attach("<p>déjà</p><p></p><p><br></p>", "<p>ajouté</p>")
+    assert_equal "<p>ajouté</p>", WordImport.attach("<div><br></div>", "<p>ajouté</p>")
+    assert_equal "<p>ajouté</p>", WordImport.attach(nil, "<p>ajouté</p>")
   end
 
   # ── Les fichiers dorés ─────────────────────────────────────────────────────

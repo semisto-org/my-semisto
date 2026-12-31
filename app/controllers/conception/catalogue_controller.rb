@@ -99,7 +99,7 @@ module Conception
           latin_name: @query,
           plant_type: guessed_plant_type(@query)
         )
-        @species.strate ||= Plant::Species.strate_for_plant_type(@species.plant_type)
+        @species.strate ||= Plant::Species.layer_for_plant_type(@species.plant_type)
         @genus_name = params.dig(:species, :genus_name).presence || default_genus_name(@species.latin_name)
       else
         chosen = params[:species_id].presence || params.dig(:variety, :species_id).presence

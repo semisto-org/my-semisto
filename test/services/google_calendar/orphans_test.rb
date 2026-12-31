@@ -48,7 +48,7 @@ class GoogleCalendarOrphansTest < ActiveSupport::TestCase
 
   test "la suppression d'un orphelin est silencieuse par défaut : sendUpdates=none" do
     double = TransportDouble.new
-    avec_identifiants do
+    with_credentials do
       client = GoogleCalendar::Client.new(transport: double)
       client.supprimer!("abc", notify: false)
       client.supprimer!("def")
@@ -63,7 +63,7 @@ class GoogleCalendarOrphansTest < ActiveSupport::TestCase
       { "items" => [ { "id" => "a" } ], "nextPageToken" => "p2" },
       { "items" => [ { "id" => "b" } ] }
     ])
-    events = avec_identifiants do
+    events = with_credentials do
       GoogleCalendar::Client.new(transport: double).list(since: Time.zone.parse("2026-12-16 00:00"))
     end
     assert_equal %w[a b], events.map { |e| e["id"] }
@@ -127,7 +127,7 @@ class GoogleCalendarOrphansTest < ActiveSupport::TestCase
     end
   end
 
-  def avec_identifiants
+  def with_credentials
     keys = %w[GOOGLE_MEET_CLIENT_ID GOOGLE_MEET_CLIENT_SECRET GOOGLE_MEET_REFRESH_TOKEN]
     before = keys.index_with { |c| ENV[c] }
     keys.each { |c| ENV[c] = "valeur-de-test-#{c.downcase}" }

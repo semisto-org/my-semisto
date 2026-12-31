@@ -6,7 +6,7 @@
 # d'appels à Nominatim.
 class EnqueueCommuneGeocode < ActiveRecord::Migration[8.1]
   def up
-    CommuneGeocodeJob.perform_later if Rails.env.production?
+    MunicipalityGeocodeJob.perform_later if Rails.env.production?
   end
 
   def down

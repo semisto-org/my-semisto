@@ -15,7 +15,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     @list = Recording.compose!(bucket: @project, creator: @user, parent: @set, recordable: Todolist.new, title: "Conception")
   end
 
-  # L'historique est une section de la page React de la colline (`RedirectionReact`,
+  # L'historique est une section de la page React de la colline (`ReactRedirect`,
   # `Colline.test.tsx` : « Historique de la progression », « Copier le lien ») ; sa page v1 reste
   # servie pour une session Academy, dont les écrans React sont clés par la session.
   def todoset_academy

@@ -10,32 +10,32 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   include ActionCable::TestHelper
 
   setup do
-    @orga = users(:one)      # admin du hub
+    @organizer = users(:one)      # admin du hub
     @lecteur = users(:two)   # membre simple — borne les tests d'accès
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9, min: 30),
                                     ends_at: 7.days.from_now.change(hour: 16, min: 30)),
       title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_organizers!([ @organizer.id ])
   end
 
-  def flux_actions = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :actions ])
+  def action_stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :actions ])
 
-  def projet_cible(name: "Pépinière-école", access: "all_access", membres: [])
-    project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @orga, access: access)
+  def target_project(name: "Pépinière-école", access: "all_access", membres: [])
+    project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @organizer, access: access)
     membres.each { |u| project.project_memberships.create!(user: u) }
-    todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
-    list = Recording.compose!(bucket: project, creator: @orga, parent: todoset,
+    todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer).root_recording
+    list = Recording.compose!(bucket: project, creator: @organizer, parent: todoset,
                                recordable: Todolist.new, title: "Aménagements")
     [ project, list ]
   end
 
-  def connecter(user)
+  def sign_in(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
@@ -45,22 +45,22 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   # ── CRUD ouvert à tous ceux qui ont accès (D2) ──────────────────────────────
 
   test "un simple membre crée, édite, attribue et supprime — chaque geste diffuse" do
-    connecter @lecteur
+    sign_in @lecteur
 
-    assert_broadcasts flux_actions, 1 do
+    assert_broadcasts action_stream, 1 do
       post schedule_entry_meeting_actions_path(@recording),
-           params: { meeting_action: { body: "Demander un second devis", owner_id: @orga.id } },
+           params: { meeting_action: { body: "Demander un second devis", owner_id: @organizer.id } },
            as: :turbo_stream
     end
     assert_response :success
     action = @entry.meeting_actions.sole
     assert_equal @lecteur, action.created_by
-    assert_equal @orga, action.owner
+    assert_equal @organizer, action.owner
     # La réponse rejoue la liste ET remet le formulaire à neuf.
     assert_match "meeting_actions_stream_schedule_entry_#{@entry.id}", response.body
     assert_match "meeting_actions_form_schedule_entry_#{@entry.id}", response.body
 
-    assert_broadcasts flux_actions, 1 do
+    assert_broadcasts action_stream, 1 do
       patch schedule_entry_meeting_action_path(@recording, action),
             params: { meeting_action: { body: "Demander DEUX devis", owner_id: "" } },
             as: :turbo_stream
@@ -69,7 +69,7 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
     assert_equal "Demander DEUX devis", action.reload.body
     assert_nil action.owner_id
 
-    assert_broadcasts flux_actions, 1 do
+    assert_broadcasts action_stream, 1 do
       delete schedule_entry_meeting_action_path(@recording, action), as: :turbo_stream
     end
     assert_response :success
@@ -77,8 +77,8 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "2026-11-11 — le formulaire propose les projets de l'auteur, la tâche naît dans le projet choisi sans liste" do
-    project, _list = projet_cible(membres: [ @lecteur ])
-    connecter @lecteur
+    project, _list = target_project(membres: [ @lecteur ])
+    sign_in @lecteur
 
     post schedule_entry_meeting_actions_path(@recording),
          params: { meeting_action: { body: "Commander les tuteurs", target_project_id: project.id } },
@@ -90,9 +90,9 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "2026-11-11 — un projet forgé hors d'accès rejoue le formulaire en 422" do
-    closed = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @orga, access: "invite_only")
-    closed.install_tool!(kind: "todoset", name: "To-dos", creator: @orga)
-    connecter @lecteur
+    closed = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @organizer, access: "invite_only")
+    closed.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
+    sign_in @lecteur
 
     post schedule_entry_meeting_actions_path(@recording),
          params: { meeting_action: { body: "Forgé", target_project_id: closed.id } }, as: :turbo_stream
@@ -103,22 +103,22 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   # Retour Michael (2026-10-13) — au tri, on VOIT qui porte l'action, et
   # l'édition l'assigne à une ou plusieurs personnes.
   test "au tri, l'édition assigne plusieurs personnes et la ligne les montre" do
-    @project.install_tool!(kind: "todoset", name: "To-dos", creator: @orga)
-    action = @entry.meeting_actions.create!(body: "Mettre à jour l'article web", created_by: @orga)
-    @entry.start_meeting!(@orga)
-    @entry.end_meeting!(@orga)
-    connecter @orga
+    @project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
+    action = @entry.meeting_actions.create!(body: "Mettre à jour l'article web", created_by: @organizer)
+    @entry.start_meeting!(@organizer)
+    @entry.end_meeting!(@organizer)
+    sign_in @organizer
 
     get edit_schedule_entry_meeting_action_path(@recording, action)
     assert_select "[data-testid=meeting-action-edit-assignees] [data-testid=meeting-action-edit-assignee-field]"
 
-    assert_broadcasts flux_actions, 1 do
+    assert_broadcasts action_stream, 1 do
       patch schedule_entry_meeting_action_path(@recording, action),
-            params: { meeting_action: { body: action.body, assignee_ids: [ "", @lecteur.id, @orga.id ] } },
+            params: { meeting_action: { body: action.body, assignee_ids: [ "", @lecteur.id, @organizer.id ] } },
             as: :turbo_stream
     end
     assert_response :success
-    assert_equal [ @lecteur.id, @orga.id ].sort, action.reload.todo_recording.recordable.assignee_ids.sort
+    assert_equal [ @lecteur.id, @organizer.id ].sort, action.reload.todo_recording.recordable.assignee_ids.sort
     assert_equal @lecteur, action.owner
 
     # Le champ caché seul : on retire tout le monde.
@@ -128,7 +128,7 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une création vide rejoue le formulaire en 422, la liste ne bouge pas" do
-    connecter @lecteur
+    sign_in @lecteur
     post schedule_entry_meeting_actions_path(@recording),
          params: { meeting_action: { body: "" } }, as: :turbo_stream
     assert_response :unprocessable_content
@@ -137,16 +137,16 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "réglé en séance : POST coche (204 + diffusion), DELETE décoche" do
-    action = @entry.meeting_actions.create!(body: "Recompter la caisse", created_by: @orga)
-    connecter @lecteur
+    action = @entry.meeting_actions.create!(body: "Recompter la caisse", created_by: @organizer)
+    sign_in @lecteur
 
-    assert_broadcasts flux_actions, 1 do
+    assert_broadcasts action_stream, 1 do
       post done_inline_schedule_entry_meeting_action_path(@recording, action)
     end
     assert_response :no_content
     assert action.reload.done_inline?
 
-    assert_broadcasts flux_actions, 1 do
+    assert_broadcasts action_stream, 1 do
       delete done_inline_schedule_entry_meeting_action_path(@recording, action)
     end
     assert_response :no_content
@@ -158,15 +158,15 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   # `MeetingAction` inclut `ProjectWriteGuarded`, donc le refus est un 403 franc,
   # posé au modèle — pas un 404 qui mentirait sur une réunion qu'on vient de lire.
   test "hors du projet, on ne crée aucune action sur une réunion (403)" do
-    closed = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @orga, access: "invite_only")
-    closed.project_memberships.create!(user: @orga)
-    recording = ecrire_en_tant_que(@orga) do
-      schedule = closed.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-      Recording.compose!(bucket: closed, creator: @orga, parent: schedule,
+    closed = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @organizer, access: "invite_only")
+    closed.project_memberships.create!(user: @organizer)
+    recording = write_as(@organizer) do
+      schedule = closed.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+      Recording.compose!(bucket: closed, creator: @organizer, parent: schedule,
         recordable: ScheduleEntry.new(starts_at: 3.days.from_now), title: "Réunion fermée")
     end
 
-    connecter @lecteur
+    sign_in @lecteur
     assert_no_difference -> { MeetingAction.count } do
       post schedule_entry_meeting_actions_path(recording), params: { meeting_action: { body: "Forgée" } }, as: :turbo_stream
     end
@@ -177,13 +177,13 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   # ── La promotion (ISC-814) ──────────────────────────────────────────────────
 
   test "la modale ne liste que les projets du promoteur, l'échéance est VIDE, l'assigné suit le porteur" do
-    _target, list = projet_cible
-    _closed, closed_list = projet_cible(name: "Comité restreint", access: "invite_only", membres: [ @orga ])
-    action = @entry.meeting_actions.create!(body: "Lancer l'appel aux membres", created_by: @orga, owner: @lecteur)
-    @entry.start_meeting!(@orga)
-    @entry.end_meeting!(@orga)
+    _target, list = target_project
+    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
+    action = @entry.meeting_actions.create!(body: "Lancer l'appel aux membres", created_by: @organizer, owner: @lecteur)
+    @entry.start_meeting!(@organizer)
+    @entry.end_meeting!(@organizer)
 
-    connecter @lecteur
+    sign_in @lecteur
     get promotion_schedule_entry_meeting_action_path(@recording, action)
     assert_response :success
 
@@ -212,12 +212,12 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "promouvoir crée un vrai to-do, vide la modale, et la ligne pointe vers lui" do
-    target, list = projet_cible
-    action = @entry.meeting_actions.create!(body: "Lancer l'appel aux membres", created_by: @orga, owner: @lecteur)
+    target, list = target_project
+    action = @entry.meeting_actions.create!(body: "Lancer l'appel aux membres", created_by: @organizer, owner: @lecteur)
 
-    connecter @lecteur
+    sign_in @lecteur
     assert_difference -> { Todo.count } => 1 do
-      assert_broadcasts flux_actions, 1 do
+      assert_broadcasts action_stream, 1 do
         post promote_schedule_entry_meeting_action_path(@recording, action),
              params: { todolist_recording_id: list.id, assignee_id: @lecteur.id, due_on: "" },
              as: :turbo_stream
@@ -238,10 +238,10 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un POST forgé vers un projet hors accès est un 403 — la borne est serveur, pas écran" do
-    _closed, closed_list = projet_cible(name: "Comité restreint", access: "invite_only", membres: [ @orga ])
-    action = @entry.meeting_actions.create!(body: "Lancer l'appel", created_by: @orga)
+    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
+    action = @entry.meeting_actions.create!(body: "Lancer l'appel", created_by: @organizer)
 
-    connecter @lecteur
+    sign_in @lecteur
     assert_no_difference -> { Todo.count } do
       post promote_schedule_entry_meeting_action_path(@recording, action),
            params: { todolist_recording_id: closed_list.id }, as: :turbo_stream
@@ -256,15 +256,15 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   # l'action, le même geste est un RANGEMENT — et il doit pouvoir se rejouer
   # autant de fois qu'on change d'avis pendant la réunion.
   test "une action qui a déjà sa tâche est RANGÉE, pas re-créée" do
-    target, list = projet_cible
-    _other, other_list = projet_cible(name: "Academy")
-    action = @entry.meeting_actions.create!(body: "Lancer l'appel", created_by: @orga)
-    Current.user = @orga
-    action.promote!(by: @orga, todolist_recording_id: list.id)
+    target, list = target_project
+    _other, other_list = target_project(name: "Academy")
+    action = @entry.meeting_actions.create!(body: "Lancer l'appel", created_by: @organizer)
+    Current.user = @organizer
+    action.promote!(by: @organizer, todolist_recording_id: list.id)
     Current.user = nil
     todo_recording = action.todo_recording
 
-    connecter @lecteur
+    sign_in @lecteur
     assert_no_difference -> { Todo.count }, "on déplace la tâche, on n'en crée pas une seconde" do
       post promote_schedule_entry_meeting_action_path(@recording, action),
            params: { todolist_recording_id: other_list.id }, as: :turbo_stream
@@ -281,22 +281,22 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   # Une action NÉE avec sa tâche (le projet de la réunion a To-dos), rangée par
   # le lecteur : le décor des quatre tests qui suivent.
   def action_nee!
-    @project.install_tool!(kind: "todoset", name: "To-dos", creator: @orga)
-    Current.user = @orga
-    action = @entry.meeting_actions.create!(body: "Lancer l'appel aux membres", created_by: @orga)
+    @project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
+    Current.user = @organizer
+    action = @entry.meeting_actions.create!(body: "Lancer l'appel aux membres", created_by: @organizer)
     Current.user = nil
     assert action.promoted?, "décor : la tâche est née avec l'action"
     action
   end
 
   test "ISC-1454 — un nom de liste renseigné crée la liste dans le projet choisi ET y range la tâche, en un POST" do
-    target, existing_list = projet_cible
+    target, existing_list = target_project
     action = action_nee!
     todo_recording = action.todo_recording
 
-    connecter @lecteur
+    sign_in @lecteur
     assert_difference -> { Todolist.count } => 1, -> { Todo.count } => 0 do
-      assert_broadcasts flux_actions, 1 do
+      assert_broadcasts action_stream, 1 do
         post promote_schedule_entry_meeting_action_path(@recording, action),
              params: { todolist_recording_id: existing_list.id,
                        new_todolist: { project_id: target.id, name: "  Rentrée   2026 " } },
@@ -321,11 +321,11 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1454 — sans tâche née (projet de réunion sans To-dos), la liste neuve accueille la tâche composée" do
-    target, _list = projet_cible
-    action = @entry.meeting_actions.create!(body: "Lancer l'appel", created_by: @orga, owner: @lecteur)
+    target, _list = target_project
+    action = @entry.meeting_actions.create!(body: "Lancer l'appel", created_by: @organizer, owner: @lecteur)
     assert_not action.promoted?
 
-    connecter @lecteur
+    sign_in @lecteur
     assert_difference -> { Todolist.count } => 1, -> { Todo.count } => 1 do
       post promote_schedule_entry_meeting_action_path(@recording, action),
            params: { new_todolist: { project_id: target.id, name: "Après le CA" }, assignee_id: @lecteur.id, due_on: "" },
@@ -339,12 +339,12 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1455 — la garde est au modèle : projet fermé → 403, projet sans To-dos → 422, et aucune liste ne naît" do
-    closed, _closed_list = projet_cible(name: "Comité restreint", access: "invite_only", membres: [ @orga ])
-    without_todos = Project.create!(hub: @hub, name: "Sans outil", kind: "circle", creator: @orga, access: "all_access")
+    closed, _closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
+    without_todos = Project.create!(hub: @hub, name: "Sans outil", kind: "circle", creator: @organizer, access: "all_access")
     action = action_nee!
     origin_list = action.todo_recording.parent_id
 
-    connecter @lecteur
+    sign_in @lecteur
     assert_no_difference -> { Todolist.count } do
       post promote_schedule_entry_meeting_action_path(@recording, action),
            params: { new_todolist: { project_id: closed.id, name: "Forgée" } }, as: :turbo_stream
@@ -361,11 +361,11 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1456 — un POST nu avec le seul select range comme avant ; un nom vide ne crée rien" do
-    _target, list = projet_cible
+    _target, list = target_project
     action = action_nee!
     todo_recording = action.todo_recording
 
-    connecter @lecteur
+    sign_in @lecteur
     assert_no_difference -> { Todolist.count } do
       post promote_schedule_entry_meeting_action_path(@recording, action),
            params: { todolist_recording_id: list.id }
@@ -375,7 +375,7 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
 
     # Le pli ouvert puis abandonné (projet choisi, nom laissé vide) : c'est le
     # select qui compte, et rien ne naît.
-    _other, other_list = projet_cible(name: "Academy")
+    _other, other_list = target_project(name: "Academy")
     assert_no_difference -> { Todolist.count } do
       post promote_schedule_entry_meeting_action_path(@recording, action),
            params: { todolist_recording_id: other_list.id, new_todolist: { project_id: list.bucket_id, name: "   " } }

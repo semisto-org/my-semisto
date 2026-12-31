@@ -24,12 +24,12 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   setup do
     GoogleMeet::TokenCache.reset!
-    @organisateur = users(:one)
+    @organizer = users(:one)
     @participant = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination Google", kind: "circle",
-                               creator: @organisateur, access: "all_access")
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organisateur).root_recording
+                               creator: @organizer, access: "all_access")
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
   end
 
   teardown { GoogleMeet::TokenCache.reset! }
@@ -37,7 +37,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   # ── L'absence, nommément ────────────────────────────────────────────────────
 
   test "sans identifiants : indisponible, et la liste NOMME les variables de Meet" do
-    sans_configuration do
+    without_configuration do
       assert_not GoogleCalendar::Config.available?
       missing = GoogleCalendar::Config.missing
       assert_equal 3, missing.size
@@ -51,8 +51,8 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   test "sans configuration, la poussée refuse en nommant le manque — jamais une trace nue" do
     entry = evenement!
-    allumer!
-    sans_configuration do
+    turn_on!
+    without_configuration do
       error = assert_raises(GoogleCalendar::NotConfigured) { GoogleCalendar.pousser!(entry) }
       assert_match(/GOOGLE_MEET_CLIENT_ID/, error.missing.first)
       assert_match(/pas configuré/, error.message)
@@ -63,7 +63,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   test "bascule éteinte : aucun appel à Google, et le refus le dit" do
     entry = evenement!
-    avec_identifiants do
+    with_credentials do
       double = TransportDouble.new
       assert_raises(GoogleCalendar::Disabled) { GoogleCalendar.pousser!(entry, client: client(double)) }
       assert_empty double.appels, "bascule éteinte, aucune socket ne doit même être envisagée"
@@ -80,7 +80,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   test "bascule allumée : la modification d'un champ du miroir enfile la poussée" do
     entry = evenement!
-    allumer!
+    turn_on!
     assert_enqueued_with(job: GoogleCalendarSyncJob, args: [ "push", entry.id ]) do
       entry.update!(location: "Les 4 Sources — grange")
     end
@@ -91,11 +91,11 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   test "création : POST sur /events avec sendUpdates=all, et le corps attendu" do
     entry = evenement!(location: "Les 4 Sources — grande salle")
     entry.designate_participants!([ @participant.id ])
-    entry.designate_organizers!([ @organisateur.id ])
-    allumer!
+    entry.designate_organizers!([ @organizer.id ])
+    turn_on!
 
     double = TransportDouble.new
-    avec_identifiants do
+    with_credentials do
       GoogleCalendar.pousser!(entry, client: client(double))
       assert_equal "synced", entry.reload.google_sync_state
     end
@@ -116,7 +116,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     assert_equal false, body["guestsCanModify"]
     assert_equal false, body["guestsCanInviteOthers"]
     addresses = body["attendees"].map { |a| a["email"] }.sort
-    assert_equal [ @organisateur.email_address, @participant.email_address ].sort, addresses
+    assert_equal [ @organizer.email_address, @participant.email_address ].sort, addresses
 
     assert_equal "google-event-1", entry.reload.google_event_id
   end
@@ -125,10 +125,10 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   # JAMAIS un second lien de visio. Le lien Meet existe déjà et se recopie.
   test "jamais de conferenceData, sous aucune forme — le lien Meet ne se redemande pas" do
     entry = evenement!(location: "https://meet.google.com/abc-defg-hij")
-    allumer!
+    turn_on!
 
     double = TransportDouble.new
-    avec_identifiants { GoogleCalendar.pousser!(entry, client: client(double)) }
+    with_credentials { GoogleCalendar.pousser!(entry, client: client(double)) }
 
     writings = double.appels.reject { |a| a[:type] == :form }
     assert writings.any?, "il faut bien qu'un appel ait eu lieu pour que l'absence prouve quelque chose"
@@ -151,11 +151,11 @@ class GoogleCalendarTest < ActiveSupport::TestCase
       entry = evenement!(starts_at: Time.zone.parse("2026-09-09 09:00"),
                          ends_at: Time.zone.parse("2026-09-09 11:00"))
     end
-    allumer!
+    turn_on!
 
     double = TransportDouble.new
-    sous_tz("UTC") do
-      avec_identifiants { GoogleCalendar.pousser!(entry, client: client(double)) }
+    in_tz("UTC") do
+      with_credentials { GoogleCalendar.pousser!(entry, client: client(double)) }
     end
 
     body = double.appels.second[:body]
@@ -169,10 +169,10 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     Time.use_zone("Europe/Brussels") do
       entry = evenement!(starts_at: Time.zone.parse("2026-09-09 00:00"), ends_at: nil, all_day: true)
     end
-    allumer!
+    turn_on!
 
     double = TransportDouble.new
-    sous_tz("UTC") { avec_identifiants { GoogleCalendar.pousser!(entry, client: client(double)) } }
+    in_tz("UTC") { with_credentials { GoogleCalendar.pousser!(entry, client: client(double)) } }
 
     body = double.appels.second[:body]
     assert_equal "2026-09-09", body.dig("start", "date")
@@ -184,10 +184,10 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   test "deux poussées : UN événement Google, la seconde est un PATCH" do
     entry = evenement!
-    allumer!
+    turn_on!
     double = TransportDouble.new
 
-    avec_identifiants do
+    with_credentials do
       c = client(double)
       GoogleCalendar.pousser!(entry, client: c)
       GoogleCalendar.pousser!(entry.reload, client: c)
@@ -206,12 +206,12 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   # still PATCH the first event, never POST a second one.
   test "deux poussées sur des copies périmées : UN seul événement Google" do
     entry = evenement!
-    allumer!
+    turn_on!
     a_copy = ScheduleEntry.find(entry.id)
     b_copy = ScheduleEntry.find(entry.id)
     double = TransportDouble.new
 
-    avec_identifiants do
+    with_credentials do
       c = client(double)
       GoogleCalendar.pousser!(a_copy, client: c)
       GoogleCalendar.pousser!(b_copy, client: c)
@@ -223,11 +223,11 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   test "le miroir automatique saute un PATCH identique, le renvoi manuel jamais" do
     entry = evenement!
-    allumer!
+    turn_on!
     double = TransportDouble.new
 
-    avec_cache_memoire do
-      avec_identifiants do
+    with_memory_cache do
+      with_credentials do
         c = client(double)
         GoogleCalendar.pousser!(entry, client: c, skip_unchanged: true)
         GoogleCalendar.pousser!(entry.reload, client: c, skip_unchanged: true)
@@ -254,9 +254,9 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   test "annuler : un PATCH status cancelled, et rien d'autre" do
     entry = evenement!
-    allumer!
+    turn_on!
     double = TransportDouble.new
-    avec_identifiants do
+    with_credentials do
       c = client(double)
       GoogleCalendar.pousser!(entry, client: c)
       GoogleCalendar.annuler!(entry.reload, client: c)
@@ -268,9 +268,9 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   test "supprimer : un DELETE, et l'identifiant est oublié" do
     entry = evenement!
-    allumer!
+    turn_on!
     double = TransportDouble.new
-    avec_identifiants do
+    with_credentials do
       c = client(double)
       GoogleCalendar.pousser!(entry, client: c)
       GoogleCalendar.supprimer!(entry.reload, client: c)
@@ -284,10 +284,10 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   test "supprimer un événement que Google ne connaît plus n'est pas une erreur" do
     entry = evenement!
-    allumer!
+    turn_on!
     entry.update_columns(google_event_id: "deja-parti")
     double = TransportDouble.new(erreur: GoogleCalendar::ApiError.new("404 Not Found", code: "notFound"))
-    avec_identifiants { assert GoogleCalendar.supprimer!(entry, client: client(double)) }
+    with_credentials { assert GoogleCalendar.supprimer!(entry, client: client(double)) }
   end
 
   # ── QUI EST INVITÉ, ET QUI NE L'EST JAMAIS (ISC-1087) ───────────────────────
@@ -296,11 +296,11 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     entry = evenement!
     other = User.create!(email_address: "invitee@exemple.test", password: "password", full_name: "Invitée")
     Membership.create!(hub: @hub, user: other, role: "member")
-    ScheduleEntryParticipant.create!(schedule_entry: entry, user: @organisateur)
+    ScheduleEntryParticipant.create!(schedule_entry: entry, user: @organizer)
     ScheduleEntryParticipant.create!(schedule_entry: entry, user: other)
 
     guests = GoogleCalendar::Payload.for(entry.reload)["attendees"].index_by { |a| a["email"] }
-    assert_equal "accepted", guests.fetch(@organisateur.email_address)["responseStatus"]
+    assert_equal "accepted", guests.fetch(@organizer.email_address)["responseStatus"]
     assert_nil guests.fetch(other.email_address)["responseStatus"]
   end
 
@@ -328,14 +328,14 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     entry = evenement!
     ScheduleEntryParticipant.create!(schedule_entry: entry, user: nova)
     ScheduleEntryParticipant.create!(schedule_entry: entry, user: muted)
-    entry.designate_organizers!([ @organisateur.id ])
+    entry.designate_organizers!([ @organizer.id ])
 
-    allumer!
+    turn_on!
     double = TransportDouble.new
-    avec_identifiants { GoogleCalendar.pousser!(entry.reload, client: client(double)) }
+    with_credentials { GoogleCalendar.pousser!(entry.reload, client: client(double)) }
 
     addresses = double.appels.second[:body]["attendees"].map { |a| a["email"] }
-    assert_equal [ @organisateur.email_address ], addresses
+    assert_equal [ @organizer.email_address ], addresses
     assert_equal "google-event-1", entry.reload.google_event_id, "le push a bien abouti malgré l'invité muet"
   end
 
@@ -343,9 +343,9 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   test "le PARENT d'une série n'est jamais poussé — une occurrence par instance" do
     series = evenement!(recurrence: "weekly", recurrence_role: "series")
-    allumer!
+    turn_on!
     double = TransportDouble.new
-    avec_identifiants { assert_nil GoogleCalendar.pousser!(series, client: client(double)) }
+    with_credentials { assert_nil GoogleCalendar.pousser!(series, client: client(double)) }
     assert_empty double.appels
     assert_nil series.reload.google_event_id
   end
@@ -354,12 +354,12 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   test "scope insuffisant : le message nomme le scope à redemander ET le piège du remplacement" do
     entry = evenement!
-    allumer!
+    turn_on!
     double = TransportDouble.new(
       erreur: GoogleCalendar::ApiError.new("403 Request had insufficient authentication scopes.",
                                            code: "ACCESS_TOKEN_SCOPE_INSUFFICIENT")
     )
-    avec_identifiants do
+    with_credentials do
       error = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.pousser!(entry, client: client(double)) }
       assert_match(%r{https://www\.googleapis\.com/auth/calendar\.events}, error.message)
       assert_match(/remplace l'autorisation/, error.message)
@@ -371,11 +371,11 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   test "invalid_grant : un message qui dit quoi refaire, pas un slug anglais" do
     entry = evenement!
-    allumer!
+    turn_on!
     double = TransportDouble.new(
       erreur: GoogleCalendar::ApiError.new("400 Token has been expired or revoked.", code: "invalid_grant")
     )
-    avec_identifiants do
+    with_credentials do
       error = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.pousser!(entry, client: client(double)) }
       assert_match(/n'est plus valable/, error.message)
       assert_match(%r{Plans/GoogleMeet\.md}, error.message)
@@ -387,13 +387,13 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   # la racine de `GoogleCalendar::Error`, pas dans les appelants.
   test "aucun secret ne sort d'un message d'erreur, même recopié par Google" do
     entry = evenement!
-    allumer!
+    turn_on!
     double = TransportDouble.new(
       erreur: GoogleCalendar::ApiError.new(
         "400 client_secret=#{CLIENT_SECRET} refresh_token=#{REFRESH_TOKEN} invalide", code: "invalid_grant"
       )
     )
-    avec_identifiants do
+    with_credentials do
       error = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.pousser!(entry, client: client(double)) }
       assert_no_match(/#{Regexp.escape(CLIENT_SECRET)}/, error.message)
       assert_no_match(/#{Regexp.escape(REFRESH_TOKEN)}/, error.message)
@@ -405,9 +405,9 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   test "le jeton d'accès est PARTAGÉ avec Meet : deux poussées, un seul échange" do
     entry = evenement!
     other = evenement!(title: "Chantier d'octobre")
-    allumer!
+    turn_on!
     double = TransportDouble.new
-    avec_identifiants do
+    with_credentials do
       c = client(double)
       GoogleCalendar.pousser!(entry, client: c)
       GoogleCalendar.pousser!(other, client: c)
@@ -420,7 +420,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   def client(double) = GoogleCalendar::Client.new(transport: double)
 
-  def avec_cache_memoire
+  def with_memory_cache
     before = Rails.cache
     Rails.cache = ActiveSupport::Cache::MemoryStore.new
     yield
@@ -428,11 +428,11 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     Rails.cache = before
   end
 
-  def allumer! = GoogleCalendarSync.store!(@hub, true)
+  def turn_on! = GoogleCalendarSync.store!(@hub, true)
 
   def evenement!(title: "Semisto Day — automne", **attrs)
     recording = Recording.compose!(
-      bucket: @project, creator: @organisateur, parent: @schedule,
+      bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new({ starts_at: 2.days.from_now }.merge(attrs)),
       title: title
     )
@@ -446,7 +446,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     def initialize(erreur: nil, token: "un-jeton-daccès", expires_in: 3599, event_id: "google-event-1")
       @appels = []
-      @erreur = erreur
+      @error_message = erreur
       @token = token
       @expires_in = expires_in
       @event_id = event_id
@@ -459,21 +459,21 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     def post_json(url, body, bearer:)
       @appels << { type: :post, url: url, body: body, bearer: bearer }
-      raise @erreur if @erreur
+      raise @error_message if @error_message
 
       { "id" => @event_id }
     end
 
     def patch_json(url, body, bearer:)
       @appels << { type: :patch, url: url, body: body, bearer: bearer }
-      raise @erreur if @erreur
+      raise @error_message if @error_message
 
       { "id" => @event_id }
     end
 
     def delete(url, bearer:)
       @appels << { type: :delete, url: url, bearer: bearer }
-      raise @erreur if @erreur
+      raise @error_message if @error_message
 
       {}
     end
@@ -483,19 +483,19 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   # les trois variables de Meet. Rien n'est stubé côté `Config` — ce test prouve
   # donc aussi que `Plans/GoogleCalendar.md` nomme bien les variables que le code
   # va chercher.
-  def avec_identifiants(extra = {}, &block)
-    avec_env({ "GOOGLE_MEET_CLIENT_ID" => CLIENT_ID,
+  def with_credentials(extra = {}, &block)
+    with_env({ "GOOGLE_MEET_CLIENT_ID" => CLIENT_ID,
                "GOOGLE_MEET_CLIENT_SECRET" => CLIENT_SECRET,
                "GOOGLE_MEET_REFRESH_TOKEN" => REFRESH_TOKEN }.merge(extra), &block)
   end
 
-  def sans_configuration(&block)
-    avec_env({ "GOOGLE_MEET_CLIENT_ID" => nil,
+  def without_configuration(&block)
+    with_env({ "GOOGLE_MEET_CLIENT_ID" => nil,
                "GOOGLE_MEET_CLIENT_SECRET" => nil,
                "GOOGLE_MEET_REFRESH_TOKEN" => nil }, &block)
   end
 
-  def avec_env(values)
+  def with_env(values)
     before = values.keys.index_with { |key| ENV[key] }
     values.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
     GoogleMeet::TokenCache.reset!
@@ -508,7 +508,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   # Le fuseau du PROCESSUS, pas celui de Rails : c'est exactement la différence
   # que le conteneur de production fait vivre (`TZ=UTC`), et celle que
   # `Date#to_time` ferait payer.
-  def sous_tz(zone)
+  def in_tz(zone)
     before = ENV["TZ"]
     ENV["TZ"] = zone
     yield

@@ -21,7 +21,7 @@ class CanonicalHostRedirect
   end
 
   def call(env)
-    canonical_host = Adresse.canonique
+    canonical_host = Address.canonique
     request = Rack::Request.new(env)
 
     if redirect?(request, canonical_host)
@@ -40,7 +40,7 @@ class CanonicalHostRedirect
     return false if EXCLUDED_PATHS.include?(request.path)
     return false unless request.get? || request.head?
     return false if request.path.match?(SERVED_IN_PLACE)
-    return false if Adresse.portail_dedie?(request.host)
+    return false if Address.dedicated_portal?(request.host)
 
     # #1326 — `design.semisto.org` est la VITRINE des plans publiés : un second
     # site, comme My Semisto. Sans cette exclusion, chaque visiteur d'une carte

@@ -22,41 +22,41 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
 
   setup do
     @hub = hubs(:wallonie)
-    @ailleurs = hubs(:catalunya)
-    @moi = users(:one)
-    @autre = users(:two)
-    [ @moi, @autre ].each do |u|
+    @elsewhere = hubs(:catalunya)
+    @me = users(:one)
+    @other_one = users(:two)
+    [ @me, @other_one ].each do |u|
       Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" }
-      Membership.find_or_create_by!(user: u, hub: @ailleurs) { |m| m.role = "member" }
+      Membership.find_or_create_by!(user: u, hub: @elsewhere) { |m| m.role = "member" }
     end
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
   # ── Le décor ───────────────────────────────────────────────────────────────
 
   def conversation(hub: @hub)
-    PingConversation.one_on_one(hub: hub, users: [ @moi, @autre ])
+    PingConversation.one_on_one(hub: hub, users: [ @me, @other_one ])
   end
 
-  def ping!(conv = conversation, auteur: @autre, corps: "Tu as vu le devis ?")
+  def ping!(conv = conversation, auteur: @other_one, corps: "Tu as vu le devis ?")
     conv.ping_messages.create!(creator: auteur, body: corps)
     conv
   end
 
   def projet
-    @projet ||= Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @moi).tap do |p|
-      [ @moi, @autre ].each { |u| p.project_memberships.find_or_create_by!(user: u) }
+    @projet ||= Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @me).tap do |p|
+      [ @me, @other_one ].each { |u| p.project_memberships.find_or_create_by!(user: u) }
     end
   end
 
   def notifier!
-    @recording ||= Recording.compose!(bucket: projet, creator: @autre,
+    @recording ||= Recording.compose!(bucket: projet, creator: @other_one,
                                       recordable: MessageBoard.new, title: "Annonces")
-    Notification.create!(recipient: @moi, actor: @autre, recording: @recording, kind: "comment")
+    Notification.create!(recipient: @me, actor: @other_one, recording: @recording, kind: "comment")
   end
 
-  def compteur(user = @moi, hub = @hub) = UnreadTally.for(user, hub)
+  def compteur(user = @me, hub = @hub) = UnreadTally.for(user, hub)
 
   # ── ISC-1312 — une seule mesure, deux composantes ──────────────────────────
 
@@ -78,7 +78,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   end
 
   test "nos PROPRES messages ne comptent jamais" do
-    ping!(conversation, auteur: @moi, corps: "C'est moi qui parle")
+    ping!(conversation, auteur: @me, corps: "C'est moi qui parle")
 
     assert_equal 0, compteur.pings
   end
@@ -86,7 +86,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   test "un ping LU ne compte plus" do
     conv = ping!
     assert_equal 1, compteur.pings
-    conv.mark_read_for(@moi)
+    conv.mark_read_for(@me)
 
     assert_equal 0, compteur.pings
   end
@@ -103,19 +103,19 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   # hubs sans qu'on s'en aperçoive : la mesure n'a pas de page, donc pas d'écran
   # pour dire qu'elle s'est trompée d'endroit.
   test "ISC-195 — un ping non lu dans un AUTRE hub n'allume rien ici" do
-    ping!(conversation(hub: @ailleurs))
+    ping!(conversation(hub: @elsewhere))
 
-    assert_equal 0, compteur(@moi, @hub).pings, "la Wallonie compte un non-lu de Catalunya"
-    assert_equal 1, compteur(@moi, @ailleurs).pings, "prémisse : le non-lu existe bien, ailleurs"
+    assert_equal 0, compteur(@me, @hub).pings, "la Wallonie compte un non-lu de Catalunya"
+    assert_equal 1, compteur(@me, @elsewhere).pings, "prémisse : le non-lu existe bien, ailleurs"
   end
 
   test "ISC-195 — la boule de la My Bar suit le hub où l'on se trouve" do
-    ping!(conversation(hub: @ailleurs))
+    ping!(conversation(hub: @elsewhere))
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", 0
 
-    post switch_hub_path(@ailleurs)
+    post switch_hub_path(@elsewhere)
     get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "1"
   end
@@ -123,8 +123,8 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   test "le non-lu de QUELQU'UN D'AUTRE n'est pas le nôtre" do
     ping!
 
-    assert_equal 1, compteur(@moi).pings
-    assert_equal 0, compteur(@autre).pings, "l'auteur n'a rien à lire de lui-même"
+    assert_equal 1, compteur(@me).pings
+    assert_equal 0, compteur(@other_one).pings, "l'auteur n'a rien à lire de lui-même"
   end
 
   # LE PLAFOND DE LA BARRE N'EST PAS CELUI DE LA BOULE. `sidebar_pings` s'arrête
@@ -137,8 +137,8 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   test "la boule compte AU-DELÀ des vingt conversations que la barre montre" do
     22.times do |i|
       conv = PingConversation.create!(hub: @hub, name: "Sujet #{i}")
-      [ @moi, @autre ].each { |u| conv.ping_participants.create!(user: u) }
-      conv.ping_messages.create!(creator: @autre, body: "m#{i}")
+      [ @me, @other_one ].each { |u| conv.ping_participants.create!(user: u) }
+      conv.ping_messages.create!(creator: @other_one, body: "m#{i}")
     end
 
     assert_equal 22, compteur.pings, "la mesure ne connaît pas le plafond de la rangée"
@@ -146,7 +146,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     get root_path(ancienne: 1)
     # Le rendu de la page dirait « 20 » s'il lisait l'agrégat plafonné de la barre.
     assert_equal "22", css_select("[data-testid=my-bar-pings-badge]").sole.text
-    assert_equal 22, UnreadTally.for(@moi, @hub).pings,
+    assert_equal 22, UnreadTally.for(@me, @hub).pings,
       "…et la diffusion Turbo dit le même nombre, sans quoi la boule changerait toute seule"
   end
 
@@ -161,7 +161,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=notif-launcher-dot]", 0
     assert_select "[data-testid=my-bar-pings-badge]", text: "1"
 
-    conv.mark_read_for(@moi)
+    conv.mark_read_for(@me)
     get root_path(ancienne: 1)
     assert_select "[data-testid=notif-launcher-dot]", 0
     assert_select "[data-testid=my-bar-pings-badge]", 0
@@ -186,9 +186,9 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
 
   test "la boule porte le NOMBRE de messages, toutes conversations confondues" do
     ping!
-    other_conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
+    other_conv = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
     other_conv.update!(name: "Verger")
-    other_conv.ping_messages.create!(creator: @autre, body: "et ici aussi")
+    other_conv.ping_messages.create!(creator: @other_one, body: "et ici aussi")
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "2"
@@ -196,7 +196,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
 
   test "au-delà de 99, la boule dit « 99+ »" do
     conv = conversation
-    100.times { |i| conv.ping_messages.create!(creator: @autre, body: "m#{i}") }
+    100.times { |i| conv.ping_messages.create!(creator: @other_one, body: "m#{i}") }
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "99+"
@@ -204,7 +204,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
 
   test "exactement 99 s'écrit encore en chiffres" do
     conv = conversation
-    99.times { |i| conv.ping_messages.create!(creator: @autre, body: "m#{i}") }
+    99.times { |i| conv.ping_messages.create!(creator: @other_one, body: "m#{i}") }
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "99"
@@ -281,7 +281,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
 
     # Retour au calme : tout lu, les deux s'éteignent ensemble.
     notification.mark_read!
-    conv.mark_read_for(@moi)
+    conv.mark_read_for(@me)
     get root_path(ancienne: 1)
     assert_equal 0, css_select("[data-testid=notif-launcher-dot]").size
     assert_equal 0, css_select("[data-testid=sidebar-pill-dot]").size
@@ -290,8 +290,8 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   # ── ISC-1317 — ce que le silence change, et ce qu'il ne change pas ─────────
 
   test "« Chut… » : la boule s'allume, le push ne part pas" do
-    @moi.silence_notifications!
-    @moi.update!(web_push_enabled: true)
+    @me.silence_notifications!
+    @me.update!(web_push_enabled: true)
 
     pushes = capturing_pushes { ping! }
 

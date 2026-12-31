@@ -45,10 +45,10 @@ class MessageAssertSelectTest < ActiveSupport::TestCase
   # elle est avalée. L'ancrage en début de ligne écarte d'un coup les
   # commentaires qui CITENT la forme interdite — ce fichier en est plein — et
   # `[^#]` fait le reste pour un commentaire de fin de ligne.
-  MESSAGE_DANS_LE_HASH = /^\s*assert_select\b[^#]*,\s*message:/
+  MESSAGE_IN_HASH = /^\s*assert_select\b[^#]*,\s*message:/
 
   test "aucun assert_select ne passe son message d'échec dans le hash de comparaison" do
-    assert_empty fautifs, <<~MSG
+    assert_empty faulty, <<~MSG
       `assert_select` prend son message d'échec en TROISIÈME ARGUMENT POSITIONNEL.
       Une clé `message:` posée dans le hash de comparaison part dans `comparisons`,
       n'y est jamais relue, et l'assertion retombe sur le message générique — sans
@@ -57,21 +57,21 @@ class MessageAssertSelectTest < ActiveSupport::TestCase
       Écrire le hash accolé et le message après :
         assert_select "sel", { count: 1 }, "ce que l'absence signifie"
 
-      #{fautifs.join("\n")}
+      #{faulty.join("\n")}
     MSG
   end
 
   # La sonde ne vaut que si elle sait reconnaître la faute : on le vérifie sur
   # des littéraux, sans toucher au disque.
   test "la règle distingue le message avalé du message positionnel" do
-    assert_match MESSAGE_DANS_LE_HASH, %q(assert_select "[data-testid=x]", count: 0, message: "perdu")
-    assert_match MESSAGE_DANS_LE_HASH, %q(assert_select "h2 a", text: "Hiver", count: 1, message: "perdu")
-    refute_match MESSAGE_DANS_LE_HASH, %q(assert_select "[data-testid=x]", { count: 0 }, "affiché")
-    refute_match MESSAGE_DANS_LE_HASH, %q(assert_select "[data-testid=x]", 1, "affiché")
-    refute_match MESSAGE_DANS_LE_HASH, %q(assert_select "[data-testid=x]")
+    assert_match MESSAGE_IN_HASH, %q(assert_select "[data-testid=x]", count: 0, message: "perdu")
+    assert_match MESSAGE_IN_HASH, %q(assert_select "h2 a", text: "Hiver", count: 1, message: "perdu")
+    refute_match MESSAGE_IN_HASH, %q(assert_select "[data-testid=x]", { count: 0 }, "affiché")
+    refute_match MESSAGE_IN_HASH, %q(assert_select "[data-testid=x]", 1, "affiché")
+    refute_match MESSAGE_IN_HASH, %q(assert_select "[data-testid=x]")
     # Un commentaire qui cite la forme interdite n'est pas du code.
-    refute_match MESSAGE_DANS_LE_HASH, %q(  # jamais : assert_select "sel", count: 1, message: "perdu")
-    refute_match MESSAGE_DANS_LE_HASH, %q(assert_select "sel", { count: 1 }, "affiché" # pas message: ici)
+    refute_match MESSAGE_IN_HASH, %q(  # jamais : assert_select "sel", count: 1, message: "perdu")
+    refute_match MESSAGE_IN_HASH, %q(assert_select "sel", { count: 1 }, "affiché" # pas message: ici)
   end
 
   # Et la règle ne vaut que si le fait qu'elle invoque est vrai : on le prouve
@@ -92,10 +92,10 @@ class MessageAssertSelectTest < ActiveSupport::TestCase
 
   private
     # Ce fichier-ci CITE la forme interdite pour la reconnaître : il s'exclut.
-    def fautifs
-      @fautifs ||= (Dir[Rails.root.join("test/**/*.rb")] - [ __FILE__ ]).flat_map do |path|
+    def faulty
+      @faulty ||= (Dir[Rails.root.join("test/**/*.rb")] - [ __FILE__ ]).flat_map do |path|
         File.readlines(path).each_with_index.filter_map do |row, i|
-          "#{Pathname.new(path).relative_path_from(Rails.root)}:#{i + 1} — #{row.strip}" if row.match?(MESSAGE_DANS_LE_HASH)
+          "#{Pathname.new(path).relative_path_from(Rails.root)}:#{i + 1} — #{row.strip}" if row.match?(MESSAGE_IN_HASH)
         end
       end
     end

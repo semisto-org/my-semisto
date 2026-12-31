@@ -20,10 +20,10 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
     @projet = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @user, pole: @pole,
                               featured: true, access: "invite_only")
     @projet.project_memberships.create!(user: @user)
-    @coffre = @projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    @vault = @projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
   end
 
-  def lien(title, parent: @coffre)
+  def lien(title, parent: @vault)
     Recording.compose!(bucket: @projet, creator: @user, parent: parent,
                        recordable: CloudLink.new(url: "https://docs.google.com/spreadsheets/d/x", service: "google_drive"),
                        title: title)
@@ -39,53 +39,53 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
     assert_match "Suivi des inscriptions 2027", response.body
     # Les filtres et tris restent dans la lentille, et dans la page v1.
     assert_select "[data-testid=vault-filter][href^='#{academio_documents_path}'][href*='ancienne=1']"
-    assert_select "[data-testid=vault-filter][href^='#{vault_path(@coffre)}']", count: 0
+    assert_select "[data-testid=vault-filter][href^='#{vault_path(@vault)}']", count: 0
   end
 
   test "le projet maison est le projet à la une du pôle, pas une session ni un autre projet" do
     Project.create!(hub: @hub, name: "Bootcamp", kind: "circle", creator: @user, pole: @pole)
     Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user, pole: @pole)
 
-    assert_equal @projet, @pole.projet_maison
+    assert_equal @projet, @pole.home_project
   end
 
   test "un lien cloud posé depuis la lentille est dans le coffre du projet, et y ramène" do
-    assert_difference -> { @coffre.children.where(recordable_type: "CloudLink").count }, 1 do
-      post vault_cloud_links_path(@coffre),
+    assert_difference -> { @vault.children.where(recordable_type: "CloudLink").count }, 1 do
+      post vault_cloud_links_path(@vault),
            params: { retour: "academio", cloud_link: { url: "https://docs.google.com/spreadsheets/d/y", title: "Budget 2027", service: "google_drive" } }
     end
-    assert_redirected_to academio_documents_path(dossier: @coffre.id)
+    assert_redirected_to academio_documents_path(dossier: @vault.id)
 
     # Posé depuis la page v1 (`?ancienne=1`), le geste revient à la page v1.
-    post vault_cloud_links_path(@coffre, ancienne: 1),
+    post vault_cloud_links_path(@vault, ancienne: 1),
          params: { retour: "academio", cloud_link: { url: "https://docs.google.com/spreadsheets/d/w", title: "Budget 2028", service: "google_drive" } }
-    assert_redirected_to academio_documents_path(dossier: @coffre.id, ancienne: 1)
+    assert_redirected_to academio_documents_path(dossier: @vault.id, ancienne: 1)
     follow_redirect!
     assert_response :success
     assert_match "Budget 2027", response.body
     assert_match "Budget 2028", response.body
 
     # Sans `retour`, le geste ramène au coffre du projet, comme avant.
-    post vault_cloud_links_path(@coffre),
+    post vault_cloud_links_path(@vault),
          params: { cloud_link: { url: "https://exemple.test/z", title: "Autre", service: "other" } }
-    assert_redirected_to vault_path(@coffre)
+    assert_redirected_to vault_path(@vault)
   end
 
   test "le formulaire de lien cloud ouvert depuis la lentille y revient" do
-    get new_vault_cloud_link_path(@coffre, retour: "academio")
+    get new_vault_cloud_link_path(@vault, retour: "academio")
     assert_response :success
     assert_select "input[type=hidden][name=retour][value=academio]"
-    assert_select "a[href='#{academio_documents_path(dossier: @coffre.id)}']"
+    assert_select "a[href='#{academio_documents_path(dossier: @vault.id)}']"
     assert_select "input[type=hidden][name=ancienne]", 0
 
     # Ouvert depuis la page v1, le formulaire garde la page v1 : lien retour et champ caché portent le paramètre.
-    get new_vault_cloud_link_path(@coffre, retour: "academio", ancienne: 1)
+    get new_vault_cloud_link_path(@vault, retour: "academio", ancienne: 1)
     assert_select "input[type=hidden][name=ancienne][value='1']"
-    assert_select "a[href='#{academio_documents_path(dossier: @coffre.id, ancienne: 1)}']"
+    assert_select "a[href='#{academio_documents_path(dossier: @vault.id, ancienne: 1)}']"
   end
 
   test "un sous-dossier s'ouvre dans la lentille ; un coffre étranger retombe sur la racine" do
-    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre,
+    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
                                  recordable: Vault.new, title: "Conventions")
     lien("Convention Experience v1", parent: folder)
 
@@ -179,10 +179,10 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un sous-dossier mène à son écran React ; un coffre étranger retombe sur la racine, comme la page v1" do
-    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Conventions")
+    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault, recordable: Vault.new, title: "Conventions")
     get academio_documents_path(dossier: folder.id)
     assert_redirected_to "/app/academy/documents/#{folder.id}"
-    get academio_documents_path(dossier: @coffre.id)
+    get academio_documents_path(dossier: @vault.id)
     assert_redirected_to "/app/academy/documents"
 
     other = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
@@ -212,7 +212,7 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un dossier à la corbeille garde la page v1 (l'écran React ne le lit pas)" do
-    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Vieux plans")
+    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault, recordable: Vault.new, title: "Vieux plans")
     folder.update!(status: "trashed")
     get academio_documents_path(dossier: folder.id)
     assert_response :success

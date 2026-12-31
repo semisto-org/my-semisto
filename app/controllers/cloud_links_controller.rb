@@ -6,10 +6,10 @@ class CloudLinksController < ApplicationController
 
   def new
     @vault = visible_recording!("Vault", params[:vault_id])
-    # Le composeur vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, un
+    # Le composeur vit dans l'app React (`ReactRedirect`), sauf pour une session Academy, un
     # outil éteint, ou un lien ouvert depuis la lentille Academy (`retour=academio`) : la page v1
     # reste alors servie.
-    return if params[:retour].blank? && redirige_recording_vers_react(@vault)
+    return if params[:retour].blank? && redirects_recording_to_react(@vault)
 
     @cloud_link = CloudLink.new
     @members = @vault.bucket.assignable_users.to_a
@@ -20,9 +20,9 @@ class CloudLinksController < ApplicationController
   # (RecordingRouting). The file itself lives in the external service.
   def show
     @cloud_link = visible_recording!("CloudLink", params[:id])
-    # La page vit dans l'app React (`RedirectionReact`), sauf pour une session Academy ou un
+    # La page vit dans l'app React (`ReactRedirect`), sauf pour une session Academy ou un
     # outil éteint : la page v1 reste alors servie.
-    return if redirige_recording_vers_react(@cloud_link)
+    return if redirects_recording_to_react(@cloud_link)
 
     @comments = @cloud_link.comments.includes(:recordable, :creator) # ISC-365
   end
@@ -33,11 +33,11 @@ class CloudLinksController < ApplicationController
   def edit
     @cloud_link = visible_recording!("CloudLink", params[:id])
     # Un lien de la Bibliothèque se modifie depuis sa visionneuse React.
-    return if @cloud_link.bucket.is_a?(Library) && redirige_element_du_collectif(@cloud_link)
+    return if @cloud_link.bucket.is_a?(Library) && redirects_collective_item(@cloud_link)
     # « Modifier ce lien » vit dans l'app React (adresse, titre, service, notes et
     # fichiers joints). La v1 garde les projets Academy et les notes à pièce
     # non-fichier, que l'éditeur de l'app ne saurait pas garder.
-    return if @cloud_link.bucket&.kind == "academy" || !FilDuRecording.source_editable_avec_pieces?(@cloud_link.recordable.notes)
+    return if @cloud_link.bucket&.kind == "academy" || !RecordingThread.editable_source_with_attachments?(@cloud_link.recordable.notes)
 
     redirect_to "/app/projects/#{@cloud_link.bucket_id}/documents/link/#{@cloud_link.id}"
   end
@@ -47,7 +47,7 @@ class CloudLinksController < ApplicationController
     attrs = params.require(:cloud_link).permit(:url, :service, :notes, :title)
 
     # Parité interface ↔ API — le geste vit au modèle (`CloudLink#revise!`).
-    recording.recordable.revise!(actor: Current.user, url: attrs[:url], service: attrs[:service],
+    recording.recordable.revised!(actor: Current.user, url: attrs[:url], service: attrs[:service],
                                  notes: attrs[:notes], title: attrs[:title])
     redirect_to cloud_link_path(recording), notice: t("flash.cloud_links.updated")
   rescue ActiveRecord::RecordInvalid => e
@@ -62,6 +62,6 @@ class CloudLinksController < ApplicationController
     CloudLink.post!(vault, creator: Current.user, url: attrs[:url], service: attrs[:service],
                            notes: attrs[:notes], title: attrs[:title],
                            notify: params[:notify], notify_user_ids: params[:notify_user_ids])
-    redirect_to chemin_retour_coffre(vault), notice: t("flash.cloud_links.created")
+    redirect_to vault_return_path(vault), notice: t("flash.cloud_links.created")
   end
 end

@@ -12,31 +12,31 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
 
   setup do
     @hub = hubs(:wallonie)
-    @membre = users(:two)   # membre du hub, membre du projet
+    @member = users(:two)   # membre du hub, membre du projet
     @admin = users(:one)    # admin du hub
 
     @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin, access: "all_access")
-    @project.project_memberships.create!(user: @membre)
+    @project.project_memberships.create!(user: @member)
 
-    board = Recording.compose!(bucket: @project, creator: @membre, recordable: MessageBoard.new, title: "Annonces")
-    @message = Recording.compose!(bucket: @project, creator: @membre, parent: board,
+    board = Recording.compose!(bucket: @project, creator: @member, recordable: MessageBoard.new, title: "Annonces")
+    @message = Recording.compose!(bucket: @project, creator: @member, parent: board,
                                   recordable: Message.new, title: "Point météo")
 
-    todoset = Recording.compose!(bucket: @project, creator: @membre, recordable: Todoset.new, title: "Tâches")
-    @todolist = Recording.compose!(bucket: @project, creator: @membre, parent: todoset,
+    todoset = Recording.compose!(bucket: @project, creator: @member, recordable: Todoset.new, title: "Tâches")
+    @todolist = Recording.compose!(bucket: @project, creator: @member, parent: todoset,
                                    recordable: Todolist.new, title: "Semis de printemps")
-    @todo = Recording.compose!(bucket: @project, creator: @membre, parent: @todolist,
+    @todo = Recording.compose!(bucket: @project, creator: @member, parent: @todolist,
                                recordable: Todo.new, title: "Commander les tuteurs")
 
-    schedule = Recording.compose!(bucket: @project, creator: @membre, recordable: Schedule.new, title: "Agenda")
-    @event = Recording.compose!(bucket: @project, creator: @membre, parent: schedule,
+    schedule = Recording.compose!(bucket: @project, creator: @member, recordable: Schedule.new, title: "Agenda")
+    @event = Recording.compose!(bucket: @project, creator: @member, parent: schedule,
                                 recordable: ScheduleEntry.new(starts_at: 3.days.from_now.change(hour: 10)),
                                 title: "Chantier taille")
 
-    connecte(@membre)
+    connected(@member)
   end
 
-  def connecte(user)
+  def connected(user)
     sign_out if Current.session
     sign_in_as user
     post switch_hub_path(@hub)
@@ -59,8 +59,8 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
     # `compact: true` (`vaults/_item_menu`). Si l'entrée n'était présente que
     # dans le menu plein de la page d'un élément, ce test serait rouge — et le
     # geste manquerait sur toutes les listes.
-    vault = Recording.compose!(bucket: @project, creator: @membre, recordable: Vault.new, title: "Docs")
-    doc = Recording.compose!(bucket: @project, creator: @membre, parent: vault,
+    vault = Recording.compose!(bucket: @project, creator: @member, recordable: Vault.new, title: "Docs")
+    doc = Recording.compose!(bucket: @project, creator: @member, parent: vault,
                              recordable: Document.new, title: "Guide de plantation")
 
     get vault_path(vault, ancienne: 1)
@@ -70,7 +70,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le libellé bascule quand l'élément est déjà mis en avant" do
-    @message.spotlight!(by: @membre)
+    @message.spotlight!(by: @member)
     get message_path(@message)
     assert_select "[data-testid=spine-unspotlight]", 1
     assert_select "[data-testid=spine-spotlight]", 0
@@ -79,7 +79,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   test "une personne hors du projet ne se voit pas proposer le geste" do
     outside = User.create!(email_address: "hors-projet@example.com", password: "password-secrete")
     Membership.create!(user: outside, hub: @hub, role: "member")
-    connecte(outside)
+    connected(outside)
 
     get message_path(@message)
     assert_response :success, "le projet est all_access : la personne le VOIT"
@@ -89,7 +89,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   test "un PATCH forgé par une personne hors du projet est refusé" do
     outside = User.create!(email_address: "forge@example.com", password: "password-secrete")
     Membership.create!(user: outside, hub: @hub, role: "member")
-    connecte(outside)
+    connected(outside)
 
     patch spotlight_recording_path(@message)
     assert_response :forbidden
@@ -99,8 +99,8 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   test "le plafond de 10 tient aussi par l'écran" do
     board = @message.parent
     10.times do |i|
-      Recording.compose!(bucket: @project, creator: @membre, parent: board,
-                         recordable: Message.new, title: "M#{i}").spotlight!(by: @membre)
+      Recording.compose!(bucket: @project, creator: @member, parent: board,
+                         recordable: Message.new, title: "M#{i}").spotlight!(by: @member)
     end
 
     patch spotlight_recording_path(@message)
@@ -118,9 +118,9 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "la section liste les éléments dans l'ordre d'ancienneté de mise en avant" do
-    @event.update!(spotlighted_at: 3.hours.ago, spotlighted_by: @membre)
-    @todo.update!(spotlighted_at: 2.hours.ago, spotlighted_by: @membre)
-    @message.update!(spotlighted_at: 1.hour.ago, spotlighted_by: @membre)
+    @event.update!(spotlighted_at: 3.hours.ago, spotlighted_by: @member)
+    @todo.update!(spotlighted_at: 2.hours.ago, spotlighted_by: @member)
+    @message.update!(spotlighted_at: 1.hour.ago, spotlighted_by: @member)
 
     get project_path(@project, ancienne: 1)
     assert_response :success
@@ -134,7 +134,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque raccourci mène à L'ÉLÉMENT, jamais à la page du projet" do
-    [ @message, @todo, @event, @todolist ].each { |r| r.spotlight!(by: @membre) }
+    [ @message, @todo, @event, @todolist ].each { |r| r.spotlight!(by: @member) }
 
     get project_path(@project, ancienne: 1)
     hrefs = css_select("[data-testid=spotlight-row] [data-testid=spotlight-link]").map { |a| a["href"] }
@@ -153,7 +153,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   # fil du projet.
   test "la section se place entre les onglets et le fil du projet" do
     @project.install_tool!(kind: "vault", creator: @admin)
-    @message.spotlight!(by: @membre)
+    @message.spotlight!(by: @member)
     get project_path(@project, ancienne: 1)
 
     body = response.body
@@ -167,7 +167,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un élément archivé quitte la section" do
-    @message.spotlight!(by: @membre)
+    @message.spotlight!(by: @member)
     @message.archive_with_children!
 
     get project_path(@project, ancienne: 1)
@@ -179,7 +179,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   test "un projet qu'on ne voit pas ne montre jamais ses mis en avant" do
     closed = Project.create!(hub: @hub, name: "Confidentiel", kind: "circle", creator: @admin, access: "invite_only")
     closed.project_memberships.find_or_create_by!(user: @admin)
-    ecrire_en_tant_que(@admin) do
+    write_as(@admin) do
       board = Recording.compose!(bucket: closed, creator: @admin, recordable: MessageBoard.new, title: "Annonces")
       secret = Recording.compose!(bucket: closed, creator: @admin, parent: board,
                                   recordable: Message.new, title: "Secret")
@@ -188,7 +188,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
 
     # @membre n'est pas membre de ce projet-là. La section lit à travers
     # `visible_to` : la fuite ne peut pas passer par un post-filtrage oublié.
-    assert_empty Recording.visible_to(@membre, @hub).where(bucket_id: closed.id).spotlighted
+    assert_empty Recording.visible_to(@member, @hub).where(bucket_id: closed.id).spotlighted
 
     # #1170 — la PAGE s'ouvre désormais (« pas de projet secret »), en lecture
     # seule. Ce que ce banc garde : la section « Mis en avant » lit à travers
@@ -212,7 +212,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le retrait répond en Turbo Stream et retire la ligne de la section" do
-    @message.spotlight!(by: @membre)
+    @message.spotlight!(by: @member)
     patch unspotlight_recording_path(@message), headers: { "Accept" => "text/vnd.turbo-stream.html" }
 
     assert_response :success
@@ -231,8 +231,8 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   test "le refus du plafond parle, sans Turbo comme avec" do
     board = @message.parent
     10.times do |i|
-      Recording.compose!(bucket: @project, creator: @membre, parent: board,
-                         recordable: Message.new, title: "M#{i}").spotlight!(by: @membre)
+      Recording.compose!(bucket: @project, creator: @member, parent: board,
+                         recordable: Message.new, title: "M#{i}").spotlight!(by: @member)
     end
 
     patch spotlight_recording_path(@message), headers: { "Referer" => message_path(@message) }

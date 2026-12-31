@@ -28,7 +28,7 @@ require "application_system_test_case"
 class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
   MOBILE_390 = [ 390, 844 ].freeze
 
-  class ClientDeSonde < ImmichClient
+  class ProbeClient < ImmichClient
     def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
       @medias = media
@@ -61,7 +61,7 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
   end
 
   teardown do
-    rendre_le_viewport_desktop!
+    restore_desktop_viewport!
     page.driver.browser.manage.window.resize_to(*DESKTOP)
   end
 
@@ -73,8 +73,8 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
                               taken_at: Time.zone.parse("2026-05-02 10:00"), latitude: nil, longitude: nil) ]
   end
 
-  def avec_immich(&block)
-    client = ClientDeSonde.new(medias)
+  def with_immich(&block)
+    client = ProbeClient.new(medias)
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }, &block)
   end
 
@@ -82,12 +82,12 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
   # ~500 px). L'émulation d'appareil change le viewport de MISE EN PAGE — et on
   # le vérifie avant de mesurer quoi que ce soit.
   #
-  # #1358 — la pose est celle du socle (`emuler_viewport!`), qui ATTEND en plus
+  # #1358 — la pose est celle du socle (`emulate_viewport!`), qui ATTEND en plus
   # l'événement `resize` (#1347). Ça compte ici plus qu'ailleurs : le geste
   # tactile se joue en coordonnées de VIEWPORT, et toucher le plan pendant que
   # Blink applique encore la nouvelle taille, c'est viser une géométrie périmée.
-  def rendre_le_viewport_mobile!
-    emuler_viewport!(MOBILE_390.first, MOBILE_390.last, dpr: 1, mobile: true)
+  def set_mobile_viewport!
+    emulate_viewport!(MOBILE_390.first, MOBILE_390.last, dpr: 1, mobile: true)
     # Le viewport ne fait pas le doigt : l'émulation tactile est un réglage
     # SÉPARÉ. Sans elle, un « tap » n'existe pas et le banc ne prouverait le
     # geste qu'à la souris — à 390 px, ce n'est pas le geste qu'on livre.
@@ -95,8 +95,8 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
                                     enabled: true, maxTouchPoints: 1)
   end
 
-  def rendre_le_viewport_desktop!
-    rendre_la_fenetre_au_desktop!
+  def restore_desktop_viewport!
+    restore_desktop_window!
     page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: false)
   rescue StandardError
     nil
@@ -112,7 +112,7 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
   # défilement et la lecture de la boîte sont deux instructions sans EFFET : les
   # rejouer ensemble ne peut rien envoyer deux fois. Le toucher lui-même part
   # APRÈS, une seule fois, en coordonnées d'écran — il ne tient plus de nœud.
-  def toucher!(selector)
+  def touch!(selector)
     point = sur_le_noeud_vivant!("point de toucher de #{selector}") do
       item = find(selector)
       page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", item)
@@ -132,7 +132,7 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
   # La boîte du plan À L'ÉCRAN : le `viewBox` fait 1600×900 et n'a rien à voir
   # avec sa largeur rendue. C'est cette boîte-là qui convertit un pixel de
   # pointeur en fraction de scène, donc c'est elle que l'oracle doit lire.
-  def boite_du_plan
+  def plan_box
     page.evaluate_script(<<~JS)
       (() => { const r = document.querySelector('[data-testid=worksite-plan]').getBoundingClientRect()
                return { w: r.width, h: r.height } })()
@@ -140,7 +140,7 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
   end
 
   test "on GLISSE une photo sans position sur le plan, et elle y reste" do
-    avec_immich do
+    with_immich do
       sign_in_as @user
       page.driver.browser.manage.window.resize_to(*DESKTOP)
       visit project_worksite_photos_path(@design)
@@ -150,8 +150,8 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
       # de recopier la mise en forme dans l'attente.
       assert_selector "[data-testid=unplaced-title]",
                       text: /#{Regexp.escape(I18n.t('conceptio.worksite.unplaced_title', count: 1))}/i,
-                      wait: ATTENTE_SERVEUR
-      assert_selector "[data-worksite-placement-ready]", visible: :all, wait: ATTENTE_SERVEUR
+                      wait: SERVER_WAIT
+      assert_selector "[data-worksite-placement-ready]", visible: :all, wait: SERVER_WAIT
       # #1350 — le défilement refait sa capture sous la reprise ; les deux nœuds
       # que le glissé Selenium utilise ensuite sont pris APRÈS, donc frais.
       sur_le_noeud_vivant!("plan du chantier, avant le glissé") do
@@ -159,7 +159,7 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
       end
       thumbnail = find("[data-testid=place-asset-sans]")
       target = plan
-      box = boite_du_plan
+      box = plan_box
 
       # Un glissement JOUÉ : pression sur la vignette, déplacement en plusieurs
       # temps (une seule étape ne produirait pas de `pointermove` intermédiaire,
@@ -174,7 +174,7 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
           .move_by(dx, dy)
           .release.perform
 
-      position = attendre_en_base!("le glissement n'a écrit aucune position") do
+      position = wait_for_database!("le glissement n'a écrit aucune position") do
         @scene.reload.album_position_for("asset-sans")
       end
       assert_in_delta 0.5 + (dx / box["w"]), position["x"].to_f, 0.03,
@@ -183,7 +183,7 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
                       "la fraction en Y ne suit pas l'endroit du lâcher"
 
       # Et l'écran revient avec l'épingle : le losange, pas le disque.
-      assert_selector "[data-testid=pin-asset-sans] polygon", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=pin-asset-sans] polygon", wait: SERVER_WAIT
       assert_selector "[data-testid=pin-asset-gps] circle"
       assert_selector "[data-testid=pin-legend]"
       page.save_screenshot(Rails.root.join("tmp/screenshots/1051-placement-desktop.png"))
@@ -191,21 +191,21 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
   end
 
   test "à 390 px, on PREND la photo puis on TOUCHE le plan" do
-    avec_immich do
+    with_immich do
       sign_in_as @user
-      rendre_le_viewport_mobile!
+      set_mobile_viewport!
       visit project_worksite_photos_path(@design)
       assert_equal MOBILE_390.first, page.evaluate_script("document.documentElement.clientWidth"),
                    "le viewport mobile n'a pas pris — la mesure ne dirait rien de 390 px"
 
-      assert_selector "[data-testid=place-asset-sans]", wait: ATTENTE_SERVEUR
-      assert_selector "[data-worksite-placement-ready]", visible: :all, wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=place-asset-sans]", wait: SERVER_WAIT
+      assert_selector "[data-worksite-placement-ready]", visible: :all, wait: SERVER_WAIT
 
       # LA PRISE, AU DOIGT. Le bandeau dit qu'on porte une photo — un mode dans
       # lequel on entre sans le savoir est un piège — et il est l'oracle du tap.
-      toucher! "[data-testid=place-asset-sans]"
+      touch! "[data-testid=place-asset-sans]"
       assert_selector "[data-testid=placement-banner]",
-                      text: /#{Regexp.escape('Scan du relevé')}/, wait: ATTENTE_SERVEUR
+                      text: /#{Regexp.escape('Scan du relevé')}/, wait: SERVER_WAIT
       page.save_screenshot(Rails.root.join("tmp/screenshots/1051-placement-mobile.png"))
 
       # LE DÉPÔT, AU DOIGT AUSSI, et pas n'importe où : à un quart du bord
@@ -224,27 +224,27 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
                                       touchPoints: [ { x: corner["x"], y: corner["y"] } ])
       page.driver.browser.execute_cdp("Input.dispatchTouchEvent", type: "touchEnd", touchPoints: [])
 
-      position = attendre_en_base!("le dépôt au doigt n'a écrit aucune position") do
+      position = wait_for_database!("le dépôt au doigt n'a écrit aucune position") do
         @scene.reload.album_position_for("asset-sans")
       end
       assert_in_delta 0.25, position["x"].to_f, 0.03, "le dépôt doit tomber là où le doigt s'est posé"
       assert_in_delta 0.5, position["y"].to_f, 0.03
-      assert_selector "[data-testid=pin-asset-sans] polygon", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=pin-asset-sans] polygon", wait: SERVER_WAIT
     end
   end
 
   test "une position posée se retire depuis la liste, et la photo revient dans le tiroir" do
     @scene.place_media!(asset_id: "asset-sans", x: 0.3, y: 0.4)
-    avec_immich do
+    with_immich do
       sign_in_as @user
       page.driver.browser.manage.window.resize_to(*DESKTOP)
       visit project_worksite_photos_path(@design)
 
-      assert_selector "[data-testid=pin-asset-sans] polygon", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=pin-asset-sans] polygon", wait: SERVER_WAIT
       js_click "[data-testid=unplace-asset-sans]"
 
-      attendre_en_base!("le retrait n'a rien effacé") { @scene.reload.album_position_for("asset-sans").nil? }
-      assert_selector "[data-testid=place-asset-sans]", wait: ATTENTE_SERVEUR
+      wait_for_database!("le retrait n'a rien effacé") { @scene.reload.album_position_for("asset-sans").nil? }
+      assert_selector "[data-testid=place-asset-sans]", wait: SERVER_WAIT
       assert_no_selector "[data-testid=pin-asset-sans]"
     end
   end

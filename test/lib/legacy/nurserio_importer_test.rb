@@ -6,7 +6,7 @@ require "test_helper"
 class LegacyNurserioImporterTest < ActiveSupport::TestCase
   setup { @hub = hubs(:wallonie) }
 
-  def importer = Legacy::NurserioImporter.new(hub: @hub)
+  def import = Legacy::NurserioImporter.new(hub: @hub)
 
   # --- Lignes legacy synthétiques -------------------------------------------
   def site_row(o = {})
@@ -43,7 +43,7 @@ class LegacyNurserioImporterTest < ActiveSupport::TestCase
     LegacyRef.link!("plant_species", 10, apple)
     reinette = Plant::Variety.create!(latin_name: "Malus domestica 'Reinette'", species: apple)
 
-    importer.run(sites: [ site_row ], containers: [ container_row ],
+    import.run(sites: [ site_row ], containers: [ container_row ],
                  stock_batches: [ batch_row(variety_name: "Malus domestica 'Reinette'") ])
 
     batch = LegacyRef.for("nursery_stock_batches", 1).new_record
@@ -55,12 +55,12 @@ class LegacyNurserioImporterTest < ActiveSupport::TestCase
 
   test "lot : espèce résolue par correspondance NOM LATIN quand aucun LegacyRef" do
     Plant::Species.create!(latin_name: "Prunus avium", plant_type: "tree")
-    importer.run(sites: [ site_row ], stock_batches: [ batch_row(species_id: nil, species_name: "prunus avium") ])
+    import.run(sites: [ site_row ], stock_batches: [ batch_row(species_id: nil, species_name: "prunus avium") ])
     assert_equal "Prunus avium", LegacyRef.for("nursery_stock_batches", 1).new_record.species.latin_name
   end
 
   test "espèce non résolue : lot DIFFÉRÉ, non-résolu consigné, réparé au rejeu" do
-    imp = importer
+    imp = import
     imp.run(sites: [ site_row ], stock_batches: [ batch_row(species_id: 99, species_name: "Inconnu xyz") ])
 
     assert_nil LegacyRef.for("nursery_stock_batches", 1) # différé (FK requise non résolue)
@@ -70,14 +70,14 @@ class LegacyNurserioImporterTest < ActiveSupport::TestCase
     # Planto arrive → rejeu → le lot se crée (healing de l'étrangleur).
     sp = Plant::Species.create!(latin_name: "Malus inconnu", plant_type: "tree")
     LegacyRef.link!("plant_species", 99, sp)
-    importer.run(sites: [ site_row ], stock_batches: [ batch_row(species_id: 99) ])
+    import.run(sites: [ site_row ], stock_batches: [ batch_row(species_id: 99) ])
     assert_equal sp, LegacyRef.for("nursery_stock_batches", 1).new_record.species
   end
 
   # --- Commandes -------------------------------------------------------------
   test "commande : Member résolu par email, numéro PEP et statut préservés" do
     seed_catalog
-    importer.run(**catalog_collections.merge(orders: [ order_row ], order_lines: [ line_row ]))
+    import.run(**catalog_collections.merge(orders: [ order_row ], order_lines: [ line_row ]))
 
     order = LegacyRef.for("nursery_orders", 1).new_record
     assert_equal members(:one_member), order.member
@@ -95,7 +95,7 @@ class LegacyNurserioImporterTest < ActiveSupport::TestCase
 
   test "commande anonyme : member nil + snapshot conservé ; « picked-up » → picked_up" do
     seed_catalog
-    importer.run(**catalog_collections.merge(orders: [
+    import.run(**catalog_collections.merge(orders: [
       order_row(id: 2, customer_email: "ghost@example.com", status: "picked-up", order_number: "PEP-2024-0043")
     ]))
     order = LegacyRef.for("nursery_orders", 2).new_record
@@ -108,15 +108,15 @@ class LegacyNurserioImporterTest < ActiveSupport::TestCase
   test "rejeu×2 = zéro doublon (idempotence LegacyRef)" do
     seed_catalog
     cols = catalog_collections.merge(orders: [ order_row ], order_lines: [ line_row ])
-    importer.run(**cols)
+    import.run(**cols)
     assert_no_difference [ "Nursery::Site.count", "Nursery::Container.count", "Nursery::StockBatch.count",
                            "Nursery::Order.count", "Nursery::OrderLine.count" ] do
-      importer.run(**cols)
+      import.run(**cols)
     end
   end
 
   test "site partenaire en intégration manuelle masque ses quantités" do
-    importer.run(sites: [ site_row(id: 2, name: "Partenaire", nursery_type: "partner", integration: "manual") ])
+    import.run(sites: [ site_row(id: 2, name: "Partenaire", nursery_type: "partner", integration: "manual") ])
     site = LegacyRef.for("nursery_nurseries", 2).new_record
     assert site.partner?
     assert site.hides_quantities?

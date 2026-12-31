@@ -74,10 +74,10 @@ class MyTimesheetsReport
       query.entries.sort_by { |e| e[:sheet].worked_on }.reverse.each do |e|
         ts = e[:sheet]
         # Le nom du projet, la phase et la note sont saisis par des personnes :
-        # aucune cellule ne doit s'exécuter comme une formule (`CelluleCsv`).
+        # aucune cellule ne doit s'exécuter comme une formule (`CellCsv`).
         csv << [ ts.worked_on, e[:project]&.name, ts.hours, (ts.billable ? "oui" : "non"),
                  (ts.beyond_package ? "oui" : "non"),
-                 ts.kilometers, ts.phase, ts.description ].map { |v| v.nil? ? nil : CelluleCsv.sans_formule(v) }
+                 ts.kilometers, ts.phase, ts.description ].map { |v| v.nil? ? nil : CellCsv.without_formula(v) }
       end
     end
   end
@@ -105,7 +105,7 @@ class MyTimesheetsReport
 
   private
 
-  def chemins = Rails.application.routes.url_helpers
+  def paths = Rails.application.routes.url_helpers
 
   # La part facturée (#747) : `share` est nil sans aucune heure (« 0 % » serait
   # faux), `value_cents` nil sans aucun taux (« 0 € » dirait que ça ne vaut rien).
@@ -133,7 +133,7 @@ class MyTimesheetsReport
         project_id: project.id, name: row.label,
         hours: row.hours, within_package_hours: row.within_package_hours,
         beyond_package_hours: row.beyond_package_hours, volunteer_hours: row.volunteer_hours,
-        reporting_url: readable.include?(project.id) ? chemins.project_reporting_path(project) : nil
+        reporting_url: readable.include?(project.id) ? paths.project_reporting_path(project) : nil
       }
     end
   end
@@ -154,7 +154,7 @@ class MyTimesheetsReport
         kilometers_locked: sheet.mileage_claim_id.present?,
         # La corbeille ne s'offre que si le serveur l'accepterait (`trashable_by?`).
         trashable: sheet.trashable_by?(@user),
-        edit_url: chemins.edit_timesheet_path(e[:recording])
+        edit_url: paths.edit_timesheet_path(e[:recording])
       }
     end
   end

@@ -21,7 +21,7 @@ class TodolistTemplateItem < ApplicationRecord
   #
   # On découpe sur le DERNIER `|` : un titre qui contient une barre verticale
   # reste intact tant que ce qui la suit n'est pas un décalage valide.
-  SYNTAXE_DECALAGE = /\A[Jj]\s*([+-]\s*\d+)?\z/
+  OFFSET_SYNTAX = /\A[Jj]\s*([+-]\s*\d+)?\z/
 
   def self.parse_line(row)
     text = row.to_s.strip
@@ -30,7 +30,7 @@ class TodolistTemplateItem < ApplicationRecord
     before, separator, after = text.rpartition("|")
     return { title: text, due_offset_days: nil } if separator.empty?
 
-    capture = SYNTAXE_DECALAGE.match(after.strip)
+    capture = OFFSET_SYNTAX.match(after.strip)
     return { title: text, due_offset_days: nil } unless capture && before.strip.present?
 
     { title: before.strip, due_offset_days: capture[1].to_s.delete(" ").to_i }

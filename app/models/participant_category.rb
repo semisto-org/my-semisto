@@ -85,7 +85,7 @@ class ParticipantCategory < ApplicationRecord
   # corbeille libère aussi). Ne compter que le premier faisait tenir une place à
   # un participant mis à la corbeille — nettoyer un doublon ne rouvrait alors
   # pas la place, et l'activité s'annonçait complète à tort.
-  def inscriptions_vivantes
+  def live_registrations
     Participant.where(participant_category_id: id)
                .where.not(status: "cancelled")
                .where(id: Recording.active.where(recordable_type: "Participant").select(:recordable_id))
@@ -95,19 +95,19 @@ class ParticipantCategory < ApplicationRecord
   # #1077 — …et elle n'est prise QUE quand l'acompte est reçu. Une inscription
   # abandonnée sur la page Stripe tenait sa place indéfiniment ; elle compte
   # désormais parmi les `spots_pending`, et rend la place au bout de 24 h.
-  def spots_taken = inscriptions_vivantes.count(&:seat_taken?)
+  def spots_taken = live_registrations.count(&:seat_taken?)
 
   # Les réservations COURTES : quelqu'un est peut-être en train de payer. On ne
   # lui reprend pas sa place sous les doigts, mais on ne la lui garde pas six
   # semaines non plus.
-  def spots_pending(now = Time.current) = inscriptions_vivantes.count { |pa| pa.seat_held?(now) }
+  def spots_pending(now = Time.current) = live_registrations.count { |pa| pa.seat_held?(now) }
 
   # Capacité (quota nullable = illimité) — pour l'inscription publique. Elle compte
   # les places prises PLUS les réservations en cours : c'est ce qui empêche à la fois
   # de survendre et de refuser une place à quelqu'un qui paie pendant qu'un autre a
   # abandonné.
   def occupied_spots(now = Time.current)
-    inscriptions_vivantes.count { |pa| pa.seat_taken? || pa.seat_held?(now) }
+    live_registrations.count { |pa| pa.seat_taken? || pa.seat_held?(now) }
   end
 
   def spots_left = quota.present? ? [ quota - occupied_spots, 0 ].max : nil

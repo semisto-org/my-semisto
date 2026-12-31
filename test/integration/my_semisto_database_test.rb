@@ -8,8 +8,8 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     @member = Member.create!(email: "concepteur@example.com", name: "Alice Vermeulen", locale: "fr")
     @member.member_enrollments.create!(hub: @hub)
-    @autre = Member.create!(email: "bruno@example.com", name: "Bruno Lenoir", locale: "fr")
-    @autre.member_enrollments.create!(hub: @hub)
+    @other_one = Member.create!(email: "bruno@example.com", name: "Bruno Lenoir", locale: "fr")
+    @other_one.member_enrollments.create!(hub: @hub)
 
     @genus = Plant::Genus.create!(latin_name: "Amelanchier", common_name: "Amélanchier")
     @amelanchier = Plant::Species.create!(
@@ -30,7 +30,7 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
       latin_name: "Quercus robur", common_names_fr: "Chêne pédonculé", plant_type: "tree",
       exposures: [ "sun" ], hardiness: "zone-4", height_max_cm: 3500
     )
-    @variete = Plant::Variety.create!(species: @amelanchier, latin_name: "Amelanchier alnifolia 'Smoky'",
+    @variety = Plant::Variety.create!(species: @amelanchier, latin_name: "Amelanchier alnifolia 'Smoky'",
                                       taste_rating: 5, maturity: "Mi-juillet")
     Rails.cache.clear # le vocabulaire mémoïse les écritures vues en base
   end
@@ -131,8 +131,8 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
   end
 
   test "the table shows a comment bubble and a thumbs count" do
-    Plant::Comment.create!(target: @amelanchier, member: @autre, rich_body: "Excellente en lisière.")
-    Plant::Thumb.create!(target: @amelanchier, member: @autre)
+    Plant::Comment.create!(target: @amelanchier, member: @other_one, rich_body: "Excellente en lisière.")
+    Plant::Thumb.create!(target: @amelanchier, member: @other_one)
 
     sign_in_portal
     get my_semisto_database_path
@@ -164,7 +164,7 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
   end
 
   test "a variety shows its summary under its name" do
-    @variete.update!(description: "Fruit sucré, très parfumé, mûrissant tôt en juillet.")
+    @variety.update!(description: "Fruit sucré, très parfumé, mûrissant tôt en juillet.")
     sign_in_portal
     get my_semisto_database_species_path(@amelanchier)
     assert_select "[data-testid=db-variety-summary]", text: /Fruit sucré/
@@ -195,13 +195,13 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
   end
 
   test "a thumbs up never counts twice for the same member" do
-    Plant::Thumb.create!(target: @amelanchier, member: @autre)
-    assert_raises(ActiveRecord::RecordInvalid) { Plant::Thumb.create!(target: @amelanchier, member: @autre) }
+    Plant::Thumb.create!(target: @amelanchier, member: @other_one)
+    assert_raises(ActiveRecord::RecordInvalid) { Plant::Thumb.create!(target: @amelanchier, member: @other_one) }
   end
 
   test "thumbs only attach to botanical sheets" do
     sign_in_portal
-    post my_semisto_plant_thumbs_path, params: { target_type: "Member", target_id: @autre.id }
+    post my_semisto_plant_thumbs_path, params: { target_type: "Member", target_id: @other_one.id }
     assert_response :not_found
     assert_equal 0, Plant::Thumb.count
   end
@@ -334,7 +334,7 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
 
   test "the variety sheet links back to its species" do
     sign_in_portal
-    get my_semisto_database_variety_path(@variete)
+    get my_semisto_database_variety_path(@variety)
     assert_response :success
     assert_select "h2", text: "Amelanchier alnifolia 'Smoky'"
     assert_match "Mi-juillet", response.body
@@ -357,7 +357,7 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
   end
 
   test "a palette of another member is not reachable" do
-    palette = @autre.plant_palettes.create!(name: "Privée")
+    palette = @other_one.plant_palettes.create!(name: "Privée")
     sign_in_portal
     # 404 et non 403 : l'existence même de la palette ne se révèle pas.
     get my_semisto_palette_path(palette)
@@ -369,11 +369,11 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
     palette.add_species(@amelanchier, added_by: @member)
 
     sign_in_portal
-    post my_semisto_palette_shares_path(palette), params: { emails: @autre.email }
-    assert_equal [ @autre ], palette.reload.collaborators.to_a
+    post my_semisto_palette_shares_path(palette), params: { emails: @other_one.email }
+    assert_equal [ @other_one ], palette.reload.collaborators.to_a
 
     # Le destinataire la voit, la complète et la renomme.
-    sign_in_portal(@autre)
+    sign_in_portal(@other_one)
     get my_semisto_palettes_path
     assert_match "Lisière nord", response.body
 
@@ -403,9 +403,9 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
 
     sign_in_portal
     post my_semisto_palette_shares_path(palette),
-         params: { emails: "#{@autre.email}, inconnu@example.com\n#{third.email.upcase}" }
+         params: { emails: "#{@other_one.email}, inconnu@example.com\n#{third.email.upcase}" }
 
-    assert_equal [ @autre, third ].map(&:id).sort, palette.reload.collaborators.map(&:id).sort
+    assert_equal [ @other_one, third ].map(&:id).sort, palette.reload.collaborators.map(&:id).sort
     # Ce qui n'a pas marché est dit : un partage perdu se découvre sinon des
     # semaines plus tard, quand la palette manque à l'autre.
     assert_match "inconnu@example.com", flash[:notice].to_s
@@ -431,7 +431,7 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=palette-share-emails]"
     # Aucun sélecteur de membres : partager ne doit pas dérouler l'annuaire.
     assert_select "select[name=member_id]", 0
-    assert_no_match(/#{@autre.name}/, response.body)
+    assert_no_match(/#{@other_one.name}/, response.body)
   end
 
   test "the palette reports its strata breakdown" do
@@ -450,7 +450,7 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
     comment = Plant::Comment.sole
     assert_equal @member, comment.member
 
-    other_comment = Plant::Comment.create!(target: @amelanchier, member: @autre, rich_body: "Oiseaux gourmands.")
+    other_comment = Plant::Comment.create!(target: @amelanchier, member: @other_one, rich_body: "Oiseaux gourmands.")
     delete my_semisto_plant_comment_path(other_comment)
     assert_response :forbidden
     assert Plant::Comment.exists?(other_comment.id)
@@ -476,7 +476,7 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
     sign_in_portal
     # Un type hors liste close ne doit jamais être constantisé.
     post my_semisto_plant_comments_path,
-         params: { target_type: "Member", target_id: @autre.id, rich_body: "tentative" }
+         params: { target_type: "Member", target_id: @other_one.id, rich_body: "tentative" }
     assert_response :not_found
     assert_equal 0, Plant::Comment.count
   end
@@ -607,9 +607,9 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
     palette = @member.plant_palettes.create!(name: "Verger")
     sign_in_portal
 
-    post my_semisto_palette_entries_path(palette), params: { variety_id: @variete.id }
+    post my_semisto_palette_entries_path(palette), params: { variety_id: @variety.id }
     entry = palette.entries.sole
-    assert_equal @variete, entry.variety
+    assert_equal @variety, entry.variety
     assert_equal @amelanchier, entry.species
 
     get my_semisto_palette_path(palette)

@@ -57,7 +57,7 @@ class AcademyTypeSessionsResource
         id: rec.id,
         titre: rec.title,
         session: rec.bucket.name,
-        url: AcademyActivitiesResource.lien_session(rec.bucket),
+        url: AcademyActivitiesResource.session_link(rec.bucket),
         debut: entry.starts_at.iso8601,
         journee: entry.all_day ? true : false
       }

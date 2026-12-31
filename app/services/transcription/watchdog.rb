@@ -56,9 +56,9 @@ module Transcription
     # toutes les deux, avec le même plafond `SOCLE + 3,0 × durée`.
     #
     # La table dit à chaque modèle QUEL job le porte : c'est ce qui permet à
-    # `jobs_de` de ne pas confondre le job 12 d'une réunion avec le job 12 d'un
+    # `jobs_of` de ne pas confondre le job 12 d'une réunion avec le job 12 d'un
     # fichier — deux classes distinctes, deux espaces d'identifiants distincts.
-    CLASSES_DE_JOB = {
+    JOB_CLASSES = {
       "MeetingTranscript" => "TranscriptionJob",
       "UploadTranscription" => "UploadTranscriptionJob"
     }.freeze
@@ -69,7 +69,7 @@ module Transcription
     # (`concurrency_group/param`), pas une chaîne recopiée à la main. Les deux
     # jobs rendent la MÊME (`UploadTranscriptionJob` déclare `group:
     # "TranscriptionJob"`), et un test le gèle.
-    def cle_de_serrure = TranscriptionJob.new(0).concurrency_key
+    def lock_key = TranscriptionJob.new(0).concurrency_key
 
     # Le balayage. Rend les transcriptions RAMASSÉES, pour que l'appelant puisse
     # les journaliser.
@@ -77,12 +77,12 @@ module Transcription
       dead = modeles.flat_map { |template| template.en_cours.to_a }
                      .select { |transcript| mort?(transcript, now: now) }
       dead.each { |transcript| ramasser!(transcript) }
-      liberer_serrure_orpheline!
+      release_orphaned_lock!
       dead
     end
 
     def mort?(transcript, now: Time.current)
-      jobs = jobs_de(transcript)
+      jobs = jobs_of(transcript)
       return false if jobs.any? { |job| vivant?(job) }
 
       jobs.any? { |job| job.failed_execution.present? } || transcript.processing_overdue?(now)
@@ -98,15 +98,15 @@ module Transcription
         "[Transcription::Watchdog] transcript #{transcript.id} ramassé — " \
         "en cours depuis #{transcript.processing_elapsed_seconds} s, plafond #{transcript.processing_allowance.round} s"
       )
-      transcript.mark_failed!(:worker_lost, detail_de(transcript))
+      transcript.mark_failed!(:worker_lost, detail_of(transcript))
     end
 
     # Les jobs de CE transcript, vivants ou non. `finished_at` non nul = terminé
     # normalement, donc sans intérêt ici. Le filtre final se fait en Ruby :
     # `arguments` est du JSON sérialisé, et un `LIKE` sur son texte confondrait
     # le transcript 12 avec le 120.
-    def jobs_de(transcript)
-      SolidQueue::Job.where(class_name: CLASSES_DE_JOB.fetch(transcript.class.name), finished_at: nil)
+    def jobs_of(transcript)
+      SolidQueue::Job.where(class_name: JOB_CLASSES.fetch(transcript.class.name), finished_at: nil)
                      .includes(:failed_execution)
                      .select { |job| Array(job.arguments&.dig("arguments")).first == transcript.id }
     end
@@ -116,7 +116,7 @@ module Transcription
     # `FailedExecution` ne repartira jamais de lui-même — il n'est pas vivant.
     def vivant?(job) = job.failed_execution.blank?
 
-    def detail_de(transcript)
+    def detail_of(transcript)
       acquired = transcript.slices_total.positive? ? " Tranches acquises : #{transcript.slices_done_count}/#{transcript.slices_total}." : ""
       "Aucun job vivant pour ce transcript. En cours depuis #{transcript.processing_elapsed_seconds} s " \
         "(plafond #{transcript.processing_allowance.round} s).#{acquired}"
@@ -132,11 +132,11 @@ module Transcription
     # job de fichier encore vivant suffit à ce qu'on ne touche à rien — la
     # libérer sous ses pieds rouvrirait la porte à deux transcriptions
     # simultanées, ce que toute la tranche existe pour empêcher.
-    def liberer_serrure_orpheline!
-      return 0 if SolidQueue::Job.where(class_name: CLASSES_DE_JOB.values, finished_at: nil)
+    def release_orphaned_lock!
+      return 0 if SolidQueue::Job.where(class_name: JOB_CLASSES.values, finished_at: nil)
                                  .where.missing(:failed_execution).exists?
 
-      SolidQueue::Semaphore.where(key: cle_de_serrure)
+      SolidQueue::Semaphore.where(key: lock_key)
                            .where(value: ...TranscriptionJob.concurrency_limit)
                            .delete_all
     end

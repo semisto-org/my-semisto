@@ -20,7 +20,7 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
     # Le formulaire de création n'a plus de description (Michael, 2026-10-28) :
     # elle se renseigne ensuite, dans « Nom et description ».
     # (L'écran de création est celui de l'app React : son absence de champ « Description » est tenue par
-    # `NouveauProjet.test.tsx`, « pas de description à la création ».)
+    # `NewProject.test.tsx`, « pas de description à la création ».)
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     assert_not_includes JSON.parse(response.body)["new_project"].keys, "description"

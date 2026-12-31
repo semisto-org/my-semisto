@@ -18,7 +18,7 @@ module ParticipantLists
   # La SOUMISSION PAR LE MEMBRE (auteur lié, unicité séance × participant) est la
   # Phase 9 — HORS PÉRIMÈTRE.
   class SessionFeedbacksController < ApplicationController
-    include VersEcranReact
+    include ToReactScreen
 
     before_action :require_hub
     before_action :set_list
@@ -26,7 +26,7 @@ module ParticipantLists
     # Retours groupés par séance + formulaire de saisie (note, commentaire,
     # recommandation, séance choisie parmi les séances de la formation).
     def index
-      vers_ecran_react(@list, "feedback")
+      to_react_screen(@list, "feedback")
     end
 
     def create
@@ -46,9 +46,9 @@ module ParticipantLists
           bucket: @activity, creator: Current.user, parent: entry.recording,
           recordable: feedback, title: t("training.feedbacks.record_title", session: entry.recording.title)
         )
-        redirect_to sous_page_path, notice: t("flash.training_session_feedbacks.created")
+        redirect_to subpage_path, notice: t("flash.training_session_feedbacks.created")
       else
-        redirect_to sous_page_path, alert: feedback.errors.full_messages.to_sentence
+        redirect_to subpage_path, alert: feedback.errors.full_messages.to_sentence
       end
     end
 
@@ -78,6 +78,6 @@ module ParticipantLists
       ActiveModel::Type::Boolean.new.cast(raw)
     end
 
-    def sous_page_path = participant_list_session_feedbacks_path(@list)
+    def subpage_path = participant_list_session_feedbacks_path(@list)
   end
 end

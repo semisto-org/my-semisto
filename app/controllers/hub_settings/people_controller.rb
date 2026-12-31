@@ -7,12 +7,12 @@ module HubSettings
     # passée dans Semisto Designer) ne s'attribuent
     # plus d'ici. Les grants existants restent en base et ces écrans gardent leur
     # garde : on retire la pastille, pas la fonctionnalité.
-    MANAGEABLE_INTERFACES = InterfaceGrant::GERABLES_DEPUIS_LE_HUB
+    MANAGEABLE_INTERFACES = InterfaceGrant::MANAGEABLE_FROM_HUB
 
     # La liste est en React (`/app/hub/settings/people`) ; les gestes (POST, PATCH, DELETE) restent ici.
     # La vue v1 reste en place : plus aucune route GET ne la rend, ses gestes redirigent vers l'écran React.
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     # #812 — on invite PLUSIEURS personnes d'un coup, avec un mot d'accompagnement,
@@ -38,7 +38,7 @@ module HubSettings
 
     def role
       membership = current_hub.memberships.find(params[:id])
-      return redirect_to(hub_settings_people_path, alert: t("flash.people.last_admin_role")) unless membership.changer_role!(role_param)
+      return redirect_to(hub_settings_people_path, alert: t("flash.people.last_admin_role")) unless membership.change_role!(role_param)
 
       redirect_to hub_settings_people_path, notice: t("flash.people.role_updated")
     end
@@ -92,9 +92,9 @@ module HubSettings
       interface = params[:interface].to_s
       return redirect_to hub_settings_people_path, alert: t("flash.interface_grants.unknown") unless MANAGEABLE_INTERFACES.include?(interface)
 
-      # Le geste vit dans `InterfaceGrant.accorder_depuis_hub` : l'écran v2 et
+      # Le geste vit dans `InterfaceGrant.grant_from_hub` : l'écran v2 et
       # l'API l'appellent aussi.
-      record = InterfaceGrant.accorder_depuis_hub(hub: current_hub, user: membership.user, interface: interface, par: Current.user)
+      record = InterfaceGrant.grant_from_hub(hub: current_hub, user: membership.user, interface: interface, par: Current.user)
       if record.persisted?
         redirect_to hub_settings_people_path,
           notice: t("flash.interface_grants.granted", interface: interface_label(interface), name: membership.user.display_name)
@@ -110,9 +110,9 @@ module HubSettings
     def revoke_grant
       membership = current_hub.memberships.find(params[:id])
       interface = params[:interface].to_s
-      record = InterfaceGrant.gouverne_par(current_hub, membership.user, interface)
+      record = InterfaceGrant.governed_by(current_hub, membership.user, interface)
       if record
-        record.retirer_depuis_hub!(par: Current.user)
+        record.remove_from_hub!(par: Current.user)
         redirect_to hub_settings_people_path,
           notice: t("flash.interface_grants.revoked", interface: interface_label(interface), name: membership.user.display_name)
       else
@@ -133,7 +133,7 @@ module HubSettings
         when ActionController::Parameters then raw.values
         when Array then raw
         end
-      fields = HubInvitation::CHAMPS # #1063 — `name` toléré, cf. `HubInvitation#assign_name`
+      fields = HubInvitation::FIELDS # #1063 — `name` toléré, cf. `HubInvitation#assign_name`
       return Array(rows).map { |l| l.respond_to?(:permit) ? l.permit(*fields) : l } if rows.present?
 
       [ params.fetch(:user, {}).permit(*fields) ]

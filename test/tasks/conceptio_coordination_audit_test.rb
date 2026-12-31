@@ -18,16 +18,16 @@ class ConceptioCoordinationAuditTest < ActiveSupport::TestCase
     Membership.find_or_create_by!(user: @designer, hub: @hub).update!(role: "admin")
     InterfaceGrant.find_or_create_by!(user: @designer, hub: @hub, interface: "conceptio")
 
-    @coordinatrice = User.create!(email_address: "audit.coord@exemple.be", password: "password",
+    @coordinator = User.create!(email_address: "audit.coord@exemple.be", password: "password",
                                   first_name: "Colette", last_name: "Coordination")
-    Membership.create!(user: @coordinatrice, hub: @hub, role: "member")
-    InterfaceGrant.create!(user: @coordinatrice, hub: @hub, interface: "conceptio")
+    Membership.create!(user: @coordinator, hub: @hub, role: "member")
+    InterfaceGrant.create!(user: @coordinator, hub: @hub, interface: "conceptio")
 
-    @chantier = Project.create!(hub: @hub, name: "Beauvechain", kind: "design", creator: @designer,
+    @worksite = Project.create!(hub: @hub, name: "Beauvechain", kind: "design", creator: @designer,
                                 access: "invite_only", design_phase: "detailed_design")
-    @autre = Project.create!(hub: @hub, name: "Genappe", kind: "design", creator: @designer,
+    @other_one = Project.create!(hub: @hub, name: "Genappe", kind: "design", creator: @designer,
                              access: "invite_only", design_phase: "offer")
-    @chantier.project_memberships.find_or_create_by!(user: @designer)
+    @worksite.project_memberships.find_or_create_by!(user: @designer)
   end
 
   def audit(env = {})
@@ -45,7 +45,7 @@ class ConceptioCoordinationAuditTest < ActiveSupport::TestCase
     assert_match @hub.name, output
     assert_match "2 chantier(s) design actif(s) ouverts par le grant", output
     assert_match "2 porteur(s) du droit de coordination", output
-    assert_match @coordinatrice.email_address, output
+    assert_match @coordinator.email_address, output
     assert_match @designer.email_address, output
     assert_match "admin hub", output
     # La mesure qui compte : ce que le grant AJOUTE à cette personne. Zéro sur
@@ -57,7 +57,7 @@ class ConceptioCoordinationAuditTest < ActiveSupport::TestCase
   end
 
   test "un chantier à la corbeille ne compte pas — il n'est ouvert à personne" do
-    @autre.update!(status: "trashed")
+    @other_one.update!(status: "trashed")
     assert_match "1 chantier(s) design actif(s)", audit("HUB" => @hub.slug)
   end
 

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 
-// GET /api/v1/agenda, tous hubs fusionnés (app/models/agenda_personnel.rb).
+// GET /api/v1/agenda, tous hubs fusionnés (app/models/personal_agenda.rb).
 
 export type Event = {
   id: number;

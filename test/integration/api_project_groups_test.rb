@@ -15,53 +15,53 @@ class ApiProjectGroupsTest < ActionDispatch::IntegrationTest
     @projet = Project.create!(hub: @hub, name: "Chantier", kind: "circle",
                               access: "invite_only", creator: @admin)
     @projet.project_memberships.create!(user: @admin)
-    @groupe = @hub.groups.create!(name: "Cercle Design")
+    @group = @hub.groups.create!(name: "Cercle Design")
     @groupie = users(:two)
-    @groupe.group_memberships.create!(user: @groupie)
+    @group.group_memberships.create!(user: @groupie)
   end
 
   test "index dit, pour chaque groupe du hub, s'il est lié et combien de personnes sont là par lui" do
     get "/api/v1/projects/#{@projet.id}/groups", headers: @auth
     assert_response :success
-    card = JSON.parse(response.body)["groups"].find { |g| g["id"] == @groupe.id }
+    card = JSON.parse(response.body)["groups"].find { |g| g["id"] == @group.id }
     assert_equal false, card["linked"]
     assert_equal 1, card["members"]
     assert_equal 0, card["derived_here"]
 
-    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @groupe.id }, headers: @auth
+    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @group.id }, headers: @auth
     get "/api/v1/projects/#{@projet.id}/groups", headers: @auth
-    card = JSON.parse(response.body)["groups"].find { |g| g["id"] == @groupe.id }
+    card = JSON.parse(response.body)["groups"].find { |g| g["id"] == @group.id }
     assert_equal true, card["linked"]
     assert_equal 1, card["derived_here"]
   end
 
   test "lier par l'API fait entrer les personnes du groupe, en dérivé, et reste idempotent" do
     assert_difference -> { @projet.project_memberships.count }, 1 do
-      post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @groupe.id }, headers: @auth
+      post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @group.id }, headers: @auth
     end
     assert_response :created
     assert_not @projet.project_memberships.find_by(user: @groupie).direct
 
     assert_no_difference -> { ProjectGroup.count } do
-      post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @groupe.id }, headers: @auth
+      post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @group.id }, headers: @auth
     end
     assert_response :created
   end
 
   test "délier par l'API retire les accès dérivés" do
-    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @groupe.id }, headers: @auth
+    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @group.id }, headers: @auth
     assert_difference -> { @projet.project_memberships.count }, -1 do
-      delete "/api/v1/projects/#{@projet.id}/groups/#{@groupe.id}", headers: @auth
+      delete "/api/v1/projects/#{@projet.id}/groups/#{@group.id}", headers: @auth
     end
     assert_response :no_content
     assert_not @projet.reload.members.include?(@groupie)
   end
 
   test "délier par l'API est refusé s'il vide le projet, sous un code nommé" do
-    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @groupe.id }, headers: @auth
+    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @group.id }, headers: @auth
     @projet.project_memberships.where(user: @admin).destroy_all
 
-    delete "/api/v1/projects/#{@projet.id}/groups/#{@groupe.id}", headers: @auth
+    delete "/api/v1/projects/#{@projet.id}/groups/#{@group.id}", headers: @auth
     assert_response :unprocessable_content
     assert_equal "last_human_member", JSON.parse(response.body).dig("error", "code")
   end
@@ -71,7 +71,7 @@ class ApiProjectGroupsTest < ActionDispatch::IntegrationTest
     post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: foreign.id }, headers: @auth
     assert_response :not_found
 
-    delete "/api/v1/projects/#{@projet.id}/groups/#{@groupe.id}", headers: @auth
+    delete "/api/v1/projects/#{@projet.id}/groups/#{@group.id}", headers: @auth
     assert_response :not_found
     assert_equal "group_not_linked", JSON.parse(response.body).dig("error", "code")
   end
@@ -82,7 +82,7 @@ class ApiProjectGroupsTest < ActionDispatch::IntegrationTest
     token = ApiToken.create!(user: member, hub: @hub, name: "cli-membre")
     headers = { "Authorization" => "Bearer #{token.raw_token}" }
 
-    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @groupe.id }, headers: headers
+    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @group.id }, headers: headers
     assert_response :forbidden
     assert_equal 0, ProjectGroup.count
   end
@@ -90,13 +90,13 @@ class ApiProjectGroupsTest < ActionDispatch::IntegrationTest
   # --- LA preuve : la règle n'est pas dans une vue --------------------------
 
   test "retirer quelqu'un du groupe HORS de l'écran retire bien ses accès dérivés" do
-    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @groupe.id }, headers: @auth
+    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @group.id }, headers: @auth
     assert_includes @projet.reload.members, @groupie
 
     # Aucun contrôleur : la porte de l'import et de la console. La gestion des
     # membres d'un groupe reste aux Paramètres du hub (hors périmètre #1021) —
     # ce qui se prouve ici, c'est que la réconciliation ne dépend d'AUCUNE porte.
-    GroupMembership.find_by(group: @groupe, user: @groupie).destroy!
+    GroupMembership.find_by(group: @group, user: @groupie).destroy!
 
     assert_not @projet.reload.members.include?(@groupie)
     get "/api/v1/projects/#{@projet.id}/people", headers: @auth
@@ -104,18 +104,18 @@ class ApiProjectGroupsTest < ActionDispatch::IntegrationTest
   end
 
   test "entrer dans le groupe hors de l'écran ouvre les projets liés" do
-    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @groupe.id }, headers: @auth
+    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @group.id }, headers: @auth
     new = User.create!(email_address: "nouvelle-api@example.com", full_name: "Nouvelle", password: "secret123")
     @hub.memberships.create!(user: new, role: "member")
 
-    @groupe.group_memberships.create!(user: new)
+    @group.group_memberships.create!(user: new)
 
     get "/api/v1/projects/#{@projet.id}/people", headers: @auth
     assert(JSON.parse(response.body)["people"].any? { |p| p["id"] == new.id })
   end
 
   test "l'API refuse le retrait individuel d'une personne portée par un groupe lié" do
-    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @groupe.id }, headers: @auth
+    post "/api/v1/projects/#{@projet.id}/groups", params: { group_id: @group.id }, headers: @auth
 
     delete "/api/v1/projects/#{@projet.id}/people/#{@groupie.id}", headers: @auth
     assert_response :unprocessable_content

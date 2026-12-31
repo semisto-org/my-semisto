@@ -8,9 +8,9 @@ require "test_helper"
 # 03/09 (5 755 s), une cible de 900 s, une fenêtre de 60 s, et des silences
 # posés là où il faut pour que chaque règle soit visible.
 class TranscriptionSlicingTest < ActiveSupport::TestCase
-  DUREE = 5755.0   # la réunion du 03/09 — sept tranches de 900 s à la main
-  CIBLE = 900.0
-  FENETRE = 60.0
+  DURATION = 5755.0   # la réunion du 03/09 — sept tranches de 900 s à la main
+  TARGET = 900.0
+  WINDOW = 60.0
 
   # Autour de chaque cible, des silences qui font parler les règles :
   #   ~900  : trois candidats, le plus LONG gagne (905–907), pas le plus proche (880–880,6)
@@ -28,7 +28,7 @@ class TranscriptionSlicingTest < ActiveSupport::TestCase
     [ 5395.0, 5396.0 ]
   ].freeze
 
-  def plan(duration: DUREE, silences: SILENCES, target: CIBLE, window: FENETRE)
+  def plan(duration: DURATION, silences: SILENCES, target: TARGET, window: WINDOW)
     Transcription::Slicing.plan(duration: duration, silences: silences, target: target, window: window)
   end
 
@@ -38,10 +38,10 @@ class TranscriptionSlicingTest < ActiveSupport::TestCase
     assert_equal 7, tranches.size, "sept tranches, comme à la main le 03/09"
     assert_equal (0..6).to_a, tranches.map { |t| t["index"] }
     assert_equal 0.0, tranches.first["start"]
-    assert_equal DUREE, tranches.last["end"]
+    assert_equal DURATION, tranches.last["end"]
     tranches.each_cons(2) { |a, b| assert_equal a["end"], b["start"], "aucun trou ni recouvrement" }
     tranches.each do |t|
-      assert t["end"] - t["start"] <= CIBLE + FENETRE, "tranche #{t['index']} hors borne : #{t['end'] - t['start']} s"
+      assert t["end"] - t["start"] <= TARGET + WINDOW, "tranche #{t['index']} hors borne : #{t['end'] - t['start']} s"
     end
   end
 

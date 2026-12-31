@@ -20,7 +20,7 @@ class SchedulesController < ApplicationController
     month = start&.strftime("%Y-%m")
     # Le calendrier du hub est l'Agenda React, filtré sur CE projet (celui du recording que la garde vient de
     # lire, jamais celui de la requête) et sur la semaine du jour visé. `?ancienne=1` et la prise d'identité gardent la v1.
-    return if redirige_ecran_du_hub_vers_react(id: schedule.id, date: start&.iso8601, projets: schedule.bucket_id)
+    return if redirects_hub_screen_to_react(id: schedule.id, date: start&.iso8601, projets: schedule.bucket_id)
 
     redirect_to calendar_path({ project_ids: [ schedule.bucket_id ], month: month, ancienne: params[:ancienne].presence }.compact)
   end

@@ -20,9 +20,9 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
     @table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    @colonnes = @table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).to_a
-    @travail = @colonnes.find { |c| c.recordable.normal? } || @colonnes.find { |c| c.recordable.triage? }
-    Recording.compose!(bucket: @project, creator: @user, parent: @travail,
+    @columns = @table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).to_a
+    @work = @columns.find { |c| c.recordable.normal? } || @columns.find { |c| c.recordable.triage? }
+    Recording.compose!(bucket: @project, creator: @user, parent: @work,
                        recordable: Card.new, title: "Choisir les variétés")
   end
 
@@ -65,7 +65,7 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   test "une colonne sans couleur choisie prend le gris neutre, pas rien" do
     get card_table_path(@table, ancienne: 1)
 
-    without_color = @colonnes.find { |c| c.recordable.normal? && c.recordable.color.blank? }
+    without_color = @columns.find { |c| c.recordable.normal? && c.recordable.color.blank? }
     assert without_color, "le tableau installe au moins une colonne de travail sans couleur"
     column = css_select("[data-column-id='#{without_color.id}']").first
     assert_includes column["style"].to_s, ApplicationHelper::COLUMN_NEUTRAL_HEX,
@@ -75,7 +75,7 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   test "le triage n'a aucun fond" do
     get card_table_path(@table, ancienne: 1)
 
-    triage = @colonnes.find { |c| c.recordable.triage? }
+    triage = @columns.find { |c| c.recordable.triage? }
     column = css_select("[data-column-id='#{triage.id}']").first
     assert_not_includes column["style"].to_s, "linear-gradient",
       "mesuré chez eux : la voie de triage ne porte aucun fond"
@@ -84,8 +84,8 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   test "Pas maintenant est gris et Terminé vert, sans que la couleur soit modifiable" do
     get card_table_path(@table, ancienne: 1)
 
-    not_now = @colonnes.find { |c| c.recordable.not_now? }
-    done = @colonnes.find { |c| c.recordable.done? }
+    not_now = @columns.find { |c| c.recordable.not_now? }
+    done = @columns.find { |c| c.recordable.done? }
     body = response.body
 
     assert_includes body, ApplicationHelper::COLUMN_NEUTRAL_HEX, "Pas maintenant est gris"
@@ -152,7 +152,7 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
 
   private
 
-  def colonne_de_travail
+  def work_column
     css_select("[data-testid=card-column]").first["class"].to_s
   end
 end

@@ -10,7 +10,7 @@ class PublicPollTest < ActionDispatch::IntegrationTest
     @poll = @hub.polls.new(kind: "dates", title: "Journée de greffe")
     @poll.apply({}, rows: [ { date: "2026-11-14", start_time: "09:00" }, { date: "2026-11-15" } ],
                 member_ids: [ members(:one_member).id ])
-    @samedi, @dimanche = @poll.items.to_a
+    @saturday, @sunday = @poll.items.to_a
   end
 
   teardown { MySemisto::AuthThrottle.reset! }
@@ -22,7 +22,7 @@ class PublicPollTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=public-poll-name]"
     assert_select "[data-testid=public-poll-login]"
 
-    post public_poll_path(@poll.token), params: { name: "Alice", answers: { @samedi.id => "yes", @dimanche.id => "maybe" } }
+    post public_poll_path(@poll.token), params: { name: "Alice", answers: { @saturday.id => "yes", @sunday.id => "maybe" } }
     assert_redirected_to public_poll_path(@poll.token, anchor: "reponses")
     response_row = @poll.responses.sole
     assert_equal [ "Alice", nil ], [ response_row.name, response_row.member_id ]
@@ -33,21 +33,21 @@ class PublicPollTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=public-poll-submit][value=?]", "Mettre à jour ma réponse"
 
     # Le même navigateur corrige SA ligne, sans en créer une seconde.
-    post public_poll_path(@poll.token), params: { name: "Alice M.", answers: { @samedi.id => "no" } }
+    post public_poll_path(@poll.token), params: { name: "Alice M.", answers: { @saturday.id => "no" } }
     assert_equal 1, @poll.responses.count
-    assert_equal [ "Alice M.", "no" ], [ response_row.reload.name, response_row.answer_for(@samedi).choice ]
+    assert_equal [ "Alice M.", "no" ], [ response_row.reload.name, response_row.answer_for(@saturday).choice ]
   end
 
   test "un autre navigateur ajoute une autre ligne, et voit celle des autres" do
-    @poll.responses.new.record!(name: "Bruno", values: { @samedi.id => "yes" })
-    post public_poll_path(@poll.token), params: { name: "Chloé", answers: { @dimanche.id => "yes" } }
+    @poll.responses.new.record!(name: "Bruno", values: { @saturday.id => "yes" })
+    post public_poll_path(@poll.token), params: { name: "Chloé", answers: { @sunday.id => "yes" } }
     assert_equal %w[Bruno Chloé], @poll.responses.reload.map(&:name)
     follow_redirect!
     assert_select "[data-testid=poll-response-row]", 2
   end
 
   test "sans nom, la page revient avec l'erreur" do
-    post public_poll_path(@poll.token), params: { name: "", answers: { @samedi.id => "yes" } }
+    post public_poll_path(@poll.token), params: { name: "", answers: { @saturday.id => "yes" } }
     assert_response :unprocessable_entity
     assert_select "[data-testid=flash]"
     assert_equal 0, @poll.responses.count
@@ -62,7 +62,7 @@ class PublicPollTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=public-poll-member]", text: /One/
     assert_select "[data-testid=public-poll-name]", 0
 
-    post public_poll_path(@poll.token), params: { answers: { @samedi.id => "yes" } }
+    post public_poll_path(@poll.token), params: { answers: { @saturday.id => "yes" } }
     assert_equal member, @poll.responses.sole.member
 
     assert_empty Poll.awaiting(member), "répondre éteint le rappel"
@@ -77,12 +77,12 @@ class PublicPollTest < ActionDispatch::IntegrationTest
 
     get public_poll_path(@poll.token)
     assert_select "[data-testid=public-poll-member]"
-    post public_poll_path(@poll.token), params: { answers: { @dimanche.id => "maybe" } }
+    post public_poll_path(@poll.token), params: { answers: { @sunday.id => "maybe" } }
     assert_equal user.member, @poll.responses.sole.member
   end
 
   test "clôturé : les réponses se lisent, le formulaire disparaît, l'envoi est refusé" do
-    @poll.responses.new.record!(name: "Bruno", values: { @samedi.id => "yes" })
+    @poll.responses.new.record!(name: "Bruno", values: { @saturday.id => "yes" })
     @poll.close!
 
     get public_poll_path(@poll.token)
@@ -90,7 +90,7 @@ class PublicPollTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=public-poll-form]", 0
     assert_select "[data-testid=poll-response-row]", 1
 
-    post public_poll_path(@poll.token), params: { name: "Alice", answers: { @samedi.id => "yes" } }
+    post public_poll_path(@poll.token), params: { name: "Alice", answers: { @saturday.id => "yes" } }
     assert_response :unprocessable_entity
     assert_equal 1, @poll.responses.count
   end

@@ -11,7 +11,7 @@ require "test_helper"
 # dans le désordre au premier ajout de surface.
 class ImmichClientTest < ActiveSupport::TestCase
   # Le client ne parle qu'à `get` ; on le remplace pour n'éprouver que le tri.
-  class ClientDeSonde < ImmichClient
+  class ProbeClient < ImmichClient
     def initialize(charge) = @charge = charge
     def get(_path) = @charge
   end
@@ -24,7 +24,7 @@ class ImmichClientTest < ActiveSupport::TestCase
       { "id" => "2", "albumName" => "Élagage",    "assetCount" => 7 }
     ]
 
-    names = ClientDeSonde.new(charge).albums.map { |a| a[:name] }
+    names = ProbeClient.new(charge).albums.map { |a| a[:name] }
 
     # « école » avant « Élagage » : transliteration puis casse — sans elle, les
     # accents partiraient en fin de liste et la casse ferait deux paquets.
@@ -35,7 +35,7 @@ class ImmichClientTest < ActiveSupport::TestCase
     charge = [ { "id" => "9", "albumName" => "Bar", "assetCount" => 12 },
                { "id" => "8", "albumName" => "Ana", "assetCount" => 3 } ]
 
-    albums = ClientDeSonde.new(charge).albums
+    albums = ProbeClient.new(charge).albums
 
     assert_equal [ { id: "8", name: "Ana", count: 3 }, { id: "9", name: "Bar", count: 12 } ], albums
   end

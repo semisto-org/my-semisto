@@ -11,7 +11,7 @@ module ParticipantLists
   # Porte Projecto, gardée par la visibilité du recording (`visible_recording!`),
   # comme les autres sous-pages : aucun grant. LECTURE PURE.
   class AnswersController < ApplicationController
-    include VersEcranReact
+    include ToReactScreen
 
     before_action :require_hub
 
@@ -21,7 +21,7 @@ module ParticipantLists
       raise ActiveRecord::RecordNotFound unless @activity.academy?
 
       respond_to do |format|
-        format.html { vers_ecran_react(@list, "answers") }
+        format.html { to_react_screen(@list, "answers") }
         format.csv do
           # Les annulé·e·s ne comptent pas : on lit les réponses de qui vient.
           @participant_recs = @list.children.where(recordable_type: "Participant").active
@@ -48,7 +48,7 @@ module ParticipantLists
                     I18n.l(rec.created_at.to_date), pa.registration_question, pa.registration_answer,
                     pa.referral_labels.to_a.join(" | ") ]
           # Du texte venu d'un formulaire public : jamais une formule dans le tableur.
-          rows << cells.map { |cell| CelluleCsv.sans_formule(cell) }
+          rows << cells.map { |cell| CellCsv.without_formula(cell) }
         end
       end
     end

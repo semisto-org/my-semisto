@@ -26,11 +26,11 @@ class ProjectChatButtonSystemTest < ApplicationSystemTestCase
 
     channel = @projet.salons.first
     find("[data-testid='project-chat-salon-#{channel.id}']").click
-    assert_current_path Messagerie::Liens.salon(channel.root_recording)
+    assert_current_path MessagingHub::Links.salon(channel.root_recording)
   end
 
   test "à 390 px, le bouton et son menu restent dans l'écran" do
-    en_mobile do
+    on_mobile do
       visit project_path(@projet, ancienne: 1)
       find("[data-testid='project-chat-menu-trigger']").click
       find("[data-testid='project-chat-panel']", visible: true)

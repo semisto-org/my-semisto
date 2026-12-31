@@ -10,18 +10,18 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
     @michael = users(:one)
-    @autre = users(:two)
-    [ @michael, @autre ].each do |u|
+    @other_one = users(:two)
+    [ @michael, @other_one ].each do |u|
       Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" }
     end
   end
 
-  def entrer(user)
+  def enter(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
 
-  def fond_du_body
+  def body_background
     body = css_select("body").first
     body["style"].to_s[/background-color:\s*([^;"]+)/, 1]&.strip
   end
@@ -29,12 +29,12 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   # ── Ce que la fonction fait ────────────────────────────────────────────────
 
   test "choisir une teinte la pose sur le fond du body, et sur rien d'autre" do
-    entrer @michael
+    enter @michael
     patch background_tint_account_path, params: { background_tint: "mousse" }
 
     get projects_path(ancienne: 1)
     assert_response :success
-    assert_equal User::BACKGROUND_TINTS["mousse"], fond_du_body
+    assert_equal User::BACKGROUND_TINTS["mousse"], body_background
 
     # « et sur rien d'autre » : aucun autre élément de la page ne reçoit la
     # teinte. C'est le périmètre que Michael pose lui-même — « on va commencer
@@ -54,50 +54,50 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   end
 
   test "sans teinte choisie, le body ne porte aucun fond en ligne" do
-    entrer @michael
+    enter @michael
     get projects_path(ancienne: 1)
 
-    assert_nil fond_du_body, "un fond est posé alors qu'aucune teinte n'est choisie"
+    assert_nil body_background, "un fond est posé alors qu'aucune teinte n'est choisie"
   end
 
   # ── LE test : l'isolation entre personnes ──────────────────────────────────
 
   test "deux personnes du même hub voient chacune la sienne" do
-    entrer @michael
+    enter @michael
     patch background_tint_account_path, params: { background_tint: "prune" }
     get projects_path(ancienne: 1)
-    assert_equal User::BACKGROUND_TINTS["prune"], fond_du_body
+    assert_equal User::BACKGROUND_TINTS["prune"], body_background
 
-    entrer @autre
+    enter @other_one
     get projects_path(ancienne: 1)
-    assert_nil fond_du_body, "la teinte de l'un a fui chez l'autre"
+    assert_nil body_background, "la teinte de l'un a fui chez l'autre"
 
     patch background_tint_account_path, params: { background_tint: "lin" }
     get projects_path(ancienne: 1)
-    assert_equal User::BACKGROUND_TINTS["lin"], fond_du_body
+    assert_equal User::BACKGROUND_TINTS["lin"], body_background
 
     # …et le premier n'a pas bougé.
-    entrer @michael
+    enter @michael
     get projects_path(ancienne: 1)
-    assert_equal User::BACKGROUND_TINTS["prune"], fond_du_body
+    assert_equal User::BACKGROUND_TINTS["prune"], body_background
   end
 
   test "la teinte suit la personne d'un hub à l'autre — elle appartient au compte" do
     other_hub = hubs(:catalunya)
     Membership.find_or_create_by!(user: @michael, hub: other_hub) { |m| m.role = "member" }
 
-    entrer @michael
+    enter @michael
     patch background_tint_account_path, params: { background_tint: "ciel" }
 
     post switch_hub_path(other_hub)
     get projects_path(ancienne: 1)
-    assert_equal User::BACKGROUND_TINTS["ciel"], fond_du_body
+    assert_equal User::BACKGROUND_TINTS["ciel"], body_background
   end
 
   # ── La persistance ─────────────────────────────────────────────────────────
 
   test "le choix persiste : il est écrit sur l'utilisateur, pas dans la session" do
-    entrer @michael
+    enter @michael
     patch background_tint_account_path, params: { background_tint: "argile" }
 
     assert_equal "argile", @michael.reload.background_tint
@@ -105,15 +105,15 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
     # Une nouvelle session — c'est ce que « d'un appareil à l'autre » veut dire
     # côté serveur : rien de la session précédente n'est réutilisé.
     reset!
-    entrer @michael
+    enter @michael
     get projects_path(ancienne: 1)
-    assert_equal User::BACKGROUND_TINTS["argile"], fond_du_body
+    assert_equal User::BACKGROUND_TINTS["argile"], body_background
   end
 
   # ── Le retour au défaut ────────────────────────────────────────────────────
 
   test "on peut revenir au fond par défaut" do
-    entrer @michael
+    enter @michael
     patch background_tint_account_path, params: { background_tint: "bruyere" }
     assert_equal "bruyere", @michael.reload.background_tint
 
@@ -121,13 +121,13 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
     assert_nil @michael.reload.background_tint
 
     get projects_path(ancienne: 1)
-    assert_nil fond_du_body
+    assert_nil body_background
   end
 
   # ── LA GARDE : la palette est fermée AU SERVEUR ────────────────────────────
 
   test "une couleur hors palette est refusée par le serveur, pas seulement absente de la vue" do
-    entrer @michael
+    enter @michael
     @michael.update!(background_tint: "mousse")
 
     [ "#000000", "red", "javascript:alert(1)", "chartreuse", "brume; color: red" ].each do |bricolage|
@@ -140,7 +140,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   # Le refus RÉPOND. Le layout principal ne rend aucun flash — un `flash[:alert]`
   # ici serait un refus muet, le défaut exact que #883 a coûté à ce projet.
   test "le refus se voit — il ne disparaît pas en silence" do
-    entrer @michael
+    enter @michael
     patch background_tint_account_path, params: { background_tint: "#000000" },
           headers: { "HTTP_REFERER" => projects_url }
 
@@ -179,7 +179,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
     assert printing&.match?(/html,\s*body\s*\{[^}]*background:\s*#fff\s*!important/m),
       "la feuille d'impression ne neutralise plus le fond du body"
 
-    entrer @michael
+    enter @michael
     patch background_tint_account_path, params: { background_tint: "pierre" }
     get projects_path(ancienne: 1)
     assert_no_match(/background-color:[^;"]*!important/, css_select("body").first["style"].to_s,
@@ -189,7 +189,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   # ── La commande, à sa place ────────────────────────────────────────────────
 
   test "la goutte est sur l'accueil, avec toute la palette et le retour au défaut" do
-    entrer @michael
+    enter @michael
     get projects_path(ancienne: 1)
 
     assert_select "[data-testid=tint-toggle]", 1
@@ -200,7 +200,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   end
 
   test "la pastille active se signale" do
-    entrer @michael
+    enter @michael
     patch background_tint_account_path, params: { background_tint: "prune" }
     get projects_path(ancienne: 1)
 
@@ -215,7 +215,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
                                    access: "all_access",
                                    pole: @hub.poles.create!(canonical_key: "design_lab", label: "Design Lab"))
 
-    entrer @michael
+    enter @michael
     get projects_path(ancienne: 1)
     before = css_select("[data-testid=project-card-#{project.id}]").to_s
 

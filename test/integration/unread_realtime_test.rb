@@ -16,35 +16,35 @@ class UnreadRealtimeTest < ActionDispatch::IntegrationTest
 
   setup do
     @hub = hubs(:wallonie)
-    @ailleurs = hubs(:catalunya)
-    @moi = users(:one)
-    @autre = users(:two)
-    [ @moi, @autre ].each do |u|
+    @elsewhere = hubs(:catalunya)
+    @me = users(:one)
+    @other_one = users(:two)
+    [ @me, @other_one ].each do |u|
       Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" }
-      Membership.find_or_create_by!(user: u, hub: @ailleurs) { |m| m.role = "member" }
+      Membership.find_or_create_by!(user: u, hub: @elsewhere) { |m| m.role = "member" }
     end
-    @conversation = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
+    @conversation = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
   end
 
   # Le flux RÉEL sur lequel Turbo diffuse (non signé), obtenu comme le fait
   # Turbo lui-même — le recopier à la main ferait passer le test le jour où
   # Turbo changerait sa forme. Même méthode que `notifications_realtime_test`.
-  def flux(user = @moi, hub = @hub)
+  def flux(user = @me, hub = @hub)
     Turbo::StreamsChannel.send(:stream_name_from, [ user, hub, :notifications ])
   end
 
-  def charge_de(diffusions) = diffusions.last.to_s
+  def charge_of(diffusions) = diffusions.last.to_s
 
   # ── L'arrivée ──────────────────────────────────────────────────────────────
 
   test "un ping diffuse LES DEUX surfaces au destinataire, en UN SEUL message" do
-    diffusions = capture_broadcasts(flux(@autre)) do
-      @conversation.ping_messages.create!(creator: @moi, body: "Tu as deux minutes ?")
+    diffusions = capture_broadcasts(flux(@other_one)) do
+      @conversation.ping_messages.create!(creator: @me, body: "Tu as deux minutes ?")
     end
 
     assert_equal 1, diffusions.size,
       "deux messages peuvent arriver séparés — le lanceur et la boule clignoteraient l'un après l'autre"
-    charge = charge_de(diffusions)
+    charge = charge_of(diffusions)
     assert_includes charge, "notifications_launcher", "le lanceur d'en-tête"
     assert_includes charge, "my_bar_pings", "la boule de la My Bar"
     assert_includes charge, "my-bar-pings-badge", "…et elle est ALLUMÉE"
@@ -53,42 +53,42 @@ class UnreadRealtimeTest < ActionDispatch::IntegrationTest
   end
 
   test "la boule diffusée porte le nombre de CE destinataire" do
-    3.times { |i| @conversation.ping_messages.create!(creator: @moi, body: "m#{i}") }
+    3.times { |i| @conversation.ping_messages.create!(creator: @me, body: "m#{i}") }
 
-    diffusions = capture_broadcasts(flux(@autre)) do
-      @conversation.ping_messages.create!(creator: @moi, body: "et de quatre")
+    diffusions = capture_broadcasts(flux(@other_one)) do
+      @conversation.ping_messages.create!(creator: @me, body: "et de quatre")
     end
-    assert_match(/my-bar-pings-badge[^>]*>4</, charge_de(diffusions))
+    assert_match(/my-bar-pings-badge[^>]*>4</, charge_of(diffusions))
   end
 
   test "l'AUTEUR ne reçoit rien — son propre message ne lui est pas non lu" do
-    assert_no_broadcasts flux(@moi) do
-      @conversation.ping_messages.create!(creator: @moi, body: "C'est moi qui parle")
+    assert_no_broadcasts flux(@me) do
+      @conversation.ping_messages.create!(creator: @me, body: "C'est moi qui parle")
     end
   end
 
   test "le flux visé est celui du HUB de la conversation, pas un autre" do
-    assert_no_broadcasts flux(@autre, @ailleurs) do
-      @conversation.ping_messages.create!(creator: @moi, body: "Wallonie seulement")
+    assert_no_broadcasts flux(@other_one, @elsewhere) do
+      @conversation.ping_messages.create!(creator: @me, body: "Wallonie seulement")
     end
   end
 
   # ISC-1317 — « Chut… » suspend l'interruption, pas le décompte. C'est la
-  # différence avec une `Notification`, dont `diffuser_arrivee` se tait pendant
+  # différence avec une `Notification`, dont `broadcast_arrival` se tait pendant
   # le silence : ici la boule s'allume, et seul le push est coupé.
   test "« Chut… » n'empêche PAS la boule de s'allumer en direct" do
-    @autre.silence_notifications!
-    @autre.update!(web_push_enabled: true)
+    @other_one.silence_notifications!
+    @other_one.update!(web_push_enabled: true)
 
     diffusions = nil
     pushes = capturing_pushes do
-      diffusions = capture_broadcasts(flux(@autre)) do
-        @conversation.ping_messages.create!(creator: @moi, body: "Pendant le silence")
+      diffusions = capture_broadcasts(flux(@other_one)) do
+        @conversation.ping_messages.create!(creator: @me, body: "Pendant le silence")
       end
     end
 
     assert_equal 1, diffusions.size
-    assert_includes charge_de(diffusions), "my-bar-pings-badge"
+    assert_includes charge_of(diffusions), "my-bar-pings-badge"
     assert_equal [], pushed_users(pushes), "aucune interruption, en revanche"
   end
 
@@ -97,7 +97,7 @@ class UnreadRealtimeTest < ActionDispatch::IntegrationTest
   # ── Le dégradé : le rendu au chargement reste la vérité ────────────────────
 
   test "la page porte les DEUX adresses de la diffusion" do
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
     get root_path(ancienne: 1)
 
@@ -106,6 +106,6 @@ class UnreadRealtimeTest < ActionDispatch::IntegrationTest
     assert_select "#my_bar_pings", 1,
       "sans `id` stable, la boule n'a pas d'adresse et le remplacement n'atterrit nulle part"
     assert_select "turbo-cable-stream-source[signed-stream-name=?]",
-      Turbo::StreamsChannel.signed_stream_name([ @moi, @hub, :notifications ])
+      Turbo::StreamsChannel.signed_stream_name([ @me, @hub, :notifications ])
   end
 end

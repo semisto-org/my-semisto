@@ -15,7 +15,7 @@ require "test_helper"
 class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @hub = hubs(:wallonie)
@@ -51,7 +51,7 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
     other = Hub.create!(name: "Hub d'ailleurs", slug: "ailleurs-#{SecureRandom.hex(3)}")
     assert_difference -> { Mission.count }, 1 do
       assert_enqueued_emails 1 do
-        post "/api/v1/my/missions/proposals", headers: ORIGINE, as: :json,
+        post "/api/v1/my/missions/proposals", headers: ORIGIN, as: :json,
              params: { title: "  Atelier de greffe  ", description: "<p>Au printemps</p>", category: "academy_logistics", duration_kind: "one_off", hub_id: other.id }
       end
     end
@@ -66,7 +66,7 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
 
   test "proposer sans chantier (category nil, comme l'envoie l'écran) : 201" do
     assert_difference -> { Mission.count }, 1 do
-      post "/api/v1/my/missions/proposals", headers: ORIGINE, as: :json, params: { title: "Idée libre", category: nil, duration_kind: "one_off" }
+      post "/api/v1/my/missions/proposals", headers: ORIGIN, as: :json, params: { title: "Idée libre", category: nil, duration_kind: "one_off" }
     end
     assert_response :created
     assert_nil Mission.find(json["id"]).category
@@ -74,14 +74,14 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
 
   test "proposer sans titre, ou avec un chantier inconnu : 422 avec le champ, rien n'est créé" do
     assert_no_difference -> { Mission.count } do
-      post "/api/v1/my/missions/proposals", headers: ORIGINE, as: :json, params: { title: " ", duration_kind: "one_off" }
+      post "/api/v1/my/missions/proposals", headers: ORIGIN, as: :json, params: { title: " ", duration_kind: "one_off" }
       assert_response :unprocessable_content
       assert_equal "title", json.dig("error", "field")
 
-      post "/api/v1/my/missions/proposals", headers: ORIGINE, as: :json, params: { title: "Idée", category: "pirate", duration_kind: "one_off" }
+      post "/api/v1/my/missions/proposals", headers: ORIGIN, as: :json, params: { title: "Idée", category: "pirate", duration_kind: "one_off" }
       assert_equal "category", json.dig("error", "field")
 
-      post "/api/v1/my/missions/proposals", headers: ORIGINE, as: :json, params: { title: { x: 1 } }
+      post "/api/v1/my/missions/proposals", headers: ORIGIN, as: :json, params: { title: { x: 1 } }
       assert_response :unprocessable_content
     end
   end
@@ -94,14 +94,14 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
   end
 
   test "se positionner sans avoir tout répondu (path, time, duration nil) : 200" do
-    patch "/api/v1/my/missions/positioning", headers: ORIGINE, as: :json, params: { path: nil, time: nil, duration: nil, chantiers: %w[kids] }
+    patch "/api/v1/my/missions/positioning", headers: ORIGIN, as: :json, params: { path: nil, time: nil, duration: nil, chantiers: %w[kids] }
     assert_response :success
     p = json["member_positioning"]
     assert_equal [ nil, nil, nil, %w[kids] ], p.values_at("path", "time", "duration", "chantiers")
   end
 
   test "se positionner : relu tel quel ; au-delà de trois chantiers, rien n'est écrit" do
-    patch "/api/v1/my/missions/positioning", headers: ORIGINE, as: :json,
+    patch "/api/v1/my/missions/positioning", headers: ORIGIN, as: :json,
           params: { path: "practicing", chantiers: %w[kids experience], time: "two_four_week", duration: "one_off", location: "  Namur ", message: "Bonjour", hero_alerts: true }
     assert_response :success
     p = json["member_positioning"]
@@ -111,19 +111,19 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("missions.positioning.saved"), json["notice"]
     assert @member.reload.hero_alerts?
 
-    patch "/api/v1/my/missions/positioning", headers: ORIGINE, as: :json, params: { path: "discovering", chantiers: %w[kids experience communication transversal] }
+    patch "/api/v1/my/missions/positioning", headers: ORIGIN, as: :json, params: { path: "discovering", chantiers: %w[kids experience communication transversal] }
     assert_response :unprocessable_content
     assert_equal [ "too_many_chantiers", "chantiers" ], json["error"].values_at("code", "field")
     assert_equal "practicing", HeroProfile.new(@member.reload).path, "rien n'est écrit"
 
-    patch "/api/v1/my/missions/positioning", headers: ORIGINE, as: :json, params: { path: "discovering", chantiers: %w[kids] }
+    patch "/api/v1/my/missions/positioning", headers: ORIGIN, as: :json, params: { path: "discovering", chantiers: %w[kids] }
     assert_response :success
     assert @member.reload.hero_alerts?, "les alertes ne changent que si on les envoie"
     assert_equal "", json.dig("member_positioning", "location"), "un champ absent s'efface, comme le formulaire v1"
 
     get "/api/v1/my/missions/positioning"
     choice = json.dig("member_positioning", "choix")
-    assert_equal HeroProfile::CHANTIERS, choice["chantiers"].map { _1["cle"] }
+    assert_equal HeroProfile::WORKSITES, choice["chantiers"].map { _1["cle"] }
     assert_equal "Je découvre", choice["paths"].first["libelle"]
     assert_equal 3, json.dig("member_positioning", "max_chantiers")
     assert_equal I18n.t("missions.positioning.chantiers.label"), json.dig("member_positioning", "textes", "chantiers_label")
@@ -136,14 +136,14 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "impersonation_refused", json.dig("error", "code")
     assert_no_difference -> { Mission.count } do
-      post "/api/v1/my/missions/proposals", headers: ORIGINE, as: :json, params: { title: "En son nom", duration_kind: "one_off" }
+      post "/api/v1/my/missions/proposals", headers: ORIGIN, as: :json, params: { title: "En son nom", duration_kind: "one_off" }
     end
     assert_response :forbidden
 
     get "/api/v1/my/missions/positioning"
     assert_response :success
     assert json.dig("member_positioning", "lecture_seule")
-    patch "/api/v1/my/missions/positioning", headers: ORIGINE, as: :json, params: { path: "professional", chantiers: [] }
+    patch "/api/v1/my/missions/positioning", headers: ORIGIN, as: :json, params: { path: "professional", chantiers: [] }
     assert_response :forbidden
     assert_nil HeroProfile.new(@member.reload).path
   end
@@ -153,7 +153,7 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/missions/positioning"
     assert_response :forbidden
     assert_equal "not_a_member", json.dig("error", "code")
-    post "/api/v1/my/missions/proposals", headers: ORIGINE, as: :json, params: { title: "Idée", duration_kind: "one_off" }
+    post "/api/v1/my/missions/proposals", headers: ORIGIN, as: :json, params: { title: "Idée", duration_kind: "one_off" }
     assert_response :forbidden
   end
 end

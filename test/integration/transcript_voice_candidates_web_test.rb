@@ -14,7 +14,7 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
     @michael = users(:one)
     @eric = users(:two)
     @hub = hubs(:wallonie)
-    @ailleurs = hubs(:catalunya)
+    @elsewhere = hubs(:catalunya)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @michael)
     [ @michael, @eric ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @michael).root_recording
@@ -24,7 +24,7 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
     @entry = @recording.recordable
     @entry.designate_participants!([ @michael.id, @eric.id ])
     @entry.update!(meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
-    @transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @michael, contenu: [
+    @transcript = MeetingTranscript.drop_json!(entry: @entry, by: @michael, contenu: [
       { "speaker" => "speaker_0", "text" => "On attaque la parcelle sud." },
       { "speaker" => "speaker_1", "text" => "Le devis est arrivé." },
       { "speaker" => "speaker_2", "text" => "De mon côté, la pépinière suit." }
@@ -34,7 +34,7 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
     @entry.meeting_presences.create!(user: @michael, last_seen_at: Time.current, attended_at: Time.current)
   end
 
-  def connecter(user)
+  def sign_in(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
@@ -42,7 +42,7 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1023 — créer Coralie sans quitter l'écran ───────────────────────────
 
   test "créer une personne extérieure depuis une voix la crée, l'attribue, et rend de quoi la poser" do
-    connecter(@michael)
+    sign_in(@michael)
     voice = @transcript.speakers.third
 
     assert_difference -> { @hub.contacts.people.count }, 1 do
@@ -62,7 +62,7 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "sans nom, un refus rédigé — pas un contact vide" do
-    connecter(@michael)
+    sign_in(@michael)
 
     assert_no_difference -> { Contact.count } do
       post contact_schedule_entry_transcript_path(@recording),
@@ -74,7 +74,7 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une voix d'un AUTRE transcript ne se fait pas attribuer un contact par cette porte" do
-    connecter(@michael)
+    sign_in(@michael)
 
     post contact_schedule_entry_transcript_path(@recording),
          params: { speaker_id: 999_999, full_name: "Coralie Haddadi" }
@@ -84,9 +84,9 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
 
   test "un lecteur d'un autre hub ne voit ni l'écran ni la porte de création" do
     foreign = User.create!(email_address: "barcelona@example.com", password: "password", full_name: "Jordi")
-    @ailleurs.memberships.create!(user: foreign, role: "member")
+    @elsewhere.memberships.create!(user: foreign, role: "member")
     sign_in_as foreign
-    post switch_hub_path(@ailleurs)
+    post switch_hub_path(@elsewhere)
 
     post contact_schedule_entry_transcript_path(@recording),
          params: { speaker_id: @transcript.speakers.third.id, full_name: "Coralie Haddadi" }
@@ -117,7 +117,7 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "l'API refuse un contact d'un autre hub en 422 NOMMÉ" do
-    intruder = @ailleurs.contacts.create!(kind: "person", first_name: "Carina")
+    intruder = @elsewhere.contacts.create!(kind: "person", first_name: "Carina")
     token = { "Authorization" => "Bearer #{ApiToken.create!(user: @michael, hub: @hub, name: "cli").raw_token}" }
 
     patch "/api/v1/recordings/#{@recording.id}/transcript/voices",

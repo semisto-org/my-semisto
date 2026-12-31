@@ -145,7 +145,7 @@ class PaletteItem < ApplicationRecord
   # Écrit la fiche (cellules + prix en euros + rattachement botanique), puis
   # réaligne le titre du recording — la recherche, l'activité et la corbeille
   # doivent dire « Rubus idaeus 'Fallgold' » dès que le plan le dit.
-  def reviser_fiche!(attrs)
+  def revise_record!(attrs)
     attrs = attrs.to_h.stringify_keys
     changes = attrs.slice(*EDITABLE_FIELDS)
     changes["unit_price_cents"] = (attrs["unit_price_euros"].to_f * 100).round unless attrs["unit_price_euros"].nil?

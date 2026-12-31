@@ -26,16 +26,16 @@ namespace :slack do
     dry_run = ENV["CONFIRM"] != "oui-importer"
     importer = Legacy::SlackImporter.new(hub:, export:, correspondance: match)
 
-    if importer.problemes.any?
-      puts "[slack:import] #{importer.problemes.size} problème(s) — rien n'a été écrit :"
-      importer.problemes.each { |p| puts "  - #{p}" }
+    if importer.problems.any?
+      puts "[slack:import] #{importer.problems.size} problème(s) — rien n'a été écrit :"
+      importer.problems.each { |p| puts "  - #{p}" }
       exit 1
     end
 
     puts "[slack:import] hub=#{hub.slug} — #{dry_run ? "À BLANC (CONFIRM=oui-importer pour écrire)" : "IMPORT"}"
-    importer.importer!(a_blanc: dry_run)
-    if importer.comptes_crees.any?
-      puts "  Anciens membres #{dry_run ? "à créer" : "créés"} (sans accès, sans e-mail) : #{importer.comptes_crees.join(", ")}"
+    importer.import!(a_blanc: dry_run)
+    if importer.created_accounts.any?
+      puts "  Anciens membres #{dry_run ? "à créer" : "créés"} (sans accès, sans e-mail) : #{importer.created_accounts.join(", ")}"
     end
     importer.rapport.each do |r|
       puts format("  %-32s → %-34s %-28s %6d messages · %6d à importer · %6d importés · %6d écartés",
@@ -69,14 +69,14 @@ namespace :slack do
 
     dry_run = ENV["CONFIRM"] != "oui-rapatrier"
     importer = Legacy::SlackImporter.new(hub:, export:, correspondance: match)
-    if importer.problemes.any?
-      puts "[slack:fichiers] #{importer.problemes.size} problème(s) — rien n'a été écrit :"
-      importer.problemes.each { |p| puts "  - #{p}" }
+    if importer.problems.any?
+      puts "[slack:fichiers] #{importer.problems.size} problème(s) — rien n'a été écrit :"
+      importer.problems.each { |p| puts "  - #{p}" }
       exit 1
     end
 
     puts "[slack:fichiers] hub=#{hub.slug} — #{dry_run ? "À BLANC (CONFIRM=oui-rapatrier pour écrire)" : "RAPATRIEMENT"}"
-    b = importer.rapatrier_fichiers!(a_blanc: dry_run)
+    b = importer.repatriate_files!(a_blanc: dry_run)
     puts "  #{b[:fichiers]} fichier(s) dans l'export · #{b[:deja_la]} déjà joint(s) · " \
          "#{b[:indisponibles]} indisponible(s) chez Slack · #{b[:sans_ligne]} sans ligne importée"
     puts "  Essai de téléchargement : #{b[:essai] || "aucun fichier à essayer"}" if dry_run

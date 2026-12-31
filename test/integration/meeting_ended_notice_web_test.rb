@@ -14,41 +14,41 @@ class MeetingEndedNoticeWebTest < ActionDispatch::IntegrationTest
   include ActionCable::TestHelper
 
   setup do
-    @orga = users(:one)
+    @organizer = users(:one)
     @lecteur = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.hours.from_now.change(min: 0)),
       title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_organizers!([ @organizer.id ])
   end
 
-  def flux_meeting = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :meeting ])
-  def flux_projection = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :projection ])
+  def meeting_stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :meeting ])
+  def projection_stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :projection ])
 
   # ── La diffusion (ISC-864) ──────────────────────────────────────────────────
 
   test "terminer diffuse sur le flux de la PAGE en plus de celui du mur" do
-    @entry.start_meeting!(@orga)
+    @entry.start_meeting!(@organizer)
 
-    assert_broadcasts flux_projection, 1 do
-      assert_broadcasts flux_meeting, 1 do
-        @entry.end_meeting!(@orga)
+    assert_broadcasts projection_stream, 1 do
+      assert_broadcasts meeting_stream, 1 do
+        @entry.end_meeting!(@organizer)
       end
     end
   end
 
   test "la charge utile vise la cible dédiée, nomme qui a terminé et porte les deux gestes" do
-    @entry.start_meeting!(@orga)
-    charge = capture_broadcasts(flux_meeting) { @entry.end_meeting!(@orga) }.last.to_s
+    @entry.start_meeting!(@organizer)
+    charge = capture_broadcasts(meeting_stream) { @entry.end_meeting!(@organizer) }.last.to_s
 
     assert_includes charge, "meeting_ended_notice", "la diffusion doit viser la cible dédiée de la page"
     assert_includes charge, ActionView::RecordIdentifier.dom_id(@entry, :meeting_ended_notice)
-    assert_includes charge, @orga.display_name, "la bannière nomme qui a terminé"
+    assert_includes charge, @organizer.display_name, "la bannière nomme qui a terminé"
     assert_includes charge, "Recharger la page"
     assert_includes charge, "Plus tard"
     assert_includes charge, "meeting-ended-pill", "la pastille de repli voyage avec la bannière"
@@ -62,8 +62,8 @@ class MeetingEndedNoticeWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le mur garde sa diffusion à lui, avec son propre gabarit" do
-    @entry.start_meeting!(@orga)
-    charge = capture_broadcasts(flux_projection) { @entry.end_meeting!(@orga) }.last.to_s
+    @entry.start_meeting!(@organizer)
+    charge = capture_broadcasts(projection_stream) { @entry.end_meeting!(@organizer) }.last.to_s
 
     assert_includes charge, ActionView::RecordIdentifier.dom_id(@entry, :projection_stream)
     refute_includes charge, "meeting-ended-notice",
@@ -73,10 +73,10 @@ class MeetingEndedNoticeWebTest < ActionDispatch::IntegrationTest
   # ── Les deux portes (règle spine) ───────────────────────────────────────────
 
   test "terminer PAR L'API diffuse pareil — la diffusion vient du modèle" do
-    @entry.start_meeting!(@orga)
-    token = ApiToken.create!(user: @orga, hub: @hub, name: "banc", scopes: %w[projecto])
+    @entry.start_meeting!(@organizer)
+    token = ApiToken.create!(user: @organizer, hub: @hub, name: "banc", scopes: %w[projecto])
 
-    assert_broadcasts flux_meeting, 1 do
+    assert_broadcasts meeting_stream, 1 do
       post "/api/v1/recordings/#{@recording.id}/meeting_end",
            headers: { "Authorization" => "Bearer #{token.raw_token}" }
     end

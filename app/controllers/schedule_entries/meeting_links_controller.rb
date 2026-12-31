@@ -15,14 +15,14 @@ module ScheduleEntries
     before_action :require_hub
     before_action :set_entry
 
-    rescue_from ScheduleEntry::NotOrganizerError, with: :pas_organisateur
-    rescue_from ScheduleEntry::MeetingLinkError, with: :deja_un_lien
-    rescue_from GoogleMeet::NotConfigured, with: :pas_configure
+    rescue_from ScheduleEntry::NotOrganizerError, with: :not_organizer
+    rescue_from ScheduleEntry::MeetingLinkError, with: :already_a_link
+    rescue_from GoogleMeet::NotConfigured, with: :not_configured
     rescue_from GoogleMeet::ApiError, with: :google_refuse
 
     def create
       @entry.create_meeting_link!(Current.user)
-      renvoyer(notice: t("meeting_link.flash_cree"))
+      resend(notice: t("meeting_link.flash_cree"))
     end
 
     private
@@ -32,19 +32,19 @@ module ScheduleEntries
       @entry = @recording.recordable
     end
 
-    def renvoyer(notice: nil, alert: nil)
+    def resend(notice: nil, alert: nil)
       redirect_to schedule_entry_path(@recording), notice: notice, alert: alert
     end
 
-    def pas_organisateur = renvoyer(alert: t("meeting_link.erreur_organisateur"))
-    def deja_un_lien = renvoyer(alert: t("meeting_link.erreur_deja"))
+    def not_organizer = resend(alert: t("meeting_link.erreur_organisateur"))
+    def already_a_link = resend(alert: t("meeting_link.erreur_deja"))
 
     # La liste nominative de ce qui manque part dans le LOG, pas à l'écran :
     # elle sert au diagnostic, et une personne en réunion n'a rien à faire d'un
     # chemin de fichier. `GoogleMeet::Config.missing` la donne en une commande.
-    def pas_configure(error)
+    def not_configured(error)
       Rails.logger.warn("[GoogleMeet] non configuré : #{error.missing.join(' · ')}")
-      renvoyer(alert: t("meeting_link.erreur_non_configure"))
+      resend(alert: t("meeting_link.erreur_non_configure"))
     end
 
     # Google a répondu, mais mal. Son message est LISIBLE et il dit QUOI REFAIRE
@@ -53,7 +53,7 @@ module ScheduleEntries
     # le caviardage est posé à la racine de `GoogleMeet::Error`.
     def google_refuse(error)
       Rails.logger.warn("[GoogleMeet] refus de Google : #{error.message}")
-      renvoyer(alert: t("meeting_link.erreur_google", detail: error.message))
+      resend(alert: t("meeting_link.erreur_google", detail: error.message))
     end
   end
 end

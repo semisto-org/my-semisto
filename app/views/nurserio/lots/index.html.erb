@@ -22,7 +22,7 @@
 </div>
 
 <%= render "shared/section_header", label: t("nurserio.lots.list"), count: @total_count, icon: "sprout", accent: NurserioHelper::ACCENT %>
-<% if @lots.any? %>
+<% if @batches.any? %>
   <div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white shadow-xs">
     <table class="min-w-full border-collapse text-sm" data-testid="lots-table">
       <thead>
@@ -38,7 +38,7 @@
         </tr>
       </thead>
       <tbody>
-        <% @lots.each do |lot| %>
+        <% @batches.each do |lot| %>
           <tr class="border-b border-loam-100 transition last:border-0 hover:bg-loam-50/60" data-testid="lot-row">
             <td class="px-4 py-2.5">
               <div class="font-medium text-loam-800"><%= lot.display_name || "–" %></div>

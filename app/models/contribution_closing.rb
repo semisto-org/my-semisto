@@ -24,19 +24,19 @@ class ContributionClosing < ApplicationRecord
   validates :rate_percent, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }
   validates :net_cents, :common_pot_cents, :pole_pot_cents, :project_pot_cents, :trainer_cents,
             numericality: { only_integer: true }
-  validate :une_regle
+  validate :a_rule
   validates :closed_at, presence: true
-  validate :tout_du_meme_hub
+  validate :all_from_same_hub
 
   def experience? = experience_share_rule_id.present?
 
   private
 
-  def une_regle
+  def a_rule
     errors.add(:contribution_rule, :blank) if contribution_rule_id.nil? && experience_share_rule_id.nil?
   end
 
-  def tout_du_meme_hub
+  def all_from_same_hub
     errors.add(:project_id, :invalid) if project && project.hub_id != hub_id
     errors.add(:pole_id, :invalid) if pole && pole.hub_id != hub_id
   end

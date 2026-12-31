@@ -1,23 +1,23 @@
 # Administratio — les RECETTES du hub (argent entrant). Miroir de ExpensesController :
 # CRUD + filtre par statut + totaux. Hub-scopé. Encaissée en espèces → crédite la caisse.
 class Administratio::RevenuesController < Administratio::BaseController
-  include Administratio::EditionEnLigne
+  include Administratio::InlineEditing
   include Administratio::DrawerEditing
-  include Administratio::VersReact
+  include Administratio::ToReact
   before_action :set_revenue, only: %i[show edit update destroy remove_document champ]
   before_action :set_referentials, only: %i[new create edit update]
 
   # La liste est en React (`/app/administration/revenues`, API `my/administration/revenues`) :
   # mêmes filtres, mêmes noms de paramètres (voir `ExpensesController#index`).
   def index
-    redirige_vers_react(structure_id: current_hub.structures.find_by(id: params[:structure_id])&.id,
+    redirects_to_react(structure_id: current_hub.structures.find_by(id: params[:structure_id])&.id,
                         record: current_hub.revenues.find_by(id: params[:piece])&.id)
   end
 
   # Fiche de la pièce + les mouvements bancaires qui la soldent (#404) — miroir de
   # `ExpensesController#show`.
   def show
-    return redirige_vers_react(id: @revenue.id) unless turbo_frame_request?
+    return redirects_to_react(id: @revenue.id) unless turbo_frame_request?
     load_reconciliation
   end
 
@@ -25,7 +25,7 @@ class Administratio::RevenuesController < Administratio::BaseController
     # 2026-10-22 — « Dupliquer » : le formulaire part d'une copie de la pièce.
     @source = current_hub.revenues.find(params[:dupliquer]) if params[:dupliquer].present?
     # Le formulaire est le tiroir React `?piece=nouvelle` : copie, mouvement de départ et Rapprochement de retour y voyagent.
-    redirige_vers_react(duplicate: @source&.id, from: mouvement_de_depart&.id, return_to: retour_react_du_rapprochement)
+    redirects_to_react(duplicate: @source&.id, from: starting_transaction&.id, return_to: reconciliation_react_return)
   end
 
   def create
@@ -43,7 +43,7 @@ class Administratio::RevenuesController < Administratio::BaseController
 
   # Le formulaire de modification est le tiroir React (`mode=modifier`) ; le panneau (Turbo Frame) reste servi.
   def edit
-    redirige_vers_react(id: @revenue.id) unless turbo_frame_request?
+    redirects_to_react(id: @revenue.id) unless turbo_frame_request?
   end
 
   def update
@@ -97,11 +97,11 @@ class Administratio::RevenuesController < Administratio::BaseController
     @revenue = current_hub.revenues.find(params[:id])
   end
 
-  # ── Édition en ligne (Administratio::EditionEnLigne) ──────────────────────
-  def piece_en_ligne = @revenue
-  def champs_en_ligne = %w[category status received_at pole_id contact_id date name amount_excl_vat total_incl_vat vat_rate project_id payment_method]
+  # ── Édition en ligne (Administratio::InlineEditing) ──────────────────────
+  def inline_record = @revenue
+  def inline_fields = %w[category status received_at pole_id contact_id date name amount_excl_vat total_incl_vat vat_rate project_id payment_method]
 
-  def rangee_locals(revenue)
+  def row_locals(revenue)
     { rev: revenue, reconciled_count: reconciled_counts_for([ revenue ])[revenue.id],
       reconciled_accounts: reconciled_accounts_for([ revenue ])[revenue.id],
       poles: current_hub.poles.where(enabled: true).order(:position) }
@@ -114,7 +114,7 @@ class Administratio::RevenuesController < Administratio::BaseController
   end
 
   def safe_return_to
-    CheminInterne.sur(params[:return_to])
+    InternalPath.sur(params[:return_to])
   end
 
   def set_referentials

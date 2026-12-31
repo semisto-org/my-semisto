@@ -106,7 +106,7 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.catalogue.strate") %></span>
                 <%= select_tag "species[strate]",
                       options_for_select([ [ t("conceptio.editor.palette.catalogue.strate_blank"), "" ] ] +
-                        Plant::Species::STRATES.map { |v| [ planto_value_label("strate", v), v ] }, @species.strate),
+                        Plant::Species::LAYERS.map { |v| [ planto_value_label("strate", v), v ] }, @species.strate),
                       id: nil, class: "rounded-lg border border-loam-200 px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none",
                       data: { testid: "catalogue-strate" } %>
               </label>

@@ -11,22 +11,22 @@
 # heure) : la personne l'a demandé d'un clic et attend la réponse. Une panne se
 # dit dans un message, sans rien casser. Billit est retiré depuis le 2026-10-29.
 class Administratio::PeppolInvoicesController < Administratio::BaseController
-  VUES = %w[a_traiter traitees].freeze
+  VIEWS = %w[a_traiter traitees].freeze
 
   before_action :set_invoice, only: %i[convert attach ignore restore]
 
   # La boîte est en React (`/app/administration/peppol`) : mêmes vues, mêmes gestes. La
   # facture ouverte est une facture à traiter DU HUB ; une autre ne s'emporte pas.
   def index
-    view = params[:vue].presence_in(VUES)
+    view = params[:vue].presence_in(VIEWS)
     invoice = current_hub.billit_invoices.cost.pending.find_by(id: params[:facture])&.id unless view == "traitees"
-    redirige_vers_react(view: (view if view == "traitees"), invoice: invoice)
+    redirects_to_react(view: (view if view == "traitees"), invoice: invoice)
   end
 
   # « Récupérer les factures Peppol » — relève la boîte Recommand maintenant
-  # (`Administratio::RelevePeppol`, commun avec l'API de l'écran v2).
+  # (`Administratio::PeppolStatement`, commun avec l'API de l'écran v2).
   def recuperer
-    statement = Administratio::RelevePeppol.call(current_hub)
+    statement = Administratio::PeppolStatement.call(current_hub)
     if statement.etat == :non_configure
       redirect_to administratio_peppol_invoices_path, alert: statement.message
     else

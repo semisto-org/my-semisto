@@ -9,7 +9,7 @@
 
   <%# Refonte, étape 8 — avec le cadre, le menu du téléphone est le tiroir du
       cadre : la même navigation que dans l'app. %>
-  <% if cadre_actif? %>
+  <% if frame_active? %>
     <div class="ml-auto"><%= render "cadre/bouton_tiroir" %></div>
   <% else %>
     <button type="button"
@@ -23,7 +23,7 @@
   <% end %>
 </header>
 
-<% if cadre_actif? %>
+<% if frame_active? %>
   <%= render "cadre/tiroir" %>
 <% else %>
   <div class="fixed inset-0 z-50 hidden lg:hidden" data-my-semisto-menu-target="panel">

@@ -10,12 +10,12 @@ class MemberEmailsMailer < ApplicationMailer
     @member = member_email.member
     @token = member_email.generate_token_for(:confirmation)
     @expires_in = MemberEmail::CONFIRMATION_EXPIRES_IN
-    mail_confidentiel to: member_email.email, subject: t("adresses_secondaires.mailer.confirmation.subject")
+    confidential_mail to: member_email.email, subject: t("adresses_secondaires.mailer.confirmation.subject")
   end
 
   def added_notice(member_email)
     @member_email = member_email
     @member = member_email.member
-    mail_confidentiel to: @member.email, subject: t("adresses_secondaires.mailer.added_notice.subject")
+    confidential_mail to: @member.email, subject: t("adresses_secondaires.mailer.added_notice.subject")
   end
 end

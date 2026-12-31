@@ -39,7 +39,7 @@ class MenuMotionTest < ApplicationSystemTestCase
     # haut, de l'autre côté de trois lectures du panneau. Le socle refait la
     # capture au moment du geste, et y ajoute le garde de hit-testing (#1073).
     js_click "[data-testid=overflow-trigger]", match: :first
-    open_panel = find(panel_selector, wait: ATTENTE_SERVEUR)
+    open_panel = find(panel_selector, wait: SERVER_WAIT)
     assert_not [ true, "true" ].include?(open_panel[:hidden]), "l'ouverture doit retirer `hidden`"
     assert open_panel[:class].split.include?("is-open"), "l'ouverture doit poser .is-open"
     assert_not open_panel[:class].split.include?("is-closing")

@@ -42,7 +42,7 @@ module Api
       # Ce que Nova sait DANS CE HUB : les savoirs écrits par l'équipe, pas une
       # liste de promesses.
       def nova(projects_count)
-        skills = NovaSkill.savoirs.enabled.where(hub_id: [ Current.hub.id, nil ]).order(:title).limit(6).pluck(:title)
+        skills = NovaSkill.knowledge.enabled.where(hub_id: [ Current.hub.id, nil ]).order(:title).limit(6).pluck(:title)
         { name: User.nova&.display_name, projects_count: projects_count, skills: skills }
       end
 

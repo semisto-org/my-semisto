@@ -19,7 +19,7 @@ class SoilSample < ApplicationRecord
   # (autosave) comme depuis l'API. Deux gestes : un RÉSULTAT (`result_key` +
   # `value`, clé hors liste → RecordNotFound, comme une route inconnue), ou les
   # attributs de la ligne (statut labo, drapeau polluant, profondeur, lieu).
-  def enregistrer!(attrs)
+  def store!(attrs)
     attrs = attrs.to_h.stringify_keys
     if attrs["result_key"].present?
       raise ActiveRecord::RecordNotFound unless RESULT_KEYS.include?(attrs["result_key"])

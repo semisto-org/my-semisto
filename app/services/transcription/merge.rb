@@ -27,16 +27,16 @@ module Transcription
         text = segment["text"].to_s.strip
         next if text.blank?
 
-        { "speaker" => locuteur_de(segment, turns), "text" => text,
+        { "speaker" => speaker_of(segment, turns), "text" => text,
           "start" => segment["start"].to_f, "end" => segment["end"].to_f }
       end
-      recoller(assigned)
+      reattach(assigned)
     end
 
     # Le tour de parole qui recouvre LE PLUS ce segment. Aucun recouvrement (un
     # blanc de diarisation, un rire hors tour) → le tour le plus proche dans le
     # temps, jamais « inconnu » : une réplique orpheline ne s'attribue pas.
-    def locuteur_de(segment, turns)
+    def speaker_of(segment, turns)
       tours = Array(turns)
       return SOLO_LABEL if tours.empty?
 
@@ -54,7 +54,7 @@ module Transcription
 
     # Recolle les répliques consécutives d'une même voix — une réplique par
     # prise de parole, pas une par segment de dix secondes.
-    def recoller(rows)
+    def reattach(rows)
       rows.each_with_object([]) do |row, output|
         previous = output.last
         if previous && previous["speaker"] == row["speaker"]

@@ -60,9 +60,9 @@ module Api
       def list_json(list) = { id: list.id, name: list.name, published_on: list.published_on, sections: list.sections }
 
       # The directory card is linked only when its page opens: the member still
-      # chose to be in the directory (`AnnuaireMembres.scope`).
+      # chose to be in the directory (`MemberDirectory.scope`).
       def contact_json(list)
-        member = list.contact_member_id && AnnuaireMembres.scope.find_by(id: list.contact_member_id)
+        member = list.contact_member_id && MemberDirectory.scope.find_by(id: list.contact_member_id)
         { email: list.contact_email, member: member && { id: member.id, name: member.name, city: member.city.presence, avatar_url: avatar_url(member) } }
       end
 

@@ -24,18 +24,18 @@ class PlantDetectionTest < ActiveSupport::TestCase
   # produit qu'on éprouve) et NOTE ce qu'on lui demande. C'est ce journal qui
   # rend « rien n'est jamais écrit dans Immich » vérifiable au lieu
   # qu'affirmable.
-  class ClientDeSonde < ImmichClient
+  class ProbeClient < ImmichClient
     attr_reader :appels
 
     def initialize(apercu: { body: "octets-jpeg", content_type: "image/jpeg" })
       super(url: "https://photos.test", api_key: "cle-de-sonde")
-      @apercu = apercu
+      @preview = apercu
       @appels = []
     end
 
     def configured? = true
-    def preview(_asset_id) = note(:preview) { @apercu }
-    def thumbnail(_asset_id) = note(:thumbnail) { @apercu }
+    def preview(_asset_id) = note(:preview) { @preview }
+    def thumbnail(_asset_id) = note(:thumbnail) { @preview }
 
     private
 
@@ -57,7 +57,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
     @scene.link_album!(id: "album-123", name: "Chantier 2026")
 
     @cassis = palette("Ribes nigrum", "Cassissier", "shrub")
-    @pommier = palette("Malus domestica", "Pommier", "canopy")
+    @apple_tree = palette("Malus domestica", "Pommier", "canopy")
   end
 
   def palette(latin, shared, layer)
@@ -76,13 +76,13 @@ class PlantDetectionTest < ActiveSupport::TestCase
 
   # ── Le double de l'API : on rend des réponses préparées, on garde les corps ──
 
-  def reponse_outil(input, usage: { "input_tokens" => 2_400, "output_tokens" => 300 })
+  def tool_answer(input, usage: { "input_tokens" => 2_400, "output_tokens" => 300 })
     { "stop_reason" => "tool_use", "usage" => usage,
       "content" => [ { "type" => "tool_use", "id" => "tu_1", "name" => "report_plants", "input" => input } ] }
   end
 
   # `reponses` accepte des Hash (réponse rendue) ou des exceptions (levées).
-  def avec_api(answers, client: ClientDeSonde.new)
+  def with_api(answers, client: ProbeClient.new)
     the_body = []
     file = Array(answers).dup
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) do
@@ -102,7 +102,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
     the_body
   end
 
-  def detecter(media_to_read = media) = PlantDetection.run(media: media_to_read, concept: @scene, actor: @user)
+  def detect(media_to_read = media) = PlantDetection.run(media: media_to_read, concept: @scene, actor: @user)
 
   # ══ 1. Le chemin nominal ══════════════════════════════════════════════════
 
@@ -117,7 +117,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
 
     detection = nil
     assert_difference -> { NovaUsageEvent.count }, 1 do
-      avec_api([ reponse_outil(input) ]) { detection = detecter }
+      with_api([ tool_answer(input) ]) { detection = detect }
     end
 
     assert_equal 2, detection["plants"].size
@@ -144,8 +144,8 @@ class PlantDetectionTest < ActiveSupport::TestCase
   end
 
   test "relancer REMPLACE la détection au lieu d'en empiler une seconde" do
-    avec_api([ reponse_outil({ "plants" => [ { "latin_name" => "Ribes nigrum", "confidence" => "low" } ] }) ]) { detecter }
-    avec_api([ reponse_outil({ "none" => true, "plants" => [] }) ]) { detecter }
+    with_api([ tool_answer({ "plants" => [ { "latin_name" => "Ribes nigrum", "confidence" => "low" } ] }) ]) { detect }
+    with_api([ tool_answer({ "none" => true, "plants" => [] }) ]) { detect }
 
     assert_equal 1, @scene.reload.album_detections.size
     assert_empty @scene.album_detection_for("photo-1")["plants"]
@@ -153,7 +153,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
 
   test "« aucune plante » est un RÉSULTAT, pas une erreur" do
     detection = nil
-    avec_api([ reponse_outil({ "none" => true, "plants" => [ { "latin_name" => "Bruit" } ] }) ]) { detection = detecter }
+    with_api([ tool_answer({ "none" => true, "plants" => [ { "latin_name" => "Bruit" } ] }) ]) { detection = detect }
 
     assert_empty detection["plants"], "none: true prime sur une liste rendue quand même"
     assert @scene.reload.album_detection_for("photo-1").present?, "un résultat vide se persiste : la photo EST analysée"
@@ -162,7 +162,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
   # ══ 2. Ce qui part dans la requête (ISC-1400) ═════════════════════════════
 
   test "la requête ne porte QUE la photo et la palette — ni GPS, ni personne, ni projet" do
-    body = avec_api([ reponse_outil({ "plants" => [] }) ]) { detecter }
+    body = with_api([ tool_answer({ "plants" => [] }) ]) { detect }
     sent = body.first
     text = JSON.generate(sent.except(:messages)) +
             JSON.generate(sent[:messages].map { |m| Array(m[:content]).map { |b| b.is_a?(Hash) ? b.except(:source) : b } })
@@ -178,7 +178,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
   end
 
   test "un seul tour, un seul outil, demandé par l'invite et non forcé" do
-    body = avec_api([ reponse_outil({ "plants" => [] }) ]) { detecter }
+    body = with_api([ tool_answer({ "plants" => [] }) ]) { detect }
     sent = body.first
 
     assert_equal 1, body.size, "un appel structuré ne boucle pas"
@@ -193,8 +193,8 @@ class PlantDetectionTest < ActiveSupport::TestCase
   end
 
   test "l'image part en bloc borné, et l'aperçu est demandé avant la miniature" do
-    client = ClientDeSonde.new
-    body = avec_api([ reponse_outil({ "plants" => [] }) ], client: client) { detecter }
+    client = ProbeClient.new
+    body = with_api([ tool_answer({ "plants" => [] }) ], client: client) { detect }
     blocks = body.first[:messages].first[:content]
 
     image = blocks.find { |b| b[:type] == "image" }
@@ -205,8 +205,8 @@ class PlantDetectionTest < ActiveSupport::TestCase
   end
 
   test "aucune écriture vers Immich : le journal du client ne contient que des lectures" do
-    client = ClientDeSonde.new
-    avec_api([ reponse_outil({ "plants" => [] }) ], client: client) { detecter }
+    client = ProbeClient.new
+    with_api([ tool_answer({ "plants" => [] }) ], client: client) { detect }
     assert_equal %i[preview], client.appels.uniq.sort
 
     # Et le client lui-même n'a pas gagné de verbe d'écriture : le seul non-GET
@@ -223,7 +223,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
   test "529 puis 200 : le réessai de NovaBrain suffit, et la détection aboutit" do
     override = NovaBrain::ApiError.new(529, "overloaded")
     detection = nil
-    body = avec_api([ override, reponse_outil({ "plants" => [] }) ]) { detection = detecter }
+    body = with_api([ override, tool_answer({ "plants" => [] }) ]) { detection = detect }
 
     assert_equal 2, body.size, "un 529 est passager : on rejoue une fois"
     assert detection.present?
@@ -232,7 +232,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
 
   test "400 : exception typée, et RIEN n'est persisté" do
     error = assert_raises(PlantDetection::ModelUnavailable) do
-      avec_api([ NovaBrain::ApiError.new(400, "bad request") ]) { detecter }
+      with_api([ NovaBrain::ApiError.new(400, "bad request") ]) { detect }
     end
     assert_includes error.message, "400"
     assert_empty @scene.reload.album_detections, "une détection ratée ne doit pas se lire demain comme « aucune plante »"
@@ -241,17 +241,17 @@ class PlantDetectionTest < ActiveSupport::TestCase
   test "une réponse sans appel d'outil est un échec, pas une liste vide" do
     muted = { "stop_reason" => "end_turn", "usage" => { "input_tokens" => 10, "output_tokens" => 2 },
                "content" => [ { "type" => "text", "text" => "je ne sais pas" } ] }
-    assert_raises(PlantDetection::ModelUnavailable) { avec_api([ muted ]) { detecter } }
+    assert_raises(PlantDetection::ModelUnavailable) { with_api([ muted ]) { detect } }
     assert_empty @scene.reload.album_detections
   end
 
   test "sans clé API : échec typé et AUCUN appel réseau" do
-    client = ClientDeSonde.new
+    client = ProbeClient.new
     appele = false
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) do
       stub_singleton(NovaBrain, :api_key, -> { nil }) do
         stub_singleton(NovaBrain, :request, ->(*_a, **_k) { appele = true }) do
-          assert_raises(PlantDetection::ModelUnavailable) { detecter }
+          assert_raises(PlantDetection::ModelUnavailable) { detect }
         end
       end
     end
@@ -259,12 +259,12 @@ class PlantDetectionTest < ActiveSupport::TestCase
   end
 
   test "sans aperçu lisible, on ne demande rien au modèle" do
-    client = ClientDeSonde.new(apercu: nil)
+    client = ProbeClient.new(apercu: nil)
     appele = false
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) do
       stub_singleton(NovaBrain, :api_key, -> { "cle-de-test" }) do
         stub_singleton(NovaBrain, :request, ->(*_a, **_k) { appele = true }) do
-          assert_raises(PlantDetection::PreviewUnavailable) { detecter }
+          assert_raises(PlantDetection::PreviewUnavailable) { detect }
         end
       end
     end
@@ -281,10 +281,10 @@ class PlantDetectionTest < ActiveSupport::TestCase
                                   title: "Corylus avellana").recordable
 
     detection = nil
-    avec_api([ reponse_outil({ "plants" => [
+    with_api([ tool_answer({ "plants" => [
       { "latin_name" => "Corylus avellana", "confidence" => "high", "palette_item_ref" => elsewhere.id },
       { "latin_name" => "Rosa canina", "confidence" => "high", "palette_item_ref" => 999_999 }
-    ] }) ]) { detection = detecter }
+    ] }) ]) { detection = detect }
 
     assert_nil detection["plants"][0]["palette_item_id"], "un item d'un AUTRE chantier n'est pas la palette d'ici"
     assert_nil detection["plants"][1]["palette_item_id"]
@@ -297,7 +297,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
     end
 
     detection = nil
-    avec_api([ reponse_outil({ "plants" => too }) ]) { detection = detecter }
+    with_api([ tool_answer({ "plants" => too }) ]) { detection = detect }
 
     assert_equal PlantDetection::MAX_PLANTS, detection["plants"].size
     assert_equal [ "low" ], detection["plants"].map { |p| p["confidence"] }.uniq,
@@ -308,10 +308,10 @@ class PlantDetectionTest < ActiveSupport::TestCase
 
   test "une boîte qui déborde du cadre est ROGNÉE, pas jetée — une plante coupée par le bord existe" do
     detection = nil
-    avec_api([ reponse_outil({ "plants" => [
+    with_api([ tool_answer({ "plants" => [
       { "latin_name" => "Ribes nigrum", "confidence" => "low",
         "bbox" => { "x" => 0.8, "y" => 0.7, "w" => 0.9, "h" => 0.8 } }
-    ] }) ]) { detection = detecter }
+    ] }) ]) { detection = detect }
 
     box = detection["plants"].first["bbox"]
     assert_in_delta 0.2, box["w"], 0.0001
@@ -320,10 +320,10 @@ class PlantDetectionTest < ActiveSupport::TestCase
 
   test "une entrée sans aucun nom est écartée : elle ne dirait rien à personne" do
     detection = nil
-    avec_api([ reponse_outil({ "plants" => [
+    with_api([ tool_answer({ "plants" => [
       { "latin_name" => "", "common_name_fr" => "", "confidence" => "high" },
       { "latin_name" => "Ribes nigrum", "confidence" => "high" }
-    ] }) ]) { detection = detecter }
+    ] }) ]) { detection = detect }
 
     assert_equal 1, detection["plants"].size
   end
@@ -333,9 +333,9 @@ class PlantDetectionTest < ActiveSupport::TestCase
                                     latin_name: "Corylus avellana")
 
     detection = nil
-    avec_api([ reponse_outil({ "plants" => [
+    with_api([ tool_answer({ "plants" => [
       { "latin_name" => "Corylus avellana 'Merveille de Bollwiller'", "confidence" => "medium" }
-    ] }) ]) { detection = detecter }
+    ] }) ]) { detection = detect }
 
     assert_equal species.id, detection["plants"].first["species_id"],
                  "le binôme fait foi : le cultivar n'a pas de fiche, l'espèce oui"

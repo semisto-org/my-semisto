@@ -8,18 +8,18 @@ module Api
       class TransactionsController < BaseController
         MAX_LIMIT = 200
         DEFAULT_LIMIT = 100
-        GESTES = { expense: "reconcile", revenue: "reconcile", vat_declaration: "reconcile",
+        ACTIONS = { expense: "reconcile", revenue: "reconcile", vat_declaration: "reconcile",
                    km: "reconcile_km", payment: "reconcile_inscription",
                    inscription: "reconcile_inscription" }.freeze
         # A5 — le tableau v1 des Mouvements. Ses onglets (`tab`) : le
-        # rapprochement de chaque mouvement (`Administratio::TransactionsController::ONGLETS`).
-        TABS = ::Administratio::TransactionsController::ONGLETS
-        # Ses cellules modifiables (`champs_en_ligne` v1) et celles qu'un
+        # rapprochement de chaque mouvement (`Administratio::TransactionsController::TABS`).
+        TABS = ::Administratio::TransactionsController::TABS
+        # Ses cellules modifiables (`inline_fields` v1) et celles qu'un
         # mouvement venu de la banque ou né d'une pièce payée en espèces garde
-        # (`CHAMPS_FIGES`) : sa date, son compte et son montant sont ceux de
+        # (`FROZEN_FIELDS`) : sa date, son compte et son montant sont ceux de
         # l'extrait ou de la pièce.
-        FIELDS = ::Administratio::MouvementLigne::CHAMPS
-        FROZEN_FIELDS = ::Administratio::MouvementLigne::CHAMPS_FIGES
+        FIELDS = ::Administratio::TransactionRow::FIELDS
+        FROZEN_FIELDS = ::Administratio::TransactionRow::FROZEN_FIELDS
         # `all=true` : tout le filtre, sans pagination ; au-delà, `capped` le dit.
         CAP = 5_000
         class_attribute :plafond, default: CAP # abaissé par un test, jamais ailleurs
@@ -42,20 +42,20 @@ module Api
           base = base.where(date: Date.parse(params[:from])..) if params[:from].present?
           base = base.where(date: ..Date.parse(params[:to])) if params[:to].present?
           base = base.where(date: Date.new(annee).all_year) if annee
-          counts = TABS.index_with { |the_tab| filtre_onglet(base, the_tab).count }
+          counts = TABS.index_with { |the_tab| tab_filter(base, the_tab).count }
           scope = base
           scope = scope.where(status: params[:status]) if params[:status].present?
           tab = params[:tab].presence_in(TABS)
-          scope = filtre_onglet(scope, tab) if tab
+          scope = tab_filter(scope, tab) if tab
 
           total = scope.count
           all = ActiveModel::Type::Boolean.new.cast(params[:all])
           rows = scope.includes(:cash_account, :reconciled_document).recent
           rows = all ? rows.limit(plafond) : rows.offset(offset).limit(limit)
-          closings = exercices_clotures
+          closings = closed_fiscal_years
 
           render json: {
-            transactions: rows.map { |tx| ligne_json(tx, closings) },
+            transactions: rows.map { |tx| row_json(tx, closings) },
             # Les comptes du hub : le filtre, la cellule `cash_account_id` et la saisie.
             accounts: current_hub.cash_accounts.ordered.map { |a| { id: a.id, name: a.name, kind: a.kind } },
             year: annee, tab: tab, counts_by_tab: counts, count_all: base.count,
@@ -68,7 +68,7 @@ module Api
         end
 
         def show
-          render json: { transaction: ligne_json(@transaction, exercices_clotures) }
+          render json: { transaction: row_json(@transaction, closed_fiscal_years) }
         end
 
         # POST /transactions/:id/reconcile — document_type: Expense|Revenue|VatDeclaration, document_id.
@@ -79,7 +79,7 @@ module Api
           when "VatDeclaration" then current_hub.vat_declarations.find_by(id: params[:document_id])
           end
           return render_error("document_not_found", :unprocessable_content, messages: [ "document introuvable dans ce hub" ]) unless doc
-          return if geste_refuse?(:reconcile, doc)
+          return if action_refused?(:reconcile, doc)
 
           # `partial: true` — plusieurs virements peuvent solder UNE pièce (paiement
           # en tranches, ex. acompte design payé en 2 fois). Sans ce flag, une pièce
@@ -94,21 +94,21 @@ module Api
         end
 
         def unreconcile
-          return if geste_refuse?(:unreconcile)
+          return if action_refused?(:unreconcile)
 
           @transaction.unreconcile!
           render json: TransactionResource.new(@transaction.reload).serialize
         end
 
         def ignore
-          return if geste_refuse?(:ignore)
+          return if action_refused?(:ignore)
 
           @transaction.update!(status: "ignored")
           render json: TransactionResource.new(@transaction).serialize
         end
 
         def restore
-          return if geste_refuse?(:restore)
+          return if action_refused?(:restore)
 
           @transaction.update!(status: "unmatched")
           render json: TransactionResource.new(@transaction).serialize
@@ -143,7 +143,7 @@ module Api
           # Le sens n'est appliqué au montant qu'à la validation (`apply_direction`) :
           # on valide d'abord pour voir ce qui changerait vraiment.
           @transaction.valid?
-          if (frozen = gel(@transaction)) && (keys = champs_figes_touches(@transaction)).any?
+          if (frozen = frozen_state(@transaction)) && (keys = touched_frozen_fields(@transaction)).any?
             return render_error("movement_frozen", :unprocessable_content, reason: frozen, fields: keys)
           end
 
@@ -156,18 +156,18 @@ module Api
         def field
           field = params[:field].to_s
           return render_error("field_not_editable", :unprocessable_content, fields: FIELDS) unless FIELDS.include?(field)
-          if FROZEN_FIELDS.include?(field) && (frozen = gel(@transaction))
+          if FROZEN_FIELDS.include?(field) && (frozen = frozen_state(@transaction))
             return render_error("movement_frozen", :unprocessable_content, reason: frozen, fields: [ field ])
           end
 
           raw = params[:value]
           case field
           when "credit", "debit"
-            # Lu par `MontantSaisi`, comme toute saisie de montant : « 1 234,56 »
+            # Lu par `EnteredAmount`, comme toute saisie de montant : « 1 234,56 »
             # et « 12.345,67 » se lisent, « 12,345 », « 1.234 » ou « abc » ne se
             # lisent pas (jamais arrondi en silence), zéro non plus.
             text = raw.to_s.gsub(/[[:space:]€]/, "").delete_prefix("-").delete_prefix("−")
-            cents = MontantSaisi.cents(text)
+            cents = EnteredAmount.cents(text)
             unless cents&.positive?
               return render_error("invalid", :unprocessable_content, field: field, value: raw.to_s,
                                                                       messages: [ I18n.t("administratio.liste.en_ligne.montant_invalide") ])
@@ -184,7 +184,7 @@ module Api
             end
             @transaction.update!(date: date)
           end
-          render json: { transaction: ligne_json(@transaction.reload, exercices_clotures) }
+          render json: { transaction: row_json(@transaction.reload, closed_fiscal_years) }
         end
 
         # Audit comptable 2026-10-20 — même garde que l'écran : 422 si le mouvement
@@ -201,7 +201,7 @@ module Api
         # km APPROUVÉE (sa dépense est générée ou soldée) et rapprocher ce mouvement.
         def reconcile_km
           claim = current_hub.mileage_claims.with_status("approved").find(params.require(:claim_id))
-          return if geste_refuse?(:reconcile, claim)
+          return if action_refused?(:reconcile, claim)
           @transaction.reconcile_with_mileage_claim!(claim)
           render json: TransactionResource.new(@transaction.reload).serialize
         end
@@ -215,13 +215,13 @@ module Api
           if params[:participant_id].present?
             participant = Participant.find(params[:participant_id])
             return render_not_found unless participant.bucket&.hub_id == current_hub.id
-            return if geste_refuse?(:reconcile)
+            return if action_refused?(:reconcile)
 
             @transaction.reconcile_with_registration!(participant)
           else
             payment = Payment.where(status: "pending").find(params.require(:payment_id))
             return render_not_found unless payment.hub_id_for_reconciliation == current_hub.id
-            return if geste_refuse?(:reconcile, payment)
+            return if action_refused?(:reconcile, payment)
 
             @transaction.reconcile_with_payment!(payment)
           end
@@ -233,7 +233,7 @@ module Api
         # transfer shared among several registrations of ONE activity. The shares add
         # up to the movement; each registration is credited, one revenue is booked.
         def reconcile_registrations
-          return if geste_refuse?(:reconcile)
+          return if action_refused?(:reconcile)
           return render_error("direction_mismatch", :unprocessable_content) unless @transaction.credit?
 
           rows = params.permit(registrations: %i[participant_id amount_cents]).fetch(:registrations, [])
@@ -247,15 +247,15 @@ module Api
 
         # GET /administratio/transactions/:id/proposals — les pièces que l'écran
         # Rapprochement propose pour ce mouvement, notées par le MÊME moteur
-        # (`Transaction::Propositions`) : niveau, score, raisons, alertes, écart de
+        # (`Transaction::ProposalsList`) : niveau, score, raisons, alertes, écart de
         # date et de montant, et le geste qui rapproche (reconcile, reconcile_km,
         # reconcile_inscription). `evidente` dit celle qu'Entrée rapprocherait.
         def propositions
-          engine = ::Transaction::Propositions.new(current_hub, [ @transaction ])
+          engine = ::Transaction::ProposalsList.new(current_hub, [ @transaction ])
           obvious = engine.evidente(@transaction)
           render json: {
             transaction_id: @transaction.id,
-            propositions: engine.pour(@transaction).map { |p| proposition_json(p, obvious) }
+            propositions: engine.pour(@transaction).map { |p| proposal_json(p, obvious) }
           }
         end
 
@@ -266,7 +266,7 @@ module Api
           a if a.between?(2000, 2100)
         end
 
-        def filtre_onglet(scope, tab)
+        def tab_filter(scope, tab)
           case tab
           when "to_reconcile" then scope.to_reconcile
           when "reconciled" then scope.where.not(reconciled_document_id: nil)
@@ -275,21 +275,21 @@ module Api
           end
         end
 
-        def gel(tx) = ::Administratio::MouvementLigne.gel(tx)
+        def frozen_state(tx) = ::Administratio::TransactionRow.frozen_state(tx)
 
-        def champs_figes_touches(tx)
+        def touched_frozen_fields(tx)
           { "date" => tx.date_changed?, "amount" => tx.amount_cents_changed?, "cash_account_id" => tx.cash_account_id_changed? }
             .select { |_, change| change }.keys
         end
 
         # Les exercices clôturés du hub, par structure, lus une fois par requête.
-        def exercices_clotures = ::Administratio::MouvementLigne.clotures(current_hub)
+        def closed_fiscal_years = ::Administratio::TransactionRow.clotures(current_hub)
 
         # Une ligne du tableau v1 (`transactions/_rangee.html.erb`), partagée
-        # avec la Caisse (`Administratio::MouvementLigne`).
-        def ligne_json(tx, closings) = ::Administratio::MouvementLigne.as_json(tx, closings)
+        # avec la Caisse (`Administratio::TransactionRow`).
+        def row_json(tx, closings) = ::Administratio::TransactionRow.as_json(tx, closings)
 
-        def proposition_json(p, obvious)
+        def proposal_json(p, obvious)
           parameters = case p.kind
           when :km then { claim_id: p.record.id }
           when :payment then { payment_id: p.record.id }
@@ -302,7 +302,7 @@ module Api
             amount_cents: p.montant_cents, amount_gap_cents: p.ecart_cents,
             level: p.niveau, score: p.score, reasons: p.raisons, warnings: p.alertes,
             obvious: obvious&.cle == p.cle,
-            action: { method: "POST", path: "/administratio/transactions/#{@transaction.id}/#{GESTES.fetch(p.kind)}", params: parameters }
+            action: { method: "POST", path: "/administratio/transactions/#{@transaction.id}/#{ACTIONS.fetch(p.kind)}", params: parameters }
           }
         end
 
@@ -312,7 +312,7 @@ module Api
         # que celui demandé. Sans `cash_account_id` : la caisse du hub.
         def pick_account
           id = params[:cash_account_id]
-          id.present? ? current_hub.cash_accounts.find(id) : CashAccount.caisse_for(current_hub)
+          id.present? ? current_hub.cash_accounts.find(id) : CashAccount.cash_register_for(current_hub)
         end
 
         def transaction_params
@@ -337,14 +337,14 @@ module Api
         # qu'un mouvement saisi en attente, de remettre qu'un écarté, de défaire
         # qu'un rapproché. Le verrou d'exercice, lui, vient du modèle
         # (`fiscal_year_closed`, par `render_invalid`). Rend true quand il a refusé.
-        def geste_refuse?(action, doc = nil)
+        def action_refused?(action, doc = nil)
           tx = @transaction
           code =
             case action
             when :reconcile
               if tx.cash_generated? then "cash_piece_movement"
               elsif tx.reconciled? && tx.reconciled_document != doc then "movement_reconciled"
-              elsif doc && sens_attendu(doc) != tx.direction then "direction_mismatch"
+              elsif doc && expected_direction(doc) != tx.direction then "direction_mismatch"
               end
             when :ignore
               if tx.cash_generated? then "cash_piece_movement"
@@ -360,11 +360,11 @@ module Api
         end
 
         # Le sens qu'une pièce attend du mouvement qui la solde, comme
-        # `Transaction::Propositions` : une dépense se paie (sortie), une recette
+        # `Transaction::ProposalsList` : une dépense se paie (sortie), une recette
         # s'encaisse (entrée), une note de crédit l'inverse ; une déclaration TVA
         # à payer sort, un remboursement entre. Une note km se paie, un paiement
         # d'inscription s'encaisse.
-        def sens_attendu(doc)
+        def expected_direction(doc)
           case doc
           when ::Expense then doc.total_incl_vat_cents.to_i.negative? ? "in" : "out"
           when ::Revenue then doc.total_incl_vat_cents.to_i.negative? ? "out" : "in"

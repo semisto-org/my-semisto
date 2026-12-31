@@ -34,7 +34,7 @@ module Api
           return unless ensure_editor!
 
           recording = design_recording!("PlantRecord", params[:id])
-          recording.recordable.suivre!(params.permit(:status, :health_score, :notes))
+          recording.recordable.follow!(params.permit(:status, :health_score, :notes))
           render_recording(recording)
         end
 
@@ -91,7 +91,7 @@ module Api
           return unless ensure_editor!
 
           recording = design_recording!("SoilSample", params[:id])
-          recording.recordable.enregistrer!(params.permit(:result_key, :value, :lab_status, :pollutant_flag,
+          recording.recordable.store!(params.permit(:result_key, :value, :lab_status, :pollutant_flag,
                                                           :depth_cm, :location_label))
           render_recording(recording)
         end

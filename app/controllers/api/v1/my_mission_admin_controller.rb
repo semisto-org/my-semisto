@@ -131,7 +131,7 @@ module Api
         {
           mission: mission_values(mission),
           hubs: hubs.map { { id: _1.id, name: _1.name } },
-          candidates: hubs.flat_map { |hub| MissionEquipe.hub_members([ hub.id ]).map { |m| person(m).merge(hub_id: hub.id) } },
+          candidates: hubs.flat_map { |hub| MissionTeam.hub_members([ hub.id ]).map { |m| person(m).merge(hub_id: hub.id) } },
           default_referents: hubs.to_h { |hub| [ hub.id.to_s, person(Mission.default_referent_for(hub)) ] },
           statuses: statuses.map { { key: _1, label: I18n.t("missions.statuses.#{_1}") } },
           categories: Mission::CATEGORIES.map { { key: _1, label: I18n.t("missions.categories.#{_1}") } },

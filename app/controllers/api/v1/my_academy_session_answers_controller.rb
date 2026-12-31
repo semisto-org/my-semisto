@@ -18,7 +18,7 @@ module Api
         raise ActiveRecord::RecordNotFound unless list.bucket&.academy?
         raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(list.tool_kind)
 
-        render json: AcademySessionReponsesResource.call(::Academio::PageSession.new(list), user: Current.user)
+        render json: AcademySessionAnswersResource.call(::Academio::PageSession.new(list), user: Current.user)
       end
     end
   end

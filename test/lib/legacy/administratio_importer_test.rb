@@ -10,7 +10,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
     @creator = users(:one)
   end
 
-  def importer = Legacy::AdministratioImporter.new(hub: @hub)
+  def import = Legacy::AdministratioImporter.new(hub: @hub)
 
   # --- Lignes legacy synthétiques ------------------------------------------
 
@@ -63,7 +63,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   # --- 1. Comptes (bank_connections → CashAccount) ---------------------------
 
   test "importe compte bancaire et caisse ; les caisses des 2 organisations fusionnent dans LA caisse du hub" do
-    importer.run(cash_accounts: [
+    import.run(cash_accounts: [
       connection_row,
       cash_connection_row,
       cash_connection_row(id: 4, organization_id: 2) # caisse de la 2e organisation legacy
@@ -75,14 +75,14 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
     caisse = LegacyRef.for("bank_connections", 3).new_record
     assert_equal "cash", caisse.kind
     assert_equal caisse, LegacyRef.for("bank_connections", 4).new_record # même caisse
-    assert_equal 1, @hub.cash_accounts.caisses.count
+    assert_equal 1, @hub.cash_accounts.cash_registers.count
     assert_equal 2, @hub.cash_accounts.count
   end
 
   test "un compte bancaire créé à la main AVANT import fusionne par IBAN" do
     existing = @hub.cash_accounts.create!(name: "Compte courant", kind: "bank", iban: "BE26 1122 3344 5529")
     assert_no_difference -> { CashAccount.count } do
-      importer.run(cash_accounts: [ connection_row ])
+      import.run(cash_accounts: [ connection_row ])
     end
     assert_equal existing, LegacyRef.for("bank_connections", 1).new_record
     assert_equal "Compte courant", existing.reload.name # le nom vivant n'est jamais écrasé
@@ -91,7 +91,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   # --- 2. Dépenses : mapping fidèle, montants exacts au centime ---------------
 
   test "importe une dépense : montants au centime, TVA recalculée identique au legacy" do
-    imp = importer
+    imp = import
     imp.run(expenses: [ expense_row ])
 
     expense = LegacyRef.for("expenses", 1).new_record
@@ -107,7 +107,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   end
 
   test "mapping payment_type et expense_type legacy → clés cibles" do
-    importer.run(expenses: [
+    import.run(expenses: [
       expense_row(id: 1, payment_type: "card_triodos"),
       expense_row(id: 2, payment_type: "member"),
       expense_row(id: 3, payment_type: nil),
@@ -120,7 +120,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   end
 
   test "taux « na »/vide : retrouvé depuis la TVA comptabilisée, sinon exempt" do
-    imp = importer
+    imp = import
     imp.run(expenses: [
       expense_row(id: 1, vat_rate: "na", vat_21: "0.0", total_incl_vat: "123.45"),
       expense_row(id: 2, vat_rate: nil, vat_21: "25.92", total_incl_vat: "149.37"),
@@ -136,14 +136,14 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   test "écart TTC legacy (multi-taux) vs recalcul mono-taux : compté, jamais silencieux" do
     # 21 % ET 6 % mélangés côté legacy (TTC 141.37) — la cible replie sur 21 %
     # (TTC recalculé 149.37) : l'écart est compté, jamais silencieux.
-    imp = importer
+    imp = import
     imp.run(expenses: [ expense_row(vat_rate: "21", vat_21: "12.00", vat_6: "5.92", total_incl_vat: "141.37") ])
     assert_equal 1, imp.expense_importer.total_mismatches
   end
 
   test "timestamps legacy posés à la création" do
     t = Time.utc(2021, 3, 4, 10, 30)
-    importer.run(expenses: [ expense_row(created_at: t, updated_at: t) ])
+    import.run(expenses: [ expense_row(created_at: t, updated_at: t) ])
     expense = LegacyRef.for("expenses", 1).new_record
     assert_equal t, expense.created_at
     assert_equal t, expense.updated_at
@@ -156,7 +156,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
     project = Project.create!(hub: @hub, creator: @creator, name: "Formation jardin-forêt", kind: "academy")
     LegacyRef.link!("academy_trainings", 40, project)
 
-    importer.run(expenses: [ expense_row(supplier_contact_id: 77, projectable_type: "Academy::Training", projectable_id: 40) ])
+    import.run(expenses: [ expense_row(supplier_contact_id: 77, projectable_type: "Academy::Training", projectable_id: 40) ])
 
     expense = LegacyRef.for("expenses", 1).new_record
     assert_equal pole, expense.pole
@@ -165,7 +165,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   end
 
   test "pôle legacy inconnu de POLE_KEYS : compté non-mappé, dépense créée sans pôle" do
-    imp = importer
+    imp = import
     report = imp.run(expenses: [ expense_row(poles: [ "cantine" ]) ])
     assert_nil LegacyRef.for("expenses", 1).new_record.pole
     assert_equal 1, imp.expense_importer.poles_unmapped
@@ -178,12 +178,12 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   # et rougissait dès qu'un pôle canonique résiduel traînait en base (#503).
   test "« lab » est mappé design_lab (arbitrage 2026-07-06) quand le pôle canonique existe" do
     @hub.ensure_default_poles!
-    importer.run(expenses: [ expense_row(poles: [ "lab" ]) ])
+    import.run(expenses: [ expense_row(poles: [ "lab" ]) ])
     assert_equal "design_lab", LegacyRef.for("expenses", 1).new_record.pole.canonical_key
   end
 
   test "clé mappée mais pôle canonique absent du hub : compté non-mappé, dépense sans pôle" do
-    imp = importer
+    imp = import
     imp.run(expenses: [ expense_row(poles: [ "lab" ]) ])
     assert_nil LegacyRef.for("expenses", 1).new_record.pole
     assert_equal 1, imp.expense_importer.poles_unmapped
@@ -192,7 +192,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   test "ventilation vers pole_projects (pas encore importé) → unresolved loggée, puis healing au rejeu" do
     row = expense_row(allocations: [ { id: 9, expense_id: 1, projectable_type: "PoleProject", projectable_id: 31,
                                        amount: "149.37", notes: "" } ])
-    importer.run(expenses: [ row ])
+    import.run(expenses: [ row ])
 
     expense = LegacyRef.for("expenses", 1).new_record
     assert_nil expense.project # créée SANS le lien (FK optionnelle), jamais bloquée
@@ -201,7 +201,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
     # Le domaine pole_projects arrive, on rejoue → enrich répare le champ resté vide.
     project = Project.create!(hub: @hub, creator: @creator, name: "Pépinière 2025", kind: "circle")
     LegacyRef.link!("pole_projects", 31, project)
-    importer.run(expenses: [ row ])
+    import.run(expenses: [ row ])
     assert_equal project, expense.reload.project
   end
 
@@ -210,7 +210,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
       { id: 1, expense_id: 1, projectable_type: "Academy::Training", projectable_id: 40, amount: "100.00", notes: "part formation" },
       { id: 2, expense_id: 1, projectable_type: "Design::Project", projectable_id: 12, amount: "49.37", notes: "" }
     ])
-    imp = importer
+    imp = import
     report = imp.run(expenses: [ row ])
 
     expense = LegacyRef.for("expenses", 1).new_record
@@ -224,7 +224,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   end
 
   test "refacturation / remboursement / TVA UE repliés en notes (aucun champ cible)" do
-    importer.run(expenses: [ expense_row(billable_to_client: true, rebilling_status: "to_invoice",
+    import.run(expenses: [ expense_row(billable_to_client: true, rebilling_status: "to_invoice",
                                          reimbursement_date: Date.new(2025, 4, 2),
                                          eu_vat_amount: "12.34", eu_vat_rate: "21", notes: "Note vivante") ])
     notes = LegacyRef.for("expenses", 1).new_record.notes.to_plain_text
@@ -240,7 +240,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   test "note de frais → Expense remboursement, total exact au centime, lignes en notes" do
     contact = @hub.contacts.create!(kind: "person", first_name: "Eric", last_name: "Duval")
     LegacyRef.link!("contacts", 147, contact)
-    importer.run(expense_notes: [ expense_note_row(contact_id: 147) ])
+    import.run(expense_notes: [ expense_note_row(contact_id: 147) ])
 
     expense = LegacyRef.for("expense_notes", 1).new_record
     assert_equal [ "Frais kilométriques T1 2026", "reimbursement", "planned", "exempt", contact ],
@@ -258,7 +258,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
 
   test "importe une recette : montants au centime, TVA « 21% » → 21, pole design_studio → design_lab" do
     pole = @hub.poles.create!(label: "Design Lab", canonical_key: "design_lab")
-    imp = importer
+    imp = import
     imp.run(revenues: [ revenue_row ])
 
     revenue = LegacyRef.for("revenues", 1).new_record
@@ -274,7 +274,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   end
 
   test "IDs externes M4 préservés en notes : Stripe payment intent, facture, contribution" do
-    importer.run(revenues: [ revenue_row(stripe_payment_intent_id: "pi_3XYZ", invoice_url: "https://x.test/f.pdf",
+    import.run(revenues: [ revenue_row(stripe_payment_intent_id: "pi_3XYZ", invoice_url: "https://x.test/f.pdf",
                                          contribution_semisto_amount: "15.00", revenue_type: "academy_registration",
                                          description: "Acompte formation") ])
     notes = LegacyRef.for("revenues", 1).new_record.notes.to_plain_text
@@ -286,12 +286,12 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   end
 
   test "recette « Caisse » → cash : le modèle cible CRÉDITE la caisse du TTC" do
-    importer.run(revenues: [ revenue_row(payment_method: "Caisse") ])
+    import.run(revenues: [ revenue_row(payment_method: "Caisse") ])
     revenue = LegacyRef.for("revenues", 1).new_record
     assert_equal "cash", revenue.payment_method
     movement = revenue.cash_transaction
     assert_equal [ 12_000, "cash_revenue", "matched" ], [ movement.amount_cents, movement.source, movement.status ]
-    assert_equal @hub.cash_accounts.caisses.first, movement.cash_account
+    assert_equal @hub.cash_accounts.cash_registers.first, movement.cash_account
   end
 
   test "recette d'une inscription Academy : remonte au projet-bucket du participant" do
@@ -299,7 +299,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
       trainings: [ { id: 40, title: "Formation jardin-forêt" } ],
       registrations: [ { id: 7, training_id: 40, contact_name: "Léa Martin", contact_email: "lea@example.org" } ]
     )
-    importer.run(revenues: [ revenue_row(projectable_type: "Academy::TrainingRegistration", projectable_id: 7) ])
+    import.run(revenues: [ revenue_row(projectable_type: "Academy::TrainingRegistration", projectable_id: 7) ])
     assert_equal LegacyRef.for("academy_trainings", 40).new_record,
                  LegacyRef.for("revenues", 1).new_record.project
   end
@@ -308,7 +308,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
 
   test "importe un mouvement : cents signés exacts, sens dérivé du signe, statut verbatim" do
     t = Time.utc(2025, 3, 12, 8, 0)
-    importer.run(
+    import.run(
       cash_accounts: [ connection_row ],
       transactions: [ transaction_row(created_at: t, updated_at: t),
                       transaction_row(id: 2, amount: "1263.00", status: "unmatched", counterpart_name: "Stripe") ]
@@ -327,14 +327,14 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   end
 
   test "mouvement dont le compte manque → différé (loggé) puis réparé au rejeu (healing)" do
-    imp = importer
+    imp = import
     assert_no_difference -> { Transaction.count } do
       imp.run(transactions: [ transaction_row ]) # connexion absente
     end
     assert LegacyUnresolvedRef.exists?(from_table: "bank_transactions", target_table: "bank_connections")
     assert_nil LegacyRef.for("bank_transactions", 1) # aucun LegacyRef posé → rejouable
 
-    importer.run(cash_accounts: [ connection_row ], transactions: [ transaction_row ])
+    import.run(cash_accounts: [ connection_row ], transactions: [ transaction_row ])
     assert_equal LegacyRef.for("bank_connections", 1).new_record,
                  LegacyRef.for("bank_transactions", 1).new_record.cash_account
   end
@@ -342,7 +342,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   # --- 6. Rapprochement (bank_reconciliations → lien Transaction↔pièce) --------
 
   def run_reconciliation_chain(reconciliations:, expenses: [ expense_row ])
-    importer.tap do |imp|
+    import.tap do |imp|
       imp.run(cash_accounts: [ connection_row ], expenses: expenses,
               transactions: [ transaction_row ], reconciliations: reconciliations)
     end
@@ -362,13 +362,13 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   end
 
   test "pièce pas encore importée → différé (loggé, aucun LegacyRef) puis healing au rejeu" do
-    imp = importer
+    imp = import
     imp.run(cash_accounts: [ connection_row ], transactions: [ transaction_row ],
             reconciliations: [ reconciliation_row(reconcilable_type: "Revenue", reconcilable_id: 9) ])
     assert_nil LegacyRef.for("bank_reconciliations", 1)
     assert LegacyUnresolvedRef.exists?(from_table: "bank_reconciliations", target_table: "revenues", target_legacy_id: "9")
 
-    importer.run(revenues: [ revenue_row(id: 9) ],
+    import.run(revenues: [ revenue_row(id: 9) ],
                  reconciliations: [ reconciliation_row(reconcilable_type: "Revenue", reconcilable_id: 9) ])
     movement = LegacyRef.for("bank_transactions", 1).new_record
     assert_equal LegacyRef.for("revenues", 9).new_record, movement.reconciled_document
@@ -404,11 +404,11 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   end
 
   test "rejeu × 2 = zéro doublon ni enrich spurious sur toute la chaîne" do
-    importer.run(**full_args)
+    import.run(**full_args)
 
     assert_no_difference [ -> { CashAccount.count }, -> { Expense.count }, -> { Revenue.count },
                            -> { Transaction.count }, -> { LegacyRef.count }, -> { LegacyUnresolvedRef.count } ] do
-      summary = importer.run(**full_args)
+      summary = import.run(**full_args)
       reports = summary.slice(:cash_accounts, :expenses, :expense_notes, :revenues, :transactions, :reconciliations).values
       assert_equal 0, reports.sum { |r| r[:created] }
       assert_equal 0, reports.sum { |r| r[:enriched] }
@@ -422,11 +422,11 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
   # --- 8. billing_config → hubs.settings ---------------------------------------
 
   test "billing_config → hubs.settings, idempotent (jamais réécrit)" do
-    summary = importer.run(billing_config: [ { id: 1, hourly_rate: "60.0", asbl_support_rate: "0.15" } ])
+    summary = import.run(billing_config: [ { id: 1, hourly_rate: "60.0", asbl_support_rate: "0.15" } ])
     assert_equal "posé", summary[:billing_config]
     assert_equal({ "hourly_rate" => "60.0", "asbl_support_rate" => "0.15" }, @hub.reload.settings["legacy_billing"])
 
-    summary = importer.run(billing_config: [ { id: 1, hourly_rate: "99.0", asbl_support_rate: "0.5" } ])
+    summary = import.run(billing_config: [ { id: 1, hourly_rate: "99.0", asbl_support_rate: "0.5" } ])
     assert_equal "déjà posé", summary[:billing_config]
     assert_equal "60.0", @hub.reload.settings["legacy_billing"]["hourly_rate"] # la valeur posée fait foi
   end
@@ -497,7 +497,7 @@ class LegacyAdministratioImporterTest < ActiveSupport::TestCase
 
   test "extracteur → importeur : les finances sont peuplées de bout en bout" do
     collections = Legacy::AdministratioExtractor.new(connection: fake_connection).collections
-    summary = importer.run(**collections)
+    summary = import.run(**collections)
 
     assert_equal 1, summary[:cash_accounts][:created]
     assert_equal 1, summary[:expenses][:created]

@@ -36,10 +36,10 @@ class ConceptsController < ApplicationController
                       .includes(contact: [ :member, :linked_organisations ]).to_a
     # #1174 — le <select> est le REPLI SANS JS du typeahead : il porte donc tout le
     # CRM, et plus une tranche de 200 qui tronquait la liste sans le dire. L'ordre
-    # est celui de ce qu'on lit (`tries_par_nom_affiche`), pas celui d'une colonne qui,
+    # est celui de ce qu'on lit (`sorted_by_poster_name`), pas celui d'une colonne qui,
     # sur les fiches importées à l'envers, n'est pas celle affichée.
     @holder_candidates = current_hub.contacts.where.not(id: @holders.map(&:contact_id))
-                                    .tries_par_nom_affiche.to_a
+                                    .sorted_by_poster_name.to_a
     # La Palette végétale n'a PAS de tuile dans le dock d'un projet design : sans
     # cette section, ses écrans n'auraient plus de porte depuis le projet.
     @palettes = recordings_of("Palette")

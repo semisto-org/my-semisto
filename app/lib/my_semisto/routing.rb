@@ -8,7 +8,7 @@ module MySemisto
     module_function
 
     # Étape 8 — nil une fois l'adresse unique en place (`Adresse`).
-    def dedicated_host = Adresse.portail_dedie
+    def dedicated_host = Address.dedicated_portal
 
     # URL absolue de vérification (posée dans l'email de connexion).
     def verify_url(token:, redirect: nil)
@@ -43,7 +43,7 @@ module MySemisto
     end
 
     # URL absolue d'une nouvelle du mois (e-mail envoyé aux membres).
-    def nouvelle_url(recording_id)
+    def new_url(recording_id)
       if (host = dedicated_host)
         "https://#{host}/news/#{recording_id}"
       else
@@ -72,7 +72,7 @@ module MySemisto
 
     # URL absolue d'une page des Carnets (`path` : "", "/requests"…), posée
     # dans les emails des propositions (2026-10-23).
-    def carnets_url(path = "")
+    def notebooks_url(path = "")
       if (host = dedicated_host)
         "https://#{host}/notebooks#{path}"
       else

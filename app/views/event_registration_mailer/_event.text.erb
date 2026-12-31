@@ -1,6 +1,6 @@
 <% place = event_registration_place(@entry) %>
 <%= @recording.title %>
-<%= strip_tags(inscription_seance_when(@entry).to_s) %>
+<%= strip_tags(registration_class_session_when(@entry).to_s) %>
 <% if place %><%= place %>
 <%= t("event_registrations.maps") %> : <%= event_registration_maps_url(place) %>
 <%= t("event_registrations.waze") %> : <%= event_registration_waze_url(place) %>

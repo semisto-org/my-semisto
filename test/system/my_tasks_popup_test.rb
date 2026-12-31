@@ -14,28 +14,28 @@ class MyTasksPopupTest < ApplicationSystemTestCase
     @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user)
     @projet.project_memberships.create!(user: @user)
     @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Plantation")
-    @tache = tache("Commander les greffons")
+    @task = tache("Commander les greffons")
     tache("Pailler les fraisiers")
     sign_in_as @user
   end
 
   def tache(title)
-    rec = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
+    rec = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
                              recordable: Todo.new, title: title)
     rec.recordable.assignees << @user
     rec
   end
 
-  def ouvrir_popup
+  def open_popup
     visit calendar_path(ancienne: 1) # une page de fond quelconque : on ne doit jamais la quitter
     find("[data-testid=tray-toggle-tasks]").click
     assert_selector "[data-testid=my-tasks-popup]", visible: true
   end
 
   test "la popup s'ouvre par-dessus la page, et on y travaille sans la quitter" do
-    ouvrir_popup
+    open_popup
     departure = current_path
 
     assert_selector "[data-testid=my-tasks-project-name]", text: @projet.name
@@ -60,7 +60,7 @@ class MyTasksPopupTest < ApplicationSystemTestCase
     finished = tache("Déjà fait")
     finished.recordable.complete!(by: @user)
 
-    ouvrir_popup
+    open_popup
     find("[data-testid=my-tasks-show-completed]").click
     assert_selector "[data-testid=my-tasks-completed]"
     assert_text "Déjà fait"
@@ -72,7 +72,7 @@ class MyTasksPopupTest < ApplicationSystemTestCase
   end
 
   test "le ✕ ferme la popup, et Échap aussi" do
-    ouvrir_popup
+    open_popup
     find("[data-testid=my-tasks-popup-close]").click
     assert_no_selector "[data-testid=my-tasks-popup]", visible: true
 
@@ -85,7 +85,7 @@ class MyTasksPopupTest < ApplicationSystemTestCase
   # La popup ne doit pas déborder d'un écran de téléphone.
   test "la popup tient dans un écran de téléphone" do
     page.driver.browser.manage.window.resize_to(390, 844)
-    ouvrir_popup
+    open_popup
     overflow = page.evaluate_script(
       "document.documentElement.scrollWidth - document.documentElement.clientWidth"
     ).to_i

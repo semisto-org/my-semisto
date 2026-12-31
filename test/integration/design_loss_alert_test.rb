@@ -12,14 +12,14 @@ class DesignLossAlertTest < ActionDispatch::IntegrationTest
     @world = build_financio_world!(@hub, users(:one))
     financio_grant!(@user)
     conceptio_grant!(@user)
-    @chapelle = @world[:project] # offre 18 400, dépenses 1 850, en mise en œuvre
-    @chapelle.project_memberships.find_or_create_by!(user: users(:one))
+    @chapel = @world[:project] # offre 18 400, dépenses 1 850, en mise en œuvre
+    @chapel.project_memberships.find_or_create_by!(user: users(:one))
   end
 
   def depense!(cents)
     expense = @hub.expenses.create!(name: "Freelance", amount_excl_vat_cents: cents, vat_rate: "0", status: "paid",
                                     invoice_date: Date.current - 2, category: "Prestations", structure: @world[:structure])
-    expense.allocations.create!(project: @chapelle, amount_cents: cents)
+    expense.allocations.create!(project: @chapel, amount_cents: cents)
   end
 
   def pings_to(user)
@@ -40,7 +40,7 @@ class DesignLossAlertTest < ActionDispatch::IntegrationTest
     assert_difference -> { pings_to(@user).count } => 1, -> { pings_to(users(:one)).count } => 1 do
       Financio::DesignLossAlert.check_hub!(@hub)
     end
-    assert_equal "watch", @chapelle.reload.design_loss_alert_level
+    assert_equal "watch", @chapel.reload.design_loss_alert_level
     assert_match "à surveiller", pings_to(@user).last.body
     assert_match "81 %", pings_to(@user).last.body
 
@@ -52,16 +52,16 @@ class DesignLossAlertTest < ActionDispatch::IntegrationTest
     assert_difference -> { pings_to(@user).count } => 1 do
       Financio::DesignLossAlert.check_hub!(@hub)
     end
-    assert_equal "loss", @chapelle.reload.design_loss_alert_level
+    assert_equal "loss", @chapel.reload.design_loss_alert_level
     assert_match "passe en perte", pings_to(@user).last.body
 
-    @chapelle.update!(design_quote_cents: 5_000_000) # offre revue : l'alerte se réarme
+    @chapel.update!(design_quote_cents: 5_000_000) # offre revue : l'alerte se réarme
     Financio::DesignLossAlert.check_hub!(@hub)
-    assert_nil @chapelle.reload.design_loss_alert_level
+    assert_nil @chapel.reload.design_loss_alert_level
   end
 
   test "un projet terminé ne déclenche rien" do
-    @chapelle.update!(design_phase: "completed")
+    @chapel.update!(design_phase: "completed")
     depense!(3_000_000)
     assert_no_difference -> { PingMessage.count } do
       Financio::DesignLossAlert.check_hub!(@hub)
@@ -76,7 +76,7 @@ class DesignLossAlertTest < ActionDispatch::IntegrationTest
     get conceptio_reporting_path
     assert_select "[data-testid=financio-dl-row] [data-testid=financio-loss-badge][data-level=loss]", text: /En perte/
 
-    get project_reporting_path(@chapelle, ancienne: 1)
+    get project_reporting_path(@chapel, ancienne: 1)
     assert_select "[data-testid=reporting-design-loss-alert][data-level=loss]", text: /dépassent l'offre/
   end
 
@@ -85,7 +85,7 @@ class DesignLossAlertTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get conceptio_reporting_path
     assert_select "[data-testid=financio-loss-badge]", count: 0
-    get project_reporting_path(@chapelle, ancienne: 1)
+    get project_reporting_path(@chapel, ancienne: 1)
     assert_select "[data-testid=reporting-design-loss-alert]", count: 0
   end
 end

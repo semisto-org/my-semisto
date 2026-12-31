@@ -15,11 +15,11 @@ module ScheduleEntries
     before_action :set_entry
 
     def create
-      return renvoyer(alert: t("meeting_recap.resume_erreur_organisateur")) unless @entry.actionable_by?(Current.user)
-      return renvoyer(alert: t("meeting_recap.resume_erreur_sans_cr")) unless @entry.minutes?
+      return resend(alert: t("meeting_recap.resume_erreur_organisateur")) unless @entry.actionable_by?(Current.user)
+      return resend(alert: t("meeting_recap.resume_erreur_sans_cr")) unless @entry.minutes?
 
       MeetingRecapSummaryJob.perform_later(@entry.id, Current.user.id)
-      renvoyer(notice: t("meeting_recap.resume_demande"))
+      resend(notice: t("meeting_recap.resume_demande"))
     end
 
     private
@@ -29,7 +29,7 @@ module ScheduleEntries
       @entry = @recording.recordable
     end
 
-    def renvoyer(notice: nil, alert: nil)
+    def resend(notice: nil, alert: nil)
       redirect_to schedule_entry_path(@recording), notice: notice, alert: alert
     end
   end

@@ -33,7 +33,7 @@
     <% borne = m[:min] || m[:max] %>
     <details class="relative" data-controller="menu-details" data-action="toggle->menu-details#toggle" data-testid="finance-montant">
       <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-full border px-3 text-xs font-medium transition [&::-webkit-details-marker]:hidden <%= borne ? "border-adm/30 bg-adm/5 text-adm-ink" : "border-dashed border-loam-300 text-loam-600 hover:border-loam-400 hover:text-loam-900" %>">
-        <%= liste_montant_libelle(m[:min], m[:max]) %>
+        <%= list_amount_label(m[:min], m[:max]) %>
         <% if borne %>
           <%= link_to m[:clear_path], class: "link-plain -mr-1 inline-flex text-current opacity-60 hover:opacity-100", title: t("administratio.liste.montant.retirer"),
                 aria: { label: t("administratio.liste.montant.retirer") }, data: { testid: "finance-montant-retirer" } do %><%= dash_icon("x", size: 12) %><% end %>
@@ -43,7 +43,7 @@
       </summary>
       <div class="absolute left-0 top-full z-20 mt-2 w-64 rounded-lg bg-white p-3 shadow-card ring-1 ring-loam-200">
         <div class="grid grid-cols-2 gap-2">
-          <% [ [ :montant_min, liste_montant_saisie(m[:min]), t("administratio.liste.montant.minimum") ], [ :montant_max, liste_montant_saisie(m[:max]), t("administratio.liste.montant.maximum") ] ].each do |nom, valeur, libelle| %>
+          <% [ [ :montant_min, list_amount_input(m[:min]), t("administratio.liste.montant.minimum") ], [ :montant_max, list_amount_input(m[:max]), t("administratio.liste.montant.maximum") ] ].each do |nom, valeur, libelle| %>
             <label class="block">
               <span class="mb-1 block text-xs font-medium text-loam-600"><%= libelle %></span>
               <span class="relative block">

@@ -8,14 +8,14 @@ class ApiMarketplaceTest < ActionDispatch::IntegrationTest
     @me = users(:one).member
     @seller = members(:two_member)
     @seller.update!(name: "Mohammad Ali")
-    @auth = entetes(users(:one))
+    @auth = request_headers(users(:one))
     @fig = listing!(title: "Figuier greffé")
     @tool = listing!(kind: "rental", title: "Taille-haie", location: "Ciney")
     @archived = listing!(title: "Vieux sécateur")
     @archived.update!(status: "archived")
   end
 
-  def entetes(user)
+  def request_headers(user)
     token = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
     { "Authorization" => "Bearer #{token.raw_token}" }
   end
@@ -43,7 +43,7 @@ class ApiMarketplaceTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/marketplace/listings/#{@archived.id}", headers: @auth
     assert_response :not_found
-    get "/api/v1/marketplace/listings", params: { mine: true }, headers: entetes(users(:two))
+    get "/api/v1/marketplace/listings", params: { mine: true }, headers: request_headers(users(:two))
     assert_equal 3, json["total"], "mine=true : les siennes, dans tous leurs états"
   end
 
@@ -66,11 +66,11 @@ class ApiMarketplaceTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/marketplace/orders", params: { status: "accepted" }, headers: @auth
     assert_equal [ order.id ], json["marketplace_orders"].map { _1["id"] }
 
-    get "/api/v1/my/marketplace/orders", params: { role: "seller" }, headers: entetes(users(:two))
+    get "/api/v1/my/marketplace/orders", params: { role: "seller" }, headers: request_headers(users(:two))
     assert_equal 2, json["marketplace_orders"].size
     stranger = User.create!(full_name: "Lou Petit", email_address: "lou@example.com", password: "password123lou")
     @hub.memberships.create!(user: stranger, role: "member")
-    get "/api/v1/my/marketplace/orders/#{order.id}", headers: entetes(stranger)
+    get "/api/v1/my/marketplace/orders/#{order.id}", headers: request_headers(stranger)
     assert_response :not_found
   end
 

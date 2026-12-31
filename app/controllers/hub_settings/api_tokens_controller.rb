@@ -6,7 +6,7 @@ module HubSettings
   # pourtant que les droits qu'on a déjà (ISC-372).
   class ApiTokensController < BaseController
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def revoke

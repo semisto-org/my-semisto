@@ -21,7 +21,7 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
   # Le client de sonde NOTE ce qu'on lui demande : c'est ce journal qui rend
   # « aucune écriture vers Immich » vérifiable au lieu d'affirmable. Il hérite du
   # vrai client — ce sont les méthodes du produit qu'on éprouve.
-  class ClientDeSonde < ImmichClient
+  class ProbeClient < ImmichClient
     attr_reader :appels
 
     def initialize(medias: [])
@@ -46,8 +46,8 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
   # sont DÉLIBÉRÉES — (0,50 ; 0,50) et (0,505 ; 0,505) tombent dans la case
   # « 6.4 », (0,90 ; 0,20) dans la case « 12.1 ». Un banc qui poserait des
   # fractions au hasard mesurerait la chance, pas le regroupement.
-  CASE_CENTRE = "6.4".freeze
-  CASE_COIN = "12.1".freeze
+  CHECKBOX_CENTER = "6.4".freeze
+  CHECKBOX_CORNER = "12.1".freeze
 
   setup do
     @user = users(:one)
@@ -75,40 +75,40 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
 
   # Toutes au MÊME point : avec un seul couple de coordonnées, la médiane de
   # l'album EST ce point, donc toutes se projettent au centre de la scène.
-  def geolocalisee(id, takeover) = media(id, takeover, lat: 50.3281, lng: 4.8801)
+  def geolocated(id, takeover) = media(id, takeover, lat: 50.3281, lng: 4.8801)
 
   # Une photo sans coordonnées, POSÉE à la main (phase 1). Le placement se fait
   # sur la scène, jamais dans Immich.
-  def posee(id, takeover, x:, y:)
+  def applied(id, takeover, x:, y:)
     @scene.place_media!(asset_id: id, x: x, y: y)
     media(id, takeover)
   end
 
-  def avec_immich(medias:)
-    client = ClientDeSonde.new(medias: medias)
+  def with_immich(medias:)
+    client = ProbeClient.new(medias: medias)
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) { yield client }
   end
 
-  def voir(medias:, **params)
-    avec_immich(medias: medias) { get project_worksite_photos_path(@design, **params) }
+  def see(medias:, **params)
+    with_immich(medias: medias) { get project_worksite_photos_path(@design, **params) }
     assert_response :success
   end
 
   # ══ 1. Deux dates au même endroit rendent un glissement ═══════════════════
 
   test "deux photos au même point à DEUX DATES offrent un avant / après" do
-    voir(medias: [ geolocalisee("mars", "2026-03-12 10:00"),
-                   geolocalisee("septembre", "2026-09-04 10:00") ])
+    see(medias: [ geolocated("mars", "2026-03-12 10:00"),
+                   geolocated("septembre", "2026-09-04 10:00") ])
 
     assert_select "[data-testid=viewpoints-block]", 1, "un point de vue à deux dates doit s'annoncer"
-    assert_select "[data-testid='compare-open-#{CASE_CENTRE}']", 1
-    assert_select "[data-testid='viewpoint-#{CASE_CENTRE}']", 1, "et se voir SUR LE PLAN, là où on regarde"
+    assert_select "[data-testid='compare-open-#{CHECKBOX_CENTER}']", 1
+    assert_select "[data-testid='viewpoint-#{CHECKBOX_CENTER}']", 1, "et se voir SUR LE PLAN, là où on regarde"
   end
 
   test "le glissement se rend vraiment : les deux images, les deux dates, le curseur" do
-    voir(medias: [ geolocalisee("mars", "2026-03-12 10:00"),
-                   geolocalisee("septembre", "2026-09-04 10:00") ],
-         viewpoint: CASE_CENTRE)
+    see(medias: [ geolocated("mars", "2026-03-12 10:00"),
+                   geolocated("septembre", "2026-09-04 10:00") ],
+         viewpoint: CHECKBOX_CENTER)
 
     assert_select "[data-testid=worksite-compare][open]", 1, "l'URL demande la comparaison : elle est ouverte"
     assert_select "[data-testid=compare-before][data-asset-id=mars]", 1
@@ -120,10 +120,10 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
   end
 
   test "le glissement oppose la PLUS ANCIENNE à la PLUS RÉCENTE, pas une date du milieu" do
-    voir(medias: [ geolocalisee("milieu", "2026-06-01 10:00"),
-                   geolocalisee("fin", "2026-09-04 10:00"),
-                   geolocalisee("debut", "2026-03-12 10:00") ],
-         viewpoint: CASE_CENTRE)
+    see(medias: [ geolocated("milieu", "2026-06-01 10:00"),
+                   geolocated("fin", "2026-09-04 10:00"),
+                   geolocated("debut", "2026-03-12 10:00") ],
+         viewpoint: CHECKBOX_CENTER)
 
     assert_select "[data-testid=compare-before][data-asset-id=debut]", 1
     assert_select "[data-testid=compare-after][data-asset-id=fin]", 1
@@ -134,9 +134,9 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
   # ══ 2. Une seule date ne propose RIEN ═════════════════════════════════════
 
   test "un point de vue à UNE SEULE DATE ne propose rien plutôt qu'un curseur inerte" do
-    voir(medias: [ geolocalisee("matin", "2026-03-12 09:00"),
-                   geolocalisee("midi", "2026-03-12 12:00"),
-                   geolocalisee("soir", "2026-03-12 18:00") ])
+    see(medias: [ geolocated("matin", "2026-03-12 09:00"),
+                   geolocated("midi", "2026-03-12 12:00"),
+                   geolocated("soir", "2026-03-12 18:00") ])
 
     assert_select "[data-testid=viewpoints-block]", 0, "trois photos du même matin ne racontent aucune transformation"
     assert_select "[data-testid^=compare-open-]", 0
@@ -145,14 +145,14 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
   end
 
   test "une clé qui désigne un point de vue à une seule date n'ouvre AUCUN glissement, et le dit" do
-    voir(medias: [ geolocalisee("seule", "2026-03-12 09:00") ], viewpoint: CASE_CENTRE)
+    see(medias: [ geolocated("seule", "2026-03-12 09:00") ], viewpoint: CHECKBOX_CENTER)
 
     assert_select "[data-testid=worksite-compare]", 0
     assert_select "[data-testid=compare-gone]", 1, "un lien mort doit l'avouer, pas se taire"
   end
 
   test "une photo sans date ne peut former aucun avant / après" do
-    voir(medias: [ geolocalisee("datee", "2026-03-12 09:00"), geolocalisee("sans-date", nil) ])
+    see(medias: [ geolocated("datee", "2026-03-12 09:00"), geolocated("sans-date", nil) ])
 
     assert_select "[data-testid=viewpoints-block]", 0,
       "sans date, il n'y a ni avant ni après — une deuxième photo ne suffit pas"
@@ -161,19 +161,19 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
   # ══ 3. L'URL rouvre la MÊME comparaison ═══════════════════════════════════
 
   test "l'URL rouvre la même comparaison — deux lectures, le même couple" do
-    media = [ geolocalisee("mars", "2026-03-12 10:00"), geolocalisee("septembre", "2026-09-04 10:00") ]
+    media = [ geolocated("mars", "2026-03-12 10:00"), geolocated("septembre", "2026-09-04 10:00") ]
 
-    voir(medias: media, viewpoint: CASE_CENTRE)
+    see(medias: media, viewpoint: CHECKBOX_CENTER)
     first = css_select("[data-testid=worksite-compare]").first["data-viewpoint"]
     before = css_select("[data-testid=compare-before]").first["data-asset-id"]
     after = css_select("[data-testid=compare-after]").first["data-asset-id"]
 
     # Le lien de partage, relu et REJOUÉ : c'est lui qu'on colle dans un rapport.
     link = css_select("[data-testid=compare-permalink]").first["href"]
-    assert_includes link, "viewpoint=#{CGI.escape(CASE_CENTRE)}"
+    assert_includes link, "viewpoint=#{CGI.escape(CHECKBOX_CENTER)}"
     assert link.start_with?("http"), "un lien collé dans un rapport doit être absolu — vu : #{link}"
 
-    avec_immich(medias: media) { get link }
+    with_immich(medias: media) { get link }
     assert_response :success
     assert_equal first, css_select("[data-testid=worksite-compare]").first["data-viewpoint"]
     assert_equal before, css_select("[data-testid=compare-before]").first["data-asset-id"]
@@ -181,9 +181,9 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
   end
 
   test "fermer, c'est revenir à la même page SANS la comparaison" do
-    voir(medias: [ geolocalisee("mars", "2026-03-12 10:00"),
-                   geolocalisee("septembre", "2026-09-04 10:00") ],
-         viewpoint: CASE_CENTRE)
+    see(medias: [ geolocated("mars", "2026-03-12 10:00"),
+                   geolocated("septembre", "2026-09-04 10:00") ],
+         viewpoint: CHECKBOX_CENTER)
 
     closed = css_select("[data-testid=compare-close]").first["href"]
     assert_not_includes closed, "viewpoint", "l'adresse doit toujours dire la vérité de ce qui est ouvert"
@@ -191,10 +191,10 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
   end
 
   test "la comparaison garde les filtres en cours — on ne perd pas son tri en comparant" do
-    voir(medias: [ geolocalisee("mars", "2026-03-12 10:00"), geolocalisee("mai", "2026-05-12 10:00") ],
+    see(medias: [ geolocated("mars", "2026-03-12 10:00"), geolocated("mai", "2026-05-12 10:00") ],
          year: 2026, kind: "IMAGE")
 
-    open = css_select("[data-testid='compare-open-#{CASE_CENTRE}']").first["href"]
+    open = css_select("[data-testid='compare-open-#{CHECKBOX_CENTER}']").first["href"]
     assert_includes open, "year=2026"
     assert_includes open, "kind=IMAGE"
   end
@@ -202,29 +202,29 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
   # ══ 4. Le regroupement : par proximité, et EN BASE ════════════════════════
 
   test "deux endroits éloignés font DEUX points de vue, pas un" do
-    media = [ posee("centre-mars", "2026-03-12 10:00", x: 0.5, y: 0.5),
-               posee("centre-sept", "2026-09-04 10:00", x: 0.505, y: 0.505),
-               posee("coin-mars", "2026-03-12 11:00", x: 0.9, y: 0.2),
-               posee("coin-sept", "2026-09-04 11:00", x: 0.902, y: 0.202) ]
-    voir(medias: media)
+    media = [ applied("centre-mars", "2026-03-12 10:00", x: 0.5, y: 0.5),
+               applied("centre-sept", "2026-09-04 10:00", x: 0.505, y: 0.505),
+               applied("coin-mars", "2026-03-12 11:00", x: 0.9, y: 0.2),
+               applied("coin-sept", "2026-09-04 11:00", x: 0.902, y: 0.202) ]
+    see(medias: media)
 
-    assert_select "[data-testid='compare-open-#{CASE_CENTRE}']", 1
-    assert_select "[data-testid='compare-open-#{CASE_COIN}']", 1
+    assert_select "[data-testid='compare-open-#{CHECKBOX_CENTER}']", 1
+    assert_select "[data-testid='compare-open-#{CHECKBOX_CORNER}']", 1
     assert_select "[data-testid^=compare-open-]", 2, "deux endroits, deux points de vue"
   end
 
   test "une position posée à la main entre dans un point de vue comme une position GPS" do
-    media = [ geolocalisee("gps-mars", "2026-03-12 10:00"),
-               posee("main-sept", "2026-09-04 10:00", x: 0.5, y: 0.5) ]
-    voir(medias: media)
+    media = [ geolocated("gps-mars", "2026-03-12 10:00"),
+               applied("main-sept", "2026-09-04 10:00", x: 0.5, y: 0.5) ]
+    see(medias: media)
 
-    assert_select "[data-testid='compare-open-#{CASE_CENTRE}']", 1,
+    assert_select "[data-testid='compare-open-#{CHECKBOX_CENTER}']", 1,
       "punir le geste de la phase 1 en refusant ses photos au regroupement n'aurait aucun sens"
   end
 
   test "sans scène calée à l'échelle, aucun point de vue — trois mètres n'y veulent rien dire" do
     @scene.update!(width_m: nil, height_m: nil)
-    voir(medias: [ geolocalisee("mars", "2026-03-12 10:00"), geolocalisee("septembre", "2026-09-04 10:00") ])
+    see(medias: [ geolocated("mars", "2026-03-12 10:00"), geolocated("septembre", "2026-09-04 10:00") ])
 
     assert_select "[data-testid=viewpoints-block]", 0
   end
@@ -239,8 +239,8 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
       queries << payload[:sql] if payload[:sql].to_s.include?("worksite_viewpoints")
     end
 
-    media = 10.times.map { |i| geolocalisee("photo-#{i}", "2026-0#{(i % 8) + 1}-12 10:00") }
-    voir(medias: media)
+    media = 10.times.map { |i| geolocated("photo-#{i}", "2026-0#{(i % 8) + 1}-12 10:00") }
+    see(medias: media)
 
     assert_equal 1, queries.size, "dix photos, une seule requête de regroupement — vu : #{queries.size}"
     assert_match(/GROUP BY/, queries.first, "le regroupement doit être fait par PostgreSQL, pas par Ruby")
@@ -262,18 +262,18 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
                             creator: users(:two), access: "all_access")
     other.install_tool!(kind: "plan", creator: users(:two))
 
-    avec_immich(medias: []) { get project_worksite_photos_path(other, viewpoint: CASE_CENTRE) }
+    with_immich(medias: []) { get project_worksite_photos_path(other, viewpoint: CHECKBOX_CENTER) }
     assert_response :not_found
   end
 
   # ══ 6. Aucune écriture vers Immich ════════════════════════════════════════
 
   test "ouvrir, comparer et fermer ne parle JAMAIS à Immich en écriture" do
-    media = [ geolocalisee("mars", "2026-03-12 10:00"), geolocalisee("septembre", "2026-09-04 10:00") ]
+    media = [ geolocated("mars", "2026-03-12 10:00"), geolocated("septembre", "2026-09-04 10:00") ]
 
-    avec_immich(medias: media) do |client|
+    with_immich(medias: media) do |client|
       get project_worksite_photos_path(@design)
-      get project_worksite_photos_path(@design, viewpoint: CASE_CENTRE)
+      get project_worksite_photos_path(@design, viewpoint: CHECKBOX_CENTER)
       get project_worksite_photos_path(@design)
 
       assert client.appels.all? { |call| %i[albums album album_media thumbnail].include?(call) },
@@ -289,7 +289,7 @@ class ConceptioWorksiteCompareTest < ActionDispatch::IntegrationTest
   # le `rg` de la PR dit la même chose ; ce test le garde dans le temps.
   test "le chemin de la comparaison n'ouvre aucune route vers Immich" do
     sources = {
-      "app/models/worksite_viewpoints.rb" => %w[COTE_M comparable?],
+      "app/models/worksite_viewpoints.rb" => %w[SIDE_M comparable?],
       "app/javascript/controllers/worksite_compare_controller.js" => %w[clipPath]
     }
     sources.each do |path, witnesses|

@@ -4,7 +4,7 @@ require "test_helper"
 # (`POST /api/v1/participants/:id/payment_plan`) and from the v1 row
 # (`POST /payment_plans`). Both read the typed rows through
 # `PaymentPlan.read_rows`: an amount is read like every typed amount
-# (`MontantSaisi`), and a row that does not read is refused with its number,
+# (`EnteredAmount`), and a row that does not read is refused with its number,
 # never saved as something else nor dropped.
 class PaymentPlanRowsTest < ActionDispatch::IntegrationTest
   ORIGIN = { "Origin" => "http://www.example.com" }.freeze

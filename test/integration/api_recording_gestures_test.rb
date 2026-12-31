@@ -12,7 +12,7 @@ require "test_helper"
 class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     @token = ApiToken.create!(user: @user, hub: @hub, name: "test", scopes: %w[projecto])
     @auth = { "Authorization" => "Bearer #{@token.raw_token}" }
@@ -75,7 +75,7 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "on ne retire que SON boost" do
-    @message.boost!(booster: @autre, content: "👏")
+    @message.boost!(booster: @other_one, content: "👏")
 
     delete "/api/v1/recordings/#{@message.id}/boost", headers: @auth, as: :json
     assert_response :not_found
@@ -147,7 +147,7 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
   # ── Assigner ───────────────────────────────────────────────────────────────
 
   test "assigner une tâche par l'API" do
-    @project.project_memberships.create!(user: @autre)
+    @project.project_memberships.create!(user: @other_one)
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
     list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Plantation")
@@ -155,9 +155,9 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
                                recordable: Todo.new, title: "Commander les plants")
 
     patch "/api/v1/recordings/#{task.id}/assignees",
-          params: { assignee_ids: [ @autre.id ] }, headers: @auth, as: :json
+          params: { assignee_ids: [ @other_one.id ] }, headers: @auth, as: :json
     assert_response :success
-    assert_equal [ @autre.id ], task.recordable.reload.assignee_ids
+    assert_equal [ @other_one.id ], task.recordable.reload.assignee_ids
 
     # PATCH REMPLACE la liste : le geste est idempotent, comme dans l'interface.
     patch "/api/v1/recordings/#{task.id}/assignees",
@@ -176,7 +176,7 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
                                recordable: Todo.new, title: "Commander")
 
     patch "/api/v1/recordings/#{task.id}/assignees",
-          params: { assignee_ids: [ @autre.id ] }, headers: @auth, as: :json
+          params: { assignee_ids: [ @other_one.id ] }, headers: @auth, as: :json
 
     assert_response :unprocessable_content
     assert_equal "not_project_members", JSON.parse(response.body).dig("error", "code")
@@ -187,19 +187,19 @@ class ApiRecordingGesturesTest < ActionDispatch::IntegrationTest
     # Michael, 2026-10-31 : tout le hub VOIT un projet `all_access`, donc la
     # tâche n'est invisible pour personne du hub.
     @project.update!(access: "all_access")
-    Membership.find_or_create_by!(hub: @hub, user: @autre)
+    Membership.find_or_create_by!(hub: @hub, user: @other_one)
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
     list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Plantation")
     task = Recording.compose!(bucket: @project, creator: @user, parent: list,
                                recordable: Todo.new, title: "Commander")
-    assert_not @project.members.include?(@autre)
+    assert_not @project.members.include?(@other_one)
 
     patch "/api/v1/recordings/#{task.id}/assignees",
-          params: { assignee_ids: [ @autre.id ] }, headers: @auth, as: :json
+          params: { assignee_ids: [ @other_one.id ] }, headers: @auth, as: :json
 
     assert_response :success
-    assert_equal [ @autre.id ], task.recordable.reload.assignee_ids
+    assert_equal [ @other_one.id ], task.recordable.reload.assignee_ids
   end
 
   test "même ouvert à tout le hub, on n'assigne pas quelqu'un d'un autre hub" do

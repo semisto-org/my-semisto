@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { HubRef } from "./myTasks";
 
-// « Mes brouillons », tous hubs fusionnés (app/models/mes_brouillons.rb). Les
+// « Mes brouillons », tous hubs fusionnés (app/models/my_drafts.rb). Les
 // gestes passent par l'API des brouillons, avec le hub de la ligne.
 
 export type MyDraft = {

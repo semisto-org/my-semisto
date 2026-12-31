@@ -9,39 +9,39 @@ require "application_system_test_case"
 # disparaître.
 class SidebarHoverDisappearTest < ApplicationSystemTestCase
   setup do
-    @moi = users(:one)
-    @hub = @moi.memberships.order(:created_at, :id).first.hub
-    @moi.memberships.where.not(hub_id: @hub.id).delete_all
-    Membership.find_or_create_by!(user: @moi, hub: @hub).update!(role: "admin")
-    @moi.update!(full_name: "Michael Brasseur")
+    @me = users(:one)
+    @hub = @me.memberships.order(:created_at, :id).first.hub
+    @me.memberships.where.not(hub_id: @hub.id).delete_all
+    Membership.find_or_create_by!(user: @me, hub: @hub).update!(role: "admin")
+    @me.update!(full_name: "Michael Brasseur")
 
-    @autre = User.create!(email_address: "mohammad-872@terranova.test",
+    @other_one = User.create!(email_address: "mohammad-872@terranova.test",
                           password: "password-872-1234", full_name: "Mohammad Weberling")
-    Membership.create!(user: @autre, hub: @hub, role: "member")
+    Membership.create!(user: @other_one, hub: @hub, role: "member")
 
-    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
-    [ @moi, @autre ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @moi)
-    @sujet = Recording.compose!(bucket: @projet, creator: @autre, parent: board.root_recording,
+    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
+    [ @me, @other_one ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
+    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @me)
+    @topic = Recording.compose!(bucket: @projet, creator: @other_one, parent: board.root_recording,
                                 recordable: Message.new, title: "Point météo de la semaine")
 
     # Trois notifications NON LUES, bien réelles.
     @notifs = 3.times.map do |i|
-      Notification.create!(recipient: @moi, actor: @autre, recording: @sujet,
+      Notification.create!(recipient: @me, actor: @other_one, recording: @topic,
                            kind: "comment", hub: @hub, created_at: (i + 1).minutes.ago)
     end
 
     # Une conversation avec des messages non lus.
-    @conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    @conv.ping_messages.create!(creator: @autre, body: "Tu as vu le devis ?")
+    @conv = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
+    @conv.ping_messages.create!(creator: @other_one, body: "Tu as vu le devis ?")
   end
 
-  def ouvre_la_barre
+  def opens_bar
     visit root_path(ancienne: 1)
     # Les pings ont quitté la barre (Messagerie, 2026-10-05) : on l'ouvre par
     # le lanceur de l'en-tête.
     js_click "[data-testid=cadre-notifications]"
-    assert_selector "[data-testid=notif-section-new-for-you]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=notif-section-new-for-you]", wait: SERVER_WAIT
   end
 
   # Le survol RÉEL : `mouseenter` en capture, c'est exactement l'événement que
@@ -53,8 +53,8 @@ class SidebarHoverDisappearTest < ApplicationSystemTestCase
   end
 
   test "survoler une notification non lue ne la fait pas disparaître" do
-    sign_in_as @moi
-    ouvre_la_barre
+    sign_in_as @me
+    opens_bar
 
     target = @notifs.first
     id = "##{ActionView::RecordIdentifier.dom_id(target)}"

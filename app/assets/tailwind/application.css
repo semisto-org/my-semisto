@@ -72,7 +72,7 @@
      Seule exception : `text-glyph`, 10 px, réservé aux INITIALES d'un avatar
      et aux pictogrammes dans une boîte de 14 à 24 px (`h-5 w-5`…) — ce n'est
      pas du texte qu'on lit, le nom est dans `title` et le texte accessible.
-     Gardé par `test/integration/echelle_visuelle_lint_test.rb`. */
+     Gardé par `test/integration/visual_scale_lint_test.rb`. */
   --text-glyph: 0.625rem;
   --text-glyph--line-height: 0.75rem;
 

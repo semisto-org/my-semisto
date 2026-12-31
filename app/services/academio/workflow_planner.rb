@@ -73,7 +73,7 @@ module Academio
 
     # Les séances vivantes de la session (annulées exclues, #1161).
     def seances
-      @seances ||= Recording.active.without_cancelled_events
+      @class_sessions ||= Recording.active.without_cancelled_events
                .where(recordable_type: "ScheduleEntry", bucket_id: project.id)
                .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
                .where("se.starts_at IS NOT NULL")

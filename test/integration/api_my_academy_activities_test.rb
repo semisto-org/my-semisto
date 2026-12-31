@@ -7,22 +7,22 @@ require "test_helper"
 class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    @autre = users(:two)
-    InterfaceGrant.find_or_create_by!(user: @moi, hub: @hub, interface: "academio") { |g| g.granted_by = @moi }
+    @me = users(:one)
+    @other_one = users(:two)
+    InterfaceGrant.find_or_create_by!(user: @me, hub: @hub, interface: "academio") { |g| g.granted_by = @me }
     @type = @hub.training_types.create!(name: "Taille", color: "#EF4444")
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
   # `jours` : Date, ou { jour:, lieu:, point: } (lieu libre de la séance, point de rendez-vous).
   def session!(name, jours: [], statut: "planned", hub: @hub, membre: true, type: @type, places: nil)
-    creator = @moi
+    creator = @me
     project = Project.create!(hub: hub, name: name, kind: "academy", academy_status: statut, registration_mode: "closed",
                              creator: creator, access: "invite_only", training_type: (hub == @hub ? type : nil),
                              max_participants: places.to_i)
-    project.project_memberships.create!(user: @moi) if membre
-    project.project_memberships.create!(user: @autre) unless membre
+    project.project_memberships.create!(user: @me) if membre
+    project.project_memberships.create!(user: @other_one) unless membre
     unless jours.empty?
       calendar = project.install_tool!(kind: "schedule", name: "Calendrier", creator: creator).root_recording
       jours.each do |spec|
@@ -41,15 +41,15 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     { "Authorization" => "Bearer #{token.raw_token}" }
   end
 
-  def inscrire!(project, status)
+  def register!(project, status)
     list = project.tools.find_by(kind: "participant_list")&.root_recording ||
-            project.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
+            project.install_tool!(kind: "participant_list", name: "Participants", creator: @me).root_recording
     contact = project.hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Exemple", email: "alice#{SecureRandom.hex(3)}@exemple.org")
-    Recording.compose!(bucket: project, creator: @moi, parent: list,
+    Recording.compose!(bucket: project, creator: @me, parent: list,
                        recordable: Participant.new(contact: contact, status: status, source: "manual"), title: "Alice")
   end
 
-  def lire(params = {})
+  def read(params = {})
     get "/api/v1/my/academy/activities", params: params
     assert_response :success
     JSON.parse(response.body).fetch("academy_activities")
@@ -61,14 +61,14 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     plan_for = lambda do |rec|
       travel_to(Date.current - 40) { PaymentPlan.define!(rec.recordable, [ { amount_cents: 30_000, due_on: Date.current + 10 }, { amount_cents: 50_000, due_on: Date.current + 60 } ]) }
     end
-    overdue = inscrire!(mine, "registered")
+    overdue = register!(mine, "registered")
     plan_for.(overdue)
-    cancelled = inscrire!(mine, "cancelled")
+    cancelled = register!(mine, "cancelled")
     plan_for.(cancelled)
-    plan_for.(inscrire!(hidden, "registered"))
+    plan_for.(register!(hidden, "registered"))
     memberships(:one_wallonie).update_column(:role, "member")
 
-    delays = lire.fetch("echeances_en_retard")
+    delays = read.fetch("echeances_en_retard")
     assert_equal [ overdue.id ], delays.map { |r| r["id"] }
     row = delays.first
     assert_equal "Focus d'automne", row["session"]
@@ -85,11 +85,11 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     done = session!("Taille d'automne", jours: [ Date.current - 40 ], statut: "done")
     cancelled = session!("Visite annulée", jours: [ Date.current + 5 ], statut: "cancelled")
     without = session!("Sans séance")
-    inscrire!(late, "registered")
-    inscrire!(late, "confirmed")
-    inscrire!(late, "cancelled")
+    register!(late, "registered")
+    register!(late, "confirmed")
+    register!(late, "cancelled")
 
-    a = lire
+    a = read
     assert_equal [ early.id, late.id, without.id ], a["a_venir"].map { |s| s["id"] }, "triées par séance ; sans séance, en dernier (valeur nil)"
     assert_nil a["a_venir"].last["du"], "« date à fixer » : pas de date"
     assert_equal [ cancelled.id, done.id ].sort, a["passees"].map { |s| s["id"] }.sort
@@ -131,7 +131,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
       { jour: Date.current + 70, lieu: "Erpent", point: "8h30 au parking" }
     ])
 
-    a = lire
+    a = read
     assert_equal "Les 4 Sources · Jardins d'ici", a["a_venir"].find { |s| s["id"] == multi.id }["lieu"]
     assert_equal "Les 4 Sources", a["a_venir"].find { |s| s["id"] == fallback.id }["lieu"]
     assert_equal "Erpent", a["a_venir"].find { |s| s["id"] == same.id }["lieu"]
@@ -139,12 +139,12 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal "9h, Maison du verger · 9h, Les 4 Sources", a["a_venir"].find { |s| s["id"] == rendezvous.id }["lieu"]
     assert_equal "Erpent", a["a_venir"].find { |s| s["id"] == prime.id }["lieu"], "un lieu saisi prime sur le point de rendez-vous"
 
-    bubbles = seances_de_la_frise.select { |s| s["session"] == "Deux rendez-vous" }
+    bubbles = timeline_class_sessions.select { |s| s["session"] == "Deux rendez-vous" }
     assert_equal [ "9h, Maison du verger", "9h, Les 4 Sources" ], bubbles.map { |s| s["lieu"] }
   end
 
   test "les onglets de la lentille : Activités mène à la v2, le reste à la v1" do
-    a = lire
+    a = read
     assert_equal %w[activities tasks contacts ideas reporting documents settings], a["onglets"].map { |o| o["cle"] }
     assert_equal "/app/academy", a["onglets"].first["url"]
     assert_equal "Activités", a["onglets"].first["libelle"]
@@ -157,11 +157,11 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   test "le workflow d'une session : à lancer quand son type a des étapes et qu'il n'est pas lancé" do
     @type.workflow_steps.create!(title: "Publier", phase: "publish", anchor: "published", offset_days: 0, at_time: "09:00")
     session!("Taille d'hiver", jours: [ Date.current + 10 ])
-    row = lire["a_venir"].first
+    row = read["a_venir"].first
     assert_equal "a_lancer", row.dig("workflow", "etat")
   end
 
-  def workflow_de_taille!
+  def workflow_of_size!
     @step = @type.workflow_steps.create!(title: "Infos pratiques", phase: "before", anchor: "first_day",
                                          offset_days: -7, at_time: "09:00", position: 0)
     @action = @step.actions.create!(kind: "email", title: "Infos pratiques", subject: "On se voit",
@@ -175,20 +175,20 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
 
   test "workflow : une session dont le type n'a pas d'étapes n'en annonce aucun, et « Cette semaine » est vide" do
     session!("Sans type", jours: [ Date.current + 10 ], type: nil)
-    a = lire
+    a = read
     assert_nil a["a_venir"].sole["workflow"]
     assert_equal 0, a.dig("cette_semaine", "total")
   end
 
   test "workflow : une session lancée montre sa phase, sa prochaine échéance et ce qui attend quelqu'un, et « Cette semaine » les rassemble" do
-    workflow_de_taille!
+    workflow_of_size!
     project = session!("Taille d'hiver", jours: [ Date.current + 10 ])
     project.update!(academy_status: "confirmed", workflow_started_at: Time.current)
     echeance!(project, "Infos pratiques", due: 2.days.ago, statut: "review")
     echeance!(project, "Rappel la veille", due: 3.days.from_now, statut: "planned", cle: "first_day-1")
     echeance!(project, "Bilan", due: 30.days.from_now, statut: "planned", cle: "last_day")
 
-    a = lire
+    a = read
     w = a["a_venir"].sole["workflow"]
     assert_equal [ "en_cours", "before", "Avant", 1 ], w.values_at("etat", "phase", "phase_libelle", "a_traiter")
     assert_equal "Rappel la veille", w.dig("prochaine", "titre")
@@ -199,7 +199,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   test "workflow : plus rien d'ouvert, il est terminé ; une session annulée sort de « Cette semaine »" do
-    workflow_de_taille!
+    workflow_of_size!
     done = session!("Faite", jours: [ Date.current + 10 ])
     done.update!(academy_status: "confirmed", workflow_started_at: Time.current)
     echeance!(done, "Infos pratiques", due: 1.day.ago, statut: "done")
@@ -208,7 +208,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     echeance!(cancelled, "Infos pratiques", due: 1.day.from_now, statut: "planned")
     cancelled.update!(academy_status: "cancelled")
 
-    a = lire
+    a = read
     assert_equal "termine", a["a_venir"].sole["workflow"]["etat"]
     assert_equal 0, a.dig("cette_semaine", "total")
     assert_nil a["passees"].sole["workflow"], "annulée : plus de workflow à suivre"
@@ -221,7 +221,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     session!("Hors frise", jours: [ Date.new(start.year, 11, 3) ])
     @hub.training_holidays.create!(date: start + 1, label: "Congé d'hiver")
 
-    f = lire(debut: start.strftime("%Y-%m"))["frise"]
+    f = read(debut: start.strftime("%Y-%m"))["frise"]
     assert_equal start.strftime("%Y-%m"), f["debut"]
     assert_equal Date.new(start.year, 10, 31).iso8601, f["fin"]
     assert_equal 10, f["mois"].size
@@ -237,8 +237,8 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal %w[prepare publish before during after close], f["phases"].map { |p| p["cle"] }
   end
 
-  def seances_de_la_frise(debut: Date.current.strftime("%Y-%m"))
-    lire(debut: debut)["frise"]["lignes"].flat_map { |l| l["seances"] }
+  def timeline_class_sessions(debut: Date.current.strftime("%Y-%m"))
+    read(debut: debut)["frise"]["lignes"].flat_map { |l| l["seances"] }
   end
 
   test "la frise : deux sessions au même lieu à la même heure se signalent l'une l'autre" do
@@ -248,7 +248,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     registry = session!("Greffe", jours: [ day ])
     [ size, registry ].each { |p| p.update!(training_location: venue) }
 
-    class_sessions = seances_de_la_frise
+    class_sessions = timeline_class_sessions
     assert_equal 2, class_sessions.size
     assert(class_sessions.all? { |x| x["conflits"].any? })
     assert(class_sessions.any? { |x| x["conflits"].include?("Même lieu que Greffe") })
@@ -262,7 +262,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     session!("Greffe", jours: [ day ]).update!(facilitator_ids: [ christophe.id ])
     TrainingHoliday.create_period!(hub: @hub, starts_on: day, label: "Pont")
 
-    f = lire(debut: Date.current.strftime("%Y-%m"))["frise"]
+    f = read(debut: Date.current.strftime("%Y-%m"))["frise"]
     conflicts = f["lignes"].flat_map { |l| l["seances"] }.flat_map { |x| x["conflits"] }
     assert(conflicts.any? { |c| c.start_with?("Même formateur·rice : #{christophe.display_name}") }, conflicts.inspect)
     assert(conflicts.none? { |c| c.start_with?("Congés scolaires") }, conflicts.inspect)
@@ -275,11 +275,11 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     session!("Greffe", jours: [ day ])
     TrainingHoliday.create_period!(hub: @hub, starts_on: day + 20, ends_on: day + 25, label: "Vacances")
 
-    f = lire(debut: Date.current.strftime("%Y-%m"))["frise"]
+    f = read(debut: Date.current.strftime("%Y-%m"))["frise"]
     assert_equal 2, f["lignes"].flat_map { |l| l["seances"] }.size
     assert(f["lignes"].flat_map { |l| l["seances"] }.all? { |x| x["conflits"].empty? })
     assert_equal [ "Vacances" ], f["conges"].map { |c| c["libelle"] }
-    assert_empty lire(debut: ((Date.current + 10) >> 12).strftime("%Y-%m"))["frise"]["lignes"]
+    assert_empty read(debut: ((Date.current + 10) >> 12).strftime("%Y-%m"))["frise"]["lignes"]
   end
 
   test "la frise : une séance porte de quoi remplir l'infobulle (session, lieu, animateur·rices, inscrit·es sur places, heures)" do
@@ -288,9 +288,9 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     christophe = @hub.contacts.create!(first_name: "Christophe", last_name: "Formateur", kind: "person")
     size = session!("Taille productive", jours: [ day ], places: 12)
     size.update!(training_location: venue, facilitator_ids: [ christophe.id ])
-    inscrire!(size, "registered")
+    register!(size, "registered")
 
-    class_session = seances_de_la_frise.sole
+    class_session = timeline_class_sessions.sole
     assert_equal "Taille productive", class_session["session"]
     assert_equal "Ferme d'Ahinvaux", class_session["lieu"]
     assert_equal [ christophe.display_name ], class_session["animateurs"]
@@ -299,13 +299,13 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   test "un mois illisible vaut le mois courant, comme en v1" do
-    assert_equal Date.current.strftime("%Y-%m"), lire(debut: "pas-un-mois")["frise"]["debut"]
-    assert_equal Date.current.strftime("%Y-%m"), lire["frise"]["debut"]
+    assert_equal Date.current.strftime("%Y-%m"), read(debut: "pas-un-mois")["frise"]["debut"]
+    assert_equal Date.current.strftime("%Y-%m"), read["frise"]["debut"]
   end
 
   test "une séance annulée ou d'une session annulée sort de la frise" do
     session!("Visite annulée", jours: [ Date.current + 5 ], statut: "cancelled")
-    assert_empty lire["frise"]["lignes"]
+    assert_empty read["frise"]["lignes"]
   end
 
   # ISC-1038 (#1161) : une SÉANCE annulée (l'événement lui-même) sort de la frise, et revient au rétablissement ;
@@ -313,26 +313,26 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   test "la frise : une séance annulée sort et revient au rétablissement ; lever l'annulation d'une activité rend ses séances" do
     live = session!("Taille des fruitiers", jours: [ Date.current + 10 ])
     class_session = Recording.find_by!(bucket: live, recordable_type: "ScheduleEntry")
-    class_session.recordable.cancel!(@moi)
-    assert_empty lire["frise"]["lignes"]
-    class_session.recordable.reinstate!(@moi)
-    assert_equal [ "Taille des fruitiers" ], seances_de_la_frise.map { |x| x["session"] }
+    class_session.recordable.cancel!(@me)
+    assert_empty read["frise"]["lignes"]
+    class_session.recordable.reinstate!(@me)
+    assert_equal [ "Taille des fruitiers" ], timeline_class_sessions.map { |x| x["session"] }
 
     cancelled = session!("Cursus annulé", jours: [ Date.current + 4 ], statut: "cancelled")
-    assert_not_includes seances_de_la_frise.map { |x| x["session"] }, "Cursus annulé"
+    assert_not_includes timeline_class_sessions.map { |x| x["session"] }, "Cursus annulé"
     cancelled.update!(academy_status: "confirmed")
-    assert_includes seances_de_la_frise.map { |x| x["session"] }, "Cursus annulé", "on filtre, on ne supprime pas"
+    assert_includes timeline_class_sessions.map { |x| x["session"] }, "Cursus annulé", "on filtre, on ne supprime pas"
   end
 
   test "une session sans son outil Formation mène au projet, pas à une page qui n'existe pas" do
     orphaned = session!("Atelier sans outil", jours: [ Date.current + 10 ])
-    assert_equal "/app/projects/#{orphaned.id}", lire["a_venir"].first["url"]
+    assert_equal "/app/projects/#{orphaned.id}", read["a_venir"].first["url"]
   end
 
   test "sans le grant academio dans ce hub : 403, rien ne sort" do
     session!("Taille d'hiver", jours: [ Date.current + 10 ])
-    InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
-    InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
+    InterfaceGrant.where(user: @me, hub: @hub, interface: "academio").delete_all
+    InterfaceGrant.find_or_create_by!(user: @me, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @me }
     get "/api/v1/my/academy/activities"
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
@@ -341,19 +341,19 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
 
   test "un jeton sans le scope academio : 403, même avec le grant" do
     delete session_path
-    get "/api/v1/my/academy/activities", headers: auth_for(@moi, %w[projecto])
+    get "/api/v1/my/academy/activities", headers: auth_for(@me, %w[projecto])
     assert_response :forbidden
-    get "/api/v1/my/academy/activities", headers: auth_for(@moi, %w[projecto academio])
+    get "/api/v1/my/academy/activities", headers: auth_for(@me, %w[projecto academio])
     assert_response :success
   end
 
   test "isolation : rien d'un autre hub, ni dans la liste ni dans la frise" do
-    Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
-    InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
-    Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda catalana", jours: [ Date.current + 10 ], hub: hubs(:catalunya)) }
+    Membership.find_or_create_by!(user: @me, hub: hubs(:catalunya)) { |m| m.role = "admin" }
+    InterfaceGrant.find_or_create_by!(user: @me, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @me }
+    Current.set(user: @me, hub: hubs(:catalunya)) { session!("Poda catalana", jours: [ Date.current + 10 ], hub: hubs(:catalunya)) }
     session!("Taille d'hiver", jours: [ Date.current + 12 ])
 
-    a = lire
+    a = read
     assert_equal [ "Taille d'hiver" ], a["a_venir"].map { |s| s["nom"] }
     assert_not_includes response.body, "Poda catalana"
   end
@@ -361,13 +361,13 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   test "une activité de démonstration se voit dans la liste (elle ne se compte pas au Remplissage)" do
     session!("DÉMO Cursus", jours: [ Date.current + 10 ]).update!(demo: true)
     session!("Cursus 2026-2027", jours: [ Date.current + 20 ])
-    assert_equal [ "DÉMO Cursus", "Cursus 2026-2027" ], lire["a_venir"].map { |s| s["nom"] }
+    assert_equal [ "DÉMO Cursus", "Cursus 2026-2027" ], read["a_venir"].map { |s| s["nom"] }
   end
 
   test "une session fermée dont je ne suis pas membre n'est pas dans la liste (simple membre du hub)" do
     session!("Session fermée", jours: [ Date.current + 10 ], membre: false)
     memberships(:one_wallonie).update_column(:role, "member")
-    a = lire
+    a = read
     assert_empty a["a_venir"]
     assert_empty a["frise"]["lignes"], "ni ses séances dans la frise (Recording.visible_to)"
   end
@@ -383,7 +383,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     WorkflowRun.create!(project: project, step: step, action: action, kind: "email", occurrence_key: "b",
                         due_at: 1.day.ago, status: "planned", title: "Prévu")
 
-    due_dates = lire.dig("cette_semaine", "echeances").index_by { |e| e["titre"] }
+    due_dates = read.dig("cette_semaine", "echeances").index_by { |e| e["titre"] }
     assert_equal "review", due_dates["À relire"]["statut"]
     assert_equal I18n.t("academio.workflow.session.statuses.review"), due_dates["À relire"]["statut_libelle"]
     assert_nil due_dates["Prévu"]["statut_libelle"]
@@ -392,8 +392,8 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
 
   test "une session avec son outil Formation mène à sa page v2, dans la liste et dans la frise" do
     project = session!("Taille d'hiver", jours: [ Date.current + 10 ])
-    list = project.install_tool!(kind: "participant_list", name: "Formation", creator: @moi).root_recording
-    a = lire
+    list = project.install_tool!(kind: "participant_list", name: "Formation", creator: @me).root_recording
+    a = read
     assert_equal "/app/academy/sessions/#{list.id}/overview", a["a_venir"].first["url"]
     assert_equal "/app/academy/sessions/#{list.id}/overview", a["frise"]["lignes"].first["seances"].first["url"]
   end

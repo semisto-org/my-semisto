@@ -13,9 +13,9 @@ class Financio::UnitCostsController < Financio::BaseController
       # Pôle et catégorie sont saisis à la main : neutralisés, un tableur ne les
       # prend jamais pour une formule.
       @unit_costs.budget_lines.each do |line|
-        rows << [ CelluleCsv.sans_formule(line.pole&.label || t("financio.common.without_pole")),
+        rows << [ CellCsv.without_formula(line.pole&.label || t("financio.common.without_pole")),
                   t(".kinds.#{line.kind}"),
-                  CelluleCsv.sans_formule(line.category || t("financio.common.unclassified")),
+                  CellCsv.without_formula(line.category || t("financio.common.unclassified")),
                   format("%.2f", line.cents / 100.0).tr(".", ","),
                   "" ]
       end

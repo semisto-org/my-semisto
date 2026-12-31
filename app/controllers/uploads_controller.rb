@@ -7,12 +7,12 @@ class UploadsController < ApplicationController
   # history, newest-first). Fixes the reachable dead link from Everything/spine.
   def show
     @upload = visible_recording!("Upload", params[:id])
-    # La page d'un fichier vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, un
+    # La page d'un fichier vit dans l'app React (`ReactRedirect`), sauf pour une session Academy, un
     # outil éteint, la corbeille ou un fichier hors d'un coffre visible. `?ancienne=1` garde la page v1 :
     # c'est la porte du seul geste que l'écran React renvoie encore ici : des notes qui portent une pièce que son
     # éditeur ne garde pas. Les fichiers de plus de 100 Mo s'envoient et se remplacent depuis React (envoi
     # direct `project_upload`, jusqu'aux plafonds de `Upload`), ils n'en relèvent plus.
-    return if params[:ancienne].blank? && redirige_recording_du_coffre_vers_react(@upload)
+    return if params[:ancienne].blank? && redirects_vault_recording_to_react(@upload)
 
     @file = @upload.recordable.file
     @versions = @upload.recordable.upload_versions # already ordered created_at: :desc
@@ -60,8 +60,8 @@ class UploadsController < ApplicationController
   # tels quels — il n'y a donc pas deux mécaniques d'upload à tenir.
   def create
     vault = visible_recording!("Vault", params[:vault_id])
-    entries = fichiers_recus
-    return redirect_to(chemin_retour_coffre(vault), alert: t("flash.uploads.none")) if entries.empty?
+    entries = received_files
+    return redirect_to(vault_return_path(vault), alert: t("flash.uploads.none")) if entries.empty?
 
     set, failures = deposer(vault, entries)
 
@@ -69,10 +69,10 @@ class UploadsController < ApplicationController
     # trop lourde, c'est onze photos posées et un message qui nomme la douzième.
     # Le contraire — tout annuler — ferait recommencer un travail déjà fait.
     if failures.any?
-      redirect_to chemin_retour_coffre(vault),
+      redirect_to vault_return_path(vault),
                   alert: t("flash.uploads.partial", ok: set.size, echecs: failures.join(" · "))
     else
-      redirect_to chemin_retour_coffre(vault), notice: t("flash.uploads.added_count", count: set.size)
+      redirect_to vault_return_path(vault), notice: t("flash.uploads.added_count", count: set.size)
     end
   end
 
@@ -100,7 +100,7 @@ class UploadsController < ApplicationController
   # Les fichiers postés, quelle que soit la porte. `Array()` sur un champ unique
   # comme sur un champ multiple : l'ancienne forme `upload[file]` continue de
   # fonctionner, et l'API interne ne change pas de contrat.
-  def fichiers_recus
+  def received_files
     charge = params.require(:upload)
     (Array(charge[:files]) + Array(charge[:file]) + Array(charge[:signed_ids])).reject(&:blank?)
   end
@@ -116,7 +116,7 @@ class UploadsController < ApplicationController
       Recording.transaction do
         recording = Recording.compose!(
           bucket: vault.bucket, creator: Current.user, parent: vault,
-          recordable: Upload.new(caption: params[:upload][:caption]), title: nom_de(entry)
+          recordable: Upload.new(caption: params[:upload][:caption]), title: name_of(entry)
         )
         recording.recordable.file.attach(entry)
         recording.recordable.save!
@@ -133,7 +133,7 @@ class UploadsController < ApplicationController
       # 403 de `ApplicationController`.
       raise
     rescue StandardError => e
-      failures << t("flash.uploads.failed_one", name: nom_de(entry), reason: raison(e))
+      failures << t("flash.uploads.failed_one", name: name_of(entry), reason: raison(e))
     end
 
     [ set, failures ]
@@ -142,7 +142,7 @@ class UploadsController < ApplicationController
   # Le nom AVANT attachement : un fichier posté porte son `original_filename`, un
   # `signed_id` ne porte rien tant qu'on ne l'a pas résolu. Le titre définitif est
   # relu du blob après coup — c'est lui qui fait foi.
-  def nom_de(entry)
+  def name_of(entry)
     return entry.original_filename if entry.respond_to?(:original_filename)
 
     ActiveStorage::Blob.find_signed(entry)&.filename.to_s.presence || t("ui.fichier")

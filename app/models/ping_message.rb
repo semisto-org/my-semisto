@@ -12,8 +12,8 @@ class PingMessage < ApplicationRecord
   has_many :mentions, as: :mentionable, dependent: :destroy       # ISC-65 (@mentions)
   has_many :saved_messages, as: :message, dependent: :delete_all  # 2026-11-04 — « Garder de côté »
   include MentionScan # le scan partagé avec le Campfire (it. 5) — un seul vocabulaire de citation
-  include ApercuDeLien # #1445 — l'aperçu riche du premier lien
-  include FilDeDiscussion # #1444 — les fils de discussion
+  include LinkPreviewing # #1445 — l'aperçu riche du premier lien
+  include DiscussionThread # #1444 — les fils de discussion
   has_many_attached :files                                        # ISC-65 (attachments)
 
   # Un ping EST un chat (leur art. 1074 : même écran que le Campfire, juste
@@ -25,7 +25,7 @@ class PingMessage < ApplicationRecord
   # saved_change_to_body — le miroir le déclenche), l'extrait de push, et le
   # salon de la sidebar. Aucun message déjà écrit ne bouge.
   has_rich_text :rich_body, store_if_blank: false
-  include PiecesRichesSures # relecture de #24 : les pièces d'un corps riche triées à l'écriture
+  include SafeRichAttachments # relecture de #24 : les pièces d'un corps riche triées à l'écriture
   before_validation :normalize_rich_body
   before_validation :mirror_rich_body_into_body
 
@@ -33,13 +33,13 @@ class PingMessage < ApplicationRecord
   # Une citation ne sort pas de sa conversation : un ping est privé, citer un
   # message d'une autre conversation en ferait lire le texte à ses participants.
   # Vérifié quand la citation change seulement (une retouche d'un message ancien passe).
-  validate :citation_dans_la_conversation, if: -> { reply_to_id.present? && will_save_change_to_reply_to_id? }
+  validate :quote_in_conversation, if: -> { reply_to_id.present? && will_save_change_to_reply_to_id? }
 
   # Real-time (ISC-64) : un signal à la création, à l'édition et au retrait, pour que
   # la Messagerie les reflète « pour tout le monde » aussitôt (cf. `diffuser_*`).
-  after_create_commit  :diffuser_creation
-  after_update_commit  :diffuser_edition
-  after_destroy_commit :diffuser_retrait
+  after_create_commit  :broadcast_creation
+  after_update_commit  :broadcast_edit
+  after_destroy_commit :broadcast_removal
   after_create_commit  -> { ping_conversation.touch }
 
   # Summon Nova when she's a participant (ISC-81/82/86). In a 1:1 ping she answers
@@ -74,7 +74,7 @@ class PingMessage < ApplicationRecord
   # décompte. Le badge reflète ce que la barre montre — si le jeton est là, la
   # boule le compte. La règle est écrite une fois, en haut de `notify_recipients`
   # pour le push, et nulle part ici.
-  after_create_commit :diffuser_les_compteurs
+  after_create_commit :broadcast_counters
 
   # ISC-65 — @mentions structurées, recalculées à chaque édition (éditer un message
   # pour retirer un « @Marie » doit retirer la mention, pas la laisser orpheline).
@@ -92,14 +92,14 @@ class PingMessage < ApplicationRecord
   # the author. Nova is excluded — she is summoned, not notified (ISC-81/82).
   # #1444 — une réponse restée dans son fil ne prévient que ceux qui le suivent.
   def notification_recipients
-    people = reponse_de_fil? && !also_in_channel? ? participants_du_fil & ping_conversation.participants.to_a : ping_conversation.participants
+    people = thread_answer? && !also_in_channel? ? thread_participants & ping_conversation.participants.to_a : ping_conversation.participants
     people.reject { |u| u.ai? || u.id == creator_id }
   end
 
-  # #1444 — voir `FilDeDiscussion`.
-  def conteneur_du_fil = ping_conversation_id
+  # #1444 — voir `DiscussionThread`.
+  def thread_container = ping_conversation_id
 
-  def diffuser_racine = diffuser_edition
+  def broadcast_root = broadcast_edit
 
   # ISC-65 — les personnes citables dans un ping sont ses PARTICIPANTS, pas le hub
   # entier : un ping est une pièce fermée, mentionner quelqu'un qui n'y est pas
@@ -122,7 +122,7 @@ class PingMessage < ApplicationRecord
   # kind coupé) : `Recording#notify!` le porte, mais il exige un recording.
   def boost!(booster:, content:)
     boost = boosts.create!(booster: booster, content: content)
-    notifier_le_boost(booster)
+    notify_boost(booster)
     boost
   end
 
@@ -151,37 +151,37 @@ class PingMessage < ApplicationRecord
   }
 
   # #1445 — l'aperçu du lien est prêt : la ligne se rend à nouveau partout.
-  def diffuser_apercu = diffuser_edition
+  def broadcast_preview = broadcast_edit
 
   private
 
   # Le temps réel de la Messagerie (React) : un signal JSON par changement
-  # (`Messagerie::Diffusion`, journalise ses pannes). Les diffusions Turbo du
+  # (`MessagingHub::Diffusion`, journalise ses pannes). Les diffusions Turbo du
   # message rendu en HTML (`ping_messages/_message`, `_compact`) sont RETIRÉES avec
   # la Messagerie v1 et la réponse rapide de la barre (2026-12) : plus aucun
   # écran ne s'abonne au flux de la conversation.
-  def diffuser_creation
-    Messagerie::Diffusion.message!(self, :cree)
+  def broadcast_creation
+    MessagingHub::Diffusion.message!(self, :cree)
   end
 
-  def diffuser_edition
-    Messagerie::Diffusion.message!(self, :modifie)
+  def broadcast_edit
+    MessagingHub::Diffusion.message!(self, :modifie)
   end
 
   # Une réponse de fil retirée change le résumé de sa racine (« N réponses »).
-  def diffuser_retrait
-    if reponse_de_fil? && (root = PingMessage.find_by(id: thread_parent_id))
-      root.diffuser_racine
+  def broadcast_removal
+    if thread_answer? && (root = PingMessage.find_by(id: thread_parent_id))
+      root.broadcast_root
     end
   ensure
-    Messagerie::Diffusion.message!(self, :retire)
+    MessagingHub::Diffusion.message!(self, :retire)
   end
 
   # Un éditeur riche laissé vide n'est pas vide au sens d'ActiveRecord (Lexxy
   # rend `<p><br></p>`) : ActionText construit quand même l'enregistrement et
   # l'autosave l'insèrerait à chaque note vocale ou fichier envoyé champ vide.
   # Même garde que CampfireLine#normalize_rich_body, pour la même raison mesurée.
-  def citation_dans_la_conversation
+  def quote_in_conversation
     errors.add(:reply_to, :invalid) unless reply_to && reply_to.ping_conversation_id == ping_conversation_id
   end
 
@@ -221,7 +221,7 @@ class PingMessage < ApplicationRecord
         user: user,
         title: I18n.t("app.name"),
         body: "#{creator.display_name} · #{push_excerpt}",
-        path: Messagerie::Liens.direct(ping_conversation)
+        path: MessagingHub::Links.direct(ping_conversation)
       )
     end
   end
@@ -230,7 +230,7 @@ class PingMessage < ApplicationRecord
   # les participants humains, l'auteur exclu), sur le canal des compteurs.
   # L'auteur ne reçoit rien : son propre message ne lui est pas « non lu », ni
   # dans la mesure (`unread_message_counts_for`) ni ici.
-  def diffuser_les_compteurs
+  def broadcast_counters
     hub = ping_conversation.hub
     notification_recipients.each { |user| Notification.broadcast_count_to(user, hub) }
   end
@@ -244,7 +244,7 @@ class PingMessage < ApplicationRecord
     text.truncate(120)
   end
 
-  def notifier_le_boost(booster)
+  def notify_boost(booster)
     return if creator.nil? || creator == booster || creator.ai?
     return if creator.mutes?(booster) || creator.notifications_silenced?
     return unless creator.allows_kind_in_scope?("boost") && creator.notifies_kind?("boost")

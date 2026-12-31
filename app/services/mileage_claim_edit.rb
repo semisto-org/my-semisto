@@ -15,7 +15,7 @@ module MileageClaimEdit
   def self.attributes(params, claim)
     raw = params.permit(*KEYS).to_h.symbolize_keys
     attrs = raw.slice(:period, :journey)
-    # Lus par le modèle (`MontantSaisi`) : une saisie illisible y est refusée.
+    # Lus par le modèle (`EnteredAmount`) : une saisie illisible y est refusée.
     attrs[:kilometers_saisis] = raw[:kilometers] if raw.key?(:kilometers)
     if raw.key?(:rate_cents)
       attrs[:rate_cents] = raw[:rate_cents]

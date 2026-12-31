@@ -11,7 +11,7 @@
 # v2 : LA SESSION DU PORTAIL ENTRE AUSSI. Une personne arrivée par le lien
 # magique de My Semisto (cookie `my_semisto_session`, parfois sans `User`) ouvre
 # l'app « membre seulement » : sans session d'équipe valide, elle ne reçoit le
-# HTML que pour l'accueil unique et la profondeur membre (`MemberApiToken::ECRANS`),
+# HTML que pour l'accueil unique et la profondeur membre (`MemberApiToken::SCREENS`),
 # et toute autre adresse la ramène à `/app`. Ce n'est qu'un confort : la
 # frontière est dans l'API (`member_session_only`), pas dans ce HTML.
 class SpaController < ApplicationController
@@ -33,7 +33,7 @@ class SpaController < ApplicationController
   def show
     if html_path.exist?
       response.headers["Cache-Control"] = "no-cache"
-      render html: avec_metas(html_path.read).html_safe, layout: false
+      render html: with_metas(html_path.read).html_safe, layout: false
     else
       render plain: "L'app web n'est pas construite : lance `npm run build` dans frontend/.", status: :service_unavailable
     end
@@ -52,8 +52,8 @@ class SpaController < ApplicationController
 
     # React lit ce marqueur AVANT de connaître la personne : il choisit la
     # barre (membre ou équipe) sans afficher une seconde les menus d'équipe.
-    @session_membre_seule = true
-    return if MemberApiToken.ecran?(request.path)
+    @member_only_session = true
+    return if MemberApiToken.screen?(request.path)
 
     redirect_to "/app"
   end
@@ -63,7 +63,7 @@ class SpaController < ApplicationController
   # quand cette page est une page de l'app : React le lit une fois, l'affiche
   # et l'annonce (`MessageDeNavigation`). Lire le flash ici le consomme, comme
   # le ferait une page v1.
-  def avec_metas(html)
+  def with_metas(html)
     move = flash[:task_moved]
     move = nil unless move.is_a?(Hash) && move["text"].is_a?(String)
     # Le compte rendu d'un geste de « Mes tâches » (déplacer une tâche, ranger un rappel : `flash[:task_moved]`,
@@ -71,7 +71,7 @@ class SpaController < ApplicationController
     notice = flash[:notice].presence || (move["text"].presence if move && !move["refused"])
     alert = flash[:alert].presence || (move["text"].presence if move && move["refused"])
     metas = { "app-version" => self.class.build_version, "flash-notice" => notice, "flash-alert" => alert,
-              "session-kind" => (@session_membre_seule ? "member_only" : nil) }
+              "session-kind" => (@member_only_session ? "member_only" : nil) }
                 .select { |_name, text| text.is_a?(String) }
     return html if metas.empty?
     # La forme bloc : en chaîne, le remplacement de `sub` lirait les barres

@@ -4,9 +4,9 @@
     choix : il tient d'écran en écran sans rien persister. Un écran qui ne lit
     pas la structure le dit. Un hub à une seule structure voit un bloc fixe. %>
 <% tiroir = local_assigns.fetch(:tiroir, false) %>
-<% structures = administratio_barre_structures %>
-<% courante = administratio_barre_structure %>
-<% filtre = administratio_barre_filtre_structure? %>
+<% structures = administratio_bar_structures %>
+<% courante = administratio_bar_structure %>
+<% filtre = administratio_bar_structure_filter? %>
 <% affichee = courante || (structures.one? ? structures.first : nil) %>
 <% sous_ligne_longue = t("administratio.barre.structure.non_filtre_long") if !filtre && structures.size > 1 %>
 <% sous_ligne = if !filtre && structures.size > 1
@@ -35,10 +35,10 @@
       <svg class="adm-barre-chevron flex-none text-loam-500" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
     </summary>
     <div class="adm-barre-menu absolute inset-x-0 top-full z-30 mt-2 rounded-lg bg-white p-1 shadow-card ring-1 ring-loam-200" role="menu">
-      <% choix = (filtre && !administratio_barre_structure_requise? ? [ nil ] : []) + structures %>
+      <% choix = (filtre && !administratio_bar_structure_required? ? [ nil ] : []) + structures %>
       <% choix.each do |st| %>
         <% actif = st ? courante&.id == st.id : courante.nil? %>
-        <%= link_to administratio_barre_vers_structure(st), role: "menuitem",
+        <%= link_to administratio_bar_to_structure(st), role: "menuitem",
               class: "flex h-8 items-center gap-2 rounded-md px-2.5 text-sm text-loam-800 hover:bg-loam-100",
               data: { testid: "administratio-structure-choix" } do %>
           <span class="min-w-0 flex-1 truncate <%= "font-semibold" if actif %>"><%= st&.name || t("administratio.barre.structure.toutes") %></span>

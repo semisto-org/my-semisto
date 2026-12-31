@@ -3,7 +3,7 @@ require "test_helper"
 # 2026-11-04 — Food Forest Heroes, étape 9 : « Mon positionnement », « Pour
 # toi », les alertes des nouvelles missions et la reprise du formulaire Tally.
 class HeroProfileTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   include ActionMailer::TestHelper
   include ActiveJob::TestHelper

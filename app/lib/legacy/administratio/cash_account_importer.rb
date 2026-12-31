@@ -36,7 +36,7 @@ module Legacy
 
       def match_existing(row)
         if kind(row) == "cash"
-          hub.cash_accounts.caisses.first
+          hub.cash_accounts.cash_registers.first
         elsif row[:iban].present?
           hub.cash_accounts.find_by(kind: "bank", iban: row[:iban])
         end

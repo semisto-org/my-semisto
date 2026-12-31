@@ -23,7 +23,7 @@ class MergePeopleWebTest < ActionDispatch::IntegrationTest
     InterfaceGrant.find_or_create_by!(user: user, interface: "contacto", hub: @hub)
   end
 
-  test "the new merge page redirects to the React merge screen, keeping the chosen contact (candidates and kinds: api_my_contacts_fusion_test)" do
+  test "the new merge page redirects to the React merge screen, keeping the chosen contact (candidates and kinds: api_my_contacts_merge_test)" do
     get new_contacto_merge_path(contact_id: @loser.id)
     assert_redirected_to "/app/contacts/merge?contact_id=#{@loser.id}"
   end

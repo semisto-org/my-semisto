@@ -184,7 +184,7 @@ class ConceptAlertsTest < ActiveSupport::TestCase
   #
   # Ce que ces tests tiennent : le moteur ne crie que sur des données, il ne
   # remplace jamais tout seul, et chacun des quatre cas porte SON message.
-  def dispo(status:, quantity: 0, price_cents: nil)
+  def available(status:, quantity: 0, price_cents: nil)
     NurseryAvailability::Entry.new(status: status, quantity: quantity,
                                    fresh_at: Time.current, price_cents: price_cents)
   end
@@ -198,7 +198,7 @@ class ConceptAlertsTest < ActiveSupport::TestCase
 
   test "une rupture bloque et propose un remplaçant" do
     compose_item(strata: "shrub", quantity: 100)
-    alerts = engine_with(dispo(status: "out")).alerts.select { |a| a.rule == "supply" }
+    alerts = engine_with(available(status: "out")).alerts.select { |a| a.rule == "supply" }
 
     assert_equal 1, alerts.size
     assert_equal "blocking", alerts.first.level
@@ -208,7 +208,7 @@ class ConceptAlertsTest < ActiveSupport::TestCase
 
   test "un sur commande informe sans bloquer" do
     compose_item(strata: "shrub", quantity: 100)
-    alerts = engine_with(dispo(status: "on_order")).alerts.select { |a| a.rule == "supply" }
+    alerts = engine_with(available(status: "on_order")).alerts.select { |a| a.rule == "supply" }
 
     assert_equal [ "info" ], alerts.map(&:level)
     assert_match(/sur commande/, alerts.first.message)
@@ -216,7 +216,7 @@ class ConceptAlertsTest < ActiveSupport::TestCase
 
   test "composer plus que le stock disponible avertit, avec les deux nombres" do
     compose_item(strata: "shrub", quantity: 100)
-    alerts = engine_with(dispo(status: "in_stock", quantity: 40)).alerts.select { |a| a.rule == "supply" }
+    alerts = engine_with(available(status: "in_stock", quantity: 40)).alerts.select { |a| a.rule == "supply" }
 
     assert_equal [ "warning" ], alerts.map(&:level)
     assert_equal "Specimen : 100 composés pour 40 en stock à la pépinière.",
@@ -226,13 +226,13 @@ class ConceptAlertsTest < ActiveSupport::TestCase
 
   test "assez de stock ne dit rien" do
     compose_item(strata: "shrub", quantity: 40)
-    assert_empty engine_with(dispo(status: "in_stock", quantity: 100)).alerts.select { |a| a.rule == "supply" }
+    assert_empty engine_with(available(status: "in_stock", quantity: 100)).alerts.select { |a| a.rule == "supply" }
   end
 
   test "un prix qui a bougé depuis la saisie avertit, sans proposer de remplaçant" do
     recording = compose_item(strata: "shrub", quantity: 10)
     recording.recordable.palette_item.update!(unit_price_cents: 800)
-    alerts = engine_with(dispo(status: "in_stock", quantity: 100, price_cents: 950)).alerts.select { |a| a.rule == "supply" }
+    alerts = engine_with(available(status: "in_stock", quantity: 100, price_cents: 950)).alerts.select { |a| a.rule == "supply" }
 
     assert_equal [ "warning" ], alerts.map(&:level)
     assert_match(/de 8,00 € à 9,50 €/, alerts.first.message)
@@ -243,11 +243,11 @@ class ConceptAlertsTest < ActiveSupport::TestCase
     recording = compose_item(strata: "shrub", quantity: 10)
     recording.recordable.palette_item.update!(unit_price_cents: 800)
 
-    assert_empty engine_with(dispo(status: "in_stock", quantity: 100, price_cents: 800)).alerts.select { |a| a.rule == "supply" }
-    assert_empty engine_with(dispo(status: "in_stock", quantity: 100, price_cents: nil)).alerts.select { |a| a.rule == "supply" }
+    assert_empty engine_with(available(status: "in_stock", quantity: 100, price_cents: 800)).alerts.select { |a| a.rule == "supply" }
+    assert_empty engine_with(available(status: "in_stock", quantity: 100, price_cents: nil)).alerts.select { |a| a.rule == "supply" }
 
     recording.recordable.palette_item.update!(unit_price_cents: 0)
-    assert_empty engine_with(dispo(status: "in_stock", quantity: 100, price_cents: 950)).alerts.select { |a| a.rule == "supply" },
+    assert_empty engine_with(available(status: "in_stock", quantity: 100, price_cents: 950)).alerts.select { |a| a.rule == "supply" },
       "un item jamais chiffré n'a pas de prix qui aurait changé"
   end
 

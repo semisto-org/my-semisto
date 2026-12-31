@@ -18,7 +18,7 @@ class CarnetRequest < ApplicationRecord
 
   validates :title, presence: true, length: { maximum: 200 }
   validates :status, inclusion: { in: STATUSES }
-  validate :carnet_is_published_in_hub
+  validate :notebook_is_published_in_hub
 
   scope :unresolved, -> { where(status: "open") }
   scope :resolved, -> { where.not(status: "open") }
@@ -78,7 +78,7 @@ class CarnetRequest < ApplicationRecord
 
   private
 
-  def carnet_is_published_in_hub
+  def notebook_is_published_in_hub
     return unless fulfilled?
     errors.add(:carnet, :blank) and return unless carnet
     errors.add(:carnet, :not_online) unless carnet.hub_id == hub_id && carnet.published?

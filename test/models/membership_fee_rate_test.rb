@@ -6,14 +6,14 @@ class MembershipFeeRateTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
     @other = hubs(:catalunya)
-    @adherent = MembershipFeeRate.create!(hub: @hub, membership_type: "adherent", amount_cents: 2000,
+    @member = MembershipFeeRate.create!(hub: @hub, membership_type: "adherent", amount_cents: 2000,
       valid_from: Date.new(2026, 1, 1), valid_until: Date.new(2027, 12, 31))
-    @effectif = MembershipFeeRate.create!(hub: @hub, membership_type: "effectif", amount_cents: 6000,
+    @full_member = MembershipFeeRate.create!(hub: @hub, membership_type: "effectif", amount_cents: 6000,
       valid_from: Date.new(2026, 1, 1), valid_until: Date.new(2027, 12, 31))
   end
 
   test "rate_for résout le tarif valide pour un type et une date" do
-    assert_equal @adherent, MembershipFeeRate.rate_for(hub: @hub, membership_type: "adherent", on: Date.new(2026, 6, 1))
+    assert_equal @member, MembershipFeeRate.rate_for(hub: @hub, membership_type: "adherent", on: Date.new(2026, 6, 1))
     assert_equal 6000, MembershipFeeRate.amount_for(hub: @hub, membership_type: "effectif", on: Date.new(2026, 6, 1))
   end
 

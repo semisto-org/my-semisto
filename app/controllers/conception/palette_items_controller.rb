@@ -29,8 +29,8 @@ module Conception
       return unless ensure_editor!(recording.bucket_id)
       raw = params.require(:palette_item)
       # F8 / T4 — cellules, prix, rattachement botanique et titre : une seule
-      # écriture, au modèle (`PaletteItem#reviser_fiche!`), partagée avec l'API.
-      recording.recordable.reviser_fiche!(
+      # écriture, au modèle (`PaletteItem#revise_record!`), partagée avec l'API.
+      recording.recordable.revise_record!(
         raw.permit(*PaletteItem::EDITABLE_FIELDS, :unit_price_euros, *PaletteItem::BOTANICAL_KEYS)
       )
 

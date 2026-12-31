@@ -13,9 +13,9 @@ class WrapupStarredFirstTest < ActionDispatch::IntegrationTest
   end
 
   test "le Résumé range les projets étoilés d'abord" do
-    creer_projet("Ateliers", "Programme d'automne")
-    creer_projet("Cercle IT", "Migration du serveur")
-    creer_projet("Zonage du verger", "Rotation 2027", starred: true)
+    create_project("Ateliers", "Programme d'automne")
+    create_project("Cercle IT", "Migration du serveur")
+    create_project("Zonage du verger", "Rotation 2027", starred: true)
 
     get activity_feed_path
     assert_response :success
@@ -26,8 +26,8 @@ class WrapupStarredFirstTest < ActionDispatch::IntegrationTest
   end
 
   test "sans étoile, le Résumé garde l'ordre alphabétique" do
-    creer_projet("Zonage du verger", "Rotation 2027")
-    creer_projet("Ateliers", "Programme d'automne")
+    create_project("Zonage du verger", "Rotation 2027")
+    create_project("Ateliers", "Programme d'automne")
 
     get activity_feed_path
     pills = css_select("[data-testid=wrapup-project-pill]").map { |n| n.text.strip }
@@ -43,8 +43,8 @@ class WrapupStarredFirstTest < ActionDispatch::IntegrationTest
     other = users(:two)
     Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
 
-    workshops = creer_projet("Ateliers", "Programme d'automne")
-    zoning = creer_projet("Zonage du verger", "Rotation 2027")
+    workshops = create_project("Ateliers", "Programme d'automne")
+    zoning = create_project("Zonage du verger", "Rotation 2027")
     # Chacun son étoile, sur un projet que les deux voient.
     [ workshops, zoning ].each { |p| p.project_memberships.find_or_create_by!(user: other) }
     zoning.project_memberships.find_by(user: @user).update!(starred: true)
@@ -71,9 +71,9 @@ class WrapupStarredFirstTest < ActionDispatch::IntegrationTest
   test "la pastille prend le fond de son pôle, et reste neutre sans pôle" do
     @hub.ensure_default_poles!
     pole = @hub.poles.find_by(canonical_key: "academy")
-    with = creer_projet("Cursus 2026-2027", "Inscriptions ouvertes")
+    with = create_project("Cursus 2026-2027", "Inscriptions ouvertes")
     with.update!(pole: pole)
-    creer_projet("Ateliers", "Programme d'automne")
+    create_project("Ateliers", "Programme d'automne")
 
     get activity_feed_path
     assert_response :success
@@ -92,7 +92,7 @@ class WrapupStarredFirstTest < ActionDispatch::IntegrationTest
 
   private
 
-  def creer_projet(name, title, starred: false)
+  def create_project(name, title, starred: false)
     project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user)
     project.project_memberships.find_or_create_by!(user: @user) { |m| m.starred = starred }
     board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording

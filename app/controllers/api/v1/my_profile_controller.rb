@@ -62,7 +62,7 @@ module Api
           return render_error("invalid", :unprocessable_content, message: invalid_message, fields: invalid_fields)
         end
         # La commune de la carte de l'annuaire, comme le formulaire v1.
-        CommuneGeocodeJob.after_profile_save(@member)
+        MunicipalityGeocodeJob.after_profile_save(@member)
 
         badge_won = WelcomeQuest.new(@member).award_if_complete!&.previously_new_record? || false
         render json: { member_profile: screen, notice: I18n.t(badge_won ? "missions.quest.badge_won" : "my_semisto.profile.saved"), badge_won: badge_won }

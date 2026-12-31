@@ -14,23 +14,23 @@ require "test_helper"
 # - sans session, 401 ; un jeton sans `projecto`, 403.
 class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member") # un admin du hub écrit partout
-    sign_in_as @moi
+    sign_in_as @me
   end
 
-  def projet(name, membres: [ @moi ], hub: @hub, createur: @autre, **attrs)
+  def projet(name, membres: [ @me ], hub: @hub, createur: @other_one, **attrs)
     Current.set(user: createur, hub: hub) do
       p = Project.create!(hub: hub, name: name, kind: "circle", creator: createur, access: "invite_only", **attrs)
       ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      @tableau = p.install_tool!(kind: "message_board", creator: createur).root_recording
+      @table = p.install_tool!(kind: "message_board", creator: createur).root_recording
       p
     end
   end
 
-  def poster(project, title, corps: "Rendez-vous samedi au verger.", auteur: @autre, categorie: nil, il_y_a: 0)
+  def poster(project, title, corps: "Rendez-vous samedi au verger.", auteur: @other_one, categorie: nil, il_y_a: 0)
     Current.set(user: auteur, hub: project.hub) do
       table = Recording.where(bucket: project, recordable_type: "MessageBoard").order(:id).first!
       r = Recording.compose!(bucket: project, creator: auteur, parent: table, recordable: Message.new, title: title)
@@ -41,13 +41,13 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def commenter(message, text = "Merci !")
-    Current.set(user: @autre, hub: message.bucket.hub) do
-      Recording.compose!(bucket: message.bucket, creator: @autre, parent: message, recordable: Comment.new(body: text))
+  def comment(message, text = "Merci !")
+    Current.set(user: @other_one, hub: message.bucket.hub) do
+      Recording.compose!(bucket: message.bucket, creator: @other_one, parent: message, recordable: Comment.new(body: text))
     end
   end
 
-  def lire(project)
+  def read(project)
     get "/api/v1/my/projects/#{project.id}/messages"
     assert_response :success
     JSON.parse(response.body)["project_messages"]
@@ -59,20 +59,20 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     announcement = MessageCategory.where(bucket: orchard).ordered.first
     former = poster(orchard, "Ancien", il_y_a: 5)
     recent = poster(orchard, "Récent", categorie: announcement, il_y_a: 1)
-    commenter(recent)
-    commenter(recent, "Je viens.")
+    comment(recent)
+    comment(recent, "Je viens.")
     pinned = poster(orchard, "Épinglé", il_y_a: 10)
-    Current.set(user: @autre, hub: @hub) { pinned.recordable.pin!(actor: @autre) }
+    Current.set(user: @other_one, hub: @hub) { pinned.recordable.pin!(actor: @other_one) }
 
-    body = lire(orchard)
+    body = read(orchard)
     assert_equal orchard.name, body.dig("projet", "name")
     assert body.dig("projet", "writable")
-    assert_equal @tableau.id, body.dig("tableau", "id")
+    assert_equal @table.id, body.dig("tableau", "id")
     assert_equal [ pinned.id, recent.id, former.id ], body["messages"].map { _1["id"] }
     row = body["messages"].find { _1["id"] == recent.id }
     assert_equal announcement.label, row.dig("category", "label")
     assert_equal announcement.id, row.dig("category", "id")
-    assert_equal @autre.display_name, row.dig("auteur", "name")
+    assert_equal @other_one.display_name, row.dig("auteur", "name")
     assert_equal "Rendez-vous samedi au verger.", row["extrait"]
     assert_equal 2, row["commentaires"]
     assert_not row["lu"]
@@ -82,10 +82,10 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
 
   test "le projet se résout dans son hub, sans X-Hub-Id, s'il est l'un des miens" do
     elsewhere = hubs(:catalunya)
-    assert @moi.memberships.exists?(hub: elsewhere)
+    assert @me.memberships.exists?(hub: elsewhere)
     p = projet("Huerta", hub: elsewhere)
     poster(p, "Hola")
-    body = lire(p)
+    body = read(p)
     assert_equal elsewhere.id, body.dig("projet", "hub_id")
     assert_equal [ "Hola" ], body["messages"].map { _1["title"] }
   end
@@ -93,7 +93,7 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
   test "projet sur invitation dont je ne suis pas : lecture seule, comme l'écran v1" do
     p = projet("Standard fermé", membres: [])
     poster(p, "Compte rendu")
-    body = lire(p)
+    body = read(p)
     assert_not body.dig("projet", "writable"), "lu sans être écrit : pas de « Nouveau message »"
     assert_equal [ "Compte rendu" ], body["messages"].map { _1["title"] }
   end
@@ -109,7 +109,7 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
   test "projet archivé : lisible, et toujours écrivable comme en v1 (seul le chat se fige)" do
     p = projet("Ancien chantier")
     p.update_columns(status: "archived")
-    body = lire(p)
+    body = read(p)
     assert body.dig("projet", "archived")
     assert body.dig("projet", "writable")
   end
@@ -130,10 +130,10 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
 
   test "Continuer la rédaction : mes brouillons de ce tableau, le plus récent d'abord, jamais ceux d'un autre" do
     p = projet("Verger")
-    former = brouillon(@moi, @tableau, "Ancien jet", il_y_a: 3)
-    program = brouillon(@moi, @tableau, "Programmé", publish_at: 2.days.from_now)
-    brouillon(@autre, @tableau, "Celui de Julie")
-    body = lire(p)
+    former = brouillon(@me, @table, "Ancien jet", il_y_a: 3)
+    program = brouillon(@me, @table, "Programmé", publish_at: 2.days.from_now)
+    brouillon(@other_one, @table, "Celui de Julie")
+    body = read(p)
     assert_equal [ program.id, former.id ], body["brouillons"].map { _1["id"] }
     assert_not_includes response.body, "Celui de Julie"
     row = body["brouillons"].first
@@ -144,14 +144,14 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
 
   test "deux tableaux : tous listés, le premier par défaut, `tableau` choisit, un autre id répond 404" do
     p = projet("Verger")
-    first = @tableau
-    second = Current.set(user: @autre, hub: @hub) { p.install_tool!(kind: "message_board", name: "Annonces", creator: @autre).root_recording }
+    first = @table
+    second = Current.set(user: @other_one, hub: @hub) { p.install_tool!(kind: "message_board", name: "Annonces", creator: @other_one).root_recording }
     poster(p, "Sur le premier")
-    Current.set(user: @autre, hub: @hub) do
-      r = Recording.compose!(bucket: p, creator: @autre, parent: second, recordable: Message.new, title: "Sur le second")
+    Current.set(user: @other_one, hub: @hub) do
+      r = Recording.compose!(bucket: p, creator: @other_one, parent: second, recordable: Message.new, title: "Sur le second")
       r.recordable.update!(body: "Bonjour")
     end
-    body = lire(p)
+    body = read(p)
     assert_equal [ first.id, second.id ], body["tableaux"].map { _1["id"] }
     assert_equal first.id, body.dig("tableau", "id")
     assert_equal [ "Sur le premier" ], body["messages"].map { _1["title"] }
@@ -169,7 +169,7 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
   test "un jeton Bearer sans le scope projecto : 403" do
     p = projet("Verger")
     reset!
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test", scopes: %w[network]).raw_token
     get "/api/v1/my/projects/#{p.id}/messages", headers: { "Authorization" => "Bearer #{token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
@@ -177,7 +177,7 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
 
   test "projet d'un hub dont je ne suis pas membre : 404, même avec son X-Hub-Id" do
     elsewhere = hubs(:catalunya)
-    elsewhere.memberships.find_or_create_by!(user: @autre) { _1.role = "admin" }
+    elsewhere.memberships.find_or_create_by!(user: @other_one) { _1.role = "admin" }
     p = projet("Secret", hub: elsewhere, membres: [])
     poster(p, "Confidentiel")
     memberships(:one_catalunya).delete
@@ -196,10 +196,10 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
   end
 
   test "sans tableau de messages : liste vide, sans catégorie" do
-    p = Current.set(user: @autre, hub: @hub) do
-      Project.create!(hub: @hub, name: "Sans outil", kind: "circle", creator: @autre, access: "all_access")
+    p = Current.set(user: @other_one, hub: @hub) do
+      Project.create!(hub: @hub, name: "Sans outil", kind: "circle", creator: @other_one, access: "all_access")
     end
-    body = lire(p)
+    body = read(p)
     assert_nil body["tableau"]
     assert_empty body["messages"]
     assert_empty body["categories"]
@@ -209,7 +209,7 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     p = projet("Verger")
     discarded = poster(p, "Brouillon jeté")
     discarded.update_columns(status: "trashed")
-    assert_empty lire(p)["messages"]
+    assert_empty read(p)["messages"]
   end
 
   test "sans session : 401" do
@@ -221,8 +221,8 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
 
   test "Nouveau message : la porte pose le hub du tableau puis ouvre la rédaction v1" do
     p = projet("Huerta", hub: hubs(:catalunya))
-    get "/open/new_message/#{@tableau.id}"
-    assert_redirected_to "/message_boards/#{@tableau.id}/messages/new"
+    get "/open/new_message/#{@table.id}"
+    assert_redirected_to "/message_boards/#{@table.id}/messages/new"
     assert_equal p.hub_id, session[:hub_id]
     message = poster(p, "Pas un tableau")
     get "/open/new_message/#{message.id}"
@@ -231,26 +231,26 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
 
   test "Nouveau message : 404 pour un tableau en lecture seule, d'un autre hub, ou jeté" do
     projet("Lu seulement", membres: [])
-    get "/open/new_message/#{@tableau.id}"
+    get "/open/new_message/#{@table.id}"
     assert_response :not_found
 
     elsewhere = hubs(:catalunya)
     projet("Huerta", hub: elsewhere)
-    foreign = @tableau
+    foreign = @table
     memberships(:one_catalunya).delete
     get "/open/new_message/#{foreign.id}"
     assert_response :not_found
 
     projet("Verger")
-    @tableau.update_columns(status: "trashed")
-    get "/open/new_message/#{@tableau.id}"
+    @table.update_columns(status: "trashed")
+    get "/open/new_message/#{@table.id}"
     assert_response :not_found
   end
 
   test "Continuer la rédaction : la porte pose le hub du brouillon, jamais celui d'un autre" do
     projet("Huerta", hub: hubs(:catalunya))
-    mine = brouillon(@moi, @tableau, "Le mien")
-    own = brouillon(@autre, @tableau, "Le sien")
+    mine = brouillon(@me, @table, "Le mien")
+    own = brouillon(@other_one, @table, "Le sien")
     get "/open/draft/#{mine.id}"
     assert_redirected_to "/drafts/#{mine.id}/edit"
     assert_equal hubs(:catalunya).id, session[:hub_id]
@@ -260,7 +260,7 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
 
   # ── Racines d'outil, 1/3 : « Trier par… » et « Filtrer… » du tableau (v1 message_boards#show) ──
 
-  def lire_avec(project, **params)
+  def read_with(project, **params)
     get "/api/v1/my/projects/#{project.id}/messages", params: params
     assert_response :success
     JSON.parse(response.body)["project_messages"]["messages"]
@@ -270,15 +270,15 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     orchard = projet("Verger")
     mars = poster(orchard, "Compte-rendu de mars", il_y_a: 30)
     note = poster(orchard, "Note de service", il_y_a: 1)
-    commenter(mars, "Toujours d'actualité ?")
-    assert_equal [ note.id, mars.id ], lire_avec(orchard).map { _1["id"] }
-    assert_equal [ mars.id, note.id ], lire_avec(orchard, tri: "latest_comment").map { _1["id"] }, "le vieux message vient d'être commenté : il est vivant"
-    assert_equal [ note.id, mars.id ], lire_avec(orchard, tri: "n-importe-quoi").map { _1["id"] }
+    comment(mars, "Toujours d'actualité ?")
+    assert_equal [ note.id, mars.id ], read_with(orchard).map { _1["id"] }
+    assert_equal [ mars.id, note.id ], read_with(orchard, tri: "latest_comment").map { _1["id"] }, "le vieux message vient d'être commenté : il est vivant"
+    assert_equal [ note.id, mars.id ], read_with(orchard, tri: "n-importe-quoi").map { _1["id"] }
 
     zebre = poster(orchard, "Zèbre", il_y_a: 3)
     emondage = poster(orchard, "Émondage", il_y_a: 4)
     workshop = poster(orchard, "atelier taille", il_y_a: 5)
-    alpha = lire_avec(orchard, tri: "alpha").map { _1["id"] }
+    alpha = read_with(orchard, tri: "alpha").map { _1["id"] }
     assert_equal [ workshop.id, mars.id, emondage.id, note.id, zebre.id ], alpha, "sans LOWER ni unaccent, « Zèbre » passerait avant « atelier »"
   end
 
@@ -287,9 +287,9 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     a = poster(orchard, "Alpha", il_y_a: 5)
     z = poster(orchard, "Zèbre", il_y_a: 1)
     pinned = poster(orchard, "Épinglé tardif", il_y_a: 9)
-    Current.set(user: @autre, hub: @hub) { pinned.recordable.pin!(actor: @autre) }
-    assert_equal [ pinned.id, a.id, z.id ], lire_avec(orchard, tri: "alpha").map { _1["id"] }
-    assert_equal [ pinned.id, z.id, a.id ], lire_avec(orchard).map { _1["id"] }
+    Current.set(user: @other_one, hub: @hub) { pinned.recordable.pin!(actor: @other_one) }
+    assert_equal [ pinned.id, a.id, z.id ], read_with(orchard, tri: "alpha").map { _1["id"] }
+    assert_equal [ pinned.id, z.id, a.id ], read_with(orchard).map { _1["id"] }
   end
 
   test "q : le titre ET le corps, accents ignorés, épinglés compris ; un texte vide ne filtre rien" do
@@ -297,12 +297,12 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     weather = poster(orchard, "Point météo", corps: "Trois semaines sans pluie")
     paillage = poster(orchard, "Commande de paillage", corps: "Vingt mètres cubes")
     pinned = poster(orchard, "Règles du chantier", corps: "Le météo-sensible passe avant")
-    Current.set(user: @autre, hub: @hub) { pinned.recordable.pin!(actor: @autre) }
-    assert_equal [ pinned.id, weather.id ], lire_avec(orchard, q: "meteo").map { _1["id"] }, "personne ne tape les accents ; l'épinglé qui correspond reste en tête"
-    assert_equal [ paillage.id ], lire_avec(orchard, q: "mètres cubes").map { _1["id"] }, "une phrase du corps"
-    assert_empty lire_avec(orchard, q: "introuvable")
-    assert_equal 3, lire_avec(orchard, q: "   ").size
-    assert_equal 3, lire_avec(orchard, q: [ "x" ]).size, "un q forgé en tableau est ignoré : pas de 500, pas de filtre"
+    Current.set(user: @other_one, hub: @hub) { pinned.recordable.pin!(actor: @other_one) }
+    assert_equal [ pinned.id, weather.id ], read_with(orchard, q: "meteo").map { _1["id"] }, "personne ne tape les accents ; l'épinglé qui correspond reste en tête"
+    assert_equal [ paillage.id ], read_with(orchard, q: "mètres cubes").map { _1["id"] }, "une phrase du corps"
+    assert_empty read_with(orchard, q: "introuvable")
+    assert_equal 3, read_with(orchard, q: "   ").size
+    assert_equal 3, read_with(orchard, q: [ "x" ]).size, "un q forgé en tableau est ignoré : pas de 500, pas de filtre"
   end
 
   test "q et tri se composent, et ne sortent jamais du tableau demandé ni du projet" do
@@ -312,7 +312,7 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     elsewhere = projet("Autre")
     poster(elsewhere, "atelier d'ailleurs")
     zebre = Recording.find_by!(bucket: orchard, title: "Zèbre")
-    assert_equal [ workshop.id, zebre.id ], lire_avec(orchard, q: "atelier", tri: "alpha").map { _1["id"] }, "« atelier » (titre) puis « Zèbre » (corps), filtré ET trié"
-    assert_not_includes lire_avec(orchard, q: "atelier").map { _1["title"] }, "atelier d'ailleurs", "le message d'un autre projet ne remonte jamais"
+    assert_equal [ workshop.id, zebre.id ], read_with(orchard, q: "atelier", tri: "alpha").map { _1["id"] }, "« atelier » (titre) puis « Zèbre » (corps), filtré ET trié"
+    assert_not_includes read_with(orchard, q: "atelier").map { _1["title"] }, "atelier d'ailleurs", "le message d'un autre projet ne remonte jamais"
   end
 end

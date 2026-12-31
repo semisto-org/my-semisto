@@ -77,7 +77,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
     closed.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est écrit par son membre ; ranger, en revanche, est refusé
     # au modèle à qui ne fait que lire : 403, plus 404.
-    vault, inside = ecrire_en_tant_que(users(:two)) do
+    vault, inside = write_as(users(:two)) do
       v = closed.install_tool!(kind: "vault", name: "Docs", creator: users(:two)).root_recording
       [ v, Recording.compose!(bucket: closed, creator: users(:two), parent: v,
                               recordable: Document.new, title: "Privé") ]

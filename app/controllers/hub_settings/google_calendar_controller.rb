@@ -10,7 +10,7 @@ module HubSettings
   # différents (allumer, ou refaire le jeton).
   class GoogleCalendarController < BaseController
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def update

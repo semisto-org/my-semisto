@@ -45,7 +45,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
     travel_to instant
     @user = users(:one)
     @hub = hubs(:wallonie)
-    @project = ecrire_en_tant_que(@user) do
+    @project = write_as(@user) do
       Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @user)
     end
     @project.project_memberships.find_or_create_by!(user: @user)
@@ -257,12 +257,12 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # règle d'accès pour toute l'app vaut mieux qu'un `exists?` de moins.
   test "le rendu du bouton ne fait QU'UN aller-retour vers le calendrier, et le coût est constant" do
     get root_path(ancienne: 1) # première visite : caches de schéma et de vue chauds
-    without_event, _ = mesurer { get root_path(ancienne: 1) }
+    without_event, _ = measure { get root_path(ancienne: 1) }
 
     evenement(titre: "Première")
     evenement(debut: 5.minutes.ago, fin: 40.minutes.from_now, titre: "Deuxième")
     evenement(debut: 2.hours.from_now, fin: 3.hours.from_now, titre: "Troisième")
-    with_events, queries = mesurer { get root_path(ancienne: 1) }
+    with_events, queries = measure { get root_path(ancienne: 1) }
 
     assert_select "[data-testid=current-event-dock]", 1, "le décor doit bien rendre le bouton"
 
@@ -284,7 +284,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   def instant = Time.zone.parse(INSTANT)
 
   def evenement(debut: 10.minutes.ago, fin: 50.minutes.from_now, titre: "Réunion d'équipe")
-    recording = ecrire_en_tant_que(@user) do
+    recording = write_as(@user) do
       Recording.compose!(
         bucket: @project, creator: @user, parent: @schedule,
         recordable: ScheduleEntry.new(starts_at: debut, ends_at: fin),
@@ -299,7 +299,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # pas `assert_queries_count` à l'`ActiveSupport::TestCase` de l'application
   # (même constat que `ping_unread_counts_test`). Rend le compte ET le SQL, pour
   # qu'une mesure puisse dire QUELLES requêtes, pas seulement combien.
-  def mesurer
+  def measure
     queries = []
     subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
       next if charge[:name] == "SCHEMA" ||

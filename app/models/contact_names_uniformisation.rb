@@ -25,7 +25,7 @@ require "set"
 # faire ici, la passe est hors requête). Les prénoms du CRM d'un hub ne servent
 # jamais à décider du CRM d'un autre.
 class ContactNamesUniformisation
-  Ligne = Struct.new(
+  Row = Struct.new(
     :id, :hub, :prenom_avant, :nom_avant, :prenom_apres, :nom_apres,
     :regle, :etat, :ambigu, :erreur, keyword_init: true
   ) do
@@ -71,7 +71,7 @@ class ContactNamesUniformisation
 
   # La liste des fiches que l'heuristique n'a pas su trancher : c'est le travail
   # manuel qui restera, et il a sa place dans la PR.
-  def self.ambigues_to_text(rows)
+  def self.ambiguous_to_text(rows)
     ambiguous = rows.select(&:ambigu?)
     return "(aucune fiche ambiguë)" if ambiguous.empty?
 
@@ -82,7 +82,7 @@ class ContactNamesUniformisation
     @hubs = hubs
   end
 
-  def lignes = @lignes ||= @hubs.map { |hub| lignes_pour(hub) }.flatten
+  def lignes = @rows ||= @hubs.map { |hub| rows_for(hub) }.flatten
 
   def perform!
     lignes.each do |row|
@@ -105,23 +105,23 @@ class ContactNamesUniformisation
 
   private
 
-  def lignes_pour(hub)
+  def rows_for(hub)
     records = hub.contacts.people.order(:id).pluck(:id, :first_name, :last_name)
     normalizer = ContactNameNormalizer.new(**lexique(records))
 
     records.map do |id, first_name, name|
       verdict = normalizer.verdict(first_name: first_name, last_name: name)
-      Ligne.new(
+      Row.new(
         id: id, hub: hub.slug,
         prenom_avant: first_name, nom_avant: name,
         prenom_apres: verdict.prenom, nom_apres: verdict.nom,
         regle: verdict.regle, ambigu: verdict.ambigu?,
-        etat: etat_pour(verdict, first_name, name)
+        etat: state_for(verdict, first_name, name)
       )
     end
   end
 
-  def etat_pour(verdict, first_name, name)
+  def state_for(verdict, first_name, name)
     return "redressée" if verdict.inversion?
     return "inchangée" if verdict.prenom == first_name && verdict.nom == name
 
@@ -160,8 +160,8 @@ class ContactNamesUniformisation
       name_side << name_key if name_key
       next if first_name_key.nil?
 
-      proven_order = ContactNameNormalizer.tout_en_capitales?(name) &&
-                     !ContactNameNormalizer.tout_en_capitales?(first_name)
+      proven_order = ContactNameNormalizer.all_in_capitales?(name) &&
+                     !ContactNameNormalizer.all_in_capitales?(first_name)
       learned << first_name_key if proven_order
     end
 

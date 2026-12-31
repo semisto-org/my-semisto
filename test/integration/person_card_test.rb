@@ -5,20 +5,20 @@ require "test_helper"
 # rend et à qui ; le panneau flottant lui-même est vérifié au banc système.
 class PersonCardTest < ActionDispatch::IntegrationTest
   setup do
-    @moi = users(:one)
-    @moi.update!(first_name: "Michael", last_name: "Fiche")
+    @me = users(:one)
+    @me.update!(first_name: "Michael", last_name: "Fiche")
     @hub = hubs(:wallonie)
-    Membership.find_or_create_by!(user: @moi, hub: @hub).update!(role: "admin")
-    @autre = User.create!(email_address: "mohammad-fiche@example.org", password: "secret123!",
+    Membership.find_or_create_by!(user: @me, hub: @hub).update!(role: "admin")
+    @other_one = User.create!(email_address: "mohammad-fiche@example.org", password: "secret123!",
                           first_name: "Mohammad", last_name: "Fichier", timezone: "Brussels",
                           away_from: Date.current - 1, away_until: Date.current + 6, away_message: "En formation")
-    Membership.find_or_create_by!(user: @autre, hub: @hub)
-    sign_in_as @moi
+    Membership.find_or_create_by!(user: @other_one, hub: @hub)
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
   test "la fiche d'une autre personne : nom, rôle, heure locale, absence, ping et ses chemins" do
-    get person_card_path(@autre), xhr: true
+    get person_card_path(@other_one), xhr: true
     assert_response :success
 
     assert_select "[data-testid=person-card]" do
@@ -26,17 +26,17 @@ class PersonCardTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=person-card-role]", text: "Membre"
       assert_select "[data-testid=person-card-local-time]", text: /heure locale/
       assert_select "[data-testid=person-card-away]", text: /En formation/
-      assert_select "form[action='#{pings_path}'] input[name='user_id'][value='#{@autre.id}']"
-      assert_select "a[data-testid=person-card-activity][href='#{person_activity_report_path(person_id: @autre.id)}']", text: /Mohammad/
-      assert_select "a[data-testid=person-card-assignments][href='#{person_assignments_report_path(person_id: @autre.id)}']"
-      assert_select "a[data-testid=person-card-files][href='#{everything_files_path(person_id: @autre.id)}']"
+      assert_select "form[action='#{pings_path}'] input[name='user_id'][value='#{@other_one.id}']"
+      assert_select "a[data-testid=person-card-activity][href='#{person_activity_report_path(person_id: @other_one.id)}']", text: /Mohammad/
+      assert_select "a[data-testid=person-card-assignments][href='#{person_assignments_report_path(person_id: @other_one.id)}']"
+      assert_select "a[data-testid=person-card-files][href='#{everything_files_path(person_id: @other_one.id)}']"
       assert_select "[data-testid=person-card-self]", count: 0
     end
     assert_no_match(/<html/, response.body, "en fragment, pas de layout")
   end
 
   test "ma propre fiche : pas de ping, mais modifier mon profil et signaler une absence" do
-    get person_card_path(@moi), xhr: true
+    get person_card_path(@me), xhr: true
     assert_response :success
     assert_select "[data-testid=person-card-role]", text: "Admin"
     assert_select "[data-testid=person-card-ping]", count: 0
@@ -46,7 +46,7 @@ class PersonCardTest < ActionDispatch::IntegrationTest
   end
 
   test "sans JavaScript, le lien mène à la fiche en page" do
-    get person_card_path(@autre)
+    get person_card_path(@other_one)
     assert_response :success
     assert_select "html [data-testid=person-card]"
   end

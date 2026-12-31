@@ -15,19 +15,19 @@ module Api
         end
 
         def create
-          genus = ::Plant::Genus.create!(fiche_params(::Plant::Genus))
+          genus = ::Plant::Genus.create!(record_params(::Plant::Genus))
           render json: ::Plant::GenusResource.new(genus).serialize, status: :created
         end
 
         def update
           genus = ::Plant::Genus.find(params[:id])
-          genus.update!(fiche_params(::Plant::Genus))
+          genus.update!(record_params(::Plant::Genus))
           render json: ::Plant::GenusResource.new(genus).serialize
         end
 
         def destroy
           genus = ::Plant::Genus.find(params[:id])
-          destroy_fiche!(genus, { "species" => genus.species.count })
+          destroy_record!(genus, { "species" => genus.species.count })
         end
       end
     end

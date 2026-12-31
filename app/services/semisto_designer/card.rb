@@ -29,10 +29,10 @@ module SemistoDesigner
         "stage" => (card["stage"] if STAGES.include?(card["stage"])),
         "area_m2" => card["area_m2"],
         "updated_at" => card["updated_at"],
-        "boundary" => anneaux(card["boundary"]),
+        "boundary" => rings(card["boundary"]),
         "palette" => Array(card["palette"]).map { |p| p["strata"].presence || "shrub" }.tally,
         "placed" => card.dig("elements", "by_layer", "plants", "active").to_i,
-        "plants" => plantes(layers),
+        "plants" => plants(layers),
         "water" => eau,
         "offer" => offre(card["offer"])
       }
@@ -53,7 +53,7 @@ module SemistoDesigner
     end
 
     # Les anneaux extérieurs d'un Polygon / MultiPolygon, allégés.
-    def anneaux(geom)
+    def rings(geom)
       return [] unless geom.is_a?(Hash)
 
       rings =
@@ -65,7 +65,7 @@ module SemistoDesigner
       rings.compact.map { |a| alleger(a) }
     end
 
-    def plantes(layers)
+    def plants(layers)
       points = []
       after = nil
       while points.size < PLANT_LIMIT

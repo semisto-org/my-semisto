@@ -6,7 +6,7 @@ import type { MessageCategory } from "./projectMessages";
 import type { RecordingComment as MessageComment, RecordingReaders, Person, RecordingReference } from "./recordingThread";
 
 // GET /api/v1/my/projects/:id/messages/:messageId : la page d'un message,
-// résolue dans le hub du projet (app/models/message_du_projet.rb). Les
+// résolue dans le hub du projet (app/models/project_message.rb). Les
 // `body_html` sont rendus et assainis par ActionText côté serveur : c'est le
 // seul HTML que l'écran injecte.
 

@@ -10,7 +10,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
     @creator = users(:one)
   end
 
-  def importer = Legacy::AcademyImporter.new(hub: @hub, creator: @creator)
+  def import = Legacy::AcademyImporter.new(hub: @hub, creator: @creator)
 
   # --- Lignes legacy synthétiques ------------------------------------------
 
@@ -34,21 +34,21 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
     assert_nil Member.find_by(email: "lea@example.org")
 
     assert_no_difference [ "Member.count", "MemberEnrollment.count" ] do
-      importer.run(trainings: [ training_row ], registrations: [ registration_row ])
+      import.run(trainings: [ training_row ], registrations: [ registration_row ])
     end
     assert_nil Member.find_by(email: "lea@example.org"),
       "l'import ne résout/crée plus de Member — le gate My Semisto est l'adhésion (P6)"
 
     # Rejeu : toujours aucun Member/adhésion, et pas de doublon de participant.
     assert_no_difference [ "Member.count", "MemberEnrollment.count" ] do
-      importer.run(trainings: [ training_row ], registrations: [ registration_row ])
+      import.run(trainings: [ training_row ], registrations: [ registration_row ])
     end
   end
 
   test "P6 — l'import n'enrôle personne dans l'ASBL (pas d'activation en masse)" do
     control = Member.create!(email: "sans-participation@example.org", name: "Control", locale: "fr")
 
-    importer.run(trainings: [ training_row ], registrations: [ registration_row ])
+    import.run(trainings: [ training_row ], registrations: [ registration_row ])
 
     assert_not control.reload.asbl_member?, "un membre existant reste hors ASBL"
     assert Participant.joins(:contact).exists?(contacts: { email: "lea@example.org" }),
@@ -58,7 +58,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   # --- 1. Chaîne complète : création + chaînage via LegacyRef ---------------
 
   test "importe la chaîne complète et la chaîne via LegacyRef" do
-    importer.run(
+    import.run(
       trainings: [ training_row ], categories: [ category_row ], sessions: [ session_row ],
       registrations: [ registration_row ], attendances: [ attendance_row ], feedbacks: [ feedback_row ]
     )
@@ -112,7 +112,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   end
 
   test "categories et participants partagent la MÊME racine participant_list" do
-    importer.run(trainings: [ training_row ], categories: [ category_row ], registrations: [ registration_row ])
+    import.run(trainings: [ training_row ], categories: [ category_row ], registrations: [ registration_row ])
     category = LegacyRef.for("academy_participant_categories", 1).new_record
     participant = LegacyRef.for("academy_training_registrations", 1).new_record
     assert_equal category.recording.parent, participant.recording.parent
@@ -126,13 +126,13 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
       trainings: [ training_row ], categories: [ category_row ], sessions: [ session_row ],
       registrations: [ registration_row ], attendances: [ attendance_row ], feedbacks: [ feedback_row ]
     }
-    importer.run(**args) # 1er passage : crée tout
+    import.run(**args) # 1er passage : crée tout
 
     assert_no_difference [ -> { Project.count }, -> { ParticipantCategory.count },
                            -> { ScheduleEntry.count }, -> { Participant.count },
                            -> { Attendance.count }, -> { SessionFeedback.count }, -> { Contact.count },
                            -> { Recording.count }, -> { Tool.count }, -> { LegacyRef.count } ] do
-      report = importer.run(**args)
+      report = import.run(**args)
       assert_equal 0, report.values.sum { |r| r[:created] }
     end
   end
@@ -142,8 +142,8 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
       trainings: [ training_row ], categories: [ category_row ], sessions: [ session_row ],
       registrations: [ registration_row ], attendances: [ attendance_row ], feedbacks: [ feedback_row ]
     }
-    importer.run(**args)
-    report = importer.run(**args)
+    import.run(**args)
+    report = import.run(**args)
     assert_equal 0, report.values.sum { |r| r[:enriched] }
     # Les 6 tables cœur ont été jouées ; locations/types restent à 0.
     %i[trainings categories sessions registrations attendances feedbacks].each do |k|
@@ -155,7 +155,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
 
   test "fusion par email : réutilise un Contact existant du hub sans le dupliquer" do
     existing = @hub.contacts.create!(kind: "person", email: "lea@example.org", first_name: "Léa", last_name: "Existante")
-    importer.run(trainings: [ training_row ], registrations: [ registration_row ])
+    import.run(trainings: [ training_row ], registrations: [ registration_row ])
 
     assert_equal existing, LegacyRef.for("academy_training_registrations", 1).new_record.contact
     assert_equal "Existante", existing.reload.last_name # jamais écrasé par le nom du registration
@@ -164,14 +164,14 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   test "fusion par LegacyRef contacts : réutilise le Contact CRM déjà importé" do
     crm_contact = @hub.contacts.create!(kind: "person", email: "crm@example.org", first_name: "CRM")
     LegacyRef.link!("contacts", 77, crm_contact)
-    importer.run(trainings: [ training_row ], registrations: [ registration_row(contact_id: 77, contact_email: "autre@example.org") ])
+    import.run(trainings: [ training_row ], registrations: [ registration_row(contact_id: 77, contact_email: "autre@example.org") ])
 
     assert_equal crm_contact, LegacyRef.for("academy_training_registrations", 1).new_record.contact
   end
 
   test "sans contact connu, crée un Contact personne depuis nom et email" do
     assert_difference -> { @hub.contacts.count } => 1 do
-      importer.run(trainings: [ training_row ], registrations: [ registration_row(contact_name: "Noé Dupont", contact_email: "noe@example.org") ])
+      import.run(trainings: [ training_row ], registrations: [ registration_row(contact_name: "Noé Dupont", contact_email: "noe@example.org") ])
     end
     contact = LegacyRef.for("academy_training_registrations", 1).new_record.contact
     assert_equal [ "Noé", "Dupont", "noe@example.org", "person" ], [ contact.first_name, contact.last_name, contact.email, contact.kind ]
@@ -185,7 +185,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   # jamais perdu en silence. La fusion par email reste celle d'avant : un seul
   # Contact pour les deux lignes.
   test "deux inscriptions au même email partagent un Contact ; le doublon est refusé et journalisé" do
-    report = importer.run(
+    report = import.run(
       trainings: [ training_row ],
       registrations: [ registration_row(id: 1), registration_row(id: 2, contact_name: "Léa M.") ]
     )
@@ -204,7 +204,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   # --- 4. FK non résolue → différé (loggé) + healing au rejeu ---------------
 
   test "catégorie/séance/inscription sur une formation absente → différées et loggées" do
-    imp = importer
+    imp = import
     assert_no_difference [ -> { ParticipantCategory.count }, -> { ScheduleEntry.count }, -> { Participant.count } ] do
       imp.run(
         categories: [ category_row(training_id: 999) ],
@@ -218,11 +218,11 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
 
   test "healing : importer la formation puis rejouer résout les enfants différés" do
     # 1er run : enfants différés (formation absente).
-    importer.run(categories: [ category_row ], sessions: [ session_row ], registrations: [ registration_row ])
+    import.run(categories: [ category_row ], sessions: [ session_row ], registrations: [ registration_row ])
     assert_nil LegacyRef.for("academy_participant_categories", 1)
 
     # La formation arrive, puis on rejoue toute la chaîne → les enfants se créent.
-    importer.run(
+    import.run(
       trainings: [ training_row ], categories: [ category_row ],
       sessions: [ session_row ], registrations: [ registration_row ]
     )
@@ -233,14 +233,14 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
 
   test "présence dont la séance/inscription manque → différée puis réparée au rejeu" do
     # Formation + participant + attendance, mais séance ABSENTE : attendance différée.
-    imp = importer
+    imp = import
     assert_no_difference -> { Attendance.count } do
       imp.run(trainings: [ training_row ], registrations: [ registration_row ], attendances: [ attendance_row ])
     end
     assert_equal 1, LegacyUnresolvedRef.where(from_table: "academy_training_attendances").count
 
     # La séance arrive, on rejoue → l'attendance se crée et chaîne les deux bouts.
-    importer.run(trainings: [ training_row ], registrations: [ registration_row ], sessions: [ session_row ], attendances: [ attendance_row ])
+    import.run(trainings: [ training_row ], registrations: [ registration_row ], sessions: [ session_row ], attendances: [ attendance_row ])
     attendance = LegacyRef.for("academy_training_attendances", 1)&.new_record
     assert_not_nil attendance
     assert_equal LegacyRef.for("academy_training_registrations", 1).new_record, attendance.participant
@@ -250,7 +250,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   # --- 5. Rapport agrégé -----------------------------------------------------
 
   test "le récap agrège un Report par table" do
-    report = importer.run(
+    report = import.run(
       trainings: [ training_row ], categories: [ category_row ], sessions: [ session_row ],
       registrations: [ registration_row ], attendances: [ attendance_row ], feedbacks: [ feedback_row ]
     )
@@ -263,7 +263,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   # --- 6. Référentiels hub-scopés : training_location + training_type ---------
 
   test "importe les référentiels lieux/types dans le hub (non recordables)" do
-    importer.run(locations: [ location_row ], types: [ type_row ])
+    import.run(locations: [ location_row ], types: [ type_row ])
 
     location = LegacyRef.for("academy_training_locations", 1).new_record
     assert_equal "Ferme des 4 Sources", location.name
@@ -280,9 +280,9 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   end
 
   test "référentiels : rejeu × 2 = zéro doublon" do
-    importer.run(locations: [ location_row ], types: [ type_row ])
+    import.run(locations: [ location_row ], types: [ type_row ])
     assert_no_difference [ -> { TrainingLocation.count }, -> { TrainingType.count }, -> { LegacyRef.count } ] do
-      report = importer.run(locations: [ location_row ], types: [ type_row ])
+      report = import.run(locations: [ location_row ], types: [ type_row ])
       assert_equal 0, report[:locations][:created] + report[:types][:created]
     end
   end
@@ -290,14 +290,14 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   test "référentiels : fusion par nom dans le hub, sans doublon" do
     existing = @hub.training_locations.create!(name: "Ferme des 4 Sources")
     assert_no_difference -> { TrainingLocation.count } do
-      importer.run(locations: [ location_row ])
+      import.run(locations: [ location_row ])
     end
     assert_equal existing, LegacyRef.for("academy_training_locations", 1).new_record
     assert_equal "Rue du Bois 1, Yvoir", existing.reload.address # champ vide enrichi
   end
 
   test "le récap agrège aussi locations et types" do
-    report = importer.run(locations: [ location_row ], types: [ type_row ], trainings: [ training_row ])
+    report = import.run(locations: [ location_row ], types: [ type_row ], trainings: [ training_row ])
     assert_equal 1, report[:locations][:created]
     assert_equal 1, report[:types][:created]
     assert_equal "academy_training_locations", report[:locations][:table]
@@ -307,7 +307,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   # --- 7. Formation ↔ type + lieu (FK nullable, résolues via LegacyRef) ---------
 
   test "training pose training_type + training_location résolus via LegacyRef" do
-    importer.run(
+    import.run(
       locations: [ location_row ], types: [ type_row ],
       trainings: [ training_row(training_type_id: 1, training_location_id: 1) ]
     )
@@ -319,7 +319,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   end
 
   test "training sans type/lieu → aucun lien, aucun non-résolu spurious" do
-    report = importer.run(trainings: [ training_row ])
+    report = import.run(trainings: [ training_row ])
     assert_nil project_for(1).training_type
     assert_nil project_for(1).training_location
     assert_equal 0, report[:trainings][:unresolved]
@@ -327,7 +327,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
 
   test "type/lieu non encore importés → différés (loggés) puis réparés au rejeu (healing)" do
     # 1er run : le training arrive AVANT ses référentiels → liens différés.
-    report = importer.run(trainings: [ training_row(training_type_id: 1, training_location_id: 1) ])
+    report = import.run(trainings: [ training_row(training_type_id: 1, training_location_id: 1) ])
     project = project_for(1)
     assert_not_nil project                       # le projet se crée quand même (FK optionnelle)
     assert_nil project.training_type             # lien différé
@@ -337,7 +337,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
     assert_equal 1, LegacyUnresolvedRef.where(from_table: "academy_trainings", fk_column: "training_location_id").count
 
     # Les référentiels arrivent, on rejoue → enrich remplit les champs restés vides.
-    importer.run(
+    import.run(
       locations: [ location_row ], types: [ type_row ],
       trainings: [ training_row(training_type_id: 1, training_location_id: 1) ]
     )
@@ -349,14 +349,14 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   test "rejeu d'un training déjà classé = inchangé (pas d'enrich spurious)" do
     args = { locations: [ location_row ], types: [ type_row ],
              trainings: [ training_row(training_type_id: 1, training_location_id: 1) ] }
-    importer.run(**args)
-    report = importer.run(**args)
+    import.run(**args)
+    report = import.run(**args)
     assert_equal 0, report[:trainings][:enriched]
     assert_equal 1, report[:trainings][:unchanged]
   end
 
   test "status legacy → booléen present de l'Attendance" do
-    importer.run(
+    import.run(
       trainings: [ training_row ],
       sessions: [ session_row(id: 1), session_row(id: 2, topic: "Module 2") ],
       registrations: [ registration_row ],
@@ -370,7 +370,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   # --- 8. Retours de séance (session_feedback → SessionFeedback recordable) -----
 
   test "un retour dont la séance manque → différé (loggé) puis réparé au rejeu" do
-    imp = importer
+    imp = import
     assert_no_difference -> { SessionFeedback.count } do
       imp.run(trainings: [ training_row ], feedbacks: [ feedback_row ]) # séance absente
     end
@@ -378,7 +378,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
     assert_nil LegacyRef.for("academy_session_feedbacks", 1) # aucun LegacyRef → rejouable
 
     # La séance arrive, on rejoue → le retour se crée et se rattache à la séance.
-    importer.run(trainings: [ training_row ], sessions: [ session_row ], feedbacks: [ feedback_row ])
+    import.run(trainings: [ training_row ], sessions: [ session_row ], feedbacks: [ feedback_row ])
     feedback = LegacyRef.for("academy_session_feedbacks", 1)&.new_record
     assert_not_nil feedback
     assert_equal LegacyRef.for("academy_training_sessions", 1).new_record, feedback.schedule_entry
@@ -386,7 +386,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
 
   test "l'auteur (contact) optionnel est posé au rejeu quand le Contact CRM est résolu" do
     # 1er run : retour créé sans auteur connu (contact CRM pas encore importé).
-    importer.run(trainings: [ training_row ], sessions: [ session_row ], feedbacks: [ feedback_row(contact_id: 55) ])
+    import.run(trainings: [ training_row ], sessions: [ session_row ], feedbacks: [ feedback_row(contact_id: 55) ])
     feedback = LegacyRef.for("academy_session_feedbacks", 1).new_record
     assert_nil feedback.contact # non bloquant : la valeur (note/commentaire) est préservée
     assert_equal 1, LegacyUnresolvedRef.where(from_table: "academy_session_feedbacks", fk_column: "contact_id").count
@@ -394,12 +394,12 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
     # Le Contact CRM arrive (via LegacyRef contacts), on rejoue → l'auteur est réparé (healing).
     crm_contact = @hub.contacts.create!(kind: "person", email: "auteur@example.org", first_name: "Auteur")
     LegacyRef.link!("contacts", 55, crm_contact)
-    importer.run(trainings: [ training_row ], sessions: [ session_row ], feedbacks: [ feedback_row(contact_id: 55) ])
+    import.run(trainings: [ training_row ], sessions: [ session_row ], feedbacks: [ feedback_row(contact_id: 55) ])
     assert_equal crm_contact, feedback.reload.contact
   end
 
   test "retour sans auteur (contact_id absent) → aucun non-résolu spurious" do
-    report = importer.run(trainings: [ training_row ], sessions: [ session_row ], feedbacks: [ feedback_row ])
+    report = import.run(trainings: [ training_row ], sessions: [ session_row ], feedbacks: [ feedback_row ])
     assert_nil LegacyRef.for("academy_session_feedbacks", 1).new_record.contact
     assert_equal 0, report[:feedbacks][:unresolved]
   end
@@ -407,7 +407,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   # --- 9. Jours sans formation (holiday → TrainingHoliday, référentiel hub-scopé) -
 
   test "importe les jours sans formation dans le hub (non recordables)" do
-    importer.run(holidays: [ holiday_row ])
+    import.run(holidays: [ holiday_row ])
 
     holiday = LegacyRef.for("academy_holidays", 1).new_record
     assert_equal Date.new(2026, 4, 6), holiday.date
@@ -417,9 +417,9 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   end
 
   test "jours sans formation : rejeu × 2 = zéro doublon" do
-    importer.run(holidays: [ holiday_row ])
+    import.run(holidays: [ holiday_row ])
     assert_no_difference [ -> { TrainingHoliday.count }, -> { LegacyRef.count } ] do
-      report = importer.run(holidays: [ holiday_row ])
+      report = import.run(holidays: [ holiday_row ])
       assert_equal 0, report[:holidays][:created]
     end
   end
@@ -427,14 +427,14 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   test "jours sans formation : fusion par date dans le hub, sans doublon" do
     existing = @hub.training_holidays.create!(date: Date.new(2026, 4, 6), label: "Vacances de Pâques")
     assert_no_difference -> { TrainingHoliday.count } do
-      importer.run(holidays: [ holiday_row ])
+      import.run(holidays: [ holiday_row ])
     end
     assert_equal existing, LegacyRef.for("academy_holidays", 1).new_record
     assert_equal "Vacances de Pâques", existing.reload.label # libellé vivant jamais écrasé
   end
 
   test "le récap agrège aussi les jours sans formation" do
-    report = importer.run(holidays: [ holiday_row ], trainings: [ training_row ])
+    report = import.run(holidays: [ holiday_row ], trainings: [ training_row ])
     assert_equal 1, report[:holidays][:created]
     assert_equal "academy_holidays", report[:holidays][:table]
   end
@@ -445,7 +445,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   def registration_pack_row(overrides = {}) = { id: 1, registration_id: 1, pack_id: 1, quantity: 1, unit_price: 350.0 }.merge(overrides)
 
   test "importe les packs (+ items) et les sélections participant↔pack" do
-    importer.run(
+    import.run(
       trainings: [ training_row ], categories: [ category_row ], registrations: [ registration_row ],
       packs: [ pack_row ], registration_packs: [ registration_pack_row ]
     )
@@ -474,39 +474,39 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   test "packs + sélections : rejeu × 2 = zéro doublon" do
     args = { trainings: [ training_row ], categories: [ category_row ], registrations: [ registration_row ],
              packs: [ pack_row ], registration_packs: [ registration_pack_row ] }
-    importer.run(**args)
+    import.run(**args)
 
     assert_no_difference [ -> { TrainingPack.count }, -> { TrainingPackItem.count },
                            -> { RegistrationPack.count }, -> { LegacyRef.count } ] do
-      report = importer.run(**args)
+      report = import.run(**args)
       assert_equal 0, report[:packs][:created] + report[:registration_packs][:created]
     end
   end
 
   test "item de pack dont le tarif manque → différé (loggé) puis réparé au rejeu" do
-    importer.run(trainings: [ training_row ], packs: [ pack_row ]) # pas de categories
+    import.run(trainings: [ training_row ], packs: [ pack_row ]) # pas de categories
     pack = LegacyRef.for("academy_training_packs", 1).new_record
     assert_equal 0, pack.training_pack_items.count
     assert LegacyUnresolvedRef.exists?(from_table: "academy_training_packs", fk_column: "participant_category_id")
 
-    importer.run(categories: [ category_row ], packs: [ pack_row ]) # tarif importé → rejeu répare
+    import.run(categories: [ category_row ], packs: [ pack_row ]) # tarif importé → rejeu répare
     assert_equal 1, pack.reload.training_pack_items.count
   end
 
   test "sélection dont le pack manque → différée (loggée) puis réparée au rejeu" do
-    importer.run(trainings: [ training_row ], categories: [ category_row ], registrations: [ registration_row ])
-    importer.run(registration_packs: [ registration_pack_row ]) # pack pas encore importé
+    import.run(trainings: [ training_row ], categories: [ category_row ], registrations: [ registration_row ])
+    import.run(registration_packs: [ registration_pack_row ]) # pack pas encore importé
     assert_nil LegacyRef.for("academy_registration_packs", 1)
     assert LegacyUnresolvedRef.exists?(from_table: "academy_registration_packs")
 
-    importer.run(packs: [ pack_row ], registration_packs: [ registration_pack_row ]) # pack importé → rejeu répare
+    import.run(packs: [ pack_row ], registration_packs: [ registration_pack_row ]) # pack importé → rejeu répare
     rp = LegacyRef.for("academy_registration_packs", 1).new_record
     assert_equal "Pack duo", rp.training_pack.name
     assert_equal project_for(1), rp.participant.recording.bucket
   end
 
   test "le récap agrège aussi packs et sélections" do
-    report = importer.run(
+    report = import.run(
       trainings: [ training_row ], categories: [ category_row ], registrations: [ registration_row ],
       packs: [ pack_row ], registration_packs: [ registration_pack_row ]
     )
@@ -531,7 +531,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
     LegacyRef.link!("contacts", legacy_michael, michael)   # id legacy ≠ id 2026 (bases distinctes)
     LegacyRef.link!("contacts", legacy_mohammad, mohammad)
 
-    importer.run(trainings: [ training_row(access_contact_ids: [ legacy_michael, legacy_mohammad ]) ])
+    import.run(trainings: [ training_row(access_contact_ids: [ legacy_michael, legacy_mohammad ]) ])
 
     project = project_for(1)
     assert_equal [ michael.id, mohammad.id ].sort, project.access_contact_ids.sort
@@ -542,19 +542,19 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   test "access_contact_ids tolère une chaîne JSON (extraction SELECT *)" do
     c = @hub.contacts.create!(kind: "person", email: "eric@example.org", first_name: "Eric")
     LegacyRef.link!("contacts", 125, c)
-    importer.run(trainings: [ training_row(access_contact_ids: "[125]") ])
+    import.run(trainings: [ training_row(access_contact_ids: "[125]") ])
     assert_equal [ c.id ], project_for(1).access_contact_ids
   end
 
   test "sans access_contact_ids → [] par défaut, aucun non-résolu spurious" do
-    report = importer.run(trainings: [ training_row ])
+    report = import.run(trainings: [ training_row ])
     assert_equal [], project_for(1).access_contact_ids
     assert_equal 0, report[:trainings][:unresolved]
   end
 
   test "contact d'accès pas encore importé → différé (loggé) puis réparé au rejeu (healing)" do
     # 1er run : le training arrive AVANT le contact d'accès → access laissé vide, loggé.
-    report = importer.run(trainings: [ training_row(access_contact_ids: [ 999 ]) ])
+    report = import.run(trainings: [ training_row(access_contact_ids: [ 999 ]) ])
     assert_equal [], project_for(1).access_contact_ids
     assert_equal 1, report[:trainings][:unresolved]
     assert_equal 1, LegacyUnresolvedRef.where(from_table: "academy_trainings", target_table: "contacts", target_legacy_id: "999").count
@@ -562,7 +562,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
     # Le contact arrive, on rejoue → enrich remplit le champ resté vide.
     late = @hub.contacts.create!(kind: "person", email: "late@example.org", first_name: "Late")
     LegacyRef.link!("contacts", 999, late)
-    importer.run(trainings: [ training_row(access_contact_ids: [ 999 ]) ])
+    import.run(trainings: [ training_row(access_contact_ids: [ 999 ]) ])
     assert_equal [ late.id ], project_for(1).reload.access_contact_ids
   end
 
@@ -570,8 +570,8 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
     c = @hub.contacts.create!(kind: "person", email: "orga@example.org", first_name: "Orga")
     LegacyRef.link!("contacts", 42, c)
     args = { trainings: [ training_row(access_contact_ids: [ 42 ]) ] }
-    importer.run(**args)
-    report = importer.run(**args)
+    import.run(**args)
+    report = import.run(**args)
     assert_equal 0, report[:trainings][:enriched]
     assert_equal 1, report[:trainings][:unchanged]
   end
@@ -586,7 +586,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
   ALBUM_SESSION  = "https://photos.app.goo.gl/seance".freeze
 
   test "photo_album_url legacy → Project (formation) et ScheduleEntry (séance)" do
-    importer.run(
+    import.run(
       trainings: [ training_row(photo_album_url: ALBUM_TRAINING) ],
       sessions: [ session_row(photo_album_url: ALBUM_SESSION) ]
     )
@@ -597,13 +597,13 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
 
   test "albums : fill-if-empty — une valeur 2026 non vide n'est JAMAIS écrasée" do
     # 1er run sans albums legacy, puis les formateurs saisissent côté 2026.
-    importer.run(trainings: [ training_row ], sessions: [ session_row ])
+    import.run(trainings: [ training_row ], sessions: [ session_row ])
     project_for(1).update!(photo_album_url: "https://photos.app.goo.gl/saisi-2026")
     entry = LegacyRef.for("academy_training_sessions", 1).new_record
     entry.update!(photo_album_url: "https://photos.app.goo.gl/seance-2026")
 
     # Rejeu avec des albums legacy différents → la prod vivante fait foi.
-    importer.run(
+    import.run(
       trainings: [ training_row(photo_album_url: ALBUM_TRAINING) ],
       sessions: [ session_row(photo_album_url: ALBUM_SESSION) ]
     )
@@ -614,7 +614,7 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
 
   test "albums : le rejeu remplit un champ resté vide (healing) puis reste idempotent" do
     # 1er run : le legacy n'a pas encore d'album (ou colonne ignorée).
-    importer.run(trainings: [ training_row ], sessions: [ session_row ])
+    import.run(trainings: [ training_row ], sessions: [ session_row ])
     assert_equal "", project_for(1).photo_album_url
 
     # L'album apparaît côté legacy → le rejeu enrichit le champ vide.
@@ -622,12 +622,12 @@ class LegacyAcademyImporterTest < ActiveSupport::TestCase
       trainings: [ training_row(photo_album_url: ALBUM_TRAINING) ],
       sessions: [ session_row(photo_album_url: ALBUM_SESSION) ]
     }
-    importer.run(**args)
+    import.run(**args)
     assert_equal ALBUM_TRAINING, project_for(1).reload.photo_album_url
     assert_equal ALBUM_SESSION, LegacyRef.for("academy_training_sessions", 1).new_record.photo_album_url
 
     # Run ×2 identique : zéro doublon, tout inchangé.
-    report = importer.run(**args)
+    report = import.run(**args)
     assert_equal 1, Project.where(kind: "academy", hub: @hub, name: "Design de jardin-forêt").count
     assert_equal 1, ScheduleEntry.where(photo_album_url: ALBUM_SESSION).count
     assert_equal 1, report[:trainings][:unchanged]

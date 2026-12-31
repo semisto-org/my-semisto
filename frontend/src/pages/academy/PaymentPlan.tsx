@@ -20,7 +20,7 @@ import { euros } from "./SessionHeader";
 // - pose or rewrite it: one row per installment (amount, date, optional
 //   label), with the total against what is due.
 // Amounts are read like everywhere (`readPositifAmount`, the twin of the
-// server's `MontantSaisi`). The server refuses what does not read with the row
+// server's `EnteredAmount`). The server refuses what does not read with the row
 // named; the screen says it first, on that field. Rewriting a plan never
 // touches what is already paid: it covers the new installments in order.
 

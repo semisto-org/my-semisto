@@ -5,7 +5,7 @@
 # `api_upload` {member_id, hub_id, purpose}, que `ApiDirectUpload.blob_for!`
 # croirait réservé par l'API : sans la cadence ni le plafond de
 # `POST /api/v1/direct_uploads`. Le marqueur ne peut venir que de `reserve!`.
-module DirectUploadsSansMarqueur
+module UnmarkedDirectUploads
   private
 
   def blob_args
@@ -17,5 +17,5 @@ module DirectUploadsSansMarqueur
 end
 
 Rails.application.config.to_prepare do
-  ActiveStorage::DirectUploadsController.prepend(DirectUploadsSansMarqueur)
+  ActiveStorage::DirectUploadsController.prepend(UnmarkedDirectUploads)
 end

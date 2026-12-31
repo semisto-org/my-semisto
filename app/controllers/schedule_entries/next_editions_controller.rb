@@ -21,7 +21,7 @@ module ScheduleEntries
   # de la nouvelle édition), au moment où quelqu'un les regarde. Les recopier à
   # la création les ferait exister en double.
   class NextEditionsController < ApplicationController
-    include RedirigeEvenementVersReact
+    include RedirectsEventToReact
 
     before_action :require_hub
     before_action :set_entry
@@ -39,11 +39,11 @@ module ScheduleEntries
       # Le composer React (`/app/events/new?next_from=`) se prégarnit de cette édition (type, lieu, personnes, date vide) :
       # il l'exige terminée, non annulée ET écrite par la personne dans le projet, et le calendrier cible doit être
       # l'un des siens (sinon il retomberait sur l'Agenda du hub). Sinon la page v1 reste servie.
-      return if prochaine_edition_en_react? && redirige_evenement_vers_react(@recording, target_project_id: @recording.bucket_id)
+      return if next_edition_in_react? && redirects_event_to_react(@recording, target_project_id: @recording.bucket_id)
 
       @schedule = @recording.parent
       @members = @schedule.bucket.people_candidates
-      @entry_suivante = ScheduleEntry.new(meeting_type: @entry.meeting_type,
+      @next_entry = ScheduleEntry.new(meeting_type: @entry.meeting_type,
                                           location: @entry.location,
                                           all_day: @entry.all_day)
       @organizers = @entry.organizers.to_a
@@ -52,7 +52,7 @@ module ScheduleEntries
 
     private
 
-    def prochaine_edition_en_react?
+    def next_edition_in_react?
       @recording.bucket.writable_by?(Current.user) &&
         Project.calendar_targets_for(Current.user, current_hub).exists?(id: @recording.bucket_id)
     end

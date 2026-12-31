@@ -24,7 +24,7 @@ class ConceptioVarietyTest < ActionDispatch::IntegrationTest
 
     @framboisier = compose(PaletteItem.new(name: "Rubus idaeus", common_name: "Framboisier",
                                            strata: "shrub", plant_species: @species))
-    @libre = compose(PaletteItem.new(name: "Plante notée à la main", strata: "herbaceous"))
+    @free = compose(PaletteItem.new(name: "Plante notée à la main", strata: "herbaceous"))
 
     sign_in_as @user
     post switch_hub_path(@hub)
@@ -87,22 +87,22 @@ class ConceptioVarietyTest < ActionDispatch::IntegrationTest
   end
 
   test "a free-text specimen gets attached to a catalogue species" do
-    get variety_conception_palette_item_path(@libre)
+    get variety_conception_palette_item_path(@free)
     assert_select "[data-testid=variety-no-species]"
 
-    get variety_conception_palette_item_path(@libre, q: "Rubus")
+    get variety_conception_palette_item_path(@free, q: "Rubus")
     assert_select "[data-testid=species-option-#{@species.id}]"
 
-    patch conception_palette_item_path(@libre), params: {
+    patch conception_palette_item_path(@free), params: {
       palette_item: { species_id: @species.id }, view: "selection"
     }
 
-    item = @libre.reload.recordable.reload
+    item = @free.reload.recordable.reload
     assert_equal @species.id, item.species_id
     assert_equal "Rubus idaeus", item.name
     assert_equal "Framboisier", item.common_name, "le nom d'usage vient du catalogue quand il manquait"
     assert item.catalogued?, "un specimen rattaché à une espèce est chiffrable"
-    assert_equal "Framboisier", @libre.reload.title,
+    assert_equal "Framboisier", @free.reload.title,
                  "le titre du recording suit le specimen — sinon la recherche et l'activité mentent"
   end
 

@@ -22,9 +22,9 @@ module PlaybookAccess
     redirect_to playbook_path, alert: t("playbook.flash.admins_only") unless playbook_manager?
   end
 
-  def load_sommaire
-    @chapitres = Playbook.chapitres(current_hub).to_a
-    @pages_par_chapitre = @chapitres.to_h do |c|
+  def load_table_of_contents
+    @chapters = Playbook.chapitres(current_hub).to_a
+    @pages_by_chapter = @chapters.to_h do |c|
       [ c.id, c.recordable.visible_page_recordings(Current.user).to_a ]
     end
   end

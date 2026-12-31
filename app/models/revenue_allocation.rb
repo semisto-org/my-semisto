@@ -8,7 +8,7 @@ class RevenueAllocation < ApplicationRecord
   require "bigdecimal/util"
 
   belongs_to :revenue
-  include MontantsSaisis
+  include EnteredAmounts
   scope_regime :hub, via: :revenue # ISC-204 — hub atteint via la recette
   belongs_to :project
 
@@ -19,9 +19,9 @@ class RevenueAllocation < ApplicationRecord
   def amount_euros = amount_cents ? amount_cents / 100.0 : nil
 
   # Un montant illisible n'est jamais lu 0 : la ventilation refuse de
-  # s'enregistrer (`MontantsSaisis`).
+  # s'enregistrer (`EnteredAmounts`).
   def amount_euros=(value)
-    cents = lire_montant(:amount_euros, value)
+    cents = read_amount(:amount_euros, value)
     self.amount_cents = cents if cents
   end
 

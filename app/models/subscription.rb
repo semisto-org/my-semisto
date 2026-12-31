@@ -9,7 +9,7 @@ class Subscription < ApplicationRecord
 
   validates :user_id, uniqueness: { scope: [ :subscribable_type, :subscribable_id ] }
 
-  def projet_garde_ecriture
+  def project_write_guard
     subscribable.respond_to?(:bucket) ? subscribable.bucket : nil
   end
 end

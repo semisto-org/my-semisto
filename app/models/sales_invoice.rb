@@ -247,7 +247,7 @@ class SalesInvoice < ApplicationRecord
       reasons << t.(:no_iban) if structure&.iban.blank?
     end
     if draft?
-      date = date_d_emission(on)
+      date = effective_issue_date(on)
       # L'exercice clôturé de la structure : la recette ne pourrait pas y entrer.
       # Le même contrôle sert l'écran v1 et l'API.
       if (fiscal_year = FiscalYear.closed_covering(structure_id, date))
@@ -259,7 +259,7 @@ class SalesInvoice < ApplicationRecord
       reasons << t.(:date_future, date: I18n.l(date)) if date > Date.current
       # La numérotation suit les dates : pas d'émission datée avant la dernière
       # facture (ou note de crédit) émise par la structure.
-      if (last = derniere_date_emise) && date < last
+      if (last = last_issued_date) && date < last
         reasons << t.(:date_anterieure, date: I18n.l(date), derniere: I18n.l(last))
       end
     end
@@ -267,10 +267,10 @@ class SalesInvoice < ApplicationRecord
   end
 
   # La date que prendra l'émission : celle du brouillon, sinon `on`, sinon aujourd'hui.
-  def date_d_emission(on = nil) = issue_date || on || Date.current
+  def effective_issue_date(on = nil) = issue_date || on || Date.current
 
   # La date de la dernière pièce émise par la même structure (suite continue).
-  def derniere_date_emise
+  def last_issued_date
     return if structure_id.nil?
     SalesInvoice.where(structure_id: structure_id, status: "issued").where.not(id: id).maximum(:issue_date)
   end
@@ -419,9 +419,9 @@ class SalesInvoice < ApplicationRecord
         raise NotIssuable, [ I18n.t("administratio.sales_invoices.blockers.advance_already_deducted") ] if advance_overdrawn?
       end
       # Sous le verrou : une émission concurrente a pu dater plus tard entre-temps.
-      if (last = derniere_date_emise) && date_d_emission(on) < last
+      if (last = last_issued_date) && effective_issue_date(on) < last
         raise NotIssuable, [ I18n.t("administratio.sales_invoices.blockers.date_anterieure",
-                                    date: I18n.l(date_d_emission(on)), derniere: I18n.l(last)) ]
+                                    date: I18n.l(effective_issue_date(on)), derniere: I18n.l(last)) ]
       end
       self.number = structure.next_invoice_number
       structure.update!(next_invoice_number: number + 1)
@@ -473,7 +473,7 @@ class SalesInvoice < ApplicationRecord
   end
 
   def buyer_from(c)
-    { name: c.nom_civil.to_s, vat_number: c.vat_number.to_s.gsub(/[\s.]/, "").upcase, street: c.street.to_s,
+    { name: c.civil_name.to_s, vat_number: c.vat_number.to_s.gsub(/[\s.]/, "").upcase, street: c.street.to_s,
       postal_code: c.postal_code.to_s, city: c.city.to_s, country: c.country.presence || "BE", email: c.email.to_s }
   end
 

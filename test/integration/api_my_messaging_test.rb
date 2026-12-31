@@ -12,34 +12,34 @@ require "test_helper"
 # - sans même origine, l'écriture est refusée ; sans session, 401.
 class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   include ActionCable::TestHelper
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    @autre = users(:two)
-    [ @moi, @autre ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
+    @me = users(:one)
+    @other_one = users(:two)
+    [ @me, @other_one ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
     memberships(:one_wallonie).update_column(:role, "member")
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
   def projet(name, membre: true, favori: false, dossier: nil)
-    Current.set(user: @autre, hub: @hub) do
-      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @autre, folder: dossier, access: "invite_only")
-      p.project_memberships.create!(user: @autre)
-      p.project_memberships.create!(user: @moi, starred: favori) if membre
+    Current.set(user: @other_one, hub: @hub) do
+      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @other_one, folder: dossier, access: "invite_only")
+      p.project_memberships.create!(user: @other_one)
+      p.project_memberships.create!(user: @me, starred: favori) if membre
       p
     end
   end
 
   def salon(p)
-    Current.set(user: @autre, hub: @hub) do
-      p.tools.find_by(kind: "campfire")&.root_recording || p.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
+    Current.set(user: @other_one, hub: @hub) do
+      p.tools.find_by(kind: "campfire")&.root_recording || p.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording
     end
   end
 
-  def dire(recording, text, auteur: @autre, il_y_a: 0)
+  def say(recording, text, auteur: @other_one, il_y_a: 0)
     Current.set(user: auteur, hub: @hub) do
       l = recording.recordable.lines.create!(creator: auteur, body: text)
       l.update_columns(created_at: il_y_a.minutes.ago) if il_y_a.positive?
@@ -52,14 +52,14 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   test "la colonne : non lus en tête, favoris, dossiers, messages directs ; pas les projets des autres" do
     folder = Folder.create!(hub: @hub, name: "Projets clients")
     orchard = salon(projet("Verger", dossier: folder))
-    ChannelFavorite.add!(@moi, salon(projet("Jardin")).recordable)
+    ChannelFavorite.add!(@me, salon(projet("Jardin")).recordable)
     # L'étoile d'un projet ne range plus rien dans la Messagerie (2026-12-23).
     salon(projet("Étoilé", favori: true))
     salon(projet("Projet des autres", membre: false))
     calm = salon(projet("Compta"))
-    CampfireRead.touch_read(user: @moi, campfire: calm.recordable)
-    dire(orchard, "Qui vient samedi ?")
-    PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
+    CampfireRead.touch_read(user: @me, campfire: calm.recordable)
+    say(orchard, "Qui vient samedi ?")
+    PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
 
     get "/api/v1/my/messaging"
     assert_response :success
@@ -73,14 +73,14 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     assert_includes names, "Étoilé"
     assert_not_includes names, "Verger", "une ligne non lue n'est pas répétée à sa place"
     assert_not_includes (names + m["favoris"].map { _1["nom"] }), "Projet des autres"
-    assert_equal [ @autre.display_name ], m["directs"].map { _1["nom"] }
+    assert_equal [ @other_one.display_name ], m["directs"].map { _1["nom"] }
   end
 
   test "ouvrir un salon ne marque rien ; read le marque, et le trait se lit avant" do
     orchard = salon(projet("Verger"))
-    dire(orchard, "Ancien", il_y_a: 10)
-    CampfireRead.touch_read(user: @moi, campfire: orchard.recordable, at: 5.minutes.ago)
-    new = dire(orchard, "Nouveau")
+    say(orchard, "Ancien", il_y_a: 10)
+    CampfireRead.touch_read(user: @me, campfire: orchard.recordable, at: 5.minutes.ago)
+    new = say(orchard, "Nouveau")
 
     get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_response :success
@@ -88,17 +88,17 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     assert_equal new.id, json["frontiere_id"]
     assert_equal "Verger", json.dig("conversation", "nom")
     assert_not json.dig("conversation", "lecture_seule")
-    assert_equal 1, Campfire.unread_line_counts_for(@moi, [ orchard.recordable_id ])[orchard.recordable_id].to_i
+    assert_equal 1, Campfire.unread_line_counts_for(@me, [ orchard.recordable_id ])[orchard.recordable_id].to_i
 
-    post "/api/v1/my/messaging/channels/#{orchard.id}/read", headers: ORIGINE
+    post "/api/v1/my/messaging/channels/#{orchard.id}/read", headers: ORIGIN
     assert_response :no_content
-    assert_equal 0, Campfire.unread_line_counts_for(@moi, [ orchard.recordable_id ])[orchard.recordable_id].to_i
+    assert_equal 0, Campfire.unread_line_counts_for(@me, [ orchard.recordable_id ])[orchard.recordable_id].to_i
   end
 
   test "les 30 derniers, puis l'historique avec before" do
     orchard = salon(projet("Verger"))
-    CampfireRead.touch_read(user: @moi, campfire: orchard.recordable, at: 1.day.from_now)
-    rows = 35.times.map { |i| dire(orchard, "Ligne #{i}", il_y_a: 100 - i) }
+    CampfireRead.touch_read(user: @me, campfire: orchard.recordable, at: 1.day.from_now)
+    rows = 35.times.map { |i| say(orchard, "Ligne #{i}", il_y_a: 100 - i) }
 
     get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_equal 30, json["messages"].size
@@ -114,9 +114,9 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
 
   test "une réponse restée dans son fil n'est pas dans le flux" do
     orchard = salon(projet("Verger"))
-    root = dire(orchard, "Racine")
-    Current.set(user: @autre, hub: @hub) do
-      orchard.recordable.lines.create!(creator: @autre, body: "Dans le fil", thread_parent: root, also_in_channel: false)
+    root = say(orchard, "Racine")
+    Current.set(user: @other_one, hub: @hub) do
+      orchard.recordable.lines.create!(creator: @other_one, body: "Dans le fil", thread_parent: root, also_in_channel: false)
     end
 
     get "/api/v1/my/messaging/channels/#{orchard.id}"
@@ -126,16 +126,16 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
 
   test "écrire dans un salon : le message part et le canal est lu" do
     orchard = salon(projet("Verger"))
-    dire(orchard, "Bonjour")
+    say(orchard, "Bonjour")
 
-    post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "  On y sera.  " }, headers: ORIGINE, as: :json
+    post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "  On y sera.  " }, headers: ORIGIN, as: :json
     assert_response :created
     assert_equal "On y sera.", json.dig("message", "corps")
     assert json.dig("message", "mien")
     assert_equal "On y sera.", orchard.recordable.lines.order(:id).last.body
-    assert_equal 0, Campfire.unread_line_counts_for(@moi, [ orchard.recordable_id ])[orchard.recordable_id].to_i
+    assert_equal 0, Campfire.unread_line_counts_for(@me, [ orchard.recordable_id ])[orchard.recordable_id].to_i
 
-    post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "   " }, headers: ORIGINE, as: :json
+    post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "   " }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal "body_required", json.dig("error", "code")
   end
@@ -151,7 +151,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     assert json.dig("conversation", "archive")
 
     assert_no_difference -> { CampfireLine.count } do
-      post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "Coucou" }, headers: ORIGINE, as: :json
+      post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "Coucou" }, headers: ORIGIN, as: :json
     end
     assert_response :forbidden
     assert_equal "read_only_project", json.dig("error", "code")
@@ -163,7 +163,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert json.dig("conversation", "lecture_seule")
     assert_no_difference -> { CampfireLine.count } do
-      post "/api/v1/my/messaging/channels/#{foreign.id}/messages", params: { body: "Coucou" }, headers: ORIGINE, as: :json
+      post "/api/v1/my/messaging/channels/#{foreign.id}/messages", params: { body: "Coucou" }, headers: ORIGIN, as: :json
     end
     assert_response :forbidden
     assert_equal "read_only_project", json.dig("error", "code")
@@ -177,7 +177,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     @hub.update!(disabled_tools: [])
 
     elsewhere = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @moi, hub: elsewhere) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @me, hub: elsewhere) { |m| m.role = "member" }
     get "/api/v1/my/messaging/channels/#{orchard.id}", headers: { "X-Hub-Id" => elsewhere.id.to_s }
     assert_response :not_found
   end
@@ -185,26 +185,26 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   test "un message direct : lire, écrire, marquer lu ; celui des autres est un 404" do
     third_party = User.create!(email_address: "tiers@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
     Membership.create!(user: third_party, hub: @hub, role: "member")
-    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    conv.ping_messages.create!(creator: @autre, body: "Tu as la clé ?")
-    other_conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, third_party ])
+    conv = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
+    conv.ping_messages.create!(creator: @other_one, body: "Tu as la clé ?")
+    other_conv = PingConversation.one_on_one(hub: @hub, users: [ @other_one, third_party ])
 
     get "/api/v1/my/messaging/pings/#{conv.id}"
     assert_response :success
     assert_equal [ "Tu as la clé ?" ], json["messages"].map { _1["corps"] }
-    assert_equal [ @autre.full_name ], json.dig("conversation", "participants").map { _1["name"] }
-    assert conv.unread_for?(@moi)
+    assert_equal [ @other_one.full_name ], json.dig("conversation", "participants").map { _1["name"] }
+    assert conv.unread_for?(@me)
 
-    post "/api/v1/my/messaging/pings/#{conv.id}/messages", params: { body: "Oui" }, headers: ORIGINE, as: :json
+    post "/api/v1/my/messaging/pings/#{conv.id}/messages", params: { body: "Oui" }, headers: ORIGIN, as: :json
     assert_response :created
-    assert_not conv.reload.unread_for?(@moi)
+    assert_not conv.reload.unread_for?(@me)
 
-    post "/api/v1/my/messaging/pings/#{conv.id}/read", headers: ORIGINE
+    post "/api/v1/my/messaging/pings/#{conv.id}/read", headers: ORIGIN
     assert_response :no_content
 
     get "/api/v1/my/messaging/pings/#{other_conv.id}"
     assert_response :not_found
-    post "/api/v1/my/messaging/pings/#{other_conv.id}/messages", params: { body: "Intrus" }, headers: ORIGINE, as: :json
+    post "/api/v1/my/messaging/pings/#{other_conv.id}/messages", params: { body: "Intrus" }, headers: ORIGIN, as: :json
     assert_response :not_found
   end
 
@@ -220,19 +220,19 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   end
 
   test "écrire « @Prénom » crée la mention et la notification" do
-    @autre.update!(full_name: "Julie Exemple")
+    @other_one.update!(full_name: "Julie Exemple")
     orchard = salon(projet("Verger"))
-    assert_difference -> { Notification.where(recipient: @autre, kind: "mention").count }, 1 do
-      post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "@Julie tu as les tuteurs ?" }, headers: ORIGINE, as: :json
+    assert_difference -> { Notification.where(recipient: @other_one, kind: "mention").count }, 1 do
+      post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "@Julie tu as les tuteurs ?" }, headers: ORIGIN, as: :json
     end
     assert_response :created
-    assert_equal [ @autre.id ], CampfireLine.find(json.dig("message", "id")).mentions.pluck(:mentioned_user_id)
+    assert_equal [ @other_one.id ], CampfireLine.find(json.dig("message", "id")).mentions.pluck(:mentioned_user_id)
   end
 
   test "sondes : hub étranger 422, salon à la corbeille 404, before d'un autre canal 404, read du ping d'autrui 404" do
     orchard = salon(projet("Verger"))
     other_channel = salon(projet("Compta"))
-    row_elsewhere = dire(other_channel, "Ailleurs")
+    row_elsewhere = say(other_channel, "Ailleurs")
 
     memberships(:one_catalunya).delete
     get "/api/v1/my/messaging", headers: { "X-Hub-Id" => hubs(:catalunya).id.to_s }
@@ -244,22 +244,22 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
 
     third_party = User.create!(email_address: "tiers2@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
     Membership.create!(user: third_party, hub: @hub, role: "member")
-    other_conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, third_party ])
-    post "/api/v1/my/messaging/pings/#{other_conv.id}/read", headers: ORIGINE
+    other_conv = PingConversation.one_on_one(hub: @hub, users: [ @other_one, third_party ])
+    post "/api/v1/my/messaging/pings/#{other_conv.id}/read", headers: ORIGIN
     assert_response :not_found
 
     orchard.update_columns(status: "trashed")
     get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_response :not_found
-    post "/api/v1/my/messaging/channels/#{orchard.id}/read", headers: ORIGINE
+    post "/api/v1/my/messaging/channels/#{orchard.id}/read", headers: ORIGIN
     assert_response :not_found
   end
 
   test "une réponse de fil envoyée aussi dans le canal y garde sa racine ; plus de lien vers la v1" do
     orchard = salon(projet("Verger"))
-    root = dire(orchard, "Racine")
-    Current.set(user: @autre, hub: @hub) do
-      orchard.recordable.lines.create!(creator: @autre, body: "Aussi dans le canal", thread_parent: root, also_in_channel: true)
+    root = say(orchard, "Racine")
+    Current.set(user: @other_one, hub: @hub) do
+      orchard.recordable.lines.create!(creator: @other_one, body: "Aussi dans le canal", thread_parent: root, also_in_channel: true)
     end
     get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_not json["conversation"].key?("v1")

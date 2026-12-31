@@ -8,11 +8,11 @@ class SubscriptionBlockTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
     @hub = @user.memberships.order(:created_at, :id).first.hub
-    @autre = User.create!(email_address: "voisine@example.com", password: "password", full_name: "Voisine Dupont")
-    Membership.create!(user: @autre, hub: @hub, role: "member")
+    @other_one = User.create!(email_address: "voisine@example.com", password: "password", full_name: "Voisine Dupont")
+    Membership.create!(user: @other_one, hub: @hub, role: "member")
     @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user, access: "invite_only")
     @project.project_memberships.find_or_create_by!(user: @user)
-    @project.project_memberships.find_or_create_by!(user: @autre)
+    @project.project_memberships.find_or_create_by!(user: @other_one)
     @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
     @list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                recordable: Todolist.new, title: "Semis")
@@ -40,9 +40,9 @@ class SubscriptionBlockTest < ApplicationSystemTestCase
     scroll_and_click "[data-testid=subscription-people-trigger]"
     assert_selector "[data-testid=subscription-people-panel]", visible: true
     # La ligne de la voisine est « off » : on la clique pour l'abonner.
-    find("[data-testid=subscription-person][data-state=off]", text: @autre.display_name).click
+    find("[data-testid=subscription-person][data-state=off]", text: @other_one.display_name).click
     assert_text "2 personnes seront prévenues quand quelqu'un accomplira ou commentera cette tâche."
-    assert @todo.subscriptions.reload.exists?(user: @autre)
+    assert @todo.subscriptions.reload.exists?(user: @other_one)
     screenshot_fullpage("740-bloc-abonnes-apres")
   end
 

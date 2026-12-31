@@ -12,9 +12,9 @@ class MessageCategoriesController < ApplicationController
   before_action :load_board
 
   def index
-    # L'écran des catégories du projet vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, un
+    # L'écran des catégories du projet vit dans l'app React (`ReactRedirect`), sauf pour une session Academy, un
     # outil éteint, la prise d'identité et `?ancienne=1`.
-    return if redirige_outil_vers_react(@board)
+    return if redirects_tool_to_react(@board)
 
     MessageCategory.seed_defaults!(@board.bucket)
     @categories = MessageCategory.where(bucket: @board.bucket).ordered.to_a

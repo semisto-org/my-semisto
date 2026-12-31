@@ -5,7 +5,7 @@ require "application_system_test_case"
 # portée par `test/integration/my_semisto_database_test.rb`, qui tourne en une
 # seconde ; ici on regarde ce que le membre voit.
 class MySemistoDatabaseTest < ApplicationSystemTestCase
-  include PortailEnBancSysteme
+  include PortalInSystemBench
   setup do
     @member = Member.create!(email: "concepteur@example.com", name: "Alice Vermeulen", locale: "fr")
     @member.member_enrollments.create!(hub: hubs(:wallonie)) # le gate du portail
@@ -71,7 +71,7 @@ class MySemistoDatabaseTest < ApplicationSystemTestCase
     # Le tiroir de filtres est REPLIÉ par défaut (#696, tri « périmé ») : on
     # l'ouvre par son toggle avant d'asserter sa visibilité.
     find("[data-testid=db-filters-toggle]").click
-    assert_selector "[data-testid=db-filters]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=db-filters]", wait: SERVER_WAIT
 
     freeze_animations
     screenshot_responsive "my-semisto-database-search"

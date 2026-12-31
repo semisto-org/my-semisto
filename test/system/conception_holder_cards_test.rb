@@ -28,27 +28,27 @@ class ConceptionHolderCardsTest < ApplicationSystemTestCase
 
     # Un second porteur SANS compte ni coordonnées : c'est lui qui prouve que
     # l'absence est dite, et lui qui fait deux colonnes dans la grille.
-    @sans_rien = ProjectHolder.create!(
+    @without_anything = ProjectHolder.create!(
       project: @design, position: 1,
       contact: @hub.contacts.create!(kind: "person", first_name: "Bernard", last_name: "Dewalle")
     )
   end
 
-  def ouvrir_la_conception!
+  def open_design!
     sign_in_as @user
     visit project_conception_path(@design)
     assert_selector "[data-testid=holder-card-#{@holder.id}]"
   end
 
   test "la carte porte les coordonnées, et le clic ouvre la fiche du porteur" do
-    ouvrir_la_conception!
+    open_design!
 
     assert_selector "[data-testid=holder-email-#{@holder.id}] a[href='mailto:camille.dupont@example.com']"
     assert_selector "[data-testid=holder-phone-#{@holder.id}] a[href='tel:0470112233']"
     assert_selector "[data-testid=holder-freshness-seen-#{@holder.id}]", text: "3 septembre 2026"
     # L'absence est DITE, jamais une ligne vide.
-    assert_selector "[data-testid=holder-email-#{@sans_rien.id}]", text: I18n.t("conceptio.holders.no_email")
-    assert_selector "[data-testid=holder-freshness-no-account-#{@sans_rien.id}]"
+    assert_selector "[data-testid=holder-email-#{@without_anything.id}]", text: I18n.t("conceptio.holders.no_email")
+    assert_selector "[data-testid=holder-freshness-no-account-#{@without_anything.id}]"
 
     # La grille SEULE d'abord — c'est la capture qui montre ce que #1179 change.
     page.execute_script("document.querySelector('[data-testid=holders]').scrollIntoView({block: 'center'})")
@@ -63,7 +63,7 @@ class ConceptionHolderCardsTest < ApplicationSystemTestCase
   end
 
   test "la fiche s'édite depuis la conception, et la carte suit sans rechargement" do
-    ouvrir_la_conception!
+    open_design!
     js_click("[data-testid=holder-open-#{@holder.id}]")
     assert_selector "dialog[data-testid=holder-contact-modal][open]"
 
@@ -83,15 +83,15 @@ class ConceptionHolderCardsTest < ApplicationSystemTestCase
     assert_equal "vivant", page.evaluate_script("window.__tn1179"),
                  "la page a été rechargée : le rafraîchissement Turbo n'a pas eu lieu"
 
-    attendre_en_base!("la correction n'a pas atterri") { @contact.reload.email == "camille.corrigee@example.com" }
+    wait_for_database!("la correction n'a pas atterri") { @contact.reload.email == "camille.corrigee@example.com" }
   end
 
   test "ISC-1129 : à 390 px, le bloc des porteurs ne déborde pas et la modale tient dans l'écran" do
     # Un e-mail long est le cas qui casse une grille à colonne fixe.
     @contact.update!(email: "camille.dupont-de-beauvechain-en-condroz@une-organisation-tres-longue.example.com")
-    ouvrir_la_conception!
+    open_design!
 
-    en_mobile do |width|
+    on_mobile do |width|
       assert_equal 390, width, "l'émulation n'a pas pris : la mesure ne vaudrait rien"
       assert_selector "[data-testid=holder-cards]"
 

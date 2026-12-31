@@ -19,9 +19,9 @@ module Api
     # membres actifs et ferme les messages restreints.
     class MyHubMessagesController < BaseController
       before_action -> { require_scope!(:projecto) }
-      before_action :exiger_membre_actif!
-      rescue_from Bibliotheque::AccesRefuse, with: :render_acces_refuse
-      rescue_from AudienceDuMessage::GroupeInconnu do
+      before_action :require_active_member!
+      rescue_from LibraryAccess::AccessDenied, with: :render_access_denied
+      rescue_from MessageAudience::UnknownGroup do
         render_error("unknown_group", :unprocessable_content, field: "group_ids")
       end
       rescue_from Message::CategoryReserved do
@@ -30,19 +30,19 @@ module Api
 
       # GET /my/hub_messages?q=&archived=1
       def index
-        view = MessagesDuCollectif.new(Current.user, library, q: params[:q], archives: params[:archived].present?)
+        view = CollectiveMessages.new(Current.user, library, q: params[:q], archives: params[:archived].present?)
         render json: { hub_messages: view.as_json }
       end
 
       # GET /my/hub_messages/new : ce que le composeur propose.
       def new
-        categories = MySemisto::NouvellesDuMois.proposees(MessagesDuCollectif.categories(library), Current.user)
+        categories = MySemisto::MonthlyNews.proposed(CollectiveMessages.categories(library), Current.user)
         render json: { hub_message_composer: {
-          projet: MessagesDuCollectif.projet_json(library, Current.user),
+          projet: CollectiveMessages.project_json(library, Current.user),
           board: { id: board.id, title: board.title },
-          categories: categories.map { |c| { id: c.id, label: c.label, news: MySemisto::NouvellesDuMois.categorie?(c) } },
-          groupes: MessagesDuCollectif.groupes_du_hub(current_hub, Current.user),
-          membres_actifs: Bibliotheque.membres_actifs(current_hub).count
+          categories: categories.map { |c| { id: c.id, label: c.label, news: MySemisto::MonthlyNews.categorie?(c) } },
+          groupes: CollectiveMessages.groupes_du_hub(current_hub, Current.user),
+          membres_actifs: LibraryAccess.membres_actifs(current_hub).count
         } }
       end
 
@@ -51,16 +51,16 @@ module Api
         return render_error("impersonation_refused", :forbidden) if impersonating?
         return render_error("title_required", :unprocessable_content, field: "title") if params[:title].blank?
 
-        groups = AudienceDuMessage.groupes(current_hub, params[:group_ids])
+        groups = MessageAudience.groupes(current_hub, params[:group_ids])
         category = MessageCategory.where(bucket: library, id: params[:category_id]).first
-        return render_news_must_be_public if groups.any? && MySemisto::NouvellesDuMois.categorie?(category)
+        return render_news_must_be_public if groups.any? && MySemisto::MonthlyNews.categorie?(category)
 
-        body = CorpsRicheAvecPieces.resoudre(params[:body].to_s, user: Current.user, hub: current_hub)
-        audience = AudienceDuMessage.destinataires(current_hub, groups, auteur: Current.user).pluck(:id)
+        body = RichBodyWithAttachments.resolve(params[:body].to_s, user: Current.user, hub: current_hub)
+        audience = MessageAudience.destinataires(current_hub, groups, auteur: Current.user).pluck(:id)
         recording = ApplicationRecord.transaction do
           Message.post!(board, creator: Current.user, title: params[:title], body: body,
                                category_id: category&.id, notify: "selected", notify_user_ids: audience) do |rec|
-            AudienceDuMessage.appliquer!(rec, groups)
+            MessageAudience.appliquer!(rec, groups)
           end
         end
         render json: { message: { id: recording.id } }, status: :created
@@ -70,8 +70,8 @@ module Api
 
       # GET /my/hub_messages/:id
       def show
-        view = MessageDuCollectif.new(Current.user, library, params[:id])
-        noter_la_visite(view.message)
+        view = CollectiveMessage.new(Current.user, library, params[:id])
+        record_visit(view.message)
         render json: { hub_message: view.as_json }
       rescue ActiveRecord::RecordNotFound
         render_not_found
@@ -81,7 +81,7 @@ module Api
       # L'auteur ou un admin du hub. Élargir l'audience prévient, une fois,
       # celles et ceux qui la rejoignent ; la restreindre ne prévient personne.
       def update
-        view = MessageDuCollectif.new(Current.user, library, params[:id])
+        view = CollectiveMessage.new(Current.user, library, params[:id])
         message = view.message
         return render_error("not_editable", :forbidden) unless message.recordable.editable_by?(Current.user)
         return render_error("title_required", :unprocessable_content, field: "title") if params.key?(:title) && params[:title].blank?
@@ -89,24 +89,24 @@ module Api
 
         attrs = params.permit(:title, :body, :category_id).to_h
         if attrs.key?("body")
-          attrs["body"] = CorpsRicheAvecPieces.resoudre(attrs["body"], user: Current.user, hub: current_hub,
-                                                        existants: CorpsRicheAvecPieces.sgids_de(message.recordable.body))
+          attrs["body"] = RichBodyWithAttachments.resolve(attrs["body"], user: Current.user, hub: current_hub,
+                                                        existants: RichBodyWithAttachments.sgids_of(message.recordable.body))
         end
         attrs[:message_category_id] = attrs.delete(:category_id) if attrs.key?(:category_id)
-        groups = params.key?(:group_ids) ? AudienceDuMessage.groupes(current_hub, params[:group_ids]) : nil
+        groups = params.key?(:group_ids) ? MessageAudience.groupes(current_hub, params[:group_ids]) : nil
         final_category = attrs.key?(:message_category_id) ? MessageCategory.where(bucket: library, id: attrs[:message_category_id]).first : message.recordable.message_category
         restricted = groups ? groups.any? : MessageGroupGrant.exists?(recording_id: message.id)
-        return render_news_must_be_public if restricted && MySemisto::NouvellesDuMois.categorie?(final_category)
+        return render_news_must_be_public if restricted && MySemisto::MonthlyNews.categorie?(final_category)
 
         won = []
         ApplicationRecord.transaction do
-          won = AudienceDuMessage.appliquer!(message, groups) if groups
-          message.recordable.revise!(actor: Current.user, attrs: attrs)
+          won = MessageAudience.appliquer!(message, groups) if groups
+          message.recordable.revised!(actor: Current.user, attrs: attrs)
         end
         if won.any?
           PostNotification.call(message, actor: Current.user, kind: "message", mode: "selected", user_ids: won.map(&:id))
         end
-        render json: { hub_message: MessageDuCollectif.new(Current.user, library, message.id).as_json }
+        render json: { hub_message: CollectiveMessage.new(Current.user, library, message.id).as_json }
       rescue ActiveRecord::RecordNotFound
         render_not_found
       rescue ApiDirectUpload::Refused => e
@@ -163,11 +163,11 @@ module Api
       def board = @board ||= library.ensure_message_board!(Current.user)
 
       def epinglable!
-        unless MessagesDuCollectif.admin?(Current.user, current_hub)
+        unless CollectiveMessages.admin?(Current.user, current_hub)
           render_error("admins_only", :forbidden)
           return nil
         end
-        MessageDuCollectif.new(Current.user, library, params[:id]).message
+        CollectiveMessage.new(Current.user, library, params[:id]).message
       rescue ActiveRecord::RecordNotFound
         render_not_found
         nil
@@ -177,17 +177,17 @@ module Api
         render_error("news_must_be_public", :unprocessable_content, field: "group_ids")
       end
 
-      def exiger_membre_actif!
-        return if Bibliotheque.membre_actif?(Current.user, current_hub)
+      def require_active_member!
+        return if LibraryAccess.active_member?(Current.user, current_hub)
 
         render_error("hub_messages_forbidden", :forbidden)
       end
 
-      def render_acces_refuse
+      def render_access_denied
         render_error("hub_messages_forbidden", :forbidden)
       end
 
-      def noter_la_visite(recording)
+      def record_visit(recording)
         RecordingVisit.touch_visit(user: Current.user, recording: recording) if recording
       rescue StandardError
         nil

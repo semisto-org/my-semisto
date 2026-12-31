@@ -3,7 +3,7 @@ import type { VoiceNote } from "./messaging";
 import { api } from "./client";
 
 // Le fil d'un recording (commentaires, abonnés), tel que le rendent les pages
-// v2 d'un message et d'un document (app/models/fil_du_recording.rb), et ses
+// v2 d'un message et d'un document (app/models/recording_thread.rb), et ses
 // gestes par la spine, dans le hub du projet : commenter, suivre.
 
 export type Person = { id: number | null; name: string };

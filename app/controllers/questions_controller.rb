@@ -16,7 +16,7 @@ class QuestionsController < ApplicationController
     recording = visible_recording!("Question", params[:id])
     # Parité interface ↔ API — la correction par clé présente vit au modèle
     # (`Question#revise!`).
-    recording.recordable.revise!(question_params)
+    recording.recordable.revised!(question_params)
     redirect_to question_path(recording), notice: t("flash.questions.updated")
   end
 

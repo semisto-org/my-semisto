@@ -9,12 +9,12 @@ require "test_helper"
 # produisent la même poussée — un test au contrôleur ne le prouverait pas.
 class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   setup do
-    @auteur = users(:one)
-    @invite = users(:two)
+    @author = users(:one)
+    @guest = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination miroir", kind: "circle",
-                               creator: @auteur, access: "all_access")
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @auteur).root_recording
+                               creator: @author, access: "all_access")
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @author).root_recording
   end
 
   # ── LA BASCULE ÉTEINTE : rien n'est enfilé, jamais ──────────────────────────
@@ -24,7 +24,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
       recording = evenement!
       entry = recording.recordable
       entry.update!(starts_at: 3.days.from_now, location: "Ailleurs")
-      entry.designate_participants!([ @invite.id ])
+      entry.designate_participants!([ @guest.id ])
       recording.update!(title: "Renommée")
       recording.trash!
     end
@@ -33,7 +33,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   # ── CE QUI DÉCLENCHE, ET CE QUI NE DÉCLENCHE PAS ───────────────────────────
 
   test "la création d'un événement enfile une poussée" do
-    allumer!
+    turn_on!
     assert_enqueued_jobs 1, only: GoogleCalendarSyncJob do
       evenement!
     end
@@ -42,8 +42,8 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   test "titre, date, lieu, participants, organisateurs : chacun enfile une poussée" do
     recording = evenement!
     entry = recording.recordable
-    marquer_pousse!(entry)
-    allumer!
+    mark_pushed!(entry)
+    turn_on!
 
     { "titre" => -> { recording.update!(title: "Réunion Academy — octobre") },
       "date" => -> { entry.update!(starts_at: 5.days.from_now) },
@@ -53,8 +53,8 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
       # de l'entrée. Sans la lecture explicite de l'association, le miroir
       # aurait raté toute modification de l'ordre du jour préparatoire.
       "notes" => -> { entry.update!(notes: "<p>Ordre du jour : la pépinière.</p>") },
-      "participants" => -> { entry.designate_participants!([ @invite.id ]) },
-      "organisateurs" => -> { entry.designate_organizers!([ @auteur.id ]) } }.each do |what, action|
+      "participants" => -> { entry.designate_participants!([ @guest.id ]) },
+      "organisateurs" => -> { entry.designate_organizers!([ @author.id ]) } }.each do |what, action|
       assert_enqueued_jobs 1, only: GoogleCalendarSyncJob, &action
       assert_equal [ "push", entry.id ], enqueued_jobs.last["arguments"].first(2), "#{what} : mauvais geste"
       clear_enqueued_jobs
@@ -64,8 +64,8 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   test "un champ qui ne change rien pour un invité n'enfile RIEN" do
     recording = evenement!
     entry = recording.recordable
-    marquer_pousse!(entry)
-    allumer!
+    mark_pushed!(entry)
+    turn_on!
 
     # Le statut de réunion, le point courant, le compte rendu : invisibles dans
     # l'agenda de qui que ce soit. Repousser à chaque `touch` d'une réunion en
@@ -79,13 +79,13 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   test "la création du lien de visio déclenche une mise à jour — le lien doit apparaître là-bas" do
     recording = evenement!
     entry = recording.recordable
-    entry.designate_organizers!([ @auteur.id ])
-    marquer_pousse!(entry)
-    allumer!
+    entry.designate_organizers!([ @author.id ])
+    mark_pushed!(entry)
+    turn_on!
 
     assert_enqueued_jobs 1, only: GoogleCalendarSyncJob do
       stub_singleton(GoogleMeet, :creer_espace!, -> { "https://meet.google.com/abc-defg-hij" }) do
-        entry.create_meeting_link!(@auteur)
+        entry.create_meeting_link!(@author)
       end
     end
   end
@@ -95,11 +95,11 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   test "annuler enfile le geste d'ANNULATION, pas une poussée ordinaire" do
     recording = evenement!
     entry = recording.recordable
-    marquer_pousse!(entry)
-    allumer!
+    mark_pushed!(entry)
+    turn_on!
 
     assert_enqueued_jobs 1, only: GoogleCalendarSyncJob do
-      entry.cancel!(@auteur, reason: "Reportée")
+      entry.cancel!(@author, reason: "Reportée")
     end
     assert_equal [ "cancel", entry.id ], enqueued_jobs.last["arguments"].first(2)
   end
@@ -107,8 +107,8 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   test "la corbeille enfile une SUPPRESSION ; la restauration, une poussée" do
     recording = evenement!
     entry = recording.recordable
-    marquer_pousse!(entry)
-    allumer!
+    mark_pushed!(entry)
+    turn_on!
 
     assert_enqueued_jobs 1, only: GoogleCalendarSyncJob do
       recording.trash!
@@ -125,8 +125,8 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   test "la destruction porte l'identifiant Google ET le hub : l'entrée n'existe plus" do
     recording = evenement!
     entry = recording.recordable
-    marquer_pousse!(entry)
-    allumer!
+    mark_pushed!(entry)
+    turn_on!
 
     assert_enqueued_jobs 1, only: GoogleCalendarSyncJob do
       recording.destroy!
@@ -142,7 +142,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   # ── LES SÉRIES ─────────────────────────────────────────────────────────────
 
   test "le PARENT d'une série n'enfile jamais rien — une occurrence par instance" do
-    allumer!
+    turn_on!
     recording = nil
     assert_no_enqueued_jobs only: GoogleCalendarSyncJob do
       recording = evenement!(recurrence: "weekly", recurrence_role: "series")
@@ -156,14 +156,14 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
 
   test "le job jette la tâche quand Google n'est pas configuré — il ne la rejoue pas en boucle" do
     recording = evenement!
-    allumer!
+    turn_on!
     # Aucun identifiant Google n'est configuré dans le banc : le service lève
     # `NotConfigured`, et `discard_on` doit l'avaler sans faire rougir la file.
     assert_nothing_raised { GoogleCalendarSyncJob.perform_now("push", recording.recordable.id) }
   end
 
   test "le job s'efface quand l'événement a disparu entre l'enfilement et l'exécution" do
-    allumer!
+    turn_on!
     assert_nothing_raised { GoogleCalendarSyncJob.perform_now("push", 0) }
   end
 
@@ -173,15 +173,15 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
 
   private
 
-  def allumer! = GoogleCalendarSync.store!(@hub, true)
+  def turn_on! = GoogleCalendarSync.store!(@hub, true)
 
   # Un événement DÉJÀ poussé : sans ça, `google_event_id.blank?` rend n'importe
   # quelle écriture « pertinente », et les tests ne distingueraient plus les
   # champs du miroir du reste de la fiche.
-  def marquer_pousse!(entry) = entry.update_columns(google_event_id: "google-event-1")
+  def mark_pushed!(entry) = entry.update_columns(google_event_id: "google-event-1")
 
   def evenement!(**attrs)
-    Recording.compose!(bucket: @project, creator: @auteur, parent: @schedule,
+    Recording.compose!(bucket: @project, creator: @author, parent: @schedule,
                        recordable: ScheduleEntry.new({ starts_at: 2.days.from_now }.merge(attrs)),
                        title: "Semisto Day — automne")
   end

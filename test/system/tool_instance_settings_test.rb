@@ -17,7 +17,7 @@ class ToolInstanceSettingsTest < ApplicationSystemTestCase
   end
 
   # Attend qu'un bloc renvoie une valeur truthy (le PATCH de l'écran React a abouti en base).
-  def wait_until(timeout: ATTENTE_SERVEUR)
+  def wait_until(timeout: SERVER_WAIT)
     deadline = Time.now + timeout
     loop do
       result = yield
@@ -31,13 +31,13 @@ class ToolInstanceSettingsTest < ApplicationSystemTestCase
     visit "/app/projects/#{@project.id}/settings"
     click_link "Réglages de Drive"
 
-    assert_selector "h1", text: "Réglages de l'outil", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Réglages de l'outil", wait: SERVER_WAIT
     fill_in "Nom", with: "Drive Semisto"
     fill_in "Description", with: "Les devis 2026."
     screenshot_fullpage("808-reglages-de-l-outil")
     click_button "Enregistrer"
 
-    assert wait_until(timeout: ATTENTE_SERVEUR) { @lien.reload.name == "Drive Semisto" }, "le nom est enregistré"
+    assert wait_until(timeout: SERVER_WAIT) { @lien.reload.name == "Drive Semisto" }, "le nom est enregistré"
     assert_equal "Les devis 2026.", @lien.description
 
     visit project_path(@project, ancienne: 1)
@@ -48,11 +48,11 @@ class ToolInstanceSettingsTest < ApplicationSystemTestCase
     table = @project.install_tool!(kind: "message_board", creator: @user)
 
     visit "/app/projects/#{@project.id}/settings/tools/#{table.id}"
-    assert_selector "h1", text: "Réglages de l'outil", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Réglages de l'outil", wait: SERVER_WAIT
     fill_in "Nom", with: "Les annonces du verger"
     click_button "Enregistrer"
 
-    assert wait_until(timeout: ATTENTE_SERVEUR) { table.reload.name == "Les annonces du verger" }, "le nom est enregistré"
+    assert wait_until(timeout: SERVER_WAIT) { table.reload.name == "Les annonces du verger" }, "le nom est enregistré"
     visit project_path(@project, ancienne: 1)
     assert_selector "a[data-testid=project-tab-#{table.id}]", text: "Les annonces du verger"
   end

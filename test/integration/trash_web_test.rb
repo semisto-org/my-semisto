@@ -16,7 +16,7 @@ class TrashWebTest < ActionDispatch::IntegrationTest
     patch trash_recording_path(@message)
     assert_equal "trashed", @message.reload.status
 
-    assert_equal [ "À jeter" ], corbeille_api["elements"].map { _1["title"] }
+    assert_equal [ "À jeter" ], api_trash["elements"].map { _1["title"] }
 
     patch restore_recording_path(@message)
     assert_equal "active", @message.reload.status
@@ -30,7 +30,7 @@ class TrashWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projects/#{@project.id}/archived-items"
   end
 
-  def corbeille_api
+  def api_trash
     get "/api/v1/my/projects/#{@project.id}/trash"
     assert_response :success
     JSON.parse(response.body)["project_trash"]
@@ -52,7 +52,7 @@ class TrashWebTest < ActionDispatch::IntegrationTest
 
     # Il apparaît dans la vue « Archivés » (pas dans la corbeille).
     assert_equal [ "À jeter" ], archives_api["elements"].map { _1["title"] }
-    assert_empty corbeille_api["elements"]
+    assert_empty api_trash["elements"]
 
     # Restauration → actif + archived_at nettoyé.
     patch restore_recording_path(@message)
@@ -71,7 +71,7 @@ class TrashWebTest < ActionDispatch::IntegrationTest
   # l'échéance de la purge (annoncée à l'écran : un filet qui expire doit le dire).
   test "la corbeille et les archives vides sont des listes vides, avec l'échéance de la purge" do
     assert_empty archives_api["elements"]
-    empty = corbeille_api
+    empty = api_trash
     assert_empty empty["elements"]
     assert_equal TrashPurgeJob::RETENTION.in_days.to_i, empty["retention_jours"]
   end

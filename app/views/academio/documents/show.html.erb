@@ -7,10 +7,10 @@
 <%# Dans un sous-dossier, le fil remonte jusqu'à la racine : Academy ›
     Documents › dossiers parents. Le dossier courant est le titre ci-dessous. %>
 <% dossiers_parents = [] %>
-<% if @vault.id != @racine.id %>
+<% if @vault.id != @root.id %>
   <% noeud = @vault.parent %>
-  <% while noeud && noeud.id != @racine.id %>
-    <% dossiers_parents.unshift([ noeud.title, coffre_path(noeud) ]) %>
+  <% while noeud && noeud.id != @root.id %>
+    <% dossiers_parents.unshift([ noeud.title, vault_screen_path(noeud) ]) %>
     <% noeud = noeud.parent %>
   <% end %>
 <% end %>
@@ -19,11 +19,11 @@
                        class: "btn btn-secondary btn-sm", data: { testid: "academio-documents-open-project" }) %>
 
 <%# Descendu dans un sous-dossier : son nom. La remontée, c'est le fil. %>
-<% if @vault.id != @racine.id %>
+<% if @vault.id != @root.id %>
   <h3 class="mt-4 text-lg font-semibold text-loam-900" data-testid="academio-documents-folder"><%= @vault.title %></h3>
 <% end %>
 
-<% if @dossier_formateurs && @vault.id == @dossier_formateurs.id %>
+<% if @trainers_folder && @vault.id == @trainers_folder.id %>
   <p class="mt-4 rounded-lg border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700" data-testid="academio-documents-trainer-notice">
     <%= t("academio.documents.trainer_folder_notice") %>
   </p>

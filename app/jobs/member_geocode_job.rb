@@ -9,7 +9,7 @@ class MemberGeocodeJob < ApplicationJob
 
   PAUSE = 1.1
 
-  # Un seul job à la fois parle à Nominatim (avec CommuneGeocodeJob).
+  # Un seul job à la fois parle à Nominatim (avec MunicipalityGeocodeJob).
   limits_concurrency key: ->(*) { "nominatim" }, group: "Nominatim", to: 1, duration: 3.hours
 
   def perform(pause: PAUSE)

@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'onglet « Tâches » d'un projet (`TachesDuProjet`). Le projet se
+    # v2 : l'onglet « Tâches » d'un projet (`ProjectTasks`). Le projet se
     # résout dans n'importe lequel de mes hubs, comme les autres vues de la
     # couche perso ; la réponse porte son `hub_id`, que l'écran renvoie en
     # X-Hub-Id sur les gestes existants :
@@ -13,13 +13,13 @@ module Api
     #     le choix retenu par personne et par outil (#792, clé fixée côté serveur).
     class MyProjectTodosetsController < BaseController
       def show
-        project = TachesDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        project = ProjectTasks.find(Current.user, params[:project_id]) or return render_not_found
         Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
 
-        tasks = TachesDuProjet.new(Current.user, project, q: params[:q])
-        noter_la_visite(tasks.todoset)
+        tasks = ProjectTasks.new(Current.user, project, q: params[:q])
+        record_visit(tasks.todoset)
         render json: { project_todoset: tasks.as_json }
       end
 
@@ -28,13 +28,13 @@ module Api
       # de l'écran v1). Un choix d'affichage : un lecteur le fait aussi. Refusé pendant
       # une prise d'identité (il s'écrirait sur la fiche de la personne incarnée).
       def update
-        project = TachesDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        project = ProjectTasks.find(Current.user, params[:project_id]) or return render_not_found
         Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
         return render_error("impersonation_refused", :forbidden, message: I18n.t("missions.impersonation_refused")) if impersonating?
 
-        todoset = TachesDuProjet.new(Current.user, project).todoset or return render_not_found
+        todoset = ProjectTasks.new(Current.user, project).todoset or return render_not_found
         value = params[:listes_terminees_affichees]
         return render_error("invalid_value", :unprocessable_content, field: "listes_terminees_affichees") unless [ true, false, "true", "false", "1", "0" ].include?(value)
 
@@ -47,7 +47,7 @@ module Api
 
       # Comme `todosets#show` (`note_visit`) : ouvrir l'onglet compte comme une
       # visite, ce qui éteint le point « nouveau » de la liste des projets.
-      def noter_la_visite(todoset)
+      def record_visit(todoset)
         RecordingVisit.touch_visit(user: Current.user, recording: todoset) if todoset
       rescue StandardError
         nil

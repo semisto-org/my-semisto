@@ -85,7 +85,7 @@ module Oauth
     end
 
     def self.verifier
-      @verifier ||= ActiveSupport::MessageVerifier.new(
+      @check ||= ActiveSupport::MessageVerifier.new(
         Rails.application.key_generator.generate_key("terranova mcp oauth client", 32),
         digest: "SHA256", serializer: JSON, url_safe: true
       )

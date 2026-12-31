@@ -65,7 +65,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     # L'ANCRE compte autant que l'écran : un salon rend ses cent dernières
     # lignes, atterrir en haut laisserait chercher le message à la main.
     assert_select "[data-testid=boost-card-link][href=?]",
-                  Messagerie::Liens.salon(@campfire, message: row.id)
+                  MessagingHub::Links.salon(@campfire, message: row.id)
     assert_select "[data-testid=boost-card]", 1
   end
 
@@ -76,7 +76,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     get boosts_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=boost-card-link][href=?]",
-                  Messagerie::Liens.direct(@conversation, message: message.id)
+                  MessagingHub::Links.direct(@conversation, message: message.id)
   end
 
   test "un boostable mis à la corbeille se rend SANS lien, avec une mention honnête" do

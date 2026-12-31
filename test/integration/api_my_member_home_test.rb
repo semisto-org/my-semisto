@@ -18,7 +18,7 @@ require "test_helper"
 # - only MY member record; without one 404; without a session 401.
 # Fictional people.
 class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     travel_to Time.zone.local(2026, 11, 4, 9, 0)
@@ -30,7 +30,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
-  def lire
+  def read
     get "/api/v1/my/member_home"
     assert_response :success
     JSON.parse(response.body)["member_home"]
@@ -89,7 +89,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
 
   test "the header: first name, today, member since the earliest enrollment" do
     member_enrollments(:one_wallonie).update!(joined_on: Date.new(2019, 3, 12))
-    d = lire
+    d = read
     assert_equal "One", d["first_name"]
     assert_equal "2026-11-04", d["today"]
     assert_equal "2019-03-12", d["member_since"]
@@ -98,7 +98,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "everything empty: each block is null or empty, never an empty card" do
-    d = lire
+    d = read
     assert_nil d["news"]
     assert_nil d["activity"]
     assert_nil d["semos"]
@@ -115,14 +115,14 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     travel 1.hour
     nouvelle("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: elsewhere)
 
-    news = lire["news"]
+    news = read["news"]
     assert_equal last.id, news["id"]
     assert_equal @hub.name, news["hub"]
     assert_equal "Octobre en forêt comestible", news["title"]
     assert_equal @user.display_name, news["author"]
     assert_equal last.created_at.iso8601, news["published_at"]
     assert news["lead"].start_with?("Les plantations commencent au verger.")
-    assert news["lead"].length <= AccueilMembre::LEAD_LENGTH
+    assert news["lead"].length <= MemberHome::LEAD_LENGTH
     assert news["lead"].end_with?("…")
     assert_equal "/app/news/#{last.id}", news["url"]
   end
@@ -133,7 +133,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     add_document(following, "Programme.pdf")
     add_document(following, "Plan d'accès.pdf")
 
-    activity = lire["activity"]
+    activity = read["activity"]
     assert_equal following.id, activity["id"]
     assert_equal "Welcome Day", activity["name"]
     day = Date.current + 4
@@ -146,7 +146,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
 
     # The activity screen's rule: no carpooling once the activity is done (#995), even before its last day.
     following.update!(academy_status: "done")
-    activity = lire["activity"]
+    activity = read["activity"]
     assert_equal following.id, activity["id"]
     assert_not activity["carpooling"]
   end
@@ -156,31 +156,31 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     activity_with_session("Annulée pour moi", Date.current + 2, status: "cancelled")
     training = activity_with_session("J'y forme", Date.current + 3, register: false)
     training.update!(facilitator_ids: [ contact_of(@member).id ])
-    assert_nil lire["activity"]
+    assert_nil read["activity"]
 
     registered = activity_with_session("J'y suis", Date.current + 8)
-    assert_equal registered.id, lire["activity"]["id"]
+    assert_equal registered.id, read["activity"]["id"]
   end
 
   test "My Semos: null while closed, « activate » without a wallet; the balance, this month's gain and its reason" do
-    assert_nil lire["semos"], "Semos not open in my hubs: nothing to act on"
+    assert_nil read["semos"], "Semos not open in my hubs: nothing to act on"
 
     @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 10, 1)))
     SemosAccount.ensure_for!(@hub)
-    assert_equal({ "state" => "activate" }, lire["semos"], "open, but my wallet is not: the charter opens it")
+    assert_equal({ "state" => "activate" }, read["semos"], "open, but my wallet is not: the charter opens it")
 
     Semos::Wallet.activate!(@member, accepted_version: SemosCharter::VERSION)
     wallet = SemosAccount.wallet_of(@member)
     row = Semos::Wallet.statement(wallet).find { _1.amount_cents.positive? }
 
-    semos = lire["semos"]
+    semos = read["semos"]
     assert_equal "wallet", semos["state"]
     assert_equal wallet.balance_cents, semos["balance_cents"]
     assert_equal wallet.balance_cents, semos["month_gain_cents"], "the activation credit is this month's gain"
     assert_equal [ row.label, row.detail.presence ].compact.join(" · "), semos["month_gain_reason"]
 
     travel_to Time.zone.local(2026, 12, 2, 9, 0)
-    semos = lire["semos"]
+    semos = read["semos"]
     assert_equal 0, semos["month_gain_cents"]
     assert_nil semos["month_gain_reason"]
   end
@@ -195,19 +195,19 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     other = Hub.create!(name: "Hub fictif", slug: "hub-fictif-#{SecureRandom.hex(2)}")
     carnet!("D'un autre hub", hub: other)
 
-    notebooks = lire["notebooks"]
+    notebooks = read["notebooks"]
     assert_equal [ hedge.id, ponds.id ], notebooks.map { _1["id"] }
     assert_equal "Une haie nourricière", notebooks.first["title"]
     assert_equal I18n.t("carnets.by", names: members(:two_member).name), notebooks.first["authors"]
     assert_equal "/app/member/notebooks/#{hedge.id}", notebooks.first["url"]
 
     @member.member_enrollments.destroy_all
-    assert_equal [], lire["notebooks"], "the Carnets screen is reserved to association members"
+    assert_equal [], read["notebooks"], "the Carnets screen is reserved to association members"
   end
 
   test "the herbarium: my lived activities and their stamps" do
     past = activity_with_session("Greffe de printemps", Date.current - 30)
-    herbarium = lire["herbarium"]
+    herbarium = read["herbarium"]
     assert_equal 1, herbarium["lived"]
     buffer = herbarium["stamps"].sole
     assert_equal "Greffe de printemps", buffer["titre"]
@@ -221,7 +221,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     mission = Mission.create!(hub: @hub, title: "Chantier de Rhisnes", status: "completed", duration_kind: "one_off",
                               location_kind: "on_site", places: 4, first_step: "Venir")
     MissionThank.create!(mission: mission, from_member: lea, to_member: @member, note: "Ta soupe nous a sauvé la matinée.")
-    thanks = lire["mercis"].sole
+    thanks = read["mercis"].sole
     assert_equal "Léa", thanks["de"]["prenom"]
     assert_nil thanks["a"], "a thank-you to me says « toi »"
     assert_equal "Ta soupe nous a sauvé la matinée.", thanks["note"]
@@ -236,22 +236,22 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     mission = Mission.create!(hub: @hub, title: "Chantier de Rhisnes", status: "completed", duration_kind: "one_off",
                               location_kind: "on_site", places: 4, first_step: "Venir")
     MissionThank.create!(mission: mission, from_member: lea, to_member: subtle, note: "Merci pour les greffons.")
-    thanks = lire["mercis"].sole
+    thanks = read["mercis"].sole
     assert_equal({ "prenom" => "Sacha" }, thanks["a"], "no full name, no photo, no link to a profile absent from the directory")
 
     lea.update!(visible_in_directory: false)
     MissionThank.create!(mission: mission, from_member: subtle, to_member: @member, note: "Et pour la soupe.")
-    de = lire["mercis"].map { _1["de"] }.find { _1["id"] == subtle.id }
+    de = read["mercis"].map { _1["de"] }.find { _1["id"] == subtle.id }
     assert_nil de["lien"], "no link to the profile of a member absent from the directory"
   end
 
   test "a garden holder who is not an association member goes to their designs, as in v1" do
-    assert_not lire["vers_designs"]
+    assert_not read["vers_designs"]
     @member.member_enrollments.destroy_all
     design = Project.create!(hub: @hub, name: "Jardin des Tilleuls", kind: "design", creator: @user)
     contact = Contact.create!(hub: @hub, member: @member, kind: "person", first_name: "Porteur", last_name: "Fictif", email: @member.email)
     ProjectHolder.create!(project: design, contact: contact, primary: true)
-    assert lire["vers_designs"]
+    assert read["vers_designs"]
   end
 
   test "while impersonating: no directory invitation, and its two gestures are refused" do
@@ -263,9 +263,9 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     assert_equal target, ImpersonationSession.order(:id).last.target_user
 
-    assert_not lire["invitation_annuaire"]
+    assert_not read["invitation_annuaire"]
     %w[directory_join directory_snooze].each do |action|
-      post "/api/v1/my/member_home/#{action}", headers: ORIGINE
+      post "/api/v1/my/member_home/#{action}", headers: ORIGIN
       assert_response :forbidden
       assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
     end
@@ -276,19 +276,19 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
 
   test "the directory invitation: join, or snooze it; same origin required" do
     @member.update!(visible_in_directory: false, directory_invite_snoozed_at: nil)
-    assert lire["invitation_annuaire"]
+    assert read["invitation_annuaire"]
 
     post "/api/v1/my/member_home/directory_join"
     assert_response :forbidden
     assert_not @member.reload.visible_in_directory
 
-    post "/api/v1/my/member_home/directory_join", headers: ORIGINE
+    post "/api/v1/my/member_home/directory_join", headers: ORIGIN
     assert_response :success
     assert @member.reload.visible_in_directory
     assert_not JSON.parse(response.body).dig("member_home", "invitation_annuaire")
 
     @member.update!(visible_in_directory: false)
-    post "/api/v1/my/member_home/directory_snooze", headers: ORIGINE
+    post "/api/v1/my/member_home/directory_snooze", headers: ORIGIN
     assert_response :success
     assert @member.reload.directory_invite_snoozed_at.present?
     assert_not JSON.parse(response.body).dig("member_home", "invitation_annuaire")

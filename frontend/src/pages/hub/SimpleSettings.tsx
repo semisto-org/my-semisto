@@ -162,7 +162,7 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
     if (!months.trim() || !Number.isFinite(m) || m < 0.5 || m > 24 || !Number.isInteger(m * 2))
       return refusal.set("Le seuil de sécurité va de 0,5 à 24 mois, par demi-mois.", "finances-months");
     // Vide : le taux redevient « non fixé ». Sinon un montant en euros, lu
-    // comme le serveur le lit (`MontantSaisi`), de 1 € à 1 000 €.
+    // comme le serveur le lit (`EnteredAmount`), de 1 € à 1 000 €.
     const cents = rate.trim() ? readPositifAmount(rate) : null;
     if (rate.trim() && (cents === null || cents < HOURLY_RATE_MIN_CENTS || cents > HOURLY_RATE_MAX_CENTS))
       return refusal.set("Le taux horaire de référence doit être un montant en euros, de 1 € à 1 000 €. Laisse le champ vide tant qu'il n'est pas fixé.", "finances-rate");

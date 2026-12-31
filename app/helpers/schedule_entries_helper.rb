@@ -35,7 +35,7 @@ module ScheduleEntriesHelper
   # the end; full long date otherwise.
   def range_from_label(starts, ends)
     if same_month_year?(starts, ends)
-      "#{l(starts.to_date, format: '%A')} #{jour_du_mois(starts.to_date)}"
+      "#{l(starts.to_date, format: '%A')} #{month_day(starts.to_date)}"
     else
       long_date(starts)
     end
@@ -57,7 +57,7 @@ module ScheduleEntriesHelper
   # months stay lowercase — including inside « du … au … » ranges.
   def long_date(time)
     date = time.to_date
-    "#{l(date, format: '%A')} #{jour_du_mois(date)} #{l(date, format: '%B %Y')}"
+    "#{l(date, format: '%A')} #{month_day(date)} #{l(date, format: '%B %Y')}"
   end
 
   # « le 1er septembre », jamais « le 1 septembre » — en français, SEUL le
@@ -67,7 +67,7 @@ module ScheduleEntriesHelper
   # en vérification prod, 2026-09-01) ; il se voyait partout où la même forme
   # était rendue, d'où un seul helper que les quatre libellés de date de la
   # réunion appellent.
-  def jour_du_mois(date) = date.day == 1 ? "1er" : date.day.to_s
+  def month_day(date) = date.day == 1 ? "1er" : date.day.to_s
 
   # ── Réunions (Phase 12 T1) ──────────────────────────────────────────────────
 
@@ -101,8 +101,8 @@ module ScheduleEntriesHelper
       t("ui.meeting_ended_times", from: from.strftime("%H:%M"), to: to.strftime("%H:%M"))
     else
       t("ui.meeting_ended_times",
-        from: "#{jour_du_mois(from.to_date)} #{l(from.to_date, format: '%b')} #{from.strftime('%H:%M')}",
-        to: "#{jour_du_mois(to.to_date)} #{l(to.to_date, format: '%b')} #{to.strftime('%H:%M')}")
+        from: "#{month_day(from.to_date)} #{l(from.to_date, format: '%b')} #{from.strftime('%H:%M')}",
+        to: "#{month_day(to.to_date)} #{l(to.to_date, format: '%b')} #{to.strftime('%H:%M')}")
     end
   end
 
@@ -112,7 +112,7 @@ module ScheduleEntriesHelper
   def minutes_stamp(entry)
     day = entry.nova_minutes_at.to_date
     at_time = t("meeting_minutes.stamp",
-              date: "#{jour_du_mois(day)} #{l(day, format: '%B')}",
+              date: "#{month_day(day)} #{l(day, format: '%B')}",
               heure: entry.nova_minutes_at.strftime("%H h %M"))
     return at_time if entry.nova_minutes_template.blank?
 
@@ -127,7 +127,7 @@ module ScheduleEntriesHelper
     day = at_time.to_date
     t("meeting_minutes.#{key}",
       qui: entry.minutes_edited_by&.display_name || t("meeting_minutes.quelquun"),
-      date: "#{jour_du_mois(day)} #{l(day, format: '%B')}",
+      date: "#{month_day(day)} #{l(day, format: '%B')}",
       heure: at_time.strftime("%H h %M"))
   end
 
@@ -136,7 +136,7 @@ module ScheduleEntriesHelper
   def meeting_neighbor_label(entry, direction)
     key = direction == :previous ? "ui.meeting_prev_link" : "ui.meeting_next_link"
     day = entry.starts_at.to_date
-    t(key, title: entry.recording.title, date: "#{jour_du_mois(day)} #{l(day, format: '%B')}")
+    t(key, title: entry.recording.title, date: "#{month_day(day)} #{l(day, format: '%B')}")
   end
 
   # ── Réunions (Phase 12 T3) ──────────────────────────────────────────────────
@@ -208,7 +208,7 @@ module ScheduleEntriesHelper
     case notification.kind
     when "transcript_failed"      then t(transcript.failure_key) if transcript.failed?
     when "transcript_unavailable" then t("meeting_transcript.unavailable_hint") if transcript.unavailable?
-    when "transcript_ready"       then voix_restantes_phrase(transcript)
+    when "transcript_ready"       then remaining_voices_sentence(transcript)
     end
   end
 
@@ -216,7 +216,7 @@ module ScheduleEntriesHelper
   # prête. Rien quand tout est déjà attribué (la pré-attribution par empreintes,
   # ISC-825, y arrive parfois seule) : une ligne qui réclamerait zéro voix ferait
   # perdre le clic qu'elle appelle.
-  def voix_restantes_phrase(transcript)
+  def remaining_voices_sentence(transcript)
     return nil unless transcript.ready?
 
     remaining = transcript.voices_total - transcript.voices_attributed
@@ -295,7 +295,7 @@ module ScheduleEntriesHelper
   # sélecteur parce qu'un seul portable était ouvert sur la table.
   #
   # La valeur envoyée est une DÉSIGNATION (« user:12 », « contact:7 »), lue une
-  # fois par `MeetingTranscriptSpeaker.designation_de` ; la forme du champ
+  # fois par `MeetingTranscriptSpeaker.designation_of` ; la forme du champ
   # (`voices[<id>]`) ne change pas, donc l'API et un envoi groupé continuent de
   # passer par la même porte.
   def transcript_voice_options(voice, candidates:, contacts: [], attended: [])

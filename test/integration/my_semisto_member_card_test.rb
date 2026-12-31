@@ -4,7 +4,7 @@ require "test_helper"
 # recto à l'image du membre (plante, couleur de fruit, phrase), verso avec
 # l'adhésion, le QR de sa fiche et ses tampons.
 class MySemistoMemberCardTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!

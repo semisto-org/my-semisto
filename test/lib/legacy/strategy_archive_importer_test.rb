@@ -14,7 +14,7 @@ class LegacyStrategyArchiveImporterTest < ActiveSupport::TestCase
     LegacyRef.link!("members", 26, @eric)
   end
 
-  def importer = Legacy::StrategyArchiveImporter.new(hub: @hub, creator: @creator)
+  def import = Legacy::StrategyArchiveImporter.new(hub: @hub, creator: @creator)
 
   def full_args
     {
@@ -52,7 +52,7 @@ class LegacyStrategyArchiveImporterTest < ActiveSupport::TestCase
   def project = @hub.projects.find_by(name: "Stratégie (archive)")
 
   test "archive aplatie : un Document par parent, enfants fondus dans le corps" do
-    importer.run(**full_args)
+    import.run(**full_args)
 
     assert_equal "circle", project.kind
     vault = project.tools.find_by(kind: "vault").root_recording
@@ -95,7 +95,7 @@ class LegacyStrategyArchiveImporterTest < ActiveSupport::TestCase
   end
 
   test "timestamps legacy posés à la création" do
-    importer.run(**full_args)
+    import.run(**full_args)
     # NB : updated_at d'un Document est re-touché par ActionText à la pose du
     # corps (belongs_to :record, touch: true) — seul created_at porte la
     # fidélité M2 (même comportement que les documents Conceptio).
@@ -103,7 +103,7 @@ class LegacyStrategyArchiveImporterTest < ActiveSupport::TestCase
   end
 
   test "rejeu × 2 = zéro doublon (projet, dossiers, documents)" do
-    imp = importer
+    imp = import
     imp.run(**full_args)
 
     assert_no_difference [ -> { Project.count }, -> { Vault.count }, -> { Document.count },

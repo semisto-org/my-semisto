@@ -9,12 +9,12 @@ class MemberEmailTest < ActiveSupport::TestCase
     @member = @user.member
   end
 
-  def secondaire(email = "one.perso@exemple.org", confirmed: true)
+  def secondary(email = "one.perso@exemple.org", confirmed: true)
     @member.secondary_emails.create!(email: email, confirmed_at: (Time.current if confirmed))
   end
 
   test "une secondaire EN ATTENTE ne retrouve personne ; confirmée, elle retrouve la personne et son compte" do
-    me = secondaire("One.Perso@exemple.org ", confirmed: false)
+    me = secondary("One.Perso@exemple.org ", confirmed: false)
     assert_equal "one.perso@exemple.org", me.email
     assert_nil Member.find_by_any_email("one.perso@exemple.org")
     assert_nil User.find_by_any_email("one.perso@exemple.org")
@@ -26,7 +26,7 @@ class MemberEmailTest < ActiveSupport::TestCase
   end
 
   test "le mot de passe marche avec toutes les adresses, jamais avec une adresse inconnue" do
-    secondaire
+    secondary
     assert_equal @user, User.authenticate_by_any_email("one.perso@exemple.org", "password")
     assert_nil User.authenticate_by_any_email("one.perso@exemple.org", "faux")
     assert_nil User.authenticate_by_any_email("inconnu@example.com", "password")
@@ -38,7 +38,7 @@ class MemberEmailTest < ActiveSupport::TestCase
     assert_not refusal.valid?
     assert_includes refusal.errors.details[:email].map { _1[:error] }, :taken
 
-    secondaire
+    secondary
     duplicate = other.member.secondary_emails.build(email: "one.perso@exemple.org")
     assert_not duplicate.valid?
 
@@ -48,7 +48,7 @@ class MemberEmailTest < ActiveSupport::TestCase
   end
 
   test "un compte ou un membre ne peut pas prendre l'adresse secondaire de quelqu'un" do
-    secondaire
+    secondary
     user = User.new(email_address: "one.perso@exemple.org", password: "x" * 12, first_name: "Intrus")
     assert_not user.valid?
     assert_includes user.errors.details[:email_address].map { _1[:error] }, :secondary_taken
@@ -58,14 +58,14 @@ class MemberEmailTest < ActiveSupport::TestCase
   end
 
   test "Member.for_email! retrouve la personne par sa secondaire : jamais de second membre" do
-    secondaire
+    secondary
     assert_no_difference("Member.count") do
       assert_equal @member, Member.for_email!("one.perso@exemple.org", name: "One Perso")
     end
   end
 
   test "« Rendre principale » échange les adresses, et le compte suit" do
-    me = secondaire
+    me = secondary
     me.make_primary!
 
     assert_equal "one.perso@exemple.org", @member.reload.email
@@ -81,7 +81,7 @@ class MemberEmailTest < ActiveSupport::TestCase
   end
 
   test "le lien de confirmation meurt une fois servi" do
-    me = secondaire(confirmed: false)
+    me = secondary(confirmed: false)
     token = me.generate_token_for(:confirmation)
     assert_equal me, MemberEmail.find_by_token_for(:confirmation, token)
     me.confirm!
@@ -90,14 +90,14 @@ class MemberEmailTest < ActiveSupport::TestCase
 
   test "la trace de fusion de la même adresse s'efface au profit de la secondaire" do
     @user.email_aliases.create!(email_address: "one.ancienne@example.com")
-    secondaire("one.ancienne@example.com")
+    secondary("one.ancienne@example.com")
     assert_empty @user.email_aliases.reload
   end
 
   test "un contact du hub sous la secondaire retrouve le membre ; une inscription sous la secondaire retrouve la fiche liée" do
-    secondaire
+    secondary
     hub = hubs(:wallonie)
     record = hub.contacts.create!(kind: "person", first_name: "One", email: @member.email, member: @member)
-    assert_equal record, Contact.personne_par_email(hub, "one.perso@exemple.org")
+    assert_equal record, Contact.person_by_email(hub, "one.perso@exemple.org")
   end
 end

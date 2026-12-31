@@ -7,12 +7,12 @@ require "test_helper"
 class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     @hub.update!(timezone: "Europe/Brussels")
     @hub.ensure_default_structure!
     @projet = projet("Chantier")
-    @autre_projet = projet("Verger")
+    @other_project = projet("Verger")
   end
 
   def projet(name)
@@ -26,16 +26,16 @@ class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
                        title: "temps").recordable
   end
 
-  def lancer(on: Date.current) = MileageClaimsGenerationJob.perform_now(on: on)
+  def launch(on: Date.current) = MileageClaimsGenerationJob.perform_now(on: on)
 
   # ── La génération ──────────────────────────────────────────────────────
   test "une note par membre, approuvée, avec le total des km et le tarif du hub" do
     ligne(km: 40)
     ligne(km: 60)
-    ligne(km: 10, user: @autre)
+    ligne(km: 10, user: @other_one)
 
     assert_difference -> { MileageClaim.count }, 2 do
-      lancer
+      launch
     end
 
     note = MileageClaim.find_by(user: @user)
@@ -50,9 +50,9 @@ class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
 
   test "le trajet est détaillé ligne par ligne — c'est la pièce justificative" do
     ligne(km: 40, worked_on: 1.month.ago.to_date.beginning_of_month)
-    ligne(km: 60, worked_on: 1.month.ago.to_date.end_of_month, project: @autre_projet)
+    ligne(km: 60, worked_on: 1.month.ago.to_date.end_of_month, project: @other_project)
 
-    lancer
+    launch
     trip = MileageClaim.find_by(user: @user).journey
     assert_equal 2, trip.lines.size, "une ligne par déplacement — « 100 km » seul ne serait pas contrôlable"
     assert_match "Chantier", trip
@@ -64,7 +64,7 @@ class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
   test "les timesheets couverts sont LIÉS à la note" do
     a = ligne(km: 40)
     b = ligne(km: 60)
-    lancer
+    launch
     note = MileageClaim.find_by(user: @user)
     assert_equal note.id, a.reload.mileage_claim_id
     assert_equal note.id, b.reload.mileage_claim_id
@@ -74,27 +74,27 @@ class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
   # ── L'idempotence, le cœur du sujet ────────────────────────────────────
   test "relancer le job ne rembourse pas deux fois" do
     ligne(km: 40)
-    lancer
+    launch
     assert_equal 1, MileageClaim.count
 
     assert_no_difference [ -> { MileageClaim.count }, -> { Expense.count } ] do
-      lancer
-      lancer
-      lancer(on: 1.month.from_now.to_date)
+      launch
+      launch
+      launch(on: 1.month.from_now.to_date)
     end
   end
 
   test "un membre sans kilomètre ne produit AUCUNE note vide" do
     ligne(km: 0)
     assert_no_difference -> { MileageClaim.count } do
-      lancer
+      launch
     end
   end
 
   test "les km = 0 ne sont jamais inclus dans une note qui existe par ailleurs" do
     ligne(km: 40)
     zero = ligne(km: 0)
-    lancer
+    launch
     assert_equal 40, MileageClaim.find_by(user: @user).kilometers
     assert_nil zero.reload.mileage_claim_id, "une ligne sans km n'est pas « remboursée »"
   end
@@ -102,7 +102,7 @@ class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
   test "les SAISIES TARDIVES des mois précédents sont ramassées au passage suivant" do
     old = ligne(km: 25, worked_on: 5.months.ago.to_date)
     recent = ligne(km: 15, worked_on: 1.month.ago.to_date)
-    lancer
+    launch
     note = MileageClaim.find_by(user: @user)
     assert_equal 40, note.kilometers, "sinon une saisie tardive ne serait jamais remboursée"
     assert_equal note.id, old.reload.mileage_claim_id
@@ -112,14 +112,14 @@ class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
   test "une ligne du mois EN COURS attend le passage suivant" do
     ligne(km: 30, worked_on: Date.current)
     assert_no_difference -> { MileageClaim.count } do
-      lancer
+      launch
     end
   end
 
   # ── La dépense et ses ventilations ─────────────────────────────────────
   test "la dépense naît PRÊTE AU PAIEMENT, sur la structure par défaut, au nom du membre" do
     ligne(km: 100)
-    lancer
+    launch
     note = MileageClaim.find_by(user: @user)
     expense = note.expense
 
@@ -134,8 +134,8 @@ class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
 
   test "la dépense est ventilée par projet au PRO-RATA des km, au centime" do
     ligne(km: 70, project: @projet)
-    ligne(km: 30, project: @autre_projet)
-    lancer
+    ligne(km: 30, project: @other_project)
+    launch
     expense = MileageClaim.find_by(user: @user).expense
 
     allocations = expense.allocations.to_a
@@ -148,9 +148,9 @@ class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
 
   test "un pro-rata qui ne tombe pas juste reste exact au centime" do
     ligne(km: 1, project: @projet)
-    ligne(km: 1, project: @autre_projet)
+    ligne(km: 1, project: @other_project)
     ligne(km: 1, project: projet("Troisième"))
-    lancer
+    launch
     expense = MileageClaim.find_by(user: @user).expense
     assert_equal expense.amount_excl_vat_cents, expense.allocations.sum(:amount_cents)
   end
@@ -158,7 +158,7 @@ class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
   # ── Le paiement ────────────────────────────────────────────────────────
   test "marquer payée met à jour la dépense LIÉE, sans en créer une seconde" do
     ligne(km: 40)
-    lancer
+    launch
     note = MileageClaim.find_by(user: @user)
     expense = note.expense
 
@@ -177,7 +177,7 @@ class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
     # déjà 2 h 30 à Bruxelles — le même jour, mais la règle doit être écrite.
     @hub.update!(timezone: "Europe/Brussels")
     ligne(km: 20, worked_on: 1.month.ago.to_date.end_of_month)
-    lancer(on: Date.current.beginning_of_month)
+    launch(on: Date.current.beginning_of_month)
     assert_equal 20, MileageClaim.find_by(user: @user)&.kilometers
   end
 
@@ -193,7 +193,7 @@ class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
                                                  worked_on: 1.month.ago.to_date, kilometers: 50),
                        title: "temps")
     ligne(km: 10)
-    lancer
+    launch
 
     assert_equal 10, MileageClaim.find_by(hub: @hub, user: @user).kilometers
     assert_equal 50, MileageClaim.find_by(hub: other_hub, user: pau).kilometers
@@ -204,7 +204,7 @@ class MileageClaimsGenerationJobTest < ActiveSupport::TestCase
                        recordable: Timesheet.new(user: @user, hours: 3, billable: false,
                                                  worked_on: 1.month.ago.to_date, kilometers: 80),
                        title: "temps")
-    lancer
+    launch
     assert_equal 80, MileageClaim.find_by(user: @user).kilometers,
       "rembourser un trajet n'a rien à voir avec la facturation d'un client"
   end

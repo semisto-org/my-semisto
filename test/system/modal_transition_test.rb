@@ -17,16 +17,16 @@ class ModalTransitionTest < ApplicationSystemTestCase
     @hub.idea_notes.create!(title: "Atelier vannerie")
   end
 
-  def ouvrir_le_banc
+  def open_bench
     sign_in_as @user
     visit academio_ideas_path(nouveau: 1)
-    assert_selector "[data-testid=idea-promote]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=idea-promote]", wait: SERVER_WAIT
     js_click "[data-testid=idea-promote]"
   end
 
   test "l'ouverture ajoute is-open, la fermeture retire is-open/is-closing et [open]" do
-    ouvrir_le_banc
-    assert_selector "[data-testid=idea-promote-modal][open]", wait: ATTENTE_SERVEUR
+    open_bench
+    assert_selector "[data-testid=idea-promote-modal][open]", wait: SERVER_WAIT
     dialog = find("[data-testid=idea-promote-modal]", visible: false)
     assert dialog[:class].split.include?("is-open"),
       "la boîte ouverte porte .is-open (classe : #{dialog[:class]})"
@@ -37,7 +37,7 @@ class ModalTransitionTest < ApplicationSystemTestCase
     # de la transition) : assert_no_selector attend, c'est le point du test —
     # une assertion qui passerait instantanément ne prouverait rien de plus
     # que le test existant sur [add-tool-modal].
-    assert_no_selector "[data-testid=idea-promote-modal][open]", wait: ATTENTE_SERVEUR
+    assert_no_selector "[data-testid=idea-promote-modal][open]", wait: SERVER_WAIT
 
     # La preuve qui manquait : rien ne reste accroché après la fermeture. Une
     # modale qui ne se ferme JAMAIS vraiment (.is-closing collée, [open] qui
@@ -48,7 +48,7 @@ class ModalTransitionTest < ApplicationSystemTestCase
     # les deux effets d'une même fermeture n'arrivent pas ensemble. Une
     # assertion qui ré-interroge le DOM prouve la même chose — « rien ne reste
     # accroché » — sans parier sur l'instant où on regarde.
-    assert_no_selector "[data-testid=idea-promote-modal].is-closing", visible: :all, wait: ATTENTE_SERVEUR
+    assert_no_selector "[data-testid=idea-promote-modal].is-closing", visible: :all, wait: SERVER_WAIT
     dialog_after = find("[data-testid=idea-promote-modal]", visible: false)
     # Selenium/Capybara rend un attribut booléen absent par la chaîne "false"
     # (pas nil) — cf. la valeur affichée par le run précédent de ce test.
@@ -57,17 +57,17 @@ class ModalTransitionTest < ApplicationSystemTestCase
 
     # Et l'on peut rouvrir tout de suite — la fermeture n'a rien laissé bloqué.
     js_click "[data-testid=idea-promote]"
-    assert_selector "[data-testid=idea-promote-modal][open]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=idea-promote-modal][open]", wait: SERVER_WAIT
   end
 
   test "Échap ferme aussi en passant par la transition, pas en direct" do
-    ouvrir_le_banc
-    assert_selector "[data-testid=idea-promote-modal][open]", wait: ATTENTE_SERVEUR
+    open_bench
+    assert_selector "[data-testid=idea-promote-modal][open]", wait: SERVER_WAIT
 
     find("[data-testid=idea-promote-modal]").send_keys(:escape)
-    assert_no_selector "[data-testid=idea-promote-modal][open]", wait: ATTENTE_SERVEUR
+    assert_no_selector "[data-testid=idea-promote-modal][open]", wait: SERVER_WAIT
 
     # #1042 — même cause que ci-dessus : on attend l'effet, on ne le surprend pas.
-    assert_no_selector "[data-testid=idea-promote-modal].is-closing", visible: :all, wait: ATTENTE_SERVEUR
+    assert_no_selector "[data-testid=idea-promote-modal].is-closing", visible: :all, wait: SERVER_WAIT
   end
 end

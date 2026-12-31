@@ -144,7 +144,7 @@ class StripeLedgerTest < ActiveSupport::TestCase
   end
 
   # 2026-10-21 — toute recette Stripe a son contact : une cotisation aussi.
-  def cotisation_payee!(email:, name:, intent:)
+  def paid_membership_fee!(email:, name:, intent:)
     member = Member.create!(email: email, name: name, locale: "fr")
     enrollment = MemberEnrollment.create!(member: member, hub: @hub, status: "active", joined_on: Date.current)
     fee = enrollment.membership_fees.create!(hub: @hub, starts_on: Date.current, ends_on: Date.current.end_of_year,
@@ -158,7 +158,7 @@ class StripeLedgerTest < ActiveSupport::TestCase
   test "cotisation d'un inconnu : la recette crée et porte le contact, le mouvement nomme le membre" do
     member, tx = nil
     assert_difference -> { @hub.contacts.count } => 1 do
-      member, tx = cotisation_payee!(email: "Nouvelle@Example.com", name: "Anne Nouvelle", intent: "pi_cotis1")
+      member, tx = paid_membership_fee!(email: "Nouvelle@Example.com", name: "Anne Nouvelle", intent: "pi_cotis1")
     end
     contact = tx.reconciled_document.contact
     assert_equal [ "Anne", "Nouvelle", "nouvelle@example.com" ], [ contact.first_name, contact.last_name, contact.email ]

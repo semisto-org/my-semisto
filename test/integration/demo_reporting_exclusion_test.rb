@@ -8,7 +8,7 @@ require "test_helper"
 # c'est pour ça qu'elles se testent ensemble : rendre l'une seule serait passer
 # à côté du sujet.
 #
-# Le test passe par les écrans et non par les scopes, exprès. Un `hors_demo`
+# Le test passe par les écrans et non par les scopes, exprès. Un `outside_demo`
 # écrit sur un scope que le contrôleur n'appelle pas ne protège rien — et c'est
 # précisément ce qu'une preuve par mutation au niveau du modèle laisserait
 # passer.
@@ -22,7 +22,7 @@ class DemoReportingExclusionTest < ActionDispatch::IntegrationTest
 
     @demo = @hub.projects.create!(name: "DÉMO — Cursus", kind: "academy", creator: @user,
                                   demo: true, access: "all_access", academy_status: "confirmed")
-    @vraie = @hub.projects.create!(name: "Cursus 2026-2027", kind: "academy", creator: @user,
+    @genuine = @hub.projects.create!(name: "Cursus 2026-2027", kind: "academy", creator: @user,
                                    access: "all_access", academy_status: "confirmed")
 
     sign_in_as @user
@@ -33,8 +33,8 @@ class DemoReportingExclusionTest < ActionDispatch::IntegrationTest
   # est posé ici à la main plutôt que par le semeur : ce test doit rougir même si
   # le semeur change de contenu.
   test "le total d'heures du hub laisse dehors les heures de démonstration" do
-    poser_heures(@vraie, 4.0)
-    poser_heures(@demo, 11.0)
+    set_hours(@genuine, 4.0)
+    set_hours(@demo, 11.0)
 
     get timesheets_report_path(ancienne: 1, from: (Date.current - 30).to_s, to: Date.current.to_s)
     assert_response :success
@@ -51,7 +51,7 @@ class DemoReportingExclusionTest < ActionDispatch::IntegrationTest
 
   private
 
-  def poser_heures(project, number)
+  def set_hours(project, number)
     project.project_memberships.find_or_create_by!(user: @user)
     Recording.compose!(bucket: project, creator: @user, title: "Pointage",
                        recordable: Timesheet.new(user: @user, hours: number,

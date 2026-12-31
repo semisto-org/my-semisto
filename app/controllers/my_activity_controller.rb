@@ -18,9 +18,9 @@ class MyActivityController < ApplicationController
   def index
     @q = params[:q].to_s.strip
     # L'écran React « Mon activité » ; le filtre s'emporte (`q`, nettoyé).
-    return if redirige_ecran_du_hub_vers_react(q: (@q.presence if params[:q].is_a?(String)))
+    return if redirects_hub_screen_to_react(q: (@q.presence if params[:q].is_a?(String)))
 
-    @events = mes_evenements(PAGE_LIMIT)
+    @events = my_events(PAGE_LIMIT)
     @days = build_days(@events, fold_creations: true)
     @next_cursor = next_event_cursor(@events, PAGE_LIMIT)
     @next_url = @next_cursor && my_activity_page_path(event_cursor_params(@next_cursor, q: @q))
@@ -31,7 +31,7 @@ class MyActivityController < ApplicationController
   # sa propre activité devenait inaccessible à qui travaille beaucoup.
   def page
     @q = params[:q].to_s.strip
-    @events = mes_evenements(PAGE_LIMIT, cursor: true)
+    @events = my_events(PAGE_LIMIT, cursor: true)
     @days = build_days(@events, fold_creations: true)
     @continuation = continuation_of?(@days)
     @next_cursor = next_event_cursor(@events, PAGE_LIMIT)
@@ -44,7 +44,7 @@ class MyActivityController < ApplicationController
   # un panneau se lit d'un coup d'œil, la page complète est derrière « Voir tout ».
   def tray
     @q = params[:q].to_s.strip
-    @days = build_days(mes_evenements(TRAY_LIMIT), fold_creations: true)
+    @days = build_days(my_events(TRAY_LIMIT), fold_creations: true)
     render layout: false
   end
 
@@ -54,9 +54,9 @@ class MyActivityController < ApplicationController
   TRAY_LIMIT = 25
 
   # MES événements, dans le hub courant, l'accès projet honoré : le périmètre
-  # est écrit une fois (`MonActivite.evenements`), lu aussi par l'écran v2.
-  def mes_evenements(limit, cursor: false)
-    scope = MonActivite.evenements(Current.user, current_hub, q: @q)
+  # est écrit une fois (`MyActivity.evenements`), lu aussi par l'écran v2.
+  def my_events(limit, cursor: false)
+    scope = MyActivity.evenements(Current.user, current_hub, q: @q)
     # #802 — le curseur vient APRÈS les filtres : la suite d'un fil filtré doit
     # être la suite de CE fil-là.
     scope = after_event_cursor(scope) if cursor

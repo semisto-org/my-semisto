@@ -3,7 +3,7 @@ import { api } from "./client";
 import type { SemosVoucher } from "./mySemosOutlet";
 
 // GET /api/v1/my/marketplace : l'écran « Marketplace », tous mes hubs
-// d'adhésion réunis (app/models/marketplace_du_membre.rb, d'après la v1
+// d'adhésion réunis (app/models/member_marketplace.rb, d'après la v1
 // `MySemisto::MarketplaceController#index`). Une annonce s'ouvre, se publie et
 // se corrige en v2 (`myMarketplaceListing.ts`), un débouché aussi
 // (`mySemosOutlet.ts`), comme demander et modérer. Les filtres de la v1 (type, « Proposé par Semisto »,

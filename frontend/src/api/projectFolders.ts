@@ -3,7 +3,7 @@ import { api } from "./client";
 import type { Project } from "./myProjects";
 
 // Les dossiers de projets, d'après `folders#show` et la rangée « Dossiers » de la
-// v1 (app/models/dossiers_des_projets.rb).
+// v1 (app/models/project_folders.rb).
 //   · GET /my/folders       la rangée de chacun de mes hubs (jamais un dossier dont
 //                           on ne voit aucun projet) ;
 //   · GET /my/folders/:id   la page d'un dossier, dans le hub choisi (X-Hub-Id) ;

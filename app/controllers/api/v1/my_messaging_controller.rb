@@ -18,18 +18,18 @@ module Api
     # après que le client a lu le trait « Nouveaux messages ».
     class MyMessagingController < BaseController
       before_action -> { require_scope!(:projecto) }
-      rescue_from ApiDirectUpload::Refused, with: :piece_refusee
+      rescue_from ApiDirectUpload::Refused, with: :refused_attachment
       # « … écrit » : le client signale au plus toutes les 3 s ; au-delà de 30
       # signaux par minute et par personne, c'est un script, pas une frappe.
-      rate_limit to: 30, within: 1.minute, only: %i[ecrit_salon ecrit_ping], store: Messagerie::Ecrit::Cadence, name: "ecrit",
+      rate_limit to: 30, within: 1.minute, only: %i[writes_channel writes_ping], store: MessagingHub::WriteAction::Cadence, name: "ecrit",
                  by: -> { Current.user&.id || request.remote_ip },
                  with: -> { render_error("too_many_requests", :too_many_requests) }
 
       # Au plus autant de fichiers par envoi (la v1 n'en limite aucun ; une
       # borne évite qu'une requête crée des centaines de lignes d'un coup).
-      FICHIERS_MAX = 20
+      MAX_FILES = 20
       # Le sélecteur de personnes : assez pour un hub entier, borné quand même.
-      PERSONNES_MAX = 200
+      MAX_PEOPLE = 200
       # Et autant d'octets par message, tous fichiers compris ; une note vocale
       # (quelques minutes d'Opus) reste bien en dessous de sa propre borne.
       TOTAL_MAX = 200.megabytes
@@ -40,20 +40,20 @@ module Api
       end
 
       def salon
-        render json: vue.salon(salon_demande, avant: params[:before].presence)
+        render json: vue.salon(requested_channel, avant: params[:before].presence)
       end
 
       def ping
-        render json: vue.ping(conversation_demandee, avant: params[:before].presence)
+        render json: vue.ping(requested_conversation, avant: params[:before].presence)
       end
 
       # Fichiers et note vocale : des `signed_id` de `POST /direct_uploads`,
       # réservés par MOI pour CE hub (`ApiDirectUpload.blob_for!`) ; un autre
       # `signed_id` n'attache rien. Un message part avec ses fichiers seuls.
-      def ecrire_salon
-        recording = salon_demande
-        files, note = pieces_demandees
-        return render_error("body_required", :unprocessable_content) if corps_vide? && files.empty? && note.nil?
+      def write_channel
+        recording = requested_channel
+        files, note = requested_records
+        return render_error("body_required", :unprocessable_content) if empty_body? && files.empty? && note.nil?
 
         # Répondre en citant : la ligne citée est cherchée DANS ce salon, comme
         # en v1 (`CampfireLinesController#create`) ; un id d'ailleurs ne cite rien.
@@ -64,56 +64,56 @@ module Api
         root = rows.find(params[:thread_parent_id]) if params[:thread_parent_id].present?
         # Une ligne ne porte qu'UN fichier, comme en v1 : le premier part avec
         # le texte et la note, chacun des suivants devient sa propre ligne.
-        row = rows.new(creator: Current.user, **corps, reply_to: cite, **dans_le_fil(root))
+        row = rows.new(creator: Current.user, **corps, reply_to: cite, **in_thread(root))
         row.voice_note.attach(note) if note
         row.attachment.attach(files.first) if files.any?
         CampfireLine.transaction do
           row.save!
           files.drop(1).each do |blob|
-            following = rows.new(creator: Current.user, **dans_le_fil(root), suite_d_envoi: true)
+            following = rows.new(creator: Current.user, **in_thread(root), suite_d_envoi: true)
             following.attachment.attach(blob)
             following.save!
           end
         end
-        marquer_salon_lu(recording)
-        ThreadRead.marquer!(user: Current.user, root: row.racine_du_fil) if root
+        mark_channel_read(recording)
+        ThreadRead.marquer!(user: Current.user, root: row.thread_root) if root
         render json: { message: vue.message(row) }, status: :created
       end
 
-      def ecrire_ping
-        conversation = conversation_demandee
-        files, note = pieces_demandees
-        return render_error("body_required", :unprocessable_content) if corps_vide? && files.empty? && note.nil?
+      def write_ping
+        conversation = requested_conversation
+        files, note = requested_records
+        return render_error("body_required", :unprocessable_content) if empty_body? && files.empty? && note.nil?
 
         messages = conversation.ping_messages
         cite = messages.find_by(id: params[:reply_to_id].presence)
         root = messages.find(params[:thread_parent_id]) if params[:thread_parent_id].present?
-        message = messages.new(creator: Current.user, **corps, reply_to: cite, **dans_le_fil(root))
+        message = messages.new(creator: Current.user, **corps, reply_to: cite, **in_thread(root))
         message.files.attach(files) if files.any?
         message.voice_note.attach(note) if note
         message.save!
         conversation.mark_read_for(Current.user)
-        ThreadRead.marquer!(user: Current.user, root: message.racine_du_fil) if root
+        ThreadRead.marquer!(user: Current.user, root: message.thread_root) if root
         render json: { message: vue.message(message) }, status: :created
       end
 
       # Le panneau d'un fil (#1444) : la racine cherchée DANS la conversation.
       # Lire ne marque rien : `POST …/threads/:fil/read` le fait.
-      def fil_salon
-        render json: vue.fil(salon_demande, params[:fil])
+      def channel_thread
+        render json: vue.fil(requested_channel, params[:fil])
       end
 
-      def fil_ping
-        render json: vue.fil(conversation_demandee, params[:fil])
+      def ping_thread
+        render json: vue.fil(requested_conversation, params[:fil])
       end
 
-      def lire_fil_salon
-        ThreadRead.marquer!(user: Current.user, root: salon_demande.recordable.lines.find(params[:fil]).racine_du_fil)
+      def read_channel_thread
+        ThreadRead.marquer!(user: Current.user, root: requested_channel.recordable.lines.find(params[:fil]).thread_root)
         head :no_content
       end
 
-      def lire_fil_ping
-        ThreadRead.marquer!(user: Current.user, root: conversation_demandee.ping_messages.find(params[:fil]).racine_du_fil)
+      def read_ping_thread
+        ThreadRead.marquer!(user: Current.user, root: requested_conversation.ping_messages.find(params[:fil]).thread_root)
         head :no_content
       end
 
@@ -124,16 +124,16 @@ module Api
         reach = User.pingable_by(Current.user, Current.hub)
         if params[:q].present?
           # Accents et casse ignorés, comme le filtre de l'écran : « elodie » trouve Élodie.
-          reach = reach.where(*Recording.ilike_unaccent(User::NOM_COMPLET_SQL, params[:q]))
+          reach = reach.where(*Recording.ilike_unaccent(User::FULL_NAME_SQL, params[:q]))
         end
-        render json: { personnes: reach.limit(PERSONNES_MAX).map { |u| { id: u.id, name: u.full_name, en_ligne: u.en_ligne? } } }
+        render json: { personnes: reach.limit(MAX_PEOPLE).map { |u| { id: u.id, name: u.full_name, en_ligne: u.en_ligne? } } }
       end
 
       # Ouvrir un message direct avec une ou plusieurs personnes (`PingsController#create`) :
       # la conversation qui réunit EXACTEMENT ces personnes et moi, si elle
       # existe, sinon une neuve. Chacune doit être de `User.pingable_by` (403
       # sinon, comme `POST /pings`) ; `name` nomme un groupe.
-      def ouvrir_ping
+      def open_ping
         ids = Array(params[:user_ids]).map(&:to_i).reject(&:zero?).uniq - [ Current.user.id ]
         return render_error("pick_someone", :unprocessable_content) if ids.empty?
 
@@ -147,52 +147,52 @@ module Api
 
       # La sourdine (#1447), propre à moi : même résolution que pour LIRE la
       # conversation (`MessagerieController#sourdine`), sinon 404.
-      def sourdine_salon
-        ChannelMute.mute!(Current.user, salon_demande.recordable)
+      def mute_channel
+        ChannelMute.mute!(Current.user, requested_channel.recordable)
         head :no_content
       end
 
-      def reactiver_salon
-        ChannelMute.unmute!(Current.user, salon_demande.recordable)
+      def reactivate_channel
+        ChannelMute.unmute!(Current.user, requested_channel.recordable)
         head :no_content
       end
 
-      def sourdine_ping
-        ChannelMute.mute!(Current.user, conversation_demandee)
+      def mute_ping
+        ChannelMute.mute!(Current.user, requested_conversation)
         head :no_content
       end
 
-      def reactiver_ping
-        ChannelMute.unmute!(Current.user, conversation_demandee)
+      def reactivate_ping
+        ChannelMute.unmute!(Current.user, requested_conversation)
         head :no_content
       end
 
       # Les favoris (2026-12-23), propres à moi, sur ce que je peux lire (sinon
       # 404). Un canal archivé reste ce qu'il est : on ne l'y range pas.
-      def favori_salon
-        recording = salon_demande
+      def favorite_channel
+        recording = requested_channel
         return render_error("archived_channel", :unprocessable_content) if recording.bucket.archived?
 
         ChannelFavorite.add!(Current.user, recording.recordable)
         head :no_content
       end
 
-      def retirer_favori_salon
-        ChannelFavorite.remove!(Current.user, salon_demande.recordable)
+      def remove_channel_favorite
+        ChannelFavorite.remove!(Current.user, requested_channel.recordable)
         head :no_content
       end
 
-      def favori_ping
-        ChannelFavorite.add!(Current.user, conversation_demandee)
+      def favorite_ping
+        ChannelFavorite.add!(Current.user, requested_conversation)
         head :no_content
       end
 
-      def retirer_favori_ping
-        ChannelFavorite.remove!(Current.user, conversation_demandee)
+      def remove_ping_favorite
+        ChannelFavorite.remove!(Current.user, requested_conversation)
         head :no_content
       end
 
-      # « En ligne » (`PresencesController#create`) : le battement d'un écran
+      # « En ligne » (`OnlinePresencesController#create`) : le battement d'un écran
       # visible, puis lesquelles des personnes affichées sont en ligne, parmi
       # les membres de CE hub seulement (un id d'ailleurs n'apprend rien).
       def presence
@@ -206,29 +206,29 @@ module Api
         render json: { fils: vue.fils }
       end
 
-      def lire_salon
-        marquer_salon_lu(salon_demande)
+      def read_channel
+        mark_channel_read(requested_channel)
         head :no_content
       end
 
-      def lire_ping
-        conversation_demandee.mark_read_for(Current.user)
+      def read_ping
+        requested_conversation.mark_read_for(Current.user)
         head :no_content
       end
 
       # Les personnes (et groupes, et « @canal » dans un salon) qu'on peut citer
       # ici : la pièce du typeahead v1 (`MentionsController`, même objet).
-      def mentionnables_salon
+      def channel_mentionables
         recording = visible_recordings.where(recordable_type: "Campfire").where.not(status: "trashed").find(params[:id])
         raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(recording.tool_kind)
 
-        render json: { mentionnables: Mentions::PieceDeChat.new(hub: Current.hub, personnes: recording.bucket.members, canal: true).items.map { mentionnable(_1) } }
+        render json: { mentionnables: Mentions::ChatAttachment.new(hub: Current.hub, personnes: recording.bucket.members, canal: true).items.map { mentionable(_1) } }
       end
 
       # Who is in this channel: the human members of its project, the people
       # who receive its messages, with their presence (online first is the
       # screen's choice). Same visibility as the mentionables: 404 otherwise.
-      def membres_salon
+      def channel_members
         recording = visible_recordings.where(recordable_type: "Campfire").where.not(status: "trashed").find(params[:id])
         raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(recording.tool_kind)
 
@@ -237,24 +237,24 @@ module Api
         render json: { membres: members.map { |u| { id: u.id, name: u.full_name, en_ligne: online.include?(u.id), moi: u.id == Current.user.id } } }
       end
 
-      def mentionnables_ping
-        people = conversation_demandee.participants
-        render json: { mentionnables: Mentions::PieceDeChat.new(hub: Current.hub, personnes: people).items.map { mentionnable(_1) } }
+      def ping_mentionables
+        people = requested_conversation.participants
+        render json: { mentionnables: Mentions::ChatAttachment.new(hub: Current.hub, personnes: people).items.map { mentionable(_1) } }
       end
 
-      # « … écrit » (`MessagerieController#ecrit`, même règle : `Messagerie::Ecrit`) :
+      # « … écrit » (`MessagerieController#ecrit`, même règle : `MessagingHub::WriteAction`) :
       # les abonnés du salon, les participants de la conversation, au plus une
       # fois toutes les trois secondes. Rien n'est enregistré.
-      def ecrit_salon
-        channel = salon_demande
-        Messagerie::Ecrit.signaler!(auteur: Current.user, hub: Current.hub, lieu: "canal", id: channel.id,
+      def writes_channel
+        channel = requested_channel
+        MessagingHub::WriteAction.report!(auteur: Current.user, hub: Current.hub, lieu: "canal", id: channel.id,
                                     destinataires: User.where(id: channel.subscriptions.select(:user_id)))
         head :no_content
       end
 
-      def ecrit_ping
-        conversation = conversation_demandee
-        Messagerie::Ecrit.signaler!(auteur: Current.user, hub: Current.hub, lieu: "direct", id: conversation.id,
+      def writes_ping
+        conversation = requested_conversation
+        MessagingHub::WriteAction.report!(auteur: Current.user, hub: Current.hub, lieu: "direct", id: conversation.id,
                                     destinataires: conversation.participants)
         head :no_content
       end
@@ -262,15 +262,15 @@ module Api
       # Créer un canal (`MessagingChannelsController`) : les projets proposés
       # sont ceux dont je suis MEMBRE (actifs, hors modèles), et le canal est un
       # salon Chat du projet (`install_tool!`), comme en v1.
-      def projets_pour_canal
+      def projects_for_channel
         render json: { offert: Tool.hub_offers?("campfire", Current.hub),
-                       projets: projets_pour_canal_scope.order(:name).map { |p| { id: p.id, name: p.name } } }
+                       projets: projects_for_channel_scope.order(:name).map { |p| { id: p.id, name: p.name } } }
       end
 
-      def creer_salon
+      def create_channel
         return render_error("tool_disabled", :forbidden) unless Tool.hub_offers?("campfire", Current.hub)
 
-        project = projets_pour_canal_scope.find_by(id: params[:project_id])
+        project = projects_for_channel_scope.find_by(id: params[:project_id])
         name = params[:name].to_s.strip
         return render_error("project_required", :unprocessable_content) if project.nil?
         return render_error("name_required", :unprocessable_content) if name.blank?
@@ -284,9 +284,9 @@ module Api
 
       # Renommer un canal : la règle de `tools#update` en v1 (membre du projet
       # ou admin du hub), pas sur un projet archivé (l'écran ne le propose pas).
-      def renommer_salon
-        recording = salon_demande
-        return render_error("forbidden", :forbidden) unless vue.canal_renommable?(recording)
+      def rename_channel
+        recording = requested_channel
+        return render_error("forbidden", :forbidden) unless vue.renamable_channel?(recording)
 
         name = params[:name].to_s.strip
         return render_error("name_required", :unprocessable_content) if name.blank?
@@ -299,9 +299,9 @@ module Api
 
       # Supprimer un canal (`CampfiresController#destroy`) : à la corbeille,
       # restaurable ; créateur du canal ou admin du hub, pas sur un projet archivé.
-      def supprimer_salon
-        recording = salon_demande
-        return render_error("forbidden", :forbidden) unless vue.canal_supprimable?(recording)
+      def delete_channel
+        recording = requested_channel
+        return render_error("forbidden", :forbidden) unless vue.deletable_channel?(recording)
 
         recording.trash!
         head :no_content
@@ -310,18 +310,18 @@ module Api
       # Chercher dans une conversation (`MessagerieController#recherche`) : tous
       # les mots (accents et casse ignorés), « De : » parmi ceux qui ont écrit
       # ici, les 50 plus récents.
-      def chercher_salon
-        render json: vue.recherche(salon_demande.recordable.lines, mots: params[:q], de: params[:author])
+      def find_channel
+        render json: vue.recherche(requested_channel.recordable.lines, mots: params[:q], de: params[:author])
       end
 
       # « Voir tous les fichiers » (`PingsController#files`, ISC-70) : les
       # fichiers postés dans la conversation, le plus récent d'abord.
-      def fichiers_ping
-        render json: vue.fichiers_ping(conversation_demandee)
+      def ping_files
+        render json: vue.ping_files(requested_conversation)
       end
 
-      def chercher_ping
-        render json: vue.recherche(conversation_demandee.ping_messages, mots: params[:q], de: params[:author])
+      def find_ping
+        render json: vue.recherche(requested_conversation.ping_messages, mots: params[:q], de: params[:author])
       end
 
       private
@@ -329,7 +329,7 @@ module Api
       # `rich_body` (HTML de l'éditeur, comme le composer v1) ou `body` (texte) :
       # le modèle miroite le riche en texte, que lisent les mentions et Nova.
       def corps
-        return { body: "" } if corps_vide?
+        return { body: "" } if empty_body?
 
         rich = params[:rich_body].to_s
         rich.present? ? { rich_body: rich } : { body: params[:body].to_s.strip }
@@ -337,9 +337,9 @@ module Api
 
       # Les `signed_id` reçus, résolus en blobs à moi dans ce hub. Un refus
       # (autre personne, autre hub, octets jamais arrivés) répond 422 nommé.
-      def pieces_demandees
+      def requested_records
         ids = Array(params[:files]).compact_blank
-        raise ApiDirectUpload::Refused, "too_many_files" if ids.size > FICHIERS_MAX
+        raise ApiDirectUpload::Refused, "too_many_files" if ids.size > MAX_FILES
 
         files = ids.map { |id| ApiDirectUpload.blob_for!(id, user: Current.user, hub: current_hub) }
         note = params[:voice_note].presence && ApiDirectUpload.blob_for!(params[:voice_note], user: Current.user, hub: current_hub)
@@ -348,12 +348,12 @@ module Api
         [ files, note ]
       end
 
-      def piece_refusee(error)
-        render_error(error.code, :unprocessable_content, max_bytes: ApiDirectUpload::MAX_BYTES, max_files: FICHIERS_MAX,
+      def refused_attachment(error)
+        render_error(error.code, :unprocessable_content, max_bytes: ApiDirectUpload::MAX_BYTES, max_files: MAX_FILES,
                                                                  max_total_bytes: TOTAL_MAX, max_voice_note_bytes: NOTE_MAX)
       end
 
-      def corps_vide?
+      def empty_body?
         rich = params[:rich_body].to_s
         return ActionText::Content.new(rich).to_plain_text.strip.blank? if rich.present?
 
@@ -361,26 +361,26 @@ module Api
       end
 
       # « Envoyer aussi dans le canal » est coché sauf refus explicite, comme en v1.
-      def dans_le_fil(root)
+      def in_thread(root)
         return {} unless root
 
         { thread_parent: root, also_in_channel: ActiveModel::Type::Boolean.new.cast(params[:also_in_channel]) != false }
       end
 
-      def mentionnable(item)
+      def mentionable(item)
         { nom: item[:name], inserer: item[:insert], cherche: item[:search], nombre: item[:count], etiquette: item[:tag],
           genre: item[:user] ? "personne" : (item[:insert] == "canal" ? "canal" : "groupe") }
       end
 
-      def vue = @vue ||= Messagerie::PourLApi.new(user: Current.user, hub: Current.hub)
+      def vue = @vue ||= MessagingHub::ForApi.new(user: Current.user, hub: Current.hub)
 
-      def projets_pour_canal_scope
+      def projects_for_channel_scope
         Current.hub.projects.active.where(is_template: false)
                .where(id: ProjectMembership.where(user_id: Current.user.id).select(:project_id))
       end
 
-      def salon_demande
-        @salon_demande ||= begin
+      def requested_channel
+        @requested_channel ||= begin
           recording = openable_recordings.where(recordable_type: "Campfire").where.not(status: "trashed").find(params[:id])
           raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(recording.tool_kind)
 
@@ -388,12 +388,12 @@ module Api
         end
       end
 
-      def conversation_demandee
-        @conversation_demandee ||= PingConversation.for_participant(Current.user, Current.hub).find(params[:id])
+      def requested_conversation
+        @requested_conversation ||= PingConversation.for_participant(Current.user, Current.hub).find(params[:id])
       end
 
       # Comme `MessagerieController#salon` : le marqueur, puis la boule de la My Bar.
-      def marquer_salon_lu(recording)
+      def mark_channel_read(recording)
         CampfireRead.touch_read(user: Current.user, campfire: recording.recordable)
         Notification.broadcast_count_to(Current.user, Current.hub)
       end

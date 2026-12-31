@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'onglet « Reporting » d'un projet (`RapportDuProjet`), en lecture.
+    # v2 : l'onglet « Reporting » d'un projet (`ProjectReport`), en lecture.
     # Les chiffres sont ceux de `ReportingController#show` (v1), calculés de la
     # même façon ; la saisie de temps se fait dans « Mes heures ».
     #
@@ -13,12 +13,12 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        project = RapportDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        project = ProjectReport.find(Current.user, params[:project_id]) or return render_not_found
         Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
 
-        render json: { project_reporting: RapportDuProjet.new(Current.user, project).as_json }
+        render json: { project_reporting: ProjectReport.new(Current.user, project).as_json }
       end
     end
   end

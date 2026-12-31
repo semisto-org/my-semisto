@@ -39,7 +39,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   end
 
   test "déposer un modèle crée la liste et ses tâches, dans l'ordre" do
-    template = modele_avec("Commander les plants", "Préparer le sol", "Pailler")
+    template = template_with("Commander les plants", "Préparer le sol", "Pailler")
 
     assert_difference -> { Recording.where(recordable_type: "Todolist").count }, 1 do
       assert_difference -> { Recording.where(recordable_type: "Todo").count }, 3 do
@@ -57,7 +57,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   # La liste créée est un vrai enregistrement de la spine : sans ça, elle
   # n'aurait ni fil d'activité, ni abonnements, ni corbeille.
   test "la liste déposée est un enregistrement de la spine, avec sa trace" do
-    template = modele_avec("Une étape")
+    template = template_with("Une étape")
     post todoset_template_copy_path(@todoset), params: { template_id: template.id }
 
     list = @todoset.children.where(recordable_type: "Todolist").last
@@ -67,7 +67,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   end
 
   test "la description du modèle devient celle de la liste" do
-    template = modele_avec("Une étape")
+    template = template_with("Une étape")
     template.update!(description: "Le protocole de plantation.")
 
     post todoset_template_copy_path(@todoset), params: { template_id: template.id }
@@ -79,7 +79,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   # dans un modèle et absente du projet cible recevrait une tâche invisible dans
   # « Mes tâches » — la règle posée sur l'API des assignations (ISC-440).
   test "aucune tâche déposée n'arrive avec un assigné" do
-    template = modele_avec("Une étape")
+    template = template_with("Une étape")
     post todoset_template_copy_path(@todoset), params: { template_id: template.id }
 
     list = @todoset.children.where(recordable_type: "Todolist").last
@@ -103,11 +103,11 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
     closed.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est écrit par son membre ; déposer un modèle dans un
     # todoset qu'on ne fait que lire est refusé au modèle : 403.
-    elsewhere = ecrire_en_tant_que(users(:two)) do
+    elsewhere = write_as(users(:two)) do
       closed.install_tool!(kind: "todoset", name: "À faire", creator: users(:two)).root_recording
     end
     Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
-    template = modele_avec("Une étape")
+    template = template_with("Une étape")
 
     post todoset_template_copy_path(elsewhere), params: { template_id: template.id }
     assert_response :forbidden
@@ -122,11 +122,11 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   end
 
   # L'écran de choix du modèle est celui de l'app React pour un projet ordinaire : la v1 y redirige
-  # (`RedirectionReact`), et ses règles y sont tenues par `Colline.test.tsx` (« Utiliser un modèle
+  # (`ReactRedirect`), et ses règles y sont tenues par `Colline.test.tsx` (« Utiliser un modèle
   # de liste ») et `api_my_project_hill_chart_test.rb`. Pour une session Academy (écrans React clés
   # par la session), la page v1 reste servie : les trois tests qui suivent la mesurent dans un
   # todoset de session Academy.
-  def todoset_de_session_academy
+  def academy_session_todoset
     session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
     session.project_memberships.create!(user: @user)
     [ session, session.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording ]
@@ -135,7 +135,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   # Leur écran de choix explique quoi faire quand la bibliothèque est vide,
   # plutôt que de montrer une grille vide.
   test "sans modèle, l'écran de choix explique au lieu de se taire" do
-    _session, todoset = todoset_de_session_academy
+    _session, todoset = academy_session_todoset
     get new_todoset_template_copy_path(todoset)
     assert_response :success
     assert_select "[data-testid=template-copy-blank]", 1
@@ -144,7 +144,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   # La barre remonte au projet ET au todoset : la page courante est le choix du
   # modèle, pas la liste. Chez eux : « Making a Podcast ‹ To-dos ».
   test "la barre de l'écran de choix remonte au todoset" do
-    session, todoset = todoset_de_session_academy
+    session, todoset = academy_session_todoset
     get new_todoset_template_copy_path(todoset)
 
     assert_select "[data-testid=perma-crumbs] a[href=?]", project_path(session), 1
@@ -174,7 +174,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
 
   private
 
-  def modele_avec(*titles)
+  def template_with(*titles)
     template = TodolistTemplate.create!(hub: @hub, name: "Plantation", creator: @user)
     titles.each_with_index { |title, i| template.items.create!(title: title, position: i) }
     template
@@ -197,7 +197,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
     assert_equal [ -7, 0, 30, nil ], items.map(&:due_offset_days)
 
     # Le champ REAFFICHE les décalages (l'écran React lit ces lignes par l'API, voir
-    # `api_my_hub_reglages_projets_test`) : sans ça, rouvrir le modèle pour en corriger le nom
+    # `api_my_hub_settings_projects_test`) : sans ça, rouvrir le modèle pour en corriger le nom
     # les effacerait à l'enregistrement suivant.
     assert_equal [ "Commander les plants | J-7", "Planter | J", "Arroser | J+30", "Ranger le matériel" ], items.map(&:to_line)
   end
@@ -241,7 +241,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   test "l'écran de dépose offre la date d'ancrage et montre les décalages" do
     template = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
     template.items.create!(title: "Commander les plants", due_offset_days: -7, position: 0)
-    _session, todoset = todoset_de_session_academy
+    _session, todoset = academy_session_todoset
 
     get new_todoset_template_copy_path(todoset)
     assert_response :success

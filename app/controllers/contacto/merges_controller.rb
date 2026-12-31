@@ -10,7 +10,7 @@ module Contacto
   # 2026-10-24 (Michael : « je n'ai aucune info qui me permette de savoir quel
   # contact choisir ») — chaque fiche montre son adresse, son téléphone, sa date
   # et ce qu'elle porte ; le choix se filtre par une recherche ; la fiche à
-  # conserver propose d'abord les doublons repérés (`ContactDoublons`).
+  # conserver propose d'abord les doublons repérés (`ContactDuplicates`).
   class MergesController < InterfaceController
     self.interface_key = "contacto"
 
@@ -18,7 +18,7 @@ module Contacto
       # La fusion est en React (`/app/contacts/merge`). Le contact choisi se retrouve
       # d'abord dans le hub courant : celui d'un autre hub reste un 404.
       current_hub.contacts.find(params[:contact_id]) if params[:contact_id].present?
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create

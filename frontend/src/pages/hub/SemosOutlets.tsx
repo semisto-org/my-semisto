@@ -23,7 +23,7 @@ import { buttonClass, SettingsFrame, cardClass, field as fieldClass, label as la
 // Amounts. Every amount and label on this screen comes formatted by the server
 // (`Semos.amount`, as v1). The form sends the amounts AS TYPED (« 1,5 ») and the
 // server reads them with the project's one reader of typed amounts
-// (`MontantSaisi`, through `Semos.cents_from_text`). The screen checks them
+// (`EnteredAmount`, through `Semos.cents_from_text`). The screen checks them
 // first with its twin, `readPositifAmount`, so what the server would refuse
 // (« 1,555 », « 1e9 », a word, zero) is refused on its field before the round
 // trip. Every other rule (the upper bound, an activity needs an amount, the

@@ -119,14 +119,14 @@ describe("Messagerie : le temps réel", () => {
     stub();
     const { router } = renderPage("/messaging/channel/40");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
-    await waitFor(() => expect(isFalse.courant.identifier).toEqual({ channel: "MessagerieChannel", hub_id: 1, lieu: "canal", id: 40 }));
+    await waitFor(() => expect(isFalse.courant.identifier).toEqual({ channel: "MessagingChannel", hub_id: 1, lieu: "canal", id: 40 }));
 
     await act(() => router.navigate("/messaging/direct/9"));
-    await waitFor(() => expect(isFalse.courant.identifier).toEqual({ channel: "MessagerieChannel", hub_id: 1, lieu: "direct", id: 9 }));
+    await waitFor(() => expect(isFalse.courant.identifier).toEqual({ channel: "MessagingChannel", hub_id: 1, lieu: "direct", id: 9 }));
     expect(isFalse.abonnements[0]!.closed).toBe(true);
 
     await act(() => router.navigate("/messaging"));
-    await waitFor(() => expect(isFalse.courant.identifier).toEqual({ channel: "MessagerieChannel", hub_id: 1 }));
+    await waitFor(() => expect(isFalse.courant.identifier).toEqual({ channel: "MessagingChannel", hub_id: 1 }));
   });
 
   it("le relevé toutes les 10 s s'arrête à la connexion, repart à la coupure, s'arrête de nouveau à la reconnexion", async () => {
@@ -252,7 +252,7 @@ describe("Messagerie : le temps réel", () => {
     stub(THREAD, 404);
     renderPage("/messaging/channel/40");
     await waitFor(() => expect(isFalse.ouverts.length).toBeGreaterThanOrEqual(1));
-    await waitFor(() => expect(isFalse.courant.identifier).toEqual({ channel: "MessagerieChannel", hub_id: 1 }));
+    await waitFor(() => expect(isFalse.courant.identifier).toEqual({ channel: "MessagingChannel", hub_id: 1 }));
   });
 
   it("la colonne : un point « écrit » sur la ligne de la conversation où l'on écrit", async () => {

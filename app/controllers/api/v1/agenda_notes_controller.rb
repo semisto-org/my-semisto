@@ -62,7 +62,7 @@ module Api
           body_text: note&.plain_text.to_s,
           has_note: note&.content? || false,
           excerpt: note&.content? ? note.excerpt : nil,
-          last_author: note&.last_author&.then { |u| RecordingResource::PERSONNE.call(u) },
+          last_author: note&.last_author&.then { |u| RecordingResource::PERSON.call(u) },
           updated_at: note&.updated_at
         }
       end

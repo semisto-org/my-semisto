@@ -12,12 +12,12 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     @project = Project.create!(hub: @hub, name: "Verger rapporté", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
     @todoset = @project.install_tool!(kind: "todoset", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Plantation")
   end
 
   def add_todo(title, due_on: nil, assignees: [])
-    rec = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    rec = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                              recordable: Todo.new(due_on: due_on), title: title)
     assignees.each { |u| rec.recordable.assignees << u }
     rec
@@ -124,14 +124,14 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     assert_equal expected.sort, api_titles.sort
   end
 
-  def add_heures(hours, billable: true, project: @project, user: @user, worked_on: Date.current)
+  def add_hours(hours, billable: true, project: @project, user: @user, worked_on: Date.current)
     Recording.compose!(bucket: project, creator: user, parent: nil, title: "temps",
                        recordable: Timesheet.new(user: user, hours: hours, billable: billable, worked_on: worked_on))
   end
 
   test "overview totals the hours I can see, per readable project" do
-    add_heures(3)
-    add_heures(2, billable: false)
+    add_hours(3)
+    add_hours(2, billable: false)
 
     get "/api/v1/reports/overview", headers: @auth
     assert_response :success
@@ -143,8 +143,8 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
   end
 
   test "overview counts the hours of archived recordings, like v1" do
-    add_heures(3)
-    archive = add_heures(2)
+    add_hours(3)
+    archive = add_hours(2)
     archive.update_column(:status, "archived")
 
     get "/api/v1/reports/overview", headers: @auth
@@ -164,9 +164,9 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
   end
 
   test "timesheets mirrors the v1 query: ratio, rows, range and filters" do
-    add_heures(3)
-    add_heures(1, billable: false)
-    add_heures(4, worked_on: Date.current - 90) # hors plage par défaut
+    add_hours(3)
+    add_hours(1, billable: false)
+    add_hours(4, worked_on: Date.current - 90) # hors plage par défaut
 
     get "/api/v1/reports/timesheets", headers: @auth
     assert_response :success
@@ -195,7 +195,7 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     other = users(:two)
     private = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: other, access: "invite_only")
     private.project_memberships.create!(user: other)
-    add_heures(7, project: private, user: other)
+    add_hours(7, project: private, user: other)
     get "/api/v1/reports/timesheets", headers: @auth
     expected = Reports::TimesheetQuery.new(user: @user, hub: @hub, from: Date.current - 30, to: Date.current).total_hours
     assert_equal expected, JSON.parse(response.body).dig("ratio", "total_hours")
@@ -333,16 +333,16 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
   end
 
   # La Hilltop View (v1 reports#index) : les Hill Charts du hub sur une page.
-  def suivre_et_photographier(position: 40, anciennete: nil)
-    @liste.recordable.update!(tracked_on_hill: true, hill_position: position, hill_color: "#15803d")
+  def follow_and_photograph(position: 40, anciennete: nil)
+    @selected_list.recordable.update!(tracked_on_hill: true, hill_position: position, hill_color: "#15803d")
     snap = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
-                              recordable: HillChartSnapshot.new(positions: { @liste.id.to_s => position }))
+                              recordable: HillChartSnapshot.new(positions: { @selected_list.id.to_s => position }))
     snap.update_column(:created_at, anciennete) if anciennete
     snap
   end
 
   test "hilltop lists the project with a recent update and its tracked lists" do
-    suivre_et_photographier
+    follow_and_photograph
 
     get "/api/v1/reports/hilltop", headers: @auth
     assert_response :success
@@ -350,16 +350,16 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     assert_equal 90, body["window_days"]
     card = body["cards"].find { |c| c.dig("project", "id") == @project.id }
     assert_equal @todoset.id, card["todoset_id"]
-    assert_equal [ { "id" => @liste.id, "title" => "Plantation", "position" => 40, "color" => "#15803d" } ], card["lists"]
+    assert_equal [ { "id" => @selected_list.id, "title" => "Plantation", "position" => 40, "color" => "#15803d" } ], card["lists"]
     assert card["updated_at"].present?
   end
 
   test "hilltop leaves out a project whose last update is older than 90 days, or with no tracked list" do
-    suivre_et_photographier(anciennete: 100.days.ago)
+    follow_and_photograph(anciennete: 100.days.ago)
     get "/api/v1/reports/hilltop", headers: @auth
     assert_empty JSON.parse(response.body)["cards"]
 
-    @liste.recordable.update!(tracked_on_hill: false)
+    @selected_list.recordable.update!(tracked_on_hill: false)
     Recording.compose!(bucket: @project, creator: @user, parent: @todoset, recordable: HillChartSnapshot.new(positions: {}))
     get "/api/v1/reports/hilltop", headers: @auth
     assert_empty JSON.parse(response.body)["cards"]
@@ -373,7 +373,7 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     list = Recording.compose!(bucket: private, creator: other, parent: set, recordable: Todolist.new, title: "Cachée")
     list.recordable.update!(tracked_on_hill: true, hill_position: 10)
     Recording.compose!(bucket: private, creator: other, parent: set, recordable: HillChartSnapshot.new(positions: { list.id.to_s => 10 }))
-    suivre_et_photographier
+    follow_and_photograph
 
     get "/api/v1/reports/hilltop", headers: @auth
     ids = JSON.parse(response.body)["cards"].map { |c| c.dig("project", "id") }

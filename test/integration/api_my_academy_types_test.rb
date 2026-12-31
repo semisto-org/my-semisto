@@ -7,28 +7,28 @@ require "test_helper"
 # hub courant), et rien d'un autre hub. Les écritures passent par
 # `PATCH`/`DELETE /api/v1/academio/types/:id`, depuis l'écran (cookie, même origine).
 class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    InterfaceGrant.find_or_create_by!(user: @moi, hub: @hub, interface: "academio") { |g| g.granted_by = @moi }
+    @me = users(:one)
+    InterfaceGrant.find_or_create_by!(user: @me, hub: @hub, interface: "academio") { |g| g.granted_by = @me }
     @type = @hub.training_types.create!(name: "Taille", color: "#EF4444", description: "<p>Tailler <b>les</b> fruitiers</p>",
                                         default_categories: "Participation | 95 | 30 | \nTarif réduit | 60 | | 4",
                                         default_packs: "Duo | 170 | 50")
-    @autre_type = @hub.training_types.create!(name: "Greffe", color: "#22C55E")
-    sign_in_as @moi
+    @other_type = @hub.training_types.create!(name: "Greffe", color: "#22C55E")
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
   def session!(name, type: @type, statut: "planned", membre: true)
     project = Project.create!(hub: @hub, name: name, kind: "academy", academy_status: statut, registration_mode: "closed",
-                             creator: @moi, access: "invite_only", training_type: type)
-    project.project_memberships.create!(user: membre ? @moi : users(:two))
+                             creator: @me, access: "invite_only", training_type: type)
+    project.project_memberships.create!(user: membre ? @me : users(:two))
     project
   end
 
-  def lire(path, key)
+  def read(path, key)
     get path
     assert_response :success
     JSON.parse(response.body).fetch(key)
@@ -45,7 +45,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     session!("Taille annulée", statut: "cancelled")
     @type.workflow_steps.create!(title: "Publier", phase: "publish", anchor: "published", offset_days: 0, at_time: "09:00")
 
-    c = lire("/api/v1/my/academy/types", "academy_types")
+    c = read("/api/v1/my/academy/types", "academy_types")
     assert_equal %w[Greffe Taille], c["types"].map { |t| t["nom"] }
     size = c["types"].last
     assert_equal "#EF4444", size["couleur"]
@@ -67,7 +67,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
   test "à venir ne compte que les sessions que je peux ouvrir (simple membre du hub)" do
     session!("Session fermée", membre: false)
     memberships(:one_wallonie).update_column(:role, "member")
-    size = lire("/api/v1/my/academy/types", "academy_types")["types"].find { |t| t["id"] == @type.id }
+    size = read("/api/v1/my/academy/types", "academy_types")["types"].find { |t| t["id"] == @type.id }
     assert_equal 0, size["a_venir"]
   end
 
@@ -78,7 +78,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     session!("Taille d'hiver")
     session!("Taille faite", statut: "done")
 
-    f = lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")
+    f = read("/api/v1/my/academy/types/#{@type.id}", "academy_type")
     assert_equal "Taille", f["nom"]
     assert_includes f["notes"], "<em>sécateurs</em>"
     assert_equal({ "texte" => "Ton verger ?", "obligatoire" => true }, f["question"])
@@ -104,7 +104,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     step.actions.create!(kind: "email", title: "Infos", subject: "On se voit", body: "<p>Bonjour</p>", recipients: %w[participants])
     @type.update!(email_settings: { "balance" => "0" })
 
-    w = lire("/api/v1/my/academy/types/#{@type.id}/workflow", "academy_workflow")
+    w = read("/api/v1/my/academy/types/#{@type.id}/workflow", "academy_workflow")
     assert_equal %w[prepare publish before during after close], w["phases"].map { |p| p["cle"] }
     before = w["phases"].find { |p| p["cle"] == "before" }
     assert_equal "Avant", before["libelle"]
@@ -124,7 +124,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
   test "l'écran écrit par l'API existante : tarifs en lignes, formateurs vidés, emails, couleur" do
     contact = @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Exemple", email: "fanny@exemple.org")
     @type.update!(trainer_ids: [ contact.id ])
-    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: {
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGIN, as: :json, params: {
       name: "Taille d'hiver", color: "#3B82F6", default_categories: "Participation | 120 | 40 | 12\nTarif réduit | 80,5 | |",
       default_packs: "", trainer_ids: [], email_settings: { feedback: false, reminder: true }
     }
@@ -142,7 +142,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
   # ce que l'écran écrit, il le relit tel quel.
   test "le gabarit complet s'enregistre et se relit : catégories, packs, formateur·rices, prix en centimes" do
     trainer = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Exemple", email: "iris@exemple.org")
-    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: {
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGIN, as: :json, params: {
       name: "Stage d'initiation", default_categories: "Adulte | 120 | 30 | 12\nEnfant | 60 | 15 | 8",
       default_packs: "Week-end | 240 | 60", trainer_ids: [ trainer.id ]
     }
@@ -153,7 +153,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_equal 24_000, @type.default_packs.first[:price_cents]
     assert_equal [ trainer.id ], @type.trainer_ids
 
-    f = lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")
+    f = read("/api/v1/my/academy/types/#{@type.id}", "academy_type")
     assert_equal [ 12_000, 6000 ], f["tarifs"].map { |t| t["prix_cents"] }
     assert_equal [ 8, 12 ].sort, f["tarifs"].filter_map { |t| t["places"] }.sort
     assert_equal [ { "nom" => "Week-end", "prix_cents" => 24_000, "acompte_cents" => 6000 } ], f["packs"]
@@ -161,7 +161,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
   end
 
   test "les quatre emails automatiques du type se règlent un par un et se relisent" do
-    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json,
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGIN, as: :json,
           params: { name: @type.name, email_settings: { confirmation: true, reminder: false, balance: true, feedback: false } }
     assert_response :success
     @type.reload
@@ -169,47 +169,47 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_not @type.email_enabled?("reminder")
     assert @type.email_enabled?("balance")
     assert_not @type.email_enabled?("feedback")
-    active = lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")["emails"].to_h { |e| [ e["cle"], e["actif"] ] }
+    active = read("/api/v1/my/academy/types/#{@type.id}", "academy_type")["emails"].to_h { |e| [ e["cle"], e["actif"] ] }
     assert_equal({ "confirmation" => true, "reminder" => false, "balance" => true, "feedback" => false }, active.slice(*%w[confirmation reminder balance feedback]))
   end
 
   test "la question libre de l'inscription se normalise (espaces) et se relit, obligatoire ou non" do
-    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json,
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGIN, as: :json,
           params: { registration_question: "  Ton   métier ?  ", registration_question_required: true }
     assert_response :success
     @type.reload
     assert_equal "Ton métier ?", @type.registration_question
     assert @type.registration_question_required
-    assert_equal({ "texte" => "Ton métier ?", "obligatoire" => true }, lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")["question"])
+    assert_equal({ "texte" => "Ton métier ?", "obligatoire" => true }, read("/api/v1/my/academy/types/#{@type.id}", "academy_type")["question"])
   end
 
   test "la page web du type s'enregistre sans ses espaces, et seule une adresse http(s) est acceptée" do
-    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: { website_url: "  https://semisto.org/greffe  " }
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGIN, as: :json, params: { website_url: "  https://semisto.org/greffe  " }
     assert_response :success
     assert_equal "https://semisto.org/greffe", @type.reload.website_url
-    assert_equal "https://semisto.org/greffe", lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")["site_web"]
+    assert_equal "https://semisto.org/greffe", read("/api/v1/my/academy/types/#{@type.id}", "academy_type")["site_web"]
 
     [ "javascript:alert(1)", "semisto.org" ].each do |refused|
-      patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: { website_url: refused }
+      patch "/api/v1/academio/types/#{@type.id}", headers: ORIGIN, as: :json, params: { website_url: refused }
       assert_response :unprocessable_content, refused
       assert_equal "https://semisto.org/greffe", @type.reload.website_url
     end
   end
 
   test "les notes du type s'enregistrent en texte riche et se relisent" do
-    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: { notes: "<p>Prévoir des <strong>bottes</strong> si pluie.</p>" }
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGIN, as: :json, params: { notes: "<p>Prévoir des <strong>bottes</strong> si pluie.</p>" }
     assert_response :success
     assert_includes @type.reload.notes.body.to_html, "<strong>bottes</strong>"
-    assert_includes lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")["notes"], "bottes"
+    assert_includes read("/api/v1/my/academy/types/#{@type.id}", "academy_type")["notes"], "bottes"
   end
 
   test "ajouter un type : le formulaire vide de l'écran v1 new, la première couleur libre, les formateur·rices du hub" do
     here = @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Exemple", email: "fanny@exemple.org")
-    here.ranger_dans_academy!
+    here.file_in_academy!
     elsewhere = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Pau", last_name: "Exemple", email: "pau@exemple.org")
-    elsewhere.ranger_dans_academy!
+    elsewhere.file_in_academy!
 
-    n = lire("/api/v1/my/academy/types/new", "academy_type_nouveau")
+    n = read("/api/v1/my/academy/types/new", "academy_type_nouveau")
     # Le hub a déjà le rouge et le vert : la première couleur libre de la palette.
     assert_equal "#F97316", n["couleur"]
     assert_equal TrainingType::COLORS.size, n["couleurs"].size
@@ -224,12 +224,12 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
 
     # Toute la palette prise : la dernière couleur, comme en v1.
     (TrainingType::COLORS - [ "#EF4444", "#22C55E" ]).each_with_index { |c, i| @hub.training_types.create!(name: "T#{i}", color: c) }
-    assert_equal TrainingType::COLORS.last, lire("/api/v1/my/academy/types/new", "academy_type_nouveau")["couleur"]
+    assert_equal TrainingType::COLORS.last, read("/api/v1/my/academy/types/new", "academy_type_nouveau")["couleur"]
   end
 
   test "ajouter un type : l'écran crée par l'API existante, dans le hub courant" do
     assert_difference -> { @hub.training_types.count }, 1 do
-      post "/api/v1/academio/types", headers: ORIGINE, as: :json, params: {
+      post "/api/v1/academio/types", headers: ORIGIN, as: :json, params: {
         name: "Taille douce", color: "#EF4444", default_categories: "Participation | 90 | 30 | 10", default_packs: "",
         trainer_ids: [], email_settings: { feedback: false }, experience: true
       }
@@ -243,43 +243,43 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
   end
 
   test "sans le grant academio dans ce hub : 403 partout, rien ne sort" do
-    InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
-    InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
+    InterfaceGrant.where(user: @me, hub: @hub, interface: "academio").delete_all
+    InterfaceGrant.find_or_create_by!(user: @me, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @me }
     [ "/api/v1/my/academy/types", "/api/v1/my/academy/types/new", "/api/v1/my/academy/types/#{@type.id}", "/api/v1/my/academy/types/#{@type.id}/workflow" ].each do |path|
       get path
       assert_response :forbidden, path
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
       assert_not_includes response.body, "Taille"
     end
-    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: { name: "Interdit" }
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGIN, as: :json, params: { name: "Interdit" }
     assert_response :forbidden
     assert_equal "Taille", @type.reload.name
     assert_no_difference -> { TrainingType.count } do
-      post "/api/v1/academio/types", headers: ORIGINE, as: :json, params: { name: "Interdit", color: "#EF4444" }
+      post "/api/v1/academio/types", headers: ORIGIN, as: :json, params: { name: "Interdit", color: "#EF4444" }
     end
     assert_response :forbidden
   end
 
   test "un jeton sans le scope academio : 403, même avec le grant" do
     delete session_path
-    get "/api/v1/my/academy/types", headers: auth_for(@moi, %w[projecto])
+    get "/api/v1/my/academy/types", headers: auth_for(@me, %w[projecto])
     assert_response :forbidden
-    get "/api/v1/my/academy/types", headers: auth_for(@moi, %w[projecto academio])
+    get "/api/v1/my/academy/types", headers: auth_for(@me, %w[projecto academio])
     assert_response :success
   end
 
   test "isolation : un type d'un autre hub n'existe pas (404), ni dans le catalogue" do
-    Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
-    InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
+    Membership.find_or_create_by!(user: @me, hub: hubs(:catalunya)) { |m| m.role = "admin" }
+    InterfaceGrant.find_or_create_by!(user: @me, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @me }
     elsewhere = hubs(:catalunya).training_types.create!(name: "Poda catalana", color: "#3B82F6")
 
-    lire("/api/v1/my/academy/types", "academy_types")
+    read("/api/v1/my/academy/types", "academy_types")
     assert_not_includes response.body, "Poda catalana"
     get "/api/v1/my/academy/types/#{elsewhere.id}"
     assert_response :not_found
     get "/api/v1/my/academy/types/#{elsewhere.id}/workflow"
     assert_response :not_found
-    patch "/api/v1/academio/types/#{elsewhere.id}", headers: ORIGINE, as: :json, params: { name: "Volé" }
+    patch "/api/v1/academio/types/#{elsewhere.id}", headers: ORIGIN, as: :json, params: { name: "Volé" }
     assert_response :not_found
     assert_equal "Poda catalana", elsewhere.reload.name
   end

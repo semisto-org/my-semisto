@@ -4,28 +4,28 @@ require "test_helper"
 # chacun sous son code. Un jeton valide ne contourne aucune garde.
 class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
   setup do
-    @orga = users(:one)
+    @organizer = users(:one)
     @participant = users(:two)
     @hub = hubs(:wallonie)
     @lecteur = User.create!(email_address: "lecteur-api-prop@example.com", password: "password", full_name: "Lou Lecteur")
     Membership.create!(user: @lecteur, hub: @hub, role: "member")
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @participant, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @participant, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @type = @hub.meeting_types.create!(name: "Semisto Day")
     @entry = reunion!("Semisto Day — automne", 3.days.from_now)
     @recording = @entry.recording
-    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_organizers!([ @organizer.id ])
     @entry.designate_participants!([ @participant.id ])
-    @auth_orga = jeton(@orga)
+    @auth_organizer = jeton(@organizer)
     @auth_participant = jeton(@participant)
-    @auth_lecteur = jeton(@lecteur)
+    @auth_reader = jeton(@lecteur)
   end
 
   def jeton(u) = { "Authorization" => "Bearer #{ApiToken.create!(user: u, hub: @hub, name: "cli-#{u.id}").raw_token}" }
 
   def reunion!(title, at_time)
-    Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 3.hours, meeting_type: @type),
       title: title).recordable
   end
@@ -47,7 +47,7 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
     assert_equal false, json["can_decide"]
     assert_nil json["postpone_target"]
 
-    post "#{base}/#{prop["id"]}/accept", headers: @auth_orga
+    post "#{base}/#{prop["id"]}/accept", headers: @auth_organizer
     assert_response :created
     assert_equal "Budget pépinière", json.dig("agenda_item", "title")
     assert_equal @participant.id, json.dig("agenda_item", "owner_id")
@@ -55,11 +55,11 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
   end
 
   test "les refus nommés : participants_only, organizers_only, author_or_organizers_only" do
-    post base, headers: @auth_lecteur, params: { title: "Intrusion" }
+    post base, headers: @auth_reader, params: { title: "Intrusion" }
     assert_response :forbidden
     assert_equal "participants_only", json.dig("error", "code")
 
-    post base, headers: @auth_orga, params: { title: "Point de l'orga" }
+    post base, headers: @auth_organizer, params: { title: "Point de l'orga" }
     id = json.dig("agenda_proposal", "id")
 
     post "#{base}/#{id}/accept", headers: @auth_participant
@@ -79,28 +79,28 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
     post base, headers: @auth_participant, params: { title: "Budget pépinière" }
     id = json.dig("agenda_proposal", "id")
 
-    post "#{base}/#{id}/postpone", headers: @auth_orga
+    post "#{base}/#{id}/postpone", headers: @auth_organizer
     assert_response :unprocessable_content
     assert_equal "no_next_meeting", json.dig("error", "code")
     assert_match "Aucune prochaine réunion « Semisto Day »", json.dig("error", "message")
 
     target = reunion!("Semisto Day — décembre", 20.days.from_now)
-    get base, headers: @auth_orga
+    get base, headers: @auth_organizer
     assert_equal target.recording.id, json.dig("postpone_target", "recording_id")
 
-    post "#{base}/#{id}/postpone", headers: @auth_orga
+    post "#{base}/#{id}/postpone", headers: @auth_organizer
     assert_response :success
     assert_equal target.recording.id, json.dig("postponed_to", "recording_id")
     assert_equal @recording.id, json.dig("agenda_proposal", "postponed_from", "recording_id")
   end
 
   test "annulé : 409 event_cancelled ; hors mode réunion : 422 not_a_meeting" do
-    @entry.cancel!(@orga)
+    @entry.cancel!(@organizer)
     post base, headers: @auth_participant, params: { title: "Trop tard" }
     assert_response :conflict
     assert_equal "event_cancelled", json.dig("error", "code")
 
-    @entry.reinstate!(@orga)
+    @entry.reinstate!(@organizer)
     @entry.update!(meeting_mode: false)
     get base, headers: @auth_participant
     assert_response :unprocessable_content
@@ -115,7 +115,7 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'OpenAPI documente les cinq gestes" do
-    get "/api/v1/openapi", headers: @auth_orga
+    get "/api/v1/openapi", headers: @auth_organizer
     paths = JSON.parse(response.body)["paths"]
     assert paths.dig("/recordings/{recording_id}/agenda_proposals", "get")
     assert paths.dig("/recordings/{recording_id}/agenda_proposals", "post")
@@ -137,8 +137,8 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
   end
 
   test "réunion terminée : 409 proposals_closed au dépôt, et can_propose faux (décision 29/09)" do
-    @entry.start_meeting!(@orga)
-    @entry.end_meeting!(@orga)
+    @entry.start_meeting!(@organizer)
+    @entry.end_meeting!(@organizer)
     post base, headers: @auth_participant, params: { title: "Trop tard" }
     assert_response :conflict
     assert_equal "proposals_closed", json.dig("error", "code")
@@ -157,18 +157,18 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "organizers_only", json.dig("error", "code")
 
-    patch "#{base}/#{id}/refusal_note", headers: @auth_orga, params: { note: "Trop tôt" }
+    patch "#{base}/#{id}/refusal_note", headers: @auth_organizer, params: { note: "Trop tôt" }
     assert_response :conflict
     assert_equal "not_refused", json.dig("error", "code")
 
-    post "#{base}/#{id}/refuse", headers: @auth_orga, params: { note: "Déjà tranché en octobre." }
+    post "#{base}/#{id}/refuse", headers: @auth_organizer, params: { note: "Déjà tranché en octobre." }
     assert_response :success
     assert_equal "Déjà tranché en octobre.", json.dig("agenda_proposal", "refusal_note")
-    assert_equal @orga.id, json.dig("agenda_proposal", "refused_by", "id")
+    assert_equal @organizer.id, json.dig("agenda_proposal", "refused_by", "id")
     assert json.dig("agenda_proposal", "refused_at")
     assert Notification.exists?(recipient: @participant, kind: "agenda_proposal_refused")
 
-    patch "#{base}/#{id}/refusal_note", headers: @auth_orga, params: { note: "" }
+    patch "#{base}/#{id}/refusal_note", headers: @auth_organizer, params: { note: "" }
     assert_response :success
     assert_nil json.dig("agenda_proposal", "refusal_note")
     assert json.dig("agenda_proposal", "refused_at")
@@ -177,11 +177,11 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "supporters_only", json.dig("error", "code")
 
-    post "#{base}/#{id}/support", headers: @auth_orga
+    post "#{base}/#{id}/support", headers: @auth_organizer
     assert_response :success
-    assert_equal [ @orga.id ], json.dig("agenda_proposal", "supporters").map { |u| u["id"] }
+    assert_equal [ @organizer.id ], json.dig("agenda_proposal", "supporters").map { |u| u["id"] }
 
-    delete "#{base}/#{id}/support", headers: @auth_orga
+    delete "#{base}/#{id}/support", headers: @auth_organizer
     assert_response :success
     assert_empty json.dig("agenda_proposal", "supporters")
   end

@@ -10,18 +10,18 @@ class MessageGroupGrant < ApplicationRecord
   belongs_to :recording
   belongs_to :group
 
-  validate :recording_est_un_message_du_collectif
-  validate :groupe_du_meme_hub
+  validate :recording_is_collective_message
+  validate :same_hub_group
 
   private
 
-  def recording_est_un_message_du_collectif
+  def recording_is_collective_message
     return if recording&.recordable_type == "Message" && recording.bucket.is_a?(Library)
 
     errors.add(:recording, :invalid)
   end
 
-  def groupe_du_meme_hub
+  def same_hub_group
     return if recording.nil? || group.nil?
     return if recording.bucket.respond_to?(:hub_id) && recording.bucket.hub_id == group.hub_id
 

@@ -47,7 +47,7 @@ class MeetingActionSuggestion < ApplicationRecord
         position: (schedule_entry.meeting_actions.maximum(:position) || -1) + 1
       )
       update!(status: ACCEPTED, meeting_action: action, resolved_by: by, resolved_at: Time.current)
-      diffuser
+      broadcast
       action
     end
   end
@@ -59,13 +59,13 @@ class MeetingActionSuggestion < ApplicationRecord
     raise AlreadyResolved unless pending?
 
     update!(status: DISMISSED, resolved_by: by, resolved_at: Time.current)
-    diffuser
+    broadcast
   end
 
   # Rejoue la liste des suggestions chez tous les abonnés de la page — même
   # mécanique record-level que l'ODJ et le relevé (D6). Sur le flux
   # [entry, :minutes], celui de la carte du compte rendu.
-  def self.diffuser(entry)
+  def self.broadcast(entry)
     Turbo::StreamsChannel.broadcast_update_to(
       [ entry, :minutes ],
       target: ActionView::RecordIdentifier.dom_id(entry, :meeting_suggestions_stream),
@@ -76,5 +76,5 @@ class MeetingActionSuggestion < ApplicationRecord
 
   private
 
-  def diffuser = self.class.diffuser(schedule_entry)
+  def broadcast = self.class.broadcast(schedule_entry)
 end

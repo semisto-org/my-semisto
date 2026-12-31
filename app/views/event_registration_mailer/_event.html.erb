@@ -1,6 +1,6 @@
 <% place = event_registration_place(@entry) %>
 <p style="<%= tn_mail(:section) %>"><%= t("event_registration_mailer.event") %></p>
-<p style="<%= tn_mail(:ligne) %>"><strong><%= @recording.title %></strong><br><%= strip_tags(inscription_seance_when(@entry).to_s) %></p>
+<p style="<%= tn_mail(:ligne) %>"><strong><%= @recording.title %></strong><br><%= strip_tags(registration_class_session_when(@entry).to_s) %></p>
 <% if place %>
   <p style="<%= tn_mail(:ligne) %>"><%= place %><br>
     <a href="<%= event_registration_maps_url(place) %>" style="<%= tn_mail(:lien) %>"><%= t("event_registrations.maps") %></a> ·

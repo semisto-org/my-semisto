@@ -18,7 +18,7 @@ module ScheduleEntries
     # ISC-1049 — chaque refus d'import a SON message. La table vit ici parce
     # que c'est l'écran qui parle français ; l'API traduit les mêmes exceptions
     # en codes d'erreur, depuis la même liste d'exceptions nommées.
-    ERREURS = {
+    ERRORS = {
       WordImport::MissingFile => :erreur_manquant,
       WordImport::UnsupportedFile => :erreur_type,
       WordImport::TooLarge => :erreur_trop_lourd,
@@ -48,9 +48,9 @@ module ScheduleEntries
     # en même temps qu'elle est remplacée par une neuve). Un refus, lui, ne
     # touche à rien : il repeint la seule zone d'erreur de la modale.
     def import
-      document = WordImport.lire!(params[:file])
+      document = WordImport.read!(params[:file])
       note = @entry.meeting_notes.find_or_initialize_by(user_id: Current.user.id)
-      note.update!(body: corps_importe(note, document))
+      note.update!(body: imported_body(note, document))
       accuse(note, document)
     rescue ActiveRecord::RecordNotUnique
       retry
@@ -62,19 +62,19 @@ module ScheduleEntries
 
     # `replace` écrase, `append` (le défaut) recolle — sans coller deux blocs
     # vides (`WordImport.joindre` rabote la fin de l'existant).
-    def corps_importe(note, document)
+    def imported_body(note, document)
       return document.to_html if params[:mode].to_s == "replace"
 
-      WordImport.joindre(note.body&.body&.to_html, document.to_html)
+      WordImport.attach(note.body&.body&.to_html, document.to_html)
     end
 
     def accuse(note, document)
       @note = note.reload
-      @statut = t("meeting_notes.import.accuse", fichier: params[:file].original_filename)
-      @avertissements = document.warnings
+      @current_status = t("meeting_notes.import.accuse", fichier: params[:file].original_filename)
+      @warnings = document.warnings
       respond_to do |format|
         format.turbo_stream
-        format.any { redirect_to schedule_entry_path(@recording), notice: @statut }
+        format.any { redirect_to schedule_entry_path(@recording), notice: @current_status }
       end
     end
 
@@ -82,7 +82,7 @@ module ScheduleEntries
     # fichier est trop lourd », et l'un dit quoi faire quand l'autre dit
     # d'attendre. La note n'est pas touchée.
     def refus(error)
-      @message = t("meeting_notes.import.#{ERREURS.fetch(error.class, :erreur_illisible)}")
+      @message = t("meeting_notes.import.#{ERRORS.fetch(error.class, :erreur_illisible)}")
       respond_to do |format|
         format.turbo_stream { render :import_refuse, status: :unprocessable_entity }
         format.any { redirect_to schedule_entry_path(@recording), alert: @message }

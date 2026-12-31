@@ -9,22 +9,22 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
 
   setup do
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     @admin = users(:one)
     sign_in_as @admin
     post switch_hub_path(@hub)
     Membership.find_by(user: @admin, hub: @hub).update!(role: "admin")
-    @survivant = User.create!(email_address: "gagnante-hub@exemple.org", password: "password", full_name: "Camille Gagnante")
-    @absorbe = User.create!(email_address: "doublon-hub@exemple.org", password: "password", full_name: "Camille Doublon")
-    Membership.create!(user: @survivant, hub: @hub, role: "member")
-    Membership.create!(user: @absorbe, hub: @hub, role: "member")
+    @survivor = User.create!(email_address: "gagnante-hub@exemple.org", password: "password", full_name: "Camille Gagnante")
+    @absorbed = User.create!(email_address: "doublon-hub@exemple.org", password: "password", full_name: "Camille Doublon")
+    Membership.create!(user: @survivor, hub: @hub, role: "member")
+    Membership.create!(user: @absorbed, hub: @hub, role: "member")
   end
 
   def corps = response.parsed_body
-  def ecran = { "Origin" => "http://www.example.com" }
+  def screen = { "Origin" => "http://www.example.com" }
 
   def fusionner(**extra)
-    post PATH, params: { survivor_id: @survivant.id, absorbed_id: @absorbe.id }.merge(extra), as: :json, headers: ecran
+    post PATH, params: { survivor_id: @survivor.id, absorbed_id: @absorbed.id }.merge(extra), as: :json, headers: screen
   end
 
   test "la liste ne cherche rien sans motif, puis trouve les humains du hub par nom ou e-mail" do
@@ -35,26 +35,26 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
     get PATH, params: { q: "doublon" }
     assert_response :success
     row = corps.dig("people_merges", "results").sole
-    assert_equal @absorbe.id, row["id"]
+    assert_equal @absorbed.id, row["id"]
     assert_equal [ { "id" => @hub.id, "name" => @hub.name } ], row["hubs"]
     assert_equal false, row["hors_portee"]
   end
 
   test "la liste ne nomme jamais un compte d'un autre hub, ni les autres hubs d'un compte du hub" do
     foreign = User.create!(email_address: "ailleurs-hub@exemple.org", password: "password", full_name: "Camille Ailleurs")
-    Membership.create!(user: foreign, hub: @autre_hub, role: "member")
-    Membership.create!(user: @absorbe, hub: @autre_hub, role: "member")
+    Membership.create!(user: foreign, hub: @other_hub, role: "member")
+    Membership.create!(user: @absorbed, hub: @other_hub, role: "member")
 
     get PATH, params: { q: "Camille" }
     ids = corps.dig("people_merges", "results").map { |r| r["id"] }
-    assert_includes ids, @absorbe.id
+    assert_includes ids, @absorbed.id
     assert_not_includes ids, foreign.id
-    row = corps.dig("people_merges", "results").find { |r| r["id"] == @absorbe.id }
+    row = corps.dig("people_merges", "results").find { |r| r["id"] == @absorbed.id }
     assert_equal [ @hub.id ], row["hubs"].map { |h| h["id"] }, "l'autre hub n'est pas nommé"
     assert row["hors_portee"], "mais le compte est signalé hors de portée d'un admin de hub"
 
-    get PATH, params: { ids: "#{@survivant.id},#{foreign.id}" }
-    assert_equal [ @survivant.id ], corps.dig("people_merges", "results").map { |r| r["id"] }
+    get PATH, params: { ids: "#{@survivor.id},#{foreign.id}" }
+    assert_equal [ @survivor.id ], corps.dig("people_merges", "results").map { |r| r["id"] }
   end
 
   test "sans être admin du hub, 403 ; sans connexion, 401" do
@@ -74,21 +74,21 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
       fusionner(dry_run: true)
     end
     assert_response :success
-    assert_equal @survivant.id, corps.dig("survivor", "id")
-    assert_equal @absorbe.id, corps.dig("absorbed", "id")
-    assert_equal @absorbe.email_address, corps.dig("absorbed", "alias_email")
+    assert_equal @survivor.id, corps.dig("survivor", "id")
+    assert_equal @absorbed.id, corps.dig("absorbed", "id")
+    assert_equal @absorbed.email_address, corps.dig("absorbed", "alias_email")
     assert corps["preview"].present?
   end
 
   test "deux fois le même compte : 422 same_person avec son message" do
-    post PATH, params: { survivor_id: @survivant.id, absorbed_id: @survivant.id }, as: :json, headers: ecran
+    post PATH, params: { survivor_id: @survivor.id, absorbed_id: @survivor.id }, as: :json, headers: screen
     assert_response :unprocessable_content
     assert_equal "same_person", corps.dig("error", "code")
     assert corps.dig("error", "message").present?
   end
 
   test "un compte d'un autre hub exige un superadmin : 403 needs_superadmin avec son message, rien n'est fusionné" do
-    Membership.create!(user: @absorbe, hub: @autre_hub, role: "member")
+    Membership.create!(user: @absorbed, hub: @other_hub, role: "member")
     assert_no_difference -> { User.count } do
       fusionner
     end
@@ -99,15 +99,15 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
 
   test "un compte d'un autre hub, ou inconnu, est un 404" do
     foreign = User.create!(email_address: "ailleurs-404@exemple.org", password: "password", full_name: "Ève Ailleurs")
-    Membership.create!(user: foreign, hub: @autre_hub, role: "member")
-    post PATH, params: { survivor_id: @survivant.id, absorbed_id: foreign.id }, as: :json, headers: ecran
+    Membership.create!(user: foreign, hub: @other_hub, role: "member")
+    post PATH, params: { survivor_id: @survivor.id, absorbed_id: foreign.id }, as: :json, headers: screen
     assert_response :not_found
-    post PATH, params: { survivor_id: @survivant.id, absorbed_id: 0 }, as: :json, headers: ecran
+    post PATH, params: { survivor_id: @survivor.id, absorbed_id: 0 }, as: :json, headers: screen
     assert_response :not_found
   end
 
   test "un admin fusionne deux comptes mono-hub" do
-    absorbed_id = @absorbe.id
+    absorbed_id = @absorbed.id
     assert_difference -> { User.count }, -1 do
       fusionner
     end
@@ -121,7 +121,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
     @admin.update!(superadmin: true)
     target = users(:two)
     Membership.find_or_create_by!(user: target, hub: @hub) { |m| m.role = "admin" }.update!(role: "admin")
-    post "/api/v1/network/impersonations", params: { user_id: target.id, hub_id: @hub.id }, as: :json, headers: ecran
+    post "/api/v1/network/impersonations", params: { user_id: target.id, hub_id: @hub.id }, as: :json, headers: screen
     assert_response :created
 
     assert_no_difference -> { User.count } do
@@ -132,17 +132,17 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
   end
 
   test "Changer de hub : le choix pose le hub de la session, seulement pour un hub dont on est membre" do
-    Membership.find_or_create_by!(user: @admin, hub: @autre_hub) { |m| m.role = "member" }
-    put "/api/v1/my/current_hub", params: { hub_id: @autre_hub.id }, as: :json, headers: ecran
+    Membership.find_or_create_by!(user: @admin, hub: @other_hub) { |m| m.role = "member" }
+    put "/api/v1/my/current_hub", params: { hub_id: @other_hub.id }, as: :json, headers: screen
     assert_response :success
-    assert_equal({ "id" => @autre_hub.id, "name" => @autre_hub.name }, corps["current_hub"])
+    assert_equal({ "id" => @other_hub.id, "name" => @other_hub.name }, corps["current_hub"])
     get "/api/v1/my/hub/settings/finance-categories"
     assert_response :success, "le hub de la session a changé : les écrans de hub lisent le nouveau"
   end
 
   test "Changer de hub : un hub dont on n'est pas membre est un 404 et ne change rien" do
-    Membership.where(user: @admin, hub: @autre_hub).delete_all
-    put "/api/v1/my/current_hub", params: { hub_id: @autre_hub.id }, as: :json, headers: ecran
+    Membership.where(user: @admin, hub: @other_hub).delete_all
+    put "/api/v1/my/current_hub", params: { hub_id: @other_hub.id }, as: :json, headers: screen
     assert_response :not_found
     assert_equal "not_a_member", corps.dig("error", "code")
     get "/api/v1/my/hub/settings/finance-categories"
@@ -159,7 +159,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
 
   test "Changer de hub : sans connexion, 401" do
     sign_out
-    put "/api/v1/my/current_hub", params: { hub_id: @hub.id }, as: :json, headers: ecran
+    put "/api/v1/my/current_hub", params: { hub_id: @hub.id }, as: :json, headers: screen
     assert_response :unauthorized
   end
 end

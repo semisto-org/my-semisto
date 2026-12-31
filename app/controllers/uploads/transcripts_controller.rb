@@ -14,16 +14,16 @@ module Uploads
     before_action :require_hub
     before_action :set_upload
 
-    rescue_from UploadTranscription::Processing, with: :deja_en_cours
-    rescue_from UploadTranscription::NotTranscribable, with: :pas_un_media
+    rescue_from UploadTranscription::Processing, with: :already_in_progress
+    rescue_from UploadTranscription::NotTranscribable, with: :not_a_media
 
     # ISC-1294 — lancer. ISC-1300/D4 — relancé sur un fichier déjà transcrit,
     # c'est « Retranscrire » : une NOUVELLE transcription, donc un nouveau
     # document, jamais un écrasement du premier.
     def create
-      transcription = UploadTranscription.lancer!(upload: @upload, by: Current.user)
+      transcription = UploadTranscription.launch!(upload: @upload, by: Current.user)
       UploadTranscriptionJob.perform_later(transcription.id)
-      renvoyer(notice: t("upload_transcription.flash_lancee"))
+      resend(notice: t("upload_transcription.flash_lancee"))
     end
 
     # ISC-1299 — relancer après un échec, ou le jour où la chaîne serveur
@@ -31,10 +31,10 @@ module Uploads
     # le pipeline reprend à la première tranche manquante.
     def relance
       transcription = @upload.transcriptions.first
-      return renvoyer(alert: t("upload_transcription.erreur_rien_a_relancer")) if transcription.nil?
+      return resend(alert: t("upload_transcription.erreur_rien_a_relancer")) if transcription.nil?
 
-      UploadTranscriptionJob.perform_later(transcription.relancer!.id)
-      renvoyer(notice: t("upload_transcription.flash_relancee"))
+      UploadTranscriptionJob.perform_later(transcription.remind!.id)
+      resend(notice: t("upload_transcription.flash_relancee"))
     end
 
     # ISC-1295 — LES AFFORDANCES, rendues PAR UTILISATEUR.
@@ -55,11 +55,11 @@ module Uploads
       @upload = @recording.recordable
     end
 
-    def renvoyer(notice: nil, alert: nil)
+    def resend(notice: nil, alert: nil)
       redirect_to upload_path(@recording), notice: notice, alert: alert
     end
 
-    def deja_en_cours = renvoyer(alert: t("upload_transcription.erreur_en_cours"))
-    def pas_un_media = renvoyer(alert: t("upload_transcription.erreur_type"))
+    def already_in_progress = resend(alert: t("upload_transcription.erreur_en_cours"))
+    def not_a_media = resend(alert: t("upload_transcription.erreur_type"))
   end
 end

@@ -25,7 +25,7 @@ module Participants
       # ne l'atteint que par un participant VISIBLE » — vrai tant qu'un projet
       # `invite_only` était invisible. Depuis le 2026-09-09 il ne l'est plus, et
       # la garde se demande explicitement, sur le projet de l'inscription.
-      exiger_ecriture!(recording.bucket)
+      require_write!(recording.bucket)
       contact = recording.recordable.contact
 
       if contact.update_coordinates(coordinates_params, actor: Current.user, source: "academio.registration")

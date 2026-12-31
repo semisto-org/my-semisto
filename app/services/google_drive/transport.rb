@@ -8,25 +8,25 @@ module GoogleDrive
     OPEN_TIMEOUT = 3
     READ_TIMEOUT = 8
 
-    Binaire = Data.define(:content_type, :corps)
+    Binary = Data.define(:content_type, :corps)
 
     def post_form(url, params)
       uri = URI(url)
       query = Net::HTTP::Post.new(uri)
       query.set_form_data(params)
-      JSON.parse(executer(uri, query).body.to_s)
+      JSON.parse(run_code(uri, query).body.to_s)
     rescue JSON::ParserError
       raise ApiError, "réponse illisible de Google"
     end
 
     def get_json(url, bearer:)
-      JSON.parse(executer(URI(url), get(url, bearer)).body.to_s)
+      JSON.parse(run_code(URI(url), get(url, bearer)).body.to_s)
     rescue JSON::ParserError
       raise ApiError, "réponse illisible de Google"
     end
 
     # Une vignette, bornée : on lit au plus `max_octets`, puis on coupe.
-    def get_binaire(url, bearer:, max_octets:)
+    def get_binary(url, bearer:, max_octets:)
       uri = URI(url)
       body = +""
       type = nil
@@ -41,7 +41,7 @@ module GoogleDrive
           end
         end
       end
-      Binaire.new(content_type: type, corps: body)
+      Binary.new(content_type: type, corps: body)
     rescue SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError, IOError => e
       raise ApiError, "Google injoignable (#{e.class})"
     end
@@ -62,7 +62,7 @@ module GoogleDrive
       http
     end
 
-    def executer(uri, query)
+    def run_code(uri, query)
       answer = connexion(uri).request(query)
       # Le message ne reprend JAMAIS la requête : celle de l'échange de jeton
       # porte le secret client et le jeton de rafraîchissement.

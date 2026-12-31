@@ -11,8 +11,8 @@ module BoostsHelper
   # Le titre d'une carte est court par vocation : c'est un repère, pas le
   # contenu. L'extrait, lui, tient sur deux lignes — au-delà, on lit la page de
   # l'élément, ce que la carte permet justement de faire d'un clic.
-  TITRE_MAX = 60
-  EXTRAIT_MAX = 160
+  MAX_TITLE = 60
+  MAX_EXCERPT = 160
 
   # LE CHEMIN vers l'élément boosté. Il passe par `activity_item_path_for`, le
   # savoir de routage déjà écrit pour le fil d'activité — étendu là-bas, pas
@@ -54,7 +54,7 @@ module BoostsHelper
       else boostable.try(:title).presence || boostable.try(:parent)&.title
       end
 
-    (raw.presence || boostable_type_label(boostable)).to_s.strip.truncate(TITRE_MAX, omission: "…")
+    (raw.presence || boostable_type_label(boostable)).to_s.strip.truncate(MAX_TITLE, omission: "…")
   end
 
   # Le type humanisé FR, en sourdine au-dessus du titre : « commentaire »,
@@ -82,7 +82,7 @@ module BoostsHelper
       end
     return nil if text.blank?
 
-    text.truncate(EXTRAIT_MAX, separator: " ", omission: "…")
+    text.truncate(MAX_EXCERPT, separator: " ", omission: "…")
   end
 
   private

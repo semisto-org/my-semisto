@@ -30,7 +30,7 @@ class ConceptioIsolatedSubjectsTest < ActionDispatch::IntegrationTest
     @cassis = compose(PaletteItem.new(name: "Ribes nigrum", common_name: "Cassissier", strata: "shrub", unit_price_cents: 900))
 
     @patch = compose(Patch.new(name: "Verger nord", vertices: [ [ 0.1, 0.1 ], [ 0.4, 0.1 ], [ 0.4, 0.4 ], [ 0.1, 0.4 ] ]), parent: @scene)
-    @ligne = compose(PatchItem.new(palette_item: @cassis.recordable, quantity: 12), parent: @patch)
+    @row = compose(PatchItem.new(palette_item: @cassis.recordable, quantity: 12), parent: @patch)
 
     sign_in_as @user
     post switch_hub_path(@hub)

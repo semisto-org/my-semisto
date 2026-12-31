@@ -10,10 +10,10 @@ module Api
         CAP = 5_000
         class_attribute :plafond, default: CAP # abaissé par un test, jamais ailleurs
         # Le montant signé : une note de crédit se retranche (même règle que l'écran).
-        SIGNE = ::Administratio::SalesInvoicesController::SIGNE
-        # Ce que la cellule d'un brouillon accepte (`CHAMPS_EN_LIGNE` v1), par PATCH.
-        CHAMPS_EN_LIGNE = ::Administratio::SalesInvoicesController::CHAMPS_EN_LIGNE
-        LIGNE = %i[id kind status number title structure_id contact_id pole_id revenue_id credited_invoice_id
+        SIGN = ::Administratio::SalesInvoicesController::SIGN
+        # Ce que la cellule d'un brouillon accepte (`INLINE_FIELDS` v1), par PATCH.
+        INLINE_FIELDS = ::Administratio::SalesInvoicesController::INLINE_FIELDS
+        ROW = %i[id kind status number title structure_id contact_id pole_id revenue_id credited_invoice_id
                    issue_date due_date issued_at buyer_reference prices_include_vat
                    amount_excl_vat_cents vat_cents total_incl_vat_cents created_at updated_at
                    sent_at delivery_channel delivery_status].freeze
@@ -32,16 +32,16 @@ module Api
           scope = tab ? base.where(status: tab) : base
           total = scope.count
           rows = scope.recent.includes(:contact, :structure, :revenue, :pole).limit(plafond)
-          closings = exercices_clotures
+          closings = closed_fiscal_years
 
           render json: {
-            sales_invoices: rows.map { |invoice| ligne_json(invoice, closings) },
+            sales_invoices: rows.map { |invoice| row_json(invoice, closings) },
             status: tab, counts: SalesInvoice::STATUSES.index_with { counts[_1].to_i }, count_all: counts.values.sum,
             totals: {
               count: total,
-              amount_excl_vat_cents: scope.sum(Arel.sql("#{SIGNE} * sales_invoices.amount_excl_vat_cents")).to_i,
-              total_incl_vat_cents: scope.sum(Arel.sql("#{SIGNE} * sales_invoices.total_incl_vat_cents")).to_i,
-              issued_incl_vat_cents: scope.issued.sum(Arel.sql("#{SIGNE} * sales_invoices.total_incl_vat_cents")).to_i
+              amount_excl_vat_cents: scope.sum(Arel.sql("#{SIGN} * sales_invoices.amount_excl_vat_cents")).to_i,
+              total_incl_vat_cents: scope.sum(Arel.sql("#{SIGN} * sales_invoices.total_incl_vat_cents")).to_i,
+              issued_incl_vat_cents: scope.issued.sum(Arel.sql("#{SIGN} * sales_invoices.total_incl_vat_cents")).to_i
             },
             cap: plafond, capped: total > plafond
           }
@@ -50,9 +50,9 @@ module Api
         # La fiche du panneau v1 : la facture entière (lignes, ventilation TVA,
         # client, envoi), plus ses liens et les gestes qu'elle permet.
         def show
-          closings = exercices_clotures
+          closings = closed_fiscal_years
           body = SalesInvoiceResource.new(@invoice).to_h
-          render json: { sales_invoice: body.stringify_keys.merge(fiche_json(@invoice, closings).stringify_keys) }
+          render json: { sales_invoice: body.stringify_keys.merge(record_json(@invoice, closings).stringify_keys) }
         end
 
         def create
@@ -66,7 +66,7 @@ module Api
           if invoice.save
             render json: SalesInvoiceResource.new(invoice).serialize, status: :created
           else
-            render_error(code_invalide(invoice), :unprocessable_content, messages: invoice.errors.full_messages)
+            render_error(invalid_code(invoice), :unprocessable_content, messages: invoice.errors.full_messages)
           end
         end
 
@@ -74,7 +74,7 @@ module Api
           if @invoice.update(invoice_params)
             render json: SalesInvoiceResource.new(@invoice).serialize
           else
-            render_error(code_invalide(@invoice), :unprocessable_content, messages: @invoice.errors.full_messages)
+            render_error(invalid_code(@invoice), :unprocessable_content, messages: @invoice.errors.full_messages)
           end
         end
 
@@ -181,9 +181,9 @@ module Api
 
         # Une ligne du tableau v1 (`sales_invoices/_rangee`), sans appel par
         # ligne : tout vient des colonnes et des associations préchargées.
-        def ligne_json(invoice, closings)
+        def row_json(invoice, closings)
           sign = invoice.credit_note? ? -1 : 1
-          invoice.slice(*LIGNE).to_h.merge(
+          invoice.slice(*ROW).to_h.merge(
             label: invoice.label, reference: invoice.reference,
             buyer_name: invoice.buyer[:name],
             structure: invoice.structure && { id: invoice.structure.id, name: invoice.structure.name },
@@ -191,13 +191,13 @@ module Api
             signed_total_incl_vat_cents: sign * invoice.total_incl_vat_cents.to_i,
             sent: invoice.sent?, received: invoice.revenue&.received? || false,
             fiscal_locked: verrouillee?(invoice, closings),
-            edit_fields: invoice.draft? ? CHAMPS_EN_LIGNE : []
+            edit_fields: invoice.draft? ? INLINE_FIELDS : []
           )
         end
 
         # Les liens et les gestes de la fiche. Le PDF reste servi par Rails :
         # `pdf_path` (aperçu du brouillon ou fichier de l'émission), même session.
-        def fiche_json(invoice, closings)
+        def record_json(invoice, closings)
           routes = Rails.application.routes.url_helpers
           lock = verrouillee?(invoice, closings)
           blocking = invoice.draft? ? invoice.issue_blocker_entries.map(&:first) : []
@@ -209,7 +209,7 @@ module Api
             pole: invoice.pole && { id: invoice.pole.id, name: invoice.pole.label },
             contact: invoice.contact && { id: invoice.contact.id, name: invoice.contact.display_name },
             revenue: invoice.revenue && { id: invoice.revenue.id, name: invoice.revenue.name, received: invoice.revenue.received?,
-                                          url: ::Administratio::LiensReact.recette(invoice.revenue.id) },
+                                          url: ::Administratio::ReactLinks.recette(invoice.revenue.id) },
             credited_invoice: invoice.credited_invoice && { id: invoice.credited_invoice.id, label: invoice.credited_invoice.label },
             credit_notes: invoice.credit_notes.map { |n| { id: n.id, label: n.label, status: n.status, total_incl_vat_cents: n.total_incl_vat_cents } },
             creditable_cents: (invoice.creditable_cents if invoice.issued? && !invoice.credit_note?),
@@ -222,7 +222,7 @@ module Api
             direct_email: sending.direct_email?,
             pdf_path: routes.pdf_administratio_sales_invoice_path(invoice),
             fiscal_locked: lock,
-            edit_fields: invoice.draft? ? CHAMPS_EN_LIGNE : [],
+            edit_fields: invoice.draft? ? INLINE_FIELDS : [],
             actions: {
               update: invoice.draft?, destroy: invoice.draft?, issue: invoice.draft? && blocking.empty?,
               credit_note: invoice.issued? && !invoice.credit_note?, duplicate: !invoice.credit_note?,
@@ -241,13 +241,13 @@ module Api
         end
 
         # Un prix de ligne illisible a son code nommé ; le reste est `invalid`.
-        def code_invalide(invoice)
+        def invalid_code(invoice)
           unreadable = invoice.errors.details.values.flatten.any? { |d| d[:error] == :montant_illisible }
           unreadable ? "montant_illisible" : "invalid"
         end
 
         # Les exercices clôturés du hub, par structure, lus une fois par requête.
-        def exercices_clotures
+        def closed_fiscal_years
           current_hub.fiscal_years.closed.pluck(:structure_id, :starts_on, :ends_on)
                      .group_by(&:first).transform_values { |l| l.map { |_, du, to| du..to } }
         end

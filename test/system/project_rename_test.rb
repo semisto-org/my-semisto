@@ -26,7 +26,7 @@ class ProjectRenameTest < ApplicationSystemTestCase
 
     # Le lien mène aux réglages, que l'app redirige vers l'écran React : on le constate, puis on
     # ouvre le formulaire v1 (`?ancienne=1`) pour le geste de renommage.
-    assert_current_path %r{\A/app/projects/#{@project.id}/settings}, wait: ATTENTE_SERVEUR
+    assert_current_path %r{\A/app/projects/#{@project.id}/settings}, wait: SERVER_WAIT
     visit edit_project_path(@project, ancienne: 1)
     assert_selector "[data-testid=project-rename-form]"
     screenshot_responsive("projet-nom-et-description")
@@ -34,7 +34,7 @@ class ProjectRenameTest < ApplicationSystemTestCase
     js_submit "[data-testid=project-rename-submit]"
 
     # Le projet renommé s'ouvre sur son accueil React ; le titre se relit sur la page v1.
-    assert_current_path %r{\A/app/projects/#{@project.id}\z}, wait: ATTENTE_SERVEUR
+    assert_current_path %r{\A/app/projects/#{@project.id}\z}, wait: SERVER_WAIT
     assert_equal "Abbaye de Maredsous", @project.reload.name
     visit project_path(@project, ancienne: 1)
     assert_selector "h1", text: "Abbaye de Maredsous"
@@ -48,7 +48,7 @@ class ProjectRenameTest < ApplicationSystemTestCase
     js_fill "project_name", ""
     js_submit "[data-testid=project-rename-submit]"
 
-    assert_text I18n.t("flash.projects.update_failed", errors: "").split("%").first.strip, wait: ATTENTE_SERVEUR
+    assert_text I18n.t("flash.projects.update_failed", errors: "").split("%").first.strip, wait: SERVER_WAIT
     assert_equal "Abbaye de Leffe", @project.reload.name
   end
 end

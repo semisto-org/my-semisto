@@ -32,7 +32,7 @@ class TrainingPacksWebTest < ActionDispatch::IntegrationTest
   end
 
   # Les packs se règlent dans l'écran React des prix
-  # (`/app/academy/sessions/:id/pricing`, api_my_academy_prix_test) : les Réglages v1
+  # (`/app/academy/sessions/:id/pricing`, api_my_academy_price_test) : les Réglages v1
   # y mènent.
   test "les Réglages v1 de la formation mènent à l'écran React" do
     get edit_project_training_path(@activity)

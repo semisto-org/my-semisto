@@ -11,7 +11,7 @@
 # (bornée, mêmes gardes anti-SSRF) et rangée dans ActiveStorage.
 class LinkPreview < ApplicationRecord
   STATUSES = %w[pending ready failed].freeze
-  FRAICHEUR = 7.days
+  FRESHNESS = 7.days
   RETENTE = 1.day
   PAGE_MAX = 512.kilobytes
   IMAGE_MAX = 2.megabytes
@@ -38,7 +38,7 @@ class LinkPreview < ApplicationRecord
   def ready? = status == "ready"
 
   # Les champs texte d'une carte, ceux que le décodage Latin-1 a pu abîmer.
-  TEXTES = %i[title description site_name].freeze
+  TEXTS = %i[title description site_name].freeze
   # Un octet de tête UTF-8 (Ã, Â, â…) lu en Latin-1, suivi d'un octet de suite
   # lu de même (U+0080..U+00BF) : la trace exacte de l'erreur, que le français
   # correct ne produit pas.
@@ -47,7 +47,7 @@ class LinkPreview < ApplicationRecord
   # « conÃ§ois » → « conçois » : on refait les octets tels que libxml les a lus,
   # puis on les relit en UTF-8. Un texte sain, ou qui ne redevient pas de
   # l'UTF-8 valide, est rendu tel quel.
-  def self.reparer_accents(text)
+  def self.repair_accents(text)
     return text unless text.is_a?(String) && text.match?(MOJIBAKE)
 
     repaired = text.encode("ISO-8859-1").force_encoding(Encoding::UTF_8)
@@ -57,8 +57,8 @@ class LinkPreview < ApplicationRecord
   end
 
   # Répare la carte en place, sans retourner sur le web. Rend true si elle a changé.
-  def reparer_accents!
-    corrected = TEXTES.to_h { |field| [ field, self.class.reparer_accents(self[field]) ] }
+  def repair_accents!
+    corrected = TEXTS.to_h { |field| [ field, self.class.repair_accents(self[field]) ] }
                      .reject { |field, value| value == self[field] }
     return false if corrected.empty?
 
@@ -70,32 +70,32 @@ class LinkPreview < ApplicationRecord
   # carte se remplit par l'API Drive, pas par la page : un document privé ne
   # montre à un robot que la page de connexion de Google.
   def google
-    return @google if defined?(@google) && @google_pour == url
+    return @google if defined?(@google) && @google_for == url
 
-    @google_pour = url
-    @google = GoogleDrive::Lien.depuis(url)
+    @google_for = url
+    @google = GoogleDrive::LinkItem.depuis(url)
   end
 
-  def a_rafraichir?
+  def to_refresh?
     case status
     when "pending" then true
     # Une carte Google sans nom attend le jeton (ou l'accès au fichier) : elle
     # se retente comme un échec, pas une fois la semaine.
-    when "ready"   then fetched_at.nil? || fetched_at < (google && title.blank? ? RETENTE : FRAICHEUR).ago
+    when "ready"   then fetched_at.nil? || fetched_at < (google && title.blank? ? RETENTE : FRESHNESS).ago
     else fetched_at.nil? || fetched_at < RETENTE.ago
     end
   end
 
   # Le domaine affiché quand la page ne dit pas son nom.
-  def hote = URI.parse(url).host.to_s.delete_prefix("www.") rescue ""
+  def host = URI.parse(url).host.to_s.delete_prefix("www.") rescue ""
 
-  def nom_du_site = site_name.presence || hote
+  def displayed_site_name = site_name.presence || host
 
   # Va chercher la page et remplit la carte. Toute erreur réseau ou de contenu
   # se solde par `failed` : un aperçu manqué n'est jamais une erreur pour
   # l'utilisateur, le lien reste un lien.
-  def rafraichir!(fetcher: self.class.fetcher || Fetcher.new)
-    return rafraichir_google!(google) if google
+  def refresh!(fetcher: self.class.fetcher || Fetcher.new)
+    return refresh_google!(google) if google
 
     page = fetcher.get(url, accepte: ->(type) { type.in?(%w[text/html application/xhtml+xml]) }, max_octets: PAGE_MAX)
     meta = Parser.new(page.corps, base: page.url, charset: page.charset).meta
@@ -108,7 +108,7 @@ class LinkPreview < ApplicationRecord
             site_name: meta[:site_name])
     attacher_image(meta[:image], fetcher)
     self
-  rescue Fetcher::Refus
+  rescue Fetcher::Refusal
     update!(status: "failed", fetched_at: Time.current)
     self
   end
@@ -118,7 +118,7 @@ class LinkPreview < ApplicationRecord
   # Toujours `ready` : même sans nom (pas de jeton, fichier non partagé avec
   # `google@semisto.org`), la carte montre le type et l'aperçu intégré, que
   # Google sert à chacun avec SA session. Un échec garde le nom déjà connu.
-  def rafraichir_google!(link)
+  def refresh_google!(link)
     file = GoogleDrive.fichier(link.id)
     update!(status: "ready", fetched_at: Time.current, site_name: link.service, title: file.nom,
             description: description_google(file))
@@ -158,7 +158,7 @@ class LinkPreview < ApplicationRecord
 
     extension = file.content_type.split("/").last.sub("jpeg", "jpg")
     image.attach(io: StringIO.new(file.corps), filename: "apercu.#{extension}", content_type: file.content_type)
-  rescue Fetcher::Refus
+  rescue Fetcher::Refusal
     nil
   end
 end

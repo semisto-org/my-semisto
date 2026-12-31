@@ -9,7 +9,7 @@
     note et sa catégorie se corrigent toujours. %>
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
 <% edition = { piece: tx, url: champ_administratio_transaction_path(tx), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur] } %>
-<% fige = mouvement_fige(tx) %>
+<% fige = frozen_transaction(tx) %>
 <% empty = empty_cell %>
 <%# Figé par sa source (banque, caisse) : une cellule simple, sans cadenas sur
     chaque rangée d'extrait ; le survol dit pourquoi. Le verrou d'exercice
@@ -58,7 +58,7 @@
       <% doc_path = case doc
                     when Expense then edit_administratio_expense_path(doc)
                     when Revenue then edit_administratio_revenue_path(doc)
-                    else rapprochement_lien_piece(doc)
+                    else reconciliation_record_link(doc)
                     end %>
       <%= link_to doc_path, class: "link-plain inline-flex max-w-full items-center gap-1 rounded-full bg-feuille-50 px-1.5 py-0.5 text-xs font-medium text-feuille-700 transition hover:bg-feuille-100", data: { turbo_frame: "_top", testid: "movement-reconciled" } do %>
         <%= dash_icon("check-square", size: 10) %><span class="truncate"><%= t("administratio.transactions.rec_matched") %> · <%= doc.name.presence || "–" %></span>
@@ -78,8 +78,8 @@
     <% cells[col] = tag.td("", class: classe, data: { col: col }) %>
   <% else %>
     <% cells[col] = cellule.(col, field: col, kind: :montant,
-          td_class: classe, valeur: (de_ce_cote ? liste_montant_saisie(tx.amount_cents.abs) : nil), testid: "movement-cell-#{col}",
-          affichage: (de_ce_cote ? mouvement_montant(tx.amount_cents) : tag.span("", class: "inline-block w-10"))) %>
+          td_class: classe, valeur: (de_ce_cote ? list_amount_input(tx.amount_cents.abs) : nil), testid: "movement-cell-#{col}",
+          affichage: (de_ce_cote ? transaction_amount(tx.amount_cents) : tag.span("", class: "inline-block w-10"))) %>
   <% end %>
 <% end %>
 <tr id="<%= dom_id(tx, :rangee) %>" <%= tag.attributes(aria: { current: (local_assigns[:courante] ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="movement-row"

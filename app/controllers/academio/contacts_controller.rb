@@ -16,7 +16,7 @@ module Academio
     include Academio::ContactsDirectory
 
     def index
-      redirige_vers_react # le Réseau Academy est en React (`/app/academy/directory/network`)
+      redirects_to_react # le Réseau Academy est en React (`/app/academy/directory/network`)
     end
 
     # La fiche, vue depuis Academy, porte l'historique de la personne : les
@@ -24,24 +24,24 @@ module Academio
     def show
       # `set_contact` (hub courant, 404 sinon) a déjà tourné. La fiche est en React
       # (`/app/academy/contacts/:id`), et l'édition aussi (voir `edit`).
-      redirige_vers_react(id: @contact.id)
+      redirects_to_react(id: @contact.id)
     end
 
     # « Modifier le contact » est en React (`/app/academy/contacts/:id/edit`) : mêmes champs, notes dans
     # l'éditeur riche (pièces comprises). `set_contact` (hub courant, 404 sinon) a déjà tourné.
     def edit
-      redirige_vers_react(id: @contact.id)
+      redirects_to_react(id: @contact.id)
     end
 
     def new
-      redirige_vers_react # « Ajouter un contact » est en React (`/app/academy/contacts/new`)
+      redirects_to_react # « Ajouter un contact » est en React (`/app/academy/contacts/new`)
     end
 
     # 2026-10-08 (Michael) — le contact cherché existe déjà dans le CRM, sans
     # l'étiquette : on le range dans l'annuaire plutôt que d'en créer un double.
     def add_to_academy
       contact = current_hub.contacts.find(params[:id])
-      contact.ranger_dans_academy!
+      contact.file_in_academy!
       redirect_to academio_contact_path(contact), notice: t("academio.contacts.added", name: contact.display_name)
     end
 

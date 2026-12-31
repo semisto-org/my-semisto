@@ -15,21 +15,21 @@ require "test_helper"
 class SidebarSurfacesContrastTest < ActiveSupport::TestCase
   include WcagContrastHelper
 
-  BLANC = "#ffffff".freeze # la surface du panneau depuis ISC-902
+  WHITESPACE = "#ffffff".freeze # la surface du panneau depuis ISC-902
 
   # Le seuil de PERCEPTIBILITÉ d'une surface posée sur une autre, repris tel quel
-  # du cliquet des teintes (`BackgroundTintContrastTest::SEUIL_SURFACE`) : il n'y
+  # du cliquet des teintes (`BackgroundTintContrastTest::SURFACE_THRESHOLD`) : il n'y
   # a pas deux définitions du « ça se voit » dans la même app.
-  SEUIL_SURFACE = 1.03
+  SURFACE_THRESHOLD = 1.03
   # AA exige 4,5:1 pour du texte courant. Rien de ce qui vit sur une bulle n'a de
   # raison de descendre sous le seuil AAA de 7:1.
-  SEUIL_TEXTE = 7.0
+  TEXT_THRESHOLD = 7.0
   # La BULLE se juge plus sévèrement qu'un fond de page. Une teinte de confort
   # peut se contenter d'être devinée ; une bulle de conversation EST la structure
   # du fil — c'est elle qui dit où commence et où finit une prise de parole. On
   # exige donc 1,15:1, au-dessus du seuil de perceptibilité générale : `loam-50`,
   # l'ancien aplat, mesure 1,09:1 sur du blanc et échoue ici exprès.
-  SEUIL_BULLE = 1.15
+  BUBBLE_THRESHOLD = 1.15
 
   # ── #1056 — LE SIGNAL D'APPEL, un troisième registre ──────────────────────
   #
@@ -48,9 +48,9 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
   #     composants d'interface. Une ligne qui marque un état EST un composant.
   #   • le CHIFFRE ≥ 4,5 — WCAG AA texte. Le badge ne fait pas que colorer :
   #     il se lit, et c'est même la seule chose du jeton qui dise COMBIEN.
-  SEUIL_APPEL_FOND  = SEUIL_BULLE
-  SEUIL_APPEL_TRAIT = 3.0
-  SEUIL_APPEL_BADGE = 4.5
+  CALL_BACKGROUND_THRESHOLD  = BUBBLE_THRESHOLD
+  CALL_STROKE_THRESHOLD = 3.0
+  CALL_BADGE_THRESHOLD = 4.5
 
   # ── #1056 — MESURER CE QUI EST PEINT, PAS CE QU'ON A NOTÉ ─────────────────
   #
@@ -73,7 +73,7 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
   end
 
   # La couleur d'une déclaration, exigée SOUS FORME DE TOKEN nommé.
-  def couleur_css(selector, property)
+  def color_css(selector, property)
     value = declaration_css(selector, property)
     name = value[/var\(--color-([\w-]+)\)/, 1]
     raise "#{selector} { #{property}: #{value} } n'est pas un token nommé" if name.nil?
@@ -83,20 +83,20 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
 
   # Une teinte posée en TRANSPARENCE (`bg-humus-50/40`) ne vaut pas la teinte :
   # on compose sur le blanc pour mesurer ce que l'œil reçoit vraiment.
-  def sur_blanc(hex, alpha)
+  def on_white(hex, alpha)
     channels = rgb(hex).map { |c| ((c * 255 * alpha) + (255 * (1 - alpha))).round }
     format("#%02x%02x%02x", *channels)
   end
 
   test "chaque surface du panneau blanc reste perceptible" do
     couples = {
-      "bulle reçue (loam-100) sur le panneau" => [ token("loam-100"), BLANC ],
-      "filet de la bulle envoyée (loam-200) sur le panneau" => [ token("loam-200"), BLANC ],
-      "filet gauche du panneau (loam-200) sur le panneau" => [ token("loam-200"), BLANC ],
-      "section « Nouveautés » (humus-50) sur le panneau" => [ token("humus-50"), BLANC ],
-      "ligne non lue (blanche) sur sa section (humus-50)" => [ BLANC, token("humus-50") ],
-      "jeton de ping non lu (règle CSS) sur le panneau" => [ couleur_css(".tn-ping-circle--unread", "background-color"), BLANC ],
-      "panneau blanc sur la page (canvas)" => [ BLANC, token("canvas") ]
+      "bulle reçue (loam-100) sur le panneau" => [ token("loam-100"), WHITESPACE ],
+      "filet de la bulle envoyée (loam-200) sur le panneau" => [ token("loam-200"), WHITESPACE ],
+      "filet gauche du panneau (loam-200) sur le panneau" => [ token("loam-200"), WHITESPACE ],
+      "section « Nouveautés » (humus-50) sur le panneau" => [ token("humus-50"), WHITESPACE ],
+      "ligne non lue (blanche) sur sa section (humus-50)" => [ WHITESPACE, token("humus-50") ],
+      "jeton de ping non lu (règle CSS) sur le panneau" => [ color_css(".tn-ping-circle--unread", "background-color"), WHITESPACE ],
+      "panneau blanc sur la page (canvas)" => [ WHITESPACE, token("canvas") ]
     }
 
     statement = couples.map do |what, (a, b)|
@@ -115,8 +115,8 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
       # chiffre soit dit, pas caché.
       next if what.start_with?("panneau blanc sur la page")
 
-      assert_operator gap, :>=, SEUIL_SURFACE,
-        "#{what} : #{gap}:1 — sous le seuil de perceptibilité #{SEUIL_SURFACE}"
+      assert_operator gap, :>=, SURFACE_THRESHOLD,
+        "#{what} : #{gap}:1 — sous le seuil de perceptibilité #{SURFACE_THRESHOLD}"
     end
   end
 
@@ -126,9 +126,9 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
 
     couples = {
       "corps sur bulle reçue"  => [ token("loam-100"), strong ],
-      "corps sur bulle envoyée" => [ BLANC, strong ],
+      "corps sur bulle envoyée" => [ WHITESPACE, strong ],
       "méta sur bulle reçue"   => [ token("loam-100"), current ],
-      "méta sur bulle envoyée"  => [ BLANC, current ]
+      "méta sur bulle envoyée"  => [ WHITESPACE, current ]
     }
 
     statement = couples.map { |what, (background, ink)| [ what, background, ink, contraste(background, ink) ] }
@@ -136,7 +136,7 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
     statement.each { |what, f, e, r| puts format("  %-24s %-9s %-9s %6.2f:1", what, f, e, r) }
 
     statement.each do |what, _f, _e, gap|
-      assert_operator gap, :>=, SEUIL_TEXTE, "#{what} : #{gap}:1, seuil #{SEUIL_TEXTE}"
+      assert_operator gap, :>=, TEXT_THRESHOLD, "#{what} : #{gap}:1, seuil #{TEXT_THRESHOLD}"
     end
   end
 
@@ -151,15 +151,15 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
     assert_operator contraste(token("canvas"), token("loam-50")), :<, 1.03,
       "loam-50 n'est plus la teinte du canvas — le piège que ce banc surveille a changé de forme"
 
-    assert_operator contraste(token("loam-100"), BLANC), :>=, SEUIL_BULLE,
+    assert_operator contraste(token("loam-100"), WHITESPACE), :>=, BUBBLE_THRESHOLD,
       "la bulle reçue est retombée sous le seuil des bulles"
-    assert_operator contraste(token("loam-50"), BLANC), :<, SEUIL_BULLE,
+    assert_operator contraste(token("loam-50"), WHITESPACE), :<, BUBBLE_THRESHOLD,
       "loam-50 passerait le seuil des bulles : ce banc n'empêche plus la régression qu'il vise"
   end
 
   # ISC-947 — LE CLIQUET DU MARQUEUR D'APPEL, monté et non contourné.
   #
-  # Ce banc gardait le jeton non lu sous `SEUIL_SURFACE` (1,03), c'est-à-dire
+  # Ce banc gardait le jeton non lu sous `SURFACE_THRESHOLD` (1,03), c'est-à-dire
   # sous la règle des teintes de fond : il mesurait 1,06:1 et passait. Le seuil
   # monte ici à celui de son registre, et le test rougirait si l'on revenait à
   # l'ancienne teinte — c'est l'anti-sonde de la dernière assertion.
@@ -167,13 +167,13 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
     # Le FOND d'abord, et jugé tout de suite : c'est LUI le défaut de #1056, et
     # une régression doit se lire « 1,06:1, sous le seuil » plutôt que se perdre
     # derrière une déclaration voisine manquante.
-    background = couleur_css(".tn-ping-circle--unread", "background-color")
-    background_gap = contraste(background, BLANC)
-    assert_operator background_gap, :>=, SEUIL_APPEL_FOND,
-      "fond du jeton non lu #{background} : #{background_gap}:1 — sous le seuil d'appel #{SEUIL_APPEL_FOND}. " \
+    background = color_css(".tn-ping-circle--unread", "background-color")
+    background_gap = contraste(background, WHITESPACE)
+    assert_operator background_gap, :>=, CALL_BACKGROUND_THRESHOLD,
+      "fond du jeton non lu #{background} : #{background_gap}:1 — sous le seuil d'appel #{CALL_BACKGROUND_THRESHOLD}. " \
       "C'est le défaut de #1056 mot pour mot : à 1,06:1 Michael a dû SUPPOSER lequel des cinq jetons l'attendait."
 
-    hover  = couleur_css(".tn-ping-circle--unread:hover", "background-color")
+    hover  = color_css(".tn-ping-circle--unread:hover", "background-color")
     line   = declaration_css(".tn-ping-circle--unread", "border-bottom")
     ink   = token(line[/var\(--color-([\w-]+)\)/, 1].to_s)
 
@@ -183,11 +183,11 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
       "le trait du marqueur d'appel est retombé sous 3 px : #{line}"
 
     statement = [
-      [ "fond du jeton non lu (règle CSS) sur le panneau",  background,   BLANC,             SEUIL_APPEL_FOND ],
-      [ "fond au SURVOL (règle CSS) sur le panneau",        hover, BLANC,             SEUIL_APPEL_FOND ],
-      [ "trait bas du jeton (règle CSS) sur le panneau",    ink,  BLANC,             SEUIL_APPEL_TRAIT ],
-      [ "badge du compte (brand-600) sur le panneau",       token("brand-600"), BLANC, SEUIL_APPEL_BADGE ],
-      [ "chiffre du badge (blanc) sur le badge",            BLANC, token("brand-600"), SEUIL_APPEL_BADGE ]
+      [ "fond du jeton non lu (règle CSS) sur le panneau",  background,   WHITESPACE,             CALL_BACKGROUND_THRESHOLD ],
+      [ "fond au SURVOL (règle CSS) sur le panneau",        hover, WHITESPACE,             CALL_BACKGROUND_THRESHOLD ],
+      [ "trait bas du jeton (règle CSS) sur le panneau",    ink,  WHITESPACE,             CALL_STROKE_THRESHOLD ],
+      [ "badge du compte (brand-600) sur le panneau",       token("brand-600"), WHITESPACE, CALL_BADGE_THRESHOLD ],
+      [ "chiffre du badge (blanc) sur le badge",            WHITESPACE, token("brand-600"), CALL_BADGE_THRESHOLD ]
     ].map { |what, a, b, threshold| [ what, a, b, contraste(a, b), threshold ] }
 
     puts "\n  marqueur du ping non lu                              A         B        écart   seuil"
@@ -200,30 +200,30 @@ class SidebarSurfacesContrastTest < ActiveSupport::TestCase
     # L'ANTI-SONDE. Le fond d'avant (#1037) était `humus-50`, et comme la règle
     # est LUE, y revenir fait rougir la ligne « fond du jeton non lu » ci-dessus.
     # On garde quand même la mesure nue : elle dit POURQUOI 1,06:1 ne suffit pas.
-    before = contraste(token("humus-50"), BLANC)
+    before = contraste(token("humus-50"), WHITESPACE)
     puts format("  %-51s %-9s %-9s %5.2f:1  %5.2f  (refusé)", "AVANT #1056 — fond humus-50 sur le panneau",
-                token("humus-50"), BLANC, before, SEUIL_APPEL_FOND)
-    assert_operator before, :<, SEUIL_APPEL_FOND,
+                token("humus-50"), WHITESPACE, before, CALL_BACKGROUND_THRESHOLD)
+    assert_operator before, :<, CALL_BACKGROUND_THRESHOLD,
       "humus-50 repasserait le seuil d'appel : le cliquet ne garde plus rien"
 
     # Et le trait d'avant, le jaune pâle littéral qui n'était même pas un token.
-    assert_operator contraste("#ffe88b", BLANC), :<, SEUIL_APPEL_TRAIT,
+    assert_operator contraste("#ffe88b", WHITESPACE), :<, CALL_STROKE_THRESHOLD,
       "l'ancien trait jaune passerait le seuil des composants : mesure à revoir"
   end
 
   test "les teintes du panneau ne sont plus posées en transparence" do
     statement = [
-      [ "section « Nouveautés », avant (humus-50 à 40 %)", sur_blanc(token("humus-50"), 0.40) ],
-      [ "bulle d'explication, avant (humus-50 à 60 %)",    sur_blanc(token("humus-50"), 0.60) ],
+      [ "section « Nouveautés », avant (humus-50 à 40 %)", on_white(token("humus-50"), 0.40) ],
+      [ "bulle d'explication, avant (humus-50 à 60 %)",    on_white(token("humus-50"), 0.60) ],
       [ "les deux, après (humus-50 plein)",                token("humus-50") ]
-    ].map { |what, hex| [ what, hex, contraste(hex, BLANC) ] }
+    ].map { |what, hex| [ what, hex, contraste(hex, WHITESPACE) ] }
 
     puts "\n  teinte du panneau sur blanc                        composée   écart"
     statement.each { |what, hex, e| puts format("  %-49s %-10s %5.2f:1", what, hex, e) }
 
     before40, before60, after = statement.map(&:last)
-    assert_operator after, :>=, SEUIL_SURFACE, "la teinte pleine ne se voit pas non plus"
-    assert_operator before40, :<, SEUIL_SURFACE, "la version à 40 % se voyait : rien à corriger ?"
+    assert_operator after, :>=, SURFACE_THRESHOLD, "la teinte pleine ne se voit pas non plus"
+    assert_operator before40, :<, SURFACE_THRESHOLD, "la version à 40 % se voyait : rien à corriger ?"
     assert_operator before60, :<, after, "la version à 60 % ne gagne rien à passer au plein"
   end
 end

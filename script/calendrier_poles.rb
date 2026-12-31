@@ -14,9 +14,9 @@
 #   bin/rails runner script/calendrier_poles.rb
 #   MOIS=2026-09 bin/rails runner script/calendrier_poles.rb   # compte les événements d'un autre mois
 #
-# « Écrase » : un pôle qui porte au moins SEUIL_ECRASANT des projets à calendrier
+# « Écrase » : un pôle qui porte au moins OVERWHELMING_THRESHOLD des projets à calendrier
 # d'un hub (et au moins 5 projets — un hub de trois projets ne dit rien).
-SEUIL_ECRASANT = 0.7
+OVERWHELMING_THRESHOLD = 0.7
 
 ActiveRecord::Base.while_preventing_writes do
   month  = (Date.parse("#{ENV['MOIS']}-01") rescue Date.current.beginning_of_month)
@@ -47,7 +47,7 @@ ActiveRecord::Base.while_preventing_writes do
       puts format("   %-18s %-8s %9d %9d %6d  %5.1f %%",
                   "#{label.call(kind)} (#{kind})", ApplicationController.helpers.pole_hex(kind),
                   ps.size, ps.count(&:archived?), events_count, part * 100)
-      if total >= 5 && part >= SEUIL_ECRASANT
+      if total >= 5 && part >= OVERWHELMING_THRESHOLD
         alerts << "#{hub.name} : « #{label.call(kind)} » porte #{ps.size}/#{total} projets à calendrier (#{(part * 100).round} %)"
       end
     end
@@ -66,6 +66,6 @@ ActiveRecord::Base.while_preventing_writes do
     alerts.each { |a| puts "  · #{a}" }
     puts "  → le calendrier sortira presque d'une seule couleur tant que les `kind` ne sont pas corrigés dans l'app."
   else
-    puts "Aucun pôle n'écrase les autres (seuil #{(SEUIL_ECRASANT * 100).round} %)."
+    puts "Aucun pôle n'écrase les autres (seuil #{(OVERWHELMING_THRESHOLD * 100).round} %)."
   end
 end

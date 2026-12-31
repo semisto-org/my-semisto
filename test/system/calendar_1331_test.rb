@@ -16,24 +16,24 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
   # Redesign 2026-10-24 : le titre de la puce passe de 11 à 13 px (plancher) ;
   # « Visio avec Coralie Hadjadj » demande désormais trois lignes dans une case
   # de 77 px. Le banc garde son intention avec un titre qui en demande deux.
-  TITRE_MOYEN = "Visio avec Coralie".freeze
+  MEDIUM_TITLE = "Visio avec Coralie".freeze
   # 120 caractères : au-delà de deux lignes quelle que soit la case. C'est lui
   # qui doit s'arrêter net à la fin de la deuxième, ellipse comprise.
-  TITRE_LONG = ("Atelier de conception participative du jardin-forêt de Beauvechain " \
+  LONG_TITLE = ("Atelier de conception participative du jardin-forêt de Beauvechain " \
                 "avec les riverains et la commune").freeze
 
   setup do
-    @stagiaire = users(:two)
+    @intern = users(:two)
     @patron    = users(:one)
     @hub       = hubs(:wallonie)
-    @stagiaire.memberships.where.not(hub_id: @hub.id).delete_all
-    @stagiaire.update!(full_name: "Lou Stagiaire")
+    @intern.memberships.where.not(hub_id: @hub.id).delete_all
+    @intern.update!(full_name: "Lou Stagiaire")
 
-    @collectif = projet("Cursus 2026-2027")
-    @jour = Date.current.beginning_of_month + 14
-    evenement(TITRE_MOYEN, @jour.to_time.change(hour: 9, min: 30), participants: [ @stagiaire ])
-    evenement(TITRE_LONG,  @jour.to_time.change(hour: 11))
-    evenement("Comite de pilotage", @jour.to_time.change(hour: 14))
+    @collective = projet("Cursus 2026-2027")
+    @day = Date.current.beginning_of_month + 14
+    evenement(MEDIUM_TITLE, @day.to_time.change(hour: 9, min: 30), participants: [ @intern ])
+    evenement(LONG_TITLE,  @day.to_time.change(hour: 11))
+    evenement("Comite de pilotage", @day.to_time.change(hour: 14))
   end
 
   def projet(name)
@@ -43,8 +43,8 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
   end
 
   def evenement(title, start, participants: [])
-    rec = Recording.compose!(bucket: @collectif, creator: @patron,
-                             parent: @collectif.tools.find_by(kind: "schedule").root_recording,
+    rec = Recording.compose!(bucket: @collective, creator: @patron,
+                             parent: @collective.tools.find_by(kind: "schedule").root_recording,
                              recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour),
                              title: title)
     participants.each { |u| rec.recordable.participants << u }
@@ -55,7 +55,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
   # PEINTES du titre, s'il a été coupé, et ce que le même texte mesurerait sur
   # UNE seule ligne. La dernière mesure est ce qui distingue « ça tient sur une
   # ligne, tant mieux » de « ça ne tenait pas, et la deuxième ligne l'a sauvé ».
-  def lignes_du_titre(title)
+  def title_rows(title)
     page.evaluate_script(<<~JS)
       (() => {
         const puce = [...document.querySelectorAll("[data-testid=cal-event]")]
@@ -86,11 +86,11 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
   # ── ISC-1406 — deux lignes au plus, deux lignes quand il le faut ────────────
 
   test "ISC-1406 un titre qui ne tenait pas sur une ligne se replie sur deux, en entier" do
-    sign_in_as @stagiaire
+    sign_in_as @intern
     visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=cal-event]", minimum: 3, wait: SERVER_WAIT
 
-    m = lignes_du_titre(TITRE_MOYEN)
+    m = title_rows(MEDIUM_TITLE)
     assert_operator m["surUneLigne"], :>, m["largeurTitre"],
       "ce banc ne prouve rien si le titre tenait déjà sur une ligne (#{m.inspect})"
     assert_equal 2, m["lignes"], "le titre se replie sur DEUX lignes (#{m.inspect})"
@@ -98,11 +98,11 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
   end
 
   test "ISC-1406 un titre à rallonge s'arrête à la fin de la deuxième ligne" do
-    sign_in_as @stagiaire
+    sign_in_as @intern
     visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=cal-event]", minimum: 3, wait: SERVER_WAIT
 
-    m = lignes_du_titre(TITRE_LONG)
+    m = title_rows(LONG_TITLE)
     assert_equal 2, m["lignes"], "deux lignes AU PLUS — pas trois, pas quatre (#{m.inspect})"
     assert m["coupe"], "au-delà, le titre est coupé : `line-clamp` pose l'ellipse (#{m.inspect})"
     assert_operator m["basDuTitre"], :<=, m["basDeLaPuce"] + 1,
@@ -115,29 +115,29 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
   # visages vivent sur leur propre ligne, rien d'autre que le rembourrage ne
   # réduit le titre.
   test "ISC-1406 le titre garde toute la largeur utile de la puce" do
-    sign_in_as @stagiaire
+    sign_in_as @intern
     visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=cal-event]", minimum: 3, wait: SERVER_WAIT
 
-    m = lignes_du_titre(TITRE_LONG)
+    m = title_rows(LONG_TITLE)
     assert_operator m["largeurTitre"], :>=, m["largeurUtile"] - 1,
       "les visages vivent sur la 2ᵉ ligne : ils ne volent pas un pixel au titre (#{m.inspect})"
   end
 
   test "ISC-1406/1412 rien ne déborde à 390 px, visages compris" do
-    sign_in_as @stagiaire
+    sign_in_as @intern
     visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=cal-event]", minimum: 3, wait: SERVER_WAIT
 
     # 900 px de haut, comme `calendar_887_test` : une grille de calendrier n'a de
     # sens que si le mois tient dans la vue.
-    en_mobile(hauteur: 900) do |width|
+    on_mobile(hauteur: 900) do |width|
       assert_equal 390, width, "l'émulation CDP a bien pris"
       # #1379 (ISC-1469) — sous 768 px la grille laisse la place au mini-mois
       # et à l'agenda : les trois événements s'y lisent en CARTES, visages
       # compris, et c'est ce rendu-là qui ne doit pas déborder.
       assert_no_selector "[data-testid=calendar-grid]"
-      assert_selector "[data-testid=calendar-agenda-mobile] [data-testid=agenda-event]", minimum: 3, wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=calendar-agenda-mobile] [data-testid=agenda-event]", minimum: 3, wait: SERVER_WAIT
       assert page.evaluate_script(
         "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
       ), "la grille déborde à 390 px"
@@ -152,9 +152,9 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
   # rien : c'est la couleur peinte sur le fond peint qui se lit ou ne se lit pas.
 
   test "ISC-1408 l'encre d'un événement d'autrui reste au-dessus de 4,5:1" do
-    sign_in_as @stagiaire
+    sign_in_as @intern
     visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=cal-event]", minimum: 3, wait: SERVER_WAIT
 
     measures = page.evaluate_script(<<~JS)
       (() => {
@@ -211,9 +211,9 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
   # ── ISC-1407 / 1411 / 1412 — ce que l'écran montre, peint ───────────────────
 
   test "ISC-1407/1411/1412 la grille peinte : pas de pastille en case, flèches groupées, visages" do
-    sign_in_as @stagiaire
+    sign_in_as @intern
     visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
-    assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=cal-event]", minimum: 3, wait: SERVER_WAIT
 
     # ISC-1407 — la pastille a quitté la case ; le drapeau est dans l'attribut.
     assert_no_selector "[data-testid=cal-event] [data-testid=cal-event-mine]"
@@ -221,7 +221,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=cal-event][data-mine=false]", minimum: 1
 
     # ISC-1412 — les visages sont là, et sur la LIGNE SECONDAIRE (sous le titre).
-    assert_selector "[data-testid=cal-event-participants]", minimum: 1, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=cal-event-participants]", minimum: 1, wait: SERVER_WAIT
     assert page.evaluate_script(<<~JS), "les visages vivent sous le titre, pas à côté"
       (() => {
         const grappe = document.querySelector("[data-testid=cal-event-participants]")

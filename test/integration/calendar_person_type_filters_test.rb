@@ -8,28 +8,28 @@ require "test_helper"
 class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
 
     @project = Project.create!(hub: @hub, name: "Cursus 2026-2027", kind: "academy", creator: @user)
     @project.project_memberships.create!(user: @user)
-    @project.project_memberships.create!(user: @autre)
+    @project.project_memberships.create!(user: @other_one)
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     set = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: set, recordable: Todolist.new, title: "Sprint")
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: set, recordable: Todolist.new, title: "Sprint")
 
     # L'événement est à MOI, la tâche est à L'AUTRE : chaque filtre doit trancher.
-    @evenement = evenement("Atelier taille", participants: [ @user ])
-    @tache = tache("Commander les greffons", assignees: [ @autre ])
+    @event = evenement("Atelier taille", participants: [ @user ])
+    @task = tache("Commander les greffons", assignees: [ @other_one ])
   end
 
   # ── Filtre par personne ─────────────────────────────────────────────────
   test "le filtre par personne montre les événements dont elle est participante" do
-    other_event = evenement("Réunion Louis", participants: [ @autre ])
+    other_event = evenement("Réunion Louis", participants: [ @other_one ])
 
-    get calendar_path(view: "calendar", person_id: @autre.id, show: "events", ancienne: 1)
+    get calendar_path(view: "calendar", person_id: @other_one.id, show: "events", ancienne: 1)
     assert_response :success
     assert_match other_event.title, response.body
     assert_no_match(/Atelier taille/, grille)
@@ -40,7 +40,7 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
   # personne sans nom s'affiche par son e-mail, atténuée, sans que la donnée
   # change.
   test "le choix de la personne porte de quoi chercher et dessiner l'avatar" do
-    @autre.update!(first_name: "Louis", last_name: "Berger")
+    @other_one.update!(first_name: "Louis", last_name: "Berger")
     without_name = User.create!(email_address: "sans.nom@example.org", password: "secret-123456", first_name: nil, last_name: nil)
     without_name.memberships.create!(hub: @hub, role: "member")
 
@@ -49,7 +49,7 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
     field = Nokogiri::HTML(response.body).at_css("[data-testid=calendar-person-field]")
     assert_equal "select-search", field["data-controller"]
 
-    louis = field.at_css("option[value='#{@autre.id}']")
+    louis = field.at_css("option[value='#{@other_one.id}']")
     assert_equal "Louis", louis.text
     assert_includes louis["data-search"], "Berger"
     assert louis["data-initial"].present?
@@ -67,8 +67,8 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
   test "le filtre par personne montre les tâches datées qui lui sont assignées" do
     mine = tache("Tailler les fruitiers", assignees: [ @user ])
 
-    get calendar_path(view: "calendar", person_id: @autre.id, show: "events_tasks", ancienne: 1)
-    assert_match @tache.title, response.body
+    get calendar_path(view: "calendar", person_id: @other_one.id, show: "events_tasks", ancienne: 1)
+    assert_match @task.title, response.body
     assert_no_match(/Tailler les fruitiers/, response.body)
 
     get calendar_path(view: "calendar", person_id: @user.id, show: "events_tasks", ancienne: 1)
@@ -83,54 +83,54 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
     get calendar_path(view: "calendar", person_id: foreign.id, show: "events", ancienne: 1)
     assert_response :success
     # Filtre ignoré : l'écran reste celui de « tout le monde », il ne se vide pas.
-    assert_match @evenement.title, response.body
+    assert_match @event.title, response.body
   end
 
   # ── Filtre par type ─────────────────────────────────────────────────────
   test "les trois lectures : événements, tâches, les deux" do
     get calendar_path(view: "calendar", show: "events", ancienne: 1)
-    assert_match @evenement.title, response.body
+    assert_match @event.title, response.body
     assert_no_match(/Commander les greffons/, response.body)
 
     get calendar_path(view: "calendar", show: "tasks", ancienne: 1)
-    assert_match @tache.title, response.body
+    assert_match @task.title, response.body
     assert_no_match(/Atelier taille/, grille)
 
     get calendar_path(view: "calendar", show: "events_tasks", ancienne: 1)
-    assert_match @evenement.title, response.body
-    assert_match @tache.title, response.body
+    assert_match @event.title, response.body
+    assert_match @task.title, response.body
   end
 
   # ── Les filtres se combinent, et survivent au changement de mois ────────
   test "personne et type se combinent avec le filtre projet" do
     other_project = Project.create!(hub: @hub, name: "Autre projet", kind: "circle", creator: @user)
     other_project.project_memberships.create!(user: @user)
-    other_project.project_memberships.create!(user: @autre)
+    other_project.project_memberships.create!(user: @other_one)
     sched = other_project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     elsewhere = Recording.compose!(bucket: other_project, creator: @user, parent: sched,
                                   recordable: ScheduleEntry.new(starts_at: Date.current.noon, all_day: true),
                                   title: "Réunion ailleurs")
-    elsewhere.recordable.participants << @autre
+    elsewhere.recordable.participants << @other_one
 
-    get calendar_path(view: "calendar", person_id: @autre.id, show: "events", project_ids: [ @project.id ], ancienne: 1)
+    get calendar_path(view: "calendar", person_id: @other_one.id, show: "events", project_ids: [ @project.id ], ancienne: 1)
     assert_no_match(/Réunion ailleurs/, grille, "le filtre projet doit continuer de mordre")
     assert_no_match(/Atelier taille/, grille, "…et le filtre personne aussi")
   end
 
   test "les filtres voyagent dans les liens de navigation de mois" do
-    get calendar_path(view: "calendar", person_id: @autre.id, show: "tasks", ancienne: 1)
+    get calendar_path(view: "calendar", person_id: @other_one.id, show: "tasks", ancienne: 1)
     assert_response :success
     following = (Date.current.beginning_of_month >> 1).strftime("%Y-%m")
 
     links = css_select("a[href*='month=#{following}']").map { |a| a["href"] }
     assert links.any?, "le lien du mois suivant doit exister"
-    assert links.any? { |h| h.include?("person_id=#{@autre.id}") && h.include?("show=tasks") },
+    assert links.any? { |h| h.include?("person_id=#{@other_one.id}") && h.include?("show=tasks") },
       "changer de mois ne doit pas effacer les filtres : #{links.inspect}"
   end
 
   # ── Les deux commandes ne se disputent pas ──────────────────────────────
   test "choisir une personne éteint « Moi », et réciproquement" do
-    get calendar_path(view: "calendar", scope: "mine", person_id: @autre.id, show: "events", ancienne: 1)
+    get calendar_path(view: "calendar", scope: "mine", person_id: @other_one.id, show: "events", ancienne: 1)
     # La personne l'emporte : on voit ce que suit @autre, et non l'intersection
     # des deux — qui, ici, serait vide et donnerait un écran vide inexplicable.
     assert_no_match(/Atelier taille/, grille)
@@ -145,7 +145,7 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
   test "le flux iCal honore la personne et le type" do
     token = @user.signed_id(purpose: :calendar_feed)
 
-    get calendar_feed_path(token: token, hub_id: @hub.id, person_id: @autre.id, show: "events_tasks")
+    get calendar_feed_path(token: token, hub_id: @hub.id, person_id: @other_one.id, show: "events_tasks")
     assert_response :success
     assert_match "Commander les greffons", response.body
     assert_no_match(/Atelier taille/, response.body)
@@ -188,7 +188,7 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
   end
 
   def tache(title, assignees: [])
-    rec = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    rec = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                              recordable: Todo.new(due_on: Date.current), title: title)
     assignees.each { |u| rec.recordable.assignees << u }
     rec

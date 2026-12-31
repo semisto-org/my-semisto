@@ -5,12 +5,12 @@
   <%= link_to t("playbook.titre"), playbook_path,
         class: "block text-xs font-semibold uppercase tracking-wide text-loam-400 hover:text-brand-700" %>
   <ol class="mt-3 space-y-4">
-    <% @chapitres.each do |chapitre| %>
+    <% @chapters.each do |chapitre| %>
       <li>
         <%= link_to chapitre.title, playbook_chapter_path(chapitre),
               class: "block text-sm font-semibold #{courant&.id == chapitre.id ? "text-brand-700" : "text-loam-700 hover:text-brand-700"}",
               "aria-current": (courant&.id == chapitre.id ? "page" : nil) %>
-        <% pages = @pages_par_chapitre[chapitre.id] || [] %>
+        <% pages = @pages_by_chapter[chapitre.id] || [] %>
         <% if pages.any? %>
           <ol class="mt-1.5 space-y-1 border-l border-loam-200 pl-3">
             <% pages.each do |page| %>

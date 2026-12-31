@@ -12,7 +12,7 @@
 # (règle Michael, 2026-08-05). Les bases des répertoires de travail VIVANTS sont
 # protégées : on ne propose que ce qui ne correspond à aucun worktree existant.
 #
-# ── #1191 — LA LOGIQUE VIT MAINTENANT DANS `lib/bases_de_test.rb` ────────────
+# ── #1191 — LA LOGIQUE VIT MAINTENANT DANS `lib/bases_of_test.rb` ────────────
 #
 # Ce script reste LA porte manuelle, au comportement inchangé : il liste tout,
 # et ne supprime que sous `CONFIRM`. Il ne recopie plus les règles (nommage,
@@ -32,23 +32,23 @@
 # considère comme TERMINÉS, avec le motif de chaque décision — À SEC, sans
 # jamais rien retirer : ce script est la porte manuelle, et retirer un
 # répertoire de travail n'est pas un geste qu'on découvre dans un `puts`.
-connection = BasesDeTest::Connexion.ouvrir(BasesDeTest.configuration_serveur)
+connection = BasesOfTest::SignIn.ouvrir(BasesOfTest.configuration_serveur)
 
-space_row = BasesDeTest.alerte_espace
+space_row = BasesOfTest.space_alert
 puts "#{space_row}\n\n" if space_row
 
-roots = BasesDeTest.racines_vivantes(racine_courante: Rails.root.to_s)
-protected = BasesDeTest.proteges(racines: roots)
+roots = BasesOfTest.live_roots(racine_courante: Rails.root.to_s)
+protected = BasesOfTest.proteges(racines: roots)
 now = Time.now
-days = BasesDeTest.jours_de_grace
-past = BasesDeTest::Passe.new(racine: Rails.root.to_s, connexion: connection, maintenant: now, jours: days)
+days = BasesOfTest.grace_days
+past = BasesOfTest::PastView.new(racine: Rails.root.to_s, connexion: connection, maintenant: now, jours: days)
 inventory = past.inventorier(connection)
-orphaned = BasesDeTest.orphelines(noms: inventory.keys, proteges: protected)
-_mature, young = past.separer_par_age(orphaned, inventory)
+orphaned = BasesOfTest.orphelines(noms: inventory.keys, proteges: protected)
+_mature, young = past.separate_by_age(orphaned, inventory)
 
 puts "#{inventory.size} bases de test, #{protected.size} répertoires vivants, #{orphaned.size} orphelines"
 
-wt_ratio = BasesDeTest::Worktrees.ramasser(depot: Rails.root.to_s, maintenant: now, sec: true)
+wt_ratio = BasesOfTest::Worktrees.ramasser(depot: Rails.root.to_s, maintenant: now, sec: true)
 if wt_ratio.abandon
   puts "\nWORKTREES : jugement impossible — #{wt_ratio.abandon}"
 else
@@ -65,10 +65,10 @@ protected.sort.each { |p| puts "  · #{p}" }
 size = 0
 unless orphaned.empty?
   size = orphaned.sum do |name|
-    connection.lignes("select pg_database_size(#{connection.echapper(name)})").flatten.first.to_i
+    connection.lignes("select pg_database_size(#{connection.escape(name)})").flatten.first.to_i
   end
 end
-readable = BasesDeTest::Rapport.new(octets: size).octets_lisibles
+readable = BasesOfTest::ReportView.new(octets: size).readable_bytes
 
 puts "\nORPHELINES (#{readable}) :"
 orphaned.each do |o|
@@ -84,10 +84,10 @@ end
 
 deleted = 0
 orphaned.each do |d|
-  next unless d.start_with?(BasesDeTest::PREFIXE)
+  next unless d.start_with?(BasesOfTest::PREFIX)
 
   begin
-    connection.executer(%(DROP DATABASE IF EXISTS "#{d}"))
+    connection.run_code(%(DROP DATABASE IF EXISTS "#{d}"))
     deleted += 1
     puts "supprimée : #{d}"
   rescue StandardError => e

@@ -45,7 +45,7 @@
   <button type="button" id="notifications_launcher_cadre" data-controller="sidebar-launcher" data-action="sidebar-launcher#toggle"
           data-testid="cadre-notifications" aria-haspopup="dialog"
           title="<%= detail.presence || t("my_bar.notifications") %>"
-          style="--accent: <%= Cadre::Navigation::COULEURS[:travail] %>"
+          style="--accent: <%= Frame::Navigation::COLORS[:travail] %>"
           class="my-nav-item w-full text-left">
     <span class="my-nav-icon"><%= dash_icon("bell", size: 16) %></span>
     <span class="flex-1"><%= t("ui.notif_launcher") %></span>

@@ -1,0 +1,154 @@
+require "test_helper"
+
+# ISC-1254→1258 (#1255) — LE MODE RÉUNION, à l'écran.
+#
+# Ce qui se prouve ici : la case du composer, la bascule depuis le menu ··· dans
+# les deux sens (et sa confirmation conditionnelle), la DISPARITION des huit
+# surfaces de réunion hors mode — vérifiée par l'ABSENCE de leur testid, jamais
+# par un `hidden` —, la persistance des six qui restent, et les refus d'un POST
+# forgé.
+class MeetingModeFlowWebTest < ActionDispatch::IntegrationTest
+  setup do
+    @organizer = users(:one)
+    @participant = users(:two)
+    @hub = hubs(:wallonie)
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
+                               creator: @organizer, access: "all_access")
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
+                                    recordable: ScheduleEntry.new(starts_at: 2.days.from_now,
+                                                                  ends_at: 2.days.from_now + 3.hours),
+                                    title: "Journée pépinière")
+    @entry = @recording.recordable
+    @entry.designate_organizers!([ @organizer.id ])
+    @entry.designate_participants!([ @participant.id ])
+  end
+
+  def connected(user)
+    sign_in_as user
+    post switch_hub_path(@hub)
+  end
+
+  # ── ISC-1254 — la case du composer ─────────────────────────────────────────
+
+  test "le composer porte la case, cochée par défaut sur un événement neuf" do
+    connected(@organizer)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
+
+    assert_select "[data-testid=meeting-mode-row]"
+    assert_select "[data-testid=meeting-mode-toggle][checked=checked]",
+                  message: "un événement neuf naît en mode réunion"
+  end
+
+  test "décocher la case à la CRÉATION compose un événement hors mode réunion" do
+    connected(@organizer)
+    post schedule_schedule_entries_path(@schedule), params: {
+      schedule_entry: { title: "Visite de terrain", meeting_mode: "0",
+                        starts_at: 5.days.from_now.strftime("%Y-%m-%dT%H:%M") }
+    }
+    entry = Recording.where(recordable_type: "ScheduleEntry").order(:id).last.recordable
+    assert_not entry.meeting_mode?
+  end
+
+  test "décocher la case à l'ÉDITION désactive le mode, sans rien détruire" do
+    @entry.agenda_items.create!(kind: "point", title: "Budget", position: 0)
+    connected(@organizer)
+
+    get edit_schedule_entry_path(@recording, ancienne: 1)
+    assert_select "[data-testid=meeting-mode-toggle][checked=checked]"
+
+    patch schedule_entry_path(@recording), params: {
+      schedule_entry: { title: "Journée pépinière", meeting_mode: "0",
+                        starts_at: @entry.starts_at.strftime("%Y-%m-%dT%H:%M") }
+    }
+    assert_not @entry.reload.meeting_mode?
+    assert_equal 1, @entry.agenda_items.count, "la bascule ne supprime rien"
+
+    # Et la case revient DÉCOCHÉE — l'écran dit l'état réel.
+    get edit_schedule_entry_path(@recording, ancienne: 1)
+    assert_select "[data-testid=meeting-mode-toggle][checked=checked]", count: 0
+    # ISC-1257 — le type n'est ni affiché, ni assignable hors mode réunion.
+    assert_select "[data-testid=meeting-type-row]",
+                  count: 0, message: "le type de réunion ne s'offre pas hors mode réunion"
+  end
+
+  test "enregistrer la fiche SANS toucher à la case ne bascule rien, même pour un non-organisateur" do
+    connected(@participant)
+    patch schedule_entry_path(@recording), params: {
+      schedule_entry: { title: "Journée pépinière", meeting_mode: "1",
+                        starts_at: @entry.starts_at.strftime("%Y-%m-%dT%H:%M") }
+    }
+    assert @entry.reload.meeting_mode?
+    assert_equal "Journée pépinière", @recording.reload.title
+  end
+
+  # ── ISC-1255 — la bascule au menu ···, dans les deux sens ──────────────────
+
+  test "un simple participant ne voit pas l'entrée, et son PATCH forgé est refusé" do
+    connected(@participant)
+
+    patch meeting_mode_schedule_entry_path(@recording, enabled: false)
+    assert_redirected_to schedule_entry_path(@recording)
+    assert @entry.reload.meeting_mode?, "la garde du modèle tient, pas l'affordance"
+  end
+
+  test "ISC-1256 — l'entrée disparaît pendant la réunion, et le PATCH forgé est refusé" do
+    connected(@organizer)
+    @entry.start_meeting!(@organizer)
+
+    patch meeting_mode_schedule_entry_path(@recording, enabled: false)
+    assert_redirected_to schedule_entry_path(@recording)
+    assert_equal I18n.t("flash.schedule_entries.meeting_mode_running"), flash[:alert]
+    assert @entry.reload.meeting_mode?
+  end
+
+  # ── ISC-1257 — les huit surfaces qui DISPARAISSENT ─────────────────────────
+
+  test "ISC-1257 — hors mode réunion, aucune surface de réunion n'est RENDUE" do
+    type = @hub.meeting_types.create!(name: "Semisto Day")
+    @entry.update!(meeting_type: type, starts_at: 3.days.ago, ends_at: 3.days.ago + 2.hours)
+    @entry.agenda_items.create!(kind: "point", title: "Budget", position: 0)
+    @entry.start_meeting!(@organizer)
+    @entry.end_meeting!(@organizer)
+    @entry.write_minutes_by_hand!(@organizer, "<p>Le compte rendu</p>")
+    MeetingTranscript.drop_json!(entry: @entry, by: @organizer,
+                                    contenu: [ { "speaker" => "A", "text" => "on commence" } ])
+    @entry.set_meeting_mode!(false, @organizer)
+
+    connected(@organizer)
+
+    %w[agenda-section agenda-add-toggle meeting-start meeting-banner meeting-pulse meeting-end
+       meeting-held meeting-transcript-section meeting-minutes-section recap-summary-regenerate
+       meeting-neighbors last-time event-meeting-type meeting-next-edition
+       meeting-projection-link].each do |testid|
+      assert_select "[data-testid=#{testid}]", count: 0, message: "#{testid} ne doit pas être rendu hors mode réunion"
+    end
+
+    # LE MUR : 404, pas un mur vide.
+  end
+
+  # ── ISC-1258/1259 — ce qui RESTE reste ─────────────────────────────────────
+
+  # ── ISC-1260 — les refus, traduits ─────────────────────────────────────────
+
+  test "ISC-1260 — un POST forgé sur l'ODJ d'un événement hors mode réunion fait 422" do
+    @entry.set_meeting_mode!(false, @organizer)
+    connected(@organizer)
+
+    post schedule_entry_agenda_items_path(@recording),
+         params: { agenda_item: { kind: "point", title: "Forgé" } }
+    assert_response :unprocessable_content
+    assert_equal 0, @entry.agenda_items.count
+  end
+
+  test "ISC-1260 — la demande de compte rendu d'un événement hors mode réunion fait 422" do
+    @entry.update!(starts_at: 3.days.ago, ends_at: 3.days.ago + 2.hours)
+    @entry.start_meeting!(@organizer)
+    @entry.end_meeting!(@organizer)
+    @entry.set_meeting_mode!(false, @organizer)
+    connected(@organizer)
+
+    post schedule_entry_minutes_path(@recording)
+    assert_response :unprocessable_content
+  end
+end

@@ -94,7 +94,7 @@
     <div class="mt-4" data-testid="completed-lists-toggle">
       <%= link_to todoset_screen_path(@todoset, display: params[:display], q: @q,
                                completed_lists: @show_completed_lists ? "0" : "1",
-                               completed_lists_for: (@todoset.id if @taches_lentille)),
+                               completed_lists_for: (@todoset.id if @lens_tasks)),
             class: "inline-flex items-center gap-1.5 rounded-full border border-loam-200 px-3 py-1 text-xs font-medium text-loam-600 transition hover:border-brand-200 hover:text-brand-700" do %>
         <%= @show_completed_lists ? t("ui.todoset_hide_completed_lists", count: listes_terminees.size)
                                   : t("ui.todoset_show_completed_lists", count: listes_terminees.size) %>

@@ -21,7 +21,7 @@
 # (`GET /api/v1/my/welcome`) : les anciennes adresses y renvoient.
 class WelcomeController < ApplicationController
   # L'écran React de la visite d'accueil.
-  VISITE = "/app/welcome".freeze
+  VISIT = "/app/welcome".freeze
 
   # Les trois premières portes sont publiques : on n'a pas encore de mot de
   # passe, donc pas de session. Le reste du parcours suppose la session ouverte
@@ -60,20 +60,20 @@ class WelcomeController < ApplicationController
   # voisin : dans une salle de huit personnes le risque n'est pas l'usurpation,
   # c'est la méprise — et elle a la même conséquence.
   def confirm
-    @person = personne_en_attente!(params[:id])
+    @person = pending_person!(params[:id])
     @hub = WelcomeScreen.hub_for(@person)
   end
 
   # « Oui, c'est bien moi » — le SEUL chemin qui ouvre le formulaire. Le jeton
   # vit en session : un accès direct à `/welcome/password` sans lui est refusé.
   def identify
-    @person = personne_en_attente!(params[:id])
+    @person = pending_person!(params[:id])
     session[:welcome_user_id] = @person.id
     redirect_to welcome_password_path
   end
 
   def password
-    @person = personne_confirmee!
+    @person = confirmed_person!
   end
 
   # ISC-921 — poser son mot de passe OUVRE LA SESSION. Le compte existe déjà ;
@@ -81,7 +81,7 @@ class WelcomeController < ApplicationController
   # `/session/new` (y renvoyer huit personnes qui viennent de choisir un mot de
   # passe serait leur demander de le retaper aussitôt).
   def create_password
-    @person = personne_confirmee!
+    @person = confirmed_person!
 
     if @person.update(params.permit(:password, :password_confirmation))
       session.delete(:welcome_user_id)
@@ -94,7 +94,7 @@ class WelcomeController < ApplicationController
       # `session[:hub_id]`, et sans ce repère un futur multi-hub atterrirait
       # dans le premier hub venu.
       session[:hub_id] = WelcomeScreen.hub_for(@person)&.id
-      redirect_to VISITE
+      redirect_to VISIT
     else
       flash.now[:alert] = t("welcome.password.error")
       render :password, status: :unprocessable_entity
@@ -103,8 +103,8 @@ class WelcomeController < ApplicationController
 
   # ISC-922/923 : les anciennes adresses de la visite (projets, trois
   # découvertes) mènent à l'écran React, qui les porte toutes.
-  def projects = redirect_to(VISITE)
-  def discover = redirect_to(VISITE)
+  def projects = redirect_to(VISIT)
+  def discover = redirect_to(VISIT)
 
   private
 
@@ -115,7 +115,7 @@ class WelcomeController < ApplicationController
   # Une personne n'est joignable par cet écran QUE si elle y figurerait : le
   # même filtre que la liste, appliqué à l'unité. Un id d'admin déjà connecté,
   # de Nova ou d'un autre hub lève `RecordNotFound`.
-  def personne_en_attente!(id)
+  def pending_person!(id)
     WelcomeScreen.pending_anywhere.find(id)
   end
 
@@ -123,10 +123,10 @@ class WelcomeController < ApplicationController
   # (ISC-920) : sans le jeton de session, 404 — et le jeton lui-même est
   # re-validé contre la liste, pour qu'une session traînante ne rouvre pas la
   # porte sur un compte devenu actif entre-temps.
-  def personne_confirmee!
+  def confirmed_person!
     id = session[:welcome_user_id]
     raise ActiveRecord::RecordNotFound if id.blank?
 
-    personne_en_attente!(id)
+    pending_person!(id)
   end
 end

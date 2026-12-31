@@ -8,7 +8,7 @@ module MySemisto
   class BaseController < ActionController::Base
     include MySemistoRouting
     include MySemistoSessionCookies
-    include RedirigeVersReact
+    include RedirectsToReact
 
     protect_from_forgery with: :exception
     layout "my_semisto"
@@ -16,7 +16,7 @@ module MySemisto
     # #1179 (ISC-1123) — l'étranglement de la fraîcheur. Une écriture par requête
     # sur CHAQUE page du portail serait une régression de perf pour une donnée
     # qu'on lit à la journée : au-delà d'une heure, la visite est la même visite.
-    FRAICHEUR_VISITE     = 1.hour
+    VISIT_FRESHNESS     = 1.hour
 
     before_action :set_current_member
     before_action :require_member!
@@ -31,7 +31,7 @@ module MySemisto
     def set_current_member
       id = cookies.signed[SESSION_COOKIE]
       Current.member = Member.find_by(id: id) if id.present?
-      marquer_la_visite!
+      mark_visit!
     end
 
     # #1179 (ISC-1123) — LA DERNIÈRE VISITE, ET NON LA DERNIÈRE AUTHENTIFICATION.
@@ -48,10 +48,10 @@ module MySemisto
     #
     # `update_column` : ni callback, ni validation, ni `updated_at`. Marquer une
     # visite n'est pas une modification de la fiche du membre.
-    def marquer_la_visite!
+    def mark_visit!
       member = Current.member
       return if member.nil? || impersonating?
-      return if member.last_seen_at.present? && member.last_seen_at > FRAICHEUR_VISITE.ago
+      return if member.last_seen_at.present? && member.last_seen_at > VISIT_FRESHNESS.ago
 
       member.update_column(:last_seen_at, Time.current)
     end
@@ -67,7 +67,7 @@ module MySemisto
     # le plan de son jardin. Les deux restent des liens EXPLICITES, posés à la
     # main et résolus live.
     def require_member!
-      return redirect_to(entree_du_portail) unless Current.member
+      return redirect_to(portal_entry) unless Current.member
       return if impersonating? || Current.member.portal_reachable?
 
       sign_out_member
@@ -93,7 +93,7 @@ module MySemisto
     # Ce contrôleur ne lit que la PRÉSENCE du cookie de l'app pour choisir la
     # porte : il ne lui fait jamais confiance, c'est le pont qui vérifie.
     # Le pont ne vit que sous `/my` (le cookie de l'app n'atteint pas l'hôte dédié).
-    def entree_du_portail
+    def portal_entry
       return my_semisto_path("/login") unless cookies.signed[:session_id].present? && !on_dedicated_host?
 
       my_semisto_bridge_path(retour: request.fullpath)
@@ -103,8 +103,8 @@ module MySemisto
       cookies.signed[IMPERSONATION_COOKIE].present?
     end
 
-    # Les pages du portail dont l'écran React existe y renvoient (`RedirectionReact`,
-    # `redirige_vers_react`), sauf sur l'adresse dédiée du portail : l'app (/app)
+    # Les pages du portail dont l'écran React existe y renvoient (`ReactRedirect`,
+    # `redirects_to_react`), sauf sur l'adresse dédiée du portail : l'app (/app)
     # n'y est pas servie, une redirection mènerait à une adresse qui n'existe pas.
     # La personne entre dans l'app par sa session du portail (`SpaController`).
     # Interface unique (2026-12-16) : une prise d'identité du portail y entre aussi.
@@ -112,15 +112,15 @@ module MySemisto
     # (`SpaController#require_spa_session`, `Api::V1::BaseController#authenticate_api_token!`),
     # en lecture seule (`impersonation_refused`), avec le bandeau et « Quitter ».
     # `?ancienne=1` garde la page v1 servie (les bancs qui lisent encore son cadre).
-    def redirection_react_possible? = !on_dedicated_host? && params[:ancienne].blank?
+    def possible_react_redirect? = !on_dedicated_host? && params[:ancienne].blank?
 
     # Les pages dont l'écran React porte tous les gestes de la v1 (photo de profil, mission) : même
     # renvoi, avec la sortie `?ancienne=1` qui garde la page v1 servie (les bancs qui la lisent,
     # une sonde de lentille), comme pour les écrans transverses du hub.
-    def redirige_vers_react_sauf_ancienne(**retained)
+    def redirects_to_react_unless_former(**retained)
       return false if params[:ancienne].present?
 
-      redirige_vers_react(**retained)
+      redirects_to_react(**retained)
     end
 
     # Locale du portail : choix du membre → défaut app. Indépendant du tenancy hub.

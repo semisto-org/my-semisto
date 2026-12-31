@@ -17,20 +17,20 @@ class AcademioBreadcrumbWebTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
 
     @type = @hub.training_types.create!(name: "Taille douce", color: TrainingType::COLORS.first, experience: true)
-    @lieu = @hub.training_locations.create!(name: "Ferme d'Ahinvaux")
-    @idee = @hub.idea_notes.create!(title: "Atelier greffe")
+    @venue = @hub.training_locations.create!(name: "Ferme d'Ahinvaux")
+    @idea = @hub.idea_notes.create!(title: "Atelier greffe")
     @code = @hub.promo_codes.create!(code: "AUTOMNE10", discount_kind: "percent", percent_off: 10)
     @date = @hub.experience_slots.create!(date: 30.days.from_now.to_date, training_type: @type, start_time: "09:30",
                                           end_time: "16:30", status: ExperienceSlot::STATUSES.first,
                                           proposals_deadline: 20.days.from_now.to_date)
     @contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Martin")
-    @contact.ranger_dans_academy!
+    @contact.file_in_academy!
   end
 
   # [chemin, fil attendu]. Le dernier maillon n'est jamais la page elle-même,
   # sauf la rubrique : le titre d'une page d'onglet est « Academy ».
   # Seules les pages que la v1 sert encore : les autres mènent à leur écran React
-  # (voir `RedirectionReact`), qui porte son propre fil.
+  # (voir `ReactRedirect`), qui porte son propre fil.
   def pages
     [
       [ academio_documents_path(ancienne: 1), %w[Academy Documents] ]

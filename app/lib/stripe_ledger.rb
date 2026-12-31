@@ -135,7 +135,7 @@ end
     tx
   end
 
-  # Le compte de trésorerie Stripe du hub (créé à la demande, façon CashAccount.caisse_for).
+  # Le compte de trésorerie Stripe du hub (créé à la demande, façon CashAccount.cash_register_for).
   def account_for(hub)
     hub.cash_accounts.find_or_create_by!(name: ACCOUNT_NAME) { |a| a.kind = "bank" }
   end
@@ -162,33 +162,33 @@ end
   # n'existe pas. Seulement un contact du hub de la recette : jamais de lien
   # inter-hubs. Ne lève jamais : sans contact, la recette s'écrit quand même.
   def payer_contact(payment, hub)
-    payer_contact_existant(payment, hub) || creer_contact(hub, **payeur(payment))
+    existing_payer_contact(payment, hub) || create_contact(hub, **payer(payment))
   end
 
   # Le contact que le hub connaît déjà pour ce paiement, sans rien créer — ce que
   # la simulation du rattrapage affiche.
-  def payer_contact_existant(payment, hub)
+  def existing_payer_contact(payment, hub)
     contact = payment.participant&.contact || payment.payable.try(:contact)
     return contact if contact&.hub_id == hub.id
 
-    p = payeur(payment)
-    contact_par_email(hub, email: p[:email], member: p[:member])
+    p = payer(payment)
+    contact_by_email(hub, email: p[:email], member: p[:member])
   end
 
   # E-mail, nom et membre de celui qui paie, quel que soit le payable.
-  def payeur(payment)
+  def payer(payment)
     member = payment.payable.member_enrollment&.member if payment.payable.is_a?(MembershipFee)
     member = payment.payable.buyer if payment.payable.is_a?(MarketplaceOrder)
     { email: payment.payer_email, nom: payment.payer_name, member: member }
   end
 
-  def contact_par_email(hub, email:, member: nil)
-    (member && hub.contacts.people.find_by(member_id: member.id)) || Contact.personne_par_email(hub, email)
+  def contact_by_email(hub, email:, member: nil)
+    (member && hub.contacts.people.find_by(member_id: member.id)) || Contact.person_by_email(hub, email)
   end
 
   # Une personne neuve au hub, à partir de ce que Stripe sait d'elle. Sans e-mail,
   # rien : on ne crée pas un contact qu'on ne saurait jamais retrouver.
-  def creer_contact(hub, email:, nom: nil, member: nil)
+  def create_contact(hub, email:, nom: nil, member: nil)
     email = email.to_s.strip.downcase.presence or return nil
     first_name, family_name = nom.to_s.squish.split(" ", 2)
     hub.contacts.create!(kind: "person", first_name: first_name, last_name: family_name, email: email,

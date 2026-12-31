@@ -9,7 +9,7 @@ module HubSettings
   # présentation.
   class WelcomeScreenController < BaseController
     def show
-      redirige_vers_react
+      redirects_to_react
     end
 
     def update

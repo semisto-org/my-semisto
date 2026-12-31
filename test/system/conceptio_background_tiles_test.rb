@@ -93,12 +93,12 @@ class ConceptioBackgroundTilesTest < ApplicationSystemTestCase
       # Sous le seuil : `display` porte seul l'affichage. Rien ne part — le
       # détail serait invisible de toute façon.
       set_camera(x: 0, y: 0, s: 2)
-      assert_no_selector "[data-tile-key]", visible: :all, wait: ATTENTE_SERVEUR
+      assert_no_selector "[data-tile-key]", visible: :all, wait: SERVER_WAIT
       screenshot_responsive("tuiles-vue-ensemble")
 
       # Au-delà : les tuiles apparaissent, après le débounce.
       set_camera(x: -1200, y: -700, s: 6)
-      assert_selector "[data-tile-key]", visible: :all, wait: ATTENTE_SERVEUR
+      assert_selector "[data-tile-key]", visible: :all, wait: SERVER_WAIT
       assert page.evaluate_script(
         'document.querySelector("[data-tile-key]").getAttribute("href").includes("/tiles/")'
       ), "les tuiles visent bien l'endpoint de tuiles"
@@ -116,7 +116,7 @@ class ConceptioBackgroundTilesTest < ApplicationSystemTestCase
 
       # Retour à la vue d'ensemble : les tuiles devenues inutiles sont retirées.
       set_camera(x: 0, y: 0, s: 1)
-      assert_no_selector "[data-tile-key]", visible: :all, wait: ATTENTE_SERVEUR
+      assert_no_selector "[data-tile-key]", visible: :all, wait: SERVER_WAIT
     end
   end
 
@@ -127,7 +127,7 @@ class ConceptioBackgroundTilesTest < ApplicationSystemTestCase
       visit project_conception_editor_path(@design)
 
       set_camera(x: -1200, y: -700, s: 6)
-      assert_selector "[data-tile-key]", visible: :all, wait: ATTENTE_SERVEUR
+      assert_selector "[data-tile-key]", visible: :all, wait: SERVER_WAIT
 
       # On appelle `apply()` — le point d'entrée UNIQUE de l'aperçu live, celui
       # que le curseur, le champ et les boutons de pas traversent tous. Le banc

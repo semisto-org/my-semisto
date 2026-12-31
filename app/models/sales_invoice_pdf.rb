@@ -18,7 +18,7 @@ class SalesInvoicePdf
   INK = "1d1a16"
   MUTED = "6e6355"
   RULE = "d9d2c7"
-  PRUNE = "5b5781" # le fond du logo
+  PLUM = "5b5781" # le fond du logo
   STUB = "f7f5f2"
   POLES = %w[6d7a00 b01a19 ef9b0d 234766 5b5781 2f6334].freeze # l'ordre des feuilles de l'icône
   LOGO = Rails.root.join("public/semisto-logo-email.png")
@@ -40,7 +40,7 @@ class SalesInvoicePdf
 
     header(composer)
     meta(composer)
-    parties(composer)
+    parts(composer)
     lines_table(composer)
     totals(composer)
     payment(composer)
@@ -59,7 +59,7 @@ class SalesInvoicePdf
     composer.style(:base, font: "Lato", font_size: 9.5, line_spacing: 1.3, fill_color: INK)
     composer.style(:issuer, font: bold, font_size: 10, margin: [ 0, 0, 2 ])
     composer.style(:issuer_line, font_size: 7.5, line_spacing: 1.6, fill_color: MUTED)
-    composer.style(:doc_title, font: "Garamond", font_size: 30, fill_color: PRUNE, text_align: :right, line_spacing: 1.0)
+    composer.style(:doc_title, font: "Garamond", font_size: 30, fill_color: PLUM, text_align: :right, line_spacing: 1.0)
     composer.style(:doc_number, font: bold, font_size: 11, text_align: :right, margin: [ 4, 0, 0 ])
     composer.style(:caps, font: bold, font_size: 6.5, fill_color: MUTED, character_spacing: 0.8, padding: [ 0, 0, 3 ])
     composer.style(:caps_right, font: bold, font_size: 6.5, fill_color: MUTED, character_spacing: 0.8, text_align: :right)
@@ -70,14 +70,14 @@ class SalesInvoicePdf
     composer.style(:muted, fill_color: MUTED, font_size: 8)
     composer.style(:cell, font_size: 9.5)
     composer.style(:cell_right, font_size: 9.5, text_align: :right)
-    composer.style(:section, font: "Garamond", font_size: 12, fill_color: PRUNE, line_spacing: 1.2)
+    composer.style(:section, font: "Garamond", font_size: 12, fill_color: PLUM, line_spacing: 1.2)
     composer.style(:sum_label, font_size: 9, fill_color: MUTED)
     composer.style(:sum_value, font_size: 9, text_align: :right)
     composer.style(:total_label, font: bold, font_size: 9, character_spacing: 0.8, padding: [ 7, 0, 0 ])
-    composer.style(:total, font: "Garamond", font_size: 20, fill_color: PRUNE, text_align: :right)
+    composer.style(:total, font: "Garamond", font_size: 20, fill_color: PLUM, text_align: :right)
     composer.style(:payment_line, font_size: 9.5)
     composer.style(:payment_value, font: bold, font_size: 11, character_spacing: 0.5)
-    composer.style(:closing, font: "Garamond", font_size: 11, fill_color: PRUNE)
+    composer.style(:closing, font: "Garamond", font_size: 11, fill_color: PLUM)
   end
 
   # Le logo (structure par défaut : Semisto), l'émetteur, puis le titre à droite.
@@ -111,10 +111,10 @@ class SalesInvoicePdf
     items << [ t(@invoice.credit_note? ? "amount_credited" : "amount_due"), money(@invoice.total_incl_vat_cents) ]
     row = items.map { |label, value| stack(composer, [ cell(composer, caps(label), :caps), cell(composer, value, :value) ]) }
     composer.table([ row ], column_widths: [ WIDTH.to_f / row.size ] * row.size, margin: [ 14, 0, 0 ],
-                   cell_style: { border: { width: [ 0.75, 0, 0.4, 0 ], color: [ PRUNE, PRUNE, RULE, PRUNE ] }, padding: [ 12, 0, 10, 0 ] })
+                   cell_style: { border: { width: [ 0.75, 0, 0.4, 0 ], color: [ PLUM, PLUM, RULE, PLUM ] }, padding: [ 12, 0, 10, 0 ] })
   end
 
-  def parties(composer)
+  def parts(composer)
     b = @invoice.buyer
     buyer_lines = [ b[:street], [ b[:postal_code], b[:city] ].compact_blank.join(" "),
                     (country_name(b[:country]) unless b[:country].to_s.upcase == "BE"),
@@ -166,7 +166,7 @@ class SalesInvoicePdf
     end
     cells = rows.map { |label, value| [ cell(composer, ""), cell(composer, label, :sum_label), cell(composer, value, :sum_value) ] }
     cells << [ { content: cell(composer, ""), col_span: 3, min_height: 6, padding: 0 } ]
-    framed = { border: { width: [ 0.75, 0, 0.75, 0 ], color: PRUNE }, padding: [ 8, 4 ] }
+    framed = { border: { width: [ 0.75, 0, 0.75, 0 ], color: PLUM }, padding: [ 8, 4 ] }
     cells << [ cell(composer, ""), framed.merge(content: cell(composer, caps(t("total_incl_vat")), :total_label)),
                framed.merge(content: cell(composer, money(@invoice.total_incl_vat_cents), :total)) ]
     table = layout.table(cells, column_widths: [ 249, 120, 130 ], cell_style: { border: { width: 0 }, padding: [ 3, 4 ] })
@@ -218,7 +218,7 @@ class SalesInvoicePdf
   # Le mot de fin : un filet prune court, puis une phrase de mission.
   def closing(composer)
     return if @invoice.credit_note?
-    rule = composer.document.layout.box(width: 24, height: 0.75, style: { background_color: PRUNE, margin: [ 22, 0, 8 ] })
+    rule = composer.document.layout.box(width: 24, height: 0.75, style: { background_color: PLUM, margin: [ 22, 0, 8 ] })
     composer.draw_box(rule)
     composer.text(t("closing"), style: :closing)
   end

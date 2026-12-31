@@ -50,7 +50,7 @@ module Parallelisme
   # Pourquoi 4 : en dessous, la suite complète repasse au-dessus du quart
   # d'heure sur cette machine (mesure #1083 : 1 worker → 20 min, 8 → ~12 min).
   # Le plancher ne s'applique jamais au-delà du matériel réellement disponible.
-  PLANCHER = 4
+  FLOOR = 4
 
   # ── La décision, isolée et pure, pour être TESTABLE ────────────────────────
   # Rend `[nombre_de_workers, raison_lisible]`. La raison finit dans la ligne
@@ -62,9 +62,9 @@ module Parallelisme
 
     return [ Integer(request), "#{request} demandé explicitement" ] unless request == :number_of_processors
 
-    detecte ||= coeurs_detectes
-    plafond ||= coeurs_materiels
-    floor = [ PLANCHER, plafond ].min
+    detecte ||= detected_cores
+    plafond ||= hardware_cores
+    floor = [ FLOOR, plafond ].min
     retained = detecte.clamp(floor, plafond)
 
     reason =
@@ -82,7 +82,7 @@ module Parallelisme
   # Ce que Rails lit lui-même (`test_case.rb` l. 118) : `Etc.nprocessors`, sans
   # fork, donc robuste. Mesuré le 2026-09-06 sur ce Mac à vide ET sous charge
   # artificielle (load 11,4) : 10 dans les deux cas.
-  def self.coeurs_detectes
+  def self.detected_cores
     (Concurrent.available_processor_count || Concurrent.processor_count).floor
   end
 
@@ -91,12 +91,12 @@ module Parallelisme
   # le dépasserait ferait ramer le runner au lieu de l'accélérer.
   # Sinon on prend la plus haute des deux lectures disponibles : une lecture
   # matérielle basse est un accident, jamais une machine qui rétrécit.
-  def self.coeurs_materiels
-    @coeurs_materiels ||=
+  def self.hardware_cores
+    @hardware_cores ||=
       if (quota = Concurrent.cpu_quota)
         [ quota.floor, 1 ].max
       else
-        [ Concurrent.processor_count.to_i, lecture_materielle, 1 ].max
+        [ Concurrent.processor_count.to_i, hardware_read, 1 ].max
       end
   end
 
@@ -107,7 +107,7 @@ module Parallelisme
   # Reproduit le 2026-09-06 : sous `RLIMIT_NOFILE=8`, `physical_processor_count`
   # rend 1 sur une machine à 10 cœurs. On absorbe donc l'échec par 0, jamais
   # par une valeur qui a l'air vraie.
-  def self.lecture_materielle
+  def self.hardware_read
     case RbConfig::CONFIG["target_os"]
     when /darwin/ then IO.popen([ "/usr/sbin/sysctl", "-n", "hw.ncpu" ], &:read).to_i
     when /linux/  then File.read("/proc/cpuinfo").scan(/^processor\s*:/).size
@@ -120,23 +120,23 @@ module Parallelisme
   # ── L'exécuteur bavard ─────────────────────────────────────────────────────
   # Même contrat que celui de Rails, à une chose près : `execution_info` rend
   # TOUJOURS une ligne. C'est tout le remède.
-  class Annonce < ActiveSupport::Testing::ParallelizeExecutor
+  class AnnouncementItem < ActiveSupport::Testing::ParallelizeExecutor
     def initialize(size:, with:, threshold:, raison:, origine:)
       super(size: size, with: with, threshold: threshold)
-      @raison = raison
-      @origine = origine
+      @reason = raison
+      @origin = origine
     end
 
-    UNITES = { processes: "processus", threads: "fils" }.freeze
+    UNITS = { processes: "processus", threads: "fils" }.freeze
 
     private
       def execution_info
-        "[banc] #{tests_count} test#{'s' if tests_count > 1} — #{mode} · #{@raison} · réglé par #{@origine}"
+        "[banc] #{tests_count} test#{'s' if tests_count > 1} — #{mode} · #{@reason} · réglé par #{@origin}"
       end
 
       def mode
         if parallelized?
-          "#{parallel_executor.size} #{UNITES.fetch(parallelize_with, parallelize_with)} en parallèle"
+          "#{parallel_executor.size} #{UNITS.fetch(parallelize_with, parallelize_with)} en parallèle"
         elsif size > 1
           "UN SEUL PROCESSUS (sous le seuil de parallélisation : #{threshold} tests)"
         else
@@ -150,7 +150,7 @@ module Parallelisme
   # appelants de `parallelize`, y compris ceux qu'on n'a pas écrits et ceux
   # qu'on écrira. On ne change pas la sémantique de Rails (le dernier appel
   # gagne toujours) : on la rend LISIBLE.
-  module Tracage
+  module Tracing
     def parallelize(workers: :number_of_processors, **remainder)
       retained, reason = Parallelisme.decision(workers)
       origin = Parallelisme.origine(caller_locations(1, 6))
@@ -158,7 +158,7 @@ module Parallelisme
       super(workers: retained, **remainder)
 
       set = Minitest.parallel_executor
-      Minitest.parallel_executor = Parallelisme::Annonce.new(
+      Minitest.parallel_executor = Parallelisme::AnnouncementItem.new(
         size: set.size, with: set.parallelize_with, threshold: set.threshold,
         raison: reason, origine: origin
       )
@@ -176,4 +176,4 @@ module Parallelisme
   end
 end
 
-ActiveSupport::TestCase.singleton_class.prepend(Parallelisme::Tracage)
+ActiveSupport::TestCase.singleton_class.prepend(Parallelisme::Tracing)

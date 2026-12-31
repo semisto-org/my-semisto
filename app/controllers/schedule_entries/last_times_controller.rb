@@ -17,8 +17,8 @@ module ScheduleEntries
     before_action :set_entry
     before_action :set_recap
 
-    rescue_from MeetingAction::NotPreviousEdition, with: :hors_edition
-    rescue_from MeetingAction::AlreadySettled, with: :deja_soldee
+    rescue_from MeetingAction::NotPreviousEdition, with: :outside_edition
+    rescue_from MeetingAction::AlreadySettled, with: :already_settled
 
     def person
       @person = User.find_by(id: params[:user_id])
@@ -34,12 +34,12 @@ module ScheduleEntries
       raise MeetingAction::NotPreviousEdition if source.nil?
 
       source.carry_forward!(to: @entry, by: Current.user)
-      rejouer
+      replay
     end
 
     def carry_all
       @recap.carry_all!(by: Current.user)
-      rejouer
+      replay
     end
 
     private
@@ -65,7 +65,7 @@ module ScheduleEntries
     # la reprise est précisément le geste qui le remplit : ne rejouer que la
     # liste laisserait l'action reprise sous le pli — présente dans le DOM,
     # calculée invisible. Attrapé par `last_time_test`.
-    def rejouer
+    def replay
       @recap = MeetingRecap.for(entry: @entry, viewer: Current.user)
       render turbo_stream: [
         turbo_stream.update(view_context.dom_id(@entry, :last_time_body),
@@ -77,11 +77,11 @@ module ScheduleEntries
       ]
     end
 
-    def hors_edition
+    def outside_edition
       redirect_to schedule_entry_path(@recording), alert: t("flash.schedule_entries.carry_off_limits")
     end
 
-    def deja_soldee
+    def already_settled
       redirect_to schedule_entry_path(@recording), alert: t("flash.schedule_entries.carry_already_settled")
     end
   end

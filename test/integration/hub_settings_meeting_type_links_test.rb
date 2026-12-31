@@ -6,13 +6,13 @@ require "test_helper"
 class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:one)
-    @membre = users(:two)
+    @member = users(:two)
     @hub = hubs(:wallonie)
     @type = @hub.meeting_types.create!(name: "Design Morning", description: "le mardi")
-    @autre_hub_type = hubs(:catalunya).meeting_types.create!(name: "Mañana")
+    @other_hub_type = hubs(:catalunya).meeting_types.create!(name: "Mañana")
   end
 
-  def connecter(user, hub = @hub)
+  def sign_in(user, hub = @hub)
     sign_in_as user
     post switch_hub_path(hub)
   end
@@ -26,7 +26,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   test "la tuile du tableau de bord mène à la liste des types du hub, avec leur compte de liens" do
     @type.links.create!(label: "Dossier", url: "https://drive.google.com/x")
     @hub.meeting_types.create!(name: "Semisto Day")
-    connecter @admin
+    sign_in @admin
 
     get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-meeting-types-link][href=?]", "/app/hub/settings/meeting-types"
@@ -41,13 +41,13 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
 
   test "sans type, l'API rend une liste vide (état vide de l'écran)" do
     @type.destroy!
-    connecter @admin
+    sign_in @admin
     assert_equal [], types_api, "aucun type : liste vide"
   end
 
   test "un membre non admin est refusé partout" do
     link = @type.links.create!(label: "Dossier", url: "/projects/1")
-    connecter @membre
+    sign_in @member
 
     get hub_settings_meeting_types_path
     assert_redirected_to root_path
@@ -63,12 +63,12 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   end
 
   test "un type d'un autre hub est un 404, en lecture comme en écriture" do
-    foreign_link = @autre_hub_type.links.create!(label: "Carpeta", url: "/x")
-    connecter @admin
+    foreign_link = @other_hub_type.links.create!(label: "Carpeta", url: "/x")
+    sign_in @admin
 
-    get hub_settings_meeting_type_path(@autre_hub_type)
+    get hub_settings_meeting_type_path(@other_hub_type)
     assert_response :not_found
-    post hub_settings_meeting_type_links_path(@autre_hub_type), params: { meeting_type_link: { label: "X", url: "/x" } }
+    post hub_settings_meeting_type_links_path(@other_hub_type), params: { meeting_type_link: { label: "X", url: "/x" } }
     assert_response :not_found
     # Le lien d'un autre hub, glissé sous un type d'ICI : 404 aussi.
     delete hub_settings_meeting_type_link_path(@type, foreign_link)
@@ -79,7 +79,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   end
 
   test "ajouter, corriger, retirer — et la suppression demande confirmation" do
-    connecter @admin
+    sign_in @admin
 
     assert_equal [], types_api.first["liens"]
 
@@ -108,7 +108,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   end
 
   test "une adresse refusée revient sur la page, avec son message et la saisie" do
-    connecter @admin
+    sign_in @admin
 
     assert_no_difference -> { MeetingTypeLink.count } do
       post hub_settings_meeting_type_links_path(@type),
@@ -128,7 +128,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   test "monter et descendre réordonnent la liste" do
     a = @type.links.create!(label: "A", url: "/a")
     b = @type.links.create!(label: "B", url: "/b")
-    connecter @admin
+    sign_in @admin
 
     patch move_hub_settings_meeting_type_link_path(@type, b), params: { direction: "up" }
     assert_redirected_to hub_settings_meeting_type_path(@type)
@@ -138,7 +138,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   end
 
   test "Michael, 2026-11-27 — l'appel à sujets J-7 se règle sur le type, éteint par défaut" do
-    connecter @admin
+    sign_in @admin
     assert_equal false, types_api.first["appel_sujets"], "éteint par défaut"
 
     patch hub_settings_meeting_type_path(@type), params: { meeting_type: { topics_call_enabled: "1" } }
@@ -152,7 +152,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   end
 
   test "Michael, 2026-11-27 — le rappel J-5 aux organisateurs se règle aussi sur le type, éteint par défaut" do
-    connecter @admin
+    sign_in @admin
     assert_equal false, types_api.first["rappel_organisateurs"], "éteint par défaut"
 
     patch hub_settings_meeting_type_path(@type), params: { meeting_type: { organizer_reminder_enabled: "1", topics_call_enabled: "0" } }
@@ -163,14 +163,14 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   end
 
   test "le réglage du type : un membre est refusé, un type d'un autre hub est un 404" do
-    connecter @membre
+    sign_in @member
     patch hub_settings_meeting_type_path(@type), params: { meeting_type: { topics_call_enabled: "1" } }
     assert_redirected_to root_path
     assert_not @type.reload.topics_call_enabled
 
-    connecter @admin
-    patch hub_settings_meeting_type_path(@autre_hub_type), params: { meeting_type: { topics_call_enabled: "1" } }
+    sign_in @admin
+    patch hub_settings_meeting_type_path(@other_hub_type), params: { meeting_type: { topics_call_enabled: "1" } }
     assert_response :not_found
-    assert_not @autre_hub_type.reload.topics_call_enabled
+    assert_not @other_hub_type.reload.topics_call_enabled
   end
 end

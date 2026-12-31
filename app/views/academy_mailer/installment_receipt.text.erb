@@ -1,6 +1,6 @@
 <%= t("echeancier.mail.receipt.title") %>
 
-<%= t("echeancier.mail.hello", name: @contact.nom_civil) %>
+<%= t("echeancier.mail.hello", name: @contact.civil_name) %>
 
 <%= strip_tags(t("echeancier.mail.receipt.body_html", amount: eur_cents(@installment.amount_cents), activity: @activity.name,
       paid: eur_cents(@paid_cents), total: eur_cents(@plan.total_cents))) %>

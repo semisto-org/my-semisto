@@ -159,15 +159,15 @@
       <%# H4 (1159) — « Récemment visités » : dix au plus, récence de visite,
           sans les étoilés (ils vivent dans Favoris). Pas de compteur : dix
           affichés n'est pas dix existants, un compteur y mentirait. %>
-      <% if @recents.any? %>
+      <% if @recent.any? %>
         <%= render "shared/section_header", label: t("ui.recemment_visites"), icon: "leaf", accent: "#6d7a00", top: "mt-0" %>
         <div class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(270px,1fr))]" data-testid="home-recents">
-          <%= render partial: "projects/project_card", collection: @recents, as: :project, locals: { starred_ids: @starred_ids, reveal: true, filing: true } %>
+          <%= render partial: "projects/project_card", collection: @recent, as: :project, locals: { starred_ids: @starred_ids, reveal: true, filing: true } %>
         </div>
       <% end %>
       <%# `@listables` et non `@projects` : le QG a quitté la grille, un hub qui
           n'a que lui n'a donc encore aucun projet à montrer ici. %>
-      <% if @listables.empty? && @featured.empty? %>
+      <% if @listable.empty? && @featured.empty? %>
         <%# H7 — l'état vide du REGISTRE (shared/_empty, VISUAL-SPEC §14) : la
             rangée mesurée, partout la même. La copie chaleureuse du design
             reste — mêmes clés, même CTA — portée par les paramètres prévus. %>

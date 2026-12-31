@@ -25,7 +25,7 @@ module Api
 
         def index
           render json: { network_nova: {
-            skills: globaux.includes(:rich_text_body).order(:title).map { |s| skill_json(s) },
+            skills: global.includes(:rich_text_body).order(:title).map { |s| skill_json(s) },
             repos: NovaSkillRepo.where(hub_id: nil).order(:created_at).map { |r| NovaSkillReposController.repo_json(r) },
             max_body: NovaSkill::MAX_BODY
           } }
@@ -39,8 +39,8 @@ module Api
         end
 
         def update
-          exiger_corps_relisible!("body_not_editable", "body", corps_envoye?, @skill.body)
-          @skill.update!(skill_params(existants: CorpsRicheAvecPieces.sgids_de(@skill.body)))
+          require_readable_body!("body_not_editable", "body", sent_body?, @skill.body)
+          @skill.update!(skill_params(existants: RichBodyWithAttachments.sgids_of(@skill.body)))
           render json: { nova_skill: skill_json(@skill) }
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
@@ -55,27 +55,27 @@ module Api
 
         # Les savoirs globaux, et eux seuls (les gabarits de compte rendu sont
         # l'affaire d'UNE équipe : un gabarit global ne servirait jamais).
-        def globaux = NovaSkill.where(hub_id: nil).savoirs
+        def global = NovaSkill.where(hub_id: nil).knowledge
 
-        def set_skill = @skill = globaux.find(params[:id])
+        def set_skill = @skill = global.find(params[:id])
 
         def skill_params(existants: [])
           fields = params.permit(:title, :usage, :enabled, :body)
           fields = fields.merge(params[:nova_skill].permit(:title, :usage, :enabled, :body)) if params[:nova_skill].respond_to?(:permit)
           # Le corps garde ses fichiers joints : gardés, neufs (envoi direct) ou retirés.
-          fields[:body] = CorpsRicheAvecPieces.resoudre(fields[:body].to_s, user: Current.user, hub: hub_des_envois, existants: existants) if fields[:body].present?
-          fields.merge(hub_id: nil, kind: NovaSkill::SAVOIR)
+          fields[:body] = RichBodyWithAttachments.resolve(fields[:body].to_s, user: Current.user, hub: uploads_hub, existants: existants) if fields[:body].present?
+          fields.merge(hub_id: nil, kind: NovaSkill::KNOWLEDGE)
         end
 
         # Le réseau saute `set_api_hub` : `Current.hub` est vide. Un fichier joint s'est
         # pourtant réservé (`/direct_uploads`) pour le hub de la session, celui du jeton
         # sans `X-Hub-Id` ; c'est le même ici, et seulement s'il est encore un rattachement.
-        def hub_des_envois
+        def uploads_hub
           hub_id = @current_api_token.hub_id
           hub_id && Current.user.memberships.find_by(hub_id: hub_id)&.hub
         end
 
-        def corps_envoye? = params.key?(:body) || (params[:nova_skill].respond_to?(:key?) && params[:nova_skill].key?(:body))
+        def sent_body? = params.key?(:body) || (params[:nova_skill].respond_to?(:key?) && params[:nova_skill].key?(:body))
 
         def skill_json(skill)
           body = skill.body&.body
@@ -88,7 +88,7 @@ module Api
             body_html: body ? ActionController::Base.helpers.sanitize(body.to_html) : "",
             # Le corps tel que l'éditeur le reprend, pièces jointes décrites. Nil quand il porte un
             # élément que l'éditeur ne sait pas garder : il se lit alors tel quel.
-            body_source_html: (CorpsRicheAvecPieces.source_html(skill.body) if EditeurRiche.relisible_avec_pieces?(skill.body))
+            body_source_html: (RichBodyWithAttachments.source_html(skill.body) if RichEditor.readable_back_with_attachments?(skill.body))
           }
         end
       end

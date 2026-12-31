@@ -20,11 +20,11 @@ module Api
     # e-mails : geste de l'écran seulement (403 `screen_only` pour un jeton),
     # 10 envois par heure et par personne.
     class MyEventRegistrationsController < BaseController
-      GESTES = %i[attendance destroy thank open_form toggle].freeze
+      ACTIONS = %i[attendance destroy thank open_form toggle].freeze
 
       before_action -> { require_scope!(:projecto) }
       before_action :load_event
-      before_action :refuse_impersonation!, only: GESTES
+      before_action :refuse_impersonation!, only: ACTIONS
       before_action :require_screen!, only: :thank
       before_action :load_form, except: %i[show open_form]
       rate_limit to: 10, within: 1.hour, only: :thank, store: MySemisto::CarpoolingParticipants::Cadence, name: "event-thanks",

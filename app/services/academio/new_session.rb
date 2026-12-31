@@ -98,7 +98,7 @@ module Academio
       project = nil
       Project.transaction do
         project = create_project!(creator)
-        create_seances!(project, creator)
+        create_class_sessions!(project, creator)
       end
       Academio::SessionWorkflow.start!(project) if start_workflow && workflow_steps_count.positive?
       project
@@ -110,7 +110,7 @@ module Academio
     private
 
     def create_project!(creator)
-      slots = seance_times
+      slots = class_session_times
       project = hub.projects.create!(
         name: name.strip, kind: "academy", academy_status: "planned", creator: creator,
         training_type: training_type, training_location: training_location,
@@ -131,9 +131,9 @@ module Academio
       project
     end
 
-    def create_seances!(project, creator)
+    def create_class_sessions!(project, creator)
       schedule = project.schedule_root!(creator: creator)
-      seance_times.each do |starts_at, ends_at|
+      class_session_times.each do |starts_at, ends_at|
         Recording.compose!(bucket: project, creator: creator, parent: schedule,
                            recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at, all_day: false,
                                                          location: training_location&.name, facilitator_ids: facilitator_ids),
@@ -141,8 +141,8 @@ module Academio
       end
     end
 
-    def seance_times
-      @seance_times ||= dated_days.map do |d|
+    def class_session_times
+      @class_session_times ||= dated_days.map do |d|
         date = Date.iso8601(d["date"])
         [ at(date, d["starts"].presence || DEFAULT_START), at(date, d["ends"].presence || DEFAULT_END) ]
       end.sort_by(&:first)
@@ -169,7 +169,7 @@ module Academio
     end
 
     def days_are_valid
-      seance_times.each do |starts_at, ends_at|
+      class_session_times.each do |starts_at, ends_at|
         errors.add(:base, I18n.t("academio.session_form.errors.end_before_start", date: I18n.l(starts_at.to_date, format: :long))) if ends_at <= starts_at
       end
     rescue Date::Error, ArgumentError

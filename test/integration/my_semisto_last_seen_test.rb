@@ -20,12 +20,12 @@ class MySemistoLastSeenTest < ActionDispatch::IntegrationTest
 
   teardown { MySemisto::AuthThrottle.reset! }
 
-  def entrer_au_portail!(member = @member)
+  def enter_portal!(member = @member)
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(member) }
   end
 
   test "une requête authentifiée au portail pose la dernière visite" do
-    entrer_au_portail!
+    enter_portal!
     assert_nil @member.reload.last_seen_at, "le login seul ne dit encore rien d'une VISITE"
 
     get "/my"
@@ -35,7 +35,7 @@ class MySemistoLastSeenTest < ActionDispatch::IntegrationTest
   end
 
   test "une seconde requête dans l'heure ne réécrit pas la dernière visite" do
-    entrer_au_portail!
+    enter_portal!
     get "/my"
     set = @member.reload.last_seen_at
     assert_not_nil set

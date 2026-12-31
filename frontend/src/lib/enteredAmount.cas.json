@@ -1,5 +1,5 @@
 {
-  "_": "Les cas partagés par lib/enteredAmount.ts (front) et MontantSaisi (serveur) : texte tapé, centièmes attendus (null : ne se lit pas). Lus par frontend/src/lib/enteredAmount.test.ts et test/models/montant_saisi_parite_test.rb.",
+  "_": "Les cas partagés par lib/enteredAmount.ts (front) et MontantSaisi (serveur) : texte tapé, centièmes attendus (null : ne se lit pas). Lus par frontend/src/lib/enteredAmount.test.ts et test/models/entered_amount_parity_test.rb.",
   "cas": [
     ["12,50", 1250],
     ["12.50", 1250],

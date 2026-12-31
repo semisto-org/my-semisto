@@ -6,7 +6,7 @@ class ApiMeetingTypesWriteTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
     @admin = { "Authorization" => "Bearer #{ApiToken.create!(user: users(:one), hub: @hub, name: "cli-admin").raw_token}" }
-    @membre = { "Authorization" => "Bearer #{ApiToken.create!(user: users(:two), hub: @hub, name: "cli-membre").raw_token}" }
+    @member = { "Authorization" => "Bearer #{ApiToken.create!(user: users(:two), hub: @hub, name: "cli-membre").raw_token}" }
   end
 
   def json = JSON.parse(response.body)
@@ -38,11 +38,11 @@ class ApiMeetingTypesWriteTest < ActionDispatch::IntegrationTest
 
   test "un membre non admin est refusé (403)" do
     type = @hub.meeting_types.create!(name: "Semisto Day")
-    post "/api/v1/meeting_types", headers: @membre, params: { meeting_type: { name: "X" } }, as: :json
+    post "/api/v1/meeting_types", headers: @member, params: { meeting_type: { name: "X" } }, as: :json
     assert_response :forbidden
-    patch "/api/v1/meeting_types/#{type.id}", headers: @membre, params: { meeting_type: { name: "Y" } }, as: :json
+    patch "/api/v1/meeting_types/#{type.id}", headers: @member, params: { meeting_type: { name: "Y" } }, as: :json
     assert_response :forbidden
-    delete "/api/v1/meeting_types/#{type.id}", headers: @membre
+    delete "/api/v1/meeting_types/#{type.id}", headers: @member
     assert_response :forbidden
     assert_equal "Semisto Day", type.reload.name
   end

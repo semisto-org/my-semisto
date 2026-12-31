@@ -1,7 +1,7 @@
 module MyTasksHelper
   # Une page v1 de « Mes tâches » lue en `?ancienne=1` le reste d'un lien à l'autre (onglets, dépliant des terminées,
   # « Déplacer ») : sans cela le premier clic partirait vers l'écran React. Vide pour la popup, dont les liens visent ses propres cadres.
-  def ancienne_de_la_page
+  def former_page
     params[:ancienne].present? ? { ancienne: 1 } : {}
   end
 
@@ -53,7 +53,7 @@ module MyTasksHelper
   # remplacée par le formulaire d'édition rapide (`?edition=<id>`, le même que
   # « Modifier » du menu ··· de la ligne), l'ancre faisant défiler jusqu'à elle.
   #
-  # Depuis l'écran React des tâches : si la tâche en a un (`LienV2`), le titre mène à sa page React. Les
+  # Depuis l'écran React des tâches : si la tâche en a un (`LinkV2`), le titre mène à sa page React. Les
   # `?edition=` ci-dessous ne servent plus qu'aux tâches SANS écran React.
   #
   # Repli sur la page de la tâche quand la liste n'a pas de ligne à éditer :
@@ -65,7 +65,7 @@ module MyTasksHelper
 
     # L'écran React existe : la page de la tâche, où elle se modifie (la page de liste React n'ouvre
     # plus d'édition rapide ni ne défile jusqu'à la ligne).
-    react = LienV2.app_url_path(recording)
+    react = LinkV2.app_url_path(recording)
     return react if react
 
     parent = recording.parent

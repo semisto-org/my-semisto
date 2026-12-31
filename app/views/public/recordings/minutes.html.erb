@@ -20,7 +20,7 @@
 <%
   quand_de = ->(moment) {
     jour = moment.to_date
-    t("meeting_minutes.stamp", date: "#{jour_du_mois(jour)} #{l(jour, format: '%B %Y')}", heure: moment.strftime("%H h %M"))
+    t("meeting_minutes.stamp", date: "#{month_day(jour)} #{l(jour, format: '%B %Y')}", heure: moment.strftime("%H h %M"))
   }
   signature =
     if entry.nova_minutes? || entry.nova_minutes_retouched?

@@ -10,7 +10,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
     @creator = users(:one)
   end
 
-  def importer = Legacy::NotionCalendarImporter.new(hub: @hub, creator: @creator)
+  def import = Legacy::NotionCalendarImporter.new(hub: @hub, creator: @creator)
 
   # Événement synthétique du dump (clés symboles, comme JSON.parse symbolize_names).
   def event(overrides = {})
@@ -41,7 +41,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
 
   test "1. relation Design → projet design correspondant (aucun projet créé)" do
     project = design_project("Les Griants")
-    imp = importer
+    imp = import
     imp.run([ event(libelle: "Design day", relations: { design: [ { id: "x", name: "Les Griants" } ] }) ])
 
     assert_equal 1, imp.report.created
@@ -52,7 +52,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
 
   test "2. relation Formation → projet academy correspondant" do
     project = academy_project("JF Pro 2026")
-    imp = importer
+    imp = import
     imp.run([ event(libelle: "JF Pro — jour 1", relations: { formation: [ { id: "x", name: "JF Pro 2026" } ] }) ])
 
     assert_equal({ "formation_relation" => 1 }, imp.routing)
@@ -61,7 +61,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
 
   test "3. relation Projet → projet correspondant (tout kind)" do
     project = @hub.projects.create!(kind: "circle", name: "Stage CEV 2023", creator: @creator)
-    imp = importer
+    imp = import
     imp.run([ event(libelle: "Stage CEV", relations: { projet: [ { id: "x", name: "Stage CEV 2023" } ] }) ])
 
     assert_equal({ "projet_relation" => 1 }, imp.routing)
@@ -70,7 +70,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
 
   test "4. relation Pôle seule → UN projet circle par pôle (créé) + lien Pole" do
     @hub.poles.create!(canonical_key: "design_lab", label: "Design Labs", position: 0)
-    imp = importer
+    imp = import
     imp.run([ event(libelle: "Peer Review", relations: { pole: [ { id: "x", name: "Design Labs" } ] }) ])
 
     assert_equal({ "pole_project" => 1 }, imp.routing)
@@ -82,7 +82,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
   end
 
   test "5. aucune relation → heuristique par le Libellé (CA Semisto → Admin & Finances)" do
-    imp = importer
+    imp = import
     imp.run([ event(libelle: "CA Semisto 21/12/2026 (coordi: Eric et Michael)") ])
 
     assert_equal({ "name_heuristic" => 1 }, imp.routing)
@@ -91,7 +91,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
   end
 
   test "6. rien trouvé → projet fallback « Calendrier Semisto »" do
-    imp = importer
+    imp = import
     imp.run([ event(libelle: "Blabla obscur zzz") ])
 
     assert_equal({ "fallback_calendrier" => 1 }, imp.routing)
@@ -111,13 +111,13 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
             relations: { pole: [ { name: "Pépinière-école" } ] })
     ]
 
-    imp1 = importer
+    imp1 = import
     imp1.run(events)
     assert_equal 2, imp1.report.created
     total_after_first = Recording.where(recordable_type: "ScheduleEntry").count
     projects_after_first = @hub.projects.count
 
-    imp2 = importer
+    imp2 = import
     imp2.run(events)
     assert_equal 0, imp2.report.created
     assert_equal 2, imp2.report.unchanged
@@ -129,7 +129,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
 
   test "G9 : notes = propriété courte + type/horaire ; le corps de page → Document enfant" do
     body = "# Actions\n- [x] Préparer l'AG\n- [ ] Envoyer la convocation\n\nVoir [le doc](https://ex.org/d)."
-    imp = importer
+    imp = import
     imp.run([ event(libelle: "CA", types: [ "Formations" ], notes_property: "Note libre",
                     page_body_markdown: body,
                     relations: { pole: [ { name: "Admin & Finances" } ] }) ])
@@ -159,7 +159,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
   end
 
   test "G9 : sans corps de page, aucun Document n'est créé" do
-    imp = importer
+    imp = import
     imp.run([ event(libelle: "Réunion", notes_property: "court",
                     relations: { pole: [ { name: "Design Labs" } ] }) ])
     assert_equal 0, imp.pages_created
@@ -171,12 +171,12 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
                page_body_markdown: "# Ordre du jour\n- point 1",
                relations: { pole: [ { name: "Admin & Finances" } ] })
 
-    imp1 = importer
+    imp1 = import
     imp1.run([ ev ])
     assert_equal 1, imp1.pages_created
     docs_after_first = Recording.where(recordable_type: "Document").count
 
-    imp2 = importer
+    imp2 = import
     imp2.run([ ev ])
     assert_equal 0, imp2.pages_created, "aucune page recréée au rejeu"
     assert_equal docs_after_first, Recording.where(recordable_type: "Document").count
@@ -185,7 +185,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
   # ── Parsing d'heure & journée entière ──────────────────────────────────────
 
   test "heure « 9h30 à 17h » pose début/fin et désactive all_day" do
-    imp = importer
+    imp = import
     imp.run([ event(start: "2024-10-15", heure: "9h30 à 17h",
                     relations: { pole: [ { name: "Design Labs" } ] }) ])
     e = ScheduleEntry.last
@@ -200,7 +200,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
   end
 
   test "sans heure et is_datetime=0 → journée entière à minuit" do
-    imp = importer
+    imp = import
     imp.run([ event(start: "2024-10-15", heure: nil,
                     relations: { pole: [ { name: "Design Labs" } ] }) ])
     e = ScheduleEntry.last
@@ -209,7 +209,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
   end
 
   test "heure non parseable (« 2 jours ») conservée en tête des notes" do
-    imp = importer
+    imp = import
     imp.run([ event(start: "2024-04-19", heure: "2 jours",
                     relations: { pole: [ { name: "Academy" } ] }) ])
     e = ScheduleEntry.last
@@ -220,7 +220,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
   # ── Multi-jours ─────────────────────────────────────────────────────────────
 
   test "événement multi-jours (start ≠ end)" do
-    imp = importer
+    imp = import
     imp.run([ event(start: "2026-11-06", end: "2026-11-07",
                     relations: { pole: [ { name: "Academy" } ] }) ])
     e = ScheduleEntry.last
@@ -234,7 +234,7 @@ class LegacyNotionCalendarImporterTest < ActiveSupport::TestCase
     member = User.create!(email_address: "e.renaux@exemple.org", password: "password123", kind: "human")
     @hub.memberships.create!(user: member, role: "member")
 
-    imp = importer
+    imp = import
     imp.run([ event(libelle: "Design day",
                     participant_emails: [ "e.renaux@exemple.org", "inconnu@ailleurs.exemple.org" ],
                     relations: { pole: [ { name: "Design Labs" } ] }) ])

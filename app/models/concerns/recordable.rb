@@ -42,5 +42,5 @@ module Recordable
   # Nul tant que la spine n'est pas posée : `Recording.compose!` sauve le
   # recordable AVANT son recording, et c'est le recording lui-même qui refermera
   # la porte une fraction de seconde plus tard.
-  def projet_garde_ecriture = recording&.bucket
+  def project_write_guard = recording&.bucket
 end

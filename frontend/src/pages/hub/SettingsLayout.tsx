@@ -28,7 +28,7 @@ import {
 // « hub › Réglages du hub », le titre, la navigation de réglages à gauche
 // (groupes Le hub, Personnes, Semos et Marketplace, Connexions) et le contenu
 // à droite. Tous les écrans de la navigation s'ouvrent dans l'app ; leurs pages v1 y redirigent
-// (table `RedirectionReact`), sauf celles dont l'écran React n'offre pas encore tout (voir la PR).
+// (table `ReactRedirect`), sauf celles dont l'écran React n'offre pas encore tout (voir la PR).
 // Elle dit aussi l'accès réservé (admins du hub), le chargement et l'échec.
 
 export { buttonClass, createButtonClass, cardClass, focus };

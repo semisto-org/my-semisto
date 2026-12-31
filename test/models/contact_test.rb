@@ -86,33 +86,33 @@ class ContactTest < ActiveSupport::TestCase
   test "ISC-1104 — display_name met le nom de famille en capitales" do
     c = @hub.contacts.create!(kind: "person", first_name: "Arnaud", last_name: "Girardin")
     assert_equal "Arnaud GIRARDIN", c.display_name
-    assert_equal "Arnaud Girardin", c.nom_civil
+    assert_equal "Arnaud Girardin", c.civil_name
   end
 
   test "ISC-1104 — la particule suit le nom dans les capitales, et reste civile dehors" do
     c = @hub.contacts.create!(kind: "person", first_name: "Marie-Claire", last_name: "van den Berg")
     assert_equal "Marie-Claire VAN DEN BERG", c.display_name
-    assert_equal "Marie-Claire van den Berg", c.nom_civil
+    assert_equal "Marie-Claire van den Berg", c.civil_name
   end
 
   test "ISC-1104 — replis en cascade, et jamais d'espace orphelin" do
     without_name = @hub.contacts.create!(kind: "person", first_name: "Arnaud")
     assert_equal "Arnaud", without_name.display_name
-    assert_equal "Arnaud", without_name.nom_civil
+    assert_equal "Arnaud", without_name.civil_name
 
     without_first_name = @hub.contacts.create!(kind: "person", last_name: "Girardin")
     assert_equal "GIRARDIN", without_first_name.display_name
-    assert_equal "Girardin", without_first_name.nom_civil
+    assert_equal "Girardin", without_first_name.civil_name
 
     anonymous = @hub.contacts.create!(kind: "person", email: "x@example.com")
     assert_equal "x@example.com", anonymous.display_name
-    assert_equal "x@example.com", anonymous.nom_civil
+    assert_equal "x@example.com", anonymous.civil_name
   end
 
   test "ISC-1104 — une organisation garde sa raison sociale telle quelle" do
     org = @hub.contacts.create!(kind: "organisation", organisation_name: "Natagora")
     assert_equal "Natagora", org.display_name
-    assert_equal "Natagora", org.nom_civil
+    assert_equal "Natagora", org.civil_name
   end
 
   test "ISC-1104 — le tri ORDRE_AFFICHAGE_SQL est insensible à la casse" do
@@ -120,7 +120,7 @@ class ContactTest < ActiveSupport::TestCase
     @hub.contacts.create!(kind: "person", first_name: "Arnaud", last_name: "bauwens")
     @hub.contacts.create!(kind: "person", first_name: "Zoé", last_name: "Aubry")
 
-    names = @hub.contacts.people.tries_par_nom_affiche.map(&:nom_civil)
+    names = @hub.contacts.people.sorted_by_poster_name.map(&:civil_name)
     assert_equal [ "Arnaud bauwens", "Arnaud GIRARDIN", "Zoé Aubry" ], names,
                  "le tri porte sur la chaîne affichée, en minuscules — la casse n'y change rien"
   end

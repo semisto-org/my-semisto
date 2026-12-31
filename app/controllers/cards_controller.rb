@@ -11,7 +11,7 @@ class CardsController < ApplicationController
     @column = visible_recording!("CardColumn", params[:card_column_id])
     # Hors modale (cadre Turbo `card_modal`) : le composeur React d'une carte, réglé sur cette colonne. Le tableau
     # est celui de la colonne (jamais celui de la requête).
-    return if redirige_outil_vers_react(@column, tableau: @column.parent_id)
+    return if redirects_tool_to_react(@column, tableau: @column.parent_id)
 
     @card = Card.new
     @members = @column.bucket.assignable_users
@@ -19,9 +19,9 @@ class CardsController < ApplicationController
 
   def show
     @card = visible_recording!("Card", params[:id])
-    # La page d'une carte vit dans l'app React (`RedirectionReact`), sauf pour une session Academy
+    # La page d'une carte vit dans l'app React (`ReactRedirect`), sauf pour une session Academy
     # ou un outil éteint : la page v1 reste alors servie.
-    return if redirige_recording_vers_react(@card)
+    return if redirects_recording_to_react(@card)
 
     @table = @card.parent.parent
     @columns = @table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at)
@@ -39,7 +39,7 @@ class CardsController < ApplicationController
     # joints, en place sur la page de la carte). La v1 garde les projets Academy et
     # les notes à pièce non-fichier (filet, fichier supprimé, image distante) : l'éditeur
     # de l'app ne saurait pas la garder.
-    unless @card.bucket&.kind == "academy" || !FilDuRecording.source_editable_avec_pieces?(@card.recordable.content)
+    unless @card.bucket&.kind == "academy" || !RecordingThread.editable_source_with_attachments?(@card.recordable.content)
       return redirect_to("/app/projects/#{@card.bucket_id}/cards/#{@card.id}")
     end
 
@@ -80,7 +80,7 @@ class CardsController < ApplicationController
       # #252 — mises à jour PAR CLÉ POSTÉE : la fiche édite désormais l'échéance ou
       # les assignés seuls (divulgations inline) ; un patch partiel ne doit jamais
       # écraser les clés absentes. La règle vit au modèle (`Card#revise!`).
-      card.recordable.revise!(card_params.slice(:title, :due_on, :content, :assignee_ids))
+      card.recordable.revised!(card_params.slice(:title, :due_on, :content, :assignee_ids))
       redirect_to card_path(card)
     end
   end

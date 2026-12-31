@@ -35,8 +35,8 @@ class CommunePosition < ApplicationRecord
   # « Yvoir »), en sautant un pays ou un code postal final (« Namur,
   # Belgique », « Namur, 5000 ») et le code postal collé devant ou derrière
   # (« 5000 Namur », « Namur 5000 »).
-  # La seule définition ; `MySemistoHelper#my_semisto_commune` y renvoie.
-  def self.commune_of(city)
+  # La seule définition ; `MySemistoHelper#my_semisto_municipality` y renvoie.
+  def self.municipality_of(city)
     chunks = city.to_s.split(",").map(&:strip).reject(&:blank?)
     chunks.pop while chunks.size > 1 && (COUNTRIES.include?(I18n.transliterate(chunks.last).downcase) || chunks.last.match?(POSTCODE))
     municipality = chunks.last
@@ -51,7 +51,7 @@ class CommunePosition < ApplicationRecord
     municipality.present? ? I18n.transliterate(municipality.to_s.squish).downcase : nil
   end
 
-  def self.key_for_city(city) = key_of(commune_of(city))
+  def self.key_for_city(city) = key_of(municipality_of(city))
 
   # { key => [lat, lng] arrondis } pour les villes données, en une requête,
   # sans jamais géocoder. Une commune inconnue ou introuvable n'y figure pas.
@@ -81,7 +81,7 @@ class CommunePosition < ApplicationRecord
     key.present? && !located.exists?(key: key)
   end
 
-  # La passe des communes (CommuneGeocodeJob, MemberGeocodeJob) : une requête
+  # La passe des communes (MunicipalityGeocodeJob, MemberGeocodeJob) : une requête
   # par CLÉ de commune à (re)géocoder, jamais par membre, avec une pause entre
   # deux. Une commune essayée dans ce passage ne l'est pas une seconde fois,
   # trouvée ou non. Aucune page vue ne l'appelle.
@@ -106,7 +106,7 @@ class CommunePosition < ApplicationRecord
   # pas de point, donc pas d'épingle. La requête est la CLÉ normalisée, pas
   # l'orthographe du premier venu.
   def self.geocode!(city)
-    municipality = commune_of(city)
+    municipality = municipality_of(city)
     key = key_of(municipality)
     return if key.nil?
 

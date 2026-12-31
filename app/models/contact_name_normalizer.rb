@@ -19,7 +19,7 @@ require "set"
 # 1. **La casse ne se force JAMAIS à la saisie** (ISC-1099). `nettoyer` enlève
 #    les espaces de trop et rien de plus : « van den Berg », « d'Hondt » et
 #    « McCarthy » sont justes, et une règle mécanique appliquée à l'écriture les
-#    casserait. Le recasage (`casse_civile`) est un geste SÉPARÉ, réservé à la
+#    casserait. Le recasage (`civil_case`) est un geste SÉPARÉ, réservé à la
 #    passe de réparation, et il ne touche que ce qui est manifestement cassé.
 #
 # 2. **Les capitales sont un RENDU, pas une donnée** (arbitrage Michael du
@@ -45,12 +45,12 @@ class ContactNameNormalizer
   # Les espaces qui ne se voient pas mais qui cassent tout : insécable, insécable
   # étroit, espace-chiffre, fine, très fine. Un « Jean Dupont » collé depuis
   # un PDF ne se trouve pas à la recherche et ne se trie pas avec les autres.
-  ESPACES_INSECABLES = "     ".freeze
+  NON_BREAKING_SPACES = "     ".freeze
 
   # Les séparateurs INTERNES d'un composant de nom : le trait d'union et
   # l'apostrophe (droite et typographique). Chacun redémarre une capitale —
   # « JEAN-PIERRE » → « Jean-Pierre », « D'HONDT » → « D'Hondt ».
-  SEPARATEURS = /([-–'’])/
+  SEPARATORS = /([-–'’])/
 
   # Les particules qui restent en MINUSCULES dans un nom de famille : « van den
   # Berg », « de Villers », « di Rupo ».
@@ -62,13 +62,13 @@ class ContactNameNormalizer
   # « van Damme » alors que l'usage belge les capitalise. Le rapport les montre
   # ligne à ligne avant d'écrire, et une fiche déjà en casse mixte (« De Smet »)
   # n'est jamais touchée.
-  PARTICULES = %w[van von de den der des du da das di della dos ten ter of zu].to_set.freeze
+  PARTICLES = %w[van von de den der des du da das di della dos ten ter of zu].to_set.freeze
 
   # Prénoms FR / NL / EN courants — le socle embarqué de la règle 2, complété au
   # moment de la passe par les prénoms non ambigus du CRM lui-même. La liste n'a
   # pas à être exhaustive : elle n'ARBITRE pas, elle permet seulement à la règle
   # de conclure ; ce qu'elle ignore ressort en « ambigu » et se corrige à la main.
-  PRENOMS_COURANTS = %w[
+  CURRENT_FIRST_NAMES = %w[
     adrien agnes alain albert alex alexandra alexandre alice aline alison amandine amelie
     anaelle anais andre andrea andreas anne anne-marie anne-sophie annick annie antoine anton
     arnaud arthur astrid aude audrey augustin aurelie aurelien axel barbara bart bastien beatrice
@@ -117,7 +117,7 @@ class ContactNameNormalizer
   # Ils ne sont pas exclus de TOUTE règle : la règle 1 continue de conclure sur
   # eux quand la casse tranche (« MARTIN / Dupont » reste un nom de famille crié).
   # Seule la règle 2 — celle qui devine — s'abstient.
-  NOMS_AUSSI_PRENOMS = %w[
+  SURNAMES_ALSO_FIRST_NAMES = %w[
     adam albert alexandre andre antoine arthur aubert augustin benoit bernard blaise charles
     claude clement colin denis didier etienne fabre felix ferdinand florent francois gabriel
     georges gerard gilbert gilles gregoire guillaume henri hubert hugo jacques jean joseph
@@ -135,8 +135,8 @@ class ContactNameNormalizer
   # `nil` et jamais `""` : une moitié absente doit être ABSENTE, sinon
   # `display_name` recompose un espace orphelin et la liste affiche un nom qui
   # commence par un blanc.
-  def self.nettoyer(value)
-    value.to_s.tr(ESPACES_INSECABLES, " ").squish.presence
+  def self.clean(value)
+    value.to_s.tr(NON_BREAKING_SPACES, " ").squish.presence
   end
 
   # ── Casse (ISC-1101) ──────────────────────────────────────────────────────
@@ -144,34 +144,34 @@ class ContactNameNormalizer
   # La casse civile d'un nom — MAIS seulement s'il est manifestement cassé.
   # « McCarthy » et « van der Meulen » ressortent intacts : on ne corrige que
   # « PEETERS » et « peeters ».
-  def self.casse_civile(name)
-    raw = nettoyer(name)
+  def self.civil_case(name)
+    raw = clean(name)
     return nil if raw.nil?
-    return raw unless casse_cassee?(raw)
+    return raw unless broken_case?(raw)
 
-    raw.split(" ").map { |word| composant_civil(word) }.join(" ")
+    raw.split(" ").map { |word| civil_component(word) }.join(" ")
   end
 
   # Une casse est « cassée » quand TOUTES les lettres sont capitales, ou toutes
   # minuscules. Une casse mixte est plausible et se laisse tranquille — c'est ce
   # qui protège « McCarthy », « D'Hondt » et « van der Meulen ».
-  def self.casse_cassee?(name)
+  def self.broken_case?(name)
     letters = name.to_s.scan(/\p{L}/).select { |l| l.upcase != l.downcase }
     return false if letters.size < 2
 
-    letters.all? { |l| majuscule?(l) } || letters.none? { |l| majuscule?(l) }
+    letters.all? { |l| uppercase?(l) } || letters.none? { |l| uppercase?(l) }
   end
 
-  def self.majuscule?(letter) = letter == letter.upcase && letter != letter.downcase
+  def self.uppercase?(letter) = letter == letter.upcase && letter != letter.downcase
 
   # Un composant en capitales « hors particules » : c'est le signal de la règle 1.
   # « VAN DEN BERG » compte comme capitales (particules retirées, reste « BERG ») ;
   # « Van den Berg » non. Deux lettres au minimum — une initiale isolée (« A. »)
   # ne prouve rien.
-  def self.tout_en_capitales?(word)
-    remainder = nettoyer(word).to_s.split(" ").reject { |m| PARTICULES.include?(m.downcase) }.join
+  def self.all_in_capitales?(word)
+    remainder = clean(word).to_s.split(" ").reject { |m| PARTICLES.include?(m.downcase) }.join
     letters = remainder.scan(/\p{L}/).select { |l| l.upcase != l.downcase }
-    letters.size >= 2 && letters.all? { |l| majuscule?(l) }
+    letters.size >= 2 && letters.all? { |l| uppercase?(l) }
   end
 
   # La clé de comparaison d'un mot : sans accent, en minuscules. « Étienne » et
@@ -180,12 +180,12 @@ class ContactNameNormalizer
     I18n.transliterate(word.to_s).downcase.strip.presence
   end
 
-  def self.composant_civil(word)
-    return word.downcase if PARTICULES.include?(word.downcase)
+  def self.civil_component(word)
+    return word.downcase if PARTICLES.include?(word.downcase)
 
-    word.split(SEPARATEURS).map { |part| part.match?(/\A[-–'’]\z/) ? part : capitaliser(part) }.join
+    word.split(SEPARATORS).map { |part| part.match?(/\A[-–'’]\z/) ? part : capitaliser(part) }.join
   end
-  private_class_method :composant_civil
+  private_class_method :civil_component
 
   def self.capitaliser(word)
     return word if word.empty?
@@ -202,24 +202,24 @@ class ContactNameNormalizer
   #                   « Simon », « Laurent ») : la règle 2 s'abstient sur eux,
   #                   c'est précisément là que naissent les faux positifs.
   def initialize(prenoms_connus: [], mots_ambigus: [])
-    @prenoms_connus = Set.new(PRENOMS_COURANTS)
-    prenoms_connus.each { |m| (c = self.class.cle(m)) && @prenoms_connus << c }
-    @mots_ambigus = Set.new(NOMS_AUSSI_PRENOMS)
-    mots_ambigus.each { |m| (c = self.class.cle(m)) && @mots_ambigus << c }
+    @known_first_names = Set.new(CURRENT_FIRST_NAMES)
+    prenoms_connus.each { |m| (c = self.class.cle(m)) && @known_first_names << c }
+    @ambiguous_words = Set.new(SURNAMES_ALSO_FIRST_NAMES)
+    mots_ambigus.each { |m| (c = self.class.cle(m)) && @ambiguous_words << c }
   end
 
   # Le verdict pour une fiche. Rend TOUJOURS des valeurs nettoyées — même quand
   # aucune règle ne conclut, le nettoyage des espaces, lui, s'applique.
   def verdict(first_name:, last_name:, kind: "person")
-    the_first_name = self.class.nettoyer(first_name)
-    name    = self.class.nettoyer(last_name)
+    the_first_name = self.class.clean(first_name)
+    name    = self.class.clean(last_name)
 
     rule, inversion = decider(the_first_name, name, kind)
     the_first_name, name = name, the_first_name if inversion
 
     if kind == "person"
-      the_first_name = self.class.casse_civile(the_first_name)
-      name    = self.class.casse_civile(name)
+      the_first_name = self.class.civil_case(the_first_name)
+      name    = self.class.civil_case(name)
     end
 
     Verdict.new(prenom: the_first_name, nom: name, regle: rule, inversion: inversion, ambigu: rule == :aucune)
@@ -245,8 +245,8 @@ class ContactNameNormalizer
     # saisie en majuscules. Sans cette réserve, la règle 1 inversait une fiche
     # juste — vu au premier rapport de simulation. La casse reste un signal fort,
     # mais elle ne l'emporte pas sur un mot dont on connaît la nature.
-    cap_first_name = self.class.tout_en_capitales?(first_name) && !first_is_first
-    cap_name    = self.class.tout_en_capitales?(name) && !last_is_first
+    cap_first_name = self.class.all_in_capitales?(first_name) && !first_is_first
+    cap_name    = self.class.all_in_capitales?(name) && !last_is_first
     return [ :capitales, true ]  if cap_first_name && !cap_name
     return [ :capitales, false ] if cap_name && !cap_first_name
 
@@ -260,8 +260,8 @@ class ContactNameNormalizer
 
   def prenom_connu?(word)
     key = self.class.cle(word)
-    return false if key.nil? || @mots_ambigus.include?(key)
+    return false if key.nil? || @ambiguous_words.include?(key)
 
-    @prenoms_connus.include?(key)
+    @known_first_names.include?(key)
   end
 end

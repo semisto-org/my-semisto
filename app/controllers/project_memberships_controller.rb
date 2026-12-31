@@ -44,7 +44,7 @@ class ProjectMembershipsController < ApplicationController
     # On NOMME les groupes plutôt que de refuser sec — les deux gestes réels
     # sont sortir la personne du groupe, ou délier le groupe du projet. Le
     # modèle tient la même règle pour l'API et la console ; ici on la traduit.
-    holders = target && project.groupes_porteurs(target).pluck(:name)
+    holders = target && project.holder_groups(target).pluck(:name)
     if holders.present?
       redirect_to project, alert: t("flash.project_memberships.carried_by_groups",
                                     name: target.display_name, groups: holders.to_sentence)

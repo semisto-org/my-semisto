@@ -19,10 +19,10 @@ require "test_helper"
 class ApiMyProfileTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
-  MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  SAME_ORIGIN = { "Origin" => "http://www.example.com" }.freeze
   PNG = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89".b
 
-  class FauxGeocodeur
+  class FakeGeocoder
     def get_json(params) = params[:q] == "Namur" ? [ { "lat" => "50.4674", "lon" => "4.872" } ] : []
   end
 
@@ -34,7 +34,7 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
       MemberEnrollment.create!(member: @member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
     end
     @member.update!(name: "Camille Essai", city: "", latitude: nil, longitude: nil, visible_in_directory: false, bio: "", expertise: [])
-    CityGeocoder.transport = FauxGeocodeur.new
+    CityGeocoder.transport = FakeGeocoder.new
     sign_in_as @user
     post switch_hub_path(@hub)
   end
@@ -42,9 +42,9 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
   teardown { CityGeocoder.transport = nil }
 
   def body = JSON.parse(response.body)
-  def ecrire(verb, path, params = {}) = send(verb, path, params: params, headers: MEME_ORIGINE, as: :json)
+  def ecrire(verb, path, params = {}) = send(verb, path, params: params, headers: SAME_ORIGIN, as: :json)
 
-  def lire
+  def read
     get "/api/v1/my/profile"
     assert_response :success
     body["member_profile"]
@@ -58,7 +58,7 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
   end
 
   test "la fiche : noms, coordonnées, initiales et couleur, et les interrupteurs de la personne" do
-    p = lire
+    p = read
     assert_equal "Camille", p["first_name"]
     assert_equal "Essai", p["last_name"]
     assert_equal @member.email, p["email"]
@@ -96,13 +96,13 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
   end
 
   test "changer de ville vers une commune inconnue enfile la passe des communes, comme le formulaire v1" do
-    assert_enqueued_with(job: CommuneGeocodeJob) do
+    assert_enqueued_with(job: MunicipalityGeocodeJob) do
       ecrire :patch, "/api/v1/my/profile", city: "Rue du Bois 12, Namur"
     end
     assert_response :success
 
     CommunePosition.create!(key: "namur", name: "Namur", latitude: 50.4628, longitude: 4.8682, geocoded_at: Time.current)
-    assert_no_enqueued_jobs(only: CommuneGeocodeJob) do
+    assert_no_enqueued_jobs(only: MunicipalityGeocodeJob) do
       ecrire :patch, "/api/v1/my/profile", city: "Rue du Bois 14, Namur" # commune connue
       ecrire :patch, "/api/v1/my/profile", phone: "+32 471 11 11 11" # ville inchangée
     end
@@ -166,7 +166,7 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
     assert_equal "not_invited", body.dig("error", "code")
 
     @hub.contacts.create!(kind: "person", first_name: "Camille", last_name: "Essai", email: @member.email, member: @member, internship_invited: true)
-    assert lire["internship"]["location_missing"]
+    assert read["internship"]["location_missing"]
     ecrire :patch, "/api/v1/my/profile/internship", available: true
     assert_response :unprocessable_content
     assert_not @member.reload.internship_available?
@@ -181,7 +181,7 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
   test "« Qui a semé » est réservé aux membres de l'association, le profil reste ouvert au portail" do
     @member.member_enrollments.destroy_all
     @hub.contacts.create!(kind: "person", first_name: "Camille", last_name: "Essai", email: @member.email, member: @member, internship_invited: true)
-    p = lire
+    p = read
     assert_nil p["heroes"]
     assert_not p["asbl_member"]
     ecrire :patch, "/api/v1/my/profile/heroes", shown: false
@@ -246,7 +246,7 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
     @user.update!(superadmin: true)
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
-    assert_equal target.member.id, lire["id"]
+    assert_equal target.member.id, read["id"]
     ecrire :patch, "/api/v1/my/profile", phone: "+32 472 22 22 22"
     assert_response :success
     assert_equal "+32 472 22 22 22", target.member.reload.phone

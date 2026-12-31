@@ -12,9 +12,9 @@ require "test_helper"
 #   « 5 inscriptions n'ont pas soldé », Patricia « 1 700 € / 2 680 € »,
 #   Octave « Rien reçu », et « 2 sélections · 3 400 € » sur le pack duo.
 class AcademioPackDuoWebTest < ActionDispatch::IntegrationTest
-  PRIX_SEMAINE = 98_000
-  ACOMPTE      = 20_000
-  PRIX_DUO     = 170_000
+  WEEK_PRICE = 98_000
+  DEPOSIT      = 20_000
+  DUO_PRICE     = 170_000
 
   setup do
     @user = users(:one)
@@ -26,16 +26,16 @@ class AcademioPackDuoWebTest < ActionDispatch::IntegrationTest
     @list = @list_rec.recordable
     @cat = Recording.compose!(bucket: @activity, creator: @user, parent: @list_rec,
       recordable: ParticipantCategory.new(label: "Participation à la semaine « Focus »",
-                                          price_cents: PRIX_SEMAINE, deposit_cents: ACOMPTE)).recordable
+                                          price_cents: WEEK_PRICE, deposit_cents: DEPOSIT)).recordable
     @pack = Recording.compose!(bucket: @activity, creator: @user, parent: @list_rec,
-      recordable: TrainingPack.new(name: "Pack duo", price_cents: PRIX_DUO, deposit_cents: 40_000)).recordable
+      recordable: TrainingPack.new(name: "Pack duo", price_cents: DUO_PRICE, deposit_cents: 40_000)).recordable
     @pack.training_pack_items.create!(participant_category: @cat, quantity: 2)
     @token = @list.ensure_registration_token!
 
-    inscrire_seul("Jules Hautecoeur", "jules@example.com", payee: 10_000)   # acompte reçu
-    inscrire_seul("Valère Svensson", "valere@example.com")                   # rien reçu
-    inscrire_duo                                                            # Patricia + Octave, duo réglé
-    inscrire_seul("Cécile Wenders", "cecile@example.com")                     # rien reçu
+    register_alone("Jules Hautecoeur", "jules@example.com", payee: 10_000)   # acompte reçu
+    register_alone("Valère Svensson", "valere@example.com")                   # rien reçu
+    register_duo                                                            # Patricia + Octave, duo réglé
+    register_alone("Cécile Wenders", "cecile@example.com")                     # rien reçu
 
     sign_in_as @user
     post switch_hub_path(@hub)
@@ -52,8 +52,8 @@ class AcademioPackDuoWebTest < ActionDispatch::IntegrationTest
   end
 
   test "la principale du duo est SOLDÉE, l'accompagnant est COUVERT PAR LE PACK" do
-    assert_equal PRIX_DUO, patricia.expected_cents, "le siège n'est pas facturé en plus du pack"
-    assert_equal PRIX_DUO, patricia.paid_cents
+    assert_equal DUO_PRICE, patricia.expected_cents, "le siège n'est pas facturé en plus du pack"
+    assert_equal DUO_PRICE, patricia.paid_cents
     assert_equal 0, olivier.expected_cents, "sa place est dans le pack de Patricia"
     assert_equal patricia.id, olivier.companion_of_participant_id
   end
@@ -107,7 +107,7 @@ class AcademioPackDuoWebTest < ActionDispatch::IntegrationTest
   def patricia = Participant.joins(:contact).find_by(contacts: { first_name: "Patricia" })
   def olivier = Participant.joins(:contact).find_by(contacts: { first_name: "Octave" })
 
-  def inscrire_seul(name, email, payee: nil)
+  def register_alone(name, email, payee: nil)
     post public_inscription_path(@token), params: { participant: {
       contact_name: name, email: email, phone: "0470 12 34 56", terms: "1",
       pricing: "cat-#{@cat.id}", payment_type: "deposit"
@@ -119,7 +119,7 @@ class AcademioPackDuoWebTest < ActionDispatch::IntegrationTest
     participant.payments.last.mark_paid!
   end
 
-  def inscrire_duo
+  def register_duo
     post public_inscription_path(@token), params: { participant: {
       contact_name: "Patricia Fischbach", email: "patricia@example.com", phone: "0470 99 88 77", terms: "1",
       pricing: "pack-#{@pack.id}", companion_names: [ "Octave Maesens" ],

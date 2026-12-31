@@ -28,7 +28,7 @@ class OpenapiGenerator
   # Les surfaces ajoutées pour la parité interface ↔ API (MCP, 2026-10-05)
   # vivent chacune dans leur module (`OpenapiGenerator::Paths::*`) : six
   # domaines écrits en parallèle n'ont pas à se disputer ce seul littéral.
-  PATH_MODULES = %w[Contenu Projets Reunions Academy Administratio Reglages Semos Marketplace Missions MissionsEquipe EventRegistrations Bibliotheque MailSpace Terranova ContactRelationship ContactRequests ContactLists OrganisationLogo ContactSuggestions].freeze
+  PATH_MODULES = %w[Content ProjectsList Meetings Academy Administratio Settings Semos Marketplace Missions TeamMissions EventRegistrations LibraryAccess MailSpace Terranova ContactRelationship ContactRequests ContactLists OrganisationLogo ContactSuggestions].freeze
 
   # Fusion PAR VERBE : un module qui ajoute un `post` à un chemin déjà décrit
   # (`/academio/types`, `/administratio/expenses/{id}`…) ne doit pas effacer les verbes existants.
@@ -1039,7 +1039,7 @@ class OpenapiGenerator
                             "description" => "One of tableaux[].id (default: the first); any other id gives 404." },
                           { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" },
                             "description" => "The v1 « Filter… »: keeps the messages whose title or body contains the text (accents ignored), pinned ones included." },
-                          { "name" => "sort", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => MessageBoardTri::TRIS, "default" => "newest" },
+                          { "name" => "sort", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => MessageBoardSort::SORTS, "default" => "newest" },
                             "description" => "Order of the unpinned messages: newest post, latest comment (the most recently discussed thread first) or alpha (A-Z, accents ignored); any other value is newest." } ]
       },
         "post" => {
@@ -2397,7 +2397,7 @@ class OpenapiGenerator
                        "stamps [{pole, label}], choices {plants [{key, label}], fruits [{key, label}], phrase_max}, can_edit}."
         },
         "patch" => {
-          "summary" => "Make the card mine: card_plant, card_fruit, card_phrase (#{MySemisto::MemberCard::PHRASE_MAX} characters at most), " \
+          "summary" => "Make the card mine: card_plant, card_fruit, card_phrase (#{MySemisto::MemberCard::MAX_SENTENCE} characters at most), " \
                        "card_show_stamps, card_show_semos (booleans). Answers {member_card, notice}; 422 invalid with fields; " \
                        "403 impersonation_refused while impersonating, as in v1.",
           "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
@@ -2410,7 +2410,7 @@ class OpenapiGenerator
       },
       "/my/activity" => { "get" => {
         "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \
-                     "(Event.visible_to), slices of #{MonActivite::PAGE_LIMIT}, consecutive creations folded into a batch. " \
+                     "(Event.visible_to), slices of #{MyActivity::PAGE_LIMIT}, consecutive creations folded into a batch. " \
                      "q filters on the item's title or the project's name. Requires projecto. Read only. " \
                      "jours [{date, aujourdhui, suite (continuation of the previous slice's last day), silence, " \
                      "entrees [{id, at, heure, phrase, contexte, extrait, lien {app|v1} or null, elements [{id, titre, coche, lien}]}]}] " \
@@ -2454,7 +2454,7 @@ class OpenapiGenerator
                      "with their title and subtitle. Requires projecto. Read only. everything {screens [{key, title, subtitle}]}."
       } },
       "/my/everything/{screen}" => { "get" => {
-        "summary" => "One « Tout » screen, as the v1 /everything/{screen} reads it: up to #{LaTotale::PER_GROUP_LIMIT} items of the current hub " \
+        "summary" => "One « Tout » screen, as the v1 /everything/{screen} reads it: up to #{EverythingView::PER_GROUP_LIMIT} items of the current hub " \
                      "visible to me (Recording.visible_to), newest first, optionally only one person's (person_id, a person of the hub; " \
                      "anyone else is ignored). messages = Message + InboxForward, files = Document + Upload + CloudLink, " \
                      "tasks = Todo + Card, comments = Comment + Answer. Requires projecto. Read only. everything_screen {key, title, subtitle, " \
@@ -2464,7 +2464,7 @@ class OpenapiGenerator
                      "messages category, comments_count}]}. A to-do opens in the app only inside a project's todoset, " \
                      "otherwise (a card's subtask, a retro action) in v1.",
         "parameters" => [
-          { "name" => "screen", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => LaTotale::KEYS } },
+          { "name" => "screen", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => EverythingView::KEYS } },
           { "name" => "person_id", "in" => "query", "schema" => { "type" => "integer" } }
         ]
       } },
@@ -2870,7 +2870,7 @@ class OpenapiGenerator
                        "Returns fournisseur (as GET, with contact {kind, ...fields}); 422 {error {code invalid, messages, champs}}.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
-            "contact" => { "type" => "object", "properties" => ::Administratio::SuppliersController::CHAMPS_CONTACT.to_h { |k| [ k.to_s, { "type" => "string" } ] } }
+            "contact" => { "type" => "object", "properties" => ::Administratio::SuppliersController::CONTACT_FIELDS.to_h { |k| [ k.to_s, { "type" => "string" } ] } }
           } } } } }
         } },
       "/my/administration/suppliers/by-name" => { "get" => {
@@ -3419,7 +3419,7 @@ class OpenapiGenerator
                      "fournisseur {nom, tva, email, pays}, ht_cents, tva_cents, ttc_cents, groupes_tva [{taux, ht_cents, tva_cents}], note_de_credit, recue, paiement, pdf {nom, url} or null, " \
                      "traitement {par, le, depense} or null, gestes {creer, rattacher, ecarter, remettre}; while pending: verrou_creation (the closed fiscal year message, or null), " \
                      "propositions [{id, nom, date, ecart, fournisseur, reference, statut, ttc_cents, ecart_cents, justifiee, url, verrou, niveau {cle, libelle}, raisons, alertes, meilleure}] " \
-                     "(BillitInvoice::Propositions, best first), recherche {q, resultats} (expenses without an invoice, by name, supplier, reference)}.",
+                     "(BillitInvoice::ProposalsList, best first), recherche {q, resultats} (expenses without an invoice, by name, supplier, reference)}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] + [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
       } },
       "/my/administration/peppol/fetch" => { "post" => {
@@ -4496,7 +4496,7 @@ class OpenapiGenerator
                      "after the common pot; costs of the pole attached to no activity (the coordinator's own pay) are left out; liens {administratif_depenses}."
       } },
       "/my/academy/reporting/occupancy" => { "get" => {
-        "summary" => "The Academy Reporting › Remplissage screen in the current hub, as the v1 /academio/reporting screen computes it (Academio::Remplissage): " \
+        "summary" => "The Academy Reporting › Remplissage screen in the current hub, as the v1 /academio/reporting screen computes it (Academio::FillRate): " \
                      "academy activities the bearer can access, active, not templates nor demos. Requires academio (403 insufficient_scope otherwise). " \
                      "onglets and sous_onglets [{cle, libelle, url}]; totaux {activites, inscrits (seats taken), remplissage, presence} (weighted rates, 0..n fractions or null); " \
                      "groupes [{type {id, nom, couleur} or null (without type, last), activites, inscrits, places, remplissage, " \
@@ -4907,7 +4907,7 @@ class OpenapiGenerator
                                                        "what is waiting for the bearer, from the same measure as the header ball (ReadingQueue; muted channels excluded). " \
                                                        "reading_queue {hub {id, name}, total (rows waiting), conversations (at most 8: id, nom, groupe, participants [{id, name}], couverture (or null), non_lus, auteur, extrait (90 characters of plain text, null for a file), at), " \
                                                        "conversations_autres (more than shown), salons (at most 8: id (recording id of the Campfire), projet {id, name}, non_lus, auteur, extrait, at), salons_autres}. " \
-                                                       "Live updates: the MessagerieChannel « colonne » signal. Requires projecto." } },
+                                                       "Live updates: the MessagingChannel « colonne » signal. Requires projecto." } },
       "/my/messaging/channels/{id}" => { "get" => {
         "summary" => "A channel (id = Campfire recording id, openable in the hub, not trashed, tool not disabled; 404 otherwise): " \
                      "conversation {lieu, id, nom, projet, archive, lecture_seule; for a direct conversation also groupe, nom_du_groupe, participants, couverture (the group's cover image, 96 px, or null)}, messages in the main flow, oldest first " \

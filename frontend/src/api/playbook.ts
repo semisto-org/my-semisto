@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { RecordingThread } from "./recordingThread";
 
-// Le Playbook du hub courant (app/models/playbook_vue.rb), ce que lisent les
+// Le Playbook du hub courant (app/models/playbook_view.rb), ce que lisent les
 // écrans v1 /playbook, /playbook/chapters/:id, /playbook/pages/:id et son
 // historique :
 //   · GET  /my/playbook : l'accueil (pages clés à lire, sommaire) ;

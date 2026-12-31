@@ -1,6 +1,6 @@
 class Card < ApplicationRecord
   include Recordable
-  include PiecesRichesSures # corps riche : pièces triées à l'écriture, v1 comprise
+  include SafeRichAttachments # corps riche : pièces triées à l'écriture, v1 comprise
   include BodyMentions # #786 — citer quelqu'un dans le corps le prévient, abonné ou non
   mentions_in :content
   has_rich_text :content
@@ -102,7 +102,7 @@ class Card < ApplicationRecord
 
   # #252 — corriger une carte PAR CLÉ PRÉSENTE : un patch partiel n'écrase jamais
   # les clés absentes (le contenu passait à nil sur un patch d'échéance seule).
-  def revise!(attrs)
+  def revised!(attrs)
     attrs = attrs.to_h.with_indifferent_access
     # Avant TOUTE écriture : un assigné déjà présent reste accepté au renvoi.
     TodoComposer.borner_assignes!(recording.bucket, attrs[:assignee_ids], deja: assignee_ids) if attrs.key?(:assignee_ids)

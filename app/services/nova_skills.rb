@@ -37,15 +37,15 @@ class NovaSkills
   # d'une phrase — et on le DIT dans le blob : un catalogue amputé en silence
   # ferait chercher longtemps pourquoi Nova ignore la moitié de ce qu'elle sait.
   MAX_BLOB = 60_000
-  TRONQUE = "[…] catalogue tronqué"
+  TRUNCATED = "[…] catalogue tronqué"
 
-  REPOS_TTL = 10.minutes
+  REST_TTL = 10.minutes
 
   def self.load(hub)
-    chunks = base_blob(hub) + repos_blob(hub)
+    chunks = base_blob(hub) + rest_blob(hub)
     return "" if chunks.empty?
 
-    body = assembler(chunks)
+    body = assemble(chunks)
     body.present? ? "\n\n# Compétences chargées (skills)\n#{body}" : ""
   rescue
     ""
@@ -59,14 +59,14 @@ class NovaSkills
     return [] if fingerprint.nil?
 
     Rails.cache.fetch([ "nova_skills", "base", hub&.id, fingerprint, skills.count ]) do
-      skills.includes(:rich_text_body).map { |s| rendre(s) }.compact
+      skills.includes(:rich_text_body).map { |s| render(s) }.compact
     end
   end
 
   # `## <titre>`, puis « quand l'utiliser » s'il est renseigné, puis le corps en
   # texte brut. Le format est celui d'un skill de dépôt : les deux sources se
   # lisent pareil, et Nova n'a pas à savoir d'où vient ce qu'elle lit.
-  def self.rendre(skill)
+  def self.render(skill)
     body = skill.corps
     return nil if body.blank?
 
@@ -78,12 +78,12 @@ class NovaSkills
 
   # ── Les dépôts ─────────────────────────────────────────────────────────────
 
-  def self.repos_blob(hub)
+  def self.rest_blob(hub)
     rest = NovaSkillRepo.for_hub(hub).to_a
     return [] if rest.empty?
 
     rest.filter_map do |r|
-      Rails.cache.fetch([ "nova_skills", "repo", r.id, r.updated_at.to_f ], expires_in: REPOS_TTL) { skills_for(r) }
+      Rails.cache.fetch([ "nova_skills", "repo", r.id, r.updated_at.to_f ], expires_in: REST_TTL) { skills_for(r) }
     end
   end
 
@@ -92,7 +92,7 @@ class NovaSkills
   # On ajoute un morceau ENTIER ou pas du tout. Couper au caractère près
   # donnerait un savoir qui s'arrête au milieu d'une phrase — pire qu'un savoir
   # absent, parce qu'on le croirait complet.
-  def self.assembler(chunks)
+  def self.assemble(chunks)
     retained = []
     total = 0
     truncated = false
@@ -107,7 +107,7 @@ class NovaSkills
       total += cost
     end
 
-    retained << TRONQUE if truncated
+    retained << TRUNCATED if truncated
     retained.join("\n\n")
   end
 

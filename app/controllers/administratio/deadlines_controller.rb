@@ -13,7 +13,7 @@ class Administratio::DeadlinesController < Administratio::BaseController
     # autre hub) et l'exercice sont ceux que la garde vient de retenir. Reste servie la page v1 sur
     # `?ancienne=1` : c'est elle que mesurent les sondes de la lentille (barre, cadre, My Bar) et les bancs
     # qui ont besoin d'une page v1 d'Administratif connectée.
-    return if params[:ancienne].blank? && redirige_vers_react(structure_id: @structure&.id, fiscal_year: @year)
+    return if params[:ancienne].blank? && redirects_to_react(structure_id: @structure&.id, fiscal_year: @year)
 
     @calendar = AdministrativeCalendar.new(@structure, @year)
   end
@@ -64,11 +64,11 @@ class Administratio::DeadlinesController < Administratio::BaseController
     @structure = @filter_structure
     year = params[:year].to_i
     if year.between?(2001, 2199)
-      aligner_exercice_sur(year)
+      align_fiscal_year_on(year)
     else
-      year = exercice_annee || Date.current.year
+      year = fiscal_year_year || Date.current.year
     end
-    @exercice_lu = true
+    @fiscal_year_read = true
     @year = year
   end
 
@@ -85,7 +85,7 @@ class Administratio::DeadlinesController < Administratio::BaseController
   end
 
   def back_to(structure, deadline)
-    year = deadline.always? ? params.dig(:deadline, :return_year).presence || exercice_annee : deadline.year
+    year = deadline.always? ? params.dig(:deadline, :return_year).presence || fiscal_year_year : deadline.year
     administratio_deadlines_path(structure_id: structure.id, year: year)
   end
 end

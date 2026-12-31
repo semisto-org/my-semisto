@@ -17,7 +17,7 @@
       title: title, aria: { label: title }, data: { turbo_frame: "document_modal", testid: "#{kind}-reconciled-#{n.positive? ? "yes" : "no"}" } do %>
   <% if accounts.any? %>
     <span class="flex items-center -space-x-1" data-testid="<%= kind %>-reconciled-source">
-      <% accounts.each do |account| %><%= compte_logo(account, css: "h-4 w-4 rounded ring-2 ring-white") %><% end %>
+      <% accounts.each do |account| %><%= account_logo(account, css: "h-4 w-4 rounded ring-2 ring-white") %><% end %>
     </span>
   <% else %>
     <%= dash_icon("link", size: 16) %>

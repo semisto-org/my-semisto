@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 
-// Un lien direct vers un commentaire : `#comment-<id>` (React, `LienV2`) ou
+// Un lien direct vers un commentaire : `#comment-<id>` (React, `LinkV2`) ou
 // `#comment_<id>` (liens de la v1, e-mails, notifications).
 export const linkCommentId = (hash: string): number | null => {
   const m = /^#comment[-_](\d+)$/.exec(hash);
   return m ? Number(m[1]) : null;
 };
 
-// L'identifiant du `<li>` d'un commentaire : l'ancre que `LienV2` produit.
+// L'identifiant du `<li>` d'un commentaire : l'ancre que `LinkV2` produit.
 export const commentAnchor = (id: number) => `comment-${id}`;
 
 // Le hash de l'adresse désigne-t-il un commentaire ? Sert à une page à onglets

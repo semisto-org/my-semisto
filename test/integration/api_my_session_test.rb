@@ -8,7 +8,7 @@ require "test_helper"
 # - une écriture portée par la session exige la même origine.
 # Personnes fictives.
 class ApiMySessionTest < ActionDispatch::IntegrationTest
-  MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  SAME_ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @user = users(:one)
@@ -20,7 +20,7 @@ class ApiMySessionTest < ActionDispatch::IntegrationTest
   test "se déconnecter ferme la session de l'app et renvoie à la connexion du portail" do
     sign_in_as @user
     session = Current.session
-    delete "/api/v1/my/session", headers: MEME_ORIGINE, as: :json
+    delete "/api/v1/my/session", headers: SAME_ORIGIN, as: :json
     assert_response :success
     assert_equal "/session/new", body["redirect"]
     assert_not Session.exists?(session.id), "la session de l'app est fermée"

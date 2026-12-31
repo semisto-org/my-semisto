@@ -22,14 +22,14 @@ class PersonalRemindersController < ApplicationController
     todo = TaskMove.new(user: Current.user, hub: current_hub).file_reminder!(reminder, params[:destination])
     minutes = { "text" => t("my_tasks.move.done_reminder", place: TaskMove.label_for(todo.parent)),
                      "path" => todo_path(todo) }
-    revenir(minutes)
+    back(minutes)
   rescue TaskMove::Refused, Project::ReadOnlyAccess, ActiveRecord::RecordInvalid
-    revenir({ "text" => t("my_tasks.move.refused"), "refused" => true })
+    back({ "text" => t("my_tasks.move.refused"), "refused" => true })
   end
 
   private
 
-  def revenir(minutes)
+  def back(minutes)
     flash[:task_moved] = minutes
     back = { q: params[:q].presence, completed: params[:completed].presence }.compact
     return redirect_to my_tasks_popup_path(back) if params[:popup].present?

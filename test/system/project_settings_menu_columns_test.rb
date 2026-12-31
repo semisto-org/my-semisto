@@ -29,7 +29,7 @@ class ProjectSettingsMenuColumnsTest < ApplicationSystemTestCase
   end
 
   # Bas du panneau, haut de la My Bar, et position des deux colonnes.
-  SONDE = <<~JS.freeze
+  PROBE = <<~JS.freeze
     (() => {
       const panneau = document.querySelector("[data-testid=project-settings-menu] [data-testid=overflow-panel]")
       const r = panneau.getBoundingClientRect()
@@ -46,28 +46,28 @@ class ProjectSettingsMenuColumnsTest < ApplicationSystemTestCase
 
   test "sur un portable, deux colonnes et le panneau s'arrête au-dessus de la My Bar" do
     sign_in_as @user
-    emuler_viewport!(*PORTABLE, dpr: DESKTOP_DPR, mobile: false)
+    emulate_viewport!(*PORTABLE, dpr: DESKTOP_DPR, mobile: false)
     visit project_path(@project, ancienne: 1)
-    ouvrir_le_menu!
+    open_menu!
 
-    m = mesurer
+    m = measure
     left, right = m["colonnes"]
     assert_operator right["x"], :>, left["x"], "les deux colonnes doivent être côte à côte : #{m.inspect}"
     assert_equal left["y"], right["y"], "les deux colonnes doivent partir du même haut : #{m.inspect}"
     assert_operator m["bas"], :<=, m["barre"], "le panneau passe sous la My Bar : #{m.inspect}"
 
-    capturer_cadre!(Rails.root.join("tmp", "screenshots", "project-settings-columns-portable.png").to_s,
+    capture_frame!(Rails.root.join("tmp", "screenshots", "project-settings-columns-portable.png").to_s,
       { "x" => 0, "y" => 0, "width" => PORTABLE[0], "height" => PORTABLE[1] })
   ensure
-    rendre_la_fenetre_au_desktop!
+    restore_desktop_window!
   end
 
   test "sur un téléphone, une colonne qui défile au-dessus de la My Bar" do
     sign_in_as @user
     visit project_path(@project, ancienne: 1)
-    en_mobile do
-      ouvrir_le_menu!
-      m = mesurer
+    on_mobile do
+      open_menu!
+      m = measure
       assert_operator m["bas"], :<=, m["barre"], "le panneau passe sous la My Bar : #{m.inspect}"
       # 2026-10-28 — le panneau a maigri (pôle, image et bascules d'outils sont
       # partis dans « Réglages du projet ») : il ne défile que s'il en a besoin.
@@ -79,26 +79,26 @@ class ProjectSettingsMenuColumnsTest < ApplicationSystemTestCase
       JS
       within("[data-testid=overflow-panel]") { assert_selector "[data-testid=project-trash]", visible: true }
 
-      capturer_cadre!(Rails.root.join("tmp", "screenshots", "project-settings-columns-mobile.png").to_s,
+      capture_frame!(Rails.root.join("tmp", "screenshots", "project-settings-columns-mobile.png").to_s,
         { "x" => 0, "y" => 0, "width" => MOBILE[0], "height" => MOBILE[1] })
     end
   end
 
   private
 
-  def mesurer
+  def measure
     # Laisser l'animation d'ouverture (scale .95 → 1) se terminer.
     sleep 0.3
-    page.evaluate_script(SONDE)
+    page.evaluate_script(PROBE)
   end
 
-  def ouvrir_le_menu!
+  def open_menu!
     within "[data-testid=project-settings-menu]" do
       find("[data-testid=overflow-trigger]").click
     end
-    unless has_selector?("[data-testid=overflow-panel]:not([hidden])", wait: ATTENTE_SERVEUR)
+    unless has_selector?("[data-testid=overflow-panel]:not([hidden])", wait: SERVER_WAIT)
       page.execute_script("document.querySelectorAll('[data-overflow-menu-target=panel]').forEach((p) => { p.hidden = false; p.classList.add('is-open') })")
     end
-    assert_selector "[data-testid=overflow-panel]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=overflow-panel]:not([hidden])", wait: SERVER_WAIT
   end
 end

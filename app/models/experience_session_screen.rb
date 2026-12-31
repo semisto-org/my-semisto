@@ -22,7 +22,7 @@ class ExperienceSessionScreen
   # Les inscrits vivants, par leur nom, avec leur fil relais (`load_registrants`).
   def registrants
     @registrants ||= ExperienceBroadcast.recipients(activity)
-                                        .filter_map { |p| (relay = ExperienceRelay.for_participant(p)) && [ p.contact&.nom_civil.to_s, relay ] }
+                                        .filter_map { |p| (relay = ExperienceRelay.for_participant(p)) && [ p.contact&.civil_name.to_s, relay ] }
                                         .sort_by { |name, _| name.downcase }
   end
 

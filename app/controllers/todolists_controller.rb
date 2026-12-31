@@ -6,17 +6,17 @@ class TodolistsController < ApplicationController
   # visibles sans pli, et le fil de commentaires de la liste (spine).
   def show
     @list = visible_recording!("Todolist", params[:id])
-    # La page d'une liste vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, un outil
+    # La page d'une liste vit dans l'app React (`ReactRedirect`), sauf pour une session Academy, un outil
     # éteint, une liste d'un second outil Tâches (que l'écran React ne lit pas), la prise d'identité et `?ancienne=1`.
-    return if redirige_outil_vers_react(@list)
+    return if redirects_tool_to_react(@list)
 
     @todoset = @list.parent
     # #649 — `list_todos` traverse les GROUPES : sans lui, la page de liste
     # ne montrerait que les tâches non groupées.
     todos = @list.list_todos.active.order(:position, :created_at)
     @groups = @list.todo_groups.index_by(&:id)
-    @restantes = todos.reject { |t| t.recordable.completed? }
-    @accomplies = todos.select { |t| t.recordable.completed? }
+    @remaining = todos.reject { |t| t.recordable.completed? }
+    @completed = todos.select { |t| t.recordable.completed? }
     @members = @list.bucket.assignable_users
     @comments = @list.comments.includes(:recordable, :creator)
     # Les mêmes décomptes groupés que l'écran To-dos (T-i/T-j) — zéro N+1.
@@ -56,13 +56,13 @@ class TodolistsController < ApplicationController
   def track_on_hill
     list = visible_recording!("Todolist", params[:id])
     list.recordable.track_on_hill!(list.parent)
-    redirect_to retour_du_suivi(list)
+    redirect_to back_from_tracking(list)
   end
 
   def untrack_on_hill
     list = visible_recording!("Todolist", params[:id])
     list.recordable.untrack_on_hill!
-    redirect_to retour_du_suivi(list)
+    redirect_to back_from_tracking(list)
   end
 
   # #738 — le drag & drop des LISTES d'un todoset. Même forme que
@@ -81,7 +81,7 @@ class TodolistsController < ApplicationController
   # ISC-889 — le suivi se décide à DEUX endroits : au menu d'une liste, et sur
   # l'écran « Paramètres du hill chart ». Le geste est le même ; seul l'écran de
   # retour change, et il le dit lui-même plutôt que d'être deviné ici.
-  def retour_du_suivi(list)
+  def back_from_tracking(list)
     params[:retour] == "reglages" ? hill_chart_settings_path(list.parent) : todoset_return_path(list.parent)
   end
 

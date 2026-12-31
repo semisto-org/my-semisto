@@ -4,7 +4,7 @@ module HubSettings
   # récompenses (0,1 Semos par annonce validée, 5 par mois par défaut).
   class MarketplaceController < BaseController
     def show
-      redirige_vers_react
+      redirects_to_react
     end
 
     def update

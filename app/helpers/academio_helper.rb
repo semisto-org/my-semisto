@@ -173,7 +173,7 @@ module AcademioHelper
 
   # Les inscrit·es d'une session : là où mène un geste qui porte sur les
   # personnes (relancer un acompte, proposer une place libérée).
-  def training_inscrits_path(activity)
+  def training_registrants_path(activity)
     root = activity.training_root
     root ? academy_session_v2_path(root) : project_path(activity)
   end

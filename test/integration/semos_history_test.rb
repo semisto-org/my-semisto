@@ -5,7 +5,7 @@ require "test_helper"
 # qu'il en a reçu et son prochain crédit ; le guide le décrit comme en service
 # et le dit au membre dans « Pour toi ».
 class SemosHistoryScreensTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!

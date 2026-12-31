@@ -17,7 +17,7 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
     MySemisto::AuthThrottle.reset!
     @hub = hubs(:wallonie)
     @admin = users(:one)
-    @membre = users(:two)
+    @member = users(:two)
   end
 
   teardown { MySemisto::AuthThrottle.reset! }
@@ -139,7 +139,7 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
   end
 
   test "un simple membre n'a pas accès à l'écran" do
-    sign_in_as(@membre)
+    sign_in_as(@member)
     get hub_settings_email_deliveries_path
     assert_redirected_to root_path
   end
@@ -170,7 +170,7 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
     assert_equal [ "MySemistoMailer#login_link" ], json["email_deliveries"].map { |d| d["kind"] }
     assert_equal "Lien de connexion My Semisto", json["email_deliveries"].first["kind_label"]
 
-    get "/api/v1/hub_settings/email_deliveries", headers: bearer(@membre, @hub)
+    get "/api/v1/hub_settings/email_deliveries", headers: bearer(@member, @hub)
     assert_response :forbidden
 
     get "/api/v1/openapi", headers: bearer(@admin, @hub)

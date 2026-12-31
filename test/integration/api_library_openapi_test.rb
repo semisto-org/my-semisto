@@ -3,13 +3,13 @@
 require "test_helper"
 
 # La Bibliothèque est pilotable par un agent : chaque route de
-# MyBibliothequeController est décrite dans l'OpenAPI, donc dans le catalogue du
+# MyLibraryController est décrite dans l'OpenAPI, donc dans le catalogue du
 # MCP (`list_operations library`). Sans ça, un Claude connecté ne trouvait ni
 # comment créer un dossier ni comment y envoyer un fichier (2026-12-16).
 class ApiLibraryOpenapiTest < ActiveSupport::TestCase
-  def routes_de_la_bibliotheque
+  def library_routes
     Rails.application.routes.routes.filter_map do |route|
-      next unless route.defaults[:controller] == "api/v1/my_bibliotheque"
+      next unless route.defaults[:controller] == "api/v1/my_library"
 
       path = route.path.spec.to_s.sub("(.:format)", "").delete_prefix("/api/v1").gsub(/:(\w+)/, '{\1}')
       [ route.verb.downcase, path ]
@@ -18,7 +18,7 @@ class ApiLibraryOpenapiTest < ActiveSupport::TestCase
 
   test "every Library route is described in the OpenAPI spec" do
     spec = OpenapiGenerator.call.fetch("paths")
-    routes = routes_de_la_bibliotheque
+    routes = library_routes
     assert_operator routes.size, :>=, 20
 
     missing = routes.reject { |verb, path| spec.dig(path, verb) }
@@ -26,7 +26,7 @@ class ApiLibraryOpenapiTest < ActiveSupport::TestCase
   end
 
   test "Library URLs are in English" do
-    routes_de_la_bibliotheque.each do |_verb, path|
+    library_routes.each do |_verb, path|
       assert path.start_with?("/my/library"), "#{path} : la Bibliothèque se route sous /my/library"
     end
   end

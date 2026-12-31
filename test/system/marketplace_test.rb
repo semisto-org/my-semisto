@@ -4,7 +4,7 @@ require "application_system_test_case"
 # (avec « Proposé par Semisto »), une annonce « pas encore validée », et la
 # publication par le formulaire (unité, stock et commune qui se cachent).
 class MarketplaceSystemTest < ApplicationSystemTestCase
-  include PortailEnBancSysteme
+  include PortalInSystemBench
   setup do
     admin = users(:one)
     @hub = admin.memberships.order(:created_at, :id).first.hub
@@ -86,7 +86,7 @@ class MarketplaceSystemTest < ApplicationSystemTestCase
     screenshot_fullpage "marketplace-3-formulaire"
 
     find("[data-testid=marketplace-submit]").click
-    assert_selector "[data-testid=marketplace-pending-notice]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=marketplace-pending-notice]", wait: SERVER_WAIT
     assert_text "0,3 Semos le greffon"
     assert_text "ou 5 € de don à Semisto"
     listing = MarketplaceListing.find_by!(title: "Greffons de pommiers anciens")

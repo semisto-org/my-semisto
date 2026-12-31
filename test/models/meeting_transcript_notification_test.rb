@@ -12,20 +12,20 @@ require "test_helper"
 #   • les trois états terminaux notifient (`ready`, `failed`, `unavailable`) ;
 #   • une seule fois — un état terminal reposé sur lui-même ne re-prévient pas ;
 #   • le destinataire est le DÉPOSANT, et lui seul ;
-#   • `deposer_json!` ne notifie rien : le geste est synchrone.
+#   • `drop_json!` ne notifie rien : le geste est synchrone.
 class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
   setup do
-    @deposant = users(:one)
-    @autre = users(:two)
+    @depositor = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @deposant)
-    [ @deposant, @autre ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @deposant).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @deposant, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @depositor)
+    [ @depositor, @other_one ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @depositor).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @depositor, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_participants!([ @deposant.id, @autre.id ])
-    @transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @deposant, status: "processing")
+    @entry.designate_participants!([ @depositor.id, @other_one.id ])
+    @transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @depositor, status: "processing")
   end
 
   def lignes
@@ -43,7 +43,7 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
     end
 
     notif = notifications("transcript_ready").sole
-    assert_equal @deposant, notif.recipient
+    assert_equal @depositor, notif.recipient
     assert_nil notif.actor, "le serveur a fini de calculer : personne n'a agi"
     assert_equal @hub, notif.hub
   end
@@ -53,12 +53,12 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
       @transcript.mark_failed!(:ffmpeg_failed, "ffmpeg: Invalid data found when processing input")
     end
 
-    assert_equal @deposant, notifications("transcript_failed").sole.recipient
+    assert_equal @depositor, notifications("transcript_failed").sole.recipient
   end
 
   test "chaque code d'échec prévient, et sa cause se traduit en français" do
     MeetingTranscript::FAILURE_CODES.each do |code|
-      transcript = MeetingTranscript.create!(schedule_entry: entree_neuve, created_by: @deposant, status: "processing")
+      transcript = MeetingTranscript.create!(schedule_entry: new_entry, created_by: @depositor, status: "processing")
 
       assert_difference -> { Notification.where(kind: "transcript_failed").count }, 1, "aucune notification pour #{code}" do
         transcript.mark_failed!(code, "trace brute que personne ne doit lire")
@@ -75,7 +75,7 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
       @transcript.mark_unavailable!(detail: "whisper-cli, sherpa-onnx")
     end
 
-    assert_equal @deposant, notifications("transcript_unavailable").sole.recipient
+    assert_equal @depositor, notifications("transcript_unavailable").sole.recipient
   end
 
   # ── Le contre-doublon ──────────────────────────────────────────────────────
@@ -102,16 +102,16 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
   test "personne d'autre que le déposant n'est prévenu — pas même les participants" do
     @transcript.mark_ready!(lines: lignes)
 
-    assert_empty Notification.where(recipient: @autre, recording: @recording),
+    assert_empty Notification.where(recipient: @other_one, recording: @recording),
                  "un participant qui n'a pas déposé l'audio n'a rien demandé"
   end
 
   test "le déposant est prévenu même quand ce n'est pas lui qui a créé la réunion" do
     @transcript.destroy!
-    transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @autre, status: "processing")
+    transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @other_one, status: "processing")
     transcript.mark_ready!(lines: lignes)
 
-    assert_equal @autre, notifications("transcript_ready").sole.recipient
+    assert_equal @other_one, notifications("transcript_ready").sole.recipient
   end
 
   # ── Le dépôt synchrone (D8) ────────────────────────────────────────────────
@@ -120,7 +120,7 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
     @transcript.destroy!
 
     assert_no_difference -> { Notification.where(recording: @recording).count } do
-      MeetingTranscript.deposer_json!(entry: @entry, by: @deposant, contenu: lignes.to_json)
+      MeetingTranscript.drop_json!(entry: @entry, by: @depositor, contenu: lignes.to_json)
     end
   end
 
@@ -128,7 +128,7 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
     @transcript.destroy!
 
     assert_no_difference -> { Notification.where(recording: @recording).count } do
-      MeetingTranscript.deposer_audio!(entry: @entry, by: @deposant, fichier: fichier_audio)
+      MeetingTranscript.drop_audio!(entry: @entry, by: @depositor, fichier: audio_file)
     end
   end
 
@@ -137,13 +137,13 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
   # Une réunion neuve par code d'échec : `mark_failed!` ne re-prévient pas sur le
   # même transcript (c'est justement la garde qu'on vérifie plus haut), donc
   # boucler sur un seul transcript ne prouverait rien à partir du deuxième tour.
-  def entree_neuve
-    rec = Recording.compose!(bucket: @project, creator: @deposant, parent: @schedule,
+  def new_entry
+    rec = Recording.compose!(bucket: @project, creator: @depositor, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 3.days.ago), title: "Réunion #{SecureRandom.hex(3)}")
     rec.recordable
   end
 
-  def fichier_audio
+  def audio_file
     Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/voice-note.webm"), "audio/webm")
   end
 end

@@ -20,7 +20,7 @@ class KeyboardTargetsTest < ActionDispatch::IntegrationTest
   end
 
   # Chaque écran de liste : l'outil, et ce qu'on attend de lui.
-  ECRANS = {
+  SCREENS = {
     "todoset" => { path: :todoset_path, new: true, filter: true },
     "message_board" => { path: :message_board_path, new: true, filter: true },
     "vault" => { path: :vault_path, new: true, filter: true },
@@ -28,7 +28,7 @@ class KeyboardTargetsTest < ActionDispatch::IntegrationTest
   }.freeze
 
   test "chaque écran de liste déclare ses cibles M et F" do
-    ECRANS.each do |kind, expected|
+    SCREENS.each do |kind, expected|
       recording = @project.install_tool!(kind: kind, name: kind.titleize, creator: @user).root_recording
 
       get send(expected[:path], recording, ancienne: 1)

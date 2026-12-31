@@ -12,7 +12,7 @@ module Api
 
       def show
         in_project_hub do |project, _hub|
-          page = InstantaneDeColline.new(Current.user, project, params[:id])
+          page = HillSnapshot.new(Current.user, project, params[:id])
           note_visit(page.instantane)
           render json: { project_hill_chart_snapshot: page.as_json }
         end

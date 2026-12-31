@@ -6,7 +6,7 @@ require "test_helper"
 # d'un autre membre → 404 (jamais 403). Le domaine reste hub-scopé (P.1) ; le
 # portail agrège tous les hubs comme AccessibleActivities.
 class MySemistoNurseryTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!
@@ -17,7 +17,7 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
     @g9 = container(@wallonie, "Godet 9", "G9")
   end
 
-  teardown { MySemisto::AuthThrottle.reset!; Nursery::Gel.regeler! }
+  teardown { MySemisto::AuthThrottle.reset!; Nursery::FreezeSwitch.refreeze! }
 
   # ── Helpers de données ──────────────────────────────────────────────────────
   def sign_in_portal(member = @member)
@@ -490,10 +490,10 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
       params: { pickup_site_id: site.id, customer_name: "Jean", customer_email: "jean@example.com" }).call.order
 
     sign_in_portal
-    Nursery::Gel.degeler!
+    Nursery::FreezeSwitch.degeler!
     get "/my"
     assert_select "[data-testid=nursery-active-card]"
-    Nursery::Gel.regeler!
+    Nursery::FreezeSwitch.refreeze!
     get "/my/nursery"
     assert_select "[data-testid=nursery-active-banner]"
     assert_body order.order_number
@@ -658,7 +658,7 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
   # portail : on le lit sur l'adresse de l'app, sur des pages v1 qu'elle sert encore
   # (l'accueil, lui, renvoie vers l'écran React).
   test "the identity block is present on both shells and links to the profile" do
-    sur_l_adresse_de_l_app do
+    on_app_address do
       sign_in_portal
       get "/my/nursery"
       assert_response :success
@@ -673,7 +673,7 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
   end
 
   test "the identity block carries aria-current on the profile page" do
-    sur_l_adresse_de_l_app do
+    on_app_address do
       sign_in_portal
       get "/my/profile", params: { ancienne: 1 }
       assert_response :success

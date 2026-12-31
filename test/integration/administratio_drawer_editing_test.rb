@@ -15,7 +15,7 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
     @semisto = structures(:semisto_asbl)
-    @jardin = Project.create!(hub: @hub, name: "Jardin Dupont", kind: "design", creator: @user)
+    @garden = Project.create!(hub: @hub, name: "Jardin Dupont", kind: "design", creator: @user)
   end
 
   def depense(**attrs)
@@ -56,14 +56,14 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
     ex = depense
     patch administratio_expense_path(ex), headers: STREAM, params: {
       expense: { name: "Achat de plants", amount_excl_vat_euros: "200", vat_rate: "6",
-                 allocations_attributes: { "0" => { project_id: @jardin.id, amount_euros: "200" } } }
+                 allocations_attributes: { "0" => { project_id: @garden.id, amount_euros: "200" } } }
     }
     assert_response :success
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     ex.reload
     assert_equal "Achat de plants", ex.name
     assert_equal 21_200, ex.total_incl_vat_cents
-    assert_equal [ @jardin.id ], ex.allocations.map(&:project_id)
+    assert_equal [ @garden.id ], ex.allocations.map(&:project_id)
 
     assert_select "turbo-stream[action=replace][target=?]", "rangee_expense_#{ex.id}" do
       assert_select "template tr[aria-current=true]", text: /Achat de plants/

@@ -6,7 +6,7 @@ class Administratio::StructuresController < Administratio::BaseController
 
   # La liste des structures est en React (`/app/administration/structures`) ; ajouter,
   # modifier et supprimer (POST, PATCH, DELETE) restent ici et y reviennent.
-  def index = redirige_vers_react
+  def index = redirects_to_react
 
   def create
     current_hub.structures.create!(structure_params.merge(position: current_hub.structures.count))

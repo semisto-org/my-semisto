@@ -8,13 +8,13 @@ class PollTest < ActiveSupport::TestCase
     @poll = @hub.polls.new(kind: "dates", title: "Journée de greffe")
     assert @poll.apply({}, rows: [ { date: "2026-11-14", start_time: "09:00", end_time: "12:00" },
                                    { date: "2026-11-15" }, { date: "" } ])
-    @samedi, @dimanche = @poll.items.to_a
+    @saturday, @sunday = @poll.items.to_a
   end
 
   test "les lignes vides sont ignorées, l'ordre est gardé, un jeton est posé" do
     assert_equal [ Date.new(2026, 11, 14), Date.new(2026, 11, 15) ], @poll.items.map(&:date)
-    assert_equal "09:00–12:00", @samedi.time_range
-    assert_equal "", @dimanche.time_range
+    assert_equal "09:00–12:00", @saturday.time_range
+    assert_equal "", @sunday.time_range
     assert_match(/\A[A-Za-z0-9]{12}\z/, @poll.token)
   end
 
@@ -27,21 +27,21 @@ class PollTest < ActiveSupport::TestCase
 
   test "retirer une ligne efface ses réponses, les autres restent" do
     response = @poll.responses.new(name: "Alice")
-    response.record!(name: "Alice", values: { @samedi.id => "yes", @dimanche.id => "maybe" })
-    assert @poll.apply({}, rows: [ { id: @dimanche.id, date: "2026-11-15" } ])
-    assert_equal [ @dimanche.id ], @poll.items.reload.map(&:id)
+    response.record!(name: "Alice", values: { @saturday.id => "yes", @sunday.id => "maybe" })
+    assert @poll.apply({}, rows: [ { id: @sunday.id, date: "2026-11-15" } ])
+    assert_equal [ @sunday.id ], @poll.items.reload.map(&:id)
     assert_equal [ "maybe" ], response.answers.reload.map(&:choice)
   end
 
   test "un créneau sans choix vaut non ; le décompte et la tête de liste" do
-    @poll.responses.new.record!(name: "Alice", values: { @samedi.id => "yes" })
-    @poll.responses.new.record!(name: "Bruno", values: { @samedi.id => "maybe", @dimanche.id => "yes" })
-    @poll.responses.new.record!(name: "Chloé", values: { @samedi.id => "yes", @dimanche.id => "n'importe quoi" })
+    @poll.responses.new.record!(name: "Alice", values: { @saturday.id => "yes" })
+    @poll.responses.new.record!(name: "Bruno", values: { @saturday.id => "maybe", @sunday.id => "yes" })
+    @poll.responses.new.record!(name: "Chloé", values: { @saturday.id => "yes", @sunday.id => "n'importe quoi" })
 
     tally = @poll.tally
-    assert_equal({ "yes" => 2, "maybe" => 1, "no" => 0 }, tally[@samedi.id])
-    assert_equal({ "yes" => 1, "maybe" => 0, "no" => 2 }, tally[@dimanche.id])
-    assert_equal [ @samedi.id ], @poll.best_item_ids(tally)
+    assert_equal({ "yes" => 2, "maybe" => 1, "no" => 0 }, tally[@saturday.id])
+    assert_equal({ "yes" => 1, "maybe" => 0, "no" => 2 }, tally[@sunday.id])
+    assert_equal [ @saturday.id ], @poll.best_item_ids(tally)
   end
 
   test "personne en tête tant que personne n'a dit oui ni peut-être" do

@@ -10,7 +10,7 @@
 class MissionCrest
   MAX_ATTEMPTS = 30
 
-  CATEGORY_MOTIFS = {
+  CATEGORY_PATTERNS = {
     "communication" => "a speaking trumpet flower and a small bird",
     "experience" => "a group of visitors walking under fruit trees",
     "implementation" => "a spade planting a young fruit tree",
@@ -23,7 +23,7 @@ class MissionCrest
   }.freeze
 
   def self.prompt_for(mission)
-    reason = CATEGORY_MOTIFS[mission.category] || "a young edible forest with layered trees"
+    reason = CATEGORY_PATTERNS[mission.category] || "a young edible forest with layered trees"
     "Round embroidered patch badge, flat illustration, for a volunteer mission called \"#{mission.title}\" " \
       "in a food forest association. Central motif: #{reason}. Warm natural palette of forest green, plum and soft cream, " \
       "stitched border, simple shapes, no text, no letters, centered on a plain off-white background."

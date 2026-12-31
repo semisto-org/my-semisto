@@ -5,7 +5,7 @@
 # `MySemisto::AccessibleActivities` (sinon 404, jamais 403), les droits sont
 # ceux de `MySemisto::ActivityRights`, la session vedette, la frise, les
 # documents et le trombinoscope sont chargés comme le fait
-# `MySemisto::FicheLoader`, et les phrases sont celles des helpers de la v1.
+# `MySemisto::RecordLoader`, et les phrases sont celles des helpers de la v1.
 # Un formateur sans inscription n'a rien à faire ici : la v1 l'envoie sur sa
 # page de l'Espace formateur, l'écran React aussi (`trainer_space`).
 #
@@ -17,7 +17,7 @@ class MemberActivityScreen
   include MySemistoHelper
 
   URLS = Rails.application.routes.url_helpers
-  # Les helpers de la v1 hors du portail (`lien_web`, `participant_payment_state`, `eur_cents`).
+  # Les helpers de la v1 hors du portail (`web_link`, `participant_payment_state`, `eur_cents`).
   H = ApplicationController.helpers
 
   attr_reader :member, :activity
@@ -45,7 +45,7 @@ class MemberActivityScreen
       trainer_space: nil,
       name: activity.name,
       eyebrow: activity.training_type&.name.presence || t("my_semisto.academy.eyebrow"),
-      album_url: H.lien_web(activity.photo_album_url),
+      album_url: H.web_link(activity.photo_album_url),
       progress: total > 1 ? { label: t("my_semisto.academy.progress", done: past_count, total: total), percent: pct } : nil,
       registration: registration,
       featured: featured && featured_json,
@@ -71,7 +71,7 @@ class MemberActivityScreen
   def past_count = dated.count { my_semisto_session_state(_1.recordable, @now) == :past }
   def documents_by_session = @documents_by_session ||= MySemisto::ActivityDocuments.for(activity).group_by(&:schedule_entry_id)
 
-  # `FicheLoader#featured_session` : l'unique session (même passée), sinon la
+  # `RecordLoader#featured_session` : l'unique session (même passée), sinon la
   # prochaine qui n'est ni passée ni annulée, sinon la plus récente des passées.
   def featured
     return @featured if defined?(@featured)
@@ -87,7 +87,7 @@ class MemberActivityScreen
     entry = featured.recordable
     state = my_semisto_session_state(entry, @now)
     index = sessions.index(featured).to_i + 1
-    appointment = my_semisto_session_rdv(entry)
+    appointment = my_semisto_session_meeting_point(entry)
     {
       id: entry.id,
       state: state.to_s,
@@ -125,7 +125,7 @@ class MemberActivityScreen
     {
       notes_html: rich(entry.notes),
       practical: practical(entry),
-      album_url: H.lien_web(entry.photo_album_url),
+      album_url: H.web_link(entry.photo_album_url),
       # Le lien tel qu'enregistré, pour le formulaire du formateur (`_session_album`).
       album_input: can_upload? ? entry.photo_album_url.to_s : nil,
       documents: (documents_by_session[entry.id] || []).map { document_json(_1) },

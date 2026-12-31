@@ -12,7 +12,7 @@ module ParticipantLists
   #
   # Porte Projecto, gardée par la visibilité du recording — aucun grant.
   class OverviewsController < ApplicationController
-    include VersEcranReact
+    include ToReactScreen
 
     before_action :require_hub
 
@@ -20,7 +20,7 @@ module ParticipantLists
       @list = visible_recording!("ParticipantList", params[:participant_list_id])
       raise ActiveRecord::RecordNotFound unless @list.bucket.academy?
 
-      vers_ecran_react(@list, "overview")
+      to_react_screen(@list, "overview")
     end
   end
 end

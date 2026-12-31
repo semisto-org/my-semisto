@@ -100,7 +100,7 @@ class ChatbotsWebTest < ActionDispatch::IntegrationTest
 
   # ── #247 — l'écran de gestion, en React depuis 2026-12 (`/app/chats/:id/chatbots`) ──
   # Les gestes passent par l'API (`/api/v1/recordings/:id/chatbots`, couverte par
-  # api_parite_projets_test) ; l'écran reçoit en plus ce que la v1 affichait.
+  # api_parity_projects_test) ; l'écran reçoit en plus ce que la v1 affichait.
   test "l'adresse v1 de l'écran mène à l'écran React" do
     sign_in_as @user
     post switch_hub_path(@hub)

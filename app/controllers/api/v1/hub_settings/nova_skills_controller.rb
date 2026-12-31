@@ -16,7 +16,7 @@ module Api
 
         def index
           local = current_hub.nova_skills.includes(:meeting_type).order(:kind, :title)
-          global = NovaSkill.where(hub_id: nil).savoirs.order(:title)
+          global = NovaSkill.where(hub_id: nil).knowledge.order(:title)
           render json: { nova_skills: local.map { |s| skill_json(s) } + global.map { |s| skill_json(s) } }
         end
 
@@ -28,8 +28,8 @@ module Api
         end
 
         def update
-          exiger_corps_relisible!("body_not_editable", "body", corps_envoye?, @skill.body)
-          @skill.update!(skill_params(existants: CorpsRicheAvecPieces.sgids_de(@skill.body)))
+          require_readable_body!("body_not_editable", "body", sent_body?, @skill.body)
+          @skill.update!(skill_params(existants: RichBodyWithAttachments.sgids_of(@skill.body)))
           render json: { nova_skill: skill_json(@skill) }
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
@@ -47,7 +47,7 @@ module Api
 
         # Mémoire d'équipe — valider un savoir proposé par Nova.
         def approve
-          @skill.valider!
+          @skill.mark_valid!
           render json: { nova_skill: skill_json(@skill) }
         end
 
@@ -60,10 +60,10 @@ module Api
           attrs(:nova_skill, :title, :usage, :kind, :meeting_type_id, :enabled, :body)
             .tap { |p| p[:meeting_type_id] = p[:meeting_type_id].presence if p.key?(:meeting_type_id) }
             # Le corps garde ses fichiers joints : gardés, neufs (envoi direct) ou retirés.
-            .tap { |p| p[:body] = CorpsRicheAvecPieces.resoudre(p[:body].to_s, user: Current.user, hub: current_hub, existants: existants) if p[:body].present? }
+            .tap { |p| p[:body] = RichBodyWithAttachments.resolve(p[:body].to_s, user: Current.user, hub: current_hub, existants: existants) if p[:body].present? }
         end
 
-        def corps_envoye? = params.key?(:body) || (params[:nova_skill].respond_to?(:key?) && params[:nova_skill].key?(:body))
+        def sent_body? = params.key?(:body) || (params[:nova_skill].respond_to?(:key?) && params[:nova_skill].key?(:body))
 
         def skill_json(skill)
           { id: skill.id, title: skill.title, usage: skill.usage, kind: skill.kind,

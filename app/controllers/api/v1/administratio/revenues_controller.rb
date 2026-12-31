@@ -28,7 +28,7 @@ module Api
         end
 
         def create
-          documents = piece_documents_param
+          documents = record_documents_param
           revenue = current_hub.revenues.new(revenue_params)
           documents.each { |file| revenue.documents.attach(file) }
           revenue.save!
@@ -37,7 +37,7 @@ module Api
 
         def update
           revenue = find_revenue
-          documents = piece_documents_param
+          documents = record_documents_param
           revenue.update!(revenue_params)
           documents.each { |file| revenue.documents.attach(file) }
           render json: RevenueResource.new(revenue).serialize

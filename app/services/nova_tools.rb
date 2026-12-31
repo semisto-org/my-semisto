@@ -285,13 +285,13 @@ class NovaTools
     Recording.visible_to(actor, hub).active.where(recordable_type: "Todo").find_by(id: id)
   end
 
-  def todo_hors_portee(id)
+  def todo_out_of_reach(id)
     "Tâche ##{id} introuvable ou hors de ton accès — je ne peux pas agir dessus. " \
       "Vérifie l'id avec list_todos, ou demande à être ajoutée au projet."
   end
 
   def complete_todo(input)
-    recording = visible_todo(input[:recording_id]) || (return todo_hors_portee(input[:recording_id]))
+    recording = visible_todo(input[:recording_id]) || (return todo_out_of_reach(input[:recording_id]))
     todo = recording.recordable
     # #601 — une SÉRIE ne se coche pas : ce sont ses occurrences qui s'accomplissent.
     if todo.series?
@@ -312,7 +312,7 @@ class NovaTools
   end
 
   def update_todo(input)
-    recording = visible_todo(input[:recording_id]) || (return todo_hors_portee(input[:recording_id]))
+    recording = visible_todo(input[:recording_id]) || (return todo_out_of_reach(input[:recording_id]))
     todo = recording.recordable
     done = []
 
@@ -443,17 +443,17 @@ class NovaTools
     body = input[:body].to_s.strip
     return "Il faut un titre et un contenu pour proposer un savoir." if title.blank? || body.blank?
 
-    knowledge = NovaSkill.where(hub: hub).savoirs
+    knowledge = NovaSkill.where(hub: hub).knowledge
     if knowledge.where("LOWER(title) = ?", title.downcase).exists?
       return "Un savoir « #{title} » existe déjà (ou attend déjà sa validation) : rien de nouveau proposé."
     end
-    if knowledge.proposes.count >= NovaSkill::MAX_PROPOSITIONS
-      return "#{NovaSkill::MAX_PROPOSITIONS} savoirs attendent déjà une validation dans Réglages → Nova : " \
+    if knowledge.proposed.count >= NovaSkill::MAX_PROPOSALS
+      return "#{NovaSkill::MAX_PROPOSALS} savoirs attendent déjà une validation dans Réglages → Nova : " \
              "je n'en propose pas d'autre avant qu'un admin les ait relus."
     end
 
     html = body.split(/\n{2,}/).map { |block| "<div>#{ERB::Util.html_escape(block).gsub("\n", "<br>")}</div>" }.join
-    skill = NovaSkill.create!(hub: hub, kind: NovaSkill::SAVOIR, title: title, body: html,
+    skill = NovaSkill.create!(hub: hub, kind: NovaSkill::KNOWLEDGE, title: title, body: html,
                               usage: input[:usage].to_s.strip.presence&.truncate(255),
                               pending: true, enabled: false, proposed_by: human&.human? ? human : nil)
     "Savoir « #{skill.title} » proposé (n° #{skill.id}). Il entrera dans ta mémoire quand un admin du hub " \

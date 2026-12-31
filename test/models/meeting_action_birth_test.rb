@@ -14,31 +14,31 @@ require "test_helper"
 # décor qu'il faudrait défaire pour tester la naissance.
 class MeetingActionBirthTest < ActiveSupport::TestCase
   setup do
-    @orga = users(:one)      # admin du hub — voit tout
+    @organizer = users(:one)      # admin du hub — voit tout
     @lecteur = users(:two)   # membre simple — borne les tests d'accès
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
     # LE décor de cette tranche : le projet de la réunion a un outil To-dos.
-    @todoset = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @todoset = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer).root_recording
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 9, 9, 30),
                                     ends_at: Time.zone.local(2026, 9, 9, 12, 0)),
       title: "Weekly Academy")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_organizers!([ @organizer.id ])
   end
 
   def creer!(attrs = {})
     @entry.meeting_actions.create!({ body: "Demander un second devis", created_by: @lecteur }.merge(attrs))
   end
 
-  def projet_cible(name: "Pépinière-école", access: "all_access", membres: [])
-    project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @orga, access: access)
+  def target_project(name: "Pépinière-école", access: "all_access", membres: [])
+    project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @organizer, access: access)
     membres.each { |u| project.project_memberships.create!(user: u) }
-    todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
-    list = Recording.compose!(bucket: project, creator: @orga, parent: todoset,
+    todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer).root_recording
+    list = Recording.compose!(bucket: project, creator: @organizer, parent: todoset,
                                recordable: Todolist.new, title: "Aménagements")
     [ project, list ]
   end
@@ -46,7 +46,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   # ── ISC-1054 — la liste de réunion ─────────────────────────────────────────
 
   test "meeting_todolist! compose « Titre — date » dans le projet de la réunion, et la réutilise" do
-    list = @entry.meeting_todolist!(creator: @orga)
+    list = @entry.meeting_todolist!(creator: @organizer)
 
     assert_equal "Todolist", list.recordable_type
     assert_equal "Weekly Academy du 9 septembre 2026", list.title
@@ -62,45 +62,45 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   end
 
   test "une liste d'avant décembre 2026, titrée avec un tiret cadratin, est adoptée et pas doublée" do
-    former = Recording.compose!(bucket: @project, creator: @orga, parent: @todoset, recordable: Todolist.new,
+    former = Recording.compose!(bucket: @project, creator: @organizer, parent: @todoset, recordable: Todolist.new,
                                   title: "Weekly Academy \u2014 9 septembre 2026")
 
     assert_no_difference -> { Todolist.count } do
-      assert_equal former.id, @entry.meeting_todolist!(creator: @orga).id
+      assert_equal former.id, @entry.meeting_todolist!(creator: @organizer).id
     end
     assert_equal @entry.id, former.recordable.reload.schedule_entry_id
   end
 
   test "la liste de réunion reste offerte par without_loose_todolist (liste ordinaire)" do
-    list = @entry.meeting_todolist!(creator: @orga)
+    list = @entry.meeting_todolist!(creator: @organizer)
     offered = Recording.active.where(recordable_type: "Todolist", bucket_id: @project.id).without_loose_todolist
     assert_includes offered.map(&:id), list.id
   end
 
   test "renommer la liste à la main ne la perd pas — la colonne fait foi" do
-    list = @entry.meeting_todolist!(creator: @orga)
+    list = @entry.meeting_todolist!(creator: @organizer)
     list.update!(title: "Les trucs du mercredi")
 
-    assert_equal list.id, @entry.meeting_todolist!(creator: @orga).id
+    assert_equal list.id, @entry.meeting_todolist!(creator: @organizer).id
   end
 
   test "une liste écrite à la main sous le bon titre est ADOPTÉE, jamais doublée" do
-    house = Recording.compose!(bucket: @project, creator: @orga, parent: @todoset,
+    house = Recording.compose!(bucket: @project, creator: @organizer, parent: @todoset,
                                 recordable: Todolist.new, title: @entry.meeting_todolist_title)
 
     assert_no_difference -> { Todolist.count } do
-      assert_equal house.id, @entry.meeting_todolist!(creator: @orga).id
+      assert_equal house.id, @entry.meeting_todolist!(creator: @organizer).id
     end
     assert_equal @entry.id, house.recordable.reload.schedule_entry_id
   end
 
   test "un projet sans outil To-dos est un refus NOMMÉ" do
-    bare = Project.create!(hub: @hub, name: "Sans outils", kind: "circle", creator: @orga)
-    calendar = bare.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    rec = Recording.compose!(bucket: bare, creator: @orga, parent: calendar,
+    bare = Project.create!(hub: @hub, name: "Sans outils", kind: "circle", creator: @organizer)
+    calendar = bare.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    rec = Recording.compose!(bucket: bare, creator: @organizer, parent: calendar,
                              recordable: ScheduleEntry.new(starts_at: 1.day.from_now), title: "Réunion nue")
 
-    assert_raises(MeetingAction::NoTodolist) { rec.recordable.meeting_todolist!(creator: @orga) }
+    assert_raises(MeetingAction::NoTodolist) { rec.recordable.meeting_todolist!(creator: @organizer) }
   end
 
   # ── ISC-1053 — la naissance ────────────────────────────────────────────────
@@ -108,7 +108,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   test "créer une action compose un VRAI to-do dans la liste de la réunion" do
     action = nil
     assert_difference -> { Todo.count } => 1, -> { Todolist.count } => 1 do
-      action = creer!(owner: @orga)
+      action = creer!(owner: @organizer)
     end
 
     assert action.promoted?, "promoted? est vrai dès la naissance"
@@ -117,7 +117,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     assert_equal @project, todo_rec.bucket
     assert_equal "Weekly Academy du 9 septembre 2026", todo_rec.parent.title
     assert_equal action.body, todo_rec.title
-    assert_equal [ @orga.id ], todo_rec.recordable.assignee_ids, "le porteur devient l'assigné"
+    assert_equal [ @organizer.id ], todo_rec.recordable.assignee_ids, "le porteur devient l'assigné"
     assert_includes todo_rec.recordable.notes.body.to_html,
       Rails.application.routes.url_helpers.schedule_entry_path(@recording),
       "le lien retour vers la réunion est écrit dans les notes"
@@ -135,14 +135,14 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   end
 
   test "un projet de réunion SANS todoset crée l'action quand même, sans tâche" do
-    bare = Project.create!(hub: @hub, name: "Sans outils", kind: "circle", creator: @orga)
-    calendar = bare.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    rec = Recording.compose!(bucket: bare, creator: @orga, parent: calendar,
+    bare = Project.create!(hub: @hub, name: "Sans outils", kind: "circle", creator: @organizer)
+    calendar = bare.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    rec = Recording.compose!(bucket: bare, creator: @organizer, parent: calendar,
                              recordable: ScheduleEntry.new(starts_at: 1.day.from_now), title: "Réunion nue")
 
     action = nil
     assert_no_difference -> { Todo.count } do
-      action = rec.recordable.meeting_actions.create!(body: "Noter quand même", created_by: @orga)
+      action = rec.recordable.meeting_actions.create!(body: "Noter quand même", created_by: @organizer)
     end
     assert action.persisted?, "une réunion ne s'arrête pas parce qu'un projet est mal outillé"
     assert_not action.promoted?
@@ -153,22 +153,22 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   test "une action REPRISE porte la MÊME tâche, passée dans la liste de la nouvelle réunion" do
     type = @hub.meeting_types.create!(name: "Weekly Academy")
     @entry.assign_meeting_type!(id: type.id)
-    next_rec = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    next_rec = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 16, 9, 30)), title: "Weekly Academy")
     following = next_rec.recordable
     following.assign_meeting_type!(id: type.id)
 
-    source = creer!(owner: @orga)
+    source = creer!(owner: @organizer)
     resumption = nil
     assert_no_difference -> { Todo.count } do
-      resumption = source.carry_forward!(to: following, by: @orga)
+      resumption = source.carry_forward!(to: following, by: @organizer)
     end
 
     assert_equal source.id, resumption.carried_from_id, "la provenance est intacte"
     assert resumption.promoted?
     assert_equal source.todo_recording_id, resumption.todo_recording_id
     assert_equal "Weekly Academy du 16 septembre 2026", resumption.todo_recording.reload.parent.title
-    assert_equal [ @orga.id ], resumption.assignee_ids
+    assert_equal [ @organizer.id ], resumption.assignee_ids
 
     resumption.destroy!
     assert_equal "active", source.todo_recording.reload.status, "la réunion d'avant suit encore cette tâche"
@@ -177,10 +177,10 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   # ── ISC-1055 — ranger la tâche ─────────────────────────────────────────────
 
   test "reparent_todo! déplace la tâche ET ses sous-tâches, et journalise" do
-    target, list = projet_cible
+    target, list = target_project
     action = creer!
     todo_rec = action.todo_recording
-    under = Recording.compose!(bucket: todo_rec.bucket, creator: @orga, parent: todo_rec,
+    under = Recording.compose!(bucket: todo_rec.bucket, creator: @organizer, parent: todo_rec,
                               recordable: Todo.new, title: "Appeler le fournisseur")
 
     assert_no_difference -> { Todo.count } do
@@ -197,7 +197,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   end
 
   test "reparent_todo! refuse un projet hors des accès du déplaceur" do
-    _closed, closed_list = projet_cible(name: "Comité restreint", access: "invite_only", membres: [ @orga ])
+    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
     action = creer!
     before = action.todo_recording.parent_id
 
@@ -208,21 +208,21 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   end
 
   test "reparent_todo! vers un projet sans liste est un refus nommé" do
-    without = Project.create!(hub: @hub, name: "Sans to-dos", kind: "circle", creator: @orga, access: "all_access")
+    without = Project.create!(hub: @hub, name: "Sans to-dos", kind: "circle", creator: @organizer, access: "all_access")
     action = creer!
 
     assert_raises(MeetingAction::NoTodolist) { action.reparent_todo!(by: @lecteur, project_id: without.id) }
   end
 
   test "reparent_todo! sans tâche est un refus nommé" do
-    bare = Project.create!(hub: @hub, name: "Sans outils", kind: "circle", creator: @orga)
-    calendar = bare.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    rec = Recording.compose!(bucket: bare, creator: @orga, parent: calendar,
+    bare = Project.create!(hub: @hub, name: "Sans outils", kind: "circle", creator: @organizer)
+    calendar = bare.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    rec = Recording.compose!(bucket: bare, creator: @organizer, parent: calendar,
                              recordable: ScheduleEntry.new(starts_at: 1.day.from_now), title: "Réunion nue")
-    action = rec.recordable.meeting_actions.create!(body: "Sans tâche", created_by: @orga)
-    _target, list = projet_cible
+    action = rec.recordable.meeting_actions.create!(body: "Sans tâche", created_by: @organizer)
+    _target, list = target_project
 
-    assert_raises(MeetingAction::NoTodo) { action.reparent_todo!(by: @orga, todolist_recording_id: list.id) }
+    assert_raises(MeetingAction::NoTodo) { action.reparent_todo!(by: @organizer, todolist_recording_id: list.id) }
   end
 
   # ── ISC-1057 — la tâche suit sa ligne à la corbeille ───────────────────────
@@ -243,7 +243,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     action = creer!
     todo = action.todo_recording.recordable
 
-    todo.update!(notes: action.notes_avec_origine("<p>Deux devis minimum.</p>"))
+    todo.update!(notes: action.notes_with_origin("<p>Deux devis minimum.</p>"))
 
     html = todo.reload.notes.body.to_html
     assert html.strip.start_with?("<p>Relevée en réunion"), "le lien retour reste en tête"
@@ -253,7 +253,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
       "ce que l'écran édite, c'est la description SEULE"
 
     # Idempotent : réenregistrer n'empile pas un second paragraphe d'origine.
-    todo.update!(notes: action.notes_avec_origine(action.todo_description_html))
+    todo.update!(notes: action.notes_with_origin(action.todo_description_html))
     assert_equal 1, todo.reload.notes.body.to_html.scan("Relevée en réunion").size
   end
 
@@ -268,7 +268,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   end
 
   test "l'avertissement d'accès est un SIGNAL, pas une garde" do
-    closed, closed_list = projet_cible(name: "Comité restreint", access: "invite_only", membres: [ @orga, @lecteur ])
+    closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer, @lecteur ])
     outside = User.create!(email_address: "dehors2@example.com", password: "password", full_name: "Zoé Dehors")
     Membership.create!(user: outside, hub: @hub, role: "member")
 
@@ -297,20 +297,20 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   # ── 2026-11-11 — la tâche naît dans un projet choisi, sans liste ────────────
 
   test "avec un projet choisi, la tâche naît dans ses « Tâches libres », pas dans la liste de la réunion" do
-    project, _list = projet_cible(membres: [ @lecteur ])
+    project, _list = target_project(membres: [ @lecteur ])
 
-    action = creer!(target_project_id: project.id, owner: @orga)
+    action = creer!(target_project_id: project.id, owner: @organizer)
 
     todo = action.todo_recording
     assert_equal project, todo.bucket
     assert todo.parent.recordable.loose, "la liste système du projet, sans liste choisie"
-    assert_equal [ @orga ], action.assignees
+    assert_equal [ @organizer ], action.assignees
     assert_not Todolist.exists?(schedule_entry_id: @entry.id), "la liste de la réunion n'est pas composée"
   end
 
   test "un projet hors de l'offre de l'auteur est refusé au modèle, rien ne naît" do
-    closed = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @orga, access: "invite_only")
-    closed.install_tool!(kind: "todoset", name: "To-dos", creator: @orga)
+    closed = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @organizer, access: "invite_only")
+    closed.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
 
     action = @entry.meeting_actions.new(body: "Forgé", created_by: @lecteur, target_project_id: closed.id)
     assert_not action.save
@@ -318,7 +318,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   end
 
   test "l'offre du formulaire reprend celle de « Mes tâches »" do
-    project, _list = projet_cible(membres: [ @lecteur ])
+    project, _list = target_project(membres: [ @lecteur ])
     assert_includes MeetingAction.target_projects(@lecteur, @hub), project
     assert_equal QuickTask.new(user: @lecteur, hub: @hub).projects.map(&:id),
                  MeetingAction.target_projects(@lecteur, @hub).map(&:id)

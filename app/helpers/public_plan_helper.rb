@@ -14,7 +14,7 @@ module PublicPlanHelper
                                            .select { |m| (1..12).cover?(m) }
     return of_the_plan.uniq.sort if of_the_plan.any?
 
-    Array(species&.harvest_months).filter_map { |token| PlantoFicheHelper::MONTHS[token.to_s.downcase] }.uniq.sort
+    Array(species&.harvest_months).filter_map { |token| PlantoRecordHelper::MONTHS[token.to_s.downcase] }.uniq.sort
   end
 
   # La bande des douze mois, les actifs peints. Chaînes de classes COMPLÈTES :
@@ -25,7 +25,7 @@ module PublicPlanHelper
     tag.div(class: "flex gap-1", role: "img",
             "aria-label": months.map { |m| I18n.t("date.month_names")[m] }.join(", ")) do
       safe_join((1..12).map do |month|
-        tag.span(PlantoFicheHelper::MONTH_INITIALS[month - 1],
+        tag.span(PlantoRecordHelper::MONTH_INITIALS[month - 1],
                  class: "flex h-6 w-6 items-center justify-center rounded text-glyph font-semibold " \
                         "#{months.include?(month) ? 'bg-humus-500 text-white' : 'bg-loam-100 text-loam-300'}")
       end)

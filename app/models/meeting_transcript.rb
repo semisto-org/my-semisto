@@ -4,8 +4,8 @@
 # partir d'ici.
 #
 # ── Les deux portes (D8) ─────────────────────────────────────────────────────
-# `deposer_audio!` — quiconque a accès dépose l'enregistrement ; le job serveur
-# convertit, transcrit, diarise, fusionne. `deposer_json!` — quiconque a accès
+# `drop_audio!` — quiconque a accès dépose l'enregistrement ; le job serveur
+# convertit, transcrit, diarise, fusionne. `drop_json!` — quiconque a accès
 # dépose un transcript DÉJÀ fait, au format plat `[{speaker, text}]` (celui que
 # MacWhisper exporte, vérifié sur un vrai export). Le second chemin ne dépend
 # de RIEN : il marche identiquement quand la chaîne serveur est absente de la
@@ -75,7 +75,7 @@ class MeetingTranscript < ApplicationRecord
 
   validates :source, inclusion: { in: SOURCES }
 
-  after_commit :diffuser
+  after_commit :broadcast
 
   # L'état, les prédicats et `busy?` viennent de `Transcribable`.
   def from_server? = source == "server"
@@ -90,7 +90,7 @@ class MeetingTranscript < ApplicationRecord
   # Le dépôt d'AUDIO (ISC-816) : la fiche naît en `pending`, le job prend la
   # suite. Remplacer un audio est permis (on s'est trompé de fichier) tant que
   # le pipeline n'a pas la main.
-  def self.deposer_audio!(entry:, by:, fichier:)
+  def self.drop_audio!(entry:, by:, fichier:)
     # ISC-1260 (#1255) — un transcript n'a de sens que sur une RÉUNION. La règle
     # est levée par l'événement, jamais recopiée ici.
     entry.ensure_meeting!
@@ -113,7 +113,7 @@ class MeetingTranscript < ApplicationRecord
   # enveloppée dans un objet (`lines`, `segments`, `transcript`), parce que les
   # exports en font parfois autant et qu'un déballage n'est pas une tolérance
   # coupable. Tout le reste est refusé, nommément.
-  def self.deposer_json!(entry:, by:, contenu:)
+  def self.drop_json!(entry:, by:, contenu:)
     entry.ensure_meeting! # ISC-1260 (#1255)
     rows = parse(contenu)
     transcript = pour(entry) || new(schedule_entry: entry, created_by: by)
@@ -138,7 +138,7 @@ class MeetingTranscript < ApplicationRecord
     data = %w[lines segments transcript].filter_map { |k| data[k] }.first if data.is_a?(Hash)
     raise InvalidPayload unless data.is_a?(Array)
 
-    rows = data.filter_map { |row| ligne_propre(row) }
+    rows = data.filter_map { |row| own_row(row) }
     raise InvalidPayload if rows.empty?
 
     rows
@@ -146,7 +146,7 @@ class MeetingTranscript < ApplicationRecord
     raise InvalidPayload
   end
 
-  def self.ligne_propre(row)
+  def self.own_row(row)
     return nil unless row.is_a?(Hash)
 
     row = row.with_indifferent_access
@@ -159,7 +159,7 @@ class MeetingTranscript < ApplicationRecord
       own["end"] = row[:end].to_f if row[:end].present?
     end
   end
-  private_class_method :ligne_propre
+  private_class_method :own_row
 
   # ── Les voix ───────────────────────────────────────────────────────────────
 
@@ -174,7 +174,7 @@ class MeetingTranscript < ApplicationRecord
     labels.each_with_index do |label, index|
       voice = existing[label] || speakers.build(label: label)
       voice.position = index
-      voice.excerpt = extrait_pour(label)
+      voice.excerpt = excerpt_for(label)
       voice.embedding = embeddings[label] if embeddings[label].present?
       voice.save!
     end
@@ -255,7 +255,7 @@ class MeetingTranscript < ApplicationRecord
   # Ni troncature ni mise en forme : la vue affiche la phrase ENTIÈRE. Chaque
   # extrait porte son rang dans le transcript (pour se repérer) et ses bornes
   # temporelles quand la ligne en a (pour l'écoute, ISC-1017).
-  def extraits_pour(label, limite: EXCERPTS_PER_VOICE)
+  def excerpts_for(label, limite: EXCERPTS_PER_VOICE)
     copies = lines.each_with_index.filter_map do |row, rank|
       row.merge("rang" => rank) if row["speaker"] == label
     end
@@ -291,7 +291,7 @@ class MeetingTranscript < ApplicationRecord
   # n'a rien à donner est une décision sur l'ÉTAT, elle vit chez l'appelant
   # nommé (`ScheduleEntry#transcript_text`) plutôt que dupliquée ici.
   def to_text
-    tronquer_au_milieu(resolved_lines.map { |l| "#{l['speaker_name']} : #{l['text']}" }.join("\n"))
+    truncate_in_middle(resolved_lines.map { |l| "#{l['speaker_name']} : #{l['text']}" }.join("\n"))
   end
 
   # ── Le travail par tranches (#1111, ISC-1025/1029/1030) ────────────────────
@@ -303,7 +303,7 @@ class MeetingTranscript < ApplicationRecord
   # redéploiement reprend à la première tranche manquante, et l'écran lit
   # « tranche 4 sur 22 » à chaque écriture, par la diffusion habituelle.
   # `start_processing!` et la relance ne touchent PAS à `work` ; seul un nouvel
-  # audio le remet à zéro (`deposer_audio!`). Tout le contrat par tranches — et
+  # audio le remet à zéro (`drop_audio!`). Tout le contrat par tranches — et
   # l'horloge de #1092 qui le borne — vit dans `Transcribable`.
 
   def mark_ready!(lines:, embeddings: {}, duration_seconds: nil, processing_seconds: nil)
@@ -314,7 +314,7 @@ class MeetingTranscript < ApplicationRecord
     # APRÈS `rebuild_speakers!`, jamais avant : la ligne de notification dit
     # combien de voix restent à attribuer, et elle le dérive des voix qui
     # viennent d'être (re)composées.
-    notifier_la_fin!("transcript_ready")
+    notify_end!("transcript_ready")
   end
 
   # `mark_unavailable!`, `mark_failed!` et `failure_key` viennent de
@@ -324,7 +324,7 @@ class MeetingTranscript < ApplicationRecord
   # RELANCER après un échec — ou le jour où la chaîne serveur arrive enfin.
   # Descendu du contrôleur de l'écran pour que l'API fasse le même geste : on
   # remet l'état à « en attente », on efface l'échec, le job reprend la main.
-  def relancer!
+  def remind!
     raise NoAudio unless audio.attached?
 
     update!(status: "pending", error_code: nil, error_detail: nil)
@@ -333,18 +333,18 @@ class MeetingTranscript < ApplicationRecord
   end
 
   # #1110 (ISC-1023) — LA PERSONNE EXTÉRIEURE, créée et attribuée d'un geste.
-  # `Contact.trouver_ou_creer_personne!` retrouve avant de créer, `attribuer!`
+  # `Contact.find_or_create_person!` retrouve avant de créer, `attribuer!`
   # garde la porte. Le hub est celui du TRANSCRIPT, pas `Current.hub` : c'est
   # celui que la garde vérifiera ensuite. Rend le contact.
-  def attribuer_contact!(voice, nom:, email: nil)
+  def assign_contact!(voice, nom:, email: nil)
     # Une seule transaction : si l'attribution est refusée, le contact qu'on
     # vient de créer ne reste pas orphelin dans le carnet du hub.
     contact = transaction do
-      created = Contact.trouver_ou_creer_personne!(hub: hub, nom: nom, email: email)
-      voice.attribuer!("contact:#{created.id}")
+      created = Contact.find_or_create_person!(hub: hub, nom: nom, email: email)
+      voice.assign!("contact:#{created.id}")
       created
     end
-    diffuser
+    broadcast
     contact
   end
 
@@ -353,7 +353,7 @@ class MeetingTranscript < ApplicationRecord
   # Les trois lignes de « Hey ! » des réunions. Nommées séparément parce
   # qu'elles appellent trois gestes différents : attribuer les voix, relancer,
   # ou déposer un transcript déjà fait.
-  def kind_de_notification(issue) = "transcript_#{issue}"
+  def notification_kind(issue) = "transcript_#{issue}"
 
   # ── #1112 (ISC-1031) — LA FIN PRÉVIENT CELUI QUI ATTEND ────────────────────
   #
@@ -383,10 +383,10 @@ class MeetingTranscript < ApplicationRecord
   #
   # La garde `saved_change_to_status?` est le CONTRE-DOUBLON : un état terminal
   # reposé sur lui-même (une relance qui retombe sur le même échec, un
-  # ramasseur qui repasse) ne re-prévient pas. `deposer_json!` ne passe par
+  # ramasseur qui repasse) ne re-prévient pas. `drop_json!` ne passe par
   # aucune de ces portes — le geste est synchrone, la personne est devant son
   # écran — et ne notifie donc rien, par construction plutôt que par exception.
-  def notifier_la_fin!(kind, changement: saved_change_to_status?)
+  def notify_end!(kind, changement: saved_change_to_status?)
     return unless changement
 
     rec = schedule_entry.recording or return
@@ -400,7 +400,7 @@ class MeetingTranscript < ApplicationRecord
     attended_candidate_ids + schedule_entry.participant_ids + schedule_entry.organizer_ids
   end
 
-  def extrait_pour(label)
+  def excerpt_for(label)
     text = lines.find { |l| l["speaker"] == label }&.dig("text").to_s
     text.truncate(EXCERPT_LENGTH, separator: " ")
   end
@@ -409,7 +409,7 @@ class MeetingTranscript < ApplicationRecord
   # derniers. La coupe tombe où elle tombe — au milieu d'une réplique, voire
   # d'un mot : chercher une frontière de ligne donnerait un texte plus joli sans
   # rien changer à ce que Nova en tire, et rendrait la borne approximative.
-  def tronquer_au_milieu(text)
+  def truncate_in_middle(text)
     return text if text.length <= MAX_TEXT_LENGTH
 
     half = MAX_TEXT_LENGTH / 2
@@ -421,11 +421,11 @@ class MeetingTranscript < ApplicationRecord
   # hors requête, donc user-agnostique par construction — comme les notes et les
   # actions. Les affordances qui dépendent du lecteur (modales) vivent dans des
   # frames chargées par utilisateur, jamais dans ce flux.
-  def diffuser
-    self.class.diffuser(schedule_entry)
+  def broadcast
+    self.class.broadcast(schedule_entry)
   end
 
-  def self.diffuser(entry)
+  def self.broadcast(entry)
     Turbo::StreamsChannel.broadcast_update_to(
       [ entry, :transcript ],
       target: ActionView::RecordIdentifier.dom_id(entry, :meeting_transcript_stream),
@@ -435,5 +435,5 @@ class MeetingTranscript < ApplicationRecord
   end
 
   # ISC-1072 (#1170) — le projet dont l'appartenance gouverne cette écriture.
-  def projet_garde_ecriture = schedule_entry&.bucket
+  def project_write_guard = schedule_entry&.bucket
 end

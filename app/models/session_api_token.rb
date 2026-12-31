@@ -15,7 +15,7 @@ class SessionApiToken
 
   def initialize(session, hub_choisi: nil)
     @session = session
-    @hub_choisi = hub_choisi
+    @chosen_hub = hub_choisi
   end
 
   def user = session.user
@@ -27,7 +27,7 @@ class SessionApiToken
   # règle que `Tenancy#current_membership` : v1 et v2 montrent le même hub.
   def hub_id
     memberships = user.memberships
-    (@hub_choisi && memberships.where(hub_id: @hub_choisi).pick(:hub_id)) ||
+    (@chosen_hub && memberships.where(hub_id: @chosen_hub).pick(:hub_id)) ||
       memberships.order(:created_at, :id).pick(:hub_id)
   end
 

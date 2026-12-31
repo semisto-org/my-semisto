@@ -12,17 +12,17 @@ class Administratio::MembershipFeeRatesController < Administratio::BaseControlle
   def index
     # Le barème est en React (`/app/administration/members/fee-scale`) : lisible par la
     # lentille, ses gestes (ajouter, retirer) sont ceux de l'API.
-    redirige_vers_react
+    redirects_to_react
   end
 
   # « Nouvelle période » ouvre le formulaire de la page React du barème (`?nouvelle=1`), réservé aux admins du hub :
   # la garde `require_hub_admin!` a déjà parlé. Un échec de `create` rend toujours le formulaire v1.
   def new
-    redirige_vers_react
+    redirects_to_react
   end
 
   def create
-    cents = MontantSaisi.cents(params.dig(:membership_fee_rate, :amount_euros))
+    cents = EnteredAmount.cents(params.dig(:membership_fee_rate, :amount_euros))
     if cents.nil?
       @rate = current_hub.membership_fee_rates.new(rate_params)
       @rate.errors.add(:base, t("administratio.membership_fee_rates.montant_illisible"))

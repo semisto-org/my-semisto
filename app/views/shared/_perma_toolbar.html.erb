@@ -51,7 +51,7 @@
     au lieu d'un ourlet du panneau. %>
 <%# Refonte, étape 5 — sur un écran entré dans le cadre, l'en-tête est replié
     sur grand écran : la barre colle au bord du haut. %>
-<div class="sticky top-12 <%= "lg:top-0" if cadre_plein? %> z-20 -mx-5 -mt-8 mb-8 h-10 shrink-0 bg-white shadow-hairline sm:-mx-11 print:hidden" data-testid="perma-toolbar">
+<div class="sticky top-12 <%= "lg:top-0" if full_frame? %> z-20 -mx-5 -mt-8 mb-8 h-10 shrink-0 bg-white shadow-hairline sm:-mx-11 print:hidden" data-testid="perma-toolbar">
   <div class="flex h-10 items-center gap-2 pl-2.5 pr-1">
     <%# La page d'un PROJET n'a pas de fil — elle est la racine. Chez eux, cette
         zone gauche porte alors autre chose : les avatars des membres, « Invite

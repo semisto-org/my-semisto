@@ -11,11 +11,11 @@ class FolderArchivesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     @folder = @hub.folders.create!(name: "Designs clients")
-    @actif = projet("Actif dedans", folder: @folder)
+    @active = projet("Actif dedans", folder: @folder)
     @range = projet("Range dedans", folder: @folder)
     @range.update!(status: "archived")
-    @range_ailleurs = projet("Range ailleurs", folder: nil)
-    @range_ailleurs.update!(status: "archived")
+    @filed_elsewhere = projet("Range ailleurs", folder: nil)
+    @filed_elsewhere.update!(status: "archived")
   end
 
   test "la page dossier annonce ses archivés, seulement quand il y en a" do

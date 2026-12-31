@@ -19,7 +19,7 @@ class ApiMeetingContactsTest < ActionDispatch::IntegrationTest
     @entry.update!(minutes: "<p>Hélène Marchal attend notre visite. La Ferme du Bois a rappelé.</p>")
     @entry.agenda_items.create!(kind: "point", title: "Écoles", position: 0, description: "<p>Voir avec MARCHAL Helene pour la cour. Les Jardins d’Ici ? Pas cette fois.</p>")
     @helene = @hub.contacts.create!(kind: "person", first_name: "Hélène", last_name: "Marchal")
-    @ferme = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme du Bois")
+    @closed = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme du Bois")
     @hub.contacts.create!(kind: "person", first_name: "Hélène", last_name: "Dupont")
     @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Bois")
     @hub.contacts.create!(kind: "person", first_name: @me.first_name.presence || "Moi", last_name: @me.last_name.presence || "Même", email: @me.email_address)
@@ -35,7 +35,7 @@ class ApiMeetingContactsTest < ActionDispatch::IntegrationTest
     list = cited
     assert_equal [ "Ferme du Bois", "Hélène MARCHAL" ], list.map { |c| c["name"] }
     assert_equal "Hélène Marchal attend notre visite.", list.find { |c| c["id"] == @helene.id }["excerpt"]
-    assert_equal "La Ferme du Bois a rappelé.", list.find { |c| c["id"] == @ferme.id }["excerpt"]
+    assert_equal "La Ferme du Bois a rappelé.", list.find { |c| c["id"] == @closed.id }["excerpt"]
     assert list.none? { |c| c["attached"] }
   end
 

@@ -45,14 +45,14 @@ module Api
             return render_error("name_or_description_required", :unprocessable_content)
           end
 
-          exiger_corps_relisible!("description_not_editable", "description", params.key?(:description), @template.description)
+          require_readable_body!("description_not_editable", "description", params.key?(:description), @template.description)
           attributes = {}
           attributes[:name] = params[:name].to_s.strip.presence || @template.name if params.key?(:name)
           if params.key?(:description)
             text = params[:description].to_s
             # La description garde ses fichiers joints, comme celle d'un projet.
-            attributes[:description] = text.present? ? CorpsRicheAvecPieces.resoudre(text, user: Current.user, hub: Current.hub,
-                                                                                    existants: CorpsRicheAvecPieces.sgids_de(@template.description)) : ""
+            attributes[:description] = text.present? ? RichBodyWithAttachments.resolve(text, user: Current.user, hub: Current.hub,
+                                                                                    existants: RichBodyWithAttachments.sgids_of(@template.description)) : ""
           end
           @template.update!(attributes)
           render json: { template: template_json(@template) }
@@ -89,27 +89,27 @@ module Api
           @template = hub_templates.find(params[:id])
         end
 
-        LISTES_MAX = 100
-        TACHES_MAX = 300
+        MAX_LISTS = 100
+        TASKS_MAX = 300
 
         # Le corps de la page d'un modèle : description (rendue et source de l'éditeur),
         # outils avec leur racine, listes du premier outil To-dos et leurs tâches.
         def detail_json(template)
-          editable = EditeurRiche.relisible_avec_pieces?(template.description)
+          editable = RichEditor.readable_back_with_attachments?(template.description)
           todoset = template.tools.find_by(kind: "todoset")&.root_recording
           {
             description_html: ActionController::Base.helpers.sanitize(template.description&.body&.to_html.to_s),
             description_editable: editable,
-            description_source_html: (CorpsRicheAvecPieces.source_html(template.description) if editable),
+            description_source_html: (RichBodyWithAttachments.source_html(template.description) if editable),
             todoset_id: todoset&.id,
-            listes: todoset ? listes_json(todoset) : []
+            listes: todoset ? lists_json(todoset) : []
           }
         end
 
-        def listes_json(todoset)
-          lists = todoset.children.active.where(recordable_type: "Todolist").order(:position, :id).limit(LISTES_MAX).to_a
+        def lists_json(todoset)
+          lists = todoset.children.active.where(recordable_type: "Todolist").order(:position, :id).limit(MAX_LISTS).to_a
           tasks = Recording.active.where(parent_id: lists.map(&:id), recordable_type: "Todo")
-                            .order(:position, :id).limit(TACHES_MAX).to_a.group_by(&:parent_id)
+                            .order(:position, :id).limit(TASKS_MAX).to_a.group_by(&:parent_id)
           lists.map do |l|
             { id: l.id, title: l.title, todos: (tasks[l.id] || []).map { |t| { id: t.id, title: t.title } } }
           end

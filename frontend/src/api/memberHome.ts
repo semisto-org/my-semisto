@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { homeQueryKey } from "./home";
 
-// GET /api/v1/my/member_home (app/models/accueil_membre.rb): the member space
+// GET /api/v1/my/member_home (app/models/member_home.rb): the member space
 // home (#377, the « Membre » profile of the single home) for MY member record,
 // all hubs (no X-Hub-Id). Every block is null (or empty) when it has nothing to
 // show. Semos amounts in centi-Semos.
@@ -73,7 +73,7 @@ export function useInvitationDirectory(onDone?: (action: "join" | "snooze") => v
   });
 }
 
-// GET /api/v1/my/herbarium (app/models/herbier_membre.rb) : « Mon herbier »,
+// GET /api/v1/my/herbarium (app/models/member_herbarium.rb) : « Mon herbier »,
 // tous les tampons cueillis par année, et ceux qui restent à cueillir.
 export type MyHerbarium = {
   vide: boolean;

@@ -9,18 +9,18 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   include ActionCable::TestHelper
 
   setup do
-    @orga = users(:one)
+    @organizer = users(:one)
     @lecteur = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9, min: 30),
                                     ends_at: 7.days.from_now.change(hour: 16, min: 30)),
       title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_organizers!([ @organizer.id ])
   end
 
   def flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :agenda ])
@@ -28,13 +28,13 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   # ── L'organisateur ──────────────────────────────────────────────────────────
 
   test "l'organisateur ajoute un point et une pause — chaque ajout diffuse la section" do
-    sign_in_as @orga
+    sign_in_as @organizer
     post switch_hub_path(@hub)
 
     assert_difference -> { @entry.agenda_items.count }, 1 do
       assert_broadcasts flux, 1 do
         post schedule_entry_agenda_items_path(@recording),
-             params: { agenda_item: { kind: "point", title: "Météo et tour d'ouverture", owner_id: @orga.id, duration_minutes: 15 } }
+             params: { agenda_item: { kind: "point", title: "Météo et tour d'ouverture", owner_id: @organizer.id, duration_minutes: 15 } }
       end
     end
     assert_response :success
@@ -49,7 +49,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un point sans titre rejoue le formulaire en 422, la liste ne bouge pas" do
-    sign_in_as @orga
+    sign_in_as @organizer
     post switch_hub_path(@hub)
 
     assert_no_difference -> { @entry.agenda_items.count } do
@@ -59,13 +59,13 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "corriger, supprimer, réordonner diffusent aussi — et le reorder UNE seule fois" do
-    Current.user = @orga
+    Current.user = @organizer
     a = @entry.agenda_items.create!(kind: "point", title: "A", duration_minutes: 15, position: 0)
     b = @entry.agenda_items.create!(kind: "point", title: "B", duration_minutes: 30, position: 1)
     pause = @entry.agenda_items.create!(kind: "pause", duration_minutes: 45, position: 2)
     Current.user = nil
 
-    sign_in_as @orga
+    sign_in_as @organizer
     post switch_hub_path(@hub)
 
     assert_broadcasts flux, 1 do
@@ -91,7 +91,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   # ── Le lecteur (non-organisateur) ───────────────────────────────────────────
 
   test "le lecteur qui force les routes est refusé en 403 — et rien ne change" do
-    Current.user = @orga
+    Current.user = @organizer
     item = @entry.agenda_items.create!(kind: "point", title: "Météo", duration_minutes: 15)
     Current.user = nil
 
@@ -123,7 +123,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   # ── L'AJOUT EN HAUT ET LA SOMME DES DURÉES (Michael, 2026-11-10) ───────────
 
   test "après l'ajout, le formulaire dit où le point est allé" do
-    sign_in_as @orga
+    sign_in_as @organizer
     post switch_hub_path(@hub)
     post schedule_entry_agenda_items_path(@recording),
          params: { agenda_item: { kind: "point", title: "Tour de table", duration_minutes: 10 } },
@@ -136,7 +136,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   # ── L'HEURE DE CHAQUE POINT ET LES FLÈCHES (Michael, 2026-11-10) ───────────
 
   test "chaque point affiche son heure prévue : début de réunion + durées cumulées, et rien après un point sans durée" do
-    Current.user = @orga
+    Current.user = @organizer
     a = @entry.agenda_items.create!(kind: "point", title: "Météo", duration_minutes: 15, position: 0)
     b = @entry.agenda_items.create!(kind: "pause", duration_minutes: 10, position: 1)
     c = @entry.agenda_items.create!(kind: "point", title: "Budget", position: 2)
@@ -157,7 +157,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   # ── LE DESCRIPTIF (#1254) ───────────────────────────────────────────────────
 
   test "l'organisateur ajoute un point AVEC descriptif — une seule diffusion, et il se lit sous le titre" do
-    sign_in_as @orga
+    sign_in_as @organizer
     post switch_hub_path(@hub)
 
     assert_broadcasts flux, 1 do
@@ -171,7 +171,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un point ajouté SANS rien écrire ne porte aucun descriptif — ni en base, ni à l'écran" do
-    sign_in_as @orga
+    sign_in_as @organizer
     post switch_hub_path(@hub)
 
     # Ce que l'éditeur envoie quand il est resté replié : du vide habillé.
@@ -184,11 +184,11 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "corriger puis VIDER le descriptif : l'écriture diffuse, l'effacement le retire" do
-    Current.user = @orga
+    Current.user = @organizer
     item = @entry.agenda_items.create!(kind: "point", title: "Budget 2026", description: "<p>Premier jet.</p>")
     Current.user = nil
 
-    sign_in_as @orga
+    sign_in_as @organizer
     post switch_hub_path(@hub)
 
     assert_broadcasts flux, 1 do
@@ -203,13 +203,13 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire d'édition porte le descriptif — déplié s'il existe, jamais sur une pause" do
-    Current.user = @orga
+    Current.user = @organizer
     described = @entry.agenda_items.create!(kind: "point", title: "Budget 2026", description: "<p>Contexte.</p>")
     bare = @entry.agenda_items.create!(kind: "point", title: "Divers")
     pause = @entry.agenda_items.create!(kind: "pause", duration_minutes: 45)
     Current.user = nil
 
-    sign_in_as @orga
+    sign_in_as @organizer
     post switch_hub_path(@hub)
 
     get edit_schedule_entry_agenda_item_path(@recording, described)
@@ -225,7 +225,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une pause refuse un descriptif, même par un POST forgé — 422 et rien créé" do
-    sign_in_as @orga
+    sign_in_as @organizer
     post switch_hub_path(@hub)
 
     assert_no_difference -> { @entry.agenda_items.count } do
@@ -237,7 +237,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un lecteur qui forge l'écriture du descriptif est refusé en 403 — et rien ne change" do
-    Current.user = @orga
+    Current.user = @organizer
     item = @entry.agenda_items.create!(kind: "point", title: "Budget 2026")
     Current.user = nil
 

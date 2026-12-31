@@ -52,7 +52,7 @@ module Api
         # La description garde ses fichiers joints comme à la correction : un
         # fichier neuf est le mien et celui de ce hub, un sgid n'entre jamais.
         if attributes[:description].present?
-          attributes[:description] = CorpsRicheAvecPieces.resoudre(attributes[:description].to_s, user: Current.user, hub: Current.hub)
+          attributes[:description] = RichBodyWithAttachments.resolve(attributes[:description].to_s, user: Current.user, hub: Current.hub)
         end
         project = current_hub.projects.new(attributes.merge(creator: Current.user))
         project.save!
@@ -139,15 +139,15 @@ module Api
 
           attributes["folder_id"] = attributes["folder_id"].present? ? Current.hub.folders.find(attributes["folder_id"]).id : nil
         end
-        exiger_corps_relisible!("description_not_editable", "description", attributes.key?(:description), project.description)
+        require_readable_body!("description_not_editable", "description", attributes.key?(:description), project.description)
         # La description garde ses fichiers joints (l'éditeur de l'app) : les pièces
         # gardées, neuves ou retirées passent par la même porte que les messages.
         if attributes[:description].present?
-          @champ_refuse = "description"
-          attributes[:description] = CorpsRicheAvecPieces.resoudre(attributes[:description].to_s, user: Current.user, hub: Current.hub,
-                                                                  existants: CorpsRicheAvecPieces.sgids_de(project.description))
+          @refused_field = "description"
+          attributes[:description] = RichBodyWithAttachments.resolve(attributes[:description].to_s, user: Current.user, hub: Current.hub,
+                                                                  existants: RichBodyWithAttachments.sgids_of(project.description))
         end
-        @champ_refuse = "icon"
+        @refused_field = "icon"
         attributes[:icon] = ApiDirectUpload.blob_for!(params[:icon], user: Current.user, hub: Current.hub) if params[:icon].present?
         remove_image = ActiveModel::Type::Boolean.new.cast(params[:remove_icon]) && project.icon.attached?
 
@@ -159,7 +159,7 @@ module Api
         project.record_rename!(from: former_name, actor: Current.user)
         render json: ProjectResource.new(project.reload).serialize
       rescue ApiDirectUpload::Refused => e
-        render_error(e.code, :unprocessable_content, field: @champ_refuse || "icon")
+        render_error(e.code, :unprocessable_content, field: @refused_field || "icon")
       end
 
       private
@@ -218,7 +218,7 @@ module Api
 
       # LA PORTE DE LA LISTE. Sans filtre design, elle ne bouge pas d'un iota :
       # la spine, active, hors gabarits. Avec un filtre design, c'est la porte du
-      # DESIGN qui s'ouvre (`design_porte_for` : la spine, PLUS les chantiers
+      # DESIGN qui s'ouvre (`design_gate_for` : la spine, PLUS les chantiers
       # qu'un porteur du grant `conceptio` coordonne) — sinon un coordinateur
       # aurait rendu une liste vide là où son écran montre trente-sept chantiers.
       # #1170 (ISC-1076) — `?scope=hub` liste TOUT le hub, `member` (le DÉFAUT)

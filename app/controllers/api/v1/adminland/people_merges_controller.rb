@@ -39,7 +39,7 @@ module Api
             if ids.any?
               people.where(id: ids)
             elsif query.present?
-              people.merge(User.nom_ou_email_like("%#{User.sanitize_sql_like(query)}%"))
+              people.merge(User.name_or_email_like("%#{User.sanitize_sql_like(query)}%"))
             else
               people.none
             end
@@ -57,7 +57,7 @@ module Api
         end
 
         def create
-          return refuser_prise_identite if impersonating?
+          return refuse_impersonation if impersonating?
 
           people = current_hub.users.where(kind: "human")
           survivor = people.find(params.require(:survivor_id))
@@ -88,7 +88,7 @@ module Api
 
         private
 
-        def refuser_prise_identite
+        def refuse_impersonation
           render_error("impersonation_refused", :forbidden, message: I18n.t("network.people_merges.impersonation_refused"))
         end
 

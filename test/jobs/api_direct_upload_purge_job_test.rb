@@ -9,11 +9,11 @@ class ApiDirectUploadPurgeJobTest < ActiveJob::TestCase
 
   setup do
     @hub = hubs(:wallonie)
-    @membre = Member.create!(email: "camille.nettoyage@exemple.org", name: "Camille Nettoyage", locale: "fr", portal_enabled: true)
+    @member = Member.create!(email: "camille.nettoyage@exemple.org", name: "Camille Nettoyage", locale: "fr", portal_enabled: true)
   end
 
-  def reserver!(age:)
-    blob = ApiDirectUpload.reserve!(member: @membre, hub: @hub, filename: "a.png", byte_size: PNG.bytesize,
+  def book!(age:)
+    blob = ApiDirectUpload.reserve!(member: @member, hub: @hub, filename: "a.png", byte_size: PNG.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(PNG), content_type: "image/png", purpose: "member_avatar")
     blob.upload(StringIO.new(PNG))
     blob.update_columns(created_at: age.ago)
@@ -21,7 +21,7 @@ class ApiDirectUploadPurgeJobTest < ActiveJob::TestCase
   end
 
   test "un envoi réservé et jamais rattaché disparaît après la rétention, octets compris" do
-    old = reserver!(age: ApiDirectUpload::UNATTACHED_RETENTION + 1.hour)
+    old = book!(age: ApiDirectUpload::UNATTACHED_RETENTION + 1.hour)
     key = old.key
     assert_difference -> { ActiveStorage::Blob.count }, -1 do
       ApiDirectUploadPurgeJob.perform_now
@@ -31,9 +31,9 @@ class ApiDirectUploadPurgeJobTest < ActiveJob::TestCase
   end
 
   test "un envoi récent, un envoi rattaché et un blob sans marqueur restent" do
-    recent = reserver!(age: 1.hour)
-    attached = reserver!(age: ApiDirectUpload::UNATTACHED_RETENTION + 1.day)
-    @membre.avatar_image.attach(attached)
+    recent = book!(age: 1.hour)
+    attached = book!(age: ApiDirectUpload::UNATTACHED_RETENTION + 1.day)
+    @member.avatar_image.attach(attached)
     elsewhere = ActiveStorage::Blob.create_and_upload!(io: StringIO.new(PNG), filename: "b.png", content_type: "image/png")
     elsewhere.update_columns(created_at: 30.days.ago)
 
@@ -45,9 +45,9 @@ class ApiDirectUploadPurgeJobTest < ActiveJob::TestCase
 
   # ── Les justificatifs comptables gardés exprès (revue PR #329) ─────────────
 
-  def depense_avec_justificatif!
+  def expense_with_receipt!
     expense = @hub.expenses.create!(name: "Facture fournisseur", amount_excl_vat_euros: "100", vat_rate: "21", status: "paid")
-    blob = reserver!(age: ApiDirectUpload::UNATTACHED_RETENTION + 1.day)
+    blob = book!(age: ApiDirectUpload::UNATTACHED_RETENTION + 1.day)
     expense.documents.attach(blob)
     [ expense, blob ]
   end
@@ -62,7 +62,7 @@ class ApiDirectUploadPurgeJobTest < ActiveJob::TestCase
   end
 
   test "le justificatif réservé par l'API, détaché par remove_document!, survit au nettoyage et se relit au journal" do
-    expense, blob = depense_avec_justificatif!
+    expense, blob = expense_with_receipt!
     assert blob.reload.metadata.dig(ApiDirectUpload::MARKER, "attached")
     expense.remove_document!(expense.documents.attachments.first.id)
 
@@ -73,7 +73,7 @@ class ApiDirectUploadPurgeJobTest < ActiveJob::TestCase
   end
 
   test "le justificatif d'une dépense supprimée survit au nettoyage et se relit au journal" do
-    expense, blob = depense_avec_justificatif!
+    expense, blob = expense_with_receipt!
     expense.deletion_reason = "Doublon" # pièce numérotée : un motif est exigé
     expense.destroy!
 
@@ -84,7 +84,7 @@ class ApiDirectUploadPurgeJobTest < ActiveJob::TestCase
   end
 
   test "un blob cité par le journal reste même sans la marque d'attache" do
-    expense, blob = depense_avec_justificatif!
+    expense, blob = expense_with_receipt!
     expense.remove_document!(expense.documents.attachments.first.id)
     meta = blob.reload.metadata
     blob.update_columns(metadata: meta.merge(ApiDirectUpload::MARKER => meta[ApiDirectUpload::MARKER].except("attached")))
@@ -106,7 +106,7 @@ class ApiDirectUploadPurgeJobTest < ActiveJob::TestCase
   end
 
   test "un blob réservé, jamais rattaché et vieux est purgé" do
-    old = reserver!(age: ApiDirectUpload::UNATTACHED_RETENTION + 1.day)
+    old = book!(age: ApiDirectUpload::UNATTACHED_RETENTION + 1.day)
     assert_not old.metadata.dig(ApiDirectUpload::MARKER, "attached")
     ApiDirectUploadPurgeJob.perform_now
     assert_nil ActiveStorage::Blob.find_by(id: old.id)

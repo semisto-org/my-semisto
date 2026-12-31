@@ -4,31 +4,31 @@ require "application_system_test_case"
 # réalistes : accueil (4 cartes + wallet factice), liste Academy (3 sections),
 # fiche activité (session vedette + infos pratiques + timeline).
 class MySemistoScreensTest < ApplicationSystemTestCase
-  include PortailEnBancSysteme
+  include PortalInSystemBench
   setup do
     @user   = users(:one)
     @hub    = hubs(:wallonie)
     @member = Member.create!(email: "jeanne.portail@example.com", name: "Jeanne Roux", locale: "fr")
     @member.member_enrollments.create!(hub: hubs(:wallonie)) # gate ASBL #355 (#696)
 
-    @en_cours = create_activity("Taille des fruitiers — hiver", "confirmed",
+    @in_progress = create_activity("Taille des fruitiers — hiver", "confirmed",
                                 starts_on: Date.yesterday, ends_on: 12.days.from_now.to_date)
-    add_session(@en_cours, "Atelier taille", 2.hours.ago, 3.hours.from_now,
+    add_session(@in_progress, "Atelier taille", 2.hours.ago, 3.hours.from_now,
                 meeting_point: "Parking de la gare de Godinne",
                 meals_info: "Repas bio partagé — auberge espagnole",
                 accommodation_info: "Gîte des 4 Sources sur place",
                 packing_list: "Bottes\nGants de taille\nCarnet")
-    add_session(@en_cours, "Retour d'expérience", 12.days.from_now.change(hour: 9), 12.days.from_now.change(hour: 17))
+    add_session(@in_progress, "Retour d'expérience", 12.days.from_now.change(hour: 9), 12.days.from_now.change(hour: 17))
 
-    @a_venir = create_activity("Greffe de printemps", "confirmed",
+    @upcoming = create_activity("Greffe de printemps", "confirmed",
                                starts_on: 3.weeks.from_now.to_date, ends_on: 3.weeks.from_now.to_date)
-    add_session(@a_venir, "Journée greffe", 3.weeks.from_now.change(hour: 9), 3.weeks.from_now.change(hour: 17))
+    add_session(@upcoming, "Journée greffe", 3.weeks.from_now.change(hour: 9), 3.weeks.from_now.change(hour: 17))
 
-    @passee = create_activity("Initiation forêt comestible", "done",
+    @past = create_activity("Initiation forêt comestible", "done",
                               starts_on: 3.months.ago.to_date, ends_on: 3.months.ago.to_date)
-    add_session(@passee, "Week-end découverte", 3.months.ago.change(hour: 9), 3.months.ago.change(hour: 17))
+    add_session(@past, "Week-end découverte", 3.months.ago.change(hour: 9), 3.months.ago.change(hour: 17))
 
-    [ @en_cours, @a_venir, @passee ].each { |a| enroll(a) }
+    [ @in_progress, @upcoming, @past ].each { |a| enroll(a) }
   end
 
   def create_activity(name, status, starts_on: nil, ends_on: nil)
@@ -110,7 +110,7 @@ class MySemistoScreensTest < ApplicationSystemTestCase
                                 kind: "human", member: trainer_member, password: "password")
     activity = create_activity("Design de jardin-forêt", "confirmed",
                                starts_on: Date.yesterday, ends_on: 20.days.from_now.to_date)
-    activity.update!(facilitator_ids: [ Contact.pour_utilisateur!(activity.hub, trainer_user).id ])
+    activity.update!(facilitator_ids: [ Contact.for_user!(activity.hub, trainer_user).id ])
     session = add_session(activity, "Atelier design", 2.days.from_now.change(hour: 10),
                           2.days.from_now.change(hour: 17), meeting_point: "Les 4 Sources",
                           photo_album_url: "https://photos.app.goo.gl/demo")
@@ -129,15 +129,15 @@ class MySemistoScreensTest < ApplicationSystemTestCase
   # ISC-270/272/273 — fiche vue PARTICIPANT : formulaire d'avis (séance en cours) +
   # covoiturage rempli (mon trajet + 2 autres participants anonymisés).
   test "activity fiche with the feedback form and a filled carpooling section gets captured" do
-    me = MySemisto::MemberParticipant.for(@member, @en_cours)
+    me = MySemisto::MemberParticipant.for(@member, @in_progress)
     me.update!(carpooling: "seeking", departure_city: "Yvoir", departure_postal_code: "5530")
-    add_rider(@en_cours, first: "Amandine", last: "Dubois", email: "amandine@example.com",
+    add_rider(@in_progress, first: "Amandine", last: "Dubois", email: "amandine@example.com",
               carpooling: "offering", city: "Namur", postal: "5000")
-    add_rider(@en_cours, first: "Karim", last: "Benali", email: "karim@example.com",
+    add_rider(@in_progress, first: "Karim", last: "Benali", email: "karim@example.com",
               carpooling: "seeking", city: "Dinant", postal: "5500")
 
     sign_in_portal
-    visit my_semisto_activity_path(@en_cours.id)
+    visit my_semisto_activity_path(@in_progress.id)
     assert_selector "[data-testid=feedback-form]"        # séance en cours → avis possible
     assert_selector "[data-testid=carpooling-drivers]"
     assert_selector "[data-testid=carpooling-seekers]"

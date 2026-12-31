@@ -26,7 +26,7 @@ module GoogleCalendar
 
     # Créer l'événement. Retourne son identifiant Google.
     def creer!(payload)
-      event = appel { @transport.post_json(url_evenements, payload, bearer: access_token) }
+      event = appel { @transport.post_json(events_url, payload, bearer: access_token) }
       identifier = event["id"].presence
       raise ApiError, "Google n'a pas renvoyé d'identifiant d'événement" if identifier.nil?
 
@@ -36,8 +36,8 @@ module GoogleCalendar
     # Mettre à jour l'événement. PATCH et non PUT : on n'envoie que ce qu'on
     # sait, et on n'efface pas ce que Google tient de son côté (pièces jointes
     # d'un invité, rappels personnels). Retourne l'identifiant, qui ne bouge pas.
-    def mettre_a_jour!(identifier, payload)
-      event = appel { @transport.patch_json(url_evenement(identifier), payload, bearer: access_token) }
+    def update!(identifier, payload)
+      event = appel { @transport.patch_json(event_url(identifier), payload, bearer: access_token) }
       event["id"].presence || identifier
     end
 
@@ -48,7 +48,7 @@ module GoogleCalendar
     # `notify: false` (le ménage des orphelins) supprime sans écrire aux invités :
     # retirer un doublon ne mérite pas un e-mail « événement annulé » à chacun.
     def supprimer!(identifier, notify: true)
-      appel { @transport.delete(url_evenement(identifier, notify: notify), bearer: access_token) }
+      appel { @transport.delete(event_url(identifier, notify: notify), bearer: access_token) }
       true
     rescue ApiError => e
       return true if %w[notFound deleted NOT_FOUND].include?(e.code.to_s)
@@ -75,9 +75,9 @@ module GoogleCalendar
 
     private
 
-    def url_evenements = "#{Config.events_url}?sendUpdates=all"
+    def events_url = "#{Config.events_url}?sendUpdates=all"
 
-    def url_evenement(identifier, notify: true)
+    def event_url(identifier, notify: true)
       "#{Config.events_url}/#{CGI.escape(identifier.to_s)}?sendUpdates=#{notify ? "all" : "none"}"
     end
 
@@ -89,7 +89,7 @@ module GoogleCalendar
       yield
     rescue ApiError => e
       GoogleMeet::TokenCache.reset!
-      raise traduire(e)
+      raise translate(e)
     end
 
     # L'échange jeton de rafraîchissement → jeton d'accès. Le cache est partagé
@@ -111,7 +111,7 @@ module GoogleCalendar
     # Les refus qu'on rencontre EN VRAI, traduits en geste à refaire plutôt
     # qu'en slug anglais. Le détail de Google reste accolé — il est utile au
     # diagnostic — et il est caviardé à la racine (`GoogleCalendar::Error`).
-    def traduire(error)
+    def translate(error)
       explanation = case error.code
       when "invalid_grant"
         "le jeton de rafraîchissement Google n'est plus valable : révoqué, expiré, " \

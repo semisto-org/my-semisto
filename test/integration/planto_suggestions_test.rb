@@ -5,8 +5,8 @@ require "test_helper"
 # la fiche et trace l'Event au nom du relecteur ; refuser ne touche à rien.
 class PlantoSuggestionsTest < ActionDispatch::IntegrationTest
   # La base est gelée (étape 8) : ces tests éprouvent son écriture.
-  setup    { lever_le_gel_des_plantes! }
-  teardown { regeler_les_plantes! }
+  setup    { lift_plant_freeze! }
+  teardown { refreeze_plants! }
 
   setup do
     @reader = users(:one)

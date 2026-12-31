@@ -5,7 +5,7 @@ module Api
       # (`Administratio::ReconciliationController`, #1580) : les trois vues (à
       # traiter, écartés, rapprochés) et leurs compteurs, les filtres (recherche,
       # compte, sens, mois), et pour la file À TRAITER chaque mouvement avec ses
-      # propositions notées par le MÊME moteur (`Transaction::Propositions`),
+      # propositions notées par le MÊME moteur (`Transaction::ProposalsList`),
       # calculées en une passe pour toute la file : aucun appel par ligne. La
       # recherche d'une autre pièce (tous montants) est `search`. Les gestes
       # (rapprocher, défaire, écarter, remettre, payer une note km, encaisser
@@ -13,7 +13,7 @@ module Api
       class ReconciliationController < BaseController
         PER_PAGE = 50
         VIEWS = %w[to_process ignored reconciled].freeze
-        GESTES = { expense: "reconcile", revenue: "reconcile", vat_declaration: "reconcile",
+        ACTIONS = { expense: "reconcile", revenue: "reconcile", vat_declaration: "reconcile",
                    km: "reconcile_km", payment: "reconcile_inscription",
                    inscription: "reconcile_inscription" }.freeze
 
@@ -24,7 +24,7 @@ module Api
           transactions = transactions.where(date: Date.new(annee).all_year) if annee
           base = transactions.to_reconcile
           months = base.distinct.pluck(Arel.sql("date_trunc('month', date)::date")).compact.sort.reverse
-          @clotures = exercices_clotures
+          @closings = closed_fiscal_years
 
           body = {
             view: view, year: annee,
@@ -34,15 +34,15 @@ module Api
             months: months.map { _1.strftime("%Y-%m") },
             # Les comptes du hub, comme #76 : le filtre de compte de l'écran.
             accounts: current_hub.cash_accounts.ordered.map { |a| { id: a.id, name: a.name, kind: a.kind } },
-            filtered: filtre_actif?(months)
+            filtered: active_filter?(months)
           }
           body.merge!(
             case view
-            when "to_process" then file(filtrer(base, months))
+            when "to_process" then file(filter(base, months))
             when "ignored"
-              page_de(filtrer(transactions.ignored_manual, months).recent.includes(:cash_account)) { ligne(_1) }
+              page_of(filter(transactions.ignored_manual, months).recent.includes(:cash_account)) { ligne(_1) }
             when "reconciled"
-              page_de(filtrer(transactions.where.not(reconciled_document_id: nil), months).recent
+              page_of(filter(transactions.where.not(reconciled_document_id: nil), months).recent
                         .includes(:cash_account, :reconciled_document)) { ligne(_1).merge(reconciled_document: piece(_1)) }
             end
           )
@@ -51,11 +51,11 @@ module Api
 
         # GET /administratio/reconciliation/search?transaction_id=&q= : « Chercher
         # une autre pièce » : dépenses et recettes ouvertes, tous montants, par
-        # nom, tiers ou référence (`Transaction::RecherchePieces`).
+        # nom, tiers ou référence (`Transaction::RecordSearch`).
         def search
           tx = current_hub.transactions.find(params.require(:transaction_id))
           q = params[:q].to_s.strip
-          results = q.present? ? ::Transaction::RecherchePieces.new(current_hub, tx, q).resultats : []
+          results = q.present? ? ::Transaction::RecordSearch.new(current_hub, tx, q).resultats : []
           # Une pièce négative (note de crédit) attend le sens contraire : son
           # bouton répondrait 422 direction_mismatch, on ne la propose pas.
           results = results.reject { _1.record.total_incl_vat_cents.to_i.negative? }
@@ -65,7 +65,7 @@ module Api
               {
                 kind: r.kind, id: r.record.id, title: r.titre, date: r.date&.iso8601, days_apart: r.ecart_jours,
                 counterparty: r.tiers, status: r.statut, amount_cents: r.montant_cents, amount_gap_cents: r.ecart_cents,
-                settled: r.solde?, url: lien_piece(r.record),
+                settled: r.solde?, url: record_link(r.record),
                 action: { method: "POST", path: "/administratio/transactions/#{tx.id}/reconcile",
                           params: { document_type: r.document_type, document_id: r.record.id } }
               }
@@ -93,14 +93,14 @@ module Api
           a if a.between?(2000, 2100)
         end
 
-        def compte = (@compte ||= params[:account_id].presence && current_hub.cash_accounts.find_by(id: params[:account_id]))
+        def compte = (@account ||= params[:account_id].presence && current_hub.cash_accounts.find_by(id: params[:account_id]))
         def sens = params[:direction].presence_in(%w[in out])
         def recherche = params[:q].to_s.strip.presence
         def mois(months) = months.detect { _1.strftime("%Y-%m") == params[:month] }
-        def filtre_actif?(months) = [ recherche, compte, sens, mois(months) ].any?
+        def active_filter?(months) = [ recherche, compte, sens, mois(months) ].any?
 
         # Les filtres de l'écran : compte, sens, mois, recherche (contrepartie, communication).
-        def filtrer(scope, months)
+        def filter(scope, months)
           scope = scope.where(cash_account_id: compte.id) if compte
           scope = (sens == "in" ? scope.credits : scope.debits) if sens
           if (m = mois(months))
@@ -116,18 +116,18 @@ module Api
         # évidents d'abord puis par date, paginée en mémoire comme l'écran.
         def file(scope)
           all = scope.recent.includes(:cash_account).to_a
-          engine = ::Transaction::Propositions.new(current_hub, all)
+          engine = ::Transaction::ProposalsList.new(current_hub, all)
           ready, remainder = all.partition { engine.evidente(_1) }
           file = ready + remainder
           pages = [ (file.size.to_f / PER_PAGE).ceil, 1 ].max
           page = params[:page].to_i.clamp(1, pages)
           {
             ready_count: ready.size, total_count: file.size, page: page, pages: pages, per_page: PER_PAGE,
-            movements: (file.slice((page - 1) * PER_PAGE, PER_PAGE) || []).map { |tx| ligne_a_traiter(tx, engine) }
+            movements: (file.slice((page - 1) * PER_PAGE, PER_PAGE) || []).map { |tx| to_process_row(tx, engine) }
           }
         end
 
-        def page_de(scope, &)
+        def page_of(scope, &)
           total = scope.count
           pages = [ (total.to_f / PER_PAGE).ceil, 1 ].max
           page = params[:page].to_i.clamp(1, pages)
@@ -139,13 +139,13 @@ module Api
           TransactionResource.new(tx).to_h.merge(
             direction: tx.direction,
             cash_account: tx.cash_account && { id: tx.cash_account.id, name: tx.cash_account.name, kind: tx.cash_account.kind },
-            fiscal_locked: @clotures.fetch(tx.cash_account&.structure_id, []).any? { |r| r.cover?(tx.date) }
+            fiscal_locked: @closings.fetch(tx.cash_account&.structure_id, []).any? { |r| r.cover?(tx.date) }
           )
         end
 
-        # L'indice de la file v1 (`rapprochement_indice`) : sûr, N pistes,
+        # L'indice de la file v1 (`reconciliation_index`) : sûr, N pistes,
         # seulement des faibles, aucune.
-        def ligne_a_traiter(tx, engine)
+        def to_process_row(tx, engine)
           proposals = engine.pour(tx)
           obvious = engine.evidente(tx)
           tracks = proposals.reject(&:faible?).size
@@ -157,11 +157,11 @@ module Api
           ligne(tx).merge(
             ready: obvious.present?, hint: { level: level, leads: tracks },
             create_document: tx.debit? ? "expense" : "revenue",
-            propositions: proposals.map { |p| proposition_json(tx, p, obvious) }
+            propositions: proposals.map { |p| proposal_json(tx, p, obvious) }
           )
         end
 
-        def proposition_json(tx, p, obvious)
+        def proposal_json(tx, p, obvious)
           parameters = case p.kind
           when :km then { claim_id: p.record.id }
           when :payment then { payment_id: p.record.id }
@@ -173,23 +173,23 @@ module Api
             counterparty: p.tiers, reference: p.reference, status: p.statut,
             amount_cents: p.montant_cents, amount_gap_cents: p.ecart_cents,
             level: p.niveau, score: p.score, reasons: p.raisons, warnings: p.alertes,
-            obvious: obvious&.cle == p.cle, url: (p.kind == :inscription ? ::Administratio::LiensReact.inscription(p.record) : (lien_piece(p.record) if p.document?)),
-            action: { method: "POST", path: "/administratio/transactions/#{tx.id}/#{GESTES.fetch(p.kind)}", params: parameters }
+            obvious: obvious&.cle == p.cle, url: (p.kind == :inscription ? ::Administratio::ReactLinks.inscription(p.record) : (record_link(p.record) if p.document?)),
+            action: { method: "POST", path: "/administratio/transactions/#{tx.id}/#{ACTIONS.fetch(p.kind)}", params: parameters }
           }
         end
 
         def piece(tx)
           doc = tx.reconciled_document
-          doc && { type: tx.reconciled_document_type, id: doc.id, name: doc.try(:name), url: lien_piece(doc) }
+          doc && { type: tx.reconciled_document_type, id: doc.id, name: doc.try(:name), url: record_link(doc) }
         end
 
-        # La cible des liens de l'écran Rapprochement (`rapprochement_lien_piece`).
-        def lien_piece(record)
-          ::Administratio::LiensReact.piece_rapprochee(record)
+        # La cible des liens de l'écran Rapprochement (`reconciliation_record_link`).
+        def record_link(record)
+          ::Administratio::ReactLinks.reconciled_record(record)
         end
 
         # Les exercices clôturés du hub, par structure, lus une fois par requête.
-        def exercices_clotures
+        def closed_fiscal_years
           current_hub.fiscal_years.closed.pluck(:structure_id, :starts_on, :ends_on)
                      .group_by(&:first).transform_values { |l| l.map { |_, du, to| du..to } }
         end

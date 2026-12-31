@@ -13,26 +13,26 @@ require "test_helper"
 #   hub qui n'est pas le mien : 404, comme en v1.
 class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member")
-    sign_in_as @moi
+    sign_in_as @me
     @projet = projet("Cercle IT")
   end
 
-  def projet(name, membres: [ @moi ], hub: @hub)
-    Current.set(user: @autre, hub: hub) do
-      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, access: "invite_only")
-      ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      @inbox = p.install_tool!(kind: "inbox", name: "Transferts", creator: @autre).root_recording
+  def projet(name, membres: [ @me ], hub: @hub)
+    Current.set(user: @other_one, hub: hub) do
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, access: "invite_only")
+      ([ @other_one ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      @inbox = p.install_tool!(kind: "inbox", name: "Transferts", creator: @other_one).root_recording
       p
     end
   end
 
   def transfert(title, from_name: "Client Fictif", from_email: "client@exemple.org", corps: "Bonjour, voici le devis.", inbox: @inbox)
-    Current.set(user: @autre, hub: inbox.bucket.hub) do
-      Recording.compose!(bucket: inbox.bucket, creator: @autre, parent: inbox,
+    Current.set(user: @other_one, hub: inbox.bucket.hub) do
+      Recording.compose!(bucket: inbox.bucket, creator: @other_one, parent: inbox,
                          recordable: InboxForward.new(from_name: from_name, from_email: from_email, subject: title, body: corps),
                          title: title)
     end
@@ -52,7 +52,7 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
     former = transfert("Devis haie fruitière")
     former.update_column(:created_at, 2.days.ago)
     recent = transfert("Plan de la forêt comestible", from_name: nil, corps: "Le plan " + ("long " * 60))
-    Current.set(user: @moi, hub: @hub) { recent.comment!(creator: @moi, body: "Vu.") }
+    Current.set(user: @me, hub: @hub) { recent.comment!(creator: @me, body: "Vu.") }
 
     data = liste
     assert_response :success
@@ -60,7 +60,7 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
     assert_equal [ recent.id, former.id ], data["forwards"].map { _1["id"] }
     first = data["forwards"].first
     assert_equal "client@exemple.org", first["from"]
-    assert_equal @autre.display_name, first["forwarded_by"]
+    assert_equal @other_one.display_name, first["forwarded_by"]
     assert_equal 1, first["comments_count"]
     assert_operator first["snippet"].length, :<=, ProjectInbox::SNIPPET_LENGTH
     assert_equal "Client Fictif", data["forwards"].last["from"]
@@ -70,9 +70,9 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
   test "le lecteur : corps, expéditeur, pièces jointes, fil, et l'ouvrir le marque lu" do
     f = transfert("Devis haie fruitière")
     f.recordable.attachments.attach(io: StringIO.new("devis"), filename: "devis.pdf", content_type: "application/pdf")
-    Current.set(user: @autre, hub: @hub) { f.comment!(creator: @autre, body: "À regarder.") }
+    Current.set(user: @other_one, hub: @hub) { f.comment!(creator: @other_one, body: "À regarder.") }
 
-    assert_difference -> { f.reads.where(user: @moi).count }, 1 do
+    assert_difference -> { f.reads.where(user: @me).count }, 1 do
       data = lecteur(f)
       assert_response :success
       fw = data["forward"]

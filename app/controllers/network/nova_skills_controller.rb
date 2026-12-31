@@ -26,7 +26,7 @@ module Network
   # Le corps d'un savoir, pièces jointes comprises, s'édite dans l'app et l'écran React
   # ne renvoie plus ici : la page d'édition y redirige aussi, après la garde du réseau et la
   # recherche du savoir global. `?ancienne=1` la garde servie : c'est la dernière page v1 de la
-  # lentille Réseau, celle que les sondes de lentilles mesurent (`cadre_ecrans_test`). Restent
+  # lentille Réseau, celle que les sondes de lentilles mesurent (`frame_screens_test`). Restent
   # ici la mise à jour et le retrait v1.
   class NovaSkillsController < InterfaceController
     self.interface_key = "network"
@@ -42,7 +42,7 @@ module Network
     end
 
     def edit
-      redirige_vers_react if params[:ancienne].blank?
+      redirects_to_react if params[:ancienne].blank?
     end
 
     def update
@@ -62,9 +62,9 @@ module Network
     # exclus par construction : `NovaSkill.minutes_template_for` ne regarde que
     # les lignes du hub (un compte rendu est la forme qu'UNE équipe s'est
     # donnée), un gabarit global ne servirait donc jamais à rien.
-    def globaux = NovaSkill.where(hub_id: nil).savoirs
+    def global = NovaSkill.where(hub_id: nil).knowledge
 
-    def set_skill = @skill = globaux.find(params[:id])
+    def set_skill = @skill = global.find(params[:id])
 
     # `hub_id` et `kind` ne viennent JAMAIS des paramètres : cet écran écrit du
     # savoir global, un point c'est tout. Les permettre laisserait cette porte
@@ -72,7 +72,7 @@ module Network
     def skill_params
       params.require(:nova_skill)
             .permit(:title, :usage, :enabled, :body)
-            .merge(hub_id: nil, kind: NovaSkill::SAVOIR)
+            .merge(hub_id: nil, kind: NovaSkill::KNOWLEDGE)
     end
   end
 end

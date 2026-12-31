@@ -16,29 +16,29 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
   ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
-    @projet.project_memberships.create!(user: @moi)
-    @projet.project_memberships.create!(user: @autre)
-    @troisieme = User.create!(email_address: "noe@exemple.org", password: "password", first_name: "Noé", last_name: "Dubois")
-    Membership.create!(user: @troisieme, hub: @hub, role: "member")
-    @projet.project_memberships.create!(user: @troisieme)
-    @tableau = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording
+    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
+    @projet.project_memberships.create!(user: @me)
+    @projet.project_memberships.create!(user: @other_one)
+    @third_one = User.create!(email_address: "noe@exemple.org", password: "password", first_name: "Noé", last_name: "Dubois")
+    Membership.create!(user: @third_one, hub: @hub, role: "member")
+    @projet.project_memberships.create!(user: @third_one)
+    @table = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @me).root_recording
   end
 
-  def un_message(title, par: @moi, corps: "Le verger est planté.")
-    Recording.compose!(bucket: @projet, creator: par, parent: @tableau, recordable: Message.new(body: corps), title: title)
+  def a_message(title, par: @me, corps: "Le verger est planté.")
+    Recording.compose!(bucket: @projet, creator: par, parent: @table, recordable: Message.new(body: corps), title: title)
   end
 
-  def booster(target, par: @autre, contenu: "🎉", il_y_a: 1.hour)
+  def booster(target, par: @other_one, contenu: "🎉", il_y_a: 1.hour)
     target.boost!(booster: par, content: contenu).tap { |b| b.update_columns(created_at: il_y_a.ago) }
   end
 
-  def lire
+  def read
     get "/api/v1/my/boosts"
     assert_response :success
     JSON.parse(response.body)["my_boosts"]
@@ -49,7 +49,7 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
   # les boosts tombaient la veille et le test n'attendait plus « aujourd'hui »).
   test "une carte par élément boosté, ses boosts dedans, une journée par date, la plus récente d'abord" do
     travel_to Time.zone.local(2026, 12, 8, 12, 0) do
-      verifier_une_carte_par_element_et_une_journee_par_date
+      check_one_card_per_element_and_one_day_per_date
     end
   end
 
@@ -57,11 +57,11 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
   # UTC il est déjà 0 h 30 le lendemain à Bruxelles.
   test "les journées suivent le fuseau de l'app : 23 h 30 UTC est déjà le lendemain à Bruxelles" do
     travel_to Time.utc(2026, 12, 8, 23, 30) do
-      announcement = un_message("Annonce du verger")
+      announcement = a_message("Annonce du verger")
       booster(announcement, contenu: "🎉", il_y_a: 10.minutes)
-      booster(announcement, par: @troisieme, contenu: "Bravo", il_y_a: 40.minutes)
+      booster(announcement, par: @third_one, contenu: "Bravo", il_y_a: 40.minutes)
 
-      days = lire["days"]
+      days = read["days"]
       assert_equal "2026-12-09", Time.zone.today.to_s
       assert_equal [ "2026-12-09", "2026-12-08" ], days.map { |j| j["date"] }
       assert_equal Time.zone.today.to_s, days.first["date"]
@@ -71,14 +71,14 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def verifier_une_carte_par_element_et_une_journee_par_date
-    announcement = un_message("Annonce du verger")
-    old = un_message("Vieille nouvelle")
+  def check_one_card_per_element_and_one_day_per_date
+    announcement = a_message("Annonce du verger")
+    old = a_message("Vieille nouvelle")
     booster(announcement, contenu: "🎉", il_y_a: 1.hour)
-    booster(announcement, par: @troisieme, contenu: "Bravo", il_y_a: 2.hours)
+    booster(announcement, par: @third_one, contenu: "Bravo", il_y_a: 2.hours)
     booster(old, contenu: "👍", il_y_a: 3.days)
 
-    days = lire["days"]
+    days = read["days"]
     assert_equal 2, days.size
     assert_equal Date.current.to_s, days.first["date"]
     assert_equal I18n.l(Date.current, format: :long), days.first["label"]
@@ -87,27 +87,27 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
     assert_equal "Le verger est planté.", card["excerpt"]
     assert_equal({ "app" => "/projects/#{@projet.id}/messages/#{announcement.id}" }, card["lien"])
     assert_equal [ "🎉", "Bravo" ], card["boosts"].map { |b| b["content"] }
-    assert_equal @autre.full_name, card["boosts"].first.dig("booster", "name")
+    assert_equal @other_one.full_name, card["boosts"].first.dig("booster", "name")
     assert_equal "Vieille nouvelle", days.last["cards"].sole["title"]
   end
 
   test "jamais mes propres boosts, jamais ce que d'autres ont créé, jamais un autre hub" do
-    mine = un_message("Le mien")
-    booster(mine, par: @moi, contenu: "moi")
-    own = un_message("Le sien", par: @autre)
-    booster(own, par: @troisieme)
-    assert_empty lire["days"]
+    mine = a_message("Le mien")
+    booster(mine, par: @me, contenu: "moi")
+    own = a_message("Le sien", par: @other_one)
+    booster(own, par: @third_one)
+    assert_empty read["days"]
   end
 
   test "une ligne de chat mène à son salon dans la v1 ; un élément jeté n'a plus de lien" do
-    channel = @projet.install_tool!(kind: "campfire", name: "Salon", creator: @moi).root_recording
-    row = channel.recordable.lines.create!(creator: @moi, body: "On se voit à 14 h ?")
-    row.boosts.create!(booster: @autre, content: "👍")
-    discarded = un_message("Jeté")
+    channel = @projet.install_tool!(kind: "campfire", name: "Salon", creator: @me).root_recording
+    row = channel.recordable.lines.create!(creator: @me, body: "On se voit à 14 h ?")
+    row.boosts.create!(booster: @other_one, content: "👍")
+    discarded = a_message("Jeté")
     booster(discarded)
     discarded.update!(status: "trashed")
 
-    cards = lire["days"].flat_map { |j| j["cards"] }
+    cards = read["days"].flat_map { |j| j["cards"] }
     chat = cards.find { |c| c["excerpt"] == "On se voit à 14 h ?" }
     assert chat["lien"]["v1"].present?, "une ligne de chat n'a pas d'écran React : la v1"
     the_discarded = cards.find { |c| c["title"] == "Jeté" }
@@ -115,34 +115,34 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
   end
 
   test "la même liste que l'écran v1" do
-    announcement = un_message("Annonce du verger")
+    announcement = a_message("Annonce du verger")
     booster(announcement)
-    titles = lire["days"].flat_map { |j| j["cards"].map { |c| c["title"] } }
+    titles = read["days"].flat_map { |j| j["cards"].map { |c| c["title"] } }
     get boosts_path(ancienne: 1)
     assert_select "[data-testid=boost-card]", count: titles.size
     titles.each { |t| assert_select "[data-testid=boost-card-link]", text: t }
   end
 
   test "le réglage « toutes les 3 h » se lit et se règle" do
-    assert_equal false, lire["notify"]
+    assert_equal false, read["notify"]
     patch "/api/v1/my/boosts/notifications", params: { enabled: true }, headers: ORIGIN, as: :json
     assert_response :success
     assert_equal true, JSON.parse(response.body).dig("my_boosts_notifications", "enabled")
-    assert @moi.reload.boost_notifications?
-    assert_equal true, lire["notify"]
+    assert @me.reload.boost_notifications?
+    assert_equal true, read["notify"]
     patch "/api/v1/my/boosts/notifications", params: { enabled: false }, headers: ORIGIN, as: :json
-    assert_not @moi.reload.boost_notifications?
+    assert_not @me.reload.boost_notifications?
     patch "/api/v1/my/boosts/notifications", params: { enabled: "peut-être" }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
   end
 
   test "un jeton sans projecto : 403 ; sans session : 401" do
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "sans-projecto", scopes: %w[academio])
+    token = ApiToken.create!(user: @me, hub: @hub, name: "sans-projecto", scopes: %w[academio])
     get "/api/v1/my/boosts", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     patch "/api/v1/my/boosts/notifications", params: { enabled: true }, headers: { "Authorization" => "Bearer #{token.raw_token}" }, as: :json
     assert_response :forbidden
-    assert_not @moi.reload.boost_notifications?
+    assert_not @me.reload.boost_notifications?
     delete session_path
     get "/api/v1/my/boosts"
     assert_response :unauthorized

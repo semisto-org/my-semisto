@@ -45,7 +45,7 @@ class TaskMove
   # `grouped_options_for_select`. `exclude` retire l'endroit où la tâche est
   # déjà : un déplacement sur place n'est pas un geste.
   def destinations(exclude: nil)
-    lists_by_project = listes_rangees
+    lists_by_project = row_lists
     projects.map do |project|
       entries = [ [ I18n.t("ui.taches_libres"), "project:#{project.id}" ] ]
       lists_by_project.fetch(project.id, []).each do |list, groups|
@@ -67,9 +67,9 @@ class TaskMove
   # Déplace la to-do et rend sa nouvelle liste.
   def move_todo!(recording, destination)
     raise Refused unless self.class.movable?(recording)
-    raise Refused unless ecrivable?(recording.bucket)
+    raise Refused unless writable?(recording.bucket)
 
-    list = resoudre!(destination)
+    list = resolve!(destination)
     return list if list.id == recording.parent_id
 
     recording.move_to_list!(list, actor: user)
@@ -80,7 +80,7 @@ class TaskMove
   def file_reminder!(reminder, destination)
     raise Refused if reminder.completed?
 
-    list = resoudre!(destination)
+    list = resolve!(destination)
     ActiveRecord::Base.transaction do
       # Les détails du rappel deviennent les notes de la tâche, fichiers compris.
       notes = reminder.notes? ? reminder.notes.body.to_html : nil
@@ -103,7 +103,7 @@ class TaskMove
 
   # Toujours résolue DANS la table offerte : un id forgé (autre hub, projet en
   # lecture seule, projet design) ne désigne rien et le geste est refusé.
-  def resoudre!(destination)
+  def resolve!(destination)
     kind, id = destination.to_s.split(":", 2)
     case kind
     when "project"
@@ -119,11 +119,11 @@ class TaskMove
     end
   end
 
-  def ecrivable?(project) = project.writable_by?(user)
+  def writable?(project) = project.writable_by?(user)
 
   # Toutes les listes (et leurs groupes) des projets offerts, en DEUX requêtes —
   # le menu s'ouvre sur une ligne, il ne doit pas en coûter une par projet.
-  def listes_rangees
+  def row_lists
     sets = Tool.enabled.where(kind: "todoset", project_id: projects.map(&:id)).pluck(:root_recording_id)
     lists = Recording.active.where(recordable_type: "Todolist", parent_id: sets)
                       .without_loose_todolist.order(:position, :created_at).to_a

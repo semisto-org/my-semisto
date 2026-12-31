@@ -6,7 +6,7 @@
 #
 #   bin/rails adresses:fusionner GARDER=a.fontainas@exemple.org ABSORBER=ant.fontainas@exemple.org [OUBLIER=oui]
 #       GARDER = l'adresse qui reste PRINCIPALE, même si le compte vit sous
-#       l'autre (voir `FusionAdresses`). OUBLIER=oui : l'adresse absorbée ne
+#       l'autre (voir `AddressMerge`). OUBLIER=oui : l'adresse absorbée ne
 #       reste pas en secondaire (boîte fermée).
 #       Sans CONFIRM : dit ce qui se passerait, ne touche à rien.
 #       Avec CONFIRM=oui-fusionner : fusionne. L'adresse absorbée devient une
@@ -17,13 +17,13 @@
 namespace :adresses do
   desc "Liste les personnes probablement en double (même nom, adresses différentes) — lecture seule"
   task doublons: :environment do
-    puts AdressesDoublons.to_text(AdressesDoublons.groupes)
+    puts DuplicateAddresses.to_text(DuplicateAddresses.groupes)
   end
 
   desc "Fusionne deux fiches d'une même personne (GARDER=… ABSORBER=… [OUBLIER=oui] [CONFIRM=oui-fusionner] [ACTEUR=…])"
   task fusionner: :environment do
     actor = ENV["ACTEUR"].presence && (User.find_by_any_email(ENV["ACTEUR"]) or abort "ACTEUR : compte introuvable")
-    merge = FusionAdresses.new(garder_email: ENV.fetch("GARDER"), absorber_email: ENV.fetch("ABSORBER"),
+    merge = AddressMerge.new(garder_email: ENV.fetch("GARDER"), absorber_email: ENV.fetch("ABSORBER"),
                                 oublier: ENV["OUBLIER"] == "oui", acteur: actor)
     puts merge.description
 
@@ -33,7 +33,7 @@ namespace :adresses do
     else
       puts "Rien n'a été modifié. Pour fusionner : ajoute CONFIRM=oui-fusionner."
     end
-  rescue FusionAdresses::Error => e
+  rescue AddressMerge::Error => e
     abort e.message
   end
 end

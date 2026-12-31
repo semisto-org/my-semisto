@@ -10,17 +10,17 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   setup do
-    @un = users(:one)
-    @deux = users(:two)
+    @first_one = users(:one)
+    @second_one = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Chantier nord", kind: "circle", creator: @un)
-    @project.project_memberships.create!(user: @un)
-    @vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @un).root_recording
+    @project = Project.create!(hub: @hub, name: "Chantier nord", kind: "circle", creator: @first_one)
+    @project.project_memberships.create!(user: @first_one)
+    @vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @first_one).root_recording
     @audio = deposer("voice-note.webm")
-    @auth = { "Authorization" => "Bearer #{ApiToken.create!(user: @un, hub: @hub, name: 'cli-un').raw_token}" }
+    @auth = { "Authorization" => "Bearer #{ApiToken.create!(user: @first_one, hub: @hub, name: 'cli-un').raw_token}" }
     # @deux est membre du HUB mais pas du PROJET : c'est exactement le cas que
     # `ProjectWriteGuarded` doit refuser, jeton parfaitement valide compris.
-    @auth_deux = { "Authorization" => "Bearer #{ApiToken.create!(user: @deux, hub: @hub, name: 'cli-deux').raw_token}" }
+    @auth_two = { "Authorization" => "Bearer #{ApiToken.create!(user: @second_one, hub: @hub, name: 'cli-deux').raw_token}" }
   end
 
   # ── LANCER ────────────────────────────────────────────────────────────────
@@ -57,7 +57,7 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
 
   test "un porteur de jeton qui ne fait que LIRE le projet sort en 403 read_only_project" do
     assert_no_difference -> { UploadTranscription.count } do
-      post "/api/v1/uploads/#{@audio.id}/transcript", headers: @auth_deux
+      post "/api/v1/uploads/#{@audio.id}/transcript", headers: @auth_two
     end
     assert_response :forbidden
     assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
@@ -77,7 +77,7 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
   end
 
   test "GET rend l'état, l'avancement par tranches, et le document une fois prêt" do
-    transcription = UploadTranscription.lancer!(upload: @audio.recordable, by: @un)
+    transcription = UploadTranscription.launch!(upload: @audio.recordable, by: @first_one)
     transcription.start_processing!
     transcription.plan_slices!([ { "index" => 0, "start" => 0, "end" => 10 },
                                  { "index" => 1, "start" => 10, "end" => 20 } ], duration_seconds: 20)
@@ -104,9 +104,9 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
   end
 
   test "GET dit la phrase d'un échec, depuis quand ça tourne, et liste les documents des transcriptions prêtes" do
-    first = UploadTranscription.lancer!(upload: @audio.recordable, by: @un)
+    first = UploadTranscription.launch!(upload: @audio.recordable, by: @first_one)
     first.mark_ready!(lines: [ { "speaker" => "s0", "text" => "Bonjour." } ])
-    second = UploadTranscription.lancer!(upload: @audio.recordable, by: @un)
+    second = UploadTranscription.launch!(upload: @audio.recordable, by: @first_one)
     second.mark_failed!(:whisper_failed, "sortie brute")
 
     get "/api/v1/uploads/#{@audio.id}/transcript", headers: @auth
@@ -118,15 +118,15 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
   end
 
   test "le DÉTAIL technique d'un échec est réservé aux admins du hub" do
-    transcription = UploadTranscription.lancer!(upload: @audio.recordable, by: @un)
+    transcription = UploadTranscription.launch!(upload: @audio.recordable, by: @first_one)
     transcription.mark_failed!(:whisper_failed, "sortie brute de whisper-cli")
 
-    @hub.memberships.find_by(user: @un).update_column(:role, "member")
+    @hub.memberships.find_by(user: @first_one).update_column(:role, "member")
     get "/api/v1/uploads/#{@audio.id}/transcript", headers: @auth
     assert_nil JSON.parse(response.body)["transcript"]["error_detail"]
     assert_equal "whisper_failed", JSON.parse(response.body)["transcript"]["error_code"]
 
-    @hub.memberships.find_by(user: @un).update!(role: "admin")
+    @hub.memberships.find_by(user: @first_one).update!(role: "admin")
     get "/api/v1/uploads/#{@audio.id}/transcript", headers: @auth
     assert_equal "sortie brute de whisper-cli", JSON.parse(response.body)["transcript"]["error_detail"]
   end
@@ -134,10 +134,10 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
   # ── Isolation hub ────────────────────────────────────────────────────────
 
   test "un fichier d'un autre hub est introuvable, POST comme GET" do
-    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @un)
-    elsewhere.project_memberships.create!(user: @un)
-    vault = elsewhere.install_tool!(kind: "vault", name: "Docs", creator: @un).root_recording
-    foreign = Recording.compose!(bucket: elsewhere, creator: @un, parent: vault,
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @first_one)
+    elsewhere.project_memberships.create!(user: @first_one)
+    vault = elsewhere.install_tool!(kind: "vault", name: "Docs", creator: @first_one).root_recording
+    foreign = Recording.compose!(bucket: elsewhere, creator: @first_one, parent: vault,
                                   recordable: Upload.new, title: "ailleurs.webm")
 
     get "/api/v1/uploads/#{foreign.id}/transcript", headers: @auth
@@ -162,7 +162,7 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
   private
 
     def deposer(filename)
-      recording = Recording.compose!(bucket: @project, creator: @un, parent: @vault,
+      recording = Recording.compose!(bucket: @project, creator: @first_one, parent: @vault,
                                      recordable: Upload.new, title: filename)
       recording.recordable.file.attach(
         io: File.open(Rails.root.join("test/fixtures/files", filename)), filename: filename)

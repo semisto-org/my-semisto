@@ -9,39 +9,39 @@ class ScheduleEntryMeetingLinkTest < ActiveSupport::TestCase
   MEET = "https://meet.google.com/abc-defg-hij".freeze
 
   setup do
-    @orga = users(:one)
-    @autre = users(:two)
+    @organizer = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
-                               creator: @orga, access: "all_access")
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+                               creator: @organizer, access: "all_access")
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
                                     recordable: ScheduleEntry.new(starts_at: 2.days.from_now,
                                                                   location: "Les 4 Sources — grande salle"),
                                     title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_organizers!([ @organizer.id ])
   end
 
   # ── La garde ────────────────────────────────────────────────────────────────
 
   test "une personne qui n'organise pas obtient aussi un lien (2026-11-03)" do
-    refute @entry.organized_by?(@autre)
-    assert_equal MEET, avec_google { @entry.create_meeting_link!(@autre) }
+    refute @entry.organized_by?(@other_one)
+    assert_equal MEET, with_google { @entry.create_meeting_link!(@other_one) }
     assert_equal MEET, @entry.reload.meeting_url
   end
 
   test "personne (pas d'utilisateur) n'obtient pas de lien non plus" do
-    avec_google do
+    with_google do
       assert_raises(ScheduleEntry::NotOrganizerError) { @entry.create_meeting_link!(nil) }
     end
   end
 
   test "le créateur obtient un lien même quand d'autres sont organisateurs" do
-    @entry.designate_organizers!([ @autre.id ])
-    refute @entry.organized_by?(@orga), "le créateur ne mène pas la réunion"
+    @entry.designate_organizers!([ @other_one.id ])
+    refute @entry.organized_by?(@organizer), "le créateur ne mène pas la réunion"
 
-    assert_equal MEET, avec_google { @entry.create_meeting_link!(@orga) }
+    assert_equal MEET, with_google { @entry.create_meeting_link!(@organizer) }
     assert_equal MEET, @entry.reload.meeting_url
   end
 
@@ -49,13 +49,13 @@ class ScheduleEntryMeetingLinkTest < ActiveSupport::TestCase
     third_party = User.create!(email_address: "admin-visio@example.org", password: "password", full_name: "Ada Admin")
     Membership.create!(user: third_party, hub: @hub, role: "admin")
 
-    assert_equal MEET, avec_google { @entry.create_meeting_link!(third_party) }
+    assert_equal MEET, with_google { @entry.create_meeting_link!(third_party) }
   end
 
   # ── Le geste ────────────────────────────────────────────────────────────────
 
   test "un organisateur obtient un lien, posé dans le lieu à côté de la salle" do
-    url = avec_google { @entry.create_meeting_link!(@orga) }
+    url = with_google { @entry.create_meeting_link!(@organizer) }
 
     assert_equal MEET, url
     @entry.reload
@@ -66,7 +66,7 @@ class ScheduleEntryMeetingLinkTest < ActiveSupport::TestCase
 
   test "sans lieu renseigné, le lien s'installe seul — pas de séparateur orphelin" do
     @entry.update!(location: nil)
-    avec_google { @entry.create_meeting_link!(@orga) }
+    with_google { @entry.create_meeting_link!(@organizer) }
     assert_equal MEET, @entry.reload.location
   end
 
@@ -75,8 +75,8 @@ class ScheduleEntryMeetingLinkTest < ActiveSupport::TestCase
   test "un lien déjà là : le geste REFUSE, et le lien d'origine survit" do
     @entry.update!(location: "Salle du bas · https://meet.google.com/deja-la-xxx")
 
-    avec_google do
-      assert_raises(ScheduleEntry::MeetingLinkError) { @entry.create_meeting_link!(@orga) }
+    with_google do
+      assert_raises(ScheduleEntry::MeetingLinkError) { @entry.create_meeting_link!(@organizer) }
     end
     assert_equal "Salle du bas · https://meet.google.com/deja-la-xxx", @entry.reload.location
   end
@@ -84,8 +84,8 @@ class ScheduleEntryMeetingLinkTest < ActiveSupport::TestCase
   test "un lien saisi À LA MAIN compte comme un lien — la saisie manuelle n'est jamais piétinée" do
     @entry.update!(location: "https://us02web.zoom.us/j/123456789")
 
-    avec_google do
-      assert_raises(ScheduleEntry::MeetingLinkError) { @entry.create_meeting_link!(@orga) }
+    with_google do
+      assert_raises(ScheduleEntry::MeetingLinkError) { @entry.create_meeting_link!(@organizer) }
     end
     assert_equal "https://us02web.zoom.us/j/123456789", @entry.reload.location
   end
@@ -93,15 +93,15 @@ class ScheduleEntryMeetingLinkTest < ActiveSupport::TestCase
   test "un lien dans les NOTES compte aussi : `meeting_url` est la seule vérité" do
     @entry.update!(notes: "<div>Le lien : https://meet.google.com/dans-les-notes</div>")
 
-    avec_google do
-      assert_raises(ScheduleEntry::MeetingLinkError) { @entry.create_meeting_link!(@orga) }
+    with_google do
+      assert_raises(ScheduleEntry::MeetingLinkError) { @entry.create_meeting_link!(@organizer) }
     end
   end
 
   test "avec l'intention EXPLICITE, le lien est REMPLACÉ — jamais doublé" do
     @entry.update!(location: "Salle du bas · https://meet.google.com/deja-la-xxx")
 
-    avec_google { @entry.create_meeting_link!(@orga, force: true) }
+    with_google { @entry.create_meeting_link!(@organizer, force: true) }
 
     assert_equal "Salle du bas · #{MEET}", @entry.reload.location
     assert_equal 1, @entry.location.scan("meet.google.com").size, "un seul lien, jamais deux"
@@ -111,7 +111,7 @@ class ScheduleEntryMeetingLinkTest < ActiveSupport::TestCase
 
   test "Google pas configuré : l'erreur nomme le manque, et le lieu ne bouge pas" do
     stub_singleton(GoogleMeet, :creer_espace!, -> { raise GoogleMeet::NotConfigured, [ "jeton de rafraîchissement (GOOGLE_MEET_REFRESH_TOKEN)" ] }) do
-      error = assert_raises(GoogleMeet::NotConfigured) { @entry.create_meeting_link!(@orga) }
+      error = assert_raises(GoogleMeet::NotConfigured) { @entry.create_meeting_link!(@organizer) }
       assert_equal [ "jeton de rafraîchissement (GOOGLE_MEET_REFRESH_TOKEN)" ], error.missing
     end
     assert_equal "Les 4 Sources — grande salle", @entry.reload.location
@@ -121,7 +121,7 @@ class ScheduleEntryMeetingLinkTest < ActiveSupport::TestCase
 
   # Google DOUBLÉ, toujours : une seule porte à doubler, parce qu'il n'y a
   # qu'une seule porte (`GoogleMeet.creer_espace!`).
-  def avec_google(url = MEET, &block)
+  def with_google(url = MEET, &block)
     stub_singleton(GoogleMeet, :creer_espace!, -> { url }, &block)
   end
 end

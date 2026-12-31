@@ -5,22 +5,22 @@ require "test_helper"
 # période, retirer une période entière), comme `/hub_settings/school_holidays` :
 # admins du hub courant seulement, et rien d'un autre hub.
 class ApiHubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     travel_to Time.zone.local(2026, 12, 2, 10)
     @hub = hubs(:wallonie)
-    connecter users(:one)
+    sign_in users(:one)
   end
 
   teardown { travel_back }
 
-  def connecter(user)
+  def sign_in(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
 
-  def lire = JSON.parse(response.body)["conges_scolaires"]
+  def read = JSON.parse(response.body)["conges_scolaires"]
 
   test "les périodes : à venir la plus proche d'abord, passées la plus récente d'abord, le résumé" do
     TrainingHoliday.create_period!(hub: @hub, starts_on: Date.new(2026, 12, 21), ends_on: Date.new(2027, 1, 3), label: "Vacances d'hiver")
@@ -31,7 +31,7 @@ class ApiHubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/hub_settings/school_holidays"
     assert_response :success
-    c = lire
+    c = read
     winter = c["a_venir"].first
     assert_equal({ "du" => "2026-12-21", "au" => "2027-01-03", "libelle" => "Vacances d'hiver", "jours" => 14, "jours_libelle" => "14 jours" },
                  winter.except("id"))
@@ -46,33 +46,33 @@ class ApiHubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
 
   test "sans congé : listes vides, pas de résumé" do
     get "/api/v1/hub_settings/school_holidays"
-    assert_equal({ "a_venir" => [], "passees" => [], "resume" => nil }, lire.except("liens"))
+    assert_equal({ "a_venir" => [], "passees" => [], "resume" => nil }, read.except("liens"))
   end
 
   test "poser une période, avec la session de l'écran ; fin vide = un jour ; fin avant début refusée" do
     post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-04-05", ends_on: "2027-04-10", label: "Vacances de printemps" },
-                                                 headers: ORIGINE, as: :json
+                                                 headers: ORIGIN, as: :json
     assert_response :created
     assert_equal 6, JSON.parse(response.body)["created_count"]
     post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-04-05", ends_on: "2027-04-10", label: "Vacances de printemps" },
-                                                 headers: ORIGINE, as: :json
+                                                 headers: ORIGIN, as: :json
     assert_equal 0, JSON.parse(response.body)["created_count"], "les jours déjà posés restent"
-    post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-05-14", ends_on: "" }, headers: ORIGINE, as: :json
+    post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-05-14", ends_on: "" }, headers: ORIGIN, as: :json
     assert_equal 1, JSON.parse(response.body)["created_count"]
-    post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-05-14", ends_on: "2027-05-01" }, headers: ORIGINE, as: :json
+    post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-05-14", ends_on: "2027-05-01" }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_range", JSON.parse(response.body).dig("error", "code")
-    post "/api/v1/hub_settings/school_holidays", params: { starts_on: "" }, headers: ORIGINE, as: :json
+    post "/api/v1/hub_settings/school_holidays", params: { starts_on: "" }, headers: ORIGIN, as: :json
     assert_equal "invalid_range", JSON.parse(response.body).dig("error", "code")
   end
 
   test "une période ne dépasse pas 366 jours" do
     assert_no_difference -> { TrainingHoliday.count } do
-      post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-01-01", ends_on: "2028-01-02" }, headers: ORIGINE, as: :json
+      post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-01-01", ends_on: "2028-01-02" }, headers: ORIGIN, as: :json
     end
     assert_response :unprocessable_content
     assert_equal "invalid_range", JSON.parse(response.body).dig("error", "code")
-    post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-01-01", ends_on: "2028-01-01" }, headers: ORIGINE, as: :json
+    post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-01-01", ends_on: "2028-01-01" }, headers: ORIGIN, as: :json
     assert_response :created
     assert_equal 366, JSON.parse(response.body)["created_count"], "366 jours, la limite, passent"
   end
@@ -81,25 +81,25 @@ class ApiHubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     TrainingHoliday.create_period!(hub: @hub, starts_on: Date.new(2027, 4, 5), ends_on: Date.new(2027, 4, 10), label: "Printemps")
     guard = @hub.training_holidays.create!(date: Date.new(2027, 4, 11), label: "Autre")
     first = @hub.training_holidays.find_by!(date: Date.new(2027, 4, 5))
-    delete "/api/v1/hub_settings/school_holidays/#{first.id}", headers: ORIGINE
+    delete "/api/v1/hub_settings/school_holidays/#{first.id}", headers: ORIGIN
     assert_response :success
     assert_equal 6, JSON.parse(response.body)["deleted_count"]
     assert_equal [ guard.id ], @hub.training_holidays.pluck(:id)
   end
 
   test "un membre non admin est refusé, en lecture comme en écriture" do
-    connecter users(:two)
+    sign_in users(:two)
     get "/api/v1/hub_settings/school_holidays"
     assert_response :forbidden
     assert_no_difference -> { TrainingHoliday.count } do
-      post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-04-05" }, headers: ORIGINE, as: :json
+      post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-04-05" }, headers: ORIGIN, as: :json
     end
     assert_response :forbidden
   end
 
   test "isolation : le congé d'un autre hub ne se supprime pas" do
     other = hubs(:catalunya).training_holidays.create!(date: Date.new(2027, 4, 6), label: "Setmana Santa")
-    delete "/api/v1/hub_settings/school_holidays/#{other.id}", headers: ORIGINE
+    delete "/api/v1/hub_settings/school_holidays/#{other.id}", headers: ORIGIN
     assert_response :not_found
     assert TrainingHoliday.exists?(other.id)
   end

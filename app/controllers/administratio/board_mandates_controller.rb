@@ -12,7 +12,7 @@ class Administratio::BoardMandatesController < Administratio::BaseController
 
   def new
     structure = current_hub.structures.find_by(id: params[:structure_id]) || Structure.default_for(current_hub)
-    redirect_to gouvernance_v2_path(structure_id: structure&.id, record: "new")
+    redirect_to governance_v2_path(structure_id: structure&.id, record: "new")
   end
 
   def create
@@ -20,19 +20,19 @@ class Administratio::BoardMandatesController < Administratio::BaseController
     if @mandate.save
       redirect_to back_to_governance, notice: t("administratio.governance.mandate_created", name: @mandate.full_name)
     else
-      redirect_to gouvernance_v2_path(structure_id: @mandate.structure_id, record: "new"), alert: @mandate.errors.full_messages.to_sentence
+      redirect_to governance_v2_path(structure_id: @mandate.structure_id, record: "new"), alert: @mandate.errors.full_messages.to_sentence
     end
   end
 
   def edit
-    redirect_to gouvernance_v2_path(structure_id: @mandate.structure_id, record: @mandate.id)
+    redirect_to governance_v2_path(structure_id: @mandate.structure_id, record: @mandate.id)
   end
 
   def update
     if @mandate.update(mandate_params)
       redirect_to back_to_governance, notice: t("administratio.governance.mandate_updated", name: @mandate.full_name)
     else
-      redirect_to gouvernance_v2_path(structure_id: @mandate.structure_id, record: @mandate.id), alert: @mandate.errors.full_messages.to_sentence
+      redirect_to governance_v2_path(structure_id: @mandate.structure_id, record: @mandate.id), alert: @mandate.errors.full_messages.to_sentence
     end
   end
 
@@ -45,7 +45,7 @@ class Administratio::BoardMandatesController < Administratio::BaseController
 
   def set_mandate = @mandate = current_hub.board_mandates.find(params[:id])
 
-  def back_to_governance = gouvernance_v2_path(structure_id: @mandate.structure_id)
+  def back_to_governance = governance_v2_path(structure_id: @mandate.structure_id)
 
   def mandate_params
     params.require(:board_mandate).permit(:structure_id, :member_id, :full_name, :role, :starts_on, :ends_on,
@@ -55,6 +55,6 @@ class Administratio::BoardMandatesController < Administratio::BaseController
   def hub_admin? = current_membership&.admin?
 
   def require_hub_admin!
-    redirect_to gouvernance_v2_path(structure_id: params[:structure_id].presence), alert: t("flash.tenancy.admins_only") unless hub_admin?
+    redirect_to governance_v2_path(structure_id: params[:structure_id].presence), alert: t("flash.tenancy.admins_only") unless hub_admin?
   end
 end

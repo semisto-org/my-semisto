@@ -12,52 +12,52 @@ require "application_system_test_case"
 # jouets, comme au banc v1.
 class MeetingLinkV2Test < ApplicationSystemTestCase
   MEET = "https://meet.google.com/abc-defg-hij".freeze
-  IDENTIFIANTS = { "GOOGLE_MEET_CLIENT_ID" => "1234-abc.apps.googleusercontent.com",
+  CREDENTIALS = { "GOOGLE_MEET_CLIENT_ID" => "1234-abc.apps.googleusercontent.com",
                    "GOOGLE_MEET_CLIENT_SECRET" => "GOCSPX-secret-de-test",
                    "GOOGLE_MEET_REFRESH_TOKEN" => "1//04-jeton-de-test" }.freeze
 
   setup do
-    @orga = users(:one)
-    @moi = users(:two)
+    @organizer = users(:one)
+    @me = users(:two)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Coordination de la forêt comestible", kind: "circle", creator: @orga, access: "all_access")
-    [ @orga, @moi ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    @rec = Recording.compose!(bucket: @projet, creator: @orga, parent: agenda, title: "Semisto Day d'automne",
+    @projet = Project.create!(hub: @hub, name: "Coordination de la forêt comestible", kind: "circle", creator: @organizer, access: "all_access")
+    [ @organizer, @me ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
+    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @rec = Recording.compose!(bucket: @projet, creator: @organizer, parent: agenda, title: "Semisto Day d'automne",
                               recordable: ScheduleEntry.new(starts_at: 2.days.from_now.change(hour: 9), ends_at: 2.days.from_now.change(hour: 11),
                                                             location: "Les 4 Sources, grande salle"))
-    @rec.recordable.designate_organizers!([ @orga.id ])
-    @rec.recordable.designate_participants!([ @orga.id, @moi.id ])
+    @rec.recordable.designate_organizers!([ @organizer.id ])
+    @rec.recordable.designate_participants!([ @organizer.id, @me.id ])
   end
 
   teardown do
-    @identifiants_avant&.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
+    @previous_credentials&.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
   end
 
-  def poser_les_identifiants!
-    @identifiants_avant = IDENTIFIANTS.keys.index_with { |key| ENV[key] }
-    IDENTIFIANTS.each { |key, value| ENV[key] = value }
+  def set_credentials!
+    @previous_credentials = CREDENTIALS.keys.index_with { |key| ENV[key] }
+    CREDENTIALS.each { |key, value| ENV[key] = value }
   end
 
-  def bascule_sur_le_hub!
+  def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-    assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
+    assert_no_current_path hubs_path, wait: SERVER_WAIT
   end
 
   def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "une participante obtient le lien d'un clic ; « Rejoindre » prend sa place et le focus" do
-    poser_les_identifiants!
-    sign_in_as @moi
-    bascule_sur_le_hub!
+    set_credentials!
+    sign_in_as @me
+    switched_to_hub!
     visit "/app/meetings/#{@rec.id}"
-    assert_selector "[data-testid=meeting-link-create]", text: "Obtenir un lien Google Meet", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=meeting-link-create]", text: "Obtenir un lien Google Meet", wait: SERVER_WAIT
     assert_nil @rec.recordable.reload.meeting_url, "jamais de lien sans le clic"
 
     stub_singleton(GoogleMeet, :creer_espace!, -> { MEET }) do
       js_click("[data-testid=meeting-link-create]")
-      assert_selector "a[href='#{MEET}']", text: "Rejoindre", wait: ATTENTE_SERVEUR
+      assert_selector "a[href='#{MEET}']", text: "Rejoindre", wait: SERVER_WAIT
     end
     assert_equal MEET, @rec.recordable.reload.meeting_url
     assert_includes @rec.recordable.location, "Les 4 Sources, grande salle"
@@ -66,14 +66,14 @@ class MeetingLinkV2Test < ApplicationSystemTestCase
   end
 
   test "sans Google branché, la raison se lit ; pas de débordement à 1280, 390 et 320 px" do
-    @identifiants_avant = IDENTIFIANTS.keys.index_with { |key| ENV[key] }
-    IDENTIFIANTS.each_key { |key| ENV.delete(key) }
-    sign_in_as @moi
-    bascule_sur_le_hub!
+    @previous_credentials = CREDENTIALS.keys.index_with { |key| ENV[key] }
+    CREDENTIALS.each_key { |key| ENV.delete(key) }
+    sign_in_as @me
+    switched_to_hub!
     [ 1280, 390, 320 ].each do |width|
-      en_mobile(largeur: width, hauteur: 900) do
+      on_mobile(largeur: width, hauteur: 900) do
         visit "/app/meetings/#{@rec.id}"
-        assert_selector "[data-testid=meeting-link-unavailable]", text: "Visio Google pas encore branchée", wait: ATTENTE_SERVEUR
+        assert_selector "[data-testid=meeting-link-unavailable]", text: "Visio Google pas encore branchée", wait: SERVER_WAIT
         assert_no_selector "[data-testid=meeting-link-create]"
         assert_not deborde?, "la page déborde à #{width} px"
         screenshot_fullpage "reunion-visio-indisponible-#{width}"

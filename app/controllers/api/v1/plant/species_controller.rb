@@ -22,7 +22,7 @@ module Api
         end
 
         def create
-          species = ::Plant::Species.new(fiche_params(::Plant::Species))
+          species = ::Plant::Species.new(record_params(::Plant::Species))
           attach_illustration(species)
           species.save!
           render json: ::Plant::SpeciesResource.new(species).serialize, status: :created
@@ -30,14 +30,14 @@ module Api
 
         def update
           species = ::Plant::Species.find(params[:id])
-          species.update!(fiche_params(::Plant::Species))
+          species.update!(record_params(::Plant::Species))
           attach_illustration(species)
           render json: ::Plant::SpeciesResource.new(species).serialize
         end
 
         def destroy
           species = ::Plant::Species.find(params[:id])
-          destroy_fiche!(species, {
+          destroy_record!(species, {
             "palettes"  => ::Plant::PaletteEntry.where(species_id: species.id).count,
             "varieties" => species.varieties.count,
             "stock"     => ::Nursery::StockBatch.where(species_id: species.id).count

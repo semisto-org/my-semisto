@@ -84,7 +84,7 @@ class ConceptioSurveyTest < ApplicationSystemTestCase
 
     # Le tracé LIVE : le contrôleur peint dans le calque de scène au fil des
     # points, sans un aller-retour serveur.
-    assert_selector "[data-testid=survey-live] path", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=survey-live] path", wait: SERVER_WAIT
     assert_selector "[data-testid=survey-indicator]"
     assert_text(/\d+ points · \d+:\d\d/)
 
@@ -96,12 +96,12 @@ class ConceptioSurveyTest < ApplicationSystemTestCase
     page.save_screenshot(dir.join("752-arpentage-1440.png").to_s)
 
     # On laisse la marche se dérouler, puis on enregistre.
-    assert_selector "[data-testid=survey-count]", text: "64 points", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=survey-count]", text: "64 points", wait: SERVER_WAIT
 
     assert_difference -> { Recording.where(recordable_type: "SketchLayer").count }, 1 do
       find("[data-testid=survey-stop]").click
-      assert_selector "[data-testid=sketch-panel]", wait: ATTENTE_SERVEUR
-      assert_selector "[data-sketch-layer]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=sketch-panel]", wait: SERVER_WAIT
+      assert_selector "[data-sketch-layer]", wait: SERVER_WAIT
     end
 
     layer = Recording.where(recordable_type: "SketchLayer").order(:id).last

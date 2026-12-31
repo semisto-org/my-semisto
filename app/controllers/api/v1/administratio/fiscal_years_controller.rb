@@ -35,7 +35,7 @@ module Api
 
         def update
           approval = params.permit(*APPROVAL_KEYS).to_h
-          annex = params.permit(*::FiscalYear::ANNEX_TEXTS, patrimoine: ::FiscalYear::MANUAL_PATRIMOINE).to_h
+          annex = params.permit(*::FiscalYear::ANNEX_TEXTS, patrimoine: ::FiscalYear::MANUAL_ASSETS).to_h
           if annex.any?
             return render_error("closed", :unprocessable_content) if @fiscal_year.closed?
             @fiscal_year.update_annex!(annex)

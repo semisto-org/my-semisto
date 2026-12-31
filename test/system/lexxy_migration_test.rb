@@ -43,7 +43,7 @@ class LexxyMigrationTest < ApplicationSystemTestCase
     # Attendre le nœud que le script touche vraiment, pas son enveloppe.
     # #1094 — la même attente, désormais PARTAGÉE : trois autres bancs portaient
     # le défaut que #1042 avait réparé ici seulement.
-    editeur_pret!
+    ready_editor!
     # #1094 — LE COLLAGE AUSSI SE PERD, et c'est le rouge que ce banc gardait
     # après la correction de #1042. Mesuré le 2026-09-06, passe 1 de trois
     # (charge 86) : « expected to find css "lexxy-editor h2" but there were no
@@ -55,18 +55,18 @@ class LexxyMigrationTest < ApplicationSystemTestCase
     # conséquence manque : un collage qui n'a rien inséré ne laisse rien derrière
     # lui. Le bloc `arrive:` est l'oracle du collage, pas un délai — si le
     # contenu ne se structure jamais, le banc rougit en le disant.
-    rejouer_le_geste!("le collage dans l'éditeur",
+    replay_action!("le collage dans l'éditeur",
                       arrive: -> { has_selector?("lexxy-editor h2", text: "Plan d'action") }) do
       page.evaluate_script("(#{PASTE_JS})(#{payload.to_json})")
     end
     # Le collage est ARRIVÉ dans l'éditeur ; on peut soumettre.
-    assert_selector "lexxy-editor h2", text: "Plan d'action", wait: ATTENTE_SERVEUR
+    assert_selector "lexxy-editor h2", text: "Plan d'action", wait: SERVER_WAIT
     # #1094 — frappe et clic déterministes : les deux se perdent sous plusieurs
     # Chrome headless (#1073), et un titre à moitié saisi ferait échouer la
     # création qu'on accuserait ensuite.
     js_fill "document[title]", "Notes collées"
     js_click :button, I18n.t("ui.creer")
-    assert_no_selector "[data-testid=event-page-create-submit]", wait: ATTENTE_SERVEUR
+    assert_no_selector "[data-testid=event-page-create-submit]", wait: SERVER_WAIT
   end
 
   test "pasting raw markdown into the event page composer structures the content" do

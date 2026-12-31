@@ -296,7 +296,7 @@ class ContactMergeTest < ActiveSupport::TestCase
                            granted_cents: 1_000_00, report_due_on: Date.new(2027, 3, 31))
     @loser.recording_for_spine.comment!(creator: users(:two), body: "<p>Vue</p>", summon: false)
 
-    links = ContactDoublons.liens_par_contact([ @winner.id, @loser.id ])
+    links = ContactDuplicates.links_by_contact([ @winner.id, @loser.id ])
 
     assert_equal 3, links[@loser.id][:roles]
     assert_equal 1, links[@loser.id][:subsides]

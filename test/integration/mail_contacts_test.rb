@@ -125,7 +125,7 @@ class MailContactsTest < ActionDispatch::IntegrationTest
     write "/contacts/#{helene.id}/emails", email: "Helene@exemple.org"
     assert_response :success
     assert_equal [ "h.marchal@exemple.org", "helene@exemple.org" ], who.dig("contact", "emails")
-    assert_equal helene, Contact.personne_par_email(@hub, "helene@exemple.org")
+    assert_equal helene, Contact.person_by_email(@hub, "helene@exemple.org")
     assert_includes @hub.contacts.recherche("helene@ex"), helene
     write "/contacts/#{helene.id}/emails", email: "helene@exemple.org"
     assert_equal "email_taken", code

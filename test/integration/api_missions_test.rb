@@ -11,7 +11,7 @@ class ApiMissionsTest < ActionDispatch::IntegrationTest
     @archived = Mission.create!(hub: @hub, title: "Ancienne mission", places: 1, status: "archived")
   end
 
-  def entetes(user)
+  def request_headers(user)
     token = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
     { "Authorization" => "Bearer #{token.raw_token}" }
   end
@@ -19,20 +19,20 @@ class ApiMissionsTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
 
   test "un membre lit les missions publiques, avec leurs détails" do
-    get "/api/v1/missions", headers: entetes(users(:two))
+    get "/api/v1/missions", headers: request_headers(users(:two))
     assert_response :success
     assert_equal [ "Tenir la grainothèque" ], json["missions"].map { _1["title"] }
     assert_equal 1, json["missions"].first["interested_count"]
 
-    get "/api/v1/missions/#{@open.id}", headers: entetes(users(:two))
+    get "/api/v1/missions/#{@open.id}", headers: request_headers(users(:two))
     assert_equal [ "Un inventaire par mois" ], json["mission"]["outcomes"].map { _1["title"] }
     assert_equal "Libre le samedi", json["mission"]["interests"].first["note"]
-    get "/api/v1/missions/#{@archived.id}", headers: entetes(users(:two))
+    get "/api/v1/missions/#{@archived.id}", headers: request_headers(users(:two))
     assert_response :not_found
   end
 
   test "un admin du hub lit aussi les archivées" do
-    get "/api/v1/missions", params: { status: "archived" }, headers: entetes(users(:one))
+    get "/api/v1/missions", params: { status: "archived" }, headers: request_headers(users(:one))
     assert_equal [ "Ancienne mission" ], json["missions"].map { _1["title"] }
   end
 
@@ -44,7 +44,7 @@ class ApiMissionsTest < ActionDispatch::IntegrationTest
     @open.save!
     @open.crest.attach(io: file_fixture("avatar.png").open, filename: "ecusson.png", content_type: "image/png")
 
-    get "/api/v1/missions/#{@open.id}", headers: entetes(users(:two))
+    get "/api/v1/missions/#{@open.id}", headers: request_headers(users(:two))
     mission = json["mission"]
     assert_equal "Pépinière-école", mission["category_label"]
     assert_equal "Photo : Freepik", mission["photos"].first["caption"]

@@ -45,7 +45,7 @@ class Vault < ApplicationRecord
     bucket = vault_recording.bucket
     unless bucket&.writable_by?(actor)
       raise Project::ReadOnlyAccess, bucket if bucket.is_a?(Project)
-      raise Bibliotheque::AccesRefuse, bucket
+      raise LibraryAccess::AccessDenied, bucket
     end
 
     ids = Array(ids).map(&:to_i)

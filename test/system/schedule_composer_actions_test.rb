@@ -18,7 +18,7 @@ class ScheduleComposerActionsTest < ApplicationSystemTestCase
   test "le composer projet présente la rangée d'actions Répéter + mise en évidence" do
     sign_in_as @user
     visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
-    assert_selector "[data-testid='schedule-entry-form']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='schedule-entry-form']", wait: SERVER_WAIT
 
     within "[data-testid='composer-actions']" do
       assert_selector "[data-testid='chip-repeat']", text: I18n.t("ui.cal_repeat")
@@ -36,7 +36,7 @@ class ScheduleComposerActionsTest < ApplicationSystemTestCase
   test "« Toute la journée » masque et désactive les heures" do
     sign_in_as @user
     visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
-    assert_selector "input[name='schedule_entry[starts_at_time]']", wait: ATTENTE_SERVEUR
+    assert_selector "input[name='schedule_entry[starts_at_time]']", wait: SERVER_WAIT
 
     js_click "[data-testid=all-day-toggle]"
     assert_no_selector "input[name='schedule_entry[starts_at_time]']"
@@ -54,7 +54,7 @@ class ScheduleComposerActionsTest < ApplicationSystemTestCase
     @project.project_memberships.find_or_create_by!(user: other)
     sign_in_as @user
     visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
-    assert_selector "[data-testid=organizers-input]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=organizers-input]", wait: SERVER_WAIT
 
     find("[data-testid=organizers-input]").fill_in with: other.display_name.first(4)
     find("[data-testid=organizers-field] [role=option]", text: other.display_name).click
@@ -71,7 +71,7 @@ class ScheduleComposerActionsTest < ApplicationSystemTestCase
     sign_in_as @user
     visit new_calendar_event_path(ancienne: 1)
 
-    assert_selector "[data-testid='target-project-button']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='target-project-button']", wait: SERVER_WAIT
     within "[data-testid='target-project-select']", visible: :all do
       # « Agenda du hub » en tête, puis les projets (groupés par pôle s'il y en a).
       assert_selector "option[value=hub]", text: I18n.t("ui.cal_hub_calendar"), visible: :all

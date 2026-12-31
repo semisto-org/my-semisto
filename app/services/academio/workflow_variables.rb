@@ -57,7 +57,7 @@ module Academio
 
     def start_time
       day = start_on or return nil
-      entry = seances_on(day).first or return nil
+      entry = class_sessions_on(day).first or return nil
       return nil if entry.all_day?
 
       time = entry.starts_at.in_time_zone
@@ -65,10 +65,10 @@ module Academio
     end
 
     def location_name
-      @project.training_location&.name.presence || (start_on && seances_on(start_on).filter_map { |e| e.location.presence }.first)
+      @project.training_location&.name.presence || (start_on && class_sessions_on(start_on).filter_map { |e| e.location.presence }.first)
     end
 
-    def seances_on(day)
+    def class_sessions_on(day)
       @planner.seances.select do |entry|
         first = entry.starts_at.in_time_zone.to_date
         (first..[ (entry.ends_at || entry.starts_at).in_time_zone.to_date, first ].max).cover?(day)

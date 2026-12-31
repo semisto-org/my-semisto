@@ -42,7 +42,7 @@ class AdministratioMileageClaimsTest < ActionDispatch::IntegrationTest
   end
 
   # La liste (un membre ne voit que SES notes, un admin toutes, sans pagination) est l'écran React :
-  # ces règles sont prouvées par `api_my_administratif_frais_km_test.rb` (« un membre ne voit que ses notes »,
+  # ces règles sont prouvées par `api_my_administration_mileage_test.rb` (« un membre ne voit que ses notes »,
   # « toutes les notes s'affichent, sans pagination »). La page v1 y mène, sans rien emporter d'inventé.
   test "la liste v1 mène à l'écran React, exercice et onglet emportés" do
     enter(@member)
@@ -109,7 +109,7 @@ class AdministratioMileageClaimsTest < ActionDispatch::IntegrationTest
 
     # Le virement bancaire de 84 € doit proposer CETTE dépense — aucun code de
     # rapprochement nouveau n'a été écrit, on réutilise la mécanique existante.
-    account = CashAccount.caisse_for(@hub)
+    account = CashAccount.cash_register_for(@hub)
     tx = account.transactions.create!(amount_cents: -8_400, currency: "EUR", date: Date.new(2026, 5, 2),
                                       counterpart: @member.display_name, memo: "Virement KM",
                                       source: "manual", status: "unmatched")
@@ -154,7 +154,7 @@ class AdministratioMileageClaimsTest < ActionDispatch::IntegrationTest
     assert_equal 3_820, claim.amount_cents
     assert_equal "Mars 2026", claim.period
 
-    event = FinanceAuditEvent.for_piece(claim).where(action: "updated").sole
+    event = FinanceAuditEvent.for_record(claim).where(action: "updated").sole
     assert_equal [ 100, 95.5 ], event.changeset["kilometers"].map(&:to_f)
     # Le journal de la note est celui du tiroir React : l'API le rend avec la fiche.
     get "/api/v1/administratio/mileage_claims/#{claim.id}"

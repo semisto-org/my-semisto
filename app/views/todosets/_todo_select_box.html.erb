@@ -3,7 +3,7 @@
 <%# 2026-10-28 — la lentille Academy › Tâches empile plusieurs outils sur une page
     et n'a pas la barre des gestes groupés (un formulaire `todos-bulk` par outil
     se marcherait dessus) : la case laisse sa gouttière, pas un contrôle mort. %>
-<% if @taches_lentille %><span class="h-3.5 w-3.5 shrink-0" aria-hidden="true" data-testid="todo-select-gutter"></span><% return %><% end %>
+<% if @lens_tasks %><span class="h-3.5 w-3.5 shrink-0" aria-hidden="true" data-testid="todo-select-gutter"></span><% return %><% end %>
 <%# #791 — case de sélection d'une tâche, reliée nativement au formulaire des
     gestes groupés (`form="todos-bulk"`, association HTML — le contrôleur
     Stimulus ne gère que l'UI). Même patron que `vaults/_select_box`.

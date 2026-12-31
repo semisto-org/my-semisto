@@ -21,24 +21,24 @@ require "application_system_test_case"
 # l'information ; la phrase ne fait que l'écrire en toutes lettres.
 class TopbarNewsPillMobileTest < ApplicationSystemTestCase
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
-    @hub = @moi.memberships.order(:created_at, :id).first.hub
+    @me = users(:one)
+    @other_one = users(:two)
+    @hub = @me.memberships.order(:created_at, :id).first.hub
 
-    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
-    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording
-    rec = Recording.compose!(bucket: project, creator: @autre, parent: board,
+    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @me).root_recording
+    rec = Recording.compose!(bucket: project, creator: @other_one, parent: board,
                              recordable: Message.new, title: "Point météo")
-    Notification.create!(recipient: @moi, actor: @autre, recording: rec, kind: "comment")
+    Notification.create!(recipient: @me, actor: @other_one, recording: rec, kind: "comment")
   end
 
-  PASTILLE = "[data-testid=notif-launcher]".freeze
+  BADGE = "[data-testid=notif-launcher]".freeze
 
   # LA SONDE. Les deux rectangles, et leur intersection. Pas `assert_text` : le
   # texte était bel et bien présent pendant tout le défaut — c'est sa POSITION
   # qui le rendait illisible.
-  def geometrie_de_la_barre
-    page.evaluate_script(<<~JS, PASTILLE)
+  def bar_geometry
+    page.evaluate_script(<<~JS, BADGE)
       ((selecteur) => {
         const pastille = document.querySelector(selecteur)
         const titre = Array.prototype.find.call(document.querySelectorAll('div'), function (d) {
@@ -57,15 +57,15 @@ class TopbarNewsPillMobileTest < ApplicationSystemTestCase
   end
 
   test "à 390 px la pastille allumée ne recouvre plus le titre du shell" do
-    sign_in_as @moi
+    sign_in_as @me
 
-    en_mobile do |width|
+    on_mobile do |width|
       visit root_path(ancienne: 1)
-      assert_selector PASTILLE, wait: 5
+      assert_selector BADGE, wait: 5
       assert page.has_selector?("[data-testid=notif-launcher-dot]"),
         "le point rouge doit rester à toutes les largeurs : c'est lui qui dit qu'il y a du nouveau"
 
-      g = geometrie_de_la_barre
+      g = bar_geometry
       assert_equal width, g["viewport"],
         "le banc mesure une autre largeur que celle qu'il a demandée"
 
@@ -86,13 +86,13 @@ class TopbarNewsPillMobileTest < ApplicationSystemTestCase
   # Sur grand écran, l'en-tête du haut est replié dans la barre du cadre : la
   # place existe sur tablette, où l'en-tête porte encore la pastille.
   test "sur tablette la pastille écrit toujours la phrase en toutes lettres" do
-    sign_in_as @moi
-    en_mobile(largeur: 800, hauteur: 1000) do
+    sign_in_as @me
+    on_mobile(largeur: 800, hauteur: 1000) do
       visit root_path(ancienne: 1)
-      assert_selector PASTILLE, wait: 5
+      assert_selector BADGE, wait: 5
 
-      assert_equal "Il y a du nouveau", find(PASTILLE).text.strip
-      assert_equal 0, geometrie_de_la_barre["recouvrement"],
+      assert_equal "Il y a du nouveau", find(BADGE).text.strip
+      assert_equal 0, bar_geometry["recouvrement"],
         "la pastille recouvre le titre sur tablette"
     end
   end

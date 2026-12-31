@@ -11,8 +11,8 @@ class ExperienceProposalTest < ActiveSupport::TestCase
     @hub = hubs(:wallonie)
     @user = users(:one)
     @type = @hub.training_types.create!(name: "Semisto Experience", experience: true)
-    @lieu = @hub.training_locations.create!(name: "Naninne")
-    @slot = @hub.experience_slots.create!(training_type: @type, training_location: @lieu, date: Date.new(2027, 3, 13),
+    @venue = @hub.training_locations.create!(name: "Naninne")
+    @slot = @hub.experience_slots.create!(training_type: @type, training_location: @venue, date: Date.new(2027, 3, 13),
                                           start_time: "09:30", end_time: "15:30", theme: "Greffe")
     @agreement = @hub.experience_agreements.create!(body: "Article 1.\n\nArticle 2.")
     @contact = @hub.contacts.create!(kind: "person", first_name: "Julien", last_name: "Greffeur", email: "julien@example.com")
@@ -106,7 +106,7 @@ class ExperienceProposalTest < ActiveSupport::TestCase
     assert activity.persisted?
     assert_equal "academy", activity.kind
     assert_equal @type, activity.training_type
-    assert_equal @lieu, activity.training_location
+    assert_equal @venue, activity.training_location
     assert_equal 14, activity.max_participants
     assert_equal [ @contact.id ], activity.facilitator_ids
     entry = Recording.where(bucket: activity, recordable_type: "ScheduleEntry").first.recordable

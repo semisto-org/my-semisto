@@ -29,11 +29,11 @@ class ReadingQueue
   # Huit lignes par liste, puis « et N autres… ». Au-delà, la file cesse d'être
   # une file : on ne lit plus, on trie — et trier, c'est le travail de la barre
   # latérale (pings) et de l'écran du projet (salons).
-  LIMITE = 8
+  LIMIT = 8
   # 90 caractères : l'extrait dit DE QUOI il s'agit, il ne remplace pas
   # l'ouverture. (`push_excerpt` en garde 120, mais une notification système n'a
   # pas huit lignes empilées sous elle.)
-  EXTRAIT = 90
+  EXCERPT = 90
 
   # Une ligne de la file. `Struct` et non `Data` : la vue lit, personne n'écrit,
   # et le reste du dépôt parle `Struct`.
@@ -98,16 +98,16 @@ class ReadingQueue
     {
       hub: hub && { id: hub.id, name: hub.name },
       total: count,
-      conversations: pings.map { |l| ligne_conversation(l) },
+      conversations: pings.map { |l| conversation_row(l) },
       conversations_autres: pings_extra,
-      salons: chats.map { |l| ligne_salon(l) },
+      salons: chats.map { |l| channel_row(l) },
       salons_autres: chats_extra
     }
   end
 
   private
 
-  def ligne_conversation(row)
+  def conversation_row(row)
     conv = row.conversation
     { id: conv.id, nom: conv.title_for(user), groupe: conv.group?,
       participants: (conv.participants - [ user ]).map { |u| { id: u.id, name: u.full_name } },
@@ -115,7 +115,7 @@ class ReadingQueue
       auteur: row.author&.display_name, extrait: row.excerpt, at: row.at.iso8601 }
   end
 
-  def ligne_salon(row)
+  def channel_row(row)
     { id: row.recording.id, projet: { id: row.project.id, name: row.project.name }, non_lus: row.count,
       auteur: row.author&.display_name, extrait: row.excerpt, at: row.at.iso8601 }
   end
@@ -142,7 +142,7 @@ class ReadingQueue
                           .order(Arel.sql("ping_messages.ping_conversation_id, ping_messages.created_at DESC"))
                           .includes(:creator).to_a
                           .sort_by { |m| -m.created_at.to_f }
-                          .first(LIMITE)
+                          .first(LIMIT)
 
     # #869 — le visage d'une conversation lit `participants` ET `cover` : sans
     # ces préchargements, huit lignes feraient seize requêtes de plus.
@@ -172,7 +172,7 @@ class ReadingQueue
                             .order(Arel.sql("campfire_lines.campfire_id, campfire_lines.created_at DESC"))
                             .includes(:creator, :chatbot).to_a
                             .sort_by { |l| -l.created_at.to_f }
-                            .first(LIMITE)
+                            .first(LIMIT)
 
     # La ligne montre la pastille du PROJET : son image (ActiveStorage) et son
     # pôle (la couleur du repli) sont préchargés, sinon huit lignes = huit
@@ -199,6 +199,6 @@ class ReadingQueue
   # JAMAIS dans un aperçu. La vue écrit alors « a partagé un fichier ».
   def extrait(text)
     own = text.to_s.squish
-    own.presence&.truncate(EXTRAIT)
+    own.presence&.truncate(EXCERPT)
   end
 end

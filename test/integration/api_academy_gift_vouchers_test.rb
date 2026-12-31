@@ -5,13 +5,13 @@ require "test_helper"
 class ApiAcademyGiftVouchersTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
+    @me = users(:one)
     @type = @hub.training_types.create!(name: "Semaine Focus")
-    InterfaceGrant.find_or_create_by!(user: @moi, hub: @hub, interface: "academio") { |g| g.granted_by = @moi }
+    InterfaceGrant.find_or_create_by!(user: @me, hub: @hub, interface: "academio") { |g| g.granted_by = @me }
   end
 
   def headers_for(scopes)
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: scopes)
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test", scopes: scopes)
     { "Authorization" => "Bearer #{token.raw_token}" }
   end
 

@@ -10,7 +10,7 @@ require "test_helper"
 # une par une, et pas seulement adaptés.
 class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
   # Les écrans descendus, à leur nouvelle adresse.
-  def ecrans_descendus
+  def lowered_screens
     [ hub_settings_trash_path, hub_settings_projects_path, hub_settings_templates_path,
       hub_settings_todolist_templates_path, hub_settings_tools_path,
       hub_settings_message_categories_path, hub_settings_new_reassignment_path,
@@ -19,7 +19,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
   # Les anciennes adresses, qui ne doivent JAMAIS répondre 404 : elles ont
   # circulé par courriel et par signet.
-  ANCIENNES = {
+  FORMER = {
     "/adminland/trash" => "/hub_settings/trash",
     "/adminland/projects" => "/hub_settings/projects",
     "/adminland/templates" => "/hub_settings/templates",
@@ -36,12 +36,12 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
   setup do
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     @admin = users(:one)
-    @membre = users(:two)
+    @member = users(:two)
   end
 
-  def connecte(user, hub = @hub)
+  def connected(user, hub = @hub)
     sign_in_as user
     post switch_hub_path(hub)
   end
@@ -49,8 +49,8 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
   # ── Les redirections font partie du contrat ────────────────────────────────
 
   test "aucune ancienne adresse d'Adminland ne renvoie 404" do
-    connecte @admin
-    ANCIENNES.each do |former, new|
+    connected @admin
+    FORMER.each do |former, new|
       get former
       assert_response :moved_permanently, "#{former} devrait rediriger en 301"
       assert_redirected_to new
@@ -58,7 +58,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
   end
 
   test "la conso Nova est en React : les adresses v1 y mènent, avec leur plage de dates" do
-    connecte @admin
+    connected @admin
     {
       "/hub_settings/nova_usage" => "/app/hub/settings/nova-usage",
       "/adminland/nova_usage" => "/app/hub/settings/nova-usage",
@@ -73,8 +73,8 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
   # ── Les gardes n'ont pas été perdues en chemin ─────────────────────────────
 
   test "un membre non admin est refoulé de CHAQUE écran descendu" do
-    connecte @membre
-    ecrans_descendus.each do |path|
+    connected @member
+    lowered_screens.each do |path|
       get path
       assert_response :redirect, "#{path} : un non-admin ne doit pas entrer"
       assert_redirected_to root_path, path
@@ -82,7 +82,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre non admin reste refoulé d'Adminland" do
-    connecte @membre
+    connected @member
     [ adminland_root_path, adminland_nova_usage_path, adminland_new_people_merge_path ].each do |path|
       get path
       assert_response :redirect, path
@@ -90,11 +90,11 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
   end
 
   test "l'isolation tient : un admin ne voit que le hub COURANT" do
-    foreign = Project.create!(hub: @autre_hub, name: "Projet catalan", kind: "circle", creator: @admin)
+    foreign = Project.create!(hub: @other_hub, name: "Projet catalan", kind: "circle", creator: @admin)
     here = Project.create!(hub: @hub, name: "Projet wallon", kind: "circle", creator: @admin)
-    Membership.find_or_create_by!(user: @admin, hub: @autre_hub) { |m| m.role = "admin" }
+    Membership.find_or_create_by!(user: @admin, hub: @other_hub) { |m| m.role = "admin" }
 
-    connecte @admin, @hub
+    connected @admin, @hub
     # La liste des projets est en React (la page v1 redirige) : c'est l'API qu'elle lit.
     get "/api/v1/my/hub/settings/projects"
     assert_response :success
@@ -110,13 +110,13 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
   # contenu (les chiffres, les administrateurs, la porte du réseau) est prouvé par
   # `api_my_hub_settings_test` et par vitest ; l'adresse v1 y mène.
   test "le tableau de bord d'Adminland redirige vers l'écran React" do
-    connecte @admin
+    connected @admin
     get adminland_root_path
     assert_redirected_to "/app/hub/settings/adminland"
   end
 
   test "le tableau de bord des Paramètres du hub mène à tout ce qui est descendu" do
-    connecte @admin
+    connected @admin
     get hub_settings_root_path(ancienne: 1)
     assert_response :success
 
@@ -136,7 +136,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
   end
 
   test "aucun lien de l'interface ne pointe vers une route disparue" do
-    connecte @admin
+    connected @admin
     gone = %w[/adminland/trash /adminland/projects /adminland/templates
                    /adminland/todolist_templates /adminland/tool_names
                    /adminland/message_categories /adminland/reassignments/new
@@ -165,7 +165,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
   # ── people_merges reste dans Adminland, et c'est un choix ─────────────────
 
   test "people_merges reste dans Adminland — un User est GLOBAL" do
-    connecte @admin
+    connected @admin
     get adminland_new_people_merge_path(ancienne: 1)
     assert_response :success
     src = Rails.root.join("app/controllers/adminland/base_controller.rb").read

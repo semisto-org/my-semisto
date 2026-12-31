@@ -320,7 +320,7 @@ class AccessModelTest < ActionDispatch::IntegrationTest
     group = @hub.groups.create!(name: "Équipe Exemple")
     group.group_memberships.create!(user: lea)
 
-    Current.set(user: @admin) { ProjectGroup.lier!(project: project, group: group) }
+    Current.set(user: @admin) { ProjectGroup.link!(project: project, group: group) }
     assert_equal "member", project.project_memberships.find_by(user: lea).role, "linked by a hub admin"
     Current.set(user: nil) { group.group_memberships.create!(user: nina) }
     assert_equal "member", project.project_memberships.find_by(user: nina).role, "synced by a job"

@@ -11,7 +11,7 @@ module Academio
     # l'annuaire (formulaire GET hors de la Turbo Frame des résultats).
     def index
       # Le carnet et « Noter une idée » (`?new=1`) sont en React (`/app/academy/ideas`).
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create
@@ -23,7 +23,7 @@ module Academio
 
     def edit
       @idea = current_hub.idea_notes.find(params[:id])
-      redirige_vers_react(id: @idea.id) # la modification d'une idée (éditeur riche) est en React
+      redirects_to_react(id: @idea.id) # la modification d'une idée (éditeur riche) est en React
     end
 
     def update

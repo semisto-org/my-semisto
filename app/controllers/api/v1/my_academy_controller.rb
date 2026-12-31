@@ -13,13 +13,13 @@ module Api
       # comme en v1), les sessions à venir puis passées, leur workflow, et
       # « Cette semaine ».
       def activities
-        home = ::Academio::AccueilActivites.new(user: Current.user, hub: Current.hub, debut: mois_demande)
+        home = ::Academio::ActivitiesHome.new(user: Current.user, hub: Current.hub, debut: requested_month)
         render json: AcademyActivitiesResource.new(home).serialize
       end
 
       private
 
-      def mois_demande
+      def requested_month
         Date.strptime(params[:start].to_s, "%Y-%m")
       rescue Date::Error
         nil

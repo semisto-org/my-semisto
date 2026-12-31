@@ -28,10 +28,10 @@
         <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: <%= r.recordable.color_hex %>"
               title="<%= t("ui.docs_colors.#{r.recordable.color}") %>" data-testid="vault-folder-color"></span>
       <% end %>
-      <%= link_to coffre_path(r), class: "inline-flex min-w-0 items-center gap-2.5 text-loam-800" do %><%= nav_icon("folder", size: 16) %><span class="truncate"><%= r.title %></span><% end %>
+      <%= link_to vault_screen_path(r), class: "inline-flex min-w-0 items-center gap-2.5 text-loam-800" do %><%= nav_icon("folder", size: 16) %><span class="truncate"><%= r.title %></span><% end %>
     </summary>
     <div class="absolute right-4 top-4">
-      <%= render "vaults/item_menu", recording: r, open_url: coffre_path(r), download_url: download_vault_path(r, **retour_coffre_param), vault: @vault %>
+      <%= render "vaults/item_menu", recording: r, open_url: vault_screen_path(r), download_url: download_vault_path(r, **vault_return_param), vault: @vault %>
     </div>
     <%# Chargée à la PREMIÈRE ouverture, par le contrôleur — pas par
         `loading="lazy"`. Mesuré au navigateur : une turbo-frame est

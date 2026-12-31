@@ -82,7 +82,7 @@ class TrainingMessage < ApplicationRecord
 
   private
 
-  def projet_garde_ecriture = project
+  def project_write_guard = project
 
   def body_present
     errors.add(:body, :blank) if body.blank? || body.to_plain_text.strip.empty?

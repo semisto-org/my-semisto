@@ -2,9 +2,9 @@
 # statut + totaux. Hub-scopé via `current_hub.expenses`. Une dépense payée en espèces
 # poste automatiquement un mouvement de caisse (géré dans le modèle).
 class Administratio::ExpensesController < Administratio::BaseController
-  include Administratio::EditionEnLigne
+  include Administratio::InlineEditing
   include Administratio::DrawerEditing
-  include Administratio::VersReact
+  include Administratio::ToReact
   before_action :set_expense, only: %i[show edit update destroy remove_document champ]
   before_action :set_referentials, only: %i[new create edit update]
 
@@ -12,7 +12,7 @@ class Administratio::ExpensesController < Administratio::BaseController
   # mêmes filtres, mêmes noms de paramètres. La structure et la pièce ouverte sont
   # celles que le HUB connaît : une structure ou une pièce d'ailleurs ne s'emporte pas.
   def index
-    redirige_vers_react(structure_id: current_hub.structures.find_by(id: params[:structure_id])&.id,
+    redirects_to_react(structure_id: current_hub.structures.find_by(id: params[:structure_id])&.id,
                         record: current_hub.expenses.find_by(id: params[:piece])&.id)
   end
 
@@ -21,7 +21,7 @@ class Administratio::ExpensesController < Administratio::BaseController
   # directe — la vue choisit selon `turbo_frame_request?`.
   # Le panneau (Turbo Frame) reste servi ; la fiche en page est le tiroir React.
   def show
-    return redirige_vers_react(id: @expense.id) unless turbo_frame_request?
+    return redirects_to_react(id: @expense.id) unless turbo_frame_request?
     load_reconciliation
   end
 
@@ -29,7 +29,7 @@ class Administratio::ExpensesController < Administratio::BaseController
     # 2026-10-22 — « Dupliquer » : le formulaire part d'une copie de la pièce.
     @source = current_hub.expenses.find(params[:dupliquer]) if params[:dupliquer].present?
     # Le formulaire est le tiroir React `?piece=nouvelle` : copie, mouvement de départ et Rapprochement de retour y voyagent.
-    redirige_vers_react(duplicate: @source&.id, from: mouvement_de_depart&.id, return_to: retour_react_du_rapprochement)
+    redirects_to_react(duplicate: @source&.id, from: starting_transaction&.id, return_to: reconciliation_react_return)
   end
 
   def create
@@ -47,7 +47,7 @@ class Administratio::ExpensesController < Administratio::BaseController
 
   # Le formulaire de modification est le tiroir React (`mode=modifier`) ; le panneau (Turbo Frame) reste servi.
   def edit
-    redirige_vers_react(id: @expense.id) unless turbo_frame_request?
+    redirects_to_react(id: @expense.id) unless turbo_frame_request?
   end
 
   def update
@@ -101,19 +101,19 @@ class Administratio::ExpensesController < Administratio::BaseController
     @expense = current_hub.expenses.find(params[:id])
   end
 
-  # ── Édition en ligne (Administratio::EditionEnLigne) ──────────────────────
-  def piece_en_ligne = @expense
-  def champs_en_ligne = %w[category status payment_date pole_ids supplier_contact_id invoice_date name amount_excl_vat total_incl_vat vat_rate project_id payment_type]
+  # ── Édition en ligne (Administratio::InlineEditing) ──────────────────────
+  def inline_record = @expense
+  def inline_fields = %w[category status payment_date pole_ids supplier_contact_id invoice_date name amount_excl_vat total_incl_vat vat_rate project_id payment_type]
 
   # Le nom affiché du fournisseur (`supplier`) suit le contact choisi, comme sur
   # la page TVA : la liste lit d'abord ce nom.
-  def appliquer_en_ligne(record, field, raw)
+  def apply_online(record, field, raw)
     return super unless field == "supplier_contact_id"
-    contact = (id = valeur_en_ligne(field, raw)) && current_hub.contacts.find(id)
+    contact = (id = inline_value(field, raw)) && current_hub.contacts.find(id)
     record.update!(supplier_contact: contact, supplier: contact&.display_name.to_s)
   end
 
-  def rangee_locals(expense)
+  def row_locals(expense)
     { ex: expense, reconciled_count: reconciled_counts_for([ expense ])[expense.id],
       reconciled_accounts: reconciled_accounts_for([ expense ])[expense.id],
       poles: current_hub.poles.where(enabled: true).order(:position) }
@@ -127,7 +127,7 @@ class Administratio::ExpensesController < Administratio::BaseController
 
   # Retour post-création (page TVA) — chemins internes uniquement.
   def safe_return_to
-    CheminInterne.sur(params[:return_to])
+    InternalPath.sur(params[:return_to])
   end
 
   def set_referentials

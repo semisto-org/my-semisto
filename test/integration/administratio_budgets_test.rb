@@ -21,7 +21,7 @@ class AdministratioBudgetsTest < ActionDispatch::IntegrationTest
 
   # La page du budget est en React ; ce test garde les gestes v1 (POST, PATCH, DELETE) et
   # leurs effets sur le modèle. Ce que l'écran montre (hors budget, bandeau d'approbation,
-  # montants figés) est prouvé par `api_my_administratif_budget_test.rb`.
+  # montants figés) est prouvé par `api_my_administration_budget_test.rb`.
   test "la page du budget redirige vers React, avec la structure et l'année retenues" do
     get administratio_budget_path(structure_id: @structure.id, year: @year)
     assert_redirected_to "/app/administration/budget?structure_id=#{@structure.id}&year=#{@year}"

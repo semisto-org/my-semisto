@@ -68,8 +68,8 @@ module Mailboxes
     end
 
     def named?(line)
-      words = ContactDoublons.mots_de(person.compact.join(" "))
-      words.size > 1 && (words - ContactDoublons.mots_de(line)).empty?
+      words = ContactDuplicates.words_of(person.compact.join(" "))
+      words.size > 1 && (words - ContactDuplicates.words_of(line)).empty?
     end
 
     def organisation

@@ -8,7 +8,7 @@ module MySemisto
     before_action :set_admin_hubs
 
     def index
-      return if redirige_vers_react
+      return if redirects_to_react
 
       @q = params[:q].to_s.strip.first(80)
       members = Member.where(id: MemberEnrollment.where(hub_id: @admin_hub_ids).select(:member_id))

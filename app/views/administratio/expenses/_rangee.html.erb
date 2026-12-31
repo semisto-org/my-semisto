@@ -15,8 +15,8 @@
 <% edition = { sans_fournisseur: sans_fournisseur, piece: ex, url: url, enregistre: enregistre, erreur: erreur } %>
 <% empty = empty_cell %>
 <% multi_taux = ex.multi_rate? %>
-<% teinte = liste_pole_teinte(ex.poles) %>
-<% pole_titre = liste_pole_titre(ex.poles) %>
+<% teinte = list_pole_tint(ex.poles) %>
+<% pole_titre = list_pole_title(ex.poles) %>
 <% cells = {} %>
 <% cells["date"] = render("administratio/cellule_editable", **edition, field: "invoice_date", kind: :date, col: "date",
       td_class: "#{td} whitespace-nowrap tabular-nums text-loam-600", valeur: ex.invoice_date&.iso8601, testid: "expense-cell-date",
@@ -27,7 +27,7 @@
   </td>
 <% end %>
 <%# 2026-10-22 (Michael) — case pleine = ventilée sur au moins un projet. %>
-<% cells["allocation"] = tag.td(liste_ventilation(ex, "expense"), class: "#{td.sub(/\bpx-\d\b/, "px-0.5")} w-5 text-center", data: { col: "allocation", testid: "expense-ventilation-cell" }) %>
+<% cells["allocation"] = tag.td(list_allocation(ex, "expense"), class: "#{td.sub(/\bpx-\d\b/, "px-0.5")} w-5 text-center", data: { col: "allocation", testid: "expense-ventilation-cell" }) %>
 <% unless sans_fournisseur %>
   <%# 2026-11-01 (Michael) : le fournisseur s'édite en ligne, comme le client des
       recettes ; la petite flèche ouvre toujours sa page. %>
@@ -81,7 +81,7 @@
       figee: (t("administratio.liste.en_ligne.plusieurs_projets") if ex.allocations.size > 1),
       affichage: (projets.any? ? tag.span(projets.join(", "), class: "block truncate", data: { testid: "expense-project" }) : empty)) %>
 <% cells["amount_excl_vat"] = render("administratio/cellule_editable", **edition, field: "amount_excl_vat", kind: :montant, col: "amount_excl_vat",
-      td_class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-800", valeur: liste_montant_saisie(ex.amount_excl_vat_cents), testid: "expense-ht-cell",
+      td_class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-800", valeur: list_amount_input(ex.amount_excl_vat_cents), testid: "expense-ht-cell",
       figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux), affichage: eur_cents(ex.amount_excl_vat_cents)) %>
 <%# #404 — taux TVA : mono-taux tel quel, multi-taux = taux distincts + pastille. %>
 <% taux = capture do %>
@@ -96,7 +96,7 @@
       figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux), affichage: taux) %>
 <% cells["status"] = render("administratio/cellule_editable", **edition, field: "status", kind: :select, col: "status",
       td_class: "#{td} whitespace-nowrap", valeur: ex.status, testid: "expense-cell-status",
-      options: Expense::STATUSES.map { |st| [ expense_status_badge(st).last, st ] }, affichage: liste_badge(badge_cls, status_label)) %>
+      options: Expense::STATUSES.map { |st| [ expense_status_badge(st).last, st ] }, affichage: list_badge(badge_cls, status_label)) %>
 <% cells["payment_date"] = render("administratio/cellule_editable", **edition, field: "payment_date", kind: :date, col: "payment_date",
       td_class: "#{td} whitespace-nowrap tabular-nums text-xs text-loam-600", valeur: ex.payment_date&.iso8601, testid: "expense-cell-payment-date",
       affichage: (ex.payment_date ? l(ex.payment_date, format: "%d/%m/%Y") : empty)) %>
@@ -114,13 +114,13 @@
   </td>
 <% end %>
 <% cells["total_incl_vat"] = render("administratio/cellule_editable", **edition, field: "total_incl_vat", kind: :montant, col: "total_incl_vat",
-      td_class: "#{td} whitespace-nowrap text-right tabular-nums", valeur: liste_montant_saisie(ex.total_incl_vat_cents), testid: "expense-ttc-cell",
+      td_class: "#{td} whitespace-nowrap text-right tabular-nums", valeur: list_amount_input(ex.total_incl_vat_cents), testid: "expense-ttc-cell",
       figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux),
       affichage: tag.span(eur_cents(ex.total_incl_vat_cents), class: "font-semibold text-loam-900")) %>
 <%# Le liseré de pôle (4 px, PR 5a, segmenté si plusieurs) et le fond teinté
     (2026-11-01) se posent sur la RANGÉE : ils restent en tête quelle que soit
     la première colonne visible. %>
-<tr id="<%= dom_id(ex, :rangee) %>" <%= tag.attributes(aria: { current: (courante ? "true" : nil) }, style: [ liste_pole_style(ex.poles), teinte ].compact.join(";").presence, data: { pole_liseret: (pole_titre ? "true" : nil), drawer_params: ({ sans_fournisseur: "1" }.to_json if sans_fournisseur) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 <%= teinte ? "tn-rangee-pole" : "hover:bg-loam-50" %> aria-[current=true]:bg-adm/10" data-testid="expense-row"
+<tr id="<%= dom_id(ex, :rangee) %>" <%= tag.attributes(aria: { current: (courante ? "true" : nil) }, style: [ list_pole_style(ex.poles), teinte ].compact.join(";").presence, data: { pole_liseret: (pole_titre ? "true" : nil), drawer_params: ({ sans_fournisseur: "1" }.to_json if sans_fournisseur) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 <%= teinte ? "tn-rangee-pole" : "hover:bg-loam-50" %> aria-[current=true]:bg-adm/10" data-testid="expense-row"
     data-controller="row-link" data-row-link-url-value="<%= administratio_expense_path(ex) %>" data-row-link-frame-value="document_modal"
     data-action="click->row-link#visit">
   <%= table_open_cell(administratio_expense_path(ex), td) %>

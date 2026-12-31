@@ -5,16 +5,16 @@ require "test_helper"
 # MacWhisper), les voix qui s'en déduisent, et les refus NOMMÉS.
 class MeetingTranscriptTest < ActiveSupport::TestCase
   setup do
-    @un = users(:one)
-    @deux = users(:two)
+    @first_one = users(:one)
+    @second_one = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @un)
-    [ @un, @deux ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @un, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @first_one)
+    [ @first_one, @second_one ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @first_one).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @first_one, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_participants!([ @un.id, @deux.id ])
+    @entry.designate_participants!([ @first_one.id, @second_one.id ])
   end
 
   # La forme EXACTE d'un export MacWhisper, vérifiée sur un vrai fichier.
@@ -27,7 +27,7 @@ class MeetingTranscriptTest < ActiveSupport::TestCase
   # ── Le dépôt d'un transcript déjà fait (D8) ─────────────────────────────────
 
   test "un JSON plat {speaker, text} se dépose tel quel et devient un transcript prêt" do
-    transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: macwhisper.to_json)
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: macwhisper.to_json)
 
     assert transcript.ready?
     assert_equal "uploaded", transcript.source
@@ -47,12 +47,12 @@ class MeetingTranscriptTest < ActiveSupport::TestCase
   end
 
   test "un tableau enveloppé dans un objet passe aussi — les exports en font parfois autant" do
-    transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: { "lines" => macwhisper }.to_json)
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: { "lines" => macwhisper }.to_json)
     assert_equal 3, transcript.lines.size
   end
 
   test "la VIGNETTE d'une voix est sa première réplique — c'est elle qui aide à reconnaître qui parle" do
-    transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: macwhisper)
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: macwhisper)
     michael = transcript.speakers.find_by(label: "Michael")
 
     assert_equal "On attaque la parcelle sud.", michael.excerpt
@@ -65,24 +65,24 @@ class MeetingTranscriptTest < ActiveSupport::TestCase
     [ "pas du json", "{}", [].to_json, [ { "text" => "sans locuteur" } ].to_json,
       [ { "speaker" => "A" } ].to_json, { "autre" => [] }.to_json ].each do |charge|
       assert_raises(MeetingTranscript::InvalidPayload, "accepté à tort : #{charge}") do
-        MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: charge)
+        MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: charge)
       end
     end
     assert_nil @entry.reload.meeting_transcript, "aucun transcript vide ne survit à un refus"
   end
 
   test "un dépôt n'écrase pas un pipeline en cours : refus `Processing`" do
-    transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @un, status: "processing")
+    transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @first_one, status: "processing")
 
     assert_raises(MeetingTranscript::Processing) do
-      MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: macwhisper)
+      MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: macwhisper)
     end
     assert_equal "processing", transcript.reload.status
   end
 
   test "un transcript déposé REMPLACE le précédent — il n'y en a qu'un par réunion" do
-    MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: macwhisper)
-    MeetingTranscript.deposer_json!(entry: @entry, by: @deux,
+    MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: macwhisper)
+    MeetingTranscript.drop_json!(entry: @entry, by: @second_one,
                                     contenu: [ { "speaker" => "Claire", "text" => "Autre version." } ])
 
     assert_equal 1, MeetingTranscript.where(schedule_entry: @entry).count
@@ -92,7 +92,7 @@ class MeetingTranscriptTest < ActiveSupport::TestCase
   # ── Le dépôt d'audio ────────────────────────────────────────────────────────
 
   test "déposer un audio ouvre une fiche en attente, prête pour le job" do
-    transcript = deposer_audio
+    transcript = drop_audio
 
     assert transcript.pending?
     assert_equal "server", transcript.source
@@ -101,10 +101,10 @@ class MeetingTranscriptTest < ActiveSupport::TestCase
   end
 
   test "redéposer un audio efface le travail précédent — on s'est trompé de fichier" do
-    transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: macwhisper)
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: macwhisper)
     assert_equal 2, transcript.voices_total
 
-    redepose = deposer_audio
+    redepose = drop_audio
     assert_equal transcript.id, redepose.id
     assert redepose.pending?
     assert_equal 0, redepose.speakers.count
@@ -113,21 +113,21 @@ class MeetingTranscriptTest < ActiveSupport::TestCase
   # ── Les voix et leur lecture ────────────────────────────────────────────────
 
   test "recomposer les voix garde les attributions déjà tranchées par un humain" do
-    transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: macwhisper)
-    transcript.speakers.find_by(label: "Michael").attribuer!(@un.id)
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: macwhisper)
+    transcript.speakers.find_by(label: "Michael").assign!(@first_one.id)
 
     transcript.rebuild_speakers!
-    assert_equal @un.id, transcript.speakers.find_by(label: "Michael").user_id
+    assert_equal @first_one.id, transcript.speakers.find_by(label: "Michael").user_id
   end
 
   test "le transcript LU porte les noms attribués, et l'étiquette brute sinon" do
-    transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: macwhisper)
-    transcript.speakers.find_by(label: "Michael").attribuer!(@deux.id)
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: macwhisper)
+    transcript.speakers.find_by(label: "Michael").assign!(@second_one.id)
 
     rows = transcript.reload.resolved_lines
-    assert_equal @deux.display_name, rows.first["speaker_name"]
+    assert_equal @second_one.display_name, rows.first["speaker_name"]
     assert_equal "Mohammad", rows.second["speaker_name"], "une voix non attribuée garde son étiquette"
-    assert_equal @deux.id, rows.first["user_id"]
+    assert_equal @second_one.id, rows.first["user_id"]
   end
 
   # #1110 (ISC-1020) — la présence DISTINGUE, elle ne RETIRE plus. La règle et
@@ -135,18 +135,18 @@ class MeetingTranscriptTest < ActiveSupport::TestCase
   # `meeting_voice_candidates_test.rb` ; ce qui se joue ici, c'est que le
   # relevé de présence ne referme plus la liste sur une seule personne.
   test "les CANDIDATS sont l'UNION des présents et des invités — un seul présent n'efface pas les autres" do
-    transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: macwhisper)
-    assert_equal [ @un.id, @deux.id ].sort, transcript.candidates.map(&:id).sort
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: macwhisper)
+    assert_equal [ @first_one.id, @second_one.id ].sort, transcript.candidates.map(&:id).sort
 
-    @entry.meeting_presences.create!(user: @deux, last_seen_at: Time.current, attended_at: Time.current)
-    assert_equal [ @un.id, @deux.id ].sort, transcript.reload.candidates.map(&:id).sort,
+    @entry.meeting_presences.create!(user: @second_one, last_seen_at: Time.current, attended_at: Time.current)
+    assert_equal [ @first_one.id, @second_one.id ].sort, transcript.reload.candidates.map(&:id).sort,
       "un seul portable ouvert sur la table ne retire personne de la réunion"
-    assert_equal [ @deux.id ], transcript.attended_candidate_ids,
+    assert_equal [ @second_one.id ], transcript.attended_candidate_ids,
       "la présence reste une information — l'écran range les présents en tête"
   end
 
   test "les états du pipeline se posent, jamais ne se devinent" do
-    transcript = deposer_audio
+    transcript = drop_audio
 
     transcript.start_processing!
     assert transcript.processing?
@@ -171,8 +171,8 @@ class MeetingTranscriptTest < ActiveSupport::TestCase
 
   private
 
-  def deposer_audio
+  def drop_audio
     file = Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/voice-note.webm"), "audio/webm")
-    MeetingTranscript.deposer_audio!(entry: @entry, by: @un, fichier: file)
+    MeetingTranscript.drop_audio!(entry: @entry, by: @first_one, fichier: file)
   end
 end

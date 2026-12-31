@@ -7,11 +7,11 @@ class Administratio::CodaImportsController < Administratio::BaseController
 
   # La liste des imports et la fiche d'un import (contrôle de solde, mouvements) sont
   # en React (`/app/administration/coda`). Le dépôt d'un extrait (POST) garde son aperçu v1.
-  def index = redirige_vers_react
+  def index = redirects_to_react
 
   def show
     import = current_hub.coda_imports.find(params[:id])
-    redirige_vers_react(id: import.id)
+    redirects_to_react(id: import.id)
   end
 
   # Sans `confirm` : l'aperçu (le contenu du fichier repart dans le formulaire de

@@ -20,7 +20,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
 
   # La cible au doigt, telle que WCAG 2.2 (2.5.8) la borne. C'est le seuil que
   # les 28 px d'avant ne passaient pas.
-  CIBLE_AU_DOIGT = 44
+  TOUCH_TARGET = 44
 
   setup do
     @user = users(:one)
@@ -33,12 +33,12 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
   # ── ISC-898 — la date se voit, et la mesure le dit ─────────────────────────
 
   test "le champ de date est un vrai champ : mesuré, bordé, atteignable au doigt" do
-    ouvrir_le_tiroir_de_pointage!
+    open_clocking_drawer!
 
-    date = mesurer("[data-testid=tray-timesheet-date]")
+    date = measure("[data-testid=tray-timesheet-date]")
 
-    assert_operator date["h"], :>=, CIBLE_AU_DOIGT,
-      "le champ de date rend #{date['h']} px de haut (28 px avant #1036) — sous la cible au doigt de #{CIBLE_AU_DOIGT} px"
+    assert_operator date["h"], :>=, TOUCH_TARGET,
+      "le champ de date rend #{date['h']} px de haut (28 px avant #1036) — sous la cible au doigt de #{TOUCH_TARGET} px"
     assert_equal "17px", date["fs"], "le corps du champ n'est pas celui du registre `.input` (13 px avant #1036)"
     assert_equal "rgb(255, 255, 255)", date["bg"],
       "le champ n'a pas le fond blanc des champs de l'app (transparent avant #1036)"
@@ -60,7 +60,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
   # ── ISC-899 — ce qui choisit et ce qui agit ne se peignent plus pareil ─────
 
   test "le segment retenu et le bouton d'enregistrement ne partagent plus leur aplat" do
-    ouvrir_le_tiroir_de_pointage!
+    open_clocking_drawer!
 
     # Le tiroir part sur « Semos » (2026-10-28) : on retient « Facturable »,
     # c'est lui que ce banc mesure à côté du bouton.
@@ -69,8 +69,8 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
 
     # Comparé par VALEUR, jamais par chaîne : Chrome rend tantôt `rgb(...)`,
     # tantôt `rgba(..., 1)` pour la même couleur.
-    active  = teinte_posee!("[data-testid=tray-timesheet-billable]", [ 27, 23, 18, 1.0 ])
-    button = lire_couleur(page.evaluate_script(
+    active  = applied_tint!("[data-testid=tray-timesheet-billable]", [ 27, 23, 18, 1.0 ])
+    button = read_color(page.evaluate_script(
       "getComputedStyle(document.querySelector('[data-testid=tray-timesheet-submit]')).backgroundColor"
     ))
 
@@ -84,7 +84,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
     # L'état retenu reste ÉVIDENT — c'était la correction du 2026-08-21, et on ne
     # la défait pas en corrigeant celle-ci. Le renversement blanc-sur-encre pèse
     # 17,83:1 (`TraySegmentContrastTest` le calcule depuis les tokens).
-    assert_equal "rgb(255, 255, 255)", couleur_de_texte("[data-testid=tray-timesheet-billable]"),
+    assert_equal "rgb(255, 255, 255)", text_color("[data-testid=tray-timesheet-billable]"),
       "le segment retenu n'écrit plus en blanc sur son plein"
     assert_equal "600", page.evaluate_script(
       "getComputedStyle(document.querySelector('[data-testid=tray-timesheet-billable]').closest('label')).fontWeight"
@@ -93,7 +93,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
     # Le voisin n'est PAS peint : il laisse voir la gouttière `loam-100` de la
     # barre. C'est ce qui fait lire le contrôle comme un choix et non comme deux
     # boutons collés.
-    assert_equal [ 0, 0, 0, 0.0 ], teinte_posee!("[data-testid=tray-timesheet-volunteer]", [ 0, 0, 0, 0.0 ]),
+    assert_equal [ 0, 0, 0, 0.0 ], applied_tint!("[data-testid=tray-timesheet-volunteer]", [ 0, 0, 0, 0.0 ]),
       "le segment au repos peint un fond au lieu de laisser voir la gouttière"
     assert_equal "rgb(237, 233, 227)", page.evaluate_script(
       "getComputedStyle(document.querySelector('[data-testid=tray-timesheet-billable]').closest('[role=radiogroup]')).backgroundColor"
@@ -103,7 +103,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
   end
 
   test "cliquer « Semos » bascule la pastille d'encre, et enregistre bien un Semos" do
-    ouvrir_le_tiroir_de_pointage!
+    open_clocking_drawer!
     # #1094 — `assert_selector`, qui ré-interroge, et non `find(…).checked?`, qui
     # lit le DOM une fois : le tiroir arrive par une Turbo Frame chargée à
     # l'ouverture, et sa première lecture peut tomber avant.
@@ -120,17 +120,17 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
 
     # La pastille a changé de camp, et elle est POSÉE (pas à mi-course de la
     # transition de 150 ms — un fond lu trop tôt rend une teinte intermédiaire).
-    teinte_posee!("[data-testid=tray-timesheet-volunteer]", [ 27, 23, 18, 1.0 ])
-    teinte_posee!("[data-testid=tray-timesheet-billable]", [ 0, 0, 0, 0.0 ])
+    applied_tint!("[data-testid=tray-timesheet-volunteer]", [ 27, 23, 18, 1.0 ])
+    applied_tint!("[data-testid=tray-timesheet-billable]", [ 0, 0, 0, 0.0 ])
     # La capture se prend ICI, la pastille encore à droite : après l'envoi, le
     # formulaire repart à zéro et l'image ne montrerait plus l'état
     # qu'elle prétend documenter.
     capture("1036-segment-semos")
 
-    choisir_le_projet_du_tiroir! "Verger de Yvoir"
+    choose_drawer_project! "Verger de Yvoir"
     js_fill "timesheet[hours]", "3"
     js_submit "[data-testid=tray-timesheet-submit]"
-    assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-saved]", wait: SERVER_WAIT
 
     row = Timesheet.where(user: @user).order(:created_at).last
     assert_not row.billable?, "le clic sur le libellé doit produire une ligne SEMOS (billable=false)"
@@ -140,7 +140,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
   # ── ISC-917 — un champ, un chevron ────────────────────────────────────────
 
   test "le sélecteur de projet ne porte plus qu'un chevron, celui du registre" do
-    ouvrir_le_tiroir_de_pointage!
+    open_clocking_drawer!
 
     # Le contrôleur `select-search` a pris la main : c'est le bouton qui est
     # visible, et le `<select>` natif qui se range. C'est l'état où les deux
@@ -187,11 +187,11 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
   # ── Le mobile, et le geste complet ────────────────────────────────────────
 
   test "le tiroir tient à 390 px, et un pointage complet s'y enregistre" do
-    ouvrir_le_tiroir_de_pointage!
+    open_clocking_drawer!
 
     # La constante du banc reste l'autorité sur SA taille : le socle en propose
     # une par défaut, ce banc dit la sienne (#1225).
-    en_mobile(largeur: MOBILE_390[0], hauteur: MOBILE_390[1]) do |width|
+    on_mobile(largeur: MOBILE_390[0], hauteur: MOBILE_390[1]) do |width|
       assert_equal 390, width, "l'émulation CDP a bien pris (resize_to, lui, ment sous 500 px)"
       assert_selector "[data-testid=tray-timesheet-form]"
 
@@ -204,20 +204,20 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
       assert_equal 0, page.evaluate_script("window.scrollX")
 
       # Et la date y garde sa cible au doigt — c'est là qu'elle sert le plus.
-      assert_operator mesurer("[data-testid=tray-timesheet-date]")["h"], :>=, CIBLE_AU_DOIGT
+      assert_operator measure("[data-testid=tray-timesheet-date]")["h"], :>=, TOUCH_TARGET
 
       # #1139 — la rangée de PLUS. C'est elle qui rend ce test-ci intéressant
       # aujourd'hui : une cinquième rangée dans 390 px est exactement le genre
       # d'ajout qui fait déborder un tiroir sans qu'aucun test unitaire ne bouge.
       assert_selector "[data-testid=tray-timesheet-note]"
-      assert_operator mesurer("[data-testid=tray-timesheet-note]")["w"], :<=, 390
+      assert_operator measure("[data-testid=tray-timesheet-note]")["w"], :<=, 390
     end
 
-    choisir_le_projet_du_tiroir! "Verger de Yvoir"
+    choose_drawer_project! "Verger de Yvoir"
     js_fill "timesheet[hours]", "2.5"
     js_fill "timesheet[description]", "Semisto Day"
     js_submit "[data-testid=tray-timesheet-submit]"
-    assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-saved]", wait: SERVER_WAIT
 
     row = Timesheet.where(user: @user).order(:created_at).last
     assert_equal 2.5, row.hours.to_f
@@ -230,7 +230,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
   # ── #1139 — la note, telle qu'on la voit ──────────────────────────────────
 
   test "le tiroir porte la rangée Note, bornée, entre le projet et Facturable/Semos" do
-    ouvrir_le_tiroir_de_pointage!
+    open_clocking_drawer!
 
     field = find("[data-testid=tray-timesheet-note]")
     assert_equal Timesheet::NOTE_MAX.to_s, field["maxlength"]
@@ -261,20 +261,20 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
 
   private
 
-  # #1094 — RENOMMÉ : `ouvrir_le_tiroir!` est le nom d'une PARADE PARTAGÉE
+  # #1094 — RENOMMÉ : `open_drawer!` est le nom d'une PARADE PARTAGÉE
   # (`ApplicationSystemTestCase`, #1074) qui déplie un `<details>` et exige son
   # attribut `open`. Ce helper-ci fait tout autre chose — il se connecte et ouvre
   # LE tiroir de pointage — et il masquait la parade dans tout ce fichier. Deux
   # sens sous un seul nom, c'est le genre de collision qui coûte une enquête.
-  def ouvrir_le_tiroir_de_pointage!
+  def open_clocking_drawer!
     sign_in_as @user
     visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
   end
 
   # Taille de RENDU et style calculé d'un élément, en un aller-retour.
-  def mesurer(selector)
+  def measure(selector)
     page.evaluate_script(<<~JS)
       (() => {
         const e = document.querySelector(#{selector.to_json});
@@ -286,7 +286,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
     JS
   end
 
-  def couleur_de_texte(radio_selector)
+  def text_color(radio_selector)
     page.evaluate_script(
       "getComputedStyle(document.querySelector(#{radio_selector.to_json}).closest('label')).color"
     )
@@ -307,18 +307,18 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
   # Actual [0, 0, 0] », c'est-à-dire le fond transparent du segment non retenu.
   #
   # Deux copies du même helper d'attente dans deux fichiers, avec le même seuil
-  # en dur — c'est déjà la leçon de #919 et de #1042. `couleur_posee!` vit
+  # en dur — c'est déjà la leçon de #919 et de #1042. `applied_color!` vit
   # maintenant dans `ApplicationSystemTestCase`, attend l'ARRIVÉE de la couleur
   # ATTENDUE, et rougit en disant ce qu'il a lu.
-  def teinte_posee!(radio_selector, expected)
-    couleur_posee!(segment(radio_selector), attendue: expected)
+  def applied_tint!(radio_selector, expected)
+    applied_color!(segment(radio_selector), attendue: expected)
   end
 
   # Les captures jointes à la PR : desktop, puis mobile 390 par émulation
   # d'appareil. Une capture prise dans une fenêtre qu'on croit à 390 px sans
   # qu'elle y soit est rassurante et fausse.
   #
-  # #1358 — la pose mobile passe par `en_mobile` : vérification de la largeur
+  # #1358 — la pose mobile passe par `on_mobile` : vérification de la largeur
   # obtenue, attente de l'événement `resize` (#1347) avant la capture, et retour
   # au bureau en `ensure` même si la capture rougit.
   def capture(name)
@@ -329,7 +329,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
     page.execute_script("window.scrollTo(0, 0)")
     page.save_screenshot(dir.join("#{name}-desktop.png").to_s)
 
-    en_mobile(largeur: MOBILE_390[0], hauteur: MOBILE_390[1]) do
+    on_mobile(largeur: MOBILE_390[0], hauteur: MOBILE_390[1]) do
       page.execute_script("window.scrollTo(0, 0)")
       page.save_screenshot(dir.join("#{name}-mobile390.png").to_s)
     end

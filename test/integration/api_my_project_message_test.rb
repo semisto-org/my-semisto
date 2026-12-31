@@ -13,26 +13,26 @@ require "test_helper"
 #   invitation dont je ne suis pas) est refusé en 403 read_only_project ;
 # - sans session, 401.
 class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member") # un admin du hub écrit partout
-    sign_in_as @moi
+    sign_in_as @me
   end
 
-  def projet(name, membres: [ @moi ], hub: @hub, createur: @autre, **attrs)
+  def projet(name, membres: [ @me ], hub: @hub, createur: @other_one, **attrs)
     Current.set(user: createur, hub: hub) do
       p = Project.create!(hub: hub, name: name, kind: "circle", creator: createur, access: "invite_only", **attrs)
       ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      @tableau = p.install_tool!(kind: "message_board", creator: createur).root_recording
+      @table = p.install_tool!(kind: "message_board", creator: createur).root_recording
       p
     end
   end
 
-  def poster(project, title, corps: "<p>Rendez-vous samedi au verger.</p>", auteur: @autre)
+  def poster(project, title, corps: "<p>Rendez-vous samedi au verger.</p>", auteur: @other_one)
     Current.set(user: auteur, hub: project.hub) do
       table = Recording.find_by!(bucket: project, recordable_type: "MessageBoard")
       r = Recording.compose!(bucket: project, creator: auteur, parent: table, recordable: Message.new, title: title)
@@ -41,13 +41,13 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def commenter(message, text = "<p>Merci !</p>")
-    Current.set(user: @autre, hub: message.bucket.hub) do
-      Recording.compose!(bucket: message.bucket, creator: @autre, parent: message, recordable: Comment.new(body: text))
+  def comment(message, text = "<p>Merci !</p>")
+    Current.set(user: @other_one, hub: message.bucket.hub) do
+      Recording.compose!(bucket: message.bucket, creator: @other_one, parent: message, recordable: Comment.new(body: text))
     end
   end
 
-  def lire(project, message)
+  def read(project, message)
     get "/api/v1/my/projects/#{project.id}/messages/#{message.id}"
     assert_response :success
     JSON.parse(response.body)["project_message"]
@@ -59,35 +59,35 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
     announcement = MessageCategory.where(bucket: orchard).ordered.first
     m = poster(orchard, "Taille d'hiver",
                corps: %(<p>Lire <a href="https://exemple.org/guide">le guide</a></p><script>alert(1)</script><a href="javascript:alert(2)">piège</a>))
-    Current.set(user: @autre, hub: @hub) { m.recordable.categorize!(announcement) }
-    commenter(m, "<p>Je viens <strong>samedi</strong>.</p><img src=x onerror=alert(3)>")
-    Current.set(user: @autre, hub: @hub) do
-      m.boost!(booster: @autre, content: "👏")
-      m.subscribe!(@autre)
+    Current.set(user: @other_one, hub: @hub) { m.recordable.categorize!(announcement) }
+    comment(m, "<p>Je viens <strong>samedi</strong>.</p><img src=x onerror=alert(3)>")
+    Current.set(user: @other_one, hub: @hub) do
+      m.boost!(booster: @other_one, content: "👏")
+      m.subscribe!(@other_one)
     end
 
-    body = lire(orchard, m)
+    body = read(orchard, m)
     assert body.dig("projet", "writable")
-    assert_equal @tableau.id, body.dig("tableau", "id")
+    assert_equal @table.id, body.dig("tableau", "id")
     assert body.dig("tableau", "premier")
     message = body["message"]
     assert_equal "Taille d'hiver", message["title"]
     assert_equal announcement.label, message.dig("category", "label")
-    assert_equal @autre.display_name, message.dig("auteur", "name")
+    assert_equal @other_one.display_name, message.dig("auteur", "name")
     assert_includes message["body_html"], %(<a href="https://exemple.org/guide">le guide</a>)
     assert_not_includes message["body_html"], "<script"
     assert_not_includes message["body_html"], "javascript:"
 
     assert_equal 1, body["commentaires"].size
     c = body["commentaires"].first
-    assert_equal @autre.display_name, c.dig("auteur", "name")
+    assert_equal @other_one.display_name, c.dig("auteur", "name")
     assert_includes c["body_html"], "<strong>samedi</strong>"
     assert_not_includes c["body_html"], "onerror"
     assert_equal "internal", c["nature"]
 
     assert_equal [ "👏" ], body["boosts"].map { _1["content"] }
     assert_equal [ false ], body["boosts"].map { _1["mine"] } # le boost d'un autre ne se retire pas
-    assert_includes body["abonnes"].map { _1["id"] }, @autre.id
+    assert_includes body["abonnes"].map { _1["id"] }, @other_one.id
     assert_not body["abonne"]
   end
 
@@ -95,7 +95,7 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
     elsewhere = hubs(:catalunya)
     p = projet("Huerta", hub: elsewhere)
     m = poster(p, "Hola")
-    body = lire(p, m)
+    body = read(p, m)
     assert_equal elsewhere.id, body.dig("projet", "hub_id")
     assert_equal "Hola", body.dig("message", "title")
   end
@@ -103,28 +103,28 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
   test "commenter et suivre par la spine, avec le hub du projet en X-Hub-Id" do
     p = projet("Huerta", hub: hubs(:catalunya))
     m = poster(p, "Hola")
-    headers = ORIGINE.merge("X-Hub-Id" => p.hub_id.to_s)
+    headers = ORIGIN.merge("X-Hub-Id" => p.hub_id.to_s)
 
     post "/api/v1/recordings/#{m.id}/comments", params: { body: "<p>J'arrive</p>" }, headers: headers, as: :json
     assert_response :created
     post "/api/v1/recordings/#{m.id}/subscription", headers: headers
     assert_response :no_content
-    body = lire(p, m)
+    body = read(p, m)
     assert_includes body["commentaires"].last["body_html"], "J'arrive"
     assert body["abonne"]
 
     delete "/api/v1/recordings/#{m.id}/subscription", headers: headers
     assert_response :no_content
-    assert_not lire(p, m)["abonne"]
+    assert_not read(p, m)["abonne"]
   end
 
   test "lecteur d'un projet sur invitation : lit, mais commenter et suivre sont refusés" do
     p = projet("Standard fermé", membres: [])
     m = poster(p, "Compte rendu")
-    body = lire(p, m)
+    body = read(p, m)
     assert_not body.dig("projet", "writable")
 
-    headers = ORIGINE.merge("X-Hub-Id" => p.hub_id.to_s)
+    headers = ORIGIN.merge("X-Hub-Id" => p.hub_id.to_s)
     post "/api/v1/recordings/#{m.id}/comments", params: { body: "<p>Intrus</p>" }, headers: headers, as: :json
     assert_response :forbidden
     assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
@@ -137,11 +137,11 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
 
   test "un second tableau : `premier` le dit, pour revenir au bon onglet" do
     p = projet("Verger")
-    second = Current.set(user: @autre, hub: @hub) { p.install_tool!(kind: "message_board", name: "Annonces", creator: @autre).root_recording }
-    m = Current.set(user: @autre, hub: @hub) do
-      Recording.compose!(bucket: p, creator: @autre, parent: second, recordable: Message.new, title: "Sur le second")
+    second = Current.set(user: @other_one, hub: @hub) { p.install_tool!(kind: "message_board", name: "Annonces", creator: @other_one).root_recording }
+    m = Current.set(user: @other_one, hub: @hub) do
+      Recording.compose!(bucket: p, creator: @other_one, parent: second, recordable: Message.new, title: "Sur le second")
     end
-    body = lire(p, m)
+    body = read(p, m)
     assert_equal second.id, body.dig("tableau", "id")
     assert_not body.dig("tableau", "premier")
   end
@@ -158,7 +158,7 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/projects/#{orchard.id}/messages/#{discarded.id}"
     assert_response :not_found
 
-    get "/api/v1/my/projects/#{orchard.id}/messages/#{@tableau.id}"
+    get "/api/v1/my/projects/#{orchard.id}/messages/#{@table.id}"
     assert_response :not_found
   end
 
@@ -189,7 +189,7 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
     p = projet("Verger")
     blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
     m = poster(p, "Le plan", corps: %(<p>Voici :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
-    html = lire(p, m).dig("message", "body_html")
+    html = read(p, m).dig("message", "body_html")
     assert_includes html, "<img"
     assert_not_includes html, "example.org"
     srcs = Nokogiri::HTML5.fragment(html).css("img").map { _1["src"] }
@@ -199,15 +199,15 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
   test "ouvrir le message note la visite" do
     p = projet("Verger")
     m = poster(p, "Visité")
-    lire(p, m)
-    assert RecordingVisit.exists?(user: @moi, recording: m)
+    read(p, m)
+    assert RecordingVisit.exists?(user: @me, recording: m)
   end
 
   test "les titres du texte riche descendent sous ceux de la page" do
     p = projet("Verger")
     m = poster(p, "Titres", corps: "<h1>Grand</h1><p>texte</p>")
-    commenter(m, "<h1>Un</h1><h2>Deux</h2>")
-    body = lire(p, m)
+    comment(m, "<h1>Un</h1><h2>Deux</h2>")
+    body = read(p, m)
     assert_includes body.dig("message", "body_html"), "<h2>Grand</h2>"
     assert_not_includes body.dig("message", "body_html"), "<h1"
     html = body["commentaires"].first["body_html"]
@@ -218,11 +218,11 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
   test "un commentaire avec note vocale le dit" do
     p = projet("Verger")
     m = poster(p, "Vocal")
-    c = commenter(m)
-    Current.set(user: @autre, hub: @hub) do
+    c = comment(m)
+    Current.set(user: @other_one, hub: @hub) do
       c.recordable.voice_note.attach(io: file_fixture("voice-note.webm").open, filename: "note.webm", content_type: "audio/webm")
     end
-    body = lire(p, m)
+    body = read(p, m)
     assert body["commentaires"].first["note_vocale"]
     assert_not body.dig("message", "note_vocale")
   end
@@ -230,11 +230,11 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
   test "un @identifiant posté comme le fait l'écran crée la mention et la notification" do
     p = projet("Verger")
     m = poster(p, "Mentions")
-    headers = ORIGINE.merge("X-Hub-Id" => p.hub_id.to_s)
-    post "/api/v1/recordings/#{m.id}/comments", params: { body: "<p>@#{@autre.handle} tu viens ?</p>" }, headers: headers, as: :json
+    headers = ORIGIN.merge("X-Hub-Id" => p.hub_id.to_s)
+    post "/api/v1/recordings/#{m.id}/comments", params: { body: "<p>@#{@other_one.handle} tu viens ?</p>" }, headers: headers, as: :json
     assert_response :created
     comment = Recording.find(response.parsed_body.dig("recording", "id"))
-    assert Mention.exists?(mentionable: comment, mentioned_user: @autre, mentioner: @moi)
-    assert Notification.exists?(recipient: @autre, kind: "mention")
+    assert Mention.exists?(mentionable: comment, mentioned_user: @other_one, mentioner: @me)
+    assert Notification.exists?(recipient: @other_one, kind: "mention")
   end
 end

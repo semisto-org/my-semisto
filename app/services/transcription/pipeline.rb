@@ -53,19 +53,19 @@ module Transcription
       raise Failure.new(:no_audio, "aucun audio attaché") unless @transcript.audio.attached?
 
       start = maintenant
-      @secondes_tranches = 0
+      @slice_seconds = 0
       @transcript.start_processing!
 
       Dir.mktmpdir("transcription") do |folder|
         source = telecharger(folder)
         wav = convertir(source, folder)
-        plan = @transcript.slice_plan.presence || planifier!(wav)
+        plan = @transcript.slice_plan.presence || schedule!(wav)
         plan.each do |tranche|
           next if @transcript.slice_done?(tranche["index"])
 
-          traiter(tranche, wav, folder)
+          process(tranche, wav, folder)
         end
-        assembler!(plan, start)
+        assemble!(plan, start)
       end
       @transcript
     end
@@ -82,7 +82,7 @@ module Transcription
     # sherpa-onnx acceptent tous les deux.
     def convertir(source, folder)
       wav = File.join(folder, "audio.wav")
-      executer([ Chain.ffmpeg, "-y", "-i", source, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav ],
+      run_code([ Chain.ffmpeg, "-y", "-i", source, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav ],
                code: :ffmpeg_failed)
       raise Failure.new(:ffmpeg_failed, "WAV vide") unless File.size?(wav)
 
@@ -92,11 +92,11 @@ module Transcription
     # ── Le plan de coupe (#1111) ─────────────────────────────────────────────
     # Calculé UNE fois par audio et persisté avec le transcript : un job
     # relancé retrouve les mêmes bornes, donc les mêmes tranches acquises.
-    def planifier!(wav)
-      duration = duree_de(wav)
+    def schedule!(wav)
+      duration = duration_of(wav)
       raise Failure.new(:ffmpeg_failed, "WAV sans durée") unless duration.positive?
 
-      silences = Slicing.silences_from(detecter_silences(wav))
+      silences = Slicing.silences_from(detect_silences(wav))
       plan = Slicing.plan(duration: duration, silences: silences,
                           target: Chain.slice_seconds, window: Chain.slice_window_seconds)
       @transcript.plan_slices!(plan, duration_seconds: duration.round)
@@ -105,9 +105,9 @@ module Transcription
 
     # Les silences, relevés par ffmpeg sur stderr — un passage sur le fichier
     # entier, sans rien décoder de lourd.
-    def detecter_silences(wav)
+    def detect_silences(wav)
       filter = format("silencedetect=noise=%sdB:d=%s", Chain.silence_noise_db, Chain.silence_seconds)
-      _, error = executer2([ Chain.ffmpeg, "-nostats", "-i", wav, "-af", filter, "-f", "null", "-" ],
+      _, error = run2([ Chain.ffmpeg, "-nostats", "-i", wav, "-af", filter, "-f", "null", "-" ],
                             code: :ffmpeg_failed)
       error
     end
@@ -115,7 +115,7 @@ module Transcription
     # La durée d'un WAV que NOUS avons produit (PCM 16 bits, mono, 16 kHz) se
     # lit dans son en-tête, sans lancer un binaire de plus : la taille du bloc
     # `data` divisée par le débit. Un fichier tronqué rend ce qu'il contient.
-    def duree_de(wav)
+    def duration_of(wav)
       File.open(wav, "rb") do |f|
         header = f.read(12).to_s
         return 0.0 unless header[0, 4] == "RIFF" && header[8, 4] == "WAVE"
@@ -142,15 +142,15 @@ module Transcription
     # Extraite, transcrite, diarisée, PERSISTÉE — puis effacée du disque. Les
     # temps sont ramenés à l'absolu ici, à la persistance, pour que tout ce qui
     # suit (recousage, fusion, écran) ignore qu'il y a eu des tranches.
-    def traiter(tranche, wav, folder)
+    def process(tranche, wav, folder)
       top = maintenant
       offset = tranche["start"].to_f
       path = extraire(wav, tranche, folder)
-      segments = transcrire(path, folder, tranche["index"]).map { |s| decaler(s, offset) }
+      segments = transcribe(path, folder, tranche["index"]).map { |s| decaler(s, offset) }
       diarisation = diariser(path)
       tours = Array(diarisation["turns"]).map { |t| decaler(t, offset) }
       seconds = (maintenant - top).round
-      @secondes_tranches += seconds
+      @slice_seconds += seconds
       @transcript.slice_done!(tranche["index"], segments: segments, turns: tours,
                               embeddings: diarisation["embeddings"] || {}, seconds: seconds)
     ensure
@@ -159,7 +159,7 @@ module Transcription
 
     def extraire(wav, tranche, folder)
       path = File.join(folder, "tranche-#{tranche['index']}.wav")
-      executer([ Chain.ffmpeg, "-y", "-i", wav, "-ss", tranche["start"].to_s,
+      run_code([ Chain.ffmpeg, "-y", "-i", wav, "-ss", tranche["start"].to_s,
                  "-t", (tranche["end"].to_f - tranche["start"].to_f).to_s, "-c:a", "pcm_s16le", path ],
                code: :ffmpeg_failed)
       raise Failure.new(:ffmpeg_failed, "tranche #{tranche['index']} vide") unless File.size?(path)
@@ -173,12 +173,12 @@ module Transcription
 
     # whisper-cli écrit `<prefixe>.json` à côté ; `-oj` seul écrirait sur
     # l'entrée, ce qui rend le nettoyage du tmpdir hasardeux.
-    def transcrire(wav, folder, index)
+    def transcribe(wav, folder, index)
       prefix = File.join(folder, "transcript-#{index}")
-      executer([ Chain.whisper_cli, "-t", Chain.threads, "-l", Chain.language,
+      run_code([ Chain.whisper_cli, "-t", Chain.threads, "-l", Chain.language,
                  "-m", Chain.whisper_model, "-f", wav, "-oj", "-of", prefix ],
                code: :whisper_failed)
-      raw = lire_json("#{prefix}.json", :whisper_failed)
+      raw = read_json("#{prefix}.json", :whisper_failed)
       Array(raw["transcription"]).map do |segment|
         offsets = segment["offsets"] || {}
         { "start" => offsets["from"].to_f / 1000, "end" => offsets["to"].to_f / 1000,
@@ -192,7 +192,7 @@ module Transcription
     # fusion peut être corrigée sans retoucher au montage. Il ne reçoit JAMAIS
     # qu'une tranche (#1111) — c'est ce qui tient le plafond mémoire.
     def diariser(wav)
-      output = executer([ Chain.python, Chain.diarize_script,
+      output = run_code([ Chain.python, Chain.diarize_script,
                           "--wav", wav,
                           "--segmentation", Chain.segmentation_model,
                           "--embedding", Chain.embedding_model,
@@ -212,7 +212,7 @@ module Transcription
     # `processing_seconds` additionne les tranches de TOUS les runs (une
     # reprise après redéploiement ne remet pas le compteur à zéro) et le
     # temps hors tranche de celui-ci.
-    def assembler!(plan, start)
+    def assemble!(plan, start)
       tranches = @transcript.slices_in_order
       recousu = Stitching.call(slices: tranches, threshold: Chain.stitch_threshold)
       consolidated = Consolidation.renumber(
@@ -221,7 +221,7 @@ module Transcription
       )
       segments = tranches.flat_map { |t| Array(t["segments"]) }
       rows = Merge.call(segments: segments, turns: consolidated["turns"])
-      outside_tranche = (maintenant - start).round - @secondes_tranches
+      outside_tranche = (maintenant - start).round - @slice_seconds
       @transcript.mark_ready!(
         lines: rows,
         embeddings: consolidated["embeddings"],
@@ -230,7 +230,7 @@ module Transcription
       )
     end
 
-    def lire_json(path, code)
+    def read_json(path, code)
       raise Failure.new(code, "sortie absente : #{path}") unless File.file?(path)
 
       JSON.parse(File.read(path))
@@ -243,11 +243,11 @@ module Transcription
     # Tout shell-out passe ici : `nice -n 19`, pas de shell (tableau d'argv,
     # donc aucune injection possible par un nom de fichier), et un code d'échec
     # nommé plutôt qu'une trace.
-    def executer(command, code:)
-      executer2(command, code: code).first
+    def run_code(command, code:)
+      run2(command, code: code).first
     end
 
-    def executer2(command, code:)
+    def run2(command, code:)
       output, error, status = Open3.capture3("nice", "-n", Chain.niceness, *command.map(&:to_s))
       raise Failure.new(code, error.to_s.truncate(500)) unless status.success?
 

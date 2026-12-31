@@ -7,11 +7,11 @@ class ExperienceSlotTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
     @type = @hub.training_types.create!(name: "Semisto Experience", experience: true)
-    @lieu = @hub.training_locations.create!(name: "Naninne")
+    @venue = @hub.training_locations.create!(name: "Naninne")
   end
 
   def slot(**attrs)
-    @hub.experience_slots.new({ training_type: @type, training_location: @lieu, date: Date.new(2027, 3, 13),
+    @hub.experience_slots.new({ training_type: @type, training_location: @venue, date: Date.new(2027, 3, 13),
                                 start_time: "09:30", end_time: "15:30" }.merge(attrs))
   end
 
@@ -60,7 +60,7 @@ class ExperienceSlotTest < ActiveSupport::TestCase
     s.save!
     assert_not @type.destroy
     assert TrainingType.exists?(@type.id)
-    @lieu.destroy!
+    @venue.destroy!
     assert_nil s.reload.training_location_id
   end
 
@@ -76,7 +76,7 @@ class ExperienceSlotTest < ActiveSupport::TestCase
     created = ExperienceSlot.open_second_saturdays!(hub: @hub, year: 2027, template: template, today: Date.new(2026, 10, 12))
     # Janvier (9) : date limite au 9 octobre, passée. Mars existe déjà.
     assert_equal [ 2, 4, 5, 6, 7, 8, 9, 10, 11, 12 ], created.map { |s| s.date.month }
-    assert created.all? { |s| s.date.saturday? && s.training_location == @lieu && s.start_time == "09:30" }
+    assert created.all? { |s| s.date.saturday? && s.training_location == @venue && s.start_time == "09:30" }
     assert_empty ExperienceSlot.open_second_saturdays!(hub: @hub, year: 2027, template: template, today: Date.new(2026, 10, 12))
   end
 

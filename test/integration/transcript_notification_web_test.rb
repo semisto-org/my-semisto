@@ -12,17 +12,17 @@ require "test_helper"
 # vieille ligne, la cause d'un échec réparé. Deux probes le tiennent.
 class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
   setup do
-    @deposant = users(:one)
-    @autre = users(:two)
+    @depositor = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @deposant)
-    [ @deposant, @autre ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @deposant).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @deposant, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @depositor)
+    [ @depositor, @other_one ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @depositor).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @depositor, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_participants!([ @deposant.id, @autre.id ])
-    @transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @deposant, status: "processing")
+    @entry.designate_participants!([ @depositor.id, @other_one.id ])
+    @transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @depositor, status: "processing")
   end
 
   def lignes
@@ -30,7 +30,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
       { "speaker" => "speaker_1", "text" => "Le goutte-à-goutte revient à 2 400 € posé." } ]
   end
 
-  def connecter(user = @deposant)
+  def sign_in(user = @depositor)
     sign_in_as user
     post switch_hub_path(@hub)
   end
@@ -44,7 +44,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
 
   test "la réussite se lit en français et dit combien de voix restent à attribuer" do
     @transcript.mark_ready!(lines: lignes)
-    connecter
+    sign_in
     hey!
 
     assert_select "[data-testid=notif-item]" do
@@ -56,8 +56,8 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
 
   test "rien à attribuer, rien à réclamer : pas de complément quand les voix sont toutes posées" do
     @transcript.mark_ready!(lines: lignes)
-    @transcript.speakers.each_with_index { |voice, i| voice.update!(user_id: [ @deposant, @autre ][i].id) }
-    connecter
+    @transcript.speakers.each_with_index { |voice, i| voice.update!(user_id: [ @depositor, @other_one ][i].id) }
+    sign_in
     hey!
 
     assert_select "[data-testid=notif-transcript-hint]", false,
@@ -66,7 +66,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
 
   test "l'échec NOMME sa cause, jamais la trace du serveur" do
     @transcript.mark_failed!(:ffmpeg_failed, "ffmpeg: Invalid data found when processing input")
-    connecter
+    sign_in
     hey!
 
     assert_select "*", text: /La transcription a échoué/
@@ -77,7 +77,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
 
   test "la chaîne indisponible se lit comme telle, pas comme une panne" do
     @transcript.mark_unavailable!(detail: "whisper-cli, sherpa-onnx")
-    connecter
+    sign_in
     hey!
 
     assert_select "*", text: /La transcription serveur est indisponible/
@@ -86,7 +86,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
 
   test "sans acteur, aucun avatar ni nom ne s'invite en tête de ligne" do
     @transcript.mark_ready!(lines: lignes)
-    connecter
+    sign_in
     hey!
 
     assert_select "[data-testid=notif-item] [data-testid=notif-avatar]", false,
@@ -99,7 +99,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
     @transcript.mark_failed!(:whisper_failed, "arrêt en route")
     @transcript.start_processing!
     @transcript.mark_ready!(lines: lignes)
-    connecter
+    sign_in
     hey!
 
     assert_select "[data-testid=notif-transcript-hint]", text: /Relancer suffit souvent/, count: 0
@@ -110,8 +110,8 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
 
   test "suivre la notification ouvre la page de la réunion, et la marque lue au passage" do
     @transcript.mark_ready!(lines: lignes)
-    notif = Notification.where(recipient: @deposant, kind: "transcript_ready").sole
-    connecter
+    notif = Notification.where(recipient: @depositor, kind: "transcript_ready").sole
+    sign_in
 
     get open_notification_path(notif)
     assert_redirected_to schedule_entry_path(@recording)
@@ -122,7 +122,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
 
   test "le « Hey ! » d'un participant qui n'a pas déposé l'audio reste muet" do
     @transcript.mark_ready!(lines: lignes)
-    connecter(@autre)
+    sign_in(@other_one)
     hey!
 
     assert_select "*", text: /La transcription est prête/, count: 0

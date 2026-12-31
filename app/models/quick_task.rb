@@ -38,8 +38,8 @@ class QuickTask
 
   # Les refus vont sur `:base`, phrasés en entier : l'écran les lit tels quels,
   # sans préfixe d'attribut (« Title doit être rempli »).
-  validate :titre_present
-  validate :cible_choisie
+  validate :title_present
+  validate :chosen_target
 
   def initialize(user:, hub:, **attrs)
     @user = user
@@ -84,9 +84,9 @@ class QuickTask
     return false unless valid?
 
     @result = case destination
-    when "project" then creer_la_tache
-    when "meeting" then poser_le_point
-    else creer_le_rappel
+    when "project" then create_task
+    when "meeting" then set_point
+    else create_reminder
     end
     true
   rescue ActiveRecord::RecordInvalid => e
@@ -103,11 +103,11 @@ class QuickTask
 
   private
 
-  def titre_present
+  def title_present
     errors.add(:base, I18n.t("my_tasks.quick.title_missing")) if title.to_s.strip.empty?
   end
 
-  def cible_choisie
+  def chosen_target
     case destination
     when "project" then errors.add(:base, I18n.t("my_tasks.quick.project_missing")) unless project
     when "meeting" then errors.add(:base, I18n.t("my_tasks.quick.meeting_missing")) unless meeting
@@ -116,13 +116,13 @@ class QuickTask
     end
   end
 
-  def creer_la_tache
+  def create_task
     todoset = project.tools.enabled.find_by(kind: "todoset").root_recording
     list = todoset.loose_todolist!(creator: user)
     TodoComposer.add!(list, creator: user, attrs: { title: title, due_on: due_on, assignee_ids: [ user.id ] })
   end
 
-  def poser_le_point
+  def set_point
     entry = meeting
     if organizes?(entry)
       entry.agenda_items.create!(
@@ -135,7 +135,7 @@ class QuickTask
     end
   end
 
-  def creer_le_rappel
+  def create_reminder
     PersonalReminder.create!(user: user, hub: hub, title: title, due_on: due_on)
   end
 end

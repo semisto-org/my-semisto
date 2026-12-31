@@ -5,7 +5,7 @@ require "test_helper"
 # objet, coche la confirmation, et l'envoi part. Sans la case, rien ; en prise
 # d'identité, rien.
 class SemosTransfersTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   include ActionMailer::TestHelper
 

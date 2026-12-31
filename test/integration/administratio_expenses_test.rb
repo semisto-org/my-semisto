@@ -36,7 +36,7 @@ class AdministratioExpensesTest < ActionDispatch::IntegrationTest
   end
 
   test "une dépense payée en espèces poste un mouvement de caisse (débit du TTC)" do
-    cash_register = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.cash_register_for(@hub)
     post administratio_expenses_path, params: { expense: {
       name: "Pain atelier", supplier: "Boulangerie", amount_excl_vat_euros: "20", vat_rate: "6",
       payment_type: "cash", status: "paid", invoice_date: Date.current, expense_type: "services_and_goods", billing_zone: "belgium"
@@ -54,14 +54,14 @@ class AdministratioExpensesTest < ActionDispatch::IntegrationTest
     patch administratio_expense_path(ex), params: { expense: { payment_type: "bank_transfer" } }
     assert_response :redirect
     assert_nil ex.reload.cash_transaction_id
-    assert_equal 0, CashAccount.caisse_for(@hub).balance_cents
+    assert_equal 0, CashAccount.cash_register_for(@hub).balance_cents
   end
 
   test "supprimer une dépense retire aussi son mouvement de caisse" do
     ex = @hub.expenses.create!(name: "Cash", amount_excl_vat_euros: "10", vat_rate: "0", payment_type: "cash", status: "paid")
-    assert_equal(-1000, CashAccount.caisse_for(@hub).balance_cents)
+    assert_equal(-1000, CashAccount.cash_register_for(@hub).balance_cents)
     delete administratio_expense_path(ex), params: { deletion_reason: "Saisie en double" }
-    assert_equal 0, CashAccount.caisse_for(@hub).transactions.count
+    assert_equal 0, CashAccount.cash_register_for(@hub).transactions.count
   end
 
   test "isolation hub : dépense d'un autre hub → 404" do

@@ -26,7 +26,7 @@ class VaultBulkTest < ApplicationSystemTestCase
         if (i < 2) { cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); }
       });
     JS
-    assert_selector "[data-testid=vault-bulk-bar]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=vault-bulk-bar]:not([hidden])", wait: SERVER_WAIT
     assert_selector "[data-bulk-select-target=count]", text: "2"
     screenshot_responsive("vault-bulk")
   end

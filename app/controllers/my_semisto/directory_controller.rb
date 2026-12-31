@@ -9,13 +9,13 @@ module MySemisto
   class DirectoryController < BaseController
     before_action :require_asbl_member!
     def show
-      return if redirige_vers_react
+      return if redirects_to_react
 
       @members     = directory_scope.to_a
-      @city_count  = helpers.my_semisto_communes_count(@members)
+      @city_count  = helpers.my_semisto_municipalities_count(@members)
       # Les positions de la carte sont celles des communes (géocodées sur leur
       # seul nom), la sienne comprise ; sans commune connue, pas d'épingle.
-      @positions   = AnnuaireMembres.positions_communes
+      @positions   = MemberDirectory.municipality_positions
       @geolocated  = @members.select { |m| @positions.key?(m.id) }
       @directory_invite = !impersonating? && current_member.directory_invite?
     end
@@ -27,7 +27,7 @@ module MySemisto
       return head :not_found if @member.nil?
       # Le cadre Turbo de l'annuaire v1 (la fiche en modal) reste un fragment servi ;
       # une navigation pleine page (un lien d'une autre page) ouvre la fiche React.
-      return if !turbo_frame_request? && redirige_vers_react(id: @member.id)
+      return if !turbo_frame_request? && redirects_to_react(id: @member.id)
 
       # « Activités suivies » — les activités Academy auxquelles CE membre a
       # RÉELLEMENT participé (inscriptions seules, tous hubs). Retour Michael

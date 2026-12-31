@@ -1,5 +1,5 @@
-// LE lecteur de montants du front, jumeau de `MontantSaisi` côté serveur
-// (app/models/montant_saisi.rb) : l'écran prévient avant l'envoi de ce que le
+// LE lecteur de montants du front, jumeau de `EnteredAmount` côté serveur
+// (app/models/entered_amount.rb) : l'écran prévient avant l'envoi de ce que le
 // serveur refuserait, et lit exactement ce qu'il lit. Un seul module : avant
 // lui, trois copies (`readAmount`, `lireSaisie`, `centsDe`) divergeaient.
 //

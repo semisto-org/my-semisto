@@ -25,7 +25,7 @@ class PlantRecord < ApplicationRecord
   # suivi comme depuis l'API. Un statut inconnu est ignoré (le sélecteur n'en
   # propose pas d'autre), la santé est bornée à 0..100, les notes se posent dès
   # que la clé est présente (vide = effacer).
-  def suivre!(attrs)
+  def follow!(attrs)
     attrs = attrs.to_h.stringify_keys
     changes = {}
     changes[:status] = attrs["status"] if STATUSES.include?(attrs["status"])

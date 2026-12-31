@@ -12,7 +12,7 @@ module Api
     class MyAcademyExperienceController < Academio::BaseController
       # Le calendrier d'une année (`year`, sinon celle de la prochaine date ouverte).
       def index
-        calendar = ::Academio::ExperienceCalendrier.new(hub: Current.hub, annee: annee_demandee)
+        calendar = ::Academio::ExperienceCalendar.new(hub: Current.hub, annee: requested_year)
         render json: AcademyExperienceResource.new(calendar).serialize
       end
 
@@ -20,7 +20,7 @@ module Api
       def show
         slot = Current.hub.experience_slots.includes(:training_location, :project).find(params[:id])
         proposals = slot.experience_proposals.includes(:experience_agreement, experience_trainer: :contact).order(:created_at, :id).to_a
-        calendar = ::Academio::ExperienceCalendrier.new(hub: Current.hub, annee: slot.date.year)
+        calendar = ::Academio::ExperienceCalendar.new(hub: Current.hub, annee: slot.date.year)
         page = AcademyExperienceDateResource::Page.new(slot, proposals, calendar)
         render json: AcademyExperienceDateResource.new(page).serialize
       end
@@ -30,15 +30,15 @@ module Api
         trainers = Current.hub.experience_trainers.includes(:contact, :experience_proposals).sort_by { |t| t.name.to_s.downcase }
         candidates = Contact.animateurs_proposables(Current.hub).where.not(id: trainers.map(&:contact_id))
         links = trainers.to_h { |t| [ t.id, public_experience_url(t.token) ] }
-        page = AcademyExperienceReglagesResource::Formateurs.new(trainers, candidates.to_a, links, public_experience_call_url(Current.hub.slug))
-        render json: AcademyExperienceReglagesResource::FormateursResource.new(page).serialize
+        page = AcademyExperienceSettingsResource::Trainers.new(trainers, candidates.to_a, links, public_experience_call_url(Current.hub.slug))
+        render json: AcademyExperienceSettingsResource::TrainersResource.new(page).serialize
       end
 
       # La convention en vigueur et ses versions, comme `/academio/experience/convention`.
       def convention
         versions = Current.hub.experience_agreements.order(version: :desc).includes(:published_by).to_a
-        page = AcademyExperienceReglagesResource::Convention.new(versions.first, versions)
-        render json: AcademyExperienceReglagesResource::ConventionResource.new(page).serialize
+        page = AcademyExperienceSettingsResource::AgreementDocument.new(versions.first, versions)
+        render json: AcademyExperienceSettingsResource::AgreementResource.new(page).serialize
       end
 
       # La répartition en vigueur, le formulaire et l'historique, comme `/academio/experience/share-rules`.
@@ -46,8 +46,8 @@ module Api
         rules = Current.hub.experience_share_rules.chronological.includes(:pot_project).to_a
         projects = Current.hub.projects.where(status: "active").where.not(kind: "academy").order(:name).to_a
         in_force = ExperienceShareRule.in_force_on(Current.hub, Date.current)
-        page = AcademyExperienceReglagesResource::Repartition.new(in_force, rules, projects)
-        render json: AcademyExperienceReglagesResource::RepartitionResource.new(page).serialize
+        page = AcademyExperienceSettingsResource::Breakdown.new(in_force, rules, projects)
+        render json: AcademyExperienceSettingsResource::BreakdownResource.new(page).serialize
       end
 
       # Les fils relais, le plus récent d'abord, comme `/academio/experience/messages`.
@@ -59,21 +59,21 @@ module Api
         rows = last.filter_map do |relay_id, last_id, number|
           { relais: relay[relay_id], dernier: messages[last_id], nombre: number } if relay[relay_id]
         end
-        render json: AcademyExperienceMessagesResource::FilsResource.new(AcademyExperienceMessagesResource::Fils.new(rows)).serialize
+        render json: AcademyExperienceMessagesResource::ThreadsResource.new(AcademyExperienceMessagesResource::ThreadsView.new(rows)).serialize
       end
 
       # Un fil, comme `/academio/experience/messages/:id`.
       def fil
-        relay = trouver_relais
-        page = AcademyExperienceMessagesResource::Fil.new(relay, relay.experience_messages.chronological.includes(:author).last(200))
-        render json: AcademyExperienceMessagesResource::FilResource.new(page).serialize
+        relay = find_relay
+        page = AcademyExperienceMessagesResource::ThreadView.new(relay, relay.experience_messages.chronological.includes(:author).last(200))
+        render json: AcademyExperienceMessagesResource::ThreadResource.new(page).serialize
       end
 
       # Répondre à l'inscrit à la place du formateur, comme
       # `Academio::ExperienceConversationsController#reply` : le formateur en
       # reçoit une copie cachée.
-      def repondre
-        relay = trouver_relais
+      def answer
+        relay = find_relay
         return render_error("participant_without_email", :unprocessable_content) if relay.participant_email.blank?
         return render_error("relay_closed", :unprocessable_content) unless relay.open?
 
@@ -86,10 +86,10 @@ module Api
 
       private
 
-      def trouver_relais = Current.hub.experience_relays.includes(:project, participant: :contact).find(params[:id])
+      def find_relay = Current.hub.experience_relays.includes(:project, participant: :contact).find(params[:id])
 
 
-      def annee_demandee
+      def requested_year
         params[:year].to_s.match?(/\A\d{4}\z/) ? params[:year].to_i : nil
       end
     end

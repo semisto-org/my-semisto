@@ -140,7 +140,7 @@ class ApiAcademySessionProgramTest < ActionDispatch::IntegrationTest
   test "merging two contacts keeps who leads a moment" do
     item = @session.session_program_items.create!(day: "2027-03-15", title: "Accueil", facilitator_ids: [ @ada.id ])
     kept = @hub.contacts.create!(kind: "person", first_name: "Ada", last_name: "Exemple")
-    kept.send(:reassign_listes_ids!, @ada)
+    kept.send(:reassign_list_ids!, @ada)
     assert_equal [ kept.id ], item.reload.facilitator_ids
   end
 end

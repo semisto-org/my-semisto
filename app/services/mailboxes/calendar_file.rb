@@ -7,7 +7,7 @@ module Mailboxes
                           :attendees, :starts_at, :ends_at, :all_day, :time_zone, :rrule, :excluded_dates)
 
     MAX = 1.megabyte
-    INVITES = %w[REQUEST CANCEL].freeze
+    GUESTS = %w[REQUEST CANCEL].freeze
     # Several times an hour is no meeting, and would take forever to unfold.
     RULE = /\AFREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)\b(?!.*BY(?:HOUR|MINUTE|SECOND)=)/i
     YEARS = 2000..2100
@@ -32,7 +32,7 @@ module Mailboxes
 
       ::Icalendar::Calendar.parse(@text).flat_map do |calendar|
         method = (calendar.ip_method.presence || @kind).to_s.upcase
-        INVITES.include?(method) ? calendar.events.filter_map { |event| meeting(event, method) } : []
+        GUESTS.include?(method) ? calendar.events.filter_map { |event| meeting(event, method) } : []
       end
     # Whatever a stranger's program wrote, the email itself is always received.
     rescue StandardError => e

@@ -12,7 +12,7 @@
 module PlantTraits
   module_function
 
-  Trait = Struct.new(:value, :source, keyword_init: true) do
+  Stroke = Struct.new(:value, :source, keyword_init: true) do
     def typed? = source == :typed
     def from_catalogue? = %i[species variety].include?(source)
     def known? = value.present?
@@ -24,20 +24,20 @@ module PlantTraits
     end
   end
 
-  NOTHING = Trait.new(value: nil, source: nil).freeze
+  NOTHING = Stroke.new(value: nil, source: nil).freeze
 
   # La taille. Le catalogue sait QUAND on taille, pas comment : c'est déjà ce
   # qui manque à une liste de chantier. Le geste s'écrit à la main par-dessus
   # quand le designer a mieux à dire (« 1/3 des vieux bois chaque hiver »).
   def pruning(item)
-    item.pruning.present? ? Trait.new(value: item.pruning, source: :typed) : catalogue_pruning(item)
+    item.pruning.present? ? Stroke.new(value: item.pruning, source: :typed) : catalogue_pruning(item)
   end
 
   def catalogue_pruning(item)
     months = readable_months(item.species&.pruning_months)
     return NOTHING if months.empty?
     # Les mois s'écrivent en minuscules dans une phrase française.
-    Trait.new(value: I18n.t("conceptio.editor.palette.traits.pruning_months", months: months.join(", ").downcase),
+    Stroke.new(value: I18n.t("conceptio.editor.palette.traits.pruning_months", months: months.join(", ").downcase),
               source: :species)
   end
 
@@ -45,12 +45,12 @@ module PlantTraits
   # élevée » —, pas d'espèce : Planto ne la porte que sur la variété, et c'est
   # juste. Un specimen rattaché à l'espèce seule n'en hérite donc pas.
   def productivity(item)
-    item.productivity.present? ? Trait.new(value: item.productivity, source: :typed) : catalogue_productivity(item)
+    item.productivity.present? ? Stroke.new(value: item.productivity, source: :typed) : catalogue_productivity(item)
   end
 
   def catalogue_productivity(item)
     from_variety = item.variety&.productivity
-    from_variety.present? ? Trait.new(value: from_variety, source: :variety) : NOTHING
+    from_variety.present? ? Stroke.new(value: from_variety, source: :variety) : NOTHING
   end
 
   # La valeur qui vaut : saisie d'abord, catalogue ensuite. C'est elle qui part

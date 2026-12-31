@@ -26,16 +26,16 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
     @hub.ensure_default_poles!
     @pole_academy = @hub.poles.find_by!(canonical_key: "academy")
     @pole_design  = @hub.poles.find_by!(canonical_key: "design_lab")
-    @formation = projet("Cursus 2026-2027", "circle", pole: @pole_academy)
+    @training = projet("Cursus 2026-2027", "circle", pole: @pole_academy)
     @design    = projet("Design Labs", "academy", pole: @pole_design)
 
     # Une semaine pleine AU MILIEU du mois courant : son lundi et son dimanche
     # sont les deux bords de la grille, là où une bulle mal placée déborde.
-    @lundi    = (Date.current.beginning_of_month + 7).beginning_of_week(:monday)
-    @dimanche = @lundi + 6
-    @evt_lundi    = evenement(@formation, "Weekly Academy du lundi", @lundi.in_time_zone.change(hour: 9),
+    @monday    = (Date.current.beginning_of_month + 7).beginning_of_week(:monday)
+    @sunday = @monday + 6
+    @monday_event    = evenement(@training, "Weekly Academy du lundi", @monday.in_time_zone.change(hour: 9),
                               participants: [ @lecteur ], organisateurs: [ @patron ])
-    @evt_dimanche = evenement(@design, "Chantier du dimanche", @dimanche.in_time_zone.change(hour: 14))
+    @sunday_event = evenement(@design, "Chantier du dimanche", @sunday.in_time_zone.change(hour: 14))
   end
 
   def projet(name, kind, pole: nil)
@@ -54,16 +54,16 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
     rec
   end
 
-  def ouvrir_le_calendrier(view: "calendar")
+  def open_calendar(view: "calendar")
     sign_in_as @lecteur
     visit calendar_path(view: view, month: Date.current.strftime("%Y-%m"), ancienne: 1)
     wait_for_stimulus("calendar-bubble")
   end
 
-  def puce(title) = "[data-testid=calendar-grid] [data-testid=cal-event][title*='#{title}']"
+  def bullet(title) = "[data-testid=calendar-grid] [data-testid=cal-event][title*='#{title}']"
 
   # La boîte PEINTE de la bulle, et la fenêtre.
-  def boite_de_la_bulle
+  def bubble_box
     page.evaluate_script(<<~JS)
       (() => {
         const b = document.querySelector("[data-testid=cal-bubble]")
@@ -75,7 +75,7 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
     JS
   end
 
-  def assert_dans_le_viewport(b, context)
+  def assert_in_viewport(b, context)
     assert_operator b["left"], :>=, 0, "#{context} — la bulle sort à gauche (#{b.inspect})"
     assert_operator b["right"], :<=, b["vw"] + 0.5, "#{context} — la bulle sort à droite (#{b.inspect})"
     assert_operator b["top"], :>=, 0, "#{context} — la bulle sort en haut (#{b.inspect})"
@@ -85,88 +85,88 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
   # ── ISC-1465 — la bulle ─────────────────────────────────────────────────────
 
   test "ISC-1465 la bulle s'ouvre sans changer d'URL, dans le viewport, pour le lundi comme pour le dimanche" do
-    ouvrir_le_calendrier
+    open_calendar
     before = current_url
 
     [ [ "Weekly Academy du lundi", "lundi" ], [ "Chantier du dimanche", "dimanche" ] ].each do |title, day|
-      js_click(puce(title))
-      assert_selector "[data-testid=cal-bubble]:not([hidden]) [data-testid=bubble-title]", text: title, wait: ATTENTE_SERVEUR
+      js_click(bullet(title))
+      assert_selector "[data-testid=cal-bubble]:not([hidden]) [data-testid=bubble-title]", text: title, wait: SERVER_WAIT
       assert_equal before, current_url, "ouvrir la bulle ne navigue pas"
-      b = boite_de_la_bulle
-      assert_dans_le_viewport(b, day)
+      b = bubble_box
+      assert_in_viewport(b, day)
       assert_not b["sheet"], "à 1440 px, c'est une bulle, pas un panneau du bas"
       # À côté de la puce, pas par-dessus.
-      p = page.evaluate_script("document.querySelector(#{puce(title).to_json}).getBoundingClientRect().toJSON()")
+      p = page.evaluate_script("document.querySelector(#{bullet(title).to_json}).getBoundingClientRect().toJSON()")
       assert(b["left"] >= p["right"] - 1 || b["right"] <= p["left"] + 1 || b["top"] >= p["bottom"] - 1,
              "#{day} — la bulle se pose à droite, à gauche ou dessous (#{b.inspect} / #{p.inspect})")
     end
   end
 
   test "ISC-1465 Échap et clic extérieur ferment, le focus revient à la puce" do
-    ouvrir_le_calendrier
+    open_calendar
 
-    js_click(puce("Weekly Academy du lundi"))
-    assert_selector "[data-testid=cal-bubble]:not([hidden])", wait: ATTENTE_SERVEUR
+    js_click(bullet("Weekly Academy du lundi"))
+    assert_selector "[data-testid=cal-bubble]:not([hidden])", wait: SERVER_WAIT
     assert_selector "[data-testid=cal-bubble] [data-testid=bubble-role]", text: "Tu y participes"
     assert_equal "bubble-open", page.evaluate_script("document.activeElement?.dataset?.testid"),
       "à l'ouverture, le focus va dans la bulle"
 
-    # `frapper_touche!` et non `page.send_keys` : sous trois workers, une touche
+    # `press_key!` et non `page.send_keys` : sous trois workers, une touche
     # synthétique se perd (#1073) — le socle mesure sa RÉCEPTION et ne rejoue
     # que si elle n'est jamais arrivée.
-    frapper_touche!("[data-testid=cal-bubble] [data-testid=bubble-open]", :escape) do
+    press_key!("[data-testid=cal-bubble] [data-testid=bubble-open]", :escape) do
       page.has_selector?("[data-testid=cal-bubble][hidden]", visible: :all)
     end
     assert_equal "cal-event", page.evaluate_script("document.activeElement?.dataset?.testid"),
       "à la fermeture, le focus revient à la puce"
     assert_includes page.evaluate_script("document.activeElement.getAttribute('title')"), "Weekly Academy du lundi"
 
-    js_click(puce("Chantier du dimanche"))
-    assert_selector "[data-testid=cal-bubble]:not([hidden])", wait: ATTENTE_SERVEUR
+    js_click(bullet("Chantier du dimanche"))
+    assert_selector "[data-testid=cal-bubble]:not([hidden])", wait: SERVER_WAIT
     page.execute_script("document.querySelector('[data-testid=calendar-title]').click()")
-    assert_selector "[data-testid=cal-bubble][hidden]", visible: :all, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=cal-bubble][hidden]", visible: :all, wait: SERVER_WAIT
 
-    js_click(puce("Chantier du dimanche"))
+    js_click(bullet("Chantier du dimanche"))
     find("[data-testid=cal-bubble] [data-testid=bubble-close]").click
-    assert_selector "[data-testid=cal-bubble][hidden]", visible: :all, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=cal-bubble][hidden]", visible: :all, wait: SERVER_WAIT
   end
 
   test "ISC-1465 « Ouvrir » mène à la page de l'événement" do
-    ouvrir_le_calendrier
-    js_click(puce("Weekly Academy du lundi"))
-    assert_selector "[data-testid=cal-bubble]:not([hidden])", wait: ATTENTE_SERVEUR
+    open_calendar
+    js_click(bullet("Weekly Academy du lundi"))
+    assert_selector "[data-testid=cal-bubble]:not([hidden])", wait: SERVER_WAIT
     js_click("[data-testid=cal-bubble] [data-testid=bubble-open]")
-    assert_current_path schedule_entry_path(@evt_lundi), wait: ATTENTE_SERVEUR
+    assert_current_path schedule_entry_path(@monday_event), wait: SERVER_WAIT
   end
 
   # ── ISC-1477 (#1382) — cliquer une pastille de pôle ─────────────────────────
 
   test "ISC-1477 cliquer la pastille d'un pôle éteint ses événements et la passe en pointillé ; la recliquer rallume tout" do
-    ouvrir_le_calendrier
+    open_calendar
     badge = "[data-testid=calendar-pole-pill][data-pole='#{@pole_design.id}']"
     assert_selector "#{badge}[data-on=true]", text: "Design Lab"
-    assert_selector puce("Chantier du dimanche")
+    assert_selector bullet("Chantier du dimanche")
     assert_equal "solid", page.evaluate_script("getComputedStyle(document.querySelector(#{badge.to_json})).borderTopStyle")
 
     js_click(badge)
-    assert_selector "#{badge}[data-on=false]", wait: ATTENTE_SERVEUR
-    assert_no_selector puce("Chantier du dimanche")
+    assert_selector "#{badge}[data-on=false]", wait: SERVER_WAIT
+    assert_no_selector bullet("Chantier du dimanche")
     # Le pôle Academy reste allumé.
-    assert_selector puce("Weekly Academy du lundi")
+    assert_selector bullet("Weekly Academy du lundi")
     assert_equal "dashed", page.evaluate_script("getComputedStyle(document.querySelector(#{badge.to_json})).borderTopStyle"),
       "une pastille éteinte est en pointillé"
     assert_includes CGI.unescape(current_url), "poles[]="
 
     js_click(badge)
-    assert_selector "#{badge}[data-on=true]", wait: ATTENTE_SERVEUR
-    assert_selector puce("Chantier du dimanche")
+    assert_selector "#{badge}[data-on=true]", wait: SERVER_WAIT
+    assert_selector bullet("Chantier du dimanche")
     assert_not_includes CGI.unescape(current_url), "poles[]=", "tout rallumé = plus de paramètre"
   end
 
   # ── ISC-1467 — 7 colonnes égales ────────────────────────────────────────────
 
   test "ISC-1467 les 7 colonnes ont la même largeur à ±1 px, week-end compris" do
-    ouvrir_le_calendrier
+    open_calendar
     widths = page.evaluate_script(<<~JS)
       [...document.querySelectorAll("[data-testid=calendar-grid] [data-testid^=day-cell-]")]
         .slice(7, 14).map((c) => c.getBoundingClientRect().width)
@@ -182,7 +182,7 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
   # « À venir » passe dessous.
 
   test "ISC-1466 à 1440 px, « À venir » est SOUS la grille, qui prend toute la largeur" do
-    ouvrir_le_calendrier
+    open_calendar
     m = page.evaluate_script(<<~JS)
       (() => {
         const g = document.querySelector("[data-testid=calendar-grid]").getBoundingClientRect()
@@ -197,8 +197,8 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
   # ── ISC-1468 — cartes sans border-radius ────────────────────────────────────
 
   test "ISC-1468 la carte d'agenda a un border-radius calculé de 0 px et un liseré de 3 px" do
-    ouvrir_le_calendrier(view: "agenda")
-    assert_selector "[data-testid=calendar-agenda] [data-testid=agenda-event]", minimum: 2, wait: ATTENTE_SERVEUR
+    open_calendar(view: "agenda")
+    assert_selector "[data-testid=calendar-agenda] [data-testid=agenda-event]", minimum: 2, wait: SERVER_WAIT
     s = page.evaluate_script(<<~JS)
       (() => {
         const c = getComputedStyle(document.querySelector("[data-testid=calendar-agenda] [data-testid=agenda-event]"))
@@ -212,10 +212,10 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
   # ── ISC-1469 / ISC-1465 — le téléphone ──────────────────────────────────────
 
   test "ISC-1469 à 390 px : mini-mois, agenda, défilement au jour, aucun débordement, bulle en panneau du bas" do
-    ouvrir_le_calendrier
-    en_mobile(hauteur: 844) do |width|
+    open_calendar
+    on_mobile(hauteur: 844) do |width|
       assert_equal 390, width
-      assert_selector "[data-testid=calendar-minimonth]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=calendar-minimonth]", wait: SERVER_WAIT
       assert_no_selector "[data-testid=calendar-grid]"
       assert_no_selector "[data-testid=calendar-view-toggle]"
       assert_selector "[data-testid=calendar-agenda-mobile] [data-testid=agenda-event]", minimum: 2
@@ -236,18 +236,18 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
         window.__jourCharge = false
         document.addEventListener("turbo:load", () => { window.__jourCharge = true }, { once: true })
       JS
-      js_click("[data-testid=minimonth-day-#{@dimanche.iso8601}]")
+      js_click("[data-testid=minimonth-day-#{@sunday.iso8601}]")
       assert_eventually(true) { page.evaluate_script("window.__jourCharge") }
       assert_eventually(true) do
         page.evaluate_script(<<~JS)
-          (() => { const r = document.getElementById("agenda-#{@dimanche.iso8601}").getBoundingClientRect()
+          (() => { const r = document.getElementById("agenda-#{@sunday.iso8601}").getBoundingClientRect()
                    return r.top >= 0 && r.top < window.innerHeight })()
         JS
       end
 
       js_click("[data-testid=calendar-agenda-mobile] [data-testid=agenda-event][title='Chantier du dimanche']")
-      assert_selector "[data-testid=cal-bubble]:not([hidden])", wait: ATTENTE_SERVEUR
-      b = boite_de_la_bulle
+      assert_selector "[data-testid=cal-bubble]:not([hidden])", wait: SERVER_WAIT
+      b = bubble_box
       assert b["sheet"], "sous 768 px, la bulle devient un panneau du bas (#{b.inspect})"
       assert_in_delta 0, b["left"], 1
       assert_in_delta b["vw"], b["width"], 1, "pleine largeur"

@@ -15,7 +15,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     sign_in_as @user
     post switch_hub_path(@hub)
     Membership.find_by(user: @user, hub: @hub).update!(role: "admin")
@@ -27,8 +27,8 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     @board = @project.install_tool!(kind: "message_board", creator: @user)
   end
 
-  def desactive(kind) = @hub.disable_tool!(kind)
-  def reactive(kind) = @hub.enable_tool!(kind)
+  def disabled(kind) = @hub.disable_tool!(kind)
+  def reactivated(kind) = @hub.enable_tool!(kind)
 
   # ── L'effet « HIDDEN_KINDS » par hub : partout, y compris là où c'est installé
 
@@ -36,7 +36,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     get project_path(@project, ancienne: 1)
     assert_select "[data-tool-kind=card_table]", 1
 
-    desactive "card_table"
+    disabled "card_table"
 
     get project_path(@project, ancienne: 1)
     assert_select "[data-tool-kind=card_table]", 0, "l'outil doit quitter le dock du projet qui l'avait"
@@ -50,7 +50,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     before = css_select("[data-testid=card-tool-icon]").size
     assert before.positive?, "sans icône avant, le test ne prouverait rien"
 
-    desactive "card_table"
+    disabled "card_table"
 
     get root_path(ancienne: 1)
     assert_response :success
@@ -60,7 +60,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # Les onglets des réglages du projet lisent la MÊME porte : sinon il garderait une
   # bascule par projet sur un outil que le hub ne propose plus.
   test "le menu des réglages du projet ne propose plus l'outil désactivé" do
-    desactive "card_table"
+    disabled "card_table"
 
     get edit_project_path(@project, ancienne: 1)
     assert_select "[data-testid=?]", "tab-enabled-#{@table.id}", 0
@@ -73,7 +73,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     get edit_project_path(@project, ancienne: 1)
     assert_select "[data-testid=add-tool-form] option[value=card_table]", 1
 
-    desactive "card_table"
+    disabled "card_table"
 
     get edit_project_path(@project, ancienne: 1)
     assert_select "[data-testid=add-tool-form] option[value=card_table]", 0
@@ -81,7 +81,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   end
 
   test "un POST d'installation forgé sur un type désactivé est refusé" do
-    desactive "card_table"
+    disabled "card_table"
     new = Project.create!(hub: @hub, name: "Neuf", kind: "circle", access: "all_access", creator: @user)
 
     assert_no_difference -> { new.tools.count } do
@@ -91,7 +91,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   end
 
   test "le picker de création ne propose plus l'outil désactivé" do
-    desactive "card_table"
+    disabled "card_table"
 
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
@@ -104,7 +104,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # Un formulaire resté ouvert AVANT la bascule poste encore la case cochée : la
   # création la filtre, sinon le projet naîtrait avec un outil déjà éteint.
   test "un formulaire périmé n'installe pas l'outil désactivé" do
-    desactive "card_table"
+    disabled "card_table"
 
     post projects_path, params: { project: { name: "Sans cartes", kind: "circle" },
                                   tools: %w[card_table message_board] }
@@ -121,7 +121,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     get card_table_path(@table.root_recording, ancienne: 1)
     assert_response :success
 
-    desactive "card_table"
+    disabled "card_table"
 
     get card_table_path(@table.root_recording, ancienne: 1)
     assert_response :not_found, "jamais une 500, jamais une page à moitié rendue"
@@ -143,13 +143,13 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     tools_before = Tool.count
     recordings_before = Recording.count
 
-    desactive "card_table"
+    disabled "card_table"
 
     assert_equal tools_before, Tool.count, "aucun Tool supprimé"
     assert_equal recordings_before, Recording.count, "aucun recording supprimé"
     assert_nil Recording.find(card.id).trashed_at, "aucun recording mis à la corbeille"
 
-    reactive "card_table"
+    reactivated "card_table"
 
     after = @project.reload.tools.find_by(kind: "card_table")
     assert_equal before[:outil], after.id
@@ -172,14 +172,14 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # ── Isolation stricte
 
   test "la bascule d'un hub ne touche pas le hub voisin" do
-    other_project = Project.create!(hub: @autre_hub, name: "Cercle catalan", kind: "circle",
+    other_project = Project.create!(hub: @other_hub, name: "Cercle catalan", kind: "circle",
                                    access: "all_access", creator: @user)
     other_project.project_memberships.find_or_create_by!(user: @user)
     other_project.install_tool!(kind: "card_table", creator: @user)
 
-    desactive "card_table"
+    disabled "card_table"
 
-    post switch_hub_path(@autre_hub)
+    post switch_hub_path(@other_hub)
     get project_path(other_project, ancienne: 1)
     assert_response :success
     assert_select "[data-tool-kind=card_table]", 1, "aucune fuite inter-hubs"
@@ -193,7 +193,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     @project.install_tool!(kind: "schedule", creator: @user)
     assert_includes @hub.projects.with_calendar, @project
 
-    desactive "schedule"
+    disabled "schedule"
 
     Current.hub = @hub.reload
     assert_not_includes @hub.projects.with_calendar, @project,
@@ -211,7 +211,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     assert Subscription.exists?(subscribable: channel, user_id: witness.id),
       "sans cet abonnement d'office, le test suivant ne prouverait rien"
 
-    desactive "campfire"
+    disabled "campfire"
 
     other = Project.create!(hub: @hub, name: "Second cercle", kind: "circle",
                             access: "all_access", creator: @user)
@@ -231,7 +231,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     auth = { "Authorization" => "Bearer #{token.raw_token}" }
     new = Project.create!(hub: @hub, name: "Neuf API", kind: "circle", access: "all_access", creator: @user)
 
-    desactive "card_table"
+    disabled "card_table"
 
     assert_no_difference -> { new.tools.count } do
       post "/api/v1/projects/#{new.id}/tools", params: { kind: "card_table" }, headers: auth
@@ -246,7 +246,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     auth = { "Authorization" => "Bearer #{token.raw_token}" }
     new = Project.create!(hub: @hub, name: "Neuf API 2", kind: "circle", access: "all_access", creator: @user)
 
-    desactive "card_table"
+    disabled "card_table"
 
     post "/api/v1/projects/#{new.id}/tools", params: { kind: "todoset" }, headers: auth
     assert_response :created

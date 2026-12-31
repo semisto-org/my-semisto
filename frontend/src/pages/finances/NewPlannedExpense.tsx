@@ -9,7 +9,7 @@ import { FinanceFrame, useFinanceLens } from "./FinancesLayout";
 
 // « Signaler une dépense prévue » (v1 `financio/planned_expenses/new`,
 // ISC-1546) : la seule écriture de la lentille. Le montant se saisit TVA
-// comprise et se relit avec `readPositifAmount`, le jumeau du `MontantSaisi`
+// comprise et se relit avec `readPositifAmount`, le jumeau du `EnteredAmount`
 // du serveur ; pôle, structure et catégorie se cherchent. Envoyée, la dépense
 // entre dans la projection : retour à la Trésorerie de sa structure, qui le dit.
 

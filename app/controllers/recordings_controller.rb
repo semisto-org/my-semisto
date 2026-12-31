@@ -9,7 +9,7 @@ class RecordingsController < ApplicationController
   include RecordingRouting
 
   before_action :require_hub
-  before_action :garde_du_playbook
+  before_action :playbook_guard
 
   def trash
     recording = openable_recordings.find(params[:id])
@@ -270,7 +270,7 @@ class RecordingsController < ApplicationController
   # co-auteur du chapitre touchent à une page, seul un admin à un chapitre, et
   # seul un admin restaure ce qui a été supprimé. Les gestes génériques de la
   # spine (corbeille, archive, déplacement…) passent tous par cette porte.
-  def garde_du_playbook
+  def playbook_guard
     recording = Recording.find_by(id: params[:id])
     return unless recording&.recordable_type&.start_with?("Playbook")
 

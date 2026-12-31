@@ -1,6 +1,6 @@
 # v2 : l'accueil « Activités » de l'Academy (`GET /api/v1/my/academy/activities`),
-# sérialisé depuis `Academio::AccueilActivites`. Tous les liens mènent à un écran
-# React (`Academio::LiensReact`) : aucun ne renvoie à une page v1.
+# sérialisé depuis `Academio::ActivitiesHome`. Tous les liens mènent à un écran
+# React (`Academio::ReactLinks`) : aucun ne renvoie à une page v1.
 #
 # Les libellés qui viennent de la v1 (phases du workflow, conflits, genres
 # d'échéance) sortent déjà traduits : l'écran ne réinvente pas le vocabulaire.
@@ -61,7 +61,7 @@ class AcademyActivitiesResource
         nom: pa.contact&.display_name.presence || pa.contact&.email.to_s,
         session: activity.name,
         couleur: self.class.couleur(activity),
-        url: root ? "#{Academio::LiensReact.session(root.id)}?collect=#{pa.recording.id}" : Academio::LiensReact.projet(activity.id),
+        url: root ? "#{Academio::ReactLinks.session(root.id)}?collect=#{pa.recording.id}" : Academio::ReactLinks.projet(activity.id),
         retard: delay
       }
     end
@@ -83,14 +83,14 @@ class AcademyActivitiesResource
 
   # La page d'une session : sa page v2 (`/app/academy/sessions/:id`, l'outil
   # « Formation » du projet) ; sans outil Formation, la page React du projet.
-  def self.lien_session(project) = Academio::LiensReact.session_ou_projet(project)
+  def self.session_link(project) = Academio::ReactLinks.session_or_project(project)
 
   def self.session(home, project)
     type = project.training_type
     {
       id: project.id,
       nom: project.name,
-      url: lien_session(project),
+      url: session_link(project),
       type: type && { id: type.id, nom: type.name },
       couleur: couleur(project),
       du: project.academy_first_day&.iso8601,
@@ -99,7 +99,7 @@ class AcademyActivitiesResource
       annulee: project.academy_cancelled?,
       # Distinct places, chronological. Each séance contributes its location,
       # else its meeting point, else the project's training location.
-      lieu: lieux_de_session(home.lieux_seances[project.id], project.training_location&.name),
+      lieu: session_venues(home.class_session_venues[project.id], project.training_location&.name),
       inscrits: home.inscrits[project.id].to_i,
       capacite: home.capacite(project),
       workflow: workflow(home.workflow[project.id])
@@ -108,14 +108,14 @@ class AcademyActivitiesResource
 
   # Unique names joined with « · ». `pairs` is [[location, meeting_point], …].
   # A video URL becomes « En visio ».
-  def self.lieux_de_session(pairs, fallback)
-    names = Array(pairs).filter_map { |location, meeting_point| libelle_lieu(location, meeting_point, fallback) }.uniq
-    names = [ libelle_lieu(fallback) ].compact if names.empty?
+  def self.session_venues(pairs, fallback)
+    names = Array(pairs).filter_map { |location, meeting_point| venue_label(location, meeting_point, fallback) }.uniq
+    names = [ venue_label(fallback) ].compact if names.empty?
     names.join(" · ").presence
   end
 
   # First non-blank candidate. A video URL becomes « En visio ».
-  def self.libelle_lieu(*candidates)
+  def self.venue_label(*candidates)
     candidates.each do |candidate|
       text = candidate.to_s.squish
       next if text.blank?
@@ -127,14 +127,14 @@ class AcademyActivitiesResource
     nil
   end
 
-  ETATS = { to_start: "a_lancer", running: "en_cours", finished: "termine" }.freeze
+  STATES = { to_start: "a_lancer", running: "en_cours", finished: "termine" }.freeze
 
   def self.workflow(row)
     return nil unless row
 
     following = row.next_run
     {
-      etat: ETATS.fetch(row.state),
+      etat: STATES.fetch(row.state),
       phase: row.phase,
       phase_libelle: row.phase && I18n.t("academio.workflow.phases.#{row.phase}"),
       prochaine: following && { titre: following.title, echeance: following.due_at&.to_date&.iso8601 },
@@ -158,7 +158,7 @@ class AcademyActivitiesResource
       statut: run.display_status,
       statut_libelle: (I18n.t("academio.workflow.session.statuses.#{run.display_status}") unless run.planned?),
       session: run.project.name,
-      url: root ? Academio::LiensReact.workflow_de_session(root.id) : Academio::LiensReact.projet(run.project.id)
+      url: root ? Academio::ReactLinks.session_workflow(root.id) : Academio::ReactLinks.projet(run.project.id)
     }
   end
 
@@ -171,17 +171,17 @@ class AcademyActivitiesResource
       suivant: (f.debut >> 3).strftime("%Y-%m"),
       mois: f.mois.map(&:iso8601),
       phases: phases,
-      lignes: f.lignes.map { |l| ligne_frise(home, l) },
+      lignes: f.lignes.map { |l| timeline_row(home, l) },
       conges: f.conges.map { |du, to, label| { du: du.iso8601, au: to.iso8601, libelle: label } }
     }
   end
 
-  def self.ligne_frise(home, row)
+  def self.timeline_row(home, row)
     prop = row.proprietaire
     type = prop.is_a?(TrainingType)
     {
       nom: prop.name,
-      url: type ? AcademyTypesResource.page(prop.id) : lien_session(prop),
+      url: type ? AcademyTypesResource.page(prop.id) : session_link(prop),
       couleur: type ? prop.color.presence : nil,
       seances: row.seances.map { |rec, conflicts| seance(home, rec, conflicts, type ? prop.color.presence : nil) }
     }
@@ -196,7 +196,7 @@ class AcademyActivitiesResource
       session_id: project.id,
       session: project.name,
       type: project.training_type&.name,
-      url: lien_session(project),
+      url: session_link(project),
       couleur: row_color || couleur(project),
       du: entry.starts_at.to_date.iso8601,
       au: (entry.ends_at || entry.starts_at).to_date.iso8601,
@@ -205,11 +205,11 @@ class AcademyActivitiesResource
       journee: entry.all_day ? true : false,
       session_du: project.starts_on&.iso8601,
       session_au: (project.ends_on || project.starts_on)&.iso8601,
-      lieu: libelle_lieu(entry.location, entry.meeting_point, project.training_location&.name),
+      lieu: venue_label(entry.location, entry.meeting_point, project.training_location&.name),
       animateurs: people,
-      inscrits: home.inscrits_frise[project.id].to_i,
-      capacite: home.capacite(project, home.quotas_frise[project.id]),
-      workflow: workflow(home.workflow_frise[project.id]),
+      inscrits: home.timeline_registrants[project.id].to_i,
+      capacite: home.capacite(project, home.timeline_quotas[project.id]),
+      workflow: workflow(home.workflow_timeline[project.id]),
       conflits: Array(conflicts).map { |c| I18n.t("academio.saison.conflict.#{c.kind}", detail: c.detail) }
     }
   end

@@ -1,7 +1,7 @@
 # 2026-10-28 — ce qu'un n° de TVA dit d'une entreprise, pour remplir une fiche
 # contact (Michael : « comme Billit et OkiOki, le n° de TVA va chercher l'adresse »).
 #
-#   VIES      → validité, nom et adresse du siège (`ViesClient`) ;
+#   VIES      → validité, nom et adresse du siège (`ClientLives`) ;
 #   Recommand → l'entreprise reçoit-elle ses factures par Peppol ? (0208 puis
 #               9925 en Belgique, comme à l'envoi : `SalesInvoicePeppol`).
 #
@@ -11,7 +11,7 @@
 class VatLookup
   # Le magasin du `rate_limit` de la route API TVA : le cache de l'app (Solid
   # Cache en production), qu'un test remplace par une mémoire (le cache de
-  # test est un null_store), comme `Messagerie::Ecrit::Cadence`.
+  # test est un null_store), comme `MessagingHub::WriteAction::Cadence`.
   module Cadence
     class << self
       attr_accessor :backend
@@ -22,9 +22,9 @@ class VatLookup
 
   CACHE_TTL = 1.day
 
-  def self.call(vat_number, vies: ViesClient.new, recommand: nil)
-    number = NumeroTva.normalize(vat_number)
-    return nil unless number && NumeroTva.valid?(number)
+  def self.call(vat_number, vies: ClientLives.new, recommand: nil)
+    number = VatNumber.normalize(vat_number)
+    return nil unless number && VatNumber.valid?(number)
 
     key = [ "vat_lookup/v1", number ]
     Rails.cache.read(key) || new(number, vies: vies, recommand: recommand).to_h.tap do |data|
@@ -34,22 +34,22 @@ class VatLookup
   end
 
   def initialize(number, vies:, recommand:)
-    @numero = number
-    @vies = vies
+    @number = number
+    @lives = vies
     @recommand = recommand
   end
 
   def to_h
-    result = @vies.lookup(@numero)
+    result = @lives.lookup(@number)
     address = peppol_address
     {
-      vat_number: @numero,
+      vat_number: @number,
       found: result&.valid,
       name: result&.name,
       street: result&.street,
       postal_code: result&.postal_code,
       city: result&.city,
-      country: @numero[0, 2],
+      country: @number[0, 2],
       peppol: address.nil? ? nil : address.present?,
       peppol_address: address.presence
     }
@@ -61,7 +61,7 @@ class VatLookup
   def peppol_address
     client = recommand_client
     return nil unless client
-    candidates = SalesInvoicePeppol.addresses_for(@numero)
+    candidates = SalesInvoicePeppol.addresses_for(@number)
     return "" if candidates.empty?
     candidates.find { |candidate| client.verify_recipient(candidate)["isValid"] == true } || ""
   rescue RecommandClient::Error, SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError

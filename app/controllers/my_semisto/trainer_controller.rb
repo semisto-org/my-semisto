@@ -15,7 +15,7 @@ module MySemisto
     before_action :require_trainer!
 
     def index
-      return if redirige_vers_react
+      return if redirects_to_react
 
       activities = trainer_activities.all
       ids = activities.map(&:id)
@@ -39,7 +39,7 @@ module MySemisto
 
     def show
       @activity = trainer_activities.find(params[:id]) or raise ActiveRecord::RecordNotFound
-      return if redirige_vers_react_sauf_ancienne(id: @activity.id)
+      return if redirects_to_react_unless_former(id: @activity.id)
 
       @rights = MySemisto::ActivityRights.for(current_member, @activity)
       @sessions = MySemisto::AcademySessions.for(@activity)

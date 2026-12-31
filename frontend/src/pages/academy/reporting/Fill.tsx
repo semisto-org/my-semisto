@@ -7,7 +7,7 @@ import { Empty } from "../../../ui/Empty";
 // ça se remplit ? ». En tête, les totaux du hub ; puis les activités groupées par
 // type (chaque groupe porte son propre remplissage), dans l'ordre des dates. Une
 // activité annulée reste visible, barrée et marquée « Annulée ». Lecture seule :
-// chaque chiffre est celui du service v1 (Academio::Remplissage).
+// chaque chiffre est celui du service v1 (Academio::FillRate).
 
 export function Fill() {
   return (

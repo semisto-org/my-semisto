@@ -15,9 +15,9 @@
 <% edition = { sans_fournisseur: sans_fournisseur, piece: rev, url: url, enregistre: enregistre, erreur: erreur } %>
 <% empty = empty_cell %>
 <% multi_taux = rev.vat_rate == Revenue::MULTI_RATE %>
-<% teinte = liste_pole_teinte(rev.pole) %>
+<% teinte = list_pole_tint(rev.pole) %>
 <% cells = {} %>
-<% pole_titre = liste_pole_titre(rev.pole) %>
+<% pole_titre = list_pole_title(rev.pole) %>
 <% cells["date"] = render("administratio/cellule_editable", **edition, field: "date", kind: :date, col: "date",
       td_class: "#{td} whitespace-nowrap tabular-nums text-loam-600", valeur: rev.date&.iso8601, testid: "revenue-cell-date",
       affichage: safe_join([ (rev.date ? rev.date.strftime("%d/%m/%Y") : "–"), (tag.span(pole_titre, class: "sr-only") if pole_titre) ])) %>
@@ -27,14 +27,14 @@
   </td>
 <% end %>
 <%# 2026-10-22 (Michael) — case pleine = ventilée sur au moins un projet. %>
-<% cells["allocation"] = tag.td(liste_ventilation(rev, "revenue"), class: "#{td.sub(/\bpx-\d\b/, "px-0.5")} w-5 text-center", data: { col: "allocation", testid: "revenue-ventilation-cell" }) %>
+<% cells["allocation"] = tag.td(list_allocation(rev, "revenue"), class: "#{td.sub(/\bpx-\d\b/, "px-0.5")} w-5 text-center", data: { col: "allocation", testid: "revenue-ventilation-cell" }) %>
 <% cells["pole"] = render("administratio/cellule_editable", **edition, field: "pole_id", kind: :select, col: "pole",
       td_class: "#{td} whitespace-nowrap", valeur: rev.pole_id, testid: "revenue-cell-pole",
       options: [ [ t("administratio.liste.sans_pole"), "" ] ] + poles.map { |p| [ p.label, p.id ] },
       affichage: (rev.pole ? tag.span(class: "inline-flex items-center gap-1.5 text-xs text-loam-700") { tag.span(class: "inline-block h-2 w-2 rounded-full", style: "background:#{pole_color_of(rev.pole)}") + rev.pole.label } : empty)) %>
 <%# 2026-10-21 (Michael) — le HTVA juste après le pôle : c'est ce que l'on ventile. %>
 <% cells["amount_excl_vat"] = render("administratio/cellule_editable", **edition, field: "amount_excl_vat", kind: :montant, col: "amount_excl_vat",
-      td_class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-800", valeur: liste_montant_saisie(rev.amount_excl_vat_cents), testid: "revenue-ht-cell",
+      td_class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-800", valeur: list_amount_input(rev.amount_excl_vat_cents), testid: "revenue-ht-cell",
       figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux), affichage: eur_cents(rev.amount_excl_vat_cents)) %>
 <% cells["category"] = render("administratio/cellule_editable", **edition, field: "category", kind: :texte, col: "category", liste: "revenue-category-options",
       td_class: "#{td} min-w-24 max-w-40 text-xs text-loam-600", valeur: rev.category, testid: "revenue-cell-category",
@@ -88,7 +88,7 @@
       figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux), affichage: taux) %>
 <% cells["status"] = render("administratio/cellule_editable", **edition, field: "status", kind: :select, col: "status",
       td_class: "#{td} whitespace-nowrap", valeur: rev.status, testid: "revenue-cell-status",
-      options: Revenue::STATUSES.map { |st| [ revenue_status_badge(st).last, st ] }, affichage: liste_badge(badge_cls, status_label)) %>
+      options: Revenue::STATUSES.map { |st| [ revenue_status_badge(st).last, st ] }, affichage: list_badge(badge_cls, status_label)) %>
 <% cells["received_at"] = render("administratio/cellule_editable", **edition, field: "received_at", kind: :date, col: "received_at",
       td_class: "#{td} whitespace-nowrap tabular-nums text-xs text-loam-600", valeur: rev.received_at&.iso8601, testid: "revenue-cell-received-at",
       affichage: (rev.received_at ? l(rev.received_at, format: "%d/%m/%Y") : empty)) %>
@@ -114,11 +114,11 @@
   <% end %>
 <% end %>
 <% cells["total_incl_vat"] = render("administratio/cellule_editable", **edition, field: "total_incl_vat", kind: :montant, col: "total_incl_vat",
-      td_class: "#{td} whitespace-nowrap text-right tabular-nums", valeur: liste_montant_saisie(rev.total_incl_vat_cents), testid: "revenue-ttc-cell",
+      td_class: "#{td} whitespace-nowrap text-right tabular-nums", valeur: list_amount_input(rev.total_incl_vat_cents), testid: "revenue-ttc-cell",
       figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux), affichage: ttc) %>
 <%# Le liseré de pôle (4 px, PR 5a) et le fond teinté (2026-11-01) se posent sur
     la RANGÉE : ils restent en tête quelle que soit la première colonne visible. %>
-<tr id="<%= dom_id(rev, :rangee) %>" <%= tag.attributes(aria: { current: (courante ? "true" : nil) }, style: [ liste_pole_style(rev.pole), teinte ].compact.join(";").presence, data: { pole_liseret: (pole_titre ? "true" : nil), drawer_params: ({ sans_fournisseur: "1" }.to_json if sans_fournisseur) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 <%= teinte ? "tn-rangee-pole" : "hover:bg-loam-50" %> aria-[current=true]:bg-adm/10" data-testid="revenue-row"
+<tr id="<%= dom_id(rev, :rangee) %>" <%= tag.attributes(aria: { current: (courante ? "true" : nil) }, style: [ list_pole_style(rev.pole), teinte ].compact.join(";").presence, data: { pole_liseret: (pole_titre ? "true" : nil), drawer_params: ({ sans_fournisseur: "1" }.to_json if sans_fournisseur) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 <%= teinte ? "tn-rangee-pole" : "hover:bg-loam-50" %> aria-[current=true]:bg-adm/10" data-testid="revenue-row"
     data-controller="row-link" data-row-link-url-value="<%= administratio_revenue_path(rev) %>" data-row-link-frame-value="document_modal"
     data-action="click->row-link#visit">
   <%= table_open_cell(administratio_revenue_path(rev), td) %>

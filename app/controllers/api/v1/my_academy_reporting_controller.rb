@@ -9,7 +9,7 @@ module Api
     # grant réel de la personne DANS ce hub, relu à chaque requête.
     #
     # Les chiffres sortent des services que lit la v1, jamais d'un second calcul :
-    # `Academio::FinancialReport` (Finances) et `Academio::Remplissage` (Remplissage).
+    # `Academio::FinancialReport` (Finances) et `Academio::FillRate` (Remplissage).
     class MyAcademyReportingController < Academio::BaseController
       # Finances (ex-« Argent ») : encaissé, attendu, en retard ; recettes, dépenses,
       # solde ; pot commun ; reste à encaisser ; bilans par type et par activité.
@@ -22,8 +22,8 @@ module Api
       # Remplissage : inscrits, places, présence, par type puis par date. Même
       # périmètre que la v1 : activités accessibles, actives, hors gabarits et démos.
       def remplissage
-        filling = ::Academio::Remplissage.new(hub_academy_projects.hors_demo)
-        render json: AcademyRemplissageResource.new(filling).serialize
+        filling = ::Academio::FillRate.new(hub_academy_projects.outside_demo)
+        render json: AcademyFillingResource.new(filling).serialize
       end
 
       # Canaux (2026-12-24) : comment les inscrit·es ont connu la formation. Les
@@ -41,7 +41,7 @@ module Api
       private
 
       def channel_activities
-        accessible_projects.where(status: %w[active archived], kind: "academy", is_template: false).hors_demo
+        accessible_projects.where(status: %w[active archived], kind: "academy", is_template: false).outside_demo
       end
     end
   end

@@ -12,15 +12,15 @@ require "test_helper"
 class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     @admin = users(:one)   # admin de Wallonie
-    @membre = users(:two)  # membre non-admin
+    @member = users(:two)  # membre non-admin
     # Pas de fixture `three` : le troisième témoin se crée, comme dans
     # `pings_parity_web_test`. Il ne partage AUCUN projet avec @membre — c'est
     # précisément ce qui rend la règle de permission éprouvable.
-    @tiers = User.create!(email_address: "tiers771@terranova.test",
+    @third_party = User.create!(email_address: "tiers771@terranova.test",
                           password: "password-tiers-1234", full_name: "Tiers")
-    Membership.create!(user: @tiers, hub: @hub, role: "member")
+    Membership.create!(user: @third_party, hub: @hub, role: "member")
     Membership.find_or_create_by!(user: @admin, hub: @hub).update!(role: "admin")
     sign_in_as @admin
     post switch_hub_path(@hub)
@@ -36,7 +36,7 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
   test "le point d'accès depuis un projet vit sur l'écran React « Personnes »" do
     project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin)
     project.project_memberships.find_or_create_by!(user: @admin)
-    project.project_memberships.find_or_create_by!(user: @membre)
+    project.project_memberships.find_or_create_by!(user: @member)
 
     # L'écran v1 redirige vers React, où chaque autre membre a « Écrire à… »
     # (POST /api/v1/my/messaging/pings, couvert par api_my_messaging_*).
@@ -47,8 +47,8 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
   # ── L'API n'est pas emportée par le retrait de l'écran ─────────────────────
 
   test "l'API des pings répond comme avant" do
-    conv = PingConversation.one_on_one(hub: @hub, users: [ @admin, @membre ])
-    conv.ping_messages.create!(creator: @membre, body: "Depuis l'API")
+    conv = PingConversation.one_on_one(hub: @hub, users: [ @admin, @member ])
+    conv.ping_messages.create!(creator: @member, body: "Depuis l'API")
     token = ApiToken.create!(hub: @hub, user: @admin, name: "test-771")
     headers = { "Authorization" => "Bearer #{token.raw_token}" }
 
@@ -61,7 +61,7 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
     assert_equal "Depuis l'API", JSON.parse(response.body)["messages"].first["body"]
 
     assert_difference -> { PingConversation.count }, 1 do
-      post "/api/v1/pings", headers: headers, params: { user_ids: [ @tiers.id ], body: "Salut" }
+      post "/api/v1/pings", headers: headers, params: { user_ids: [ @third_party.id ], body: "Salut" }
     end
     assert_response :created
   end
@@ -69,15 +69,15 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
   # ── La permission tient SOUS l'API, pas seulement dans la vue ──────────────
 
   test "un non-admin ne peut pas pinguer quelqu'un sans projet commun, même par l'API" do
-    Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
+    Membership.find_or_create_by!(user: @member, hub: @hub).update_column(:role, "member")
     # @tiers ne partage aucun projet avec @membre.
-    assert_not User.pingable_by(@membre, @hub).exists?(@tiers.id),
+    assert_not User.pingable_by(@member, @hub).exists?(@third_party.id),
       "prémisse : sans projet commun, @tiers n'est pas pingable par @membre"
 
-    token = ApiToken.create!(hub: @hub, user: @membre, name: "test-771-membre")
+    token = ApiToken.create!(hub: @hub, user: @member, name: "test-771-membre")
     assert_no_difference -> { PingConversation.count } do
       post "/api/v1/pings", headers: { "Authorization" => "Bearer #{token.raw_token}" },
-           params: { user_ids: [ @tiers.id ], body: "Coucou" }
+           params: { user_ids: [ @third_party.id ], body: "Coucou" }
     end
     assert_response :forbidden
     assert_equal "users_not_pingable", JSON.parse(response.body).dig("error", "code")
@@ -87,22 +87,22 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
     token = ApiToken.create!(hub: @hub, user: @admin, name: "test-771-admin")
     assert_difference -> { PingConversation.count }, 1 do
       post "/api/v1/pings", headers: { "Authorization" => "Bearer #{token.raw_token}" },
-           params: { user_ids: [ @tiers.id ], body: "Coucou" }
+           params: { user_ids: [ @third_party.id ], body: "Coucou" }
     end
     assert_response :created
   end
 
   test "un non-admin PEUT pinguer quelqu'un avec qui il partage un projet" do
-    Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
+    Membership.find_or_create_by!(user: @member, hub: @hub).update_column(:role, "member")
     project = Project.create!(hub: @hub, name: "Chantier commun", kind: "circle", creator: @admin)
-    project.project_memberships.find_or_create_by!(user: @membre)
-    project.project_memberships.find_or_create_by!(user: @tiers)
+    project.project_memberships.find_or_create_by!(user: @member)
+    project.project_memberships.find_or_create_by!(user: @third_party)
 
-    assert User.pingable_by(@membre, @hub).exists?(@tiers.id)
-    token = ApiToken.create!(hub: @hub, user: @membre, name: "test-771-partage")
+    assert User.pingable_by(@member, @hub).exists?(@third_party.id)
+    token = ApiToken.create!(hub: @hub, user: @member, name: "test-771-partage")
     assert_difference -> { PingConversation.count }, 1 do
       post "/api/v1/pings", headers: { "Authorization" => "Bearer #{token.raw_token}" },
-           params: { user_ids: [ @tiers.id ], body: "On s'y met ?" }
+           params: { user_ids: [ @third_party.id ], body: "On s'y met ?" }
     end
     assert_response :created
   end

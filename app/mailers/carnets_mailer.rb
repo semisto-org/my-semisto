@@ -5,28 +5,28 @@
 class CarnetsMailer < ApplicationMailer
   # À l'équipe : `event` ∈ topic_proposed, manuscript_submitted, in_design.
   def editorial_team(notebook, event, email, name)
-    @carnet = notebook
+    @notebook = notebook
     @event = event
     @name = name
     @author = notebook.proposed_by
-    @url = MySemisto::Routing.carnets_url("/workshop")
+    @url = MySemisto::Routing.notebooks_url("/workshop")
     mail(to: email, subject: t("carnets.mailer.team.#{event}.subject", title: notebook.title))
   end
 
   # À l'auteur : `event` ∈ topic_approved, changes_requested, manuscript_approved, declined.
   def editorial_author(notebook, event)
-    @carnet = notebook
+    @notebook = notebook
     @event = event
     @note = event == "declined" ? notebook.decline_note : notebook.review_note
-    @url = MySemisto::Routing.carnets_url
+    @url = MySemisto::Routing.notebooks_url
     return if notebook.proposed_by&.email.blank?
 
     mail(to: notebook.proposed_by.email, subject: t("carnets.mailer.author.#{event}.subject", title: notebook.title))
   end
 
   def proposal_published(notebook)
-    @carnet = notebook
-    @url = MySemisto::Routing.carnets_url("/#{notebook.id}")
+    @notebook = notebook
+    @url = MySemisto::Routing.notebooks_url("/#{notebook.id}")
     return if notebook.proposed_by&.email.blank?
 
     mail(to: notebook.proposed_by.email, subject: t("carnets.mailer.published.subject", title: notebook.title))

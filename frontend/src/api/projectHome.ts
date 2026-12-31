@@ -3,7 +3,7 @@ import { api } from "./client";
 import type { PoleProject } from "./myProjects";
 
 // GET /api/v1/my/projects/:id/home : la page d'accueil d'un projet, résolue
-// dans le hub du projet (app/models/accueil_du_projet.rb).
+// dans le hub du projet (app/models/project_home.rb).
 
 export type PreviewRow = {
   id: number;

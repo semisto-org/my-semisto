@@ -182,7 +182,7 @@ class MemberEnrollment < ApplicationRecord
   # tableau de Ranges [début..fin] (fin = veille du changement suivant, ou nil si
   # le bloc court toujours). Consommé par My Semisto : un effectif voit les AG
   # dont la date tombe dans une de ses périodes.
-  def effectif_periods
+  def full_member_periods
     periods = []
     current_start = nil
     membership_type_changes.order(:effective_on, :id).each do |change|
@@ -197,8 +197,8 @@ class MemberEnrollment < ApplicationRecord
     periods
   end
 
-  def effectif_on?(date)
-    effectif_periods.any? { |period| period.cover?(date) }
+  def full_member_on?(date)
+    full_member_periods.any? { |period| period.cover?(date) }
   end
 
   # « Effectif depuis » : date effective du début du bloc contigu de journal se

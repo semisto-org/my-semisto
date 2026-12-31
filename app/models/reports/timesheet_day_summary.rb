@@ -26,15 +26,15 @@ module Reports
   # sur un `created_at` passerait par `in_time_zone`).
   class TimesheetDaySummary
     # Une personne et ses heures sur une journée.
-    Ligne = Struct.new(:user, :hours, keyword_init: true)
+    Row = Struct.new(:user, :hours, keyword_init: true)
     # Une journée : ses lignes (décroissant par heures) et son total.
-    Jour = Struct.new(:date, :lignes, :total, keyword_init: true)
+    DayView = Struct.new(:date, :lignes, :total, keyword_init: true)
 
     # `from` / `to` bornent la fenêtre de la TRANCHE de fil qu'on est en train de
     # rendre ; `nil` des deux côtés veut dire « sans borne » (première tranche
     # vers le haut, dernière tranche vers le bas). C'est ce qui garantit qu'une
     # journée pointée n'apparaît ni deux fois ni jamais — voir
-    # `ActivityController#pointages_de_la_tranche`.
+    # `ActivityController#slice_clockings`.
     def initialize(user:, hub:, from: nil, to: nil, person: nil, project: nil)
       @user = user
       @hub = hub
@@ -49,13 +49,13 @@ module Reports
     def by_date
       @by_date ||= begin
         rows_by_day = Hash.new { |h, k| h[k] = [] }
-        people = User.where(id: agregat.map { |(_day, user_id, _hours)| user_id }.uniq).index_by(&:id)
+        people = User.where(id: aggregate.map { |(_day, user_id, _hours)| user_id }.uniq).index_by(&:id)
 
-        agregat.each do |day, user_id, hours|
+        aggregate.each do |day, user_id, hours|
           person = people[user_id]
           next if person.nil?
 
-          rows_by_day[day] << Ligne.new(user: person, hours: hours.to_f)
+          rows_by_day[day] << Row.new(user: person, hours: hours.to_f)
         end
 
         rows_by_day.transform_values! do |rows|
@@ -63,7 +63,7 @@ module Reports
           rows
         end
         rows_by_day.each_with_object({}) do |(day, rows), acc|
-          acc[day] = Jour.new(date: day, lignes: rows, total: rows.sum(&:hours))
+          acc[day] = DayView.new(date: day, lignes: rows, total: rows.sum(&:hours))
         end
       end
     end
@@ -73,8 +73,8 @@ module Reports
     # UNE requête, groupée en base : `[[worked_on, user_id, SUM(hours)], …]`.
     # `Recording.visible_to` porte l'isolation hub ET l'accès projet en SQL —
     # jamais un post-filtrage Ruby, qui laisserait passer une ligne d'ailleurs.
-    def agregat
-      @agregat ||= begin
+    def aggregate
+      @aggregate ||= begin
         scope = Recording.visible_to(@user, @hub).active
                          .where(recordable_type: "Timesheet")
                          .joins("INNER JOIN timesheets ON timesheets.id = recordings.recordable_id")

@@ -94,7 +94,7 @@ class AcademyVenuesResource
 
     def session(project)
       { id: project.id, name: project.name, starts_on: project.academy_first_day&.iso8601, ends_on: project.academy_last_day&.iso8601,
-        url: AcademyActivitiesResource.lien_session(project) }
+        url: AcademyActivitiesResource.session_link(project) }
     end
 
     # The activities held here, the latest first, with how many people came.
@@ -119,7 +119,7 @@ class AcademyVenuesResource
       return "" if text.blank?
 
       helpers = ActionController::Base.helpers
-      text.match?(/<\/?[a-z][^>]*>/i) ? HtmlRiche.assaini(text) : helpers.simple_format(ERB::Util.html_escape(CGI.unescapeHTML(text)))
+      text.match?(/<\/?[a-z][^>]*>/i) ? RichHtml.assaini(text) : helpers.simple_format(ERB::Util.html_escape(CGI.unescapeHTML(text)))
     end
   end
 end

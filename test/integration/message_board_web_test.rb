@@ -208,7 +208,7 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   # Leur barre porte « Sort by… » (Newest post / Latest comment / Alphabetically)
   # et « Filter… ». Le nôtre était figé sur « le plus récent », sans filtre.
 
-  def poste(title, corps: "<div>texte</div>", il_y_a: 0)
+  def position(title, corps: "<div>texte</div>", il_y_a: 0)
     rec = Recording.compose!(bucket: @project, creator: @user, parent: @board,
                              recordable: Message.new, title: title)
     rec.recordable.update!(body: corps)
@@ -217,8 +217,8 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   end
 
   test "« Dernier commentaire » remonte le fil vivant, pas le plus récemment écrit" do
-    former = poste("Compte-rendu de mars", il_y_a: 30)
-    recent = poste("Note de service", il_y_a: 1)
+    former = position("Compte-rendu de mars", il_y_a: 30)
+    recent = position("Note de service", il_y_a: 1)
     # Le VIEUX message vient d'être commenté : c'est lui qui est vivant.
     former.comment!(creator: @user, body: "<div>Toujours d'actualité ?</div>")
 
@@ -235,9 +235,9 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le tri alphabétique ignore la casse" do
-    poste("atelier taille")
-    poste("Zèbre")
-    poste("Émondage")
+    position("atelier taille")
+    position("Zèbre")
+    position("Émondage")
 
     get message_board_path(@board, ancienne: 1, sort: "alpha")
 
@@ -247,8 +247,8 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   end
 
   test "« Filtrer… » cherche dans le titre ET dans le corps" do
-    poste("Point météo", corps: "<div>Trois semaines sans pluie</div>")
-    poste("Commande de paillage", corps: "<div>Vingt mètres cubes</div>")
+    position("Point météo", corps: "<div>Trois semaines sans pluie</div>")
+    position("Commande de paillage", corps: "<div>Vingt mètres cubes</div>")
 
     get message_board_path(@board, ancienne: 1, q: "meteo")
     assert_equal [ "Point météo" ], css_select("[data-testid=mb-message-title]").map(&:text),
@@ -260,8 +260,8 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   end
 
   test "filtre, catégorie et tri se composent au lieu de s'effacer" do
-    poste("Zèbre")
-    poste("atelier")
+    position("Zèbre")
+    position("atelier")
 
     get message_board_path(@board, ancienne: 1, sort: "alpha", q: "atelier")
 

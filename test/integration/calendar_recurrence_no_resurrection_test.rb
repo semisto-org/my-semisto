@@ -6,7 +6,7 @@ require "test_helper"
 # reposait une occurrence neuve, passé compris. La règle retient désormais ces
 # dates (`recurrence_exceptions`) et la passe de nuit ne touche plus au passé.
 class CalendarRecurrenceNoResurrectionTest < ActionDispatch::IntegrationTest
-  TITRE = "Coordination Academy"
+  TITLE = "Coordination Academy"
 
   setup do
     travel_to Time.zone.local(2026, 10, 26, 12, 30)
@@ -16,20 +16,20 @@ class CalendarRecurrenceNoResurrectionTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     post calendar_events_path, params: {
       target_project_id: "hub",
-      schedule_entry: { title: TITRE, starts_at: "2026-11-04T09:00", ends_at: "2026-11-04T11:30",
+      schedule_entry: { title: TITLE, starts_at: "2026-11-04T09:00", ends_at: "2026-11-04T11:30",
                         recurrence: "weekly", meeting_mode: "0", participant_ids: [ @user.id ] }
     }
     perform_enqueued_jobs
-    @serie = ScheduleEntry.find_by!(recurrence_role: "series")
+    @series = ScheduleEntry.find_by!(recurrence_role: "series")
   end
 
   teardown { travel_back }
 
-  def occurrence_du(day)
-    @serie.series_instances.reload.find { |i| i.starts_at.to_date == day }
+  def occurrence_on(day)
+    @series.series_instances.reload.find { |i| i.starts_at.to_date == day }
   end
 
-  def actives_du(day)
+  def active_on(day)
     ScheduleEntry.joins(:recording).merge(Recording.active)
                  .where(recurrence_role: %w[instance standalone])
                  .where(starts_at: day.all_day).count
@@ -37,42 +37,42 @@ class CalendarRecurrenceNoResurrectionTest < ActionDispatch::IntegrationTest
 
   test "une occurrence détachée (« cet événement ») n'est pas reposée la nuit suivante" do
     day = Date.new(2026, 12, 2)
-    occurrence_du(day).detach_from_series!
+    occurrence_on(day).detach_from_series!
 
     ScheduleExpansionJob.perform_now
-    assert_equal 1, actives_du(day), "une seule réunion le 2 décembre"
-    assert_includes @serie.reload.recurrence_exceptions, day
+    assert_equal 1, active_on(day), "une seule réunion le 2 décembre"
+    assert_includes @series.reload.recurrence_exceptions, day
   end
 
   test "une occurrence purgée de la corbeille n'est pas reposée" do
     day = Date.new(2026, 12, 9)
-    occurrence_du(day).recording.trash!
+    occurrence_on(day).recording.trash!
 
     travel_to Time.zone.local(2026, 11, 26, 4, 0)
     TrashPurgeJob.perform_now
-    assert_nil occurrence_du(day), "partie pour de bon"
+    assert_nil occurrence_on(day), "partie pour de bon"
 
     travel_to Time.zone.local(2026, 11, 26, 5, 40)
     ScheduleExpansionJob.perform_now
-    assert_nil occurrence_du(day), "la date reste vide"
-    assert_equal 0, actives_du(day)
+    assert_nil occurrence_on(day), "la date reste vide"
+    assert_equal 0, active_on(day)
   end
 
   test "la passe de nuit ne repose jamais une date passée" do
     day = Date.new(2026, 11, 4)
-    occurrence_du(day).update_columns(series_id: nil, recurrence_role: "standalone") # détachée avant le correctif
+    occurrence_on(day).update_columns(series_id: nil, recurrence_role: "standalone") # détachée avant le correctif
 
     travel_to Time.zone.local(2026, 11, 26, 5, 40)
     ScheduleExpansionJob.perform_now
-    assert_equal 1, actives_du(day), "la réunion du 4 novembre reste seule"
+    assert_equal 1, active_on(day), "la réunion du 4 novembre reste seule"
   end
 
   test "modifier toute la série redéroule l'avenir, sans retenir les dates jetées" do
-    rec_series = @serie.recording
+    rec_series = @series.recording
     patch schedule_entry_path(rec_series), params: {
-      scope: "all", schedule_entry: { title: TITRE, starts_at: "2026-11-04T10:00", ends_at: "2026-11-04T12:00" }
+      scope: "all", schedule_entry: { title: TITLE, starts_at: "2026-11-04T10:00", ends_at: "2026-11-04T12:00" }
     }
-    assert_empty @serie.reload.recurrence_exceptions
-    assert_equal 1, actives_du(Date.new(2026, 12, 2))
+    assert_empty @series.reload.recurrence_exceptions
+    assert_equal 1, active_on(Date.new(2026, 12, 2))
   end
 end

@@ -3,7 +3,7 @@ require "test_helper"
 # 2026-10-24 — l'envoi par le Gmail de formations@ : jeton à part, secrets jamais
 # recopiés dans un message d'erreur, refus traduits en geste à refaire.
 class GmailAcademyTest < ActiveSupport::TestCase
-  class Refus
+  class Refusal
     def post_form(_url, _params) = raise(GoogleMeet::ApiError.new("400 Token 1//secret-refresh expired", code: "invalid_grant"))
   end
 
@@ -31,7 +31,7 @@ class GmailAcademyTest < ActiveSupport::TestCase
     ENV["GOOGLE_MEET_CLIENT_ID"] = "id"
     ENV["GOOGLE_MEET_CLIENT_SECRET"] = "secret"
     ENV["GMAIL_ACADEMY_REFRESH_TOKEN"] = "1//secret-refresh"
-    GmailAcademy.transport = Refus.new
+    GmailAcademy.transport = Refusal.new
 
     error = assert_raises(GmailAcademy::ApiError) { GmailAcademy.deliver!(Mail.new(to: "a@example.com", body: "x")) }
     assert_equal "invalid_grant", error.code

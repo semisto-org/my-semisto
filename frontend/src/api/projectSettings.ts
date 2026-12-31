@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
 // « Réglages du projet » : GET /api/v1/my/projects/:id/settings
-// (app/models/reglages_du_projet.rb), pour les admins du projet et du hub.
+// (app/models/project_settings.rb), pour les admins du projet et du hub.
 // Les gestes passent par les portes de l'API, avec le hub du projet en
 // X-Hub-Id : PATCH /projects/:id, PATCH /projects/:id/tools/:tool_id,
 // POST /projects/:id/trash.

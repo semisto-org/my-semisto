@@ -86,7 +86,7 @@ class CollectiveLinksTest < ActionDispatch::IntegrationTest
 
   test "a file of the library opens on its viewer, and every path exists in the app" do
     upload = Recording.new(id: 5, bucket: @library, recordable_type: "Upload", parent: @library.root_recording)
-    assert_equal "/library/files/5", LienV2.app_path(upload)
+    assert_equal "/library/files/5", LinkV2.app_path(upload)
     source = File.read(Rails.root.join("frontend/src/app/App.tsx"))
     %w[messages messages/:messageId messages/:messageId/edit library library/folders/:folderId
        library/documents/:id library/files/:id library/links/:id].each do |route|

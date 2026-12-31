@@ -14,7 +14,7 @@ module MySemisto
   # Rien n'est stocké : c'est une lecture. Les visages ne montrent que des
   # personnes qui ont choisi de figurer dans l'annuaire (`visible_in_directory`).
   class Home
-    Strate = Data.define(:key, :count, :detail_key, :detail_args)
+    Layer = Data.define(:key, :count, :detail_key, :detail_args)
     Ticket = Data.define(:activity, :starts_at, :ends_at, :place, :faces, :others, :ongoing)
     Thank = Data.define(:from, :to, :note, :at, :href_mission)
     Root = Data.define(:since, :effectif, :city, :charter)
@@ -66,11 +66,11 @@ module MySemisto
     end
 
     # ── Les trois strates au-dessus du sol ──────────────────────────────────
-    def strates
-      @strates ||= [
-        Strate.new(key: :canopee, count: canopy_count, detail_key: canopy_count.positive? ? :count : :next, detail_args: { count: canopy_count }),
-        Strate.new(key: :arbustes, count: shrubs_count, detail_key: shrubs_count.positive? ? :count : :next, detail_args: { missions: missions_lived, listings: listings_count, count: shrubs_count }),
-        Strate.new(key: :herbacees, count: lived_activities_count, detail_key: lived_activities_count.positive? ? :count : :next, detail_args: { count: lived_activities_count })
+    def layers
+      @layers ||= [
+        Layer.new(key: :canopee, count: canopy_count, detail_key: canopy_count.positive? ? :count : :next, detail_args: { count: canopy_count }),
+        Layer.new(key: :arbustes, count: shrubs_count, detail_key: shrubs_count.positive? ? :count : :next, detail_args: { missions: missions_lived, listings: listings_count, count: shrubs_count }),
+        Layer.new(key: :herbacees, count: lived_activities_count, detail_key: lived_activities_count.positive? ? :count : :next, detail_args: { count: lived_activities_count })
       ]
     end
 

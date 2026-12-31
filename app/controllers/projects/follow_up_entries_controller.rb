@@ -24,7 +24,7 @@ module Projects
       record = recording.recordable
 
       # La règle (statut connu, santé bornée, notes effaçables) vit au modèle.
-      record.suivre!(params.permit(:status, :health_score, :notes))
+      record.follow!(params.permit(:status, :health_score, :notes))
 
       respond_to do |format|
         format.json { render json: { status: record.status, health_score: record.health_score } }

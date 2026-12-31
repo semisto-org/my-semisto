@@ -16,9 +16,9 @@ module MySemisto
       )
 
       if result.ok?
-        redirect_to fiche_path(activity), notice: t("my_semisto.academy.documents.added", count: result.count)
+        redirect_to record_path(activity), notice: t("my_semisto.academy.documents.added", count: result.count)
       else
-        redirect_to fiche_path(activity), alert: result.error_message
+        redirect_to record_path(activity), alert: result.error_message
       end
     end
 
@@ -34,7 +34,7 @@ module MySemisto
       return head(:not_found) if recording.nil?
 
       recording.trash! # soft-delete via la corbeille du spine (y c. docs « team », AC-23)
-      redirect_to fiche_path(activity), notice: t("my_semisto.academy.documents.deleted")
+      redirect_to record_path(activity), notice: t("my_semisto.academy.documents.deleted")
     end
 
     private
@@ -48,7 +48,7 @@ module MySemisto
 
     # Le geste part de la fiche OU de l'Espace formateur : un formateur non
     # inscrit (ou `from=trainer`) revient à l'Espace formateur.
-    def fiche_path(activity)
+    def record_path(activity)
       if params[:from] == "trainer" || MySemisto::ActivityRights.for(current_member, activity).trainer_only?
         my_semisto_path("/trainer/#{activity.id}")
       else

@@ -24,14 +24,14 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
 
   # 2026-12-10 : la PAGE de la caisse est l'écran React. Ses lectures (carte de solde, saisie rapide, titre) sont prouvées
   # par `Caisse.test.tsx` (« la carte de solde, les mouvements de l'exercice… », « la saisie… ») et par
-  # `api_my_administratif_caisse_test.rb` ; les gestes (POST de `transactions`) restent servis et sont prouvés ci-dessous.
+  # `api_my_administration_cash_register_test.rb` ; les gestes (POST de `transactions`) restent servis et sont prouvés ci-dessous.
   test "la caisse mène à l'écran React, avec la structure du hub et l'exercice de la barre" do
     get administratio_caisse_path
     assert_redirected_to "/app/administration/cash?fiscal_year=#{Date.current.year}&structure_id=#{Structure.default_for(@hub).id}"
   end
 
   test "enregistrer un mouvement de sortie décrémente le solde de la caisse" do
-    cash_register = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.cash_register_for(@hub)
     assert_difference -> { cash_register.transactions.count }, 1 do
       post administratio_transactions_path, params: { transaction: {
         cash_account_id: cash_register.id, direction: "out", amount_euros: "40,00",
@@ -46,7 +46,7 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
   end
 
   test "un montant nul est refusé" do
-    cash_register = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.cash_register_for(@hub)
     assert_no_difference -> { cash_register.transactions.count } do
       post administratio_transactions_path, params: { transaction: {
         cash_account_id: cash_register.id, direction: "in", amount_euros: "0", date: Date.current
@@ -55,7 +55,7 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
   end
 
   test "éditer un mouvement met à jour son montant et son sens" do
-    cash_register = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.cash_register_for(@hub)
     tx = cash_register.transactions.create!(date: Date.current, amount_euros: "50", direction: "out")
     assert_equal(-5000, tx.amount_cents)
     patch administratio_transaction_path(tx), params: { transaction: {
@@ -66,7 +66,7 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
   end
 
   test "supprimer un mouvement" do
-    cash_register = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.cash_register_for(@hub)
     tx = cash_register.transactions.create!(date: Date.current, amount_euros: "5", direction: "out")
     assert_difference -> { cash_register.transactions.count }, -1 do
       delete administratio_transaction_path(tx), params: { deletion_reason: "Saisi sur le mauvais compte" }
@@ -75,7 +75,7 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
 
   test "isolation hub : éditer le mouvement d'un autre hub → 404" do
     other = hubs(:catalunya)
-    other_tx = CashAccount.caisse_for(other).transactions.create!(date: Date.current, amount_euros: "1", direction: "in")
+    other_tx = CashAccount.cash_register_for(other).transactions.create!(date: Date.current, amount_euros: "1", direction: "in")
     get edit_administratio_transaction_path(other_tx)
     assert_response :not_found
   end

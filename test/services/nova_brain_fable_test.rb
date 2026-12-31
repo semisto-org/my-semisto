@@ -17,16 +17,16 @@ class NovaBrainFableTest < ActiveSupport::TestCase
     sc.send(:define_method, name, original)
   end
 
-  FIN = { "stop_reason" => "end_turn", "content" => [ { "type" => "text", "text" => "ok" } ] }.freeze
-  REFUS = { "stop_reason" => "refusal", "content" => [],
+  END_MARK = { "stop_reason" => "end_turn", "content" => [ { "type" => "text", "text" => "ok" } ] }.freeze
+  REFUSAL = { "stop_reason" => "refusal", "content" => [],
             "usage" => { "input_tokens" => 12, "output_tokens" => 3 } }.freeze
 
-  def capturer(answers = [ FIN ], &block)
+  def grab(answers = [ END_MARK ], &block)
     sent = []
     file = answers.dup
     stub_cm(NovaBrain, :post, ->(_k, body, **kwargs) {
       sent << Marshal.load(Marshal.dump(body)).merge(read_timeout: kwargs[:read_timeout])
-      file.shift || FIN
+      file.shift || END_MARK
     }, &block)
     sent
   end
@@ -49,7 +49,7 @@ class NovaBrainFableTest < ActiveSupport::TestCase
   # ── Ce qui part dans la requête ────────────────────────────────────────────
 
   test "la rédaction part avec Fable, son plafond de tokens et son effort" do
-    sent = capturer do
+    sent = grab do
       NovaBrain.run("key", "rédige", "ctx", nil, "sys", [], nil,
                     model: :drafting, max_tokens: 16_000, effort: "high", read_timeout: 600)
     end
@@ -63,7 +63,7 @@ class NovaBrainFableTest < ActiveSupport::TestCase
   # Les trois champs qui font un 400 sur Fable. Aucun n'est envoyé — et ce test
   # est le seul endroit qui empêchera quelqu'un de les rajouter « au cas où ».
   test "ni thinking, ni budget_tokens, ni tool_choice forcé ne sont jamais envoyés" do
-    sent = capturer do
+    sent = grab do
       NovaBrain.run("key", "rédige", "ctx", nil, "sys", [], nil, model: :drafting, effort: "medium")
     end
     body = sent.first
@@ -73,19 +73,19 @@ class NovaBrainFableTest < ActiveSupport::TestCase
   end
 
   test "le plafond de tokens est borné à 16 000, même si l'appelant en demande plus" do
-    sent = capturer { NovaBrain.run("key", "x", "c", nil, "s", [], nil, max_tokens: 99_000) }
+    sent = grab { NovaBrain.run("key", "x", "c", nil, "s", [], nil, max_tokens: 99_000) }
     assert_equal NovaBrain::MAX_TOKENS_CEILING, sent.first[:max_tokens]
   end
 
   test "sans effort demandé, aucun output_config ne part" do
-    sent = capturer { NovaBrain.run("key", "x", "c", nil, "s") }
+    sent = grab { NovaBrain.run("key", "x", "c", nil, "s") }
     refute sent.first.key?(:output_config)
   end
 
   # ── La NON-RÉGRESSION : les appels existants ne bougent pas ────────────────
 
   test "un appel écrit avant B5 part exactement comme avant" do
-    sent = capturer { NovaBrain.run("key", "salut", "ctx", nil, "sys") }
+    sent = grab { NovaBrain.run("key", "salut", "ctx", nil, "sys") }
     body = sent.first
     assert_equal NovaBrain::MODEL, body[:model]
     assert_equal NovaBrain::MAX_TOKENS, body[:max_tokens]
@@ -96,7 +96,7 @@ class NovaBrainFableTest < ActiveSupport::TestCase
   # ── Le refus ───────────────────────────────────────────────────────────────
 
   test "un refus est rejoué UNE fois avec le modèle par défaut" do
-    sent = capturer([ REFUS, FIN ]) do
+    sent = grab([ REFUSAL, END_MARK ]) do
       assert_equal "ok", NovaBrain.run("key", "rédige", "ctx", nil, "sys", [], nil, model: :drafting)
     end
     assert_equal 2, sent.size
@@ -105,7 +105,7 @@ class NovaBrainFableTest < ActiveSupport::TestCase
   end
 
   test "deux refus de suite lèvent Refused" do
-    sent = capturer([ REFUS, REFUS ]) do
+    sent = grab([ REFUSAL, REFUSAL ]) do
       assert_raises(NovaBrain::Refused) do
         NovaBrain.run("key", "rédige", "ctx", nil, "sys", [], nil, model: :drafting)
       end
@@ -114,7 +114,7 @@ class NovaBrainFableTest < ActiveSupport::TestCase
   end
 
   test "un refus du modèle par défaut lève tout de suite — il n'y a pas de repli" do
-    sent = capturer([ REFUS ]) do
+    sent = grab([ REFUSAL ]) do
       assert_raises(NovaBrain::Refused) { NovaBrain.run("key", "x", "c", nil, "s") }
     end
     assert_equal 1, sent.size
@@ -122,7 +122,7 @@ class NovaBrainFableTest < ActiveSupport::TestCase
 
   test "le tour refusé est COMPTÉ — se faire refuser coûte aussi" do
     usage = NovaBrain.new_usage
-    capturer([ REFUS, FIN ]) do
+    grab([ REFUSAL, END_MARK ]) do
       NovaBrain.run("key", "rédige", "ctx", nil, "sys", [], usage, model: :drafting)
     end
     assert_equal 12, usage[:input_tokens]
@@ -163,7 +163,7 @@ class NovaBrainFableTest < ActiveSupport::TestCase
     thought = { "stop_reason" => "max_tokens", "content" => [ { "type" => "thinking", "thinking" => "…" } ],
                "usage" => { "input_tokens" => 57_935, "output_tokens" => 8192 } }
     render = nil
-    capturer([ thought ]) { render = NovaBrain.run("key", "rédige", "", nil, "sys") }
+    grab([ thought ]) { render = NovaBrain.run("key", "rédige", "", nil, "sys") }
 
     assert_equal NovaBrain::EMPTY_REPLY, render
     assert NovaBrain.non_answer?(render)

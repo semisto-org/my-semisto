@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
 // GET /api/v1/my/projects/:id/reporting/design : le reporting d'un projet de
-// design (app/models/rapport_design_du_projet.rb, chiffres de
+// design (app/models/project_design_report.rb, chiffres de
 // Financio::ProjectReport, ceux de l'écran v1). Montants HT, en centimes.
 
 export type Breakdown = { label: string | null; facturable: number; hors_forfait: number; semos: number; total: number };

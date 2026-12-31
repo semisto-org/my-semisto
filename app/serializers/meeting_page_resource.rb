@@ -5,7 +5,7 @@
 class MeetingPageResource
   HELPERS = ApplicationController.helpers
   URLS = Rails.application.routes.url_helpers
-  GOOGLE_LIBELLES = { "synced" => "google_calendar.etat_synchronise", "pending" => "google_calendar.etat_en_attente", "failed" => "google_calendar.etat_echec" }.freeze
+  GOOGLE_LABELS = { "synced" => "google_calendar.etat_synchronise", "pending" => "google_calendar.etat_en_attente", "failed" => "google_calendar.etat_echec" }.freeze
 
   class << self
     # `paragraphs` : le texte découpé sur ses lignes vides, prêt à rendre en
@@ -42,14 +42,14 @@ class MeetingPageResource
         # #381 : le lieu de formation du projet (activité Academy), quand il a des
         # coordonnées. Le seul endroit d'où la carte du panneau Agenda tire un point :
         # aucun géocodage. Toujours du hub du projet (isolation stricte).
-        training_location: lieu_de_formation(project),
+        training_location: training_venue(project),
         video_url: (entry.meeting_url if entry.joinable?),
         # « Obtenir un lien Google Meet » (v1 `_details`, ISC-821) : offert à
         # quiconque voit l'événement (`can_create_meeting_link?`), tant qu'il n'a
         # pas de lien, n'est ni annulé ni terminé. Jamais automatique : c'est un
         # bouton. `available` dit si Google est branché (sinon le bouton se
         # montre éteint, avec la raison).
-        meeting_link_offer: offre_visio(entry, viewer),
+        meeting_link_offer: offers_video(entry, viewer),
         # « N en ligne » à côté de « Rejoindre » (v1 `_meet_presence`) : vrai
         # seulement pendant le créneau d'une réunion qui a un lien Google Meet,
         # Google branché. Le nombre se lit à part
@@ -67,7 +67,7 @@ class MeetingPageResource
         # événement non annulé. `held_defaults` préremplit le début et la fin
         # réels (les horaires prévus, en heure locale `AAAA-MM-JJThh:mm`).
         can_record_past_meeting: (organized && !entry.cancelled? && entry.can_record_past_meeting? ? true : false),
-        held_defaults: (horaires_prevus(entry) if organized && !entry.cancelled? && entry.can_record_past_meeting?),
+        held_defaults: (planned_schedules(entry) if organized && !entry.cancelled? && entry.can_record_past_meeting?),
         # « Cette réunion n'a pas eu lieu » : aux organisateurs et aux admins du
         # hub, sur une réunion démarrée ou terminée, non annulée.
         can_reset_meeting: (meeting && !entry.cancelled? && entry.can_reset_meeting? && entry.meeting_resettable_by?(viewer) ? true : false),
@@ -81,24 +81,24 @@ class MeetingPageResource
         started_at: (entry.meeting_started_at&.iso8601 if meeting && entry.meeting_running?),
         planned_minutes: (entry.event_duration_minutes if meeting && entry.meeting_running?),
         type: entry.meeting_type&.then { |t| { id: t.id, name: t.name, url: "/app/meetings/types/#{t.id}" } },
-        previous: (voisine(entry.previous_meeting(viewer)) if meeting),
-        next: (voisine(entry.next_meeting(viewer)) if meeting),
+        previous: (neighbour(entry.previous_meeting(viewer)) if meeting),
+        next: (neighbour(entry.next_meeting(viewer)) if meeting),
         organizers: entry.organizers.map(&:display_name),
         participants: entry.participants.map(&:display_name),
         participant_ids: entry.participants.map(&:id),
         attendees: entry.attended_users.map(&:display_name),
-        agenda: meeting ? ordre_du_jour(entry, holds) : [],
+        agenda: meeting ? agenda(entry, holds) : [],
         # « Planifier la prochaine » (v1 `next_editions#new`) : offert à qui écrit
         # au projet sur une réunion TERMINÉE d'un type, non annulée. Le composer
         # (`/app/events/new?next_from=`) se préremplit de cette édition, date vide.
-        next_edition: (prochaine_edition(recording, entry, viewer) if holds),
+        next_edition: (next_edition(recording, entry, viewer) if holds),
         # Porteur d'un point : organisateurs et participants de CETTE réunion
         # (pas tout le projet ni l'annuaire du hub).
-        owner_options: organized ? porteurs_du_point(entry) : [],
+        owner_options: organized ? point_holders(entry) : [],
         # Les personnes à qui confier une tâche : les humains du hub (`assign!`).
         people: holds ? entry.designatable_people.map { |u| { id: u.id, name: u.display_name } } : [],
         meeting_notes: entry.meeting_notes.includes(:user, :rich_text_body).select(&:content?).map { |n| note(n, viewer) },
-        my_note: (ma_note(entry, viewer) if holds),
+        my_note: (my_note(entry, viewer) if holds),
         actions: entry.meeting_actions.includes(:owner, :created_by, todo_recording: %i[recordable bucket parent]).map { |a| action(a, viewer) },
         # Les décisions consignées en séance (Michael, 2026-12-17), de l'événement.
         decisions: entry.meeting_decisions.includes(:created_by).map { |d| decision(d) },
@@ -108,7 +108,7 @@ class MeetingPageResource
         # meeting_ended?`). Le lien public l'accompagne pour qui écrit au projet,
         # sauf sur une réunion TERMINÉE, dont la section du compte rendu
         # (`minutes_gestures`) le porte.
-        minutes: (compte_rendu(recording, entry, ecrit: written, avec_lien: !(meeting && entry.meeting_ended?)) if entry.minutes?),
+        minutes: (minutes(recording, entry, ecrit: written, avec_lien: !(meeting && entry.meeting_ended?)) if entry.minutes?),
         # Le RÉSUMÉ du compte rendu (~150 mots, Michael 2026-12-16) : en tête de
         # la page et dans le panneau de l'Agenda. Écrit par la routine
         # quotidienne ou par Nova, corrigeable par qui écrit au projet.
@@ -119,7 +119,7 @@ class MeetingPageResource
         # projet), le demander à Nova (`minutes_requestable_by?`), re-prévenir les
         # participants (organisateurs, sur un compte rendu de Nova). Les gardes
         # restent au modèle ; ceci n'est que l'affordance.
-        minutes_gestures: (gestes_compte_rendu(recording, viewer) if meeting && written && entry.meeting_ended?),
+        minutes_gestures: (minutes_actions(recording, viewer) if meeting && written && entry.meeting_ended?),
         # « Regénérer le résumé » (v1 `_menu`) : une surface de réunion, pour les
         # organisateurs, quand un compte rendu existe (la garde est celle de
         # `POST /recordings/:id/recap_summary`).
@@ -135,7 +135,7 @@ class MeetingPageResource
         type_links: meeting && entry.meeting_type ? entry.meeting_type.links.map { |l| Api::V1::MeetingTypeLinksController.serialize(l) } : [],
         # « La dernière fois » : le même calcul que l'écran (`MeetingRecap`),
         # borné à ce que CE lecteur voit. La reprise s'offre à qui écrit au projet.
-        last_time: derniere_fois(entry, viewer, holds),
+        last_time: last_time(entry, viewer, holds),
         # Le transcript en lecture (v1 `transcripts/_stream`) : son état, ses
         # voix ; les répliques se lisent par `GET /recordings/:id/transcript`.
         transcript: (transcript(entry, recording, viewer, project) if meeting && !entry.cancelled? && (entry.meeting_ended? || entry.meeting_transcript)),
@@ -155,11 +155,11 @@ class MeetingPageResource
         # réunion derrière nous. La modale se prégarnit de ce bloc ; l'envoi
         # passe par `POST` (premier pointage) ou `PATCH` (correction) sur
         # `/recordings/:id/timesheets`.
-        group_timesheet: (feuilles_du_groupe(recording, entry, viewer) if written),
+        group_timesheet: (group_sheets(recording, entry, viewer) if written),
         # « Heures pointées » (v1 `timesheets/_section` et, après la réunion,
         # `_participants_stream`, ISC-1457→1459) : en LECTURE, pour tout lecteur
         # de la fiche, comme à l'écran.
-        timesheets: heures_pointees(entry, viewer)
+        timesheets: clocked_hours(entry, viewer)
         # Le fil hérité de la spine (v1 `shared/comment_thread`), ouvert même sur
         # une réunion annulée (c'est là qu'on discute du report), fermé à qui ne
         # fait que lire le projet et sur un fil clos ; les boosts et les abonnés.
@@ -173,7 +173,7 @@ class MeetingPageResource
       google = entry.google_sync_state
       {
         ics_url: URLS.ical_schedule_entry_path(recording),
-        google_sync: (google == "off" ? nil : { state: google, label: I18n.t(GOOGLE_LIBELLES.fetch(google)), url: entry.google_sync_url }),
+        google_sync: (google == "off" ? nil : { state: google, label: I18n.t(GOOGLE_LABELS.fetch(google)), url: entry.google_sync_url }),
         # « Page : <titre> » et l'extrait de 140 caractères de la v1 `_details`.
         page: page && { id: page.id, title: page.title, url: "/app/projects/#{page.bucket_id}/documents/document/#{page.id}", excerpt: extrait(page) },
         can_create_page: written && page.nil?,
@@ -218,9 +218,9 @@ class MeetingPageResource
     end
 
     # Le bloc de la modale « Pointer les heures » : les mêmes défauts que la v1
-    # (`GroupTimesheetsController#new` et `#pregarnir_depuis_les_lignes`), pour
+    # (`GroupTimesheetsController#new` et `#prefill_from_rows`), pour
     # que l'écran React n'invente aucune règle.
-    def feuilles_du_groupe(recording, entry, viewer)
+    def group_sheets(recording, entry, viewer)
       return nil unless entry.group_timesheets_available?
 
       # :group (organisateurs, admins du hub) ou :self (un participant, sa
@@ -267,31 +267,31 @@ class MeetingPageResource
     # ne garde que les présumées. Les lignes viennent de `Recording.visible_to`
     # du projet déjà ouvert : rien ne sort de ce projet. Même règle de rendu que
     # la v1 : la section se tait sur un événement à venir qui ne porte rien.
-    def heures_pointees(entry, viewer)
+    def clocked_hours(entry, viewer)
       after = entry.meeting_ended?
-      attached = entry.timesheets_rattaches.to_a
-      presumed = entry.timesheets_presumes.to_a
+      attached = entry.attached_timesheets.to_a
+      presumed = entry.presumed_timesheets.to_a
       visible = after ? presumed.any? : (attached.any? || presumed.any? || entry.meeting_past?)
       return nil unless visible || after
 
       {
         section: visible,
         linked_in_participants: after,
-        linked: (after ? [] : attached.map { |t| ligne_d_heures(t, viewer, entry) }),
-        presumed: presumed.map { |t| ligne_d_heures(t, viewer, entry) },
+        linked: (after ? [] : attached.map { |t| hours_row(t, viewer, entry) }),
+        presumed: presumed.map { |t| hours_row(t, viewer, entry) },
         count: attached.size,
         hours_label: HELPERS.hours_label(attached.sum(&:hours)),
         total_label: (I18n.t("event_timesheets.compte", count: attached.size, hours: HELPERS.hours_label(attached.sum(&:hours))) if attached.any?),
         presumed_hint: (I18n.t("event_timesheets.presumees_aide", count: presumed.size) if presumed.any?),
         delete_hint: I18n.t("event_timesheets.suppression_aide"),
-        people: (after ? personnes_et_heures(entry, attached, viewer) : [])
+        people: (after ? people_and_hours(entry, attached, viewer) : [])
       }
     end
 
     # La ligne de chaque personne après la réunion (v1 `_participants_stream`) :
     # invités, puis ceux « aussi là » (vus pendant, ou qui ont pointé sans être
     # de la liste).
-    def personnes_et_heures(entry, attached, viewer)
+    def people_and_hours(entry, attached, viewer)
       by_person = attached.group_by(&:user_id)
       organization_ids = entry.organizers.map(&:id)
       guests = (entry.organizers.to_a + entry.participants.to_a).uniq
@@ -304,12 +304,12 @@ class MeetingPageResource
           invited: guest,
           organizer: organization_ids.include?(u.id),
           attended: seen.include?(u.id),
-          timesheets: (by_person[u.id] || []).map { |t| ligne_d_heures(t, viewer, entry) }
+          timesheets: (by_person[u.id] || []).map { |t| hours_row(t, viewer, entry) }
         }
       end
     end
 
-    def ligne_d_heures(sheet, viewer, entry)
+    def hours_row(sheet, viewer, entry)
       {
         id: sheet.recording.id,
         user_id: sheet.user_id,
@@ -376,7 +376,7 @@ class MeetingPageResource
       "upcoming"
     end
 
-    def offre_visio(entry, viewer)
+    def offers_video(entry, viewer)
       return nil unless entry.can_create_meeting_link?(viewer)
       return nil if entry.cancelled? || entry.meeting_ended? || entry.meeting_url.present?
 
@@ -387,7 +387,7 @@ class MeetingPageResource
     # est du MÊME hub que le projet et porte une latitude et une longitude. Ce que
     # l'écran des infos pratiques montre déjà aux participants (nom, adresse), plus
     # le point ; null sinon, jamais un bloc vide.
-    def lieu_de_formation(project)
+    def training_venue(project)
       place = project&.training_location
       return nil unless place && place.hub_id == project.hub_id && place.coordinates?
 
@@ -402,7 +402,7 @@ class MeetingPageResource
       place.strip.presence
     end
 
-    def voisine(other)
+    def neighbour(other)
       rec = other&.recording
       return nil unless rec
 
@@ -412,7 +412,7 @@ class MeetingPageResource
     # Comme la v1 (`show.html.erb`, ISC-1450) : réservé au mode réunion ; si la
     # prochaine édition (visible de ce lecteur, après celle-ci) existe, on la
     # nomme (`known`) au lieu de proposer d'en planifier une autre.
-    def prochaine_edition(recording, entry, viewer)
+    def next_edition(recording, entry, viewer)
       return nil unless entry.meeting_mode? && entry.meeting_type && entry.meeting_ended? && !entry.cancelled?
 
       following = entry.next_meeting(viewer)
@@ -426,7 +426,7 @@ class MeetingPageResource
     end
 
     # Organizers and participants of this meeting (uniq by id), for the point-owner picker.
-    def porteurs_du_point(entry)
+    def point_holders(entry)
       (entry.organizers.to_a + entry.participants.to_a).uniq(&:id).sort_by(&:display_name).map { |u| { id: u.id, name: u.display_name } }
     end
 
@@ -437,7 +437,7 @@ class MeetingPageResource
       { date: I18n.l(target.starts_at.to_date, format: :long), url: target.recording && "/app/meetings/#{target.recording.id}" }
     end
 
-    def ordre_du_jour(entry, holds)
+    def agenda(entry, holds)
       entry.agenda_items.includes(:owner, :rich_text_description, note: :rich_text_body, slide_deck: [ :uploaded_by, :moved_by, :projector, { files_attachments: :blob } ]).map do |item|
         {
           id: item.id,
@@ -466,14 +466,14 @@ class MeetingPageResource
     end
 
     def note(n, viewer)
-      { id: n.id, author: n.user.display_name, mine: n.user_id == viewer&.id, html: n.body.to_s, updated_label: horodatage(n.updated_at) }
+      { id: n.id, author: n.user.display_name, mine: n.user_id == viewer&.id, html: n.body.to_s, updated_label: timestamp(n.updated_at) }
     end
 
     # MA note, à réécrire dans l'éditeur : son HTML de travail (le client
     # l'assainit avant de l'afficher), même vide.
-    def ma_note(entry, viewer)
+    def my_note(entry, viewer)
       n = entry.meeting_notes.find_by(user_id: viewer.id)
-      n && { id: n.id, html: travail(n.body), updated_label: horodatage(n.updated_at) }
+      n && { id: n.id, html: travail(n.body), updated_label: timestamp(n.updated_at) }
     end
 
     # Où ranger une tâche : les mêmes offres que la modale v1, bornées à ce
@@ -505,12 +505,12 @@ class MeetingPageResource
         added_by: a.created_by&.display_name,
         state: a.state.to_s,
         carried: a.carried_from_id.present?,
-        detail: (detail_tache(a, todo) if todo),
+        detail: (task_detail(a, todo) if todo),
         todo: todo && { location: a.todo_location, list_id: todo.parent_id, url: (workable ? "/app/projects/#{todo.bucket_id}/todos/#{todo.id}" : (todo.bucket.is_a?(Library) && todo.bucket.writable_by?(viewer) ? "/app/tasks/todos/#{todo.id}" : nil)),
                        # Still in the list born with the meeting (« à ranger ») or filed elsewhere.
-                       in_meeting_list: liste_de_la_reunion?(todo, a) },
+                       in_meeting_list: meeting_list?(todo, a) },
         # ISC-1058 : un fait, pas un refus. L'assigné ne pourra pas ouvrir la tâche.
-        no_access: (sans_acces(a, todo) if todo)
+        no_access: (without_access(a, todo) if todo)
       }
     end
 
@@ -519,14 +519,14 @@ class MeetingPageResource
         created_at: d.created_at&.iso8601 }
     end
 
-    def liste_de_la_reunion?(todo, a)
+    def meeting_list?(todo, a)
       list = todo.parent&.recordable
       list.is_a?(Todolist) && list.schedule_entry_id == a.schedule_entry_id
     end
 
     # La modale de détail de la v1 (ISC-1056) : la description (notes de la
     # tâche, sans le paragraphe d'origine) et les sous-tâches vivantes.
-    def detail_tache(action, todo)
+    def task_detail(action, todo)
       {
         description_html: HELPERS.sanitize_action_text_content(ActionText::Content.new(action.todo_description_html)).to_s,
         subtasks: todo.children.where(recordable_type: "Todo").active.order(:position, :id).includes(:recordable).map do |s|
@@ -535,12 +535,12 @@ class MeetingPageResource
       }
     end
 
-    def sans_acces(action, todo)
+    def without_access(action, todo)
       who = action.todo_assignee
       who && I18n.t("meeting_actions.assigne_sans_acces", who: who.display_name.split(" ").first, project: todo.bucket&.name)
     end
 
-    def gestes_compte_rendu(recording, viewer)
+    def minutes_actions(recording, viewer)
       entry = recording.recordable
       {
         # Le HTML de travail, pour préremplir l'éditeur (le client l'assainit).
@@ -562,12 +562,12 @@ class MeetingPageResource
       { link: link && { active: link.active, path: Rails.application.routes.url_helpers.public_recording_path(link.token) } }
     end
 
-    def horaires_prevus(entry)
+    def planned_schedules(entry)
       format = "%Y-%m-%dT%H:%M"
       { started_at: entry.starts_at&.in_time_zone&.strftime(format), ended_at: (entry.ends_at || entry.starts_at)&.in_time_zone&.strftime(format) }
     end
 
-    def compte_rendu(recording, entry, ecrit: false, avec_lien: false)
+    def minutes(recording, entry, ecrit: false, avec_lien: false)
       {
         html: entry.minutes.to_s,
         public_link: (lien_public(recording) if avec_lien && ecrit && Public::RecordingsController.shareable?(recording)),
@@ -580,11 +580,11 @@ class MeetingPageResource
         # « Écrit par … le … à … » pour la dernière main humaine.
         edited_at: entry.minutes_edited_at&.iso8601,
         nova_stamp: (HELPERS.minutes_stamp(entry) if entry.nova_minutes_at && (entry.nova_minutes? || entry.nova_minutes_retouched?)),
-        edit_stamp: signature_humaine(entry)
+        edit_stamp: human_signature(entry)
       }
     end
 
-    def signature_humaine(entry)
+    def human_signature(entry)
       return nil unless entry.minutes_edited_at
 
       if entry.nova_minutes_retouched? then HELPERS.minutes_edit_stamp(entry, "retouche")
@@ -647,7 +647,7 @@ class MeetingPageResource
       I18n.t("agenda_proposals.report_impossible", type: entry.meeting_type.name)
     end
 
-    def derniere_fois(entry, viewer, resumes)
+    def last_time(entry, viewer, resumes)
       recap = MeetingRecap.for(entry: entry, viewer: viewer)
       return nil unless recap
 
@@ -662,12 +662,12 @@ class MeetingPageResource
         outstanding: recap.outstanding_actions.map { |a| { id: a.id, body: a.body, owner: a.owner&.display_name, carried: recap.carried?(a) } },
         # Les tâches encore ouvertes de TOUTES les éditions d'avant, à trier à
         # l'ouverture (`MeetingBacklog`). Une réunion terminée n'a plus rien à trier.
-        open_tasks: entry.meeting_ended? ? [] : MeetingBacklog.for(entry: entry, viewer: viewer).tasks.map { |t| tache_ouverte(t) },
+        open_tasks: entry.meeting_ended? ? [] : MeetingBacklog.for(entry: entry, viewer: viewer).tasks.map { |t| open_task(t) },
         can_carry: resumes
       }
     end
 
-    def tache_ouverte(t)
+    def open_task(t)
       day = t.since.starts_at.to_date
       {
         id: t.action.id, body: t.action.body, kept: t.kept,
@@ -727,6 +727,6 @@ class MeetingPageResource
 
     def date(t) = t && I18n.l(t.to_date, format: "%-d %B %Y")
 
-    def horodatage(t) = I18n.l(t, format: "%-d %B %Y à %H:%M")
+    def timestamp(t) = I18n.l(t, format: "%-d %B %Y à %H:%M")
   end
 end

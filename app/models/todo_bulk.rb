@@ -10,14 +10,14 @@
 class TodoBulk
   ACTIONS = %w[assign due shift move archive trash].freeze
 
-  attr_reader :absents
+  attr_reader :absent
 
   # `selection` : les recordings Todo déjà relus dans la portée de qui demande
   # et bornés au todoset (l'appelant le fait — c'est SA portée).
   def initialize(selection:, actor:)
     @selection = selection
     @actor = actor
-    @absents = []
+    @absent = []
   end
 
   # Renvoie le nombre de tâches réellement touchées. `options` : assignee_ids,
@@ -28,8 +28,8 @@ class TodoBulk
     when "due"     then due(options[:due_on])
     when "shift"   then shift(options[:days])
     when "move"    then move(options[:target])
-    when "archive" then @selection.count { |todo| todo.archive_with_children! && journaliser(todo, "archived") }
-    when "trash"   then @selection.count { |todo| todo.trash! && journaliser(todo, "trashed") }
+    when "archive" then @selection.count { |todo| todo.archive_with_children! && record_log(todo, "archived") }
+    when "trash"   then @selection.count { |todo| todo.trash! && record_log(todo, "trashed") }
     else 0
     end
   end
@@ -44,7 +44,7 @@ class TodoBulk
 
   # Chaque tâche touchée pose SON événement : le fil d'activité doit lire comme
   # si les gestes avaient été faits un par un — c'est la même vérité.
-  def journaliser(todo, action)
+  def record_log(todo, action)
     todo.record_event!(actor: @actor, action: action)
     true
   end
@@ -61,8 +61,8 @@ class TodoBulk
 
     @selection.count do |todo|
       todo.recordable.assignee_ids = ids
-      @absents |= TodoComposer.absent_assignees(todo.recordable)
-      journaliser(todo, "updated")
+      @absent |= TodoComposer.absent_assignees(todo.recordable)
+      record_log(todo, "updated")
     end
   end
 
@@ -70,7 +70,7 @@ class TodoBulk
     date = Date.parse(value.to_s) rescue nil
     return 0 if date.nil?
 
-    @selection.count { |todo| todo.recordable.update(due_on: date) && journaliser(todo, "updated") }
+    @selection.count { |todo| todo.recordable.update(due_on: date) && record_log(todo, "updated") }
   end
 
   # LE geste de l'issue : décaler de N jours.
@@ -84,7 +84,7 @@ class TodoBulk
       t = todo.recordable
       next false if t.due_on.blank?
 
-      t.update(due_on: t.due_on + days_list.days) && journaliser(todo, "updated")
+      t.update(due_on: t.due_on + days_list.days) && record_log(todo, "updated")
     end
   end
 
@@ -92,6 +92,6 @@ class TodoBulk
     return 0 if target.nil?
 
     @selection.reject { |todo| todo.parent_id == target.id }
-              .count { |todo| todo.move_to_list!(target, actor: @actor) && journaliser(todo, "updated") }
+              .count { |todo| todo.move_to_list!(target, actor: @actor) && record_log(todo, "updated") }
   end
 end

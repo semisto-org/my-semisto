@@ -30,7 +30,7 @@ module Projects
       recording = @design.recordings.active.where(recordable_type: "QuoteLine").find(params[:id])
       line = recording.recordable
 
-      line.reviser!(params.permit(:description, :quantity, :unit, :unit_price))
+      line.revise!(params.permit(:description, :quantity, :unit, :unit_price))
 
       respond_to do |format|
         format.json { render json: totals_for(line.quote) }

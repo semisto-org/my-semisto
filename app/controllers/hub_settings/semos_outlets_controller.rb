@@ -14,7 +14,7 @@ module HubSettings
     # Les débouchés et les bons à remettre sont en React (`/app/hub/settings/semos-outlets`) ;
     # poser, retoucher, le catalogue ratifié, remettre et annuler un bon (POST, PATCH) restent ici.
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create

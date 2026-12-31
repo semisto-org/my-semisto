@@ -19,7 +19,7 @@ module Api
         profile = HeroProfile.new(@member)
         merged = profile_json(profile).except(:complete, :hero_alerts).merge(params.permit(:path, :time, :duration, *HeroProfile::TEXTS, chantiers: []).to_h.symbolize_keys)
         unless profile.assign(merged.with_indifferent_access)
-          return render_error("too_many_chantiers", :unprocessable_entity, max: HeroProfile::MAX_CHANTIERS)
+          return render_error("too_many_chantiers", :unprocessable_entity, max: HeroProfile::MAX_WORKSITES)
         end
         profile.save!
         @member.update!(hero_alerts: ActiveModel::Type::Boolean.new.cast(params[:hero_alerts])) if params.key?(:hero_alerts)

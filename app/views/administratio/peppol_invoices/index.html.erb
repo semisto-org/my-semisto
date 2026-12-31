@@ -137,7 +137,7 @@
                 <thead class="text-loam-500"><tr><th class="py-0.5 text-left font-medium"><%= t("#{pi}.taux") %></th><th class="py-0.5 text-right font-medium"><%= t("#{pi}.ht") %></th><th class="py-0.5 text-right font-medium"><%= t("#{pi}.tva") %></th></tr></thead>
                 <tbody>
                   <% inv.vat_groups.each do |g| %>
-                    <tr><td class="py-0.5"><%= peppol_taux(g["rate"]) %></td><td class="py-0.5 text-right"><%= eur_cents(g["excl_cents"]) %></td><td class="py-0.5 text-right"><%= eur_cents(g["vat_cents"]) %></td></tr>
+                    <tr><td class="py-0.5"><%= peppol_rate(g["rate"]) %></td><td class="py-0.5 text-right"><%= eur_cents(g["excl_cents"]) %></td><td class="py-0.5 text-right"><%= eur_cents(g["vat_cents"]) %></td></tr>
                   <% end %>
                 </tbody>
               </table>
@@ -152,8 +152,8 @@
       <div class="flex flex-col gap-2.5" data-testid="peppol-propositions">
         <h2 class="text-sm font-black text-loam-900"><%= t("#{pi}.rattacher_titre") %></h2>
         <p class="-mt-1.5 text-xs text-loam-600"><%= t("#{pi}.rattacher_texte") %></p>
-        <% if @propositions.any? %>
-          <% @propositions.each_with_index do |proposition, i| %>
+        <% if @proposals.any? %>
+          <% @proposals.each_with_index do |proposition, i| %>
             <%= render "proposition", invoice: inv, proposition: proposition, meilleure: i.zero? && !proposition.faible? %>
           <% end %>
         <% else %>
@@ -171,8 +171,8 @@
           <button type="submit" class="rounded-lg border border-loam-200 bg-white px-4 py-2 text-sm font-semibold text-loam-700 transition hover:bg-loam-50"><%= t("#{pi}.chercher_bouton") %></button>
         <% end %>
         <% if @query %>
-          <% if @resultats.any? %>
-            <% @resultats.each do |expense| %>
+          <% if @results.any? %>
+            <% @results.each do |expense| %>
               <%= render "resultat", invoice: inv, expense: expense %>
             <% end %>
           <% else %>

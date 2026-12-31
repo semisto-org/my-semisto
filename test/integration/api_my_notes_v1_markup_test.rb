@@ -15,7 +15,7 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
 
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
@@ -87,7 +87,7 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
   end
 
   test "a file that is not mine, from another hub, never sent, or a foreign sgid: refused or removed, never attached" do
-    put BASE, params: { id: @pad.id, body: %(<p>x</p><action-text-attachment signed-id="#{envoi(user: @autre)}"></action-text-attachment>) }, headers: ORIGIN, as: :json
+    put BASE, params: { id: @pad.id, body: %(<p>x</p><action-text-attachment signed-id="#{envoi(user: @other_one)}"></action-text-attachment>) }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", json.dig("error", "code")
 
@@ -108,13 +108,13 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
     assert_equal [], pieces(@pad)
 
     # Another one's tab: 404.
-    other = Note.add_tab!(@autre, @hub, title: "Privée")
+    other = Note.add_tab!(@other_one, @hub, title: "Privée")
     put BASE, params: { id: other.id, body: "<p>volé</p>" }, headers: ORIGIN, as: :json
     assert_response :not_found
   end
 
   test "the same gates hold on the tab door (PATCH body)" do
-    patch "#{BASE}/tabs/#{@pad.id}", params: { body: %(<p>x</p><action-text-attachment signed-id="#{envoi(user: @autre)}"></action-text-attachment>) }, headers: ORIGIN, as: :json
+    patch "#{BASE}/tabs/#{@pad.id}", params: { body: %(<p>x</p><action-text-attachment signed-id="#{envoi(user: @other_one)}"></action-text-attachment>) }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", json.dig("error", "code")
     assert_equal @before, @pad.reload.body.body.to_html

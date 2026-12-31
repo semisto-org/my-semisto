@@ -13,10 +13,10 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
     @project.project_memberships.find_or_create_by!(user: @user)
     @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
 
-    @en_cours = liste("Printemps")
-    tache(@en_cours, "Tailler")
-    @terminee = liste("Hiver")
-    tache(@terminee, "Protéger les jeunes plants", completed: true)
+    @in_progress = liste("Printemps")
+    tache(@in_progress, "Tailler")
+    @finished = liste("Hiver")
+    tache(@finished, "Protéger les jeunes plants", completed: true)
   end
 
   def liste(title)
@@ -83,8 +83,8 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
   end
 
   test "sans aucune liste terminée, aucune bascule" do
-    @terminee.recordable # la liste terminée existe ; on la vide de son achèvement
-    Recording.where(parent: @terminee).each { |t| t.recordable.reopen! }
+    @finished.recordable # la liste terminée existe ; on la vide de son achèvement
+    Recording.where(parent: @finished).each { |t| t.recordable.reopen! }
 
     get todoset_path(@todoset, ancienne: 1)
     assert_select "[data-testid=completed-lists-toggle]", count: 0

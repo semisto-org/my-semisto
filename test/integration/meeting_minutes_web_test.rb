@@ -10,31 +10,31 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   include ActionCable::TestHelper
 
   setup do
-    @orga = users(:one)      # admin du hub, organisateur
+    @organizer = users(:one)      # admin du hub, organisateur
     @lecteur = users(:two)   # membre simple — borne les tests d'accès
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 17)),
       title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
-    @entry.designate_participants!([ @orga.id, @lecteur.id ])
+    @entry.designate_organizers!([ @organizer.id ])
+    @entry.designate_participants!([ @organizer.id, @lecteur.id ])
   end
 
-  def connecter(user)
+  def sign_in(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
 
-  def terminer!
-    @entry.start_meeting!(@orga)
-    @entry.end_meeting!(@orga)
+  def finish!
+    @entry.start_meeting!(@organizer)
+    @entry.end_meeting!(@organizer)
   end
 
-  def ecrire_par_nova!(text = "<h2>L'essentiel</h2><p>Trois chiffres.</p>", gabarit: nil)
+  def write_by_nova!(text = "<h2>L'essentiel</h2><p>Trois chiffres.</p>", gabarit: nil)
     @entry.write_nova_minutes!(text, template_title: gabarit)
     @entry.reload
   end
@@ -42,8 +42,8 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   # ── La section, et son affordance ──────────────────────────────────────────
 
   test "un participant qui n'organise pas demande le compte rendu à Nova" do
-    terminer!
-    connecter @lecteur
+    finish!
+    sign_in @lecteur
 
     assert_enqueued_with(job: MeetingMinutesJob, args: [ @entry.id, @lecteur.id ]) do
       post schedule_entry_minutes_path(@recording)
@@ -54,19 +54,19 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   # ── Le geste (ISC-815) ─────────────────────────────────────────────────────
 
   test "un organisateur demande la rédaction : le job part, une seule fois" do
-    terminer!
-    connecter @orga
+    finish!
+    sign_in @organizer
 
-    assert_enqueued_with(job: MeetingMinutesJob, args: [ @entry.id, @orga.id ]) do
+    assert_enqueued_with(job: MeetingMinutesJob, args: [ @entry.id, @organizer.id ]) do
       post schedule_entry_minutes_path(@recording)
     end
     assert_redirected_to schedule_entry_path(@recording)
   end
 
   test "un simple membre ne déclenche rien, même en forgeant le POST" do
-    terminer!
-    @entry.designate_participants!([ @orga.id ])
-    connecter @lecteur
+    finish!
+    @entry.designate_participants!([ @organizer.id ])
+    sign_in @lecteur
 
     assert_no_enqueued_jobs(only: MeetingMinutesJob) do
       post schedule_entry_minutes_path(@recording)
@@ -75,7 +75,7 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "rien ne se rédige tant que la réunion n'est pas terminée" do
-    connecter @orga
+    sign_in @organizer
     assert_no_enqueued_jobs(only: MeetingMinutesJob) do
       post schedule_entry_minutes_path(@recording)
     end
@@ -83,9 +83,9 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un compte rendu humain bloque la rédaction — sauf acquittement explicite" do
-    terminer!
+    finish!
     @entry.update!(minutes: "<p>Compte rendu tapé par Michael.</p>")
-    connecter @orga
+    sign_in @organizer
 
     assert_no_enqueued_jobs(only: MeetingMinutesJob) { post schedule_entry_minutes_path(@recording) }
     assert_response :conflict
@@ -96,14 +96,14 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   # ── La diffusion (ISC-832) ─────────────────────────────────────────────────
 
   test "« Partager le compte rendu » re-prévient les participants — organisateurs seuls" do
-    terminer!
-    ecrire_par_nova!
+    finish!
+    write_by_nova!
 
-    connecter @lecteur
+    sign_in @lecteur
     post share_schedule_entry_minutes_path(@recording)
     assert_response :forbidden
 
-    connecter @orga
+    sign_in @organizer
     assert_difference -> { Notification.where(kind: "meeting_minutes").count }, 1 do
       post share_schedule_entry_minutes_path(@recording)
     end
@@ -113,9 +113,9 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   # ── Les actions oubliées (ISC-831) ─────────────────────────────────────────
 
   test "accepter une suggestion crée la ligne du relevé et rejoue les deux listes" do
-    terminer!
+    finish!
     suggestion = @entry.meeting_action_suggestions.create!(body: "Relancer Ciney")
-    connecter @lecteur
+    sign_in @lecteur
 
     assert_difference -> { @entry.meeting_actions.count }, 1 do
       post accept_schedule_entry_meeting_action_suggestion_path(@recording, suggestion)
@@ -133,9 +133,9 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "écarter une suggestion ne crée rien" do
-    terminer!
+    finish!
     suggestion = @entry.meeting_action_suggestions.create!(body: "Relancer Ciney")
-    connecter @lecteur
+    sign_in @lecteur
 
     assert_no_difference -> { @entry.meeting_actions.count } do
       delete schedule_entry_meeting_action_suggestion_path(@recording, suggestion)
@@ -145,9 +145,9 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "les suggestions vivent en direct : accepter rejoue la liste chez les autres" do
-    terminer!
+    finish!
     suggestion = @entry.meeting_action_suggestions.create!(body: "Relancer Ciney")
-    connecter @lecteur
+    sign_in @lecteur
     stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :minutes ])
 
     assert_broadcasts(stream, 1) do
@@ -163,11 +163,11 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   # gestes de réunion (`actionable_by?`).
 
   test "ISC-1091 — « Regénérer le résumé » enfile le job, et ne touche pas au compte rendu" do
-    terminer!
-    ecrire_par_nova!
-    connecter @orga
+    finish!
+    write_by_nova!
+    sign_in @organizer
 
-    assert_enqueued_with(job: MeetingRecapSummaryJob, args: [ @entry.id, @orga.id ]) do
+    assert_enqueued_with(job: MeetingRecapSummaryJob, args: [ @entry.id, @organizer.id ]) do
       post schedule_entry_recap_summary_path(@recording)
     end
     assert_redirected_to schedule_entry_path(@recording)
@@ -176,9 +176,9 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1091 — un POST forgé par un simple membre n'enfile rien" do
-    terminer!
-    ecrire_par_nova!
-    connecter @lecteur
+    finish!
+    write_by_nova!
+    sign_in @lecteur
 
     assert_no_enqueued_jobs(only: MeetingRecapSummaryJob) do
       post schedule_entry_recap_summary_path(@recording)
@@ -188,8 +188,8 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1091 — sans compte rendu, le geste le dit plutôt que d'appeler Nova pour rien" do
-    terminer!
-    connecter @orga
+    finish!
+    sign_in @organizer
 
     assert_no_enqueued_jobs(only: MeetingRecapSummaryJob) do
       post schedule_entry_recap_summary_path(@recording)

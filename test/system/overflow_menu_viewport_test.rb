@@ -53,15 +53,15 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
 
   # Le ··· de l'outil To-dos : `panel_class: "min-w-[17rem]"`, 272 px rendus —
   # le plus large des menus de cet écran, donc celui qui déborde le plus.
-  OUTIL = "[data-testid=overflow-trigger][aria-label='Actions de cet outil']".freeze
+  TOOL = "[data-testid=overflow-trigger][aria-label='Actions de cet outil']".freeze
   # …et le témoin de non-régression : le ··· de la barre permanente, déjà collé
   # au bord droit de son en-tête. Lui n'a jamais eu besoin d'aide.
-  BARRE = "[data-testid=overflow-trigger][aria-label=\"Plus d'actions\"]".freeze
+  BAR = "[data-testid=overflow-trigger][aria-label=\"Plus d'actions\"]".freeze
 
   # Replace le déclencheur dans sa rangée : `justify-end` (l'écran d'aujourd'hui)
   # → `justify-start` (la géométrie de #1084) ou `justify-center` (celle qui
   # départage les deux remèdes possibles, cf. le commentaire du contrôleur).
-  DEPLACER = <<~JS.freeze
+  MOVE = <<~JS.freeze
     ((declencheur, classe) => {
       const rangee = declencheur.closest('.flex-wrap')
       rangee.classList.remove('justify-end', 'justify-start', 'justify-center')
@@ -77,7 +77,7 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
   # `rounded-xl` (12 px de rayon), et le pixel du coin exact n'appartient donc à
   # aucune surface peinte — le sonder rendrait le fond de la page sur un menu
   # parfaitement placé, et le banc mentirait dans l'autre sens.
-  SONDE = <<~JS.freeze
+  PROBE = <<~JS.freeze
     ((declencheur) => {
       const bloc = declencheur.closest('[data-controller~="overflow-menu"]')
       const panneau = bloc.querySelector('[data-overflow-menu-target=panel]')
@@ -132,9 +132,9 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
   # jouée pendant que le panneau s'anime, c'est-à-dire pendant le seul moment où
   # le nœud peut être remplacé sous elle. Le nœud rendu ensuite est pris une fois
   # la stabilité acquise, donc après le dernier rendu.
-  def ouvrir_le_menu!(selector)
+  def open_menu!(selector)
     js_click selector
-    attendre_en_base!("le panneau de #{selector} ne s'est jamais stabilisé") do
+    wait_for_database!("le panneau de #{selector} ne s'est jamais stabilisé") do
       sur_le_noeud_vivant!("panneau de #{selector}") { page.evaluate_script(STABLE, find(selector)) }
     end
     find(selector)
@@ -143,8 +143,8 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
   # LES DEUX QUESTIONS, dans l'ordre où on veut les lire : « où est le panneau »,
   # puis « qui reçoit le clic ». La première nomme le défaut, la seconde prouve
   # qu'il coûte l'usage.
-  def exiger_dans_la_fenetre!(item, width)
-    r = page.evaluate_script(SONDE, item)
+  def require_in_window!(item, width)
+    r = page.evaluate_script(PROBE, item)
 
     assert r["x"] >= 0,
       "à #{width} px, le panneau sort de l'écran par la gauche : x = #{r['x']} px " \
@@ -164,19 +164,19 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
   test "à 390 px, un ··· en tête de rangée repliée garde tout son panneau dans la fenêtre" do
     sign_in_as @user
     visit todoset_path(@set, ancienne: 1)
-    assert_selector OUTIL
+    assert_selector TOOL
 
-    en_mobile do |viewport|
+    on_mobile do |viewport|
       assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
-      page.execute_script(DEPLACER, find(OUTIL), "justify-start")
+      page.execute_script(MOVE, find(TOOL), "justify-start")
 
-      item = ouvrir_le_menu!(OUTIL)
+      item = open_menu!(TOOL)
       # La capture est prise AVANT les assertions, à dessein : c'est la preuve
       # qu'on veut voir quand le banc est rouge, et Rails ne photographie un
       # échec qu'en teardown — l'émulation CDP est alors déjà levée, et la
       # capture montre un bureau qui ne prouve rien.
       puts "SHOT 390: #{page.save_screenshot(Rails.root.join('tmp/screenshots/1084-tete-de-ligne-390.png').to_s)}"
-      r = exiger_dans_la_fenetre!(item, 390)
+      r = require_in_window!(item, 390)
 
       # La géométrie qui CRÉE le défaut doit être celle qu'on mesure : sans
       # cette garde, un banc qui aurait perdu son déplacement passerait au vert
@@ -190,14 +190,14 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
   test "à 390 px, un ··· au milieu de sa rangée tient aussi — la bascule d'alignement n'aurait pas suffi" do
     sign_in_as @user
     visit todoset_path(@set, ancienne: 1)
-    assert_selector OUTIL
+    assert_selector TOOL
 
-    en_mobile do |viewport|
+    on_mobile do |viewport|
       assert_equal 390, viewport
-      page.execute_script(DEPLACER, find(OUTIL), "justify-center")
+      page.execute_script(MOVE, find(TOOL), "justify-center")
 
-      item = ouvrir_le_menu!(OUTIL)
-      r = exiger_dans_la_fenetre!(item, 390)
+      item = open_menu!(TOOL)
+      r = require_in_window!(item, 390)
 
       # C'est LE cas qui départage les deux remèdes, et il mérite d'être gelé :
       # ancré à droite le panneau déborde par la gauche, ancré à gauche il
@@ -216,10 +216,10 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
   test "au bureau, l'ancrage à droite reste intact au pixel près" do
     sign_in_as @user
     visit todoset_path(@set, ancienne: 1)
-    assert_selector OUTIL
+    assert_selector TOOL
 
-    item = ouvrir_le_menu!(OUTIL)
-    r = exiger_dans_la_fenetre!(item, 1440)
+    item = open_menu!(TOOL)
+    r = require_in_window!(item, 1440)
 
     # LA non-régression : là où il y a la place, rien ne bouge — le bord droit
     # du panneau reste collé au bord droit du déclencheur, exactement comme
@@ -236,12 +236,12 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
   test "à 390 px, un ··· déjà bien placé n'est pas recalé" do
     sign_in_as @user
     visit todoset_path(@set, ancienne: 1)
-    assert_selector BARRE
+    assert_selector BAR
 
-    en_mobile do |viewport|
+    on_mobile do |viewport|
       assert_equal 390, viewport
-      item = ouvrir_le_menu!(BARRE)
-      r = exiger_dans_la_fenetre!(item, 390)
+      item = open_menu!(BAR)
+      r = require_in_window!(item, 390)
 
       assert_equal r["declencheurDroite"], r["droite"],
         "le ··· de la barre permanente tient dans l'écran sans aide : il ne doit pas bouger " \

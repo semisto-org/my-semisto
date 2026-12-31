@@ -6,52 +6,52 @@ require "test_helper"
 # (le grant `academio` dans le hub courant), le même périmètre (annuaire,
 # participant·es, formateur·rices), les mêmes champs, et rien d'un autre hub.
 class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
-  MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  SAME_ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    InterfaceGrant.find_or_create_by!(user: @moi, hub: @hub, interface: "academio") { |g| g.granted_by = @moi }
-    sign_in_as @moi
+    @me = users(:one)
+    InterfaceGrant.find_or_create_by!(user: @me, hub: @hub, interface: "academio") { |g| g.granted_by = @me }
+    sign_in_as @me
     post switch_hub_path(@hub)
 
     @academy = @hub.tags.find_or_create_by!(name: "academy")
     @lea = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Exemple", email: "lea@exemple.org", phone: "0470 00 00 00",
                                  region: "Namur", street: "Rue des Tilleuls 1", notes: "<div>Préfère le <strong>matin</strong></div>")
     @christophe = @hub.contacts.create!(kind: "person", first_name: "Christophe", last_name: "Exemple")
-    @hors = @hub.contacts.create!(kind: "person", first_name: "Hors", last_name: "Academy", email: "hors@exemple.org")
+    @outside = @hub.contacts.create!(kind: "person", first_name: "Hors", last_name: "Academy", email: "hors@exemple.org")
 
     @focus = session!("Focus forêt comestible", starts_on: 20.days.from_now.to_date)
-    @ancienne = session!("Taille d'hiver", starts_on: 200.days.ago.to_date)
-    @ancienne.update!(status: "archived")
+    @former = session!("Taille d'hiver", starts_on: 200.days.ago.to_date)
+    @former.update!(status: "archived")
   end
 
   def session!(name, starts_on:, membre: true)
-    project = Project.create!(hub: @hub, name: name, kind: "academy", creator: @moi, starts_on: starts_on, ends_on: starts_on, access: "invite_only")
-    project.project_memberships.create!(user: @moi) if membre
-    project.participant_list_root(creator: @moi)
+    project = Project.create!(hub: @hub, name: name, kind: "academy", creator: @me, starts_on: starts_on, ends_on: starts_on, access: "invite_only")
+    project.project_memberships.create!(user: @me) if membre
+    project.participant_list_root(creator: @me)
     project
   end
 
   # Une session que seules ses SÉANCES datent : la fiche n'a ni `starts_on` ni `ends_on`
   # (le formulaire ne les remplit plus). Les dates viennent du calendrier du projet.
-  def session_par_seances!(name, du, to, membre: true)
+  def session_by_class_sessions!(name, du, to, membre: true)
     project = Project.create!(hub: @hub, name: name, kind: "academy", academy_status: "planned", registration_mode: "closed",
-                             creator: @moi, access: "invite_only")
-    project.project_memberships.create!(user: @moi) if membre
-    project.participant_list_root(creator: @moi)
-    calendar = project.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
-    Recording.compose!(bucket: project, creator: @moi, parent: calendar,
+                             creator: @me, access: "invite_only")
+    project.project_memberships.create!(user: @me) if membre
+    project.participant_list_root(creator: @me)
+    calendar = project.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
+    Recording.compose!(bucket: project, creator: @me, parent: calendar,
                        recordable: ScheduleEntry.new(starts_at: du.in_time_zone.change(hour: 9), ends_at: to.in_time_zone.change(hour: 17)),
                        title: "Séance")
     project
   end
 
-  def inscrire!(project, contact, statut: "registered", prix: nil)
+  def register!(project, contact, statut: "registered", prix: nil)
     root = project.training_root
-    category = prix && Recording.compose!(bucket: project, creator: @moi, parent: root,
+    category = prix && Recording.compose!(bucket: project, creator: @me, parent: root,
                                            recordable: ParticipantCategory.new(label: "Adulte", price_cents: prix)).recordable
-    Recording.compose!(bucket: project, creator: @moi, parent: root,
+    Recording.compose!(bucket: project, creator: @me, parent: root,
                        recordable: Participant.new(contact: contact, participant_category: category, status: statut, source: "manual"),
                        title: contact.display_name)
   end
@@ -90,14 +90,14 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'historique : sessions suivies (statut, payé, reste, échéancier) et animées, archivées comprises" do
-    rec = inscrire!(@focus, @lea, prix: 9000)
+    rec = register!(@focus, @lea, prix: 9000)
     rec.recordable.payments.create!(amount_cents: 3000, status: "paid", kind: "deposit")
     plan = PaymentPlan.create!(participant: rec.recordable)
     plan.payment_installments.create!(label: "Acompte", due_on: Date.current - 3, amount_cents: 3_000)
     plan.payment_installments.create!(label: "Solde", due_on: Date.current + 30, amount_cents: 6_000)
-    inscrire!(@ancienne, @lea, statut: "confirmed")
-    inscrire!(session!("Annulée", starts_on: 5.days.from_now.to_date), @lea, statut: "cancelled")
-    @ancienne.update!(facilitator_ids: [ @lea.id ])
+    register!(@former, @lea, statut: "confirmed")
+    register!(session!("Annulée", starts_on: 5.days.from_now.to_date), @lea, statut: "cancelled")
+    @former.update!(facilitator_ids: [ @lea.id ])
 
     h = fiche(@lea)["historique"]
     assert_equal [ "Focus forêt comestible", "Taille d'hiver" ], h["suivies"].map { |s| s.dig("session", "nom") }
@@ -119,9 +119,9 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
   test "l'historique d'une session datée seulement par ses séances : leurs dates, suivies comme animées" do
     du = Date.current + 90
     to = du + 4
-    class_sessions = session_par_seances!("Focus par séances", du, to)
+    class_sessions = session_by_class_sessions!("Focus par séances", du, to)
     class_sessions.update!(facilitator_ids: [ @christophe.id ])
-    inscrire!(class_sessions, @lea)
+    register!(class_sessions, @lea)
 
     followed = fiche(@lea)["historique"]["suivies"].sole
     assert_equal [ du.iso8601, to.iso8601 ], followed.values_at("du", "au")
@@ -130,12 +130,12 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
   end
 
   test "le périmètre de la v1 : annuaire, participant·e ou formateur·rice ; sinon 404" do
-    get "/api/v1/my/academy/contacts/#{@hors.id}"
+    get "/api/v1/my/academy/contacts/#{@outside.id}"
     assert_response :not_found
     refute_includes response.body, "hors@exemple.org"
 
-    inscrire!(@focus, @hors)
-    assert_equal "Hors ACADEMY", fiche(@hors)["contact"]["nom"]
+    register!(@focus, @outside)
+    assert_equal "Hors ACADEMY", fiche(@outside)["contact"]["nom"]
 
     @focus.update!(facilitator_ids: [ @christophe.id ])
     assert_equal [ "Focus forêt comestible" ], fiche(@christophe)["historique"]["animees"].map { |s| s["nom"] }
@@ -149,14 +149,14 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     refute_includes response.body, "jordi"
 
-    post "/api/v1/my/academy/contacts/#{jordi.id}/comments", params: { body: "<div>Bonjour</div>" }, as: :json, headers: MEME_ORIGINE
+    post "/api/v1/my/academy/contacts/#{jordi.id}/comments", params: { body: "<div>Bonjour</div>" }, as: :json, headers: SAME_ORIGIN
     assert_response :not_found
     assert_empty jordi.recording.comments
   end
 
   test "sans le grant academio dans ce hub, ou un jeton sans le scope : 403" do
     @lea.tags = [ @academy ]
-    InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
+    InterfaceGrant.where(user: @me, hub: @hub, interface: "academio").delete_all
     get "/api/v1/my/academy/contacts/#{@lea.id}"
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
@@ -164,38 +164,38 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/contacts/new"
     assert_response :forbidden
     assert_no_difference -> { Contact.count } do
-      post "/api/v1/my/academy/contacts", params: { contact: { first_name: "Zoé" } }, as: :json, headers: MEME_ORIGINE
+      post "/api/v1/my/academy/contacts", params: { contact: { first_name: "Zoé" } }, as: :json, headers: SAME_ORIGIN
     end
     assert_response :forbidden
-    post "/api/v1/my/academy/contacts/#{@lea.id}/comments", params: { body: "Coucou" }, as: :json, headers: MEME_ORIGINE
+    post "/api/v1/my/academy/contacts/#{@lea.id}/comments", params: { body: "Coucou" }, as: :json, headers: SAME_ORIGIN
     assert_response :forbidden
 
-    InterfaceGrant.create!(user: @moi, hub: @hub, interface: "academio", granted_by: @moi)
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[projecto])
+    InterfaceGrant.create!(user: @me, hub: @hub, interface: "academio", granted_by: @me)
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test", scopes: %w[projecto])
     get "/api/v1/my/academy/contacts/#{@lea.id}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end
 
   test "commenter : le fil de la fiche, comme la v1 ; vide refusé ; même origine exigée" do
     @lea.tags = [ @academy ]
-    post "/api/v1/my/academy/contacts/#{@lea.id}/comments", params: { body: "<div>Rappeler pour la session de mars</div>" }, as: :json, headers: MEME_ORIGINE
+    post "/api/v1/my/academy/contacts/#{@lea.id}/comments", params: { body: "<div>Rappeler pour la session de mars</div>" }, as: :json, headers: SAME_ORIGIN
     assert_response :created
     body = JSON.parse(response.body)
     assert_equal "Commentaire ajouté.", body["message"]
     assert_includes body.dig("commentaire", "body_html"), "Rappeler pour la session de mars"
-    assert_equal @moi.display_name, body.dig("commentaire", "auteur", "nom")
+    assert_equal @me.display_name, body.dig("commentaire", "auteur", "nom")
 
     f = fiche(@lea)
     assert_equal 1, f["commentaires"].size
     assert_equal "a commenté", f["activite"].first["action"]
 
-    post "/api/v1/my/academy/contacts/#{@lea.id}/comments", params: { body: "<div> </div>" }, as: :json, headers: MEME_ORIGINE
+    post "/api/v1/my/academy/contacts/#{@lea.id}/comments", params: { body: "<div> </div>" }, as: :json, headers: SAME_ORIGIN
     assert_response :unprocessable_content
     post "/api/v1/my/academy/contacts/#{@lea.id}/comments", params: { body: "Sans origine" }, as: :json
     assert_response :forbidden
     assert_equal 1, @lea.recording.comments.count
 
-    post "/api/v1/my/academy/contacts/#{@hors.id}/comments", params: { body: "Hors" }, as: :json, headers: MEME_ORIGINE
+    post "/api/v1/my/academy/contacts/#{@outside.id}/comments", params: { body: "Hors" }, as: :json, headers: SAME_ORIGIN
     assert_response :not_found
   end
 
@@ -224,7 +224,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_difference -> { @hub.contacts.count } do
       post "/api/v1/my/academy/contacts", params: { contact: { kind: "person", first_name: "Zoé", last_name: "Exemple", email: "zoe@exemple.org",
                                                                tag_list: "formateur·rice, Botanique", notes: "<div>Vue au salon</div>" } },
-                                          as: :json, headers: MEME_ORIGINE
+                                          as: :json, headers: SAME_ORIGIN
     end
     assert_response :created
     body = JSON.parse(response.body)
@@ -236,7 +236,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
 
     assert_no_difference -> { Contact.count } do
       post "/api/v1/my/academy/contacts", params: { contact: { kind: "person", first_name: "Autre", email: "zoe@exemple.org" } },
-                                          as: :json, headers: MEME_ORIGINE
+                                          as: :json, headers: SAME_ORIGIN
     end
     assert_response :unprocessable_content
     error = JSON.parse(response.body)["error"]
@@ -253,7 +253,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
 
     assert_no_difference -> { @hub.tags.count } do
       post "/api/v1/my/academy/contacts", params: { contact: { kind: "person", first_name: "Zoé", tag_list: "academy, formateur·rice" } },
-                                          as: :json, headers: MEME_ORIGINE
+                                          as: :json, headers: SAME_ORIGIN
     end
     assert_response :created
     zoe = @hub.contacts.find(JSON.parse(response.body).dig("contact", "id"))
@@ -262,15 +262,15 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
 
   test "une étiquette refusée ne laisse aucun contact orphelin" do
     @academy.update!(name: "Academy")
-    original = Contact.instance_method(:ranger_dans_academy!)
-    Contact.define_method(:ranger_dans_academy!) { raise ActiveRecord::RecordInvalid, Tag.new.tap(&:valid?) }
+    original = Contact.instance_method(:file_in_academy!)
+    Contact.define_method(:file_in_academy!) { raise ActiveRecord::RecordInvalid, Tag.new.tap(&:valid?) }
     begin
       assert_no_difference -> { Contact.count } do
         post "/api/v1/my/academy/contacts", params: { contact: { kind: "person", first_name: "Orpheline", tag_list: "Botanique" } },
-                                            as: :json, headers: MEME_ORIGINE
+                                            as: :json, headers: SAME_ORIGIN
       end
     ensure
-      Contact.define_method(:ranger_dans_academy!, original)
+      Contact.define_method(:file_in_academy!, original)
     end
     assert_response :unprocessable_content
     refute @hub.tags.exists?(name: "Botanique")
@@ -279,7 +279,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
   # ── Modifier (écran v1 /academio/contacts/:id/edit) ───────────────────────
 
   def modifier!(contact, attrs)
-    patch "/api/v1/my/academy/contacts/#{contact.id}", params: { contact: attrs }, as: :json, headers: MEME_ORIGINE
+    patch "/api/v1/my/academy/contacts/#{contact.id}", params: { contact: attrs }, as: :json, headers: SAME_ORIGIN
   end
 
   # Durcissement (revue de #54) : le formulaire renvoie le LinkedIn tel quel.
@@ -373,12 +373,12 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
 
   test "modifier : tout ou rien, une étiquette refusée ne laisse ni champ ni étiquette à moitié posés" do
     @lea.tags = [ @academy ]
-    original = Contact.instance_method(:ranger_dans_academy!)
-    Contact.define_method(:ranger_dans_academy!) { raise ActiveRecord::RecordInvalid, Tag.new.tap(&:valid?) }
+    original = Contact.instance_method(:file_in_academy!)
+    Contact.define_method(:file_in_academy!) { raise ActiveRecord::RecordInvalid, Tag.new.tap(&:valid?) }
     begin
       modifier!(@lea, { kind: "person", first_name: "Léonie", tag_list: "Botanique" })
     ensure
-      Contact.define_method(:ranger_dans_academy!, original)
+      Contact.define_method(:file_in_academy!, original)
     end
     assert_response :unprocessable_content
     assert_equal "Léa", @lea.reload.first_name
@@ -387,12 +387,12 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
   end
 
   test "modifier : le périmètre de la fiche, l'isolation des hubs, la garde academio" do
-    get "/api/v1/my/academy/contacts/#{@hors.id}/edit"
+    get "/api/v1/my/academy/contacts/#{@outside.id}/edit"
     assert_response :not_found
     refute_includes response.body, "hors@exemple.org"
-    modifier!(@hors, { first_name: "Pris" })
+    modifier!(@outside, { first_name: "Pris" })
     assert_response :not_found
-    assert_equal "Hors", @hors.reload.first_name
+    assert_equal "Hors", @outside.reload.first_name
 
     jordi = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Jordi", last_name: "Exemple")
     jordi.tags = [ hubs(:catalunya).tags.find_or_create_by!(name: "academy") ]
@@ -403,7 +403,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_equal "Jordi", jordi.reload.first_name
 
     @lea.tags = [ @academy ]
-    InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
+    InterfaceGrant.where(user: @me, hub: @hub, interface: "academio").delete_all
     get "/api/v1/my/academy/contacts/#{@lea.id}/edit"
     assert_response :forbidden
     refute_includes response.body, "lea@exemple.org"
@@ -412,8 +412,8 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_equal "Léa", @lea.reload.first_name
 
     # Un jeton sans le scope academio, même avec le grant.
-    InterfaceGrant.create!(user: @moi, hub: @hub, interface: "academio", granted_by: @moi)
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[projecto])
+    InterfaceGrant.create!(user: @me, hub: @hub, interface: "academio", granted_by: @me)
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test", scopes: %w[projecto])
     get "/api/v1/my/academy/contacts/#{@lea.id}/edit", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end

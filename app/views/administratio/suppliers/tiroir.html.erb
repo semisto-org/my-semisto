@@ -1,7 +1,7 @@
 <%# 2026-11-01 (Michael) — un fournisseur dans le PANNEAU LATÉRAL du répertoire :
     ses chiffres sur la période, sa fiche de facturation (modifiable dans le
     panneau, `edit`), ses dernières pièces, et la page complète d'un clic. %>
-<% f = @fournisseur %>
+<% f = @supplier %>
 <% c = f.contact %>
 <% periode = { structure_id: @filter_structure&.id, annee: @annee || "" }.compact %>
 <% url = c ? administratio_fournisseur_path(c, periode) : par_nom_administratio_fournisseurs_path(periode.merge(nom: f.nom)) %>
@@ -36,12 +36,12 @@
     <div class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-loam-100 bg-loam-100" data-testid="fournisseur-tiroir-kpis">
       <% [ [ "depenses", f.depenses_ttc, t("administratio.liste.pieces", count: f.depenses_nb) ],
            [ "recettes", f.recettes_ttc, t("administratio.liste.pieces", count: f.recettes_nb) ],
-           [ "a_payer", f.a_payer_cents, nil ],
+           [ "a_payer", f.to_pay_cents, nil ],
            [ "justificatifs", nil, nil ] ].each do |cle, cents, detail| %>
         <div class="bg-white p-4">
           <p class="text-xs font-medium text-loam-500"><%= t("administratio.fournisseurs.page.kpis.#{cle}") %></p>
           <% if cle == "justificatifs" %>
-            <p class="mt-1 text-xl font-bold tabular-nums <%= f.sans_justificatif_nb.positive? ? "text-danger-600" : "text-loam-300" %>"><%= f.sans_justificatif_nb %></p>
+            <p class="mt-1 text-xl font-bold tabular-nums <%= f.without_receipt_count.positive? ? "text-danger-600" : "text-loam-300" %>"><%= f.without_receipt_count %></p>
           <% else %>
             <p class="mt-1 text-xl font-bold tabular-nums <%= cents.to_i.zero? ? "text-loam-300" : "text-loam-900" %>"><%= eur_cents(cents) %></p>
             <% if detail %><p class="mt-0.5 text-xs text-loam-500"><%= detail %></p><% end %>
@@ -75,9 +75,9 @@
     <%# Les dernières pièces : un clic ouvre la pièce en page. %>
     <section data-testid="fournisseur-tiroir-pieces">
       <h3 class="text-sm font-semibold text-loam-900"><%= t("administratio.fournisseurs.tiroir.dernieres") %></h3>
-      <% if @dernieres.any? %>
+      <% if @last.any? %>
         <ul class="mt-2 divide-y divide-loam-100 border-y border-loam-100">
-          <% @dernieres.each do |p| %>
+          <% @last.each do |p| %>
             <% depense = p.is_a?(Expense) %>
             <li>
               <%= link_to (depense ? administratio_expense_path(p) : administratio_revenue_path(p)), data: { turbo_frame: "_top" },

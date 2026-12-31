@@ -267,7 +267,7 @@ class SalesInvoiceTest < ActiveSupport::TestCase
 
   # 2026-12-01 : déduire un acompte déjà facturé (exemple inventé : facture de
   # solde, acompte HT à 21 % facturé ailleurs).
-  def acompte_revenue(**attrs)
+  def revenue_deposit(**attrs)
     @hub.revenues.create!({ name: "Acompte conception (exemple)", category: "Prestations de services", structure: @structure,
                             contact: @client, date: Date.new(2026, 3, 14), status: "received", vat_rate: "21",
                             amount_excl_vat_cents: 175_000, vat_cents: 36_750, total_incl_vat_cents: 211_750,
@@ -276,7 +276,7 @@ class SalesInvoiceTest < ActiveSupport::TestCase
 
   test "un acompte déduit se retranche à son taux : la TVA ne porte que sur le solde" do
     invoice = draft
-    invoice.lines.build(SalesInvoice.advance_lines_for(acompte_revenue).first)
+    invoice.lines.build(SalesInvoice.advance_lines_for(revenue_deposit).first)
     invoice.save!
 
     line = invoice.lines.find(&:advance?)
@@ -315,7 +315,7 @@ class SalesInvoiceTest < ActiveSupport::TestCase
   test "en prix TTC, l'acompte se retranche au TTC ; dupliquer ne reprend pas l'acompte" do
     invoice = draft(prices_include_vat: true)
     invoice.lines.first.update!(unit_price_euros: "4 000,00")
-    invoice.lines.build(SalesInvoice.advance_lines_for(acompte_revenue, prices_include_vat: true).first)
+    invoice.lines.build(SalesInvoice.advance_lines_for(revenue_deposit, prices_include_vat: true).first)
     invoice.save!
     assert_equal 400_000 - 211_750, invoice.reload.total_incl_vat_cents
 
@@ -337,7 +337,7 @@ class SalesInvoiceTest < ActiveSupport::TestCase
   # Relecture compta #83 : un acompte ne se déduit qu'une fois (en tout ou en
   # parties), une note de crédit le rend déductible, et il reste au client.
   test "un acompte déjà déduit par une facture émise ne se déduit pas une seconde fois" do
-    deposit = acompte_revenue(amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
+    deposit = revenue_deposit(amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
     first = draft
     SalesInvoice.advance_lines_for(deposit).each { first.lines.build(_1) }
     first.save!
@@ -361,8 +361,8 @@ class SalesInvoiceTest < ActiveSupport::TestCase
   # Relecture compta #83 : le reste se filtre AVANT la limite, sinon des
   # acomptes récents déjà déduits cacheraient un plus ancien encore à déduire.
   test "les acomptes proposés : ceux qui ont un reste, même au-delà des plus récents" do
-    former = acompte_revenue(date: Date.new(2026, 2, 1), amount_excl_vat_cents: 30_000, vat_cents: 6_300, total_incl_vat_cents: 36_300)
-    recent = acompte_revenue(date: Date.new(2026, 4, 1), external_ref: "EX-0118", amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
+    former = revenue_deposit(date: Date.new(2026, 2, 1), amount_excl_vat_cents: 30_000, vat_cents: 6_300, total_incl_vat_cents: 36_300)
+    recent = revenue_deposit(date: Date.new(2026, 4, 1), external_ref: "EX-0118", amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
     first = draft
     SalesInvoice.advance_lines_for(recent).each { first.lines.build(_1) }
     first.save!
@@ -378,7 +378,7 @@ class SalesInvoiceTest < ActiveSupport::TestCase
   end
 
   test "une déduction partielle laisse le reste à déduire, et deux lignes d'un même brouillon comptent ensemble" do
-    deposit = acompte_revenue(amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
+    deposit = revenue_deposit(amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
     first = draft
     first.lines.build(kind: "advance", description: "Acompte (partie)", quantity: 1, unit_price_cents: 20_000, vat_rate: "21", advance_revenue: deposit)
     first.save!
@@ -395,7 +395,7 @@ class SalesInvoiceTest < ActiveSupport::TestCase
 
   test "l'acompte d'un autre client, ou une recette inconnue, ne se cite pas" do
     other = @hub.contacts.create!(kind: "person", first_name: "Autre", last_name: "Client", email: "autre.client@exemple.org")
-    deposit = acompte_revenue(contact: other)
+    deposit = revenue_deposit(contact: other)
     line = draft.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 100, vat_rate: "21", advance_revenue: deposit)
     assert_not line.valid?
     assert line.errors.added?(:advance_revenue, :invalid)
@@ -407,7 +407,7 @@ class SalesInvoiceTest < ActiveSupport::TestCase
   end
 
   test "une recette citée comme acompte ne se supprime pas" do
-    deposit = acompte_revenue
+    deposit = revenue_deposit
     invoice = draft
     invoice.lines.build(SalesInvoice.advance_lines_for(deposit).first)
     invoice.save!
@@ -416,7 +416,7 @@ class SalesInvoiceTest < ActiveSupport::TestCase
     assert Revenue.exists?(deposit.id)
   end
 
-  # Relecture compta #81 : le prix d'une ligne se lit par `MontantSaisi`.
+  # Relecture compta #81 : le prix d'une ligne se lit par `EnteredAmount`.
   test "le prix d'une ligne se lit comme à l'écran, deux décimales au plus, jamais 0 ni 1,23 € par défaut" do
     { "1 234,56" => 123_456, "1.234,56" => 123_456, "12 €" => 1_200, "0,5" => 50, 12.5 => 1_250 }.each do |input, cents|
       line = SalesInvoiceLine.new(unit_price_euros: input)

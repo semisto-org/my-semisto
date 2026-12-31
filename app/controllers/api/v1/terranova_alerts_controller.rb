@@ -20,7 +20,7 @@ module Api
         event = JSON.parse(body)
         map, message = event.fetch("map"), event.fetch("message")
         side = event["side"] == "client" ? "client" : "team"
-        taken = Messagerie::MapAlert.new(hub: link.hub, map: map, message: message, side: side).deliver(event.fetch("people"))
+        taken = MessagingHub::MapAlert.new(hub: link.hub, map: map, message: message, side: side).deliver(event.fetch("people"))
         render json: { taken: taken }
       rescue JSON::ParserError, KeyError
         head :bad_request

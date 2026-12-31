@@ -14,7 +14,7 @@ class InvitationMailer < ApplicationMailer
   def invite(user, hub, invite, note = nil)
     @user = user
     @hub = hub
-    @inviter = invite
+    @invite = invite
     @note = note.presence
     # Le lien de connexion est le MÊME mécanisme que le reset (jeton signé,
     # `PasswordsController`) : on ne réinvente pas un second chemin
@@ -23,6 +23,6 @@ class InvitationMailer < ApplicationMailer
     # n'a rien demandé, il n'est pas devant son écran, et un lien de 15 minutes
     # lui arrive mort. Cf. User::INVITATION_TOKEN_EXPIRES_IN.
     @token = user.invitation_token
-    mail_confidentiel subject: t("mailers.invitation.subject", hub: hub.name), to: user.email_address
+    confidential_mail subject: t("mailers.invitation.subject", hub: hub.name), to: user.email_address
   end
 end

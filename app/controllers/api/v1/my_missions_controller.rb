@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : les missions des Food Forest Heroes dans l'Espace Membre
-    # (`MissionsMembre`), ce que rendent `MySemisto::MissionsController#index`
+    # (`MemberMissions`), ce que rendent `MySemisto::MissionsController#index`
     # et `#show`. Un jeton doit porter `projecto`, comme l'accueil membre.
     #
     # Comme la v1 (`require_asbl_member!`) : sans fiche membre, 404 `no_member` ;
@@ -14,11 +14,11 @@ module Api
     # ils sont refusés (403 `impersonation_refused`), comme en v1.
     #
     # « Proposer une mission » (`MissionProposalsController#new` / `#create`) et
-    # « Mon positionnement » (`HeroProfileController`) : `EcrireAuxMissions`.
+    # « Mon positionnement » (`HeroProfileController`) : `MissionWriting`.
     # Proposer est refusé en prise d'identité, même pour ouvrir le formulaire,
     # comme la v1 ; le positionnement se lit alors sans s'écrire.
     #
-    # « Mon parcours » (`ParcoursDuHero`, v1 `HeroJourneyController#show`) :
+    # « Mon parcours » (`HeroPathway`, v1 `HeroJourneyController#show`) :
     # l'ouvrir inscrit les badges mérités, sauf en prise d'identité. « Ma
     # semaine » (`HeroesTogetherController#week`) : l'intention privée et
     # l'e-mail du lundi, refusés en prise d'identité.
@@ -75,8 +75,8 @@ module Api
       end
 
       def journey
-        journey = ParcoursDuHero.new(@missions.member, impersonation: impersonation?)
-        journey.inscrire_badges!
+        journey = HeroPathway.new(@missions.member, impersonation: impersonation?)
+        journey.register_badges!
         render json: { member_journey: journey.as_json }
       end
 
@@ -90,18 +90,18 @@ module Api
         end
         attrs[:heroes_weekly_email] = ActiveModel::Type::Boolean.new.cast(params[:heroes_weekly_email]) == true if params.key?(:heroes_weekly_email)
         @missions.member.update!(attrs) if attrs.any?
-        render json: { member_journey: ParcoursDuHero.new(@missions.member.reload).as_json, notice: I18n.t("missions.together.week_saved") }
+        render json: { member_journey: HeroPathway.new(@missions.member.reload).as_json, notice: I18n.t("missions.together.week_saved") }
       end
 
       def proposal_form
-        render json: { member_mission_proposal: ecrire.formulaire_idee }
+        render json: { member_mission_proposal: ecrire.idea_form }
       end
 
       def propose
         attrs = params.permit(*Mission::PROPOSAL_ATTRIBUTES).to_h
         return render_error("invalid", :unprocessable_content) unless attrs.values.all? { _1.nil? || _1.is_a?(String) }
 
-        mission = ecrire.proposer(attrs, hub_id: params[:hub_id])
+        mission = ecrire.propose(attrs, hub_id: params[:hub_id])
         if mission.errors.any?
           field = mission.errors.attribute_names.first
           return render_error("invalid", :unprocessable_content, field: field.to_s, message: mission.errors.full_messages.uniq.to_sentence)
@@ -122,18 +122,18 @@ module Api
           return render_error("invalid", :unprocessable_content)
         end
         alerts = params.key?(:hero_alerts) ? ActiveModel::Type::Boolean.new.cast(params[:hero_alerts]) == true : nil
-        unless ecrire.positionner!(fields.with_indifferent_access, hero_alerts: alerts)
+        unless ecrire.position!(fields.with_indifferent_access, hero_alerts: alerts)
           return render_error("too_many_chantiers", :unprocessable_content, field: "chantiers",
-                              message: I18n.t("missions.positioning.too_many", max: HeroProfile::MAX_CHANTIERS))
+                              message: I18n.t("missions.positioning.too_many", max: HeroProfile::MAX_WORKSITES))
         end
-        render json: { member_positioning: EcrireAuxMissions.new(@missions.member.reload).positionnement,
+        render json: { member_positioning: MissionWriting.new(@missions.member.reload).positionnement,
                        notice: I18n.t("missions.positioning.saved"), lien: "/app/member/missions" }
       end
 
       private
 
       def impersonation? = impersonating?
-      def ecrire = @ecrire ||= EcrireAuxMissions.new(@missions.member)
+      def ecrire = @write ||= MissionWriting.new(@missions.member)
 
       # `MissionProposalsController#set_hub_ids` : sans hub où proposer, 404.
       def require_hubs!
@@ -146,7 +146,7 @@ module Api
         member = current_member
         return render_error("no_member", :not_found) unless member
         return render_error("not_a_member", :forbidden) unless impersonation? || member.asbl_member?
-        @missions = MissionsMembre.new(member, impersonation: impersonation?)
+        @missions = MemberMissions.new(member, impersonation: impersonation?)
       end
 
       def load_mission

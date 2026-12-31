@@ -10,7 +10,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   include ActionCable::TestHelper
   include ActiveJob::TestHelper
 
-  REPONSE = <<~REPONSE.freeze
+  ANSWER = <<~REPONSE.freeze
     === COMPTE RENDU ===
     ## L'essentiel
     - Le cursus tient sa promesse.
@@ -31,25 +31,25 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   REPONSE
 
   setup do
-    @orga = users(:one)
-    @membre = users(:two)
+    @organizer = users(:one)
+    @member = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @membre ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @member ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 17)),
       title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
-    @entry.designate_participants!([ @orga.id, @membre.id ])
-    @entry.start_meeting!(@orga)
-    @entry.end_meeting!(@orga)
+    @entry.designate_organizers!([ @organizer.id ])
+    @entry.designate_participants!([ @organizer.id, @member.id ])
+    @entry.start_meeting!(@organizer)
+    @entry.end_meeting!(@organizer)
   end
 
   # Remplace `NovaBrain.respond` pour la durée du bloc — jamais d'appel réel.
   # `capture` recueille les kwargs reçus : c'est ainsi qu'on prouve le prompt.
-  def with_nova(answer = REPONSE, capture: nil)
+  def with_nova(answer = ANSWER, capture: nil)
     original = NovaBrain.method(:respond)
     NovaBrain.define_singleton_method(:respond) do |**kwargs|
       capture&.replace(kwargs)
@@ -60,7 +60,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     NovaBrain.define_singleton_method(:respond, original)
   end
 
-  def rediger! = MeetingMinutesJob.perform_now(@entry.id, @orga.id)
+  def rediger! = MeetingMinutesJob.perform_now(@entry.id, @organizer.id)
 
   # ── L'écriture, signée Nova ────────────────────────────────────────────────
 
@@ -106,9 +106,9 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     noté = @entry.agenda_items.create!(kind: "point", title: "Parcelle sud", position: 0)
     @entry.agenda_items.create!(kind: "point", title: "Budget", position: 1)
     @entry.agenda_items.create!(kind: "pause", position: 2)
-    Current.user = @membre
+    Current.user = @member
     noté.create_note!(body: "<p>Second devis à demander.</p>")
-    @entry.meeting_notes.create!(user: @membre, body: "<p>Mes notes.</p>")
+    @entry.meeting_notes.create!(user: @member, body: "<p>Mes notes.</p>")
     Current.user = nil
 
     with_nova { rediger! }
@@ -118,11 +118,11 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     assert_nil sources["transcript"], "aucune retranscription : c'est l'information"
     assert_equal [ [ "Parcelle sud", true ], [ "Budget", false ] ],
                  sources["points"].map { |p| [ p["title"], p["note"] ] }, "les pauses ne sont pas des points"
-    assert_equal [ @membre.display_name ], sources["notes_by"]
+    assert_equal [ @member.display_name ], sources["notes_by"]
   end
 
   test "une retranscription de l'audio est notée comme telle" do
-    MeetingTranscript.create!(schedule_entry: @entry, created_by: @orga, source: "server", status: "ready",
+    MeetingTranscript.create!(schedule_entry: @entry, created_by: @organizer, source: "server", status: "ready",
                               lines: [ { "speaker" => "A", "text" => "Bonjour." }, { "speaker" => "B", "text" => "On commence." } ])
 
     with_nova { rediger! }
@@ -135,12 +135,12 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   test "une retouche à la main est signée, et le compte rendu reste attribué à Nova" do
     with_nova { rediger! }
     @entry.reload
-    @entry.write_minutes_by_hand!(@membre, @entry.minutes.body.to_html)
+    @entry.write_minutes_by_hand!(@member, @entry.minutes.body.to_html)
     assert_nil @entry.reload.minutes_edited_at, "enregistrer sans rien changer ne signe rien"
 
-    @entry.write_minutes_by_hand!(@membre, "<p>Le cursus tient sa promesse, avec 19 inscrits.</p>")
+    @entry.write_minutes_by_hand!(@member, "<p>Le cursus tient sa promesse, avec 19 inscrits.</p>")
     @entry.reload
-    assert_equal @membre, @entry.minutes_edited_by
+    assert_equal @member, @entry.minutes_edited_by
     assert @entry.nova_minutes_retouched?
     refute @entry.nova_minutes?, "la retouche reste protégée contre un nouveau passage de Nova"
   end
@@ -165,7 +165,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     with_nova { rediger! }
     first = @entry.reload.recap_summary
 
-    other = REPONSE.sub("a fait le point sur le cursus", "a d'abord réglé la question de l'eau")
+    other = ANSWER.sub("a fait le point sur le cursus", "a d'abord réglé la question de l'eau")
     with_nova(other) { rediger! }
 
     assert_not_equal first, @entry.reload.recap_summary
@@ -177,7 +177,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     guard = @entry.reload.recap_summary
     assert_predicate guard, :present?
 
-    without_summary = REPONSE.sub(/=== RÉSUMÉ ===.*?(?==== ACTIONS)/m, "")
+    without_summary = ANSWER.sub(/=== RÉSUMÉ ===.*?(?==== ACTIONS)/m, "")
     with_nova(without_summary) { rediger! }
 
     assert_equal guard, @entry.reload.recap_summary,
@@ -220,7 +220,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
 
   test "la matière de la réunion voyage dans le prompt" do
     @entry.agenda_items.create!(kind: "point", title: "Parcelle sud", position: 0)
-    @entry.meeting_actions.create!(body: "Recompter la caisse", created_by: @membre)
+    @entry.meeting_actions.create!(body: "Recompter la caisse", created_by: @member)
 
     received = {}
     with_nova(capture: received) { rediger! }
@@ -228,7 +228,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     assert_includes received[:prompt], "Point : Parcelle sud"
     assert_includes received[:prompt], "Recompter la caisse"
     assert_equal User.nova, received[:actor], "l'écriture est celle de Nova"
-    assert_equal @orga, received[:triggered_by], "la dépense est imputée au demandeur"
+    assert_equal @organizer, received[:triggered_by], "la dépense est imputée au demandeur"
   end
 
   # ── Rejouable, et protecteur ───────────────────────────────────────────────
@@ -237,7 +237,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     with_nova { rediger! }
     first = @entry.reload.minutes.body.to_plain_text
 
-    second = REPONSE.sub("Le cursus tient sa promesse.", "Le cursus dépasse la promesse.")
+    second = ANSWER.sub("Le cursus tient sa promesse.", "Le cursus dépasse la promesse.")
     with_nova(second) { rediger! }
 
     refute_equal first, @entry.reload.minutes.body.to_plain_text
@@ -249,11 +249,11 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     @entry.update!(minutes: "<p>Compte rendu tapé par Michael.</p>")
 
     assert @entry.minutes_written_by_hand?
-    assert_raises(ScheduleEntry::MinutesOverwriteError) { @entry.request_minutes!(@orga) }
+    assert_raises(ScheduleEntry::MinutesOverwriteError) { @entry.request_minutes!(@organizer) }
     assert_includes @entry.reload.minutes.body.to_plain_text, "tapé par Michael"
 
     # Avec l'acquittement de la modale, le geste passe.
-    assert_enqueued_with(job: MeetingMinutesJob) { @entry.request_minutes!(@orga, force: true) }
+    assert_enqueued_with(job: MeetingMinutesJob) { @entry.request_minutes!(@organizer, force: true) }
   end
 
   test "une retouche humaine d'un compte rendu de Nova le rend protégé à son tour" do
@@ -264,7 +264,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
 
     refute @entry.reload.nova_minutes?, "le badge s'éteint : ce n'est plus le texte de Nova"
     assert @entry.minutes_written_by_hand?
-    assert_raises(ScheduleEntry::MinutesOverwriteError) { @entry.request_minutes!(@orga) }
+    assert_raises(ScheduleEntry::MinutesOverwriteError) { @entry.request_minutes!(@organizer) }
   end
 
   # ── Les gardes de la demande (règle spine) ─────────────────────────────────
@@ -272,33 +272,33 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   # Michael, 2026-11-10 : il avait déposé le transcript et attribué les voix
   # d'une réunion organisée par un autre, et ne pouvait pas demander à Nova.
   test "un participant désigné demande la rédaction, même sans organiser" do
-    refute @entry.organized_by?(@membre)
-    assert @entry.minutes_requestable_by?(@membre)
-    assert_enqueued_with(job: MeetingMinutesJob) { @entry.request_minutes!(@membre) }
+    refute @entry.organized_by?(@member)
+    assert @entry.minutes_requestable_by?(@member)
+    assert_enqueued_with(job: MeetingMinutesJob) { @entry.request_minutes!(@member) }
   end
 
   test "un admin du hub demande la rédaction quand un autre organise" do
-    @entry.designate_organizers!([ @membre.id ])
-    @entry.designate_participants!([ @membre.id ])
-    refute @entry.organized_by?(@orga)
-    assert_enqueued_with(job: MeetingMinutesJob) { @entry.request_minutes!(@orga) }
+    @entry.designate_organizers!([ @member.id ])
+    @entry.designate_participants!([ @member.id ])
+    refute @entry.organized_by?(@organizer)
+    assert_enqueued_with(job: MeetingMinutesJob) { @entry.request_minutes!(@organizer) }
   end
 
   test "un membre qui n'organise ni ne participe ne demande pas la rédaction" do
-    @entry.designate_participants!([ @orga.id ])
-    refute @entry.minutes_requestable_by?(@membre)
-    assert_raises(ScheduleEntry::NotOrganizerError) { @entry.request_minutes!(@membre) }
+    @entry.designate_participants!([ @organizer.id ])
+    refute @entry.minutes_requestable_by?(@member)
+    assert_raises(ScheduleEntry::NotOrganizerError) { @entry.request_minutes!(@member) }
   end
 
   test "personne ne demande la rédaction d'un événement annulé" do
     @entry.update_columns(cancelled_at: Time.current)
-    refute @entry.minutes_requestable_by?(@orga)
-    refute @entry.minutes_requestable_by?(@membre)
+    refute @entry.minutes_requestable_by?(@organizer)
+    refute @entry.minutes_requestable_by?(@member)
   end
 
   test "rien à rédiger tant que la réunion n'est pas terminée" do
     @entry.update_columns(meeting_started_at: nil, meeting_ended_at: nil)
-    assert_raises(ScheduleEntry::MeetingStateError) { @entry.request_minutes!(@orga) }
+    assert_raises(ScheduleEntry::MeetingStateError) { @entry.request_minutes!(@organizer) }
   end
 
   test "le job ne fait rien sur une réunion pas terminée" do
@@ -320,7 +320,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   end
 
   test "une suggestion déjà présente au relevé n'est pas reproposée" do
-    @entry.meeting_actions.create!(body: "Relancer la coopérative de Ciney", created_by: @membre)
+    @entry.meeting_actions.create!(body: "Relancer la coopérative de Ciney", created_by: @member)
     with_nova { rediger! }
 
     body = @entry.meeting_action_suggestions.pending.pluck(:body)
@@ -331,7 +331,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   test "re-rédiger renouvelle les suggestions en attente et respecte celles déjà tranchées" do
     with_nova { rediger! }
     accepted = @entry.meeting_action_suggestions.pending.first
-    accepted.accept!(by: @orga)
+    accepted.accept!(by: @organizer)
 
     with_nova { rediger! }
 
@@ -341,7 +341,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   end
 
   test "« aucune » n'invente pas de suggestion" do
-    with_nova("#{MeetingMinutes::MARQUEUR_CR}\n## L'essentiel\n- Rien.\n\n#{MeetingMinutes::MARQUEUR_OUBLIS}\naucune\n") { rediger! }
+    with_nova("#{MeetingMinutes::MINUTES_MARKER}\n## L'essentiel\n- Rien.\n\n#{MeetingMinutes::OMISSIONS_MARKER}\naucune\n") { rediger! }
     assert_equal 0, @entry.meeting_action_suggestions.count
   end
 
@@ -351,26 +351,26 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     with_nova { rediger! }
     suggestion = @entry.meeting_action_suggestions.pending.first
 
-    action = suggestion.accept!(by: @membre)
+    action = suggestion.accept!(by: @member)
 
     assert_equal "Relancer la coopérative de Ciney", action.body
     assert_equal User.nova, action.created_by, "le texte est de Nova, l'app le signe Nova"
     assert action.open?
     assert suggestion.reload.accepted?
-    assert_equal @membre, suggestion.resolved_by, "qui a engagé reste lisible"
+    assert_equal @member, suggestion.resolved_by, "qui a engagé reste lisible"
     assert_equal action, suggestion.meeting_action
-    assert_raises(MeetingActionSuggestion::AlreadyResolved) { suggestion.accept!(by: @membre) }
+    assert_raises(MeetingActionSuggestion::AlreadyResolved) { suggestion.accept!(by: @member) }
   end
 
   test "écarter une suggestion la retire sans rien créer" do
     with_nova { rediger! }
     suggestion = @entry.meeting_action_suggestions.pending.first
 
-    suggestion.dismiss!(by: @membre)
+    suggestion.dismiss!(by: @member)
 
     assert suggestion.reload.dismissed?
     assert_equal 0, @entry.meeting_actions.count
-    assert_raises(MeetingActionSuggestion::AlreadyResolved) { suggestion.dismiss!(by: @membre) }
+    assert_raises(MeetingActionSuggestion::AlreadyResolved) { suggestion.dismiss!(by: @member) }
   end
 
   # ── La diffusion (ISC-832) ─────────────────────────────────────────────────
@@ -379,7 +379,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     with_nova { rediger! }
 
     notif = Notification.where(recording: @recording, kind: "meeting_minutes").to_a
-    assert_equal [ @membre, @orga ].map(&:id).sort, notif.map(&:recipient_id).sort
+    assert_equal [ @member, @organizer ].map(&:id).sort, notif.map(&:recipient_id).sort
     assert_equal [ User.nova.id ], notif.map(&:actor_id).uniq
   end
 

@@ -14,7 +14,7 @@ module MySemisto
     before_action :set_order, except: %i[index create]
 
     def index
-      return if redirige_vers_react
+      return if redirects_to_react
 
       orders = MarketplaceOrder.involving(current_member).includes(:buyer, :seller, listing: { photos_attachments: :blob }).newest_first
       @incoming = orders.select { _1.seller?(current_member) }
@@ -22,7 +22,7 @@ module MySemisto
     end
 
     def show
-      return if redirige_vers_react(id: @order.id)
+      return if redirects_to_react(id: @order.id)
 
       @payment_pending = @order.donation? && @order.accepted? && params[:paid].present?
     end

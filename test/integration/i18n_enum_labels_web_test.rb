@@ -64,7 +64,7 @@ class I18nEnumLabelsWebTest < ActionDispatch::IntegrationTest
     assert_select "option", text: "Tableau de messages"
     assert_select "option", text: "Docs et fichiers"
     # « Transferts d'e-mails » a quitté le sélecteur avec le masquage du
-    # 2026-08-03 (voir `outils_masques_test.rb`) : il n'y a plus de libellé FR à
+    # 2026-08-03 (voir `hidden_tools_test.rb`) : il n'y a plus de libellé FR à
     # y vérifier, et son absence est désormais elle-même une assertion.
     assert_select "option", text: "Transferts d'e-mails", count: 0
     # plus aucun anglais Basecamp en dur dans le select

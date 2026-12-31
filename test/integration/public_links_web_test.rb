@@ -209,7 +209,7 @@ class PublicLinksWebTest < ActionDispatch::IntegrationTest
   #
   # Le lien cloud est construit dans une session Academy : sa page v1 redirige vers l'app React
   # pour tout autre projet, et reste servie pour une session Academy (écrans React clés par la
-  # session). Côté React : `api_gestes_de_l_element_test.rb`.
+  # session). Côté React : `api_item_actions_test.rb`.
   test "un type que le visiteur ne sait pas lire ne propose pas de lien public" do
     session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
     session.project_memberships.create!(user: @user)

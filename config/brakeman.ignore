@@ -3,25 +3,25 @@
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "0212270e6ce78afb6047597b059efdb6e28194b71a83cb1bedb4e15744548f9b",
+      "fingerprint": "77575d78d986e8bf82a6ddbca4ce272449637897f2600eaedc652d888894d5c4",
       "check_name": "SQL",
       "message": "Possible SQL injection",
-      "file": "app/models/administratio_accueil.rb",
-      "line": 71,
+      "file": "app/models/administratio_home.rb",
+      "line": 70,
       "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
       "code": "scope.where(\"#{date_sql} BETWEEN ? AND ?\", range.first, range.last)",
       "render_path": null,
       "location": {
         "type": "method",
-        "class": "AdministratioAccueil",
-        "method": "serie_mensuelle"
+        "class": "AdministratioHome",
+        "method": "monthly_series"
       },
       "user_input": "date_sql",
       "confidence": "Weak",
       "cwe_id": [
         89
       ],
-      "note": "Faux positif. `date_sql` n'est jamais une entrée : `serie_mensuelle` n'est appelée que par Administratio::OverviewController avec ses constantes REVENUE_DATE / EXPENSE_DATE (expressions SQL écrites dans le code). Les bornes de la période passent en paramètres liés (`?`)."
+      "note": "Faux positif. `date_sql` n'est jamais une entrée : `monthly_series` n'est appelée que par Administratio::OverviewController avec ses constantes REVENUE_DATE / EXPENSE_DATE (expressions SQL écrites dans le code). Les bornes de la période passent en paramètres liés (`?`)."
     },
     {
       "fingerprint": "217339e3c97fb86ebc3f087bfd7a4cf15a774c533408ee0e93fbe432d5c4fe4a",
@@ -83,48 +83,48 @@
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "1a455aa9a04ab5f399b5a84f107e5c37d92b724606990ecd373ca61bcf345f9f",
+      "fingerprint": "6b3cbf71ae93c079d512d8a6b10dfa518bf170af4388aed7a0ff746c21e8b95e",
       "check_name": "SQL",
       "message": "Possible SQL injection",
-      "file": "app/helpers/administratio_barre_helper.rb",
+      "file": "app/helpers/administratio_bar_helper.rb",
       "line": 140,
       "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "ActiveRecord::Base.connection.select_one((\"SELECT \" + { :rapprocher => (if (exercice_periode(:marquer => false) or nil) then\n  Current.hub.transactions.to_reconcile.where(:date => ((exercice_periode(:marquer => false) or nil)))\nelse\n  Current.hub.transactions.to_reconcile\nend), :a_payer => Current.hub.expenses.where(:status => \"ready_for_payment\").for_period((exercice_periode(:marquer => false) or nil)), :km_a_valider => MileageClaim.visible_to(Current.user, Current.hub).where(:status => \"submitted\").where(:created_at => (((exercice_periode(:marquer => false) or nil).first.beginning_of_day..(exercice_periode(:marquer => false) or nil).last.end_of_day))), :peppol_a_traiter => Current.hub.billit_invoices.cost.pending }.map do\n \"(#{rel.unscope(:order).select(\"COUNT(*)\").to_sql}) AS #{key}\"\n end.join(\", \")))",
+      "code": "ActiveRecord::Base.connection.select_one((\"SELECT \" + { :rapprocher => (if (fiscal_year_period(:marquer => false) or nil) then\n  Current.hub.transactions.to_reconcile.where(:date => ((fiscal_year_period(:marquer => false) or nil)))\nelse\n  Current.hub.transactions.to_reconcile\nend), :a_payer => Current.hub.expenses.where(:status => \"ready_for_payment\").for_period((fiscal_year_period(:marquer => false) or nil)), :km_a_valider => MileageClaim.visible_to(Current.user, Current.hub).where(:status => \"submitted\").where(:created_at => (((fiscal_year_period(:marquer => false) or nil).first.beginning_of_day..(fiscal_year_period(:marquer => false) or nil).last.end_of_day))), :peppol_a_traiter => Current.hub.billit_invoices.cost.pending }.map do\n \"(#{rel.unscope(:order).select(\"COUNT(*)\").to_sql}) AS #{key}\"\n end.join(\", \")))",
       "render_path": null,
       "location": {
         "type": "method",
-        "class": "AdministratioBarreHelper",
-        "method": "administratio_compteurs"
+        "class": "AdministratioBarHelper",
+        "method": "administratio_counters"
       },
       "user_input": "Current.hub.billit_invoices",
       "confidence": "High",
       "cwe_id": [
         89
       ],
-      "note": "Faux positif. La requête assemble les `to_sql` de relations ActiveRecord construites ici (valeurs déjà échappées par Arel) et des alias tirés des clés littérales du hash `queries`. Aucun paramètre de requête n'y entre ; la période vient d'`exercice_periode`, qui rend des dates."
+      "note": "Faux positif. La requête assemble les `to_sql` de relations ActiveRecord construites ici (valeurs déjà échappées par Arel) et des alias tirés des clés littérales du hash `queries`. Aucun paramètre de requête n'y entre ; la période vient d'`fiscal_year_period`, qui rend des dates."
     },
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "509d9fe3106423fadcffc585170cd7fae15669181127cd2ad2758e8808f39eed",
+      "fingerprint": "ce0d05f8998dddf4a63a63635eef4c0dce31f3c08e73d7a864370ad9464ffb3e",
       "check_name": "SQL",
       "message": "Possible SQL injection",
       "file": "app/models/revenue.rb",
-      "line": 137,
+      "line": 149,
       "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "left_joins(:contact).where(\"revenues.name ILIKE :p OR revenues.category ILIKE :p OR contacts.first_name ILIKE :p OR contacts.last_name ILIKE :p OR contacts.organisation_name ILIKE :p OR CONCAT_WS(' ', contacts.first_name, contacts.last_name) ILIKE :p OR #{piece_reference_sql} ILIKE :p\", :p => (\"%#{sanitize_sql_like(q.strip)}%\"))",
+      "code": "left_joins(:contact).where(\"revenues.name ILIKE :p OR revenues.category ILIKE :p OR contacts.first_name ILIKE :p OR contacts.last_name ILIKE :p OR contacts.organisation_name ILIKE :p OR CONCAT_WS(' ', contacts.first_name, contacts.last_name) ILIKE :p OR #{record_reference_sql} ILIKE :p\", :p => (\"%#{sanitize_sql_like(q.strip)}%\"))",
       "render_path": null,
       "location": {
         "type": "method",
         "class": "Revenue",
         "method": "search"
       },
-      "user_input": "piece_reference_sql",
+      "user_input": "record_reference_sql",
       "confidence": "Weak",
       "cwe_id": [
         89
       ],
-      "note": "Faux positif. `piece_reference_sql` (PiecePrefixed/PieceNumbered) est une expression SQL fixe : préfixe tiré de la constante PREFIXES et passé par `connection.quote`, nom de table du modèle. Le texte cherché arrive en paramètre lié `:p`, échappé par `sanitize_sql_like`."
+      "note": "Faux positif. `record_reference_sql` (NumberedRecord) est une expression SQL fixe : préfixe tiré de la constante PREFIXES et passé par `connection.quote`, nom de table du modèle. Le texte cherché arrive en paramètre lié `:p`, échappé par `sanitize_sql_like`."
     },
     {
       "warning_type": "Mass Assignment",
@@ -275,25 +275,25 @@
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "eb52e771313ce31b682712b49822b3c694407deca460e2e4d1841edc814da1f3",
+      "fingerprint": "a69d295f35ff34fed654fbdc18c3c713013335f801aa00e3a2009254d70834ef",
       "check_name": "SQL",
       "message": "Possible SQL injection",
       "file": "app/models/expense.rb",
-      "line": 205,
+      "line": 206,
       "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "left_joins(:supplier_contact).where(\"expenses.name ILIKE :p OR expenses.supplier ILIKE :p OR expenses.category ILIKE :p OR expenses.external_ref ILIKE :p OR contacts.first_name ILIKE :p OR contacts.last_name ILIKE :p OR contacts.organisation_name ILIKE :p OR #{piece_reference_sql} ILIKE :p\", :p => (\"%#{sanitize_sql_like(q.strip)}%\"))",
+      "code": "left_joins(:supplier_contact).where(\"expenses.name ILIKE :p OR expenses.supplier ILIKE :p OR expenses.category ILIKE :p OR expenses.external_ref ILIKE :p OR contacts.first_name ILIKE :p OR contacts.last_name ILIKE :p OR contacts.organisation_name ILIKE :p OR #{record_reference_sql} ILIKE :p\", :p => (\"%#{sanitize_sql_like(q.strip)}%\"))",
       "render_path": null,
       "location": {
         "type": "method",
         "class": "Expense",
         "method": "search"
       },
-      "user_input": "piece_reference_sql",
+      "user_input": "record_reference_sql",
       "confidence": "Weak",
       "cwe_id": [
         89
       ],
-      "note": "Faux positif. `piece_reference_sql` (PieceNumbered) est une expression SQL fixe : préfixe tiré de la constante PREFIXES et passé par `connection.quote`, nom de table du modèle. Le texte cherché arrive en paramètre lié `:p`, échappé par `sanitize_sql_like`."
+      "note": "Faux positif. `record_reference_sql` (NumberedRecord) est une expression SQL fixe : préfixe tiré de la constante PREFIXES et passé par `connection.quote`, nom de table du modèle. Le texte cherché arrive en paramètre lié `:p`, échappé par `sanitize_sql_like`."
     },
     {
       "warning_type": "Mass Assignment",

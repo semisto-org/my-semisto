@@ -89,14 +89,14 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
   # C10 : la carte blanche est devenue la colonne de la maquette
   # ActivationCompte, sans cadre ; elle se reconnaît à son `data-testid`, que
   # seule la coquille `passwords/_screen` pose.
-  CARTE = "[data-testid=ecran-compte]".freeze
+  CARD = "[data-testid=ecran-compte]".freeze
 
   test "l'écran « mot de passe oublié » porte la carte, et son formulaire est dedans" do
     get new_password_path
-    assert_select CARTE, 1
-    assert_select "#{CARTE} form[action=?]", passwords_path
-    assert_select "#{CARTE} label.form-label"
-    assert_select "#{CARTE} input.input[type=email]"
+    assert_select CARD, 1
+    assert_select "#{CARD} form[action=?]", passwords_path
+    assert_select "#{CARD} label.form-label"
+    assert_select "#{CARD} input.input[type=email]"
     assert_select "input[autofocus][aria-describedby]", 0, "sans message, le champ ne renvoie à rien"
     assert_select "h1", I18n.t("ui.forgot_your_password")
     assert_select "a[href=?]", new_session_path, { count: 1 }, "l'écran offre un retour vers la connexion (ISC-1231)"
@@ -105,8 +105,8 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
 
   test "l'écran « modifier ton mot de passe » porte la carte, et son formulaire est dedans" do
     get edit_password_path(@user.password_reset_token)
-    assert_select CARTE, 1
-    assert_select "#{CARTE} form" do
+    assert_select CARD, 1
+    assert_select "#{CARD} form" do
       assert_select "label.form-label", 3
       assert_select "input.input[type=password]", 2
       assert_select "input.input[type=email][readonly][autocomplete=username]:not([name])", 1
@@ -125,10 +125,10 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
 
     get edit_password_path(token)
     assert_response :success
-    assert_select CARTE, 1
-    assert_select "#{CARTE} button[autofocus][data-testid=resend-invitation][aria-describedby=invitation_expiree_explication]", 1
+    assert_select CARD, 1
+    assert_select "#{CARD} button[autofocus][data-testid=resend-invitation][aria-describedby=invitation_expiree_explication]", 1
     assert_select "p#invitation_expiree_explication", /#{Regexp.escape(@user.email_address)}/
-    assert_select "#{CARTE} form[method=post][action=?]", resend_password_path(token)
+    assert_select "#{CARD} form[method=post][action=?]", resend_password_path(token)
     assert_select "h1", I18n.t("ui.invitation_expired_title")
     assert_select "a[href=?]", new_session_path, { count: 1 }, "l'écran offre un retour vers la connexion (ISC-1231)"
     assert_no_scaffolding
@@ -140,7 +140,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     get edit_password_path("jeton illisible")
     follow_redirect!
     assert_select "#alert", 1
-    assert_select "#{CARTE} #alert", 1
+    assert_select "#{CARD} #alert", 1
     # Le champ qui prend le focus fait lire le message avec lui.
     assert_select "input[name=email_address][autofocus][aria-describedby=alert]", 1
   end
@@ -150,7 +150,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     put password_path(token), params: { password: "no", password_confirmation: "match" }
     follow_redirect!
     assert_select "#alert", 1
-    assert_select "#{CARTE} #alert", 1
+    assert_select "#{CARD} #alert", 1
     assert_select "input[name=password][autofocus][aria-describedby=?]", "alert conseil_mot_de_passe", 1
   end
 
@@ -161,8 +161,8 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     @user.update_columns(first_name: "Léa")
     get edit_password_path(@user.invitation_token)
     assert_select "h1", "Bonjour Léa !"
-    assert_select "#{CARTE} [data-testid=adresse-compte][value=?]", @user.email_address
-    assert_select "#{CARTE} button[type=submit]", /#{I18n.t("ui.compte.activer")}/
+    assert_select "#{CARD} [data-testid=adresse-compte][value=?]", @user.email_address
+    assert_select "#{CARD} button[type=submit]", /#{I18n.t("ui.compte.activer")}/
     assert_select "[data-testid=aide-compte]", /10 jours/
     assert_select "input[aria-describedby=conseil_mot_de_passe]"
     assert_select "#conseil_mot_de_passe"

@@ -43,10 +43,10 @@
   <%# ISC-1141 (#1182) — la route et la lentille de la page COURANTE, pour la
       modale de capture : le formulaire arrive dans un frame et ne connaît que
       sa propre route, pas celle d'où l'on a cliqué. %>
-  <% cadre = Current.user && cadre_actif? %>
+  <% cadre = Current.user && frame_active? %>
   <%# Administratif façon Stripe, PR 1 — Administratif a SA barre, qui remplace
       celle du cadre, et un contenu pleine largeur sur fond blanc. %>
-  <% coquille = cadre && administratio_coquille? %>
+  <% coquille = cadre && administratio_shell? %>
   <body class="min-h-screen <%= coquille ? "adm-coquille bg-white" : (cadre ? "bg-white" : "bg-canvas") %> <%= coquille ? "text-loam-800" : "text-loam-700" %> antialiased <%= "tn-avec-cadre" if cadre %>" data-controller="keyboard<%= " cadre-tiroir" if cadre %>">
     <%# #131 — bandeau permanent d'impersonation (présent aussi sur les shells). %>
     <%= render "shared/impersonation_banner" %>
@@ -59,7 +59,7 @@
       <%= render "cadre/tiroir" %>
     <% end %>
     <% if Current.user %>
-      <header data-tn-entete="shell" class="<%= "lg:hidden" if cadre && cadre_plein? %> sticky top-0 z-30 border-b border-loam-200/70 bg-canvas/85 shadow-sm backdrop-blur print:hidden">
+      <header data-tn-entete="shell" class="<%= "lg:hidden" if cadre && full_frame? %> sticky top-0 z-30 border-b border-loam-200/70 bg-canvas/85 shadow-sm backdrop-blur print:hidden">
         <%# Même en-tête que le layout `application` (2026-08-17) : Accueil de
             l'outil · nom de l'outil (→ menu de saut) · notifications. « Accueil »
             ramène ICI à l'accueil de la lentille courante, plus à Projecto. %>

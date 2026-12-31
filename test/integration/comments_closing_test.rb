@@ -12,7 +12,7 @@ class CommentsClosingTest < ActionDispatch::IntegrationTest
 
   # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
   def fil
-    @fil ||= begin
+    @thread ||= begin
       session = session_academy!(hub: @hub, user: @user)
       table = session.install_tool!(kind: "message_board", name: "Messages", creator: @user).root_recording
       Recording.compose!(bucket: session, creator: @user, parent: table,

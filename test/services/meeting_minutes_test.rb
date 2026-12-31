@@ -16,7 +16,7 @@ class MeetingMinutesTest < ActiveSupport::TestCase
 
   test "les deux sections se lisent séparément" do
     assert_equal "## L'essentiel\n- Trois chiffres.", MeetingMinutes.parse_minutes(COMPLETE)
-    oversights = MeetingMinutes.parse_oublis(COMPLETE)
+    oversights = MeetingMinutes.parse_omissions(COMPLETE)
     assert_equal [ "Relancer Ciney", "Prévenir les stagiaires" ], oversights.map { |o| o[:body] }
     assert_equal "« on rappelle lundi »", oversights.first[:quote]
     assert_nil oversights.last[:quote], "une ligne sans citation reste recevable"
@@ -25,12 +25,12 @@ class MeetingMinutesTest < ActiveSupport::TestCase
   test "sans marqueur, la réponse entière est le compte rendu — et aucun oubli n'est inventé" do
     bare = "## L'essentiel\n- Trois chiffres."
     assert_equal bare, MeetingMinutes.parse_minutes(bare)
-    assert_equal [], MeetingMinutes.parse_oublis(bare)
+    assert_equal [], MeetingMinutes.parse_omissions(bare)
   end
 
   test "« aucune », les lignes vides et les fragments trop courts sont écartés" do
-    answer = "#{MeetingMinutes::MARQUEUR_OUBLIS}\n- aucune\n\n- ok\n-    \n- Relancer Ciney"
-    assert_equal [ "Relancer Ciney" ], MeetingMinutes.parse_oublis(answer).map { |o| o[:body] }
+    answer = "#{MeetingMinutes::OMISSIONS_MARKER}\n- aucune\n\n- ok\n-    \n- Relancer Ciney"
+    assert_equal [ "Relancer Ciney" ], MeetingMinutes.parse_omissions(answer).map { |o| o[:body] }
   end
 
   test "un titre collé à sa liste devient quand même un vrai titre" do
@@ -44,23 +44,23 @@ class MeetingMinutesTest < ActiveSupport::TestCase
   # un transcript, et — depuis #1169 — si un scribe a documenté les points. Un
   # double plutôt qu'une réunion complète : le sujet du banc est la DEMANDE, pas
   # le rassemblement (couvert par meeting_material_test).
-  Matiere = Struct.new(:texte, :avec_transcript, :avec_notes_de_points) do
+  Material = Struct.new(:texte, :avec_transcript, :avec_notes_de_points) do
     def to_s = texte
     def transcript? = avec_transcript
     def point_notes? = avec_notes_de_points
   end
 
   test "le gabarit du hub remplace le plan par défaut dans la demande" do
-    prompt = MeetingMinutes.prompt(Matiere.new("MATIÈRE", false, false), "## Ma structure à moi")
+    prompt = MeetingMinutes.prompt(Material.new("MATIÈRE", false, false), "## Ma structure à moi")
     assert_includes prompt, "## Ma structure à moi"
     refute_includes prompt, "L'essentiel"
-    assert_includes prompt, MeetingMinutes::MARQUEUR_CR
-    assert_includes prompt, MeetingMinutes::MARQUEUR_OUBLIS
+    assert_includes prompt, MeetingMinutes::MINUTES_MARKER
+    assert_includes prompt, MeetingMinutes::OMISSIONS_MARKER
     assert_includes prompt, "Aucune transcription", "sans T7, la demande le dit franchement"
   end
 
   test "avec un transcript, la demande cesse de dire qu'il n'y en a pas" do
-    prompt = MeetingMinutes.prompt(Matiere.new("MATIÈRE", true, false), nil)
+    prompt = MeetingMinutes.prompt(Material.new("MATIÈRE", true, false), nil)
     refute_includes prompt, "Aucune transcription"
   end
 
@@ -68,21 +68,21 @@ class MeetingMinutesTest < ActiveSupport::TestCase
   # lorsqu'un scribe a documenté les points : sans notes de point, elle
   # mentirait à Nova sur la matière qu'elle a sous la main.
   test "la consigne « suis l'ordre du jour » suit les NOTES DE POINT, pas le hasard" do
-    with = MeetingMinutes.prompt(Matiere.new("MATIÈRE", false, true), nil)
+    with = MeetingMinutes.prompt(Material.new("MATIÈRE", false, true), nil)
     assert_includes with, "POINT PAR POINT"
     assert_includes with, "Suis l'ordre du jour"
 
-    without = MeetingMinutes.prompt(Matiere.new("MATIÈRE", false, false), nil)
+    without = MeetingMinutes.prompt(Material.new("MATIÈRE", false, false), nil)
     refute_includes without, "POINT PAR POINT"
   end
 
   # ── LE RÉSUMÉ NARRATIF (ISC-1091, #1173) ───────────────────────────────────
 
   test "ISC-1091 — la demande porte les TROIS sections, résumé compris" do
-    prompt = MeetingMinutes.prompt(Matiere.new("MATIÈRE", false), nil)
-    assert_includes prompt, MeetingMinutes::MARQUEUR_RESUME
+    prompt = MeetingMinutes.prompt(Material.new("MATIÈRE", false), nil)
+    assert_includes prompt, MeetingMinutes::SUMMARY_MARKER
     assert_includes prompt, "UN OU DEUX PARAGRAPHES"
-    assert_includes prompt, "#{MeetingMinutes::RESUME_MIN} à #{MeetingMinutes::RESUME_MAX} caractères"
+    assert_includes prompt, "#{MeetingMinutes::MIN_SUMMARY} à #{MeetingMinutes::MAX_SUMMARY} caractères"
   end
 
   test "ISC-1091 — le résumé se lit entre ses deux marqueurs, et ne fuit nulle part" do
@@ -105,7 +105,7 @@ class MeetingMinutesTest < ActiveSupport::TestCase
                  summary
     refute_includes MeetingMinutes.parse_minutes(reply), "fait le point sur le cursus"
     assert_includes MeetingMinutes.parse_minutes(reply), "Le cursus tient sa promesse"
-    assert_equal 1, MeetingMinutes.parse_oublis(reply).size
+    assert_equal 1, MeetingMinutes.parse_omissions(reply).size
   end
 
   test "ISC-1091 — sans marqueur de résumé, on ne prend PAS la réponse entière" do
@@ -127,15 +127,15 @@ class MeetingMinutesTest < ActiveSupport::TestCase
     reply = "=== RÉSUMÉ ===\n#{'Le cursus tient sa promesse. ' * 80}"
     summary = MeetingMinutes.parse_summary(reply)
 
-    assert_operator summary.length, :<=, MeetingMinutes::RESUME_MAX
+    assert_operator summary.length, :<=, MeetingMinutes::MAX_SUMMARY
   end
 
   test "ISC-1091 — « Regénérer le résumé » demande UN résumé, et ne parle que du compte rendu" do
     prompt = MeetingMinutes.summary_prompt("Compte rendu écrit à la main par Maëlle.")
 
     assert_includes prompt, "Compte rendu écrit à la main par Maëlle."
-    assert_includes prompt, MeetingMinutes::MARQUEUR_RESUME
-    refute_includes prompt, MeetingMinutes::MARQUEUR_CR, "ce chemin ne touche JAMAIS au compte rendu"
-    refute_includes prompt, MeetingMinutes::MARQUEUR_OUBLIS
+    assert_includes prompt, MeetingMinutes::SUMMARY_MARKER
+    refute_includes prompt, MeetingMinutes::MINUTES_MARKER, "ce chemin ne touche JAMAIS au compte rendu"
+    refute_includes prompt, MeetingMinutes::OMISSIONS_MARKER
   end
 end

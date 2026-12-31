@@ -6,7 +6,7 @@ require "test_helper"
 # upload, dépôt (201, uploaded_by, session valide/absente/cross-activité, nom,
 # 200 Mo), effets (1 Slack par dépôt, 1 job PDF par PDF) et suppression.
 class MySemistoDocumentsTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   include ActiveJob::TestHelper
 
@@ -55,7 +55,7 @@ class MySemistoDocumentsTest < ActionDispatch::IntegrationTest
 
   # Rend `member` FORMATEUR de l'activité : son contact parmi les animateurs.
   def make_trainer(activity, member: @member)
-    contact = Contact.pour_utilisateur!(activity.hub, User.find_by!(member_id: member.id))
+    contact = Contact.for_user!(activity.hub, User.find_by!(member_id: member.id))
     activity.update!(facilitator_ids: (activity.facilitator_ids | [ contact.id ]))
   end
 
@@ -378,7 +378,7 @@ class MySemistoDocumentsTest < ActionDispatch::IntegrationTest
 
     # Tout sur l'adresse de l'app : la session d'équipe qui suit y est lue, et l'adresse
     # dédiée du portail (autre hôte, autres cookies) n'a rien à prouver ici.
-    sur_l_adresse_de_l_app do
+    on_app_address do
       sign_in_portal
       post documents_url(activity), params: { files: [ txt ], name: "Fiche du formateur" }
     end

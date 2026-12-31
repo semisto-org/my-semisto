@@ -19,7 +19,7 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # ISC-1282 — les layouts où la barre n'entre PAS, et la raison de chacun.
   # La My Bar appartient à l'application interne : c'est le lanceur du travail
   # PERSONNEL d'un membre du hub.
-  LAYOUTS_SANS_BARRE = {
+  LAYOUTS_WITHOUT_BAR = {
     "editor" => "l'éditeur de conception plein écran — on y travaille sur un plan, pas dans l'app",
     "my_semisto" => "le portail membres — ce n'est pas l'app interne",
     "my_semisto_auth" => "la connexion du portail membres",
@@ -34,7 +34,7 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
 
   # Tout ouvrir : la probe doit ATTEINDRE chaque lentille, sinon elle mesurerait
   # la garde d'accès et non la présence de la barre.
-  def sign_in_partout
+  def sign_in_everywhere
     @user.update!(superadmin: true) # /network
     InterfaceGrant::HUB_INTERFACES.each do |key|
       next unless Interface::SHELLS.include?(key)
@@ -53,12 +53,12 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # Une lentille dont la racine mène à l'app React (v2) se mesure sur un écran
   # v1 encore servi : la barre est celle des écrans Rails.
   # Réseau : la table des hubs et la liste des savoirs de Nova sont en React ;
-  # l'édition d'un savoir global reste un écran v1 (voir `ecran_v1`).
+  # l'édition d'un savoir global reste un écran v1 (voir `v1_screen`).
   # Contacto et Academio : leurs pages de lecture mènent à React ; l'écran v1
   # encore servi est l'édition d'une fiche de contact (Contacto) et, pour Academio,
   # les Documents (le coffre du pôle, lu en `?ancienne=1`). Projecto :
   # l'accueil des projets mène à React, sa page v1 se lit en `?ancienne=1`.
-  def ecran_v1(key)
+  def v1_screen(key)
     return root_path(ancienne: 1) if key == "projecto" # l'accueil des projets est l'écran React : sa page v1 se lit en ?ancienne=1
     return edit_network_nova_skill_path(NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>"), ancienne: 1) if key == "network"
     return "/administratio/deadlines?ancienne=1" if key == "administratio"
@@ -69,10 +69,10 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   end
   # Une lentille entièrement en v2 (`Interface::SPA_SHELLS`, Finances depuis F8)
   # n'a plus d'écran Rails : la My Bar y est celle de l'app React.
-  LENTILLES_RAILS = (Interface::SHELLS - Interface::SPA_SHELLS).freeze
+  RAILS_LENSES = (Interface::SHELLS - Interface::SPA_SHELLS).freeze
 
-  def ouvrir_lentille(key)
-    get ecran_v1(key)
+  def open_lens(key)
+    get v1_screen(key)
     follow_redirect! while response.redirect?
     assert_response :success, "#{key} : écran racine inatteignable"
     return if key == "projecto"
@@ -83,12 +83,12 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # ── ISC-1283 · la probe de complétude ──────────────────────────────────────
 
   test "chaque lentille de la constellation porte la My Bar, une fois et une seule" do
-    sign_in_partout
+    sign_in_everywhere
     missing = []
     duplicates = []
 
-    LENTILLES_RAILS.each do |key|
-      ouvrir_lentille key
+    RAILS_LENSES.each do |key|
+      open_lens key
       bars = css_select("footer.tn-my-bar").size
       missing << key if bars.zero?
       duplicates << "#{key} (#{bars})" if bars > 1
@@ -107,11 +107,11 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # qui s'affiche et ne fait rien — c'est exactement le défaut qu'on aurait
   # obtenu en recopiant le seul `<footer>` dans le second layout.
   test "sur chaque lentille, la barre arrive avec ce qui la fait fonctionner" do
-    sign_in_partout
+    sign_in_everywhere
     disproved = Hash.new { |h, k| h[k] = [] }
 
-    LENTILLES_RAILS.each do |key|
-      ouvrir_lentille key
+    RAILS_LENSES.each do |key|
+      open_lens key
       disproved[key] << "popup Mes tâches" if css_select("turbo-frame#my-tasks-popup").empty?
       disproved[key] << "calque spotlight" if css_select("#tn-spotlight-flight").empty?
       disproved[key] << "aide clavier (?)" if css_select("[data-testid=kbd-help]").empty?
@@ -127,10 +127,10 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # ou un calque placé dedans se replierait DANS la barre. Ils sont dehors, et
   # ce test le tient pour les deux shells.
   test "la popup des tâches et le calque « mis en avant » vivent HORS du footer" do
-    sign_in_partout
+    sign_in_everywhere
 
     [ "projecto", "planto" ].each do |key|
-      ouvrir_lentille key
+      open_lens key
       assert_select "turbo-frame#my-tasks-popup", 1, "#{key} : la coquille de la popup"
       assert_select "#tn-spotlight-flight", 1, "#{key} : le port d'attache du calque"
       assert_select "footer.tn-my-bar turbo-frame#my-tasks-popup", 0,
@@ -155,7 +155,7 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # ── ISC-1282 · là où elle ne va PAS ────────────────────────────────────────
 
   test "les layouts hors application interne ne rendent pas la barre" do
-    faulty = LAYOUTS_SANS_BARRE.keys.select do |name|
+    faulty = LAYOUTS_WITHOUT_BAR.keys.select do |name|
       Rails.root.join("app/views/layouts/#{name}.html.erb").read.include?("shared/my_bar")
     end
 
@@ -167,7 +167,7 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   test "chaque layout exclu porte sa raison écrite" do
     # Sans ça, la liste ci-dessus devient du décor : on y ajoute un nom par
     # symétrie sans que personne ait à dire pourquoi.
-    muted = LAYOUTS_SANS_BARRE.reject { |_name, reason| reason.to_s.strip.length > 10 }
+    muted = LAYOUTS_WITHOUT_BAR.reject { |_name, reason| reason.to_s.strip.length > 10 }
     assert_empty muted.keys, "une exclusion sans raison est un oubli déguisé : #{muted.keys.join(', ')}"
   end
 
@@ -181,8 +181,8 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # ── ISC-1279 · le contenu ne passe plus sous la barre ──────────────────────
 
   test "le <main> des lentilles réserve la place du bas quand on est connecté" do
-    sign_in_partout
-    ouvrir_lentille "planto"
+    sign_in_everywhere
+    open_lens "planto"
 
     classes = css_select("main").first["class"].to_s
     assert_includes classes, "pb-24",
@@ -200,8 +200,8 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # ── ISC-1285 · en français, et rien de neuf à traduire ─────────────────────
 
   test "les libellés de la barre sont les mêmes clés FR sur une lentille que sur Projecto" do
-    sign_in_partout
-    ouvrir_lentille "planto"
+    sign_in_everywhere
+    open_lens "planto"
 
     assert_select "[data-testid=tray-toggle-tasks][aria-label=?]", I18n.t("my_bar.tasks")
     assert_select "[data-testid=tray-toggle-timesheets][aria-label=?]", I18n.t("my_bar.timesheets")
@@ -213,8 +213,8 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   #
   # Un chemin relatif qui supposerait Projecto donnerait ici `/planto/drafts`.
   test "les destinations de la barre sont absolues, pas relatives à la lentille" do
-    sign_in_partout
-    ouvrir_lentille "planto"
+    sign_in_everywhere
+    open_lens "planto"
 
     assert_select "details a[href=?]", "/app/drafts"
     assert_select "[data-testid=tray-toggle-tasks]" do |items|

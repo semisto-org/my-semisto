@@ -7,7 +7,7 @@ module HubSettings
   # message board.
   class MessageCategoriesController < BaseController
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def update

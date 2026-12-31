@@ -11,12 +11,12 @@ class HqTimeTrackingBackfillTest < ActiveSupport::TestCase
   setup do
     @user = users(:one)
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
   end
 
   test "seul le QG non activé change — le QG déjà activé et les autres projets sont laissés tels quels" do
-    qg_off = qg_du_hub(@hub, time_tracking: false)
-    qg_on = qg_du_hub(@autre_hub, time_tracking: true)
+    qg_off = hub_qg(@hub, time_tracking: false)
+    qg_on = hub_qg(@other_hub, time_tracking: true)
     ordinary = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user,
                                 time_tracking_enabled: false)
 
@@ -28,7 +28,7 @@ class HqTimeTrackingBackfillTest < ActiveSupport::TestCase
   end
 
   test "la passe est rejouable — la repasser ne change rien" do
-    qg = qg_du_hub(@hub, time_tracking: false)
+    qg = hub_qg(@hub, time_tracking: false)
     ordinary = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @user,
                                 time_tracking_enabled: false)
 
@@ -42,7 +42,7 @@ class HqTimeTrackingBackfillTest < ActiveSupport::TestCase
 
   # Le QG du hub, dans l'état de suivi du temps voulu. `ensure_hq!` le crée désormais
   # activé : on écrit l'état APRÈS coup pour reconstituer un QG « d'avant la passe ».
-  def qg_du_hub(hub, time_tracking:)
+  def hub_qg(hub, time_tracking:)
     hub.ensure_hq!(@user).tap { |qg| qg.update!(time_tracking_enabled: time_tracking) }
   end
 end

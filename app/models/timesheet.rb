@@ -55,7 +55,7 @@ class Timesheet < ApplicationRecord
   # lit la case que si « Facturable » est retenu) ; la faire ici transformerait
   # silencieusement une écriture d'API contradictoire en écriture valide — or
   # deviner l'intention d'un client qui se contredit, c'est écrire à sa place.
-  validate :hors_forfait_suppose_facturable
+  validate :beyond_package_suppose_billable
 
 
   # #1140 — LE titre du recording qui porte cette ligne, calculé à UN endroit.
@@ -86,7 +86,7 @@ class Timesheet < ApplicationRecord
   # (`POST /api/v1/timesheets`) les lit ici. nil = autorisé.
   #   :disabled — #112, le suivi du temps n'est pas allumé sur ce projet ;
   #   :archived — un projet rangé (ou jeté) ne se pointe plus.
-  def self.refus_de_pointage(project)
+  def self.clocking_refusal(project)
     return :disabled unless project.time_tracking_enabled?
     return :archived unless project.status == "active"
 
@@ -102,7 +102,7 @@ class Timesheet < ApplicationRecord
   # requête forgée ne doit pas pouvoir rouvrir le remboursement.
   #
   # Le titre du recording porte les heures : il mentirait après une correction.
-  def corriger(attributes)
+  def correct(attributes)
     attributes = attributes.to_h.symbolize_keys
     attributes.delete(:kilometers) if mileage_claim_id?
     return false unless update(attributes)
@@ -163,7 +163,7 @@ class Timesheet < ApplicationRecord
   # Une ligne sortie d'une réunion (`schedule_entry`) s'en détache : elle n'est
   # plus une heure de CE lot, et la laisser rattachée la ferait réapparaître
   # dans la correction du lot (ISC-1449) sous un projet qui n'est plus le sien.
-  class DeplacementRefuse < StandardError
+  class MoveRefused < StandardError
     attr_reader :code
 
     def initialize(code)
@@ -172,7 +172,7 @@ class Timesheet < ApplicationRecord
     end
   end
 
-  def refus_de_deplacement(project, par:)
+  def move_refusal(project, par:)
     hub = recording&.bucket&.hub
     return :admins_only unless hub.present? && par.present? && hub.memberships.find_by(user: par)&.admin?
     return :other_hub unless project.hub_id == hub.id
@@ -183,9 +183,9 @@ class Timesheet < ApplicationRecord
     nil
   end
 
-  def deplacer_vers!(project, par:)
-    refusal = refus_de_deplacement(project, par: par)
-    raise DeplacementRefuse, refusal if refusal
+  def move_to!(project, par:)
+    refusal = move_refusal(project, par: par)
+    raise MoveRefused, refusal if refusal
 
     departure = recording.bucket
     return recording if departure.id == project.id
@@ -202,7 +202,7 @@ class Timesheet < ApplicationRecord
 
   private
 
-  def hors_forfait_suppose_facturable
+  def beyond_package_suppose_billable
     errors.add(:beyond_package, :requires_billable) if beyond_package? && !billable?
   end
 end

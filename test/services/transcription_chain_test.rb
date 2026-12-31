@@ -22,7 +22,7 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   # ── Le défaut du 03/09, gelé ────────────────────────────────────────────────
 
   test "un binaire PRÉSENT et exécutable qui ne démarre pas compte comme manquant" do
-    avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) do
+    with_channel(whisper: MISSING_LIBRARY_SCRIPT) do
       missing = Transcription::Chain.missing
 
       assert_not Transcription::Chain.available?,
@@ -36,10 +36,10 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   end
 
   test "le message d'un binaire mort ne se confond pas avec celui d'un binaire absent" do
-    dead = avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) do
+    dead = with_channel(whisper: MISSING_LIBRARY_SCRIPT) do
       Transcription::Chain.missing.find { |m| m.include?("whisper-cli") }
     end
-    absent = avec_chaine(whisper: :aucun) do
+    absent = with_channel(whisper: :aucun) do
       Transcription::Chain.missing.find { |m| m.include?("whisper-cli") }
     end
 
@@ -50,7 +50,7 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   end
 
   test "un élément absent garde le libellé « nom (chemin) », sans suffixe" do
-    absent = avec_chaine(whisper: :aucun) do
+    absent = with_channel(whisper: :aucun) do
       Transcription::Chain.missing.find { |m| m.include?("whisper-cli") }
     end
     assert_match(/\Awhisper-cli \(.*bin\/whisper-cli\)\z/, absent)
@@ -59,14 +59,14 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   # ── Une chaîne saine reste saine ────────────────────────────────────────────
 
   test "des binaires qui démarrent rendent la chaîne disponible" do
-    avec_chaine do
+    with_channel do
       assert_empty Transcription::Chain.missing
       assert Transcription::Chain.available?
     end
   end
 
   test "la sonde ne tourne qu'une fois, pas une fois par appel" do
-    avec_chaine do |root|
+    with_channel do |root|
       counter = File.join(root, "appels")
       3.times { Transcription::Chain.missing }
 
@@ -76,8 +76,8 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   end
 
   test "changer les chemins périme le mémo — sinon un worker mentirait après un remontage" do
-    avec_chaine { assert Transcription::Chain.available? }
-    avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) do
+    with_channel { assert Transcription::Chain.available? }
+    with_channel(whisper: MISSING_LIBRARY_SCRIPT) do
       assert_not Transcription::Chain.available?,
         "la racine a changé : le mémo doit être re-sondé"
     end
@@ -85,7 +85,7 @@ class TranscriptionChainTest < ActiveSupport::TestCase
 
   test "une chaîne EN PANNE se re-sonde après le délai, une chaîne saine non" do
     ENV["TRANSCRIPTION_RECHECK_SECONDS"] = "0"
-    avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) do |root|
+    with_channel(whisper: MISSING_LIBRARY_SCRIPT) do |root|
       2.times { Transcription::Chain.missing }
       assert_operator File.read(File.join(root, "appels")).lines.size, :>=, 2,
         "réparer le montage doit suffire — sans redémarrer le conteneur"
@@ -97,7 +97,7 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   test "un binaire qui ne rend jamais la main est coupé par le délai, et compté manquant" do
     ENV["TRANSCRIPTION_PROBE_TIMEOUT"] = "1"
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    row = avec_chaine(whisper: SCRIPT_QUI_PEND) do
+    row = with_channel(whisper: HANGING_SCRIPT) do
       Transcription::Chain.missing.find { |m| m.include?("whisper-cli") }
     end
     elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
@@ -148,7 +148,7 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   # ── Le rapport de diagnostic ────────────────────────────────────────────────
 
   test "le rapport nomme les sept éléments, avec présent / démarre / la raison" do
-    avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) do
+    with_channel(whisper: MISSING_LIBRARY_SCRIPT) do
       report = Transcription::Chain.report
       assert_equal 7, report.size
       assert_equal %i[ffmpeg whisper_cli whisper_model python segmentation_model
@@ -162,7 +162,7 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   end
 
   test "le diagnostic se lit sans base ni SSH" do
-    text = avec_chaine(whisper: SCRIPT_BIBLIOTHEQUE_ABSENTE) { Transcription::Chain.diagnostic }
+    text = with_channel(whisper: MISSING_LIBRARY_SCRIPT) { Transcription::Chain.diagnostic }
 
     assert_includes text, "NE DÉMARRE PAS"
     assert_includes text, "libwhisper.so.1"
@@ -173,7 +173,7 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   # Chacun est NOMMÉ, dérivé d'une mesure citée dans `Chain`, et surchargeable
   # par variable d'environnement sans redéployer : un réglage figé en dur serait
   # exactement ce que l'issue refuse.
-  REGLAGES_TRANCHES = {
+  SLICE_SETTINGS = {
     slice_seconds: [ "DIARIZATION_SLICE_SECONDS", 900.0, "600" ],
     slice_window_seconds: [ "DIARIZATION_SLICE_WINDOW_SECONDS", 60.0, "30" ],
     silence_seconds: [ "DIARIZATION_SILENCE_SECONDS", 0.5, "0.8" ],
@@ -184,7 +184,7 @@ class TranscriptionChainTest < ActiveSupport::TestCase
   }.freeze
 
   test "les réglages du découpage ont les valeurs mesurées, et chacun se surcharge par l'environnement" do
-    REGLAGES_TRANCHES.each do |method, (variable, default, override)|
+    SLICE_SETTINGS.each do |method, (variable, default, override)|
       ENV.delete(variable)
       assert_equal default, Transcription::Chain.public_send(method), "#{method} : valeur mesurée"
       ENV[variable] = override
@@ -201,27 +201,27 @@ class TranscriptionChainTest < ActiveSupport::TestCase
 
   private
 
-  SCRIPT_SAIN = "#!/bin/sh\nexit 0\n".freeze
-  SCRIPT_BIBLIOTHEQUE_ABSENTE = <<~SH.freeze
+  HEALTHY_SCRIPT = "#!/bin/sh\nexit 0\n".freeze
+  MISSING_LIBRARY_SCRIPT = <<~SH.freeze
     #!/bin/sh
     echo "$0: error while loading shared libraries: libwhisper.so.1: cannot open shared object file: No such file or directory" >&2
     exit 127
   SH
-  SCRIPT_QUI_PEND = "#!/bin/sh\nsleep 60\n".freeze
+  HANGING_SCRIPT = "#!/bin/sh\nsleep 60\n".freeze
 
   # Une chaîne complète dans un tmpdir : de VRAIS fichiers aux vrais chemins,
   # et c'est la vraie détection qui les trouve. `whisper:` remplace le seul
   # whisper-cli — par un autre script, ou par `:aucun` pour ne pas le poser.
   # Chaque lancement de whisper-cli laisse une ligne dans `appels`, ce qui rend
   # le nombre de sondes MESURABLE plutôt que supposé.
-  def avec_chaine(whisper: SCRIPT_SAIN)
+  def with_channel(whisper: HEALTHY_SCRIPT)
     Dir.mktmpdir("chaine") do |root|
       FileUtils.mkdir_p(File.join(root, "bin"))
       FileUtils.mkdir_p(File.join(root, "venv/bin"))
       FileUtils.mkdir_p(File.join(root, "models/sherpa-onnx-pyannote-segmentation-3-0"))
 
-      poser(File.join(root, "venv/bin/python"), SCRIPT_SAIN)
-      poser(File.join(root, "bin/ffmpeg"), SCRIPT_SAIN)
+      poser(File.join(root, "venv/bin/python"), HEALTHY_SCRIPT)
+      poser(File.join(root, "bin/ffmpeg"), HEALTHY_SCRIPT)
       unless whisper == :aucun
         journal = File.join(root, "appels")
         poser(File.join(root, "bin/whisper-cli"),

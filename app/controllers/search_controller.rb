@@ -23,7 +23,7 @@ class SearchController < ApplicationController
     # L'écran React `/app/search` a toutes les facettes de cette page (outil, tri, période, personne,
     # chats, archivés, projets, projet courant) et ses quatre sections. `?ancienne=1`, la prise d'identité
     # et un cadre Turbo gardent la page v1 ; le panneau de saut (`mode=jump`, le ⌘J) reste servi.
-    return if params[:mode] != "jump" && !turbo_frame_request? && redirige_ecran_du_hub_vers_react(**parametres_pour_react)
+    return if params[:mode] != "jump" && !turbo_frame_request? && redirects_hub_screen_to_react(**settings_for_react)
 
     # Jump-to (ISC-174): the live quick-navigator. Always computed when typing —
     # cheap, scoped to what the user can see, capped small. Rendered as the panel
@@ -76,29 +76,29 @@ class SearchController < ApplicationController
     @facet_people   = current_hub.users.par_nom
   end
 
-  helper_method :chemin_recherche
+  helper_method :search_screen_path
 
   # Un lien de la page v1 : `?ancienne=1` s'y propage, sinon le premier clic quitterait la v1 demandée.
-  def chemin_recherche(options = {})
+  def search_screen_path(options = {})
     search_path(params[:ancienne].present? ? options.merge(ancienne: 1) : options)
   end
 
   private
 
-  # Les paramètres de la page v1, BORNÉS, dans leurs noms v1 (la table `RedirectionReact` les renomme) : un
+  # Les paramètres de la page v1, BORNÉS, dans leurs noms v1 (la table `ReactRedirect` les renomme) : un
   # terme de 200 signes, des valeurs connues, des ids entiers (20 projets au plus). `nil` retire la clé, donc
   # les valeurs par défaut ne voyagent pas. `scope=current` + `project_id` devient la puce de ce projet, comme
   # le fait `index`. Le hub de la session voyage quand on en a plusieurs : la v1 cherchait dans CE hub, l'écran
   # React dans tous les miens, sauf demande contraire.
-  def parametres_pour_react
+  def settings_for_react
     integer = ->(v) { v.to_s.match?(/\A\d{1,12}\z/) && v.to_i.positive? ? v.to_s : nil }
     ids = if params[:scope] == "current" && integer.(params[:project_id])
       [ params[:project_id].to_s ]
     else
-      Array(params[:project_ids]).select { _1.is_a?(String) }.filter_map { integer.(_1) }.uniq.first(RecherchePersonnelle::PROJETS_MAX)
+      Array(params[:project_ids]).select { _1.is_a?(String) }.filter_map { integer.(_1) }.uniq.first(PersonalSearch::MAX_PROJECTS)
     end
     {
-      q: (@q.first(RecherchePersonnelle::Q_MAX).presence if params[:q].is_a?(String)),
+      q: (@q.first(PersonalSearch::Q_MAX).presence if params[:q].is_a?(String)),
       tool: (params[:tool] if TOOL_FACETS.key?(params[:tool].to_s)),
       sort: ("most_recent" if params[:sort] == "most_recent"),
       range: ("all_time" if params[:range] == "all_time"),
@@ -112,7 +112,7 @@ class SearchController < ApplicationController
   end
 
   def visible_projects
-    Project.consultables_en_recherche(Current.user, current_hub).to_a
+    Project.consultables_in_search(Current.user, current_hub).to_a
   end
 
   def build_results
@@ -195,7 +195,7 @@ class SearchController < ApplicationController
 
       { kind: "chat", texte: row.body.to_s, auteur: row.creator, at: row.created_at,
         lieu: "#{channel.title} · #{channel.bucket.name}",
-        url: Messagerie::Liens.salon(channel, message: row.id) }
+        url: MessagingHub::Links.salon(channel, message: row.id) }
     end
   end
 
@@ -211,7 +211,7 @@ class SearchController < ApplicationController
       other = conversation.participants.reject { |u| u.id == Current.user&.id }
       { kind: "ping", texte: message.body.to_s, auteur: message.creator, at: message.created_at,
         lieu: other.map(&:display_name).join(", ").presence || t("ui.search_ping_seul"),
-        url: Messagerie::Liens.direct(conversation, message: message.id) }
+        url: MessagingHub::Links.direct(conversation, message: message.id) }
     end
   end
 
@@ -220,7 +220,7 @@ class SearchController < ApplicationController
     like = "%#{Recording.sanitize_sql_like(@q)}%"
     {
       projects: visible_projects.select { |p| p.name.match?(/#{Regexp.escape(@q)}/i) }.first(6),
-      people: current_hub.users.nom_ou_email_like(like).limit(6), # #1063 — le nom se compose désormais
+      people: current_hub.users.name_or_email_like(like).limit(6), # #1063 — le nom se compose désormais
       recents: jump_recents_for(@q),
       suggestions: suggestions_for(@q)
     }

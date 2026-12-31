@@ -62,14 +62,14 @@ module MediaHelper
   # fait au premier visage de la page, puis chaque User reçoit le sien déjà
   # chargé. Un User dont l'association est déjà chargée (préchargement explicite
   # d'un appelant) n'est jamais touché.
-  def precharger_avatar(user)
+  def preload_avatar(user)
     return unless user.is_a?(User) && user.persisted?
     association = user.association(:avatar_attachment)
     return if association.loaded?
 
-    @avatars_par_utilisateur ||= ActiveStorage::Attachment
+    @avatars_by_user ||= ActiveStorage::Attachment
       .where(record_type: "User", name: "avatar").includes(:blob).index_by(&:record_id)
-    association.target = @avatars_par_utilisateur[user.id]
+    association.target = @avatars_by_user[user.id]
     association.loaded!
   end
 end

@@ -1,0 +1,72 @@
+module Academio
+  # Semisto Experience : le calendrier des dates ouvertes aux formateur·rices,
+  # tel que l'écran « Academy › Experience » le montre (v1
+  # `Academio::ExperienceSlotsController#index`, v2 `/app/academy/experience`).
+  # Les deux écrans lisent ici l'année montrée d'office, les années proposées et
+  # le modèle d'une date à ouvrir.
+  class ExperienceCalendar
+    attr_reader :hub, :annee
+
+    def initialize(hub:, annee: nil)
+      @hub = hub
+      @annee = (annee.presence || default_year).to_i
+    end
+
+    def types = hub.training_types.where(experience: true).order(:name)
+    def lieux = hub.training_locations.order(:name)
+
+    def dates
+      @dates ||= hub.experience_slots.in_year(annee).chronological
+                    .includes(:training_location, :training_type, :project).to_a
+    end
+
+    # Les propositions à examiner, par date.
+    def propositions
+      @proposals ||= hub.experience_proposals.where(status: "submitted", experience_slot_id: dates.map(&:id))
+                           .group(:experience_slot_id).count
+    end
+
+    # Les années qui portent des dates, plus l'année en cours et la suivante.
+    def annees
+      done = hub.experience_slots.pluck(Arel.sql("DISTINCT EXTRACT(YEAR FROM date)::int"))
+      (done + [ Date.current.year, Date.current.year + 1, annee ]).uniq.sort
+    end
+
+    # Ouvrir d'un geste les deuxièmes samedis : seulement pour l'année en cours
+    # et les suivantes.
+    def deuxiemes_samedis? = annee >= Date.current.year
+
+    # Le formulaire d'ouverture reprend le lieu, les heures et le type de la
+    # dernière date ouverte : on ouvre souvent douze dates d'affilée au même
+    # endroit. Le lieu d'office est les Jardins d'ici, et la date proposée le
+    # prochain deuxième samedi libre (test du 2026-10-12).
+    def modele
+      last = hub.experience_slots.order(:created_at).last
+      hub.experience_slots.new(
+        training_type_id: last&.training_type_id || types.first&.id,
+        training_location_id: ExperienceSlot.default_location(hub)&.id || last&.training_location_id,
+        start_time: last&.start_time || "09:30", end_time: last&.end_time || "15:30",
+        date: next_second_free_saturday
+      )
+    end
+
+    private
+
+    # L'année montrée d'office : celle de la prochaine date ouverte, sinon l'année en cours.
+    def default_year
+      hub.experience_slots.upcoming.minimum(:date)&.year || Date.current.year
+    end
+
+    def next_second_free_saturday
+      taken = hub.experience_slots.upcoming.pluck(:date).to_set
+      month = Date.current.beginning_of_month
+      24.times do
+        date = ExperienceSlot.second_saturday(month.year, month.month)
+        return date if ExperienceSlot.openable?(date) && !taken.include?(date)
+
+        month = month.next_month
+      end
+      nil
+    end
+  end
+end

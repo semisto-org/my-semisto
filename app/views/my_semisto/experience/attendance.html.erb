@@ -31,12 +31,12 @@
           <tbody class="divide-y divide-loam-100">
             <% @participants.each do |participant| %>
               <tr data-testid="attendance-row">
-                <td class="py-2.5 pr-4 text-loam-800"><%= participant.contact&.nom_civil %></td>
+                <td class="py-2.5 pr-4 text-loam-800"><%= participant.contact&.civil_name %></td>
                 <% @entries.each do |entry| %>
                   <td class="px-2 py-2.5 text-center">
                     <%= check_box_tag "present[]", "#{entry.id}-#{participant.id}", @present.include?([ entry.id, participant.id ]),
                           id: "present-#{entry.id}-#{participant.id}", disabled: !attendance_open?(entry),
-                          class: "h-5 w-5 accent-feuille-700", aria: { label: participant.contact&.nom_civil } %>
+                          class: "h-5 w-5 accent-feuille-700", aria: { label: participant.contact&.civil_name } %>
                   </td>
                 <% end %>
               </tr>

@@ -18,13 +18,13 @@ module Academio
     self.interface_key = "academio"
 
     def index
-      @taches_lentille = true
+      @lens_tasks = true
       @projects = projects
       @project = @projects.find { |p| p.id == params[:session_id].to_i } if params[:session_id].present?
       @mine = params[:filtre] == "miennes"
       # Les tâches d'Academy sont en React (`/app/academy/tasks`) : la session est celle que `projects` a retrouvée
       # parmi les projets ouverts à la personne (jamais celle de la requête), le filtre seulement « miennes ».
-      redirige_vers_react(session_id: @project&.id, filter: (@mine ? "miennes" : nil))
+      redirects_to_react(session_id: @project&.id, filter: (@mine ? "miennes" : nil))
     end
 
     def create
@@ -65,7 +65,7 @@ module Academio
     # voit que les projets qui nous sont ouverts.
     def projects
       @all_projects ||= begin
-        house = current_hub.poles.find_by(canonical_key: "academy")&.projet_maison
+        house = current_hub.poles.find_by(canonical_key: "academy")&.home_project
         sessions = accessible_projects.active.where(kind: "academy", is_template: false).to_a
         # Les dates viennent des séances (2026-11-27), repli sur la fiche.
         Project.preload_academy_session_bounds(sessions)
@@ -78,7 +78,7 @@ module Academio
       allowed = params.require(:todo).permit(:title, :due_on, assignee_ids: [])
       # `borner: false` (la lentille confie à tout humain du hub) : le hub reste
       # la borne. Un id d'un autre hub, d'une IA ou inconnu est écarté ici, comme
-      # `@people` (index) et `attributs_de_la_tache` côté API.
+      # `@people` (index) et `task_attributes` côté API.
       requests = Array(allowed[:assignee_ids]).reject(&:blank?).map(&:to_i)
       allowed.merge(assignee_ids: current_hub.users.where(kind: "human", id: requests).pluck(:id))
     end

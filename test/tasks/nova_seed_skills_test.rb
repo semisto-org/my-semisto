@@ -35,7 +35,7 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
     skill = fondateur
     assert_nil skill.hub_id, "un savoir qui décrit le PRODUIT vaut pour tous les hubs"
     assert skill.enabled?
-    assert_equal NovaSkill::SAVOIR, skill.kind
+    assert_equal NovaSkill::KNOWLEDGE, skill.kind
     assert skill.usage.present?, "la ligne « quand l'utiliser » prépare le futur sommaire"
     assert skill.corps.present?
   end
@@ -130,7 +130,7 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
     cites = fondateur.corps.scan(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/).uniq
     assert_operator cites.size, :>=, 10, "le mode d'emploi doit nommer les outils, pas les paraphraser"
 
-    unknown = cites - capacites_reelles
+    unknown = cites - actual_capacities
     assert_empty unknown,
       "le skill promet des capacités que Nova n'a pas : #{unknown.join(', ')}"
   end
@@ -176,7 +176,7 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   # Les noms d'outils ET leurs paramètres : `assignee_email` et `due_on` sont
   # cités par le point « Livrer », et ils se périment exactement comme un nom
   # d'outil.
-  def capacites_reelles
+  def actual_capacities
     definitions = NovaTools.new(hub: hubs(:wallonie)).definitions
     definitions.flat_map { |d| [ d[:name] ] + d.dig(:input_schema, :properties).keys.map(&:to_s) }.uniq
   end

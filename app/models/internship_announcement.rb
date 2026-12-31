@@ -4,7 +4,7 @@
 # #pole-bureau est le salon Chat du Design Labs (le canal Slack importé y porte
 # son nom, `Tool#name`). On le retrouve par ce nom dans le hub ; s'il a été
 # renommé ou n'existe pas, on se rabat sur le premier salon allumé du projet
-# « maison » du pôle design (`Pole#projet_maison`) — plutôt que de se taire.
+# « maison » du pôle design (`Pole#home_project`) — plutôt que de se taire.
 # Sans aucun salon, rien n'est écrit : une annonce perdue vaut mieux qu'un salon
 # créé dans le dos de l'équipe.
 class InternshipAnnouncement
@@ -24,7 +24,7 @@ class InternshipAnnouncement
     named = channels.find { |t| t.name.to_s.casecmp?(CHANNEL_NAME) }
     return named.root_recording.recordable if named
 
-    home = hub.poles.find_by(canonical_key: "design_lab")&.projet_maison
+    home = hub.poles.find_by(canonical_key: "design_lab")&.home_project
     home&.salons&.find(&:enabled)&.root_recording&.recordable
   end
 

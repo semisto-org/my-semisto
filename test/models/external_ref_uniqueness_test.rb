@@ -7,7 +7,7 @@ require "test_helper"
 class ExternalRefUniquenessTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
-    @autre = hubs(:catalunya)
+    @other_one = hubs(:catalunya)
   end
 
   test "deux recettes au même numéro dans le même hub : refusé" do
@@ -19,7 +19,7 @@ class ExternalRefUniquenessTest < ActiveSupport::TestCase
 
   test "le même numéro dans un AUTRE hub : permis (séquences distinctes)" do
     Revenue.create!(base_attrs(@hub).merge(external_ref: "FAC-2026-042"))
-    assert Revenue.new(base_attrs(@autre).merge(external_ref: "FAC-2026-042")).valid?
+    assert Revenue.new(base_attrs(@other_one).merge(external_ref: "FAC-2026-042")).valid?
   end
 
   test "sans numéro (comptoir, saisie manuelle) : jamais bloqué" do

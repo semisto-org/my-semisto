@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : le Playbook du hub courant (`PlaybookVue`), ce que lisent les écrans
+    # v2 : le Playbook du hub courant (`PlaybookView`), ce que lisent les écrans
     # v1 `PlaybookController#index`, `PlaybookChaptersController#show`,
     # `PlaybookPagesController#show` et `#historique`, plus le « J'ai lu » d'une
     # page clé (`PlaybookPagesController#lu`). Un jeton doit porter `projecto`.
@@ -42,12 +42,12 @@ module Api
         return render_error("not_a_key_page", :unprocessable_content) unless page.key_page && page.published?
 
         page.mark_read!(Current.user)
-        render json: { playbook_page: PlaybookVue.new(Current.user, current_hub).page(@recording), notice: I18n.t("playbook.flash.lu") }
+        render json: { playbook_page: PlaybookView.new(Current.user, current_hub).page(@recording), notice: I18n.t("playbook.flash.lu") }
       end
 
       private
 
-      def vue = @vue ||= PlaybookVue.new(Current.user, current_hub)
+      def vue = @vue ||= PlaybookView.new(Current.user, current_hub)
 
       def require_reader!
         return if performed?
@@ -56,7 +56,7 @@ module Api
 
       def load_chapter
         return if performed?
-        @recording = vue.chapitre_recording(params[:id])
+        @recording = vue.recording_chapter(params[:id])
         render_not_found unless @recording
       end
 

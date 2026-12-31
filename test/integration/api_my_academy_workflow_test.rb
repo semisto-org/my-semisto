@@ -8,20 +8,20 @@ require "test_helper"
 #   échéances par phase avec leurs libellés v1, l'aperçu d'un email à relire ;
 # - les gestes passent par les portes existantes.
 class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:two)
-    @autre = users(:one)
+    @me = users(:two)
+    @other_one = users(:one)
     memberships(:one_wallonie).update_column(:role, "member")
     memberships(:two_wallonie).update_column(:role, "member")
     @type = @hub.training_types.create!(name: "Concepteur·rice de forêts comestibles", color: "#EF4444")
     @activity = Project.create!(hub: @hub, name: "CFC 2027", kind: "academy", academy_status: "confirmed",
-                                registration_mode: "closed", creator: @moi, access: "invite_only", training_type: @type)
-    @activity.project_memberships.create!(user: @moi)
-    @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
-    sign_in_as @moi
+                                registration_mode: "closed", creator: @me, access: "invite_only", training_type: @type)
+    @activity.project_memberships.create!(user: @me)
+    @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @me).root_recording
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
@@ -35,7 +35,7 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
   end
 
   def seance!(date)
-    Recording.compose!(bucket: @activity, creator: @moi, parent: @activity.schedule_root!(creator: @moi),
+    Recording.compose!(bucket: @activity, creator: @me, parent: @activity.schedule_root!(creator: @me),
                        recordable: ScheduleEntry.new(starts_at: Time.zone.local(date.year, date.month, date.day, 9),
                                                      ends_at: Time.zone.local(date.year, date.month, date.day, 17)),
                        title: "Journée")
@@ -46,7 +46,7 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     Academio::WorkflowRunner.new(@activity.reload).run!
   end
 
-  def lire(id = @list.id)
+  def read(id = @list.id)
     get "/api/v1/my/academy/sessions/#{id}/workflow"
     assert_response :success
     JSON.parse(response.body)["academy_session_workflow"]
@@ -57,7 +57,7 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     email!(step, "Infos pratiques")
     step.actions.create!(kind: "task", title: "Réserver la salle", assignee_role: "coordination")
 
-    w = lire
+    w = read
     assert_nil w["lance_le"]
     assert_equal false, w["lecture"]
     assert_equal [ "Infos pratiques" ], w["etapes"].map { |e| e["titre"] }
@@ -70,7 +70,7 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/sessions/#{@list.id}/workflow", tab["url"]
     assert_equal "/app/academy/sessions/#{@list.id}/settings", w.dig("entete", "reglages"), "Réglages est en v2 (#48)"
     assert_equal %w[coordination trainers communication administration], w["roles"].map { |r| r["cle"] }
-    assert_includes w["personnes"].map { |p| p["id"] }, @moi.id
+    assert_includes w["personnes"].map { |p| p["id"] }, @me.id
     assert(w["verifications"].all? { |v| v.key?("libelle") && [ true, false ].include?(v["ok"]) })
   end
 
@@ -80,7 +80,7 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     seance!(Date.current + 30)
     start!
 
-    w = lire
+    w = read
     assert_equal Date.current.iso8601, w["lance_le"]
     assert_equal %w[prepare before], w["phases"].map { |p| p["cle"] }
     assert_equal "Préparer", w["phases"].first["libelle"]
@@ -104,45 +104,45 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     run = @activity.workflow_runs.sole
     travel_to(run.due_at + 1.minute) do
       Academio::WorkflowRunner.new(@activity.reload).run!
-      e = lire["phases"].sole["echeances"].sole
+      e = read["phases"].sole["echeances"].sole
       assert_equal "review", e["statut"]
       assert_equal "send", e.dig("gestes", "envoyer")
       assert_equal "Détails pour l'équipe", e.dig("apercu", "sujet")
       assert_includes e.dig("apercu", "corps_html"), "Bonjour Camille"
       assert_not_includes e.dig("apercu", "corps_html"), "<script"
 
-      post "/api/v1/participant_lists/#{@list.id}/workflow/runs/#{run.id}/deliver", headers: ORIGINE
+      post "/api/v1/participant_lists/#{@list.id}/workflow/runs/#{run.id}/deliver", headers: ORIGIN
       assert_response :success
     end
     assert run.reload.done?
   end
 
   test "une session fermée, un autre hub, une liste qui n'est pas Academy : 404" do
-    Current.set(session: nil, user: @autre) { decor_ferme! }
-    [ @liste_fermee, @liste_ailleurs, @liste_cercle ].each do |l|
+    Current.set(session: nil, user: @other_one) { closed_setup! }
+    [ @closed_list, @list_elsewhere, @circle_list ].each do |l|
       get "/api/v1/my/academy/sessions/#{l.id}/workflow"
       assert_response :not_found
     end
   end
 
-  def decor_ferme!
+  def closed_setup!
     closed = Project.create!(hub: @hub, name: "Fermée", kind: "academy", academy_status: "confirmed", registration_mode: "closed",
-                             creator: @autre, access: "invite_only", training_type: @type)
-    closed.project_memberships.create!(user: @autre)
-    @liste_fermee = closed.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
+                             creator: @other_one, access: "invite_only", training_type: @type)
+    closed.project_memberships.create!(user: @other_one)
+    @closed_list = closed.install_tool!(kind: "participant_list", name: "P", creator: @other_one).root_recording
     elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "academy", academy_status: "confirmed",
-                               registration_mode: "closed", creator: @autre, access: "invite_only")
-    elsewhere.project_memberships.create!(user: @autre)
-    @liste_ailleurs = elsewhere.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
-    circle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @autre)
-    circle.project_memberships.create!(user: @autre)
-    circle.project_memberships.create!(user: @moi)
-    @liste_cercle = circle.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
+                               registration_mode: "closed", creator: @other_one, access: "invite_only")
+    elsewhere.project_memberships.create!(user: @other_one)
+    @list_elsewhere = elsewhere.install_tool!(kind: "participant_list", name: "P", creator: @other_one).root_recording
+    circle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @other_one)
+    circle.project_memberships.create!(user: @other_one)
+    circle.project_memberships.create!(user: @me)
+    @circle_list = circle.install_tool!(kind: "participant_list", name: "P", creator: @other_one).root_recording
   end
 
   test "aucun grant academio n'est demandé, mais un outil éteint dans le hub ferme l'onglet" do
-    assert_not InterfaceGrant.exists?(user: @moi, hub: @hub, interface: "academio")
-    lire
+    assert_not InterfaceGrant.exists?(user: @me, hub: @hub, interface: "academio")
+    read
     @hub.update!(disabled_tools: [ "participant_list" ])
     get "/api/v1/my/academy/sessions/#{@list.id}/workflow"
     assert_response :not_found

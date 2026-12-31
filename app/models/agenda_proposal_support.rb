@@ -12,5 +12,5 @@ class AgendaProposalSupport < ApplicationRecord
 
   validates :user_id, uniqueness: { scope: :agenda_proposal_id }
 
-  after_commit -> { AgendaProposal.diffuser(agenda_proposal&.schedule_entry) }
+  after_commit -> { AgendaProposal.broadcast(agenda_proposal&.schedule_entry) }
 end

@@ -4,7 +4,7 @@ require "test_helper"
 # l'en-tête des gens des forêts comestibles, une pastille par commune (jamais
 # l'adresse) et, à côté, qui vit près de chez toi.
 class MySemistoDirectoryMapTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!
@@ -66,7 +66,7 @@ class MySemistoDirectoryMapTest < ActionDispatch::IntegrationTest
     # « Namur » et « namur » : une commune, une clé, une position, la même que dans l'API v2.
     assert_equal [ 50.46, 4.87 ], positions["Bob Nguyen"]
     assert_equal [ 50.46, 4.87 ], positions["Carla Dupont"]
-    assert_equal AnnuaireMembres.positions_communes[@bob.id], positions["Bob Nguyen"]
+    assert_equal MemberDirectory.municipality_positions[@bob.id], positions["Bob Nguyen"]
     assert_equal %w[namur namur], map_data.reject { _1["name"] == "Alice Martin" }.map { _1["place_key"] }
     root = css_select("[data-controller~=my-semisto-directory]").first
     assert_equal [ 50.32, 4.88 ], JSON.parse(root["data-my-semisto-directory-me-value"])

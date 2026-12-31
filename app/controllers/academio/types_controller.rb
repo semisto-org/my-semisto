@@ -7,13 +7,13 @@ module Academio
     self.interface_key = "academio"
 
     def index
-      redirige_vers_react # le catalogue est en React (`/app/academy/types`)
+      redirects_to_react # le catalogue est en React (`/app/academy/types`)
     end
 
     # 2026-10-28 (Michael) — « Ajouter un type d'activité » ouvre le formulaire
     # COMPLET (couleur, notes, page web, gabarit…), plus une ligne nom + phrase.
     def new
-      redirige_vers_react # « Ajouter un type d'activité » est en React (`/app/academy/types/new`)
+      redirects_to_react # « Ajouter un type d'activité » est en React (`/app/academy/types/new`)
     end
 
     def create
@@ -41,7 +41,7 @@ module Academio
       # Le gabarit est la fiche React (`/app/academy/types/:id`) ; le type est celui du hub courant (404 sinon).
       # Des notes que l'éditeur ne sait pas garder (une vidéo, un cadre intégré) restent à la page v1 : la
       # fiche React les montre en lecture seule et ne les réécrit pas, la v1 est alors la seule à les éditer.
-      return if EditeurRiche.relisible_avec_pieces?(@type.notes) && redirige_vers_react(id: @type.id)
+      return if RichEditor.readable_back_with_attachments?(@type.notes) && redirects_to_react(id: @type.id)
 
       @trainer_candidates = Contact.animateurs_proposables(current_hub, @type.trainer_ids)
       # Le COÛT de la suppression : supprimer un type DÉTACHE les activités qui le portent

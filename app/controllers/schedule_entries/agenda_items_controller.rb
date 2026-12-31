@@ -12,18 +12,18 @@ module ScheduleEntries
     before_action :require_hub
     before_action :set_entry
 
-    rescue_from AgendaItem::NotOrganizer, with: :organisateurs_seulement
+    rescue_from AgendaItem::NotOrganizer, with: :organizers_only
     # ISC-1260 (#1255) — hors mode réunion, l'ODJ n'est ni rendu ni écrivable.
     # L'affordance a disparu de la fiche ; ceci attrape le POST forgé.
-    rescue_from ScheduleEntry::NotAMeeting, with: :pas_une_reunion
+    rescue_from ScheduleEntry::NotAMeeting, with: :not_a_meeting
 
     def create
       item = @entry.agenda_items.new(item_params)
       item.position = (@entry.agenda_items.maximum(:position) || -1) + 1
       if item.save
-        rejouer_section(formulaire: AgendaItem.new(kind: item.kind), ajoute: item)
+        replay_section(formulaire: AgendaItem.new(kind: item.kind), ajoute: item)
       else
-        rejouer_formulaire(item, status: :unprocessable_content)
+        replay_form(item, status: :unprocessable_content)
       end
     end
 
@@ -38,13 +38,13 @@ module ScheduleEntries
       # Le formulaire d'édition est une affordance d'organisateur : un lecteur
       # qui forge l'URL n'obtient rien à soumettre (la garde du modèle
       # refuserait de toute façon l'écriture).
-      organisateurs_seulement unless @entry.agenda_editable_by?(Current.user)
+      organizers_only unless @entry.agenda_editable_by?(Current.user)
     end
 
     def update
       item = @entry.agenda_items.find(params[:id])
       if item.update(item_params)
-        rejouer_section
+        replay_section
       else
         @item = item
         render :edit, status: :unprocessable_content
@@ -53,7 +53,7 @@ module ScheduleEntries
 
     def destroy
       @entry.agenda_items.find(params[:id]).destroy!
-      rejouer_section
+      replay_section
     end
 
     # Le drag ne fait que réécrire les positions : l'ordre complet est relu du
@@ -99,13 +99,13 @@ module ScheduleEntries
       params.permit(order: [ :id, :position ]).fetch(:order, []).map(&:to_h)
     end
 
-    def organisateurs_seulement = head(:forbidden)
-    def pas_une_reunion = head(:unprocessable_content)
+    def organizers_only = head(:forbidden)
+    def not_a_meeting = head(:unprocessable_content)
 
     # La réponse de l'acteur : la section rejouée (liste + total), et le
     # formulaire d'ajout remis à neuf après une création réussie. Les AUTRES
     # viewers reçoivent la même liste par la diffusion du modèle.
-    def rejouer_section(formulaire: nil, ajoute: nil)
+    def replay_section(formulaire: nil, ajoute: nil)
       # `update` comme la diffusion du modèle : le partial ne porte pas le div
       # cible, un `replace` ferait disparaître l'id du DOM.
       streams = [ turbo_stream.update(
@@ -124,7 +124,7 @@ module ScheduleEntries
 
     # Une création invalide (point sans titre…) rejoue le FORMULAIRE avec ses
     # erreurs, la liste ne bouge pas.
-    def rejouer_formulaire(item, status:)
+    def replay_form(item, status:)
       render turbo_stream: turbo_stream.replace(
         ActionView::RecordIdentifier.dom_id(@entry, :agenda_form),
         partial: "schedule_entries/agenda_items/form",

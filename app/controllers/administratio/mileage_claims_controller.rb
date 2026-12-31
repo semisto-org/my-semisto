@@ -20,7 +20,7 @@
 class Administratio::MileageClaimsController < Administratio::BaseController
   include Administratio::DrawerEditing
 
-  CHAMPS_EN_LIGNE = %w[period journey kilometers].freeze
+  INLINE_FIELDS = %w[period journey kilometers].freeze
 
   before_action :set_claim, only: %i[show edit update destroy approve reject pay mark_paid champ]
   before_action :require_editor!, only: %i[edit update]
@@ -32,9 +32,9 @@ class Administratio::MileageClaimsController < Administratio::BaseController
     # La liste est l'écran React (`/app/administration/mileage`) : mêmes onglets de statut, même exercice (celui
     # que la barre retient), même note ouverte dans le tiroir. Le statut est un statut connu, la note une note
     # que CETTE personne voit (un membre n'ouvre pas celle d'un autre) ; rien d'autre ne voyage.
-    redirige_vers_react(status: (@status if MileageClaim::STATUSES.include?(@status)),
+    redirects_to_react(status: (@status if MileageClaim::STATUSES.include?(@status)),
                         record: (visible_claims.find_by(id: params[:piece])&.id if params[:piece].present?),
-                        fiscal_year: exercice_annee || Administratio::Exercice::TOUS)
+                        fiscal_year: fiscal_year_year || Administratio::FiscalYearScope::ALL)
   end
 
   # La période, le trajet ou les kilomètres, depuis leur cellule. Mêmes règles
@@ -42,7 +42,7 @@ class Administratio::MileageClaimsController < Administratio::BaseController
   # note liée à sa dépense garde ses kilomètres.
   def champ
     field = params[:field].to_s
-    return head :unprocessable_entity unless CHAMPS_EN_LIGNE.include?(field)
+    return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     message = if !@claim.editable_by?(Current.user) then t("administratio.mileage_claims.tableau.figee")
     elsif field == "kilometers" && @claim.amount_locked? then t("administratio.mileage_claims.amount_locked_hint")
     elsif field == "journey" && @claim.journey.to_s.include?("\n") then t("administratio.mileage_claims.tableau.trajet_fiche")
@@ -61,13 +61,13 @@ class Administratio::MileageClaimsController < Administratio::BaseController
 
   # La fiche d'une note est le tiroir React (`?piece=<id>`) ; le panneau (Turbo Frame) reste servi.
   def show
-    redirige_vers_react(id: @claim.id) unless turbo_frame_request?
+    redirects_to_react(id: @claim.id) unless turbo_frame_request?
   end
 
   # « Modifier » est le geste « Corriger » du tiroir React (la garde `require_editor!` a déjà tranché) ;
   # le panneau (Turbo Frame) reste servi.
   def edit
-    redirige_vers_react(id: @claim.id) unless turbo_frame_request?
+    redirects_to_react(id: @claim.id) unless turbo_frame_request?
   end
 
   def update
@@ -109,7 +109,7 @@ class Administratio::MileageClaimsController < Administratio::BaseController
   def pay
     return redirect_to administratio_mileage_claim_path(@claim), alert: t("flash.administratio_mileage_claims.not_payable") unless @claim.approved?
 
-    redirige_vers_react(id: @claim.id)
+    redirects_to_react(id: @claim.id)
   end
 
   def mark_paid
@@ -130,7 +130,7 @@ class Administratio::MileageClaimsController < Administratio::BaseController
 
   def set_claim = @claim = visible_claims.find(params[:id])
 
-  def rangee_locals(claim) = { claim: claim }
+  def row_locals(claim) = { claim: claim }
 
   def require_decider!
     return if @claim.decidable_by?(Current.user)

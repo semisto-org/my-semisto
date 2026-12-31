@@ -3,7 +3,7 @@ require "test_helper"
 # 2026-11-04 — MON HERBIER (refonte « forêt comestible ») : un tampon par
 # activité vécue, rangé par année, et les cercles vides des rendez-vous à venir.
 class MySemistoHerbariumTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!

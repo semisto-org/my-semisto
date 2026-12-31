@@ -16,12 +16,12 @@ module ScheduleEntries
     before_action :require_hub
     before_action :set_entry
 
-    rescue_from MeetingAction::ProjectOffLimits, with: :projet_hors_acces
-    rescue_from MeetingAction::AlreadyPromoted, with: :deja_promue
-    rescue_from MeetingAction::NoTodolist, with: :sans_liste
+    rescue_from MeetingAction::ProjectOffLimits, with: :project_outside_access
+    rescue_from MeetingAction::AlreadyPromoted, with: :already_promoted
+    rescue_from MeetingAction::NoTodolist, with: :without_list
     # La modale de détail sans tâche née (description, sous-tâches) : 422 nu,
     # comme avant que l'écriture ne descende au modèle.
-    rescue_from MeetingAction::NoTodo, with: :sans_tache
+    rescue_from MeetingAction::NoTodo, with: :without_task
 
     def create
       # 2026-11-11 — le projet choisi (facultatif) : la tâche y naît sans liste.
@@ -29,9 +29,9 @@ module ScheduleEntries
       action = @entry.meeting_actions.new(action_params.merge(created_by: Current.user, target_project_id: target))
       action.position = (@entry.meeting_actions.maximum(:position) || -1) + 1
       if action.save
-        rejouer_liste(formulaire: MeetingAction.new)
+        replay_list(formulaire: MeetingAction.new)
       else
-        rejouer_formulaire(action, status: :unprocessable_content)
+        replay_form(action, status: :unprocessable_content)
       end
     end
 
@@ -56,7 +56,7 @@ module ScheduleEntries
         end
       end
       if saved
-        rejouer_liste
+        replay_list
       else
         @action = action
         render :edit, status: :unprocessable_content
@@ -65,7 +65,7 @@ module ScheduleEntries
 
     def destroy
       @entry.meeting_actions.find(params[:id]).destroy!
-      rejouer_liste
+      replay_list
     end
 
     # « Réglé en séance » — POST coche, DELETE décoche : l'état voulu voyage
@@ -90,7 +90,7 @@ module ScheduleEntries
       # ISC-1453 — groupées par projet : le <select> à <optgroup> que
       # `select-search` lit. ISC-1454 — et les projets où une liste peut naître.
       @groups = MeetingAction.promotion_groups(Current.user, Current.hub)
-      @projets_pour_liste = MeetingAction.promotion_projects(Current.user, Current.hub)
+      @projects_for_list = MeetingAction.promotion_projects(Current.user, Current.hub)
     end
 
     # Le geste, TROIS cas et une seule porte (ISC-1055, ISC-1454) :
@@ -105,7 +105,7 @@ module ScheduleEntries
     # l'écran) ; la ligne revient par la diffusion.
     def promote
       action = @entry.meeting_actions.find(params[:id])
-      new_list = liste_neuve_params
+      new_list = new_list_params
       if new_list[:name].present?
         action.promote_into_new_list!(by: Current.user,
                                       project_id: new_list[:project_id],
@@ -186,7 +186,7 @@ module ScheduleEntries
     # ISC-1454 — les deux champs de la liste neuve, tels que la modale les
     # envoie. Un `new_todolist` absent, ou forgé en chaîne, vaut « pas de liste
     # neuve » : le geste retombe sur le select, jamais sur une erreur 500.
-    def liste_neuve_params
+    def new_list_params
       raw = params[:new_todolist]
       return {} unless raw.is_a?(ActionController::Parameters)
 
@@ -194,16 +194,16 @@ module ScheduleEntries
       { project_id: p[:project_id], name: p[:name].to_s.squish }
     end
 
-    def projet_hors_acces = head(:forbidden)
-    def deja_promue = head(:conflict)
-    def sans_liste = head(:unprocessable_content)
-    def sans_tache = head(:unprocessable_content)
+    def project_outside_access = head(:forbidden)
+    def already_promoted = head(:conflict)
+    def without_list = head(:unprocessable_content)
+    def without_task = head(:unprocessable_content)
 
     # La réponse de l'acteur : la liste rejouée, et le formulaire d'ajout remis
     # à neuf après une création réussie. Les AUTRES viewers reçoivent la même
     # liste par la diffusion du modèle. `update` et pas `replace` : le partial
     # ne ré-émet pas le div porteur de l'id (leçon T2, mesurée au navigateur).
-    def rejouer_liste(formulaire: nil)
+    def replay_list(formulaire: nil)
       streams = [ turbo_stream.update(
         ActionView::RecordIdentifier.dom_id(@entry, :meeting_actions_stream),
         partial: "schedule_entries/meeting_actions/stream", locals: { entry: @entry }
@@ -220,7 +220,7 @@ module ScheduleEntries
 
     # Une création invalide (texte vide…) rejoue le FORMULAIRE avec ses
     # erreurs, la liste ne bouge pas.
-    def rejouer_formulaire(action, status:)
+    def replay_form(action, status:)
       render turbo_stream: turbo_stream.replace(
         ActionView::RecordIdentifier.dom_id(@entry, :meeting_actions_form),
         partial: "schedule_entries/meeting_actions/form",

@@ -53,7 +53,7 @@ class BoostsParityTest < ApplicationSystemTestCase
     todo.boost!(booster: @other, content: "👏") # un boost d'autrui déjà présent (cumul)
     sign_in_as @user
     visit todo_path(todo, ancienne: 1)
-    assert_selector "h1", text: "Ma tâche", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Ma tâche", wait: SERVER_WAIT
 
     # ISC-187 — chips cumulables avatar + emoji : le boost d'autrui s'affiche avec avatar.
     assert_selector "span[title='#{I18n.t("ui.boost_de", name: @other.display_name)}']"
@@ -64,7 +64,7 @@ class BoostsParityTest < ApplicationSystemTestCase
     # ISC-184 — bouton 🚀 « Booster » ouvrant une bande de quick-emoji + une Boost bar.
     open_boost_bar
     # Bande quick-emoji (≥ 8 emojis proposés).
-    assert_selector "button", text: "🔥", wait: ATTENTE_SERVEUR
+    assert_selector "button", text: "🔥", wait: SERVER_WAIT
     assert_selector "button", text: "🎉"
     # ISC-185 — le champ texte de la Boost bar porte le plafond 16 (maxlength) + l'indice.
     assert_selector "input[name='content'][maxlength='16']"
@@ -74,7 +74,7 @@ class BoostsParityTest < ApplicationSystemTestCase
     # Boost via un quick-emoji (🔥) → nouveau chip avatar (le mien).
     open_boost_bar
     find("button", text: "🔥").click
-    assert_selector "span[title='#{I18n.t("ui.boost_de", name: @user.display_name)}']", wait: ATTENTE_SERVEUR
+    assert_selector "span[title='#{I18n.t("ui.boost_de", name: @user.display_name)}']", wait: SERVER_WAIT
     within "span[title='#{I18n.t("ui.boost_de", name: @user.display_name)}']" do
       assert_text "🔥"
     end
@@ -88,7 +88,7 @@ class BoostsParityTest < ApplicationSystemTestCase
       "var f=document.querySelector(\"form input[name='content']\"); f.removeAttribute('maxlength'); f.value='ABCDEFGHIJKLMNOPQRSTUVWXYZ';"
     )
     find("form input[name='content']").native.send_keys(:return)
-    assert_selector "h1", text: "Ma tâche", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Ma tâche", wait: SERVER_WAIT
     long_boost = todo.boosts.where(booster: @user).order(:created_at).last
     assert_operator long_boost.content.length, :<=, Boost::MAX_LENGTH
     assert_equal "ABCDEFGHIJKLMNOP", long_boost.content # 16 premiers caractères
@@ -102,7 +102,7 @@ class BoostsParityTest < ApplicationSystemTestCase
     message.boost!(booster: @other, content: "🔥")
     sign_in_as @user
     visit message_path(message)
-    assert_selector "h1", wait: ATTENTE_SERVEUR
+    assert_selector "h1", wait: SERVER_WAIT
 
     # ISC-187 — deux chips côte à côte (cumul de plusieurs boosters).
     assert_selector "[data-testid=boost-chip]", count: 2
@@ -112,7 +112,7 @@ class BoostsParityTest < ApplicationSystemTestCase
 
     # Le ✕ retire effectivement MON boost → il ne reste qu'un chip.
     find("[data-testid=boost-remove]").click
-    assert_no_selector "[data-testid=boost-remove]", wait: ATTENTE_SERVEUR # mon ✕ a disparu
+    assert_no_selector "[data-testid=boost-remove]", wait: SERVER_WAIT # mon ✕ a disparu
     assert_selector "[data-testid=boost-chip]", count: 1
     assert_nil Boost.find_by(id: mine.id)
     screenshot_responsive "boosts-04-message-after-remove"
@@ -171,12 +171,12 @@ class BoostsParityTest < ApplicationSystemTestCase
     # le retour ON→OFF : c'est cette asymétrie qui le faisait rougir par
     # intermittence sur `main`. Les deux sens passent par le helper partagé.
     js_submit "[data-testid=boost-notify-toggle]"
-    assert_text I18n.t("ui.boost_notify_active"), wait: ATTENTE_SERVEUR
+    assert_text I18n.t("ui.boost_notify_active"), wait: SERVER_WAIT
     assert @user.reload.boost_notifications?
     screenshot_responsive "boosts-06-notify-on"
 
     js_submit "[data-testid=boost-notify-toggle]"
-    assert_text I18n.t("ui.boost_notify_on"), wait: ATTENTE_SERVEUR
+    assert_text I18n.t("ui.boost_notify_on"), wait: SERVER_WAIT
     assert_not @user.reload.boost_notifications?
   end
 end

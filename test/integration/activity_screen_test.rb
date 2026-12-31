@@ -14,7 +14,7 @@ require "test_helper"
 class ActivityScreenTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     @hub.ensure_default_poles!
     sign_in_as @user
@@ -22,7 +22,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
 
     @academy = @hub.poles.find_by(canonical_key: "academy")
     @cursus = projet("Cursus 2026-2027", pole: @academy)
-    @sans_pole = projet("Ateliers du samedi")
+    @without_pole = projet("Ateliers du samedi")
   end
 
   # ── ISC-869 — LE SÉLECTEUR DE PROJET, PARTOUT LE MÊME ──────────────────────
@@ -41,7 +41,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
       assert_select "option[value=?]", @cursus.id.to_s, 1
     end
     assert_select "[data-testid=activity-project-select] optgroup[label=?]", I18n.t("ui.pf_no_pole") do
-      assert_select "option[value=?]", @sans_pole.id.to_s, 1
+      assert_select "option[value=?]", @without_pole.id.to_s, 1
     end
     # La couleur du pôle voyage sur l'option : c'est elle qui devient la pastille
     # ronde devant le nom, dans la liste comme sur le bouton.
@@ -57,7 +57,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   # sur `onchange` pour partir, un bouton de secours l'accompagne.
   test "le sélecteur de projet fonctionne sans JavaScript" do
     evenement(@cursus, "Inscriptions ouvertes")
-    evenement(@sans_pole, "Programme d'automne")
+    evenement(@without_pole, "Programme d'automne")
 
     get activity_feed_path
     assert_select "select[name=project_id][data-testid=activity-project-select]", 1
@@ -76,7 +76,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   test "le sélecteur ne propose pas un projet dont on ne verrait rien" do
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     secret = Project.create!(hub: @hub, name: "Projet confidentiel", kind: "circle",
-                             creator: @autre, access: "invite_only")
+                             creator: @other_one, access: "invite_only")
 
     get activity_feed_path
     assert_select "[data-testid=activity-project-select] option[value=?]", secret.id.to_s, 0
@@ -94,7 +94,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   # ── ISC-870 — LE FILTRE PAR PERSONNE MONTRE LES VISAGES ────────────────────
 
   test "le filtre par personne est le sélecteur de personnes, en sélection unique" do
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
 
     get activity_feed_path
     assert_select "[data-testid=activity-person-field]", 1
@@ -106,9 +106,9 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
     end
     # Le catalogue porte la personne ENTIÈRE — nom, e-mail, couleur de pastille —
     # puisque c'est ce que le composant affiche.
-    assert_select "[data-testid=activity-person-field] template [data-email=?]", @autre.email_address, 1
+    assert_select "[data-testid=activity-person-field] template [data-email=?]", @other_one.email_address, 1
 
-    get activity_feed_path(person_id: @autre.id)
+    get activity_feed_path(person_id: @other_one.id)
     assert_select "[data-testid=activity-person-token]", 1,
       "la personne choisie est rendue en jeton PAR LE SERVEUR — sinon l'écran s'ouvrirait sans dire sur qui il filtre"
   end
@@ -126,11 +126,11 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   # tout le reste — et la première page aurait eu l'air juste.
   test "les filtres portent sur TOUT le fil, pas sur les cent dernières lignes" do
     former = evenement(@cursus, "Aiguille dans la botte", quand: 3.days.ago)
-    board = @sans_pole.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    board = @without_pole.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     Event.insert_all(
       Array.new(ActivityController::PAGE_LIMIT + 20) do |i|
         moment = Time.current - i.minutes
-        { action: "created", actor_id: @user.id, bucket_id: @sans_pole.id,
+        { action: "created", actor_id: @user.id, bucket_id: @without_pole.id,
           target_type: "Recording", target_id: board.id, details: {},
           created_at: moment, updated_at: moment }
       end
@@ -165,10 +165,10 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   # ── ISC-874 — « N PERSONNES ACTIVES » MONTRE LES PERSONNES ─────────────────
 
   test "le compte de personnes actives est suivi de leurs visages" do
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
-    @cursus.project_memberships.find_or_create_by!(user: @autre)
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
+    @cursus.project_memberships.find_or_create_by!(user: @other_one)
     evenement(@cursus, "Par moi")
-    evenement(@cursus, "Par elle", acteur: @autre)
+    evenement(@cursus, "Par elle", acteur: @other_one)
 
     get activity_feed_path
     assert_select "[data-testid=activity-actors]", text: I18n.t("ui.activity_actors", count: 2)

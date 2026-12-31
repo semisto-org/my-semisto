@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : la page d'accueil d'un projet (`AccueilDuProjet`). Le projet se
+    # v2 : la page d'accueil d'un projet (`ProjectHome`). Le projet se
     # résout dans SON hub, qui doit être l'un des miens, parmi
     # `Project.openable_by` de ce hub (la porte de `projects#show`) : un hub
     # dont je ne suis pas membre, une session Academy fermée, la corbeille ou un
@@ -12,13 +12,13 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        project = AccueilDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        project = ProjectHome.find(Current.user, params[:project_id]) or return render_not_found
         Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
 
-        home = AccueilDuProjet.new(Current.user, project)
-        noter_la_visite(project) unless home.read_only
+        home = ProjectHome.new(Current.user, project)
+        record_visit(project) unless home.read_only
         render json: { project_home: home.as_json }
       end
 
@@ -27,7 +27,7 @@ module Api
       # Comme `projects#show` : la visite d'un membre nourrit « Récemment
       # visités » et éteint le point « nouveau » de la liste des projets. Pas de
       # trace pour un lecteur (#1170).
-      def noter_la_visite(project)
+      def record_visit(project)
         ProjectVisit.touch_visit(user: Current.user, project: project)
       rescue StandardError
         nil

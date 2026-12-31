@@ -34,7 +34,7 @@ development:
   # de TEST, exprès.
   #
   # Ce qui est refusé, c'est le seul acte dangereux : DUMPER `db/schema.rb`
-  # depuis cette base — voir `lib/garde_dump_schema.rb`, et `bin/schema-dump`
+  # depuis cette base — voir `lib/schema_dump_guard.rb`, et `bin/schema-dump`
   # qui est le chemin sanctionné.
   #
   # `TN_BASE_DEV` reste la porte pour qui veut sa propre base de dév isolée —

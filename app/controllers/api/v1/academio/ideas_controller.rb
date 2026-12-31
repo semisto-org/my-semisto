@@ -16,7 +16,7 @@ module Api
           # 2026-10-07 — mêmes recherche et filtres que l'écran.
           ideas = Current.hub.idea_notes
           ideas = ideas.recherche(params[:q]) if params[:q].present?
-          ideas = ideas.de_categorie(params[:category]) if params[:category].present?
+          ideas = ideas.in_category(params[:category]) if params[:category].present?
           ideas = ideas.taguees(params[:tag]) if params[:tag].present?
           ideas = ideas.order(updated_at: :desc)
           render json: { ideas: ideas.map { |idea| serialize(idea) } }
@@ -29,7 +29,7 @@ module Api
 
         def update
           idea = find_idea
-          exiger_corps_relisible!("notes_not_editable", "notes", params.key?(:notes), idea.notes)
+          require_readable_body!("notes_not_editable", "notes", params.key?(:notes), idea.notes)
           idea.update!(idea_params(idea))
           render json: { idea: serialize(idea) }
         end
@@ -54,8 +54,8 @@ module Api
         def idea_params(idea = nil)
           attributes = params.permit(*IdeaNote::EDITABLE_ATTRIBUTES, tags: [])
           if attributes[:notes].present?
-            attributes[:notes] = CorpsRicheAvecPieces.resoudre(attributes[:notes].to_s, user: Current.user, hub: Current.hub,
-                                                              existants: CorpsRicheAvecPieces.sgids_de(idea&.notes))
+            attributes[:notes] = RichBodyWithAttachments.resolve(attributes[:notes].to_s, user: Current.user, hub: Current.hub,
+                                                              existants: RichBodyWithAttachments.sgids_of(idea&.notes))
           end
           attributes
         end

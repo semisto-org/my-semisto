@@ -11,14 +11,14 @@ require "test_helper"
 class SubscriptionBlockTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
     @project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @user, access: "invite_only")
     @project.project_memberships.find_or_create_by!(user: @user)
-    @project.project_memberships.find_or_create_by!(user: @autre)
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
+    @project.project_memberships.find_or_create_by!(user: @other_one)
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
     @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
     @list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                recordable: Todolist.new, title: "Semis")
@@ -36,12 +36,12 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
 
     # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
     session = session_academy!(hub: @hub, user: @user)
-    session.project_memberships.find_or_create_by!(user: @autre)
+    session.project_memberships.find_or_create_by!(user: @other_one)
     board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     message = Recording.compose!(bucket: session, creator: @user, parent: board,
                                  recordable: Message.new, title: "Bonjour")
     message.subscribe!(@user)
-    message.subscribe!(@autre)
+    message.subscribe!(@other_one)
     get message_path(message)
     sentence = css_select("[data-testid=subscription-sentence]").first.text
     assert_equal "2 personnes seront prévenues quand quelqu'un commentera.", sentence
@@ -58,13 +58,13 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
 
   # ── Ajouter / retirer un tiers ─────────────────────────────────────────
   test "un membre du projet abonne puis désabonne un TIERS" do
-    post subscriptions_path(recording_id: @todo.id, user_id: @autre.id)
+    post subscriptions_path(recording_id: @todo.id, user_id: @other_one.id)
     assert_response :redirect
-    assert @todo.subscribed?(@autre)
+    assert @todo.subscribed?(@other_one)
 
-    delete subscription_path(@todo, user_id: @autre.id)
+    delete subscription_path(@todo, user_id: @other_one.id)
     assert_response :redirect
-    assert_not @todo.subscribed?(@autre)
+    assert_not @todo.subscribed?(@other_one)
   end
 
   test "quelqu'un HORS du projet ne peut pas être abonné — 403, pièce fermée" do
@@ -105,10 +105,10 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
 
   # ── La preuve du bout en bout ──────────────────────────────────────────
   test "un abonné ajouté à la main reçoit la notification du commentaire suivant" do
-    post subscriptions_path(recording_id: @todo.id, user_id: @autre.id)
-    assert @todo.subscribed?(@autre)
+    post subscriptions_path(recording_id: @todo.id, user_id: @other_one.id)
+    assert @todo.subscribed?(@other_one)
 
-    assert_difference -> { Notification.where(recipient: @autre, recording: @todo, kind: "comment").count }, 1 do
+    assert_difference -> { Notification.where(recipient: @other_one, recording: @todo, kind: "comment").count }, 1 do
       @todo.comment!(creator: @user, body: "<div>Un mot</div>")
     end
   end

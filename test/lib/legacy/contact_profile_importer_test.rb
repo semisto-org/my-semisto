@@ -3,7 +3,7 @@ require "test_helper"
 # Phase 9.4 (ISC-229) — Legacy::ContactProfileImporter : facette PORTAIL d'un
 # contact legacy → Member. Lignes legacy SYNTHÉTIQUES inline (aucune base legacy).
 class LegacyContactProfileImporterTest < ActiveSupport::TestCase
-  def importer = Legacy::ContactProfileImporter.new
+  def import = Legacy::ContactProfileImporter.new
 
   def profile_row(overrides = {})
     {
@@ -19,7 +19,7 @@ class LegacyContactProfileImporterTest < ActiveSupport::TestCase
   # --- 1. Création depuis un contact à profil portail -----------------------
 
   test "crée un Member (résolu par email) avec les champs de profil" do
-    report = importer.run([ profile_row ])
+    report = import.run([ profile_row ])
     member = member_for(1)
 
     assert_equal "lea@example.org", member.email
@@ -38,7 +38,7 @@ class LegacyContactProfileImporterTest < ActiveSupport::TestCase
   # Durcissement (UrlWeb) : un LinkedIn en texte libre ne fait pas tomber le
   # profil ; il est laissé de côté, le reste s'importe.
   test "un LinkedIn en texte libre est laissé de côté, le profil s'importe" do
-    report = importer.run([ profile_row(linkedin_url: "sur LinkedIn, Léa M.") ])
+    report = import.run([ profile_row(linkedin_url: "sur LinkedIn, Léa M.") ])
     member = member_for(1)
     assert_equal 1, report.created
     assert_equal "Yvoir", member.city
@@ -49,17 +49,17 @@ class LegacyContactProfileImporterTest < ActiveSupport::TestCase
   # l'expertise arrivait comme UNE chaîne « ["Design", …] » = un seul tag dans
   # l'annuaire. L'invariant Member#expertise= doit décoder à l'assignation.
   test "une expertise livrée en chaîne JSON (extraction brute) devient un vrai tableau" do
-    importer.run([ profile_row(expertise: '["Design", "Permaculture", "Forêt comestible"]') ])
+    import.run([ profile_row(expertise: '["Design", "Permaculture", "Forêt comestible"]') ])
     assert_equal [ "Design", "Permaculture", "Forêt comestible" ], member_for(1).expertise
   end
 
   test "une expertise '[]' stringifiée devient un tableau vide" do
-    importer.run([ profile_row(expertise: "[]") ])
+    import.run([ profile_row(expertise: "[]") ])
     assert_equal [], member_for(1).expertise
   end
 
   test "namespace LegacyRef dédié (contact_profiles), disjoint de contacts" do
-    importer.run([ profile_row ])
+    import.run([ profile_row ])
     assert_not_nil LegacyRef.for("contact_profiles", 1)
     assert_nil LegacyRef.for("contacts", 1) # jamais le namespace du CRM
   end
@@ -67,19 +67,19 @@ class LegacyContactProfileImporterTest < ActiveSupport::TestCase
   # --- 2. Filtrage : seuls les contacts AVEC profil portail -----------------
 
   test "ignore un contact sans profil portail (aucun champ, non visible)" do
-    report = importer.run([ { id: 2, email: "x@example.org", name: "X", visible_in_directory: false } ])
+    report = import.run([ { id: 2, email: "x@example.org", name: "X", visible_in_directory: false } ])
     assert_nil member_for(2)
     assert_equal 1, report.skipped
   end
 
   test "ignore un contact sans email (Member l'exige) même avec profil" do
-    report = importer.run([ { id: 3, bio: "Asso", visible_in_directory: true } ])
+    report = import.run([ { id: 3, bio: "Asso", visible_in_directory: true } ])
     assert_equal 1, report.skipped
     assert_equal 0, report.created
   end
 
   test "visible_in_directory seul suffit à qualifier un profil portail" do
-    importer.run([ { id: 4, email: "vd@example.org", name: "VD", visible_in_directory: true } ])
+    import.run([ { id: 4, email: "vd@example.org", name: "VD", visible_in_directory: true } ])
     assert member_for(4).visible_in_directory
   end
 
@@ -88,20 +88,20 @@ class LegacyContactProfileImporterTest < ActiveSupport::TestCase
   test "réutilise un Member existant (même email) sans le dupliquer" do
     existing = Member.create!(email: "lea@example.org", name: "Léa", locale: "fr")
     assert_no_difference -> { Member.count } do
-      importer.run([ profile_row ])
+      import.run([ profile_row ])
     end
     assert_equal existing, member_for(1)
   end
 
   test "premier import = copie franche : écrase une valeur 2026 par la valeur legacy présente" do
     Member.create!(email: "lea@example.org", city: "Namur", locale: "fr")
-    importer.run([ profile_row(city: "Yvoir") ])
+    import.run([ profile_row(city: "Yvoir") ])
     assert_equal "Yvoir", member_for(1).city # copie franche au 1er import
   end
 
   test "une valeur legacy VIDE n'écrase jamais une valeur 2026 présente" do
     Member.create!(email: "lea@example.org", city: "Namur", locale: "fr")
-    importer.run([ profile_row(city: "") ]) # bio reste présent → profil qualifié
+    import.run([ profile_row(city: "") ]) # bio reste présent → profil qualifié
     member = member_for(1)
     assert_equal "Namur", member.city # non écrasée par le vide legacy
     assert_equal "<p>Formatrice greffe</p>", member.bio
@@ -109,7 +109,7 @@ class LegacyContactProfileImporterTest < ActiveSupport::TestCase
 
   test "colonnes legacy sans cible sur Member (region/address) ignorées sans erreur" do
     assert_nothing_raised do
-      importer.run([ profile_row(region: "Namur", address: "Rue X 1") ])
+      import.run([ profile_row(region: "Namur", address: "Rue X 1") ])
     end
     assert_not_nil member_for(1)
   end
@@ -117,7 +117,7 @@ class LegacyContactProfileImporterTest < ActiveSupport::TestCase
   # --- 4. Rejeu : remplit les trous, ne réécrit pas un profil édité ---------
 
   test "rejeu = remplit seulement les trous, sans écraser un champ édité" do
-    importer.run([ profile_row ])
+    import.run([ profile_row ])
     member = member_for(1)
     member.update!(city: "Dinant", bio: "") # le membre édite / vide un champ
 
@@ -128,7 +128,7 @@ class LegacyContactProfileImporterTest < ActiveSupport::TestCase
   end
 
   test "rejeu × 2 = zéro doublon, zéro enrich spurious" do
-    importer.run([ profile_row ])
+    import.run([ profile_row ])
     assert_no_difference [ -> { Member.count }, -> { LegacyRef.count } ] do
       report = Legacy::ContactProfileImporter.new.run([ profile_row ])
       assert_equal 0, report.created

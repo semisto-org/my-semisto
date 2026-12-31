@@ -27,7 +27,7 @@ class ExperienceTrainer < ApplicationRecord
   # Le formateur d'un contact, créé au besoin (et le contact rangé dans
   # l'annuaire Academy).
   def self.for_contact!(hub:, contact:, invited_by: nil)
-    contact.ranger_dans_academy!
+    contact.file_in_academy!
     find_or_create_by!(hub: hub, contact: contact) { |t| t.invited_by = invited_by }
   end
 

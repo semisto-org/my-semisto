@@ -12,17 +12,17 @@ require "test_helper"
 class ApiSessionCookieTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
+    @me = users(:one)
   end
 
   def corps = JSON.parse(response.body)
   def origine = "http://www.example.com"
 
   test "le cookie de session ouvre la lecture de l'API" do
-    sign_in_as @moi
+    sign_in_as @me
     get "/api/v1/me", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert_equal @moi.id, corps.dig("me", "id")
+    assert_equal @me.id, corps.dig("me", "id")
   end
 
   test "sans cookie ni jeton, l'API refuse" do
@@ -32,69 +32,69 @@ class ApiSessionCookieTest < ActionDispatch::IntegrationTest
   end
 
   test "un jeton Bearer faux n'est pas rattrapé par le cookie" do
-    sign_in_as @moi
+    sign_in_as @me
     get "/api/v1/me", headers: { "Authorization" => "Bearer faux" }
     assert_response :unauthorized
   end
 
   test "une écriture par cookie sans en-tête Origin est refusée" do
-    sign_in_as @moi
+    sign_in_as @me
     post "/api/v1/recordings", params: {}, as: :json
     assert_response :forbidden
     assert_includes response.body, "cross_origin"
   end
 
   test "une écriture par cookie depuis une autre origine est refusée" do
-    sign_in_as @moi
+    sign_in_as @me
     post "/api/v1/recordings", params: {}, as: :json, headers: { "Origin" => "https://pirate.example" }
     assert_response :forbidden
     assert_includes response.body, "cross_origin"
   end
 
   test "une écriture par cookie depuis la même origine passe la porte d'authentification" do
-    sign_in_as @moi
+    sign_in_as @me
     post "/api/v1/recordings", params: {}, as: :json, headers: { "Origin" => origine }
     assert_not_includes response.body, "cross_origin"
     assert_not_equal 401, response.status
   end
 
   test "la session ne porte jamais de scope de service" do
-    sign_in_as @moi
+    sign_in_as @me
     get "/api/v1/me", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     assert_not_includes response.body, ApiToken::ASBL_STANDING
   end
 
   test "sans grant administratio, la session ne lit pas la compta" do
-    InterfaceGrant.where(user: @moi).delete_all
-    sign_in_as @moi
+    InterfaceGrant.where(user: @me).delete_all
+    sign_in_as @me
     get "/api/v1/administratio/journal", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_includes response.body, "insufficient_scope"
   end
 
   test "avec le grant administratio, la session lit la compta" do
-    InterfaceGrant.find_or_create_by!(user: @moi, interface: "administratio", hub: @hub)
-    sign_in_as @moi
+    InterfaceGrant.find_or_create_by!(user: @me, interface: "administratio", hub: @hub)
+    sign_in_as @me
     get "/api/v1/administratio/journal", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
   end
 
   test "un hub dont on n'est pas membre est refusé" do
-    other = Hub.where.not(id: @moi.memberships.select(:hub_id)).first
+    other = Hub.where.not(id: @me.memberships.select(:hub_id)).first
     skip "aucun hub hors rattachement dans les fixtures" unless other
-    sign_in_as @moi
+    sign_in_as @me
     get "/api/v1/me", headers: { "X-Hub-Id" => other.id.to_s }
     assert_response :unprocessable_content
   end
 
   # ISC-239 — une écriture par cookie pendant une impersonation garde l'acteur réel.
   test "pendant une impersonation, une écriture par l'API est annotée du superadmin" do
-    @moi.update!(superadmin: true)
+    @me.update!(superadmin: true)
     target = users(:two)
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
-    project = Project.create!(hub: @hub, name: "Onboarding", kind: "circle", creator: @moi, access: "all_access")
+    project = Project.create!(hub: @hub, name: "Onboarding", kind: "circle", creator: @me, access: "all_access")
     post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     imp = ImpersonationSession.order(:id).last
     assert_equal target, imp.target_user
@@ -107,12 +107,12 @@ class ApiSessionCookieTest < ActionDispatch::IntegrationTest
     event = Event.where(action: "created").order(:id).last
     assert_equal target, event.actor
     assert_equal imp, event.impersonation_session
-    assert_equal @moi, event.real_actor
+    assert_equal @me, event.real_actor
   end
 
   test "sans X-Hub-Id, l'API suit le hub choisi à l'écran" do
     other = hubs(:catalunya)
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(other)
     get "/api/v1/me"
     assert_response :success

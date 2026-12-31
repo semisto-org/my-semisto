@@ -4,7 +4,7 @@ import type { ProjectActivity, ActivityLink } from "./projectActivity";
 import type { PoleProject } from "./myProjects";
 
 // GET /api/v1/my/hub/essentials et /my/projects/:id/essentials : « L'essentiel »
-// d'une période (app/models/essentiel_de_la_periode.rb, calcul v1
+// d'une période (app/models/period_essentials.rb, calcul v1
 // `Reports::ActivityDigest`) : messages publiés, événements tenus, tâches
 // terminées par projet, heures prestées par personne.
 

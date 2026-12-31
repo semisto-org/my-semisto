@@ -28,7 +28,7 @@
       <legend class="text-sm font-semibold text-loam-800"><%= t("missions.positioning.chantiers.label") %></legend>
       <p class="text-xs text-loam-500"><%= t("missions.positioning.chantiers.hint") %></p>
       <div class="mt-2 grid gap-2 sm:grid-cols-2">
-        <% HeroProfile::CHANTIERS.each do |key| %>
+        <% HeroProfile::WORKSITES.each do |key| %>
           <label class="<%= choice %>">
             <%= check_box_tag "chantiers[]", key, @profile.chantiers.include?(key), id: "chantier_#{key}", class: "mt-0.5", data: { testid: "positioning-chantier-#{key}" } %>
             <span><%= key == "other" ? t("missions.positioning.chantiers.other") : t("missions.categories.#{key}") %></span>

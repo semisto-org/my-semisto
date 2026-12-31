@@ -124,7 +124,7 @@ export type FlatRateInput = {
   special_category: boolean;
 };
 
-// Le montant part tel qu'on l'a tapé : le serveur le lit (`MontantSaisi`) et
+// Le montant part tel qu'on l'a tapé : le serveur le lit (`EnteredAmount`) et
 // refuse ce qui ne se lit pas, comme ce qui sort du barème.
 export function createFlatRate(input: FlatRateInput) {
   return api<{ forfait: { id: number; cle: string; annee: number }; message: string }>("/my/administration/volunteers/allowances", {

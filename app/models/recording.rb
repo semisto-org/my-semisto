@@ -57,7 +57,7 @@ class Recording < ApplicationRecord
   # Sur un DÉPLACEMENT, les deux côtés comptent : sortir un élément d'un projet
   # qu'on ne fait que lire est une écriture sur CE projet, même si la cible nous
   # est ouverte. On rend donc le côté le plus fermé des deux.
-  def projet_garde_ecriture
+  def project_write_guard
     # Library buckets use the same write guard via Library#writable_by?.
     return bucket unless persisted? && bucket_id_changed? && bucket_id_was
 
@@ -279,7 +279,7 @@ class Recording < ApplicationRecord
   # #893 — tout ce qui n'est pas posé dans un projet de démonstration. Les
   # agrégats métier bâtis sur la spine (heures pointées, présences) passent par
   # ici ; les écrans de consultation, non. Les lignes de Bibliothèque passent.
-  scope :hors_demo, -> {
+  scope :outside_demo, -> {
     where(bucket_type: "Library")
       .or(where(bucket_type: "Project").where.not(bucket_id: Project.demos.select(:id)))
   }
@@ -391,7 +391,7 @@ class Recording < ApplicationRecord
   # la même carte créée par l'API `/api/v1/recordings` ne prévient personne. Ici,
   # toute porte est couverte par construction.
   CONTAINER_NOTIFICATIONS = { "Todo" => "todo_added" }.freeze
-  after_create_commit :notifier_les_abonnes_du_conteneur
+  after_create_commit :notify_container_subscribers
 
   # Les groupes de cette liste, dans leur ordre. Même règle de tri que les
   # tâches (T-f) : `position, created_at`, NULLS LAST natif Postgres.
@@ -490,8 +490,8 @@ class Recording < ApplicationRecord
     in_projects = where(bucket_type: "Project", bucket_id: Project.accessible_to(user, hub).select(:id))
     # Bibliothèque : seaux du hub pour un membre actif, en SOUS-REQUÊTE (pas de
     # EXISTS Ruby — ISC-884 compte les allers-retours du résumé de pointage).
-    # Les dossiers restreints se filtrent ensuite (`Bibliotheque.peut_voir?`).
-    in_library = Bibliotheque.sans_messages_fermes(where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id)), user)
+    # Les dossiers restreints se filtrent ensuite (`Bibliotheque.can_see?`).
+    in_library = LibraryAccess.without_closed_messages(where(bucket_type: "Library", bucket_id: LibraryAccess.visible_libraries(user, hub).select(:id)), user)
     in_projects.or(in_library)
   }
 
@@ -524,7 +524,7 @@ class Recording < ApplicationRecord
   # L'écriture, elle, ne passe pas par ici : elle bute sur `ProjectWriteGuarded`.
   scope :openable_by, ->(user, hub) {
     in_projects = where(bucket_type: "Project", bucket_id: Project.openable_by(user, hub).select(:id))
-    in_library = Bibliotheque.sans_messages_fermes(where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id)), user)
+    in_library = LibraryAccess.without_closed_messages(where(bucket_type: "Library", bucket_id: LibraryAccess.visible_libraries(user, hub).select(:id)), user)
     in_projects.or(in_library)
   }
 
@@ -534,7 +534,7 @@ class Recording < ApplicationRecord
   # `openable_by` : le lien vers la séance rend 404 à un non-membre.
   scope :on_hub_calendar_for, ->(user, hub) {
     openable_by(user, hub)
-      .or(where(bucket_type: "Project", bucket_id: Project.academy_vitrine_in_hub(hub).select(:id)))
+      .or(where(bucket_type: "Project", bucket_id: Project.academy_showcase_in_hub(hub).select(:id)))
   }
 
   # Free-text match on title or ActionText body. Insensible à la casse ET aux
@@ -553,7 +553,7 @@ class Recording < ApplicationRecord
   scope :without_chats, -> { where.not(recordable_type: CHAT_RECORDABLE_TYPES) }
 
   # L'ordre des résultats de recherche, partagé par l'écran v1 et la recherche
-  # v2 (`RecherchePersonnelle`). « Plus récents » : la fraîcheur. « Pertinence »
+  # v2 (`PersonalSearch`). « Plus récents » : la fraîcheur. « Pertinence »
   # (ISC-177) : le titre qui contient le terme avant le seul corps, puis la
   # fraîcheur. Appliqué AVANT la limite, sinon un vieux titre exact se perd
   # derrière cent corps récents. `match_rank` est lisible sur chaque ligne.
@@ -630,7 +630,7 @@ class Recording < ApplicationRecord
   # Une tâche posée dans un GROUPE prévient aussi les abonnés de la liste qui le
   # contient : elle a bien été ajoutée à cette liste, et n'avoir la nouvelle que
   # si l'on suit le sous-groupe serait une chausse-trappe.
-  def notifier_les_abonnes_du_conteneur
+  def notify_container_subscribers
     kind = CONTAINER_NOTIFICATIONS[recordable_type]
     return unless kind && parent && Current.user
 
@@ -1177,10 +1177,10 @@ class Recording < ApplicationRecord
   # son seau, bornées à l'audience d'un message du collectif restreint à des
   # groupes (le message, ses commentaires). Ailleurs, le seau décide seul.
   def mentionable_users
-    bearer = bucket.is_a?(Library) ? Bibliotheque.message_porteur(self) : nil
+    bearer = bucket.is_a?(Library) ? LibraryAccess.carrier_message(self) : nil
     return bucket.mentionable_users if bearer.nil? || !MessageGroupGrant.exists?(recording_id: bearer.id)
 
-    bucket.mentionable_users.where(id: Bibliotheque.audience_du_message(bearer).select(:id))
+    bucket.mentionable_users.where(id: LibraryAccess.message_audience(bearer).select(:id))
   end
 
   def subscribe!(user)
@@ -1312,7 +1312,7 @@ class Recording < ApplicationRecord
       reassign_bucket_to!(target)
       # Une LISTE qui change de projet perd, comme une tâche seule, les assignés que le projet d'arrivée
       # ne voit pas (sous-tâches comprises, sans notification). Le déplacement de l'outil To-dos passe par ici.
-      retirer_assignes_hors_du_projet!(target) if recordable_type == "Todolist" && departure != target.id
+      remove_assignees_outside_project!(target) if recordable_type == "Todolist" && departure != target.id
       if recordable_type == "ScheduleEntry" && recordable.series?
         # Une SÉRIE part avec toutes ses occurrences — ce sont des recordings
         # FRÈRES de la règle (même calendrier), pas ses enfants : sans ce pas,
@@ -1394,7 +1394,7 @@ class Recording < ApplicationRecord
       destination.is_a?(Recording) && destination.bucket.is_a?(Library) && destination.recordable_type == "Vault"
     raise ArgumentError, "destination hub mismatch" unless destination.bucket.hub_id == bucket.hub_id
     raise ArgumentError, "cannot move a folder into itself" if destination.id == id || under_self?(destination)
-    raise Bibliotheque::AccesRefuse, destination.bucket unless Bibliotheque.peut_ecrire?(actor, destination)
+    raise LibraryAccess::AccessDenied, destination.bucket unless LibraryAccess.peut_ecrire?(actor, destination)
     raise Project::ReadOnlyAccess, bucket unless bucket.writable_by?(actor)
 
     library = destination.bucket
@@ -1421,7 +1421,7 @@ class Recording < ApplicationRecord
     raise ArgumentError, "trashed" if status == "trashed"
     raise ArgumentError, "hub mismatch" unless library.is_a?(Library) && library.hub_id == bucket.hub_id
     raise ArgumentError, "not in the project's to-dos" if ancestor_todoset.nil?
-    raise Bibliotheque::AccesRefuse, library unless library.writable_by?(actor)
+    raise LibraryAccess::AccessDenied, library unless library.writable_by?(actor)
     raise Project::ReadOnlyAccess, bucket unless bucket.writable_by?(actor)
 
     todoset = library.ensure_todoset!(actor)
@@ -1431,7 +1431,7 @@ class Recording < ApplicationRecord
         raise ArgumentError, "the loose to-dos list moves to-do by to-do" if recordable.loose
 
         reassign_bucket_to!(library)
-        retirer_assignes_hors_du_projet!(library)
+        remove_assignees_outside_project!(library)
         update!(parent: todoset, position: todoset.landing_position_for("Todolist"))
       else
         target = destination || todoset.loose_todolist!(creator: actor)
@@ -1456,7 +1456,7 @@ class Recording < ApplicationRecord
     raise ArgumentError, "already outside any project" unless bucket.is_a?(Project)
     raise ArgumentError, "trashed" if status == "trashed"
     raise ArgumentError, "hub mismatch" unless library.is_a?(Library) && library.hub_id == bucket.hub_id
-    raise Bibliotheque::AccesRefuse, library unless library.writable_by?(actor)
+    raise LibraryAccess::AccessDenied, library unless library.writable_by?(actor)
     raise Project::ReadOnlyAccess, bucket unless bucket.writable_by?(actor)
 
     board = library.ensure_message_board!(actor)
@@ -1567,7 +1567,7 @@ class Recording < ApplicationRecord
       # Le seau est polymorphe (Project ou Library) : un id seul ne dit pas qu'on reste chez soi.
       if [ list.bucket_type, list.bucket_id ] != [ bucket_type, bucket_id ]
         reassign_bucket_to!(list.bucket)
-        retirer_assignes_hors_du_projet!(list.bucket) if borner_assignes
+        remove_assignees_outside_project!(list.bucket) if borner_assignes
       end
       # Le pied N'EST le pied que si la destination est numérotée — règle
       # commune aux deux déménagements, tenue par `landing_position_for`.
@@ -1581,12 +1581,12 @@ class Recording < ApplicationRecord
   # prévient, ou garde assignée, une personne qui n'en est pas membre. Elle la perd
   # en silence (aucune notification : un retrait n'en envoie pas), elle et ses
   # sous-tâches. Les membres restent assignés.
-  def retirer_assignes_hors_du_projet!(project, admis: project.assignable_users.ids)
+  def remove_assignees_outside_project!(project, admis: project.assignable_users.ids)
     if recordable_type == "Todo"
       intruder = recordable.assignee_ids - admis
       recordable.todo_assignments.where(user_id: intruder).destroy_all if intruder.any?
     end
-    children.each { |child| child.retirer_assignes_hors_du_projet!(project, admis: admis) }
+    children.each { |child| child.remove_assignees_outside_project!(project, admis: admis) }
   end
 
   # 2026-08-28 — IMBRIQUER une tâche SOUS une autre : elle en devient une
@@ -1631,7 +1631,7 @@ class Recording < ApplicationRecord
     transaction do
       if host.bucket_id != bucket_id
         reassign_bucket_to!(host.bucket)
-        retirer_assignes_hors_du_projet!(host.bucket)
+        remove_assignees_outside_project!(host.bucket)
       end
       update!(parent: host, position: host.landing_position_for("Todo"))
     end
@@ -1655,7 +1655,7 @@ class Recording < ApplicationRecord
       # Le seau est polymorphe (Project ou Library) : un id seul ne dit pas qu'on reste chez soi.
       if [ list.bucket_type, list.bucket_id ] != [ bucket_type, bucket_id ]
         reassign_bucket_to!(list.bucket)
-        retirer_assignes_hors_du_projet!(list.bucket)
+        remove_assignees_outside_project!(list.bucket)
       end
       update!(parent: list, position: list.landing_position_for("Todo"))
     end

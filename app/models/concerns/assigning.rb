@@ -15,7 +15,7 @@ module Assigning
 
     # Ce que j'ai confié à quelqu'un d'autre. « Others » est dans leur phrase :
     # s'assigner une tâche à soi-même, c'est la prendre, pas la confier.
-    scope :confiees_par, ->(user) { where(assigner: user).where.not(user_id: user.id) }
+    scope :entrusted_by, ->(user) { where(assigner: user).where.not(user_id: user.id) }
 
     # ISC-44 (it. 7 loop) — être assigné prévient TOUT DE SUITE : canal dirigé,
     # comme la mention et le ping. Ici et pas aux écrans, pour la même raison

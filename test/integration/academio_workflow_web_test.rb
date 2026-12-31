@@ -23,7 +23,7 @@ class AcademioWorkflowWebTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body).fetch("academy_workflow")
   end
 
-  def etapes_api = workflow_api["phases"].flat_map { |p| p["etapes"] }
+  def api_steps = workflow_api["phases"].flat_map { |p| p["etapes"] }
 
   test "la page v1 du workflow mène à l'écran React, que l'étape soit ouverte ou non" do
     get academio_type_workflow_path(@type, step: 12)
@@ -40,14 +40,14 @@ class AcademioWorkflowWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un workflow vide propose le déroulé conseillé, qui pose les six phases" do
-    assert_empty etapes_api, "un workflow vide : l'écran propose le déroulé conseillé"
+    assert_empty api_steps, "un workflow vide : l'écran propose le déroulé conseillé"
 
     post seed_academio_type_workflow_path(@type)
     assert_redirected_to academio_type_workflow_path(@type)
     assert_equal WorkflowTemplate::DEFAULT.size, @type.workflow_steps.count
     assert_equal WorkflowStep::PHASES, @type.workflow_steps.map(&:phase).uniq
 
-    steps = etapes_api
+    steps = api_steps
     assert_equal WorkflowTemplate::DEFAULT.size, steps.size
     assert_operator steps.flat_map { |e| e["actions"] }.count { |a| a["genre"] == "email" }, :>=, 3
     assert_includes steps.map { |e| e["titre"] }, "Infos pratiques aux participant·es"
@@ -202,7 +202,7 @@ class AcademioWorkflowWebTest < ActionDispatch::IntegrationTest
     step = @type.workflow_steps.first
     get edit_academio_type_workflow_step_path(@type, step)
     assert_redirected_to academio_type_workflow_path(@type, step: step.id)
-    assert_includes etapes_api.map { |e| e["id"] }, step.id
+    assert_includes api_steps.map { |e| e["id"] }, step.id
 
     assert_difference -> { WorkflowAction.count }, -step.actions.count do
       delete academio_type_workflow_step_path(@type, step)

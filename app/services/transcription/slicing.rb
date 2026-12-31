@@ -44,7 +44,7 @@ module Transcription
       # seule ni à en rallonger une au-delà de la borne.
       while duration - position > target + window
         the_target = position + target
-        cut << (silence_pour(silences, the_target, window) || the_target)
+        cut << (silence_for(silences, the_target, window) || the_target)
         position = cut.last
       end
 
@@ -57,7 +57,7 @@ module Transcription
     # à durée égale, le plus proche de la cible. Aucun silence dans la fenêtre :
     # nil, et la coupe tombe sur la cible (mieux vaut un mot coupé qu'une
     # tranche hors borne).
-    def silence_pour(silences, target, window)
+    def silence_for(silences, target, window)
       candidates = Array(silences).map { |s| [ s[0].to_f, s[1].to_f ] }.select do |the_start, the_finish|
         the_finish > the_start && ((the_start + the_finish) / 2.0).between?(target - window, target + window)
       end

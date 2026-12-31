@@ -17,11 +17,11 @@ require "test_helper"
 #   adhésions de la fiche.
 # Personnes fictives.
 class ApiMemberSessionTest < ActionDispatch::IntegrationTest
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   # Des routes d'équipe, de familles différentes : projets, compta, tâches,
   # conversations, personnes, réglages du hub.
-  ROUTES_D_EQUIPE = %w[
+  TEAM_ROUTES = %w[
     /api/v1/projects /api/v1/administratio/journal /api/v1/my/tasks /api/v1/pings
     /api/v1/recordings /api/v1/my/projects /api/v1/hubs /api/v1/my/administration/journal
   ].freeze
@@ -30,9 +30,9 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     MySemisto::AuthThrottle.reset!
     travel_to Time.zone.local(2026, 12, 3, 10, 0)
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
-    @membre = Member.create!(email: "camille.portail@exemple.org", name: "Camille Portail", locale: "fr", portal_enabled: true)
-    MemberEnrollment.create!(member: @membre, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
+    @other_hub = hubs(:catalunya)
+    @member = Member.create!(email: "camille.portail@exemple.org", name: "Camille Portail", locale: "fr", portal_enabled: true)
+    MemberEnrollment.create!(member: @member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
   end
 
   teardown do
@@ -43,20 +43,20 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def code = json.dig("error", "code")
 
-  def entrer_par_le_portail(member = @membre)
+  def enter_through_portal(member = @member)
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(member) }
     assert cookies[:my_semisto_session].present?, "le lien magique pose le cookie du portail"
   end
 
-  def entrer_par_prise_d_identite(member = @membre)
+  def enter_by_impersonation(member = @member)
     get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(member) }
     assert cookies[:my_semisto_impersonation].present?
   end
 
   # ── Qui je suis ────────────────────────────────────────────────────────────
   test "une session du portail seule se reconnaît : fiche, aucun hub d'équipe, aucun droit" do
-    assert_nil @membre.user
-    entrer_par_le_portail
+    assert_nil @member.user
+    enter_through_portal
     get "/api/v1/me"
     assert_response :success
     me = json["me"]
@@ -78,7 +78,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
 
   # ── L'espace membre s'ouvre ───────────────────────────────────────────────
   test "elle lit l'accueil unique, l'adhésion et le marché des membres, comme le portail" do
-    entrer_par_le_portail
+    enter_through_portal
     get "/api/v1/home"
     assert_response :success, response.body
     home = json["home"]
@@ -93,7 +93,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   end
 
   test "elle écrit un geste de membre depuis la même origine, jamais d'une autre" do
-    entrer_par_le_portail
+    enter_through_portal
     patch "/api/v1/my/profile", params: { bio: "Je sème." }, as: :json
     assert_response :forbidden
     assert_equal "cross_origin", code
@@ -101,16 +101,16 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     patch "/api/v1/my/profile", params: { bio: "Je sème." }, as: :json, headers: { "Origin" => "https://pirate.example" }
     assert_response :forbidden
     assert_equal "cross_origin", code
-    assert_nil @membre.reload.bio.presence
+    assert_nil @member.reload.bio.presence
 
-    patch "/api/v1/my/profile", params: { bio: "Je sème." }, as: :json, headers: ORIGINE
+    patch "/api/v1/my/profile", params: { bio: "Je sème." }, as: :json, headers: ORIGIN
     assert_response :success, response.body
-    assert_includes @membre.reload.bio, "Je sème."
+    assert_includes @member.reload.bio, "Je sème."
   end
 
   test "elle vote pour le Hero du mois comme le portail : l'espace lit la fiche de la session" do
     Mission.create!(hub: @hub, title: "Tenir la grainothèque", places: 2, status: "open")
-    entrer_par_le_portail
+    enter_through_portal
     get "/api/v1/my/missions/hero-month", params: { hub_id: @hub.id }
     assert_response :success, response.body
     assert_equal @hub.id, json.dig("hero_month", "hub", "id")
@@ -118,8 +118,8 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
 
   # ── Tout le reste est refusé ──────────────────────────────────────────────
   test "toute API d'équipe répond 403 member_session_only, en lecture" do
-    entrer_par_le_portail
-    ROUTES_D_EQUIPE.each do |path|
+    enter_through_portal
+    TEAM_ROUTES.each do |path|
       get path
       assert_response :forbidden, "#{path} devait être refusé : #{response.status}"
       assert_equal "member_session_only", code, path
@@ -127,21 +127,21 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   end
 
   test "toute API d'équipe répond 403 member_session_only, en écriture même origine" do
-    entrer_par_le_portail
-    post "/api/v1/recordings", params: { type: "Message" }, as: :json, headers: ORIGINE
+    enter_through_portal
+    post "/api/v1/recordings", params: { type: "Message" }, as: :json, headers: ORIGIN
     assert_response :forbidden
     assert_equal "member_session_only", code
   end
 
   test "un jeton Bearer d'équipe ou d'ailleurs n'est pas rattrapé par le cookie du portail" do
-    entrer_par_le_portail
+    enter_through_portal
     get "/api/v1/my/member_home", headers: { "Authorization" => "Bearer faux" }
     assert_response :unauthorized
   end
 
   test "les scopes d'équipe ne se portent pas : aucun hub d'équipe, X-Hub-Id d'un autre hub refusé" do
-    entrer_par_le_portail
-    get "/api/v1/my/membership", headers: { "X-Hub-Id" => @autre_hub.id.to_s }
+    enter_through_portal
+    get "/api/v1/my/membership", headers: { "X-Hub-Id" => @other_hub.id.to_s }
     assert_response :unprocessable_content
     assert_equal "hub_required", code
     get "/api/v1/my/membership", headers: { "X-Hub-Id" => @hub.id.to_s }
@@ -153,7 +153,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     user = users(:two)
     member = user.member
     MemberEnrollment.create!(member: member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date) unless member.asbl_member?
-    entrer_par_le_portail(member)
+    enter_through_portal(member)
 
     get "/api/v1/me"
     assert_equal "member_only", json.dig("me", "session_kind")
@@ -168,7 +168,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     user = users(:two)
     member = user.member
     MemberEnrollment.create!(member: member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date) unless member.asbl_member?
-    entrer_par_le_portail(member)
+    enter_through_portal(member)
     sign_in_as user
 
     get "/api/v1/me", headers: { "X-Hub-Id" => @hub.id.to_s }
@@ -178,7 +178,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   end
 
   test "le cookie du portail d'une AUTRE personne ne se mêle pas à la session d'équipe" do
-    entrer_par_le_portail # Camille
+    enter_through_portal # Camille
     sign_in_as users(:one)
     get "/api/v1/me", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_equal "team", json.dig("me", "session_kind")
@@ -187,7 +187,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
 
   # ── Prise d'identité du portail : lecture seule ──────────────────────────
   test "une prise d'identité du portail lit, mais ne fait aucun geste au nom de la personne" do
-    entrer_par_prise_d_identite
+    enter_by_impersonation
     get "/api/v1/me"
     assert_response :success
     assert_equal true, json.dig("me", "portal_impersonation")
@@ -195,25 +195,25 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/member_home"
     assert_response :success
 
-    patch "/api/v1/my/profile", params: { bio: "Écrit à sa place" }, as: :json, headers: ORIGINE
+    patch "/api/v1/my/profile", params: { bio: "Écrit à sa place" }, as: :json, headers: ORIGIN
     assert_response :forbidden
     assert_equal "impersonation_refused", code
-    assert_nil @membre.reload.bio.presence
+    assert_nil @member.reload.bio.presence
 
-    post "/api/v1/my/member_home/directory_join", as: :json, headers: ORIGINE
+    post "/api/v1/my/member_home/directory_join", as: :json, headers: ORIGIN
     assert_equal "impersonation_refused", code
-    assert_not @membre.reload.visible_in_directory
+    assert_not @member.reload.visible_in_directory
   end
 
   test "une prise d'identité du portail n'ouvre pas non plus l'équipe" do
-    entrer_par_prise_d_identite
+    enter_by_impersonation
     get "/api/v1/projects"
     assert_equal "member_session_only", code
   end
 
   test "pendant une prise d'identité du portail, on peut toujours s'en aller" do
-    entrer_par_prise_d_identite
-    delete "/api/v1/my/session", headers: ORIGINE
+    enter_by_impersonation
+    delete "/api/v1/my/session", headers: ORIGIN
     assert_response :success
     assert cookies[:my_semisto_impersonation].blank?
     get "/api/v1/me"
@@ -224,7 +224,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   # d'un membre voit l'espace du MEMBRE dans l'app, pas le sien, et en sort intact.
   test "une prise d'identité du portail passe avant la session d'équipe de l'admin, en lecture seule" do
     sign_in_as users(:one)
-    entrer_par_prise_d_identite
+    enter_by_impersonation
     get "/api/v1/me"
     assert_response :success
     assert_equal "member_only", json.dig("me", "session_kind")
@@ -234,14 +234,14 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     get "/api/v1/projects"
     assert_equal "member_session_only", code
 
-    patch "/api/v1/my/profile", params: { bio: "Écrit à sa place" }, as: :json, headers: ORIGINE
+    patch "/api/v1/my/profile", params: { bio: "Écrit à sa place" }, as: :json, headers: ORIGIN
     assert_equal "impersonation_refused", code
   end
 
   test "quitter une prise d'identité du portail rend l'admin à sa session d'équipe, intacte" do
     sign_in_as users(:one)
-    entrer_par_prise_d_identite
-    delete "/api/v1/my/session", headers: ORIGINE
+    enter_by_impersonation
+    delete "/api/v1/my/session", headers: ORIGIN
     assert_response :success
     assert_equal "/app/network/impersonations", json["redirect"]
     assert cookies[:my_semisto_impersonation].blank?
@@ -256,7 +256,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     sign_in_as users(:one)
-    entrer_par_prise_d_identite
+    enter_by_impersonation
     get "/app"
     assert_response :success
     assert_includes response.body, %(<meta name="session-kind" content="member_only">)
@@ -268,8 +268,8 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
 
   # ── Fermeture, expiration, retrait des droits ────────────────────────────
   test "se déconnecter par l'API ferme la session du portail" do
-    entrer_par_le_portail
-    delete "/api/v1/my/session", headers: ORIGINE
+    enter_through_portal
+    delete "/api/v1/my/session", headers: ORIGIN
     assert_response :success
     assert_equal "/session/new", json["redirect"]
     get "/api/v1/me"
@@ -278,7 +278,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
 
   test "se déconnecter de l'app ferme aussi le portail, et inversement" do
     user = users(:two)
-    entrer_par_le_portail(user.member)
+    enter_through_portal(user.member)
     sign_in_as user
     delete session_path
     get "/api/v1/me"
@@ -286,7 +286,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   end
 
   test "la déconnexion du portail ferme la session membre de l'API" do
-    entrer_par_le_portail
+    enter_through_portal
     delete "/my/logout"
     get "/api/v1/me"
     assert_response :unauthorized
@@ -294,7 +294,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
 
   test "la déconnexion du portail ferme aussi la session d'équipe de ce navigateur, hors prise d'identité" do
     user = users(:two)
-    entrer_par_le_portail(user.member)
+    enter_through_portal(user.member)
     sign_in_as user
     delete "/my/logout"
     get "/api/v1/me"
@@ -302,7 +302,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   end
 
   test "la session expire avec son cookie : 30 jours et un peu plus, plus d'API" do
-    entrer_par_le_portail
+    enter_through_portal
     get "/api/v1/me"
     assert_response :success
     travel 31.days
@@ -311,7 +311,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   end
 
   test "la valeur brute du cookie, rejouée après 30 jours, ne rouvre rien : l'expiration est dans le cookie signé" do
-    entrer_par_le_portail
+    enter_through_portal
     raw = cookies[:my_semisto_session]
     assert raw.present?
     travel 31.days
@@ -322,27 +322,27 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   end
 
   test "une session d'équipe, le cookie du portail et une écriture d'une autre origine : 403 cross_origin, jamais un double rendu" do
-    entrer_par_le_portail
+    enter_through_portal
     sign_in_as users(:one)
     patch "/api/v1/my/profile", params: { bio: "Je sème." }, as: :json, headers: { "Origin" => "https://pirate.example" }
     assert_response :forbidden
     assert_equal "cross_origin", code
-    assert_nil @membre.reload.bio.presence
+    assert_nil @member.reload.bio.presence
   end
 
   test "la porte est relue à chaque requête : une adhésion retirée ferme l'API" do
-    entrer_par_le_portail
+    enter_through_portal
     get "/api/v1/my/member_home"
     assert_response :success
-    @membre.member_enrollments.destroy_all
+    @member.member_enrollments.destroy_all
     get "/api/v1/my/member_home"
     assert_response :unauthorized
   end
 
   test "une fiche supprimée ne laisse pas de session" do
-    entrer_par_le_portail
-    @membre.member_enrollments.destroy_all
-    @membre.destroy!
+    enter_through_portal
+    @member.member_enrollments.destroy_all
+    @member.destroy!
     get "/api/v1/me"
     assert_response :unauthorized
   end
@@ -351,7 +351,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   test "/app sert les écrans de l'espace membre à la session du portail, et rien d'autre" do
     before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
-    entrer_par_le_portail
+    enter_through_portal
     %w[/app /app/member /app/member/missions/hero-month /app/semos /app/marketplace /app/news/12].each do |path|
       get path
       assert_response :success, path
@@ -372,8 +372,8 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   end
 
   test "/app avec un cookie du portail de quelqu'un qui n'a plus de porte renvoie vers la connexion" do
-    entrer_par_le_portail
-    @membre.member_enrollments.destroy_all
+    enter_through_portal
+    @member.member_enrollments.destroy_all
     get "/app/member"
     assert_redirected_to new_session_path
   end
@@ -395,7 +395,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   # et se relit en sécurité. Une regex de « lentilles d'équipe » ne reconnaissait
   # pas tous les noms (MyAcademy*, MyAdministratif*, MyFinances, MyHubReglages) :
   # on gèle donc les noms eux-mêmes.
-  OUVERTS = %w[
+  OPEN = %w[
     Api::V1::DirectUploadsController
     Api::V1::HomeController
     Api::V1::MeController
@@ -433,7 +433,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     Api::V1::MyWelcomeDayController
   ].freeze
 
-  ROUTES_OUVERTES = %w[
+  OPEN_ROUTES = %w[
     api/v1/direct_uploads#create
     api/v1/home#show
     api/v1/me#show
@@ -503,7 +503,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     api/v1/my_mission_life#renew
     api/v1/my_mission_life#resume
     api/v1/my_mission_life#thank
-    api/v1/my_mission_team#accept_engagement
+    api/v1/my_mission_team#accept_commitment
     api/v1/my_mission_team#assign
     api/v1/my_mission_team#clear_flag
     api/v1/my_mission_team#engagement
@@ -566,19 +566,19 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   test "la liste des contrôleurs ouverts à la session du portail est close" do
     Rails.application.eager_load!
     open = Api::V1::BaseController.descendants.select(&:member_session_served).map(&:name)
-    assert_equal OUVERTS.sort, open.sort,
+    assert_equal OPEN.sort, open.sort,
                  "toute ouverture se relit en sécurité : un contrôleur qui appelle serves_member_session! doit être ajouté ici après relecture"
     refute_includes open, "Api::V1::ProjectsController"
     refute_includes open, "Api::V1::RecordingsController"
   end
 
   test "la liste des routes que la session du portail ouvre est close" do
-    paths = OUVERTS.map { _1.underscore.delete_suffix("_controller") }
+    paths = OPEN.map { _1.underscore.delete_suffix("_controller") }
     routes = Rails.application.routes.routes.filter_map do |route|
       controller = route.defaults[:controller]
       "#{controller}##{route.defaults[:action]}" if paths.include?(controller)
     end
-    assert_equal ROUTES_OUVERTES.sort, routes.uniq.sort,
+    assert_equal OPEN_ROUTES.sort, routes.uniq.sort,
                  "toute ouverture se relit en sécurité : une route de plus sur un contrôleur ouvert au portail est un geste de plus pour la session membre"
   end
 end

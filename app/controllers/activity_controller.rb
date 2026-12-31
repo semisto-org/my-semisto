@@ -16,7 +16,7 @@ class ActivityController < ApplicationController
   # tâches, déplacements, réglages) vit dans le fil complet (`feed`).
   #
   # v2 : l'essentiel est refait en React (`/app/activity`, API
-  # `GET /api/v1/my/hub/essentials`, `EssentielDeLaPeriode`). Cette adresse, encore
+  # `GET /api/v1/my/hub/essentials`, `PeriodEssentials`). Cette adresse, encore
   # dans des signets, des e-mails et la barre v1, y redirige en gardant la période
   # et les filtres projet et personne.
   def index
@@ -80,7 +80,7 @@ class ActivityController < ApplicationController
     # « Mon activité » GARDE sa frise — c'est un autre écran, servi par le même
     # moteur (`ActivityDays`) mais par sa propre vue (`my_activity/_timeline`).
     @next_cursor = next_event_cursor(@events, PAGE_LIMIT)
-    @days = build_days(@events, fold_ancestors: true, pointages: pointages_de_la_tranche)
+    @days = build_days(@events, fold_ancestors: true, pointages: slice_clockings)
     # #1030 — la PERSONNE choisie, en objet : le sélecteur de personnes rend un
     # jeton (avatar, nom, e-mail), pas un identifiant. `filtered_scope` a déjà
     # validé `@person_id` contre les membres du hub — on ne le revalide pas ici.
@@ -96,7 +96,7 @@ class ActivityController < ApplicationController
   def page
     @events = slice_of(after_event_cursor(filtered_scope))
     @next_cursor = next_event_cursor(@events, PAGE_LIMIT)
-    @days = build_days(@events, fold_ancestors: true, pointages: pointages_de_la_tranche)
+    @days = build_days(@events, fold_ancestors: true, pointages: slice_clockings)
     # `continuation` : la première journée de cette tranche est-elle la MÊME que
     # la dernière de la précédente ? Si oui, son étiquette est omise — « 12 août »
     # deux fois de suite se lirait comme deux journées (AC 4).
@@ -186,11 +186,11 @@ class ActivityController < ApplicationController
   # borné à une personne qui afficherait les heures de tout le monde mentirait
   # dans l'autre sens.
   # ISC-908 (#1038) — le calcul lui-même a rejoint le moteur partagé
-  # (`ActivityDays#activity_pointages`), pour que la page d'un projet borne sa
+  # (`ActivityDays#activity_clockings`), pour que la page d'un projet borne sa
   # fenêtre de tranche EXACTEMENT comme cet écran. Le raisonnement ci-dessus
   # reste ici : c'est ici qu'il a été écrit, et il n'a pas de second auteur.
-  def pointages_de_la_tranche
-    activity_pointages(@events, @next_cursor, hub: current_hub,
+  def slice_clockings
+    activity_clockings(@events, @next_cursor, hub: current_hub,
                        person: @person_id, project: @project_id, q: @q)
   end
 end

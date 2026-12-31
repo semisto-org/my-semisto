@@ -30,7 +30,7 @@ module Api
           recording_id: recording.id,
           participant_id: recording.recordable_id,
           status: recording.recordable.status,
-          contact: { id: contact.id, name: contact.nom_civil, email: contact.email } # #1176 (ISC-1104) — contrat API : casse civile
+          contact: { id: contact.id, name: contact.civil_name, email: contact.email } # #1176 (ISC-1104) — contrat API : casse civile
         }, status: :created
       end
     end

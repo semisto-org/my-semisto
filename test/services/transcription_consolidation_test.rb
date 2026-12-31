@@ -23,13 +23,13 @@ require "test_helper"
 # miette ait EXACTEMENT le cosinus du relevé avec la voix qu'il nomme (et 0,1
 # avec les deux autres) ; les tours suivent les parts du relevé.
 class TranscriptionConsolidationTest < ActiveSupport::TestCase
-  REELLES = { "speaker_0" => [ 1.0, 0.0, 0.0, 0.0 ], "speaker_1" => [ 0.0, 1.0, 0.0, 0.0 ], "speaker_2" => [ 0.0, 0.0, 1.0, 0.0 ] }.freeze
+  ACTUAL = { "speaker_0" => [ 1.0, 0.0, 0.0, 0.0 ], "speaker_1" => [ 0.0, 1.0, 0.0, 0.0 ], "speaker_2" => [ 0.0, 0.0, 1.0, 0.0 ] }.freeze
   # Durées par cycle : 23 / 15,5 / 11 s → 46,5 / 31,3 / 22,2 % — le relevé.
-  DUREES = { "speaker_0" => 23.0, "speaker_1" => 15.5, "speaker_2" => 11.0 }.freeze
+  DURATIONS = { "speaker_0" => 23.0, "speaker_1" => 15.5, "speaker_2" => 11.0 }.freeze
   CYCLES = 100
   PAUSE = 2.0
   # miette => [voix nommée par le relevé, cosinus du relevé, durée de sa parole (≈ 0,1 % de 4 950 s)]
-  MIETTES = {
+  BREADCRUMBS = {
     "speaker_3" => [ "speaker_2", 0.37, 5.0 ],
     "speaker_4" => [ "speaker_2", 0.46, 10.0 ],
     "speaker_5" => [ "speaker_0", 0.44, 2.0 ],
@@ -40,9 +40,9 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
     "speaker_10" => [ "speaker_2", 0.49, 5.0 ]
   }.freeze
 
-  def empreinte_de_miette(to, cosine)
+  def breadcrumb_fingerprint(to, cosine)
     other = 0.1
-    components = REELLES.keys.map { |r| r == to ? cosine : other }
+    components = ACTUAL.keys.map { |r| r == to ? cosine : other }
     remainder = Math.sqrt(1.0 - components.sum { |x| x * x })
     components + [ remainder ]
   end
@@ -59,20 +59,20 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
     fragments << { "start" => 0.1, "end" => 0.9, "speaker" => "speaker_9_t0" }
     (CYCLES * 3).times do |i|
       label = "speaker_#{i % 3}"
-      tours << { "start" => cursor, "end" => cursor + DUREES[label], "speaker" => label }
-      finish = cursor + DUREES[label]
+      tours << { "start" => cursor, "end" => cursor + DURATIONS[label], "speaker" => label }
+      finish = cursor + DURATIONS[label]
       if (i % 3).zero?
         k = i / 3
         start = finish + (k.even? ? 0.4 : 0.9)
         fragments << { "start" => start, "end" => start + 0.8, "speaker" => "speaker_#{4 + (k % 5)}_t#{(finish / 900).floor}" }
       end
-      if i % 12 == 1 && (i / 12) < MIETTES.size
-        breadcrumb, (_, _, duration) = MIETTES.to_a[i / 12]
+      if i % 12 == 1 && (i / 12) < BREADCRUMBS.size
+        breadcrumb, (_, _, duration) = BREADCRUMBS.to_a[i / 12]
         tours << { "start" => finish + 0.6, "end" => finish + 0.6 + duration, "speaker" => breadcrumb }
       end
       cursor = finish + PAUSE
     end
-    embeddings = REELLES.merge(MIETTES.to_h { |m, (to, cos, _)| [ m, empreinte_de_miette(to, cos) ] })
+    embeddings = ACTUAL.merge(BREADCRUMBS.to_h { |m, (to, cos, _)| [ m, breadcrumb_fingerprint(to, cos) ] })
     [ tours + fragments, embeddings, fragments ]
   end
 
@@ -88,12 +88,12 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
   test "le relevé du 03/09 : onze voix rendent TROIS voix, chaque miette allant à celle que le relevé nomme" do
     tours, embeddings, _ = releve
     assert_equal 11, embeddings.size, "onze empreintes en entrée, comme dans le relevé"
-    MIETTES.each { |m, (to, cos, _)| assert_in_delta cos, VoicePrint.cosine(embeddings[m], embeddings[to]), 1e-9 }
+    BREADCRUMBS.each { |m, (to, cos, _)| assert_in_delta cos, VoicePrint.cosine(embeddings[m], embeddings[to]), 1e-9 }
 
     result = consolider(tours, embeddings)
 
     assert_equal %w[speaker_0 speaker_1 speaker_2], result["embeddings"].keys.sort_by { |l| l[/\d+/].to_i }
-    assert_equal MIETTES.transform_values(&:first), result["folded"]
+    assert_equal BREADCRUMBS.transform_values(&:first), result["folded"]
     assert_equal 3, result["turns"].map { |t| t["speaker"] }.uniq.size
   end
 

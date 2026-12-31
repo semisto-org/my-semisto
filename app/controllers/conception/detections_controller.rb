@@ -62,10 +62,10 @@ module Conception
       index = params.require(:index).to_i
       plant = Array(scene.album_detection_for(asset_id)&.dig("plants"))[index]
       item = plant && palette_item_of(design, plant["palette_item_id"])
-      point = point_for(scene, asset_id, deja_posees(scene, asset_id))
+      point = point_for(scene, asset_id, already_set(scene, asset_id))
 
-      return refuser(design, "conceptio.worksite.detection.place_impossible") if plant.nil? || item.nil? || point.nil?
-      return refuser(design, "conceptio.worksite.detection.already_placed") if plant["placed_marker_id"].present?
+      return refuse(design, "conceptio.worksite.detection.place_impossible") if plant.nil? || item.nil? || point.nil?
+      return refuse(design, "conceptio.worksite.detection.already_placed") if plant["placed_marker_id"].present?
 
       marker = nil
       ActiveRecord::Base.transaction do
@@ -197,8 +197,8 @@ module Conception
     # s'écartent de 0,5 m sur un cercle, pour qu'on les voie tous les deux. Les
     # empiler au même pixel aurait donné un plan où le second plant n'existe
     # visuellement pas — et personne n'irait le chercher.
-    ECART_M = 0.5
-    PAS_ANGULAIRE = Math::PI / 3
+    GAP_M = 0.5
+    NOT_ANGULAR = Math::PI / 3
 
     def ecarter(scene, x, y, rank)
       return { x: x, y: y } if rank.zero?
@@ -207,11 +207,11 @@ module Conception
       height = scene.height_m.to_f
       return { x: x, y: y } unless width.positive? && height.positive?
 
-      angle = (rank - 1) * PAS_ANGULAIRE
-      { x: x + (ECART_M * Math.cos(angle) / width), y: y + (ECART_M * Math.sin(angle) / height) }
+      angle = (rank - 1) * NOT_ANGULAR
+      { x: x + (GAP_M * Math.cos(angle) / width), y: y + (GAP_M * Math.sin(angle) / height) }
     end
 
-    def deja_posees(scene, asset_id)
+    def already_set(scene, asset_id)
       Array(scene.album_detection_for(asset_id)&.dig("plants")).count { |p| p["placed_marker_id"].present? }
     end
 
@@ -219,7 +219,7 @@ module Conception
       scene.album_position_for(asset_id).present? || pin_gps(scene, asset_id).present?
     end
 
-    def refuser(design, key)
+    def refuse(design, key)
       redirect_to project_worksite_photos_path(design), status: :see_other, alert: t(key)
     end
   end

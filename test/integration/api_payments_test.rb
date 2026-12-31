@@ -68,7 +68,7 @@ class ApiPaymentsTest < ActionDispatch::IntegrationTest
   ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   # L'argent ne part que depuis l'écran : la session, jamais un jeton Bearer.
-  def ecran!
+  def screen!
     sign_in_as @user
     post switch_hub_path(@hub)
   end
@@ -85,7 +85,7 @@ class ApiPaymentsTest < ActionDispatch::IntegrationTest
   end
 
   test "refund : un paiement Stripe encaissé est remboursé par le geste du modèle" do
-    ecran!
+    screen!
     payment = Payment.create!(participant: @participant, kind: "deposit", amount_cents: 35000, status: "paid",
                                paid_at: Time.current, stripe_payment_intent_id: "pi_api_refund")
     create = ->(params, _opts = {}) { FakeRefund.new("re_api", "ch_api", params[:amount] || 35000) }
@@ -102,7 +102,7 @@ class ApiPaymentsTest < ActionDispatch::IntegrationTest
   end
 
   test "refund manual=true : un paiement hors Stripe est marqué remboursé sans appel Stripe" do
-    ecran!
+    screen!
     payment = Payment.create!(participant: @participant, kind: "full", amount_cents: 12000, status: "paid", paid_at: Time.current)
     never = ->(*_a) { flunk "Stripe ne doit pas être appelé" }
     stub_singleton(Stripe::Refund, :create, never) do
@@ -113,7 +113,7 @@ class ApiPaymentsTest < ActionDispatch::IntegrationTest
   end
 
   test "refund : un paiement qui ne se rembourse pas répond 422 et dit pourquoi" do
-    ecran!
+    screen!
     pending = Payment.create!(participant: @participant, kind: "deposit", amount_cents: 10000, status: "pending")
     post "/api/v1/payments/#{pending.id}/refund", headers: ORIGIN
     assert_response :unprocessable_content
@@ -130,7 +130,7 @@ class ApiPaymentsTest < ActionDispatch::IntegrationTest
   end
 
   test "refund : le paiement d'un autre hub est introuvable" do
-    ecran!
+    screen!
     other_project = Project.create!(hub: hubs(:catalunya), name: "Altres", kind: "circle", creator: @user)
     parent = Recording.compose!(bucket: other_project, creator: @user, recordable: ParticipantList.new, title: "P")
     contact = Contact.create!(hub: hubs(:catalunya), kind: "person", first_name: "Nuria", last_name: "X", email: "nuria2@exemple.org")

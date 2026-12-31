@@ -1,11 +1,11 @@
 <%# 2026-10-22 (Michael) — l'EXERCICE de travail, sous la structure : chaque
-    écran qui le lit ne montre que ses données (`Administratio::Exercice`). Le
+    écran qui le lit ne montre que ses données (`Administratio::FiscalYearScope`). Le
     choix réécrit l'adresse courante (`exercice=2025`, filtres de période
     retirés) et la session le retient. Un écran qui l'ignore le dit. %>
 <% tiroir = local_assigns.fetch(:tiroir, false) %>
-<% annee = exercice_annee %>
-<% statuts = exercice_statuts %>
-<% lu = exercice_lu? %>
+<% annee = fiscal_year_year %>
+<% statuts = fiscal_year_statuses %>
+<% lu = fiscal_year_read? %>
 <% libelle = annee ? t("administratio.barre.exercice.annee", annee: annee) : t("administratio.barre.exercice.tous") %>
 <% sous_ligne = if !lu
                   t("administratio.barre.exercice.non_filtre")
@@ -35,9 +35,9 @@
     <svg class="adm-barre-chevron flex-none text-loam-500" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
   </summary>
   <div class="adm-barre-menu absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-lg bg-white p-1 shadow-card ring-1 ring-loam-200" role="menu">
-    <% (exercice_annees + [ nil ]).each do |choix| %>
+    <% (fiscal_year_years + [ nil ]).each do |choix| %>
       <% actif = choix == annee %>
-      <%= link_to administratio_barre_vers_exercice(choix), role: "menuitem",
+      <%= link_to administratio_bar_to_fiscal_year(choix), role: "menuitem",
             class: "link-plain flex h-8 items-center gap-2 rounded-md px-2.5 text-sm text-loam-800 hover:bg-loam-100",
             data: { testid: "administratio-exercice-choix" } do %>
         <span class="min-w-0 flex-1 truncate <%= "font-semibold" if actif %>">
@@ -54,7 +54,7 @@
       <% end %>
     <% end %>
     <hr class="my-1 border-loam-100">
-    <%= link_to t("administratio.barre.exercice.gerer"), administratio_fiscal_years_path(administratio_barre_params), role: "menuitem",
+    <%= link_to t("administratio.barre.exercice.gerer"), administratio_fiscal_years_path(administratio_bar_params), role: "menuitem",
           class: "link-plain flex h-8 items-center rounded-md px-2.5 text-sm text-loam-600 hover:bg-loam-100" %>
   </div>
 </details>

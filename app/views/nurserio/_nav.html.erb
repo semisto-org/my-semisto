@@ -3,7 +3,7 @@
     locals : current. %>
 <%# Redesign 2026-10-24 (PR 8) — onglets soulignés à l'encre du pôle Pépinière. %>
 <nav class="-mx-4 mt-6 flex gap-0.5 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0 print:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-     style="--onglet: <%= section_tabs_couleur(:nursery) %>"
+     style="--onglet: <%= section_tabs_color(:nursery) %>"
      aria-label="<%= t("nurserio.app.nav_label") %>">
   <% [ [ :orders,      nurserio_orders_path,      "package" ],
        [ :preparation, nurserio_preparation_path, "layers" ],

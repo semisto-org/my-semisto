@@ -14,7 +14,7 @@
 # au jeton » : le rayon d'une fuite, c'est ce que le jeton a le DROIT de faire.
 #
 # ── Sans configuration, la carte existe quand même ──────────────────────────
-# Le lien se reconnaît à son adresse (`GoogleDrive::Lien`), sans réseau : la
+# Le lien se reconnaît à son adresse (`GoogleDrive::LinkItem`), sans réseau : la
 # carte montre l'icône du type (le titre est alors « Document ») et un bouton
 # d'aperçu intégré, qui s'affiche dans le navigateur de la personne avec SA
 # session Google. Le nom du fichier n'arrive qu'avec le jeton.
@@ -59,7 +59,7 @@ module GoogleDrive
 
   module_function
 
-  # Les métadonnées d'un fichier (`Client::Fichier`). Lève `NotConfigured` sans
+  # Les métadonnées d'un fichier (`Client::FileItem`). Lève `NotConfigured` sans
   # jeton, `ApiError` quand Google refuse (fichier introuvable ou non partagé
   # avec `google@semisto.org`, droit manquant…).
   def fichier(id) = Client.new(transport: transport || Transport.new).fichier(id)

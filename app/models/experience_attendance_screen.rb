@@ -14,7 +14,7 @@ class ExperienceAttendanceScreen
   end
 
   def participants
-    @participants ||= ExperienceBroadcast.recipients(@activity).sort_by { |p| p.contact&.nom_civil.to_s.downcase }
+    @participants ||= ExperienceBroadcast.recipients(@activity).sort_by { |p| p.contact&.civil_name.to_s.downcase }
   end
 
   def self.open?(entry) = entry.starts_at.present? && entry.starts_at.to_date <= Date.current
@@ -52,7 +52,7 @@ class ExperienceAttendanceScreen
           long_label: e.starts_at ? I18n.l(e.starts_at.to_date, format: "%A %-d %B") : nil, open: self.class.open?(e) }
       end,
       participants: participants.map do |p|
-        { id: p.id, name: p.contact&.nom_civil.to_s, present: entries.filter_map { |e| e.id if present.include?([ e.id, p.id ]) } }
+        { id: p.id, name: p.contact&.civil_name.to_s, present: entries.filter_map { |e| e.id if present.include?([ e.id, p.id ]) } }
       end,
       count: !empty && opened.any? ? t("count", count: present.count { |eid, _| opened.include?(eid) }, total: participants.size * opened.size) : nil,
       save_label: t("save")
