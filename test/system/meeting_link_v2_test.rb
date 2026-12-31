@@ -45,7 +45,7 @@ class MeetingLinkV2Test < ApplicationSystemTestCase
     assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "une participante obtient le lien d'un clic ; « Rejoindre » prend sa place et le focus" do
     set_credentials!
@@ -55,7 +55,7 @@ class MeetingLinkV2Test < ApplicationSystemTestCase
     assert_selector "[data-testid=meeting-link-create]", text: "Obtenir un lien Google Meet", wait: SERVER_WAIT
     assert_nil @rec.recordable.reload.meeting_url, "jamais de lien sans le clic"
 
-    stub_singleton(GoogleMeet, :creer_espace!, -> { MEET }) do
+    stub_singleton(GoogleMeet, :create_space!, -> { MEET }) do
       js_click("[data-testid=meeting-link-create]")
       assert_selector "a[href='#{MEET}']", text: "Rejoindre", wait: SERVER_WAIT
     end
@@ -75,7 +75,7 @@ class MeetingLinkV2Test < ApplicationSystemTestCase
         visit "/app/meetings/#{@rec.id}"
         assert_selector "[data-testid=meeting-link-unavailable]", text: "Visio Google pas encore branchée", wait: SERVER_WAIT
         assert_no_selector "[data-testid=meeting-link-create]"
-        assert_not deborde?, "la page déborde à #{width} px"
+        assert_not overflows?, "la page déborde à #{width} px"
         screenshot_fullpage "reunion-visio-indisponible-#{width}"
       end
     end

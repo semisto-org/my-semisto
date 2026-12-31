@@ -53,7 +53,7 @@
   </div>
   <span class="flex flex-col items-end">
     <span class="text-base font-black tabular-nums text-loam-900"><%= eur_cents(p.amount_cents) %></span>
-    <% if p.approchante? %>
+    <% if p.close_match? %>
       <span class="text-xs font-semibold text-humus-700" data-testid="reconcile-ecart-montant"><%= t("administratio.reconciliation.deux_volets.ecart_montant", amount: "#{p.gap_cents.positive? ? "+" : "−"}#{eur_cents(p.gap_cents.abs)}") %></span>
     <% end %>
     <span class="text-xs font-semibold uppercase tracking-wide <%= p.on_dark? ? "text-feuille-700" : (p.weak? ? "text-loam-500" : "text-humus-700") %>"><%= t("administratio.reconciliation.niveau.#{p.level}") %></span>

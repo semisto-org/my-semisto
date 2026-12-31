@@ -22,47 +22,47 @@ class AdministratioVatFilingTest < ActionDispatch::IntegrationTest
   end
 
   test "le geste propose le fichier, inscrit le dépôt puis le paiement" do
-    get intervat_administratio_tva_path(@params)
+    get intervat_administratio_vat_path(@params)
     assert_response :success
     assert_equal "application/xml", response.media_type
     assert_includes response.body, %(<Amount GridNumber="3">1000.00</Amount>)
 
-    post declaration_administratio_tva_path(@params), params: { declaration: { filed_on: "2026-10-20", notes: "Accusé 123" } }
-    assert_redirected_to administratio_tva_path(@params)
+    post declaration_administratio_vat_path(@params), params: { declaration: { filed_on: "2026-10-20", notes: "Accusé 123" } }
+    assert_redirected_to administratio_vat_path(@params)
     declaration = @structure.vat_declarations.find_by!(year: 2026, quarter: 3)
     assert_equal 21_000, declaration.balance_cents
 
-    patch declaration_administratio_tva_path(@params), params: { declaration: { paid_on: "2026-10-22", notes: "Accusé 123" } }
+    patch declaration_administratio_vat_path(@params), params: { declaration: { paid_on: "2026-10-22", notes: "Accusé 123" } }
     assert_equal Date.new(2026, 10, 22), declaration.reload.paid_on
 
     # Une pièce ajoutée après le dépôt : l'écart se lit à l'API (`drift`), et sur la page React.
     @hub.revenues.create!(name: "Oubliée", amount_excl_vat_euros: "100", vat_rate: "21", status: "received", date: Date.new(2026, 9, 1))
     assert_equal [ 100_000, 110_000 ], declaration.reload.drift(VatReturn.new(@hub, VatReturn::Quarter.new(2026, 3), structure: @structure))["03"]
 
-    delete declaration_administratio_tva_path(@params)
+    delete declaration_administratio_vat_path(@params)
     assert_not @structure.vat_declarations.exists?
     assert_equal "deleted", FinanceAuditEvent.where(auditable_type: "VatDeclaration").order(:sequence).last.action
   end
 
   # 2026-10-22 — régulariser un dépôt passé depuis l'écran (grille 61 / 62).
   test "le geste ajoute une régularisation, la compte dans les grilles et la retire" do
-    post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "61", amount: "29,50", reason: "Écart du T2 2026" } }
-    assert_redirected_to administratio_tva_path(@params)
+    post adjustment_administratio_vat_path(@params), params: { adjustment: { grid: "61", amount: "29,50", reason: "Écart du T2 2026" } }
+    assert_redirected_to administratio_vat_path(@params)
     adj = @hub.vat_adjustments.sole
     assert_equal [ "61", 2_950, 2026, 3 ], [ adj.grid, adj.amount_cents, adj.year, adj.quarter ]
     assert_equal 2_950, VatReturn.new(@hub, VatReturn::Quarter.new(2026, 3), structure: @structure).grid_61
-    delete destroy_regularisation_administratio_tva_path(@params.merge(adjustment_id: adj.id))
+    delete destroy_adjustment_administratio_vat_path(@params.merge(adjustment_id: adj.id))
     assert_not VatAdjustment.exists?(adj.id)
 
-    post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "61", amount: "beaucoup", reason: "x" } }
+    post adjustment_administratio_vat_path(@params), params: { adjustment: { grid: "61", amount: "beaucoup", reason: "x" } }
     assert_equal "Montant invalide.", flash[:alert]
 
     # EnteredAmount : « 1.234 » (trois décimales) ne se lit pas, au lieu de devenir 1,23 € ;
     # le point des milliers avec une virgule décimale se lit.
-    post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "61", amount: "1.234", reason: "x" } }
+    post adjustment_administratio_vat_path(@params), params: { adjustment: { grid: "61", amount: "1.234", reason: "x" } }
     assert_equal "Montant invalide.", flash[:alert]
     assert_not VatAdjustment.exists?
-    post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "62", amount: "1.234,50", reason: "Trop déclaré" } }
+    post adjustment_administratio_vat_path(@params), params: { adjustment: { grid: "62", amount: "1.234,50", reason: "Trop déclaré" } }
     assert_equal 123_450, @hub.vat_adjustments.sole.amount_cents
   end
 
@@ -74,9 +74,9 @@ class AdministratioVatFilingTest < ActionDispatch::IntegrationTest
     year.update_columns(status: "closed")
 
     # La page ne montre plus ni formulaire ni « Retirer » (`upload.regularisations.modifiables` à l'API).
-    post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "62", amount: "10", reason: "Trop déclaré" } }
+    post adjustment_administratio_vat_path(@params), params: { adjustment: { grid: "62", amount: "10", reason: "Trop déclaré" } }
     assert_match "clôturé", flash[:alert]
-    delete destroy_regularisation_administratio_tva_path(@params.merge(adjustment_id: adj.id))
+    delete destroy_adjustment_administratio_vat_path(@params.merge(adjustment_id: adj.id))
     assert_match "clôturé", flash[:alert]
     assert_equal [ adj ], @hub.vat_adjustments.to_a
 
@@ -114,14 +114,14 @@ class AdministratioVatFilingTest < ActionDispatch::IntegrationTest
 
   test "un membre non admin ne dépose pas" do
     Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
-    post declaration_administratio_tva_path(@params), params: { declaration: { filed_on: "2026-10-20" } }
+    post declaration_administratio_vat_path(@params), params: { declaration: { filed_on: "2026-10-20" } }
     assert_not @structure.vat_declarations.exists?
   end
 
   test "un fichier impossible renvoie à l'écran avec ce qui manque" do
     @structure.update!(enterprise_number: "")
-    get intervat_administratio_tva_path(@params)
-    assert_redirected_to administratio_tva_path(@params)
+    get intervat_administratio_vat_path(@params)
+    assert_redirected_to administratio_vat_path(@params)
     assert_match "numéro d'entreprise", flash[:alert]
   end
 
@@ -217,23 +217,23 @@ class AdministratioClientListingTest < ActionDispatch::IntegrationTest
   # vers le listing est `links.listing` de `GET /my/administration/vat`. Ici, la redirection et le fichier
   # XML, qui reste servi par la v1.
   test "la page du listing mène à l'écran React ; le fichier XML reste servi" do
-    get listing_administratio_tva_path(@params)
+    get listing_administratio_vat_path(@params)
     assert_redirected_to "/app/administration/vat/listing?structure_id=#{@structure.id}&year=2025"
 
-    get listing_administratio_tva_path(@params.merge(format: :xml))
+    get listing_administratio_vat_path(@params.merge(format: :xml))
     assert_response :success
     assert_equal "application/xml", response.media_type
     assert_includes response.body, %(<ns2:CompanyVATNumber issuedBy="BE">0412345614</ns2:CompanyVATNumber>)
 
-    get listing_administratio_tva_path(year: 2024, structure_id: @structure.id)
+    get listing_administratio_vat_path(year: 2024, structure_id: @structure.id)
     assert_redirected_to "/app/administration/vat/listing?structure_id=#{@structure.id}&year=2024"
-    get listing_administratio_tva_path(year: 2024, structure_id: @structure.id, format: :xml)
-    assert_redirected_to listing_administratio_tva_path(year: 2024, structure_id: @structure.id)
+    get listing_administratio_vat_path(year: 2024, structure_id: @structure.id, format: :xml)
+    assert_redirected_to listing_administratio_vat_path(year: 2024, structure_id: @structure.id)
   end
 
   test "le n° de TVA se saisit sur la fiche contact, contrôlé" do
     get edit_contacto_contact_path(@asso, ancienne: 1)
-    assert_select "[data-controller~=numero-tva] input[name='contact[vat_number]'][data-numero-tva-target=field]"
+    assert_select "[data-controller~=vat-number] input[name='contact[vat_number]'][data-vat-number-target=field]"
 
     patch contacto_contact_path(@asso), params: { contact: { vat_number: "BE0207.362.938" } }
     assert_nil @asso.reload.vat_number

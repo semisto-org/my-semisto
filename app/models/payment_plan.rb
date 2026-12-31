@@ -46,7 +46,7 @@ class PaymentPlan < ApplicationRecord
   # Le calendrier qu'affiche le formulaire et que pose l'inscription : des
   # mensualités égales en euros ronds, l'écart d'arrondi sur la première, le même
   # jour du mois (un 31 tombe le dernier jour d'un mois plus court). Le
-  # formulaire refait ce calcul en JavaScript (`inscription_form_controller`).
+  # formulaire refait ce calcul en JavaScript (`registration_form_controller`).
   def self.self_service_rows(total_cents, count, start: Date.current)
     total = total_cents.to_i
     count = count.to_i

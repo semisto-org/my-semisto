@@ -83,7 +83,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "épingle, pôle, membres et dernière activité" do
-    ProjectMembership.etoiler!(project: @orchard, user: @me, starred: true)
+    ProjectMembership.star_project!(project: @orchard, user: @me, starred: true)
     academy = @hub.poles.find_or_create_by!(canonical_key: "academy") { _1.label = "Academy" }
     academy.update!(enabled: true)
     @orchard.update!(pole: academy)
@@ -261,7 +261,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     ProjectVisit.create!(user: @me, project: second, visited_at: 1.hour.ago)
     ProjectVisit.create!(user: @me, project: star, visited_at: 1.minute.ago)
     ProjectVisit.create!(user: @me, project: secret, visited_at: 1.minute.ago)
-    ProjectMembership.etoiler!(project: star, user: @me, starred: true)
+    ProjectMembership.star_project!(project: star, user: @me, starred: true)
     recent = accueil["recent"]
     assert_equal [ second.id, first.id ], recent.map { _1["id"] }
     assert_equal({ "id" => second.id, "name" => "Second", "hub_id" => @hub.id }, recent.first)

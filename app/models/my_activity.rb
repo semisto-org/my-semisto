@@ -68,13 +68,13 @@ class MyActivity
       # (ils ont été dits par la tranche précédente), comme `my_activity/_timeline`.
       more_available: more_available,
       silence: more_available ? 0 : day[:silence].to_i,
-      entries: day[:subjects].map { |group| entree(group) }
+      entries: day[:subjects].map { |group| bar_entry(group) }
     }
   end
 
   # Un sujet : un événement seul, plusieurs gestes sur le même élément, ou une
   # fournée (créations consécutives du même type, même projet).
-  def entree(group)
+  def bar_entry(group)
     last = group.first
     batch = group.size > 1 && last.action.to_s == "created"
     title = helps.activity_target_title(last)

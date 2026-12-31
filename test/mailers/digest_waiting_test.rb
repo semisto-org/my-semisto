@@ -45,7 +45,7 @@ class DigestWaitingTest < ActionMailer::TestCase
     board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @other_one).root_recording
     Recording.compose!(bucket: project, creator: @other_one, parent: board, recordable: Message.new, title: "Programme d'automne")
              .record_event!(actor: @other_one, action: "created")
-    hier!
+    yesterday_activity!
     channel.recordable.lines.create!(creator: @other_one, body: "On se voit jeudi pour la serre ?")
 
     mail = DigestMailer.daily(@me)
@@ -62,7 +62,7 @@ class DigestWaitingTest < ActionMailer::TestCase
     board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @other_one).root_recording
     Recording.compose!(bucket: project, creator: @other_one, parent: board, recordable: Message.new, title: "Programme")
              .record_event!(actor: @other_one, action: "created")
-    hier!
+    yesterday_activity!
 
     assert_equal "My Semisto : 1 nouveauté dans tes projets", DigestMailer.daily(@me).subject
   end
@@ -86,7 +86,7 @@ class DigestWaitingTest < ActionMailer::TestCase
     archive = compose.("Archive")
     old = compose.("Vieux sujet")
     ca.record_event!(actor: @other_one, action: "created")
-    hier!
+    yesterday_activity!
 
     notifier = ->(kind, rec, actor, age) {
       Notification.create!(recipient: @me, actor: actor, kind: kind, recording: rec, read_at: nil).tap { |n| n.update_column(:created_at, age.ago) }
@@ -111,7 +111,7 @@ class DigestWaitingTest < ActionMailer::TestCase
 
   private
 
-  def hier!
+  def yesterday_activity!
     eve = Time.zone.yesterday
     Event.update_all(created_at: Time.zone.local(eve.year, eve.month, eve.day, 12, 0))
   end

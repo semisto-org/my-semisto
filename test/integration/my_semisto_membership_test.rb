@@ -79,7 +79,7 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
 
     sign_in_portal
     admins_count = @hub.memberships.where(role: "admin").count
-    assert_difference -> { EffectifRequest.pending.count }, 1 do
+    assert_difference -> { FullMemberRequest.pending.count }, 1 do
       assert_enqueued_emails 1 + admins_count do
         post "/my/membership/full-member-request", params: { enrollment_id: @enrollment.id, motivation: "Je veux voter." }
       end
@@ -87,7 +87,7 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_match "12", response.body # la date de l'AG apparaît dans le flash
 
-    request = @enrollment.effectif_requests.pending.sole
+    request = @enrollment.full_member_requests.pending.sole
     assert_equal "Je veux voter.", request.motivation
 
     get "/my/membership"
@@ -96,9 +96,9 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
   end
 
   test "pas de double demande pending" do
-    @enrollment.effectif_requests.create!(hub: @hub)
+    @enrollment.full_member_requests.create!(hub: @hub)
     sign_in_portal
-    assert_no_difference -> { EffectifRequest.count } do
+    assert_no_difference -> { FullMemberRequest.count } do
       assert_no_enqueued_emails do
         post "/my/membership/full-member-request", params: { enrollment_id: @enrollment.id }
       end
@@ -117,7 +117,7 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
     get "/my/membership"
     assert_response :success
 
-    assert_no_difference -> { EffectifRequest.count } do
+    assert_no_difference -> { FullMemberRequest.count } do
       assert_no_enqueued_emails do
         post "/my/membership/full-member-request", params: { enrollment_id: @enrollment.id, motivation: "À sa place." }
       end
@@ -184,7 +184,7 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
 
   # ── Administratio : décision sur les demandes ───────────────────────────────
   test "accepter une demande passe le membre effectif à la date de l'AG (journalisé)" do
-    request = @enrollment.effectif_requests.create!(hub: @hub)
+    request = @enrollment.full_member_requests.create!(hub: @hub)
     sign_in_as users(:one)
     post switch_hub_path(@hub)
     InterfaceGrant.create!(user: users(:one), interface: "administratio", hub: @hub)
@@ -193,7 +193,7 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
     assert_includes response.parsed_body.dig("administration_members", "requests").map { _1["id"] }, request.id
 
     assert_difference -> { @enrollment.membership_type_changes.count }, 1 do
-      patch accept_administratio_effectif_request_path(request), params: { effective_on: "2026-09-12" }
+      patch accept_administratio_full_member_request_path(request), params: { effective_on: "2026-09-12" }
     end
     assert_equal "effectif", @enrollment.reload.membership_type
     assert_equal Date.new(2026, 9, 12), @enrollment.effectif_since
@@ -201,13 +201,13 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
   end
 
   test "décliner une demande laisse le membre adhérent" do
-    request = @enrollment.effectif_requests.create!(hub: @hub)
+    request = @enrollment.full_member_requests.create!(hub: @hub)
     sign_in_as users(:one)
     post switch_hub_path(@hub)
     InterfaceGrant.create!(user: users(:one), interface: "administratio", hub: @hub)
 
     assert_no_difference -> { @enrollment.membership_type_changes.count } do
-      patch decline_administratio_effectif_request_path(request)
+      patch decline_administratio_full_member_request_path(request)
     end
     assert_equal "adherent", @enrollment.reload.membership_type
     assert_equal "declined", request.reload.status

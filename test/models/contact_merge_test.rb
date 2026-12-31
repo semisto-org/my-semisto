@@ -307,7 +307,7 @@ class ContactMergeTest < ActiveSupport::TestCase
 
   test "transaction_rejouable rejoue une fois après un plan préparé périmé" do
     attempts = 0
-    Contact.transaction_rejouable do
+    Contact.replayable_transaction do
       attempts += 1
       raise ActiveRecord::PreparedStatementCacheExpired, "cached plan must not change result type" if attempts == 1
     end
@@ -317,7 +317,7 @@ class ContactMergeTest < ActiveSupport::TestCase
   test "transaction_rejouable ne rejoue qu'une fois" do
     attempts = 0
     assert_raises(ActiveRecord::PreparedStatementCacheExpired) do
-      Contact.transaction_rejouable do
+      Contact.replayable_transaction do
         attempts += 1
         raise ActiveRecord::PreparedStatementCacheExpired, "toujours périmé"
       end

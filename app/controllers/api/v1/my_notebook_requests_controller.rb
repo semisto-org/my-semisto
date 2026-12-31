@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : les SUJETS DEMANDÉS des carnets, comme l'écran My Semisto
-    # `MySemisto::CarnetRequestsController` (`NotebookRequests`) : les demandes
+    # `MySemisto::NotebookRequestsController` (`NotebookRequests`) : les demandes
     # ouvertes des hubs où j'adhère, mon vote, et les dernières réalisées.
     #
     #   GET    /my/notebooks/requests
@@ -28,7 +28,7 @@ module Api
 
       def create
         hub = chosen_hub
-        request = CarnetRequest.new(hub: hub, member: @notebooks.member, **params.permit(:title, :description).to_h.symbolize_keys)
+        request = NotebookRequest.new(hub: hub, member: @notebooks.member, **params.permit(:title, :description).to_h.symbolize_keys)
         request.errors.add(:hub, :blank) unless hub
         return render_invalid(request) if request.errors.any? || !request.save
 

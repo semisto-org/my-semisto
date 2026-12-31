@@ -14,7 +14,7 @@ module EnteredAmount
   module_function
 
   def cents(value)
-    return numerique(value) if value.is_a?(Numeric)
+    return numeric_value(value) if value.is_a?(Numeric)
     text = value.to_s.gsub(SPACES, "")
     return nil if text.empty?
     text = normalize(text)
@@ -23,7 +23,7 @@ module EnteredAmount
   end
 
   # Une valeur JSON (12.5, 1234) : deux décimales au plus, comme au clavier.
-  def numerique(value)
+  def numeric_value(value)
     return nil if value.is_a?(Float) && !value.finite?
     cents = BigDecimal(value.to_s) * 100
     cents.frac.zero? ? cents.to_i : nil

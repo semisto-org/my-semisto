@@ -44,7 +44,7 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["my_marketplace"]
   end
 
-  def titres(body) = body["announcements"].map { _1["title"] }
+  def titles_of(body) = body["announcements"].map { _1["title"] }
 
   test "ma propre annonce pas encore validée est là, marquée à moi et non validée, avec le prix de la carte v1" do
     sign_in_as @me
@@ -67,19 +67,19 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     assert figuier, "la v1 montre l'annonce en ligne d'un autre avec « Pas encore validée »"
     assert_not figuier["validated"]
     assert_not figuier["mine"]
-    assert_not_includes titres(body), "Vieux sécateur"
-    assert_not_includes titres(body), "Cours de djembé"
+    assert_not_includes titles_of(body), "Vieux sécateur"
+    assert_not_includes titles_of(body), "Cours de djembé"
   end
 
   test "un hub où je n'adhère pas reste fermé ; qui adhère aux deux les voit réunis" do
     sign_in_as @me
     body = read
-    assert_not_includes titres(body), "Oliviers en godet"
+    assert_not_includes titles_of(body), "Oliviers en godet"
     assert_equal [ @wallonie.id ], body["hubs"].map { _1["id"] }
 
     sign_in_as @admin
     body = read
-    assert_includes titres(body), "Oliviers en godet"
+    assert_includes titles_of(body), "Oliviers en godet"
     assert_equal [ @catalunya.id, @wallonie.id ].sort, body["hubs"].map { _1["id"] }.sort
     assert_equal @catalunya.id, body["announcements"].find { _1["title"] == "Oliviers en godet" }["hub_id"]
   end
@@ -105,7 +105,7 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     assert_equal [ "1 Semos", "Pépinière-école", [ "Il t'en reste 30 cette année" ] ], pot.values_at("price", "pole", "details")
 
     body = read(kind: "rental")
-    assert_equal [ "Taille-haie" ], titres(body)
+    assert_equal [ "Taille-haie" ], titles_of(body)
     assert_empty body["outlets"], "un filtre de type cache « Proposé par Semisto », comme la v1"
     assert_equal "rental", body.dig("filters", "kind")
 
@@ -115,7 +115,7 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     assert_equal [ true, nil ], body["filters"].values_at("semisto", "kind")
 
     body = read(q: "cornouille")
-    assert_equal [ "Confiture de cornouilles" ], titres(body)
+    assert_equal [ "Confiture de cornouilles" ], titles_of(body)
     assert_empty body["outlets"]
     assert_equal [ "Godet" ], read(q: "pepiniere")["outlets"].map { _1["title"] }
   end
@@ -123,39 +123,39 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
   test "les filtres « Mode de paiement » et « Validées seulement » de la v1 : mêmes règles, et l'écho dans filtres" do
     sign_in_as @me
     body = read(pay: "semos")
-    assert_equal [ "Confiture de cornouilles", "Figuier greffé", "Taille-haie" ], titres(body).sort
+    assert_equal [ "Confiture de cornouilles", "Figuier greffé", "Taille-haie" ], titles_of(body).sort
     assert_equal [ "Godet" ], body["outlets"].map { _1["title"] }, "les débouchés se paient en Semos : ils restent"
     assert_equal "semos", body.dig("filters", "pay")
 
     body = read(pay: "donation")
-    assert_equal [ "Confiture de cornouilles", "Figuier greffé" ], titres(body).sort, "le taille-haie ne propose pas de don"
+    assert_equal [ "Confiture de cornouilles", "Figuier greffé" ], titles_of(body).sort, "le taille-haie ne propose pas de don"
     assert_empty body["outlets"], "le don cache « Proposé par Semisto », comme la v1"
     assert_equal [ "donation", false ], body["filters"].values_at("pay", "validated")
 
     body = read(validated: "1")
-    assert_equal [ "Taille-haie" ], titres(body), "seules les annonces relues par la modération"
+    assert_equal [ "Taille-haie" ], titles_of(body), "seules les annonces relues par la modération"
     assert_equal [ "Godet" ], body["outlets"].map { _1["title"] }, "« Validées seulement » ne touche pas aux débouchés, comme la v1"
     assert_equal [ nil, true ], body["filters"].values_at("pay", "validated")
-    assert_equal [ "Taille-haie" ], titres(read(validated: "true"))
+    assert_equal [ "Taille-haie" ], titles_of(read(validated: "true"))
 
-    assert_equal [ "Taille-haie" ], titres(read(pay: "semos", validated: "1", q: "haie"))
-    assert_empty titres(read(pay: "donation", validated: "1")), "le taille-haie est validé mais sans don"
+    assert_equal [ "Taille-haie" ], titles_of(read(pay: "semos", validated: "1", q: "haie"))
+    assert_empty titles_of(read(pay: "donation", validated: "1")), "le taille-haie est validé mais sans don"
 
     body = read(pay: "cheque", validated: "peut-être")
     assert_equal [ nil, false ], body["filters"].values_at("pay", "validated"), "une valeur inconnue est ignorée"
-    assert_equal 3, titres(body).size
+    assert_equal 3, titles_of(body).size
 
     assert_empty read(filter: "semisto", pay: "donation")["outlets"]
     assert_equal [ "Godet" ], read(filter: "semisto", pay: "semos")["outlets"].map { _1["title"] }
-    assert_empty titres(read(filter: "mine", validated: "1")), "ma confiture n'est pas encore validée"
-    assert_equal [ "Confiture de cornouilles" ], titres(read(filter: "mine", pay: "donation"))
+    assert_empty titles_of(read(filter: "mine", validated: "1")), "ma confiture n'est pas encore validée"
+    assert_equal [ "Confiture de cornouilles" ], titles_of(read(filter: "mine", pay: "donation"))
   end
 
   test "pay et validated ne rendent jamais plus que la v1 : l'annonce d'un hub où je n'adhère pas reste hors champ" do
     sign_in_as @me
     @catalane.update_columns(validated_at: Time.current)
-    assert_not_includes titres(read(validated: "1")), "Oliviers en godet"
-    assert_not_includes titres(read(pay: "semos")), "Oliviers en godet"
+    assert_not_includes titles_of(read(validated: "1")), "Oliviers en godet"
+    assert_not_includes titles_of(read(pay: "semos")), "Oliviers en godet"
   end
 
   test "401 sans session, 403 sans adhésion" do

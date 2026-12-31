@@ -164,9 +164,9 @@ class ConceptioEditorTest < ApplicationSystemTestCase
     # #1344 — LA CAPTURE ET LE SCRIPT SONT UN TOUT. La cellule vit dans un
     # tableau que la bascule de vue vient de re-rendre : le nœud trouvé à la
     # ligne d'avant peut être mort à la ligne d'après. Relevé au banc complet du
-    # 2026-09-20, ici même. `sur_le_noeud_vivant!` refait le `find` — c'est la
+    # 2026-09-20, ici même. `on_live_node!` refait le `find` — c'est la
     # même reprise que celle des helpers, pas une boucle de plus.
-    sur_le_noeud_vivant!("cellule Fournisseur de la palette") do
+    on_live_node!("cellule Fournisseur de la palette") do
       page.execute_script(<<~JS, find("[data-testid=cell-supplier-#{item.id}]"))
         ((el) => {
           el.value = "Pépinière du Bocage"
@@ -226,7 +226,7 @@ class ConceptioEditorTest < ApplicationSystemTestCase
     # Un seul événement `change`, comme pour la cellule Fournisseur ci-dessus :
     # le sujet est « la cellule s'enregistre », pas « le pilote tape bien ».
     # #1350 — même reprise que la cellule Fournisseur : le `find` est DANS le bloc.
-    sur_le_noeud_vivant!("cellule Prévu de la palette") do
+    on_live_node!("cellule Prévu de la palette") do
       page.execute_script(<<~JS, find("[data-testid=cell-quantity-#{three.id}]"))
         ((el) => {
           el.value = "4"

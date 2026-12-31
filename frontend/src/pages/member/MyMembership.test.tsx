@@ -16,7 +16,7 @@ const BASE: MemberMembership = {
       effectif_since: null,
       fee: "Ta cotisation 2026 (20,00 €) est à régler : tu recevras bientôt le lien de paiement par email.",
       pay: { url: "http://localhost/pay/jeton-fictif", label: "Régler ma cotisation (20,00 €)" },
-      effectif_request: { pending: null },
+      full_member_request: { pending: null },
     },
   ],
   assemblies: [],
@@ -24,7 +24,7 @@ const BASE: MemberMembership = {
 };
 
 const HEADCOUNT: MemberMembership = {
-  enrollments: [{ ...BASE.enrollments[0]!, type: "effectif", type_label: "Membre effectif", effectif_since: "1 août 2026", pay: null, effectif_request: null }],
+  enrollments: [{ ...BASE.enrollments[0]!, type: "effectif", type_label: "Membre effectif", effectif_since: "1 août 2026", pay: null, full_member_request: null }],
   assemblies: [{ id: 3, date: "12 septembre 2026", title: "AG d'automne", documents: "1 document", url: "/my/assemblies/3" }],
   can_request: true,
 };
@@ -54,7 +54,7 @@ function stub(
       }
       if (url === "/api/v1/my/membership/full_member_request") {
         if (refusal) return ok({ error: refusal.error }, refusal.status);
-        const continuation = { ...data, enrollments: [{ ...data.enrollments[0]!, effectif_request: { pending: PENDING } }] };
+        const continuation = { ...data, enrollments: [{ ...data.enrollments[0]!, full_member_request: { pending: PENDING } }] };
         return ok({ member_membership: continuation, notice: "Demande enregistrée : la décision sera prise à l'AG du 12 janvier 2027." });
       }
       return ok({});
@@ -105,7 +105,7 @@ describe("Mon adhésion (Espace Membre v2)", () => {
 
   it("une demande déjà enregistrée : l'adhésion se relit, la demande en attente s'affiche et prend le focus", async () => {
     const message = "Ta demande est déjà enregistrée : décision à la prochaine AG.";
-    const after = { ...BASE, enrollments: [{ ...BASE.enrollments[0]!, effectif_request: { pending: PENDING } }] };
+    const after = { ...BASE, enrollments: [{ ...BASE.enrollments[0]!, full_member_request: { pending: PENDING } }] };
     const { calls } = stub(BASE, { refusal: { status: 422, error: { code: "request_pending", message } }, after: after });
     renderPage("/member/membership");
     fireEvent.click(await screen.findByRole("button", { name: "Devenir membre effectif" }));

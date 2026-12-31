@@ -698,7 +698,7 @@ class ScheduleEntry < ApplicationRecord
     # l'événement ou admin du hub seulement.
     raise NotOrganizerError, "seuls les organisateurs remplacent le lien de visio" if former.present? && !can_replace_meeting_link?(user)
 
-    url = GoogleMeet.creer_espace!
+    url = GoogleMeet.create_space!
     # Remplacer plutôt qu'ajouter quand on refait le lien à dessein : deux
     # adresses dans le même champ Lieu, personne ne sait plus laquelle est la
     # bonne. Le séparateur « · » est celui de la fiche.

@@ -29,7 +29,7 @@ class UnreadBallTest < ApplicationSystemTestCase
     @conversation.ping_messages.destroy_all
   end
 
-  def pinguer!(number = 3)
+  def send_ping!(number = 3)
     number.times { |i| @conversation.ping_messages.create!(creator: @second_one, body: "Message #{i}") }
   end
 
@@ -56,7 +56,7 @@ class UnreadBallTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid=my-bar-pings-badge]"
     assert_no_selector "[data-testid=cadre-notifications-dot]"
 
-    pinguer! 3
+    send_ping! 3
 
     assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: SERVER_WAIT
     # 2026-11-02 : un ping n'allume plus la cloche : la boule suffit.
@@ -83,7 +83,7 @@ class UnreadBallTest < ApplicationSystemTestCase
       assert_no_selector "[data-testid=my-bar-pings-badge]"
       before = overflows
 
-      pinguer! 3
+      send_ping! 3
       assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: SERVER_WAIT
       # 2026-11-02 : un ping n'allume plus le lanceur d'en-tête : la boule
       # « Messagerie » suffit (Michael). Le recouvrement du titre par le
@@ -103,7 +103,7 @@ class UnreadBallTest < ApplicationSystemTestCase
   test "captures : la My Bar avec sa boule, aux deux largeurs" do
     sign_in_as @first_one
     visit root_path(ancienne: 1)
-    pinguer! 3
+    send_ping! 3
     assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: SERVER_WAIT
 
     screenshot_responsive("1261-boule-non-lus")

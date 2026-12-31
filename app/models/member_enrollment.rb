@@ -18,7 +18,7 @@ class MemberEnrollment < ApplicationRecord
 
   has_many :membership_type_changes, dependent: :destroy
   has_many :membership_fees, dependent: :destroy
-  has_many :effectif_requests, dependent: :destroy # P6 — demandes « devenir effectif »
+  has_many :full_member_requests, dependent: :destroy # P6 — demandes « devenir effectif »
 
   validates :member_id, uniqueness: { scope: :hub_id }
   validates :status, inclusion: { in: STATUSES }

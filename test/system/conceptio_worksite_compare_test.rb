@@ -135,7 +135,7 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
     JS
   end
 
-  def cesure_set
+  def break_set
     page.evaluate_script(
       "parseFloat((document.querySelector('[data-testid=compare-after]').style.clipPath || '').match(/[\\d.]+/g)?.pop() || 'NaN')"
     ).to_f
@@ -169,7 +169,7 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
 
       # #1350 — le défilement refait sa capture sous la reprise partagée ; le
       # nœud que le glissé Selenium utilise ensuite est capturé APRÈS, donc frais.
-      sur_le_noeud_vivant!("cadre de comparaison") do
+      on_live_node!("cadre de comparaison") do
         page.execute_script("arguments[0].scrollIntoView({ block: 'center' })",
                             find("[data-testid=compare-frame]"))
       end
@@ -192,7 +192,7 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
       assert_eventually(true) { (announced_position - expected).abs < 4 }
       assert_in_delta expected, announced_position, 4,
                       "la césure ne suit pas l'endroit du lâcher"
-      assert_in_delta announced_position, cesure_set, 1.0,
+      assert_in_delta announced_position, break_set, 1.0,
                       "l'attribut annonce une chose et l'image en montre une autre"
       grab! "1051-phase3-glissement-desktop"
 

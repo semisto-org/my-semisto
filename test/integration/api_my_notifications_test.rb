@@ -37,7 +37,7 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/notifications/read", params: params, as: :json, headers: { "Origin" => "http://www.example.com" }
   end
 
-  def titres(rows) = rows.map { _1["title"] }
+  def titles_of(rows) = rows.map { _1["title"] }
 
   test "à toi de jouer et du nouveau, rangés par nature" do
     notif(task("Tailler les pommiers"), "mention", at_time: 20.days.ago)
@@ -46,8 +46,8 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     notif(task("Vieux semis"), "todo_completed", at_time: 8.days.ago)
 
     body = read
-    assert_equal [ "Commander les plants", "Tailler les pommiers" ], titres(body["is_yours"])
-    assert_equal [ "Semer" ], titres(body["has_news"]), "le nouveau s'efface après 7 jours, l'action jamais"
+    assert_equal [ "Commander les plants", "Tailler les pommiers" ], titles_of(body["is_yours"])
+    assert_equal [ "Semer" ], titles_of(body["has_news"]), "le nouveau s'efface après 7 jours, l'action jamais"
     l = body["is_yours"].first
     assert_equal "t'a assigné", l["sentence"]
     assert_equal "Verger", l["project"]
@@ -59,7 +59,7 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     notif(task("Point"), "agenda_proposal")
     notif(task("Réunion"), "meeting_topics")
     body = read
-    assert_equal [ "Point", "Réunion" ].sort, titres(body["is_yours"]).sort
+    assert_equal [ "Point", "Réunion" ].sort, titles_of(body["is_yours"]).sort
   end
 
   test "plusieurs personnes : le verbe s'accorde ; jamais soi-même" do
@@ -95,7 +95,7 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     notif(task("Annulé"), "cancelled")
     body = read
     assert_empty body["is_yours"]
-    assert_equal [ "Annulé" ], titres(body["has_news"])
+    assert_equal [ "Annulé" ], titles_of(body["has_news"])
   end
 
   test "rien d'un autre hub ni d'une autre personne" do
@@ -185,8 +185,8 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
 
     body = history
     assert_equal @hub.id, body["hub"]["id"]
-    assert_equal [ "Tailler", "Tailler" ], titres(body["news"]), "une ligne par notification, pas par fil"
-    assert_equal [ "Déjà vu" ], titres(body["previous"])
+    assert_equal [ "Tailler", "Tailler" ], titles_of(body["news"]), "une ligne par notification, pas par fil"
+    assert_equal [ "Déjà vu" ], titles_of(body["previous"])
     l = body["news"].first
     assert_equal false, l["read"]
     assert_equal true, l["arretable"]

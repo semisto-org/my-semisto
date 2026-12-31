@@ -22,46 +22,46 @@ class HubSettingsView
       hub: { id: hub.id, name: hub.name },
       navigation: [
         group("hub", [
-          entree("general", "/app/hub/settings"),
-          entree("language", "/app/hub/settings/language"),
-          entree("finances", "/app/hub/settings/finances"),
-          entree("taxes", "/app/hub/settings/taxes"),
-          entree("finance_categories", financial_categories_url),
-          entree("poles", "/app/hub/settings/poles"),
-          entree("outils", "/app/hub/settings/tools"),
-          entree("categories_messages", "/app/hub/settings/message-categories"),
-          entree("types_reunion", "/app/hub/settings/meeting-types"),
-          entree("projets", "/app/hub/settings/projects"),
-          entree("modeles", "/app/hub/settings/templates"),
-          entree("modeles_listes", "/app/hub/settings/list-templates"),
-          entree("conges", "/app/school-holidays")
+          bar_entry("general", "/app/hub/settings"),
+          bar_entry("language", "/app/hub/settings/language"),
+          bar_entry("finances", "/app/hub/settings/finances"),
+          bar_entry("taxes", "/app/hub/settings/taxes"),
+          bar_entry("finance_categories", financial_categories_url),
+          bar_entry("poles", "/app/hub/settings/poles"),
+          bar_entry("outils", "/app/hub/settings/tools"),
+          bar_entry("categories_messages", "/app/hub/settings/message-categories"),
+          bar_entry("types_reunion", "/app/hub/settings/meeting-types"),
+          bar_entry("projets", "/app/hub/settings/projects"),
+          bar_entry("modeles", "/app/hub/settings/templates"),
+          bar_entry("modeles_listes", "/app/hub/settings/list-templates"),
+          bar_entry("conges", "/app/school-holidays")
         ]),
         group("personnes", [
-          entree("personnes", "/app/hub/settings/people"),
-          entree("groupes", "/app/hub/settings/groups"),
-          entree("welcome_screen", "/app/hub/settings/welcome-screen"),
-          entree("reaffecter", "/app/hub/settings/reassign")
+          bar_entry("personnes", "/app/hub/settings/people"),
+          bar_entry("groupes", "/app/hub/settings/groups"),
+          bar_entry("welcome_screen", "/app/hub/settings/welcome-screen"),
+          bar_entry("reaffecter", "/app/hub/settings/reassign")
         ]),
         group("semos", [
-          entree("debouches", "/app/hub/settings/semos-outlets"),
-          entree("marketplace", "/app/hub/settings/marketplace")
+          bar_entry("debouches", "/app/hub/settings/semos-outlets"),
+          bar_entry("marketplace", "/app/hub/settings/marketplace")
         ]),
         group("notebooks", [
-          entree("notebooks", "/app/hub/settings/notebooks"),
-          entree("notebook_team", "/app/hub/settings/notebook-team"),
-          entree("notebook_requests", "/app/hub/settings/notebook-requests")
+          bar_entry("notebooks", "/app/hub/settings/notebooks"),
+          bar_entry("notebook_team", "/app/hub/settings/notebook-team"),
+          bar_entry("notebook_requests", "/app/hub/settings/notebook-requests")
         ]),
         group("connexions", [
-          entree("mailboxes", "/app/hub/settings/mailboxes"),
-          entree("terranova", "/app/hub/settings/terranova"),
-          entree("google", "/app/hub/settings/google-calendar"),
-          entree("nova", "/app/hub/settings/nova"),
-          entree("jetons", "/app/hub/settings/api-tokens")
+          bar_entry("mailboxes", "/app/hub/settings/mailboxes"),
+          bar_entry("terranova", "/app/hub/settings/terranova"),
+          bar_entry("google", "/app/hub/settings/google-calendar"),
+          bar_entry("nova", "/app/hub/settings/nova"),
+          bar_entry("jetons", "/app/hub/settings/api-tokens")
         ]),
         group("data", [
-          entree("exports", "/app/hub/settings/exports"),
-          entree("trash", "/app/hub/settings/trash"),
-          entree("emails", "/app/hub/settings/emails")
+          bar_entry("exports", "/app/hub/settings/exports"),
+          bar_entry("trash", "/app/hub/settings/trash"),
+          bar_entry("emails", "/app/hub/settings/emails")
         ])
       ]
     }
@@ -96,7 +96,7 @@ class HubSettingsView
       me: user.id == reader.id,
       avatar_url: avatar_url(user),
       seen: seen(user),
-      lenses: InterfaceGrant::MANAGEABLE_FROM_HUB.select { |key| gouverne?(user, key) }
+      lenses: InterfaceGrant::MANAGEABLE_FROM_HUB.select { |key| governs?(user, key) }
     }
   end
 
@@ -259,21 +259,21 @@ class HubSettingsView
     }
   end
 
-  # C8 (part B): « Carnets » (v1 `HubSettings::CarnetsController#index`):
+  # C8 (part B): « Carnets » (v1 `HubSettings::NotebooksController#index`):
   # members' proposals in the editorial circuit first (their gestures live in
   # the My Semisto workshop), then drafts and online carnets with their reading
   # stats, then the declined proposals. Writes: `/hub_settings/notebooks`
   # (`Carnet#apply`, publish, unpublish, destroy).
   def notebooks
-    all = hub.carnets.recent_first.includes(:authors, :proposed_by, :rich_text_description).with_attached_pdf.to_a
+    all = hub.notebooks.recent_first.includes(:authors, :proposed_by, :rich_text_description).with_attached_pdf.to_a
     proposals = all.select(&:pending_proposal?)
     declined = all.select(&:declined?)
     notebooks = all - proposals - declined
-    stats = Carnet.read_stats(notebooks)
+    stats = Notebook.read_stats(notebooks)
     {
       candidates: member_candidates,
-      open_requests: hub.carnet_requests.unresolved.count,
-      proposals: proposals.map { |c| notebook(c).merge(stage_label: I18n.t("carnets.workshop.stage.#{c.stage}"), workshop_url: "/app/member/notebooks/workshop#carnet-#{c.id}") },
+      open_requests: hub.notebook_requests.unresolved.count,
+      proposals: proposals.map { |c| notebook(c).merge(stage_label: I18n.t("carnets.workshop.stage.#{c.stage}"), workshop_url: "/app/member/notebooks/workshop#notebook-#{c.id}") },
       notebooks: notebooks.map { |c| notebook(c).merge(stats_label: notebook_stats_label(stats[c.id], c)) },
       declined: declined.map { |c| notebook(c).merge(decline_note: c.decline_note.to_s) }
     }
@@ -284,17 +284,17 @@ class HubSettingsView
   def notebook_team
     {
       candidates: member_candidates,
-      reviewer_ids: CarnetTeamMember.members_for(hub, "reviewer").pluck(:id),
-      designer_ids: CarnetTeamMember.members_for(hub, "designer").pluck(:id)
+      reviewer_ids: NotebookTeamMember.members_for(hub, "reviewer").pluck(:id),
+      designer_ids: NotebookTeamMember.members_for(hub, "designer").pluck(:id)
     }
   end
 
-  # « Sujets demandés » (v1 `HubSettings::CarnetRequestsController#index`):
+  # « Sujets demandés » (v1 `HubSettings::NotebookRequestsController#index`):
   # open requests most voted first, then the resolved ones. Writes:
   # `/hub_settings/notebook_requests/{id}/fulfill|close|reopen`, `DELETE`.
   def notebook_requests
-    open = hub.carnet_requests.unresolved.by_votes.includes(:member, :rich_text_description).to_a
-    resolved = hub.carnet_requests.resolved.order(resolved_at: :desc).includes(:member, :carnet).to_a
+    open = hub.notebook_requests.unresolved.by_votes.includes(:member, :rich_text_description).to_a
+    resolved = hub.notebook_requests.resolved.order(resolved_at: :desc).includes(:member, :notebook).to_a
     {
       open: open.map do |r|
         { id: r.id, title: r.title, votes: r.votes_count,
@@ -304,10 +304,10 @@ class HubSettingsView
           description_text: r.description&.to_plain_text.to_s }
       end,
       resolved: resolved.map do |r|
-        state = r.fulfilled? && r.carnet ? I18n.t("carnets.admin.requests.state_fulfilled", title: r.carnet.title) : I18n.t("carnets.admin.requests.state_closed")
+        state = r.fulfilled? && r.notebook ? I18n.t("carnets.admin.requests.state_fulfilled", title: r.notebook.title) : I18n.t("carnets.admin.requests.state_closed")
         { id: r.id, title: r.title, state_label: state }
       end,
-      published_notebooks: hub.carnets.published.order(:title).map { |c| { id: c.id, title: c.title } }
+      published_notebooks: hub.notebooks.published.order(:title).map { |c| { id: c.id, title: c.title } }
     }
   end
 
@@ -338,9 +338,9 @@ class HubSettingsView
   end
 
   # The members a hub admin may name (moderators, editorial team, authors):
-  # the hub's enrolled members, as v1 offers them (`Carnet.author_candidates`).
+  # the hub's enrolled members, as v1 offers them (`Notebook.author_candidates`).
   def member_candidates
-    Carnet.author_candidates(hub).map { |m| { id: m.id, name: m.display_name, email: m.email } }
+    Notebook.author_candidates(hub).map { |m| { id: m.id, name: m.display_name, email: m.email } }
   end
 
   def semos_outlet(outlet)
@@ -392,7 +392,7 @@ class HubSettingsView
     reader&.granted?("administratio", hub: hub) ? "/app/administration/categories" : "/app/hub/settings/finance-categories"
   end
 
-  def entree(key, url) = { key: key, label: I18n.t("hub_reglages.entrees.#{key}"), url: url }
+  def bar_entry(key, url) = { key: key, label: I18n.t("hub_reglages.entrees.#{key}"), url: url }
 
   def short_person(user) = { user_id: user.id, name: user.full_name, email: user.email_address }
 
@@ -406,7 +406,7 @@ class HubSettingsView
   end
 
   # Même règle que `InterfaceGrant.governed_by`, lue sur les grants déjà chargés.
-  def gouverne?(user, key)
+  def governs?(user, key)
     user.interface_grants.any? do |g|
       g.interface == key &&
         (InterfaceGrant::GLOBAL_INTERFACES.include?(key) ? g.hub_id.nil? && g.source_hub_id == hub.id : g.hub_id == hub.id)

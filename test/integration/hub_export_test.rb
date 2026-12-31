@@ -16,7 +16,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def garnir!(hub, name, title)
+  def fill_in_data!(hub, name, title)
     project = Project.create!(hub: hub, name: name, kind: "circle", creator: @admin, access: "all_access")
     board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
     Recording.compose!(bucket: project, creator: @admin, parent: board,
@@ -44,8 +44,8 @@ class HubExportTest < ActionDispatch::IntegrationTest
 
   # ── L'archive ───────────────────────────────────────────────────────────────
   test "l'export produit une archive HTML navigable, un dossier par projet" do
-    garnir!(@hub, "Verger nord", "Plan de plantation")
-    garnir!(@hub, "Cursus 2027", "Programme de la session")
+    fill_in_data!(@hub, "Verger nord", "Plan de plantation")
+    fill_in_data!(@hub, "Cursus 2027", "Programme de la session")
 
     export = @hub.hub_exports.create!(requester: @admin)
     HubExportJob.perform_now(export.id)
@@ -72,8 +72,8 @@ class HubExportTest < ActionDispatch::IntegrationTest
   # LE test d'isolation : une archive qui contiendrait le contenu d'un autre hub
   # serait une fuite livrée en pièce jointe.
   test "l'archive ne contient RIEN d'un autre hub" do
-    garnir!(@hub, "Verger nord", "Plan de plantation")
-    garnir!(@other_hub, "Horta catalana", "Secret catalan")
+    fill_in_data!(@hub, "Verger nord", "Plan de plantation")
+    fill_in_data!(@other_hub, "Horta catalana", "Secret catalan")
 
     export = @hub.hub_exports.create!(requester: @admin)
     HubExportJob.perform_now(export.id)
@@ -87,10 +87,10 @@ class HubExportTest < ActionDispatch::IntegrationTest
   end
 
   test "les projets ARCHIVÉS sont dans l'archive, la corbeille non" do
-    garnir!(@hub, "Actif", "Message actif")
-    range = garnir!(@hub, "Range", "Message rangé")
+    fill_in_data!(@hub, "Actif", "Message actif")
+    range = fill_in_data!(@hub, "Range", "Message rangé")
     range.update!(status: "archived")
-    discarded = garnir!(@hub, "Jete", "Message jeté")
+    discarded = fill_in_data!(@hub, "Jete", "Message jeté")
     discarded.update!(status: "trashed")
 
     export = @hub.hub_exports.create!(requester: @admin)
@@ -103,7 +103,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
   end
 
   test "un recording mis à la corbeille ne sort pas de l'archive" do
-    project = garnir!(@hub, "Verger nord", "Gardé")
+    project = fill_in_data!(@hub, "Verger nord", "Gardé")
     board = project.tools.find_by(kind: "message_board").root_recording
     discarded = Recording.compose!(bucket: project, creator: @admin, parent: board,
                               recordable: Message.new, title: "Jeté à la corbeille")
@@ -118,7 +118,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
   end
 
   test "les pièces jointes voyagent avec leur projet" do
-    project = garnir!(@hub, "Verger nord", "Plan de plantation")
+    project = fill_in_data!(@hub, "Verger nord", "Plan de plantation")
     vault = project.install_tool!(kind: "vault", creator: @admin).root_recording
     upload = Recording.compose!(bucket: project, creator: @admin, parent: vault,
                                 recordable: Upload.new, title: "Plan cadastral")
@@ -136,7 +136,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
 
   # ── Le cycle de vie ─────────────────────────────────────────────────────────
   test "l'admin est prévenu dans l'application quand l'archive est prête" do
-    garnir!(@hub, "Verger nord", "Plan")
+    fill_in_data!(@hub, "Verger nord", "Plan")
     export = @hub.hub_exports.create!(requester: @admin)
 
     assert_difference -> { Notification.where(recipient: @admin, kind: "hub_export_ready").count }, 1 do
@@ -162,7 +162,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
   end
 
   test "une archive périmée n'est plus téléchargeable" do
-    garnir!(@hub, "Verger nord", "Plan")
+    fill_in_data!(@hub, "Verger nord", "Plan")
     export = @hub.hub_exports.create!(requester: @admin)
     HubExportJob.perform_now(export.id)
 

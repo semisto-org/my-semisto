@@ -97,7 +97,7 @@ class MembershipMailer < ApplicationMailer
   # nouvelle publiée dans le fil du QG (MonthlyNewsDeliveryJob). Le message
   # entier, images comprises, et le lien vers sa page My Semisto. Sans la copie
   # de supervision : elle recevrait autant d'exemplaires qu'il y a de membres.
-  def nouvelle_du_mois(recording, member)
+  def monthly_news(recording, member)
     @recording = recording
     @member = member
     return if member.email.blank?
@@ -145,7 +145,7 @@ class MembershipMailer < ApplicationMailer
 
   # Demande « devenir effectif » (P6, email n°3 du flux) — confirmation au demandeur :
   # la décision sera prise à la prochaine AG (datée si planifiée).
-  def effectif_request_confirmation(full_member_request)
+  def full_member_request_confirmation(full_member_request)
     @request = full_member_request
     @enrollment = full_member_request.member_enrollment
     @member = @enrollment.member
@@ -156,7 +156,7 @@ class MembershipMailer < ApplicationMailer
   end
 
   # Demande « devenir effectif » (P6) — notification à un admin du hub.
-  def effectif_request_admin_alert(full_member_request, admin_user)
+  def full_member_request_admin_alert(full_member_request, admin_user)
     @request = full_member_request
     @enrollment = full_member_request.member_enrollment
     @member = @enrollment.member

@@ -36,7 +36,7 @@ class MemberMembershipV2Test < ApplicationSystemTestCase
     JS
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "de l'onglet à l'adhésion, le lien de paiement, puis devenir membre effectif" do
     sign_in_as @me
@@ -54,7 +54,7 @@ class MemberMembershipV2Test < ApplicationSystemTestCase
       write_in_react(find_field("Ta motivation (facultatif)"), "Je veux voter.")
       js_click("[data-testid=effectif-request-submit]")
       assert_selector "[data-testid=effectif-pending]", wait: SERVER_WAIT
-      wait_for_database!("la demande n'a pas été enregistrée") { @membership.effectif_requests.pending.first&.motivation == "Je veux voter." }
+      wait_for_database!("la demande n'a pas été enregistrée") { @membership.full_member_requests.pending.first&.motivation == "Je veux voter." }
       assert_selector "[data-testid=effectif-annonce]", text: "Demande enregistrée"
       screenshot_fullpage "mon-adhesion"
     end
@@ -68,7 +68,7 @@ class MemberMembershipV2Test < ApplicationSystemTestCase
     check = lambda do |width|
       visit "/app/member/membership"
       assert_selector "[data-testid=assembly-link]", wait: SERVER_WAIT
-      assert_not deborde?, "l'adhésion déborde à #{width} px"
+      assert_not overflows?, "l'adhésion déborde à #{width} px"
     end
     page.current_window.resize_to(1280, 900)
     check.call(1280)

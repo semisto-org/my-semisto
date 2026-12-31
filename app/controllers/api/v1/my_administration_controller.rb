@@ -171,13 +171,13 @@ module Api
         expense = current_hub.expenses.find(params[:id])
         field = params[:field].to_s
         return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless EXPENSE_FIELDS.include?(field)
-        ::Administratio::RecordField.new(expense, hub: current_hub).appliquer!(field, params[:value])
+        ::Administratio::RecordField.new(expense, hub: current_hub).apply_all!(field, params[:value])
         render json: { row: ::Administratio::ExpensesView.single_row(expense.reload) }
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record, field: field)
       end
 
-      # La Caisse (v1 `Administratio::CaisseController#show`) : UNE structure à la
+      # La Caisse (v1 `Administratio::CashController#show`) : UNE structure à la
       # fois (celle demandée, sinon la structure par défaut du hub ; jamais
       # « toutes »), sa caisse créée à la demande comme en v1, le solde sur
       # toutes les dates, les mouvements de l'exercice. La saisie, la cellule et

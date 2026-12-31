@@ -22,6 +22,6 @@ class Administratio::FullMemberRequestsController < Administratio::BaseControlle
   private
 
   def set_request
-    @request = current_hub.effectif_requests.pending.find(params[:id])
+    @request = current_hub.full_member_requests.pending.find(params[:id])
   end
 end

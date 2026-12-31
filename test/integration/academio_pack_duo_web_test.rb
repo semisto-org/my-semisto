@@ -108,7 +108,7 @@ class AcademioPackDuoWebTest < ActionDispatch::IntegrationTest
   def olivier = Participant.joins(:contact).find_by(contacts: { first_name: "Octave" })
 
   def register_alone(name, email, paid: nil)
-    post public_inscription_path(@token), params: { participant: {
+    post public_registration_path(@token), params: { participant: {
       contact_name: name, email: email, phone: "0470 12 34 56", terms: "1",
       pricing: "cat-#{@cat.id}", payment_type: "deposit"
     } }
@@ -120,7 +120,7 @@ class AcademioPackDuoWebTest < ActionDispatch::IntegrationTest
   end
 
   def register_duo
-    post public_inscription_path(@token), params: { participant: {
+    post public_registration_path(@token), params: { participant: {
       contact_name: "Patricia Fischbach", email: "patricia@example.com", phone: "0470 99 88 77", terms: "1",
       pricing: "pack-#{@pack.id}", companion_names: [ "Octave Maesens" ],
       companion_emails: [ "olivier@example.com" ], payment_type: "full"

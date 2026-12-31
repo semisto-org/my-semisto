@@ -84,7 +84,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
     turn_on!
 
     assert_enqueued_jobs 1, only: GoogleCalendarSyncJob do
-      stub_singleton(GoogleMeet, :creer_espace!, -> { "https://meet.google.com/abc-defg-hij" }) do
+      stub_singleton(GoogleMeet, :create_space!, -> { "https://meet.google.com/abc-defg-hij" }) do
         entry.create_meeting_link!(@author)
       end
     end

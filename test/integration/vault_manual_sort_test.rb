@@ -28,7 +28,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   end
 
   test "en tri manuel, les types se mêlent dans une seule liste ordonnée" do
-    ranger([ @link, @doc, @folder ])
+    file_away([ @link, @doc, @folder ])
 
     get vault_path(@vault, sort: "manual", ancienne: 1)
     assert_response :success
@@ -43,7 +43,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   end
 
   test "les autres tris gardent le regroupement par type" do
-    ranger([ @link, @doc, @folder ])
+    file_away([ @link, @doc, @folder ])
 
     get vault_path(@vault, sort: "kind", ancienne: 1)
     body = response.body[response.body.index("vault-list")..]
@@ -142,7 +142,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   # Un élément jamais rangé passe après ceux qui l'ont été, plutôt que de
   # remonter en tête sur une position nulle.
   test "ce qui n'a jamais été rangé attend à la fin" do
-    ranger([ @doc, @folder ])
+    file_away([ @doc, @folder ])
     new = item(Document.new, "Arrivé après")
 
     get vault_path(@vault, sort: "manual", ancienne: 1)
@@ -158,7 +158,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: recordable, title: title)
   end
 
-  def ranger(recordings)
+  def file_away(recordings)
     recordings.each_with_index { |r, i| r.update!(position: i) }
   end
 end

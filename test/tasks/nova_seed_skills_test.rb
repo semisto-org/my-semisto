@@ -17,22 +17,22 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
 
   teardown { Rails.cache.clear }
 
-  def semer
+  def sow_seeds
     task = Rake::Task["nova:seed_skills"]
     task.reenable
     capture_io { task.invoke }
   end
 
-  def fondateur
+  def founder_user
     NovaSkill.find_by!(title: NovaSeedSkills::FONDATEUR, hub_id: nil)
   end
 
   # ── Le semis ───────────────────────────────────────────────────────────────
 
   test "la tâche crée le savoir fondateur, global et actif" do
-    semer
+    sow_seeds
 
-    skill = fondateur
+    skill = founder_user
     assert_nil skill.hub_id, "un savoir qui décrit le PRODUIT vaut pour tous les hubs"
     assert skill.enabled?
     assert_equal NovaSkill::KNOWLEDGE, skill.kind
@@ -41,9 +41,9 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   end
 
   test "rejouer la tâche ne crée pas de doublon" do
-    semer
-    semer
-    semer
+    sow_seeds
+    sow_seeds
+    sow_seeds
 
     assert_equal 1, NovaSkill.where(title: NovaSeedSkills::FONDATEUR, hub_id: nil).count
   end
@@ -52,12 +52,12 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   # est le chemin de pose en production ; si le texte de référence bouge, la
   # rejouer doit propager le nouveau, pas laisser l'ancien en place.
   test "rejouer la tâche restaure un corps modifié en base" do
-    semer
-    skill = fondateur
+    sow_seeds
+    skill = founder_user
     skill.body = "Un texte de remplacement qui n'a rien à voir."
     skill.save!
 
-    semer
+    sow_seeds
 
     assert_equal 1, NovaSkill.where(title: NovaSeedSkills::FONDATEUR, hub_id: nil).count
     assert_not_includes skill.reload.plain_body, "rien à voir"
@@ -65,10 +65,10 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   end
 
   test "la tâche dit ce qu'elle a fait, et le second passage dit inchangé" do
-    first, = semer
+    first, = sow_seeds
     assert_match(/créé/, first)
 
-    second, = semer
+    second, = sow_seeds
     assert_match(/inchangé/, second)
   end
 
@@ -77,15 +77,15 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   # 4 000 caractères : ce savoir part dans CHAQUE prompt de Nova. Un savoir long
   # est un savoir qu'on paie à chaque bonjour.
   test "le corps tient sous 4 000 caractères de texte brut" do
-    semer
+    sow_seeds
 
-    length = fondateur.plain_body.length
+    length = founder_user.plain_body.length
     assert_operator length, :<, 4_000, "le corps fait #{length} caractères"
   end
 
   test "le corps couvre les six points du mode d'emploi" do
-    semer
-    body = fondateur.plain_body
+    sow_seeds
+    body = founder_user.plain_body
 
     [
       "1. La carte.",
@@ -101,8 +101,8 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   # recherche par titre seulement, le périmètre « projets dont elle est membre »,
   # le plafond de la boucle, et la porte de sortie quand un savoir lui manque.
   test "le corps porte les faits qui font gagner des tours" do
-    semer
-    body = fondateur.plain_body
+    sow_seeds
+    body = founder_user.plain_body
 
     assert_includes body, "titres"
     assert_includes body, "projets dont tu es membre"
@@ -111,11 +111,11 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   end
 
   test "le plafond annoncé est bien celui de la boucle" do
-    semer
+    sow_seeds
 
     assert_equal 12, NovaBrain::MAX_TURNS,
       "le corps annonce « douze tours » — si MAX_TURNS bouge, le savoir ment"
-    assert_includes fondateur.plain_body, "douze tours"
+    assert_includes founder_user.plain_body, "douze tours"
   end
 
   # ── Le garde-fou des capacités ─────────────────────────────────────────────
@@ -125,9 +125,9 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   # Le français n'écrit pas avec des underscores : ce qui en porte un est
   # forcément une promesse technique, et une promesse se vérifie.
   test "aucun nom d'outil cité n'est absent des capacités réelles de Nova" do
-    semer
+    sow_seeds
 
-    cites = fondateur.plain_body.scan(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/).uniq
+    cites = founder_user.plain_body.scan(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/).uniq
     assert_operator cites.size, :>=, 10, "le mode d'emploi doit nommer les outils, pas les paraphraser"
 
     unknown = cites - actual_capacities
@@ -136,8 +136,8 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   end
 
   test "les outils centraux du parcours sont bien nommés dans le corps" do
-    semer
-    body = fondateur.plain_body
+    sow_seeds
+    body = founder_user.plain_body
 
     %w[list_projects search_recordings read_document list_event_minutes create_document create_todo
        complete_todo update_todo]
@@ -149,8 +149,8 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   # c'est le mensonge inverse de celui que le garde-fou ci-dessus arrête, et il
   # coûte autant.
   test "le corps ne décrit plus « cocher » et « modifier » comme des limites" do
-    semer
-    body = fondateur.plain_body
+    sow_seeds
+    body = founder_user.plain_body
 
     assert_not_includes body, "cocher ni modifier une tâche déjà créée"
     limits = body.lines.find { |row| row.include?("6. Tes limites") }.to_s
@@ -162,7 +162,7 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   # ── La portée : deux hubs, un même savoir ─────────────────────────────────
 
   test "le savoir apparaît dans les compétences chargées de deux hubs distincts" do
-    semer
+    sow_seeds
 
     [ hubs(:wallonie), hubs(:catalunya) ].each do |hub|
       blob = NovaSkills.load(hub)

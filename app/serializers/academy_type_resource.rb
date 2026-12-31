@@ -16,7 +16,7 @@ class AcademyTypeResource
   attribute(:id) { |f| f.type.id }
   attribute(:name) { |f| f.type.name }
   attribute(:description) { |f| f.type.description.to_s }
-  attribute(:notes) { |f| RichHtml.assaini(f.type.notes) } # durcissement : HTML passé au crible
+  attribute(:notes) { |f| RichHtml.sanitized_html(f.type.notes) } # durcissement : HTML passé au crible
   # L'éditeur garde les fichiers joints : le corps avec ses pièces
   # (`<action-text-attachment sgid>`, renvoyé tel quel par PATCH) tant que chacune
   # est un fichier du stockage ; autre chose, et les notes se modifient en v1.

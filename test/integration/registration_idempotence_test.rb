@@ -26,7 +26,7 @@ class RegistrationIdempotenceTest < ActionDispatch::IntegrationTest
   end
 
   def submit(email: "patricia@example.com", name: "Patricia Fischbach", **extra)
-    post public_inscription_path(@token), params: { participant: {
+    post public_registration_path(@token), params: { participant: {
       contact_name: name, email: email, phone: "0470 12 34 56", terms: "1",
       participant_category_id: @cat.id, payment_type: "full"
     }.merge(extra) }
@@ -70,7 +70,7 @@ class RegistrationIdempotenceTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_entity
     assert_select "[data-testid=flash]", text: I18n.t("public.inscription.already_registered")
-    assert_select "[data-testid=inscription-form]"
+    assert_select "[data-testid=registration-form]"
   end
 
   test "deux personnes différentes s'inscrivent normalement — aucune régression" do
@@ -78,7 +78,7 @@ class RegistrationIdempotenceTest < ActionDispatch::IntegrationTest
       submit(email: "patricia@example.com", name: "Patricia Fischbach")
       submit(email: "olivier@example.com", name: "Octave Maesens")
     end
-    assert_redirected_to public_inscription_confirmation_path(@token)
+    assert_redirected_to public_registration_confirmation_path(@token)
   end
 
   test "une inscription ANNULÉE ne bloque pas une nouvelle inscription" do
@@ -88,7 +88,7 @@ class RegistrationIdempotenceTest < ActionDispatch::IntegrationTest
     assert_difference "Participant.count", 1 do
       submit
     end
-    assert_redirected_to public_inscription_confirmation_path(@token)
+    assert_redirected_to public_registration_confirmation_path(@token)
   end
 
   test "une inscription en CORBEILLE ne bloque pas une nouvelle inscription" do
@@ -98,7 +98,7 @@ class RegistrationIdempotenceTest < ActionDispatch::IntegrationTest
     assert_difference "Participant.count", 1 do
       submit
     end
-    assert_redirected_to public_inscription_confirmation_path(@token)
+    assert_redirected_to public_registration_confirmation_path(@token)
   end
 
   # ── Packs multi-personnes (accompagnant·e·s) ───────────────────────────
@@ -111,7 +111,7 @@ class RegistrationIdempotenceTest < ActionDispatch::IntegrationTest
   end
 
   def submit_duo
-    post public_inscription_path(@token), params: { participant: {
+    post public_registration_path(@token), params: { participant: {
       contact_name: "Patricia Fischbach", email: "patricia@example.com", phone: "0470 12 34 56", terms: "1",
       pricing: "pack-#{create_or_reuse_pack.id}",
       companion_names: [ "Octave Maesens" ], companion_emails: [ "olivier@example.com" ],

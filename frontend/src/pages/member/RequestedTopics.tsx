@@ -9,7 +9,7 @@ import { useFocusToArrival } from "../project/arrivalAnnouncement";
 import { ClosedNotebooks, card as cardClass, subtleLink as subtleLinkClass, NotebookTitle, useFocusAfterRender } from "./notebooksShared";
 import { TopicForm } from "./TopicForm";
 
-// Les sujets demandés, d'après l'écran My Semisto (my_semisto/carnet_requests/index) :
+// Les sujets demandés, d'après l'écran My Semisto (my_semisto/notebook_requests/index) :
 // les sujets sur lesquels des membres aimeraient lire un carnet. Chacun vote
 // pour ceux qui l'intéressent, les plus demandés montent ; on retire sa demande
 // tant que personne d'autre n'a voté. En bas, ceux déjà réalisés.
@@ -29,7 +29,7 @@ export function RequestedTopics() {
   useFocusToArrival(d ? "demandes" : initialFailure(query) ? "erreur" : null, title);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-10" data-testid="carnet-requests">
+    <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-10" data-testid="notebook-requests">
       <NotebookTitle
         title="Sujets demandés"
         h1={title}
@@ -51,7 +51,7 @@ export function RequestedTopics() {
             </Link>
           </p>
           {success && (
-            <p className="m-0 rounded-xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes" data-testid="carnet-request-sent">
+            <p className="m-0 rounded-xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes" data-testid="notebook-request-sent">
               {success}
             </p>
           )}
@@ -65,7 +65,7 @@ export function RequestedTopics() {
             className={cardClass}
             open={open}
             onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
-            data-testid="carnet-request-new"
+            data-testid="notebook-request-new"
           >
             <summary ref={summary} className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-prune">
               Demander un sujet
@@ -74,7 +74,7 @@ export function RequestedTopics() {
               <TopicForm
                 key={formKey}
                 hubs={d.hubs}
-                testId="carnet-request-form"
+                testId="notebook-request-form"
                 inProgress={askFor.isPending}
                 labels={{
                   topic: "Le sujet",
@@ -100,11 +100,11 @@ export function RequestedTopics() {
           </details>
 
           {d.opened.length === 0 ? (
-            <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="carnet-requests-empty">
+            <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="notebook-requests-empty">
               Aucun sujet demandé pour l'instant. Lance le premier avec « Demander un sujet ».
             </p>
           ) : (
-            <ul className="m-0 flex list-none flex-col gap-3 p-0" data-testid="carnet-requests-list">
+            <ul className="m-0 flex list-none flex-col gap-3 p-0" data-testid="notebook-requests-list">
               {d.opened.map((request) => (
                 <Request key={request.id} request={request} announce={announce} alert={setAlert} afterRemoval={() => title.current?.focus()} />
               ))}
@@ -112,7 +112,7 @@ export function RequestedTopics() {
           )}
 
           {d.done.length > 0 && (
-            <section className="mt-6" aria-labelledby="sujets-realises" data-testid="carnet-requests-fulfilled">
+            <section className="mt-6" aria-labelledby="sujets-realises" data-testid="notebook-requests-fulfilled">
               <h2 id="sujets-realises" className="m-0 text-2xl font-medium text-[var(--mh-prune-ink)] [font-family:var(--font-display)]">
                 Déjà réalisés
               </h2>
@@ -120,12 +120,12 @@ export function RequestedTopics() {
                 {d.done.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 text-sm text-encre-douce">
                     <span className="font-medium text-encre">{r.title}</span>
-                    {r.carnet && (
+                    {r.notebook && (
                       <>
                         <span aria-hidden="true">→</span>
-                        <Link to={`/member/notebooks/${r.carnet.id}`} className="inline-flex min-h-11 items-center font-medium text-prune hover:underline">
+                        <Link to={`/member/notebooks/${r.notebook.id}`} className="inline-flex min-h-11 items-center font-medium text-prune hover:underline">
                           <span className="sr-only">Lire le carnet </span>
-                          {r.carnet.title}
+                          {r.notebook.title}
                         </Link>
                       </>
                     )}
@@ -136,7 +136,7 @@ export function RequestedTopics() {
           )}
         </>
       )}
-      <p role="status" className="sr-only" data-testid="carnet-requests-announce">
+      <p role="status" className="sr-only" data-testid="notebook-requests-announce">
         {announcement}
       </p>
     </div>
@@ -182,7 +182,7 @@ function Request({
   };
 
   return (
-    <li className={`${cardClass} flex gap-4`} data-testid="carnet-request" aria-labelledby={titleId}>
+    <li className={`${cardClass} flex gap-4`} data-testid="notebook-request" aria-labelledby={titleId}>
       <button
         type="button"
         aria-pressed={request.vote}
@@ -191,10 +191,10 @@ function Request({
         className={`flex min-h-11 w-16 flex-none flex-col items-center justify-center gap-0.5 rounded-xl border py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-prune ${
           request.vote ? "border-prune bg-tuile-lavande text-prune" : "border-encre/10 text-encre-douce hover:border-prune hover:text-encre"
         }`}
-        data-testid="carnet-request-vote"
+        data-testid="notebook-request-vote"
       >
         <Thumb />
-        <span aria-hidden="true" data-testid="carnet-request-votes">
+        <span aria-hidden="true" data-testid="notebook-request-votes">
           {request.votes}
         </span>
         {/* Un nom qui ne change pas : aria-pressed dit si mon vote est posé. */}
@@ -203,7 +203,7 @@ function Request({
         </span>
       </button>
       <div className="min-w-0 flex-1">
-        <h2 id={titleId} className="m-0 break-words text-base font-semibold text-encre [overflow-wrap:anywhere]" data-testid="carnet-request-title">
+        <h2 id={titleId} className="m-0 break-words text-base font-semibold text-encre [overflow-wrap:anywhere]" data-testid="notebook-request-title">
           {request.title}
         </h2>
         <p className="m-0 mt-0.5 text-xs text-texte-discret">{request.requested}</p>
@@ -216,7 +216,7 @@ function Request({
                 label="Retirer ma demande"
                 danger
                 sending={action.isPending}
-                testId="carnet-request-withdraw-confirm"
+                testId="notebook-request-withdraw-confirm"
                 onConfirm={() => perform("retirer")}
                 onCancel={() => {
                   setConfirm(false);
@@ -225,7 +225,7 @@ function Request({
               />
             </div>
           ) : (
-            <button ref={link("retirer")} type="button" className={`${subtleLinkClass} mt-1 -ml-2`} onClick={() => setConfirm(true)} data-testid="carnet-request-withdraw">
+            <button ref={link("retirer")} type="button" className={`${subtleLinkClass} mt-1 -ml-2`} onClick={() => setConfirm(true)} data-testid="notebook-request-withdraw">
               Retirer ma demande<span className="sr-only"> « {request.title} »</span>
             </button>
           ))}

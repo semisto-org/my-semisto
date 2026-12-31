@@ -135,7 +135,7 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
   def open_menu!(selector)
     js_click selector
     wait_for_database!("le panneau de #{selector} ne s'est jamais stabilisé") do
-      sur_le_noeud_vivant!("panneau de #{selector}") { page.evaluate_script(STABLE, find(selector)) }
+      on_live_node!("panneau de #{selector}") { page.evaluate_script(STABLE, find(selector)) }
     end
     find(selector)
   end

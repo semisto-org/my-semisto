@@ -140,7 +140,7 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     page.execute_script(
       "window.__touche = null; document.addEventListener('keydown', e => { window.__touche = e.key }, true)"
     )
-    presser_point_interrogation!
+    press_question_mark!
     received = page.evaluate_script("window.__touche")
 
     assert_selector "[data-testid=kbd-help]", visible: true, wait: SERVER_WAIT,
@@ -245,7 +245,7 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     # produit — même chemin d'entrée que le navigateur, `code` physique, modifieur
     # ⇧ (bit 8) et texte compris. Ce n'est PAS un `dispatchEvent` JS : rien n'est
     # synthétisé côté page, et le test continue donc de prouver le câblage réel.
-    def presser_point_interrogation!
+    def press_question_mark!
       key = { key: "?", code: "Slash", windowsVirtualKeyCode: 191,
                  nativeVirtualKeyCode: 191, modifiers: 8 }
       # `text` sur l'appui seulement : CDP refuse net un paramètre nul (mesuré —

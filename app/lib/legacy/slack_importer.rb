@@ -63,7 +63,7 @@ class Legacy::SlackImporter
           liste << "Projet introuvable dans le hub #{hub.name} : « #{c.project_name} » (canal ##{c.nom})" +
                    (proches.any? ? " — proches : #{proches.map { |n| "« #{n} »" }.join(", ")}" : "")
         end
-        liste << "Canal absent de l'export : ##{c.nom}" unless fichiers.any? { |f| f.start_with?("#{c.nom}/") }
+        liste << "Canal absent de l'export : ##{c.nom}" unless slack_files.any? { |f| f.start_with?("#{c.nom}/") }
       end
       associated_people.each do |p|
         liste << "Compte Terranova introuvable : #{p["email_terranova"]} (#{p["nom"]})" unless user_for_email(p["email_terranova"])
@@ -103,7 +103,7 @@ class Legacy::SlackImporter
   #
   # Rejouable : une ligne qui a déjà son fichier n'est plus touchée. À blanc,
   # on compte, et on télécharge UN fichier pour dire si les liens marchent.
-  # `telecharger` rend [io, content_type] ou lève ; injectable pour les tests.
+  # `download_audio` rend [io, content_type] ou lève ; injectable pour les tests.
   def repatriate_files!(dry_run: true, telecharger: method(:download_from_slack))
     raise ArgumentError, "Rapatriement impossible :\n  - #{problems.join("\n  - ")}" if problems.any?
 
@@ -293,7 +293,7 @@ class Legacy::SlackImporter
 
     imported = 0
     unless dry_run
-      lignes = gardes.filter_map { |m| ligne(salon.recordable, canal, m) }
+      lignes = gardes.filter_map { |m| slack_line(salon.recordable, canal, m) }
       lignes.each_slice(1000) do |lot|
         imported += CampfireLine.insert_all(lot, unique_by: :index_campfire_lines_on_import_ref, returning: %w[id]).length
       end
@@ -340,8 +340,8 @@ class Legacy::SlackImporter
     end
   end
 
-  def ligne(campfire, canal, message)
-    corps = texte(message)
+  def slack_line(campfire, canal, message)
+    corps = plain_text_of(message)
     return nil if corps.blank?
 
     a = Time.zone.at(message["ts"].to_f)
@@ -353,7 +353,7 @@ class Legacy::SlackImporter
   # deviennent des noms, les liens gardent leur libellé et leur adresse. Les
   # fichiers ne voyagent pas (leurs URL exigent un jeton Slack) : leur nom reste
   # dans la ligne, pour qu'on sache qu'il y en avait un.
-  def texte(message)
+  def plain_text_of(message)
     t = message["text"].to_s.gsub(/<([^<>]+)>/) do
       cible, libelle = Regexp.last_match(1).split("|", 2)
       case cible
@@ -364,7 +364,7 @@ class Legacy::SlackImporter
       else libelle.present? && libelle != cible ? "#{libelle} (#{cible})" : cible
       end
     end
-    t = Legacy::SlackEmojis.convertir(CGI.unescapeHTML(t))
+    t = Legacy::SlackEmojis.convert_names(CGI.unescapeHTML(t))
     fichiers = Array(message["files"]).filter_map { |f| f["name"].presence || f["title"].presence }
     [ t.strip.presence, *fichiers.map { |n| "📎 #{n}" } ].compact.join("\n")
   end
@@ -382,7 +382,7 @@ class Legacy::SlackImporter
   # Tous les messages d'un canal, réponses de fil comprises, dans l'ordre du
   # temps — c'est ce qui aplatit les fils (règle 3).
   def channel_messages(canal)
-    fichiers.select { |f| f.start_with?("#{canal.nom}/") && f.end_with?(".json") }
+    slack_files.select { |f| f.start_with?("#{canal.nom}/") && f.end_with?(".json") }
             .flat_map { |f| Array(read_json(f)) }
             .select { |m| m["type"] == "message" && m["ts"].present? }
             .uniq { |m| m["ts"] }
@@ -390,7 +390,7 @@ class Legacy::SlackImporter
   end
 
   # L'export se lit tel qu'il arrive : un ZIP, ou le dossier où on l'a décompressé.
-  def fichiers
+  def slack_files
     @files ||= if File.directory?(@export)
       Dir.glob("**/*", base: @export).select { |f| File.file?(File.join(@export, f)) }
     else

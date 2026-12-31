@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : une nouvelle du mois en entier, jumelle de l'écran My Semisto
-    # `MySemisto::NouvellesController#show`. L'accueil n'en montre que le début
+    # `MySemisto::NewsController#show`. L'accueil n'en montre que le début
     # (« Lire la suite ») ; ici, tout le message. Seules les nouvelles des QG
     # des hubs de la personne se lisent (`MySemisto::MonthlyNews#trouver`),
     # sinon 404, comme partout dans le portail. Lecture seule.

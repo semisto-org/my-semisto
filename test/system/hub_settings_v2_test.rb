@@ -26,7 +26,7 @@ class HubSettingsV2Test < ApplicationSystemTestCase
     assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "une admin écrit un savoir dans l'app, le voit et le coupe" do
     sign_in_as @user
@@ -63,13 +63,13 @@ class HubSettingsV2Test < ApplicationSystemTestCase
     SCREENS.each do |path, key|
       visit "/app/hub/settings/#{path}"
       assert_selector "[data-testid=entree-#{key}][aria-current=page]", visible: :all, wait: SERVER_WAIT
-      assert_not deborde?, "#{path} déborde à 1280 px"
+      assert_not overflows?, "#{path} déborde à 1280 px"
     end
     on_mobile(largeur: 320, hauteur: 700) do
       SCREENS.each do |path, key|
         visit "/app/hub/settings/#{path}"
         assert_selector "[data-testid=entree-#{key}][aria-current=page]", visible: :all, wait: SERVER_WAIT
-        assert_not deborde?, "#{path} déborde à 320 px"
+        assert_not overflows?, "#{path} déborde à 320 px"
       end
     end
   end

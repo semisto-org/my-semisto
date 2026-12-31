@@ -110,7 +110,7 @@ namespace :hub_settings do
   resources :nova_skill_repos, only: %i[index create destroy]
   # 2026-10-23 — les carnets (PDF des membres), lus dans My Semisto. Le PDF
   # arrive par `/direct_uploads` (son `signed_id`).
-  resources :carnets, only: %i[index show create update destroy], path: "notebooks" do
+  resources :notebooks, only: %i[index show create update destroy], path: "notebooks" do
     member do
       patch :publish
       patch :unpublish
@@ -119,9 +119,9 @@ namespace :hub_settings do
     end
   end
   # L'équipe éditoriale des carnets (relecteurs, graphiste).
-  resource :carnet_team, only: %i[show update], controller: "notebook_team", path: "notebook_team"
+  resource :notebook_team, only: %i[show update], controller: "notebook_team", path: "notebook_team"
   # Phase 2 — les sujets demandés par les membres, et leurs votes.
-  resources :carnet_requests, only: %i[index show destroy], path: "notebook_requests" do
+  resources :notebook_requests, only: %i[index show destroy], path: "notebook_requests" do
     member do
       patch :fulfill
       patch :close

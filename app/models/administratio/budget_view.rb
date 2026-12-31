@@ -95,11 +95,11 @@ class Administratio::BudgetView
     rows = direction == "revenue" ? cmp.revenue_rows : cmp.expense_rows
     planned, performed = cmp.total(direction, :budget_cents), cmp.total(direction, :actual_cents)
     { key: direction, label: t("section.#{direction}"),
-      rows: rows.each_with_index.map { |r, i| rangee(r, i) },
+      rows: rows.each_with_index.map { |r, i| row_for(r, i) },
       total: { budget_cents: planned, actual_cents: performed, gap_cents: performed - planned } }
   end
 
-  def rangee(row, index)
+  def row_for(row, index)
     {
       key: row.line ? "ligne-#{row.line.id}" : "hors-#{row.kind}-#{index}",
       row_id: row.line&.id,

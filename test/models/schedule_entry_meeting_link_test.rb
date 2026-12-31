@@ -110,7 +110,7 @@ class ScheduleEntryMeetingLinkTest < ActiveSupport::TestCase
   # ── Google absent : l'erreur remonte NOMMÉE, et rien n'est écrit ────────────
 
   test "Google pas configuré : l'erreur nomme le manque, et le lieu ne bouge pas" do
-    stub_singleton(GoogleMeet, :creer_espace!, -> { raise GoogleMeet::NotConfigured, [ "jeton de rafraîchissement (GOOGLE_MEET_REFRESH_TOKEN)" ] }) do
+    stub_singleton(GoogleMeet, :create_space!, -> { raise GoogleMeet::NotConfigured, [ "jeton de rafraîchissement (GOOGLE_MEET_REFRESH_TOKEN)" ] }) do
       error = assert_raises(GoogleMeet::NotConfigured) { @entry.create_meeting_link!(@organizer) }
       assert_equal [ "jeton de rafraîchissement (GOOGLE_MEET_REFRESH_TOKEN)" ], error.missing
     end
@@ -122,6 +122,6 @@ class ScheduleEntryMeetingLinkTest < ActiveSupport::TestCase
   # Google DOUBLÉ, toujours : une seule porte à doubler, parce qu'il n'y a
   # qu'une seule porte (`GoogleMeet.creer_espace!`).
   def with_google(url = MEET, &block)
-    stub_singleton(GoogleMeet, :creer_espace!, -> { url }, &block)
+    stub_singleton(GoogleMeet, :create_space!, -> { url }, &block)
   end
 end

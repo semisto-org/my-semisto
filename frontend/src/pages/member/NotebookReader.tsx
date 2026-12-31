@@ -10,7 +10,7 @@ import { useFocusToArrival } from "../project/arrivalAnnouncement";
 import "../../styles/notebooks.css";
 
 // La liseuse d'un carnet, d'après l'écran My Semisto
-// (my_semisto/carnets/show.html.erb et carnet_reader_controller.js) : PDF.js
+// (my_semisto/notebooks/show.html.erb et notebook_reader_controller.js) : PDF.js
 // dessine les pages en canvas, à l'approche de l'écran ; aucun bouton de
 // téléchargement ni d'impression, pas de texte sélectionnable, pas de menu
 // contextuel. Au pied, « Remercier Patrick » : 0,1 Semos vers les auteurs.
@@ -34,12 +34,12 @@ export function NotebookReader() {
   const c = query.data;
   const refusal = query.error instanceof ApiError ? query.error : null;
   useFocusToArrival(
-    c ? `carnet-${c.id}` : refusal?.status === 404 ? "introuvable" : refusal?.status === 403 ? "reserve" : query.isError ? "erreur" : null,
+    c ? `notebook-${c.id}` : refusal?.status === 404 ? "introuvable" : refusal?.status === 403 ? "reserve" : query.isError ? "erreur" : null,
     title,
   );
 
   const back = (
-    <div data-testid="carnet-back">
+    <div data-testid="notebook-back">
       <Breadcrumb
         items={[
           { label: "Accueil", to: "/" },
@@ -58,13 +58,13 @@ export function NotebookReader() {
           {refusal?.status === 404 ? "Carnet introuvable" : "Carnet"}
         </h1>
         {refusal?.status === 404 ? (
-          <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="carnet-introuvable">
+          <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="notebook-introuvable">
             Ce carnet n'est pas (ou plus) en ligne pour toi.
           </p>
         ) : refusal?.status === 403 ? (
           <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce">Les carnets sont réservés aux membres de l'association.</p>
         ) : initialFailure(query) ? (
-          <Failure what="ce carnet" query={query} testId="carnet-echec" />
+          <Failure what="ce carnet" query={query} testId="notebook-echec" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Ouverture du carnet…
@@ -74,7 +74,7 @@ export function NotebookReader() {
     );
 
   return (
-    <div className="mx-auto max-w-4xl pb-10" data-testid="carnet">
+    <div className="mx-auto max-w-4xl pb-10" data-testid="notebook">
       {back}
       <section className="mt-4">
         <h1
@@ -82,7 +82,7 @@ export function NotebookReader() {
           ref={title}
           tabIndex={-1}
           className="m-0 break-words text-3xl font-medium [overflow-wrap:anywhere] text-[var(--mh-prune-ink)] [font-family:var(--font-display)] focus:outline-none"
-          data-testid="carnet-reader-title"
+          data-testid="notebook-reader-title"
         >
           {c.title}
         </h1>
@@ -178,7 +178,7 @@ function NotebookPages({ url, title: title }: { url: string; title: string }) {
         if (!live) return;
         const base = page.getViewport({ scale: 1 });
         const place = document.createElement("div");
-        place.className = "carnet-page";
+        place.className = "notebook-page";
         place.dataset.page = String(n);
         place.dataset.largeur = String(base.width);
         place.dataset.ajuste = String(Math.min(width / base.width, 1.6));
@@ -205,7 +205,7 @@ function NotebookPages({ url, title: title }: { url: string; title: string }) {
     const box = pages.current;
     const obs = observer.current;
     if (!box || !obs) return;
-    const seats = [...box.querySelectorAll<HTMLElement>(".carnet-page")];
+    const seats = [...box.querySelectorAll<HTMLElement>(".notebook-page")];
     if (!seats.length) return;
     const middle = window.innerHeight / 2;
     const anchor =
@@ -229,7 +229,7 @@ function NotebookPages({ url, title: title }: { url: string; title: string }) {
   const change = (not: number) => setZoom((z) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z + not)));
 
   return (
-    <section className="mt-6 select-none" aria-label={`La liseuse : ${title}`} onContextMenu={(e) => e.preventDefault()} data-testid="carnet-reader">
+    <section className="mt-6 select-none" aria-label={`La liseuse : ${title}`} onContextMenu={(e) => e.preventDefault()} data-testid="notebook-reader">
       <div className="sticky top-0 z-10 flex items-center justify-end gap-1 rounded-full bg-[var(--mh-beige)] py-1">
         <button
           type="button"
@@ -237,11 +237,11 @@ function NotebookPages({ url, title: title }: { url: string; title: string }) {
           aria-label="Réduire les pages"
           aria-disabled={zoom <= ZOOM_MIN || undefined}
           onClick={() => change(-NOT)}
-          data-testid="carnet-zoom-out"
+          data-testid="notebook-zoom-out"
         >
           −
         </button>
-        <span className="w-14 text-center text-xs font-medium text-texte-discret" role="status" data-testid="carnet-zoom">
+        <span className="w-14 text-center text-xs font-medium text-texte-discret" role="status" data-testid="notebook-zoom">
           {Math.round(zoom * 100)} %
         </span>
         <button
@@ -250,18 +250,18 @@ function NotebookPages({ url, title: title }: { url: string; title: string }) {
           aria-label="Agrandir les pages"
           aria-disabled={zoom >= ZOOM_MAX || undefined}
           onClick={() => change(NOT)}
-          data-testid="carnet-zoom-in"
+          data-testid="notebook-zoom-in"
         >
           +
         </button>
       </div>
       {state === "ouverture" && (
-        <p className="py-10 text-center text-sm text-texte-discret" role="status" data-testid="carnet-reader-status">
+        <p className="py-10 text-center text-sm text-texte-discret" role="status" data-testid="notebook-reader-status">
           Ouverture du carnet…
         </p>
       )}
       {state === "erreur" && (
-        <div className="flex flex-col items-center gap-3 py-10 text-center text-sm text-encre-douce" data-testid="carnet-reader-status">
+        <div className="flex flex-col items-center gap-3 py-10 text-center text-sm text-encre-douce" data-testid="notebook-reader-status">
           <p key={failures} role="alert" className="m-0">
             Le carnet n'a pas pu s'ouvrir. Réessaie ; si ça persiste, préviens l'équipe.
           </p>
@@ -275,7 +275,7 @@ function NotebookPages({ url, title: title }: { url: string; title: string }) {
               setAttempt((n) => n + 1);
             }}
             className="inline-flex min-h-11 items-center rounded-full bg-encre px-4 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune aria-disabled:opacity-60"
-            data-testid="carnet-reader-retry"
+            data-testid="notebook-reader-retry"
           >
             {followUp ? "Nouvel essai…" : "Réessayer"}
           </button>
@@ -287,8 +287,8 @@ function NotebookPages({ url, title: title }: { url: string; title: string }) {
         tabIndex={0}
         role="group"
         aria-label="Pages du carnet"
-        className="carnet-pages flex flex-col gap-4 overflow-x-auto pb-10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-prune"
-        data-testid="carnet-pages"
+        className="notebook-pages flex flex-col gap-4 overflow-x-auto pb-10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-prune"
+        data-testid="notebook-pages"
       />
     </section>
   );
@@ -325,21 +325,21 @@ function ThankFooter({ c }: { c: Reader }) {
     <section
       id="merci"
       className="mb-10 flex flex-col items-center gap-2 rounded-2xl border border-encre/10 bg-white p-6 text-center"
-      data-testid="carnet-thanks"
+      data-testid="notebook-thanks"
     >
       {m.state === "fait" ? (
-        <p ref={done} tabIndex={-1} className="m-0 text-sm font-medium text-ton-succes focus:outline-none" data-testid="carnet-thanked">
+        <p ref={done} tabIndex={-1} className="m-0 text-sm font-medium text-ton-succes focus:outline-none" data-testid="notebook-thanked">
           {m.text}
         </p>
       ) : m.state === "sans_portefeuille" ? (
-        <p className="m-0 text-sm text-encre-douce" data-testid="carnet-thanks-no-wallet">
+        <p className="m-0 text-sm text-encre-douce" data-testid="notebook-thanks-no-wallet">
           {m.text}{" "}
           <Link to="/semos" className="font-semibold text-prune underline">
             {m.wallet_card}
           </Link>
         </p>
       ) : m.state === "indisponible" ? (
-        <p className="m-0 text-sm text-texte-discret" data-testid="carnet-thanks-unavailable">
+        <p className="m-0 text-sm text-texte-discret" data-testid="notebook-thanks-unavailable">
           {m.text}
         </p>
       ) : m.state === "ouvert" ? (
@@ -351,7 +351,7 @@ function ThankFooter({ c }: { c: Reader }) {
               label="Envoyer les Semos"
               sending={thank.isPending}
               namedByQuestion
-              testId="carnet-thank-confirm"
+              testId="notebook-thank-confirm"
               onConfirm={() =>
                 thank.mutate(undefined, {
                   onSuccess: (r) => {
@@ -371,7 +371,7 @@ function ThankFooter({ c }: { c: Reader }) {
               type="button"
               onClick={() => setConfirm(true)}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-encre px-5 text-sm font-semibold text-white hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
-              data-testid="carnet-thank"
+              data-testid="notebook-thank"
             >
               <Heart />
               {m.button}
@@ -379,18 +379,18 @@ function ThankFooter({ c }: { c: Reader }) {
           )}
           <p className="m-0 text-xs text-texte-discret">{m.help}</p>
           {error && (
-            <p role="alert" className="m-0 text-sm text-alerte" data-testid="carnet-thank-error">
+            <p role="alert" className="m-0 text-sm text-alerte" data-testid="notebook-thank-error">
               {error}
             </p>
           )}
         </>
       ) : null}
       {m.account && (
-        <p className="m-0 text-xs text-texte-discret" data-testid="carnet-thanks-count">
+        <p className="m-0 text-xs text-texte-discret" data-testid="notebook-thanks-count">
           {m.account}
         </p>
       )}
-      <p role="status" className="sr-only" data-testid="carnet-thank-status">
+      <p role="status" className="sr-only" data-testid="notebook-thank-status">
         {announcement ?? ""}
       </p>
     </section>

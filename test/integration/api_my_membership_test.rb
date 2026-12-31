@@ -56,7 +56,7 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
     assert_match "à régler", e["fee"]
     assert_includes e["pay"]["url"], "/pay/#{payment.pay_token}"
     assert_match "20,00", e["pay"]["label"]
-    assert_equal({ "pending" => nil }, e["effectif_request"])
+    assert_equal({ "pending" => nil }, e["full_member_request"])
     assert_empty read["assemblies"]
     assert read["can_request"]
   end
@@ -69,7 +69,7 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
     reset!
     assert_nil read(headers)["enrollments"].sole["pay"]
 
-    assert_no_difference -> { EffectifRequest.count } do
+    assert_no_difference -> { FullMemberRequest.count } do
       post "/api/v1/my/membership/full_member_request", params: { enrollment_id: @enrollment.id }, headers: headers, as: :json
     end
     assert_response :forbidden
@@ -81,17 +81,17 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
     @hub.memberships.find_by(role: "admin") || @hub.memberships.create!(user: users(:two), role: "admin")
     admins = @hub.memberships.where(role: "admin").count
 
-    assert_difference -> { EffectifRequest.pending.count }, 1 do
+    assert_difference -> { FullMemberRequest.pending.count }, 1 do
       assert_enqueued_emails 1 + admins do
         ask_for enrollment_id: @enrollment.id, motivation: "Je veux voter."
       end
     end
     assert_response :success
     assert_match "AG du", body["notice"]
-    assert_equal "Je veux voter.", @enrollment.effectif_requests.pending.sole.motivation
-    assert_match "Demande envoyée le", body.dig("member_membership", "enrollments", 0, "effectif_request", "pending")
+    assert_equal "Je veux voter.", @enrollment.full_member_requests.pending.sole.motivation
+    assert_match "Demande envoyée le", body.dig("member_membership", "enrollments", 0, "full_member_request", "pending")
 
-    assert_no_difference -> { EffectifRequest.count } do
+    assert_no_difference -> { FullMemberRequest.count } do
       ask_for enrollment_id: @enrollment.id
     end
     assert_response :unprocessable_content
@@ -107,14 +107,14 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
   end
 
   test "une motivation de plus de 2000 caractères est refusée au champ, rien n'est enregistré" do
-    assert_no_difference -> { EffectifRequest.count } do
-      ask_for enrollment_id: @enrollment.id, motivation: "x" * (EffectifRequest::MOTIVATION_MAX + 1)
+    assert_no_difference -> { FullMemberRequest.count } do
+      ask_for enrollment_id: @enrollment.id, motivation: "x" * (FullMemberRequest::MOTIVATION_MAX + 1)
     end
     assert_response :unprocessable_content
     assert_equal "invalid", body.dig("error", "code")
     assert_equal [ I18n.t("my_semisto.membership.motivation_too_long", max: 2000) ], body.dig("error", "fields", "motivation")
 
-    ask_for enrollment_id: @enrollment.id, motivation: "x" * EffectifRequest::MOTIVATION_MAX
+    ask_for enrollment_id: @enrollment.id, motivation: "x" * FullMemberRequest::MOTIVATION_MAX
     assert_response :success
   end
 
@@ -128,7 +128,7 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
     e = m["enrollments"].sole
     assert_equal "effectif", e["type"]
     assert_equal "1 août 2026", e["effectif_since"]
-    assert_nil e["effectif_request"]
+    assert_nil e["full_member_request"]
     assert_equal [ "AG couverte" ], m["assemblies"].map { _1["title"] }
     assert_equal "/my/assemblies/#{covered.id}", m["assemblies"].sole["url"]
     assert_equal "1 document", m["assemblies"].sole["documents"]

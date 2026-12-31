@@ -96,7 +96,7 @@ module Demo
         Cursus long de conception en forêts comestibles — 9 modules répartis sur l'année, aux 4 Sources et sur des sites-écoles en Wallonie. Chaque module alterne théorie le matin et chantier l'après-midi. Le travail de fin de cursus est un design complet, présenté devant le groupe.
       TXT
 
-      enroler(project)
+      enroll_member(project)
       training_announcements(project)
       training_preparation(project)
       training_sessions(project)
@@ -135,7 +135,7 @@ module Demo
         Jardin-forêt de 32 ares sur une ancienne prairie de fauche exposée sud-est, sol limoneux battant, source en fond de parcelle. Le porteur veut nourrir sa famille, accueillir des groupes le week-end et garder une fauche tardive sur le tiers haut.
       TXT
 
-      enroler(project)
+      enroll_member(project)
       design_announcements(project)
       preparation_design(project)
       sessions_design(project)
@@ -177,7 +177,7 @@ module Demo
     # ne montrent que Nova, et les projets n'apparaissent nulle part dans ses
     # listes le jour de la présentation. Aucun autre compte n'est enrôlé : ce
     # serait poser du travail fictif dans la vie de quelqu'un qui n'a rien demandé.
-    def enroler(project)
+    def enroll_member(project)
       project.project_memberships.find_or_create_by!(user: user)
     end
 

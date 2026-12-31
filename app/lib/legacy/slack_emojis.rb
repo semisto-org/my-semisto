@@ -14,5 +14,5 @@ module Legacy::SlackEmojis
   # « :30: » et rater le « :wink: » qui suit.
   CODE = /:(#{Regexp.union(TABLE.keys.sort_by { |k| -k.length })}):/
 
-  def self.convertir(texte) = texte.to_s.gsub(CODE) { TABLE.fetch(Regexp.last_match(1)) }
+  def self.convert_names(texte) = texte.to_s.gsub(CODE) { TABLE.fetch(Regexp.last_match(1)) }
 end

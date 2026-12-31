@@ -20,8 +20,8 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def pdf = fixture_file_upload("document.pdf", "application/pdf")
 
-  def carnet!(title, publish:, authors: [ @one.id ], hub: @hub)
-    hub.carnets.new(created_by: @admin).tap { _1.apply({ title: title, description: "<p>Greffer.</p>" }, pdf: pdf, author_ids: authors, publish: publish) }
+  def notebook!(title, publish:, authors: [ @one.id ], hub: @hub)
+    hub.notebooks.new(created_by: @admin).tap { _1.apply({ title: title, description: "<p>Greffer.</p>" }, pdf: pdf, author_ids: authors, publish: publish) }
   end
 
   test "a member who is not admin: 403 on each read" do
@@ -40,23 +40,23 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
     assert_equal [ "Équipe éditoriale", "/app/hub/settings/notebook-team" ], entries["notebook_team"]
     assert_equal [ "Sujets demandés", "/app/hub/settings/notebook-requests" ], entries["notebook_requests"]
     get "/hub_settings?ancienne=1"
-    assert_select "a[data-testid=hub-settings-carnets-link][href='/app/hub/settings/notebooks']"
+    assert_select "a[data-testid=hub-settings-notebooks-link][href='/app/hub/settings/notebooks']"
   end
 
   test "Carnets: proposals, drafts and online carnets, declined; never another hub's" do
-    online = carnet!("La greffe", publish: true, authors: [ @two.id, @one.id ])
+    online = notebook!("La greffe", publish: true, authors: [ @two.id, @one.id ])
     online.record_read!(@one)
-    draft = carnet!("Les mares", publish: false)
-    proposal = @hub.carnets.create!(title: "Les haies", proposed_by: @one)
-    elsewhere = carnet!("Ailleurs", publish: true, hub: hubs(:catalunya))
-    @hub.carnet_requests.create!(member: @one, title: "Les champignons")
+    draft = notebook!("Les mares", publish: false)
+    proposal = @hub.notebooks.create!(title: "Les haies", proposed_by: @one)
+    elsewhere = notebook!("Ailleurs", publish: true, hub: hubs(:catalunya))
+    @hub.notebook_requests.create!(member: @one, title: "Les champignons")
 
     get "#{BASE}/notebooks"
     assert_response :success
     n = json["hub_settings_notebooks"]
     assert_equal 1, n["open_requests"]
     assert_equal [ proposal.id ], n["proposals"].map { _1["id"] }
-    assert_equal "/app/member/notebooks/workshop#carnet-#{proposal.id}", n["proposals"][0]["workshop_url"]
+    assert_equal "/app/member/notebooks/workshop#notebook-#{proposal.id}", n["proposals"][0]["workshop_url"]
     assert_match(/\AProposé par One le /, n["proposals"][0]["proposed_label"])
     ids = n["notebooks"].map { _1["id"] }
     assert_equal [ draft.id, online.id ], ids, "drafts first, then online"
@@ -77,7 +77,7 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
   end
 
   test "publishing a proposal without its PDF is a 422 with the model's message, never a 500" do
-    proposal = @hub.carnets.create!(title: "Les haies", proposed_by: @one)
+    proposal = @hub.notebooks.create!(title: "Les haies", proposed_by: @one)
     patch "/api/v1/hub_settings/notebooks/#{proposal.id}/publish", headers: SAME_ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid", json["error"]["code"]
@@ -86,19 +86,19 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
   end
 
   test "another hub's carnet or request is a 404, never a write" do
-    elsewhere = carnet!("Ailleurs", publish: true, hub: hubs(:catalunya))
+    elsewhere = notebook!("Ailleurs", publish: true, hub: hubs(:catalunya))
     patch "/api/v1/hub_settings/notebooks/#{elsewhere.id}/unpublish", headers: SAME_ORIGIN, as: :json
     assert_response :not_found
     assert elsewhere.reload.published?
-    request = CarnetRequest.create!(hub: hubs(:catalunya), title: "Ailleurs")
+    request = NotebookRequest.create!(hub: hubs(:catalunya), title: "Ailleurs")
     patch "/api/v1/hub_settings/notebook_requests/#{request.id}/close", headers: SAME_ORIGIN, as: :json
     assert_response :not_found
     assert_equal "open", request.reload.status
   end
 
   test "Équipe éditoriale: candidates and both roles" do
-    CarnetTeamMember.assign!(@hub, "reviewer", [ @one.id, @two.id ])
-    CarnetTeamMember.assign!(@hub, "designer", [ @two.id ])
+    NotebookTeamMember.assign!(@hub, "reviewer", [ @one.id, @two.id ])
+    NotebookTeamMember.assign!(@hub, "designer", [ @two.id ])
     get "#{BASE}/notebook-team"
     t = json["hub_settings_notebook_team"]
     assert_equal [ @one.id, @two.id ].sort, t["reviewer_ids"].sort
@@ -107,9 +107,9 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
   end
 
   test "Sujets demandés: open ones by votes with their labels, resolved ones with their state" do
-    notebook = carnet!("La greffe", publish: true)
-    asked = @hub.carnet_requests.create!(member: @one, title: "Les champignons")
-    done = @hub.carnet_requests.create!(member: nil, title: "La greffe")
+    notebook = notebook!("La greffe", publish: true)
+    asked = @hub.notebook_requests.create!(member: @one, title: "Les champignons")
+    done = @hub.notebook_requests.create!(member: nil, title: "La greffe")
     done.fulfill!(notebook)
     get "#{BASE}/notebook-requests"
     r = json["hub_settings_notebook_requests"]
@@ -122,12 +122,12 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
   end
 
   test "a carnet's PDF comes only from a direct upload reserved by me for this hub, also at publish_design" do
-    notebook = carnet!("Les mares", publish: false)
+    notebook = notebook!("Les mares", publish: false)
     stray = ActiveStorage::Blob.create_and_upload!(io: file_fixture("document.pdf").open, filename: "ailleurs.pdf", content_type: "application/pdf")
     patch "/api/v1/hub_settings/notebooks/#{notebook.id}/step", headers: SAME_ORIGIN, params: { step: "publish_design", pdf: stray.signed_id }, as: :json
     assert_response :unprocessable_content
     assert_equal({ "code" => "invalid_signed_id", "field" => "pdf" }, json["error"])
-    patch "/api/v1/hub_settings/notebooks/#{notebook.id}", headers: SAME_ORIGIN, params: { carnet: { pdf: stray.signed_id } }, as: :json
+    patch "/api/v1/hub_settings/notebooks/#{notebook.id}", headers: SAME_ORIGIN, params: { notebook: { pdf: stray.signed_id } }, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", json.dig("error", "code")
     assert_equal "document.pdf", notebook.reload.pdf.filename.to_s, "the PDF in place did not move"

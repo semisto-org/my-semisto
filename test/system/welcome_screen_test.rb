@@ -106,20 +106,20 @@ class WelcomeScreenTest < ApplicationSystemTestCase
         visit path
         assert_selector "[data-testid=bienvenue-passer]", wait: SERVER_WAIT
         assert_selector "h1", count: 1
-        assert_not deborde?, "#{path} déborde"
+        assert_not overflows?, "#{path} déborde"
       end
     end
 
     on_mobile(largeur: 320, hauteur: 700) do
       visit welcome_path
       assert_selector "[data-testid=welcome-people]", wait: SERVER_WAIT
-      assert_not deborde?, "la liste déborde à 320 px"
+      assert_not overflows?, "la liste déborde à 320 px"
       js_click "[data-testid=welcome-person-#{@expected.id}]"
       assert_selector "[data-testid=welcome-confirm-person]", wait: SERVER_WAIT
-      assert_not deborde?, "la confirmation déborde à 320 px"
+      assert_not overflows?, "la confirmation déborde à 320 px"
       js_click "[data-testid=welcome-confirm-yes]"
       assert_selector "[data-testid=welcome-password]", wait: SERVER_WAIT
-      assert_not deborde?, "le mot de passe déborde à 320 px"
+      assert_not overflows?, "le mot de passe déborde à 320 px"
       assert_equal "welcome-password", page.evaluate_script("document.activeElement.dataset.testid")
       set_password
       assert_selector "[data-testid=bienvenue-projets]", wait: SERVER_WAIT
@@ -130,12 +130,12 @@ class WelcomeScreenTest < ApplicationSystemTestCase
     screens.call
     visit welcome_path
     assert_selector "[data-testid=welcome-screen] h1", wait: SERVER_WAIT
-    assert_not deborde?, "la liste déborde à 1280 px"
+    assert_not overflows?, "la liste déborde à 1280 px"
   end
 
   private
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   # Saisie et soumission par les helpers déterministes du banc : sous charge, un
   # clic ou une frappe synthétique se perd par intermittence (voir le registre

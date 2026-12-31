@@ -9,7 +9,7 @@
 module RichHtml
   module_function
 
-  def assaini(rich)
+  def sanitized_html(rich)
     html = rich.respond_to?(:body) ? rich.body&.to_html : rich
     return "" if html.blank?
 

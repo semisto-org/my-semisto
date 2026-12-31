@@ -1,8 +1,8 @@
 require "test_helper"
 
 # v2, les gestes des carnets de l'Espace Membre, jumeaux des écrans My Semisto
-# `MySemisto::CarnetProposalsController`, `CarnetRequestsController` et
-# `CarnetWorkshopController` (dont `NotebooksPhase2Test` garde les vues). Ce que
+# `MySemisto::NotebookProposalsController`, `NotebookRequestsController` et
+# `NotebookWorkshopController` (dont `NotebooksPhase2Test` garde les vues). Ce que
 # ce banc gèle :
 # - proposer un sujet dans un de mes hubs (relecteurs prévenus), envoyer mon
 #   document par envoi direct, retirer ma proposition ; jamais celle d'un autre ;
@@ -27,7 +27,7 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
   def code = body.dig("error", "code")
 
   def token(user)
-    { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "carnets-#{SecureRandom.hex(3)}", scopes: %w[projecto]).raw_token}",
+    { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "notebooks-#{SecureRandom.hex(3)}", scopes: %w[projecto]).raw_token}",
       "X-Hub-Id" => @hub.id.to_s }
   end
 
@@ -37,7 +37,7 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
   end
 
   def proposal!(member: @two.member, title: "Les haies fruitières")
-    Carnet.propose(member: member, hub: @hub, attributes: { title: title, description: "<div>Planter une haie.</div>" })
+    Notebook.propose(member: member, hub: @hub, attributes: { title: title, description: "<div>Planter une haie.</div>" })
   end
 
   # ── Proposer ──────────────────────────────────────────────────────────────
@@ -52,12 +52,12 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
     assert_equal "invalid", code
     assert body.dig("error", "fields", "title").present?
 
-    assert_enqueued_emails(CarnetTeamMember.recipients(@hub, :reviewer).size) do
+    assert_enqueued_emails(NotebookTeamMember.recipients(@hub, :reviewer).size) do
       post "/api/v1/my/notebooks/proposals", headers: h, as: :json,
            params: { title: "Les champignons du jardin-forêt", description: "<div>Les reconnaître.</div>" }
     end
     assert_response :created
-    notebook = Carnet.find(body["proposal_id"])
+    notebook = Notebook.find(body["proposal_id"])
     assert_equal [ @hub, @two.member, "topic_proposed" ], [ notebook.hub, notebook.proposed_by, notebook.stage ]
     assert_equal I18n.t("carnets.proposals.flash.sent"), body["message"]
     p = body.dig("notebooks", "proposals").sole
@@ -74,7 +74,7 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     post "/api/v1/my/notebooks/proposals", headers: h, as: :json, params: { title: "À Barcelone", hub_id: catalunya.id }
     assert_response :created
-    assert_equal catalunya, Carnet.find(body["proposal_id"]).hub
+    assert_equal catalunya, Notebook.find(body["proposal_id"]).hub
   end
 
   test "envoyer mon document une fois le sujet validé ; une nouvelle version le remplace ; jamais avant, jamais celui d'un autre" do
@@ -131,13 +131,13 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
     delete "/api/v1/my/notebooks/proposals/#{notebook.id}", headers: h
     assert_response :success
     assert_equal I18n.t("carnets.proposals.flash.withdrawn"), body["message"]
-    assert_not Carnet.exists?(notebook.id)
+    assert_not Notebook.exists?(notebook.id)
 
     in_shape = proposal!(title: "En mise en forme")
     in_shape.update_columns(stage: "in_design")
     delete "/api/v1/my/notebooks/proposals/#{in_shape.id}", headers: h
     assert_response :conflict
-    assert Carnet.exists?(in_shape.id)
+    assert Notebook.exists?(in_shape.id)
   end
 
   # ── Les sujets demandés ───────────────────────────────────────────────────
@@ -150,10 +150,10 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/my/notebooks/requests", headers: h2, as: :json, params: { title: "Tailler un jeune fruitier", description: "<div>Les trois premières années.</div>" }
     assert_response :created
-    size = CarnetRequest.find(body["request_id"])
+    size = NotebookRequest.find(body["request_id"])
     assert_equal I18n.t("carnets.requests.flash.created"), body["message"]
     post "/api/v1/my/notebooks/requests", headers: h2, as: :json, params: { title: "Les mares" }
-    ponds = CarnetRequest.find(body["request_id"])
+    ponds = NotebookRequest.find(body["request_id"])
 
     h1 = token(@one)
     post "/api/v1/my/notebooks/requests/#{ponds.id}/vote", headers: h1
@@ -175,7 +175,7 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "retirer sa demande tant que personne d'autre n'a voté ; une demande d'un autre hub est introuvable" do
-    request = CarnetRequest.create!(hub: @hub, member: @two.member, title: "Les haies")
+    request = NotebookRequest.create!(hub: @hub, member: @two.member, title: "Les haies")
     request.vote!(@one.member)
     delete "/api/v1/my/notebooks/requests/#{request.id}", headers: token(@two)
     assert_response :conflict
@@ -185,9 +185,9 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
     assert_response :conflict, "pas la mienne"
     delete "/api/v1/my/notebooks/requests/#{request.id}", headers: token(@two)
     assert_response :success
-    assert_not CarnetRequest.exists?(request.id)
+    assert_not NotebookRequest.exists?(request.id)
 
-    elsewhere = CarnetRequest.create!(hub: Hub.create!(name: "Hub fictif", slug: "hub-fictif-#{SecureRandom.hex(2)}"), title: "Ailleurs")
+    elsewhere = NotebookRequest.create!(hub: Hub.create!(name: "Hub fictif", slug: "hub-fictif-#{SecureRandom.hex(2)}"), title: "Ailleurs")
     post "/api/v1/my/notebooks/requests/#{elsewhere.id}/vote", headers: token(@two)
     assert_response :not_found
     get "/api/v1/my/notebooks/requests", headers: token(@two)
@@ -195,11 +195,11 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "les demandes réalisées montrent le carnet en ligne qui y répond" do
-    notebook = @hub.carnets.new(created_by: @one)
+    notebook = @hub.notebooks.new(created_by: @one)
     notebook.apply({ title: "La greffe" }, pdf: fixture_file_upload("document.pdf", "application/pdf"), author_ids: [], publish: true)
-    CarnetRequest.create!(hub: @hub, title: "Greffer").fulfill!(notebook)
+    NotebookRequest.create!(hub: @hub, title: "Greffer").fulfill!(notebook)
     get "/api/v1/my/notebooks/requests", headers: token(@two)
-    assert_equal [ { "id" => CarnetRequest.last.id, "title" => "Greffer", "carnet" => { "id" => notebook.id, "title" => "La greffe" } } ],
+    assert_equal [ { "id" => NotebookRequest.last.id, "title" => "Greffer", "notebook" => { "id" => notebook.id, "title" => "La greffe" } } ],
                  body.dig("requests", "done")
   end
 
@@ -211,7 +211,7 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "not_in_team", code
 
-    CarnetTeamMember.assign!(@hub, :designer, [ @two.member.id ])
+    NotebookTeamMember.assign!(@hub, :designer, [ @two.member.id ])
     get "/api/v1/my/notebooks/workshop", headers: token(@two)
     assert_response :success
     card = body.dig("workshop", "groups", "review").sole
@@ -279,7 +279,7 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
     assert_equal [ "declined", "Déjà traité." ], [ notebook.reload.stage, notebook.decline_note ]
 
     other = Hub.create!(name: "Hub fictif", slug: "hub-fictif-#{SecureRandom.hex(2)}")
-    elsewhere = Carnet.create!(hub: other, title: "Ailleurs", proposed_by: @two.member, stage: "topic_proposed", stage_changed_at: Time.current)
+    elsewhere = Notebook.create!(hub: other, title: "Ailleurs", proposed_by: @two.member, stage: "topic_proposed", stage_changed_at: Time.current)
     patch "/api/v1/my/notebooks/workshop/#{elsewhere.id}/approve_topic", headers: token(@one), as: :json
     assert_response :not_found
   end
@@ -288,10 +288,10 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
 
   test "les descriptifs sortent assainis : ni script, ni gestionnaire d'événement, ni lien javascript:" do
     trap = %(<div>Planter<script>alert(1)</script><img src="x" onerror="alert(2)"><a href="javascript:alert(3)">ici</a></div>)
-    notebook = @hub.carnets.new(created_by: @one)
+    notebook = @hub.notebooks.new(created_by: @one)
     notebook.apply({ title: "La greffe", description: trap }, pdf: fixture_file_upload("document.pdf", "application/pdf"), author_ids: [], publish: true)
     proposal!(title: "Les haies").update!(description: trap)
-    CarnetRequest.create!(hub: @hub, member: @two.member, title: "Les mares", description: trap)
+    NotebookRequest.create!(hub: @hub, member: @two.member, title: "Les mares", description: trap)
 
     outputs = []
     get "/api/v1/my/notebooks", headers: token(@two)
@@ -311,7 +311,7 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
 
   test "en prise d'identité : lire oui, proposer, voter et les gestes de l'atelier non" do
     notebook = proposal!
-    request = CarnetRequest.create!(hub: @hub, member: @two.member, title: "Les haies")
+    request = NotebookRequest.create!(hub: @hub, member: @two.member, title: "Les haies")
     sign_in_as @one
     @one.update!(superadmin: true)
     post switch_hub_path(@hub)
@@ -319,7 +319,7 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/notebooks/requests"
     assert_response :success
-    assert_no_difference -> { Carnet.count } do
+    assert_no_difference -> { Notebook.count } do
       post "/api/v1/my/notebooks/proposals", headers: ORIGIN, as: :json, params: { title: "En son nom" }
     end
     assert_response :forbidden

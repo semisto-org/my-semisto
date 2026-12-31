@@ -68,10 +68,10 @@ class NovaSeedSkills
   # retouche du texte de référence la propage, rejouer sans changement ne fait
   # rien de visible.
   def self.seed!
-    CATALOGUE.map { |definition| semer(definition) }
+    CATALOGUE.map { |definition| sow_seeds(definition) }
   end
 
-  def self.semer(definition)
+  def self.sow_seeds(definition)
     skill = NovaSkill.find_or_initialize_by(
       title: definition[:title], hub_id: nil, kind: NovaSkill::KNOWLEDGE
     )

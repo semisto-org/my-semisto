@@ -14,7 +14,7 @@ class Administratio::RecordField
 
   attr_reader :record
 
-  def appliquer!(field, raw)
+  def apply_all!(field, raw)
     case field
     when *AMOUNTS then amount!(field, raw)
     when "project_id" then project!(raw)

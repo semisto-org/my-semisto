@@ -133,7 +133,7 @@ describe("Administratif, Membres : gestes de masse", () => {
     let decided = 0;
     const calls = stub({
       members: () => list({ requests: list().requests.slice(decided) }),
-      write: () => (decided++, { body: { effectif_request: {} } }),
+      write: () => (decided++, { body: { full_member_request: {} } }),
     });
     renderPage("/administration/members");
     const section = await screen.findByTestId("demandes-effectif");

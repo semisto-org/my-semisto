@@ -1,5 +1,5 @@
 # v2 : la page « TVA » d'Administratif (A13, le trimestre), pour l'écran React
-# `/app/administration/vat`. Tout ce que l'écran v1 `administratio/tva#show` montre
+# `/app/administration/vat`. Tout ce que l'écran v1 `administratio/vat#show` montre
 # et calcule, sans rien recalculer ici : chaque montant vient de `VatReturn`, au
 # cent, comme la v1 (synthèse, complétude, grilles, ventilation par taux, dont
 # la TVA non déductible, dépôt) ; les pièces du trimestre viennent des mêmes

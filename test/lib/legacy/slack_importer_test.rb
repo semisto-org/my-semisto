@@ -69,7 +69,7 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
 
   def importer(**opts) = Legacy::SlackImporter.new(hub: @hub, export: @dir, correspondance: correspondance(**opts))
 
-  def lignes(projet, nom) = projet.tools.find_by(kind: "campfire", name: nom).root_recording.recordable.lines.order(:created_at)
+  def slack_lines(projet, nom) = projet.tools.find_by(kind: "campfire", name: nom).root_recording.recordable.lines.order(:created_at)
 
   test "un salon par canal, nommé d'après lui, dans l'ordre du temps et sans fil" do
     export!
@@ -78,11 +78,11 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
     assert_empty imp.problems
     imp.import!(dry_run: false)
 
-    general = lignes(@qg, "general")
+    general = slack_lines(@qg, "general")
     assert_equal [ "Bonjour @#{@other_one.display_name} & bienvenue", "Voir le site (https://semisto.org)" ], general.map(&:body)
     assert_equal [ @me, @other_one ], general.map(&:creator), "l'alias retrouve le compte"
     assert_equal 1704099600, general.first.created_at.to_i, "la date du message Slack"
-    assert_equal [ "Pause café\n📎 photo.jpg" ], lignes(@qg, "life").map(&:body)
+    assert_equal [ "Pause café\n📎 photo.jpg" ], slack_lines(@qg, "life").map(&:body)
 
     # Barsy n'a qu'un canal et qu'un Chat : le canal s'y verse.
     assert_equal 1, @barsy.tools.where(kind: "campfire").count
@@ -158,7 +158,7 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
     imp = Legacy::SlackImporter.new(hub: @hub, export: zip, correspondance: correspondance(canaux:))
     assert_empty imp.problems
     imp.import!(dry_run: false)
-    assert_equal [ "Budget" ], lignes(@qg, "gt-économique").map(&:body)
+    assert_equal [ "Budget" ], slack_lines(@qg, "gt-économique").map(&:body)
   end
 
   test "un ancien membre garde ses messages, sous un compte créé sans accès ni e-mail" do
@@ -184,7 +184,7 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
     demo = User.find_by!(email_address: "demo@semisto.test")
     assert_equal "Demo User", demo.full_name
     assert_not demo.memberships.exists?, "aucun accès à un hub"
-    assert_equal [ @me, @other_one, demo ], lignes(@qg, "general").map(&:creator)
+    assert_equal [ @me, @other_one, demo ], slack_lines(@qg, "general").map(&:creator)
 
     # Rejouer retrouve le compte au lieu d'en créer un second.
     imp = Legacy::SlackImporter.new(hub: @hub, export: @dir, correspondance: table)

@@ -49,9 +49,9 @@ class MemberDirectory
     @impersonation = impersonation
   end
 
-  def introuvable? = member.nil?
+  def missing_record? = member.nil?
 
-  def autorise? = @impersonation || member.asbl_member?
+  def allowed_member? = @impersonation || member.asbl_member?
 
   def as_json(*)
     members = self.class.scope.with_attached_avatar_image.to_a

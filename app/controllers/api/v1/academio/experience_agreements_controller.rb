@@ -17,7 +17,7 @@ module Api
         private
 
         def serialize(agreement)
-          { id: agreement.id, version: agreement.version, body: RichHtml.assaini(agreement.body),
+          { id: agreement.id, version: agreement.version, body: RichHtml.sanitized_html(agreement.body),
             published_by_id: agreement.published_by_id, created_at: agreement.created_at }
         end
       end

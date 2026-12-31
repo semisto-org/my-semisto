@@ -214,7 +214,7 @@ class GiftVoucher < ApplicationRecord
              next unless day && day >= Date.current
 
              list = project.training_root&.recordable
-             url = Rails.application.routes.url_helpers.public_inscription_url(list.registration_token, **ActionMailer::Base.default_url_options) if list.is_a?(ParticipantList) && list.registration_token.present? && list.registration_open?
+             url = Rails.application.routes.url_helpers.public_registration_url(list.registration_token, **ActionMailer::Base.default_url_options) if list.is_a?(ParticipantList) && list.registration_token.present? && list.registration_open?
              UpcomingSession.new(name: project.name, first_day: day, url: url)
            end
            .sort_by(&:first_day)

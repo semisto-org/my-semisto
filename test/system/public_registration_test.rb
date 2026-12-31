@@ -22,8 +22,8 @@ class PublicRegistrationTest < ApplicationSystemTestCase
     day = Date.current + 30
     Recording.compose!(bucket: @activity, creator: @user,
       recordable: ScheduleEntry.new(starts_at: day.in_time_zone.change(hour: 9), ends_at: day.in_time_zone.change(hour: 17)))
-    visit public_inscription_path(@token)
-    assert_selector "[data-testid=inscription-form]"
+    visit public_registration_path(@token)
+    assert_selector "[data-testid=registration-form]"
     assert_text "Initiation à la forêt-jardin"
     assert_text "Tarif plein"
     # Rappel des sessions en tête + note téléphone + bloc contact.
@@ -64,7 +64,7 @@ class PublicRegistrationTest < ApplicationSystemTestCase
 
   test "avec Stripe configuré : modes de paiement + bouton « Payer X € via … » dynamique" do
     stub_singleton(Stripe, :configured?, -> { true }) do
-      visit public_inscription_path(@token)
+      visit public_registration_path(@token)
       # Le premier tarif est présélectionné : montants et modes visibles d'emblée.
       assert_selector "[data-testid=payment-method]", visible: :visible
       assert_button "Payer 120,00 € via Bancontact →"
@@ -88,7 +88,7 @@ class PublicRegistrationTest < ApplicationSystemTestCase
       recordable: TrainingPack.new(name: "Duo", price_cents: 20000, deposit_cents: 5000)).recordable
     pack.training_pack_items.create!(participant_category: full, quantity: 2)
 
-    visit public_inscription_path(@token)
+    visit public_registration_path(@token)
     assert_selector "[data-testid=pack-discount]", text: "17"
     assert_text I18n.t("public.inscription.pack_seats", count: 2)
 
@@ -116,14 +116,14 @@ class PublicRegistrationTest < ApplicationSystemTestCase
   end
 
   test "un téléphone invalide bloque la soumission (validation JS)" do
-    visit public_inscription_path(@token)
+    visit public_registration_path(@token)
     fill_in "participant[contact_name]", with: "Bad Phone"
     fill_in "participant[email]", with: "bad@example.com"
     fill_in "participant[phone]", with: "1234"
     check "participant[terms]"
     click_button I18n.t("public.inscription.submit")
     # Toujours sur le formulaire : la validité personnalisée a bloqué l'envoi.
-    assert_selector "[data-testid=inscription-form]"
+    assert_selector "[data-testid=registration-form]"
     assert_no_selector "[data-testid=inscription-confirmation]"
   end
 end

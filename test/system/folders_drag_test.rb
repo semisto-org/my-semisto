@@ -87,7 +87,7 @@ class FoldersDragTest < ApplicationSystemTestCase
     # #1350 — les deux captures sont DANS le bloc de reprise : le geste (dragstart
     # puis dragover, sans lâcher) se rejoue entier si l'une des deux meurt, et il
     # ne dépose rien, donc rien ne peut partir deux fois.
-    sur_le_noeud_vivant!("glissement de la carte sur le dossier") do
+    on_live_node!("glissement de la carte sur le dossier") do
       page.execute_script(DRAG_WITHOUT_RELEASE,
                           find("[data-testid='project-card-#{@project.id}']"),
                           find("[data-testid='folder-card-#{@clients.id}']"))

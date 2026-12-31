@@ -8,7 +8,7 @@ import { Breadcrumb } from "../../ui/Navigation";
 import { useFocusToArrival } from "../project/arrivalAnnouncement";
 
 // Une nouvelle du mois en entier, d'après l'écran My Semisto
-// (app/views/my_semisto/nouvelles/show.html.erb) : l'accueil n'en montre que le
+// (app/views/my_semisto/news/show.html.erb) : l'accueil n'en montre que le
 // début (« Lire la suite ») ; ici, tout le message du fil du QG.
 
 const classeTitleClass = "m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none [overflow-wrap:anywhere]";

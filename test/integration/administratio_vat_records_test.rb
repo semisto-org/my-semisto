@@ -30,7 +30,7 @@ class AdministratioVatRecordsTest < ActionDispatch::IntegrationTest
   end
 
   def field(kind, record, field, value, **extra)
-    patch administratio_tva_piece_champ_path(@ctx.merge(kind: kind, id: record.id)), params: { field: field, value: value, **extra }, headers: STREAM
+    patch administratio_vat_record_field_path(@ctx.merge(kind: kind, id: record.id)), params: { field: field, value: value, **extra }, headers: STREAM
   end
 
   # 2026-10-22 — facture Technologue : une pièce belge sans TVA, autoliquidée.

@@ -16,7 +16,7 @@ class MonthlyNewsDeliveryJob < ApplicationJob
     return unless MySemisto::MonthlyNews.news_item?(recording)
 
     MySemisto::MonthlyNews.recipients(recording.bucket.hub).find_each do |member|
-      MembershipMailer.nouvelle_du_mois(recording, member).deliver_later
+      MembershipMailer.monthly_news(recording, member).deliver_later
     end
   end
 end

@@ -21,7 +21,7 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
   def body = response.parsed_body
   def screen = { "Origin" => "http://www.example.com" }
 
-  def fusionner(headers: screen, **extra)
+  def merge_records(headers: screen, **extra)
     post PATH, params: { survivor_id: @survivor.id, absorbed_id: @absorbed.id }.merge(extra), as: :json, headers: headers
   end
 
@@ -45,7 +45,7 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
   test "dry_run rend le récapitulatif et ne change rien" do
     sign_in_as @superadmin
     assert_no_difference -> { User.count } do
-      fusionner(dry_run: true)
+      merge_records(dry_run: true)
     end
     assert_response :success
     assert body["preview"].key?("recordings")
@@ -57,7 +57,7 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
     sign_in_as @superadmin
     absorbed_id = @absorbed.id
     assert_difference -> { User.count }, -1 do
-      fusionner(confirmed: true)
+      merge_records(confirmed: true)
     end
     assert_response :success
     assert_equal true, body["merged"]
@@ -69,7 +69,7 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
   test "sans confirmation explicite, rien n'est fusionné" do
     sign_in_as @superadmin
     assert_no_difference -> { User.count } do
-      fusionner
+      merge_records
     end
     assert_response :unprocessable_content
     assert_equal "confirmation_required", body.dig("error", "code")
@@ -92,9 +92,9 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
     get PATH, params: { q: "doublon" }
     assert_response :forbidden
     assert_no_difference -> { User.count } do
-      fusionner(confirmed: true)
+      merge_records(confirmed: true)
       assert_response :forbidden
-      fusionner(dry_run: true)
+      merge_records(dry_run: true)
       assert_response :forbidden
     end
     assert User.exists?(@absorbed.id)
@@ -102,7 +102,7 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
 
   test "un jeton Bearer, même superadmin et scopé réseau, n'a aucune prise (403 screen_only)" do
     assert_no_difference -> { User.count } do
-      fusionner(confirmed: true, headers: token)
+      merge_records(confirmed: true, headers: token)
     end
     assert_response :forbidden
     assert_equal "screen_only", body.dig("error", "code")
@@ -117,7 +117,7 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
     assert_response :created
 
     assert_no_difference -> { User.count } do
-      fusionner(confirmed: true)
+      merge_records(confirmed: true)
     end
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")
@@ -128,7 +128,7 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
   test "une autre origine est refusée" do
     sign_in_as @superadmin
     assert_no_difference -> { User.count } do
-      fusionner(confirmed: true, headers: { "Origin" => "https://pirate.example" })
+      merge_records(confirmed: true, headers: { "Origin" => "https://pirate.example" })
     end
     assert_response :forbidden
   end

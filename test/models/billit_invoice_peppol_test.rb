@@ -133,7 +133,7 @@ class BillitInvoicePeppolTest < ActiveSupport::TestCase
 
     proposal = invoice.proposals.first
     assert_equal near, proposal.record
-    assert proposal.approchante?
+    assert proposal.close_match?
     assert_not proposal.on_dark?, "un autre montant n'est jamais sûr"
 
     invoice.attach_to!(near, nil)

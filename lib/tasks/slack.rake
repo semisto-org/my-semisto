@@ -97,7 +97,7 @@ namespace :slack do
     rows = CampfireLine.where("import_ref LIKE 'slack:%'").where("body ~ ':[a-z0-9_+-]+:'")
     changed = 0
     rows.find_each do |row|
-      body = Legacy::SlackEmojis.convertir(row.body)
+      body = Legacy::SlackEmojis.convert_names(row.body)
       next if body == row.body
 
       changed += 1

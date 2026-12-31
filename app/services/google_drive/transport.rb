@@ -30,7 +30,7 @@ module GoogleDrive
       uri = URI(url)
       body = +""
       type = nil
-      connexion(uri).start do |http|
+      connection_for(uri).start do |http|
         http.request(get(url, bearer)) do |answer|
           raise ApiError.new(detail(answer), code: refusal(answer)) unless answer.is_a?(Net::HTTPSuccess)
 
@@ -54,7 +54,7 @@ module GoogleDrive
       query
     end
 
-    def connexion(uri)
+    def connection_for(uri)
       http = Net::HTTP.new(uri.host, uri.port)
       http.use_ssl = uri.scheme == "https"
       http.open_timeout = OPEN_TIMEOUT
@@ -63,7 +63,7 @@ module GoogleDrive
     end
 
     def run_code(uri, query)
-      answer = connexion(uri).request(query)
+      answer = connection_for(uri).request(query)
       # Le message ne reprend JAMAIS la requête : celle de l'échange de jeton
       # porte le secret client et le jeton de rafraîchissement.
       raise ApiError.new(detail(answer), code: refusal(answer)) unless answer.is_a?(Net::HTTPSuccess)

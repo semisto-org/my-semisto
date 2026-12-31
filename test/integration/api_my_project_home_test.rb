@@ -234,7 +234,7 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     assert_not body["can_make_template"], "un membre simple n'enregistre pas de modèle (réglage du projet)"
     assert_not body["hq"]
 
-    ProjectMembership.etoiler!(project: p, user: @me, starred: true)
+    ProjectMembership.star_project!(project: p, user: @me, starred: true)
     assert read(p)["project"]["star"]
   end
 

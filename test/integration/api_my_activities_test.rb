@@ -317,7 +317,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     patch "/api/v1/my/activities/#{activity.id}/carpooling", params: params, headers: ORIGIN, as: :json
   end
 
-  def contacter(activity, **params)
+  def contact_member(activity, **params)
     post "/api/v1/my/activities/#{activity.id}/carpooling/contact", params: params, headers: ORIGIN, as: :json
   end
 
@@ -371,7 +371,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_nil record_sheet(led)["carpooling"]
     trip(led, carpooling: "offering")
     assert_response :not_found
-    contacter(led, participant_id: transient(led, "Dominique", carpooling: "offering").id, message: "Bonjour")
+    contact_member(led, participant_id: transient(led, "Dominique", carpooling: "offering").id, message: "Bonjour")
     assert_response :not_found
   end
 
@@ -382,21 +382,21 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     elsewhere = transient(create_activity("Autre", Date.new(2026, 11, 8), Date.new(2026, 11, 8)), "Alex", carpooling: "offering")
     me = MySemisto::MemberParticipant.for(@member, a)
 
-    contacter(a, participant_id: dominique.id, message: "  ")
+    contact_member(a, participant_id: dominique.id, message: "  ")
     assert_response :unprocessable_content
     assert_equal "empty_message", body.dig("error", "code")
     without_carpool = transient(a, "Noa", carpooling: "none")
     [ elsewhere, sacha, me, without_carpool ].each do |target|
-      contacter(a, participant_id: target.id, message: "Bonjour")
+      contact_member(a, participant_id: target.id, message: "Bonjour")
       assert_response :not_found
     end
-    assert_no_enqueued_emails { contacter(a, participant_id: "1 OR 1=1", message: "Bonjour") }
+    assert_no_enqueued_emails { contact_member(a, participant_id: "1 OR 1=1", message: "Bonjour") }
     assert_response :not_found
 
     assert_enqueued_email_with MySemistoMailer, :carpooling_message,
                                params: nil,
                                args: [ { activity: a, from_participant: me, to_participant: dominique, reply_to: @member.email, message: "Je passe par Namur" } ] do
-      contacter(a, participant_id: dominique.id, message: " Je passe par Namur ")
+      contact_member(a, participant_id: dominique.id, message: " Je passe par Namur ")
     end
     assert_response :accepted
     assert_equal({ "notice" => "Message envoyé" }, body)
@@ -416,7 +416,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     trip(a, carpooling: "offering")
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")
-    assert_no_enqueued_emails { contacter(a, participant_id: dominique.id, message: "Bonjour") }
+    assert_no_enqueued_emails { contact_member(a, participant_id: dominique.id, message: "Bonjour") }
     assert_response :forbidden
   end
 
@@ -433,10 +433,10 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
 
     MySemisto::CarpoolingParticipants::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
     10.times do
-      contacter(a, participant_id: dominique.id, message: "")
+      contact_member(a, participant_id: dominique.id, message: "")
       assert_response :unprocessable_content
     end
-    assert_no_enqueued_emails { contacter(a, participant_id: dominique.id, message: "Bonjour") }
+    assert_no_enqueued_emails { contact_member(a, participant_id: dominique.id, message: "Bonjour") }
     assert_response :too_many_requests
     assert_equal "rate_limited", body.dig("error", "code")
     assert_equal "Trop de demandes en peu de temps (plafond anti-abus), rien n'est parti.", body.dig("error", "message")

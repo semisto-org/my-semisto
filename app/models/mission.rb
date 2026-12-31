@@ -110,7 +110,7 @@ class Mission < ApplicationRecord
   # administre (un admin prépare les missions de son hub).
   def self.hub_ids_for(member)
     return [] unless member
-    (MarketplaceListing.hubs_for(member).pluck(:id) + CarnetTeamMember.admin_hub_ids(member)).uniq
+    (MarketplaceListing.hubs_for(member).pluck(:id) + NotebookTeamMember.admin_hub_ids(member)).uniq
   end
 
   DEFAULT_REFERENT_KEY = "missions_default_referent_id".freeze

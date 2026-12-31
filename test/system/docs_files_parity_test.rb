@@ -72,7 +72,7 @@ class DocsFilesParityTest < ApplicationSystemTestCase
     assert_selector "lexxy-editor .lexxy-editor__content", wait: SERVER_WAIT
     # #1350 — la capture vit sous la reprise partagée : la promotion du custom
     # element REMPLACE le nœud, et c'est exactement la fenêtre visée ici.
-    sur_le_noeud_vivant!("éditeur riche du document") do
+    on_live_node!("éditeur riche du document") do
       page.execute_script("arguments[0].value = arguments[1]", find("lexxy-editor"), "<div>#{text}</div>")
     end
     # On ne rend la main qu'une fois le texte VISIBLE dans l'éditeur : cliquer

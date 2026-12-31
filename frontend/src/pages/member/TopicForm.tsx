@@ -5,7 +5,7 @@ import { DocumentEditor, type EditorHandle } from "../messaging/RichEditor";
 import { field as fieldClass, fieldError as fieldErrorClass, fullPill as fullPillClass, useFocusAfterRender } from "./notebooksShared";
 
 // Un sujet de carnet, à proposer (ProposerCarnet) ou à demander (SujetsDemandes),
-// d'après les formulaires v1 (carnet_proposals/new, carnet_requests/index) :
+// d'après les formulaires v1 (notebook_proposals/new, notebook_requests/index) :
 // pour quel hub (quand le membre en a plusieurs), le sujet, son descriptif.
 // Le premier hub est choisi d'avance, comme la v1. Un refus du serveur dit le
 // champ fautif : le message le décrit et le focus y va.

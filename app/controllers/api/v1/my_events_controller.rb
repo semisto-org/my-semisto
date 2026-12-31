@@ -43,7 +43,7 @@ module Api
           targets: [ { value: "hub", label: I18n.t("ui.cal_hub_calendar"), academy: false } ],
           target: "hub",
           poles: poles(hub),
-          pole_id: pole_prerempli(hub, previous),
+          pole_id: prefilled_pole(hub, previous),
           starts: date_and_hour(start),
           ends: date_and_hour(start + 1.hour),
           people: people,
@@ -108,9 +108,9 @@ module Api
           # L'hébergement et les repas sont du texte riche (HTML assaini) ; « à emporter » une ligne par entrée.
           logistics: {
             meeting_point: entry.meeting_point.to_s,
-            day_program: RichHtml.assaini(entry.day_program),
-            accommodation_info: RichHtml.assaini(entry.accommodation_info),
-            meals_info: RichHtml.assaini(entry.meals_info),
+            day_program: RichHtml.sanitized_html(entry.day_program),
+            accommodation_info: RichHtml.sanitized_html(entry.accommodation_info),
+            meals_info: RichHtml.sanitized_html(entry.meals_info),
             packing_list: entry.packing_list.join("\n"),
             facilitator_ids: entry.facilitator_ids
           },
@@ -170,7 +170,7 @@ module Api
         hub.poles.where(enabled: true).order(:position, :id).map { |p| { value: p.id.to_s, label: p.label } }
       end
 
-      def pole_prerempli(hub, previous)
+      def prefilled_pole(hub, previous)
         pole_id = previous&.recordable&.pole_id || previous&.bucket&.pole_id
         if pole_id.nil? && params[:target_project_id].present? && params[:target_project_id] != "hub"
           pole_id = Project.readable_in_hub(Current.user, hub).find_by(id: params[:target_project_id])&.pole_id

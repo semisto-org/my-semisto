@@ -29,7 +29,7 @@ class PlaybookChapter < ApplicationRecord
   def coauthor?(user) = user.present? && coauthorships.exists?(user: user)
 
   def editable_by?(user, hub = recording&.bucket&.hub)
-    Playbook.gestionnaire?(user, hub) || coauthor?(user)
+    Playbook.manager?(user, hub) || coauthor?(user)
   end
 
   # Les pages vivantes du chapitre, dans leur ordre.

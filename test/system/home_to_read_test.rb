@@ -40,18 +40,18 @@ class HomeToReadSystemTest < ApplicationSystemTestCase
     @chat.subscriptions.destroy_all
   end
 
-  def pinguer!(body = "Tu as vu le devis ?")
+  def send_ping!(body = "Tu as vu le devis ?")
     @conversation.ping_messages.create!(creator: @second_one, body: body)
   end
 
-  def bavarder!(body = "On plante lundi")
+  def post_chat!(body = "On plante lundi")
     @chat.recordable.lines.create!(creator: @second_one, body: body)
   end
 
   # ── ISC-1329 — un clic mène DANS la conversation, prête à répondre ─────────
 
   test "cliquer une ligne de ping ouvre la conversation dans la Messagerie, et la ligne s'en va" do
-    pinguer!
+    send_ping!
     sign_in_as @first_one
     visit root_path(ancienne: 1)
 
@@ -72,7 +72,7 @@ class HomeToReadSystemTest < ApplicationSystemTestCase
   # ── ISC-1330 — un salon a un écran, et le clic y mène ──────────────────────
 
   test "cliquer une ligne de salon ouvre le salon ; au retour, elle a disparu" do
-    2.times { |i| bavarder!("Ligne #{i}") }
+    2.times { |i| post_chat!("Ligne #{i}") }
     sign_in_as @first_one
     visit root_path(ancienne: 1)
 
@@ -91,8 +91,8 @@ class HomeToReadSystemTest < ApplicationSystemTestCase
   # ── ISC-1333 — mobile ──────────────────────────────────────────────────────
 
   test "à 390 px les lignes s'empilent, rien ne déborde" do
-    pinguer!
-    2.times { |i| bavarder!("Ligne #{i}") }
+    send_ping!
+    2.times { |i| post_chat!("Ligne #{i}") }
     sign_in_as @first_one
     visit root_path(ancienne: 1)
     assert_selector "[data-testid=home-a-lire]"
@@ -128,8 +128,8 @@ class HomeToReadSystemTest < ApplicationSystemTestCase
   # ── Les captures jointes à la PR ───────────────────────────────────────────
 
   test "captures : l'accueil avec « À lire », desktop et 390 px" do
-    pinguer!
-    2.times { |i| bavarder!("Ligne #{i}") }
+    send_ping!
+    2.times { |i| post_chat!("Ligne #{i}") }
     sign_in_as @first_one
     visit root_path(ancienne: 1)
     assert_selector "[data-testid=home-a-lire]"

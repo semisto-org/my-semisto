@@ -75,7 +75,7 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
   # ── ISC-925 — les cinq sous-pages entrent dans le projet ───────────────────
 
   # Les cinq écrans du périmètre, et l'endroit d'où on les atteint.
-  def ecrans
+  def screens_of
     quote = quote_recording
     { project_analysis_path(@design) => nil,
       project_quotes_path(@design) => nil,
@@ -92,7 +92,7 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
   end
 
   test "les cinq sous-pages portent la barre permanente et le fil du projet" do
-    ecrans.each do |path, intermediate_link|
+    screens_of.each do |path, intermediate_link|
       get path
       assert_response :success, path
 
@@ -131,7 +131,7 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
   end
 
   test "le petit lien retour a disparu des cinq écrans" do
-    ecrans.each_key do |path|
+    screens_of.each_key do |path|
       get path
       assert_select "a", text: I18n.t("conceptio.worksite.title"), count: 0
       assert_no_match(/← Conception/, response.body,

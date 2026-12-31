@@ -87,7 +87,7 @@ class SingleStrokeLintTest < ActiveSupport::TestCase
     # la page de l'outil « Formation » (inscriptions + packs) et ses réglages
     # (type & lieu + détails). Le compte descend de 5 à 4 au passage.
     "app/views/shared/_jump_menu.html.erb"                          => 1,
-    "app/views/administratio/caisse/show.html.erb"                  => 2,
+    "app/views/administratio/cash/show.html.erb"                  => 2,
     "app/views/administratio/expenses/edit.html.erb"                => 2,
     "app/views/administratio/expenses/new.html.erb"                 => 1,
     "app/views/administratio/general_assemblies/edit.html.erb"      => 2,
@@ -104,8 +104,8 @@ class SingleStrokeLintTest < ActiveSupport::TestCase
     "app/views/administratio/sales/new.html.erb"                    => 2,
     "app/views/administratio/transactions/_movements.html.erb"      => 1,
     "app/views/administratio/transactions/reconcile_panel.html.erb" => 1,
-    "app/views/administratio/tva/_grilles.html.erb"                 => 4,
-    "app/views/administratio/tva/_synthese.html.erb"                => 4,
+    "app/views/administratio/vat/_grilles.html.erb"                 => 4,
+    "app/views/administratio/vat/_synthese.html.erb"                => 4,
     "app/views/card_columns/show.html.erb"                          => 2,
     "app/views/cards/show.html.erb"                                 => 1,
     "app/views/cloud_links/show.html.erb"                           => 1,
@@ -122,7 +122,7 @@ class SingleStrokeLintTest < ActiveSupport::TestCase
     "app/views/planto/grid/_shell.html.erb"                         => 3,
     "app/views/projects/_grid.html.erb"                             => 1,
     "app/views/projects/_project_card.html.erb"                     => 1,
-    "app/views/public/inscriptions/show.html.erb"                   => 6,
+    "app/views/public/registrations/show.html.erb"                   => 6,
     "app/views/public/payments/show.html.erb"                       => 1,
     # C10 : `passwords/_screen` QUITTE l'inventaire (1 → 0). La maquette
     # ActivationCompte pose le formulaire à même la page, sans carte : le cran

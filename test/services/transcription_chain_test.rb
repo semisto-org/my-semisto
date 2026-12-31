@@ -12,11 +12,11 @@ require "tmpdir"
 # et c'est son code de retour qui décide. Les faux binaires ci-dessous sont de
 # vrais scripts shell — rien n'est doublé, c'est bien la détection qu'on mesure.
 class TranscriptionChainTest < ActiveSupport::TestCase
-  setup { Transcription::Chain.oublier! }
+  setup { Transcription::Chain.forget! }
   teardown do
     %w[TRANSCRIPTION_ROOT FFMPEG_PATH TRANSCRIPTION_PROBE_TIMEOUT
        TRANSCRIPTION_RECHECK_SECONDS].each { |v| ENV.delete(v) }
-    Transcription::Chain.oublier!
+    Transcription::Chain.forget!
   end
 
   # ── Le défaut du 03/09, gelé ────────────────────────────────────────────────
@@ -239,7 +239,7 @@ class TranscriptionChainTest < ActiveSupport::TestCase
     ensure
       ENV.delete("TRANSCRIPTION_ROOT")
       ENV.delete("FFMPEG_PATH")
-      Transcription::Chain.oublier!
+      Transcription::Chain.forget!
     end
   end
 

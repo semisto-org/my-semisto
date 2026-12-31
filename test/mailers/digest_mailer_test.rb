@@ -15,7 +15,7 @@ class DigestMailerTest < ActionMailer::TestCase
   test "le résumé porte l'activité de la veille, projets étoilés en tête" do
     workshops = project_with_activity("Ateliers", "Programme d'automne")
     zoning   = project_with_activity("Zonage du verger", "Rotation 2027", starred: true)
-    hier!
+    yesterday_activity!
 
     assert_empty Notification.unread.where(recipient: @user), "le mail doit partir SANS notification non lue"
 
@@ -42,7 +42,7 @@ class DigestMailerTest < ActionMailer::TestCase
 
   test "a line about an email leads to its conversation, only with the Mail lens" do
     project_with_activity("Ateliers", "Programme d'automne")
-    hier!
+    yesterday_activity!
     mailbox = Mailbox.create!(hub: @hub, email_address: "wallonie@exemple.org", name: "Wallonie", color: "plum", status: "active", refresh_token: "1//fake")
     conversation = mailbox.conversations.create!(gmail_thread_id: "t", subject: "La cour de la maison")
     Notification.create!(recipient: @user, actor: @author, kind: "mention", hub: @hub, mail_conversation: conversation)
@@ -56,7 +56,7 @@ class DigestMailerTest < ActionMailer::TestCase
 
   test "le sujet compte les nouveautés de mes projets, pas les notifications" do
     project_with_activity("Ateliers", "Programme d'automne")
-    hier!
+    yesterday_activity!
 
     # Un message posté, c'est UN objet qui a bougé.
     assert_equal 1, DailyDigest.new(user: @user).touched_count
@@ -66,7 +66,7 @@ class DigestMailerTest < ActionMailer::TestCase
   test "membre de deux hubs : un seul mail, un bloc par hub nommé" do
     project_with_activity("Ateliers", "Programme d'automne")
     project_with_activity("Vergers", "Taille d'hiver", hub: hubs(:catalunya))
-    hier!
+    yesterday_activity!
 
     mail = DigestMailer.daily(@user)
     body = mail.html_part ? mail.html_part.body.to_s : mail.body.to_s
@@ -80,7 +80,7 @@ class DigestMailerTest < ActionMailer::TestCase
     board = private.install_tool!(kind: "message_board", name: "Annonces", creator: @author).root_recording
     Recording.compose!(bucket: private, creator: @author, parent: board, recordable: Message.new, title: "Secret")
            .record_event!(actor: @author, action: "created")
-    hier!
+    yesterday_activity!
 
     # `users(:two)` est simple membre du hub : il ne voit pas le projet fermé.
     assert DailyDigest.new(user: @author).empty?
@@ -101,7 +101,7 @@ class DigestMailerTest < ActionMailer::TestCase
   # Toute l'activité déjà produite bascule à HIER, midi — l'heure évite les bords
   # de journée et les sauts d'heure d'été, qui feraient tomber un `1.day.ago` nu
   # dans l'avant-veille une fois par an.
-  def hier!
+  def yesterday_activity!
     eve = Time.zone.yesterday
     Event.update_all(created_at: Time.zone.local(eve.year, eve.month, eve.day, 12, 0))
   end

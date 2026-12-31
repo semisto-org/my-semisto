@@ -15,7 +15,7 @@ module ScheduleEntries
 
     rescue_from ScheduleEntry::NotOrganizerError, with: :organizers_only
     rescue_from ScheduleEntry::MeetingStateError, with: :wrong_state
-    rescue_from ScheduleEntry::MinutesOverwriteError, with: :ecrasement_refuse
+    rescue_from ScheduleEntry::MinutesOverwriteError, with: :overwrite_refused
     rescue_from ScheduleEntry::NotAMeeting, with: :not_a_meeting # ISC-1260 (#1255)
 
     def create
@@ -56,7 +56,7 @@ module ScheduleEntries
 
     def organizers_only = head(:forbidden)
     def wrong_state = head(:conflict)
-    def ecrasement_refuse = head(:conflict)
+    def overwrite_refused = head(:conflict)
     def not_a_meeting = head(:unprocessable_content)
   end
 end

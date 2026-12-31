@@ -221,7 +221,7 @@ class SearchController < ApplicationController
     {
       projects: visible_projects.select { |p| p.name.match?(/#{Regexp.escape(@q)}/i) }.first(6),
       people: current_hub.users.name_or_email_like(like).limit(6), # #1063 — le nom se compose désormais
-      recent: jump_recents_for(@q),
+      recent: recent_jumps_for(@q),
       suggestions: suggestions_for(@q)
     }
   end
@@ -245,7 +245,7 @@ class SearchController < ApplicationController
   # presque toujours celui que je cherche.
   #
   # Aucun doublon : un élément récent qui matche sort de la liste générale.
-  def jump_recents_for(query)
+  def recent_jumps_for(query)
     found = Recording.visible_to(Current.user, current_hub).active.search(query)
                        .order(updated_at: :desc).includes(:bucket).limit(20).to_a
     return found.first(6) if found.empty?

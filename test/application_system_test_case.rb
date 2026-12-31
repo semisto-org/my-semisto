@@ -657,7 +657,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # tout de suite : un élément durablement inatteignable doit échouer, et vite.
   # Le même banc le vérifie en comptant les captures — un recouvrement en coûte
   # une, pas deux.
-  def sur_le_noeud_vivant!(description, timeout: SERVER_WAIT)
+  def on_live_node!(description, timeout: SERVER_WAIT)
     limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     resumptions = 0
     begin
@@ -678,7 +678,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # la frappe clavier headless perd des caractères (Chrome 150, 2026-07) — on teste
   # le comportement serveur, pas le clavier.
   def js_fill(field_locator, value)
-    sur_le_noeud_vivant!("js_fill #{field_locator}") do
+    on_live_node!("js_fill #{field_locator}") do
       el = find_field(field_locator)
       page.execute_script(
         "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input', {bubbles: true})); arguments[0].dispatchEvent(new Event('change', {bubbles: true}))",
@@ -692,7 +692,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # headless peut se perdre sous charge (même cause que js_fill). Turbo traite
   # requestSubmit comme un vrai submit (validation native incluse).
   def js_submit(button_selector)
-    sur_le_noeud_vivant!("js_submit #{button_selector}") do
+    on_live_node!("js_submit #{button_selector}") do
       el = find(button_selector)
       page.execute_script("arguments[0].form.requestSubmit(arguments[0])", el)
     end
@@ -765,7 +765,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # et `js_click(:button, "Créer")` marchent tous les trois.
   #
   # #1344 — LE GESTE ENTIER SE REJOUE sur nœud périmé : `find`, défilement,
-  # garde et clic forment un tout, et c'est `sur_le_noeud_vivant!` qui le tient.
+  # garde et clic forment un tout, et c'est `on_live_node!` qui le tient.
   # Le garde, lui, n'est pas concerné — il échoue toujours, et tout de suite.
   #
   # #1344 — `event:` POUR CE QUI EST CÂBLÉ À L'ENFONCEMENT. `el.click()` ne
@@ -779,7 +779,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # pourrait pas atteindre.
   def js_click(*args, event: nil, **options)
     selector = args.map(&:to_s).join(" ")
-    sur_le_noeud_vivant!("js_click #{selector}") do
+    on_live_node!("js_click #{selector}") do
       el = find(*args, **options)
       page.execute_script("arguments[0].scrollIntoView({ block: 'center', inline: 'nearest' })", el)
       state = page.evaluate_script(<<~JS, el)
@@ -951,7 +951,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     # immédiate ferait rejouer la saisie sur un éditeur qui l'a déjà acceptée.
     # `replay_action!` n'attend pas pour nous — son `using_wait_time` ne
     # gouverne que les prédicats Capybara, et `editor_fits?` n'en est pas un.
-    arrived = -> { patienter_jusqua(timeout / 8.0) { editor_fits?(selector, excerpt) } }
+    arrived = -> { wait_until_true(timeout / 8.0) { editor_fits?(selector, excerpt) } }
     replay_action!("la saisie #{text.inspect} dans #{selector}", timeout: timeout,
                       arrived: arrived) do
       page.execute_script(<<~JS, find("#{selector} [contenteditable]", visible: :all), text)
@@ -988,7 +988,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Le pendant de `Capybara.using_wait_time` pour ce qui n'est pas un prédicat
   # Capybara — et comme lui, il rend la main DÈS que la condition est vraie :
   # il ne coûte rien quand tout va bien.
-  def patienter_jusqua(budget)
+  def wait_until_true(budget)
     limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + budget
     loop do
       return true if yield
@@ -1146,7 +1146,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     JS
     find(selector).send_keys(key)
 
-    patienter_jusqua(budget) { page.evaluate_script("window.__tnTouchesRecues || 0").to_i.positive? }
+    wait_until_true(budget) { page.evaluate_script("window.__tnTouchesRecues || 0").to_i.positive? }
   end
 
   # ── #1094 — LE GESTE SYNTHÉTIQUE, REJOUÉ JUSQU'À SA CONSÉQUENCE ──────────────
@@ -1260,7 +1260,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # `initial-scale=1`, l'échelle est donc 1 et le contenu qui dépasse… dépasse.
   # On pose l'échelle à 1 pour rendre ce que la personne voit vraiment.
   def poser_viewport!(width, height, dpr:, mobile:)
-    garantir_meta_viewport!
+    ensure_meta_viewport!
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
       width: width, height: height, deviceScaleFactor: dpr, mobile: mobile)
     page.driver.browser.execute_cdp("Emulation.setPageScaleFactor", pageScaleFactor: 1)
@@ -1278,7 +1278,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # et un tel fragment n'est jamais affiché seul en vrai — il vit dans une page
   # qui porte ce contrat. On le lui pose donc, plutôt que de photographier une
   # largeur que personne ne verra jamais.
-  def garantir_meta_viewport!
+  def ensure_meta_viewport!
     page.execute_script(<<~JS)
       if (!document.querySelector('meta[name="viewport"]')) {
         const meta = document.createElement("meta")

@@ -133,7 +133,7 @@ class PlantDetection
 
   def run
     block = image_block
-    answer = appeler(block)
+    answer = call_model(block)
     detection = normalize(answer)
     @concept.remember_detection!(asset_id: @media.id, payload: detection)
     detection
@@ -163,7 +163,7 @@ class PlantDetection
     raise PreviewUnavailable, e.message
   end
 
-  def appeler(block)
+  def call_model(block)
     NovaBrain.structured(prompt: invitee, tool: TOOL, blocks: [ block ], system: SYSTEM,
                          hub: hub, project: design, triggered_by: @actor,
                          task: TASK, max_tokens: MAX_TOKENS)

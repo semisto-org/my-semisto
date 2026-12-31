@@ -25,7 +25,7 @@ class GoogleMeetPresenceTest < ActiveSupport::TestCase
         conferences: [ { "name" => "conferenceRecords/conf-1" } ],
         pages: [ { "participants" => [ {}, {} ], "nextPageToken" => "p2" }, { "participants" => [ {} ] } ]
       )
-      assert_equal 3, GoogleMeet::Client.new(transport: double).participants_en_ligne("abc-defg-hij")
+      assert_equal 3, GoogleMeet::Client.new(transport: double).online_participants("abc-defg-hij")
 
       list = double.readings.first
       assert_equal "https://meet.googleapis.com/v2/conferenceRecords", list[:url]
@@ -42,7 +42,7 @@ class GoogleMeetPresenceTest < ActiveSupport::TestCase
   test "aucune conférence en cours : zéro, sans lire de participants" do
     with_env(CREDENTIALS) do
       double = TransportDouble.new(conferences: [])
-      assert_equal 0, GoogleMeet::Client.new(transport: double).participants_en_ligne("abc-defg-hij")
+      assert_equal 0, GoogleMeet::Client.new(transport: double).online_participants("abc-defg-hij")
       assert_equal 1, double.readings.size
     end
   end
@@ -50,7 +50,7 @@ class GoogleMeetPresenceTest < ActiveSupport::TestCase
   test "la façade rend nil quand Google refuse, sans lever, et nil sans configuration" do
     with_env(CREDENTIALS) do
       error = ->(_code) { raise GoogleMeet::ApiError.new("403 nope", code: "PERMISSION_DENIED") }
-      stub_singleton_instance(GoogleMeet::Client, :participants_en_ligne, error) do
+      stub_singleton_instance(GoogleMeet::Client, :online_participants, error) do
         assert_nil GoogleMeet.attendees("https://meet.google.com/abc-defg-hij")
       end
     end

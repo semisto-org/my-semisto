@@ -123,7 +123,7 @@
           <% end %>
         </div>
         <% if longue %>
-          <%= link_to my_semisto_nouvelle_path(@news), class: "mh-more mt-3 inline-flex items-center gap-1.5", data: { testid: "accueil-nouvelles-suite" } do %>
+          <%= link_to my_semisto_news_item_path(@news), class: "mh-more mt-3 inline-flex items-center gap-1.5", data: { testid: "accueil-nouvelles-suite" } do %>
             <%= t("accueils.membre.nouvelles.lire_la_suite") %><%= my_semisto_icon(:arrow_right, size: 16) %>
           <% end %>
         <% end %>

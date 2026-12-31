@@ -53,7 +53,7 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
                                design_next_step: step, pole: pole)
       first_name, family = bearer.split(" ", 2)
       design.project_holders.create!(contact: Contact.create!(hub: @hub, first_name: first_name, last_name: family))
-      garnir!(design, species, i)
+      fill_in_data!(design, species, i)
       design
     end
   end
@@ -61,7 +61,7 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
   # Espèces, part cataloguée, prévu, composé et heures — les cinq chiffres de la
   # ligne. Ils varient d'une ligne à l'autre : une colonne qui répète le même
   # nombre ne dit rien de ce qu'on cherche à lire en la descendant.
-  def garnir!(design, species, i)
+  def fill_in_data!(design, species, i)
     concept = design.install_tool!(kind: "plan", creator: @user).root_recording
     concept.recordable.update!(width_m: 40, height_m: 25)
 
@@ -174,7 +174,7 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
   # champ n'a que son testid, et dix lignes le portent. Le geste reste écrit ici,
   # mais sous la reprise PARTAGÉE, `find` compris.
   def enter_next_step!(text)
-    sur_le_noeud_vivant!("prochaine étape de la première ligne") do
+    on_live_node!("prochaine étape de la première ligne") do
       page.execute_script(
         "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input', {bubbles: true}))",
         first_row.find("[data-testid=next-step-input]").native, text
@@ -186,7 +186,7 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
   # CETTE ligne — dix formulaires portent le même testid. Un seul geste à effet
   # sous l'enveloppe (ISC-1433).
   def js_submit_in(selector)
-    sur_le_noeud_vivant!("js_submit #{selector} dans la première ligne") do
+    on_live_node!("js_submit #{selector} dans la première ligne") do
       el = first_row.find(selector, visible: :all)
       page.execute_script("arguments[0].form.requestSubmit(arguments[0])", el.native)
     end

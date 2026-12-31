@@ -21,7 +21,7 @@ class CanonicalHostRedirect
   end
 
   def call(env)
-    canonical_host = Address.canonique
+    canonical_host = Address.canonical_form
     request = Rack::Request.new(env)
 
     if redirect?(request, canonical_host)

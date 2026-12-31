@@ -29,7 +29,7 @@ class AcademyIdeaResource
       title: idea.title,
       category: idea.category.to_s,
       tags: idea.tags,
-      notes: RichHtml.assaini(idea.notes_html),
+      notes: RichHtml.sanitized_html(idea.notes_html),
       notes_editable: editable,
       notes_source_html: (AcademyIdeaResource.source_notes(idea) if editable)
     }

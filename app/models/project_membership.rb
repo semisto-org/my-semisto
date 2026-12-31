@@ -51,7 +51,7 @@ class ProjectMembership < ApplicationRecord
   # (`starred: nil`), l'API pose une valeur explicite (idempotente : un script
   # rejoué ne défait pas ce qu'il vient de poser). L'étoile est une épingle
   # PERSONNELLE : la ligne d'appartenance se crée au besoin, comme à l'écran.
-  def self.etoiler!(project:, user:, starred: nil)
+  def self.star_project!(project:, user:, starred: nil)
     membership = project.project_memberships.find_or_create_by!(user: user)
     membership.update!(starred: starred.nil? ? !membership.starred : starred)
     membership
@@ -81,7 +81,7 @@ class ProjectMembership < ApplicationRecord
   # propre reste directe même si le groupe l'apporte aussi) et ne renvoie pas
   # d'e-mail : lier un groupe de vingt personnes n'écrit pas vingt courriels à
   # des gens déjà dans le projet.
-  def self.deriver!(project:, user:)
+  def self.derive!(project:, user:)
     return false if user.ai? # Nova est membre de tout projet, hors mécanique de groupe
     return false if exists?(project_id: project.id, user_id: user.id)
 

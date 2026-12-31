@@ -279,33 +279,33 @@ fr:
         deleted: "Carnet supprimé."
   my_semisto:
     nav:
-      carnets: "Carnets"
+      notebooks: "Carnets"
   activerecord:
     models:
-      carnet:
+      notebook:
         one: "Carnet"
         other: "Carnets"
-      carnet_request:
+      notebook_request:
         one: "Demande de carnet"
         other: "Demandes de carnets"
-      carnet_request_vote:
+      notebook_request_vote:
         one: "Vote"
         other: "Votes"
     attributes:
-      carnet:
+      notebook:
         title: "Titre"
         description: "Descriptif"
         pdf: "Fichier PDF"
         manuscript: "Document"
         hub: "Hub"
-      carnet_request:
+      notebook_request:
         title: "Le sujet"
         description: "Descriptif"
         hub: "Hub"
-        carnet: "Carnet"
+        notebook: "Carnet"
     errors:
       models:
-        carnet:
+        notebook:
           attributes:
             pdf:
               blank: "manque : dépose le PDF du carnet"
@@ -316,7 +316,7 @@ fr:
             manuscript:
               wrong_type: "doit être un PDF, un document Word, OpenOffice, RTF ou texte"
               too_big: "dépasse %{size}"
-        carnet_request:
+        notebook_request:
           attributes:
-            carnet:
+            notebook:
               not_online: "doit être un carnet en ligne de ce hub"

@@ -30,12 +30,12 @@ module Api
         before_action :require_manageable_project, only: %i[save_as_template remove_icon chat]
 
         def star
-          ProjectMembership.etoiler!(project: @project, user: Current.user, starred: true)
+          ProjectMembership.star_project!(project: @project, user: Current.user, starred: true)
           render_project
         end
 
         def unstar
-          ProjectMembership.etoiler!(project: @project, user: Current.user, starred: false)
+          ProjectMembership.star_project!(project: @project, user: Current.user, starred: false)
           render_project
         end
 

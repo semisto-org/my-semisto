@@ -19,7 +19,7 @@ class AdministratioInvoiceTableTest < ActionDispatch::IntegrationTest
                                     street: "Rue des Saules 4", postal_code: "4000", city: "Liège")
   end
 
-  def brouillon(title = "Formation taille", price = "100,00")
+  def draft_invoice(title = "Formation taille", price = "100,00")
     @hub.sales_invoices.create!(title: title, structure: @structure, contact: @client,
                                 lines_attributes: [ { description: "Journée", quantity: 1, unit_price_euros: price, vat_rate: "21" } ])
   end
@@ -32,7 +32,7 @@ class AdministratioInvoiceTableTest < ActionDispatch::IntegrationTest
   end
 
   test "un brouillon s'édite en ligne ; une facture émise est figée" do
-    draft = brouillon
+    draft = draft_invoice
     patch champ_administratio_sales_invoice_path(draft), params: { field: "title", value: "Taille d'hiver" }, headers: STREAM
     assert_response :success
     assert_equal "Taille d'hiver", draft.reload.title
@@ -47,7 +47,7 @@ class AdministratioInvoiceTableTest < ActionDispatch::IntegrationTest
   end
 
   test "la facture s'ouvre dans le panneau ; un brouillon s'y modifie et la ligne suit" do
-    draft = brouillon
+    draft = draft_invoice
     get administratio_sales_invoice_path(draft), headers: FRAME
     assert_select "turbo-frame#document_modal [data-testid=sales-invoice-drawer]"
     assert_select "[data-testid=sales-invoice-drawer-edit]"

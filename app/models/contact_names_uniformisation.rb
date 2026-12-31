@@ -160,8 +160,8 @@ class ContactNamesUniformisation
       name_side << name_key if name_key
       next if first_name_key.nil?
 
-      proven_order = ContactNameNormalizer.all_in_capitales?(name) &&
-                     !ContactNameNormalizer.all_in_capitales?(first_name)
+      proven_order = ContactNameNormalizer.all_in_capitals?(name) &&
+                     !ContactNameNormalizer.all_in_capitals?(first_name)
       learned << first_name_key if proven_order
     end
 

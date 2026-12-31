@@ -19,7 +19,7 @@ class AcademioReferralTest < ActionDispatch::IntegrationTest
   end
 
   def register(name, channels: nil, other: nil, list: @list, **extra)
-    post public_inscription_path(list.recordable.ensure_registration_token!), params: { participant: {
+    post public_registration_path(list.recordable.ensure_registration_token!), params: { participant: {
       contact_name: "#{name} Exemple", email: "#{name.downcase}@exemple.org", phone: "0470 12 34 56", terms: "1",
       payment_type: "full", referral_channels: channels, referral_other: other, **extra
     }.compact }
@@ -39,7 +39,7 @@ class AcademioReferralTest < ActionDispatch::IntegrationTest
   end
 
   test "asked on an activity without type nor free question, with the five choices, optional" do
-    get public_inscription_path(@list.recordable.ensure_registration_token!)
+    get public_registration_path(@list.recordable.ensure_registration_token!)
     assert_select "[data-testid=referral] input[type=checkbox]", 5
     assert_select "[data-testid=referral] [required]", false
     assert_select "[data-testid=registration-question]", false
@@ -56,7 +56,7 @@ class AcademioReferralTest < ActionDispatch::IntegrationTest
 
   test "left blank: registered all the same; a text without « Autre » is dropped" do
     register("Ana", other: "spam")
-    assert_redirected_to public_inscription_confirmation_path(@list.recordable.registration_token)
+    assert_redirected_to public_registration_confirmation_path(@list.recordable.registration_token)
     assert_equal [], last_participant.referral_channels
     assert_equal "", last_participant.referral_other
   end

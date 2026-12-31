@@ -72,7 +72,7 @@ describe("Proposer un carnet", () => {
     });
     const router = renderPage("/member/notebooks/propose");
     await waitFocus("heading", { level: 1, name: "Proposer un carnet" });
-    const form = within(await screen.findByTestId("carnet-proposal-form"));
+    const form = within(await screen.findByTestId("notebook-proposal-form"));
     expect(form.queryByRole("combobox", { name: "Pour" })).toBeNull();
 
     fireEvent.click(form.getByRole("button", { name: "Proposer ce sujet" }));
@@ -96,7 +96,7 @@ describe("Proposer un carnet", () => {
         return { status: 200, body: { notebooks: { ...NOTEBOOKS, hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Bruxelles" }] } } };
     });
     renderPage("/member/notebooks/propose");
-    const form = within(await screen.findByTestId("carnet-proposal-form"));
+    const form = within(await screen.findByTestId("notebook-proposal-form"));
     const hub = form.getByRole("combobox", { name: "Pour" });
     // Le premier hub est choisi d'avance, comme la v1.
     expect(hub).toHaveValue("1");
@@ -120,7 +120,7 @@ describe("Proposer un carnet", () => {
       if (url.endsWith("/my/notebooks")) return { status: 200, body: { notebooks: NOTEBOOKS } };
     });
     renderPage("/member/notebooks/propose");
-    const form = within(await screen.findByTestId("carnet-proposal-form"));
+    const form = within(await screen.findByTestId("notebook-proposal-form"));
     fireEvent.change(form.getByRole("textbox", { name: "Le sujet" }), { target: { value: "Les mares" } });
     fireEvent.click(form.getByRole("button", { name: "Proposer ce sujet" }));
     const editor = form.getByRole("textbox", { name: "Descriptif" });
@@ -136,8 +136,8 @@ describe("Proposer un carnet", () => {
   it("réservé aux membres de l'association", async () => {
     stub((url) => (url.endsWith("/my/notebooks") ? { status: 403, body: { error: { code: "not_a_member" } } } : undefined));
     renderPage("/member/notebooks/propose");
-    expect(await screen.findByTestId("carnets-reserve")).toHaveTextContent("réservés aux membres de l'association");
-    expect(screen.queryByTestId("carnet-proposal-form")).toBeNull();
+    expect(await screen.findByTestId("notebooks-reserve")).toHaveTextContent("réservés aux membres de l'association");
+    expect(screen.queryByTestId("notebook-proposal-form")).toBeNull();
   });
 });
 
@@ -147,7 +147,7 @@ const REQUESTS: Requests = {
     { id: 3, title: "Les mares", requested: "Demandé par Patrick Essai le 2 octobre 2026", description_html: "<p>Creuser.</p>", votes: 2, vote: false, remove: false },
     { id: 4, title: "Tailler un fruitier", requested: "Demandé par Léa Martin le 3 octobre 2026", description_html: "", votes: 1, vote: true, remove: true },
   ],
-  done: [{ id: 5, title: "Greffer", carnet: { id: 7, title: "La greffe pas à pas" } }],
+  done: [{ id: 5, title: "Greffer", notebook: { id: 7, title: "La greffe pas à pas" } }],
 };
 
 describe("Sujets demandés", () => {
@@ -167,27 +167,27 @@ describe("Sujets demandés", () => {
     });
     renderPage("/member/notebooks/requests");
     await waitFocus("heading", { level: 1, name: "Sujets demandés" });
-    const [ponds, size] = await screen.findAllByTestId("carnet-request");
+    const [ponds, size] = await screen.findAllByTestId("notebook-request");
     const vote = within(ponds!).getByRole("button", { name: /Je veux le lire aussi : « Les mares », 2 votes/ });
     expect(vote).toHaveAttribute("aria-pressed", "false");
     expect(within(size!).getByRole("button", { name: /« Tailler un fruitier », 1 vote$/ })).toHaveAttribute("aria-pressed", "true");
-    expect(within(ponds!).queryByTestId("carnet-request-withdraw")).toBeNull();
+    expect(within(ponds!).queryByTestId("notebook-request-withdraw")).toBeNull();
 
     fireEvent.click(vote);
     await waitFor(() => expect(vote).toHaveAttribute("aria-pressed", "true"));
     expect(vote).toHaveAccessibleName(/3 votes/);
-    await waitFor(() => expect(screen.getByTestId("carnet-requests-announce")).toHaveTextContent("Ton vote est compté pour « Les mares »."));
+    await waitFor(() => expect(screen.getByTestId("notebook-requests-announce")).toHaveTextContent("Ton vote est compté pour « Les mares »."));
 
     fireEvent.click(within(size!).getByRole("button", { name: /^Retirer ma demande/ }));
     fireEvent.click(within(size!).getByRole("button", { name: "Retirer ma demande" }));
-    await waitFor(() => expect(screen.getAllByTestId("carnet-request")).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByTestId("notebook-request")).toHaveLength(1));
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Sujets demandés" })).toHaveFocus());
     expect(calls.filter((a) => a.method !== "GET").map((a) => `${a.method} ${a.url}`)).toEqual([
       "POST /api/v1/my/notebooks/requests/3/vote",
       "DELETE /api/v1/my/notebooks/requests/4",
     ]);
 
-    const performed = within(screen.getByTestId("carnet-requests-fulfilled"));
+    const performed = within(screen.getByTestId("notebook-requests-fulfilled"));
     expect(performed.getByRole("link", { name: /La greffe pas à pas/ })).toHaveAttribute("href", "/member/notebooks/7");
   });
 
@@ -198,11 +198,11 @@ describe("Sujets demandés", () => {
       if (url.endsWith("/my/notebooks/requests")) return { status: 200, body: { requests: REQUESTS } };
     });
     renderPage("/member/notebooks/requests");
-    const [, size] = await screen.findAllByTestId("carnet-request");
+    const [, size] = await screen.findAllByTestId("notebook-request");
     fireEvent.click(within(size!).getByRole("button", { name: /^Retirer ma demande/ }));
     fireEvent.click(within(size!).getByRole("button", { name: "Retirer ma demande" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Des membres ont déjà voté pour ce sujet.");
-    await waitFor(() => expect(within(size!).getByTestId("carnet-request-withdraw")).toHaveFocus());
+    await waitFor(() => expect(within(size!).getByTestId("notebook-request-withdraw")).toHaveFocus());
   });
 
   it("demander un sujet : le formulaire se replie, la phrase de la v1 s'affiche", async () => {
@@ -212,13 +212,13 @@ describe("Sujets demandés", () => {
       if (url.endsWith("/my/notebooks/requests")) return { status: 200, body: { requests: { ...REQUESTS, opened: [], done: [] } } };
     });
     renderPage("/member/notebooks/requests");
-    expect(await screen.findByTestId("carnet-requests-empty")).toBeInTheDocument();
-    const details = screen.getByTestId("carnet-request-new");
+    expect(await screen.findByTestId("notebook-requests-empty")).toBeInTheDocument();
+    const details = screen.getByTestId("notebook-request-new");
     fireEvent.click(within(details).getByText("Demander un sujet"));
-    const form = within(screen.getByTestId("carnet-request-form"));
+    const form = within(screen.getByTestId("notebook-request-form"));
     fireEvent.change(form.getByRole("textbox", { name: "Le sujet" }), { target: { value: "Les haies fruitières" } });
     fireEvent.click(form.getByRole("button", { name: "Demander ce sujet" }));
-    expect(await screen.findByTestId("carnet-request-sent")).toHaveTextContent("Ta demande est posée.");
+    expect(await screen.findByTestId("notebook-request-sent")).toHaveTextContent("Ta demande est posée.");
     expect(details).not.toHaveAttribute("open");
     expect(calls.find((a) => a.method === "POST")?.body).toMatchObject({ hub_id: 1, title: "Les haies fruitières" });
   });
@@ -312,7 +312,7 @@ describe("Atelier des carnets", () => {
     expect(calls.find((a) => a.method === "PATCH")?.body).toEqual({ pdf: "signed-mares.pdf" });
   });
 
-  it("arrivé par « Ouvrir l'atelier » (#carnet-21) : la carte se montre une fois les données là", async () => {
+  it("arrivé par « Ouvrir l'atelier » (#notebook-21) : la carte se montre une fois les données là", async () => {
     const seen: string[] = [];
     const before = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = function (this: Element) {
@@ -320,9 +320,9 @@ describe("Atelier des carnets", () => {
     };
     try {
       stub((url) => (url.endsWith("/my/notebooks/workshop") ? { status: 200, body: { workshop: WORKSHOP } } : undefined));
-      renderPage("/member/notebooks/workshop#carnet-21");
+      renderPage("/member/notebooks/workshop#notebook-21");
       await screen.findByTestId("workshop-publish");
-      await waitFor(() => expect(seen).toContain("carnet-21"));
+      await waitFor(() => expect(seen).toContain("notebook-21"));
     } finally {
       Element.prototype.scrollIntoView = before;
     }
@@ -331,6 +331,6 @@ describe("Atelier des carnets", () => {
   it("hors de l'équipe éditoriale : l'atelier le dit", async () => {
     stub((url) => (url.endsWith("/my/notebooks/workshop") ? { status: 403, body: { error: { code: "not_in_team" } } } : undefined));
     renderPage("/member/notebooks/workshop");
-    expect(await screen.findByTestId("carnets-hors-equipe")).toHaveTextContent("réservé à l'équipe éditoriale");
+    expect(await screen.findByTestId("notebooks-hors-equipe")).toHaveTextContent("réservé à l'équipe éditoriale");
   });
 });

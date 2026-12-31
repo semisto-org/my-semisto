@@ -14,6 +14,6 @@ class TranscriptionReaperJob < ApplicationJob
   queue_as :default
 
   def perform
-    Transcription::Watchdog.balayer!
+    Transcription::Watchdog.sweep!
   end
 end

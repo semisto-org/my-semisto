@@ -64,7 +64,7 @@ module RichBodyWithAttachments
     # alternatives disparaissent. Sans cela, ce que le tri ne voit pas est tout de
     # même lu comme une pièce à l'enregistrement.
     html = ActionText::Content.new(html.to_s).to_html
-    return html unless html.include?(TAG) || html.match?(PreservedBlocks.motif)
+    return html unless html.include?(TAG) || html.match?(PreservedBlocks.block_pattern)
 
     fragment = Nokogiri::HTML5.fragment(html)
     # Un bloc refusé brut n'est gardé que s'il est un exemplaire du corps stocké ; les
@@ -102,7 +102,7 @@ module RichBodyWithAttachments
     source = rich_text&.body&.to_html.to_s
     # Vidéo, cadre intégré, bloc dépliable… : remplacés par un jeton AVANT tout, l'éditeur
     # ne reçoit jamais ces balises (voir `PreservedBlocks`).
-    source = PreservedBlocks.jetonner(Nokogiri::HTML5.fragment(source)).to_html if source.match?(PreservedBlocks.motif)
+    source = PreservedBlocks.tokenize_blocks(Nokogiri::HTML5.fragment(source)).to_html if source.match?(PreservedBlocks.block_pattern)
     styles = []
     if advance
       tags += %w[table thead tbody tfoot tr th td mark]
@@ -119,7 +119,7 @@ module RichBodyWithAttachments
     fragment.css(TAG).each do |node|
       next describe_attachment_without_sgid(node) if node["sgid"].blank?
 
-      attachable = localiser(node["sgid"])
+      attachable = localize_links(node["sgid"])
       node.attribute_nodes.each { node.remove_attribute(_1.name) unless GUARDS.include?(_1.name) }
       next node["filename"] = RECORD_NOT_FOUND unless attachable.is_a?(ActiveStorage::Blob)
 
@@ -134,12 +134,12 @@ module RichBodyWithAttachments
 
   # La pièce d'un sgid, ou nil : un fichier purgé ou un sgid qui ne se lit plus reste
   # un bloc de l'éditeur (nom `RECORD_NOT_FOUND`), que son sgid garde.
-  def self.localiser(sgid)
+  def self.localize_links(sgid)
     GlobalID::Locator.locate_signed(sgid.to_s, for: ActionText::Attachable::LOCATOR_NAME)
   rescue ActiveRecord::RecordNotFound
     nil
   end
-  private_class_method :localiser
+  private_class_method :localize_links
 
   # Le prédicat COMMUN d'une pièce sans sgid (ni signed-id) : gardable si c'est un
   # contenu de l'éditeur v1 (`CONTENT_TYPE`, son `content` présent et sans pièce

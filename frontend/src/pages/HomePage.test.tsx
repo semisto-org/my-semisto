@@ -162,7 +162,7 @@ describe("Accueil", () => {
     expect(screen.queryByRole("heading", { name: "Ce qui a bougé" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Ton espace" })).not.toBeInTheDocument();
     expect(screen.getByTestId("accueil-semos")).toBeInTheDocument();
-    expect(screen.getByTestId("accueil-carnets")).toBeInTheDocument();
+    expect(screen.getByTestId("accueil-notebooks")).toBeInTheDocument();
   });
 
   it("montre les personnes actives des dernières 24 h en haut à droite, à côté du titre", async () => {
@@ -290,7 +290,7 @@ describe("Accueil", () => {
     expect(semos.textContent).toContain("27,5 Semos");
     expect(within(semos).getByText("+3 ce mois-ci, dernier gain : Mission · Chantier de Rhisnes")).toBeTruthy();
     expect(within(semos).getByRole("link", { name: "Dépenser mes Semos" })).toHaveAttribute("href", "/marketplace?filter=semisto");
-    const notebooks = screen.getByTestId("accueil-carnets");
+    const notebooks = screen.getByTestId("accueil-notebooks");
     expect(within(notebooks).getByRole("heading", { level: 3, name: "Nouveaux Carnets" })).toBeTruthy();
     expect(within(notebooks).getByRole("link", { name: /Une haie nourricière/ })).toHaveAttribute("href", "/member/notebooks/3");
     expect(within(notebooks).getByRole("link", { name: "Tous les Carnets" })).toHaveAttribute("href", "/member/notebooks");
@@ -452,7 +452,7 @@ describe("Accueil", () => {
     expect(screen.queryByRole("heading", { name: "Ton espace" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Marketplace.*2 nouvelles annonces/ })).toHaveAttribute("href", "/marketplace");
     expect(screen.queryByTestId("accueil-semos")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("accueil-carnets")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("accueil-notebooks")).not.toBeInTheDocument();
   });
 
   it("écris-nous : opens the direct conversation with the feedback recipient", async () => {

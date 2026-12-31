@@ -114,7 +114,7 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
 
   # Lève l'opacité du groupe d'actions, comme le ferait le survol.
   def reveal_actions!(name)
-    sur_le_noeud_vivant!("actions de la ligne #{name}") do
+    on_live_node!("actions de la ligne #{name}") do
       page.execute_script("arguments[0].closest('form').style.opacity = 1",
                           row_of(name).find("[data-testid=put-on-hold]", visible: :all).native)
     end
@@ -125,7 +125,7 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
   # mais c'est la reprise PARTAGÉE qui le tient, pas une boucle locale, et le
   # `find` est DANS le bloc — un seul geste à effet par enveloppe (ISC-1433).
   def js_click_in(name, selector)
-    sur_le_noeud_vivant!("clic sur #{selector} dans la ligne #{name}") do
+    on_live_node!("clic sur #{selector} dans la ligne #{name}") do
       el = row_of(name).find(selector, visible: :all)
       page.execute_script("arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click()", el.native)
     end
@@ -136,7 +136,7 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
   # Les deux instructions sont sans EFFET (un défilement et une lecture) : les
   # rejouer ensemble ne peut rien envoyer deux fois.
   def assert_reachable!(name, selector, message)
-    received = sur_le_noeud_vivant!("atteignabilité de #{selector} dans la ligne #{name}") do
+    received = on_live_node!("atteignabilité de #{selector} dans la ligne #{name}") do
       el = row_of(name).find(selector, visible: :all)
       page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", el.native)
       page.evaluate_script(<<~JS, el.native)

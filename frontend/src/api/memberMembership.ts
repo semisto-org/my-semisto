@@ -14,7 +14,7 @@ export type Membership = {
   effectif_since: string | null;
   fee: string;
   pay: { url: string; label: string } | null;
-  effectif_request: { pending: string | null } | null;
+  full_member_request: { pending: string | null } | null;
 };
 
 export type Assembly = { id: number; date: string; title: string | null; documents: string | null; url: string };

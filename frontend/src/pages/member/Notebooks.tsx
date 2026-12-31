@@ -42,14 +42,14 @@ export function NotebooksPage() {
             Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
           </p>
         ) : refusal?.status === 403 ? (
-          <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="carnets-reserve">
+          <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="notebooks-reserve">
             Les carnets sont réservés aux membres de l'association.{" "}
             <a href="/my/designs" className="font-semibold text-prune underline">
               Voir mes designs
             </a>
           </p>
         ) : initialFailure(query) ? (
-          <Failure what="les carnets" query={query} testId="carnets-echec" />
+          <Failure what="les carnets" query={query} testId="notebooks-echec" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Chargement des carnets…
@@ -61,23 +61,23 @@ export function NotebooksPage() {
   return (
     <div className="mx-auto max-w-5xl pb-10" data-testid="carnets">
       
-      <section className="mp-hero" data-testid="carnets-entete">
+      <section className="mp-hero" data-testid="notebooks-entete">
         <div className="mp-hero__text">
           <p className="mh-eyebrow">Les savoirs des membres</p>
           <h1 ref={title} tabIndex={-1} className="mp-hero__title focus:outline-none">
             Carnets
           </h1>
           <p className="mp-hero__lead">Des carnets écrits par des membres de Semisto, à lire en ligne.</p>
-          <div className="mp-hero__actions" data-testid="carnets-actions">
+          <div className="mp-hero__actions" data-testid="notebooks-actions">
             {d.manage && (
-              <Link to="/hub/settings/notebooks" className={lightPillClass} data-testid="carnets-manage">
+              <Link to="/hub/settings/notebooks" className={lightPillClass} data-testid="notebooks-manage">
                 Gérer les carnets
               </Link>
             )}
-            <Link to="/member/notebooks/propose" className={fullPillClass} data-testid="carnets-propose">
+            <Link to="/member/notebooks/propose" className={fullPillClass} data-testid="notebooks-propose">
               Proposer un carnet
             </Link>
-            <Link to="/member/notebooks/requests" className={lightPillClass} data-testid="carnets-requests">
+            <Link to="/member/notebooks/requests" className={lightPillClass} data-testid="notebooks-requests">
               Sujets demandés
               {d.open_requests > 0 && (
                 <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-prune">
@@ -87,7 +87,7 @@ export function NotebooksPage() {
               )}
             </Link>
             {d.workshop !== null && (
-              <Link to="/member/notebooks/workshop" className={lightPillClass} data-testid="carnets-workshop">
+              <Link to="/member/notebooks/workshop" className={lightPillClass} data-testid="notebooks-workshop">
                 Atelier des carnets
                 {d.workshop > 0 && (
                   <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs text-ton-succes">
@@ -103,15 +103,15 @@ export function NotebooksPage() {
       </section>
 
       {d.notebooks.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-encre/10 bg-white p-8 text-center text-sm text-texte-discret" data-testid="carnets-empty">
+        <p className="mt-6 rounded-2xl border border-encre/10 bg-white p-8 text-center text-sm text-texte-discret" data-testid="notebooks-empty">
           Aucun carnet n'est encore en ligne. Les premiers arrivent bientôt.
         </p>
       ) : (
         <>
-          <p className="mt-6 text-sm font-medium text-texte-discret" data-testid="carnets-count">
+          <p className="mt-6 text-sm font-medium text-texte-discret" data-testid="notebooks-count">
             {d.notebooks.length <= 1 ? `${d.notebooks.length} carnet` : `${d.notebooks.length} carnets`}
           </p>
-          <ul className="mt-3 grid list-none gap-4 p-0 md:grid-cols-2" data-testid="carnets-list">
+          <ul className="mt-3 grid list-none gap-4 p-0 md:grid-cols-2" data-testid="notebooks-list">
             {d.notebooks.map((c) => (
               <NotebookTile key={c.id} c={c} />
             ))}
@@ -131,7 +131,7 @@ export function NotebooksPage() {
           </ul>
         </section>
       )}
-      <p role="status" className="sr-only" data-testid="carnets-announce">
+      <p role="status" className="sr-only" data-testid="notebooks-announce">
         {announcement}
       </p>
     </div>
@@ -141,7 +141,7 @@ export function NotebooksPage() {
 function NotebookTile({ c }: { c: NotebookCard }) {
   const link = `/member/notebooks/${c.id}`;
   return (
-    <li className="flex min-w-0 flex-col rounded-2xl border border-encre/10 bg-white p-5" data-testid="carnet-card">
+    <li className="flex min-w-0 flex-col rounded-2xl border border-encre/10 bg-white p-5" data-testid="notebook-card">
       <div className="flex items-start gap-3">
         {/* La couverture : la première page du PDF, servie par le portail ; sans aperçu, l'icône. */}
         <Link
@@ -149,10 +149,10 @@ function NotebookTile({ c }: { c: NotebookCard }) {
           tabIndex={-1}
           aria-hidden="true"
           className="flex h-32 w-24 flex-none items-center justify-center overflow-hidden rounded-md border border-encre/10 bg-tuile-lavande text-encre hover:border-prune"
-          data-testid="carnet-cover"
+          data-testid="notebook-cover"
         >
           {c.cover ? (
-            <img src={c.cover} alt="" loading="lazy" className="h-full w-full object-cover object-top" data-testid="carnet-cover-image" />
+            <img src={c.cover} alt="" loading="lazy" className="h-full w-full object-cover object-top" data-testid="notebook-cover-image" />
           ) : (
             <Leaf />
           )}
@@ -160,7 +160,7 @@ function NotebookTile({ c }: { c: NotebookCard }) {
         <div className="min-w-0">
           <h2
             className="m-0 break-words text-xl font-medium leading-snug [overflow-wrap:anywhere] text-[var(--mh-prune-ink)] [font-family:var(--font-display)]"
-            data-testid="carnet-title"
+            data-testid="notebook-title"
           >
             <Link
               to={link}
@@ -170,16 +170,16 @@ function NotebookTile({ c }: { c: NotebookCard }) {
             </Link>
           </h2>
           {c.authors && (
-            <p className="m-0 mt-0.5 text-sm text-texte-discret" data-testid="carnet-authors">
+            <p className="m-0 mt-0.5 text-sm text-texte-discret" data-testid="notebook-authors">
               {c.authors}
             </p>
           )}
           <p className="m-0 mt-0.5 text-xs text-texte-discret">{c.online}</p>
         </div>
       </div>
-      {c.description_html && <RichText html={c.description_html} className="mt-3 text-sm text-encre-douce" data-testid="carnet-description" />}
+      {c.description_html && <RichText html={c.description_html} className="mt-3 text-sm text-encre-douce" data-testid="notebook-description" />}
       <div className="mt-auto pt-4">
-        <Link to={link} className={fullPillClass} data-testid="carnet-read">
+        <Link to={link} className={fullPillClass} data-testid="notebook-read">
           <Book />
           Lire<span className="sr-only"> « {c.title} »</span>
         </Link>

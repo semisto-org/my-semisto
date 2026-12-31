@@ -60,12 +60,12 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     NovaBrain.define_singleton_method(:respond, original)
   end
 
-  def rediger! = MeetingMinutesJob.perform_now(@entry.id, @organizer.id)
+  def write_minutes! = MeetingMinutesJob.perform_now(@entry.id, @organizer.id)
 
   # ── L'écriture, signée Nova ────────────────────────────────────────────────
 
   test "le compte rendu atterrit dans minutes, badgé Nova et horodaté" do
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     @entry.reload
 
     assert @entry.minutes?, "l'icône calendrier ISC-445 s'allume"
@@ -81,7 +81,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
 
   test "la rédaction demande le budget long : plafond de tokens, effort moyen, délai de rédaction" do
     received = {}
-    with_nova(capture: received) { rediger! }
+    with_nova(capture: received) { write_minutes! }
 
     assert_equal NovaBrain::MAX_TOKENS_CEILING, received[:max_tokens]
     assert_equal "medium", received[:effort]
@@ -91,10 +91,10 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   [ NovaBrain::EMPTY_REPLY, NovaBrain::OUT_OF_TURNS, NovaBrain::PLACEHOLDER,
     I18n.t("nova.failure.generic"), "=== COMPTE RENDU ===\n…\n=== RÉSUMÉ ===\n" ].each_with_index do |empty, i|
     test "une non-réponse de Nova n'écrase pas le compte rendu et lève (#{i})" do
-      with_nova { rediger! }
+      with_nova { write_minutes! }
       before = @entry.reload.minutes.body.to_html
 
-      assert_raises(MeetingMinutesJob::NoMinutes) { with_nova(empty) { rediger! } }
+      assert_raises(MeetingMinutesJob::NoMinutes) { with_nova(empty) { write_minutes! } }
       assert_equal before, @entry.reload.minutes.body.to_html, "le compte rendu précédent reste en place"
       refute_includes @entry.minutes.body.to_plain_text, "…"
     end
@@ -111,7 +111,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     @entry.meeting_notes.create!(user: @member, body: "<p>Mes notes.</p>")
     Current.user = nil
 
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     sources = @entry.reload.nova_minutes_sources
 
     assert_equal false, sources["audio"]
@@ -125,7 +125,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     MeetingTranscript.create!(schedule_entry: @entry, created_by: @organizer, source: "server", status: "ready",
                               lines: [ { "speaker" => "A", "text" => "Bonjour." }, { "speaker" => "B", "text" => "On commence." } ])
 
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     sources = @entry.reload.nova_minutes_sources
 
     assert_equal true, sources["audio"]
@@ -133,7 +133,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   end
 
   test "une retouche à la main est signée, et le compte rendu reste attribué à Nova" do
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     @entry.reload
     @entry.write_minutes_by_hand!(@member, @entry.minutes.body.to_html)
     assert_nil @entry.reload.minutes_edited_at, "enregistrer sans rien changer ne signe rien"
@@ -149,7 +149,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
 
   test "ISC-1091 — le MÊME appel produit le résumé narratif, stocké sur l'événement" do
     received = {}
-    with_nova(capture: received) { rediger! }
+    with_nova(capture: received) { write_minutes! }
     @entry.reload
 
     assert_includes received[:prompt], "=== RÉSUMÉ ===", "la demande porte bien les trois sections"
@@ -162,30 +162,30 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   end
 
   test "ISC-1091 — re-rédiger le compte rendu REGÉNÈRE le résumé" do
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     first = @entry.reload.recap_summary
 
     other = ANSWER.sub("a fait le point sur le cursus", "a d'abord réglé la question de l'eau")
-    with_nova(other) { rediger! }
+    with_nova(other) { write_minutes! }
 
     assert_not_equal first, @entry.reload.recap_summary
     assert_includes @entry.recap_summary, "la question de l'eau"
   end
 
   test "ISC-1091 — une réponse SANS section résumé n'efface pas celui d'avant" do
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     guard = @entry.reload.recap_summary
     assert_predicate guard, :present?
 
     without_summary = ANSWER.sub(/=== RÉSUMÉ ===.*?(?==== ACTIONS)/m, "")
-    with_nova(without_summary) { rediger! }
+    with_nova(without_summary) { write_minutes! }
 
     assert_equal guard, @entry.reload.recap_summary,
                  "Nova qui oublie son marqueur ne doit pas effacer le travail de la rédaction d'avant"
   end
 
   test "l'écriture est attribuée à Nova dans l'activité, jamais au demandeur" do
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     event = Event.where(target: @recording, action: "minutes_written").last
 
     assert_not_nil event
@@ -203,7 +203,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
                       meeting_type: type, body: "## Plan du Semisto Day")
 
     received = {}
-    with_nova(capture: received) { rediger! }
+    with_nova(capture: received) { write_minutes! }
 
     assert_includes received[:prompt], "## Plan du Semisto Day"
     refute_includes received[:prompt], "## Plan du hub"
@@ -212,7 +212,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
 
   test "sans gabarit écrit, le plan par défaut part quand même — et rien n'est annoncé" do
     received = {}
-    with_nova(capture: received) { rediger! }
+    with_nova(capture: received) { write_minutes! }
 
     assert_includes received[:prompt], "L'essentiel"
     assert_nil @entry.reload.nova_minutes_template
@@ -223,7 +223,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
     @entry.meeting_actions.create!(body: "Recompter la caisse", created_by: @member)
 
     received = {}
-    with_nova(capture: received) { rediger! }
+    with_nova(capture: received) { write_minutes! }
 
     assert_includes received[:prompt], "Point : Parcelle sud"
     assert_includes received[:prompt], "Recompter la caisse"
@@ -234,11 +234,11 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   # ── Rejouable, et protecteur ───────────────────────────────────────────────
 
   test "re-rédiger remplace le compte rendu précédent de Nova" do
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     first = @entry.reload.minutes.body.to_plain_text
 
     second = ANSWER.sub("Le cursus tient sa promesse.", "Le cursus dépasse la promesse.")
-    with_nova(second) { rediger! }
+    with_nova(second) { write_minutes! }
 
     refute_equal first, @entry.reload.minutes.body.to_plain_text
     assert_includes @entry.minutes.body.to_plain_text, "dépasse la promesse"
@@ -257,7 +257,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   end
 
   test "une retouche humaine d'un compte rendu de Nova le rend protégé à son tour" do
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     assert @entry.reload.nova_minutes?
 
     @entry.update!(minutes: "#{@entry.minutes.body.to_html}<p>Deux chiffres corrigés à la main.</p>")
@@ -303,14 +303,14 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
 
   test "le job ne fait rien sur une réunion pas terminée" do
     @entry.update_columns(meeting_ended_at: nil)
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     refute @entry.reload.minutes?
   end
 
   # ── Les actions oubliées (ISC-831) ─────────────────────────────────────────
 
   test "les engagements non notés deviennent des SUGGESTIONS, jamais des actions" do
-    with_nova { rediger! }
+    with_nova { write_minutes! }
 
     suggestions = @entry.meeting_action_suggestions.pending.to_a
     assert_equal 2, suggestions.size
@@ -321,7 +321,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
 
   test "une suggestion déjà présente au relevé n'est pas reproposée" do
     @entry.meeting_actions.create!(body: "Relancer la coopérative de Ciney", created_by: @member)
-    with_nova { rediger! }
+    with_nova { write_minutes! }
 
     body = @entry.meeting_action_suggestions.pending.pluck(:body)
     refute_includes body, "Relancer la coopérative de Ciney"
@@ -329,11 +329,11 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   end
 
   test "re-rédiger renouvelle les suggestions en attente et respecte celles déjà tranchées" do
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     accepted = @entry.meeting_action_suggestions.pending.first
     accepted.accept!(by: @organizer)
 
-    with_nova { rediger! }
+    with_nova { write_minutes! }
 
     assert accepted.reload.accepted?, "une décision humaine ne se réécrit pas"
     assert_equal 1, @entry.meeting_action_suggestions.pending.count,
@@ -341,14 +341,14 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   end
 
   test "« aucune » n'invente pas de suggestion" do
-    with_nova("#{MeetingMinutes::MINUTES_MARKER}\n## L'essentiel\n- Rien.\n\n#{MeetingMinutes::OMISSIONS_MARKER}\naucune\n") { rediger! }
+    with_nova("#{MeetingMinutes::MINUTES_MARKER}\n## L'essentiel\n- Rien.\n\n#{MeetingMinutes::OMISSIONS_MARKER}\naucune\n") { write_minutes! }
     assert_equal 0, @entry.meeting_action_suggestions.count
   end
 
   # ── L'acceptation (ISC-831) ────────────────────────────────────────────────
 
   test "accepter une suggestion crée une vraie action du relevé, signée Nova" do
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     suggestion = @entry.meeting_action_suggestions.pending.first
 
     action = suggestion.accept!(by: @member)
@@ -363,7 +363,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   end
 
   test "écarter une suggestion la retire sans rien créer" do
-    with_nova { rediger! }
+    with_nova { write_minutes! }
     suggestion = @entry.meeting_action_suggestions.pending.first
 
     suggestion.dismiss!(by: @member)
@@ -376,7 +376,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   # ── La diffusion (ISC-832) ─────────────────────────────────────────────────
 
   test "le compte rendu prêt prévient les participants, absents compris" do
-    with_nova { rediger! }
+    with_nova { write_minutes! }
 
     notif = Notification.where(recording: @recording, kind: "meeting_minutes").to_a
     assert_equal [ @member, @organizer ].map(&:id).sort, notif.map(&:recipient_id).sort
@@ -386,7 +386,7 @@ class MeetingMinutesJobTest < ActiveSupport::TestCase
   test "la carte du compte rendu se propage en direct sur la page" do
     stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :minutes ])
     with_nova do
-      assert_broadcasts(stream, 2) { rediger! } # la carte, puis les suggestions
+      assert_broadcasts(stream, 2) { write_minutes! } # la carte, puis les suggestions
     end
   end
 end

@@ -52,6 +52,6 @@ module MailNova
       "#{list.seats_left} places libres" if list.seats_left
     end
 
-    def address(list) = Rails.application.routes.url_helpers.public_inscription_url(list.registration_token, **ActionMailer::Base.default_url_options)
+    def address(list) = Rails.application.routes.url_helpers.public_registration_url(list.registration_token, **ActionMailer::Base.default_url_options)
   end
 end

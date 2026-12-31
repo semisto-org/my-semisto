@@ -32,7 +32,7 @@ class HeroPathway
         help: I18n.t("missions.journey.counter_hint")
       },
       week: week,
-      mercis: mercis,
+      mercis: thanks_received,
       badges: badges,
       crests: crests,
       missions: missions,
@@ -70,7 +70,7 @@ class HeroPathway
     { intent: current ? member.week_intention : nil, monday_email: member.heroes_weekly_email? }
   end
 
-  def mercis
+  def thanks_received
     rows = member.thanks_received.includes(:from_member, :mission).order(created_at: :desc).limit(20).map do |thanks|
       { text: I18n.t("missions.together.my_thanks_line", from: thanks.from_member.display_name, mission: thanks.mission.title), note: thanks.note }
     end

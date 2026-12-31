@@ -169,10 +169,10 @@ class ConceptionEditorWalkthroughTest < ApplicationSystemTestCase
   # aucun des trois). Même motif que `js_fill` : la frappe headless perd des
   # caractères, on teste le serveur, pas le clavier.
   # #1350 — LA MÊME ENVELOPPE QUE `js_fill`, puisque c'est le même geste : la
-  # capture, le script et la relecture forment un tout que `sur_le_noeud_vivant!`
+  # capture, le script et la relecture forment un tout que `on_live_node!`
   # rejoue entier si le nœud meurt entre deux.
   def fill(selector, value)
-    sur_le_noeud_vivant!("remplir #{selector}") do
+    on_live_node!("remplir #{selector}") do
       el = find(selector)
       page.execute_script(
         "arguments[0].value = arguments[1]; " \

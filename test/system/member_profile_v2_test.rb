@@ -41,7 +41,7 @@ class MemberProfileV2Test < ApplicationSystemTestCase
     JS
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "corriger sa fiche, se rendre visible dans l'annuaire, puis habiller sa carte" do
     sign_in_as @me
@@ -93,10 +93,10 @@ class MemberProfileV2Test < ApplicationSystemTestCase
     check = lambda do |width|
       visit "/app/member/profile"
       assert_selector "[data-testid=profile-form]", wait: SERVER_WAIT
-      assert_not deborde?, "le profil déborde à #{width} px"
+      assert_not overflows?, "le profil déborde à #{width} px"
       visit "/app/member/card"
       assert_selector "[data-testid=carte-recto]", wait: SERVER_WAIT
-      assert_not deborde?, "la carte déborde à #{width} px"
+      assert_not overflows?, "la carte déborde à #{width} px"
     end
     page.current_window.resize_to(1280, 900)
     check.call(1280)

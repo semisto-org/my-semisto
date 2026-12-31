@@ -40,10 +40,10 @@ class MemberHerbarium
     @impersonation = impersonation
   end
 
-  def introuvable? = member.nil?
+  def missing_record? = member.nil?
 
   # Réservé aux membres de l'association (`require_asbl_member!`), sauf en prise d'identité.
-  def autorise? = @impersonation || member.asbl_member?
+  def allowed_member? = @impersonation || member.asbl_member?
 
   def as_json(*)
     herbarium = MySemisto::Herbarium.new(member, today: @today)

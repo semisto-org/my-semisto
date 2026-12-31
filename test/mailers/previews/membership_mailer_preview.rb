@@ -5,12 +5,12 @@ class MembershipMailerPreview < ActionMailer::Preview
     MembershipMailer.welcome(MemberEnrollment.take)
   end
 
-  # Preview at http://localhost:3000/rails/mailers/membership_mailer/nouvelle_du_mois
-  def nouvelle_du_mois
+  # Preview at http://localhost:3000/rails/mailers/membership_mailer/monthly_news
+  def monthly_news
     recording = Recording.where(recordable_type: "Message").order(id: :desc)
                          .find { |r| MySemisto::MonthlyNews.news_item?(r) } ||
                 Recording.where(recordable_type: "Message").last
-    MembershipMailer.nouvelle_du_mois(recording, Member.take)
+    MembershipMailer.monthly_news(recording, Member.take)
   end
 
   # Preview this email at http://localhost:3000/rails/mailers/membership_mailer/renewal
@@ -44,24 +44,24 @@ class MembershipMailerPreview < ActionMailer::Preview
   end
 
   # Preview at http://localhost:3000/rails/mailers/membership_mailer/effectif_request_confirmation
-  def effectif_request_confirmation
-    MembershipMailer.effectif_request_confirmation(sample_headcount_request)
+  def full_member_request_confirmation
+    MembershipMailer.full_member_request_confirmation(sample_headcount_request)
   end
 
   # Preview at http://localhost:3000/rails/mailers/membership_mailer/effectif_request_admin_alert
-  def effectif_request_admin_alert
+  def full_member_request_admin_alert
     request = sample_headcount_request
     admin = request.hub.memberships.where(role: "admin").first&.user || User.take
-    MembershipMailer.effectif_request_admin_alert(request, admin)
+    MembershipMailer.full_member_request_admin_alert(request, admin)
   end
 
   private
 
   # Une demande réelle si la base en a une, sinon un échantillon non persisté.
   def sample_headcount_request
-    EffectifRequest.first || begin
+    FullMemberRequest.first || begin
       enrollment = MemberEnrollment.take
-      EffectifRequest.new(member_enrollment: enrollment, hub: enrollment.hub,
+      FullMemberRequest.new(member_enrollment: enrollment, hub: enrollment.hub,
                           motivation: "J'ai envie de m'impliquer dans la gouvernance.",
                           created_at: Time.current)
     end

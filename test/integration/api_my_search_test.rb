@@ -52,7 +52,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["my_search"]
   end
 
-  def titres(body) = body["results"].map { _1["title"] }
+  def titles_of(body) = body["results"].map { _1["title"] }
 
   test "une requête vide ne rend rien, avec mes hubs et les outils" do
     body = search
@@ -78,7 +78,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
 
   test "insensible aux accents, comme la v1" do
     poster(@orchard, "Récolte des noisettes")
-    assert_includes titres(search(q: "recolte")), "Récolte des noisettes"
+    assert_includes titles_of(search(q: "recolte")), "Récolte des noisettes"
   end
 
   test "jamais le projet sur invitation d'un autre, même s'il est lisible en v1" do
@@ -87,14 +87,14 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     open = project("Ouvert à tous", access: "all_access")
     poster(open, "Pommiers pour tous")
     body = search(q: "pommiers")
-    assert_not_includes titres(body), "Pommiers greffés en secret"
-    assert_includes titres(body), "Pommiers pour tous"
+    assert_not_includes titles_of(body), "Pommiers greffés en secret"
+    assert_includes titles_of(body), "Pommiers pour tous"
   end
 
   test "jamais une session Academy fermée" do
     session = project("Session fermée", kind: "academy", access: "invite_only")
     poster(session, "Pommiers de la session")
-    assert_not_includes titres(search(q: "pommiers")), "Pommiers de la session"
+    assert_not_includes titles_of(search(q: "pommiers")), "Pommiers de la session"
   end
 
   test "jamais la corbeille, ni l'archivé" do
@@ -102,7 +102,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     poster(@orchard, "Pommiers rangés").update!(status: "archived")
     poster(@orchard, "Pommiers vivants")
     body = search(q: "pommiers")
-    assert_equal [ "Pommiers vivants" ], titres(body)
+    assert_equal [ "Pommiers vivants" ], titles_of(body)
   end
 
   test "mes autres hubs y sont, chaque ligne avec son hub" do
@@ -123,7 +123,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     poster(@orchard, "Pommiers d'ici")
 
     body = search(q: "pommiers")
-    assert_equal [ "Pommiers d'ici" ], titres(body)
+    assert_equal [ "Pommiers d'ici" ], titles_of(body)
     assert_not_includes body["hubs"].map { _1["id"] }, elsewhere.id
   end
 
@@ -134,10 +134,10 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     title = poster(@orchard, "Pommiers récents")
     single_body.update_columns(updated_at: 1.minute.from_now)
 
-    assert_equal [ "Pommiers récents", "Note" ], titres(search(q: "pommiers")), "le titre d'abord, puis le seul corps"
-    assert_equal [ "Note", "Pommiers récents" ], titres(search(q: "pommiers", sort: "most_recent"))
-    assert_includes titres(search(q: "pommiers", period: "all_time")), "Pommiers d'antan"
-    assert_equal [], titres(search(q: "pommiers", tool: "todos"))
+    assert_equal [ "Pommiers récents", "Note" ], titles_of(search(q: "pommiers")), "le titre d'abord, puis le seul corps"
+    assert_equal [ "Note", "Pommiers récents" ], titles_of(search(q: "pommiers", sort: "most_recent"))
+    assert_includes titles_of(search(q: "pommiers", period: "all_time")), "Pommiers d'antan"
+    assert_equal [], titles_of(search(q: "pommiers", tool: "todos"))
     assert_equal "best_match", search(q: "x", sort: "n-importe")["sort_order"]
     assert title
   end
@@ -180,8 +180,8 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     poster(project("Fermé en Wallonie", access: "invite_only"), "Pommiers wallons")
     poster(project("Fermé en Catalunya", hub: hubs(:catalunya), access: "invite_only"), "Pommiers catalans")
     body = search(q: "pommiers")
-    assert_includes titres(body), "Pommiers wallons", "admin en Wallonie : tout le hub"
-    assert_not_includes titres(body), "Pommiers catalans", "simple membre en Catalunya : pas l'invitation des autres"
+    assert_includes titles_of(body), "Pommiers wallons", "admin en Wallonie : tout le hub"
+    assert_not_includes titles_of(body), "Pommiers catalans", "simple membre en Catalunya : pas l'invitation des autres"
   end
 
   test "la requête est tronquée à 200 caractères" do
@@ -212,7 +212,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     chat_row(@orchard, "Les pommiers chez l'autre")
 
     body = search(q: "pommiers", person: @other_one.id)
-    assert_equal [ "Pommiers de l'autre" ], titres(body)
+    assert_equal [ "Pommiers de l'autre" ], titles_of(body)
     assert_equal [ "Les pommiers chez l'autre" ], conversations(body)
     assert_equal @other_one.id, body["person"]
     assert_equal false, body["ignored_person"]
@@ -221,7 +221,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     ignored = search(q: "pommiers", person: foreign.id)
     assert_nil ignored["person"]
     assert ignored["ignored_person"]
-    assert_equal 2, titres(ignored).size, "le filtre ignoré ne restreint rien"
+    assert_equal 2, titles_of(ignored).size, "le filtre ignoré ne restreint rien"
     assert_not_includes ignored["facets"]["people"].map { _1["id"] }, foreign.id
   end
 
@@ -233,11 +233,11 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ]).ping_messages.create!(creator: @other_one, body: "Pommiers en direct")
 
     body = search(q: "pommiers")
-    assert_includes titres(body), "Salon des pommiers"
+    assert_includes titles_of(body), "Salon des pommiers"
     assert_equal 2, body["conversations"].size
 
     body = search(q: "pommiers", without_chats: "1")
-    assert_not_includes titres(body), "Salon des pommiers"
+    assert_not_includes titles_of(body), "Salon des pommiers"
     assert_equal [], body["conversations"]
     assert body["without_chats"]
   end
@@ -247,9 +247,9 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     poster(@orchard, "Pommiers jetés").trash!
     poster(@orchard, "Pommiers vivants")
 
-    assert_equal [ "Pommiers vivants" ], titres(search(q: "pommiers"))
+    assert_equal [ "Pommiers vivants" ], titles_of(search(q: "pommiers"))
     body = search(q: "pommiers", archives: "1")
-    assert_equal [ "Pommiers rangés", "Pommiers vivants" ], titres(body).sort
+    assert_equal [ "Pommiers rangés", "Pommiers vivants" ], titles_of(body).sort
     assert body["archives"]
   end
 
@@ -260,7 +260,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     poster(@orchard, "Pommiers au tableau")
 
     body = search(q: "pommiers", tool: "chats")
-    assert_equal [ "Salon des pommiers" ], titres(body)
+    assert_equal [ "Salon des pommiers" ], titles_of(body)
     assert_equal 1, body["conversations"].size
     assert_equal [], search(q: "pommiers", tool: "messages")["conversations"]
   end
@@ -276,20 +276,20 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     elsewhere = project("Ailleurs", member: true, hub: hubs(:catalunya))
     poster(elsewhere, "Pommiers d'ailleurs")
 
-    assert_equal [ "Pommiers du verger" ], titres(search(q: "pommiers", projects: [ @orchard.id.to_s ]))
+    assert_equal [ "Pommiers du verger" ], titles_of(search(q: "pommiers", projects: [ @orchard.id.to_s ]))
     body = search(q: "pommiers", projects: "#{@orchard.id},#{bosc.id}")
-    assert_equal [ "Pommiers du bosc", "Pommiers du verger" ], titres(body).sort
+    assert_equal [ "Pommiers du bosc", "Pommiers du verger" ], titles_of(body).sort
     assert_equal [ "Bosc", "Verger" ], body["projects"].map { _1["name"] }.sort
 
     current = search(q: "pommiers", scope: "current", project: bosc.id, projects: @orchard.id.to_s)
-    assert_equal [ "Pommiers du bosc" ], titres(current), "le projet courant remplace les puces, comme en v1"
+    assert_equal [ "Pommiers du bosc" ], titles_of(current), "le projet courant remplace les puces, comme en v1"
     assert_equal [ "Les pommiers du bosc au chat" ], conversations(current)
 
     # Un projet fermé (que je ne lis pas) ou d'un hub qui n'est pas dans ma recherche ne restreint rien et ne se nomme pas.
     body = search(q: "pommiers", projects: "#{closed.id}", hub_id: @hub.id)
     assert_equal [], body["projects"]
-    assert_not_includes titres(body), "Pommiers fermés"
-    assert_not_includes titres(search(q: "pommiers", projects: elsewhere.id.to_s, hub_id: @hub.id)), "Pommiers d'ailleurs"
+    assert_not_includes titles_of(body), "Pommiers fermés"
+    assert_not_includes titles_of(search(q: "pommiers", projects: elsewhere.id.to_s, hub_id: @hub.id)), "Pommiers d'ailleurs"
   end
 
   test "restreindre à un projet écarte les messages directs, qui n'appartiennent à aucun" do
@@ -310,7 +310,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
 
     body = search(q: "pommiers", projects: archive.id.to_s, archives: "1")
     assert_equal [ archive.id ], body["projects"].map { _1["id"] }
-    assert_equal [ "Pommiers anciens" ], titres(body)
+    assert_equal [ "Pommiers anciens" ], titles_of(body)
     assert_equal [ active.id ], body["found_projects"].map { _1["id"] }
     assert_not_includes body["facets"]["projects"].map { _1["id"] }, template.id
   end
@@ -418,13 +418,13 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     catalunya = hubs(:catalunya)
     poster(project("Bosc", member: true, hub: catalunya), "Pommiers catalans")
     poster(@orchard, "Pommiers wallons")
-    assert_equal [ "Pommiers catalans" ], titres(search(q: "pommiers", hub_id: catalunya.id))
+    assert_equal [ "Pommiers catalans" ], titles_of(search(q: "pommiers", hub_id: catalunya.id))
     assert_equal catalunya.id, search(q: "pommiers", hub_id: catalunya.id)["hub_id"]
-    assert_equal [ "Pommiers wallons" ], titres(search(q: "pommiers", hub_id: @hub.id))
+    assert_equal [ "Pommiers wallons" ], titles_of(search(q: "pommiers", hub_id: @hub.id))
 
     foreign = Hub.create!(name: "Hub étranger", slug: "etranger-recherche")
     body = search(q: "pommiers", hub_id: foreign.id)
-    assert_equal 2, titres(body).size
+    assert_equal 2, titles_of(body).size
     assert_nil body["hub_id"]
     assert_not_includes body["hubs"].map { _1["id"] }, foreign.id
   end

@@ -32,7 +32,7 @@
 # considère comme TERMINÉS, avec le motif de chaque décision — À SEC, sans
 # jamais rien retirer : ce script est la porte manuelle, et retirer un
 # répertoire de travail n'est pas un geste qu'on découvre dans un `puts`.
-connection = BasesOfTest::SignIn.ouvrir(BasesOfTest.configuration_serveur)
+connection = BasesOfTest::SignIn.ouvrir(BasesOfTest.server_configuration)
 
 space_row = BasesOfTest.space_alert
 puts "#{space_row}\n\n" if space_row
@@ -42,19 +42,19 @@ protected = BasesOfTest.protected_ones(racines: roots)
 now = Time.now
 days = BasesOfTest.grace_days
 past = BasesOfTest::PastView.new(racine: Rails.root.to_s, connexion: connection, now: now, jours: days)
-inventory = past.inventorier(connection)
+inventory = past.take_inventory(connection)
 orphaned = BasesOfTest.orphaned(noms: inventory.keys, protected_ones: protected)
 _mature, young = past.separate_by_age(orphaned, inventory)
 
 puts "#{inventory.size} bases de test, #{protected.size} répertoires vivants, #{orphaned.size} orphelines"
 
-wt_ratio = BasesOfTest::Worktrees.ramasser(depot: Rails.root.to_s, now: now, sec: true)
+wt_ratio = BasesOfTest::Worktrees.collect_garbage(depot: Rails.root.to_s, now: now, sec: true)
 if wt_ratio.abandon
   puts "\nWORKTREES : jugement impossible — #{wt_ratio.abandon}"
 else
   finished = wt_ratio.candidates
   puts "\nWORKTREES (#{wt_ratio.examines} examinés) — #{finished.size} que le ramassage automatique considère comme TERMINÉS :"
-  finished.each { |v| puts "  · #{v.chemin} [#{v.branch}] — #{v.motif}" }
+  finished.each { |v| puts "  · #{v.chemin} [#{v.branch}] — #{v.block_pattern}" }
   puts "  (aucun)" if finished.empty?
   puts "  Ces worktrees protègent encore leurs bases tant qu'ils existent ; la passe automatique les retire, ce script non."
 end
@@ -65,7 +65,7 @@ protected.sort.each { |p| puts "  · #{p}" }
 size = 0
 unless orphaned.empty?
   size = orphaned.sum do |name|
-    connection.lignes("select pg_database_size(#{connection.escape(name)})").flatten.first.to_i
+    connection.slack_lines("select pg_database_size(#{connection.escape(name)})").flatten.first.to_i
   end
 end
 readable = BasesOfTest::ReportView.new(octets: size).readable_bytes

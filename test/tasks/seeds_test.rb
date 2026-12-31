@@ -46,7 +46,7 @@ class SeedsTest < ActiveSupport::TestCase
   end
 
   test "db:seed aboutit sur une base vierge et annonce ce qu'il a créé" do
-    output = semer
+    output = sow_seeds
 
     EXPECTED_TYPES.each do |name, klass|
       assert_operator klass.count, :>, 0, "le seed n'a créé aucun #{name}"
@@ -59,7 +59,7 @@ class SeedsTest < ActiveSupport::TestCase
   end
 
   test "l'adhésion créée par le seed est bien rattachée à la structure par défaut du hub" do
-    semer
+    sow_seeds
 
     hub = starting_hub
     default = hub.structures.find_by(default: true)
@@ -68,10 +68,10 @@ class SeedsTest < ActiveSupport::TestCase
   end
 
   test "rejouer le seed ne lève rien et ne duplique rien" do
-    semer
+    sow_seeds
     first = count
 
-    output = semer
+    output = sow_seeds
 
     assert_equal first, count, "un second passage a modifié les décomptes"
     EXPECTED_TYPES.each_key do |name|
@@ -80,7 +80,7 @@ class SeedsTest < ActiveSupport::TestCase
   end
 
   test "le seed donne de quoi REGARDER un écran : des personnes, un projet outillé, des enregistrements" do
-    semer
+    sow_seeds
 
     hub = starting_hub
     assert_operator hub.users.where(kind: "human").count, :>=, 2, "un seul humain : rien à regarder"
@@ -94,7 +94,7 @@ class SeedsTest < ActiveSupport::TestCase
   end
 
   test "le seed n'envoie aucun e-mail — il ne pose jamais Current.user" do
-    assert_no_emails { semer }
+    assert_no_emails { sow_seeds }
     assert_nil Current.user
   end
 
@@ -102,7 +102,7 @@ class SeedsTest < ActiveSupport::TestCase
   # desserré la règle. Si quelqu'un « répare » un futur seed en rendant la
   # structure facultative, c'est ici que ça rougit.
   test "la validation tient toujours : pas d'adhésion sans structure" do
-    semer
+    sow_seeds
 
     # Un hub tout neuf, sans structure : exactement l'état dans lequel le seed
     # cassé créait sa première adhésion.
@@ -117,7 +117,7 @@ class SeedsTest < ActiveSupport::TestCase
 
   private
 
-  def semer = capture_io { load SEEDS }.first
+  def sow_seeds = capture_io { load SEEDS }.first
 
   # Le hub que le seed compose pour DÉMARRER : le seul.
   def starting_hub = Hub.sole

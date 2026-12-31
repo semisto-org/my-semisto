@@ -151,7 +151,7 @@ module Api
       end
 
       def require_manager!
-        return if performed? || reader.gestionnaire?
+        return if performed? || reader.manager?
         render_error("admins_only", :forbidden, message: I18n.t("playbook.flash.admins_only"))
       end
 

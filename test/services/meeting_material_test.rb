@@ -22,7 +22,7 @@ class MeetingMaterialTest < ActiveSupport::TestCase
     @entry.update!(meeting_type: @hub.meeting_types.create!(name: "Semisto Day"))
   end
 
-  def derouler!
+  def unfold_all!
     @entry.start_meeting!(@organizer)
     @entry.end_meeting!(@organizer)
   end
@@ -35,7 +35,7 @@ class MeetingMaterialTest < ActiveSupport::TestCase
     Current.user = nil
     @entry.meeting_actions.create!(body: "Demander un second devis", created_by: @member, owner: @organizer)
     @recording.comment!(creator: @member, body: "<p>Je voudrais qu'on parle du bar.</p>")
-    derouler!
+    unfold_all!
 
     material = MeetingMaterial.new(@entry)
     text = material.to_s
@@ -57,7 +57,7 @@ class MeetingMaterialTest < ActiveSupport::TestCase
   test "chaque commentaire est situé avant / pendant / après d'après les horodatages" do
     before = @recording.comment!(creator: @member, body: "<p>Sujet à ajouter.</p>")
     before.update_columns(created_at: 3.days.ago)
-    derouler!
+    unfold_all!
     # Démarrage et fin tombent à la même seconde dans un test : on écarte les
     # bornes, sinon « pendant » est une fenêtre vide et le banc ne prouve rien.
     @entry.update_columns(meeting_ended_at: @entry.meeting_started_at + 2.hours)
@@ -99,7 +99,7 @@ class MeetingMaterialTest < ActiveSupport::TestCase
   end
 
   test "un transcript prêt entre dans la matière, voix nommées, sans rien changer d'autre" do
-    derouler!
+    unfold_all!
     drop_transcript!
 
     material = MeetingMaterial.new(@entry)
@@ -110,7 +110,7 @@ class MeetingMaterialTest < ActiveSupport::TestCase
   end
 
   test "un transcript encore en travail n'entre pas dans la matière" do
-    derouler!
+    unfold_all!
     drop_transcript!(status: "processing")
 
     material = MeetingMaterial.new(@entry)
@@ -122,7 +122,7 @@ class MeetingMaterialTest < ActiveSupport::TestCase
   # annonçait « aucune transcription disponible » au-dessus d'un transcript prêt.
   # Aucune ligne de `meeting_minutes.rb` ne change ; c'est le pont qui manquait.
   test "avec un transcript prêt, la demande faite à Nova cesse de dire qu'il n'y en a pas" do
-    derouler!
+    unfold_all!
     without = MeetingMinutes.prompt(MeetingMaterial.new(@entry), nil)
     assert_includes without, "Aucune transcription", "sans transcript, la demande le dit franchement"
 
@@ -175,7 +175,7 @@ class MeetingMaterialTest < ActiveSupport::TestCase
     Current.user = @member
     @entry.meeting_notes.create!(user: @member, body: "<p>Ma note perso.</p>")
     Current.user = nil
-    derouler!
+    unfold_all!
 
     material = MeetingMaterial.new(@entry)
     text = material.to_s
@@ -212,7 +212,7 @@ class MeetingMaterialTest < ActiveSupport::TestCase
     sud = @entry.agenda_items.create!(kind: "point", title: "Parcelle sud", position: 0)
     Current.user = nil
     AgendaNote.write!(agenda_item: sud, user: @member, html: "<div>Trois cents plants commandés.</div>")
-    derouler!
+    unfold_all!
 
     material = MeetingMaterial.new(@entry)
     refute material.transcript?
@@ -230,7 +230,7 @@ class MeetingMaterialTest < ActiveSupport::TestCase
     Current.user = @organizer
     @entry.agenda_items.create!(kind: "point", title: "Parcelle sud", position: 0)
     Current.user = nil
-    derouler!
+    unfold_all!
 
     material = MeetingMaterial.new(@entry)
     refute material.point_notes?
@@ -251,7 +251,7 @@ class MeetingMaterialTest < ActiveSupport::TestCase
 
   test "les décisions consignées en séance entrent telles quelles dans la matière" do
     @entry.meeting_decisions.create!(subject: "Serre", outcome: "On la garde comme abri de rempotage.", created_by: @organizer)
-    derouler!
+    unfold_all!
 
     material = MeetingMaterial.new(@entry)
     assert_includes material.to_s, "# Décisions consignées en séance"

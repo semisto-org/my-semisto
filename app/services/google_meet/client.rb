@@ -48,7 +48,7 @@ module GoogleMeet
 
     # L'URL de visio d'un espace neuf. Lève `NotConfigured` (nommément) quand
     # les identifiants ne sont pas là, `ApiError` quand Google refuse.
-    def creer_espace!
+    def create_space!
       raise NotConfigured unless Config.available?
 
       space = @transport.post_json(Config.spaces_url, SPACE_CONFIG, bearer: access_token)
@@ -75,7 +75,7 @@ module GoogleMeet
     #   2. ses participants qui n'en sont PAS SORTIS : `latest_end_time IS NULL`.
     # Aucune conférence en cours → 0. Un lien collé à la main (espace créé
     # ailleurs) ne remonte pas : Google ne le montre pas à cette app → 0 aussi.
-    def participants_en_ligne(meeting_code)
+    def online_participants(meeting_code)
       raise NotConfigured unless Config.available?
 
       token = access_token

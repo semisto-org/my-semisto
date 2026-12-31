@@ -125,7 +125,7 @@ class Administratio::HomeView
                         [ :governance, :administratio_governance_path ],
                         [ :volunteers, :administratio_volunteers_path ] ] ],
       [ :rapports, [ [ :deadlines, :administratio_deadlines_path ],
-                     [ :tva, :administratio_tva_path ],
+                     [ :tva, :administratio_vat_path ],
                      [ :fiscal_years, :administratio_fiscal_years_path ],
                      [ :budgets, :administratio_budget_path ],
                      [ :subsidies, :administratio_subsidies_path ] ] ]
@@ -332,7 +332,7 @@ class Administratio::HomeView
   # les mêmes paramètres.
   V2 = { administratio_expenses_path: "/app/administration/expenses", administratio_revenues_path: "/app/administration/revenues",
          administratio_suppliers_path: "/app/administration/suppliers", administratio_mileage_claims_path: "/app/administration/mileage",
-         administratio_tva_path: "/app/administration/vat", administratio_cash_register_path: "/app/administration/cash",
+         administratio_vat_path: "/app/administration/vat", administratio_cash_register_path: "/app/administration/cash",
          administratio_transactions_path: "/app/administration/transactions",
          administratio_reconciliation_path: "/app/administration/reconciliation",
          administratio_peppol_invoices_path: "/app/administration/peppol",
@@ -345,7 +345,7 @@ class Administratio::HomeView
          administratio_volunteers_path: "/app/administration/volunteers",
          administratio_subsidies_path: "/app/administration/subsidies",
          administratio_budget_path: "/app/administration/budget",
-         listing_administratio_tva_path: "/app/administration/vat/listing",
+         listing_administratio_vat_path: "/app/administration/vat/listing",
          administratio_general_assemblies_path: "/app/administration/assemblies",
          administratio_governance_path: "/app/administration/governance",
          administratio_structures_path: "/app/administration/structures",

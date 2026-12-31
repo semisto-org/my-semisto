@@ -54,7 +54,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
 
   test "le client refuse proprement quand rien n'est configuré, en nommant le manque" do
     without_configuration do
-      error = assert_raises(GoogleMeet::NotConfigured) { GoogleMeet.creer_espace! }
+      error = assert_raises(GoogleMeet::NotConfigured) { GoogleMeet.create_space! }
       assert_match(/GOOGLE_MEET_CLIENT_ID/, error.missing.first)
       assert_match(/pas configuré/, error.message)
     end
@@ -66,7 +66,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
     with_credentials do
       assert GoogleMeet::Config.available?, "les trois variables posées doivent suffire — sinon le mode d'emploi ment"
       double = TransportDouble.new
-      url = GoogleMeet::Client.new(transport: double).creer_espace!
+      url = GoogleMeet::Client.new(transport: double).create_space!
 
       assert_equal "https://meet.google.com/abc-defg-hij", url
 
@@ -97,7 +97,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
     with_credentials("GOOGLE_MEET_SPACES_URL" => "https://exemple.test/v2/spaces",
                       "GOOGLE_MEET_TOKEN_URL" => "https://exemple.test/token") do
       double = TransportDouble.new
-      GoogleMeet::Client.new(transport: double).creer_espace!
+      GoogleMeet::Client.new(transport: double).create_space!
       assert_equal "https://exemple.test/token", double.appels.first[:url]
       assert_equal "https://exemple.test/v2/spaces", double.appels.second[:url]
     end
@@ -109,7 +109,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
     with_credentials do
       double = TransportDouble.new
       client = GoogleMeet::Client.new(transport: double)
-      3.times { client.creer_espace! }
+      3.times { client.create_space! }
 
       assert_equal 1, double.appels.count { |a| a[:type] == :form }, "un seul échange de jeton"
       assert_equal 3, double.appels.count { |a| a[:type] == :json }, "trois espaces créés"
@@ -121,8 +121,8 @@ class GoogleMeetTest < ActiveSupport::TestCase
     with_credentials do
       double = TransportDouble.new(expires_in: 1)
       client = GoogleMeet::Client.new(transport: double)
-      client.creer_espace!
-      client.creer_espace!
+      client.create_space!
+      client.create_space!
 
       assert_equal 2, double.appels.count { |a| a[:type] == :form },
                    "sous la marge de sécurité, le jeton en cache ne vaut plus rien"
@@ -131,12 +131,12 @@ class GoogleMeetTest < ActiveSupport::TestCase
 
   test "identifiants tournés : le cache ne sert JAMAIS le jeton de l'ancien" do
     with_credentials do
-      GoogleMeet::Client.new(transport: TransportDouble.new).creer_espace!
+      GoogleMeet::Client.new(transport: TransportDouble.new).create_space!
     end
 
     with_credentials("GOOGLE_MEET_REFRESH_TOKEN" => "1//04-un-jeton-tout-neuf") do
       double = TransportDouble.new(token: "un-autre-jeton")
-      GoogleMeet::Client.new(transport: double).creer_espace!
+      GoogleMeet::Client.new(transport: double).create_space!
       assert_equal 1, double.appels.count { |a| a[:type] == :form }, "l'empreinte a changé : nouvel échange"
       assert_equal "un-autre-jeton", double.appels.second[:bearer]
     end
@@ -149,7 +149,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
       double = TransportDouble.new(
         error: GoogleMeet::ApiError.new("400 Token has been expired or revoked.", code: "invalid_grant")
       )
-      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).creer_espace! }
+      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).create_space! }
       assert_match(/n'est plus valable/, error.message)
       assert_match(/refaire un/, error.message)
       assert_match(/Plans\/GoogleMeet\.md/, error.message, "le message doit dire OÙ est la marche à suivre")
@@ -163,7 +163,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
         error: GoogleMeet::ApiError.new("403 Request had insufficient authentication scopes.",
                                          code: "ACCESS_TOKEN_SCOPE_INSUFFICIENT")
       )
-      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).creer_espace! }
+      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).create_space! }
       assert_match(%r{https://www\.googleapis\.com/auth/meetings\.space\.created}, error.message)
       assert_match(/API Meet est activée/, error.message)
     end
@@ -172,7 +172,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
   test "un refus sans slug connu passe tel quel : on n'invente pas d'explication" do
     with_credentials do
       double = TransportDouble.new(error: GoogleMeet::ApiError.new("500 Internal error", code: "INTERNAL"))
-      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).creer_espace! }
+      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).create_space! }
       assert_equal "500 Internal error", error.message
     end
   end
@@ -187,7 +187,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
           "400 client_secret=#{CLIENT_SECRET} refresh_token=#{REFRESH_TOKEN} invalide", code: "invalid_grant"
         )
       )
-      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).creer_espace! }
+      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).create_space! }
       assert_no_match(/#{Regexp.escape(CLIENT_SECRET)}/, error.message)
       assert_no_match(/#{Regexp.escape(REFRESH_TOKEN)}/, error.message)
       assert_match(/secret caviardé/, error.message)
@@ -197,10 +197,10 @@ class GoogleMeetTest < ActiveSupport::TestCase
   test "après un refus, le jeton en cache est jeté — pas rejoué une heure durant" do
     with_credentials do
       double = TransportDouble.new(error: GoogleMeet::ApiError.new("401 Invalid Credentials", code: "UNAUTHENTICATED"))
-      assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).creer_espace! }
+      assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).create_space! }
 
       new = TransportDouble.new
-      GoogleMeet::Client.new(transport: new).creer_espace!
+      GoogleMeet::Client.new(transport: new).create_space!
       assert_equal 1, new.appels.count { |a| a[:type] == :form }, "le refus a vidé le cache"
     end
   end
@@ -214,7 +214,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
   test "ISC-1089 — l'espace est créé OUVERT, avec une configuration EXPLICITE" do
     with_credentials do
       double = TransportDouble.new
-      GoogleMeet::Client.new(transport: double).creer_espace!
+      GoogleMeet::Client.new(transport: double).create_space!
 
       body = double.appels.second[:body]
       assert_equal "OPEN", body.dig(:config, :accessType),
@@ -230,7 +230,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
       double = TransportDouble.new(
         error: GoogleMeet::ApiError.new("400 Invalid value at 'space.config.access_type'", code: "INVALID_ARGUMENT")
       )
-      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).creer_espace! }
+      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).create_space! }
       assert_match(/refuse la configuration d'accès/, error.message)
       assert_match(/accessType=OPEN/, error.message)
       assert_match(/Qui peut entrer/, error.message, "le message doit dire OÙ est la marche à suivre")
@@ -243,7 +243,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
       double = TransportDouble.new(
         error: GoogleMeet::ApiError.new("400 Open meetings are not allowed", code: "FAILED_PRECONDITION")
       )
-      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).creer_espace! }
+      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).create_space! }
       assert_match(/réunions ouvertes/, error.message)
     end
   end
@@ -251,7 +251,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
   test "une réponse sans meetingUri est une erreur nommée, pas un lien vide" do
     with_credentials do
       double = TransportDouble.new(space: { "name" => "spaces/xyz" })
-      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).creer_espace! }
+      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).create_space! }
       assert_match(/adresse de visio/, error.message)
     end
   end
@@ -259,7 +259,7 @@ class GoogleMeetTest < ActiveSupport::TestCase
   test "un échange sans access_token est une erreur nommée" do
     with_credentials do
       double = TransportDouble.new(token: nil)
-      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).creer_espace! }
+      error = assert_raises(GoogleMeet::ApiError) { GoogleMeet::Client.new(transport: double).create_space! }
       assert_match(/jeton d'accès/, error.message)
     end
   end

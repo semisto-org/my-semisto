@@ -60,15 +60,15 @@ export function ClosedNotebooks({ query, what }: { query: RemindableQuery & { er
     return <p className={`${card} m-0 text-encre-douce`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>;
   if (refusal?.code === "not_a_member")
     return (
-      <p className={`${card} m-0 text-encre-douce`} data-testid="carnets-reserve">
+      <p className={`${card} m-0 text-encre-douce`} data-testid="notebooks-reserve">
         Les carnets sont réservés aux membres de l'association.
       </p>
     );
   if (refusal?.code === "not_in_team")
     return (
-      <p className={`${card} m-0 text-encre-douce`} data-testid="carnets-hors-equipe">
+      <p className={`${card} m-0 text-encre-douce`} data-testid="notebooks-hors-equipe">
         L'atelier est réservé à l'équipe éditoriale des carnets : les relecteurs, le graphiste et les admins du hub.
       </p>
     );
-  return <Failure what={what} query={query} testId="carnets-echec" />;
+  return <Failure what={what} query={query} testId="notebooks-echec" />;
 }

@@ -44,7 +44,7 @@ class PersonReportsV2Test < ApplicationSystemTestCase
     JS
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "de l'activité de la personne à ses tâches, et retour ; le filtre garde le hub" do
     sign_in_as @me
@@ -84,11 +84,11 @@ class PersonReportsV2Test < ApplicationSystemTestCase
       on_mobile(largeur: width, hauteur: 900) do
         visit "/app/people/#{@other_one.id}/activity?hub=#{@hub.id}"
         assert_selector "[data-testid=mon-activite-entree]", count: 2, wait: SERVER_WAIT
-        assert_not deborde?, "l'activité déborde à #{width} px"
+        assert_not overflows?, "l'activité déborde à #{width} px"
         screenshot_fullpage "personne-activite-#{width}"
         visit "/app/people/#{@other_one.id}/tasks?hub=#{@hub.id}"
         assert_selector "[data-testid=taches-personne-item]", wait: SERVER_WAIT
-        assert_not deborde?, "les tâches débordent à #{width} px"
+        assert_not overflows?, "les tâches débordent à #{width} px"
         screenshot_fullpage "personne-taches-#{width}"
       end
     end

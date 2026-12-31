@@ -1667,7 +1667,7 @@ class OpenapiGenerator
         "get" => {
           "summary" => "Requested notebook topics (v1 /my/notebooks/requests), in the hubs I am enrolled in. requests {hubs [{id, name}], " \
                        "ouvertes [{id, title, requested, description_html, votes, vote (mine), remove (I can withdraw it)}] most voted first, " \
-                       "realisees [{id, title, carnet {id, title} or null}] (the last 20 fulfilled)}. 404 no_member; 403 not_a_member."
+                       "realisees [{id, title, notebook {id, title} or null}] (the last 20 fulfilled)}. 404 no_member; 403 not_a_member."
         },
         "post" => {
           "summary" => "Request a notebook topic: title, description (HTML), hub_id (one of my association hubs, optional when I have one). My vote is cast. " \
@@ -2369,7 +2369,7 @@ class OpenapiGenerator
                      "(403 not_a_member, except while impersonating); 404 no_member. member_membership {enrollments [{id, hub (named only when " \
                      "there are several) or null, type (adherent|effectif), type_label, joined_on, effectif_since, fee (the fee's standing, in words), " \
                      "pay {url, label} or null (the payment page of the pending fee; screen only: always null for a Bearer token), " \
-                     "effectif_request {pending (text) or null} or null (null for an effectif)}], assemblies [{id, date, title, documents, url}] " \
+                     "full_member_request {pending (text) or null} or null (null for an effectif)}], assemblies [{id, date, title, documents, url}] " \
                      "(the general assemblies of my effectif periods; url opens the portal page), can_request (false while impersonating)}."
       } },
       "/my/assemblies/{id}" => { "get" => {
@@ -2383,7 +2383,7 @@ class OpenapiGenerator
         "summary" => "Ask to become a full member (member effectif), decided at the next general assembly: {enrollment_id, motivation (optional)}. " \
                      "Sends the confirmation e-mail and alerts the hub's admins, as v1. Screen only (403 screen_only for a Bearer token); " \
                      "403 impersonation_refused while impersonating; 404 not_found for an enrollment that is not mine; 422 already_effectif " \
-                     "or request_pending, with message; 422 invalid with fields.motivation beyond #{EffectifRequest::MOTIVATION_MAX} characters. " \
+                     "or request_pending, with message; 422 invalid with fields.motivation beyond #{FullMemberRequest::MOTIVATION_MAX} characters. " \
                      "Answers {member_membership, notice}.",
         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => [ "enrollment_id" ], "properties" => {
           "enrollment_id" => { "type" => "integer" }, "motivation" => { "type" => "string" }
@@ -2959,9 +2959,9 @@ class OpenapiGenerator
                      "(null when none)}. Write with PATCH /hub_settings/marketplace. Hub ADMINS only (403 forbidden)."
       } },
       "/my/hub/settings/notebooks" => { "get" => {
-        "summary" => "Hub settings, Carnets (v1 /hub_settings/carnets): hub_reglages_notebooks {hub, navigation, candidates [{id, name, email}] " \
+        "summary" => "Hub settings, Carnets (v1 /hub_settings/notebooks): hub_reglages_notebooks {hub, navigation, candidates [{id, name, email}] " \
                      "(possible authors, Members enrolled in the hub), open_requests, proposals (members' proposals in the editorial circuit, with " \
-                     "stage_label and workshop_url), carnets (drafts then online, with stats_label) and declined (with decline_note); each " \
+                     "stage_label and workshop_url), notebooks (drafts then online, with stats_label) and declined (with decline_note); each " \
                      "{id, title, description (HTML), description_text, published, state_label, author_ids (ordered), authors_label, proposed_label, " \
                      "pdf {filename, byte_size, size_label, download_url…} or null}}. Write with /hub_settings/notebooks. Hub ADMINS only (403 forbidden)."
       } },
@@ -2970,7 +2970,7 @@ class OpenapiGenerator
                      "candidates [{id, name, email}], reviewer_ids, designer_ids}. Write with PATCH /hub_settings/notebook_team. Hub ADMINS only (403 forbidden)."
       } },
       "/my/hub/settings/notebook-requests" => { "get" => {
-        "summary" => "Hub settings, Carnet topic requests (v1 /hub_settings/carnet_requests): hub_reglages_notebook_requests {hub, navigation, " \
+        "summary" => "Hub settings, Carnet topic requests (v1 /hub_settings/notebook_requests): hub_reglages_notebook_requests {hub, navigation, " \
                      "open [{id, title, votes, votes_label, asked_label, description_text}] (most voted first), resolved [{id, title, state_label}], " \
                      "published_notebooks [{id, title}]}. Write with /hub_settings/notebook_requests/{id}/fulfill|close|reopen and DELETE. " \
                      "Hub ADMINS only (403 forbidden)."

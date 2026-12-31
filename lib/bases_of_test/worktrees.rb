@@ -330,7 +330,7 @@ module BasesOfTest
     # seul qui compte vraiment, et il ne doit PAS se confondre avec le premier :
     # un défaut qui retomberait sur la vraie sonde ferait passer pour « personne
     # ne travaille ici » un banc qui voulait justement éprouver l'aveuglement.
-    def self.juger(upload:, now: Time.now, cwds: :auto, hours: nil, states: nil)
+    def self.assess(upload:, now: Time.now, cwds: :auto, hours: nil, states: nil)
       cwds = occupied_cwds if cwds == :auto
       raise ArgumentError, "sonde des processus indisponible" if cwds.nil?
 
@@ -340,13 +340,13 @@ module BasesOfTest
 
       (states || read(upload)).map do |state|
         Verdict.new(path: state.path, branch: state.branch, ramassable: false, a_deverrouiller: false)
-          .tap { |v| statuer(v, state, reason, cwds, now, pane) }
+          .tap { |v| rule_on(v, state, reason, cwds, now, pane) }
       end
     end
 
     # L'ordre des refus est celui du coût : on écarte d'abord ce qui ne coûte
     # rien à décider (chemin, verrou), avant de payer des `git` par worktree.
-    def self.statuer(verdict, state, reason, cwds, now, pane)
+    def self.rule_on(verdict, state, reason, cwds, now, pane)
       pid = lock_pid(state.lock)
 
       return verdict.reason = "répertoire de travail principal" if state.main
@@ -371,14 +371,14 @@ module BasesOfTest
       verdict.reason = "terminé : propre, entièrement poussé, sans session, inactif depuis " \
                       "#{((now - sign) / 3600).floor} h#{" (verrou d'un pid mort : #{pid})" if state.locked}"
     end
-    private_class_method :statuer
+    private_class_method :rule_on
 
     # ── La passe ──────────────────────────────────────────────────────────────
-    def self.ramasser(upload:, now: Time.now, hours: nil, cwds: :auto, states: nil, sec: false)
+    def self.collect_garbage(upload:, now: Time.now, hours: nil, cwds: :auto, states: nil, sec: false)
       return ReportView.new(examines: 0, candidates: [], deleted: [], failures: [], stopped: "désactivé (TN_PURGE_WORKTREES=0)") unless active?
 
       begin
-        verdicts = juger(upload: upload, now: now, cwds: cwds, hours: hours, states: states)
+        verdicts = assess(upload: upload, now: now, cwds: cwds, hours: hours, states: states)
       rescue ArgumentError => e
         BasesOfTest.record_log("worktrees : passe abandonnée — #{e.message}", now: now)
         return ReportView.new(examines: 0, candidates: [], deleted: [], failures: [], stopped: e.message)

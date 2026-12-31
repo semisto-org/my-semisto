@@ -30,7 +30,7 @@ class EverythingV2Test < ApplicationSystemTestCase
     assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "par « Plus », jusqu'aux tâches du hub, filtrées par personne" do
     sign_in_as @me
@@ -106,7 +106,7 @@ class EverythingV2Test < ApplicationSystemTestCase
         visit path
         assert_selector "h1", wait: SERVER_WAIT
         assert_selector "[data-testid=tout-lanceur], [data-testid=tout-liste], [data-testid=tout-vide]", wait: SERVER_WAIT
-        assert_not deborde?, "#{path} déborde à #{width} px"
+        assert_not overflows?, "#{path} déborde à #{width} px"
       end
     end
     page.current_window.resize_to(1280, 900)

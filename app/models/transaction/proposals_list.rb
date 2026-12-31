@@ -66,7 +66,7 @@ class Transaction::ProposalsList
 
     def on_dark? = level == :sur
     # Montant différent (paiement partiel, frais déduits) : jamais « sûre ».
-    def approchante? = !gap_cents.zero?
+    def close_match? = !gap_cents.zero?
     def weak? = level == :faible
     def document? = %i[expense revenue vat_declaration].include?(kind)
     def document_type = { expense: "Expense", revenue: "Revenue", vat_declaration: "VatDeclaration" }[kind]
@@ -127,8 +127,8 @@ class Transaction::ProposalsList
 
   # La proposition à rapprocher d'un geste (Entrée, « prêts en un clic ») : la
   # meilleure si elle est sûre, ou si elle est probable et SEULE à l'être.
-  def evidente(tx)
-    best, following = for_record(tx).reject(&:approchante?).first(2)
+  def obvious_match(tx)
+    best, following = for_record(tx).reject(&:close_match?).first(2)
     return nil unless best && !best.weak?
     return best if best.on_dark? && (following.nil? || !following.on_dark?)
     best if following.nil? || following.weak?

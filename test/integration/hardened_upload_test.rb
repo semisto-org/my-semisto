@@ -32,7 +32,7 @@ class HardenedUploadTest < ActionDispatch::IntegrationTest
 
   # --- 1. Le marqueur forgé -------------------------------------------------
 
-  def forger(marker)
+  def forge_upload(marker)
     post "/rails/active_storage/direct_uploads", as: :json,
          params: { blob: { filename: "faux.png", byte_size: PNG.bytesize, checksum: OpenSSL::Digest::MD5.base64digest(PNG),
                            content_type: "image/png", metadata: { "api_upload" => marker, "other" => "reste" } } }
@@ -42,7 +42,7 @@ class HardenedUploadTest < ActionDispatch::IntegrationTest
 
   test "le point d'entrée natif retire le marqueur forgé : un blob de membre ne s'attache pas" do
     member = @other_user.member
-    blob = forger({ "member_id" => member.id, "hub_id" => @hub.id, "purpose" => "mission_photo" })
+    blob = forge_upload({ "member_id" => member.id, "hub_id" => @hub.id, "purpose" => "mission_photo" })
     assert_nil blob.metadata["api_upload"]
     assert_equal "reste", blob.metadata["other"], "les autres métadonnées passent"
     assert_raises(ApiDirectUpload::Refused) do
@@ -51,7 +51,7 @@ class HardenedUploadTest < ActionDispatch::IntegrationTest
   end
 
   test "le point d'entrée natif retire le marqueur forgé : un blob d'équipe ne s'attache pas non plus" do
-    blob = forger({ "user_id" => @admin_user.id, "hub_id" => @hub.id, "purpose" => "training_document" })
+    blob = forge_upload({ "user_id" => @admin_user.id, "hub_id" => @hub.id, "purpose" => "training_document" })
     assert_nil blob.metadata["api_upload"]
     blob.upload(StringIO.new(PNG))
     assert_raises(ApiDirectUpload::Refused) do

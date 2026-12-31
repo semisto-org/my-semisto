@@ -40,7 +40,7 @@ class IdeaNote < ApplicationRecord
     where.not(category: "").distinct.pluck(:category).uniq { |c| c.downcase }.sort_by { |c| I18n.transliterate(c).downcase }
   end
 
-  def self.tags_employes
+  def self.used_tags
     pluck(Arel.sql("DISTINCT jsonb_array_elements_text(idea_notes.tags)")).sort_by { |t| I18n.transliterate(t).downcase }
   end
 

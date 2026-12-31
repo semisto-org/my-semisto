@@ -86,7 +86,7 @@ module Api
         revenue = find
         field = params[:field].to_s
         return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless FIELDS.include?(field)
-        ::Administratio::RecordField.new(revenue, hub: current_hub).appliquer!(field, params[:value])
+        ::Administratio::RecordField.new(revenue, hub: current_hub).apply_all!(field, params[:value])
         render json: { row: ::Administratio::RevenuesView.single_row(revenue.reload) }
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record, field: field)

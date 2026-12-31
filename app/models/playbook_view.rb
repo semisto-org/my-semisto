@@ -27,7 +27,7 @@ class PlaybookView
   end
 
   def reader? = Playbook.reader?(user, hub) && Playbook.bucket_for(hub).present?
-  def gestionnaire? = Playbook.gestionnaire?(user, hub)
+  def manager? = Playbook.manager?(user, hub)
 
   def recording_chapter(id) = Playbook.recordings(hub, "PlaybookChapter").active.find_by(id: id)
 
@@ -44,7 +44,7 @@ class PlaybookView
       toc: toc,
       to_read: to_read.map { { id: _1.id, title: _1.title, link: page_link(_1) } },
       to_read_title: to_read.any? ? t("playbook.a_lire.titre", count: to_read.size) : nil,
-      management: gestionnaire?
+      management: manager?
     }
   end
 
@@ -68,7 +68,7 @@ class PlaybookView
       end,
       # Écrire une page et ordonner les pages : admin du hub ou co-auteur ;
       # modifier le chapitre (titre, co-auteurs, ordre, corbeille) : admin.
-      gestures: { write: c.editable_by?(user), edit: gestionnaire? }
+      gestures: { write: c.editable_by?(user), edit: manager? }
     }
   end
 
@@ -99,7 +99,7 @@ class PlaybookView
         read: reading ? t("playbook.lu_le", date: I18n.l(reading.created_at.to_date, format: :long)) : nil,
         invitee: t("playbook.page_cle_invite"),
         # Qui l'a lue : pour les admins du hub, comme la v1.
-        readers: gestionnaire? ? {
+        readers: manager? ? {
           title: t("playbook.lecteurs", count: page.reads.count),
           names: page.reads.includes(:user).order(:created_at).map { _1.user.display_name }.to_sentence.presence
         } : nil
@@ -169,7 +169,7 @@ class PlaybookView
           end
         }
       end,
-      management: gestionnaire?
+      management: manager?
     }
   end
 

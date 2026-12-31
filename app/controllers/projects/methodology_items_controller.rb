@@ -13,7 +13,7 @@ module Projects
       raise ActiveRecord::RecordNotFound unless DesignMethodology.valid_node_key?(node_key)
 
       # Le geste (créer « fait » ou basculer) vit au modèle, partagé avec l'API.
-      MethodologyItem.cocher!(design: @design, node_key: node_key, creator: Current.user)
+      MethodologyItem.tick!(design: @design, node_key: node_key, creator: Current.user)
 
       redirect_to project_analysis_path(@design, tab: "methodology", step: DesignMethodology.step_for(node_key)),
                   status: :see_other

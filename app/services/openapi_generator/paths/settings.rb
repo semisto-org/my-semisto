@@ -199,7 +199,7 @@ class OpenapiGenerator
             "delete" => { "summary" => "Delete a topic request and its votes. #{ADMIN}" }
           },
           "/hub_settings/notebook_requests/{id}/fulfill" => {
-            "patch" => { "summary" => "Mark a request fulfilled by an online carnet of the hub: body {carnet_id}. 422 if the " \
+            "patch" => { "summary" => "Mark a request fulfilled by an online carnet of the hub: body {notebook_id}. 422 if the " \
                                       "carnet is not online in this hub. #{ADMIN}" }
           },
           "/hub_settings/notebook_requests/{id}/close" => {

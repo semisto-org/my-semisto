@@ -453,14 +453,14 @@ export const useNotebooksSettings = (enabled = true) => useQuery(reading<Noteboo
 export function useNotebookReaders(id: number, enabled: boolean) {
   return useQuery({
     queryKey: [...KEY, "notebooks", id, "readers"],
-    queryFn: ({ signal }) => api<{ carnet: { readers: NotebookReader[] } }>(`/hub_settings/notebooks/${id}`, { signal }).then((r) => r.carnet.readers),
+    queryFn: ({ signal }) => api<{ notebook: { readers: NotebookReader[] } }>(`/hub_settings/notebooks/${id}`, { signal }).then((r) => r.notebook.readers),
     enabled,
   });
 }
 export const useCreateNotebook = () =>
-  useWriting<NotebookFields, { carnet: { id: number } }>((notebook) => api("/hub_settings/notebooks", { method: "POST", body: { carnet: notebook } }));
+  useWriting<NotebookFields, { notebook: { id: number } }>((notebook) => api("/hub_settings/notebooks", { method: "POST", body: { notebook: notebook } }));
 export const useUpdateNotebook = () =>
-  useWriting<NotebookFields & { id: number }, unknown>(({ id, ...notebook }) => api(`/hub_settings/notebooks/${id}`, { method: "PATCH", body: { carnet: notebook } }));
+  useWriting<NotebookFields & { id: number }, unknown>(({ id, ...notebook }) => api(`/hub_settings/notebooks/${id}`, { method: "PATCH", body: { notebook: notebook } }));
 export const usePublishNotebook = () =>
   useWriting<{ id: number; publish: boolean }, unknown>(({ id, publish }) =>
     api(`/hub_settings/notebooks/${id}/${publish ? "publish" : "unpublish"}`, { method: "PATCH" }),
@@ -482,8 +482,8 @@ export type NotebookRequestsSettings = SettingsFrame & {
 export const useNotebookRequestsSettings = (enabled = true) =>
   useQuery(reading<NotebookRequestsSettings>("notebook-requests", "hub_settings_notebook_requests", enabled));
 export const useNotebookRequestAction = () =>
-  useWriting<{ id: number; action: "fulfill" | "close" | "reopen" | "delete"; carnet_id?: number }, unknown>(({ id, action, carnet_id: notebook_id }) =>
+  useWriting<{ id: number; action: "fulfill" | "close" | "reopen" | "delete"; notebook_id?: number }, unknown>(({ id, action, notebook_id }) =>
     action === "delete"
       ? api(`/hub_settings/notebook_requests/${id}`, { method: "DELETE" })
-      : api(`/hub_settings/notebook_requests/${id}/${action}`, { method: "PATCH", body: notebook_id ? { carnet_id: notebook_id } : undefined }),
+      : api(`/hub_settings/notebook_requests/${id}/${action}`, { method: "PATCH", body: notebook_id ? { notebook_id } : undefined }),
   );

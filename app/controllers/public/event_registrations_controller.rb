@@ -1,7 +1,7 @@
 module Public
   # 2026-11-27 (Michael) — INSCRIPTION PUBLIQUE à un événement (chantier
   # participatif, journée bénévoles). Chemin d'écriture non authentifié, sur le
-  # modèle de `Public::InscriptionsController` : jeton non devinable, CSRF via le
+  # modèle de `Public::RegistrationsController` : jeton non devinable, CSRF via le
   # formulaire, portée limitée à UN formulaire, débit borné et pot de miel contre
   # les robots. Aucune donnée d'autres inscrit·es n'est exposée.
   class EventRegistrationsController < ActionController::Base

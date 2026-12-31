@@ -146,7 +146,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
                                                                          structure_id: @structure.id, piece: @supplier.id, page: 2),
         "/app/administration/suppliers?contact=#{@supplier.id}&direction=asc&fiscal_year=2025&q=pepiniere&sort=expenses&structure_id=#{@structure.id}&roles%5B%5D=client&roles%5B%5D=both" ],
       # La caisse : la structure et l'exercice sont ceux que la garde retient.
-      [ "administratio/caisse#show", administratio_cash_register_path(exercice: 2026, structure_id: @structure.id),
+      [ "administratio/cash#show", administratio_cash_register_path(exercice: 2026, structure_id: @structure.id),
         "/app/administration/cash?fiscal_year=2026&structure_id=#{@structure.id}" ],
       # La liste des Membres : filtres de la v1 et membre ouvert (`record`) ; `page` n'existe plus (plus de pagination).
       [ "administratio/members#index", administratio_members_path(membership_type: "effectif", fee_status: "pending", structure_id: @structure.id,
@@ -201,9 +201,9 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
         "/app/administration/mileage?intent=pay&record=#{@approved_mileage_note.id}" ],
       # La page TVA d'un trimestre : structure, exercice et trimestre sont ceux que la garde retient ; l'onglet des pièces et le filtre
       # « À corriger » sont ceux de la v1.
-      [ "administratio/tva#show", administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: @structure.id, tab: "recettes", to_fix: "1"),
+      [ "administratio/vat#show", administratio_vat_path(quarter: "2026-T3", exercice: 2026, structure_id: @structure.id, tab: "recettes", to_fix: "1"),
         "/app/administration/vat?fiscal_year=2026&quarter=2026-T3&structure_id=#{@structure.id}&tab=revenues&to_fix=1" ],
-      [ "administratio/tva#listing", listing_administratio_tva_path(structure_id: @structure.id, year: 2025),
+      [ "administratio/vat#listing", listing_administratio_vat_path(structure_id: @structure.id, year: 2025),
         "/app/administration/vat/listing?structure_id=#{@structure.id}&year=2025" ],
       # Rapprochement, Mouvements et formulaires des pièces : compte, mouvement et exercice sont ceux que la garde retient.
       [ "administratio/reconciliation#show", administratio_reconciliation_path(vue: "ecartes", q: "loxam", account: @cash_register.id, direction: "out", month: "2026-03", page: 2, tx: @transaction.id, exercice: @year),
@@ -237,9 +237,9 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
       [ "hub_settings/email_deliveries#index", hub_settings_email_deliveries_path(q: "lou", kind: "sign_in", status: "sent", page: 2),
         "/app/hub/settings/emails?kind=sign_in&page=2&q=lou&status=sent" ],
       [ "hub_settings/marketplace#show", hub_settings_marketplace_path, "/app/hub/settings/marketplace" ],
-      [ "hub_settings/carnets#index", hub_settings_carnets_path, "/app/hub/settings/notebooks" ],
-      [ "hub_settings/notebook_team#show", hub_settings_carnet_team_path, "/app/hub/settings/notebook-team" ],
-      [ "hub_settings/carnet_requests#index", hub_settings_carnet_requests_path, "/app/hub/settings/notebook-requests" ],
+      [ "hub_settings/notebooks#index", hub_settings_notebooks_path, "/app/hub/settings/notebooks" ],
+      [ "hub_settings/notebook_team#show", hub_settings_notebook_team_path, "/app/hub/settings/notebook-team" ],
+      [ "hub_settings/notebook_requests#index", hub_settings_notebook_requests_path, "/app/hub/settings/notebook-requests" ],
       [ "hub_settings/fiscality#show", hub_settings_fiscality_path, "/app/hub/settings/taxes" ],
       [ "hub_settings/finances#show", hub_settings_finances_path, "/app/hub/settings/finances" ],
       [ "hub_settings/welcome_screen#show", hub_settings_welcome_screen_path, "/app/hub/settings/welcome-screen" ],
@@ -1311,7 +1311,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
                                         recordable: ScheduleEntry.new(starts_at: 3.days.ago.change(hour: 9), all_day: false,
                                                                       meeting_type: @meeting_type))
     @finished_meeting.recordable.update_columns(meeting_started_at: 3.days.ago.change(hour: 9), meeting_ended_at: 3.days.ago.change(hour: 11))
-    @notebook = @hub.carnets.new(created_by: @user)
+    @notebook = @hub.notebooks.new(created_by: @user)
     @notebook.apply({ title: "La greffe pas à pas", description: "Tout sur la greffe en fente." },
                   pdf: fixture_file_upload("document.pdf", "application/pdf"),
                   author_ids: [ members(:two_member).id ], publish: true)
@@ -1339,9 +1339,9 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
       [ "hub_settings/templates#archived", archived_hub_settings_templates_path, "/app/hub/settings/templates" ],
       [ "hub_settings/reassignments#new", hub_settings_new_reassignment_path(person_id: users(:two).id, project_id: @event_project.id),
         "/app/hub/settings/reassign?person_id=#{users(:two).id}&project_id=#{@event_project.id}" ],
-      [ "hub_settings/carnets#new", new_hub_settings_carnet_path, "/app/hub/settings/notebooks" ],
-      [ "hub_settings/carnets#show", hub_settings_carnet_path(@notebook), "/app/hub/settings/notebooks" ],
-      [ "hub_settings/carnets#edit", edit_hub_settings_carnet_path(@notebook), "/app/hub/settings/notebooks" ],
+      [ "hub_settings/notebooks#new", new_hub_settings_notebook_path, "/app/hub/settings/notebooks" ],
+      [ "hub_settings/notebooks#show", hub_settings_notebook_path(@notebook), "/app/hub/settings/notebooks" ],
+      [ "hub_settings/notebooks#edit", edit_hub_settings_notebook_path(@notebook), "/app/hub/settings/notebooks" ],
       [ "hub_settings/nova_skills#new", new_hub_settings_nova_skill_path, "/app/hub/settings/nova" ],
       [ "hub_settings/nova_skills#edit", edit_hub_settings_nova_skill_path(@knowledge), "/app/hub/settings/nova" ],
       [ "network/nova_skills#edit", edit_network_nova_skill_path(@global_knowledge), "/app/network/nova" ],
@@ -1464,7 +1464,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
     event = Recording.compose!(bucket: elsewhere, creator: @user, parent: calendar, title: "Ailleurs",
                                    recordable: ScheduleEntry.new(starts_at: 3.days.ago.change(hour: 9), all_day: false, meeting_type: @other_hub.meeting_types.create!(name: "Comitat")))
     event.recordable.update_columns(meeting_started_at: 3.days.ago, meeting_ended_at: 3.days.ago + 1.hour)
-    notebook = @other_hub.carnets.new(created_by: @user)
+    notebook = @other_hub.notebooks.new(created_by: @user)
     notebook.apply({ title: "Empelt", description: "Text." }, pdf: fixture_file_upload("document.pdf", "application/pdf"), author_ids: [], publish: false)
     know = @other_hub.nova_skills.create!(title: "Preus", body: "<p>x</p>")
     contact = @other_hub.contacts.create!(kind: "person", first_name: "Lia", last_name: "Ailleurs")
@@ -1474,7 +1474,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
 
     [ edit_schedule_entry_registration_form_path(event), schedule_entry_registrations_path(event),
       new_schedule_entry_next_edition_path(event), new_schedule_entry_page_path(event),
-      hub_settings_carnet_path(notebook), edit_hub_settings_carnet_path(notebook),
+      hub_settings_notebook_path(notebook), edit_hub_settings_notebook_path(notebook),
       edit_hub_settings_nova_skill_path(know), edit_network_nova_skill_path(know),
       edit_contacto_contact_path(contact), edit_playbook_chapter_path(chapter), edit_playbook_page_path(page) ].each do |path|
       get path
@@ -1551,7 +1551,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
       "la note d'un contact" => [ @contact, "notes", edit_contacto_contact_path(@contact), "/app/contacts/#{@contact.id}/edit" ],
       "le descriptif d'un chapitre" => [ @chapter.recordable, "description", edit_playbook_chapter_path(@chapter), "/app/playbook/chapters/#{@chapter.id}/edit" ],
       "le corps d'une page" => [ @page_playbook.recordable, "body", edit_playbook_page_path(@page_playbook), "/app/playbook/pages/#{@page_playbook.id}/edit" ],
-      "le descriptif d'un carnet" => [ @notebook, "description", edit_hub_settings_carnet_path(@notebook), "/app/hub/settings/notebooks" ]
+      "le descriptif d'un carnet" => [ @notebook, "description", edit_hub_settings_notebook_path(@notebook), "/app/hub/settings/notebooks" ]
     }
     item.each do |what, (record, name, v1, react)|
       get v1
@@ -2622,7 +2622,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
     get administratio_expenses_path(structure_id: elsewhere.id, q: "terreau")
     assert_redirected_to "/app/administration/expenses?q=terreau"
     # Le listing de TVA retient la structure par défaut du hub, jamais celle d'un autre hub.
-    get listing_administratio_tva_path(structure_id: elsewhere.id, year: 2025)
+    get listing_administratio_vat_path(structure_id: elsewhere.id, year: 2025)
     assert_redirected_to "/app/administration/vat/listing?structure_id=#{@structure.id}&year=2025"
     get administratio_revenues_path(structure_id: @structure.id)
     assert_redirected_to "/app/administration/revenues?structure_id=#{@structure.id}"
@@ -2739,7 +2739,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "text/csv", response.media_type
     # Le fichier XML du listing de TVA est un fichier : jamais renvoyé vers l'écran React.
-    get listing_administratio_tva_path(year: 2025, structure_id: @structure.id, format: :xml)
+    get listing_administratio_vat_path(year: 2025, structure_id: @structure.id, format: :xml)
     assert_no_match %r{/app/}, response.location.to_s
     # Le dépôt d'un extrait CODA rend son aperçu v1 (POST).
     post administratio_coda_imports_path, params: { cash_account_id: @import.cash_account_id, content: coda_excerpt }
@@ -2795,24 +2795,24 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
     elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
     # Une structure d'un autre hub ne s'emporte pas (la structure par défaut du hub, jamais un 404 qui dirait qu'elle existe) ;
     # un onglet ou un filtre inconnu non plus.
-    get administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: elsewhere.id, tab: "inconnu", to_fix: "oui")
+    get administratio_vat_path(quarter: "2026-T3", exercice: 2026, structure_id: elsewhere.id, tab: "inconnu", to_fix: "oui")
     assert_redirected_to "/app/administration/vat?fiscal_year=2026&quarter=2026-T3&structure_id=#{@structure.id}"
-    get administratio_tva_path(quarter: "n'importe quoi", exercice: 2026, tab: "shop")
+    get administratio_vat_path(quarter: "n'importe quoi", exercice: 2026, tab: "shop")
     assert_match %r{\A/app/administration/vat\?fiscal_year=2026&quarter=\d{4}-T[1-4]&structure_id=#{@structure.id}&tab=shop\z}, response.location.sub(%r{\Ahttps?://[^/]+}, "")
-    get administratio_tva_path(quarter: "2026-T3", exercice: "tous")
+    get administratio_vat_path(quarter: "2026-T3", exercice: "tous")
     assert_redirected_to "/app/administration/vat?fiscal_year=all&quarter=2026-T3&structure_id=#{@structure.id}"
 
     # Un geste sur un élément d'un autre hub : 404, jamais une redirection ni un effet (une régularisation d'ailleurs).
     adjustment = @other_hub.vat_adjustments.create!(structure: elsewhere, year: 2026, quarter: 3, grid: "61", amount_cents: 100, reason: "Ailleurs")
-    delete destroy_regularisation_administratio_tva_path(adjustment_id: adjustment.id, quarter: "2026-T3", structure_id: @structure.id)
+    delete destroy_adjustment_administratio_vat_path(adjustment_id: adjustment.id, quarter: "2026-T3", structure_id: @structure.id)
     assert_response :not_found
     assert VatAdjustment.exists?(adjustment.id)
 
     # Le fichier Intervat reste servi (ici : refusé faute d'adresse, puis le refus traverse la redirection vers l'écran React).
     html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
-    get intervat_administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: @structure.id)
-    assert_redirected_to administratio_tva_path(quarter: "2026-T3", structure_id: @structure.id)
+    get intervat_administratio_vat_path(quarter: "2026-T3", exercice: 2026, structure_id: @structure.id)
+    assert_redirected_to administratio_vat_path(quarter: "2026-T3", structure_id: @structure.id)
     refusal = flash[:alert]
     assert_predicate refusal, :present?
     follow_redirect!

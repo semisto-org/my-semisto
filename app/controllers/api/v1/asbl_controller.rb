@@ -37,10 +37,10 @@ module Api
         } }
       end
 
-      def effectif_requests
-        scope = EffectifRequest.where(hub: Current.hub).order(created_at: :desc)
+      def full_member_requests
+        scope = FullMemberRequest.where(hub: Current.hub).order(created_at: :desc)
         scope = scope.where(status: params[:status]) if params[:status].present?
-        render json: { effectif_requests: scope.includes(member_enrollment: :member).map { |r|
+        render json: { full_member_requests: scope.includes(member_enrollment: :member).map { |r|
           { id: r.id, status: r.status, motivation: r.motivation, decided_on: r.decided_on,
             member_enrollment_id: r.member_enrollment_id,
             member: r.member_enrollment&.member&.name }

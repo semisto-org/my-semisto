@@ -46,14 +46,14 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
     json["member_missions"]
   end
 
-  def titres(cards) = cards.map { _1["title"] }
+  def titles_of(cards) = cards.map { _1["title"] }
 
   test "un membre lit la liste : sections, cartes, idées ; ni archives ni liens d'admin" do
     d = read
     assert_not d["admin"]
-    assert_equal [ "Tenir la grainothèque" ], titres(d["open"])
-    assert_equal [ "Accueillir Semisto Experience" ], titres(d["filled"])
-    assert_equal [ "Planter la haie du verger" ], titres(d["completed"])
+    assert_equal [ "Tenir la grainothèque" ], titles_of(d["open"])
+    assert_equal [ "Accueillir Semisto Experience" ], titles_of(d["filled"])
+    assert_equal [ "Planter la haie du verger" ], titles_of(d["completed"])
     assert_equal [], d["archived"]
     assert_nil d["links"]["new"]
     assert_nil d["links"]["welcome"]
@@ -79,18 +79,18 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
   test "l'admin du hub voit les archivées et ses liens ; recherche et chantier filtrent, « Pour toi » se tait" do
     d = read(user: @admin_user)
     assert d["admin"]
-    assert_equal [ "Ancienne mission" ], titres(d["archived"])
+    assert_equal [ "Ancienne mission" ], titles_of(d["archived"])
     assert_equal "/my/missions/new", d["links"]["new"]
 
     d = read({ category: "experience" })
     assert_equal "experience", d["category"]
-    assert_equal [], titres(d["open"])
-    assert_equal [ "Accueillir Semisto Experience" ], titres(d["filled"])
+    assert_equal [], titles_of(d["open"])
+    assert_equal [ "Accueillir Semisto Experience" ], titles_of(d["filled"])
     assert_nil d["for_you"]
 
     d = read({ q: "grainothèque" })
-    assert_equal [ "Tenir la grainothèque" ], titres(d["open"])
-    assert_equal [], titres(d["filled"])
+    assert_equal [ "Tenir la grainothèque" ], titles_of(d["open"])
+    assert_equal [], titles_of(d["filled"])
 
     d = read({ category: "inconnu", q: [ "x" ] })
     assert_nil d["category"]
@@ -100,7 +100,7 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
   test "l'isolation : pas de mission d'un autre hub ; une archivée se lit par l'admin seul" do
     elsewhere = Hub.create!(name: "Hub lointain", slug: "lointain-#{SecureRandom.hex(3)}")
     far = mission!(hub: elsewhere, title: "Mission lointaine")
-    assert_not_includes titres(read["open"]), "Mission lointaine"
+    assert_not_includes titles_of(read["open"]), "Mission lointaine"
 
     get "/api/v1/my/missions/#{far.id}"
     assert_response :not_found

@@ -323,7 +323,7 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
     payment = registration_payment(17_000)
     tx = @bank.transactions.create!(date: Date.current, amount_cents: 17_000, counterpart: "ODILE EXEMPLE",
                                       source: "manual", status: "unmatched", currency: "EUR")
-    gesture(tx, "reconcile_inscription", payment_id: payment.id)
+    gesture(tx, "reconcile_registration", payment_id: payment.id)
     assert_response :success
     revenue = tx.reload.reconciled_document
 
@@ -339,7 +339,7 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
     output = @bank.transactions.create!(date: Date.current, amount_cents: -5_000, counterpart: "ODILE EXEMPLE",
                                           source: "manual", status: "unmatched", currency: "EUR")
     assert_no_difference "Revenue.count" do
-      gesture(output, "reconcile_inscription", payment_id: payment.id)
+      gesture(output, "reconcile_registration", payment_id: payment.id)
     end
     assert_equal "direction_mismatch", code
     assert_equal "pending", payment.reload.status
@@ -385,7 +385,7 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
     assert_match %r{\A/app/projects/\d+/participants/\d+/registrations/#{lina.recording.id}\z}, proposal["url"]
 
     assert_difference -> { Payment.count } => 1, -> { Revenue.count } => 1 do
-      gesture(tx, "reconcile_inscription", participant_id: lina.id)
+      gesture(tx, "reconcile_registration", participant_id: lina.id)
     end
     assert_response :success
     assert tx.reload.reconciled?
@@ -396,7 +396,7 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
     elsewhere = due_registration(hub: @other_hub)
     tx = transaction("780", "in", counterpart: "LINA DELCOURT")
     assert_no_difference -> { Payment.count } do
-      gesture(tx, "reconcile_inscription", participant_id: elsewhere.id)
+      gesture(tx, "reconcile_registration", participant_id: elsewhere.id)
     end
     assert_response :not_found
   end

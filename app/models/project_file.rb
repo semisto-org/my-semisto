@@ -48,7 +48,7 @@ class ProjectFile
         transcribable: upload.transcribable_media?
       },
       versions: versions,
-      neighbours: { previous: voisin(previous), following: voisin(following) },
+      neighbours: { previous: neighbour_of(previous), following: neighbour_of(following) },
       **thread(file, user),
       edit: (writable ? { notes_editable: notes_editable?, notes_source_html: (html_source_with_attachments(upload.notes) if notes_editable?) } : nil)
     }
@@ -97,5 +97,5 @@ class ProjectFile
     [ (siblings[rank - 1] if rank.positive?), siblings[rank + 1] ]
   end
 
-  def voisin(r) = r && { id: r.id, title: r.title }
+  def neighbour_of(r) = r && { id: r.id, title: r.title }
 end

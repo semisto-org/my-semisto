@@ -17,7 +17,7 @@ module Api
         folders = Current.user.memberships.includes(:hub).order(:created_at, :id).map(&:hub).flat_map do |hub|
           next [] unless @current_api_token.scope?(:projecto, hub)
 
-          ProjectFolders.new(Current.user, hub).rangee
+          ProjectFolders.new(Current.user, hub).row_for
         end
         render json: { my_folders: { folders: folders } }
       end

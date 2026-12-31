@@ -46,7 +46,7 @@ class SidebarHoverDisappearTest < ApplicationSystemTestCase
 
   # Le survol RÉEL : `mouseenter` en capture, c'est exactement l'événement que
   # Turbo écoute pour son préchargement.
-  def survole(selector)
+  def hover_over(selector)
     page.execute_script(<<~JS, find(selector, visible: :all))
       arguments[0].dispatchEvent(new MouseEvent("mouseenter", { bubbles: false, cancelable: true }))
     JS
@@ -60,7 +60,7 @@ class SidebarHoverDisappearTest < ApplicationSystemTestCase
     id = "##{ActionView::RecordIdentifier.dom_id(target)}"
     assert_selector id, visible: :all
 
-    survole "#{id} a"
+    hover_over "#{id} a"
     # On laisse au préchargement le temps de partir ET à la diffusion celui de
     # revenir : un test qui n'attend pas ne verrait jamais le défaut.
     sleep 2

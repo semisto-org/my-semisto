@@ -56,7 +56,7 @@ class Administratio::MembersView
   # A17 : les demandes « devenir effectif » en attente (le bandeau v1), pour
   # tout le hub ; seul un admin les décide (`admin`).
   def requests
-    hub.effectif_requests.pending.includes(member_enrollment: :member).order(:created_at).map do |r|
+    hub.full_member_requests.pending.includes(member_enrollment: :member).order(:created_at).map do |r|
       { id: r.id, name: self.class.display_name(r.member_enrollment.member), requested_on: r.created_at.to_date.iso8601, motivation: r.motivation.presence }
     end
   end

@@ -16,7 +16,7 @@ module PlaybookAccess
     head :not_found unless Playbook.reader?(Current.user, current_hub) && Playbook.bucket_for(current_hub)
   end
 
-  def playbook_manager? = Playbook.gestionnaire?(Current.user, current_hub)
+  def playbook_manager? = Playbook.manager?(Current.user, current_hub)
 
   def require_playbook_manager
     redirect_to playbook_path, alert: t("playbook.flash.admins_only") unless playbook_manager?

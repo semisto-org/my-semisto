@@ -8,9 +8,9 @@ module HubSettings
     end
 
     def update
-      CarnetTeamMember.assign!(current_hub, "reviewer", params[:reviewer_ids]) if params.key?(:reviewer_ids)
-      CarnetTeamMember.assign!(current_hub, "designer", params[:designer_ids]) if params.key?(:designer_ids)
-      redirect_to hub_settings_carnet_team_path, notice: t("carnets.admin.team.flash.saved")
+      NotebookTeamMember.assign!(current_hub, "reviewer", params[:reviewer_ids]) if params.key?(:reviewer_ids)
+      NotebookTeamMember.assign!(current_hub, "designer", params[:designer_ids]) if params.key?(:designer_ids)
+      redirect_to hub_settings_notebook_team_path, notice: t("carnets.admin.team.flash.saved")
     end
   end
 end

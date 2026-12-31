@@ -23,7 +23,7 @@ module AdministratioReconciliationHelper
   # L'indice d'un mouvement dans la file : [libellé, ton] où ton ∈ sur/piste/faible/aucune.
   def reconciliation_index(engine, tx)
     proposals = engine.for_record(tx)
-    return [ t("administratio.reconciliation.deux_volets.indice.sur"), :sur ] if engine.evidente(tx)&.on_dark?
+    return [ t("administratio.reconciliation.deux_volets.indice.sur"), :sur ] if engine.obvious_match(tx)&.on_dark?
 
     tracks = proposals.reject(&:weak?).size
     if tracks.positive?
@@ -49,9 +49,9 @@ module AdministratioReconciliationHelper
     case proposal.kind
     when :km then [ reconcile_km_administratio_transaction_path(tx), { claim_id: proposal.record.id },
                     t("administratio.reconciliation.deux_volets.payer_rapprocher") ]
-    when :payment then [ reconcile_inscription_administratio_transaction_path(tx), { payment_id: proposal.record.id },
+    when :payment then [ reconcile_registration_administratio_transaction_path(tx), { payment_id: proposal.record.id },
                          t("administratio.reconciliation.deux_volets.encaisser_rapprocher") ]
-    when :inscription then [ reconcile_inscription_administratio_transaction_path(tx), { participant_id: proposal.record.id },
+    when :inscription then [ reconcile_registration_administratio_transaction_path(tx), { participant_id: proposal.record.id },
                              t("administratio.reconciliation.deux_volets.encaisser_rapprocher") ]
     else [ reconcile_administratio_transaction_path(tx),
            { document_type: proposal.document_type, document_id: proposal.record.id },
@@ -64,7 +64,7 @@ module AdministratioReconciliationHelper
     case record
     when Expense then administratio_expense_path(record)
     when Revenue then administratio_revenue_path(record)
-    when VatDeclaration then administratio_tva_path(quarter: record.period.key, structure_id: record.structure_id)
+    when VatDeclaration then administratio_vat_path(quarter: record.period.key, structure_id: record.structure_id)
     end
   end
 end

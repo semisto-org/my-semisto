@@ -19,7 +19,7 @@ module Playbook
     user.present? && hub.present? && user.memberships.exists?(hub: hub)
   end
 
-  def self.gestionnaire?(user, hub)
+  def self.manager?(user, hub)
     user.present? && hub.present? && user.memberships.exists?(hub: hub, role: "admin")
   end
 

@@ -81,7 +81,7 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
   test "Google refuse : 502 avec SA raison, jamais un secret" do
     GoogleCalendarSync.store!(@hub, true)
     refusal = ->(*) { raise GoogleCalendar::ApiError.new("403 Domain policy", code: "PERMISSION_DENIED") }
-    stub_singleton(GoogleCalendar, :pousser!, refusal) do
+    stub_singleton(GoogleCalendar, :push_event!, refusal) do
       post "/api/v1/recordings/#{@recording.id}/google_sync", headers: auth
     end
     assert_response :bad_gateway
@@ -93,7 +93,7 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
     @entry.designate_organizers!([ @organizer.id ])
     calls = 0
     sprout = ->(*) { calls += 1 }
-    stub_singleton(GoogleCalendar, :pousser!, sprout) do
+    stub_singleton(GoogleCalendar, :push_event!, sprout) do
       post "/api/v1/recordings/#{@recording.id}/google_sync", headers: auth(users(:two))
     end
     assert_response :forbidden
@@ -104,7 +104,7 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
   test "au-delà de 10 poussées en 10 minutes par personne : 429 nommé, en français" do
     GoogleMeet::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
     GoogleCalendarSync.store!(@hub, true)
-    stub_singleton(GoogleCalendar, :pousser!, ->(*, **) { true }) do
+    stub_singleton(GoogleCalendar, :push_event!, ->(*, **) { true }) do
       10.times do
         post "/api/v1/recordings/#{@recording.id}/google_sync", headers: auth
         assert_response :success
@@ -129,7 +129,7 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
     assert_equal @organizer, ImpersonationSession.order(:id).last.target_user
 
     calls = 0
-    stub_singleton(GoogleCalendar, :pousser!, ->(*) { calls += 1 }) do
+    stub_singleton(GoogleCalendar, :push_event!, ->(*) { calls += 1 }) do
       [ [ :post, "google_sync" ], [ :post, "cancel" ], [ :delete, "cancel" ] ].each do |verb, action|
         send(verb, "/api/v1/recordings/#{@recording.id}/#{action}", headers: { "Origin" => "http://www.example.com" })
         assert_response :forbidden, "#{verb} #{action}"
@@ -145,7 +145,7 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
   test "200 nominal : le push part, et le recording sérialisé porte l'état" do
     GoogleCalendarSync.store!(@hub, true)
     sprout = ->(entry, **) { entry.update_columns(google_event_id: "google-event-1") }
-    stub_singleton(GoogleCalendar, :pousser!, sprout) do
+    stub_singleton(GoogleCalendar, :push_event!, sprout) do
       post "/api/v1/recordings/#{@recording.id}/google_sync", headers: auth
     end
     assert_response :success

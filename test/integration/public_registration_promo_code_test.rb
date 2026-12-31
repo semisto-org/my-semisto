@@ -20,7 +20,7 @@ class PublicRegistrationPromoCodeTest < ActionDispatch::IntegrationTest
   end
 
   def register(email:, code:, payment_type: "full")
-    post public_inscription_path(@token), params: { participant: {
+    post public_registration_path(@token), params: { participant: {
       contact_name: "Ana Lopez", email: email, phone: "0470 12 34 56", terms: "1",
       participant_category_id: @cat.id, payment_type: payment_type, promo_code: code
     } }
@@ -29,23 +29,23 @@ class PublicRegistrationPromoCodeTest < ActionDispatch::IntegrationTest
   def last_participant = @list_rec.children.where(recordable_type: "Participant").order(:id).last.recordable
 
   test "le champ « Code promo » n'apparaît que si un code actif vise l'activité" do
-    get public_inscription_path(@token)
+    get public_registration_path(@token)
     assert_select "[data-testid=promo-code] [data-testid=field-promo-code]"
 
     @promo.update!(active: false)
-    get public_inscription_path(@token)
+    get public_registration_path(@token)
     assert_select "[data-testid=promo-code]", false
   end
 
   test "« Appliquer » contrôle le code et rend la réduction ; un code inconnu est refusé" do
-    get public_inscription_promo_code_path(@token, code: " focus790 ")
+    get public_registration_promo_code_path(@token, code: " focus790 ")
     assert_response :success
     body = JSON.parse(response.body)
     assert body["valid"]
     assert_equal "price", body["kind"]
     assert_equal 79_000, body["amount_cents"]
 
-    get public_inscription_promo_code_path(@token, code: "NOPE")
+    get public_registration_promo_code_path(@token, code: "NOPE")
     body = JSON.parse(response.body)
     assert_not body["valid"]
     assert_equal I18n.t("public.inscription.promo.refused.unknown"), body["message"]
@@ -53,7 +53,7 @@ class PublicRegistrationPromoCodeTest < ActionDispatch::IntegrationTest
 
   test "paiement intégral : 980 € → 790 €, code et réduction retenus sur l'inscription" do
     register(email: "ana@example.com", code: "focus790")
-    assert_redirected_to public_inscription_confirmation_path(@token)
+    assert_redirected_to public_registration_confirmation_path(@token)
 
     pa = last_participant
     assert_equal @promo, pa.promo_code

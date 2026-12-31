@@ -103,8 +103,8 @@ class AcademySessionResource
     {
       mode: mode,
       mode_label: mode == "past" ? I18n.t("academio.registration.past_status") : I18n.t("academio.registration_mode.#{mode}", default: mode),
-      link: token && "#{params[:base_url]}#{PATHS.public_inscription_path(token)}",
-      preview: token && PATHS.public_inscription_path(token)
+      link: token && "#{params[:base_url]}#{PATHS.public_registration_path(token)}",
+      preview: token && PATHS.public_registration_path(token)
     }
   end
 

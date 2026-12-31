@@ -9,7 +9,7 @@ import { initialFailure } from "../../ui/Failure";
 import { useFocusToArrival } from "../project/arrivalAnnouncement";
 import { ClosedNotebooks, card as cardClass, field as fieldClass, fieldError as fieldErrorClass, subtleLink as subtleLinkClass, lightPill as lightPillClass, sheetPill as sheetPillClass, fullPill as fullPillClass, NotebookTitle, useFocusAfterRender } from "./notebooksShared";
 
-// L'atelier des carnets, d'après l'écran My Semisto (my_semisto/carnet_workshop) :
+// L'atelier des carnets, d'après l'écran My Semisto (my_semisto/notebook_workshop) :
 // l'équipe éditoriale y fait avancer les propositions des membres. En tête ce
 // qui l'attend (relecture, mise en forme), puis ce qui attend l'auteur, puis
 // les dernières issues. Chaque carte n'offre que les gestes du rôle du membre.
@@ -27,7 +27,7 @@ export function NotebookWorkshop() {
   const [success, setSuccess] = useState<{ text: string; n: number } | null>(null);
   const d = query.data;
   useFocusToArrival(d ? "atelier" : initialFailure(query) ? "erreur" : null, title);
-  // Arrivé par « Ouvrir l'atelier » des Réglages (#carnet-12) : la carte se montre
+  // Arrivé par « Ouvrir l'atelier » des Réglages (#notebook-12) : la carte se montre
   // une fois les données là (le navigateur ne la trouvait pas au chargement).
   const { hash } = useLocation();
   const ready = !!d;
@@ -42,7 +42,7 @@ export function NotebookWorkshop() {
   };
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-10" data-testid="carnet-workshop">
+    <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-10" data-testid="notebook-workshop">
       <NotebookTitle
         title="Atelier des carnets"
         h1={title}
@@ -162,7 +162,7 @@ function Proposal({ c, done }: { c: WorkshopCard; done: (message: string) => voi
   const publish = c.gestures.includes("publish");
 
   return (
-    <li id={`carnet-${c.id}`} className={cardClass} data-testid="workshop-item" data-stage={c.step} aria-labelledby={titleId}>
+    <li id={`notebook-${c.id}`} className={cardClass} data-testid="workshop-item" data-stage={c.step} aria-labelledby={titleId}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={titleId} className="m-0 break-words text-base font-semibold text-encre [overflow-wrap:anywhere]">
           {c.title}

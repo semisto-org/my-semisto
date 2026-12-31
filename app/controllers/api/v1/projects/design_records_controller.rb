@@ -75,7 +75,7 @@ module Api
             return render_error("node_key_unknown", :unprocessable_content, node_key: node_key)
           end
 
-          recording = MethodologyItem.cocher!(design: @design, node_key: node_key, creator: Current.user)
+          recording = MethodologyItem.tick!(design: @design, node_key: node_key, creator: Current.user)
           render_recording(recording)
         end
 

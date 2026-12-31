@@ -39,7 +39,7 @@ class CapturesOutsideResumptionTest < ActiveSupport::TestCase
     assert_match(/passé à un script ligne 5/, verdict, "…et la ligne de l'usage")
     assert_match(/QUOI FAIRE/, verdict, "un compte sans geste laisse chercher")
     assert_match(/js_click/, verdict, "elle doit proposer le helper du socle quand le geste s'y réduit")
-    assert_match(/sur_le_noeud_vivant!/, verdict, "…et la reprise partagée sinon")
+    assert_match(/on_live_node!/, verdict, "…et la reprise partagée sinon")
     assert_match(/EXCEPTIONS/, verdict, "…et la porte de sortie, pour les cas où le rejeu est impossible")
   end
 
@@ -82,11 +82,11 @@ class CapturesOutsideResumptionTest < ActiveSupport::TestCase
     RUBY
   end
 
-  test "une capture et son usage sous sur_le_noeud_vivant! sont la reprise, pas le défaut" do
+  test "une capture et son usage sous on_live_node! sont la reprise, pas le défaut" do
     assert_nil verdict_for(<<~RUBY)
       class SousRepriseTest < ApplicationSystemTestCase
         test "sous reprise" do
-          sur_le_noeud_vivant!("le geste") do
+          on_live_node!("le geste") do
             bouton = find("[data-testid=x]")
             page.execute_script("arguments[0].click()", bouton)
           end
@@ -103,7 +103,7 @@ class CapturesOutsideResumptionTest < ActiveSupport::TestCase
     verdict = verdict_for(<<~RUBY)
       class PorteesTest < ApplicationSystemTestCase
         def cliquer_dans(ligne)
-          sur_le_noeud_vivant!("le geste") do
+          on_live_node!("le geste") do
             el = ligne.find("[data-testid=x]")
             page.execute_script("arguments[0].click()", el)
           end

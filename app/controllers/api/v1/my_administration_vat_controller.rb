@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : la page « TVA » d'Administratif (A13, le trimestre), pour l'écran React
-    # `/app/administration/vat`, jumelle de `Administratio::TvaController#show` et
+    # `/app/administration/vat`, jumelle de `Administratio::VatController#show` et
     # de `Administratio::VatRecordsController#champ`.
     #
     #   GET   /my/administration/vat?structure_id=&fiscal_year=&quarter=&tab=&to_fix=1
@@ -90,7 +90,7 @@ module Api
       def vat_return = @vat ||= VatReturn.new(current_hub, @quarter, structure: @structure)
       def tab = AdministrationVatResource::TABS.include?(params[:tab]) ? params[:tab] : "expenses"
 
-      # Les filtres, comme `Administratio::TvaController#set_vat_return` et
+      # Les filtres, comme `Administratio::VatController#set_vat_return` et
       # `Administratio::FiscalYearScope`, l'exercice lu dans l'URL plutôt qu'en session.
       def set_filters
         structures = current_hub.structures.ordered.to_a

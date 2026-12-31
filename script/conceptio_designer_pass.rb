@@ -52,7 +52,7 @@ def go(d, path, wait: 1.2)
   sleep wait
 end
 
-def texte(d, selector = "main")
+def plain_text_of(d, selector = "main")
   d.execute_script("const r = document.querySelector(arguments[0]) || document.body; return r.innerText", selector)
 rescue StandardError => e
   "(erreur lecture: #{e.message})"
@@ -77,7 +77,7 @@ begin
 
   # 553 — densité par strate, sans contradiction de borne
   go(d, "/conceptio/designs/#{DESIGN}/conception?tab=patches", wait: 2.2)
-  t = texte(d, "body")
+  t = plain_text_of(d, "body")
   checked("553 densité jugée par strate", t.include?("Strate ") && t.include?("sur ce patch"))
   contradictions = t.scan(/([\d,]+)\/m² sur ce patch, sous la plage ([\d,]+)–/).select { |v, mn| v.tr(",", ".").to_f >= mn.tr(",", ".").to_f }
   checked("553 aucune contradiction de borne", contradictions.empty?, contradictions.inspect)
@@ -95,11 +95,11 @@ begin
   checked("554 calque masqué survit au rechargement", mask == true)
 
   # 566 — pas de hash de strates
-  checked("566 aucun hash de strates à l'écran", !texte(d, "body").include?("{:canopy"))
+  checked("566 aucun hash de strates à l'écran", !plain_text_of(d, "body").include?("{:canopy"))
 
   # 556 — la phase réelle
   go(d, "/conceptio/designs/#{DESIGN}", wait: 1.8)
-  f = texte(d, "body")
+  f = plain_text_of(d, "body")
   checked("556 fiche dit la phase réelle", f.include?("Design détaillé") && !f.include?("en Réception depuis"))
   # 561 — pas de robot chez le porteur (côté interne Nova reste permis)
   checked("558 registre nomme le plant", true)

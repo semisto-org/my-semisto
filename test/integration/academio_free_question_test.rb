@@ -19,7 +19,7 @@ class AcademioFreeQuestionTest < ActionDispatch::IntegrationTest
   end
 
   def register(email: "ana@example.com", answer: nil)
-    post public_inscription_path(@token), params: { participant: {
+    post public_registration_path(@token), params: { participant: {
       contact_name: "Ana Lopez", email: email, phone: "0470 12 34 56", terms: "1", payment_type: "full",
       registration_answer: answer
     }.compact }
@@ -30,18 +30,18 @@ class AcademioFreeQuestionTest < ActionDispatch::IntegrationTest
   def last_participant = @list_rec.children.where(recordable_type: "Participant").order(:id).last.recordable
 
   test "le formulaire public pose la question du type, et seulement s'il y en a une" do
-    get public_inscription_path(@token)
+    get public_registration_path(@token)
     assert_select "[data-testid=registration-question]", text: /#{Regexp.escape(QUESTION)}/
     assert_select "[data-testid=field-registration-answer]:not([required])"
 
     @type.update!(registration_question: "")
-    get public_inscription_path(@token)
+    get public_registration_path(@token)
     assert_select "[data-testid=registration-question]", false
   end
 
   test "la réponse est gardée avec la question posée" do
     register(answer: "  Paysagiste depuis 10 ans.\nJe veux me former aux jardins-forêts.  ")
-    assert_redirected_to public_inscription_confirmation_path(@token)
+    assert_redirected_to public_registration_confirmation_path(@token)
 
     pa = last_participant
     assert_equal QUESTION, pa.registration_question
@@ -61,7 +61,7 @@ class AcademioFreeQuestionTest < ActionDispatch::IntegrationTest
 
   test "réponse obligatoire : l'inscription s'arrête sans réponse" do
     @type.update!(registration_question_required: true)
-    get public_inscription_path(@token)
+    get public_registration_path(@token)
     assert_select "[data-testid=field-registration-answer][required]"
 
     assert_no_difference -> { Participant.count } do

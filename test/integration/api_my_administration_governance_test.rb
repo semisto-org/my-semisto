@@ -22,7 +22,7 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
   def admin! = Membership.find_by!(user: @user, hub: @hub).update!(role: "admin")
   def member! = Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
 
-  def televerse(name)
+  def upload_file(name)
     ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF-1.4 exemple"), filename: name, content_type: "application/pdf",
                                            metadata: { "api_upload" => { "user_id" => @user.id, "hub_id" => @hub.id } }).signed_id
   end
@@ -86,13 +86,13 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
   end
 
   test "les documents : ajoutés par signed_id à la création et à la modification, sans remplacer, retirés un par un" do
-    post "/api/v1/administratio/general_assemblies", params: { held_on: "2027-03-20", title: "AG 2027", documents: [ televerse("convocation.pdf") ] },
+    post "/api/v1/administratio/general_assemblies", params: { held_on: "2027-03-20", title: "AG 2027", documents: [ upload_file("convocation.pdf") ] },
                                                      as: :json, headers: SAME_ORIGIN
     assert_response :created
     ag = @hub.general_assemblies.find(response.parsed_body.dig("assembly", "id"))
     assert_equal [ "convocation.pdf" ], ag.documents.map { _1.filename.to_s }
 
-    patch "/api/v1/administratio/general_assemblies/#{ag.id}", params: { notes: "Quorum atteint", documents: [ televerse("pv.pdf") ] },
+    patch "/api/v1/administratio/general_assemblies/#{ag.id}", params: { notes: "Quorum atteint", documents: [ upload_file("pv.pdf") ] },
                                                                as: :json, headers: SAME_ORIGIN
     assert_response :success
     assert_equal %w[convocation.pdf pv.pdf], ag.reload.documents.map { _1.filename.to_s }.sort

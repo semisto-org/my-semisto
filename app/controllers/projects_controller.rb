@@ -164,7 +164,7 @@ class ProjectsController < ApplicationController
     project = current_hub.projects.find(params[:id])
     return head :not_found unless visible?(project)
 
-    ProjectMembership.etoiler!(project: project, user: Current.user)
+    ProjectMembership.star_project!(project: project, user: Current.user)
     # H6 (1159) — revenir là d'où l'on vient : la carte d'accueil retombe sur
     # l'accueil, l'étoile de l'en-tête ramène au projet.
     redirect_back(fallback_location: root_path)

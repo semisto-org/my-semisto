@@ -9,7 +9,7 @@ import { Controller } from "@hotwired/stimulus"
 // Au chargement d'une fiche qui a déjà un numéro, on ne remplit rien : on dit
 // seulement ce que le registre sait (et si l'entreprise est sur Peppol).
 //
-// Cibles : vat (le champ, contrôlé par `numero-tva` qui pose sa validité),
+// Cibles : vat (le champ, contrôlé par `vat-number` qui pose sa validité),
 // name, street, postalCode, city, country, kind (select personne/organisation,
 // facultatif), status (la ligne d'état sous le numéro).
 export default class extends Controller {

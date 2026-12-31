@@ -1,7 +1,7 @@
 require "test_helper"
 
 # A7 — Administratif › Caisse en API, jumeau de l'écran v1
-# (`Administratio::CaisseController`) : la caisse d'une structure, son solde
+# (`Administratio::CashController`) : la caisse d'une structure, son solde
 # (somme signée en cents de TOUS ses mouvements), les entrées et les sorties,
 # et les mouvements de l'exercice avec leurs totaux. La saisie passe par
 # `/administratio/transactions`, avec le verrou d'exercice du modèle.
@@ -88,11 +88,11 @@ class ApiAdministratioCashRegisterTest < ActionDispatch::IntegrationTest
 
   test "sans pagination : plafonné, et les totaux comptent tout" do
     3.times { transaction("1", "in") }
-    Api::V1::Administratio::CaisseController.cap = 2
+    Api::V1::Administratio::CashController.cap = 2
     get "/api/v1/administratio/cash", params: { year: 2026 }, headers: @auth
     assert_equal [ 2, true, 3, 300 ], [ cash["movements"].size, cash["capped"], cash.dig("period_totals", "count"), cash["balance_cents"] ]
   ensure
-    Api::V1::Administratio::CaisseController.cap = Api::V1::Administratio::CaisseController::CAP
+    Api::V1::Administratio::CashController.cap = Api::V1::Administratio::CashController::CAP
   end
 
   test "chaque mouvement dit ce que l'écran refuse d'y changer" do

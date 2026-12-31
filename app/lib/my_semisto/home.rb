@@ -94,7 +94,7 @@ module MySemisto
 
     def canopy_count
       @canopy_count ||= MySemisto::TrainerActivities.for(member).project_ids.size +
-                        Carnet.published.joins(:carnet_authors).where(carnet_authors: { member_id: member.id }).distinct.count
+                        Notebook.published.joins(:notebook_authors).where(notebook_authors: { member_id: member.id }).distinct.count
     end
 
     # ── Billets : les prochains rendez-vous ─────────────────────────────────

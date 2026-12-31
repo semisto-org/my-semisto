@@ -32,7 +32,7 @@ class BillitInvoiceQueueTest < ActiveSupport::TestCase
                                kind: "credit_note", counterparty: "Commune de Yvoir")
   def proximus = invoice(990021, direction: "cost", number: "PROX-2026-8891", date: "2026-06-28", excl: 8264, vat: 1736,
                                   incl: 10_000, paid: true, paid_date: "2026-07-02", counterparty: "Proximus SA")
-  def fiduciaire = invoice(990022, direction: "cost", number: "FID-2026-0042", date: "2026-07-08", excl: 45_000, vat: 9450,
+  def accountant_user = invoice(990022, direction: "cost", number: "FID-2026-0042", date: "2026-07-08", excl: 45_000, vat: 9450,
                                     incl: 54_450, counterparty: "Fiduciaire Namur SRL")
 
   test "les montants de la facture sont posés TELS QUELS, jamais recalculés depuis un taux unique" do
@@ -61,7 +61,7 @@ class BillitInvoiceQueueTest < ActiveSupport::TestCase
     assert_nil unpaid.received_at
 
     assert_equal "paid", proximus.convert!(nil).status
-    assert_equal "ready_for_payment", fiduciaire.convert!(nil).status
+    assert_equal "ready_for_payment", accountant_user.convert!(nil).status
   end
 
   test "une note de crédit devient une recette NÉGATIVE" do
@@ -166,7 +166,7 @@ class BillitInvoiceQueueTest < ActiveSupport::TestCase
   end
 
   test "les pièces créées sont candidates au rapprochement bancaire (mécanique existante)" do
-    expense = fiduciaire.convert!(nil) # 544,50 €
+    expense = accountant_user.convert!(nil) # 544,50 €
     tx = CashAccount.cash_register_for(@hub).transactions.create!(
       amount_cents: -54_450, currency: "EUR", date: Date.new(2026, 7, 10),
       counterpart: "Fiduciaire Namur SRL", source: "manual", status: "unmatched"

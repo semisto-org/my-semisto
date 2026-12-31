@@ -3,7 +3,7 @@
 # leurs partiels `my_semisto/missions/_*`), en données pour l'écran React.
 #
 # Aucune règle n'est réécrite ici : les hubs lus (`Mission.hub_ids_for`), les
-# admins (`CarnetTeamMember.admin_hub_ids`), la visibilité d'une mission
+# admins (`NotebookTeamMember.admin_hub_ids`), la visibilité d'une mission
 # (`member_visible?`, ou admin de son hub), la recherche et les filtres, « Pour
 # toi » (`HeroProfile`), la quête (`WelcomeQuest`), le rendez-vous de la semaine
 # (`HeroesWeek`, `HeroOfTheMonth`) et « Qui a semé » (`MissionContributions`)
@@ -32,7 +32,7 @@ class MemberMissions
   end
 
   def hub_ids = @hub_ids ||= Mission.hub_ids_for(member)
-  def admin_hub_ids = @admin_hub_ids ||= CarnetTeamMember.admin_hub_ids(member) & hub_ids
+  def admin_hub_ids = @admin_hub_ids ||= NotebookTeamMember.admin_hub_ids(member) & hub_ids
   def admin? = admin_hub_ids.any?
   def admin_of?(mission) = admin_hub_ids.include?(mission.hub_id)
   def impersonation? = @impersonation

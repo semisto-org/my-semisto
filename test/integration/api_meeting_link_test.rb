@@ -116,7 +116,7 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
   end
 
   test "Google pas configuré : 503, et la liste NOMME ce qui manque" do
-    stub_singleton(GoogleMeet, :creer_espace!, -> { raise GoogleMeet::NotConfigured, [ "jeton de rafraîchissement (GOOGLE_MEET_REFRESH_TOKEN)" ] }) do
+    stub_singleton(GoogleMeet, :create_space!, -> { raise GoogleMeet::NotConfigured, [ "jeton de rafraîchissement (GOOGLE_MEET_REFRESH_TOKEN)" ] }) do
       post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organizer)
     end
     assert_response :service_unavailable
@@ -127,7 +127,7 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
   end
 
   test "Google refuse : 502 avec SA raison, jamais un secret" do
-    stub_singleton(GoogleMeet, :creer_espace!, -> { raise GoogleMeet::ApiError, "403 Domain-wide delegation not granted" }) do
+    stub_singleton(GoogleMeet, :create_space!, -> { raise GoogleMeet::ApiError, "403 Domain-wide delegation not granted" }) do
       post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organizer)
     end
     assert_response :bad_gateway
@@ -162,6 +162,6 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
   private
 
   def with_google(url = MEET, &block)
-    stub_singleton(GoogleMeet, :creer_espace!, -> { url }, &block)
+    stub_singleton(GoogleMeet, :create_space!, -> { url }, &block)
   end
 end

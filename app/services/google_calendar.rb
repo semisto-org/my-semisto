@@ -35,7 +35,7 @@ module GoogleCalendar
     # que Google ait recopié dans son corps de réponse. Le secret est le MÊME
     # que celui de Meet — d'où le caviardeur partagé.
     def initialize(message = nil)
-      message.nil? ? super() : super(Config.caviarder(message))
+      message.nil? ? super() : super(Config.redact(message))
     end
   end
 
@@ -83,19 +83,19 @@ module GoogleCalendar
   #
   # Retourne l'identifiant de l'événement Google, ou nil quand l'entrée n'est
   # pas poussable (parent de série, entrée non composée).
-  def pousser!(entry, client: Client.new, skip_unchanged: false) =
-    PushResult.new(entry, client: client).pousser!(skip_unchanged: skip_unchanged)
+  def push_event!(entry, client: Client.new, skip_unchanged: false) =
+    PushResult.new(entry, client: client).push_event!(skip_unchanged: skip_unchanged)
 
   # Les trois autres gestes portent le nom de ce qu'ils font, et passent par le
   # même chemin gardé (bascule du hub, configuration, entrée poussable).
-  def update!(entry, client: Client.new) = PushResult.new(entry, client: client).pousser!
+  def update!(entry, client: Client.new) = PushResult.new(entry, client: client).push_event!
   def annuler!(entry, client: Client.new) = PushResult.new(entry, client: client).annuler!
   def delete_item!(entry, client: Client.new) = PushResult.new(entry, client: client).delete_item!
 
   # Supprimer un événement Google dont l'entrée Terranova N'EXISTE PLUS : le job
   # de suppression n'a plus d'objet à relire, il ne porte que l'identifiant
   # Google et le hub qui décide de la bascule.
-  def oublier!(hub, google_event_id, client: Client.new)
+  def forget!(hub, google_event_id, client: Client.new)
     raise Disabled unless GoogleCalendarSync.enabled?(hub)
     raise NotConfigured unless Config.available?
     return nil if google_event_id.blank?

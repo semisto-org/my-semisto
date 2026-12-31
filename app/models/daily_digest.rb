@@ -178,7 +178,7 @@ class DailyDigest
 
     rows = objects.map do |target|
       evs = by_object[[ "Recording", target.id ]] || []
-      Row.new(recording: target, actors: actors(evs), action: action_dominante(evs), count: 1)
+      Row.new(recording: target, actors: actors(evs), action: dominant_action(evs), count: 1)
     end
     batches.group_by(&:recordable_type).each do |type, targets|
       evs = targets.flat_map { |c| by_object[[ "Recording", c.id ]] || [] }
@@ -197,7 +197,7 @@ class DailyDigest
 
   def actors(events) = events.map(&:actor).compact.uniq
 
-  def action_dominante(events)
+  def dominant_action(events)
     actions = events.map(&:action)
     NAMED_ACTIONS.find { |a| actions.include?(a) } || "updated"
   end

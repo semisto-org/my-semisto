@@ -193,7 +193,7 @@ module AcademioHelper
   # public. `Participant#form_data` est un jsonb : PostgreSQL n'y conserve pas
   # l'ordre d'insertion des clés (il les range par longueur puis par octets). Une
   # boucle naïve rendrait donc les réponses dans un ordre arbitraire, différent du
-  # formulaire rempli. L'ordre est celui de `Public::InscriptionsController#form_params` ;
+  # formulaire rempli. L'ordre est celui de `Public::RegistrationsController#form_params` ;
   # toute clé inconnue (formulaire enrichi plus tard, import) est rendue à la
   # suite, jamais perdue.
   FORM_DATA_ORDER = %w[

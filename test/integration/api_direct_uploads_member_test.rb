@@ -223,7 +223,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
 
   # L'atelier des carnets : le PDF mis en forme, réservé par qui la v1 laisse publier.
   def notebook_being_formatted
-    notebook = Carnet.propose(member: @other_one, hub: @hub, attributes: { title: "Les haies fruitières", description: "<div>Planter une haie.</div>" })
+    notebook = Notebook.propose(member: @other_one, hub: @hub, attributes: { title: "Les haies fruitières", description: "<div>Planter une haie.</div>" })
     notebook.approve_topic!
     notebook.submit_manuscript!(fixture_file_upload("document.pdf", "application/pdf"))
     notebook.approve_manuscript!
@@ -238,7 +238,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
   test "un graphiste sans compte d'équipe publie le PDF d'un carnet : réserver notebook_pdf, puis publier" do
     assert_nil @member.user
     notebook = notebook_being_formatted
-    CarnetTeamMember.assign!(@hub, :designer, [ @member.id ])
+    NotebookTeamMember.assign!(@hub, :designer, [ @member.id ])
     enter
     signed_id = send_pdf
     assert_equal({ "member_id" => @member.id, "hub_id" => @hub.id, "purpose" => "notebook_pdf" },
@@ -257,12 +257,12 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_purpose", code
 
     # Un relecteur ne publie pas : la v1 ne lui laisse pas déposer de PDF.
-    CarnetTeamMember.assign!(@hub, :reviewer, [ @member.id ])
+    NotebookTeamMember.assign!(@hub, :reviewer, [ @member.id ])
     book(purpose: "notebook_pdf", content_type: "application/pdf")
     assert_response :unprocessable_content
     assert_equal "invalid_purpose", code
 
-    CarnetTeamMember.assign!(@hub, :designer, [ @member.id ])
+    NotebookTeamMember.assign!(@hub, :designer, [ @member.id ])
     book(purpose: "notebook_pdf", content_type: "application/pdf")
     assert_response :created
   end
@@ -271,7 +271,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
     admin = users(:one).member
     admin.update!(portal_enabled: true)
     MemberEnrollment.create!(member: admin, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date) unless admin.member_enrollments.exists?(hub: @hub)
-    assert_not CarnetTeamMember.designers.exists?(member: admin)
+    assert_not NotebookTeamMember.designers.exists?(member: admin)
     enter(admin)
     book(purpose: "notebook_pdf", content_type: "application/pdf")
     assert_response :created, response.body
@@ -280,7 +280,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
 
   test "un PDF d'atelier ne se rattache qu'à la publication, par le graphiste qui l'a réservé" do
     notebook = notebook_being_formatted
-    CarnetTeamMember.assign!(@hub, :designer, [ @member.id ])
+    NotebookTeamMember.assign!(@hub, :designer, [ @member.id ])
     enter
     signed_id = send_pdf
 
@@ -291,7 +291,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
 
     # Un autre membre, même graphiste, ne peut pas réclamer le blob de celui-ci.
     third_party = member!("noa.envoi@exemple.org", "Noa Envoi")
-    CarnetTeamMember.assign!(@hub, :designer, [ @member.id, third_party.id ])
+    NotebookTeamMember.assign!(@hub, :designer, [ @member.id, third_party.id ])
     enter(third_party)
     patch "/api/v1/my/notebooks/workshop/#{notebook.id}/publish", params: { pdf: signed_id }, as: :json, headers: ORIGIN
     assert_response :unprocessable_content

@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2, une nouvelle du mois en entier (GET /api/v1/my/news/:id), jumelle de
-# l'écran My Semisto `MySemisto::NouvellesController#show` : seules les
+# l'écran My Semisto `MySemisto::NewsController#show` : seules les
 # nouvelles des QG des hubs de la personne se lisent, sinon 404. L'accueil
 # membre v2 y mène (« Lire la suite »). Personnes et textes fictifs.
 class ApiMyNewsTest < ActionDispatch::IntegrationTest

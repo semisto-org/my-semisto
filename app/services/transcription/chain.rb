@@ -236,7 +236,7 @@ module Transcription
 
     # Repartir de zéro : les tests, et une console qui vient de corriger un
     # montage sans vouloir attendre `retry_after`.
-    def oublier!
+    def forget!
       GUARD.synchronize { @report = nil }
     end
 

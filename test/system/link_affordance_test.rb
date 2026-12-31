@@ -88,7 +88,7 @@ class LinkAffordanceTest < ApplicationSystemTestCase
     # mesure porte sur UN nœud précis, et `document.activeElement === arguments[0]`
     # n'aurait plus de sens si le `find` se refaisait entre le focus et la lecture.
     # Le geste rejoué ne pose qu'un focus et deux Tab — rien qui parte deux fois.
-    statement = sur_le_noeud_vivant!("premier lien de contenu, au focus clavier") do
+    statement = on_live_node!("premier lien de contenu, au focus clavier") do
       el = find("main a:not([role]):not(.btn)", match: :first)
       scroll_to el, align: :center
       page.execute_script("arguments[0].focus()", el)

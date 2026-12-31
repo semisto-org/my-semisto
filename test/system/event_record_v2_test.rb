@@ -16,7 +16,7 @@ class EventRecordV2Test < ApplicationSystemTestCase
                                 recordable: ScheduleEntry.new(starts_at: 10.days.from_now.change(hour: 9), location: "Le verger"))
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "la porte mène à la fiche React ; ouvrir les inscriptions, puis créer la page" do
     sign_in_as @me
@@ -61,12 +61,12 @@ class EventRecordV2Test < ApplicationSystemTestCase
     visit "/open/recording/#{@event.id}"
     assert_selector "h1", text: "Chantier participatif", wait: SERVER_WAIT
     page.current_window.resize_to(1280, 900)
-    assert_not deborde?, "la fiche déborde à 1280 px"
+    assert_not overflows?, "la fiche déborde à 1280 px"
     [ 390, 320 ].each do |width|
       on_mobile(largeur: width, hauteur: 700) do
         visit "/app/events/#{@event.id}"
         assert_selector "[data-testid=event-registrations]", wait: SERVER_WAIT
-        assert_not deborde?, "la fiche déborde à #{width} px"
+        assert_not overflows?, "la fiche déborde à #{width} px"
       end
     end
   end

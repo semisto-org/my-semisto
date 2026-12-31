@@ -56,10 +56,10 @@ class HubSettingsOverview
   # Comme la tuile v1 : une proposition de membre attend un geste et prime ;
   # sinon, les brouillons, sans urgence.
   def notebooks
-    proposals = hub.carnets.pending_proposals.count
+    proposals = hub.notebooks.pending_proposals.count
     return state(I18n.t("carnets.admin.tile_proposals", count: proposals), attention: true) if proposals.positive?
 
-    drafts = hub.carnets.drafts.count
+    drafts = hub.notebooks.drafts.count
     drafts.positive? ? state(I18n.t("carnets.admin.tile_drafts", count: drafts)) : nil
   end
 end

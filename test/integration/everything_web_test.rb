@@ -99,7 +99,7 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
     compose(Message.new, "Secret catalan", parent: foreign_board, at: 0.minutes.ago, bucket: foreign)
 
     # Quatre écrans, c'est quatre portes : on les éprouve TOUTES.
-    ecrans.each do |path|
+    screens_of.each do |path|
       get path
       assert_response :success
       assert_no_match "Secret catalan", response.body
@@ -118,7 +118,7 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
       compose(Message.new, "Donnée confidentielle", parent: locked_board, at: 0.minutes.ago, bucket: locked)
     end
 
-    ecrans.each do |path|
+    screens_of.each do |path|
       get path
       assert_response :success
       assert_no_match "Donnée confidentielle", response.body
@@ -162,7 +162,7 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
 
   # Les quatre destinations. Une porte oubliée est une fuite : les tests d'accès
   # les parcourent toutes plutôt que d'en échantillonner une.
-  def ecrans
+  def screens_of
     [ everything_messages_path(ancienne: 1), everything_files_path(ancienne: 1),
       everything_tasks_path(ancienne: 1), everything_comments_path(ancienne: 1) ]
   end

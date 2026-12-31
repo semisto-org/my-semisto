@@ -11,7 +11,7 @@
 # numéro étranger se contrôle sur la forme seulement (préfixe de deux lettres,
 # 2 à 13 caractères) : le contrôle complet, c'est VIES.
 #
-# Le même calcul vit côté navigateur (`numero_tva_controller.js`) pour dire
+# Le même calcul vit côté navigateur (`vat_number_controller.js`) pour dire
 # l'erreur pendant la frappe ; le modèle ne croit que lui-même.
 module VatNumber
   FOREIGN_FORMAT = /\A[A-Z]{2}[0-9A-Z]{2,13}\z/

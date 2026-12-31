@@ -157,7 +157,7 @@ class WordImport
   # vide, et l'import y ajouterait un trou. On rabote donc les blocs vides de
   # la fin de l'existant avant de coller.
   def self.attach(existing, addition)
-    left = raboter(existing.to_s)
+    left = trim_html(existing.to_s)
     return addition if left.blank?
     return left if addition.blank?
 
@@ -166,7 +166,7 @@ class WordImport
 
   # Retire les blocs VIDES en fin de fragment (`<p></p>`, `<p><br></p>`,
   # `<div><br></div>`, espaces insécables comprises).
-  def self.raboter(html)
+  def self.trim_html(html)
     previous = nil
     current = html.to_s.strip
     while current != previous
@@ -179,7 +179,7 @@ class WordImport
   # Le sanitiseur d'ActionText, celui de l'éditeur — recomposé ici comme
   # `ActionText::ContentHelper#sanitizer_allowed_tags` le fait, pour rester
   # juste le jour où l'app configurera `allowed_tags`.
-  def self.sanitiser(html)
+  def self.sanitize_html(html)
     mod = ActionText::ContentHelper
     tags = mod.allowed_tags ||
            (mod.sanitizer.class.allowed_tags + [ ActionText::Attachment.tag_name, "figure", "figcaption" ])
@@ -188,13 +188,13 @@ class WordImport
     mod.sanitizer.sanitize(html, tags: tags, attributes: attributes, scrubber: mod.scrubber).to_s
   end
 
-  # `source` : les octets du .docx (String) ou un IO. On passe par `lire!` en
+  # `source` : les octets du .docx (String) ou un IO. On passe par `read_back!` en
   # temps normal ; ce constructeur reste public pour les tests unitaires.
   def initialize(source)
     @bytes = source.respond_to?(:read) ? source.read : source.to_s
     @warnings = []
     @blocks = []
-    convertir
+    convert_names
   end
 
   # Le HTML prêt à écrire dans la note — SANITISÉ, donc identique à lui-même
@@ -207,9 +207,9 @@ class WordImport
 
   private
 
-  def convertir
+  def convert_names
     open_action
-    @blocks = compacter(decouper(@body))
+    @blocks = compact_html(split_text(@body))
     @plain_text = @blocks.map { |b| b[:text] }.join("\n").strip
     # Un document sans un mot n'écrit RIEN : ni une note vide, ni une note
     # faite de trous. (Un document qui ne porte que des images tombe ici
@@ -225,29 +225,29 @@ class WordImport
     # de tous ses `\n` ; c'est sûr parce que `echapper` garantit que le TEXTE
     # n'en contient jamais (un vrai retour à la ligne de Word est un `w:br`,
     # jamais un `\n` dans un `w:t`).
-    @html = self.class.sanitiser(render(@blocks)).delete("\n")
+    @html = self.class.sanitize_html(render(@blocks)).delete("\n")
   end
 
   # ── L'archive ──────────────────────────────────────────────────────────────
 
   def open_action
     Zip::File.open_buffer(StringIO.new(@bytes)) do |zip|
-      document = entree(zip, DOCUMENT)
+      document = bar_entry(zip, DOCUMENT)
       raise Unreadable if document.nil?
 
       @body = xml(document).at_xpath("//w:body", NS)
       raise Unreadable if @body.nil?
 
-      @numberings = read_numberings(entree(zip, NUMBERING))
-      @styles = read_styles(entree(zip, STYLES))
-      @links = read_rels(entree(zip, RELS))
+      @numberings = read_numberings(bar_entry(zip, NUMBERING))
+      @styles = read_styles(bar_entry(zip, STYLES))
+      @links = read_rels(bar_entry(zip, RELS))
     end
   rescue Zip::Error, IOError => e
     raise Unreadable, e.message
   end
 
   # UNE entrée nommée, bornée. Rien d'autre n'est lu de l'archive.
-  def entree(zip, name)
+  def bar_entry(zip, name)
     entry = zip.find_entry(name)
     return nil if entry.nil?
     raise Unreadable, "entrée #{name} trop volumineuse" if entry.size.to_i > MAX_UNZIPPED
@@ -316,7 +316,7 @@ class WordImport
 
   # ── Découper le corps en blocs ─────────────────────────────────────────────
 
-  def decouper(node)
+  def split_text(node)
     blocks = []
     node.element_children.each do |child|
       case child.name
@@ -324,7 +324,7 @@ class WordImport
       when "tbl" then table_block(child, blocks)
       when "sdt"
         content = child.at_xpath("./w:sdtContent", NS)
-        blocks.concat(decouper(content)) if content
+        blocks.concat(split_text(content)) if content
       end
     end
     blocks
@@ -362,7 +362,7 @@ class WordImport
 
   # Paragraphes vides consécutifs réduits à UN SEUL ; les vides de tête et de
   # queue tombent (un document ne commence pas par un trou).
-  def compacter(blocks)
+  def compact_html(blocks)
     compacts = []
     blocks.each do |block|
       empty = block[:kind] == :bloc && block[:text].strip.blank?
@@ -514,11 +514,11 @@ class WordImport
   # ── Rendu ──────────────────────────────────────────────────────────────────
 
   def render_segments(segments)
-    merged = fusionner(segments)
+    merged = merge_records(segments)
     merged.map { |s| dress(s) }.join
   end
 
-  def fusionner(segments)
+  def merge_records(segments)
     segments.each_with_object([]) do |segment, acc|
       previous = acc.last
       if previous && !previous[:br] && !segment[:br] && same_habit?(previous, segment)
@@ -546,7 +546,7 @@ class WordImport
 
   # Les blancs de mise en page du XML (retours à la ligne, retours chariot) ne
   # sont pas du contenu : ils deviennent une espace, ce qui garantit qu'aucun
-  # `\n` de TEXTE n'entre dans le HTML (voir `convertir`).
+  # `\n` de TEXTE n'entre dans le HTML (voir `convert_names`).
   def escape(text) = ERB::Util.html_escape(text.to_s.tr("\n\r", "  ")).to_s
 
   def render(blocks)

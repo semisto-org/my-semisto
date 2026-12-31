@@ -22,7 +22,7 @@ class NewRegistrationAlertTest < ActionDispatch::IntegrationTest
 
   def register(name: "Alice Martin", email: "alice@exemple.org")
     perform_enqueued_jobs(only: NewRegistrationAlertJob) do
-      post public_inscription_path(@token), params: { participant: {
+      post public_registration_path(@token), params: { participant: {
         contact_name: name, email: email, phone: "0470 12 34 56", terms: "1",
         participant_category_id: @cat.id, payment_type: "full"
       } }

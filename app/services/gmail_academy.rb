@@ -28,7 +28,7 @@
 module GmailAcademy
   class Error < StandardError
     def initialize(message = nil)
-      message.nil? ? super() : super(Config.caviarder(message))
+      message.nil? ? super() : super(Config.redact(message))
     end
   end
 
@@ -75,7 +75,7 @@ module GmailAcademy
     end
 
     # Aucun secret ne sort d'un message d'erreur, même recopié par Google.
-    def caviarder(text)
+    def redact(text)
       [ client_secret, refresh_token ].compact_blank.reduce(text.to_s) do |result, secret|
         result.gsub(secret, "[secret caviardé]")
       end

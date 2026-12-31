@@ -42,7 +42,7 @@ class ApiMyHubSettingsOverviewTest < ActionDispatch::IntegrationTest
     MarketplaceListing.create!(hub: @hub, member: members(:two_member), kind: "product", title: "Figuier greffé",
                                price_semos: "1", donation_euros: "20", unit: "le figuier", stock: 5,
                                location_kind: "pickup", location: "Exempleville", forest_garden_pledge: true)
-    @hub.carnets.create!(title: "Brouillon", pdf: fixture_file_upload("document.pdf", "application/pdf"))
+    @hub.notebooks.create!(title: "Brouillon", pdf: fixture_file_upload("document.pdf", "application/pdf"))
 
     get URL
     assert_equal "Allumé", states["welcome_screen"]["text"]
@@ -50,14 +50,14 @@ class ApiMyHubSettingsOverviewTest < ActionDispatch::IntegrationTest
     assert_equal({ "text" => "1 annonce à relire", "attention" => true }, states["marketplace"])
     assert_equal({ "text" => "1 brouillon", "attention" => false }, states["notebooks"])
 
-    @hub.carnets.create!(title: "Les haies", proposed_by: members(:one_member))
+    @hub.notebooks.create!(title: "Les haies", proposed_by: members(:one_member))
     get URL
     assert_equal({ "text" => "1 proposition", "attention" => true }, states["notebooks"], "a proposal comes first")
   end
 
   test "another hub's work is not counted here" do
     other = hubs(:catalunya)
-    other.carnets.create!(title: "Ailleurs", proposed_by: members(:one_member))
+    other.notebooks.create!(title: "Ailleurs", proposed_by: members(:one_member))
     get URL
     assert_nil states["notebooks"]
   end

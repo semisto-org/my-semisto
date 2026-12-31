@@ -25,10 +25,10 @@ module MySemistoRouting
     my_semisto_profile_path:            ->(*) { "/profile" },
     my_semisto_profile_visibility_path: ->(*) { "/profile/visibility" },
     my_semisto_profile_avatar_path:     ->(*) { "/profile/avatar" },
-    my_semisto_nouvelle_path:           ->(id, *) { "/news/#{my_semisto_param(id)}" },
+    my_semisto_news_item_path:           ->(id, *) { "/news/#{my_semisto_param(id)}" },
     # Epic #355 — espace « Membre de l'association » (adhésion + AG), sorti du profil.
     my_semisto_membership_path:                  ->(*) { "/membership" },
-    my_semisto_membership_effectif_request_path: ->(*) { "/membership/full-member-request" },
+    my_semisto_membership_full_member_request_path: ->(*) { "/membership/full-member-request" },
     my_semisto_assembly_path:                    ->(id, *) { "/assemblies/#{my_semisto_param(id)}" },
     my_semisto_nursery_path:            ->(*) { "/nursery" },
     my_semisto_nursery_plant_path:      ->(id, *) { "/nursery/plants/#{my_semisto_param(id)}" },

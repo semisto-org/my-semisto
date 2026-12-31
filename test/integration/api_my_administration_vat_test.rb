@@ -285,7 +285,7 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
     assert_equal "paid", other.reload.status
   end
 
-  # ── Ce que la page v1 `administratio/tva#show` montrait, lu ici depuis que la page redirige vers l'écran React.
+  # ── Ce que la page v1 `administratio/vat#show` montrait, lu ici depuis que la page redirige vers l'écran React.
   # Chaque test dit la règle de l'ancien test de lecture qu'il porte.
 
   # AdministratioVatFilingTest « l'écran propose le fichier, inscrit le dépôt puis le paiement » (lectures de la page).
