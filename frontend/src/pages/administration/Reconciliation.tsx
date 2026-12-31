@@ -284,7 +284,7 @@ const index = (m: TransactionToReconcile) => {
   return "aucune piste";
 };
 
-// Le clavier du Rapprochement (v1 `rapprochement_controller`) : J et K parcourent la file, Entrée
+// Le clavier du Rapprochement (v1 `reconciliation_controller`) : J et K parcourent la file, Entrée
 // rapproche la meilleure proposition, E écarte, N crée la pièce. Jamais pendant une saisie, dans une
 // fenêtre ouverte, ni avec un modificateur (les raccourcis globaux restent à eux).
 export function freeKey(e: KeyboardEvent): boolean {

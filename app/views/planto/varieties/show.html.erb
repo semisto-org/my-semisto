@@ -30,7 +30,7 @@
   <% end %>
 
   <% if @variety.photos.any? %>
-    <div class="mt-6"><%= render "planto/fiche/photos", record: @variety %></div>
+    <div class="mt-6"><%= render "planto/record/photos", record: @variety %></div>
   <% end %>
 
   <% if @variety.description.present? %>
@@ -61,11 +61,11 @@
 
   <% if @variety.common_names.any? || can_edit_planto? %>
     <%= render "shared/section_header", label: t("planto.fiche.sections.common_names"), icon: "tag", accent: "#8a6d1f", top: "mt-8" %>
-    <%= render "planto/fiche/common_names", record: @variety %>
+    <%= render "planto/record/common_names", record: @variety %>
   <% end %>
 
   <% if @variety.references.any? %>
     <%= render "shared/section_header", label: t("planto.fiche.sections.references"), count: @variety.references.size, icon: "link", accent: "#8a6d1f", top: "mt-8" %>
-    <%= render "planto/fiche/references", record: @variety %>
+    <%= render "planto/record/references", record: @variety %>
   <% end %>
 </div>

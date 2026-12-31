@@ -19,9 +19,9 @@
   </div>
   <div class="grid grid-cols-7 gap-y-1 text-center">
     <% (grid_start..grid_end).each do |day| %>
-      <% dans_le_mois = day.month == month.month %>
+      <% within_month = day.month == month.month %>
       <% points = items_by_day.fetch(day, []).select { |i| i[:kind] == :event }.first(3) %>
-      <% if dans_le_mois %>
+      <% if within_month %>
         <a href="#agenda-<%= day.iso8601 %>" class="flex flex-col items-center gap-0.5 rounded-lg py-1 transition active:bg-loam-100 <%= "bg-humus-50" if holiday_days[day] %>"
            data-testid="minimonth-day-<%= day.iso8601 %>" aria-label="<%= t("ui.cal_hub_minimonth_label") %> <%= l(day, format: "%-d %B") %>">
           <span class="flex h-6 w-6 items-center justify-center rounded-full text-xs <%= day == today ? "bg-brand-600 font-bold text-white" : (day < today ? "text-loam-400" : "text-loam-700") %>"><%= day.day %></span>

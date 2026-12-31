@@ -19,9 +19,9 @@
     <%= submit_tag t("conceptio.followup.planted_save"), class: "btn btn-secondary btn-sm h-11 md:h-8", data: { testid: "planted-save" } %>
     <p class="text-xs text-loam-400"><%= t("conceptio.followup.planted_hint") %></p>
     <% if @design.design_planted_on %>
-      <% ans = ((Date.current - @design.design_planted_on) / 365.25).floor %>
+      <% age_in_years = ((Date.current - @design.design_planted_on) / 365.25).floor %>
       <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700" data-testid="garden-age">
-        <%= t("conceptio.followup.year_n", count: ans) %>
+        <%= t("conceptio.followup.year_n", count: age_in_years) %>
       </span>
     <% else %>
       <span class="text-xs italic text-loam-400" data-testid="not-planted"><%= t("conceptio.followup.not_planted") %></span>

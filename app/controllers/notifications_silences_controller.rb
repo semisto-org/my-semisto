@@ -37,7 +37,7 @@ class NotificationsSilencesController < ApplicationController
         # il n'a pas de requête suivante à attendre. Posé en `flash`, il se
         # rejouerait sur la prochaine page visitée, des minutes plus tard.
         flash.now[:notice] = message
-        render "notifications_silences/bascule"
+        render "notifications_silences/toggle"
       end
       format.html { redirect_back fallback_location: notifications_path, notice: message }
     end

@@ -215,18 +215,18 @@
       MÊME porte de modèle que l'entrée du menu ··· (`set_meeting_mode!`), donc
       les mêmes gardes et la même absence de destruction. Aucune garde neuve
       ici : l'édition de l'événement est déjà la porte des organisateurs. %>
-  <% mode_reunion = entry.new_record? ? true : entry.meeting_mode? %>
+  <% meeting_mode = entry.new_record? ? true : entry.meeting_mode? %>
   <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-loam-200 bg-loam-50/40 px-3 py-2.5 text-sm font-medium text-loam-600 transition hover:bg-loam-50"
          data-testid="meeting-mode-row">
     <span><%= t("meeting_mode.case") %></span>
     <%= render "shared/help_tip", text: t("meeting_mode.aide"), testid: "meeting-mode-hint" %>
     <%= hidden_field_tag "schedule_entry[meeting_mode]", "0", id: nil %>
-    <%= check_box_tag "schedule_entry[meeting_mode]", "1", mode_reunion, class: "checkbox ml-auto",
+    <%= check_box_tag "schedule_entry[meeting_mode]", "1", meeting_mode, class: "checkbox ml-auto",
           data: { testid: "meeting-mode-toggle" } %>
   </label>
 
-  <% type_hub = (event_bucket&.hub || (target_selector ? current_hub : nil)) if mode_reunion %>
-  <% if type_hub %>
+  <% meeting_type_hub = (event_bucket&.hub || (target_selector ? current_hub : nil)) if meeting_mode %>
+  <% if meeting_type_hub %>
     <div data-testid="meeting-type-row">
       <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.meeting_type_form_label") %></span>
       <div class="flex flex-wrap items-center gap-2">
@@ -234,7 +234,7 @@
             calendrier cible : le <select> reste ce qui est soumis. %>
         <div class="relative min-w-56" data-controller="select-search" data-testid="meeting-type-field">
           <%= select_tag "schedule_entry[meeting_type_id]",
-                options_from_collection_for_select(type_hub.meeting_types.order(:name), :id, :name, entry.meeting_type_id),
+                options_from_collection_for_select(meeting_type_hub.meeting_types.order(:name), :id, :name, entry.meeting_type_id),
                 include_blank: t("ui.meeting_type_none"), class: "select w-full", id: "meeting-type-select",
                 "aria-label": t("ui.meeting_type_form_label"),
                 data: { testid: "meeting-type-select", select_search_target: "select" } %>
@@ -260,7 +260,7 @@
       <%# 2026-11-27 — on ne crée plus de type ici : la ligne dit où ça se passe,
           avec le lien pour l'admin du hub, à qui ce geste est réservé. %>
       <p class="mt-1 text-xs text-loam-400" data-testid="meeting-type-hint">
-        <% if type_hub == current_hub && current_membership&.admin? %>
+        <% if meeting_type_hub == current_hub && current_membership&.admin? %>
           <%= t("ui.meeting_type_hint_admin") %>
           <%= link_to t("ui.meeting_type_manage"), "/app/hub/settings/meeting-types",
                 class: "font-medium text-brand-600 hover:underline", target: "_top", data: { testid: "meeting-type-manage" } %>

@@ -45,27 +45,27 @@ class FrameScreensTest < ActionDispatch::IntegrationTest
 
   test "dans le cadre, la liste des projets et la page d'un projet replient l'en-tête" do
     get root_path(ancienne: 1)
-    assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
+    assert_select "header[data-tn-heading=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
 
     project = Project.create!(hub: @hub, name: "Chantier du cadre", kind: "circle", creator: @michael)
     get project_path(project, ancienne: 1)
     assert_response :success
-    assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
+    assert_select "header[data-tn-heading=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
   end
 
   test "dans le cadre, le calendrier du hub replie l'en-tête" do
     get calendar_path(ancienne: 1)
     assert_response :success
-    assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
+    assert_select "header[data-tn-heading=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
   end
 
   test "dans le cadre, Mes heures replie l'en-tête" do
     get my_timesheets_path(ancienne: 1)
     assert_response :success
-    assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
+    assert_select "header[data-tn-heading=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
   end
 
@@ -74,7 +74,7 @@ class FrameScreensTest < ActionDispatch::IntegrationTest
     InterfaceGrant.find_or_create_by!(user: @michael, interface: "academio", hub: @hub)
     get academio_documents_path(ancienne: 1)
     assert_response :success
-    assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
+    assert_select "header[data-tn-heading=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
   end
 
@@ -95,7 +95,7 @@ class FrameScreensTest < ActionDispatch::IntegrationTest
       follow_redirect! if response.redirect?
       assert_response :success, path
       assert request.path.start_with?(path.split("?").first), "#{path} → #{request.path}"
-      assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
+      assert_select "header[data-tn-heading=shell].lg\\:hidden", 1
       assert_select "[data-testid=cadre-services]", 1
     end
   end
@@ -107,7 +107,7 @@ class FrameScreensTest < ActionDispatch::IntegrationTest
     # La racine mène à l'accueil v2 ; un écran v1 de la lentille porte le cadre.
     get administratio_deadlines_path(ancienne: 1)
     assert_response :success
-    assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
+    assert_select "header[data-tn-heading=shell].lg\\:hidden", 1
     assert_select "[data-testid=administratio-barre-haut] [data-testid=cadre-recherche]", 1
     assert_select "[data-testid=administratio-barre-haut] [data-testid=cadre-notifications]", 1
     # Une seule cloche dans Administratif : la My Bar ne double pas la sienne.
@@ -121,7 +121,7 @@ class FrameScreensTest < ActionDispatch::IntegrationTest
       follow_redirect! if response.redirect?
       assert_response :success, path
       assert request.path.start_with?(path.split("?").first), "#{path} → #{request.path}"
-      assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
+      assert_select "header[data-tn-heading=shell].lg\\:hidden", 1
       assert_select "[data-testid=cadre-services]", 1
     end
   end
@@ -133,7 +133,7 @@ class FrameScreensTest < ActionDispatch::IntegrationTest
       follow_redirect! if response.redirect?
       assert_response :success, path
       assert request.path.start_with?(path.split("?").first), "#{path} → #{request.path}"
-      assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
+      assert_select "header[data-tn-heading=shell].lg\\:hidden", 1
       assert_select "[data-testid=cadre-services]", 1
     end
   end
@@ -142,7 +142,7 @@ class FrameScreensTest < ActionDispatch::IntegrationTest
     get planto_root_path
     assert_response :success
     assert_select "[data-testid=cadre]", 1
-    assert_select "header[data-tn-entete=shell].lg\\:hidden", 0
+    assert_select "header[data-tn-heading=shell].lg\\:hidden", 0
     assert_select "[data-testid=cadre-services]", 0
     assert_select "[data-testid=cadre-feedback]", 0
   end
@@ -151,7 +151,7 @@ class FrameScreensTest < ActionDispatch::IntegrationTest
     get root_path(ancienne: 1)
     assert_select "[data-testid=cadre]", 1
     assert_select "footer.tn-my-bar.inset-x-0", 1
-    assert_select "footer.tn-my-bar.tn-cadre-decale", 0
+    assert_select "footer.tn-my-bar.tn-frame-shifted", 0
   end
 
   test "la pastille de la barre suit le non-lu, et la diffusion la remplace aussi" do

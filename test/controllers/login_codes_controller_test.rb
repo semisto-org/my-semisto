@@ -98,14 +98,14 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
     assert_nil LoginCode.last.consumed_at
 
     post redeem_login_code_path, params: { token: link }
-    assert_redirected_to accueil_path
+    assert_redirected_to home_path
     assert cookies[:session_id].present?
   end
 
   test "ISC-1558 — le lien ne sert qu'une fois ; le second passage dit qu'il est mort" do
     link, = request_and_read_email
     post redeem_login_code_path, params: { token: link }
-    assert_redirected_to accueil_path
+    assert_redirected_to home_path
 
     delete session_path
     post redeem_login_code_path, params: { token: link }
@@ -130,7 +130,7 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name=code][autocomplete=one-time-code][inputmode=numeric]"
 
     post code_login_code_path, params: { code: code }
-    assert_redirected_to accueil_path
+    assert_redirected_to home_path
     assert cookies[:session_id].present?
   end
 
@@ -141,7 +141,7 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
     get code_login_code_path
     assert_select "input[type=email][name=email_address]"
     post code_login_code_path, params: { email_address: @user.email_address, code: code }
-    assert_redirected_to accueil_path
+    assert_redirected_to home_path
   end
 
   test "ISC-1560 — cinq mauvais codes, et le bon ne passe plus" do

@@ -5,7 +5,7 @@
     ce n'est pas l'année en cours. %>
 <% date = l(stamp.on, format: stamp.to_collect && stamp.year != Date.current.year ? "%-d %B %Y" : "%-d %B") %>
 <% label = stamp.to_collect ? t("my_semisto.herbarium.collect_on", date: date) : date %>
-<% classes = [ "hb-stamp", "hb-stamp--#{stamp.pole}", ("hb-stamp--empty" if stamp.to_collect), "hb-press", "link-plain" ].compact.join(" ") %>
+<% css_classes = [ "hb-stamp", "hb-stamp--#{stamp.pole}", ("hb-stamp--empty" if stamp.to_collect), "hb-press", "link-plain" ].compact.join(" ") %>
 <% style = "--hb-tilt:#{stamp.tilt}deg;--i:#{local_assigns.fetch(:i, 0)}" %>
 <% data = { testid: stamp.to_collect ? "herbier-a-cueillir" : "herbier-tampon", pole: stamp.pole } %>
 <% inner = capture do %>
@@ -22,7 +22,7 @@
   <span class="hb-stamp__date"><%= label %></span>
 <% end %>
 <% if stamp.href %>
-  <%= link_to inner, my_semisto_path(stamp.href), class: classes, style: style, title: stamp.title, data: data %>
+  <%= link_to inner, my_semisto_path(stamp.href), class: css_classes, style: style, title: stamp.title, data: data %>
 <% else %>
-  <%= tag.div inner, class: classes, style: style, title: stamp.title, data: data %>
+  <%= tag.div inner, class: css_classes, style: style, title: stamp.title, data: data %>
 <% end %>

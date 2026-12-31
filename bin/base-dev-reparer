@@ -47,7 +47,7 @@ ENV_RAILS = {
 puts "[base-dev] base visée : #{BASE}"
 puts
 
-saine = system(ENV_RAILS, "bin/rails", "runner", "-e", "development", "script/base_dev_etat.rb")
+saine = system(ENV_RAILS, "bin/rails", "runner", "-e", "development", "script/dev_base_state.rb")
 
 unless ENV["CONFIRM"] == CONFIRMATION
   puts
@@ -114,4 +114,4 @@ elsif !system(ENV_RAILS, "bin/rails", "db:seed")
 end
 
 puts
-system(ENV_RAILS, "bin/rails", "runner", "-e", "development", "script/base_dev_etat.rb")
+system(ENV_RAILS, "bin/rails", "runner", "-e", "development", "script/dev_base_state.rb")

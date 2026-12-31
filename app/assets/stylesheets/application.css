@@ -112,37 +112,37 @@ turbo-frame#cn-selection trix-toolbar .trix-button-row {
    `data-agenda-editable`. La vraie garde est au modèle (AgendaItem, D2) :
    cette règle ne fait que ne pas MONTRER un geste qui finirait en 403.
    Hors de toute `@layer`, là où la règle gagne (piège Tailwind v4 du projet). */
-[data-agenda-editable="false"] .agenda-outil {
+[data-agenda-editable="false"] .agenda-tool {
   display: none;
 }
 
 /* ISC-1062 (#1168) — le PENDANT exact de la règle du dessus. La case à cocher
-   « traité » est un geste (donc `.agenda-outil`, réservée aux organisateurs),
+   « traité » est un geste (donc `.agenda-tool`, réservée aux organisateurs),
    mais l'ÉTAT qu'elle porte doit rester lisible par tout le monde : le même
    rond, en lecture seule, prend le relais là où la case ne se rend pas. Une
    seule des deux est visible à la fois, jamais les deux.
    Hors de toute @layer, comme sa jumelle (piège Tailwind v4 du projet). */
-[data-agenda-editable="true"] .agenda-lecture {
+[data-agenda-editable="true"] .agenda-read {
   display: none;
 }
 
 /* ISC-1574→1588 — les gestes des PROPOSITIONS de points. Même mécanique que
-   `.agenda-outil` : les lignes sont diffusées en UN HTML pour tous, et c'est le
+   `.agenda-tool` : les lignes sont diffusées en UN HTML pour tous, et c'est le
    wrapper rendu PAR UTILISATEUR (`data-proposals-organizer`) qui décide.
    « Retirer » n'appartient qu'à l'auteur (`.is-mine`, posé par le contrôleur
    `agenda-proposals`), et s'efface devant « Supprimer » chez un organisateur —
    jamais deux gestes pour la même chose. La vraie garde est au modèle.
    Hors de toute @layer, comme leurs jumelles (piège Tailwind v4 du projet). */
-[data-proposals-organizer="false"] .proposition-orga {
+[data-proposals-organizer="false"] .proposal-organizer {
   display: none;
 }
-.proposition-auteur {
+.proposal-author {
   display: none;
 }
-.is-mine .proposition-auteur {
+.is-mine .proposal-author {
   display: inline-flex;
 }
-[data-proposals-organizer="true"] .proposition-auteur {
+[data-proposals-organizer="true"] .proposal-author {
   display: none;
 }
 /* La section d'un simple LECTEUR, sans rien à lire : elle reste dans le DOM,
@@ -160,19 +160,19 @@ turbo-frame#cn-selection trix-toolbar .trix-button-row {
    temps passé excède le prévu. Posée/retirée par meeting-clock au tick, rendue
    par le serveur à l'état initial. Hors de toute @layer : cet état doit battre
    l'utilitaire de couleur posé sur le même élément (piège Tailwind v4). */
-.agenda-depassement {
+.agenda-overrun {
   color: #b91c1c;
   border-color: #fca5a5;
 }
 /* Retouche Michael (2026-09-21) : à cinq minutes de la fin, l'orange (humus). */
-.agenda-alerte {
+.agenda-alert {
   color: var(--color-humus-600);
   border-color: var(--color-humus-300);
 }
 /* Michael, 2026-11-10 : la ligne qu'une flèche vient de déplacer s'éclaire un
    instant, pour que l'œil la retrouve à sa nouvelle place. */
-@keyframes agenda-deplace {
+@keyframes agenda-moved {
   from { background-color: var(--color-humus-50); }
   to { background-color: transparent; }
 }
-.agenda-deplace { animation: agenda-deplace 0.6s ease-out; }
+.agenda-moved { animation: agenda-moved 0.6s ease-out; }

@@ -14,10 +14,10 @@
 == <%= hub.name %> ==
 <% [ [ :overdue, t("mailers.weekly_tasks.section_late") ],
      [ :priority, t("mailers.weekly_tasks.section_priority") ],
-     [ :this_week, t("mailers.weekly_tasks.section_week") ] ].each do |key, intitule| %>
+     [ :this_week, t("mailers.weekly_tasks.section_week") ] ].each do |key, caption_text| %>
 <% rows = sections[key].first(10) %>
 <% next if rows.empty? %>
-<%= intitule %>
+<%= caption_text %>
 <% rows.each do |r| %>- <%= r.title %> · <%= r.bucket.name %><% if r.recordable.try(:due_on) %> (<%= r.recordable.due_on < Date.current ? t("mailers.weekly_tasks.overdue_on", date: due_date(r.recordable.due_on)) : l(r.recordable.due_on, format: :short) %>)<% end %>
   <%= everything_item_url(r) %>
 <% end %>

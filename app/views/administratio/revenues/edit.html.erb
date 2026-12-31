@@ -4,13 +4,13 @@
   <%# 2026-11-01 (Michael) — modifiée DANS le panneau latéral, le tableau reste
       à côté (Administratio::DrawerEditing). Le justificatif se lit au-dessus
       du formulaire, repliable. %>
-  <%= render layout: "administratio/tiroir_piece",
+  <%= render layout: "administratio/record_drawer",
         locals: { labelledby: "revenue-edit-title", testid: "revenue-edit-drawer", record_id: @revenue.id,
                   url: administratio_revenue_path(@revenue) } do %>
     <%= render layout: "administratio/drawer_form",
           locals: { title: t("administratio.revenues.edit_title"), title_id: "revenue-edit-title", testid: "revenue-edit",
                     back_path: administratio_revenue_path(@revenue), meta: (@revenue.piece_reference if @revenue.numbered?) } do %>
-      <%= render "administratio/drawer_justificatif", attachments: attachments, testid_prefix: "revenue-edit" %>
+      <%= render "administratio/document_drawer", attachments: attachments, testid_prefix: "revenue-edit" %>
       <%= render "administratio/revenues/form", revenue: @revenue, drawer: true,
             url: administratio_revenue_path(@revenue), method: :patch, submit_label: t("administratio.revenues.save") %>
     <% end %>
@@ -48,7 +48,7 @@
           url: administratio_revenue_path(@revenue), method: :patch, submit_label: t("administratio.revenues.save") %>
   </div>
   <% if previewed %>
-    <%= render "administratio/apercu_justificatif", attachments: attachments, previewed: previewed,
+    <%= render "administratio/document_preview", attachments: attachments, previewed: previewed,
           path: ->(id) { edit_administratio_revenue_path(@revenue, preview: id) }, testid: "revenue-document-preview" %>
   <% end %>
 </div>

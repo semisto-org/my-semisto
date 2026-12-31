@@ -42,7 +42,7 @@
     y mène, comme tout lien vers une conversation (`MessagingHub::Links`). %>
 <a href="<%= MessagingHub::Links.accueil %>" id="my_bar_pings"
    title="<%= label %>" aria-label="<%= label %>"
-   class="tn-my-bar-pings tn-my-bar-entree link-plain"
+   class="tn-my-bar-pings tn-my-bar-entry link-plain"
    data-unread="<%= pings %>"
    data-testid="my-bar-pings">
   <%# `relative` sur l'enveloppe de l'ICÔNE, pas sur le bouton : le <footer> de
@@ -55,5 +55,5 @@
     <%= dash_icon("message-circle", size: 18) %>
     <%= render "shared/unread_ball", count: pings, testid: "my-bar-pings-badge" %>
   </span>
-  <span class="tn-my-bar-libelle" aria-hidden="true"><%= t("messagerie.titre") %></span>
+  <span class="tn-my-bar-label" aria-hidden="true"><%= t("messagerie.titre") %></span>
 </a>

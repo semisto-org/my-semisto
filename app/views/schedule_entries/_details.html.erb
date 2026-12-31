@@ -81,14 +81,14 @@
         vide. La valeur RESTE en base — elle sert à Google Agenda et à
         l'historique du lieu — seul son rendu se retire. %>
     <% finished = entry.meeting_ended? %>
-    <% rejoindre = join.present? && !finished %>
-    <% offrir_visio = local_assigns[:meeting_link] && join.blank? && !finished %>
-    <% if place.present? || rejoindre || offrir_visio %>
+    <% joinable = join.present? && !finished %>
+    <% offer_video = local_assigns[:meeting_link] && join.blank? && !finished %>
+    <% if place.present? || joinable || offer_video %>
       <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_location") } do %>
         <% if place.present? %>
           <span data-testid="event-location"><%= place %></span>
         <% end %>
-        <% if offrir_visio %>
+        <% if offer_video %>
           <% if GoogleMeet::Config.available? %>
             <%= button_to schedule_entry_meeting_link_path(entry.recording),
                   class: "#{'mt-1.5 ' if place.present?}tn-orga-link tn-orga-outline inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition",
@@ -103,7 +103,7 @@
                   data: { testid: "meeting-link-unavailable" } %>
           <% end %>
         <% end %>
-        <% if rejoindre %>
+        <% if joinable %>
           <%= link_to join, target: "_blank", rel: "noopener",
                 class: "#{'mt-1.5 ' if place.present?}inline-flex items-center gap-1.5 rounded-full bg-feuille-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-feuille-700",
                 data: { testid: "event-join" } do %>
@@ -146,11 +146,11 @@
         disparaît quand il n'y a pas d'organisateur : la plupart des événements
         n'en ont pas, et une ligne « personne n'organise » sur chacun d'eux serait
         un reproche permanent plutôt qu'une information (critère d'acceptation). %>
-    <% organisateurs = entry.organizers.to_a %>
-    <% if organisateurs.any? %>
+    <% organizers = entry.organizers.to_a %>
+    <% if organizers.any? %>
       <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_organized_by") } do %>
         <ul class="flex flex-wrap gap-x-4 gap-y-2" data-testid="event-organizers">
-          <% organisateurs.each do |o| %>
+          <% organizers.each do |o| %>
             <li class="flex items-center gap-2">
               <%= render "shared/avatar", user: o, size: "h-7 w-7 text-xs" %>
               <span class="text-loam-700"><%= o.display_name %></span>

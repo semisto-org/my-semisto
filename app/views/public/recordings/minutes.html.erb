@@ -14,23 +14,23 @@
 <% entry = @recording.recordable %>
 <% hub = @recording.bucket.try(:hub) %>
 <% attendees = entry.attended_users.to_a %>
-<% gens = attendees.presence || entry.participants.to_a %>
-<% organisateurs = entry.organizers.to_a %>
+<% people_list = attendees.presence || entry.participants.to_a %>
+<% organizers = entry.organizers.to_a %>
 <% content_for :title, "#{t('public_links.minutes.eyebrow')} · #{@recording.title.presence || t('public_links.untitled')}" %>
 <%
-  quand_de = ->(moment) {
+  when_of = ->(moment) {
     day = moment.to_date
     t("meeting_minutes.stamp", date: "#{month_day(day)} #{l(day, format: '%B %Y')}", hour: moment.strftime("%H h %M"))
   }
   signature =
     if entry.nova_minutes? || entry.nova_minutes_retouched?
       if entry.nova_minutes_retouched? && entry.minutes_edited_by
-        t("public_links.minutes.nova_retouche", at_time: quand_de.(entry.nova_minutes_at), who: entry.minutes_edited_by.display_name)
+        t("public_links.minutes.nova_retouche", at_time: when_of.(entry.nova_minutes_at), who: entry.minutes_edited_by.display_name)
       else
-        t("public_links.minutes.nova", at_time: quand_de.(entry.nova_minutes_at))
+        t("public_links.minutes.nova", at_time: when_of.(entry.nova_minutes_at))
       end
     elsif entry.minutes_edited_at.present? && entry.minutes_edited_by
-      t("public_links.minutes.by_hand", who: entry.minutes_edited_by.display_name, at_time: quand_de.(entry.minutes_edited_at))
+      t("public_links.minutes.by_hand", who: entry.minutes_edited_by.display_name, at_time: when_of.(entry.minutes_edited_at))
     end
 %>
 
@@ -73,20 +73,20 @@
           <dd class="mt-1 text-loam-800"><%= entry.location %></dd>
         </div>
       <% end %>
-      <% if organisateurs.any? %>
+      <% if organizers.any? %>
         <div>
           <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("public_links.minutes.organizers") %></dt>
-          <dd class="mt-1 text-loam-800"><%= organisateurs.map(&:display_name).to_sentence %></dd>
+          <dd class="mt-1 text-loam-800"><%= organizers.map(&:display_name).to_sentence %></dd>
         </div>
       <% end %>
-      <% if gens.any? %>
+      <% if people_list.any? %>
         <div class="sm:col-span-2">
           <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400">
             <%= attendees.any? ? t("public_links.minutes.attendees") : t("public_links.minutes.participants") %>
-            <span class="font-normal normal-case tracking-normal text-loam-400">· <%= gens.size %></span>
+            <span class="font-normal normal-case tracking-normal text-loam-400">· <%= people_list.size %></span>
           </dt>
           <dd class="mt-2 flex flex-wrap gap-1.5" data-testid="public-minutes-people">
-            <% gens.each do |person| %>
+            <% people_list.each do |person| %>
               <span class="inline-flex items-center gap-1.5 rounded-full bg-loam-50 py-0.5 pl-0.5 pr-2.5 text-sm text-loam-700">
                 <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700" aria-hidden="true"><%= person.display_name.to_s.first.to_s.upcase %></span>
                 <%= person.display_name %>

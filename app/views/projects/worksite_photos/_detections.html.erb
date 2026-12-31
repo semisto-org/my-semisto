@@ -14,7 +14,7 @@
     ligne porte le geste « Placer sur le plan », et c'est ce clic-là qui compose
     le plant — au nom de la personne qui clique, jamais de Nova. %>
 <% plants = Array(detection && detection["plants"]) %>
-<% marqueurs = detection_markers_for(scene) %>
+<% placed_markers = detection_markers_for(scene) %>
 <div id="viewer-detections-<%= asset_id %>" class="border-t border-loam-100 px-3 pb-3 pt-2.5"
      data-worksite-viewer-target="detections" data-asset-id="<%= asset_id %>"
      data-detected="<%= detection.present? %>"
@@ -52,7 +52,7 @@
     <% else %>
       <ul class="mt-1.5 flex flex-col gap-1">
         <% plants.each_with_index do |plant, i| %>
-          <% marqueur = plant["placed_marker_id"] && marqueurs[plant["placed_marker_id"]] %>
+          <% placed_marker = plant["placed_marker_id"] && placed_markers[plant["placed_marker_id"]] %>
           <%# LA BOÎTE AU SURVOL : `data-bbox` porte les quatre fractions, et le
               contrôleur Stimulus dessine le rectangle par-dessus l'`<img>`. On
               ne la dessine pas en dur ici : la photo est en `object-contain`,
@@ -69,12 +69,12 @@
             <span class="flex-none rounded-full bg-loam-100 px-1.5 py-0.5 text-xs text-loam-600"
                   data-testid="detection-confidence-<%= i %>"><%= detection_confidence_label(plant["confidence"]) %></span>
 
-            <% if marqueur %>
+            <% if placed_marker %>
               <%# Déjà posé : le lien mène AU plant sur le plan. Rejouer la page
                   ne propose pas de le replacer — c'est `placed_marker_id` qui
                   le dit, et il ne compte que si le marqueur est encore vivant. %>
-              <%= link_to t("conceptio.worksite.detection.placed", number: marqueur.recordable.number),
-                          project_conception_editor_path(design, marker: marqueur.id),
+              <%= link_to t("conceptio.worksite.detection.placed", number: placed_marker.recordable.number),
+                          project_conception_editor_path(design, marker: placed_marker.id),
                           class: "flex-none text-xs font-semibold text-brand-700 underline",
                           data: { testid: "detection-placed-#{i}" } %>
             <% elsif plant["palette_item_id"].present? %>

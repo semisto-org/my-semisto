@@ -37,7 +37,7 @@ export default class extends Controller {
       // #1227 — l'état servi est la référence du trois-voies de la file
       // persistante. Ce magasin n'écrit que `geo` : il n'a pas à connaître le
       // reste, et c'est le canvas (qui connaît tout) qui rejoue la file.
-      servi: { geo: this.stateValue || {} }
+      served: { geo: this.stateValue || {} }
     })
     // L'état SERVI fait foi (il porte `last`, la dernière opacité utile) : plus
     // besoin du localStorage pour qu'un œil rallume le calque là où on l'avait
@@ -108,9 +108,9 @@ export default class extends Controller {
   // le premier geste part de ce qui est SOUS LES YEUX — jamais d'un défaut inventé.
   entryOf(kind) {
     const slider = document.querySelector(`input[type="range"][data-kind="${kind}"]`)
-    const affiche = slider ? Number(slider.value) : 0
+    const shown = slider ? Number(slider.value) : 0
     const last = (this.geoState[kind] || {}).last
-    return { v: affiche, last: last || (affiche > 0 ? affiche : 0) }
+    return { v: shown, last: last || (shown > 0 ? shown : 0) }
   }
 
   layerEl(kind) {

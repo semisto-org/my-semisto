@@ -1,7 +1,7 @@
 <h1 class="<%= screen_title_class %>"><%= t("my_bar.tasks") %></h1>
 <p class="mt-1 text-sm text-loam-500"><%= t("ui.tes_taches_dans") %> <%= current_hub.name %>.</p>
 
-<%= render "my_tasks/tabs", courant: :mine, q: @q, popup: false, completed: params[:completed] %>
+<%= render "my_tasks/tabs", current: :mine, q: @q, popup: false, completed: params[:completed] %>
 
 <%# Frame du filtre vivant — il embrasse « Tâches prioritaires » ET les groupes : le filtre
     porte sur tout l'écran (voir MyTasksFilterTest), un frame qui n'en prendrait

@@ -51,7 +51,7 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
     "app/views/shared/_my_bar.html.erb → session_path" =>
       "se déconnecter : la session se referme, rien du compte ne disparaît",
     # 2026-10-27 — le geste a quitté le cadre pour la page « Mon profil ».
-    "app/views/my_semisto/profile/_entete.html.erb → my_semisto_path" =>
+    "app/views/my_semisto/profile/_heading.html.erb → my_semisto_path" =>
       "se déconnecter (depuis « Mon profil ») : la session se referme, rien du compte ne disparaît",
     "app/views/my_semisto/nursery_cart/show.html.erb → my_semisto_nursery_cart_item_path" =>
       "retirer un article du PANIER : un panier se compose et se recompose, rien n'est détruit (qualifié par #656)",

@@ -44,7 +44,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
   # ISC-192 — the ordered sections + empty 'all caught up' message. Les pings
   # ont quitté le panneau pour la Messagerie le 2026-10-05.
   test "ISC-192 — two ordered sections render with an empty state" do
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-section-pings]", 0, "les pings vivent dans la Messagerie"
     assert_select "[data-testid=notif-section-bubbled-up]", 0, "« Remonté » supprimé le 2026-11-16"
@@ -65,7 +65,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     @message.subscribe!(@one)
     @message.notify!(kind: "comment", actor: @two, recipients: [ @one ])
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-item]", { minimum: 1 }
     assert_select "[data-testid=notif-item] [data-testid=notif-meta]", { minimum: 1 }, "meta line"
@@ -78,7 +78,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     @message.subscribe!(@one)
     @message.notify!(kind: "comment", actor: @two, recipients: [ @one ])
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-item] [data-testid=notif-avatar]", { minimum: 1 }, "avatar de l'acteur"
     assert_select "[data-testid=notif-item] [data-testid=overflow-trigger]", { minimum: 1 }, "••• d'actions"
@@ -100,7 +100,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     cat_msg.subscribe!(@one)
     cat_msg.notify!(kind: "comment", actor: @one, recipients: [ @one ])
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
     # 2026-11-16 — les notifications sont celles du hub courant : le hub
     # n'est plus écrit sur la ligne.
@@ -190,7 +190,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     delete notifications_silence_path
     assert_not @one.reload.notifications_silenced?
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-section-new-for-you]"
     assert_includes Notification.where(recipient: @one, read_at: nil).pluck(:kind), "comment",
@@ -248,7 +248,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
 
     # « Tout marquer lu » dans la section New for you (pas dans l'en-tête) —
     # qui vit dans le corps de la sidebar, chargé à l'ouverture (Vitesse).
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_select "[data-testid=notif-section-new-for-you] [data-testid=notif-mark-all-read]", 1
   end
 
@@ -272,7 +272,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
   test "une ligne de la sidebar mène à l'élément, pas au projet qui l'héberge" do
     n = Notification.create!(recipient: @one, actor: @two, recording: @message, kind: "comment")
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
 
     # Depuis le 2026-08-17 la ligne passe par `open` — consommer, c'est lire :
@@ -290,7 +290,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
   test "le ··· d'une ligne ne propose plus « Remonter… »" do
     Notification.create!(recipient: @one, actor: @two, recording: @message, kind: "comment")
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_select "[data-testid=notif-item] [data-testid=notif-bubble-preset]", 0
   end
 
@@ -305,7 +305,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     Notification.create!(recipient: @one, actor: @two, recording: topic, kind: "comment")
     Notification.create!(recipient: @one, actor: @two, recording: @message, kind: "message")
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-section-new-for-you] [data-testid=notif-group]", 2
     assert_select "##{Notification.group_dom_id(@project.id)} [data-testid=notif-item]", 2
@@ -381,7 +381,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     # Vitesse (2026-10-19) — la sidebar charge son corps à part : on lit
     # chacune des deux surfaces à son adresse.
     # L'historique (ex-page « Hey ! ») est en React : il ne reste que la sidebar.
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
     assert_select "ul.notif-new-for-you-list", 1, "corps de la sidebar"
     assert_select "ul.notif-previous-list", 1, "corps de la sidebar"

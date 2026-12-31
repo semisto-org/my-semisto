@@ -4,7 +4,7 @@
 <% content_for :title, @revenue.name %>
 <% attachments = @revenue.documents.attachments.to_a %>
 <% detail_locals = { revenue: @revenue, transactions: @transactions, reconciled_cents: @reconciled_cents } %>
-<%= render layout: "administratio/tiroir_piece",
+<%= render layout: "administratio/record_drawer",
       locals: { labelledby: "revenue-detail-title", testid: "revenue-detail-modal", record_id: @revenue.id,
                 url: administratio_revenue_path(@revenue) } do %>
   <%= render "detail", **detail_locals, drawer: true, attachments: attachments %>

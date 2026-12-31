@@ -73,14 +73,14 @@
       occurrence, et surtout sans sous-tâches à elle, qui tomberaient au
       deuxième cran par la bande. Le compte vient du décompte GROUPÉ déjà en
       main : le lire par ligne ferait un N+1 sur un écran qui en affiche cent. %>
-<% compte_st = @subtask_counts&.dig(todo.id) %>
-<% peut_accueillir = Recording::TODO_CONTAINER_TYPES.include?(todo.parent&.recordable_type) %>
-<% imbricable = peut_accueillir && !tr.series? && !tr.instance? && compte_st.to_h[:total].to_i.zero? %>
+<% subtask_counts = @subtask_counts&.dig(todo.id) %>
+<% can_host = Recording::TODO_CONTAINER_TYPES.include?(todo.parent&.recordable_type) %>
+<% nestable = can_host && !tr.series? && !tr.instance? && subtask_counts.to_h[:total].to_i.zero? %>
 <li class="todo-line group relative flex items-center gap-2 py-0.5 pl-5 transition hover:bg-loam-50 focus-within:bg-loam-50 <%= "tn-landed" if @landed == todo.id %>"
-    data-todo-host="<%= peut_accueillir %>" data-todo-nestable="<%= imbricable %>"
+    data-todo-host="<%= can_host %>" data-todo-nestable="<%= nestable %>"
     <% unless tr.completed? %>draggable="true" data-todo-drag-id="<%= todo.id %>"
     data-action="dragstart->todo-drag#dragStart dragend->todo-drag#dragEnd dragover->todo-drag#dragOver drop->todo-drag#drop"<% end %>>
-  <%= render "todosets/todo_line_menu", todo: todo, imbricable: imbricable unless reading %>
+  <%= render "todosets/todo_line_menu", todo: todo, nestable: nestable unless reading %>
   <%# #791 — la sélection multiple. Une tâche accomplie ou une SÉRIE n'entre pas
       dans un lot : la première est du travail fini, la seconde est un planning
       dont les gestes groupés (décaler, assigner) n'ont pas le même sens. %>
@@ -105,13 +105,13 @@
       #1204 — en lecture, la case reste DESSINÉE (elle porte l'information « fait
       / pas fait », qui est de la lecture) mais cesse d'être un bouton : cocher
       est une écriture sur le projet, et le modèle la refuse. %>
-  <% boite = capture do %>
+  <% capture_box = capture do %>
     <span class="flex h-5 w-5 items-center justify-center rounded border-2 transition <%= tr.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300 group-hover:border-loam-400" %>"><% if tr.completed? %><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg><% end %></span>
   <% end %>
   <% if reading %>
-    <span class="shrink-0" data-testid="todo-box-lecture" aria-label="<%= tr.completed? ? t("ui.todo_state_done") : t("ui.todo_state_open") %>"><%= boite %></span>
+    <span class="shrink-0" data-testid="todo-box-lecture" aria-label="<%= tr.completed? ? t("ui.todo_state_done") : t("ui.todo_state_open") %>"><%= capture_box %></span>
   <% else %>
-    <%= button_to todo_path(todo), method: :patch, class: "shrink-0", form: { class: "inline print-keep" } do %><%= boite %><% end %>
+    <%= button_to todo_path(todo), method: :patch, class: "shrink-0", form: { class: "inline print-keep" } do %><%= capture_box %><% end %>
   <% end %>
   <% end %>
   <%= link_to todo.title, todo_path(todo), class: "min-w-0 truncate #{tr.completed? ? "text-loam-400" : "text-loam-800 hover:text-brand-700"}", data: { turbo_frame: "_top" } %>
@@ -128,10 +128,10 @@
   <%# La pastille des sous-tâches est ici la POIGNÉE du tiroir (2026-08-28) :
       elle déplie les sous-tâches sous la ligne, où elles se cochent. %>
   <%= render "todosets/todo_badges", todo: todo,
-        compte_commentaires: @comment_counts&.fetch(todo.id, 0),
-        compte_sous_taches: compte_st,
-        toggle_url: (toggle_subtasks_path(todo) if compte_st && compte_st[:total].to_i.positive?),
-        deplie: subtasks_unfolded?(todo) %>
+        comment_count: @comment_counts&.fetch(todo.id, 0),
+        subtask_count: subtask_counts,
+        toggle_url: (toggle_subtasks_path(todo) if subtask_counts && subtask_counts[:total].to_i.positive?),
+        unfolded: subtasks_unfolded?(todo) %>
 </li>
 <%# LE TIROIR — déplié, il vient juste sous la ligne, qui RESTE (comme
     l'insertion, contrairement à l'édition qui la remplace). %>

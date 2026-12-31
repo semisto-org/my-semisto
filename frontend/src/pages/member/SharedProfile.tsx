@@ -7,7 +7,7 @@ import oxalis from "../../../../app/assets/images/my_semisto/oxalis.webp";
 import "../../styles/memberProfile.css";
 
 // Ce que « Mon profil » et « Ma carte de membre » partagent, d'après la v1
-// (`my_semisto/profile/_entete` et `shared/_page_hero`) : l'en-tête de la page
+// (`my_semisto/profile/_heading` et `shared/_page_hero`) : l'en-tête de la page
 // et ses onglets (Profil, Mon adhésion, Ma carte), l'interrupteur, et les refus.
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";

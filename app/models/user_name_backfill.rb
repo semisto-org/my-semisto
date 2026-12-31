@@ -16,7 +16,7 @@
 #    sans qu'on ait à se souvenir de ce qui a déjà été corrigé.
 # 3. **Elle produit un RAPPORT** (ancien nom → prénom / nom, une ligne par
 #    compte), parce qu'un découpage qu'on ne relit pas est un découpage qu'on
-#    croit. `report` le rend sans rien écrire (`bin/rails users:noms:rapport`).
+#    croit. `report` le rend sans rien écrire (`bin/rails users:names:report`).
 #
 # Tout passe par du SQL brut et JAMAIS par le modèle `User` : `name` y est dans
 # `ignored_columns` dès cette même PR, donc l'attribut n'existe plus côté Ruby.

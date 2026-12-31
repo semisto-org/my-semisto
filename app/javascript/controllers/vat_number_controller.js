@@ -20,31 +20,31 @@ export default class extends Controller {
   }
 
   check() {
-    const numero = this.constructor.normalize(this.fieldTarget.value)
-    const erreur = numero ? this.erreur(numero) : null
-    this.fieldTarget.setCustomValidity(erreur || "")
-    this.fieldTarget.setAttribute("aria-invalid", erreur ? "true" : "false")
+    const number = this.constructor.normalize(this.fieldTarget.value)
+    const error = number ? this.error(number) : null
+    this.fieldTarget.setCustomValidity(error || "")
+    this.fieldTarget.setAttribute("aria-invalid", error ? "true" : "false")
     if (!this.hasOutputTarget) return
 
-    this.outputTarget.textContent = erreur || (numero ? this.okValue.replace("%{numero}", numero) : "")
-    this.outputTarget.classList.toggle("text-danger-600", !!erreur)
-    this.outputTarget.classList.toggle("text-lichen-700", !erreur)
+    this.outputTarget.textContent = error || (number ? this.okValue.replace("%{numero}", number) : "")
+    this.outputTarget.classList.toggle("text-danger-600", !!error)
+    this.outputTarget.classList.toggle("text-lichen-700", !error)
   }
 
   // À la sortie du champ, le numéro s'affiche rangé.
   tidy() {
-    const numero = this.constructor.normalize(this.fieldTarget.value)
-    if (numero && !this.erreur(numero)) this.fieldTarget.value = numero
+    const number = this.constructor.normalize(this.fieldTarget.value)
+    if (number && !this.error(number)) this.fieldTarget.value = number
     this.check()
   }
 
-  erreur(numero) {
-    if (numero.startsWith("BE")) {
-      if (!/^BE[01]\d{9}$/.test(numero)) return this.invalidBeValue
-      const chiffres = numero.slice(2)
-      return 97 - (Number(chiffres.slice(0, 8)) % 97) === Number(chiffres.slice(8)) ? null : this.invalidCheckValue
+  error(number) {
+    if (number.startsWith("BE")) {
+      if (!/^BE[01]\d{9}$/.test(number)) return this.invalidBeValue
+      const digits = number.slice(2)
+      return 97 - (Number(digits.slice(0, 8)) % 97) === Number(digits.slice(8)) ? null : this.invalidCheckValue
     }
-    return /^[A-Z]{2}[0-9A-Z]{2,13}$/.test(numero) ? null : this.invalidFormValue
+    return /^[A-Z]{2}[0-9A-Z]{2,13}$/.test(number) ? null : this.invalidFormValue
   }
 
   static normalize(value) {

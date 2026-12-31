@@ -61,7 +61,7 @@
 <%# `mesure: true` — le titre prend la géométrie RELEVÉE (36/41,4, poids 800,
     -0.855px). `accent` passe par le token plutôt que par un hex recopié. %>
 <%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: "var(--color-brand-600)",
-      title: t("nav.activity"), actions: activity_actions, mesure: true %>
+      title: t("nav.activity"), actions: activity_actions, narrow: true %>
 
 <%# « ✓ Emailing a daily summary » — leur bascule, dans la barre du fil. Le résumé
     quotidien existait (DigestJob, opt-in) mais aucun écran ne l'allumait ; il se

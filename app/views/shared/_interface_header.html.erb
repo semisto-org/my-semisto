@@ -95,10 +95,10 @@
         <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= eyebrow %></span>
       </div>
     <% end %>
-    <%# Redesign 2026-10-24 (PR 7) — `tn-titre-page` : la serif du grand titre
+    <%# Redesign 2026-10-24 (PR 7) — `tn-page-title` : la serif du grand titre
         (EB Garamond romaine 500), qui prime sur le registre ci-dessus. Les
         classes de registre restent, lues par `header_registry_web_test`. %>
-    <h1 class="tn-titre-page font-sans text-4xl text-brand-600 <%= local_assigns[:mesure] ? "tn-perma-title" : "font-semibold tracking-tight" %>"><%= title %></h1>
+    <h1 class="tn-page-title font-sans text-4xl text-brand-600 <%= local_assigns[:narrow] ? "tn-perma-title" : "font-semibold tracking-tight" %>"><%= title %></h1>
     <% if local_assigns[:subtitle].present? %>
       <p class="mt-2 max-w-2xl text-loam-600"><%= subtitle %></p>
     <% end %>

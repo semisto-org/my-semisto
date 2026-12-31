@@ -7,7 +7,7 @@
 <% pi = "administratio.peppol_invoices" %>
 <% content_for :title, t("#{pi}.title") %>
 <% actions = capture do %>
-  <%= button_to recuperer_administratio_peppol_invoices_path,
+  <%= button_to fetch_administratio_peppol_invoices_path,
         class: "link-plain inline-flex h-9 items-center gap-1.5 rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink",
         form: { data: { turbo_submits_with: t("#{pi}.recuperation_en_cours") } },
         data: { testid: "peppol-recuperer" } do %>
@@ -154,7 +154,7 @@
         <p class="-mt-1.5 text-xs text-loam-600"><%= t("#{pi}.rattacher_texte") %></p>
         <% if @proposals.any? %>
           <% @proposals.each_with_index do |proposal, i| %>
-            <%= render "proposition", invoice: inv, proposal: proposal, best: i.zero? && !proposal.weak? %>
+            <%= render "proposal", invoice: inv, proposal: proposal, best: i.zero? && !proposal.weak? %>
           <% end %>
         <% else %>
           <p class="text-sm text-loam-600" data-testid="peppol-no-proposition"><%= t("#{pi}.aucune_proposition") %></p>
@@ -173,7 +173,7 @@
         <% if @query %>
           <% if @results.any? %>
             <% @results.each do |expense| %>
-              <%= render "resultat", invoice: inv, expense: expense %>
+              <%= render "result", invoice: inv, expense: expense %>
             <% end %>
           <% else %>
             <p class="text-sm text-loam-600" data-testid="peppol-no-result"><%= t("#{pi}.aucun_resultat") %></p>

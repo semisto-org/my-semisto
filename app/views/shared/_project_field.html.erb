@@ -63,7 +63,7 @@
                      apparaît (le champ cloné d'une cellule qu'on vient d'ouvrir).
       button_class — classes de plus sur le bouton visible (la pastille du
                      filtre « Projet ventilé »). %>
-<% liste_projets = Array(projects) %>
+<% project_list = Array(projects) %>
 <% name = local_assigns.fetch(:name, "project_id") %>
 <% selected = local_assigns[:selected].presence.to_s %>
 <% testid = local_assigns.fetch(:testid, "project") %>
@@ -76,23 +76,23 @@
 <% control_class = local_assigns.fetch(:control_class, "select-sm") %>
 <% panel_width = local_assigns.fetch(:panel_width, "min-w-56") %>
 <% leading_options = Array(local_assigns[:leading_options]) %>
-<% cle_tri = ->(text) { I18n.transliterate(text.to_s).downcase } %>
+<% sort_key = ->(text) { I18n.transliterate(text.to_s).downcase } %>
 <% if local_assigns[:group_by].to_s == "kind" %>
   <%# Un `<optgroup>` par type de projet, libellé FR (`enums.project_kind`). %>
-  <% avec_groupes = liste_projets.any? %>
-  <% groups = liste_projets.group_by(&:kind)
-                            .map { |kind, l| [ enum_label(:project_kind, kind), l.sort_by { |p| cle_tri.(p.name) } ] }
-                            .sort_by { |title, _| cle_tri.(title) } %>
+  <% with_groups = project_list.any? %>
+  <% groups = project_list.group_by(&:kind)
+                            .map { |kind, l| [ enum_label(:project_kind, kind), l.sort_by { |p| sort_key.(p.name) } ] }
+                            .sort_by { |title, _| sort_key.(title) } %>
 <% else %>
   <%# Le groupement : un `<optgroup>` par pôle, « Sans pôle » en dernier. Aucun
       `<optgroup>` si AUCUN projet n'a de pôle — un groupe unique intitulé « Sans
       pôle » serait du mobilier. %>
-  <% by_pole = liste_projets.group_by(&:pole) %>
-  <% avec_groupes = by_pole.keys.compact.any? %>
-  <% groups = by_pole.sort_by { |pole, _| [ pole ? 0 : 1, cle_tri.(pole&.label) ] }
-                       .map { |pole, l| [ pole&.label || t("ui.pf_no_pole"), l.sort_by { |p| cle_tri.(p.name) } ] } %>
+  <% by_pole = project_list.group_by(&:pole) %>
+  <% with_groups = by_pole.keys.compact.any? %>
+  <% groups = by_pole.sort_by { |pole, _| [ pole ? 0 : 1, sort_key.(pole&.label) ] }
+                       .map { |pole, l| [ pole&.label || t("ui.pf_no_pole"), l.sort_by { |p| sort_key.(p.name) } ] } %>
 <% end %>
-<% chosen = liste_projets.find { |p| p.id.to_s == selected } %>
+<% chosen = project_list.find { |p| p.id.to_s == selected } %>
 <% option_de = ->(project) {
      tag.option(project.name, value: project.id, selected: project.id.to_s == selected,
                 data: { color: pole_color(project) })
@@ -113,9 +113,9 @@
     <% leading_options.each do |label, value| %>
       <%= tag.option(label, value: value, selected: value.to_s == selected) %>
     <% end %>
-    <% if avec_groupes %>
-      <% groups.each do |title, projets_du_pole| %>
-        <%= tag.optgroup(label: title) { safe_join(projets_du_pole.map(&option_de)) } %>
+    <% if with_groups %>
+      <% groups.each do |title, pole_projects| %>
+        <%= tag.optgroup(label: title) { safe_join(pole_projects.map(&option_de)) } %>
       <% end %>
     <% else %>
       <%= safe_join(groups.flat_map(&:last).map(&option_de)) %>

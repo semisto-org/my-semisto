@@ -1,12 +1,12 @@
 require "test_helper"
 require "rake"
 
-# 2026-10-21 — `administratio:contribution_cotisations` met la contribution au
+# 2026-10-21 — `administratio:membership_fee_contribution` met la contribution au
 # fonctionnement des cotisations existantes à 100 % du montant. Simulation par défaut.
 class AdministratioMembershipFeeContributionTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
-    Rails.application.load_tasks unless Rake::Task.task_defined?("administratio:contribution_cotisations")
+    Rails.application.load_tasks unless Rake::Task.task_defined?("administratio:membership_fee_contribution")
     base = { amount_excl_vat_cents: 6000, vat_rate: "exempt", payment_method: "bank_card", status: "received",
              date: Date.new(2026, 7, 27), received_at: Date.new(2026, 7, 27) }
     @stripe = @hub.revenues.create!(base.merge(name: "Cotisation 2026 — Semisto Wallonie", category: "Cotisations", origine_interne: "cotisation"))
@@ -16,7 +16,7 @@ class AdministratioMembershipFeeContributionTest < ActiveSupport::TestCase
   end
 
   def run_task(confirm: nil)
-    task = Rake::Task["administratio:contribution_cotisations"]
+    task = Rake::Task["administratio:membership_fee_contribution"]
     task.reenable
     ENV["CONFIRM"] = confirm
     capture_io { task.invoke }.first

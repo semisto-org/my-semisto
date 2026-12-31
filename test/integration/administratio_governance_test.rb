@@ -91,7 +91,7 @@ class AdministratioGovernanceTest < ActionDispatch::IntegrationTest
     patch update_registry_administratio_member_path(enrollment), params: { member_enrollment: { left_on: Date.current, leave_reason: "demission" } }
     assert_equal "demission", enrollment.reload.leave_reason
 
-    get registre_administratio_governance_path(structure_id: @structure.id)
+    get registry_administratio_governance_path(structure_id: @structure.id)
     assert_response :success
     assert_equal "application/pdf", response.media_type
   end

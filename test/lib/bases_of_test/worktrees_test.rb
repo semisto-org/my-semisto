@@ -38,29 +38,29 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
   # ── Le cas nominal : un worktree d'agent terminé s'en va ──────────────────
   test "un worktree d'agent propre, entièrement poussé et sans session est retiré" do
-    upload = build_repository
-    wt = add_worktree(upload, "agent-fini", "claude/issue-1-fini")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-fini", "claude/issue-1-fini")
 
-    report = collect_garbage(upload, cwds: [])
+    report = collect_garbage(repository, cwds: [])
 
     assert_equal [ wt ], report.deleted
     assert_empty report.failures
     refute Dir.exist?(wt), "le répertoire de travail est toujours là"
-    refute_includes known_worktrees(upload), wt,
+    refute_includes known_worktrees(repository), wt,
       "git worktree list le déclare encore vivant : il continuerait à protéger ses bases"
   end
 
   # ── L'INVARIANT DUR N° 1 : le travail non poussé ne disparaît jamais ──────
   test "un worktree porteur de commits non poussés n'est JAMAIS ramassé" do
-    upload = build_repository
-    wt = add_worktree(upload, "agent-inedit", "claude/issue-2-inedit")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-inedit", "claude/issue-2-inedit")
     committer(wt, "inedit.txt", "trois mille lignes de B4\n", "Du travail que personne d'autre n'a")
 
-    report = collect_garbage(upload, cwds: [])
+    report = collect_garbage(repository, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt), "un worktree porteur de travail inédit a été supprimé"
-    assert_equal "travail non poussé sur une remote", reason(upload, wt)
+    assert_equal "travail non poussé sur une remote", reason(repository, wt)
   end
 
   # ── LE PIÈGE NOMMÉ PAR L'ISSUE ────────────────────────────────────────────
@@ -70,48 +70,48 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
   # quand le CONTENU est prouvé en amont on ramasse, et dans tous les autres
   # cas — y compris « presque le même contenu » — on protège.
   test "une branche squash-mergée dont la référence de suivi a été élaguée est reconnue comme poussée" do
-    upload = build_repository
-    wt = add_worktree(upload, "agent-squash", "claude/issue-3-squash")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-squash", "claude/issue-3-squash")
     committer(wt, "feature.txt", "le contenu livré\n", "La feature, côté branche")
 
     # Côté main : le MÊME diff, un autre SHA, poussé. C'est un squash-merge.
-    committer(upload, "feature.txt", "le contenu livré\n", "La feature (#3) — squash")
-    git!(upload, "push", "origin", "main")
+    committer(repository, "feature.txt", "le contenu livré\n", "La feature (#3) — squash")
+    git!(repository, "push", "origin", "main")
 
     # Le test des SHA se trompe ici, et c'est le point du test.
-    refute_empty git(upload, "log", "--format=%H", "HEAD", "--not", "--remotes", chdir: wt).last.strip,
+    refute_empty git(repository, "log", "--format=%H", "HEAD", "--not", "--remotes", chdir: wt).last.strip,
       "le décor ne reproduit pas le piège : la branche n'apparaît pas « non poussée »"
 
-    report = collect_garbage(upload, cwds: [])
+    report = collect_garbage(repository, cwds: [])
 
     assert_equal [ wt ], report.deleted
     refute Dir.exist?(wt)
   end
 
   test "une branche non poussée dont le contenu diffère de l'amont reste protégée" do
-    upload = build_repository
-    wt = add_worktree(upload, "agent-presque", "claude/issue-4-presque")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-presque", "claude/issue-4-presque")
     committer(wt, "feature.txt", "le contenu livré, PLUS une ligne inédite\n", "Côté branche")
 
-    committer(upload, "feature.txt", "le contenu livré\n", "La feature (#4) — squash")
-    git!(upload, "push", "origin", "main")
+    committer(repository, "feature.txt", "le contenu livré\n", "La feature (#4) — squash")
+    git!(repository, "push", "origin", "main")
 
-    report = collect_garbage(upload, cwds: [])
+    report = collect_garbage(repository, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt), "un contenu qui n'est PAS en amont a été jugé poussé"
   end
 
   test "un commit de fusion non poussé protège, car git cherry ne le regarde pas" do
-    upload = build_repository
-    wt = add_worktree(upload, "agent-fusion", "claude/issue-5-fusion")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-fusion", "claude/issue-5-fusion")
     committer(wt, "cote-branche.txt", "branche\n", "Côté branche")
-    committer(upload, "cote-main.txt", "main\n", "Côté main")
-    git!(upload, "push", "origin", "main")
+    committer(repository, "cote-main.txt", "main\n", "Côté main")
+    git!(repository, "push", "origin", "main")
     git!(wt, "-c", "user.email=banc@example.test", "-c", "user.name=Banc",
          "merge", "--no-ff", "-m", "Fusion de main", "main")
 
-    report = collect_garbage(upload, cwds: [])
+    report = collect_garbage(repository, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
@@ -119,110 +119,110 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
   # ── L'INVARIANT DUR N° 2 : une session en vol est intouchable ─────────────
   test "un worktree dont le verrou nomme un pid VIVANT n'est jamais ramassé, même mergé" do
-    upload = build_repository
-    wt = add_worktree(upload, "agent-en-vol", "claude/issue-6-en-vol")
-    lock(upload, wt, "claude agent agent-en-vol (pid #{Process.pid} start Wed Sep 16 05:01:26 2026)")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-en-vol", "claude/issue-6-en-vol")
+    lock(repository, wt, "claude agent agent-en-vol (pid #{Process.pid} start Wed Sep 16 05:01:26 2026)")
 
-    report = collect_garbage(upload, cwds: [])
+    report = collect_garbage(repository, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_match(/session en vol \(verrou, pid #{Process.pid} vivant\)/, reason(upload, wt))
+    assert_match(/session en vol \(verrou, pid #{Process.pid} vivant\)/, reason(repository, wt))
   end
 
   test "un worktree dont un processus a le cwd n'est jamais ramassé, verrou ou pas" do
-    upload = build_repository
-    wt = add_worktree(upload, "agent-occupe", "claude/issue-7-occupe")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-occupe", "claude/issue-7-occupe")
 
-    report = collect_garbage(upload, cwds: [ File.join(wt, "app", "models") ])
+    report = collect_garbage(repository, cwds: [ File.join(wt, "app", "models") ])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_equal "session en vol (un processus y a son cwd)", reason(upload, wt, cwds: [ File.join(wt, "sous", "dossier") ])
+    assert_equal "session en vol (un processus y a son cwd)", reason(repository, wt, cwds: [ File.join(wt, "sous", "dossier") ])
   end
 
   test "le verrou d'un pid MORT ne protège plus, et se lève explicitement" do
-    upload = build_repository
-    wt = add_worktree(upload, "agent-defunt", "claude/issue-8-defunt")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-defunt", "claude/issue-8-defunt")
     deceased = dead_pid
-    lock(upload, wt, "claude agent agent-defunt (pid #{deceased} start Tue Sep 15 02:47:21 2026)")
+    lock(repository, wt, "claude agent agent-defunt (pid #{deceased} start Tue Sep 15 02:47:21 2026)")
 
-    report = collect_garbage(upload, cwds: [])
+    report = collect_garbage(repository, cwds: [])
 
     assert_equal [ wt ], report.deleted, "un verrou devenu pierre tombale a protégé pour toujours"
     refute Dir.exist?(wt)
   end
 
   test "un verrou dont on ne sait pas lire le pid protège absolument" do
-    upload = build_repository
-    wt = add_worktree(upload, "agent-humain", "claude/issue-9-humain")
-    lock(upload, wt, "je reprends ça lundi, ne touche pas")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-humain", "claude/issue-9-humain")
+    lock(repository, wt, "je reprends ça lundi, ne touche pas")
 
-    report = collect_garbage(upload, cwds: [])
+    report = collect_garbage(repository, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_match(/verrou sans pid lisible/, reason(upload, wt))
+    assert_match(/verrou sans pid lisible/, reason(repository, wt))
   end
 
   # ── Les autres verrous ────────────────────────────────────────────────────
   test "un arbre sale n'est jamais ramassé, et git refuserait de toute façon" do
-    upload = build_repository
-    wt = add_worktree(upload, "agent-sale", "claude/issue-10-sale")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-sale", "claude/issue-10-sale")
     File.write(File.join(wt, "brouillon.txt"), "pas encore commité\n")
 
-    report = collect_garbage(upload, cwds: [])
+    report = collect_garbage(repository, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_equal "arbre sale (modifications ou fichiers non suivis)", reason(upload, wt)
+    assert_equal "arbre sale (modifications ou fichiers non suivis)", reason(repository, wt)
 
     # Ceinture ET bretelles : même si le jugement se trompait un jour, le geste
     # nu (`remove` sans `--force`) refuse un arbre sale. C'est ce refus qu'on
     # vérifie ici, parce que c'est lui le dernier rempart.
-    ok, _output = git(upload, "worktree", "remove", wt)
+    ok, _output = git(repository, "worktree", "remove", wt)
     refute ok, "git worktree remove sans --force a accepté un arbre sale"
     assert Dir.exist?(wt)
   end
 
   test "un worktree qui n'est pas un worktree d'agent n'est jamais ramassé" do
-    upload = build_repository
-    wt = File.join(File.dirname(upload), "revue-a-la-main")
-    git!(upload, "worktree", "add", "--quiet", "-b", "revue/manuelle", wt)
+    repository = build_repository
+    wt = File.join(File.dirname(repository), "revue-a-la-main")
+    git!(repository, "worktree", "add", "--quiet", "-b", "revue/manuelle", wt)
     wt = File.realpath(wt)
 
-    report = collect_garbage(upload, cwds: [])
+    report = collect_garbage(repository, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_equal "pas un worktree d'agent", reason(upload, wt)
+    assert_equal "pas un worktree d'agent", reason(repository, wt)
   end
 
   test "le dépôt principal est hors de portée" do
-    upload = build_repository
+    repository = build_repository
 
-    assert_equal "répertoire de travail principal", reason(upload, upload)
-    assert_empty collect_garbage(upload, cwds: []).deleted
+    assert_equal "répertoire de travail principal", reason(repository, repository)
+    assert_empty collect_garbage(repository, cwds: []).deleted
   end
 
   test "la fenêtre d'âge protège un worktree actif il y a moins de douze heures" do
-    upload = build_repository
-    wt = add_worktree(upload, "agent-de-cette-nuit", "claude/issue-11-cette-nuit")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-de-cette-nuit", "claude/issue-11-cette-nuit")
 
     # L'horloge de la passe est celle de MAINTENANT : le worktree vient de naître.
-    report = W.collect_garbage(upload: upload, now: Time.now, hours: 12, cwds: [])
+    report = W.collect_garbage(repository: repository, now: Time.now, hours: 12, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_match(/actif il y a moins de 12 h/, reason(upload, wt, now: Time.now))
+    assert_match(/actif il y a moins de 12 h/, reason(repository, wt, now: Time.now))
   end
 
   # ── La sonde aveugle abandonne, elle ne conclut pas ───────────────────────
   test "sans sonde des processus, la passe entière est abandonnée" do
-    upload = build_repository
-    wt = add_worktree(upload, "agent-fini", "claude/issue-12-fini")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-fini", "claude/issue-12-fini")
 
-    report = W.collect_garbage(upload: upload, now: Time.now + 48 * 3600, hours: 12, cwds: nil)
+    report = W.collect_garbage(repository: repository, now: Time.now + 48 * 3600, hours: 12, cwds: nil)
 
     assert_empty report.deleted
     assert_match(/sonde des processus indisponible/, report.stopped.to_s)
@@ -244,10 +244,10 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
   test "TN_PURGE_WORKTREES=0 coupe le ramassage des worktrees seul" do
     ENV["TN_PURGE_WORKTREES"] = "0"
-    upload = build_repository
-    wt = add_worktree(upload, "agent-fini", "claude/issue-13-fini")
+    repository = build_repository
+    wt = add_worktree(repository, "agent-fini", "claude/issue-13-fini")
 
-    report = W.collect_garbage(upload: upload, now: Time.now + 48 * 3600, cwds: [])
+    report = W.collect_garbage(repository: repository, now: Time.now + 48 * 3600, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
@@ -256,7 +256,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
   test "un dépôt illisible ne lève pas et ne ramasse rien" do
     assert_nothing_raised do
-      report = W.collect_garbage(upload: "/chemin/qui/n/existe/pas", now: Time.now, cwds: [])
+      report = W.collect_garbage(repository: "/chemin/qui/n/existe/pas", now: Time.now, cwds: [])
       assert_empty report.deleted
       assert_equal 0, report.examines
     end
@@ -267,30 +267,30 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
   # Six worktrees, un de chaque catégorie relevée le 2026-09-15, plus le dépôt
   # principal. La passe doit libérer LES BONS ET SEULEMENT LES BONS.
   test "la nuit du 2026-09-15 rejouée : les bons worktrees partent, et seulement eux" do
-    upload = build_repository
+    repository = build_repository
 
-    finished      = add_worktree(upload, "agent-fini", "claude/issue-100-fini")
-    deceased    = add_worktree(upload, "agent-verrou-mort", "claude/issue-101-verrou-mort")
-    in_flight    = add_worktree(upload, "agent-en-vol", "claude/issue-102-en-vol")
-    occupied    = add_worktree(upload, "agent-occupe", "claude/issue-103-occupe")
-    sale      = add_worktree(upload, "agent-sale", "claude/issue-104-sale")
-    unseen    = add_worktree(upload, "agent-inedit", "claude/issue-105-inedit")
+    finished      = add_worktree(repository, "agent-fini", "claude/issue-100-fini")
+    deceased    = add_worktree(repository, "agent-verrou-mort", "claude/issue-101-verrou-mort")
+    in_flight    = add_worktree(repository, "agent-en-vol", "claude/issue-102-en-vol")
+    occupied    = add_worktree(repository, "agent-occupe", "claude/issue-103-occupe")
+    sale      = add_worktree(repository, "agent-sale", "claude/issue-104-sale")
+    unseen    = add_worktree(repository, "agent-inedit", "claude/issue-105-inedit")
 
-    lock(upload, deceased, "claude agent agent-verrou-mort (pid #{dead_pid} start Mon Sep 15 02:47:21 2026)")
-    lock(upload, in_flight, "claude agent agent-en-vol (pid #{Process.pid} start Wed Sep 16 05:01:26 2026)")
+    lock(repository, deceased, "claude agent agent-verrou-mort (pid #{dead_pid} start Mon Sep 15 02:47:21 2026)")
+    lock(repository, in_flight, "claude agent agent-en-vol (pid #{Process.pid} start Wed Sep 16 05:01:26 2026)")
     File.write(File.join(sale, "brouillon.txt"), "travail en cours\n")
     committer(unseen, "inedit.txt", "jamais poussé\n", "Trois mille lignes de B4")
 
-    report = collect_garbage(upload, cwds: [ occupied ])
+    report = collect_garbage(repository, cwds: [ occupied ])
 
     assert_equal [ finished, deceased ].sort, report.deleted.sort,
       "le ramassage n'a pas libéré exactement les worktrees terminés"
     assert_empty report.failures
 
     [ finished, deceased ].each { |wt| refute Dir.exist?(wt), "#{wt} aurait dû partir" }
-    [ in_flight, occupied, sale, unseen, upload ].each { |wt| assert Dir.exist?(wt), "#{wt} n'aurait jamais dû partir" }
+    [ in_flight, occupied, sale, unseen, repository ].each { |wt| assert Dir.exist?(wt), "#{wt} n'aurait jamais dû partir" }
 
-    survivors = known_worktrees(upload)
+    survivors = known_worktrees(repository)
     assert_includes survivors, unseen
     refute_includes survivors, finished
   end
@@ -306,7 +306,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     })
 
     report = BasesOfTest::PastView.new(
-      root: Rails.root.to_s, now: Time.now, connexion: connection,
+      root: Rails.root.to_s, now: Time.now, connection: connection,
       reason: "terranova_2026_test_tn1236%", roots: [], days: 7,
       worktrees: BasesOfTest::Worktrees::ReportView.new(
         examines: 1, candidates: [], deleted: [ gone ], failures: [], stopped: nil
@@ -322,7 +322,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     connection = FakeConnection.new(bases: { "terranova_2026_test_tn1236_jeune" => Time.now })
 
     report = BasesOfTest::PastView.new(
-      root: Rails.root.to_s, now: Time.now, connexion: connection,
+      root: Rails.root.to_s, now: Time.now, connection: connection,
       reason: "terranova_2026_test_tn1236%", roots: [], days: 7
     ).run_code
 
@@ -337,7 +337,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     stub_singleton(BasesOfTest::Worktrees, :collect_garbage, ->(**_options) { flunk "la passe a touché aux worktrees sans qu'on le demande" }) do
       report = BasesOfTest::PastView.new(
         root: Rails.root.to_s, now: Time.now,
-        connexion: FakeConnection.new(bases: {}), reason: "terranova_2026_test_tn1236%", roots: []
+        connection: FakeConnection.new(bases: {}), reason: "terranova_2026_test_tn1236%", roots: []
       ).run_code
     end
 
@@ -350,7 +350,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     stub_singleton(BasesOfTest::Worktrees, :collect_garbage, ->(**_options) { raise Errno::ENOENT, "git" }) do
       assert_nothing_raised do
         BasesOfTest::PastView.new(
-          root: Rails.root.to_s, now: Time.now, connexion: connection,
+          root: Rails.root.to_s, now: Time.now, connection: connection,
           reason: "terranova_2026_test_tn1236%", roots: [], worktrees: :auto
         ).run_code
       end
@@ -373,18 +373,18 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
   end
 
   private
-    def collect_garbage(upload, cwds:, now: Time.now + 48 * 3600, hours: 12)
-      W.collect_garbage(upload: upload, now: now, hours: hours, cwds: cwds)
+    def collect_garbage(repository, cwds:, now: Time.now + 48 * 3600, hours: 12)
+      W.collect_garbage(repository: repository, now: now, hours: hours, cwds: cwds)
     end
 
-    def reason(upload, path, cwds: [], now: Time.now + 48 * 3600)
-      verdict = W.assess(upload: upload, now: now, cwds: cwds, hours: 12)
+    def reason(repository, path, cwds: [], now: Time.now + 48 * 3600)
+      verdict = W.assess(repository: repository, now: now, cwds: cwds, hours: 12)
         .find { |v| v.path == path }
       assert verdict, "aucun verdict pour #{path}"
       verdict.reason
     end
 
-    def known_worktrees(upload) = W.read(upload).map(&:path)
+    def known_worktrees(repository) = W.read(repository).map(&:path)
 
     # Un dépôt complet et jetable : une remote nue + un clone, pour que
     # `--remotes`, `origin/HEAD` et `git cherry` aient tous un sens réel.
@@ -392,31 +392,31 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
       root = Dir.mktmpdir("tn1236-depot")
       @roots << root
       origin = File.join(root, "origine.git")
-      upload = File.join(root, "depot")
+      repository = File.join(root, "depot")
 
       git!(nil, "init", "--quiet", "--bare", "--initial-branch=main", origin)
-      git!(nil, "clone", "--quiet", origin, upload)
-      git!(upload, "config", "user.email", "banc@example.test")
-      git!(upload, "config", "user.name", "Banc")
-      git!(upload, "config", "commit.gpgsign", "false")
-      File.write(File.join(upload, ".gitignore"), ".claude/\n")
-      committer(upload, ".gitignore", ".claude/\n", "Le socle")
-      git!(upload, "push", "--quiet", "-u", "origin", "main")
+      git!(nil, "clone", "--quiet", origin, repository)
+      git!(repository, "config", "user.email", "banc@example.test")
+      git!(repository, "config", "user.name", "Banc")
+      git!(repository, "config", "commit.gpgsign", "false")
+      File.write(File.join(repository, ".gitignore"), ".claude/\n")
+      committer(repository, ".gitignore", ".claude/\n", "Le socle")
+      git!(repository, "push", "--quiet", "-u", "origin", "main")
       # Ce que `git clone` pose normalement, et dont dépend `upstream_branch`.
-      git!(upload, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+      git!(repository, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
       # `git worktree add` résout le chemin RÉEL : sur macOS, `/var/folders/…`
       # devient `/private/var/folders/…`. Comparer les deux formes rendrait ce
       # banc rouge selon la plateforme plutôt que selon le code.
-      File.realpath(upload)
+      File.realpath(repository)
     end
 
-    def add_worktree(upload, name, branch)
-      path = File.join(File.dirname(upload), "depot", ".claude", "worktrees", name)
-      git!(upload, "worktree", "add", "--quiet", "-b", branch, path)
+    def add_worktree(repository, name, branch)
+      path = File.join(File.dirname(repository), "depot", ".claude", "worktrees", name)
+      git!(repository, "worktree", "add", "--quiet", "-b", branch, path)
       File.realpath(path)
     end
 
-    def lock(upload, path, reason) = git!(upload, "worktree", "lock", "--reason", reason, path)
+    def lock(repository, path, reason) = git!(repository, "worktree", "lock", "--reason", reason, path)
 
     # `add -A` est proscrit ici : les worktrees du banc sont NICHÉS dans le
     # dépôt (comme les vrais, sous `.claude/worktrees/`), et `add -A` les
@@ -437,13 +437,13 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
       pid
     end
 
-    def git(upload, *args, chdir: nil)
-      W.git(*args, chdir: chdir || upload)
+    def git(repository, *args, chdir: nil)
+      W.git(*args, chdir: chdir || repository)
     end
 
-    def git!(upload, *args)
+    def git!(repository, *args)
       command = [ "git" ]
-      command.concat([ "-C", upload.to_s ]) if upload
+      command.concat([ "-C", repository.to_s ]) if repository
       command.concat(args.map(&:to_s))
       output = IO.popen(command, err: [ :child, :out ], &:read)
       assert $?.success?, "#{command.join(' ')} a échoué :\n#{output}"

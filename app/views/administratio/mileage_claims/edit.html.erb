@@ -4,7 +4,7 @@
 <% if drawer_request? %>
   <%# 2026-11-01 (Michael) — corrigée DANS le panneau latéral du tableau
       (Administratio::DrawerEditing). %>
-  <%= render layout: "administratio/tiroir_piece",
+  <%= render layout: "administratio/record_drawer",
         locals: { labelledby: "mileage-claim-edit-title", testid: "mileage-claim-edit-drawer", record_id: @claim.id,
                   url: administratio_mileage_claim_path(@claim) } do %>
     <%= render layout: "administratio/drawer_form",

@@ -251,7 +251,7 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
 
     summary = nil
     assert_no_difference -> { Notification.count } do
-      assert_no_enqueued_jobs(only: NovaReplyJob) { summary = importer.repatriate_files!(dry_run: false, telecharger: fake_slack) }
+      assert_no_enqueued_jobs(only: NovaReplyJob) { summary = importer.repatriate_files!(dry_run: false, download: fake_slack) }
     end
     assert_equal 2, summary[:rapatries]
     assert_equal 1, summary[:indisponibles]
@@ -275,14 +275,14 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
 
     appels = []
     assert_no_difference [ "ActiveStorage::Attachment.count", "CampfireLine.count" ] do
-      summary = importer.repatriate_files!(dry_run: true, telecharger: fake_slack(appels))
+      summary = importer.repatriate_files!(dry_run: true, download: fake_slack(appels))
       assert_match(/\AOK/, summary[:essai])
     end
     assert_equal 1, appels.size
 
-    importer.repatriate_files!(dry_run: false, telecharger: fake_slack)
+    importer.repatriate_files!(dry_run: false, download: fake_slack)
     appels = []
-    summary = importer.repatriate_files!(dry_run: false, telecharger: fake_slack(appels))
+    summary = importer.repatriate_files!(dry_run: false, download: fake_slack(appels))
     assert_empty appels
     assert_equal 2, summary[:deja_la]
   end
@@ -290,7 +290,7 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
   test "un téléchargement refusé est nommé, et la ligne garde le nom du fichier" do
     export_with_files!
     importer.import!(dry_run: false)
-    summary = importer.repatriate_files!(dry_run: false, telecharger: ->(_) { raise "HTTP 403" })
+    summary = importer.repatriate_files!(dry_run: false, download: ->(_) { raise "HTTP 403" })
     assert_equal [ "#life · photo.jpg : HTTP 403", "#life · plan.pdf : HTTP 403" ], summary[:echecs]
     assert_includes CampfireLine.find_by!(import_ref: "slack:CLIFE:1706778000.000100").body, "📎 photo.jpg"
     assert_nil CampfireLine.find_by(import_ref: "slack:CLIFE:1706778000.000100:1")

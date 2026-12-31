@@ -6,7 +6,7 @@
     label_col (la colonne qui porte « Total », défaut "name"), count_label
     (le compte en toutes lettres, défaut « N pièces ») ; extras ({ "colonne" =>
     texte } : un total qui n'est pas un montant, ex. des kilomètres). %>
-<% footer = "#{td} tn-pied-colle z-10 border-t border-loam-200 bg-loam-50 py-2.5" %>
+<% footer = "#{td} tn-sticky-footer z-10 border-t border-loam-200 bg-loam-50 py-2.5" %>
 <% cells = table_columns(table).all.index_with { |col| tag.td("", class: footer, data: { col: col }) } %>
 <% label_col = local_assigns.fetch(:label_col, "name") %>
 <% cells[label_col] = tag.td(class: "#{footer} whitespace-nowrap text-xs font-semibold text-loam-700", data: { col: label_col, testid: "#{table}-footer-label" }) do %>
@@ -20,7 +20,7 @@
 <% end %>
 <tfoot>
   <tr>
-    <td class="<%= footer %>" data-col-tete></td>
+    <td class="<%= footer %>" data-col-head></td>
     <%= table_columns_cells(table, cells) %>
     <td class="<%= footer %>"></td>
   </tr>

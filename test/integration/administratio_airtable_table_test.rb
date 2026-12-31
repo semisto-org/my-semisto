@@ -66,16 +66,16 @@ class AdministratioAirtableTableTest < ActionDispatch::IntegrationTest
   # ── Édition en ligne des nouveaux champs ───────────────────────────────────
   test "recette : libellé, date, mode d'encaissement et taux de TVA se modifient d'ici" do
     rev = revenue
-    patch champ_administratio_revenue_path(rev), params: { field: "name", value: "  Stage greffe  " }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "name", value: "  Stage greffe  " }, headers: STREAM
     assert_response :success
     assert_equal "Stage greffe", rev.reload.name
-    patch champ_administratio_revenue_path(rev), params: { field: "name", value: "" }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "name", value: "" }, headers: STREAM
     assert_response :unprocessable_entity
-    patch champ_administratio_revenue_path(rev), params: { field: "date", value: "2026-09-15" }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "date", value: "2026-09-15" }, headers: STREAM
     assert_equal Date.new(2026, 9, 15), rev.reload.date
-    patch champ_administratio_revenue_path(rev), params: { field: "payment_method", value: "bank_card" }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "payment_method", value: "bank_card" }, headers: STREAM
     assert_equal "bank_card", rev.reload.payment_method
-    patch champ_administratio_revenue_path(rev), params: { field: "vat_rate", value: "6" }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "vat_rate", value: "6" }, headers: STREAM
     rev.reload
     assert_equal "6", rev.vat_rate
     assert_equal 10_000, rev.amount_excl_vat_cents
@@ -85,18 +85,18 @@ class AdministratioAirtableTableTest < ActionDispatch::IntegrationTest
   test "dépense : le HTVA ou le TTC saisi fait foi, une ventilation unique le suit" do
     ex = expense
     ex.allocations.create!(project: @garden, amount_cents: 10_000)
-    patch champ_administratio_expense_path(ex), params: { field: "total_incl_vat", value: "1 210,00" }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "total_incl_vat", value: "1 210,00" }, headers: STREAM
     assert_response :success
     ex.reload
     assert_equal 121_000, ex.total_incl_vat_cents
     assert_equal 100_000, ex.amount_excl_vat_cents
     assert_equal 100_000, ex.allocations.first.amount_cents
-    patch champ_administratio_expense_path(ex), params: { field: "amount_excl_vat", value: "50" }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "amount_excl_vat", value: "50" }, headers: STREAM
     ex.reload
     assert_equal 5_000, ex.amount_excl_vat_cents
     assert_equal 6_050, ex.total_incl_vat_cents
     assert_equal 5_000, ex.allocations.first.amount_cents
-    patch champ_administratio_expense_path(ex), params: { field: "amount_excl_vat", value: "douze" }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "amount_excl_vat", value: "douze" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_select "[data-testid=cellule-erreur]", text: /Montant HTVA : n'est pas un montant lisible/
     assert_equal 5_000, ex.reload.amount_excl_vat_cents
@@ -106,28 +106,28 @@ class AdministratioAirtableTableTest < ActionDispatch::IntegrationTest
     rev = @hub.revenues.create!(name: "Mixte", status: "confirmed", payment_method: "bank_transfer", date: Date.current, structure: @semisto,
                                 vat_rate: "21", lines_attributes: [ { label: "A", amount_euros: "10", vat_rate: "6" }, { label: "B", amount_euros: "10", vat_rate: "21" } ])
     assert rev.multi_rate?
-    patch champ_administratio_revenue_path(rev), params: { field: "total_incl_vat", value: "5" }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "total_incl_vat", value: "5" }, headers: STREAM
     assert_response :unprocessable_entity
   end
 
   test "le projet de la ventilation se choisit, se change et se retire ; plusieurs projets se gèrent depuis la fiche" do
     rev = revenue
-    patch champ_administratio_revenue_path(rev), params: { field: "project_id", value: @garden.id }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "project_id", value: @garden.id }, headers: STREAM
     assert_response :success
     assert_equal [ [ @garden.id, 10_000 ] ], rev.reload.allocations.map { [ _1.project_id, _1.amount_cents ] }
-    patch champ_administratio_revenue_path(rev), params: { field: "project_id", value: @orchard.id }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "project_id", value: @orchard.id }, headers: STREAM
     assert_equal [ @orchard.id ], rev.reload.allocations.map(&:project_id)
-    patch champ_administratio_revenue_path(rev), params: { field: "project_id", value: "" }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "project_id", value: "" }, headers: STREAM
     assert_empty rev.reload.allocations
 
     rev.update!(allocations_attributes: [ { project_id: @garden.id, amount_euros: "40" }, { project_id: @orchard.id, amount_euros: "60" } ])
-    patch champ_administratio_revenue_path(rev), params: { field: "project_id", value: @garden.id }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "project_id", value: @garden.id }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal 2, rev.reload.allocations.count
 
     other = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "design", creator: @user)
     ex = expense
-    patch champ_administratio_expense_path(ex), params: { field: "project_id", value: other.id }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "project_id", value: other.id }, headers: STREAM
     assert_response :not_found
   end
 
@@ -135,9 +135,9 @@ class AdministratioAirtableTableTest < ActionDispatch::IntegrationTest
     ex = expense(invoice_date: Date.new(2025, 6, 1))
     year = @hub.fiscal_years.create!(structure: @semisto, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     year.update_columns(status: "closed")
-    patch champ_administratio_expense_path(ex), params: { field: "total_incl_vat", value: "1" }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "total_incl_vat", value: "1" }, headers: STREAM
     assert_response :unprocessable_entity
-    patch champ_administratio_expense_path(ex), params: { field: "project_id", value: @garden.id }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "project_id", value: @garden.id }, headers: STREAM
     assert_response :success
     assert_equal [ @garden.id ], ex.reload.allocations.map(&:project_id)
   end

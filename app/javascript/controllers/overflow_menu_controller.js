@@ -57,7 +57,7 @@ export default class extends Controller {
   connect() {
     this._onDocClick = this.closeOnOutside.bind(this)
     this._onKey = this.closeOnEsc.bind(this)
-    this._onResize = this.recadrer.bind(this)
+    this._onResize = this.reframe.bind(this)
     this._closeTimeout = null
   }
 
@@ -82,7 +82,7 @@ export default class extends Controller {
     // dans le flux (l'attribut `hidden` est retiré), donc mesurable, et il n'a
     // pas encore commencé à grandir. Recadrer ici, c'est recadrer une fois,
     // sans que rien de visible ne saute.
-    this.recadrer()
+    this.reframe()
     // Reflow : force le navigateur à peindre l'état de repos (scale réduit,
     // opacité 0) avant qu'on bascule vers .is-open — sinon pas de transition.
     void this.panelTarget.offsetWidth
@@ -112,7 +112,7 @@ export default class extends Controller {
 
   // La MARGE DE SÉCURITÉ d'un panneau recalé : il ne se colle pas au bord de
   // l'écran, il s'en tient à distance de l'ombre qu'il porte (`shadow-lg`).
-  static MARGE = 8
+  static EDGE_MARGIN = 8
 
   // #1084 — CONTRAINDRE LE PANNEAU À LA FENÊTRE, SANS TOUCHER À CE QUI VA BIEN.
   //
@@ -139,23 +139,23 @@ export default class extends Controller {
   // vaut mieux qu'il déborde par la droite (là où le doigt le fera défiler) que
   // par la gauche (où il n'existe plus). L'invariant tenu sans condition est
   // donc « x >= MARGE ».
-  recadrer() {
+  reframe() {
     if (!this.hasPanelTarget || this.panelTarget.hidden) return
-    const panneau = this.panelTarget
+    const panel = this.panelTarget
 
-    panneau.style.left = ""
-    panneau.style.right = ""
-    panneau.style.transformOrigin = ""
-    panneau.style.maxHeight = ""
-    panneau.style.overflowY = ""
+    panel.style.left = ""
+    panel.style.right = ""
+    panel.style.transformOrigin = ""
+    panel.style.maxHeight = ""
+    panel.style.overflowY = ""
 
-    const ancre = panneau.offsetParent
-    if (!ancre) return
+    const anchorEl = panel.offsetParent
+    if (!anchorEl) return
 
-    this.borner(panneau, ancre)
+    this.clamp(panel, anchorEl)
 
-    const vue = document.documentElement.clientWidth
-    const base = ancre.getBoundingClientRect()
+    const viewportBox = document.documentElement.clientWidth
+    const base = anchorEl.getBoundingClientRect()
     // `offsetLeft` part du bord INTÉRIEUR de la bordure de l'ancre et ignore
     // son défilement propre ; `getBoundingClientRect()` donne son bord
     // EXTÉRIEUR à l'écran. Les deux corrections remettent les repères d'accord.
@@ -164,18 +164,18 @@ export default class extends Controller {
     // renvoie à sa position statique, et `offsetLeft` tombe alors à 0. Le lire
     // après, c'est recaler à partir d'un repère qui vient de disparaître —
     // mesuré : le panneau partait à droite au lieu de rentrer dans l'écran.
-    const decalage = panneau.offsetLeft
-    const gauche = base.left + ancre.clientLeft - ancre.scrollLeft + decalage
-    const largeur = panneau.offsetWidth
+    const shift = panel.offsetLeft
+    const left = base.left + anchorEl.clientLeft - anchorEl.scrollLeft + shift
+    const width = panel.offsetWidth
 
-    const marge = this.constructor.MARGE
-    let cible = gauche
-    if (cible + largeur > vue - marge) cible = vue - marge - largeur
-    if (cible < marge) cible = marge
-    if (Math.abs(cible - gauche) < 0.5) return // il y a la place : on ne touche à rien
+    const margin = this.constructor.EDGE_MARGIN
+    let target = left
+    if (target + width > viewportBox - margin) target = viewportBox - margin - width
+    if (target < margin) target = margin
+    if (Math.abs(target - left) < 0.5) return // il y a la place : on ne touche à rien
 
-    panneau.style.right = "auto"
-    panneau.style.left = `${decalage + (cible - gauche)}px`
+    panel.style.right = "auto"
+    panel.style.left = `${shift + (target - left)}px`
 
     // Le panneau a glissé, mais il reste LE menu de ce bouton-là : on ramène
     // l'origine du grandissement à l'aplomb du déclencheur, sinon la surface
@@ -184,8 +184,8 @@ export default class extends Controller {
     // déclencheur »).
     if (this.hasTriggerTarget) {
       const t = this.triggerTarget.getBoundingClientRect()
-      const origine = Math.min(Math.max(t.left + t.width / 2 - cible, 0), largeur)
-      panneau.style.transformOrigin = `${Math.round(origine)}px top`
+      const origine = Math.min(Math.max(t.left + t.width / 2 - target, 0), width)
+      panel.style.transformOrigin = `${Math.round(origine)}px top`
     }
   }
 
@@ -201,20 +201,20 @@ export default class extends Controller {
   // raison que plus bas : le `scale(.95)` de l'ouverture fausserait le
   // rectangle client. Les panneaux qui s'ouvrent VERS LE HAUT (origine
   // `bottom-*`, ceux de la My Bar) ne sont pas concernés.
-  borner(panneau, ancre) {
-    if ((panneau.dataset.origin || "").startsWith("bottom")) return
-    const barre = document.querySelector(".tn-my-bar")
-    const plancher = barre && !barre.contains(panneau)
-      ? Math.min(barre.getBoundingClientRect().top, window.innerHeight)
+  clamp(panel, anchorEl) {
+    if ((panel.dataset.origin || "").startsWith("bottom")) return
+    const bar = document.querySelector(".tn-my-bar")
+    const plancher = bar && !bar.contains(panel)
+      ? Math.min(bar.getBoundingClientRect().top, window.innerHeight)
       : window.innerHeight
-    const base = ancre.getBoundingClientRect()
-    const haut = base.top + ancre.clientTop - ancre.scrollTop + panneau.offsetTop
-    const place = Math.floor(plancher - this.constructor.MARGE - haut)
+    const base = anchorEl.getBoundingClientRect()
+    const top = base.top + anchorEl.clientTop - anchorEl.scrollTop + panel.offsetTop
+    const place = Math.floor(plancher - this.constructor.EDGE_MARGIN - top)
     // Sous 160 px de place, un panneau qui défile ne sert plus à rien : on le
     // laisse déborder plutôt que de le réduire à une fente.
-    if (panneau.offsetHeight <= place || place < 160) return
-    panneau.style.maxHeight = `${place}px`
-    panneau.style.overflowY = "auto"
+    if (panel.offsetHeight <= place || place < 160) return
+    panel.style.maxHeight = `${place}px`
+    panel.style.overflowY = "auto"
   }
 
   get isOpen() {

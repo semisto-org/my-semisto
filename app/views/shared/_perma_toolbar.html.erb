@@ -71,7 +71,7 @@
           se pose donc au même endroit, sur tous les écrans d'outil, sans que
           chacun ait à y penser. Dérivé du `recording` : un écran qui n'en porte
           pas (un écran de hub) n'a pas de projet à qualifier. %>
-      <% projet_du_fil = recording&.bucket %>
+      <% thread_project = recording&.bucket %>
       <% crumbs.compact.each_with_index do |(label, path), i| %>
         <% if i > 0 %><span class="text-loam-300" aria-hidden="true">›</span><% end %>
         <% if path.present? %>
@@ -92,8 +92,8 @@
         Posé dedans, il entrait dans les miettes lues par
         `chat_visual_parity_test`, qui compte sur ce nav pour dire « Projet ›
         Chat » et rien de plus. Le garde avait raison. %>
-    <% if projet_du_fil.is_a?(Project) %>
-      <%= render "shared/project_access_badge", project: projet_du_fil %>
+    <% if thread_project.is_a?(Project) %>
+      <%= render "shared/project_access_badge", project: thread_project %>
     <% end %>
     </div>
     <% end %>
@@ -125,8 +125,8 @@
           de #1170, qui dit la même chose en plus grand — deux fois le même
           message sur le même écran, c'est une fois de trop. %>
       <% if reading %>
-        <% projet_lecture = local_assigns[:project].nil? && recording&.bucket.is_a?(Project) ? recording.bucket : nil %>
-        <%= render "shared/lecture_seule_chip", project: projet_lecture if projet_lecture %>
+        <% reading_project = local_assigns[:project].nil? && recording&.bucket.is_a?(Project) ? recording.bucket : nil %>
+        <%= render "shared/read_only_chip", project: reading_project if reading_project %>
       <% else %>
         <%= actions %>
       <% end %>

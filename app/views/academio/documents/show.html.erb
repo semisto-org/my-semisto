@@ -6,15 +6,15 @@
 <% content_for :title, t("academio.documents.title") %>
 <%# Dans un sous-dossier, le fil remonte jusqu'à la racine : Academy ›
     Documents › dossiers parents. Le dossier courant est le titre ci-dessous. %>
-<% dossiers_parents = [] %>
+<% parent_folders = [] %>
 <% if @vault.id != @root.id %>
-  <% noeud = @vault.parent %>
-  <% while noeud && noeud.id != @root.id %>
-    <% dossiers_parents.unshift([ noeud.title, vault_screen_path(noeud) ]) %>
-    <% noeud = noeud.parent %>
+  <% tree_node = @vault.parent %>
+  <% while tree_node && tree_node.id != @root.id %>
+    <% parent_folders.unshift([ tree_node.title, vault_screen_path(tree_node) ]) %>
+    <% tree_node = tree_node.parent %>
   <% end %>
 <% end %>
-<%= render "academio/header", current: :documents, crumbs: dossiers_parents,
+<%= render "academio/header", current: :documents, crumbs: parent_folders,
       actions: link_to(t("academio.documents.open_project"), vault_path(@vault),
                        class: "btn btn-secondary btn-sm", data: { testid: "academio-documents-open-project" }) %>
 

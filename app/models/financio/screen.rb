@@ -51,7 +51,7 @@ module Financio
         ask_url: ask_url }
     end
 
-    # Un détail, tel que le dessine `financio/_calcul` : les lignes du panneau
+    # Un détail, tel que le dessine `financio/_calculation` : les lignes du panneau
     # (12 au plus, puis « et N autres »), celles de la bulle en sont les 5
     # premières, et chaque montant déjà formaté.
     def calculation_json(calculation)

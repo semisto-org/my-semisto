@@ -34,7 +34,7 @@ class RedesignBricksTest < ActionView::TestCase
   test "l'en-tête de page : un h1 en serif, des actions à droite" do
     html = render(partial: "shared/page_header",
                   locals: { title: "Academy", pole: :academy, subtitle: "Les formations du hub.", actions: "<a>Nouvelle activité</a>".html_safe })
-    assert_includes html, "<h1 class=\"tn-titre-page"
+    assert_includes html, "<h1 class=\"tn-page-title"
     assert_includes html, "data-testid=\"page-actions\""
     assert_includes html, "ml-auto"
     assert_includes html, "data-pole=\"academy\""

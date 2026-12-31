@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // `_todo_subtasks_drawer`, mêmes deux gabarits, même contrôleur) trace sa
 // coche au lieu d'apparaître pleine — transition #25 du skill
 // transitions-dev. Les deux vues rendent maintenant le <path> à CHAQUE
-// montage, coché ou pas ; c'est stroke-dashoffset (retours.css) qui le
+// montage, coché ou pas ; c'est stroke-dashoffset (feedback.css) qui le
 // cache, jamais un `<% if %>` de vue — sinon il n'y a aucun état de départ
 // à interpoler.
 export default class extends Controller {

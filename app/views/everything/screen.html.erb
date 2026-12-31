@@ -72,7 +72,7 @@
             <% else %>
               <%= render "everything/generic_row", r: r %>
             <% end %>
-            <%= render "everything/provenance", r: r %>
+            <%= render "everything/origin", r: r %>
           </li>
 
         <% when "tasks" %>
@@ -83,18 +83,18 @@
                   Une CASE CLIQUABLE n'a pas sa place ici — cocher depuis
                   l'agrégat demanderait le contexte du todoset (ordre, lot,
                   édition en cours) que cet écran n'a pas. L'état, lui, se lit. %>
-              <% fini = r.recordable.try(:completed?) || r.recordable.try(:done?) %>
-              <span class="flex h-5 w-5 flex-none items-center justify-center rounded border-2 <%= fini ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300" %>"
+              <% is_finished = r.recordable.try(:completed?) || r.recordable.try(:done?) %>
+              <span class="flex h-5 w-5 flex-none items-center justify-center rounded border-2 <%= is_finished ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300" %>"
                     aria-hidden="true" data-testid="everything-task-state">
-                <% if fini %><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg><% end %>
+                <% if is_finished %><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg><% end %>
               </span>
               <%= link_to r.title.presence || recordable_label(r.recordable_type), everything_item_path(r),
-                    class: "min-w-0 truncate #{fini ? "text-loam-400" : "text-loam-800 hover:text-brand-700"}" %>
+                    class: "min-w-0 truncate #{is_finished ? "text-loam-400" : "text-loam-800 hover:text-brand-700"}" %>
               <%# LES BADGES DU PARTIAL PARTAGÉ : mêmes avatars, mêmes échéances,
                   mêmes états que dans la liste de tâches de son projet. %>
               <%= render "todosets/todo_badges", todo: r %>
             </div>
-            <%= render "everything/provenance", r: r %>
+            <%= render "everything/origin", r: r %>
           </li>
 
         <% when "comments" %>
@@ -114,7 +114,7 @@
             <% else %>
               <%= render "everything/generic_row", r: r %>
             <% end %>
-            <%= render "everything/provenance", r: r %>
+            <%= render "everything/origin", r: r %>
           </li>
 
         <% else %>

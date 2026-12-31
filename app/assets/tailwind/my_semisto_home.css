@@ -62,14 +62,14 @@
 @media (min-width: 1024px) { .mh-scene__inner { padding: 4rem 3rem 7.5rem; min-height: 600px; } }
 
 /* L'astre : soleil le jour, soleil couchant le soir, lune la nuit. */
-.mh-astre { position: absolute; border-radius: 50%; z-index: 0; pointer-events: none; }
-.mh-scene[data-moment="matin"] .mh-astre { right: 9%; top: 42%; width: 96px; height: 96px; background: radial-gradient(circle, #fff3b0, #f5c400 72%); box-shadow: 0 0 110px 50px rgba(245, 196, 0, .22); }
-.mh-scene[data-moment="journee"] .mh-astre { right: 12%; top: 44px; width: 90px; height: 90px; background: radial-gradient(circle, #fff3b0, #f5d400 70%); box-shadow: 0 0 90px 40px rgba(245, 212, 0, .25); }
-.mh-scene[data-moment="soir"] .mh-astre { right: 14%; top: 52%; width: 110px; height: 110px; background: radial-gradient(circle, #ffe2a8, #f08a3e 70%); box-shadow: 0 0 120px 60px rgba(240, 138, 62, .35); }
-.mh-scene[data-moment="nuit"] .mh-astre { right: 13%; top: 54px; width: 74px; height: 74px; background: radial-gradient(circle at 35% 35%, #fffbe8, #f1e8c4 60%, #d9cf9f); box-shadow: 0 0 60px 18px rgba(255, 248, 214, .18); }
+.mh-star-body { position: absolute; border-radius: 50%; z-index: 0; pointer-events: none; }
+.mh-scene[data-moment="matin"] .mh-star-body { right: 9%; top: 42%; width: 96px; height: 96px; background: radial-gradient(circle, #fff3b0, #f5c400 72%); box-shadow: 0 0 110px 50px rgba(245, 196, 0, .22); }
+.mh-scene[data-moment="journee"] .mh-star-body { right: 12%; top: 44px; width: 90px; height: 90px; background: radial-gradient(circle, #fff3b0, #f5d400 70%); box-shadow: 0 0 90px 40px rgba(245, 212, 0, .25); }
+.mh-scene[data-moment="soir"] .mh-star-body { right: 14%; top: 52%; width: 110px; height: 110px; background: radial-gradient(circle, #ffe2a8, #f08a3e 70%); box-shadow: 0 0 120px 60px rgba(240, 138, 62, .35); }
+.mh-scene[data-moment="nuit"] .mh-star-body { right: 13%; top: 54px; width: 74px; height: 74px; background: radial-gradient(circle at 35% 35%, #fffbe8, #f1e8c4 60%, #d9cf9f); box-shadow: 0 0 60px 18px rgba(255, 248, 214, .18); }
 /* Sur le téléphone, la scène s'empile : l'astre se range dans le coin, petit,
    pour ne jamais passer derrière le salut. */
-@media (max-width: 1023px) { .mh-scene .mh-astre.mh-astre { top: 18px; right: 16px; width: 44px; height: 44px; box-shadow: 0 0 40px 14px rgba(245, 212, 0, .18); } }
+@media (max-width: 1023px) { .mh-scene .mh-star-body.mh-star-body { top: 18px; right: 16px; width: 44px; height: 44px; box-shadow: 0 0 40px 14px rgba(245, 212, 0, .18); } }
 
 /* Étoiles et lucioles : la nuit seulement. Elles scintillent et flottent,
    doucement (« comme le vent, pas comme un feu d'artifice »). */
@@ -116,10 +116,10 @@
 @media (max-width: 1023px) { .mh-pin { display: none; } }
 
 /* Strates en liste : le téléphone, où les épingles n'ont pas la place. */
-.mh-strates-list { display: grid; gap: 8px; margin-top: 1.5rem; }
-.mh-strates-list a { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, .92); color: var(--mh-ink-70); font-size: 0.875rem; }
-.mh-strates-list b { font-family: var(--font-display); font-weight: 500; font-size: 1.0625rem; color: var(--mh-prune-ink); }
-@media (min-width: 1024px) { .mh-strates-list { display: none; } }
+.mh-strata-list { display: grid; gap: 8px; margin-top: 1.5rem; }
+.mh-strata-list a { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, .92); color: var(--mh-ink-70); font-size: 0.875rem; }
+.mh-strata-list b { font-family: var(--font-display); font-weight: 500; font-size: 1.0625rem; color: var(--mh-prune-ink); }
+@media (min-width: 1024px) { .mh-strata-list { display: none; } }
 
 /* Le texte. */
 .mh-hello { position: relative; z-index: 5; max-width: 490px; }
@@ -138,7 +138,7 @@
 .mh-cta--ghost { border: 1px solid var(--mh-line-strong); color: var(--mh-prune-ink); background: rgba(255, 255, 255, .6); }
 .mh-scene[data-moment="soir"] .mh-cta--ghost,
 .mh-scene[data-moment="nuit"] .mh-cta--ghost { border-color: rgba(255, 255, 255, .4); color: #fff; background: transparent; }
-.mh-scene .mh-cta, .mh-scene .mh-pin__label, .mh-scene .mh-strates-list a { text-decoration: none; }
+.mh-scene .mh-cta, .mh-scene .mh-pin__label, .mh-scene .mh-strata-list a { text-decoration: none; }
 
 /* La frise des mois : la durée du jour, le mois courant allumé. */
 .mh-months { position: relative; z-index: 5; display: flex; align-items: flex-end; gap: 4px; margin-top: 2.25rem; }
@@ -153,23 +153,23 @@
 .mh-months__caption { position: relative; z-index: 5; margin-top: 6px; font-size: 0.75rem; opacity: .7; }
 
 /* Le sol et ses racines. */
-.mh-sol { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; z-index: 3; background: linear-gradient(180deg, #7a5a3d 0%, #644831 60%, #523a28 100%); border-top: 3px solid #8d7046; color: #f1e6d2; }
-.mh-scene[data-moment="soir"] .mh-sol,
-.mh-scene[data-moment="nuit"] .mh-sol { background: linear-gradient(180deg, #4a3527 0%, #3a291f 55%, #2d2019 100%); border-top-color: #5d4a2f; }
+.mh-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; z-index: 3; background: linear-gradient(180deg, #7a5a3d 0%, #644831 60%, #523a28 100%); border-top: 3px solid #8d7046; color: #f1e6d2; }
+.mh-scene[data-moment="soir"] .mh-ground,
+.mh-scene[data-moment="nuit"] .mh-ground { background: linear-gradient(180deg, #4a3527 0%, #3a291f 55%, #2d2019 100%); border-top-color: #5d4a2f; }
 /* Sur le téléphone, le sol suit le texte : il passe sous la forêt comestible,
    dans le flux, et grandit avec ce qu'il dit (jamais de texte coupé). */
 @media (max-width: 1023px) {
   .mh-scene .mh-scene__inner { padding-bottom: 1.5rem; min-height: 0; }
-  .mh-scene .mh-sol { position: relative; height: auto; padding-bottom: 18px; }
-  .mh-scene .mh-sol > svg { right: 0; left: 0; margin: 0 auto; width: 100%; opacity: .14; }
+  .mh-scene .mh-ground { position: relative; height: auto; padding-bottom: 18px; }
+  .mh-scene .mh-ground > svg { right: 0; left: 0; margin: 0 auto; width: 100%; opacity: .14; }
 }
-.mh-sol > svg { position: absolute; right: 16%; top: 0; width: 520px; height: 84px; opacity: .4; pointer-events: none; }
-.mh-sol__text { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 18px 1.25rem 0; font-size: 0.875rem; }
-@media (min-width: 1024px) { .mh-sol__text { padding: 24px 3rem 0; } }
-.mh-sol__label { font-size: 0.75rem; letter-spacing: .14em; text-transform: uppercase; color: #e2c999; font-weight: 700; }
-.mh-sol__card { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-weight: 600; color: #e2c999; text-decoration: none; }
-.mh-sol__card:hover { color: #fff; }
-.mh-sol__main { font-family: var(--font-display); font-weight: 500; font-size: 1.25rem; color: #fff; }
+.mh-ground > svg { position: absolute; right: 16%; top: 0; width: 520px; height: 84px; opacity: .4; pointer-events: none; }
+.mh-ground__text { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 18px 1.25rem 0; font-size: 0.875rem; }
+@media (min-width: 1024px) { .mh-ground__text { padding: 24px 3rem 0; } }
+.mh-ground__label { font-size: 0.75rem; letter-spacing: .14em; text-transform: uppercase; color: #e2c999; font-weight: 700; }
+.mh-ground__card { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-weight: 600; color: #e2c999; text-decoration: none; }
+.mh-ground__card:hover { color: #fff; }
+.mh-ground__main { font-family: var(--font-display); font-weight: 500; font-size: 1.25rem; color: #fff; }
 
 @media (prefers-reduced-motion: reduce) {
   .mh-star, .mh-fly, .mh-forest img, .mh-pin__dot { animation: none; }
@@ -258,12 +258,12 @@ a.mh-jar__amount:hover { color: var(--mh-lime); }
 .mh-thank__mission { position: absolute; right: 14px; top: 14px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 700; color: var(--mh-design-ink); background: var(--mh-design-tint); border-radius: 999px; padding: 2px 9px; text-decoration: none; }
 
 /* Nouveaux visages. */
-.mh-commu { display: grid; overflow: hidden; border-radius: 16px; background: #fff; border: 1px solid var(--mh-line); }
-@media (min-width: 1024px) { .mh-commu { grid-template-columns: 1fr 1.15fr; } }
-.mh-commu__text { padding: 24px 26px; }
-.mh-commu__text .mh-eyebrow { color: var(--mh-prune); }
-.mh-commu__title.mh-commu__title { margin: 8px 0 6px; font-family: var(--font-display); font-weight: 500; font-size: 1.625rem; line-height: 1.1; color: var(--mh-prune-ink); }
-.mh-commu__text p { margin: 0 0 16px; color: var(--mh-ink-70); font-size: 0.9375rem; }
+.mh-community { display: grid; overflow: hidden; border-radius: 16px; background: #fff; border: 1px solid var(--mh-line); }
+@media (min-width: 1024px) { .mh-community { grid-template-columns: 1fr 1.15fr; } }
+.mh-community__text { padding: 24px 26px; }
+.mh-community__text .mh-eyebrow { color: var(--mh-prune); }
+.mh-community__title.mh-community__title { margin: 8px 0 6px; font-family: var(--font-display); font-weight: 500; font-size: 1.625rem; line-height: 1.1; color: var(--mh-prune-ink); }
+.mh-community__text p { margin: 0 0 16px; color: var(--mh-ink-70); font-size: 0.9375rem; }
 .mh-mosaic { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-content: center; padding: 22px; background: var(--mh-beige); }
 @media (min-width: 640px) { .mh-mosaic { grid-template-columns: repeat(6, 1fr); } }
 .mh-mosaic a { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.8125rem; color: var(--mh-ink-70); text-align: center; text-decoration: none; }
@@ -304,5 +304,5 @@ a.mh-jar__amount:hover { color: var(--mh-lime); }
 .mh-btn-main:hover { background: var(--mh-prune-ink); }
 
 /* Les nouveaux visages, à côté du bocal : une colonne. */
-@media (min-width: 1024px) { .mh-commu--compact { grid-template-columns: 1fr; } }
-.mh-commu--compact .mh-mosaic { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 1024px) { .mh-community--compact { grid-template-columns: 1fr; } }
+.mh-community--compact .mh-mosaic { grid-template-columns: repeat(3, 1fr); }

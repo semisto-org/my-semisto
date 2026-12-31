@@ -40,7 +40,7 @@
 <%# ISC-1041 (#1161) — `actionable_by?` et non `organized_by?` : sur un
     événement annulé, le compte rendu se lit, il ne s'écrit plus. %>
 <% organizer = entry.actionable_by?(Current.user) %>
-<% a_ecraser = entry.minutes_written_by_hand? %>
+<% overwrites = entry.minutes_written_by_hand? %>
 <%# Demander à Nova : organisateurs, participants désignés et admins du hub
     (`minutes_requestable_by?`, 2026-11-10). « Partager » reste aux organisateurs. %>
 <% nova_ok = entry.minutes_requestable_by?(Current.user) %>
@@ -82,7 +82,7 @@
             <button type="button" class="btn btn-secondary" data-action="disclosure#toggle"
                     data-testid="meeting-minutes-write-manual"><%= entry.minutes? ? t("meeting_minutes.modifier") : t("meeting_minutes.ecrire") %></button>
             <% if nova_ok %>
-              <% if a_ecraser %>
+              <% if overwrites %>
                 <%# Un compte rendu écrit (ou retouché) à la main ne se remplace pas
                     d'un clic distrait : <dialog> natif, jamais confirm(), et frère du
                     paragraphe — un <dialog> dans un <p> casse la structure. %>
@@ -98,14 +98,14 @@
           <p class="mt-1.5 text-xs text-loam-500" data-testid="meeting-minutes-hint">
             <%= entry.nova_minutes? ? t("meeting_minutes.modifier_hint_nova") : (entry.minutes? ? t("meeting_minutes.modifier_hint") : t("meeting_minutes.ecrire_hint")) %>
             <% if nova_ok %>
-              <%= a_ecraser ? t("meeting_minutes.protege") : t("meeting_minutes.rediger_hint") %>
+              <%= overwrites ? t("meeting_minutes.protege") : t("meeting_minutes.rediger_hint") %>
             <% end %>
           </p>
 
           <%# L'ÉDITEUR SUR LE COMPTE RENDU SEUL (ISC-1034) — pas le formulaire de
               l'événement. Le panneau est enfant DIRECT de son disclosure, et son
               `.tn-acc-panel-inner` enfant direct du panneau : c'est la condition du
-              `>` de motion/panneaux.css (#1073). %>
+              `>` de motion/panels.css (#1073). %>
           <div data-disclosure-target="panel" class="tn-acc-panel">
             <div class="tn-acc-panel-inner">
               <div class="pt-3">
@@ -141,7 +141,7 @@
 
   <%# La modale d'acquittement — HORS du panneau repliable (un `<dialog>` sous un
       panneau replié hérite de son `visibility: hidden`). %>
-  <% if nova_ok && a_ecraser %>
+  <% if nova_ok && overwrites %>
     <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
             aria-labelledby="minutes-overwrite-title" data-testid="meeting-minutes-overwrite-modal">
       <div class="tn-modal-box">

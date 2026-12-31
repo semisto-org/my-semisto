@@ -82,7 +82,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
                                            starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     get administratio_fiscal_year_path(other)
     assert_response :not_found
-    get annexe_administratio_fiscal_year_path(other)
+    get annex_administratio_fiscal_year_path(other)
     assert_response :not_found
   end
 
@@ -91,7 +91,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     FiscalYear.ensure_for(@structure)
     get administratio_fiscal_year_path(y2025)
     assert_redirected_to "/app/administration/fiscal-years?record=#{y2025.id}&structure_id=#{@structure.id}"
-    get annexe_administratio_fiscal_year_path(y2025)
+    get annex_administratio_fiscal_year_path(y2025)
     assert_redirected_to "/app/administration/fiscal-years?mode=annex&record=#{y2025.id}&structure_id=#{@structure.id}"
   end
 
@@ -101,7 +101,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     expense!(expense_type: "merchandise")
     FiscalYear.ensure_for(@structure)
 
-    get comptes_administratio_fiscal_year_path(y2025)
+    get accounts_administratio_fiscal_year_path(y2025)
     assert_response :success
     assert_equal "application/pdf", response.media_type
     assert response.body.start_with?("%PDF")
@@ -112,7 +112,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     expense!
     FiscalYear.ensure_for(@structure)
 
-    patch annexe_administratio_fiscal_year_path(y2025),
+    patch annex_administratio_fiscal_year_path(y2025),
           params: { annex: { patrimoine: { stocks: "1 500,00", machines: "" }, droits_engagements: "Subside promis : 5 000 €" } }
     assert_redirected_to administratio_fiscal_year_path(y2025, anchor: "comptes-annuels")
     assert_equal 150_000, y2025.annex.dig("patrimoine", "stocks")
@@ -123,7 +123,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     expense!
     Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
     FiscalYear.ensure_for(@structure)
-    patch annexe_administratio_fiscal_year_path(y2025), params: { annex: { informations: "x" } }
+    patch annex_administratio_fiscal_year_path(y2025), params: { annex: { informations: "x" } }
     assert_redirected_to administratio_fiscal_year_path(y2025)
     assert_equal({}, y2025.annex)
   end
@@ -143,7 +143,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     y2025.close!(by: @user)
     assembly = @hub.general_assemblies.create!(structure: @structure, held_on: Date.new(2026, 6, 13), title: "AG ordinaire 2026")
 
-    patch approbation_administratio_fiscal_year_path(y2025),
+    patch approval_administratio_fiscal_year_path(y2025),
           params: { approval: { approved_by_assembly_id: assembly.id, discharge_granted: "1", filed_on: "" } }
     assert_redirected_to administratio_fiscal_year_path(y2025, anchor: "approbation")
     assert_equal [ assembly.id, true ], [ y2025.approved_by_assembly_id, y2025.discharge_granted ]
@@ -153,7 +153,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     accounts = response.parsed_body.dig("administration_governance", "accounts")
     assert accounts.any? { |c| c["step"] == "to_file" && c["title"].include?("2025") }, "la gouvernance suit l'approbation : à déposer"
 
-    patch approbation_administratio_fiscal_year_path(y2025), params: { approval: { approved_by_assembly_id: assembly.id, discharge_granted: "1", filed_on: "2026-05-01" } }
+    patch approval_administratio_fiscal_year_path(y2025), params: { approval: { approved_by_assembly_id: assembly.id, discharge_granted: "1", filed_on: "2026-05-01" } }
     assert_redirected_to administratio_fiscal_year_path(y2025, anchor: "approbation")
     assert_match "précéder", flash[:alert].to_s
     assert_nil y2025.filed_on

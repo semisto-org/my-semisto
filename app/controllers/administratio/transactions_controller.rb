@@ -163,7 +163,7 @@ class Administratio::TransactionsController < Administratio::BaseController
     @accounts = current_hub.cash_accounts.ordered
     stream = [ turbo_stream.replace("document_modal", template: "administratio/transactions/show", locals: { saved: saved }) ]
     if saved
-      stream << turbo_stream.replace(helpers.dom_id(@transaction, :rangee), partial: "rangee", locals: row_locals(@transaction.reload).merge(current: true))
+      stream << turbo_stream.replace(helpers.dom_id(@transaction, :row), partial: "row", locals: row_locals(@transaction.reload).merge(current: true))
       stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre"))
     end
     render turbo_stream: stream, status: status

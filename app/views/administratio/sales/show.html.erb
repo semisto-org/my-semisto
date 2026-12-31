@@ -5,22 +5,22 @@
   <%# 2026-11-01 (Michael) — la vente dans le PANNEAU LATÉRAL du tableau ; elle s'y
       corrige (Administratio::DrawerEditing). Supprimer ouvre la page. %>
   <% locked_year = @sale.closed_fiscal_year %>
-  <%= render layout: "administratio/tiroir_piece",
+  <%= render layout: "administratio/record_drawer",
         locals: { labelledby: "sale-drawer-title", testid: "sale-drawer", record_id: @sale.id, url: administratio_sale_path(@sale) } do %>
     <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <div class="flex items-center gap-2 text-xs text-loam-600">
-        <span class="min-w-0" data-turbo-frame="_top"><%= render "administratio/sales/acheteur_badge", sale: @sale %></span>
+        <span class="min-w-0" data-turbo-frame="_top"><%= render "administratio/sales/buyer_badge", sale: @sale %></span>
         <span class="ml-auto flex flex-none items-center gap-1">
           <%= link_to administratio_sale_path(@sale), title: t("administratio.sales.tableau.page_complete"),
                 class: "link-plain flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800",
                 aria: { label: t("administratio.sales.tableau.page_complete") }, data: { turbo_frame: "_top", testid: "sale-drawer-page" } do %><%= dash_icon("external-link", size: 16) %><% end %>
           <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
-                  data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+                  data-action="record-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </span>
       </div>
-      <h2 id="sale-drawer-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= t("administratio.sales.show_title", date: l(@sale.sold_at, format: "%-d %B %Y")) %></h2>
+      <h2 id="sale-drawer-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-record-drawer-target="title"><%= t("administratio.sales.show_title", date: l(@sale.sold_at, format: "%-d %B %Y")) %></h2>
       <% unless locked_year %>
         <div class="mt-3 flex flex-wrap items-center gap-2">
           <%= link_to t("ui.modifier"), edit_administratio_sale_path(@sale),
@@ -37,7 +37,7 @@
           <%= dash_icon("check", size: 14) %><%= t("administratio.drawer.saved") %>
         </p>
       <% end %>
-      <div data-turbo-frame="_top"><%= render "fiche", drawer: true %></div>
+      <div data-turbo-frame="_top"><%= render "record", drawer: true %></div>
     </div>
   <% end %>
 <% else %>
@@ -58,8 +58,8 @@
 <div class="mt-3">
   <%= render "administratio/header", current: :sales, title: title,
         subtitle: nil, actions: actions %>
-  <div class="mt-2"><%= render "administratio/sales/acheteur_badge", sale: @sale %></div>
+  <div class="mt-2"><%= render "administratio/sales/buyer_badge", sale: @sale %></div>
 </div>
 
-<%= render "fiche" %>
+<%= render "record" %>
 <% end %>

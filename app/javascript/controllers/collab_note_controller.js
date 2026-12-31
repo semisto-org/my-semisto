@@ -16,7 +16,7 @@ import { Controller } from "@hotwired/stimulus"
 //      la page) le dit au serveur (`background=1`), qui refuse de vider — la
 //      règle du 2026-09-09 ne bouge pas ;
 //   3. DIRE L'ÉTAT — connecté, hors ligne, lecture seule, enregistré.
-let moduleEditeur = null
+let editorModule = null
 
 export default class extends Controller {
   static targets = [ "editor", "status", "error", "button" ]
@@ -29,31 +29,31 @@ export default class extends Controller {
   connect() {
     this.lastSent = null
     this.timer = null
-    this.detruit = false
+    this.destroyed = false
     this.flushOnLeave = () => this.#flush({ background: true })
     window.addEventListener("beforeunload", this.flushOnLeave)
 
-    moduleEditeur ||= import("collab/editor").catch((erreur) => {
-      moduleEditeur = null
-      console.error("[collab] l'éditeur co-édité n'a pas pu être chargé", erreur)
+    editorModule ||= import("collab/editor").catch((error) => {
+      editorModule = null
+      console.error("[collab] l'éditeur co-édité n'a pas pu être chargé", error)
       if (this.hasErrorTarget) this.errorTarget.hidden = false
     })
-    moduleEditeur.then((mod) => {
-      if (!mod || this.detruit) return
-      this.editeur = mod.monter({
+    editorModule.then((mod) => {
+      if (!mod || this.destroyed) return
+      this.editor = mod.mount({
         element: this.editorTarget,
         subjectType: this.subjectTypeValue,
         subjectId: this.subjectIdValue,
         user: { id: this.meValue, name: this.nameValue },
         onLocalChange: () => this.#changed(),
-        onStatus: (etat) => this.#etat(etat),
-        onSelection: (state) => this.#barre(mod, state)
+        onStatus: (state) => this.#state(state),
+        onSelection: (state) => this.#bar(mod, state)
       })
       this.mod = mod
       // La porte des bancs : piloter l'éditeur par sa VRAIE vue ProseMirror
       // (`view.dispatch`), jamais par des clics synthétiques perdus sous charge.
-      this.element.collabNote = this.editeur
-      this.#barre(mod, this.editeur.view.state)
+      this.element.collabNote = this.editor
+      this.#bar(mod, this.editor.view.state)
     })
   }
 
@@ -63,16 +63,16 @@ export default class extends Controller {
     // De fond : le DOM part (frame rechargée, modale fermée, clone de cache
     // Turbo, navigation). Le serveur tient la garde « ne jamais vider ».
     this.#flush({ background: true })
-    this.detruit = true
-    this.editeur?.detruire()
-    this.editeur = null
+    this.destroyed = true
+    this.editor?.destroy()
+    this.editor = null
     delete this.element.collabNote
   }
 
-  // Les boutons de la barre : data-collab-note-command-param="gras" etc.
+  // Les boutons de la barre : data-collab-note-command-param="bold" etc.
   command(event) {
     event.preventDefault()
-    this.editeur?.executer(event.params.command)
+    this.editor?.run(event.params.command)
   }
 
   #changed() {
@@ -85,35 +85,35 @@ export default class extends Controller {
     this.#save(options)
   }
 
-  #barre(mod, state) {
+  #bar(mod, state) {
     if (!this.hasButtonTarget) return
-    for (const bouton of this.buttonTargets) {
-      const allume = mod.actif(state, bouton.dataset.collabNoteCommandParam)
-      bouton.classList.toggle("is-active", allume)
-      bouton.setAttribute("aria-pressed", String(allume))
+    for (const button of this.buttonTargets) {
+      const lit = mod.isActive(state, button.dataset.collabNoteCommandParam)
+      button.classList.toggle("is-active", lit)
+      button.setAttribute("aria-pressed", String(lit))
     }
   }
 
-  #etat(etat) {
+  #state(state) {
     if (!this.hasStatusTarget) return
-    this.statusTarget.dataset.state = etat
-    const libelles = {
+    this.statusTarget.dataset.state = state
+    const labels = {
       connecting: this.connectingLabelValue,
       offline: this.offlineLabelValue,
       readonly: this.readonlyLabelValue,
       rejected: this.readonlyLabelValue
     }
-    if (libelles[etat]) this.statusTarget.textContent = libelles[etat]
-    if (etat === "readonly" || etat === "rejected") this.element.dataset.readonly = "true"
+    if (labels[state]) this.statusTarget.textContent = labels[state]
+    if (state === "readonly" || state === "rejected") this.element.dataset.readonly = "true"
   }
 
   async #save({ background = false } = {}) {
-    if (!this.editeur || !this.urlValue) return
-    if (this.editeur.provider.readonly) return
-    const value = this.editeur.html()
+    if (!this.editor || !this.urlValue) return
+    if (this.editor.provider.readonly) return
+    const value = this.editor.html()
     // Une sauvegarde de fond n'a le droit d'écrire QUE du contenu : le serveur
     // tient la même garde (`AgendaNote.write!`), on lui évite juste l'appel.
-    if (background && this.editeur.vide()) return
+    if (background && this.editor.empty()) return
     if (value === this.lastSent) return
 
     const body = new FormData()

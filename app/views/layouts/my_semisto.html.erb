@@ -24,13 +24,13 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="my-shell min-h-screen text-loam-700 antialiased" data-controller="my-semisto-menu<%= " cadre-tiroir" if frame_active? %>">
+  <body class="my-shell min-h-screen text-loam-700 antialiased" data-controller="my-semisto-menu<%= " frame-drawer" if frame_active? %>">
     <div class="lg:flex lg:min-h-screen">
       <%# ── Sidebar desktop (256px) ──────────────────────────────────────── %>
       <%# Refonte, étape 3 — la barre du cadre est celle de tout My Semisto. La
           barre du portail ne sert plus qu'à qui n'a pas de compte dans l'app
           (membre sans compte, hôte dédié). %>
-      <%= render(frame_active? ? "cadre/barre" : "my_semisto/shared/sidebar") %>
+      <%= render(frame_active? ? "frame/bar" : "my_semisto/shared/sidebar") %>
 
       <%# ── Header mobile fixe ───────────────────────────────────────────── %>
       <%= render "my_semisto/shared/mobile_header" %>

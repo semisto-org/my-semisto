@@ -3,7 +3,7 @@ class PasswordsController < ApplicationController
   # C10 : les écrans du compte (activation, mot de passe oublié, lien périmé)
   # ont leur coquille à eux, d'après la maquette ActivationCompte : pas de
   # chrome de l'app, une illustration à côté du formulaire sur grand écran.
-  layout "compte"
+  layout "account"
   before_action :set_user_by_token, only: %i[ edit update ]
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_password_path, alert: t("flash.passwords.retry_later") }
   rate_limit to: 5, within: 3.minutes, only: :resend, with: -> { redirect_to new_password_path, alert: t("flash.passwords.retry_later") }

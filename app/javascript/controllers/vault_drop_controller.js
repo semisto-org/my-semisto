@@ -72,11 +72,11 @@ export default class extends Controller {
     }
 
     ids.forEach((id) => {
-      const champ = document.createElement("input")
-      champ.type = "hidden"
-      champ.name = "upload[signed_ids][]"
-      champ.value = id
-      this.signedIdsTarget.appendChild(champ)
+      const field = document.createElement("input")
+      field.type = "hidden"
+      field.name = "upload[signed_ids][]"
+      field.value = id
+      this.signedIdsTarget.appendChild(field)
     })
     this.formTarget.requestSubmit()
   }

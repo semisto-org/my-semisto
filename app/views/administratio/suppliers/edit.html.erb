@@ -5,7 +5,7 @@
 <% period = { structure_id: @filter_structure&.id, annee: params[:annee].to_s }.compact %>
 <% record_sheet = administratio_supplier_path(c, period) %>
 <% scope = "administratio.invoice_buyers" %>
-<%= render layout: "administratio/tiroir_piece",
+<%= render layout: "administratio/record_drawer",
       locals: { labelledby: "fournisseur-edit-title", testid: "fournisseur-edit-drawer", record_id: c.id, url: record_sheet } do %>
   <%= render layout: "administratio/drawer_form",
         locals: { title: t("administratio.fournisseurs.tiroir.modifier_titre"), title_id: "fournisseur-edit-title", testid: "fournisseur-edit",

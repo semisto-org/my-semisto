@@ -56,17 +56,17 @@ export default class extends Controller {
   onStream(event) {
     const flux = event.target
     const action = flux.getAttribute("action")
-    const selecteur = this.#selecteurDe(flux)
-    if (!selecteur) return
+    const selector = this.#selectorFor(flux)
+    if (!selector) return
 
-    const rendu = event.detail.render
+    const rendered = event.detail.render
     if (action === "remove") {
-      const lignes = this.#lignes(selecteur)
-      if (!lignes.length || this.#reduced) return
+      const rows = this.#rows(selector)
+      if (!rows.length || this.#reduced) return
       event.detail.render = async (element) => {
-        lignes.forEach((ligne) => ligne.classList.add("tn-notif-out"))
-        await new Promise((suite) => setTimeout(suite, this.#duree("--tn-notif-out-dur")))
-        rendu(element)
+        rows.forEach((row) => row.classList.add("tn-notif-out"))
+        await new Promise((suite) => setTimeout(suite, this.#duration("--tn-notif-out-dur")))
+        rendered(element)
       }
       return
     }
@@ -77,14 +77,14 @@ export default class extends Controller {
     // Turbo dédoublonne par `id` en insérant, donc comparer les ids suffit et
     // évite de parier sur la position du nouvel élément (l'état vide de la
     // liste est son premier enfant).
-    const avant = new Set(this.#lignes(selecteur).map((ligne) => ligne.id))
+    const before = new Set(this.#rows(selector).map((row) => row.id))
     event.detail.render = (element) => {
-      rendu(element)
-      this.#lignes(selecteur)
-        .filter((ligne) => ligne.id && !avant.has(ligne.id))
-        .forEach((ligne) => {
-          ligne.classList.add("tn-notif-in")
-          ligne.addEventListener("animationend", () => ligne.classList.remove("tn-notif-in"), { once: true })
+      rendered(element)
+      this.#rows(selector)
+        .filter((row) => row.id && !before.has(row.id))
+        .forEach((row) => {
+          row.classList.add("tn-notif-in")
+          row.addEventListener("animationend", () => row.classList.remove("tn-notif-in"), { once: true })
         })
     }
   }
@@ -92,33 +92,33 @@ export default class extends Controller {
   // `targets` (sélecteur CSS) ou `target` (un id) : Turbo accepte les deux, et
   // ce projet se sert des deux — l'id pour la diffusion, la classe pour la
   // réponse (la même liste vit en double sur « Hey ! »).
-  #selecteurDe(flux) {
-    const cibles = flux.getAttribute("targets")
-    if (cibles) return cibles
-    const cible = flux.getAttribute("target")
-    return cible ? `#${CSS.escape(cible)}` : null
+  #selectorFor(flux) {
+    const targets = flux.getAttribute("targets")
+    if (targets) return targets
+    const target = flux.getAttribute("target")
+    return target ? `#${CSS.escape(target)}` : null
   }
 
   // Les lignes concernées : celles qui portent la fiche de mouvement, qu'elles
   // soient la cible elle-même (un `remove` vise la ligne) ou ses enfants (un
   // `prepend` vise la liste).
-  #lignes(selecteur) {
-    const anime = ".tn-notif-line, .tn-notif-fade"
-    const trouvees = []
-    document.querySelectorAll(selecteur).forEach((noeud) => {
-      if (noeud.matches(anime)) trouvees.push(noeud)
-      noeud.querySelectorAll(anime).forEach((enfant) => trouvees.push(enfant))
+  #rows(selector) {
+    const animated = ".tn-notif-line, .tn-notif-fade"
+    const found = []
+    document.querySelectorAll(selector).forEach((node) => {
+      if (node.matches(animated)) found.push(node)
+      node.querySelectorAll(animated).forEach((child) => found.push(child))
     })
-    return trouvees
+    return found
   }
 
   get #reduced() {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches
   }
 
-  // La durée vit dans la fiche CSS (motion/lignes_notif.css) et se LIT ici : un
+  // La durée vit dans la fiche CSS (motion/notification_lines.css) et se LIT ici : un
   // chiffre recopié dans le JS est un chiffre qui diverge.
-  #duree(token) {
+  #duration(token) {
     return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(token)) || 0
   }
 
@@ -127,7 +127,7 @@ export default class extends Controller {
     panel.hidden ? this.#openPanel() : this.#closePanel()
   }
 
-  // Glisse depuis le bord droit (motion/panneaux.css, .tn-panel-slide — fiche
+  // Glisse depuis le bord droit (motion/panels.css, .tn-panel-slide — fiche
   // 07-panel-reveal). `hidden` reste la porte d'entrée : `data-open="false"`
   // est posé AVANT de la retirer, puis un reflow sépare les deux changements —
   // sans lui le navigateur les fusionne en une frame et le panneau apparaît
@@ -195,9 +195,9 @@ export default class extends Controller {
   // il est l'action, pas une conversation.
   filterPings(e) {
     const q = (e.target.value || "").trim().toLowerCase()
-    this.element.querySelectorAll("[data-testid='notif-ping-avatar']").forEach((jeton) => {
-      const nom = `${jeton.getAttribute("title") || ""} ${jeton.textContent}`.toLowerCase()
-      jeton.hidden = q !== "" && !nom.includes(q)
+    this.element.querySelectorAll("[data-testid='notif-ping-avatar']").forEach((token) => {
+      const name = `${token.getAttribute("title") || ""} ${token.textContent}`.toLowerCase()
+      token.hidden = q !== "" && !name.includes(q)
     })
   }
 

@@ -49,7 +49,7 @@ class NotificationFamilyContrastTest < ActiveSupport::TestCase
 
   # Deux familles qui partageraient exactement la même tuile se confondraient à
   # l'œil : c'est le critère de Michael (« distinguer sans lire le verbe »)
-  # ramené à une mesure. Le `data-famille` de la tuile reste l'oracle du banc
+  # ramené à une mesure. Le `data-family` de la tuile reste l'oracle du banc
   # système ; ici on garde la COULEUR.
   test "deux familles ne portent jamais la même teinte" do
     tints = NotificationsHelper::FAMILIES.transform_values { |t| t[:tile] }

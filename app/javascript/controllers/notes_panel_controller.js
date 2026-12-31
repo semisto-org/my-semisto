@@ -22,14 +22,14 @@ export default class extends Controller {
     // Le point en cours a changé depuis qu'on a épinglé : on suit à nouveau.
     if (this.pinnedValue > 0 && itemId !== this.currentId && this.currentId !== undefined) this.pinnedValue = 0
     this.currentId = itemId
-    this.#suivre(element)
+    this.#follow(element)
   }
 
   pin(event) {
     this.pinnedValue = Number(event.params.item || 0)
   }
 
-  #suivre(cursor) {
+  #follow(cursor) {
     if (this.pinnedValue > 0 || !this.hasFrameTarget) return
     const itemId = Number(cursor.dataset.itemId || 0)
     const url = cursor.dataset.url

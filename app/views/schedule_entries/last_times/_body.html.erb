@@ -11,11 +11,11 @@
        les ramène ici — c'est lui qui fait la continuité.
 
     locals : entry · recording · recap (MeetingRecap). %>
-<% paragraphes = recap.summary_paragraphs %>
-<% if paragraphes.any? %>
+<% recap_paragraphs = recap.summary_paragraphs %>
+<% if recap_paragraphs.any? %>
   <div class="mt-3.5 flex flex-col gap-2 text-sm leading-relaxed text-loam-700" data-testid="last-time-summary">
-    <% paragraphes.each do |paragraphe| %>
-      <p><%= paragraphe %></p>
+    <% recap_paragraphs.each do |recap_paragraph| %>
+      <p><%= recap_paragraph %></p>
     <% end %>
   </div>
 <% else %>

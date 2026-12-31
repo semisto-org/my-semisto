@@ -80,11 +80,11 @@ export default class extends Controller {
     this.listTarget.replaceChildren()
     Array.from(this.selectTarget.children).forEach((node, index) => {
       if (node.tagName === "OPTGROUP") {
-        const titre = document.createElement("p")
-        titre.className = "px-2 pb-0.5 pt-2 text-xs font-semibold uppercase tracking-wide text-loam-400"
-        titre.textContent = node.label
-        titre.dataset.groupHeader = index
-        this.listTarget.append(titre)
+        const title = document.createElement("p")
+        title.className = "px-2 pb-0.5 pt-2 text-xs font-semibold uppercase tracking-wide text-loam-400"
+        title.textContent = node.label
+        title.dataset.groupHeader = index
+        this.listTarget.append(title)
         Array.from(node.children).forEach((opt) => this.listTarget.append(this.row(opt, index, node.label)))
       } else if (node.tagName === "OPTION" && !node.dataset.placeholder) {
         // L'INVITE (« Choisir un projet… », `data-placeholder`) n'est pas un
@@ -96,41 +96,41 @@ export default class extends Controller {
   }
 
   row(option, group, groupLabel = "") {
-    const bouton = document.createElement("button")
+    const button = document.createElement("button")
     // Le texte CHERCHÉ peut être plus large que le texte AFFICHÉ (voir
     // `groupSearch`) : il voyage à part, pour que la ligne continue de ne
     // montrer que le libellé de l'option.
-    if (this.groupSearchValue && groupLabel) bouton.dataset.search = `${groupLabel} ${option.textContent}`
+    if (this.groupSearchValue && groupLabel) button.dataset.search = `${groupLabel} ${option.textContent}`
     // L'<option> peut aussi porter son propre texte cherché (`data-search`) :
     // le libellé d'une personne est son prénom, mais taper son nom de famille
     // ou son e-mail doit la trouver.
-    else if (option.dataset.search) bouton.dataset.search = `${option.textContent} ${option.dataset.search}`
-    bouton.type = "button"
-    bouton.className = "tn-pick flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm"
+    else if (option.dataset.search) button.dataset.search = `${option.textContent} ${option.dataset.search}`
+    button.type = "button"
+    button.className = "tn-pick flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm"
     // #1030 — la pastille de couleur, quand l'<option> en porte une. Composée en
     // DOM et non par concaténation de HTML : la couleur vient du serveur, mais
     // le libellé est une donnée saisie par une personne — une chaîne assemblée
     // ici serait une injection en attente.
     if (option.dataset.initial !== undefined) {
-      bouton.append(this.#avatar(option))
+      button.append(this.#avatar(option))
     } else if (option.dataset.color) {
-      const pastille = document.createElement("span")
-      pastille.className = "h-2.5 w-2.5 flex-none rounded-full"
-      pastille.style.background = option.dataset.color
-      pastille.setAttribute("aria-hidden", "true")
-      bouton.append(pastille)
+      const badge = document.createElement("span")
+      badge.className = "h-2.5 w-2.5 flex-none rounded-full"
+      badge.style.background = option.dataset.color
+      badge.setAttribute("aria-hidden", "true")
+      button.append(badge)
     }
-    const nom = document.createElement("span")
+    const name = document.createElement("span")
     // `data-muted` : un libellé de repli (une adresse e-mail faute de nom), dit
     // en registre atténué pour ne pas se faire passer pour un nom.
-    nom.className = `min-w-0 flex-1 truncate${option.dataset.muted ? " text-loam-500" : ""}`
-    nom.textContent = option.textContent
-    bouton.append(nom)
-    bouton.dataset.value = option.value
-    if (option.dataset.color) bouton.dataset.color = option.dataset.color
-    if (group !== null) bouton.dataset.group = group
-    bouton.dataset.action = "click->select-search#choose"
-    return bouton
+    name.className = `min-w-0 flex-1 truncate${option.dataset.muted ? " text-loam-500" : ""}`
+    name.textContent = option.textContent
+    button.append(name)
+    button.dataset.value = option.value
+    if (option.dataset.color) button.dataset.color = option.dataset.color
+    if (group !== null) button.dataset.group = group
+    button.dataset.action = "click->select-search#choose"
+    return button
   }
 
   toggle() { this.panelTarget.hidden ? this.open() : this.close() }
@@ -159,20 +159,20 @@ export default class extends Controller {
   }
 
   reflect() {
-    const choisi = this.selectTarget.selectedOptions[0]
-    this.labelTarget.textContent = choisi ? choisi.textContent : ""
+    const chosen = this.selectTarget.selectedOptions[0]
+    this.labelTarget.textContent = chosen ? chosen.textContent : ""
     // Tant que l'invite est « choisie », le bouton la peint en registre atténué :
     // un libellé au poids des vrais choix dirait qu'un projet est déjà posé.
-    this.labelTarget.classList.toggle("text-loam-400", !!(choisi && choisi.dataset.placeholder))
+    this.labelTarget.classList.toggle("text-loam-400", !!(chosen && chosen.dataset.placeholder))
     // La pastille du bouton suit le choix : sans elle, la couleur ne dirait le
     // pôle que dans la liste ouverte — c'est-à-dire jamais, une fois refermée.
     if (this.hasDotTarget) {
-      this.dotTarget.style.background = (choisi && choisi.dataset.color) || "transparent"
+      this.dotTarget.style.background = (chosen && chosen.dataset.color) || "transparent"
     }
     if (this.hasAvatarTarget) {
-      const personne = choisi && choisi.dataset.initial !== undefined
-      this.avatarTarget.replaceChildren(...(personne ? [ this.#avatar(choisi) ] : []))
-      this.avatarTarget.hidden = !personne
+      const person = chosen && chosen.dataset.initial !== undefined
+      this.avatarTarget.replaceChildren(...(person ? [ this.#avatar(chosen) ] : []))
+      this.avatarTarget.hidden = !person
     }
     this.listTarget.querySelectorAll("[data-value]").forEach((r) => {
       r.setAttribute("aria-current", r.dataset.value === this.selectTarget.value ? "true" : "false")
@@ -184,11 +184,11 @@ export default class extends Controller {
   // pas, on la retire et les initiales réapparaissent — le repli de
   // `shared/_avatar` et de `people-picker`.
   #avatar(option) {
-    const rond = document.createElement("span")
-    rond.className = "relative inline-flex h-5 w-5 flex-none items-center justify-center overflow-hidden rounded-full text-[0.625rem] font-semibold text-white"
-    rond.style.background = option.dataset.color || "#9ca3af"
-    rond.setAttribute("aria-hidden", "true")
-    rond.textContent = option.dataset.initial
+    const circle = document.createElement("span")
+    circle.className = "relative inline-flex h-5 w-5 flex-none items-center justify-center overflow-hidden rounded-full text-[0.625rem] font-semibold text-white"
+    circle.style.background = option.dataset.color || "#9ca3af"
+    circle.setAttribute("aria-hidden", "true")
+    circle.textContent = option.dataset.initial
     if (option.dataset.avatar) {
       const photo = document.createElement("img")
       photo.src = option.dataset.avatar
@@ -196,9 +196,9 @@ export default class extends Controller {
       photo.loading = "lazy"
       photo.className = "absolute inset-0 h-full w-full object-cover"
       photo.addEventListener("error", () => photo.remove())
-      rond.append(photo)
+      circle.append(photo)
     }
-    return rond
+    return circle
   }
 
   // #1030 — le repli d'accents, le même que celui de `people-picker` : chercher
@@ -211,17 +211,17 @@ export default class extends Controller {
 
   filter() {
     const q = this.#fold((this.inputTarget.value || "").trim())
-    const vus = new Set()
-    let visibles = 0
+    const seen = new Set()
+    let visible = 0
     this.listTarget.querySelectorAll("[data-value]").forEach((r) => {
       const ok = q === "" || this.#fold(r.dataset.search || r.textContent).includes(q)
       r.hidden = !ok
-      if (ok) { visibles += 1; if (r.dataset.group) vus.add(r.dataset.group) }
+      if (ok) { visible += 1; if (r.dataset.group) seen.add(r.dataset.group) }
     })
     this.listTarget.querySelectorAll("[data-group-header]").forEach((h) => {
-      h.hidden = !vus.has(h.dataset.groupHeader)
+      h.hidden = !seen.has(h.dataset.groupHeader)
     })
-    this.emptyTarget.hidden = visibles > 0
+    this.emptyTarget.hidden = visible > 0
   }
 
   // Échap referme ; Entrée choisit la première ligne encore visible — le geste
@@ -230,8 +230,8 @@ export default class extends Controller {
     if (event.key === "Escape") { event.preventDefault(); this.close(); this.buttonTarget.focus() }
     if (event.key === "Enter") {
       event.preventDefault()
-      const premier = Array.from(this.listTarget.querySelectorAll("[data-value]")).find((r) => !r.hidden)
-      if (premier) premier.click()
+      const first = Array.from(this.listTarget.querySelectorAll("[data-value]")).find((r) => !r.hidden)
+      if (first) first.click()
     }
   }
 }

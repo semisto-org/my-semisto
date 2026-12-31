@@ -25,15 +25,15 @@
 //
 // Les deux ratés se ressemblaient à l'écran (« ça ne fait rien »), et c'est
 // précisément pour ça qu'ils vivent ici plutôt que recopiés dans deux fichiers.
-export const EDITEURS_RICHES = "lexxy-editor, trix-editor"
-export const CHAMPS_SIMPLES = "input:not([type=hidden]), select, textarea"
+export const RICH_EDITORS = "lexxy-editor, trix-editor"
+export const SIMPLE_FIELDS = "input:not([type=hidden]), select, textarea"
 
 // Le champ à focaliser dans `root` : son éditeur riche s'il en a un, sinon son
 // premier champ ordinaire.
 export function findComposerField(root) {
   if (!root) return null
 
-  return root.querySelector(EDITEURS_RICHES) || root.querySelector(CHAMPS_SIMPLES)
+  return root.querySelector(RICH_EDITORS) || root.querySelector(SIMPLE_FIELDS)
 }
 
 // Focalise `el`, en retombant sur son contenteditable si `el` refuse le focus.

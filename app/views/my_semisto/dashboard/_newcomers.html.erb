@@ -1,10 +1,10 @@
 <%# Les nouveaux visages des dernières semaines, vers l'annuaire. Locals :
     `newcomers` (membres visibles dans l'annuaire), `compact` (à côté du
     bocal, quand la semaine n'a pas encore de mercis). %>
-<div class="mh-commu mh-fade <%= "mh-commu--compact" if compact %>" style="--i:2" data-testid="accueil-nouveaux">
-  <div class="mh-commu__text">
+<div class="mh-community mh-fade <%= "mh-community--compact" if compact %>" style="--i:2" data-testid="accueil-nouveaux">
+  <div class="mh-community__text">
     <p class="mh-eyebrow"><%= t("my_semisto.home.newcomers.eyebrow") %></p>
-    <h2 class="mh-commu__title"><%= newcomers.any? ? t("my_semisto.home.newcomers.title", count: newcomers.size) : t("my_semisto.home.newcomers.title_empty") %></h2>
+    <h2 class="mh-community__title"><%= newcomers.any? ? t("my_semisto.home.newcomers.title", count: newcomers.size) : t("my_semisto.home.newcomers.title_empty") %></h2>
     <p><%= newcomers.any? ? t("my_semisto.home.newcomers.text") : t("my_semisto.home.newcomers.text_empty") %></p>
     <%= link_to my_semisto_path("/directory"), class: "mh-btn-ghost link-plain" do %>
       <%= t("my_semisto.home.newcomers.open") %><%= my_semisto_icon(:arrow_right, size: 16) %>

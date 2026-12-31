@@ -208,7 +208,7 @@ class Administratio::FiscalYearsView
           rows: keys.reject { |k| values[k].to_i.zero? }.map { |k| { label: t("pdf.patrimoine_items.#{k}"), cents: values[k].to_i } }
         }
       end,
-      pdf: { label: fy.closed? ? t("download_pdf") : t("download_draft"), url: PATHS.comptes_administratio_fiscal_year_path(fy) }
+      pdf: { label: fy.closed? ? t("download_pdf") : t("download_draft"), url: PATHS.accounts_administratio_fiscal_year_path(fy) }
     }
   end
 

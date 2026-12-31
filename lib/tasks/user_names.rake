@@ -5,14 +5,14 @@
 # le découpage, et ne repasse jamais sur une ligne déjà renseignée — la rejouer
 # après une correction manuelle est donc sans effet, par construction.
 namespace :users do
-  namespace :noms do
+  namespace :names do
     desc "Relit le découpage « Nom » → « Prénom » / « Nom » sans rien écrire"
     task report: :environment do
       puts UserNameBackfill.to_text(UserNameBackfill.report)
     end
 
     desc "Applique (ou rejoue) la reprise « Nom » → « Prénom » / « Nom » — idempotente"
-    task reprise: :environment do
+    task backfill: :environment do
       rows = UserNameBackfill.perform!
       puts UserNameBackfill.to_text(rows)
       puts "\n#{rows.count { |l| l.state == 'repris' }} compte(s) repris sur #{rows.size}."

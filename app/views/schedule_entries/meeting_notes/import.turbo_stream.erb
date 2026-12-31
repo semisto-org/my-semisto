@@ -6,5 +6,5 @@
     n'est recopié ici. %>
 <%= turbo_stream.replace dom_id(@entry, :meeting_note_mine) do %>
   <%= render "schedule_entries/meeting_notes/editor", entry: @entry, recording: @recording, note: @note,
-        status: @current_status, avertissements: @warnings, imported: true %>
+        status: @current_status, notices: @warnings, imported: true %>
 <% end %>

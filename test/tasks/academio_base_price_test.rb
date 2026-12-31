@@ -1,13 +1,13 @@
 require "test_helper"
 require "rake"
 
-# 2026-10-07 — `academio:prix_de_base` reprend le prix saisi sur le PROJET (que
+# 2026-10-07 — `academio:base_price` reprend le prix saisi sur le PROJET (que
 # rien ne facturait) dans le tarif de base, là seulement où celui-ci manque ou est
 # à 0 €. Un tarif déjà chiffré fait foi et n'est jamais écrasé.
 class AcademioBasePriceTest < ActiveSupport::TestCase
   setup do
     @user = users(:one)
-    Rails.application.load_tasks unless Rake::Task.task_defined?("academio:prix_de_base")
+    Rails.application.load_tasks unless Rake::Task.task_defined?("academio:base_price")
   end
 
   def training(name, price_cents:, deposit_cents: 0)
@@ -16,7 +16,7 @@ class AcademioBasePriceTest < ActiveSupport::TestCase
   end
 
   def run_task(confirm: nil)
-    task = Rake::Task["academio:prix_de_base"]
+    task = Rake::Task["academio:base_price"]
     task.reenable
     ENV["CONFIRM"] = confirm
     capture_io { task.invoke }.first

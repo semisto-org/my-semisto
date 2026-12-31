@@ -43,7 +43,7 @@ class HomePagesTest < ActionDispatch::IntegrationTest
   # pour un utilisateur actif est Projets ».
   test "/home mène à Projets pour un membre actif, et /home/work aussi" do
     enter
-    get accueil_path
+    get home_path
     assert_redirected_to root_path
 
     get "/home/work"
@@ -54,13 +54,13 @@ class HomePagesTest < ActionDispatch::IntegrationTest
   test "/home mène à My Semisto pour un membre sans rôle d'équipe" do
     sign_in_as @me
     Membership.where(user: @me).delete_all
-    get accueil_path
+    get home_path
     assert_redirected_to my_semisto_dashboard_path
   end
 
   test "à la connexion, on arrive sur l'accueil" do
     post session_path, params: { email_address: @me.email_address, password: "password" }
-    assert_redirected_to accueil_url
+    assert_redirected_to home_url
   end
 
   # ── L'entrée « Accueil » du cadre ────────────────────────────────────

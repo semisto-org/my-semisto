@@ -8,7 +8,7 @@ require "application_system_test_case"
 # fallait remonter tout en haut pour mettre un mot en gras.
 #
 # Après : la barre colle sous l'en-tête de l'app tant que le cadre de l'éditeur
-# est à l'écran (rich_editor.css, `--tn-entete-collante`), et repart avec le
+# est à l'écran (rich_editor.css, `--tn-sticky-heading`), et repart avec le
 # cadre quand on l'a dépassé. Mesuré desktop ET mobile : l'en-tête n'a pas la
 # même hauteur partout, c'est justement ce qu'on vérifie.
 class StickyEditorBarTest < ApplicationSystemTestCase
@@ -100,7 +100,7 @@ class StickyEditorBarTest < ApplicationSystemTestCase
         const cadre = document.querySelector(".tn-editor")
         const decalage = arguments[0]
         if (decalage !== null) window.scrollTo(0, cadre.getBoundingClientRect().top + window.scrollY + decalage)
-        const entete = document.querySelector("header[data-tn-entete]")
+        const entete = document.querySelector("header[data-tn-heading]")
         return {
           scrollY: window.scrollY,
           enteteBas: entete ? entete.getBoundingClientRect().bottom : 0,

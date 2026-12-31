@@ -83,8 +83,8 @@
    } %>
 <%# Les photos de profil se préchargent en UNE requête : une liste de membres
     en ferait sinon deux par personne (pièce jointe, blob). %>
-<% avec_photo = (candidates + selected).select { |c| c.is_a?(ActiveRecord::Base) && c.class.reflect_on_attachment(:avatar) }.uniq %>
-<% ActiveRecord::Associations::Preloader.new(records: avec_photo, associations: { avatar_attachment: :blob }).call if avec_photo.any? %>
+<% with_photo = (candidates + selected).select { |c| c.is_a?(ActiveRecord::Base) && c.class.reflect_on_attachment(:avatar) }.uniq %>
+<% ActiveRecord::Associations::Preloader.new(records: with_photo, associations: { avatar_attachment: :blob }).call if with_photo.any? %>
 <% entries = candidates.map(&entry_of) %>
 <% chosen = selected.map(&entry_of) %>
 <%# Un id PAR CHAMP : un écran peut en porter plusieurs (organisateurs ET

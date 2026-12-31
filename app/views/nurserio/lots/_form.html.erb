@@ -1,9 +1,9 @@
 <%# Formulaire d'un LOT (simple, propre). locals : lot, url, method, submit_label ;
     @sites, @containers, @species, @varieties. La règle « date OU étiquette en
     production » fait foi côté modèle. %>
-<%= form_with model: lot, url: url, method: local_assigns.fetch(:method, :post), class: "space-y-5", data: { testid: "lot-form" } do |f| %>
-  <% if lot.errors.any? %>
-    <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700" data-testid="lot-errors"><%= lot.errors.full_messages.to_sentence %></div>
+<%= form_with model: batch_item, url: url, method: local_assigns.fetch(:method, :post), class: "space-y-5", data: { testid: "lot-form" } do |f| %>
+  <% if batch_item.errors.any? %>
+    <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700" data-testid="lot-errors"><%= batch_item.errors.full_messages.to_sentence %></div>
   <% end %>
 
   <div class="grid gap-4 sm:grid-cols-2">
@@ -39,7 +39,7 @@
     </label>
     <label class="block">
       <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.price") %></span>
-      <%= f.text_field :price_euros, value: lot.price_euros, inputmode: "decimal", placeholder: "0,00", class: "input w-full tabular-nums", data: { testid: "lot-price" } %>
+      <%= f.text_field :price_euros, value: batch_item.price_euros, inputmode: "decimal", placeholder: "0,00", class: "input w-full tabular-nums", data: { testid: "lot-price" } %>
     </label>
     <label class="block">
       <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.growth_stage") %></span>

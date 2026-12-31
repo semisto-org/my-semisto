@@ -11,7 +11,7 @@
        [ :lots,        nurserio_lots_path,        "sprout" ] ].each do |key, path, icon| %>
     <% active = current == key %>
     <%= link_to path,
-          class: "tn-onglet link-plain flex-none",
+          class: "tn-tab link-plain flex-none",
           data: { testid: "nurserio-tab-#{key}" }, "aria-current": (active ? "page" : nil) do %>
       <span class="<%= active ? "text-loam-700" : "text-loam-500" %>"><%= dash_icon(icon, size: 15) %></span>
       <%= t("nurserio.app.tabs.#{key}") %>

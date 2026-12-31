@@ -24,27 +24,27 @@
              les lignes rattachées vivent dans la section Participants, sur la
              ligne de chacun ; ce bloc ne garde que les présumées. %>
 <% skip_linked = local_assigns[:skip_linked] %>
-<% rattaches = skip_linked ? [] : entry.attached_timesheets.to_a %>
-<% presumes = entry.presumed_timesheets.to_a %>
+<% attached_timesheets = skip_linked ? [] : entry.attached_timesheets.to_a %>
+<% presumed = entry.presumed_timesheets.to_a %>
 <%# La section ne se rend PAS sur un événement à venir qui ne porte rien : il
     n'y a alors aucune question à trancher, et un bloc « aucune heure » sur
     chaque événement futur serait du décor. Dès que l'événement est PASSÉ, elle
     se rend même vide — c'est précisément le cas du ménage, où le silence doit
     être écrit pour valoir réponse. %>
-<% if skip_linked ? presumes.any? : (rattaches.any? || presumes.any? || entry.meeting_past?) %>
+<% if skip_linked ? presumed.any? : (attached_timesheets.any? || presumed.any? || entry.meeting_past?) %>
 <section class="mt-9 max-w-3xl border-t border-loam-100 pt-6" data-testid="event-timesheets-section"
          data-controller="disclosure"
          data-disclosure-open-value="<%= meeting_section_open?(entry, :timesheets) %>"
          data-disclosure-focus-value="false">
   <%= render "schedule_entries/fold_header", title: t("event_timesheets.titre"), testid: "event-timesheets",
-        count: rattaches.any? ? t("event_timesheets.compte", count: rattaches.size, hours: hours_label(entry.attached_timesheets_hours)) : nil %>
+        count: attached_timesheets.any? ? t("event_timesheets.compte", count: attached_timesheets.size, hours: hours_label(entry.attached_timesheets_hours)) : nil %>
   <div data-disclosure-target="panel" class="tn-acc-panel">
     <div class="tn-acc-panel-inner">
       <div class="pt-2">
         <% if skip_linked %>
-        <% elsif rattaches.any? %>
+        <% elsif attached_timesheets.any? %>
           <div class="overflow-hidden rounded-xl border border-loam-200 bg-white" data-testid="event-timesheets-linked">
-            <% rattaches.each do |sheet| %>
+            <% attached_timesheets.each do |sheet| %>
               <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-loam-100 px-4 py-2.5 text-sm last:border-0"
                    data-testid="event-timesheet-row" data-user-id="<%= sheet.user_id %>">
                 <span class="min-w-0">
@@ -87,13 +87,13 @@
           </p>
         <% end %>
 
-        <% if presumes.any? %>
+        <% if presumed.any? %>
           <div class="mt-4" data-testid="event-timesheets-presumed">
             <p class="text-sm text-loam-500" data-testid="event-timesheets-presumed-hint">
-              <%= t("event_timesheets.presumees_aide", count: presumes.size) %>
+              <%= t("event_timesheets.presumees_aide", count: presumed.size) %>
             </p>
             <div class="mt-2 overflow-hidden rounded-xl border border-dashed border-loam-200 bg-white">
-              <% presumes.each do |sheet| %>
+              <% presumed.each do |sheet| %>
                 <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-loam-100 px-4 py-2.5 text-sm last:border-0"
                      data-testid="event-timesheet-presumed-row" data-user-id="<%= sheet.user_id %>">
                   <span class="min-w-0">

@@ -4,7 +4,7 @@
     poste à l'autre. %>
 <%= turbo_frame_tag MySemisto::DatabaseController::MODAL_FRAME do %>
   <div data-controller="my-semisto-modal" data-my-semisto-modal-open-on-connect-value="true">
-    <dialog class="my-fiche" data-testid="db-columns-modal"
+    <dialog class="my-record" data-testid="db-columns-modal"
             data-my-semisto-modal-target="dialog"
             data-action="click->my-semisto-modal#backdrop"
             aria-label="<%= t("my_semisto.database.columns_title") %>">

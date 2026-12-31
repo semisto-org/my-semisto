@@ -29,8 +29,8 @@
           </p>
           <div class="flex flex-wrap items-center justify-end gap-3">
             <% if @entry.meeting_type && !@entry.cancelled? %>
-              <% planifier = @entry.meeting_ended? ? new_schedule_entry_next_edition_path(@recording) : new_schedule_schedule_entry_path(@recording.parent) %>
-              <%= link_to t("agenda_proposals.planifier"), planifier, class: "btn btn-secondary min-h-11 lg:min-h-0",
+              <% schedule_path = @entry.meeting_ended? ? new_schedule_entry_next_edition_path(@recording) : new_schedule_schedule_entry_path(@recording.parent) %>
+              <%= link_to t("agenda_proposals.planifier"), schedule_path, class: "btn btn-secondary min-h-11 lg:min-h-0",
                     data: { turbo_frame: "_top", testid: "proposal-postpone-plan" } %>
             <% end %>
             <button type="button" class="btn btn-primary min-h-11 lg:min-h-0" data-action="modal#close" data-testid="proposal-postpone-close"><%= t("agenda_proposals.fermer") %></button>

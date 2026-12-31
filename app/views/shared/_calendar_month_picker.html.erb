@@ -39,11 +39,11 @@
     <div class="mb-2 flex items-center justify-between">
       <%# Les flèches d'ANNÉE — distinctes des flèches de mois de la barre : elles
           déplacent la fenêtre de deux ans du panneau, elles ne naviguent pas. %>
-      <%= link_to "←", url_pour.call(Date.new(anchor.year - 1, month.month, 1)),
+      <%= link_to "←", url_for_target.call(Date.new(anchor.year - 1, month.month, 1)),
             class: "rounded-lg px-2 py-1 text-loam-400 transition hover:bg-loam-50",
             aria: { label: t("ui.cal_year_prev") }, data: { testid: "cal-year-prev" } %>
       <span class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("ui.cal_month_picker") %></span>
-      <%= link_to "→", url_pour.call(Date.new(anchor.year + 1, month.month, 1)),
+      <%= link_to "→", url_for_target.call(Date.new(anchor.year + 1, month.month, 1)),
             class: "rounded-lg px-2 py-1 text-loam-400 transition hover:bg-loam-50",
             aria: { label: t("ui.cal_year_next") }, data: { testid: "cal-year-next" } %>
     </div>
@@ -55,7 +55,7 @@
           <% (1..12).each do |m| %>
             <% target = Date.new(year, m, 1) %>
             <% active = target.year == month.year && target.month == month.month %>
-            <%= link_to l(target, format: "%b").sub(".", ""), url_pour.call(target),
+            <%= link_to l(target, format: "%b").sub(".", ""), url_for_target.call(target),
                   class: "rounded-lg px-1 py-1.5 text-center text-xs capitalize transition #{active ? "bg-brand-600 font-bold text-white" : "text-loam-600 hover:bg-loam-100"}",
                   aria: { current: (active ? "true" : nil) }.compact,
                   data: { testid: "cal-month-#{target.strftime("%Y-%m")}" } %>

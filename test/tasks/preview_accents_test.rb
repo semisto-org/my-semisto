@@ -7,8 +7,8 @@ require "rake"
 # en place, sans retourner sur le web.
 class PreviewAccentsTest < ActiveSupport::TestCase
   setup do
-    Terranova2026::Application.load_tasks unless Rake::Task.task_defined?("apercus:accents")
-    Rake::Task["apercus:accents"].reenable
+    Terranova2026::Application.load_tasks unless Rake::Task.task_defined?("link_previews:accents")
+    Rake::Task["link_previews:accents"].reenable
   end
 
   def broken(text) = text.dup.force_encoding("ISO-8859-1").encode("UTF-8")
@@ -30,12 +30,12 @@ class PreviewAccentsTest < ActiveSupport::TestCase
     healthy = LinkPreview.create!(url: "https://semisto.org/", url_digest: LinkPreview.digest("https://semisto.org/"),
                                 status: "ready", title: "Forêts comestibles")
 
-    assert_output(/À BLANC.*1 carte/m) { Rake::Task["apercus:accents"].invoke }
+    assert_output(/À BLANC.*1 carte/m) { Rake::Task["link_previews:accents"].invoke }
     assert_equal broken("Conçois ton jardin-forêt"), broken.reload.title
 
-    Rake::Task["apercus:accents"].reenable
+    Rake::Task["link_previews:accents"].reenable
     ENV["CONFIRM"] = "oui-apercus"
-    assert_output(/ÉCRIT.*1 carte/m) { Rake::Task["apercus:accents"].invoke }
+    assert_output(/ÉCRIT.*1 carte/m) { Rake::Task["link_previews:accents"].invoke }
     assert_equal "Conçois ton jardin-forêt", broken.reload.title
     assert_equal "L'atelier en ligne de Semisto : comprends-le", broken.description
     assert_equal "Forêts comestibles", healthy.reload.title

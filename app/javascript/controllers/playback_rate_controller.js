@@ -19,55 +19,55 @@ import { Controller } from "@hotwired/stimulus"
 // Sans JavaScript, rien de tout ceci n'existe et c'est voulu : la barre arrive
 // `hidden` du serveur et n'est révélée qu'ici. Le `<audio controls>` natif,
 // lui, est rendu par le serveur — on écoute le fichier quoi qu'il arrive.
-const CLE = "terranova:playback-rate"
-const TAUX = [ 1, 1.5, 2 ]
-const DEFAUT = 1
+const KEY = "terranova:playback-rate"
+const RATES = [ 1, 1.5, 2 ]
+const DEFAULT = 1
 
 export default class extends Controller {
   static targets = [ "media", "button", "bar" ]
 
   connect() {
     if (this.hasBarTarget) this.barTarget.hidden = false
-    this.appliquer(this.tauxMemorise())
+    this.apply(this.storedRate())
   }
 
   select(event) {
-    const taux = this.normaliser(parseFloat(event.currentTarget.dataset.rate))
-    this.appliquer(taux)
-    this.memoriser(taux)
+    const rate = this.normalize(parseFloat(event.currentTarget.dataset.rate))
+    this.apply(rate)
+    this.memorize(rate)
   }
 
-  appliquer(taux) {
-    const valide = this.normaliser(taux)
+  apply(rate) {
+    const valid = this.normalize(rate)
     if (this.hasMediaTarget) {
-      this.mediaTarget.playbackRate = valide
+      this.mediaTarget.playbackRate = valid
       // `defaultPlaybackRate` tient le cap si le navigateur recharge la source
       // (changement de piste, reprise après une coupure réseau).
-      this.mediaTarget.defaultPlaybackRate = valide
+      this.mediaTarget.defaultPlaybackRate = valid
     }
-    this.buttonTargets.forEach((bouton) => {
-      const actif = this.normaliser(parseFloat(bouton.dataset.rate)) === valide
-      bouton.setAttribute("aria-pressed", String(actif))
+    this.buttonTargets.forEach((button) => {
+      const isActive = this.normalize(parseFloat(button.dataset.rate)) === valid
+      button.setAttribute("aria-pressed", String(isActive))
     })
   }
 
   // Un taux inconnu (localStorage trafiqué, valeur d'une version future) ne
   // doit pas laisser la barre sans bouton actif : on retombe sur ×1.
-  normaliser(taux) {
-    return TAUX.includes(taux) ? taux : DEFAUT
+  normalize(rate) {
+    return RATES.includes(rate) ? rate : DEFAULT
   }
 
-  tauxMemorise() {
+  storedRate() {
     try {
-      return parseFloat(window.localStorage.getItem(CLE))
+      return parseFloat(window.localStorage.getItem(KEY))
     } catch {
-      return DEFAUT
+      return DEFAULT
     }
   }
 
-  memoriser(taux) {
+  memorize(rate) {
     try {
-      window.localStorage.setItem(CLE, String(taux))
+      window.localStorage.setItem(KEY, String(rate))
     } catch {
       // Navigation privée : la vitesse vaut pour cette page, et c'est tout.
     }

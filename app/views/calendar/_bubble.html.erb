@@ -37,13 +37,13 @@
     <% end %>
     <dl class="space-y-2 text-sm">
       <% [ [ t("ui.cal_hub_organized_by"), card[:organizers], "bubble-organizers", true ],
-           [ t("ui.cal_hub_participants"), card[:participants], "bubble-participants", false ] ].each do |intitule, gens, testid, orga| %>
+           [ t("ui.cal_hub_participants"), card[:participants], "bubble-participants", false ] ].each do |caption_text, people_list, testid, orga| %>
         <div class="flex items-start gap-3">
-          <dt class="w-24 flex-none text-loam-400"><%= intitule %></dt>
+          <dt class="w-24 flex-none text-loam-400"><%= caption_text %></dt>
           <dd class="min-w-0 flex-1" data-testid="<%= testid %>">
-            <% if gens.any? %>
+            <% if people_list.any? %>
               <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <% gens.each do |u| %>
+                <% people_list.each do |u| %>
                   <span class="inline-flex items-center gap-1">
                     <%= render "shared/avatar", user: u,
                           size: "h-5 w-5 rounded-full text-glyph #{"ring-2 ring-brand-600 ring-offset-1" if orga}" %>

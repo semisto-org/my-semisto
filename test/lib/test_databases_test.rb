@@ -170,7 +170,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
     })
 
     report = BasesOfTest::PastView.new(
-      root: Rails.root.to_s, now: Time.now, connexion: connection,
+      root: Rails.root.to_s, now: Time.now, connection: connection,
       reason: @pattern, roots: [], days: 7
     ).run_code
 
@@ -186,7 +186,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
     )
 
     report = BasesOfTest::PastView.new(
-      root: Rails.root.to_s, now: Time.now, connexion: connection,
+      root: Rails.root.to_s, now: Time.now, connection: connection,
       reason: @pattern, roots: [], days: 7
     ).run_code
 
@@ -200,7 +200,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
     connection = FakeConnection.new(bases: {}, erreur_a_l_inventaire: "permission denied for function pg_stat_file")
 
     report = BasesOfTest::PastView.new(
-      root: Rails.root.to_s, now: Time.now, connexion: connection,
+      root: Rails.root.to_s, now: Time.now, connection: connection,
       reason: @pattern, roots: [], days: 7
     ).run_code
 

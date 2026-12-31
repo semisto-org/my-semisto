@@ -1,7 +1,7 @@
 @import "tailwindcss";
 /* Panneaux/tiroirs/accordéons (disclosure, sidebar notifications) — voir
    l'en-tête du fichier pour le périmètre exact et ce qui en est exclu. */
-@import "./motion/panneaux.css";
+@import "./motion/panels.css";
 /* My Semisto — portail membre (ISC-261/262). Fichier dédié, classes `my-*`.
    Importé ICI (position @import valide) ; ses règles d'état sont UNLAYERED à
    dessein — en Tailwind v4 une règle hors @layer bat les utilitaires (cf. mémoire
@@ -20,7 +20,7 @@
 /* 06-modal (transitions-dev) — la modale et les dialogs centrés gagnent leur
    transition. Import séparé (comme les surfaces sœurs traitées en parallèle)
    pour que les branches ne se percutent pas sur cette ligne. */
-@import "./motion/modales.css";
+@import "./motion/modals.css";
 /* Menus & popovers — surfaces ancrées qui grandissent depuis leur déclencheur
    (docs/design-motion.md partie II). Fichier dédié pour ne pas entrer en
    conflit avec les autres agents qui posent le même mouvement sur d'autres
@@ -30,10 +30,10 @@
 /* Mouvement des retours utilisateur (flash, secousse, coche) — skill
    `transitions-dev`. UNLAYERED comme my_semisto.css ci-dessus, même piège
    Tailwind v4 (une règle `@layer` perd face aux utilitaires). */
-@import "./motion/retours.css";
+@import "./motion/feedback.css";
 /* #1274 (ISC-1354) — la ligne de notification qui change de section : sortie,
    entrée, et la confirmation inline qui s'efface. Même règle UNLAYERED. */
-@import "./motion/lignes_notif.css";
+@import "./motion/notification_lines.css";
 
 /* ── Semisto Design System — tokens (claude.ai/design "Semisto Design System") ──
    Plum/Prune brand · Lato partout (titres compris) · warm neutrals ·
@@ -517,11 +517,11 @@
   /* 2026-11-01 (Michael) : l'infobulle d'un texte tronqué des listes (contrôleur
      `infobulle`) : le texte entier, sur plusieurs lignes s'il le faut. `fixed`,
      posée par le JS, pour échapper au cadre défilant de la liste. */
-  .tn-infobulle { position: fixed; z-index: 60; max-width: min(28rem, calc(100vw - 1rem));
+  .tn-tooltip { position: fixed; z-index: 60; max-width: min(28rem, calc(100vw - 1rem));
     padding: 0.375rem 0.5625rem; border-radius: 6px; background: var(--color-loam-900); color: #fff;
     font-size: 0.75rem; font-weight: 500; line-height: 1.4; white-space: normal; overflow-wrap: anywhere;
     pointer-events: none; box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 0.1)); }
-  .tn-infobulle[hidden] { display: none; }
+  .tn-tooltip[hidden] { display: none; }
 
   /* Modale <dialog> native — centrée par la feuille UA, backdrop humus assombri. */
   /* margin:auto : le preflight Tailwind écrase le centrage UA du <dialog> natif. */
@@ -546,7 +546,7 @@
     .tn-modal--document .tn-modal-box { height: auto; grid-template-columns: minmax(0, 1fr); overflow: visible; }
   }
   /* Administratif façon Stripe, PR 4 — la fiche d'une pièce en PANNEAU LATÉRAL
-     (piece_drawer_controller) : collé à droite, pleine hauteur, au-dessus de la
+     (record_drawer_controller) : collé à droite, pleine hauteur, au-dessus de la
      barre du haut. Non modal en lg (`show()`, hors top layer : d'où le z-index),
      modal et plein écran dessous (`showModal()`). Glisse depuis la droite. */
   .tn-drawer { position: fixed; inset: 0 0 0 auto; z-index: 60; margin: 0; padding: 0; border: 0;
@@ -558,99 +558,99 @@
   .tn-drawer::backdrop { background: transparent; }
   @media (prefers-reduced-motion: reduce) { .tn-drawer { transition: none; } }
   /* Administratif (2026-10-21) — édition EN LIGNE des listes Dépenses / Recettes
-     (cellule_controller) : au repos, du texte ; au survol (md+), un cadre fin dit
+     (cell_controller) : au repos, du texte ; au survol (md+), un cadre fin dit
      « cliquable » ; en édition, le contrôle natif à la même taille ; enregistrée,
      un fond lichen qui s'efface en 1,5 s. */
-  .tn-cellule { position: relative; margin: -0.25rem -0.375rem; padding: 0.25rem 0.375rem; border-radius: var(--radius-md, 0.375rem); outline: none; }
+  .tn-cell { position: relative; margin: -0.25rem -0.375rem; padding: 0.25rem 0.375rem; border-radius: var(--radius-md, 0.375rem); outline: none; }
   @media (width >= 48rem) {
-    .tn-cellule:hover, .tn-cellule:focus-visible { background: #fff; box-shadow: inset 0 0 0 1px var(--color-loam-200); }
-    .tn-cellule:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-adm) 40%, transparent); }
+    .tn-cell:hover, .tn-cell:focus-visible { background: #fff; box-shadow: inset 0 0 0 1px var(--color-loam-200); }
+    .tn-cell:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-adm) 40%, transparent); }
   }
   /* 2026-11-01 (Michael) — une pièce liée à un pôle : un fond léger de sa couleur
      (`--tn-pole`, posé sur la rangée par `liste_pole_teinte`), un peu plus
      soutenu au survol. */
-  .tn-rangee-pole { background-color: color-mix(in srgb, var(--tn-pole) 7%, #fff); }
-  .tn-rangee-pole:hover { background-color: color-mix(in srgb, var(--tn-pole) 13%, #fff); }
+  .tn-pole-row { background-color: color-mix(in srgb, var(--tn-pole) 7%, #fff); }
+  .tn-pole-row:hover { background-color: color-mix(in srgb, var(--tn-pole) 13%, #fff); }
   /* Le pied des tableaux (totaux) reste visible juste au-dessus de la My bar. */
-  @media (width >= 64rem) { .tn-pied-colle { position: sticky; bottom: var(--tn-my-bar-h, 3.25rem); } }
+  @media (width >= 64rem) { .tn-sticky-footer { position: sticky; bottom: var(--tn-my-bar-h, 3.25rem); } }
   /* Une cellule OUVERTE passe au-dessus du pied collant : sans ça, la liste de
      résultats d'un sélecteur (client, fournisseur, projet) glisse SOUS les
      totaux, et le clic sur l'option tombe sur le pied (z-10, plus loin dans le
      document). */
-  [data-controller~="cellule"]:has(> .relative > form:not([hidden])) > .relative { z-index: 30; }
+  [data-controller~="cell"]:has(> .relative > form:not([hidden])) > .relative { z-index: 30; }
   /* Le glisser d'un en-tête de colonne (table_columns_controller). */
   [data-columns-table] th[draggable=true] { cursor: grab; }
-  [data-columns-table] th.tn-colonne-cible-avant { box-shadow: inset 2px 0 0 var(--color-adm), inset 0 -1px 0 var(--color-loam-100); }
-  [data-columns-table] th.tn-colonne-cible-apres { box-shadow: inset -2px 0 0 var(--color-adm), inset 0 -1px 0 var(--color-loam-100); }
-  .tn-cellule-enregistree { animation: tn-cellule-flash 1.5s ease-out; }
-  @keyframes tn-cellule-flash { from { background: var(--color-lichen-100); } to { background: transparent; } }
+  [data-columns-table] th.tn-column-target-before { box-shadow: inset 2px 0 0 var(--color-adm), inset 0 -1px 0 var(--color-loam-100); }
+  [data-columns-table] th.tn-column-target-after { box-shadow: inset -2px 0 0 var(--color-adm), inset 0 -1px 0 var(--color-loam-100); }
+  .tn-cell-saved { animation: tn-cell-flash 1.5s ease-out; }
+  @keyframes tn-cell-flash { from { background: var(--color-lichen-100); } to { background: transparent; } }
   /* Le ✓ s'efface avec le flash : il ne doit pas se lire, ensuite, comme le chevron d'un select. */
-  .tn-cellule-enregistree > [data-testid=cellule-enregistree] { animation: tn-cellule-coche 1.5s ease-out forwards; }
-  @keyframes tn-cellule-coche { 70% { opacity: 1; } to { opacity: 0; } }
-  .tn-cellule-controle { width: 100%; height: 100%; padding: 0 0.375rem;
+  .tn-cell-saved > [data-testid=cellule-enregistree] { animation: tn-cell-check 1.5s ease-out forwards; }
+  @keyframes tn-cell-check { 70% { opacity: 1; } to { opacity: 0; } }
+  .tn-cell-control { width: 100%; height: 100%; padding: 0 0.375rem;
     border: 0; border-radius: var(--radius-md, 0.375rem); background: #fff; font-size: 0.75rem; color: var(--color-loam-900);
     box-shadow: inset 0 0 0 2px var(--color-adm), var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 0.05)); outline: none; }
-  .tn-cellule-controle-erreur { box-shadow: inset 0 0 0 2px var(--color-danger-500); }
-  .tn-cellule-popover { position: absolute; z-index: 20; top: 0.25rem; left: 0.25rem; min-width: 11rem; padding: 0.25rem;
+  .tn-cell-control-error { box-shadow: inset 0 0 0 2px var(--color-danger-500); }
+  .tn-cell-popover { position: absolute; z-index: 20; top: 0.25rem; left: 0.25rem; min-width: 11rem; padding: 0.25rem;
     border: 0; border-radius: 0.5rem; background: #fff; box-shadow: var(--shadow-modal), 0 0 0 1px var(--color-loam-200); outline: none; }
-  @media (prefers-reduced-motion: reduce) { .tn-cellule-enregistree, .tn-cellule-enregistree > [data-testid=cellule-enregistree] { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .tn-cell-saved, .tn-cell-saved > [data-testid=cellule-enregistree] { animation: none; } }
   /* #1379 (ISC-1467) — les jours HORS DU MOIS de la grille du calendrier du hub
      sont hachurés légèrement : ils se lisent comme « pas ce mois-ci » sans
      disparaître (un bandeau peut y déborder). */
-  .tn-cal-hors-mois {
+  .tn-cal-outside-month {
     background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--color-loam-300) 22%, transparent) 6px 7px);
   }
   /* 2026-11-27 — « CARNET DE SAISON » (maquette C choisie par Michael). La
      grille du hub : des tuiles, et des puces qui changent d'habit selon
      qu'elles me concernent ou non. Voir `shared/_calendar_hub_chip`. */
-  .tn-cal-tuile.is-today { background-color: var(--color-brand-800); }
-  .tn-cal-puce {
+  .tn-cal-tile.is-today { background-color: var(--color-brand-800); }
+  .tn-cal-chip {
     display: block; border-radius: 0.5625rem; padding: 0.375rem 0.5rem;
     font-size: var(--text-xs); line-height: 1.25; color: var(--color-loam-800);
     transition: background-color 150ms, box-shadow 150ms;
   }
-  .tn-cal-puce-titre { font-weight: 600; }
-  .tn-cal-pastille {
+  .tn-cal-chip-title { font-weight: 600; }
+  .tn-cal-dot {
     display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 3px;
     margin-right: 0.375rem; vertical-align: 0.0625rem; background-color: var(--tn-pole, var(--color-brand-600));
   }
-  .tn-cal-puce-meta {
+  .tn-cal-chip-meta {
     margin-top: 0.1875rem; display: flex; min-width: 0; align-items: center; gap: 0.375rem;
     overflow: hidden; color: var(--color-loam-600);
   }
-  .tn-cal-puce-projet { color: var(--color-loam-400); }
-  .tn-cal-puce.is-mine {
+  .tn-cal-chip-project { color: var(--color-loam-400); }
+  .tn-cal-chip.is-mine {
     background-color: #fff;
     box-shadow: 0 0 0 1px var(--color-brand-200), 0 2px 6px -3px color-mix(in srgb, var(--color-brand-600) 40%, transparent);
   }
-  .tn-cal-puce.is-mine:hover { box-shadow: 0 0 0 1px var(--color-brand-300), 0 4px 10px -4px color-mix(in srgb, var(--color-brand-600) 50%, transparent); }
-  .tn-cal-puce.is-other { background-color: transparent; padding-block: 0.25rem; }
-  .tn-cal-puce.is-other .tn-cal-puce-titre { font-weight: 500; color: var(--color-loam-600); }
-  .tn-cal-puce.is-other:hover { background-color: var(--color-loam-50); }
-  .tn-cal-puce.is-cancelled { background-color: transparent; padding-block: 0.25rem; }
-  .tn-cal-puce.is-cancelled .tn-cal-puce-titre { font-weight: 500; text-decoration: line-through; color: var(--color-loam-400); }
-  .tn-cal-puce.is-live { background-color: var(--color-feuille-50); box-shadow: 0 0 0 1.5px var(--color-feuille-500); }
-  .tn-cal-puce.is-archived { opacity: 0.7; }
-  .tn-cal-etiquette {
+  .tn-cal-chip.is-mine:hover { box-shadow: 0 0 0 1px var(--color-brand-300), 0 4px 10px -4px color-mix(in srgb, var(--color-brand-600) 50%, transparent); }
+  .tn-cal-chip.is-other { background-color: transparent; padding-block: 0.25rem; }
+  .tn-cal-chip.is-other .tn-cal-chip-title { font-weight: 500; color: var(--color-loam-600); }
+  .tn-cal-chip.is-other:hover { background-color: var(--color-loam-50); }
+  .tn-cal-chip.is-cancelled { background-color: transparent; padding-block: 0.25rem; }
+  .tn-cal-chip.is-cancelled .tn-cal-chip-title { font-weight: 500; text-decoration: line-through; color: var(--color-loam-400); }
+  .tn-cal-chip.is-live { background-color: var(--color-feuille-50); box-shadow: 0 0 0 1.5px var(--color-feuille-500); }
+  .tn-cal-chip.is-archived { opacity: 0.7; }
+  .tn-cal-label {
     flex: none; border-radius: 9999px; padding: 0 0.375rem; font-weight: 700;
     text-transform: uppercase; letter-spacing: 0.03em;
   }
-  .tn-cal-etiquette.is-cancelled { background-color: var(--color-loam-200); color: var(--color-loam-500); }
-  .tn-cal-etiquette.is-archived { background-color: var(--color-loam-100); color: var(--color-loam-400); }
-  .tn-cal-etiquette.is-live { background-color: var(--color-feuille-500); color: #fff; }
+  .tn-cal-label.is-cancelled { background-color: var(--color-loam-200); color: var(--color-loam-500); }
+  .tn-cal-label.is-archived { background-color: var(--color-loam-100); color: var(--color-loam-400); }
+  .tn-cal-label.is-live { background-color: var(--color-feuille-500); color: #fff; }
   /* Sur la tuile sombre d'aujourd'hui : ce qui ne me concerne pas passe en
      encre claire ; mes cartes restent blanches. */
-  .tn-cal-tuile.is-today .tn-cal-puce.is-other .tn-cal-puce-titre { color: var(--color-brand-100); }
-  .tn-cal-tuile.is-today .tn-cal-puce.is-other .tn-cal-puce-meta,
-  .tn-cal-tuile.is-today .tn-cal-puce.is-other .tn-cal-puce-projet,
-  .tn-cal-tuile.is-today .tn-cal-puce.is-cancelled .tn-cal-puce-meta { color: var(--color-brand-200); }
-  .tn-cal-tuile.is-today .tn-cal-puce.is-cancelled .tn-cal-puce-titre { color: var(--color-brand-300); }
-  .tn-cal-tuile.is-today .tn-cal-puce.is-other:hover { background-color: color-mix(in srgb, #fff 10%, transparent); }
-  .tn-cal-tuile.is-today .tn-cal-plus { color: var(--color-brand-200); }
+  .tn-cal-tile.is-today .tn-cal-chip.is-other .tn-cal-chip-title { color: var(--color-brand-100); }
+  .tn-cal-tile.is-today .tn-cal-chip.is-other .tn-cal-chip-meta,
+  .tn-cal-tile.is-today .tn-cal-chip.is-other .tn-cal-chip-project,
+  .tn-cal-tile.is-today .tn-cal-chip.is-cancelled .tn-cal-chip-meta { color: var(--color-brand-200); }
+  .tn-cal-tile.is-today .tn-cal-chip.is-cancelled .tn-cal-chip-title { color: var(--color-brand-300); }
+  .tn-cal-tile.is-today .tn-cal-chip.is-other:hover { background-color: color-mix(in srgb, #fff 10%, transparent); }
+  .tn-cal-tile.is-today .tn-cal-more { color: var(--color-brand-200); }
   /* #1379 (ISC-1465) — la bulle d'un événement, sous 768 px : un panneau collé
      en bas de l'écran, pleine largeur, coins hauts arrondis. Le contrôleur
      `calendar-bubble` pose `data-sheet` ; la position vient d'ici. */
-  .tn-cal-bulle[data-sheet] {
+  .tn-cal-bubble[data-sheet] {
     left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
     width: 100% !important; max-width: none !important; border-radius: 1rem 1rem 0 0 !important;
     max-height: 80dvh; overflow-y: auto;
@@ -666,7 +666,7 @@
    fondait dans le fond. HORS COUCHE : l'utilitaire `ring-brand-600` vit dans la
    couche utilities, qui bat la couche components quelle que soit la
    spécificité (Tailwind v4). */
-.tn-cal-tuile.is-today .tn-cal-visages .ring-brand-600 { --tw-ring-color: var(--color-brand-200); }
+.tn-cal-tile.is-today .tn-cal-faces .ring-brand-600 { --tw-ring-color: var(--color-brand-200); }
 
 /* Drag-and-drop drop-zone highlight — UNLAYERED so it overrides the column's own
    Tailwind utility bg/shadow (in v4, layer order beats selector specificity). */
@@ -1020,16 +1020,16 @@
    registre commun. Les variantes `-sm` du projet et de sa recherche y passent à
    48 px / 17 px — SANS toucher à leur réserve de droite, celle du chevron de
    fond, qui doit rester celle d'un `.select-sm` ordinaire (ISC-917). */
-.tn-modal--pointage { width: min(32rem, calc(100vw - 2rem)); background: #fff; }
-.tn-pointage-libelle {
+.tn-modal--check-in { width: min(32rem, calc(100vw - 2rem)); background: #fff; }
+.tn-check-in-label {
   display: block; margin-bottom: 0.375rem;
   font-size: 0.875rem; font-weight: 600; color: var(--color-loam-700);
 }
-.tn-pointage .input-sm, .tn-pointage .select-sm {
+.tn-check-in .input-sm, .tn-check-in .select-sm {
   font-size: 1.0625rem; line-height: 1.4; min-height: 3rem; border-radius: 10px;
   padding-top: 0.75rem; padding-bottom: 0.75rem; padding-left: 0.875rem;
 }
-.tn-pointage .input-sm { padding-right: 0.875rem; }
+.tn-check-in .input-sm { padding-right: 0.875rem; }
 
 /* Les flèches natives volent la moitié de la largeur d'un champ de 24 px. */
 .tn-hours::-webkit-outer-spin-button,
@@ -1528,15 +1528,15 @@ a:not([role="menuitem"]):not([role="tab"]):not([role="button"]):not(.btn):not(.t
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
-.tn-my-bar-moi { transition: background-color var(--duration-hover) var(--ease-smooth-out); }
-.tn-my-bar-moi:hover,
-details[open] > .tn-my-bar-moi { background-color: color-mix(in srgb, #fff 10%, transparent); }
+.tn-my-bar-me { transition: background-color var(--duration-hover) var(--ease-smooth-out); }
+.tn-my-bar-me:hover,
+details[open] > .tn-my-bar-me { background-color: color-mix(in srgb, #fff 10%, transparent); }
 
 /* Une entrée : icône 18 px, libellé visible dès 90rem (1440 px — avec la barre
    latérale du cadre, c'est la première largeur où les sept libellés tiennent
    sans pousser le bouton « Pointer »). En dessous, le libellé reste le `title`
    et l'`aria-label` de l'entrée : jamais un bouton muet. Cible : 40 px de haut. */
-.tn-my-bar-entree {
+.tn-my-bar-entry {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -1551,30 +1551,30 @@ details[open] > .tn-my-bar-moi { background-color: color-mix(in srgb, #fff 10%, 
   list-style: none;
   transition: background-color var(--duration-hover) var(--ease-smooth-out), color var(--duration-hover) var(--ease-smooth-out);
 }
-.tn-my-bar-entree:hover {
+.tn-my-bar-entry:hover {
   background-color: color-mix(in srgb, #fff 12%, transparent);
   color: #fff;
 }
-details[open] > .tn-my-bar-entree {
+details[open] > .tn-my-bar-entry {
   background-color: #fff;
   color: var(--color-bar);
 }
-.tn-my-bar-libelle { display: none; white-space: nowrap; }
+.tn-my-bar-label { display: none; white-space: nowrap; }
 @media (width >= 40rem) {
   /* #1269 : à 390 px, la rangée tient au pixel près — 36 px par entrée sous
      `sm`, 40 px au-dessus. */
-  .tn-my-bar-entree { min-width: 2.5rem; padding-inline: 0.625rem; }
+  .tn-my-bar-entry { min-width: 2.5rem; padding-inline: 0.625rem; }
   .tn-my-bar-pointer { padding-inline: 0.875rem; }
 }
 @media (width >= 90rem) {
-  .tn-my-bar-libelle { display: inline; }
+  .tn-my-bar-label { display: inline; }
 }
 
 /* 2026-10-28 (Michael) — la boule d'un onglet : « Agenda » quand une réunion
    d'aujourd'hui approche (jusqu'à 10 min après son début). Même rouge et même
    liseré que la boule de la cloche, pour qu'un seul signe veuille dire
    « quelque chose t'attend ». */
-.tn-my-bar-boule {
+.tn-my-bar-ball {
   position: absolute;
   top: -0.1875rem;
   right: -0.25rem;
@@ -1584,7 +1584,7 @@ details[open] > .tn-my-bar-entree {
   background-color: var(--color-red-500);
   box-shadow: 0 0 0 2px var(--color-bar);
 }
-details[open] > .tn-my-bar-entree .tn-my-bar-boule { box-shadow: 0 0 0 2px #fff; }
+details[open] > .tn-my-bar-entry .tn-my-bar-ball { box-shadow: 0 0 0 2px #fff; }
 
 /* Le bouton « Pointer » : le seul aplat blanc de la barre, parce que c'est le
    geste de chaque jour. Le total du jour s'y lit dans une pastille prune. */
@@ -1699,7 +1699,7 @@ details[open] > .tn-my-bar-pointer { box-shadow: 0 0 0 3px color-mix(in srgb, #f
 .tn-current-event-dock + details { margin-left: 0.25rem; flex: none; }
 @media (width >= 40rem) { .tn-current-event-dock { flex: 0 1 18rem; justify-content: flex-end; } }
 @media (width < 40rem) {
-  .tn-my-bar-rangee:has(> .tn-current-event-dock > a:not([hidden])) { flex-wrap: wrap; }
+  .tn-my-bar-row:has(> .tn-current-event-dock > a:not([hidden])) { flex-wrap: wrap; }
   .tn-current-event-dock {
     order: -1;
     flex-basis: 100%;
@@ -1778,10 +1778,10 @@ details[open] > .tn-my-bar-pointer { box-shadow: 0 0 0 3px color-mix(in srgb, #f
 /* Un écran bord à bord (`pleine_largeur`) : le <main> ne réserve en bas que la
    hauteur de la My Bar (la barre est `fixed`, et sa hauteur inclut déjà l'inset
    du téléphone). */
-.tn-plein-ecran { padding-bottom: var(--tn-my-bar-h, calc(3.25rem + env(safe-area-inset-bottom, 0px))); }
+.tn-full-screen { padding-bottom: var(--tn-my-bar-h, calc(3.25rem + env(safe-area-inset-bottom, 0px))); }
 
 /* « Quelqu'un écrit » : trois points qui ondulent sous l'icône Pings. */
-.tn-ecrit {
+.tn-typing {
   position: absolute;
   left: 50%;
   bottom: -0.125rem;
@@ -1794,22 +1794,22 @@ details[open] > .tn-my-bar-pointer { box-shadow: 0 0 0 3px color-mix(in srgb, #f
   box-shadow: 0 0 0 2px white;
   pointer-events: none;
 }
-.tn-ecrit[hidden] { display: none; }
-.tn-ecrit-point {
+.tn-typing[hidden] { display: none; }
+.tn-typing-dot {
   width: 3px;
   height: 3px;
   border-radius: 9999px;
   background-color: white;
-  animation: tn-ecrit 1.2s ease-in-out infinite;
+  animation: tn-typing 1.2s ease-in-out infinite;
 }
-.tn-ecrit-point:nth-child(3) { animation-delay: 0.15s; }
-.tn-ecrit-point:nth-child(4) { animation-delay: 0.3s; }
-@keyframes tn-ecrit {
+.tn-typing-dot:nth-child(3) { animation-delay: 0.15s; }
+.tn-typing-dot:nth-child(4) { animation-delay: 0.3s; }
+@keyframes tn-typing {
   0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
   30% { opacity: 1; transform: translateY(-1px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tn-ecrit-point { animation: none; opacity: 1; }
+  .tn-typing-dot { animation: none; opacity: 1; }
 }
 
 /* Administratif façon Stripe (2026-10-20) — LISIBILITÉ. Michael : « le texte est
@@ -1820,7 +1820,7 @@ details[open] > .tn-my-bar-pointer { box-shadow: 0 0 0 3px color-mix(in srgb, #f
    les utilités `text-loam-*` les lisent, les écrans pas encore refaits en
    profitent aussi. Le lissage revient au rendu du système (le niveau de gris que
    la base pose sur `body` amincit le Lato sur macOS). */
-.adm-coquille {
+.adm-shell {
   --color-loam-300: #8c8072;
   --color-loam-400: #423a30;
   --color-loam-500: #332d25;
@@ -1837,16 +1837,16 @@ details[open] > .tn-my-bar-pointer { box-shadow: 0 0 0 3px color-mix(in srgb, #f
    la rangée de #1269 garde sa mesure. Le prénom et l'éventuelle absence se
    lisent sur la même ligne, séparés par un point médian. */
 @media (width >= 40rem) {
-  .tn-my-bar-rangee { padding-block: 0.25rem; font-size: 0.8125rem; }
-  .tn-my-bar-moi { padding-block: 0.125rem; gap: 0.5rem; }
-  .tn-my-bar-moi > :first-child { width: 1.5rem; height: 1.5rem; font-size: 0.625rem; }
-  .tn-my-bar-qui { flex-direction: row; align-items: baseline; gap: 0.5rem; }
-  .tn-my-bar-qui > :nth-child(2)::before { content: "·"; margin-right: 0.5rem; }
-  .tn-my-bar-entree,
+  .tn-my-bar-row { padding-block: 0.25rem; font-size: 0.8125rem; }
+  .tn-my-bar-me { padding-block: 0.125rem; gap: 0.5rem; }
+  .tn-my-bar-me > :first-child { width: 1.5rem; height: 1.5rem; font-size: 0.625rem; }
+  .tn-my-bar-who { flex-direction: row; align-items: baseline; gap: 0.5rem; }
+  .tn-my-bar-who > :nth-child(2)::before { content: "·"; margin-right: 0.5rem; }
+  .tn-my-bar-entry,
   .tn-my-bar-pointer { min-height: 2rem; padding-block: 0.1875rem; gap: 0.375rem; }
-  .tn-my-bar-entree svg,
+  .tn-my-bar-entry svg,
   .tn-my-bar-pointer svg { width: 16px; height: 16px; }
-  .tn-my-bar-cloche .my-nav-item { width: 2rem; height: 2rem; }
-  .tn-my-bar-cloche .my-nav-icon svg { width: 18px; height: 18px; }
-  .tn-my-bar-cloche [data-testid=cadre-notifications-dot] { top: 0.3rem; right: 0.35rem; }
+  .tn-my-bar-bell .my-nav-item { width: 2rem; height: 2rem; }
+  .tn-my-bar-bell .my-nav-icon svg { width: 18px; height: 18px; }
+  .tn-my-bar-bell [data-testid=cadre-notifications-dot] { top: 0.3rem; right: 0.35rem; }
 }

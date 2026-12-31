@@ -26,30 +26,30 @@ let lexxy = null
 
 // La case vit dans le retrait gauche du li (1.75rem — voir notes_pad.css) : un
 // clic dans cette bande coche, un clic sur le texte pose le curseur.
-const LARGEUR_ZONE_CASE = 28
+const CHECKBOX_ZONE_WIDTH = 28
 
 export default class extends Controller {
   connect() {
-    lexxy ||= import("lexxy").catch((erreur) => {
+    lexxy ||= import("lexxy").catch((error) => {
       lexxy = null
-      console.error("[notes] Lexxy n'a pas pu être chargé — les tâches restent inertes", erreur)
+      console.error("[notes] Lexxy n'a pas pu être chargé — les tâches restent inertes", error)
     })
 
     this.teardowns = []
-    this.editeursCables = new WeakSet()
+    this.wiredEditors = new WeakSet()
 
     // Deux chemins vers le câblage, car `lexxy:initialize` part dans un
     // requestAnimationFrame — jamais garanti (onglet en arrière-plan, navigateur
     // headless). L'écoute couvre les renaissances Turbo ; l'appel direct couvre
     // le premier chargement : la promotion de l'élément est SYNCHRONE à
     // l'évaluation du module, donc dès l'import résolu, `.editor` existe.
-    this.onInitialize = (event) => this.#cabler(event.target)
+    this.onInitialize = (event) => this.#wire(event.target)
     this.element.addEventListener("lexxy:initialize", this.onInitialize)
 
-    this.onClick = (event) => this.#basculerAuClic(event)
+    this.onClick = (event) => this.#toggleOnClick(event)
     this.element.addEventListener("click", this.onClick)
 
-    this.#cablerDesQuePossible()
+    this.#wireWhenPossible()
   }
 
   disconnect() {
@@ -59,7 +59,7 @@ export default class extends Controller {
     this.teardowns = []
   }
 
-  async #cablerDesQuePossible() {
+  async #wireWhenPossible() {
     const module = await lexxy
     if (!module) return
 
@@ -68,22 +68,22 @@ export default class extends Controller {
     // définition, puis on laisse à la promotion le peu de temps qu'elle demande
     // — borné : au pire, l'écoute de `lexxy:initialize` reste notre filet.
     await customElements.whenDefined("lexxy-editor")
-    for (let essai = 0; essai < 20 && this.element.isConnected; essai++) {
+    for (let attempt = 0; attempt < 20 && this.element.isConnected; attempt++) {
       const editorElement = this.element.querySelector("lexxy-editor")
-      if (editorElement?.editor) return this.#cabler(editorElement)
+      if (editorElement?.editor) return this.#wire(editorElement)
       await new Promise((resolve) => setTimeout(resolve, 50))
     }
   }
 
-  async #cabler(editorElement) {
+  async #wire(editorElement) {
     const module = await lexxy
     if (!module) return
 
     // Turbo recrée l'éditeur interne à chaque reconnexion : on câble par
     // INSTANCE d'éditeur, jamais deux fois la même.
     const { editor, contents } = editorElement
-    if (!editor || this.editeursCables.has(editor)) return
-    this.editeursCables.add(editor)
+    if (!editor || this.wiredEditors.has(editor)) return
+    this.wiredEditors.add(editor)
 
     this.Lexical = module.Lexical
 
@@ -92,21 +92,21 @@ export default class extends Controller {
     // import → sérialisation, alors que la bascule en direct tient). On répare
     // à la source : à chaque naissance de l'éditeur, on relit le HTML qu'il
     // vient d'importer et on repose les coches sur les nœuds.
-    this.#reappliquerLesCoches(editorElement)
+    this.#reapplyChecks(editorElement)
 
     // La commande du bouton de la barre. Même bascule que leurs deux listes
     // (CommandDispatcher#dispatchInsertUnorderedList) : déjà en liste de
     // tâches → paragraphes ; en liste d'un autre type → conversion sur place ;
     // hors liste → une liste naît puis prend le type « check ».
     this.teardowns.push(editor.registerCommand("insertCheckList", () => {
-      const liste = this.#listeCourante()
-      if (liste && liste.getListType() === "check") {
+      const list = this.#currentList()
+      if (list && list.getListType() === "check") {
         contents.applyParagraphFormat()
-      } else if (liste) {
-        liste.setListType("check")
+      } else if (list) {
+        list.setListType("check")
       } else {
         contents.applyUnorderedListFormat()
-        this.#listeCourante()?.setListType("check")
+        this.#currentList()?.setListType("check")
       }
       return true
     }, 0))
@@ -114,8 +114,8 @@ export default class extends Controller {
     // L'état enfoncé du bouton — la barre de Lexxy ne connaît que ses listes.
     this.teardowns.push(editor.registerUpdateListener(({ editorState }) => {
       editorState.read(() => {
-        const liste = this.#listeCourante()
-        this.#marquerBouton(Boolean(liste && liste.getListType() === "check"))
+        const list = this.#currentList()
+        this.#markButton(Boolean(list && list.getListType() === "check"))
       })
     }))
   }
@@ -123,7 +123,7 @@ export default class extends Controller {
   // Le clic sur la case. Le bundle ne livre pas le registerCheckList de
   // Lexical : on refait son geste — repérer le li[role="checkbox"], ne réagir
   // que dans la bande de la case, basculer par l'API du nœud.
-  #basculerAuClic(event) {
+  #toggleOnClick(event) {
     if (!this.Lexical) return
 
     const li = event.target.closest('li[role="checkbox"]')
@@ -134,12 +134,12 @@ export default class extends Controller {
     if (!editor || !editorElement.contains(li)) return
 
     const distance = event.clientX - li.getBoundingClientRect().left
-    if (distance > LARGEUR_ZONE_CASE) return
+    if (distance > CHECKBOX_ZONE_WIDTH) return
 
     event.preventDefault()
     editor.update(() => {
-      const noeud = this.Lexical.$getNearestNodeFromDOMNode(li)
-      if (noeud && typeof noeud.toggleChecked === "function") noeud.toggleChecked()
+      const node = this.Lexical.$getNearestNodeFromDOMNode(li)
+      if (node && typeof node.toggleChecked === "function") node.toggleChecked()
     })
   }
 
@@ -148,21 +148,21 @@ export default class extends Controller {
   // Turbo, l'attribut `value` sinon). L'alignement se fait par ORDRE de
   // document : l'import préserve l'ordre et le nombre des items (mesuré) ; au
   // moindre écart de structure on ne touche à rien.
-  #reappliquerLesCoches(editorElement) {
+  #reapplyChecks(editorElement) {
     const html = editorElement.valueBeforeDisconnect || editorElement.getAttribute("value")
     if (!html || !html.includes("aria-checked")) return
 
-    const attendues = Array.from(
+    const expected = Array.from(
       new DOMParser().parseFromString(html, "text/html").querySelectorAll("li[aria-checked]")
     ).map((li) => li.getAttribute("aria-checked") === "true")
-    if (!attendues.some(Boolean)) return
+    if (!expected.some(Boolean)) return
 
     editorElement.editor.update(() => {
-      const items = this.#itemsDeCases()
-      if (items.length !== attendues.length) return
+      const items = this.#checkboxItems()
+      if (items.length !== expected.length) return
 
       items.forEach((item, i) => {
-        if (Boolean(item.getChecked()) !== attendues[i]) item.setChecked(attendues[i])
+        if (Boolean(item.getChecked()) !== expected[i]) item.setChecked(expected[i])
       })
     })
   }
@@ -170,38 +170,38 @@ export default class extends Controller {
   // Les items à case du document, en ordre : un listitem (porteur de
   // toggleChecked) dont la liste est de type « check » — en excluant les
   // porteurs de sous-liste, qui n'ont pas de case (ni ici ni dans le HTML).
-  #itemsDeCases() {
+  #checkboxItems() {
     const items = []
-    const visiter = (noeud) => {
-      if (typeof noeud.toggleChecked === "function") {
-        const parent = noeud.getParent()
-        const premier = noeud.getFirstChild && noeud.getFirstChild()
-        const porteSousListe = premier && typeof premier.getListType === "function"
+    const visit = (node) => {
+      if (typeof node.toggleChecked === "function") {
+        const parent = node.getParent()
+        const first = node.getFirstChild && node.getFirstChild()
+        const hasSublist = first && typeof first.getListType === "function"
         if (parent && typeof parent.getListType === "function" &&
-            parent.getListType() === "check" && !porteSousListe) items.push(noeud)
+            parent.getListType() === "check" && !hasSublist) items.push(node)
       }
-      if (typeof noeud.getChildren === "function") noeud.getChildren().forEach(visiter)
+      if (typeof node.getChildren === "function") node.getChildren().forEach(visit)
     }
-    visiter(this.Lexical.$getRoot())
+    visit(this.Lexical.$getRoot())
     return items
   }
 
   // La liste qui contient la sélection — à appeler DANS un update/read Lexical.
   // Duck-typing assumé : le bundle n'exporte pas $isListNode, mais seul un
   // ListNode porte getListType.
-  #listeCourante() {
+  #currentList() {
     const selection = this.Lexical.$getSelection()
     if (!this.Lexical.$isRangeSelection(selection)) return null
 
-    let noeud = selection.anchor.getNode()
-    while (noeud && typeof noeud.getListType !== "function") noeud = noeud.getParent()
-    return noeud
+    let node = selection.anchor.getNode()
+    while (node && typeof node.getListType !== "function") node = node.getParent()
+    return node
   }
 
-  #marquerBouton(enfonce) {
-    const bouton = this.element.querySelector('[name="check-list"]')
-    if (bouton && bouton.getAttribute("aria-pressed") !== String(enfonce)) {
-      bouton.setAttribute("aria-pressed", String(enfonce))
+  #markButton(pressed) {
+    const button = this.element.querySelector('[name="check-list"]')
+    if (button && button.getAttribute("aria-pressed") !== String(pressed)) {
+      button.setAttribute("aria-pressed", String(pressed))
     }
   }
 }

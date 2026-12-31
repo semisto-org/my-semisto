@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Calculation, LineCalculation } from "../../api/finances";
 import { AppLink, focus } from "../academy/AcademyLayout";
 
-// « D'où vient ce chiffre ? » (v1 `financio/_calcul`) : un montant qu'on survole
+// « D'où vient ce chiffre ? » (v1 `financio/_calculation`) : un montant qu'on survole
 // pour voir son calcul en bref, et qu'on active (clic, Entrée, Espace) pour le
 // voir en entier sans quitter la page. Le montant est un bouton qui garde son
 // chiffre comme nom, puis dit ce qu'il ouvre. Le panneau prend le focus ;

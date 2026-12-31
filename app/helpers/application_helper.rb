@@ -360,11 +360,11 @@ module ApplicationHelper
   #
   # La règle vit ici pour qu'on la change à un seul endroit — et
   # `ShellVisualParityTest` rougit si un écran d'outil la contourne.
-  # Redesign 2026-10-24 — `tn-titre-page` : le grand titre passe en serif (EB
+  # Redesign 2026-10-24 — `tn-page-title` : le grand titre passe en serif (EB
   # Garamond romaine 500, redesign.css), comme sur toutes les autres pages.
   # Les classes de registre restent : `shell_visual_parity_test` les lit.
   def screen_title_class(extra = nil)
-    [ "tn-titre-page font-sans text-2xl font-extrabold tracking-tight text-brand-600 lg:text-4xl", extra ].compact.join(" ")
+    [ "tn-page-title font-sans text-2xl font-extrabold tracking-tight text-brand-600 lg:text-4xl", extra ].compact.join(" ")
   end
 
   # La SURFACE d'une colonne de tableau de cartes.

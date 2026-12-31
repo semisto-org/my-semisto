@@ -128,8 +128,8 @@ end
 
 # Reprise de l'HISTORIQUE COMPLET Notion (2026-10-20), avec le détail des pages.
 #
-#   bin/rails mileage:reprise_notion                 # aperçu : ne change rien
-#   CONFIRM=oui-importer bin/rails mileage:reprise_notion
+#   bin/rails mileage:restore_from_notion                 # aperçu : ne change rien
+#   CONFIRM=oui-importer bin/rails mileage:restore_from_notion
 #
 # Lit `db/reprises/notion_frais_km.json` : les 40 notes KM-1 → KM-41 de la DB
 # Notion « Remboursements de frais kilométriques (DB Compta) », avec le CORPS de
@@ -150,11 +150,11 @@ end
 #   • les autres arrivent « payées », décision et paiement datés de Notion.
 namespace :mileage do
   desc "Reprend l'historique Notion des frais km avec le détail des trajets (CONFIRM=oui-importer pour écrire)"
-  task :reprise_notion, %i[hub_slug] => :environment do |_t, args|
+  task :restore_from_notion, %i[hub_slug] => :environment do |_t, args|
     hub = Hub.find_by!(slug: args[:hub_slug].presence || "semisto-wallonie")
     rows = JSON.parse(File.read(ENV["FICHIER"].presence || Rails.root.join("db/reprises/notion_frais_km.json")))
     write = ENV["CONFIRM"] == "oui-importer"
-    puts "[mileage:reprise_notion] hub=#{hub.slug} notes=#{rows.size} #{write ? 'ÉCRITURE' : 'APERÇU (CONFIRM=oui-importer pour écrire)'}"
+    puts "[mileage:restore_from_notion] hub=#{hub.slug} notes=#{rows.size} #{write ? 'ÉCRITURE' : 'APERÇU (CONFIRM=oui-importer pour écrire)'}"
 
     summary = Hash.new(0)
     ActiveRecord::Base.transaction do
@@ -169,7 +169,7 @@ namespace :mileage do
       raise ActiveRecord::Rollback unless write
     end
 
-    puts "[mileage:reprise_notion] créées=#{summary[:creees]} mises à jour=#{summary[:updates]} " \
+    puts "[mileage:restore_from_notion] créées=#{summary[:creees]} mises à jour=#{summary[:updates]} " \
          "reliées à une dépense=#{summary[:reliees]}#{write ? '' : ' — aperçu annulé, rien n’est écrit'}"
   end
 end

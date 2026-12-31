@@ -88,26 +88,26 @@
    left/top/width du panneau.
    Valeurs littérales dans ::backdrop : il n'hérite des propriétés
    personnalisées que depuis Chrome 122 / Safari 17.4. */
-dialog.tn-recherche {
+dialog.tn-search {
   right: auto;
   bottom: auto;
   margin: 0;
   color: inherit;
 }
-.tn-recherche::backdrop {
+.tn-search::backdrop {
   background: rgb(27 23 18 / 0.22); /* loam-900 */
   -webkit-backdrop-filter: blur(6px) saturate(120%);
   backdrop-filter: blur(6px) saturate(120%);
   opacity: 0;
   transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.tn-recherche.is-open::backdrop { opacity: 1; }
-.tn-recherche.is-closing::backdrop {
+.tn-search.is-open::backdrop { opacity: 1; }
+.tn-search.is-closing::backdrop {
   opacity: 0;
   transition-duration: 150ms;
 }
 @media (prefers-reduced-motion: reduce) {
-  .tn-recherche::backdrop { transition: none; }
+  .tn-search::backdrop { transition: none; }
 }
 
 /* ── Tiroirs `<details>` (sélecteur d'app, tiroirs de la barre du bas) ────

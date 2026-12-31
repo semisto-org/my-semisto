@@ -87,6 +87,6 @@
 
   <%= f.actions do %>
     <%= f.submit(@type.persisted? ? t("ui.enregistrer") : t("academio.types.create"), data: { testid: "save-type" }) %>
-    <%= link_to t("ui.annuler"), retour_path, class: "text-sm text-loam-500 hover:underline" %>
+    <%= link_to t("ui.annuler"), back_path, class: "text-sm text-loam-500 hover:underline" %>
   <% end %>
 <% end %>

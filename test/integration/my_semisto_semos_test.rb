@@ -94,7 +94,7 @@ class MySemistoSemosTest < ActionDispatch::IntegrationTest
     footer = css_select("[data-testid=cadre] [data-testid=cadre-pied]").first
     semos = footer.at_css("[data-testid=cadre-semos]")
     assert_equal "page", semos["aria-current"]
-    assert_equal I18n.t("cadre.semos.aide", amount: Semos.amount(wallet.balance_cents)), semos["data-cadre-libelle"]
+    assert_equal I18n.t("cadre.semos.aide", amount: Semos.amount(wallet.balance_cents)), semos["data-frame-label"]
     links = footer.css("a").map { |a| a["data-testid"] }
     assert_operator links.index("cadre-semos"), :<, links.index("cadre-identity")
   end

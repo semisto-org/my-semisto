@@ -62,10 +62,10 @@
   <%# #649 — les non groupées d'abord, puis chaque GROUPE dans son ordre. Ici
       l'en-tête de groupe est MUETTE : les gestes (renommer, archiver, ajouter)
       vivent sur l'écran To-dos, comme ceux de la liste elle-même. %>
-  <% hors_groupe = @remaining.select { |t| t.parent_id == @list.id } %>
-  <ul id="todo_container_<%= @list.id %>" class="mt-1 <%= "min-h-7" if hors_groupe.empty? %>" data-todo-drag-container-id="<%= @list.id %>"
+  <% ungrouped = @remaining.select { |t| t.parent_id == @list.id } %>
+  <ul id="todo_container_<%= @list.id %>" class="mt-1 <%= "min-h-7" if ungrouped.empty? %>" data-todo-drag-container-id="<%= @list.id %>"
       data-action="dragover->todo-drag#containerDragOver drop->todo-drag#containerDrop">
-    <%= render partial: "todosets/todo_line", collection: hors_groupe, as: :todo %>
+    <%= render partial: "todosets/todo_line", collection: ungrouped, as: :todo %>
   </ul>
   <% @groups.each_value do |group| %>
     <% group_todos = @remaining.select { |t| t.parent_id == group.id } %>

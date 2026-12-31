@@ -9,7 +9,7 @@
 <% account = User.exists?(member_id: @enrollment.member_id) %>
 <% date = ->(d) { d ? l(d, format: "%-d %B %Y") : "–" } %>
 <% button = "link-plain inline-flex h-9 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-700 transition hover:border-adm/40" %>
-<%= render layout: "administratio/tiroir_piece",
+<%= render layout: "administratio/record_drawer",
       locals: { labelledby: "member-drawer-title", testid: "member-drawer", record_id: @enrollment.id, url: administratio_member_path(@enrollment) } do %>
   <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
     <div class="flex items-center gap-2 text-xs text-loam-600">
@@ -17,12 +17,12 @@
       <span class="rounded-full px-2 py-0.5 font-semibold ring-1 ring-inset <%= fee_cls %>"><%= fee_label %></span>
       <span class="ml-auto flex flex-none items-center gap-1">
         <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
-                data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+                data-action="record-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </span>
     </div>
-    <h2 id="member-drawer-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= member.name.presence || member.email %></h2>
+    <h2 id="member-drawer-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-record-drawer-target="title"><%= member.name.presence || member.email %></h2>
     <p class="text-sm text-loam-500"><%= member.email %></p>
     <div class="mt-3 flex flex-wrap items-center gap-2" data-testid="member-drawer-actions">
       <% if pending_fee %>

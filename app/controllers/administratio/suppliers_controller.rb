@@ -75,7 +75,7 @@ class Administratio::SuppliersController < Administratio::BaseController
       @year = chosen_year
       @supplier = AdministratioSupplier.new(current_hub, contact: @contact, structure: @filter_structure, year: @year)
       load_drawer
-      render_drawer_saved(@contact, "administratio/suppliers/tiroir")
+      render_drawer_saved(@contact, "administratio/suppliers/drawer")
     else
       render :edit, layout: false, status: :unprocessable_content
     end
@@ -114,7 +114,7 @@ class Administratio::SuppliersController < Administratio::BaseController
     @year = chosen_year
     @supplier = AdministratioSupplier.new(current_hub, contact: contact, name: name, structure: @filter_structure, year: @year)
     load_drawer
-    render :tiroir, layout: false
+    render :drawer, layout: false
   end
 
   def load_drawer
@@ -130,7 +130,7 @@ class Administratio::SuppliersController < Administratio::BaseController
     row = AdministratioSupplier.directory(current_hub, structure: @filter_structure, period: year && Date.new(year).all_year)
                                     .find { |l| l.contact&.id == contact.id }
     return nil unless row
-    turbo_stream.replace(helpers.dom_id(contact, :rangee), partial: "administratio/suppliers/rangee",
+    turbo_stream.replace(helpers.dom_id(contact, :row), partial: "administratio/suppliers/row",
                          locals: { l: row, period: { structure_id: @filter_structure&.id, annee: year || "" }.compact, current: state.delete(:current), **state })
   end
 

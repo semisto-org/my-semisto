@@ -7,7 +7,7 @@ import { useMe } from "../../api/me";
 import { Breadcrumb } from "../../ui/Navigation";
 import { button as buttonClass, card as cardClass, focus, AppLink } from "../academy/AcademyLayout";
 
-// La coquille d'Administratif (v1 `administratio/_barre_contenu` + `_header`) :
+// La coquille d'Administratif (v1 `administratio/_bar_content` + `_header`) :
 // la barre de la lentille, avec la structure et l'exercice en tête puis les
 // cinq groupes d'écrans, et l'en-tête de l'écran (titre, sous-titre, gestes).
 // Les écrans pas encore refaits s'ouvrent en v1 (rechargement complet), la

@@ -2,7 +2,7 @@ module Legacy
   # Étape « structurel + knowledge + stratégie » — EXTRACTION du legacy
   # collaboration (lot D « structurel »), de la base de connaissances (lot B) et
   # de la stratégie (Q4 2026-07-06, archive aplatie) vers les collections
-  # attendues par StructurelImporter / KnowledgeImporter / StrategyArchiveImporter.
+  # attendues par StructuralImporter / KnowledgeImporter / StrategyArchiveImporter.
   # Pass-through SELECT * + règles de réalité du snapshot prod :
   #
   #   • SOFT-DELETE (M5) : `deleted_at IS NOT NULL` → EXCLU, avec CASCADE sur les
@@ -42,7 +42,7 @@ module Legacy
       @deduplicated = 0
     end
 
-    # Collections du lot « structurel », prêtes pour StructurelImporter#run.
+    # Collections du lot « structurel », prêtes pour StructuralImporter#run.
     def collections
       {
         guilds:              live("guilds", soft_delete: false),

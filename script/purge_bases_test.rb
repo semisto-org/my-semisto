@@ -32,29 +32,29 @@
 # considère comme TERMINÉS, avec le motif de chaque décision — À SEC, sans
 # jamais rien retirer : ce script est la porte manuelle, et retirer un
 # répertoire de travail n'est pas un geste qu'on découvre dans un `puts`.
-connection = BasesOfTest::SignIn.ouvrir(BasesOfTest.server_configuration)
+connection = BasesOfTest::SignIn.open_action(BasesOfTest.server_configuration)
 
 space_row = BasesOfTest.space_alert
 puts "#{space_row}\n\n" if space_row
 
 roots = BasesOfTest.live_roots(current_root: Rails.root.to_s)
-protected = BasesOfTest.protected_ones(racines: roots)
+protected = BasesOfTest.protected_ones(roots: roots)
 now = Time.now
 days = BasesOfTest.grace_days
-past = BasesOfTest::PastView.new(racine: Rails.root.to_s, connexion: connection, now: now, jours: days)
+past = BasesOfTest::PastView.new(root: Rails.root.to_s, connection: connection, now: now, days: days)
 inventory = past.take_inventory(connection)
-orphaned = BasesOfTest.orphaned(noms: inventory.keys, protected_ones: protected)
+orphaned = BasesOfTest.orphaned(names: inventory.keys, protected_ones: protected)
 _mature, young = past.separate_by_age(orphaned, inventory)
 
 puts "#{inventory.size} bases de test, #{protected.size} répertoires vivants, #{orphaned.size} orphelines"
 
-wt_ratio = BasesOfTest::Worktrees.collect_garbage(depot: Rails.root.to_s, now: now, sec: true)
-if wt_ratio.abandon
-  puts "\nWORKTREES : jugement impossible — #{wt_ratio.abandon}"
+wt_ratio = BasesOfTest::Worktrees.collect_garbage(repository: Rails.root.to_s, now: now, sec: true)
+if wt_ratio.stopped
+  puts "\nWORKTREES : jugement impossible — #{wt_ratio.stopped}"
 else
   finished = wt_ratio.candidates
   puts "\nWORKTREES (#{wt_ratio.examines} examinés) — #{finished.size} que le ramassage automatique considère comme TERMINÉS :"
-  finished.each { |v| puts "  · #{v.chemin} [#{v.branch}] — #{v.block_pattern}" }
+  finished.each { |v| puts "  · #{v.path} [#{v.branch}] — #{v.reason}" }
   puts "  (aucun)" if finished.empty?
   puts "  Ces worktrees protègent encore leurs bases tant qu'ils existent ; la passe automatique les retire, ce script non."
 end
@@ -65,10 +65,10 @@ protected.sort.each { |p| puts "  · #{p}" }
 size = 0
 unless orphaned.empty?
   size = orphaned.sum do |name|
-    connection.slack_lines("select pg_database_size(#{connection.escape(name)})").flatten.first.to_i
+    connection.rows("select pg_database_size(#{connection.escape(name)})").flatten.first.to_i
   end
 end
-readable = BasesOfTest::ReportView.new(octets: size).readable_bytes
+readable = BasesOfTest::ReportView.new(bytes: size).readable_bytes
 
 puts "\nORPHELINES (#{readable}) :"
 orphaned.each do |o|

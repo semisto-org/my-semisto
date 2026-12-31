@@ -2852,7 +2852,7 @@ class OpenapiGenerator
         end
       } },
       "/my/administration/suppliers/{id}" => { "get" => {
-        "summary" => "One supplier (a contact of the current hub; 404 otherwise) for the directory drawer (v1 suppliers/tiroir), on the chosen exercice and structure. " \
+        "summary" => "One supplier (a contact of the current hub; 404 otherwise) for the directory drawer (v1 suppliers/drawer), on the chosen exercice and structure. " \
                      "Requires administratio. fournisseur {contact_id, name, role, first_record, last_record, figures {expenses_incl_vat, expenses_excl_vat, expenses_count, revenues_incl_vat, " \
                      "recettes_ht, revenues_count (the period), to_pay, to_pay_count, to_collect (all periods), without_receipt}, billing {vat_number, email, phone, address} or null, contact {kind, organisation_name, first_name, last_name, vat_number, email, street, " \
                      "postal_code, city, country} or null, records [{type (expense|revenue), id, date, label, amount_cents, url}] (all of the period, 100 of each kind at most), records_total {expenses, revenues}, " \

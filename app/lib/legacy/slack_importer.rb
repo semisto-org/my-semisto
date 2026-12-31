@@ -104,7 +104,7 @@ class Legacy::SlackImporter
   # Rejouable : une ligne qui a déjà son fichier n'est plus touchée. À blanc,
   # on compte, et on télécharge UN fichier pour dire si les liens marchent.
   # `download_audio` rend [io, content_type] ou lève ; injectable pour les tests.
-  def repatriate_files!(dry_run: true, telecharger: method(:download_from_slack))
+  def repatriate_files!(dry_run: true, download: method(:download_from_slack))
     raise ArgumentError, "Rapatriement impossible :\n  - #{problems.join("\n  - ")}" if problems.any?
 
     summary = { fichiers: 0, deja_la: 0, rapatries: 0, sans_ligne: 0, indisponibles: 0, echecs: [], essai: nil }
@@ -123,12 +123,12 @@ class Legacy::SlackImporter
           next summary[:indisponibles] += 1 unless url
 
           if dry_run
-            summary[:essai] ||= attempt(fichier, url, telecharger)
+            summary[:essai] ||= attempt(fichier, url, download)
             next
           end
 
           begin
-            io, type = telecharger.call(url)
+            io, type = download.call(url)
             attach!(ligne, cible, rang, ref, fichier, io, type)
             summary[:rapatries] += 1
           rescue => e
@@ -152,8 +152,8 @@ class Legacy::SlackImporter
 
   def file_name(fichier) = fichier["name"].presence || fichier["title"].presence || fichier["id"].to_s
 
-  def attempt(fichier, url, telecharger)
-    telecharger.call(url)
+  def attempt(fichier, url, download)
+    download.call(url)
     "OK (#{file_name(fichier)})"
   rescue => e
     "ÉCHEC (#{file_name(fichier)}) : #{e.message}"

@@ -84,14 +84,14 @@ export default class extends Controller {
     document.addEventListener("fullscreenchange", this._fullscreen)
     this.prefs = new ConceptioPreferences({
       url: this.layerPrefsUrlValue, conceptId: this.conceptIdValue, designId: this.designIdValue,
-      servi: this.layerPrefsValue || {}
+      served: this.layerPrefsValue || {}
     })
     // #1227 — CE QUI N'ÉTAIT PAS ARRIVÉ REPART ICI. Le vidage au `pagehide` en
     // perd quatre sur dix (mesuré) ; ce qui reste dû au serveur attend dans la
     // file persistante et se rejoue au chargement suivant. Ce magasin est le
     // seul à connaître TOUT l'état servi : c'est donc lui, et lui seul, qui
     // arbitre le rejeu contre ce que le serveur tient aujourd'hui.
-    this.prefs.rejouerLaFile()
+    this.prefs.replayQueue()
     this.loadSketchPrefs()
     // #1322 — le rail arrive DÉJÀ dans son état (classes rendues par le
     // serveur) : ceci n'apprend au contrôleur que ce que la page montre déjà,
@@ -367,8 +367,8 @@ export default class extends Controller {
     doc.querySelectorAll("[data-rail-row][id]").forEach((freshRow) => {
       const row = this.element.querySelector(`#${CSS.escape(freshRow.id)}`)
       if (!row) return
-      const compte = (el) => el.querySelector("[data-testid^='rail-count-']")?.outerHTML
-      if (row.dataset.railState === freshRow.dataset.railState && compte(row) === compte(freshRow)) return
+      const count = (el) => el.querySelector("[data-testid^='rail-count-']")?.outerHTML
+      if (row.dataset.railState === freshRow.dataset.railState && count(row) === count(freshRow)) return
       row.replaceWith(document.importNode(freshRow, true))
     })
     this.applyRailFilters()
@@ -398,7 +398,7 @@ export default class extends Controller {
   // rechargement (`submitCanvasForm`), qui reprend le `editor-toast` du flash
   // serveur qu'elle remplace. `alerte` le teint comme le flash d'un refus.
   toast(message, { testid, ms, alerte = false }) {
-    document.querySelectorAll(`[data-testid="${testid}"]`).forEach((ancien) => ancien.remove())
+    document.querySelectorAll(`[data-testid="${testid}"]`).forEach((previous) => previous.remove())
     const el = document.createElement("div")
     el.dataset.testid = testid
     el.className = alerte
@@ -521,10 +521,10 @@ export default class extends Controller {
   // là seulement, le miroir local en sait plus que la page — même règle que
   // `loadSketchPrefs`, à laquelle ceci ne fait qu'ajouter une famille.
   loadRailPref() {
-    const servi = (this.layerPrefsValue || {}).ui || {}
+    const served = (this.layerPrefsValue || {}).ui || {}
     const stored = navigator.onLine === false
-      ? { ...servi, ...((this.prefs?.mirror() || {}).ui || {}) }
-      : servi
+      ? { ...served, ...((this.prefs?.mirror() || {}).ui || {}) }
+      : served
     this.paintRail(stored.rail === "collapsed")
     this.paintWaspaLayers(stored.layers === "collapsed")
   }
@@ -549,13 +549,13 @@ export default class extends Controller {
       const classes = this.waspaLayerListTarget.dataset[collapsed ? "classCollapsed" : "classOpen"]
       if (classes) this.waspaLayerListTarget.className = classes
     }
-    const bouton = this.element.querySelector("[data-testid=waspa-layers-toggle]")
-    if (!bouton) return
-    const label = bouton.dataset[collapsed ? "labelCollapsed" : "labelOpen"]
-    bouton.setAttribute("aria-expanded", String(!collapsed))
+    const button = this.element.querySelector("[data-testid=waspa-layers-toggle]")
+    if (!button) return
+    const label = button.dataset[collapsed ? "labelCollapsed" : "labelOpen"]
+    button.setAttribute("aria-expanded", String(!collapsed))
     if (label) {
-      bouton.setAttribute("aria-label", label)
-      bouton.setAttribute("title", label)
+      button.setAttribute("aria-label", label)
+      button.setAttribute("title", label)
     }
   }
 
@@ -564,15 +564,15 @@ export default class extends Controller {
   // quoi le scanner n'en produirait pas la feuille de style.
   paintRail(collapsed) {
     this.railCollapsed = collapsed
-    const etat = collapsed ? "classCollapsed" : "classOpen"
-    if (this.hasRailTarget && this.railTarget.dataset[etat]) this.railTarget.className = this.railTarget.dataset[etat]
-    if (this.hasRailHandleTarget && this.railHandleTarget.dataset[etat]) {
-      this.railHandleTarget.className = this.railHandleTarget.dataset[etat]
+    const state = collapsed ? "classCollapsed" : "classOpen"
+    if (this.hasRailTarget && this.railTarget.dataset[state]) this.railTarget.className = this.railTarget.dataset[state]
+    if (this.hasRailHandleTarget && this.railHandleTarget.dataset[state]) {
+      this.railHandleTarget.className = this.railHandleTarget.dataset[state]
     }
     // `aria-expanded` appartient aux BOUTONS qui commandent le rail, pas à
     // l'aside qu'ils commandent : les deux le portent, et les deux le suivent.
     this.element.querySelectorAll("[data-testid=rail-collapse], [data-testid=rail-expand]")
-      .forEach((bouton) => bouton.setAttribute("aria-expanded", String(!collapsed)))
+      .forEach((button) => button.setAttribute("aria-expanded", String(!collapsed)))
   }
 
   // ── Conversions ───────────────────────────────────────────────────────
@@ -741,7 +741,7 @@ export default class extends Controller {
     // #1384 (ISC-1488) — le menu vit désormais DANS le tiroir « Paramètres de
     // la vue » : on le referme aussi, pour que le plan soit dégagé au moment
     // de caler. Le panneau de pose, lui, reste jusqu'à sa croix (ISC-1490).
-    event.currentTarget.closest(`details:has(${this.PANNEAUX})`)?.removeAttribute("open")
+    event.currentTarget.closest(`details:has(${this.PANELS})`)?.removeAttribute("open")
 
     this.posePanelTarget.classList.remove("hidden")
     this.posePanelTarget.classList.add("flex")
@@ -1332,8 +1332,8 @@ export default class extends Controller {
     event.preventDefault()
     const form = event.currentTarget
     const kind = form.dataset.canvasCreate
-    if (form.dataset.enVol === "1") return
-    form.dataset.enVol = "1"
+    if (form.dataset.inFlight === "1") return
+    form.dataset.inFlight = "1"
     this.markSaving()
     let response
     try {
@@ -1349,7 +1349,7 @@ export default class extends Controller {
       this.markError()
       return
     } finally {
-      delete form.dataset.enVol
+      delete form.dataset.inFlight
     }
     const data = await response.json().catch(() => ({}))
     if (!response.ok) {
@@ -1470,48 +1470,48 @@ export default class extends Controller {
   // n'écrit donc aucune ligne de JavaScript, et la garde
   // `test/integration/conceptio_closable_panels_test.rb` refuse toute carte
   // flottante non déclarée : c'est la FORME qui est gardée, pas les noms.
-  PANNEAUX = "[data-canvas-panel]"
+  PANELS = "[data-canvas-panel]"
 
   // La croix. `closest` : elle est posée DANS la carte qu'elle ferme.
   closePanel(event) {
     event.preventDefault()
-    this.dismissPanel(event.currentTarget.closest(this.PANNEAUX))
+    this.dismissPanel(event.currentTarget.closest(this.PANELS))
   }
 
   // Fermer un panneau. Rend `true` s'il était ouvert et s'est fermé — c'est ce
   // que lit Échap pour savoir s'il doit poursuivre sa chaîne.
-  dismissPanel(panneau) {
-    if (!panneau || !this.panelOpen(panneau)) return false
+  dismissPanel(panel) {
+    if (!panel || !this.panelOpen(panel)) return false
     // ISC-1222 — FERMER NE DÉTRUIT RIEN. Les champs de ces panneaux
     // s'enregistrent « en quittant le champ » (`onchange` → `requestSubmit`) :
     // on rend donc le focus AVANT de fermer, et la frappe en cours part au
     // serveur au lieu de disparaître avec la carte.
-    const actif = document.activeElement
-    if (actif && actif !== panneau && panneau.contains(actif)) actif.blur()
+    const isActive = document.activeElement
+    if (isActive && isActive !== panel && panel.contains(isActive)) isActive.blur()
 
     // Le panneau peut nommer SON geste de fermeture — celui qui range aussi son
     // état (les 2 points d'une échelle, le brouillon d'un commentaire).
-    const nom = panneau.dataset.panelDismiss
-    if (nom && typeof this[nom] === "function") { this[nom](); return true }
+    const name = panel.dataset.panelDismiss
+    if (name && typeof this[name] === "function") { this[name](); return true }
 
-    const tiroir = panneau.closest("details")
-    if (tiroir) { tiroir.open = false; return true }
+    const drawer = panel.closest("details")
+    if (drawer) { drawer.open = false; return true }
 
-    panneau.classList.add("hidden")
-    panneau.classList.remove("flex")
+    panel.classList.add("hidden")
+    panel.classList.remove("flex")
     return true
   }
 
   // Un panneau est ouvert selon la mécanique de sa famille — trois familles, pas
   // dix : le tiroir `<details>`, le cadre Turbo de la sélection, et la carte que
   // l'on montre en retirant `hidden`.
-  panelOpen(panneau) {
-    const tiroir = panneau.closest("details")
-    if (tiroir) return tiroir.open
-    if (panneau.dataset.canvasPanel === "selection") {
+  panelOpen(panel) {
+    const drawer = panel.closest("details")
+    if (drawer) return drawer.open
+    if (panel.dataset.canvasPanel === "selection") {
       return !!(this.hasFrameTarget && this.frameTarget.firstElementChild)
     }
-    return !panneau.classList.contains("hidden")
+    return !panel.classList.contains("hidden")
   }
 
   // Fermer tout ce qui recouvre le plan. Rend le NOMBRE de panneaux fermés.
@@ -1523,8 +1523,8 @@ export default class extends Controller {
   // exclusion DÉCLARÉE dans la vue, lue ici — pas un nom de panneau recopié
   // dans ce contrôleur ; tous les autres panneaux gardent la règle de #1193.
   dismissPanels() {
-    return [ ...this.element.querySelectorAll(`${this.PANNEAUX}:not([data-panel-sticky])`) ]
-      .reduce((n, panneau) => this.dismissPanel(panneau) ? n + 1 : n, 0)
+    return [ ...this.element.querySelectorAll(`${this.PANELS}:not([data-panel-sticky])`) ]
+      .reduce((n, panel) => this.dismissPanel(panel) ? n + 1 : n, 0)
   }
 
   // ISC-1223 — ouvrir un tiroir referme les autres. Ni un ancêtre ni un
@@ -1533,11 +1533,11 @@ export default class extends Controller {
   // porte sur la FORME — « un `<details>` qui contient un panneau déclaré » —
   // donc les disclosures internes ne sont même pas candidates.
   onPanelToggle(event) {
-    const tiroir = event.target
-    if (!tiroir.matches?.(`details:has(${this.PANNEAUX})`) || !tiroir.open) return
-    this.element.querySelectorAll(`details:has(${this.PANNEAUX})[open]`).forEach((autre) => {
-      if (autre === tiroir || autre.contains(tiroir) || tiroir.contains(autre)) return
-      autre.open = false
+    const drawer = event.target
+    if (!drawer.matches?.(`details:has(${this.PANELS})`) || !drawer.open) return
+    this.element.querySelectorAll(`details:has(${this.PANELS})[open]`).forEach((other) => {
+      if (other === drawer || other.contains(drawer) || drawer.contains(other)) return
+      other.open = false
     })
   }
 
@@ -1548,7 +1548,7 @@ export default class extends Controller {
   // comme un non-changement, et le panneau ne reviendrait jamais.
   clearSelectionFrame() {
     if (!this.hasFrameTarget) return false
-    const avaitQuelqueChose = !!this.frameTarget.firstElementChild || this.frameTarget.hasAttribute("src")
+    const hadSomething = !!this.frameTarget.firstElementChild || this.frameTarget.hasAttribute("src")
     this.frameTarget.innerHTML = ""
     this.frameTarget.removeAttribute("src")
     this.frameTarget.removeAttribute("complete")
@@ -1559,7 +1559,7 @@ export default class extends Controller {
     // l'utilisateur. Le drapeau dit « fermé » jusqu'à la prochaine sélection ;
     // `openSelectionFrame` est le SEUL endroit qui le lève.
     this.frameTarget.dataset.closed = "1"
-    return avaitQuelqueChose
+    return hadSomething
   }
 
   // La seule écriture du cadre de sélection. Elle existe pour que « ouvert » et
@@ -2298,12 +2298,12 @@ export default class extends Controller {
   // en miroir pour le terrain sans réseau (ISC-1216) — et c'est le magasin qui
   // s'en occupe, pas ce contrôleur.
   loadSketchPrefs() {
-    const servi = (this.layerPrefsValue || {}).sketch || {}
+    const served = (this.layerPrefsValue || {}).sketch || {}
     // Hors ligne, le HTML peut sortir du cache du service worker : là, et là
     // seulement, le miroir local en sait plus que la page servie.
     const stored = navigator.onLine === false
-      ? { ...servi, ...((this.prefs?.mirror() || {}).sketch || {}) }
-      : servi
+      ? { ...served, ...((this.prefs?.mirror() || {}).sketch || {}) }
+      : served
     this.sketchPrefs = { active: stored.active ? String(stored.active) : null, eyes: stored.eyes || {} }
     if (stored.color) this.sketch.color = stored.color
     if (stored.size) this.sketch.size = Number(stored.size)

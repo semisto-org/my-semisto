@@ -37,7 +37,7 @@
 <% triage = entry.meeting_ended? %>
 <% todo_rec = meeting_action.todo_recording %>
 <% emplacement = meeting_action.todo_location %>
-<% sans_acces = todo_rec && !meeting_action.assignee_has_project_access? %>
+<% no_access = todo_rec && !meeting_action.assignee_has_project_access? %>
 <li id="<%= dom_id(meeting_action, :row) %>" data-testid="meeting-action"
     data-done="<%= meeting_action.done_inline? %>" data-promoted="<%= meeting_action.promoted? %>"
     class="<%= triage ? "rounded-lg border border-loam-100 px-4 py-3 #{"bg-loam-50" if meeting_action.done_inline?}" : "group border-b border-loam-100" %>">
@@ -94,10 +94,10 @@
             </span>
           <% end %>
         </div>
-        <%= render "schedule_entries/meeting_actions/gestes", meeting_action: meeting_action, entry: entry, recording: recording %>
+        <%= render "schedule_entries/meeting_actions/gestures", meeting_action: meeting_action, entry: entry, recording: recording %>
       </div>
-      <% if sans_acces %>
-        <%= render "schedule_entries/meeting_actions/no_access", meeting_action: meeting_action, classes: "mt-2" %>
+      <% if no_access %>
+        <%= render "schedule_entries/meeting_actions/no_access", meeting_action: meeting_action, css_classes: "mt-2" %>
       <% end %>
     <% else %>
       <div class="flex gap-2.5 px-4 py-3">
@@ -133,11 +133,11 @@
               <% end %>
             <% end %>
           </div>
-          <% if sans_acces %>
-            <%= render "schedule_entries/meeting_actions/no_access", meeting_action: meeting_action, classes: "mt-1.5" %>
+          <% if no_access %>
+            <%= render "schedule_entries/meeting_actions/no_access", meeting_action: meeting_action, css_classes: "mt-1.5" %>
           <% end %>
         </div>
-        <%= render "schedule_entries/meeting_actions/gestes", meeting_action: meeting_action, entry: entry, recording: recording, ranger: true %>
+        <%= render "schedule_entries/meeting_actions/gestures", meeting_action: meeting_action, entry: entry, recording: recording, file_away: true %>
         <span class="flex-none self-start opacity-55" title="<%= t("meeting_actions.ajoute_par", who: meeting_action.created_by.display_name) %>" data-testid="meeting-action-creator">
           <%= render "shared/avatar", user: meeting_action.created_by, size: "h-5 w-5 text-glyph" %>
         </span>

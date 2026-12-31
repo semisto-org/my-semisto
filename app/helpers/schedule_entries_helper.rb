@@ -81,8 +81,8 @@ module ScheduleEntriesHelper
     return "" if planned.blank? || entry.meeting_started_at.blank?
 
     elapsed = ((Time.current - entry.meeting_started_at) / 60).floor
-    return "agenda-depassement" if elapsed > planned
-    return "agenda-alerte" if elapsed >= [ planned - 5, 0 ].max
+    return "agenda-overrun" if elapsed > planned
+    return "agenda-alert" if elapsed >= [ planned - 5, 0 ].max
     ""
   end
 

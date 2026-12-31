@@ -172,15 +172,15 @@ namespace :legacy do
   end
 
   desc "Importe le structurel legacy (cercles, pôles, adhésions, to-dos, agenda, annonces, albums, idées, heures) + Knowledge + Stratégie (archives aplaties). Requiert LEGACY_DATABASE_URL (+ identité, Academy et Conceptio importés avant — les porteurs Academy::Training/Design::Project résolvent par LegacyRef). STRUCTUREL_MEMBER_MAP=slug:id_legacy_members,… (fallback CONCEPTIO_MEMBER_MAP) pour arbitrer les slugs Notion ambigus (timesheets racine, assignés des actions — ex. michael:26)."
-  task structurel: :environment do
+  task structural: :environment do
     hub = legacy_target_hub
     creator = hub.memberships.find_by!(role: "admin").user
     extractor = Legacy::StructuralExtractor.new
-    puts "[legacy:structurel] hub=#{hub.slug} creator=#{creator.email_address}"
+    puts "[legacy:structural] hub=#{hub.slug} creator=#{creator.email_address}"
     # Cutover 2026-07-09 : le map absent de l'image Docker a laissé 181 actions
     # sans assigné, en silence — on prévient au lieu de deviner.
     unless File.exist?(Legacy::Structural::MemberMap.path)
-      warn "[legacy:structurel] ⚠️ MEMBER-MAP introuvable (#{Legacy::Structural::MemberMap.path}) — " \
+      warn "[legacy:structural] ⚠️ MEMBER-MAP introuvable (#{Legacy::Structural::MemberMap.path}) — " \
            "les assignés ambigus resteront non résolus (surcharge : STRUCTUREL_MEMBER_MAP=/chemin.yml)"
     end
 
@@ -196,14 +196,14 @@ namespace :legacy do
       [ slug.strip, id.strip ] if slug.present? && id.present?
     }.to_h
 
-    summary = Legacy::StructurelImporter.new(hub: hub, creator: creator, member_overrides: overrides).run(**collections)
+    summary = Legacy::StructuralImporter.new(hub: hub, creator: creator, member_overrides: overrides).run(**collections)
     puts JSON.pretty_generate(summary)
 
-    puts "[legacy:structurel] Knowledge (lot B → projet d'archive)…"
+    puts "[legacy:structural] Knowledge (lot B → projet d'archive)…"
     knowledge = Legacy::KnowledgeImporter.new(hub: hub, creator: creator).run(**extractor.knowledge_collections)
     puts JSON.pretty_generate(knowledge)
 
-    puts "[legacy:structurel] Stratégie (Q4 → archive aplatie)…"
+    puts "[legacy:structural] Stratégie (Q4 → archive aplatie)…"
     strategy = Legacy::StrategyArchiveImporter.new(hub: hub, creator: creator).run(**extractor.strategy_collections)
     puts JSON.pretty_generate(strategy)
 
@@ -213,7 +213,7 @@ namespace :legacy do
       knowledge_sections knowledge_topics
       strategy_deliberations strategy_proposals strategy_frameworks strategy_resources strategy_axes
     ]).count
-    puts "[legacy:structurel] refs non résolues (réparées au rejeu) : #{unresolved}"
+    puts "[legacy:structural] refs non résolues (réparées au rejeu) : #{unresolved}"
   end
 
   desc "C1 — ré-attache les binaires ActiveStorage legacy : volet 1 (attachements directs — justificatifs, silhouettes, fonds de plan, avatars) + volet 2 (binaires document → Upload de la spine). Requiert LEGACY_DATABASE_URL + LEGACY_STORAGE_ROOT (archive storage/ extraite) + les domaines déjà importés."

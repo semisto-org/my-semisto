@@ -84,7 +84,7 @@ function Authors({ people }: { people: Person[] }) {
   );
 }
 
-// Le sommaire de gauche (v1 `playbook/_sommaire`) : chapitres et pages visibles,
+// Le sommaire de gauche (v1 `playbook/_table_of_contents`) : chapitres et pages visibles,
 // l'écran courant marqué.
 function TableOfContentColumn({ toc: tableOfContents, current }: { toc: TableOfContents; current: string }) {
   const active = (link: string) => (link === current ? { "aria-current": "page" as const } : {});

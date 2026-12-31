@@ -29,11 +29,11 @@
   <%# 2026-11-27 (Michael) — l'inscription publique (chantiers participatifs,
       journées bénévoles) : l'ouvrir, puis la configurer. %>
   <%# Seulement à qui écrit dans le projet : un lecteur ne voit pas les inscrit·es. %>
-  <% inscriptions_permises = !read_only?(recording) %>
-  <% if inscriptions_permises && entry.registration_form %>
+  <% registrations_allowed = !read_only?(recording) %>
+  <% if registrations_allowed && entry.registration_form %>
     <%= link_to t("event_registration_forms.menu.configure"), event_registration_form_editor_path(recording), role: "menuitem",
           class: overflow_menu_item_class, data: { testid: "event-registration-configure" } %>
-  <% elsif inscriptions_permises && !entry.cancelled? %>
+  <% elsif registrations_allowed && !entry.cancelled? %>
     <%= button_to t("event_registration_forms.menu.open"), schedule_entry_registration_form_path(recording), method: :post,
           role: "menuitem", class: overflow_menu_item_class,
           form: { class: "block", data: { testid: "event-registration-open-form" } },
@@ -78,14 +78,14 @@
       pas une suppression. %>
   <% if entry.actionable_by?(Current.user) && !entry.meeting_running? %>
     <div class="my-1 h-px bg-loam-100"></div>
-    <% desactiver = entry.meeting_mode? %>
-    <%= button_to(desactiver ? t("meeting_mode.desactiver") : t("meeting_mode.activer"),
-          meeting_mode_schedule_entry_path(recording, enabled: !desactiver), method: :patch,
+    <% turning_off = entry.meeting_mode? %>
+    <%= button_to(turning_off ? t("meeting_mode.desactiver") : t("meeting_mode.activer"),
+          meeting_mode_schedule_entry_path(recording, enabled: !turning_off), method: :patch,
           role: "menuitem", class: overflow_menu_item_class,
           form: { class: "block",
                   data: { testid: "meeting-mode-form",
-                          **((desactiver && entry.meeting_data?) ? { turbo_confirm: t("meeting_mode.confirmation") } : {}) } },
-          data: { testid: desactiver ? "meeting-mode-off" : "meeting-mode-on" }) %>
+                          **((turning_off && entry.meeting_data?) ? { turbo_confirm: t("meeting_mode.confirmation") } : {}) } },
+          data: { testid: turning_off ? "meeting-mode-off" : "meeting-mode-on" }) %>
   <% end %>
 
   <%# ISC-1257 (#1255) — la régénération du résumé narratif est une surface de

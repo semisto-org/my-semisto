@@ -29,47 +29,47 @@ class AdministratioInlineEditingTest < ActionDispatch::IntegrationTest
 
   test "dépense : catégorie, statut, date de paiement et pôles s'enregistrent, la rangée seule revient" do
     ex = expense
-    patch champ_administratio_expense_path(ex), params: { field: "category", value: " Matériel " }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "category", value: " Matériel " }, headers: STREAM
     assert_response :success
     assert_equal "Matériel", ex.reload.category
-    assert_match %(<turbo-stream action="replace" target="rangee_expense_#{ex.id}">), response.body
+    assert_match %(<turbo-stream action="replace" target="row_expense_#{ex.id}">), response.body
     assert_select "[data-testid=cellule-enregistree]", count: 1
     assert ex.journal_events.any? { |e| e.action == "updated" }
-    patch champ_administratio_expense_path(ex), params: { field: "category", value: "" }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "category", value: "" }, headers: STREAM
     assert_equal "", ex.reload.category # vider une catégorie se peut
 
-    patch champ_administratio_expense_path(ex), params: { field: "status", value: "paid" }, headers: STREAM
-    patch champ_administratio_expense_path(ex), params: { field: "payment_date", value: "2026-10-15" }, headers: STREAM
-    patch champ_administratio_expense_path(ex), params: { field: "pole_ids", value: [ "", @academy.id, @nursery.id ] }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "status", value: "paid" }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "payment_date", value: "2026-10-15" }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "pole_ids", value: [ "", @academy.id, @nursery.id ] }, headers: STREAM
     ex.reload
     assert_equal [ "paid", Date.new(2026, 10, 15) ], [ ex.status, ex.payment_date ]
     assert_equal [ @academy.id, @nursery.id ].sort, ex.poles.map(&:id).sort
 
-    patch champ_administratio_expense_path(ex), params: { field: "pole_ids", value: [ "" ] }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "pole_ids", value: [ "" ] }, headers: STREAM
     assert_empty ex.reload.poles # tout décocher vide la liste
   end
 
   test "recette : pôle (et Sans pôle), date d'encaissement, et la rangée courante le reste" do
     rev = revenue
-    patch champ_administratio_revenue_path(rev), params: { field: "pole_id", value: @academy.id, courante: "1" }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "pole_id", value: @academy.id, courante: "1" }, headers: STREAM
     assert_equal @academy, rev.reload.pole
-    assert_select "tr#rangee_revenue_#{rev.id}[aria-current=true]"
+    assert_select "tr#row_revenue_#{rev.id}[aria-current=true]"
     assert_select "tr[data-pole-liseret]"
-    patch champ_administratio_revenue_path(rev), params: { field: "pole_id", value: "" }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "pole_id", value: "" }, headers: STREAM
     assert_nil rev.reload.pole_id
-    patch champ_administratio_revenue_path(rev), params: { field: "received_at", value: "2026-10-02" }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "received_at", value: "2026-10-02" }, headers: STREAM
     assert_equal Date.new(2026, 10, 2), rev.reload.received_at
   end
 
   test "un champ hors liste blanche est refusé, un statut inconnu revient en erreur dans la cellule" do
     rev = revenue
-    patch champ_administratio_revenue_path(rev), params: { field: "amount_excl_vat_cents", value: "1" }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "amount_excl_vat_cents", value: "1" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal 1000, rev.reload.amount_excl_vat_cents
-    patch champ_administratio_revenue_path(rev), params: { field: "status", value: "n_importe_quoi" }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "status", value: "n_importe_quoi" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal "confirmed", rev.reload.status
-    assert_select "[data-testid=revenue-cell-status][data-cellule-erreur]"
+    assert_select "[data-testid=revenue-cell-status][data-cell-error]"
     assert_select "[data-testid=cellule-erreur]"
   end
 
@@ -77,14 +77,14 @@ class AdministratioInlineEditingTest < ActionDispatch::IntegrationTest
     ex = expense(invoice_date: Date.new(2025, 6, 1))
     year = @hub.fiscal_years.create!(structure: @semisto, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     year.update_columns(status: "closed")
-    patch champ_administratio_expense_path(ex), params: { field: "category", value: "Autre" }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "category", value: "Autre" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal "", ex.reload.category
   end
 
   test "une pièce d'un autre hub reste introuvable" do
     other = hubs(:catalunya).expenses.create!(name: "Autre", amount_excl_vat_euros: "1", vat_rate: "0", payment_type: "bank_transfer")
-    patch champ_administratio_expense_path(other), params: { field: "category", value: "X" }, headers: STREAM
+    patch field_administratio_expense_path(other), params: { field: "category", value: "X" }, headers: STREAM
     assert_response :not_found
   end
 
@@ -92,18 +92,18 @@ class AdministratioInlineEditingTest < ActionDispatch::IntegrationTest
   test "recette : le client se choisit parmi les contacts du hub, et se détache" do
     rev = revenue
     client = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune d'Yvoir")
-    patch champ_administratio_revenue_path(rev), params: { field: "contact_id", value: client.id }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "contact_id", value: client.id }, headers: STREAM
     assert_response :success
     assert_equal client, rev.reload.contact
     assert_select "[data-testid=revenue-client-name]", text: "Commune d'Yvoir"
-    patch champ_administratio_revenue_path(rev), params: { field: "contact_id", value: "" }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "contact_id", value: "" }, headers: STREAM
     assert_nil rev.reload.contact_id
   end
 
   test "dépense : le fournisseur choisi devient aussi son nom affiché" do
     ex = expense(supplier: "Ancien nom")
     supplier = @hub.contacts.create!(kind: "organisation", organisation_name: "Pépinière Delbard")
-    patch champ_administratio_expense_path(ex), params: { field: "supplier_contact_id", value: supplier.id }, headers: STREAM
+    patch field_administratio_expense_path(ex), params: { field: "supplier_contact_id", value: supplier.id }, headers: STREAM
     assert_response :success
     ex.reload
     assert_equal [ supplier, "Pépinière Delbard" ], [ ex.supplier_contact, ex.supplier ]
@@ -113,14 +113,14 @@ class AdministratioInlineEditingTest < ActionDispatch::IntegrationTest
   test "le contact d'un autre hub est introuvable ; exercice clôturé : le client est verrouillé" do
     rev = revenue(date: Date.new(2025, 6, 1))
     foreign = hubs(:catalunya).contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
-    patch champ_administratio_revenue_path(rev), params: { field: "contact_id", value: foreign.id }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "contact_id", value: foreign.id }, headers: STREAM
     assert_response :not_found
     assert_nil rev.reload.contact_id
 
     year = @hub.fiscal_years.create!(structure: @semisto, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     year.update_columns(status: "closed")
     client = @hub.contacts.create!(kind: "organisation", organisation_name: "Client")
-    patch champ_administratio_revenue_path(rev), params: { field: "contact_id", value: client.id }, headers: STREAM
+    patch field_administratio_revenue_path(rev), params: { field: "contact_id", value: client.id }, headers: STREAM
     assert_response :unprocessable_entity
     assert_nil rev.reload.contact_id
   end

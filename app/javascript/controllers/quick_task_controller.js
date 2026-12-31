@@ -15,16 +15,16 @@ export default class extends Controller {
   }
 
   sync() {
-    const choisie = this.destinationTargets.find((radio) => radio.checked)?.value || "project"
+    const chosen = this.destinationTargets.find((radio) => radio.checked)?.value || "project"
     for (const panel of this.panelTargets) {
-      const actif = panel.dataset.destination === choisie
-      panel.hidden = !actif
+      const isActive = panel.dataset.destination === chosen
+      panel.hidden = !isActive
       // Un champ masqué ne doit ni bloquer la soumission ni partir avec elle.
-      panel.querySelectorAll("select, input").forEach((champ) => { champ.disabled = !actif })
+      panel.querySelectorAll("select, input").forEach((field) => { field.disabled = !isActive })
     }
     if (this.hasDueTarget) {
-      this.dueTarget.hidden = choisie === "meeting"
-      this.dueTarget.querySelectorAll("input").forEach((champ) => { champ.disabled = choisie === "meeting" })
+      this.dueTarget.hidden = chosen === "meeting"
+      this.dueTarget.querySelectorAll("input").forEach((field) => { field.disabled = chosen === "meeting" })
     }
   }
 }

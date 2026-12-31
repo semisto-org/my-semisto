@@ -62,7 +62,7 @@ class Administratio::FiscalYearsController < Administratio::BaseController
     @fiscal_year.update_annex!(annex_params)
     redirect_to administratio_fiscal_year_path(@fiscal_year, anchor: "comptes-annuels"), notice: t("administratio.fiscal_years.annex_saved")
   rescue ActiveRecord::RecordInvalid
-    redirect_to annexe_administratio_fiscal_year_path(@fiscal_year), alert: @fiscal_year.errors.full_messages.to_sentence
+    redirect_to annex_administratio_fiscal_year_path(@fiscal_year), alert: @fiscal_year.errors.full_messages.to_sentence
   end
 
   def close

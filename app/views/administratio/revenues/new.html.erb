@@ -11,7 +11,7 @@
   <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= title %></h1>
 </div>
 
-<%= render "administratio/bandeau_duplication", source: @source if @source %>
+<%= render "administratio/duplication_banner", source: @source if @source %>
 
 <div class="mt-6 max-w-3xl rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs">
   <%= render "administratio/revenues/form", revenue: @revenue,

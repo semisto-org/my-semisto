@@ -65,7 +65,7 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
     assert_equal 21_200, ex.total_incl_vat_cents
     assert_equal [ @garden.id ], ex.allocations.map(&:project_id)
 
-    assert_select "turbo-stream[action=replace][target=?]", "rangee_expense_#{ex.id}" do
+    assert_select "turbo-stream[action=replace][target=?]", "row_expense_#{ex.id}" do
       assert_select "template tr[aria-current=true]", text: /Achat de plants/
     end
     assert_select "turbo-stream[action=replace][target=document_modal]" do
@@ -105,7 +105,7 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
   test "la rangée de la fiche fournisseur garde sa variante" do
     ex = expense
     patch administratio_expense_path(ex), headers: STREAM, params: { sans_fournisseur: "1", expense: { name: "Bis" } }
-    assert_select "turbo-stream[target=?] template tr[data-drawer-params]", "rangee_expense_#{ex.id}"
+    assert_select "turbo-stream[target=?] template tr[data-drawer-params]", "row_expense_#{ex.id}"
   end
 
   test "une recette se modifie dans le panneau, justificatif compris" do
@@ -123,7 +123,7 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "Formation taille", rev.reload.name
     assert_equal 2, rev.documents.count
-    assert_select "turbo-stream[action=replace][target=?]", "rangee_revenue_#{rev.id}"
+    assert_select "turbo-stream[action=replace][target=?]", "row_revenue_#{rev.id}"
     assert_select "turbo-stream[action=replace][target=document_modal] template [data-testid=revenue-detail-modal]"
   end
 end

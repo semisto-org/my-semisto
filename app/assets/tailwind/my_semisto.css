@@ -311,7 +311,7 @@ h1.my-serif { font-family: var(--font-display); font-weight: 500; font-style: no
 
 /* Modal Semos (<dialog> natif piloté par Stimulus). Centrage explicite : la
    préflight Tailwind remet margin:0 et casse le margin:auto natif d'un <dialog>
-   modal (même correctif que .my-fiche). */
+   modal (même correctif que .my-record). */
 .my-modal {
   position: fixed;
   top: 50%;
@@ -531,7 +531,7 @@ h1.my-serif { font-family: var(--font-display); font-weight: 500; font-style: no
 .ms-pop-link { display: inline-block; margin-top: .35rem; font-weight: 600; color: #2D6A4F; font-size: .8125rem; }
 
 /* ── Fiche membre (modal) ────────────────────────────────────────────────── */
-.my-fiche {
+.my-record {
   /* Centrage explicite : la préflight Tailwind remet margin:0 et casse le
      margin:auto natif d'un <dialog> modal → on positionne nous-mêmes. */
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -539,13 +539,13 @@ h1.my-serif { font-family: var(--font-display); font-weight: 500; font-style: no
   border: 0; border-radius: 1.25rem; padding: 0; background: #fff; color: #423a30;
   box-shadow: 0 30px 80px rgba(0, 0, 0, .35); overflow: hidden auto;
 }
-.my-fiche::backdrop { background: rgba(18, 16, 12, .55); }
+.my-record::backdrop { background: rgba(18, 16, 12, .55); }
 /* Fiche botanique : 30rem étouffe une grille de caractéristiques et la frise des
    12 mois. On élargit sans jamais dépasser la fenêtre. */
-.my-fiche-wide { width: min(48rem, calc(100vw - 2rem)); }
-.my-fiche-banner { height: 6rem; }
+.my-record-wide { width: min(48rem, calc(100vw - 2rem)); }
+.my-record-banner { height: 6rem; }
 /* Fiche membre : bannière plus haute pour l'avatar de 160px (moitié dedans, moitié dehors). */
-.my-fiche-banner.is-member { height: 8rem; }
+.my-record-banner.is-member { height: 8rem; }
 
 /* Case à cocher du portail : la préflight Tailwind neutralise l'apparence native,
    on la redonne avec l'accent Semisto plutôt que de peindre une fausse case. */
@@ -555,7 +555,7 @@ h1.my-serif { font-family: var(--font-display); font-weight: 500; font-style: no
   width: 1rem; height: 1rem; flex: none;
   cursor: pointer;
 }
-.my-fiche-avatar {
+.my-record-avatar {
   /* `position: relative` : sans lui, la bannière (wrapper positionné) peindrait
      par-dessus la moitié haute de l'avatar et masquerait l'anneau blanc. */
   position: relative;
@@ -566,11 +566,11 @@ h1.my-serif { font-family: var(--font-display); font-weight: 500; font-style: no
   display: flex; align-items: center; justify-content: center;
   color: #fff; font-weight: 600; font-size: 3rem;
 }
-.my-fiche-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.my-record-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ── Pépinière — photos de fiche (URLs externes) ─────────────────────────────── */
 /* Bandeau plus haut quand une VRAIE photo (pas une silhouette) l'habille. */
-.my-fiche-banner.is-photo { height: 9.5rem; }
+.my-record-banner.is-photo { height: 9.5rem; }
 /* Voile bas dégradé : lisibilité de l'attribution posée SUR la photo du bandeau. */
 .my-photo-scrim {
   position: absolute; inset-inline: 0; bottom: 0;
@@ -842,19 +842,19 @@ h1.my-serif { font-family: var(--font-display); font-weight: 500; font-style: no
   background: color-mix(in srgb, var(--my-pole-pep) 8%, transparent);
 }
 
-/* Refonte, étape 3 — le cadre unique (`cadre/_barre`) : la barre du portail,
+/* Refonte, étape 3 — le cadre unique (`frame/_bar`) : la barre du portail,
    devenue celle de tout Terranova. Ses couleurs vivent ici, pas dans la vue. */
-.my-cadre { background: var(--color-canvas); }
-.my-cadre-titre { color: var(--color-loam-900); }
+.my-frame { background: var(--color-canvas); }
+.my-frame-title { color: var(--color-loam-900); }
 /* Plus serrée que la barre du portail : elle porte toutes les sections. Et un
    lien survolé y garde sa couleur : la feuille de l'éditeur souligne et teinte
    tous les liens au survol, ce qui allumait l'entrée sous la souris. */
-.my-cadre .my-nav-item { padding: 0.4rem 0.75rem; }
+.my-frame .my-nav-item { padding: 0.4rem 0.75rem; }
 /* Dans le tiroir du téléphone, chaque entrée est une cible de 44 px. */
-.cadre-tiroir-panneau .my-nav-item { min-height: 2.75rem; }
-.my-cadre .my-nav-item:hover { text-decoration: none; color: var(--color-loam-900); }
-.my-cadre .my-nav-item.is-active:hover { color: color-mix(in srgb, var(--accent, #5B5781) 80%, #12100c); }
-.my-cadre .my-identity:hover { text-decoration: none; }
+.frame-drawer-panel .my-nav-item { min-height: 2.75rem; }
+.my-frame .my-nav-item:hover { text-decoration: none; color: var(--color-loam-900); }
+.my-frame .my-nav-item.is-active:hover { color: color-mix(in srgb, var(--accent, #5B5781) 80%, #12100c); }
+.my-frame .my-identity:hover { text-decoration: none; }
 /* Administratif façon Stripe (2026-10-20) — les notifications dans la barre du
    haut d'Administratif : une cloche nue, la pastille rouge seulement quand il y
    a du nouveau. On habille l'exemplaire « cadre » sans toucher son balisage :
@@ -880,16 +880,16 @@ h1.my-serif { font-family: var(--font-display); font-weight: 500; font-style: no
 /* ── 2026-10-27 (Michael) — la barre du cadre, icônes seules ─────────────────
    2026-10-28 (Michael : « on garde uniquement la version réduite aux icônes »)
    — plus de version dépliée : chaque icône dit son nom en infobulle. Une
-   variable, `--tn-cadre-w`, donne sa largeur à la barre ; le corps de page
-   (`tn-avec-cadre`) et le menu de saut la lisent aussi. Administratif garde sa
+   variable, `--tn-frame-w`, donne sa largeur à la barre ; le corps de page
+   (`tn-with-frame`) et le menu de saut la lisent aussi. Administratif garde sa
    propre barre ; depuis le 2026-11-01, elle aussi en icônes seules.
    2026-10-28 (Michael) — la My Bar passe par-dessus la barre latérale, sur
    toute la largeur : la barre (celle du cadre comme celle d'Administratif) se
    réserve la hauteur de la My Bar en bas, pour que l'avatar et Feedback ne
    passent pas dessous. */
-:root { --tn-cadre-w: 4.5rem; }
+:root { --tn-frame-w: 4.5rem; }
 @media (min-width: 64rem) {
-  .tn-avec-cadre { padding-left: var(--tn-cadre-w); }
+  .tn-with-frame { padding-left: var(--tn-frame-w); }
   body:has(.tn-my-bar) [data-testid=cadre] {
     padding-bottom: calc(var(--tn-my-bar-h, 2.5625rem) + env(safe-area-inset-bottom, 0px));
   }
@@ -898,54 +898,54 @@ h1.my-serif { font-family: var(--font-display); font-weight: 500; font-style: no
      `px-4`), centrée dans l'espace à droite de la barre latérale. Dans
      Administratif, la page est calée à gauche (`max-w-[1200px]`, `sm:px-8`) :
      la My Bar suit. */
-  .tn-avec-cadre .tn-my-bar { padding-left: var(--tn-cadre-w); }
-  .adm-coquille .tn-my-bar-rangee { margin-left: 0; max-width: 1200px; padding-inline: 2rem; }
-  .tn-cadre-barre { width: var(--tn-cadre-w); }
+  .tn-with-frame .tn-my-bar { padding-left: var(--tn-frame-w); }
+  .adm-shell .tn-my-bar-row { margin-left: 0; max-width: 1200px; padding-inline: 2rem; }
+  .tn-frame-bar { width: var(--tn-frame-w); }
 }
-.tn-cadre-filet { display: none; }
+.tn-frame-rule { display: none; }
 /* Les textes deviennent invisibles mais restent lus par un lecteur
    d'écran (le nom accessible de chaque lien) ; chaque entrée se centre. */
-.tn-cadre-barre .tn-cadre-texte {
+.tn-frame-bar .tn-frame-text {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
 }
-.tn-cadre-barre [data-testid=cadre-defilement] { padding-inline: 0.75rem; }
-.tn-cadre-barre .tn-cadre-tete { justify-content: center; padding-inline: 0; }
-.tn-cadre-barre .my-nav-item,
-.tn-cadre-barre [data-testid=cadre-feedback] {
+.tn-frame-bar [data-testid=cadre-defilement] { padding-inline: 0.75rem; }
+.tn-frame-bar .tn-frame-head { justify-content: center; padding-inline: 0; }
+.tn-frame-bar .my-nav-item,
+.tn-frame-bar [data-testid=cadre-feedback] {
   justify-content: center; gap: 0; padding: 0.5rem; min-height: 2.5rem;
 }
-.tn-cadre-barre [data-testid=cadre-feedback] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.tn-cadre-barre [data-testid=cadre-pied] { padding-inline: 0.75rem; }
-.tn-cadre-barre .my-identity { justify-content: center; padding: 0.375rem 0; }
+.tn-frame-bar [data-testid=cadre-feedback] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tn-frame-bar [data-testid=cadre-pied] { padding-inline: 0.75rem; }
+.tn-frame-bar .my-identity { justify-content: center; padding: 0.375rem 0; }
 /* Un filet remplace le titre de section ; l'espace membre garde son fond. */
-.tn-cadre-barre .tn-cadre-filet {
+.tn-frame-bar .tn-frame-rule {
   display: block; height: 1px; margin: 0 0.5rem 0.5rem; background: var(--color-loam-200);
 }
 /* La recherche : la loupe seule, la touche ⌘J part dans l'infobulle. */
-.tn-cadre-barre [data-testid=cadre-recherche] { justify-content: center; padding-inline: 0; }
-.tn-cadre-barre [data-testid=cadre-recherche] > :not(svg) { display: none; }
+.tn-frame-bar [data-testid=cadre-recherche] { justify-content: center; padding-inline: 0; }
+.tn-frame-bar [data-testid=cadre-recherche] > :not(svg) { display: none; }
 
 /* 2026-10-28 (Michael) — l'interrupteur « Membre / Hub » de la barre : deux
    liens dans une gélule, le mode courant plein, en prune. Dans la barre
    d'icônes, ils s'empilent (deux cibles de 40 × 36 px) et leur nom passe dans
    l'infobulle ; dans le tiroir du téléphone, côte à côte et libellés. */
-.tn-cadre-interrupteur {
+.tn-frame-switch {
   display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 9999px;
   background: var(--color-loam-100);
 }
-.tn-cadre-interrupteur-option {
+.tn-frame-switch-option {
   display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 0.375rem;
   min-height: 2.25rem; border-radius: 9999px; font-size: 0.8125rem; font-weight: 600;
   color: var(--color-loam-600);
 }
-.my-cadre .tn-cadre-interrupteur-option:hover { color: var(--color-loam-900); text-decoration: none; }
-.my-cadre .tn-cadre-interrupteur-option.is-active,
-.my-cadre .tn-cadre-interrupteur-option.is-active:hover { background: var(--color-brand-700); color: white; text-decoration: none; }
-.tn-cadre-interrupteur-option:focus-visible { outline: 2px solid var(--color-brand-700); outline-offset: 2px; }
-.tn-cadre-barre .tn-cadre-interrupteur { flex-direction: column; gap: 0.125rem; border-radius: 0.75rem; }
-.tn-cadre-barre .tn-cadre-interrupteur-option { flex: none; min-height: 2.25rem; border-radius: 0.5rem; }
-.tn-cadre-barre .tn-cadre-interrupteur-libelle {
+.my-frame .tn-frame-switch-option:hover { color: var(--color-loam-900); text-decoration: none; }
+.my-frame .tn-frame-switch-option.is-active,
+.my-frame .tn-frame-switch-option.is-active:hover { background: var(--color-brand-700); color: white; text-decoration: none; }
+.tn-frame-switch-option:focus-visible { outline: 2px solid var(--color-brand-700); outline-offset: 2px; }
+.tn-frame-bar .tn-frame-switch { flex-direction: column; gap: 0.125rem; border-radius: 0.75rem; }
+.tn-frame-bar .tn-frame-switch-option { flex: none; min-height: 2.25rem; border-radius: 0.5rem; }
+.tn-frame-bar .tn-frame-switch-label {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
 }
@@ -955,93 +955,93 @@ h1.my-serif { font-family: var(--font-display); font-weight: 500; font-style: no
    ambre des Semos au repos, plus franche sur « Mes Semos ». Dans la barre
    d'icônes, l'icône et le solde s'empilent ; dans le tiroir du téléphone, une
    ligne : icône, « Mes Semos », solde à droite. */
-.tn-cadre-semos {
+.tn-frame-semos {
   display: flex; align-items: center; gap: 0.625rem;
   padding: 0.5rem 0.75rem; border-radius: 0.75rem;
   color: #8a5300; background: color-mix(in srgb, #EF9B0D 12%, transparent);
   transition: background-color var(--duration-quick) ease;
 }
-.my-cadre .tn-cadre-semos:hover { color: #6b4000; background: color-mix(in srgb, #EF9B0D 20%, transparent); text-decoration: none; }
-.my-cadre .tn-cadre-semos.is-active,
-.my-cadre .tn-cadre-semos.is-active:hover { background: color-mix(in srgb, #EF9B0D 26%, transparent); color: #6b4000; }
-.tn-cadre-semos:focus-visible { outline: 2px solid #EF9B0D; outline-offset: 2px; }
-.tn-cadre-semos-icone { display: inline-flex; flex: none; color: #C27803; }
-.tn-cadre-semos-solde {
+.my-frame .tn-frame-semos:hover { color: #6b4000; background: color-mix(in srgb, #EF9B0D 20%, transparent); text-decoration: none; }
+.my-frame .tn-frame-semos.is-active,
+.my-frame .tn-frame-semos.is-active:hover { background: color-mix(in srgb, #EF9B0D 26%, transparent); color: #6b4000; }
+.tn-frame-semos:focus-visible { outline: 2px solid #EF9B0D; outline-offset: 2px; }
+.tn-frame-semos-icon { display: inline-flex; flex: none; color: #C27803; }
+.tn-frame-semos-balance {
   font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em; white-space: nowrap;
 }
-.tn-cadre-barre .tn-cadre-semos { flex-direction: column; gap: 0.125rem; padding: 0.5rem 0.25rem; }
-.tn-cadre-barre .tn-cadre-semos-solde { font-size: 0.8125rem; line-height: 1.1; }
+.tn-frame-bar .tn-frame-semos { flex-direction: column; gap: 0.125rem; padding: 0.5rem 0.25rem; }
+.tn-frame-bar .tn-frame-semos-balance { font-size: 0.8125rem; line-height: 1.1; }
 
 /* ── 2026-11-01 (Michael) : la barre d'Administratif en icônes seules ────────
    « Du même style que la sidebar globale, avec juste les icônes et tooltip. »
-   Même largeur et mêmes règles que le cadre (`tn-cadre-barre` : libellés
+   Même largeur et mêmes règles que le cadre (`tn-frame-bar` : libellés
    cachés mais lus, filet à la place des titres de groupe). En plus : la tête
    (structure, exercice) ne défile pas et ses menus s'ouvrent à DROITE de la
    barre ; seule la navigation défile ; le badge d'une entrée se pose en
    pastille sur le coin de son icône. Le tiroir du téléphone n'est pas une
-   `tn-cadre-barre` : il garde sa version libellée. */
-.adm-barre-annee { display: none; }
-.tn-cadre-barre .adm-barre-contenu { overflow: visible; padding-inline: 0.75rem; }
-.tn-cadre-barre .adm-barre-defilement { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; margin-inline: -0.75rem; padding-inline: 0.75rem; }
-.tn-cadre-barre .adm-barre-tete { justify-content: center; }
-.tn-cadre-barre .adm-barre-chevron { display: none; }
-.tn-cadre-barre .adm-barre-choix { justify-content: center; gap: 0; padding: 0; }
-.tn-cadre-barre [data-testid=administratio-exercice] .adm-barre-choix {
+   `tn-frame-bar` : il garde sa version libellée. */
+.adm-bar-year { display: none; }
+.tn-frame-bar .adm-bar-content { overflow: visible; padding-inline: 0.75rem; }
+.tn-frame-bar .adm-bar-scroll { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; margin-inline: -0.75rem; padding-inline: 0.75rem; }
+.tn-frame-bar .adm-bar-head { justify-content: center; }
+.tn-frame-bar .adm-bar-chevron { display: none; }
+.tn-frame-bar .adm-bar-choice { justify-content: center; gap: 0; padding: 0; }
+.tn-frame-bar [data-testid=administratio-exercice] .adm-bar-choice {
   flex-direction: column; height: auto; padding-block: 0.375rem; gap: 0.125rem;
 }
-.tn-cadre-barre .adm-barre-annee {
+.tn-frame-bar .adm-bar-year {
   display: block; font-size: 0.6875rem; font-weight: 700; line-height: 1;
   font-variant-numeric: tabular-nums; color: var(--color-loam-700);
 }
-.tn-cadre-barre .adm-barre-menu {
+.tn-frame-bar .adm-bar-menu {
   left: calc(100% + 0.875rem); right: auto; top: 0; margin-top: 0; width: 16rem;
 }
-.tn-cadre-barre .adm-barre-entree,
-.tn-cadre-barre [data-testid=administratio-retour] {
+.tn-frame-bar .adm-bar-entry,
+.tn-frame-bar [data-testid=administratio-retour] {
   justify-content: center; gap: 0; padding: 0; height: 2.25rem;
 }
-.tn-cadre-barre .adm-barre-entree svg,
-.tn-cadre-barre [data-testid=administratio-retour] svg { width: 18px; height: 18px; }
-.tn-cadre-barre .adm-barre-badge {
+.tn-frame-bar .adm-bar-entry svg,
+.tn-frame-bar [data-testid=administratio-retour] svg { width: 18px; height: 18px; }
+.tn-frame-bar .adm-bar-badge {
   position: absolute; top: 0.125rem; right: 0.125rem; min-width: 1.125rem;
   padding-inline: 0.25rem; font-size: 0.625rem; line-height: 1.125rem;
   box-shadow: 0 0 0 2px var(--color-loam-50);
 }
-.tn-cadre-barre .adm-barre-contenu .tn-cadre-filet { margin: 0.75rem 0.25rem 0.5rem; }
+.tn-frame-bar .adm-bar-content .tn-frame-rule { margin: 0.75rem 0.25rem 0.5rem; }
 
-/* L'infobulle des icônes (`cadre_infobulle_controller`), posée à droite de la
+/* L'infobulle des icônes (`frame_tooltip_controller`), posée à droite de la
    barre, centrée sur l'entrée survolée. */
-.tn-cadre-infobulle {
+.tn-frame-tooltip {
   position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none;
   padding: 0.3rem 0.6rem; border-radius: 0.375rem; white-space: nowrap;
   font-size: 0.8125rem; font-weight: 600; color: #fff; background: var(--color-loam-900);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
 }
-.tn-cadre-infobulle[hidden] { display: none; }
+.tn-frame-tooltip[hidden] { display: none; }
 
 /* ── La cloche des notifications dans la My Bar (2026-10-27) ────────────────
    À droite de « Timesheet + » : une cloche, un petit cercle rouge s'il y a du
    nouveau, et la cloche se secoue toutes les 20 secondes tant qu'il y a quelque
    chose à lire. On habille l'exemplaire « cadre » du lanceur sans toucher son
    balisage : la diffusion turbo-stream le remplace par ce même balisage. */
-.tn-my-bar-cloche .my-nav-item {
+.tn-my-bar-bell .my-nav-item {
   position: relative; width: 2.25rem; height: 2.25rem; min-height: 0; padding: 0; gap: 0;
   justify-content: center; border-radius: 0.5rem; color: var(--color-bar-fg, #fff);
 }
-.tn-my-bar-cloche .my-nav-item:hover { background: rgb(255 255 255 / 0.12); color: #fff; }
-.tn-my-bar-cloche .my-nav-icon { width: auto; height: auto; color: inherit; }
-.tn-my-bar-cloche .my-nav-icon svg { width: 20px; height: 20px; }
-.tn-my-bar-cloche .my-nav-item > .flex-1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.tn-my-bar-cloche [data-testid=cadre-notifications-dot] {
+.tn-my-bar-bell .my-nav-item:hover { background: rgb(255 255 255 / 0.12); color: #fff; }
+.tn-my-bar-bell .my-nav-icon { width: auto; height: auto; color: inherit; }
+.tn-my-bar-bell .my-nav-icon svg { width: 20px; height: 20px; }
+.tn-my-bar-bell .my-nav-item > .flex-1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tn-my-bar-bell [data-testid=cadre-notifications-dot] {
   position: absolute; top: 0.4rem; right: 0.45rem; width: 0.55rem; height: 0.55rem;
   box-shadow: 0 0 0 2px var(--color-bar, #3c3956);
 }
-.tn-my-bar-cloche .my-nav-item:has([data-testid=cadre-notifications-dot]) .my-nav-icon {
-  animation: tn-cloche-secoue 20s ease-in-out 1s infinite;
+.tn-my-bar-bell .my-nav-item:has([data-testid=cadre-notifications-dot]) .my-nav-icon {
+  animation: tn-bell-shake 20s ease-in-out 1s infinite;
   transform-origin: 50% 2px;
 }
-@keyframes tn-cloche-secoue {
+@keyframes tn-bell-shake {
   0%, 5%, 100% { transform: rotate(0); }
   0.6% { transform: rotate(16deg); }
   1.2% { transform: rotate(-14deg); }
@@ -1052,5 +1052,5 @@ h1.my-serif { font-family: var(--font-display); font-weight: 500; font-style: no
   4.2% { transform: rotate(1deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tn-my-bar-cloche .my-nav-item:has([data-testid=cadre-notifications-dot]) .my-nav-icon { animation: none; }
+  .tn-my-bar-bell .my-nav-item:has([data-testid=cadre-notifications-dot]) .my-nav-icon { animation: none; }
 }

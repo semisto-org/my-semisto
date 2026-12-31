@@ -810,7 +810,7 @@ export function Transactions({ record_sheet: record }: { record_sheet: RecordPan
   );
 }
 
-// Le journal de la pièce (v1 `administratio/_piece_journal`) : chaque geste,
+// Le journal de la pièce (v1 `administratio/_record_journal`) : chaque geste,
 // qui, quand, par quel chemin, ce qui a changé, le motif et les justificatifs.
 export function Journal({ journal }: { journal: JournalEvent[] }) {
   const when = (iso: string) =>

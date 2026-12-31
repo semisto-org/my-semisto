@@ -111,7 +111,7 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
     Notification.create!(recipient: @organizer, actor: @organizer, recording: september.recording, kind: "reminder")
 
     sign_in @organizer
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_select "[data-testid=notif-meeting-brief]", text: /2 tâches encore ouvertes de la dernière fois/
     assert_select "[data-testid=notif-meeting-brief]", text: /1 point à l'ordre du jour/
     assert_select "[data-testid=notif-meeting-agenda]" do |link|
@@ -124,7 +124,7 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
     Notification.create!(recipient: @organizer, actor: @organizer, recording: ordinary.recording, kind: "reminder")
 
     sign_in @organizer
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_select "[data-testid=notif-meeting-brief]", count: 0
   end
 
@@ -134,7 +134,7 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
     Notification.create!(recipient: @reader, actor: @organizer, recording: @recording, kind: "meeting_topics")
 
     sign_in @reader
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_select "[data-testid=notif-topics-invite]", text: /Propose tes points sur la fiche de la réunion/
   end
 

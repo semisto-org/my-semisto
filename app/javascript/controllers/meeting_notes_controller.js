@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { refuserDeVider, valeurDeLEditeur } from "autosave_guard"
+import { refuseToEmpty, editorValue } from "autosave_guard"
 
 // T4 Réunions (ISC-812) — la section notes de la page d'événement. Deux gestes :
 //
@@ -67,17 +67,17 @@ export default class extends Controller {
     if (element.dataset.meetingNotesImported !== "true") return
 
     clearTimeout(this.timer)
-    let restant = 120
-    const adopter = () => {
+    let remaining = 120
+    const adopt = () => {
       const editor = element.querySelector("lexxy-editor")
       const value = editor?.value
       if (typeof value === "string") {
         this.lastSent = value
         return
       }
-      if (restant-- > 0) requestAnimationFrame(adopter)
+      if (remaining-- > 0) requestAnimationFrame(adopt)
     }
-    requestAnimationFrame(adopter)
+    requestAnimationFrame(adopt)
   }
 
   open(event) {
@@ -101,10 +101,10 @@ export default class extends Controller {
   //      `turbo:before-visit`) n'a le droit d'écrire QUE du contenu ;
   //   3. tant que personne n'a tapé, un champ vide est un champ pas prêt.
   async #save({ keepalive = false, background = false } = {}) {
-    const value = valeurDeLEditeur(this.element)
+    const value = editorValue(this.element)
     if (value === null) return
     if (value === this.lastSent) return
-    if (refuserDeVider({ value, background, touched: this.touched })) return
+    if (refuseToEmpty({ value, background, touched: this.touched })) return
 
     const body = new FormData()
     body.append("meeting_note[body]", value)

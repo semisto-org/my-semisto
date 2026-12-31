@@ -5,7 +5,7 @@
 # Refonte, étape 8 (Michael, 2026-10-18 : « activer la nouvelle interface par
 # défaut et la rendre utilisable sur mobile ») — LE CADRE EST LA NORME, pour
 # toute personne connectée, sur grand écran comme sur téléphone (où la barre
-# devient un tiroir, `cadre/_tiroir`).
+# devient un tiroir, `frame/_drawer`).
 #
 # Michael, 2026-10-24 : « On peut maintenant désactiver l'ancienne interface ».
 # La soupape des superadmins (préférence `nouvelle_interface`), le sélecteur

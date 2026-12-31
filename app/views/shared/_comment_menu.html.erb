@@ -41,7 +41,7 @@
         commentaire éditable du fil. Le clavier garde tout (⌘B/⌘I/⌘U et les
         raccourcis markdown de Lexxy), et le typeahead @mention reste posé — une
         correction doit pouvoir ajouter une citation, pas seulement en retirer. %>
-    <% if modifiable %>
+    <% if is_editable %>
       <div class="border-t border-loam-100 p-2">
         <%= form_with url: comment_path(comment), method: :patch, class: "flex flex-col gap-2",
               data: { testid: "comment-edit-form" } do %>
@@ -70,18 +70,18 @@
         porteur, la mécanique du chat (#576). Le permalien peut manquer pour un
         porteur exotique (un type sans route de retour) : mieux vaut ne pas
         rendre l'entrée que copier une URL fausse. %>
-    <% if (permalien = comment_permalink(comment)) %>
+    <% if (permalink = comment_permalink(comment)) %>
       <div class="border-t border-loam-100 pt-1">
-        <%= render "shared/copy_link_item", url: permalien, testid: "comment-copy-link" %>
+        <%= render "shared/copy_link_item", url: permalink, testid: "comment-copy-link" %>
       </div>
     <% end %>
     <%# « Prévenus » — Basecamp l'écrit MÊME quand la réponse est « personne » :
         c'est une information, pas une commande, et son absence laisserait croire
         que la question n'est pas posée. %>
     <div class="border-t border-loam-100 px-3 py-1.5 text-sm text-loam-500" data-testid="comment-notified">
-      <% prevenus = comment.comment_notified_users %>
-      <% if prevenus.any? %>
-        <%= t("ui.who_was_notified") %> : <span class="text-loam-700"><%= prevenus.map(&:display_name).join(", ") %></span>
+      <% notified_users = comment.comment_notified_users %>
+      <% if notified_users.any? %>
+        <%= t("ui.who_was_notified") %> : <span class="text-loam-700"><%= notified_users.map(&:display_name).join(", ") %></span>
       <% else %>
         <%= t("ui.nobody_notified") %>
       <% end %>
@@ -89,7 +89,7 @@
     <%# La corbeille — CONFIRMATION obligatoire (règle Michael 2026-08-05), et la
         confirmation annonce la DESTINATION : « récupérable depuis la corbeille
         du projet ». Un « es-tu sûr ? » n'apprend rien ; personne n'y répond non. %>
-    <% if jetable %>
+    <% if trashable %>
       <div class="border-t border-loam-100 pt-1">
         <%= button_to trash_recording_path(comment), method: :patch, role: "menuitem",
               class: overflow_menu_item_class(danger: true),

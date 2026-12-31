@@ -17,7 +17,7 @@
              imported (Boolean — dit au contrôleur Stimulus de reprendre son
              `lastSent` sur le contenu qui vient d'arriver). %>
 <% status = local_assigns[:status] %>
-<% avertissements = local_assigns[:avertissements] || [] %>
+<% notices = local_assigns[:notices] || [] %>
 <div id="<%= dom_id(entry, :meeting_note_mine) %>" class="mt-3" data-testid="meeting-note-mine"
      data-controller="modal" data-meeting-notes-target="mine"
      data-meeting-notes-imported="<%= local_assigns[:imported] ? "true" : "false" %>"
@@ -37,7 +37,7 @@
           t("meeting_notes.autosave_hint")
         end
       %></span>
-      <% avertissements.each do |warning| %>
+      <% notices.each do |warning| %>
         <span data-testid="meeting-note-import-warning" class="text-loam-500"><%=
           t("meeting_notes.import.#{warning[:key]}", count: warning[:count])
         %></span>

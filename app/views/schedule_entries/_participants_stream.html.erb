@@ -30,8 +30,8 @@
     rien à faire ici : on ne liste pas qui n'est ni attendu ni là. Après la
     réunion, on y ajoute ceux qui ont été VUS pendant, et ceux qui ont pointé
     des heures sur l'événement sans être de la liste. %>
-<% aussi_la = User.where(id: (attendees + attended_ids + sheets_by_user.keys).uniq - people.map(&:id)).by_name.to_a %>
-<% invitees = people.map { |u| [ u, true ] } + aussi_la.map { |u| [ u, false ] } %>
+<% also_there = User.where(id: (attendees + attended_ids + sheets_by_user.keys).uniq - people.map(&:id)).by_name.to_a %>
+<% invitees = people.map { |u| [ u, true ] } + also_there.map { |u| [ u, false ] } %>
 <div class="<%= after ? "divide-y divide-loam-100" : "flex flex-wrap items-center gap-x-5 gap-y-3" %>" data-testid="meeting-presence-list">
   <% invitees.each do |u, invitee| %>
     <% present = attendees.include?(u.id) %>

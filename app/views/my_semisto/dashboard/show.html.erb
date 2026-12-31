@@ -105,7 +105,7 @@
 <%# ── Les nouvelles du mois, écrites dans le fil du QG ─────────────────────── %>
 <% if frame_active? && @news %>
   <% message = @news.recordable %>
-  <% longue = MySemisto::MonthlyNews.long?(@news) %>
+  <% is_long = MySemisto::MonthlyNews.long?(@news) %>
   <section class="mh-section">
     <article class="mh-edito mh-fade" style="--i:3" data-testid="accueil-nouvelles">
       <div class="mh-edito__text">
@@ -116,13 +116,13 @@
         </p>
         <%# Une nouvelle longue est coupée (fondu en bas) : l'accueil reste léger,
             la suite s'ouvre sur sa page. %>
-        <div class="mh-edito__body relative <%= "max-h-60 overflow-hidden" if longue %>" data-testid="accueil-nouvelles-corps">
+        <div class="mh-edito__body relative <%= "max-h-60 overflow-hidden" if is_long %>" data-testid="accueil-nouvelles-corps">
           <div class="prose prose-sm max-w-none text-loam-700"><%= message.body %></div>
-          <% if longue %>
+          <% if is_long %>
             <div class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white to-transparent" aria-hidden="true"></div>
           <% end %>
         </div>
-        <% if longue %>
+        <% if is_long %>
           <%= link_to my_semisto_news_item_path(@news), class: "mh-more mt-3 inline-flex items-center gap-1.5", data: { testid: "accueil-nouvelles-suite" } do %>
             <%= t("accueils.membre.nouvelles.lire_la_suite") %><%= my_semisto_icon(:arrow_right, size: 16) %>
           <% end %>

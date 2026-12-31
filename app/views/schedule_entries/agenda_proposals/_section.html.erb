@@ -20,11 +20,11 @@
     locals : entry (ScheduleEntry) · recording (Recording de l'événement). %>
 <% viewer = Current.user %>
 <% organise = entry.organized_by?(viewer) %>
-<% peut_proposer = entry.proposable_by?(viewer) %>
+<% can_propose = entry.proposable_by?(viewer) %>
 <section id="propositions" class="<%= entry.meeting_running? ? "mt-6 pt-3" : "mt-8 pt-5" %> scroll-mt-24 border-t border-loam-100"
          data-testid="proposals-section"
          data-proposals-organizer="<%= organise %>"
-         data-proposals-can-propose="<%= peut_proposer %>"
+         data-proposals-can-propose="<%= can_propose %>"
          data-controller="agenda-proposals"
          data-agenda-proposals-viewer-value="<%= viewer&.id %>">
   <%= turbo_stream_from entry, :proposals %>
@@ -40,7 +40,7 @@
     <p class="mt-2 text-xs text-loam-400" data-testid="proposals-closed"><%= t("agenda_proposals.closes") %></p>
   <% end %>
 
-  <% if peut_proposer %>
+  <% if can_propose %>
     <div data-controller="disclosure" class="mt-1">
       <button type="button" data-action="disclosure#toggle" data-testid="proposal-add-toggle"
               class="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-medium text-brand-600 transition hover:text-brand-700 lg:min-h-0 lg:py-2">

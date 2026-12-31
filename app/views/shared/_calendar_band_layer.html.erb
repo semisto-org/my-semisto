@@ -17,7 +17,7 @@
              bandeau reste un lien). Le calendrier de projet ne le pose pas :
              rien n'y change. Les bandeaux de TÂCHES n'ont jamais de bulle. %>
 <% top = local_assigns.fetch(:top, CalendarBands::BAND_TOP_OFFSET) %>
-<% bulle = local_assigns.fetch(:bulle, false) %>
+<% bubble = local_assigns.fetch(:bubble, false) %>
 <%# gap (optionnel) — 2026-11-27 : le calendrier du hub sépare ses jours en
     tuiles (`gap-2`) ; la couche des bandeaux reprend le même écart, sinon les
     colonnes des bandeaux et celles des cases ne tombent plus l'une sur l'autre. %>
@@ -69,9 +69,9 @@
                        : "background-color: #{canceled ? 'var(--color-loam-400)' : (b[:color] || 'var(--color-brand-600)')}"),
           title: b[:recording]&.title,
           data: { calendar_item: "", testid: task ? "cal-band-todo" : "cal-event-span",
-                  mine: (bulle && !task ? mine.to_s : nil),
-                  action: (bulle && !task ? "calendar-bubble#open" : nil),
-                  calendar_bubble_id_param: (bulle && !task ? b[:recording]&.id : nil) } do %>
+                  mine: (bubble && !task ? mine.to_s : nil),
+                  action: (bubble && !task ? "calendar-bubble#open" : nil),
+                  calendar_bubble_id_param: (bubble && !task ? b[:recording]&.id : nil) } do %>
       <% unless b[:starts_here] %>
         <span class="mr-0.5 flex-none" aria-hidden="true" data-testid="cal-band-reprend">‹</span>
       <% end %>

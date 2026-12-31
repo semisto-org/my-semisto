@@ -11,12 +11,12 @@ class HomeV2Test < ActionDispatch::IntegrationTest
 
   test "ACCUEIL_V2=1 envoie /home vers l'accueil React" do
     ENV["ACCUEIL_V2"] = "1"
-    get accueil_path
+    get home_path
     assert_redirected_to "/app"
   end
 
   test "sans ACCUEIL_V2, /home garde son comportement" do
-    get accueil_path
+    get home_path
     assert_response :redirect
     refute_equal "/app", URI(response.location).path
   end

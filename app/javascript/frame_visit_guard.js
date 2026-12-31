@@ -60,7 +60,7 @@ import { Turbo } from "@hotwired/turbo-rails"
 // La signature d'une visite différée de frame, telle que Turbo la construit dans
 // `proposeVisitIfNavigatedWithAction`. Les deux drapeaux ensemble : `willRender:
 // false` seul se retrouve ailleurs dans Turbo, la paire non.
-export function estUneVisiteDeFrameDifferee(options) {
+export function isDeferredFrameVisit(options) {
   return Boolean(options) && options.willRender === false && options.updateHistory === false
 }
 
@@ -69,40 +69,40 @@ export function estUneVisiteDeFrameDifferee(options) {
 // vol : `Navigator#visitCompleted` la supprime. On exclut les visites qui ne
 // rendent rien — une visite différée de frame n'est pas une navigation, et deux
 // frames qui s'enchaînent doivent continuer de se remplacer l'une l'autre.
-export function annuleraitUneNavigationEnVol(visiteEnCours) {
-  if (!visiteEnCours) return false
+export function wouldCancelNavigationInFlight(visitInProgress) {
+  if (!visitInProgress) return false
 
-  return visiteEnCours.state === "started" && visiteEnCours.willRender !== false
+  return visitInProgress.state === "started" && visitInProgress.willRender !== false
 }
 
 // Pose le garde sur `session.visit` — le seul passage par lequel Turbo propose
 // une visite, celle de la frame comme celle d'un clic. Idempotent : un second
 // appel ne réempile pas un garde par-dessus le premier.
-export function poserLeGardeDeVisiteDeFrame(session, navigateur) {
-  if (session.gardeDeVisiteDeFrame) return session.gardeDeVisiteDeFrame
+export function installFrameVisitGuard(session, navigatorRef) {
+  if (session.frameVisitGuard) return session.frameVisitGuard
 
-  const visiterSansGarde = session.visit.bind(session)
-  let sautees = 0
+  const visitUnguarded = session.visit.bind(session)
+  let skipped = 0
 
   session.visit = function (location, options = {}) {
-    if (estUneVisiteDeFrameDifferee(options) && annuleraitUneNavigationEnVol(navigateur.currentVisit)) {
-      sautees += 1
+    if (isDeferredFrameVisit(options) && wouldCancelNavigationInFlight(navigatorRef.currentVisit)) {
+      skipped += 1
       return
     }
 
-    return visiterSansGarde(location, options)
+    return visitUnguarded(location, options)
   }
 
   // Le compteur n'est pas de la décoration : c'est ce qui permet à un banc de
   // dire « le garde a mordu ICI » plutôt que de déduire son effet d'un écran.
-  session.gardeDeVisiteDeFrame = {
-    visiterSansGarde,
-    get sautees() {
-      return sautees
+  session.frameVisitGuard = {
+    visitUnguarded,
+    get skipped() {
+      return skipped
     }
   }
 
-  return session.gardeDeVisiteDeFrame
+  return session.frameVisitGuard
 }
 
-poserLeGardeDeVisiteDeFrame(Turbo.session, Turbo.navigator)
+installFrameVisitGuard(Turbo.session, Turbo.navigator)

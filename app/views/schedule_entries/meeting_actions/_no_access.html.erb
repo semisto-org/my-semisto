@@ -11,7 +11,7 @@
     utilisateur) : ce partial-ci est diffusé, il ne sait pas qui lit.
 
     locals : meeting_action · classes (marges). %>
-<p class="<%= classes %> inline-flex items-start gap-1.5 text-xs text-humus-700" data-testid="meeting-action-assignee-noaccess">
+<p class="<%= css_classes %> inline-flex items-start gap-1.5 text-xs text-humus-700" data-testid="meeting-action-assignee-noaccess">
   <svg class="mt-px h-3.5 w-3.5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>
   <span><%= t("meeting_actions.assigne_sans_acces",
               who: meeting_action.todo_assignee&.display_name.to_s.split(" ").first,

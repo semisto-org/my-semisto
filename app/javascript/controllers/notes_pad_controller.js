@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { refuserDeVider, valeurDeLEditeur } from "autosave_guard"
+import { refuseToEmpty, editorValue } from "autosave_guard"
 
 // Le bloc-notes « Mes notes » — sauvegarde CONTINUE, comme chez eux : on tape,
 // c'est enregistré ; on rouvre, on retrouve. Aucun bouton.
@@ -30,9 +30,9 @@ export default class extends Controller {
   static targets = [ "error" ]
 
   connect() {
-    lexxy ||= import("lexxy").catch((erreur) => {
+    lexxy ||= import("lexxy").catch((error) => {
       lexxy = null
-      console.error("[notes] Lexxy n'a pas pu être chargé — le pad reste inerte", erreur)
+      console.error("[notes] Lexxy n'a pas pu être chargé — le pad reste inerte", error)
     })
 
     this.lastSent = null
@@ -86,10 +86,10 @@ export default class extends Controller {
   // endroit. Un garde-fou recopié est un garde-fou qui diverge.
   async #save({ keepalive = false, background = false } = {}) {
     if (this.discarded) return
-    const value = valeurDeLEditeur(this.element)
+    const value = editorValue(this.element)
     if (value === null) return
     if (value === this.lastSent) return
-    if (refuserDeVider({ value, background, touched: this.touched })) return
+    if (refuseToEmpty({ value, background, touched: this.touched })) return
 
     const body = new FormData()
     body.append("note[body]", value)

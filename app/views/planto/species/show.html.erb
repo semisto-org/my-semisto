@@ -66,7 +66,7 @@
         </figure>
       <% end %>
       <div class="<%= "sm:col-span-1" unless @species.silhouette_illustration.attached? %>">
-        <%= render "planto/fiche/photos", record: @species %>
+        <%= render "planto/record/photos", record: @species %>
       </div>
     </div>
   <% end %>
@@ -198,16 +198,16 @@
   <%# ── Annexes ───────────────────────────────────────────────────────────── %>
   <% if @species.common_names.any? || can_edit_planto? %>
     <%= render "shared/section_header", label: t("planto.fiche.sections.common_names"), icon: "tag", accent: "#8a6d1f", top: "mt-8" %>
-    <%= render "planto/fiche/common_names", record: @species %>
+    <%= render "planto/record/common_names", record: @species %>
   <% end %>
 
   <% if @species.notes.any? %>
     <%= render "shared/section_header", label: t("planto.fiche.sections.notes"), icon: "file-text", accent: "#3d7d42", top: "mt-8" %>
-    <%= render "planto/fiche/notes", record: @species %>
+    <%= render "planto/record/notes", record: @species %>
   <% end %>
 
   <% if @species.references.any? %>
     <%= render "shared/section_header", label: t("planto.fiche.sections.references"), count: @species.references.size, icon: "link", accent: "#8a6d1f", top: "mt-8" %>
-    <%= render "planto/fiche/references", record: @species %>
+    <%= render "planto/record/references", record: @species %>
   <% end %>
 </div>

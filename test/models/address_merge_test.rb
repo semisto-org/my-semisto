@@ -9,7 +9,7 @@ class AddressMergeTest < ActiveSupport::TestCase
   end
 
   test "garder l'adresse perso d'une fiche sans compte : le compte survit, l'adresse perso devient principale, l'ancienne est oubliée" do
-    merge = AddressMerge.new(garder_email: "one.perso@exemple.org", absorber_email: @user.email_address, oublier: true)
+    merge = AddressMerge.new(kept_email: "one.perso@exemple.org", absorbed_email: @user.email_address, forget: true)
     assert_equal :fiche_vers_compte, merge.mode
 
     person = merge.perform!
@@ -22,13 +22,13 @@ class AddressMergeTest < ActiveSupport::TestCase
   end
 
   test "sans OUBLIER, l'adresse absorbée reste en secondaire" do
-    person = AddressMerge.new(garder_email: @user.email_address, absorber_email: "one.perso@exemple.org").perform!
+    person = AddressMerge.new(kept_email: @user.email_address, absorbed_email: "one.perso@exemple.org").perform!
     assert_equal @user.email_address, person.email
     assert_equal [ "one.perso@exemple.org" ], person.secondary_emails.map(&:email)
   end
 
   test "deux comptes : l'acteur est exigé" do
-    merge = AddressMerge.new(garder_email: @user.email_address, absorber_email: users(:two).email_address)
+    merge = AddressMerge.new(kept_email: @user.email_address, absorbed_email: users(:two).email_address)
     assert_raises(AddressMerge::Error) { merge.perform! }
   end
 end

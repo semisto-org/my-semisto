@@ -27,13 +27,13 @@
         </thead>
         <tbody data-sale-edit-target="rows">
           <% @sale.items.each_with_index do |item, i| %>
-            <%= render "administratio/sales/ligne", item: item, index: i, rate_options: rate_options %>
+            <%= render "administratio/sales/line", item: item, index: i, rate_options: rate_options %>
           <% end %>
         </tbody>
       </table>
     </div>
     <template data-sale-edit-target="template">
-      <%= render "administratio/sales/ligne", item: Shop::SaleItem.new(quantity: 1, vat_rate: current_hub.default_vat_rate),
+      <%= render "administratio/sales/line", item: Shop::SaleItem.new(quantity: 1, vat_rate: current_hub.default_vat_rate),
             index: "NEW_INDEX", rate_options: rate_options %>
     </template>
 
@@ -76,7 +76,7 @@
         <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.sales.payment_method") %></span>
         <%= f.select :payment_method, Shop::Sale::PAYMENT_METHODS.map { |pm| [ t("administratio.sales.payment_label.#{pm}"), pm ] }, {}, class: "select w-full", data: { testid: "sale-payment-method" } %>
       </label>
-      <div class="sm:col-span-2"><%= render "administratio/sales/acheteur", f: f, sale: @sale %></div>
+      <div class="sm:col-span-2"><%= render "administratio/sales/buyer", f: f, sale: @sale %></div>
       <label class="block sm:col-span-2">
         <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.sales.note") %></span>
         <%= f.text_area :note, rows: 2, class: "input w-full", data: { testid: "sale-note" } %>

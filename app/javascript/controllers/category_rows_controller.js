@@ -6,8 +6,8 @@ import { Controller } from "@hotwired/stimulus"
 // n'existe pas — et l'enregistrement suivant la fait disparaître.
 export default class extends Controller {
   clear(event) {
-    const ligne = event.currentTarget.closest("div")
-    ligne.querySelectorAll("input").forEach((champ) => { champ.value = "" })
-    ligne.querySelector("input")?.focus()
+    const row = event.currentTarget.closest("div")
+    row.querySelectorAll("input").forEach((field) => { field.value = "" })
+    row.querySelector("input")?.focus()
   }
 }

@@ -29,8 +29,8 @@ export default class extends Controller {
   }
 
   apply() {
-    const ouvrir = this.checkboxTarget.checked
-    if (!ouvrir) return
+    const open = this.checkboxTarget.checked
+    if (!open) return
     this.element.querySelectorAll("details[data-controller~=folder-expand]").forEach((d) => { d.open = true })
   }
 

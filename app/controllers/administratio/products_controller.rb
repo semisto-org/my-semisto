@@ -73,7 +73,7 @@ class Administratio::ProductsController < Administratio::BaseController
       end
     end
     error = ({ field: field, message: "#{t("administratio.products.tableau.colonnes.#{field}")} : #{message}", value: params[:value] } if message)
-    stream = [ turbo_stream.replace(helpers.dom_id(@product, :rangee), partial: "rangee",
+    stream = [ turbo_stream.replace(helpers.dom_id(@product, :row), partial: "row",
                                   locals: { product: @product, current: params[:courante].present?, saved: (field unless error), error: error }) ]
     stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
     render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)

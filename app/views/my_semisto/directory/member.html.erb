@@ -3,13 +3,13 @@
 
 <%= turbo_frame_tag "ms-directory-modal" do %>
   <div data-controller="my-semisto-modal" data-my-semisto-modal-open-on-connect-value="true">
-    <dialog class="my-fiche dm-directory dm-fiche" data-testid="dir-fiche"
+    <dialog class="my-record dm-directory dm-record" data-testid="dir-fiche"
             data-my-semisto-modal-target="dialog"
             data-action="click->my-semisto-modal#backdrop">
 
       <%# ── Bannière dégradé (couleur hashée) + fermer ─────────────────────────── %>
       <div class="relative">
-        <div class="my-fiche-banner is-member"
+        <div class="my-record-banner is-member"
              style="background: linear-gradient(135deg, <%= color %>, color-mix(in srgb, <%= color %> 60%, #1B4332))"></div>
         <button type="button" class="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/25 text-white transition hover:bg-white/40"
                 aria-label="<%= t("my_semisto.directory.member.close") %>"
@@ -21,7 +21,7 @@
       <div class="px-6 pb-6">
         <%# Avatar chevauchant + identité ─────────────────────────────────────── %>
         <div class="-mt-1 flex items-end gap-4">
-          <span class="my-fiche-avatar" style="background: <%= color %>">
+          <span class="my-record-avatar" style="background: <%= color %>">
             <% if @member.avatar_image.attached? %>
               <img src="<%= url_for(@member.avatar_image) %>" alt="">
             <% else %>

@@ -714,7 +714,7 @@ fr:
             term: "Hors forfait"
             definition: "Des heures facturables au-delà de ce que le devis prévoyait : à facturer en plus, ou à assumer."
     # « D'où vient ce chiffre ? » (CA du 2026-10-26) — le détail d'un montant,
-    # au survol puis au clic (`financio/_calcul`, `FinancioCalculationsHelper`).
+    # au survol puis au clic (`financio/_calculation`, `FinancioCalculationsHelper`).
     calcul:
       open: "Voir le calcul : %{title}"
       click: "Cliquer pour le détail complet."

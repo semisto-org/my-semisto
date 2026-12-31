@@ -1,5 +1,5 @@
 # v2 : la fiche d'une VENTE du comptoir, ouverte dans le tiroir de la liste
-# React, telle que la fiche v1 (`administratio/sales/_fiche`) la montre : les
+# React, telle que la fiche v1 (`administratio/sales/_record`) la montre : les
 # articles et la ventilation TVA par taux, les infos, l'acheteur, les recettes
 # générées (rapprochées ou non) ; et pour Modifier, les valeurs du formulaire
 # de correction. Exercice clôturé : la fiche le dit et ne se corrige plus.

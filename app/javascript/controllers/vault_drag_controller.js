@@ -42,9 +42,9 @@ import { Controller } from "@hotwired/stimulus"
 //
 // Au doigt, comme partout dans Terranova, le rangement passe par la case + la
 // barre de sélection : un geste réservé à la souris n'est pas un geste.
-const SEUIL_RANGEMENT = 32 // un cran d'indentation
+const TIDY_THRESHOLD = 32 // un cran d'indentation
 const HYSTERESIS = 8 // le retour coûte 8 px de moins : sinon un tremblement fait clignoter l'intention
-const CLE_ARRIVEE = "tn-vault-landed"
+const ARRIVAL_KEY = "tn-vault-landed"
 
 export default class extends Controller {
   static targets = ["item", "form", "ids", "destination", "up"]
@@ -63,9 +63,9 @@ export default class extends Controller {
   connect() {
     if (document.documentElement.hasAttribute("data-turbo-preview")) return
 
-    const id = sessionStorage.getItem(CLE_ARRIVEE)
+    const id = sessionStorage.getItem(ARRIVAL_KEY)
     if (!id) return
-    sessionStorage.removeItem(CLE_ARRIVEE)
+    sessionStorage.removeItem(ARRIVAL_KEY)
     this.itemTargets.find((el) => el.dataset.id === id)?.classList.add("tn-landed")
   }
 
@@ -86,21 +86,21 @@ export default class extends Controller {
 
   over(event) {
     if (!this.dragging) return
-    const cible = event.currentTarget
-    if (cible === this.dragging) return
+    const target = event.currentTarget
+    if (target === this.dragging) return
     event.preventDefault()
     event.dataTransfer.dropEffect = "move"
 
-    this.filing = this.veutRanger(event, cible)
-    this.host = this.filing ? cible : null
-    this.marquerHote()
+    this.filing = this.wantsTidy(event, target)
+    this.host = this.filing ? target : null
+    this.markHost()
 
     // Le réordonnancement du tri manuel, INCHANGÉ — il ne joue que là où il
     // existe, et seulement tant qu'on ne range pas dedans.
     if (this.manualValue && !this.filing) {
-      const rect = cible.getBoundingClientRect()
-      const avant = event.clientX < rect.left + rect.width / 2
-      cible.parentNode.insertBefore(this.dragging, avant ? cible : cible.nextSibling)
+      const rect = target.getBoundingClientRect()
+      const before = event.clientX < rect.left + rect.width / 2
+      target.parentNode.insertBefore(this.dragging, before ? target : target.nextSibling)
     }
   }
 
@@ -109,9 +109,9 @@ export default class extends Controller {
     event.preventDefault()
     event.stopPropagation()
 
-    if (this.filing && this.host) return this.ranger(this.host.dataset.id)
+    if (this.filing && this.host) return this.tidy(this.host.dataset.id)
 
-    this.effacerReperes()
+    this.clearMarkers()
     if (this.manualValue) this.persist()
   }
 
@@ -121,7 +121,7 @@ export default class extends Controller {
     this.filing = false
     this.host = null
     this.element.classList.remove("is-filing")
-    this.effacerReperes()
+    this.clearMarkers()
   }
 
   // — « Remonter dans <dossier parent> » ————————————————————————————————
@@ -132,7 +132,7 @@ export default class extends Controller {
     event.dataTransfer.dropEffect = "move"
     this.filing = false
     this.host = null
-    this.marquerHote()
+    this.markHost()
     event.currentTarget.classList.add("is-drag-over")
   }
 
@@ -149,7 +149,7 @@ export default class extends Controller {
     event.preventDefault()
     event.stopPropagation()
     event.currentTarget.classList.remove("is-drag-over")
-    this.ranger(event.currentTarget.dataset.parentId)
+    this.tidy(event.currentTarget.dataset.parentId)
   }
 
   // — La décision ———————————————————————————————————————————————————————
@@ -157,12 +157,12 @@ export default class extends Controller {
   // Une ligne ne peut accueillir que si c'est un DOSSIER. L'écran ne s'allume
   // donc jamais là où le serveur refuserait ensuite — un contenant qui refuse
   // après coup est pire qu'un contenant qui n'a jamais brillé.
-  veutRanger(event, cible) {
-    if (cible.dataset.kind !== "folder") return false
+  wantsTidy(event, target) {
+    if (target.dataset.kind !== "folder") return false
     if (!this.manualValue) return true
 
-    const seuil = this.filing ? SEUIL_RANGEMENT - HYSTERESIS : SEUIL_RANGEMENT
-    return event.clientX - this.startX >= seuil
+    const threshold = this.filing ? TIDY_THRESHOLD - HYSTERESIS : TIDY_THRESHOLD
+    return event.clientX - this.startX >= threshold
   }
 
   // — La persistance ————————————————————————————————————————————————————
@@ -172,13 +172,13 @@ export default class extends Controller {
   // serveur relit toujours la sélection depuis `vault.children`, donc
   // l'isolation vaut ici sans un mot de plus. Turbo suit la redirection : la
   // liste se re-rend, l'élément a quitté le niveau courant.
-  ranger(folderId) {
+  tidy(folderId) {
     if (!this.hasFormTarget || !folderId || !this.dragging) return
 
     this.idsTarget.value = this.dragging.dataset.id
     this.destinationTarget.value = folderId
-    sessionStorage.setItem(CLE_ARRIVEE, folderId)
-    this.effacerReperes()
+    sessionStorage.setItem(ARRIVAL_KEY, folderId)
+    this.clearMarkers()
     this.formTarget.requestSubmit()
   }
 
@@ -201,12 +201,12 @@ export default class extends Controller {
 
   // — Les repères ———————————————————————————————————————————————————————
 
-  marquerHote() {
+  markHost() {
     this.itemTargets.forEach((el) => el.classList.remove("tn-drop-host"))
     this.host?.classList.add("tn-drop-host")
   }
 
-  effacerReperes() {
+  clearMarkers() {
     this.itemTargets.forEach((el) => el.classList.remove("tn-drop-host"))
     if (this.hasUpTarget) this.upTarget.classList.remove("is-drag-over")
   }

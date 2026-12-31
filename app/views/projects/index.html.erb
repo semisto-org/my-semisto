@@ -19,7 +19,7 @@
             manquait vraiment en arrivant : DANS QUEL HUB on est. %>
         <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= current_hub.name %></span>
       </div>
-      <h1 class="tn-titre-page font-sans text-4xl font-semibold leading-[1.05] tracking-tight text-brand-600 sm:text-[2.7rem]">
+      <h1 class="tn-page-title font-sans text-4xl font-semibold leading-[1.05] tracking-tight text-brand-600 sm:text-[2.7rem]">
         <%= dash_greeting %>, <%= dash_first_name %>
       </h1>
     </div>
@@ -105,7 +105,7 @@
           sont arrivés (« À lire » AVANT eux). Le bloc est rendu MÊME SANS QG
           (hub sans QG) — la place est logique, pas relative à un bandeau qui
           peut manquer. Il ne rend RIEN quand il n'y a rien à lire. %>
-      <%= render "projects/a_lire", to_read: to_read, viewer: Current.user %>
+      <%= render "projects/to_read", to_read: to_read, viewer: Current.user %>
 
       <%# Les projets mis en avant (un par pôle, Michael 2026-09-30) — après le
           QG et « À lire », avant les dossiers. %>

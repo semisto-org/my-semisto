@@ -82,7 +82,7 @@
           ni occurrence, ni porteuse de sous-tâches) et s'il existe au moins une
           voisine pour l'accueillir : un item sans sa fonction est un bouton qui
           ment (#598). %>
-      <% if local_assigns[:imbricable] && nest_hosts_for(todo).any? %>
+      <% if local_assigns[:nestable] && nest_hosts_for(todo).any? %>
         <%= link_to t("ui.ranger_sous_une_tache"),
               todoset_screen_path(@todoset, imbrication: todo.id, q: @q, display: params[:display],
                            completed: completed_unfolded_ids.presence, anchor: "imbrication-#{todo.id}"),

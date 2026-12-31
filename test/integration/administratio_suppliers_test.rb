@@ -59,7 +59,7 @@ class AdministratioSuppliersTest < ActionDispatch::IntegrationTest
   # montre jamais cette colonne.
   test "l'édition en ligne d'une catégorie avec sans_fournisseur ne remet pas la colonne Fournisseur" do
     ex = expense("Abonnement", contact: @notion)
-    patch champ_administratio_expense_path(ex), params: { field: "category", value: "Logiciels", sans_fournisseur: "1" }, as: :turbo_stream
+    patch field_administratio_expense_path(ex), params: { field: "category", value: "Logiciels", sans_fournisseur: "1" }, as: :turbo_stream
     assert_response :success
     assert_no_match "expense-supplier-link", response.body
   end

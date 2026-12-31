@@ -4,8 +4,8 @@
    feed_token = Current.user.signed_id(purpose: :calendar_feed)
    feed_url = calendar_feed_url(qp.merge(token: feed_token, hub_id: current_hub.id))
    today = Date.current
-   mois_courant = today.year == @month.year && today.month == @month.month
-   jours_du_mois = (@grid_start..@grid_end).select { |d| d.month == @month.month } %>
+   is_current_month = today.year == @month.year && today.month == @month.month
+   month_days = (@grid_start..@grid_end).select { |d| d.month == @month.month } %>
 
 <%# `calendar-bubble` (#1379, ISC-1465) porte la bulle de détail : un seul
     panneau flottant, rempli à la demande depuis les `<template>` rendus en bas
@@ -49,18 +49,18 @@
            by_pole = active.group_by { |p| @project_pole_keys[p.id] }
            groups = @pole_keys.filter_map { |k| [ by_pole[k], @pole_labels[k], @pole_colors[k], k ] if by_pole[k] }
            groups << [ archives, t("ui.projets_archives"), nil, "archived" ] if archives.any? %>
-        <% groups.each_with_index do |(group, intitule, color, key), index| %>
+        <% groups.each_with_index do |(group, caption_text, color, key), index| %>
           <% ids = group.map(&:id)
-             tous_coches = (ids - @selected_project_ids).empty?
-             target = tous_coches ? (base_ids - ids) : (base_ids | ids) %>
+             all_checked = (ids - @selected_project_ids).empty?
+             target = all_checked ? (base_ids - ids) : (base_ids | ids) %>
           <% if index.positive? %><li class="my-1 border-t border-loam-100"></li><% end %>
           <li class="flex items-center justify-between gap-2 px-2 pb-0.5 pt-1" data-testid="calendar-project-group">
             <span class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400"
                   data-testid="<%= key == "archived" ? "calendar-archived-group" : "calendar-pole-group" %>">
               <% if color %><span class="h-2 w-2 rounded-full" style="background-color: <%= color %>"></span><% end %>
-              <%= intitule %>
+              <%= caption_text %>
             </span>
-            <%= link_to (tous_coches ? t("ui.cal_group_uncheck_all") : t("ui.cal_group_check_all")),
+            <%= link_to (all_checked ? t("ui.cal_group_uncheck_all") : t("ui.cal_group_check_all")),
                   calendar_path(qp.merge("project_ids" => target).except("starred")),
                   class: "rounded px-1.5 py-0.5 text-xs text-brand-700 transition hover:bg-loam-50",
                   data: { testid: "calendar-group-toggle" } %>
@@ -98,7 +98,7 @@
         <div class="ml-1">
           <%= render "shared/calendar_month_picker", month: @month,
                 anchor: Date.new((params[:picker_year].presence || @month.year).to_i, 1, 1),
-                url_pour: ->(target) { calendar_path(qp.merge("month" => target.strftime("%Y-%m"), "picker_year" => target.year)) } %>
+                url_for_target: ->(target) { calendar_path(qp.merge("month" => target.strftime("%Y-%m"), "picker_year" => target.year)) } %>
         </div>
       </div>
       <%= link_to t("ui.cal_today"), calendar_path(qp.except("month")), class: "rounded-lg border border-loam-200 px-3 py-1 text-sm text-brand-700 transition hover:bg-loam-50", data: { shortcut: "today" } %>
@@ -134,7 +134,7 @@
         jour même ; un autre mois, son milieu. %>
     <p class="mt-1 flex items-center gap-1.5 pl-[5.25rem] text-sm text-loam-500" data-testid="calendar-season">
       <%= dash_icon("leaf", size: 14, css: "flex-none text-humus-500") %>
-      <%= season_phrase(mois_courant ? today : @month + 14) %>
+      <%= season_phrase(is_current_month ? today : @month + 14) %>
     </p>
 
     <%# ── RANGÉE 2 — les filtres (#1379, ISC-1470) ──────────────────────────
@@ -159,23 +159,23 @@
       <div class="-mx-1 flex w-full min-w-0 flex-nowrap gap-1.5 overflow-x-auto px-1 md:mx-0 md:w-auto md:flex-wrap md:overflow-visible md:px-0"
            role="group" aria-label="<%= t("ui.cal_hub_poles_label") %>" data-testid="calendar-pole-pills">
         <% @pole_keys.each do |key|
-             allumee = @selected_poles.empty? || @selected_poles.include?(key)
-             actuels = @selected_poles.empty? ? @pole_keys : @selected_poles
-             suivants = allumee ? (actuels - [ key ]) : (actuels + [ key ])
-             suivants = [] if suivants.empty? || suivants.sort == @pole_keys.sort
-             target = suivants.empty? ? qp.except("poles", "kinds") : qp.except("kinds").merge("poles" => suivants)
+             pole_on = @selected_poles.empty? || @selected_poles.include?(key)
+             current_poles = @selected_poles.empty? ? @pole_keys : @selected_poles
+             next_poles = pole_on ? (current_poles - [ key ]) : (current_poles + [ key ])
+             next_poles = [] if next_poles.empty? || next_poles.sort == @pole_keys.sort
+             target = next_poles.empty? ? qp.except("poles", "kinds") : qp.except("kinds").merge("poles" => next_poles)
              hex = @pole_colors[key]
              label = @pole_labels[key]
              nb = @pole_counts.fetch(key, 0) %>
           <%= link_to calendar_path(target),
-                class: "inline-flex flex-none items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition #{allumee ? "border-solid text-loam-800" : "border-dashed border-loam-300 text-loam-400"}",
-                style: (allumee ? "border-color: #{hex}; background-color: color-mix(in srgb, #{hex} 12%, white);" : nil),
+                class: "inline-flex flex-none items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition #{pole_on ? "border-solid text-loam-800" : "border-dashed border-loam-300 text-loam-400"}",
+                style: (pole_on ? "border-color: #{hex}; background-color: color-mix(in srgb, #{hex} 12%, white);" : nil),
                 title: t("ui.cal_hub_pole_count", pole: label, count: nb),
-                aria: { pressed: allumee.to_s },
-                data: { testid: "calendar-pole-pill", pole: key, on: allumee.to_s } do %>
-            <span class="h-2 w-2 flex-none rounded-full" style="<%= allumee ? "background-color: #{hex}" : "box-shadow: inset 0 0 0 1.5px #{hex}" %>" aria-hidden="true"></span>
+                aria: { pressed: pole_on.to_s },
+                data: { testid: "calendar-pole-pill", pole: key, on: pole_on.to_s } do %>
+            <span class="h-2 w-2 flex-none rounded-full" style="<%= pole_on ? "background-color: #{hex}" : "box-shadow: inset 0 0 0 1.5px #{hex}" %>" aria-hidden="true"></span>
             <%= label %>
-            <span class="font-normal <%= allumee ? "text-loam-500" : "text-loam-400" %>" data-testid="calendar-pole-count"><%= nb %></span>
+            <span class="font-normal <%= pole_on ? "text-loam-500" : "text-loam-400" %>" data-testid="calendar-pole-count"><%= nb %></span>
           <% end %>
         <% end %>
       </div>
@@ -226,7 +226,7 @@
               month: @month, items_by_day: @items_by_day, holiday_days: @school_holiday_by_day %>
 
         <% if @view == "agenda" %>
-          <%= render "calendar/agenda", window: jours_du_mois, items_by_day: @items_by_day, holiday_ranges: @school_holiday_ranges, birthdays_by_day: @birthdays_by_day %>
+          <%= render "calendar/agenda", window: month_days, items_by_day: @items_by_day, holiday_ranges: @school_holiday_ranges, birthdays_by_day: @birthdays_by_day %>
         <% else %>
         <%# Grille mensuelle (ISC-49, ISC-56, #1379 ISC-1467) — masquée sous
             768 px, où le mini-mois et l'agenda la remplacent. Clic sur une case
@@ -236,7 +236,7 @@
           <div class="grid grid-cols-7 gap-2 pb-1.5 pt-0.5 text-left text-xs font-bold uppercase tracking-widest">
             <% cal_hub_weekday_labels.each_with_index do |d, i| %>
               <%# L'en-tête du jour COURANT est prune — quand le mois affiché est le mois courant. %>
-              <div class="px-2 <%= mois_courant && today.cwday == i + 1 ? "text-brand-600" : "text-loam-400" %>" data-testid="calendar-weekday"><%= d %></div>
+              <div class="px-2 <%= is_current_month && today.cwday == i + 1 ? "text-brand-600" : "text-loam-400" %>" data-testid="calendar-weekday"><%= d %></div>
             <% end %>
           </div>
           <% if @hidden_past_weeks.positive? %>
@@ -262,19 +262,19 @@
               <% week.each do |day|
                    in_month = day.month == @month.month
                    is_today = day == today
-                   passe = in_month && day < today
+                   is_past = in_month && day < today
                    week_end = day.saturday? || day.sunday?
-                   conge = @school_holiday_by_day[day]
+                   holiday = @school_holiday_by_day[day]
                    background = if is_today then "is-today"
-                          elsif !in_month then "tn-cal-hors-mois bg-white/40"
-                          elsif conge then "bg-humus-50 ring-1 ring-inset ring-humus-200"
+                          elsif !in_month then "tn-cal-outside-month bg-white/40"
+                          elsif holiday then "bg-humus-50 ring-1 ring-inset ring-humus-200"
                           elsif week_end then "bg-loam-50"
-                          elsif passe then "bg-white/70"
+                          elsif is_past then "bg-white/70"
                           else "bg-white"
                           end %>
-                <div class="tn-cal-tuile group relative min-h-[7rem] cursor-pointer rounded-xl p-1.5 shadow-xs transition hover:shadow-md <%= background %>"
+                <div class="tn-cal-tile group relative min-h-[7rem] cursor-pointer rounded-xl p-1.5 shadow-xs transition hover:shadow-md <%= background %>"
                      data-action="click->schedule-grid#newEvent" data-testid="day-cell-<%= day.iso8601 %>"
-                     data-weekend="<%= week_end %>" data-past="<%= passe %>" data-in-month="<%= in_month %>"
+                     data-weekend="<%= week_end %>" data-past="<%= is_past %>" data-in-month="<%= in_month %>"
                      title="<%= t("ui.cal_add_on", date: l(day, format: "%-d %B")) %>">
                   <%= link_to "", new_calendar_event_path(qp.merge("date" => day.iso8601)),
                         class: "hidden", tabindex: -1, "aria-hidden": true,
@@ -284,7 +284,7 @@
                       foncé. La rangée garde ses 34 px (padding 6 + 24 + marge 4) :
                       les bandeaux se calent dessus (`CalendarBands::BAND_TOP_OFFSET`). %>
                   <div class="mb-1 flex h-6 items-center gap-1.5">
-                    <span class="pl-1 font-display text-2xl leading-none tabular-nums <%= is_today ? 'text-white' : (passe || !in_month ? 'text-loam-300' : (day.day == 1 ? 'text-brand-600' : 'text-loam-800')) %>"
+                    <span class="pl-1 font-display text-2xl leading-none tabular-nums <%= is_today ? 'text-white' : (is_past || !in_month ? 'text-loam-300' : (day.day == 1 ? 'text-brand-600' : 'text-loam-800')) %>"
                           data-testid="day-number">
                       <%= day.day == 1 ? l(day, format: "%-d %b") : day.day %>
                     </span>
@@ -296,17 +296,17 @@
                       case, que les cases voisines prolongent. Au premier jour de la
                       période (et à chaque lundi), l'icône et le libellé, qui court
                       sur les jours suivants de la même semaine ; ailleurs, la bande seule. %>
-                  <% if conge %>
-                    <% conge_label = conge.label.presence || t("school_holidays.calendar_label") %>
-                    <% veille = @school_holiday_by_day[day - 1] %>
-                    <% start = day.monday? || veille.nil? || veille.label.to_s != conge.label.to_s %>
+                  <% if holiday %>
+                    <% holiday_label = holiday.label.presence || t("school_holidays.calendar_label") %>
+                    <% previous_holiday = @school_holiday_by_day[day - 1] %>
+                    <% start = day.monday? || previous_holiday.nil? || previous_holiday.label.to_s != holiday.label.to_s %>
                     <div class="-mx-1.5 mb-1 flex h-5 items-center gap-1 bg-humus-100 px-1.5 text-xs leading-none text-humus-800 <%= "opacity-60" unless in_month %>"
-                         title="<%= t("school_holidays.calendar_title", detail: conge_label) %>" data-calendar-item data-testid="cal-school-holiday">
+                         title="<%= t("school_holidays.calendar_title", detail: holiday_label) %>" data-calendar-item data-testid="cal-school-holiday">
                       <% if start %>
-                        <% more_available = (day..day.end_of_week(:monday)).take_while { |d| @school_holiday_by_day[d]&.label.to_s == conge.label.to_s }.size %>
+                        <% more_available = (day..day.end_of_week(:monday)).take_while { |d| @school_holiday_by_day[d]&.label.to_s == holiday.label.to_s }.size %>
                         <%= dash_icon("palm-tree", size: 12, css: "flex-none") %>
                         <span class="relative z-10 flex-none overflow-hidden text-ellipsis whitespace-nowrap" style="max-width: calc(<%= more_available %> * 100% - 1.5rem)"
-                              data-testid="cal-school-holiday-label"><%= conge_label %></span>
+                              data-testid="cal-school-holiday-label"><%= holiday_label %></span>
                       <% end %>
                     </div>
                   <% elsif week_holiday %>
@@ -316,7 +316,7 @@
                     <div style="height: <%= lanes * CalendarBands::BAND_LANE_HEIGHT %>px" aria-hidden="true"></div>
                   <% end %>
                   <% items = @items_by_day[day].reject { |i| i[:spans] } %>
-                  <div class="space-y-0.5 <%= "opacity-60" if passe %>" data-testid="day-items">
+                  <div class="space-y-0.5 <%= "opacity-60" if is_past %>" data-testid="day-items">
                     <%# 2026-10-28 — les anniversaires d'abord : un par membre, hors du plafond de trois. %>
                     <% @birthdays_by_day.fetch(day, []).each do |u| %>
                       <%= render "calendar/birthday", user: u %>
@@ -335,7 +335,7 @@
                     <% end %>
                   </div>
                   <% if items.size > 3 %>
-                    <div class="tn-cal-plus px-1 text-xs text-loam-400" data-calendar-item><%= t("ui.cal_more", count: items.size - 3) %></div>
+                    <div class="tn-cal-more px-1 text-xs text-loam-400" data-calendar-item><%= t("ui.cal_more", count: items.size - 3) %></div>
                   <% end %>
                   <%# ISC-1467 — au survol, « + Ajouter » en bas à droite : le même
                       composer que le clic sur la case. %>
@@ -346,7 +346,7 @@
               <% end %>
             </div>
             <% if week_bands.any? %>
-              <%= render "shared/calendar_band_layer", bands: week_bands, bulle: true, gap: "gap-x-2", soft: true,
+              <%= render "shared/calendar_band_layer", bands: week_bands, bubble: true, gap: "gap-x-2", soft: true,
                     top: CalendarBands::BAND_TOP_OFFSET + (week_holiday ? 24 : 0) %>
             <% end %>
             </div>
@@ -354,7 +354,7 @@
         </div>
         <%# Au téléphone, la vue Calendrier est aussi mini-mois + agenda. %>
         <div class="md:hidden">
-          <%= render "calendar/agenda", window: jours_du_mois, items_by_day: @items_by_day, holiday_ranges: @school_holiday_ranges, birthdays_by_day: @birthdays_by_day, testid: "calendar-agenda-mobile" %>
+          <%= render "calendar/agenda", window: month_days, items_by_day: @items_by_day, holiday_ranges: @school_holiday_ranges, birthdays_by_day: @birthdays_by_day, testid: "calendar-agenda-mobile" %>
         </div>
         <% end %>
       </div>
@@ -365,7 +365,7 @@
     </div>
 
     <%# ── LA BULLE (ISC-1465) : un panneau, quarante fiches. %>
-    <div class="tn-cal-bulle fixed z-50 max-h-[calc(100dvh-16px)] w-80 max-w-[calc(100vw-16px)] overflow-y-auto rounded-xl border border-loam-200 bg-white p-4 shadow-lg"
+    <div class="tn-cal-bubble fixed z-50 max-h-[calc(100dvh-16px)] w-80 max-w-[calc(100vw-16px)] overflow-y-auto rounded-xl border border-loam-200 bg-white p-4 shadow-lg"
          data-calendar-bubble-target="panel" role="dialog" aria-label="<%= t("ui.cal_hub_bubble_label") %>"
          tabindex="-1" hidden data-testid="cal-bubble"></div>
     <% @cards.each_value do |card| %>

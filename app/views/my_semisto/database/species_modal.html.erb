@@ -5,7 +5,7 @@
 <% content_for :title, @species_record.latin_name %>
 <%= turbo_frame_tag MySemisto::DatabaseController::MODAL_FRAME do %>
   <div data-controller="my-semisto-modal" data-my-semisto-modal-open-on-connect-value="true">
-    <dialog class="my-fiche my-fiche-wide" data-testid="db-modal"
+    <dialog class="my-record my-record-wide" data-testid="db-modal"
             data-my-semisto-modal-target="dialog"
             data-action="click->my-semisto-modal#backdrop"
             aria-label="<%= @species_record.latin_name %>">

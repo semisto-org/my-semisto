@@ -102,12 +102,12 @@ class NotificationsRealtimeTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=notif-launcher-dot]"
     # Vitesse (2026-10-19) — la liste vit dans le corps de la sidebar, chargé à
     # l'ouverture : c'est là qu'elle garde son adresse.
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_select "ul#notif_new_for_you_list"
   end
 
   test "la liste garde son adresse même sans aucune notification" do
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_select "ul#notif_new_for_you_list"
     assert_select "ul#notif_new_for_you_list [data-testid=notif-empty]"
   end

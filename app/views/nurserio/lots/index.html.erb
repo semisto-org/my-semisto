@@ -38,26 +38,26 @@
         </tr>
       </thead>
       <tbody>
-        <% @batches.each do |lot| %>
+        <% @batches.each do |batch_item| %>
           <tr class="border-b border-loam-100 transition last:border-0 hover:bg-loam-50/60" data-testid="lot-row">
             <td class="px-4 py-2.5">
-              <div class="font-medium text-loam-800"><%= lot.display_name || "–" %></div>
-              <% if lot.variety && lot.species %><div class="text-xs italic text-loam-400"><%= lot.species.latin_name %></div><% end %>
+              <div class="font-medium text-loam-800"><%= batch_item.display_name || "–" %></div>
+              <% if batch_item.variety && batch_item.species %><div class="text-xs italic text-loam-400"><%= batch_item.species.latin_name %></div><% end %>
             </td>
-            <td class="px-4 py-2.5 text-loam-600"><%= lot.container&.display_name || "–" %></td>
-            <td class="px-4 py-2.5 text-loam-500"><%= lot.site.name %></td>
-            <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-loam-700"><%= t("nurserio.lots.stock_value", available: lot.available_quantity, reserved: lot.reserved_quantity) %></td>
-            <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums text-loam-900"><%= lot.price_cents ? eur_cents(lot.price_cents) : "–" %></td>
-            <td class="whitespace-nowrap px-4 py-2.5 text-loam-500"><%= lot.expected_availability_on ? l(lot.expected_availability_on, format: "%-d %b %Y") : lot.availability_label.presence || "–" %></td>
+            <td class="px-4 py-2.5 text-loam-600"><%= batch_item.container&.display_name || "–" %></td>
+            <td class="px-4 py-2.5 text-loam-500"><%= batch_item.site.name %></td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-loam-700"><%= t("nurserio.lots.stock_value", available: batch_item.available_quantity, reserved: batch_item.reserved_quantity) %></td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums text-loam-900"><%= batch_item.price_cents ? eur_cents(batch_item.price_cents) : "–" %></td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-loam-500"><%= batch_item.expected_availability_on ? l(batch_item.expected_availability_on, format: "%-d %b %Y") : batch_item.availability_label.presence || "–" %></td>
             <td class="px-4 py-2.5">
-              <%= form_with url: status_nurserio_lot_path(lot), method: :patch, data: { testid: "lot-status-form" } do %>
+              <%= form_with url: status_nurserio_lot_path(batch_item), method: :patch, data: { testid: "lot-status-form" } do %>
                 <%= select_tag :status,
-                      options_for_select(Nursery::StockBatch::STATUSES.map { |s| [ t("nurserio.lot_statuses.#{s}"), s ] }, lot.status),
+                      options_for_select(Nursery::StockBatch::STATUSES.map { |s| [ t("nurserio.lot_statuses.#{s}"), s ] }, batch_item.status),
                       class: "select-sm", onchange: "this.form.requestSubmit()", data: { testid: "lot-status-select" } %>
               <% end %>
             </td>
             <td class="px-4 py-2.5 text-right">
-              <%= link_to edit_nurserio_lot_path(lot), class: "text-loam-400 transition hover:text-brand-700", title: t("ui.modifier"), data: { testid: "edit-lot" } do %>
+              <%= link_to edit_nurserio_lot_path(batch_item), class: "text-loam-400 transition hover:text-brand-700", title: t("ui.modifier"), data: { testid: "edit-lot" } do %>
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
               <% end %>
             </td>

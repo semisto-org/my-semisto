@@ -9,8 +9,8 @@
   <% end %>
 <% end %>
 <div data-controller="table-columns" data-table-columns-url-value="<%= administratio_table_columns_path("volunteers") %>" data-table-columns-table-value="volunteers"
-     data-table-columns-compte-une-value="<%= t("administratio.liste.colonnes.masquees", count: 1) %>"
-     data-table-columns-compte-plusieurs-value="<%= t("administratio.liste.colonnes.masquees", count: 2).sub("2", "%{count}") %>">
+     data-table-columns-count-one-value="<%= t("administratio.liste.colonnes.masquees", count: 1) %>"
+     data-table-columns-count-many-value="<%= t("administratio.liste.colonnes.masquees", count: 2).sub("2", "%{count}") %>">
 <%= table_columns_style("volunteers") %>
 <%= render "administratio/header", current: :volunteers, title: t("administratio.volunteers.title"),
       subtitle: t("administratio.volunteers.subtitle", year: @year), actions: actions %>
@@ -149,7 +149,7 @@
         <% heads = Administratio::TableColumns::TABLES["volunteers"][:columns].index_with do |col|
              tag.th(table_column_label(col, "volunteers"), class: "#{th}#{" text-right" if %w[forfait km amount].include?(col)}", draggable: "true",
                     data: { col: col, testid: "table-head-#{col}",
-                            action: "dragstart->table-columns#saisirEntete dragover->table-columns#survolEntete drop->table-columns#lacherEntete dragend->table-columns#finEntete" })
+                            action: "dragstart->table-columns#grabHeading dragover->table-columns#hoverHeading drop->table-columns#dropHeading dragend->table-columns#endHeading" })
            end %>
         <tr>
           <%= table_open_head(th) %>
@@ -159,7 +159,7 @@
       </thead>
       <tbody>
         <% @list.rows.each do |row| %>
-          <%= render "rangee", row: row %>
+          <%= render "row", row: row %>
         <% end %>
       </tbody>
       <%= render "administratio/table_columns_footer", table: "volunteers", count: @list.rows.size, label_col: "person",

@@ -109,7 +109,7 @@ module ScheduleEntries
     # L'avis qui remplace la modale une fois le geste fait (ou refusé) : il se
     # lit, puis s'efface seul — un refus reste plus longtemps qu'une réussite.
     def stream_review(message, alert: false)
-      turbo_stream.update(modal_id, partial: "schedule_entries/agenda_proposals/avis",
+      turbo_stream.update(modal_id, partial: "schedule_entries/agenda_proposals/notice",
                                      locals: { message: message, alert: alert })
     end
   end

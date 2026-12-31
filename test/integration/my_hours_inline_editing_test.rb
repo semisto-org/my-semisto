@@ -22,7 +22,7 @@ class MyHoursInlineEditingTest < ActionDispatch::IntegrationTest
   end
 
   def field(recording, field, value)
-    patch champ_my_timesheet_path(recording), params: { field: field, value: value, preset: "all" }, as: :turbo_stream
+    patch field_my_timesheet_path(recording), params: { field: field, value: value, preset: "all" }, as: :turbo_stream
   end
 
   test "la liste se range par mois, avec le sous-total du mois" do
@@ -37,7 +37,7 @@ class MyHoursInlineEditingTest < ActionDispatch::IntegrationTest
     assert_equal [ "1,5 h Semos", "0 h Semos" ], css_select("[data-testid=mes-heures-mois-semos]").map { |n| n.text.strip }
     assert_select "[data-testid=mes-heures-mois-km]", 2
     assert_match "Octobre 2026", css_select("[data-testid=mes-heures-mois]").first.text
-    assert_select "[data-testid=timesheet-cell-hours][data-controller~=cellule]", 3
+    assert_select "[data-testid=timesheet-cell-hours][data-controller~=cell]", 3
   end
 
   test "une seule colonne « Notes ou phase », actions visibles, sans titre ni total" do

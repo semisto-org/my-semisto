@@ -21,7 +21,7 @@ class DesignLabsDashboardTabsTest < ActionDispatch::IntegrationTest
       conceptio_reporting_path => "reporting", conceptio_interns_path => "interns" }.each do |path, active|
       get path
       assert_response :success, path
-      keys = css_select("[data-testid=conceptio-tabs] a.tn-onglet").map { _1["data-testid"].delete_prefix("conceptio-tab-") }
+      keys = css_select("[data-testid=conceptio-tabs] a.tn-tab").map { _1["data-testid"].delete_prefix("conceptio-tab-") }
       assert_equal %w[requests projects reporting interns], keys, path
       assert_select "[data-testid=conceptio-tab-#{active}][aria-current=page]", 1
       assert_select "[data-testid=conceptio-tabs] [aria-current=page]", 1

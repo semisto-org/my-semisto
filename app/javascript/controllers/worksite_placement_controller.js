@@ -27,7 +27,7 @@ export default class extends Controller {
 
   // Au-delà de ce déplacement, on tient un GLISSEMENT et non un clic. En deçà,
   // le doigt qui tremble ne doit pas transformer une prise en dépôt raté.
-  static SEUIL_GLISSEMENT = 6
+  static DRAG_THRESHOLD = 6
 
   connect() {
     // Le témoin de branchement. Un clic tiré avant que Stimulus n'ait connecté
@@ -42,7 +42,7 @@ export default class extends Controller {
   }
 
   disconnect() {
-    this.detacherLesEcoutes()
+    this.detachListeners()
   }
 
   // ── Prendre ───────────────────────────────────────────────────────────────
@@ -56,15 +56,15 @@ export default class extends Controller {
   // qui est déjà armé.
   grab(event) {
     if (!this.hasPlanTarget) return
-    const bouton = event.currentTarget
-    if (bouton.disabled) return
+    const button = event.currentTarget
+    if (button.disabled) return
     // Un `pointerdown` non annulé déclencherait la sélection de texte, et le
     // navigateur prendrait le glissement pour un vrai « drag » d'image.
     event.preventDefault()
 
-    this.assetId = bouton.dataset.assetId
-    this.glisse = false
-    this.armer(bouton.dataset.caption || "")
+    this.assetId = button.dataset.assetId
+    this.dragged = false
+    this.arm(button.dataset.caption || "")
     if (event.type !== "pointerdown") return
 
     this.origine = { x: event.clientX, y: event.clientY }
@@ -75,29 +75,29 @@ export default class extends Controller {
   // La surface, la cible et le plan n'existent QUE si la scène est calée — sans
   // échelle, il n'y a pas de plan à l'écran et le tiroir le dit au lieu d'offrir
   // un geste qui ne peut pas aboutir. Les gardes ci-dessous tiennent ce cas.
-  armer(legende) {
+  arm(caption) {
     if (!this.hasSurfaceTarget) return
     this.surfaceTarget.classList.remove("hidden")
     this.bannerTarget.classList.remove("hidden")
     this.bannerTarget.classList.add("flex")
-    const modele = this.hasDataTarget ? this.dataTarget.dataset.carryingTemplate || "" : ""
-    this.bannerLabelTarget.textContent = modele.replace("{c}", legende)
+    const template = this.hasDataTarget ? this.dataTarget.dataset.carryingTemplate || "" : ""
+    this.bannerLabelTarget.textContent = template.replace("{c}", caption)
     document.addEventListener("keydown", this.onKey)
   }
 
   cancel() {
     this.assetId = null
-    this.glisse = false
-    this.masquerLaPrevisualisation()
+    this.dragged = false
+    this.hidePreview()
     if (this.hasSurfaceTarget) this.surfaceTarget.classList.add("hidden")
     if (this.hasBannerTarget) {
       this.bannerTarget.classList.add("hidden")
       this.bannerTarget.classList.remove("flex")
     }
-    this.detacherLesEcoutes()
+    this.detachListeners()
   }
 
-  detacherLesEcoutes() {
+  detachListeners() {
     document.removeEventListener("pointermove", this.onMove)
     document.removeEventListener("pointerup", this.onUp)
     document.removeEventListener("keydown", this.onKey)
@@ -106,19 +106,19 @@ export default class extends Controller {
   // ── Traîner ───────────────────────────────────────────────────────────────
   pointerMove(event) {
     if (!this.assetId) return
-    if (!this.glisse) {
+    if (!this.dragged) {
       const d = Math.hypot(event.clientX - this.origine.x, event.clientY - this.origine.y)
-      if (d < this.constructor.SEUIL_GLISSEMENT) return
-      this.glisse = true
+      if (d < this.constructor.DRAG_THRESHOLD) return
+      this.dragged = true
     }
-    this.previsualiser(event.clientX, event.clientY)
+    this.preview(event.clientX, event.clientY)
   }
 
   // Le survol du plan en mode « porter-puis-poser » : la cible suit le pointeur
   // sur la surface de dépôt.
   track(event) {
-    if (!this.assetId || this.glisse) return
-    this.previsualiser(event.clientX, event.clientY)
+    if (!this.assetId || this.dragged) return
+    this.preview(event.clientX, event.clientY)
   }
 
   pointerUp(event) {
@@ -128,7 +128,7 @@ export default class extends Controller {
     // Sans glissement, on RESTE armé : c'était un clic, la photo est prise et
     // attend qu'on désigne l'endroit. Avec glissement, on dépose ici — ou on
     // renonce si le lâcher tombe à côté du plan.
-    if (!this.glisse) return
+    if (!this.dragged) return
     const point = this.fraction(event.clientX, event.clientY)
     if (point) this.place(point)
     else this.cancel()
@@ -136,7 +136,7 @@ export default class extends Controller {
 
   // ── Poser ─────────────────────────────────────────────────────────────────
   drop(event) {
-    if (!this.assetId || this.glisse) return
+    if (!this.assetId || this.dragged) return
     const point = this.fraction(event.clientX, event.clientY)
     if (point) this.place(point)
   }
@@ -146,7 +146,7 @@ export default class extends Controller {
     this.xFieldTarget.value = point.x
     this.yFieldTarget.value = point.y
     this.assetId = null
-    this.detacherLesEcoutes()
+    this.detachListeners()
     this.formTarget.requestSubmit()
   }
 
@@ -161,9 +161,9 @@ export default class extends Controller {
     return { x: x.toFixed(4), y: y.toFixed(4) }
   }
 
-  previsualiser(clientX, clientY) {
+  preview(clientX, clientY) {
     const point = this.fraction(clientX, clientY)
-    if (!point) return this.masquerLaPrevisualisation()
+    if (!point) return this.hidePreview()
     // Le losange se dessine dans les unités du viewBox, seul repère qui reste
     // vrai quelle que soit la taille du plan à l'écran.
     const vb = this.planTarget.viewBox.baseVal
@@ -175,7 +175,7 @@ export default class extends Controller {
     this.previewTarget.setAttribute("opacity", "1")
   }
 
-  masquerLaPrevisualisation() {
+  hidePreview() {
     if (this.hasPreviewTarget) this.previewTarget.setAttribute("opacity", "0")
   }
 }

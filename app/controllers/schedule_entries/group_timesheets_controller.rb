@@ -203,7 +203,7 @@ module ScheduleEntries
       render turbo_stream: [
         turbo_stream.update(ActionView::RecordIdentifier.dom_id(@entry, :group_timesheets), ""),
         turbo_stream.replace(ActionView::RecordIdentifier.dom_id(@entry, :group_timesheets_open),
-                             partial: "schedule_entries/group_timesheets/bouton",
+                             partial: "schedule_entries/group_timesheets/button",
                              locals: { entry: @entry, recording: @recording }),
         turbo_stream.update(ActionView::RecordIdentifier.dom_id(@entry, :group_timesheets_flash),
                             partial: "schedule_entries/group_timesheets/confirmation",

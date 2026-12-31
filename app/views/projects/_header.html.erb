@@ -7,9 +7,9 @@
              page du projet) · read_only (le projet ne se fait que lire) %>
 <% current = local_assigns[:current] %>
 <% read_only = local_assigns.fetch(:read_only, false) %>
-<% page_projet = current.nil? %>
+<% is_project_page = current.nil? %>
 <% starred = ProjectMembership.find_by(user: Current.user, project: project)&.starred || false %>
-<div class="<%= page_projet ? "" : "-mt-2 mb-8" %>" data-testid="project-header">
+<div class="<%= is_project_page ? "" : "-mt-2 mb-8" %>" data-testid="project-header">
   <div class="mb-1.5 flex items-center gap-2">
     <span class="h-2.5 w-2.5 rounded-full" style="background: <%= pole_color(project) %>"></span>
     <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400" data-testid="project-header-pole"><%= pole_label(project) || enum_label(:project_kind, project.kind) %></span>
@@ -24,7 +24,7 @@
         <%= render "shared/project_icon", project: project, size: "h-10 w-10 text-lg font-bold lg:h-12 lg:w-12" %>
       </span>
     <% end %>
-    <% if page_projet %>
+    <% if is_project_page %>
       <h1 class="<%= screen_title_class %> min-w-0"><%= project.name %></h1>
     <% else %>
       <%= link_to project.name, project_path(project), class: "#{screen_title_class} link-plain min-w-0 hover:text-brand-700", data: { testid: "project-header-title" } %>
@@ -41,10 +41,10 @@
       <% end %>
     <% end %>
   </div>
-  <% if page_projet && project.description.present? %>
+  <% if is_project_page && project.description.present? %>
     <div class="prose-sm mt-2 max-w-2xl text-loam-600"><%= project.description %></div>
   <% end %>
-  <% if page_projet && project.status == "archived" %>
+  <% if is_project_page && project.status == "archived" %>
     <%# 2026-10-28 (Michael) — archiver laisse sur le projet : le bandeau dit
         l'état ET offre la sortie, sans passer par le ···. %>
     <div class="mt-3 flex flex-wrap items-center gap-3" data-testid="project-archived-banner">

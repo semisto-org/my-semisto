@@ -165,7 +165,7 @@ class TodosetFeedback1035SystemTest < ApplicationSystemTestCase
   #
   # ON MESURE LA VISIBILITÉ, on ne relit pas le JavaScript : le piège du dépôt
   # est un repli imbriqué qui ne s'ouvre jamais parce qu'un sélecteur DESCENDANT
-  # de `motion/panneaux.css` le garde masqué. Un `assert_selector` sur un nœud
+  # de `motion/panels.css` le garde masqué. Un `assert_selector` sur un nœud
   # présent mais invisible passerait ; `visible: true` et `elementFromPoint` ne
   # passent pas.
 

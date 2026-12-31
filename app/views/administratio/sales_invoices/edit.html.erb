@@ -2,7 +2,7 @@
   <%# 2026-11-01 (Michael) — un brouillon modifié DANS le panneau latéral du
       tableau (Administratio::DrawerEditing). La fiche du client s'ouvre dans la
       frame `buyer_modal` de la liste, hors du formulaire. %>
-  <%= render layout: "administratio/tiroir_piece",
+  <%= render layout: "administratio/record_drawer",
         locals: { labelledby: "sales-invoice-edit-title", testid: "sales-invoice-edit-drawer", record_id: @invoice.id,
                   url: administratio_sales_invoice_path(@invoice) } do %>
     <%= render layout: "administratio/drawer_form",

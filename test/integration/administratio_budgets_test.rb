@@ -45,13 +45,13 @@ class AdministratioBudgetsTest < ActionDispatch::IntegrationTest
     assert_equal 2, budget.lines.reload.size
 
     ag = @hub.general_assemblies.create!(held_on: Date.new(@year, 3, 15), structure: @structure)
-    patch approbation_administratio_budget_path(structure_id: @structure.id, year: @year), params: { approved_by_assembly_id: ag.id }
+    patch approval_administratio_budget_path(structure_id: @structure.id, year: @year), params: { approved_by_assembly_id: ag.id }
     assert budget.reload.approved?
 
     patch administratio_budget_line_path(line), params: { budget_line: { amount: "1" } }
     assert_equal 900_050, line.reload.amount_cents
 
-    delete approbation_administratio_budget_path(structure_id: @structure.id, year: @year)
+    delete approval_administratio_budget_path(structure_id: @structure.id, year: @year)
     assert budget.reload.draft?
   end
 
@@ -59,7 +59,7 @@ class AdministratioBudgetsTest < ActionDispatch::IntegrationTest
     Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
     budget = Budget.for(@structure, @year).tap(&:save!)
     ag = @hub.general_assemblies.create!(held_on: Date.new(@year, 3, 15), structure: @structure)
-    patch approbation_administratio_budget_path(structure_id: @structure.id, year: @year), params: { approved_by_assembly_id: ag.id }
+    patch approval_administratio_budget_path(structure_id: @structure.id, year: @year), params: { approved_by_assembly_id: ag.id }
     assert budget.reload.draft?
   end
 

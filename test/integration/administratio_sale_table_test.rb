@@ -44,24 +44,24 @@ class AdministratioSaleTableTest < ActionDispatch::IntegrationTest
     } }
     assert_response :success
     assert_equal 12_000, sale.reload.total_cents
-    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(sale, :rangee)}"), response.body
+    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(sale, :row)}"), response.body
     assert_match "sale-drawer-saved", response.body
   end
 
   test "en ligne : date, paiement et note ; la recette suit" do
     sale = self.sale
-    patch champ_administratio_sale_path(sale), params: { field: "payment_method", value: "bank_transfer" }, headers: STREAM
+    patch field_administratio_sale_path(sale), params: { field: "payment_method", value: "bank_transfer" }, headers: STREAM
     assert_response :success
     assert_equal "bank_transfer", sale.reload.payment_method
     assert_equal %w[bank_transfer], sale.revenues.pluck(:payment_method).uniq
-    patch champ_administratio_sale_path(sale), params: { field: "sold_at", value: (Date.current - 2).iso8601 }, headers: STREAM
+    patch field_administratio_sale_path(sale), params: { field: "sold_at", value: (Date.current - 2).iso8601 }, headers: STREAM
     assert_equal Date.current - 2, sale.reload.sold_at
-    patch champ_administratio_sale_path(sale), params: { field: "note", value: " Marché de Noël " }, headers: STREAM
+    patch field_administratio_sale_path(sale), params: { field: "note", value: " Marché de Noël " }, headers: STREAM
     assert_equal "Marché de Noël", sale.reload.note
-    patch champ_administratio_sale_path(sale), params: { field: "payment_method", value: "bitcoin" }, headers: STREAM
+    patch field_administratio_sale_path(sale), params: { field: "payment_method", value: "bitcoin" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_select "[data-testid=cellule-erreur]", text: /Paiement/
-    patch champ_administratio_sale_path(sale), params: { field: "total_cents", value: "1" }, headers: STREAM
+    patch field_administratio_sale_path(sale), params: { field: "total_cents", value: "1" }, headers: STREAM
     assert_response :unprocessable_entity
   end
 
@@ -70,7 +70,7 @@ class AdministratioSaleTableTest < ActionDispatch::IntegrationTest
     year = @hub.fiscal_years.create!(structure: structures(:semisto_asbl), starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     year.update_columns(status: "closed")
     skip "la vente ne relève pas de la structure clôturée" unless sale.reload.fiscal_locked?
-    patch champ_administratio_sale_path(sale), params: { field: "payment_method", value: "cash" }, headers: STREAM
+    patch field_administratio_sale_path(sale), params: { field: "payment_method", value: "cash" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal "bank_card", sale.reload.payment_method
   end

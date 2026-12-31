@@ -5,17 +5,17 @@ import { Controller } from "@hotwired/stimulus"
 // Échap. Sans JS, le <details> s'ouvre et se ferme toujours au clic.
 export default class extends Controller {
   connect() {
-    this.dehors = (event) => { if (!this.element.contains(event.target)) this.element.open = false }
-    this.echap = (event) => { if (event.key === "Escape") this.element.open = false }
+    this.outside = (event) => { if (!this.element.contains(event.target)) this.element.open = false }
+    this.escape = (event) => { if (event.key === "Escape") this.element.open = false }
   }
 
-  disconnect() { this.ecouter(false) }
+  disconnect() { this.listen(false) }
 
-  toggle() { this.ecouter(this.element.open) }
+  toggle() { this.listen(this.element.open) }
 
-  ecouter(oui) {
-    const geste = oui ? "addEventListener" : "removeEventListener"
-    document[geste]("click", this.dehors)
-    document[geste]("keydown", this.echap)
+  listen(yes) {
+    const gesture = yes ? "addEventListener" : "removeEventListener"
+    document[gesture]("click", this.outside)
+    document[gesture]("keydown", this.escape)
   }
 }

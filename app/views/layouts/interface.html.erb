@@ -46,20 +46,20 @@
   <% framed = Current.user && frame_active? %>
   <%# Administratif façon Stripe, PR 1 — Administratif a SA barre, qui remplace
       celle du cadre, et un contenu pleine largeur sur fond blanc. %>
-  <% coquille = framed && administratio_shell? %>
-  <body class="min-h-screen <%= coquille ? "adm-coquille bg-white" : (framed ? "bg-white" : "bg-canvas") %> <%= coquille ? "text-loam-800" : "text-loam-700" %> antialiased <%= "tn-avec-cadre" if framed %>" data-controller="keyboard<%= " cadre-tiroir" if framed %>">
+  <% in_shell = framed && administratio_shell? %>
+  <body class="min-h-screen <%= in_shell ? "adm-shell bg-white" : (framed ? "bg-white" : "bg-canvas") %> <%= in_shell ? "text-loam-800" : "text-loam-700" %> antialiased <%= "tn-with-frame" if framed %>" data-controller="keyboard<%= " frame-drawer" if framed %>">
     <%# #131 — bandeau permanent d'impersonation (présent aussi sur les shells). %>
     <%= render "shared/impersonation_banner" %>
     <%# Refonte, étape 3 — le cadre unique (même partial que le layout `application`). %>
-    <% if coquille %>
-      <%= render "administratio/barre" %>
-      <%= render "cadre/tiroir", administratio: true %>
+    <% if in_shell %>
+      <%= render "administratio/bar" %>
+      <%= render "frame/drawer", administratio: true %>
     <% elsif framed %>
-      <%= render "cadre/barre", fixe: true %>
-      <%= render "cadre/tiroir" %>
+      <%= render "frame/bar", fixed: true %>
+      <%= render "frame/drawer" %>
     <% end %>
     <% if Current.user %>
-      <header data-tn-entete="shell" class="<%= "lg:hidden" if framed && full_frame? %> sticky top-0 z-30 border-b border-loam-200/70 bg-canvas/85 shadow-sm backdrop-blur print:hidden">
+      <header data-tn-heading="shell" class="<%= "lg:hidden" if framed && full_frame? %> sticky top-0 z-30 border-b border-loam-200/70 bg-canvas/85 shadow-sm backdrop-blur print:hidden">
         <%# Même en-tête que le layout `application` (2026-08-17) : Accueil de
             l'outil · nom de l'outil (→ menu de saut) · notifications. « Accueil »
             ramène ICI à l'accueil de la lentille courante, plus à Projecto. %>
@@ -73,12 +73,12 @@
         DERRIÈRE elle. Conditionnée à `Current.user` comme la barre elle-même —
         déconnecté, il n'y a aucune barre et le padding ne laisserait qu'une
         bande vide en bas des pages courtes. %>
-    <%= render "administratio/barre_haut" if coquille %>
-    <main class="<%= coquille ? "w-full max-w-[1200px] px-4 pt-6 sm:px-8 sm:pt-7" : "mx-auto w-full max-w-6xl px-4 py-8" %> <%= "pb-24" if Current.user %>">
+    <%= render "administratio/bar_top" if in_shell %>
+    <main class="<%= in_shell ? "w-full max-w-[1200px] px-4 pt-6 sm:px-8 sm:pt-7" : "mx-auto w-full max-w-6xl px-4 py-8" %> <%= "pb-24" if Current.user %>">
       <%# Le flash MONTE en entrant (skill transitions-dev #22 « toast »,
           cf. docs/design-motion.md) — même geste que le layout `application`. %>
       <%# Refonte, étape 8 — la base de plantes est gelée : son bandeau. %>
-      <%= render "planto/gel" if Current.interface == "planto" %>
+      <%= render "planto/freeze" if Current.interface == "planto" %>
       <% flash.each do |type, message| %>
         <div class="t-toast mb-4 rounded-lg px-3 py-2 text-sm font-medium <%= type.to_s == "alert" ? "bg-red-50 text-red-600 ring-1 ring-inset ring-red-100" : "bg-success-50 text-success-700 ring-1 ring-inset ring-success-100" %>" data-controller="toast"><%= message %></div>
       <% end %>
@@ -97,7 +97,7 @@
           `shared/_interface_header` via `content_for :pole_color`. C'est le rôle
           que tenait la pastille de couleur de l'eyebrow, désormais permanent —
           et le même mécanisme que la bordure-pôle du layout `application`. %>
-      <% if coquille %>
+      <% if in_shell %>
         <%# Pas de panneau : la barre porte déjà la couleur de la section. %>
         <div data-panel class="pb-12">
       <% else %>

@@ -15,10 +15,10 @@ import { Controller } from "@hotwired/stimulus"
 // À poser sur l'élément qui défile (ici le <dialog>), pas sur la frame.
 export default class extends Controller {
   connect() {
-    this.avant = (event) => {
+    this.before = (event) => {
       if (this.element.contains(event.target)) this.position = this.element.scrollTop
     }
-    this.apres = (event) => {
+    this.after = (event) => {
       if (!this.element.contains(event.target) || this.position === undefined) return
       this.element.scrollTop = this.position
       this.position = undefined
@@ -26,12 +26,12 @@ export default class extends Controller {
         event.target.querySelector("[data-frame-scroll-reveal]")?.scrollIntoView({ block: "nearest" })
       })
     }
-    this.element.addEventListener("turbo:before-frame-render", this.avant)
-    this.element.addEventListener("turbo:frame-render", this.apres)
+    this.element.addEventListener("turbo:before-frame-render", this.before)
+    this.element.addEventListener("turbo:frame-render", this.after)
   }
 
   disconnect() {
-    this.element.removeEventListener("turbo:before-frame-render", this.avant)
-    this.element.removeEventListener("turbo:frame-render", this.apres)
+    this.element.removeEventListener("turbo:before-frame-render", this.before)
+    this.element.removeEventListener("turbo:frame-render", this.after)
   }
 }

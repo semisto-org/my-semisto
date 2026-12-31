@@ -25,11 +25,11 @@ let lexxy = null
 
 export default class extends Controller {
   connect() {
-    lexxy ||= import("lexxy").catch((erreur) => {
+    lexxy ||= import("lexxy").catch((error) => {
       // On relâche la mémorisation : un échec réseau ponctuel ne doit pas
       // condamner l'éditeur pour toute la durée de la session.
       lexxy = null
-      console.error("[chat] Lexxy n'a pas pu être chargé — le champ reste inerte", erreur)
+      console.error("[chat] Lexxy n'a pas pu être chargé — le champ reste inerte", error)
     })
   }
 }

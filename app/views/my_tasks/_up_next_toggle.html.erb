@@ -11,10 +11,10 @@
 <%= button_to toggle_up_next_path(recording, popup: (popup ? "1" : nil),
                                   tab: params[:tab], q: params[:q], completed: params[:completed]).to_s,
       method: :patch,
-      class: "tn-tip shrink-0 rounded px-1.5 py-0.5 text-sm leading-none transition #{dans_la_liste ? "text-brand-600" : "text-loam-300 hover:text-brand-600"}",
+      class: "tn-tip shrink-0 rounded px-1.5 py-0.5 text-sm leading-none transition #{in_list ? "text-brand-600" : "text-loam-300 hover:text-brand-600"}",
       form: { class: "inline", data: { turbo_frame: (popup ? "my-tasks-popup-content" : nil) }.compact },
-      aria: { label: dans_la_liste ? t("ui.up_next_remove") : t("ui.up_next_add") },
-      data: { tip: dans_la_liste ? t("ui.up_next_remove") : t("ui.up_next_add"),
-              testid: dans_la_liste ? "up-next-remove" : "up-next-add" } do %>
-  <%= dans_la_liste ? "↓" : "↑" %>
+      aria: { label: in_list ? t("ui.up_next_remove") : t("ui.up_next_add") },
+      data: { tip: in_list ? t("ui.up_next_remove") : t("ui.up_next_add"),
+              testid: in_list ? "up-next-remove" : "up-next-add" } do %>
+  <%= in_list ? "↓" : "↑" %>
 <% end %>

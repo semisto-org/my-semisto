@@ -24,8 +24,8 @@ import { Controller } from "@hotwired/stimulus"
 // au lever. La poignée porte `touch-action: none` : posé sur elle, le doigt
 // déplace le point au lieu de faire défiler la page ; partout ailleurs, la page
 // défile comme avant.
-const MARGE_DEFILEMENT = 56  // px du bord de l'écran où la page se met à défiler
-const PAS_DEFILEMENT = 12
+const SCROLL_MARGIN = 56  // px du bord de l'écran où la page se met à défiler
+const SCROLL_STEP = 12
 
 export default class extends Controller {
   static targets = ["row"]
@@ -36,7 +36,7 @@ export default class extends Controller {
   // disparaît en plein geste — ses écouteurs de fenêtre ne doivent pas lui
   // survivre.
   disconnect() {
-    this.detacherPointeur()
+    this.detachPointer()
   }
 
   get editable() {
@@ -97,7 +97,7 @@ export default class extends Controller {
     event.preventDefault()
     this.pointerId = event.pointerId
     this.dragging = row
-    this.ordreInitial = this.ordre()
+    this.initialOrder = this.order()
     row.classList.add("opacity-60", "shadow-card", "relative", "z-10", "bg-white")
 
     this.onPointerMove = this.pointerMove.bind(this)
@@ -114,41 +114,41 @@ export default class extends Controller {
   pointerMove(event) {
     if (event.pointerId !== this.pointerId || !this.dragging) return
     event.preventDefault()
-    this.defilerSiBord(event.clientY)
+    this.scrollAtEdge(event.clientY)
 
     // La ligne SOUS le doigt, hors celle qu'on porte : on la cherche dans la
     // liste plutôt que par `elementFromPoint`, que la capture du pointeur et la
     // ligne soulevée brouillent.
-    const cible = this.rowTargets.find((row) => {
+    const target = this.rowTargets.find((row) => {
       if (row === this.dragging) return false
       const r = row.getBoundingClientRect()
       return event.clientY >= r.top && event.clientY <= r.bottom
     })
-    if (!cible) return
-    const r = cible.getBoundingClientRect()
-    const apres = event.clientY > r.top + r.height / 2
-    const reference = apres ? cible.nextSibling : cible
-    if (reference !== this.dragging) cible.parentNode.insertBefore(this.dragging, reference)
+    if (!target) return
+    const r = target.getBoundingClientRect()
+    const after = event.clientY > r.top + r.height / 2
+    const reference = after ? target.nextSibling : target
+    if (reference !== this.dragging) target.parentNode.insertBefore(this.dragging, reference)
   }
 
   pointerEnd(event) {
     if (event.pointerId !== this.pointerId) return
-    const annule = event.type === "pointercancel"
-    const ligne = this.dragging
-    this.detacherPointeur()
+    const canceled = event.type === "pointercancel"
+    const row = this.dragging
+    this.detachPointer()
 
-    const change = this.ordre().join() !== this.ordreInitial.join()
-    if (annule && change) {
+    const change = this.order().join() !== this.initialOrder.join()
+    if (canceled && change) {
       // Le système a repris la main (appel, geste de l'OS) : on remet la liste
       // comme on l'a trouvée plutôt que d'enregistrer une position accidentelle.
-      const parent = ligne.parentNode
-      this.ordreInitial.forEach((id) => parent.appendChild(this.rowTargets.find((r) => r.dataset.agendaId === id)))
+      const parent = row.parentNode
+      this.initialOrder.forEach((id) => parent.appendChild(this.rowTargets.find((r) => r.dataset.agendaId === id)))
     } else if (change) {
       this.persist()
     }
   }
 
-  detacherPointeur() {
+  detachPointer() {
     if (this.pointerId === undefined) return
     window.removeEventListener("pointermove", this.onPointerMove)
     window.removeEventListener("pointerup", this.onPointerEnd)
@@ -161,30 +161,30 @@ export default class extends Controller {
   // ── Flèches « Monter » / « Descendre » (Michael, 2026-11-10) ──────────────
   // Un clic, un cran : la ligne échange sa place avec sa voisine dans le DOM,
   // puis on persiste l'ordre COMPLET relu du DOM, comme au glisser.
-  moveUp(event) { this.deplacer(event, -1) }
-  moveDown(event) { this.deplacer(event, 1) }
+  moveUp(event) { this.move(event, -1) }
+  moveDown(event) { this.move(event, 1) }
 
-  deplacer(event, sens) {
+  move(event, direction) {
     event.preventDefault()
     if (!this.editable) return
-    const ligne = event.currentTarget.closest('[data-agenda-reorder-target="row"]')
-    if (!ligne) return
-    const voisine = sens < 0 ? ligne.previousElementSibling : ligne.nextElementSibling
-    if (!voisine || !voisine.matches('[data-agenda-reorder-target="row"]')) return
-    ligne.parentNode.insertBefore(ligne, sens < 0 ? voisine : voisine.nextSibling)
-    ligne.classList.add("agenda-deplace")
-    setTimeout(() => ligne.classList.remove("agenda-deplace"), 600)
+    const row = event.currentTarget.closest('[data-agenda-reorder-target="row"]')
+    if (!row) return
+    const neighbor = direction < 0 ? row.previousElementSibling : row.nextElementSibling
+    if (!neighbor || !neighbor.matches('[data-agenda-reorder-target="row"]')) return
+    row.parentNode.insertBefore(row, direction < 0 ? neighbor : neighbor.nextSibling)
+    row.classList.add("agenda-moved")
+    setTimeout(() => row.classList.remove("agenda-moved"), 600)
     event.currentTarget.focus({ preventScroll: true })
     this.persist()
   }
 
-  ordre() {
+  order() {
     return this.rowTargets.map((row) => row.dataset.agendaId)
   }
 
-  defilerSiBord(y) {
-    if (y < MARGE_DEFILEMENT) window.scrollBy(0, -PAS_DEFILEMENT)
-    else if (y > window.innerHeight - MARGE_DEFILEMENT) window.scrollBy(0, PAS_DEFILEMENT)
+  scrollAtEdge(y) {
+    if (y < SCROLL_MARGIN) window.scrollBy(0, -SCROLL_STEP)
+    else if (y > window.innerHeight - SCROLL_MARGIN) window.scrollBy(0, SCROLL_STEP)
   }
 
   persist() {

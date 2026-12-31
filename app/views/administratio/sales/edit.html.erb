@@ -5,7 +5,7 @@
 <% if drawer_request? %>
   <%# 2026-11-01 (Michael) — corrigée DANS le panneau latéral du tableau
       (Administratio::DrawerEditing). %>
-  <%= render layout: "administratio/tiroir_piece",
+  <%= render layout: "administratio/record_drawer",
         locals: { labelledby: "sale-edit-title", testid: "sale-edit-drawer", record_id: @sale.id, url: administratio_sale_path(@sale) } do %>
     <%= render layout: "administratio/drawer_form",
           locals: { title: t("administratio.sales.edit_title"), title_id: "sale-edit-title", testid: "sale-edit",

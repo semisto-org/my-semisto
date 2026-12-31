@@ -25,7 +25,7 @@
 <%# 2026-10-28 (Michael) — `boule` : une petite boule rouge sur l'icône, et sa
     raison ajoutée au nom de l'onglet (infobulle et lecteur d'écran). Sert à
     « Agenda » quand une réunion approche (`my_bar_reunion_a_venir`). %>
-<% boule = local_assigns[:boule].presence %>
+<% dot_label = local_assigns[:dot_label].presence %>
 <%# `sm:relative` et non `relative` : sous 640 px le panneau ne s'ancre PAS à son
     onglet mais à la barre entière (l'onglet le plus à gauche ferait déborder un
     panneau centré hors de l'écran). C'est le conteneur de la barre qui est
@@ -46,16 +46,16 @@
       il reste le `title` (l'infobulle au survol) et l'`aria-label` (ce que lit un
       lecteur d'écran). Une icône sans nom accessible serait un bouton muet. %>
   <% if clocking.nil? %>
-    <% name = boule ? "#{label} · #{boule}" : label %>
-    <summary class="tn-my-bar-entree [&::-webkit-details-marker]:hidden"
+    <% name = dot_label ? "#{label} · #{dot_label}" : label %>
+    <summary class="tn-my-bar-entry [&::-webkit-details-marker]:hidden"
              title="<%= name %>" aria-label="<%= name %>"
              data-testid="tray-toggle-<%= key %>">
-      <% if boule %>
-        <span class="relative inline-flex"><%= dash_icon(icon, size: 18) %><span class="tn-my-bar-boule" data-testid="tray-boule-<%= key %>" aria-hidden="true"></span></span>
+      <% if dot_label %>
+        <span class="relative inline-flex"><%= dash_icon(icon, size: 18) %><span class="tn-my-bar-ball" data-testid="tray-boule-<%= key %>" aria-hidden="true"></span></span>
       <% else %>
         <%= dash_icon(icon, size: 18) %>
       <% end %>
-      <span class="tn-my-bar-libelle" aria-hidden="true"><%= label %></span>
+      <span class="tn-my-bar-label" aria-hidden="true"><%= label %></span>
     </summary>
   <% else %>
     <summary class="tn-my-bar-pointer [&::-webkit-details-marker]:hidden"
@@ -79,7 +79,7 @@
       pour conteneur. Le `<details>` reste le mécanisme d'ouverture : un panneau
       ouvert en ferme toujours les autres, et réciproquement. %>
   <% if clocking %>
-    <dialog class="tn-modal tn-modal--pointage" aria-label="<%= label %>"
+    <dialog class="tn-modal tn-modal--check-in" aria-label="<%= label %>"
             data-tray-target="dialog" data-action="close->tray#dialogClosed click->tray#backdropClick"
             data-testid="tray-panel-<%= key %>">
       <turbo-frame id="tray-<%= key %>" target="_top">

@@ -10,18 +10,18 @@
 <details class="relative" data-controller="menu-details" data-action="toggle->menu-details#toggle" data-testid="table-columns-menu">
   <summary class="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-loam-200 bg-white px-3.5 text-sm font-medium text-loam-700 transition hover:border-loam-300 hover:text-loam-900 [&::-webkit-details-marker]:hidden">
     <%= dash_icon("columns", size: 15) %><%= t("administratio.liste.colonnes.bouton") %>
-    <span class="text-xs font-normal text-loam-500 <%= "hidden" if hidden.zero? %>" data-table-columns-target="compte" data-testid="table-columns-count"><%= t("administratio.liste.colonnes.masquees", count: hidden) %></span>
+    <span class="text-xs font-normal text-loam-500 <%= "hidden" if hidden.zero? %>" data-table-columns-target="count" data-testid="table-columns-count"><%= t("administratio.liste.colonnes.masquees", count: hidden) %></span>
   </summary>
   <div class="absolute right-0 top-full z-30 mt-2 w-72 rounded-xl bg-white p-2 shadow-card ring-1 ring-loam-200">
     <p class="px-2 pb-1 pt-1 text-xs font-semibold text-loam-800"><%= t("administratio.liste.colonnes.titre") %></p>
     <p class="px-2 pb-2 text-xs text-loam-500"><%= t("administratio.liste.colonnes.aide") %></p>
-    <%= form_with url: administratio_table_columns_path(table), method: :patch, data: { table_columns_target: "formulaire" } do %>
-      <ul class="max-h-[60vh] overflow-y-auto" data-table-columns-target="liste" data-testid="table-columns-list">
+    <%= form_with url: administratio_table_columns_path(table), method: :patch, data: { table_columns_target: "form" } do %>
+      <ul class="max-h-[60vh] overflow-y-auto" data-table-columns-target="list" data-testid="table-columns-list">
         <% columns.all.each do |col| %>
           <% label = table_column_label(col, table) %>
           <li class="group/col flex items-center gap-2 rounded-md px-2 py-1 text-sm text-loam-800 hover:bg-loam-50" draggable="true"
               data-col="<%= col %>" data-table-columns-target="item" data-testid="table-columns-item-<%= col %>"
-              data-action="dragstart->table-columns#saisirItem dragover->table-columns#survolItem drop->table-columns#lacherItem dragend->table-columns#finItem">
+              data-action="dragstart->table-columns#grabItem dragover->table-columns#hoverItem drop->table-columns#dropItem dragend->table-columns#endItem">
             <%= hidden_field_tag "order[]", col, id: nil %>
             <span class="flex-none cursor-grab text-loam-300 group-hover/col:text-loam-500" aria-hidden="true"><%= dash_icon("grip-vertical", size: 14) %></span>
             <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
@@ -30,22 +30,22 @@
                 <%= hidden_field_tag "visible[]", col, id: nil %>
               <% else %>
                 <%= check_box_tag "visible[]", col, columns.visible?(col), id: nil, class: "checkbox accent-adm",
-                      data: { action: "change->table-columns#basculer", testid: "table-columns-toggle-#{col}" } %>
+                      data: { action: "change->table-columns#toggle", testid: "table-columns-toggle-#{col}" } %>
               <% end %>
               <span class="truncate"><%= label %></span>
             </label>
             <span class="flex flex-none items-center opacity-0 transition group-hover/col:opacity-100 group-focus-within/col:opacity-100">
-              <button type="button" class="rounded p-0.5 text-loam-400 hover:bg-loam-100 hover:text-loam-800" data-action="table-columns#monter" title="<%= t("administratio.liste.colonnes.monter", column: label) %>" aria-label="<%= t("administratio.liste.colonnes.monter", column: label) %>"><%= dash_icon("chevron-up", size: 13) %></button>
-              <button type="button" class="rounded p-0.5 text-loam-400 hover:bg-loam-100 hover:text-loam-800" data-action="table-columns#descendre" title="<%= t("administratio.liste.colonnes.descendre", column: label) %>" aria-label="<%= t("administratio.liste.colonnes.descendre", column: label) %>"><%= dash_icon("chevron-down", size: 13) %></button>
+              <button type="button" class="rounded p-0.5 text-loam-400 hover:bg-loam-100 hover:text-loam-800" data-action="table-columns#moveUp" title="<%= t("administratio.liste.colonnes.monter", column: label) %>" aria-label="<%= t("administratio.liste.colonnes.monter", column: label) %>"><%= dash_icon("chevron-up", size: 13) %></button>
+              <button type="button" class="rounded p-0.5 text-loam-400 hover:bg-loam-100 hover:text-loam-800" data-action="table-columns#moveDown" title="<%= t("administratio.liste.colonnes.descendre", column: label) %>" aria-label="<%= t("administratio.liste.colonnes.descendre", column: label) %>"><%= dash_icon("chevron-down", size: 13) %></button>
             </span>
           </li>
         <% end %>
       </ul>
       <div class="mt-2 flex items-center justify-between gap-2 border-t border-loam-100 px-2 pt-2">
         <%= button_tag t("administratio.liste.colonnes.retablir"), type: "button", class: "text-xs font-medium text-loam-500 hover:text-loam-900",
-              data: { action: "table-columns#retablir", testid: "table-columns-reset" } %>
+              data: { action: "table-columns#restore", testid: "table-columns-reset" } %>
         <%= submit_tag t("administratio.liste.colonnes.appliquer"), name: nil, class: "h-7 rounded-md bg-adm px-2.5 text-xs font-semibold text-white hover:bg-adm-ink",
-              data: { table_columns_target: "appliquer" } %>
+              data: { table_columns_target: "apply" } %>
       </div>
     <% end %>
   </div>

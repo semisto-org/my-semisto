@@ -17,25 +17,25 @@
                       inutile dans l'onglet d'un projet. %>
 <% frame = local_assigns[:frame] %>
 <% show_projects = local_assigns.fetch(:show_projects, true) %>
-<% lien_cadre = frame ? { turbo_frame: frame } : {} %>
+<% frame_link = frame ? { turbo_frame: frame } : {} %>
 
 <div data-testid="activity-digest">
   <%# ── La barre : la période, puis la bascule vers le fil complet ─────────── %>
   <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
     <nav class="inline-flex rounded-lg bg-loam-100/70 p-0.5" aria-label="<%= t("activity_digest.period_label") %>" data-testid="digest-periods">
       <% Reports::ActivityDigest::PERIODS.each do |days| %>
-        <% courant = days == digest.period %>
+        <% current = days == digest.period %>
         <%= link_to t("activity_digest.period", count: days), period_path.call(days),
-              class: "link-plain rounded-md px-3 py-1 text-sm transition #{courant ? "bg-white font-semibold text-loam-900 shadow-xs" : "text-loam-600 hover:text-loam-900"}",
-              aria: { current: (courant ? "true" : nil) },
-              data: { testid: "digest-period-#{days}" }.merge(lien_cadre) %>
+              class: "link-plain rounded-md px-3 py-1 text-sm transition #{current ? "bg-white font-semibold text-loam-900 shadow-xs" : "text-loam-600 hover:text-loam-900"}",
+              aria: { current: (current ? "true" : nil) },
+              data: { testid: "digest-period-#{days}" }.merge(frame_link) %>
       <% end %>
     </nav>
     <span class="text-sm text-loam-500" data-testid="digest-range">
       <%= t("activity_digest.range", from: l(digest.from.to_date, format: :activity_day), to: l(digest.to.to_date, format: :activity_day)) %>
     </span>
     <%= link_to feed_path, class: "ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-link underline decoration-1 underline-offset-2 transition hover:text-brand-800",
-          title: t("activity_digest.feed_hint"), data: { testid: "digest-feed-link" }.merge(lien_cadre) do %>
+          title: t("activity_digest.feed_hint"), data: { testid: "digest-feed-link" }.merge(frame_link) do %>
       <%= dash_icon("list", size: 15) %><%= t("activity_digest.feed_link") %>
     <% end %>
   </div>
@@ -113,24 +113,24 @@
       <section id="digest-events" class="scroll-mt-24" data-testid="digest-events">
         <%= render "shared/section_header", label: t("activity_digest.events.heading"), count: digest.events.size, icon: "calendar", accent: "var(--color-brand-600)" %>
         <ul class="divide-y divide-loam-100 overflow-hidden rounded-2xl border border-loam-200/70 bg-white">
-          <% digest.events.each do |tenu| %>
-            <% entree = tenu.entry %>
+          <% digest.events.each do |held| %>
+            <% entree = held.entry %>
             <li>
-              <%= link_to activity_item_path_for(tenu.recording), class: "link-plain flex items-center gap-4 px-4 py-3 transition hover:bg-loam-50",
+              <%= link_to activity_item_path_for(held.recording), class: "link-plain flex items-center gap-4 px-4 py-3 transition hover:bg-loam-50",
                     data: { testid: "digest-event", turbo_frame: "_top" } do %>
                 <%= render "shared/date_chip", date: entree.starts_at.to_date %>
                 <span class="min-w-0 flex-1">
-                  <span class="block font-semibold text-loam-900"><%= tenu.recording.title %></span>
+                  <span class="block font-semibold text-loam-900"><%= held.recording.title %></span>
                   <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-500">
                     <span><%= entree.all_day? ? t("activity_digest.events.all_day") : [ entree.starts_at, entree.ends_at ].compact.map { |h| l(h, format: :heure) }.join(" – ") %></span>
                     <% if entree.location.present? %><span aria-hidden="true">·</span><span class="truncate"><%= entree.location %></span><% end %>
-                    <% if show_projects %><%= render "activity/digest_project_pill", project: tenu.recording.bucket, link: false %><% end %>
+                    <% if show_projects %><%= render "activity/digest_project_pill", project: held.recording.bucket, link: false %><% end %>
                   </span>
                 </span>
                 <span class="flex flex-none flex-col items-end gap-1" data-testid="digest-event-people">
-                  <% if tenu.people.any? %>
-                    <%= render "shared/avatar_group", users: tenu.people, max: 5, size: :md %>
-                    <span class="text-xs text-loam-500"><%= tenu.people.size %> <%= tenu.attended ? t("activity_digest.events.attended") : t("activity_digest.events.invited") %></span>
+                  <% if held.people.any? %>
+                    <%= render "shared/avatar_group", users: held.people, max: 5, size: :md %>
+                    <span class="text-xs text-loam-500"><%= held.people.size %> <%= held.attended ? t("activity_digest.events.attended") : t("activity_digest.events.invited") %></span>
                   <% else %>
                     <span class="text-xs text-loam-400"><%= t("activity_digest.events.nobody") %></span>
                   <% end %>
@@ -155,7 +155,7 @@
                   <span class="text-xs tabular-nums text-loam-500"><%= tasks.size %></span>
                 </div>
               <% end %>
-              <% visibles, remaining = tasks.first(Reports::ActivityDigest::TODOS_PER_PROJECT), tasks.drop(Reports::ActivityDigest::TODOS_PER_PROJECT) %>
+              <% visible_items, remaining = tasks.first(Reports::ActivityDigest::TODOS_PER_PROJECT), tasks.drop(Reports::ActivityDigest::TODOS_PER_PROJECT) %>
               <% row = lambda do |task| %>
                 <% todo = task.recordable %>
                 <li>
@@ -172,7 +172,7 @@
                 </li>
               <% end %>
               <ul>
-                <% visibles.each { |task| row.call(task) } %>
+                <% visible_items.each { |task| row.call(task) } %>
               </ul>
               <% if remaining.any? %>
                 <details class="group">

@@ -5,13 +5,13 @@
 <% content_for :title, @type.name %>
 <%# Refonte, étape 6 — ouverte depuis la page de l'activité (« Modifier la fiche »),
     la fiche y ramène : retour, annulation et enregistrement. %>
-<% depuis_activite = params[:retour] == "activite" %>
-<% retour_path = depuis_activite ? academio_activity_path(@type) : academio_types_path %>
+<% from_activity = params[:retour] == "activite" %>
+<% back_path = from_activity ? academio_activity_path(@type) : academio_types_path %>
 
-<% if depuis_activite %>
-  <% academio_perma_toolbar :types, [ @type.name, retour_path ] %>
+<% if from_activity %>
+  <% academio_perma_toolbar :types, [ @type.name, back_path ] %>
 <% else %>
-  <% academio_perma_toolbar :types, [ t("academio.tabs.types"), retour_path ] %>
+  <% academio_perma_toolbar :types, [ t("academio.tabs.types"), back_path ] %>
 <% end %>
 
 <div>
@@ -24,13 +24,13 @@
   <%= link_to t("price_estimate.model_jump"), "#price-calculator", class: "mt-2 inline-block text-sm font-semibold text-brand-600 hover:underline", data: { testid: "jump-cost-model" } %>
 </div>
 
-<%= render "academio/types/form", url: academio_type_path(@type, retour: (depuis_activite ? "activite" : nil)), retour_path: retour_path %>
+<%= render "academio/types/form", url: academio_type_path(@type, retour: (from_activity ? "activite" : nil)), back_path: back_path %>
 
 <%# Le MODÈLE DE COÛTS (2026-11-04) — il pré-remplit le calcul du prix de chaque
     nouvelle session de ce type. Son propre formulaire : il s'enregistre à part. %>
 <div class="max-w-5xl">
   <%= render "price_estimates/calculator",
-        estimate: PriceEstimate.for_type(@type), url: academio_type_cost_model_path(@type, retour: (depuis_activite ? "activite" : nil)),
+        estimate: PriceEstimate.for_type(@type), url: academio_type_cost_model_path(@type, retour: (from_activity ? "activite" : nil)),
         title: t("price_estimate.model_title"), subtitle: t("price_estimate.model_subtitle"),
         source_note: nil, save_label: t("price_estimate.save_model"), apply: false,
         contribution_rate: nil, current_price_cents: nil, reset_url: nil,
