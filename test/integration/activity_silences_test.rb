@@ -154,7 +154,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # (`.inline_media_box`). Sur un fil de chantier, c'est la différence entre
   # « quelqu'un a mis une photo » et « voilà l'état de la parcelle ».
   test "un fichier image déposé montre sa vignette dans le fil" do
-    upload = televersement("terrain.png", "image/png")
+    upload = make_upload("terrain.png", "image/png")
 
     get activity_feed_path
     assert_response :success
@@ -180,7 +180,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # (TERRANOVA-2026-Q, vu en prod le 2026-08-18). Le fichier reste annoncé dans
   # la ligne ; seule la vignette s'abstient.
   test "une image que l'on ne sait pas transformer ne casse pas le fil" do
-    televersement("plan-parcelle.dwg", "image/vnd.dwg")
+    make_upload("plan-parcelle.dwg", "image/vnd.dwg")
 
     get activity_feed_path
     assert_response :success
@@ -189,7 +189,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
 
   # Un cadre vide serait pire que rien : sans image, la vignette ne se rend pas.
   test "un fichier qui n'est pas une image ne laisse pas de cadre vide" do
-    televersement("releve.txt", "text/plain")
+    make_upload("releve.txt", "text/plain")
 
     get activity_feed_path
     assert_select "[data-testid=activity-thumb]", 0
@@ -296,7 +296,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
     recording
   end
 
-  def televersement(name, type)
+  def make_upload(name, type)
     vault = @project.tools.find_by(kind: "vault")&.root_recording ||
             @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     upload = Upload.new

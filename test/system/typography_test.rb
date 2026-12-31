@@ -69,7 +69,7 @@ class TypographyTest < ApplicationSystemTestCase
     # le panneau vient de s'ouvrir, c'est-à-dire de se rendre.
     js_click "[data-testid=tray-toggle-bookmarks]"
     assert_selector "[data-testid=tray-bookmarks] h3", wait: SERVER_WAIT
-    statement = sur_le_noeud_vivant!("titre du panneau des favoris") do
+    statement = on_live_node!("titre du panneau des favoris") do
       page.evaluate_script(<<~JS, find("[data-testid=tray-bookmarks] h3", match: :first))
         (() => {
           const s = getComputedStyle(arguments[0])

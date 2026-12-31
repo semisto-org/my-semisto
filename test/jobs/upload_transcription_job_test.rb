@@ -132,7 +132,7 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
 
     dead = nil
     assert_difference -> { Notification.where(kind: "upload_transcript_failed").count }, 1 do
-      dead = Transcription::Watchdog.balayer!
+      dead = Transcription::Watchdog.sweep!
     end
 
     assert_includes dead, @transcription
@@ -145,7 +145,7 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
     @transcription.start_processing!
     @transcription.update!(processing_started_at: 10.minutes.ago, duration_seconds: 600)
 
-    assert_empty Transcription::Watchdog.balayer!
+    assert_empty Transcription::Watchdog.sweep!
     assert @transcription.reload.processing?
   end
 

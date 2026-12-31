@@ -144,7 +144,7 @@ module Api
       end
 
       def member_hub? = Mission.hub_ids_for(@member).include?(current_hub.id)
-      def admin? = member_hub? && CarnetTeamMember.admin_hub_ids(@member).include?(current_hub.id)
+      def admin? = member_hub? && NotebookTeamMember.admin_hub_ids(@member).include?(current_hub.id)
       def admin_of_mission? = admin?
 
       # Les membres lisent les missions publiques et les idées proposées (pour

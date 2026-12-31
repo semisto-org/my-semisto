@@ -119,7 +119,7 @@ class AcademyVenuesResource
       return "" if text.blank?
 
       helpers = ActionController::Base.helpers
-      text.match?(/<\/?[a-z][^>]*>/i) ? RichHtml.assaini(text) : helpers.simple_format(ERB::Util.html_escape(CGI.unescapeHTML(text)))
+      text.match?(/<\/?[a-z][^>]*>/i) ? RichHtml.sanitized_html(text) : helpers.simple_format(ERB::Util.html_escape(CGI.unescapeHTML(text)))
     end
   end
 end

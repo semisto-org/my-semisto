@@ -95,8 +95,8 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.current - 30))
   end
 
-  def carnet!(title, hub: @hub, publish: true)
-    notebook = hub.carnets.new(created_by: @me)
+  def notebook!(title, hub: @hub, publish: true)
+    notebook = hub.notebooks.new(created_by: @me)
     assert notebook.apply({ title: title, description: "<p>Pas à pas.</p>" }, pdf: fixture_file_upload("document.pdf", "application/pdf"),
                         author_ids: [ @other_one.member.id ], publish: publish)
     notebook
@@ -456,12 +456,12 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "toi : Nouveaux Carnets, two at most, none outside the association" do
-    carnet!("La greffe pas à pas")
+    notebook!("La greffe pas à pas")
     travel 1.day
-    ponds = carnet!("Creuser une mare")
+    ponds = notebook!("Creuser une mare")
     travel 1.day
-    hedge = carnet!("Une haie nourricière")
-    carnet!("Un brouillon", publish: false)
+    hedge = notebook!("Une haie nourricière")
+    notebook!("Un brouillon", publish: false)
 
     notebooks = accueil.dig("you", "notebooks")
     assert_equal [ hedge.id, ponds.id ], notebooks.map { _1["id"] }
@@ -482,7 +482,7 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     "next_activity"   => [ -> { activity! }, %w[you next_activity] ],
     "marketplace_new" => [ -> { listing!(@other_one.member, @hub, 2.days.ago) }, %w[you marketplace_new] ],
     "semos"           => [ -> { wallet! }, %w[you semos] ],
-    "notebooks"       => [ -> { carnet!("Une haie nourricière") }, %w[you notebooks] ],
+    "notebooks"       => [ -> { notebook!("Une haie nourricière") }, %w[you notebooks] ],
     "herbarium"       => [ -> {
       day = Date.current - 30
       activity = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "confirmed", creator: @me)

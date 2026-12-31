@@ -113,7 +113,7 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
   # rejouer ensemble ne peut rien envoyer deux fois. Le toucher lui-même part
   # APRÈS, une seule fois, en coordonnées d'écran — il ne tient plus de nœud.
   def touch!(selector)
-    point = sur_le_noeud_vivant!("point de toucher de #{selector}") do
+    point = on_live_node!("point de toucher de #{selector}") do
       item = find(selector)
       page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", item)
       page.evaluate_script(<<~JS, item)
@@ -154,7 +154,7 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
       assert_selector "[data-worksite-placement-ready]", visible: :all, wait: SERVER_WAIT
       # #1350 — le défilement refait sa capture sous la reprise ; les deux nœuds
       # que le glissé Selenium utilise ensuite sont pris APRÈS, donc frais.
-      sur_le_noeud_vivant!("plan du chantier, avant le glissé") do
+      on_live_node!("plan du chantier, avant le glissé") do
         page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", plan)
       end
       thumbnail = find("[data-testid=place-asset-sans]")
@@ -213,7 +213,7 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
       # position s'écrit.
       # #1350 — la capture vit sous la reprise ; la lecture qui suit ne tient plus
       # de nœud (elle repart du sélecteur), et le doigt part en coordonnées.
-      sur_le_noeud_vivant!("plan du chantier, avant le dépôt au doigt") do
+      on_live_node!("plan du chantier, avant le dépôt au doigt") do
         page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", plan)
       end
       corner = page.evaluate_script(<<~JS)

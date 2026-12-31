@@ -71,14 +71,14 @@ class PublicGiftVouchersTest < ActionDispatch::IntegrationTest
                                  recipient_name: "Tom", recipient_email: "tom@exemple.org", delivery: "now")
     voucher.pending_payment.update!(status: "paid", paid_at: Time.current)
 
-    get public_inscription_path(token)
+    get public_registration_path(token)
     assert_select "[data-testid=promo-code]"
 
-    post public_inscription_path(token), params: { participant: {
+    post public_registration_path(token), params: { participant: {
       contact_name: "Tom Fictif", email: "tom@exemple.org", phone: "0470 12 34 56", terms: "1",
       participant_category_id: cat.id, payment_type: "full", promo_code: voucher.code.downcase
     } }
-    assert_redirected_to public_inscription_confirmation_path(token)
+    assert_redirected_to public_registration_confirmation_path(token)
 
     pa = list_rec.children.where(recordable_type: "Participant").order(:id).last.recordable
     assert_equal 0, pa.discount_cents
@@ -90,7 +90,7 @@ class PublicGiftVouchersTest < ActionDispatch::IntegrationTest
 
     # Le bon est épuisé : un second usage est refusé.
     assert_no_difference -> { Participant.count } do
-      post public_inscription_path(token), params: { participant: {
+      post public_registration_path(token), params: { participant: {
         contact_name: "Zoé Fictive", email: "zoe@exemple.org", phone: "0470 12 34 57", terms: "1",
         participant_category_id: cat.id, payment_type: "full", promo_code: voucher.code
       } }

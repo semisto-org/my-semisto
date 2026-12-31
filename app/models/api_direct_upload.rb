@@ -41,7 +41,7 @@ class ApiDirectUpload
   # `POST /my/activities/:id/documents`, qui exige de plus d'être formateur de CETTE
   # activité (`ActivityRights#can_upload?`). `project_upload` reste réservé à l'équipe.
   #
-  # `notebook_pdf` : le PDF mis en forme que publie l'atelier des carnets (`CarnetWorkshopController#publish`
+  # `notebook_pdf` : le PDF mis en forme que publie l'atelier des carnets (`NotebookWorkshopController#publish`
   # de la v1). Seul le membre que la v1 laisse publier le réserve (un admin d'un hub ou un graphiste) ;
   # le fichier ne s'attache qu'à `PATCH /my/notebooks/workshop/:id/publish`, qui exige de plus
   # le rôle de graphiste sur CE carnet.
@@ -168,7 +168,7 @@ class ApiDirectUpload
   # (la règle que la v1 posait à « Publier », `can?(:designer)` de l'atelier).
   def self.publishes_notebooks?(member)
     return false if member.nil?
-    CarnetTeamMember.admin_hub_ids(member).any? || CarnetTeamMember.designers.exists?(member: member)
+    NotebookTeamMember.admin_hub_ids(member).any? || NotebookTeamMember.designers.exists?(member: member)
   end
 
   def self.trains_in_hub?(member, hub)

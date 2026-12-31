@@ -165,7 +165,7 @@ class TrainingPacksWebTest < ActionDispatch::IntegrationTest
   # Le panneau d'édition ne portait que le nom et le prix, mais `#update` écrivait
   # l'acompte SANS CONDITION : un `PATCH` sans `deposit_euros` posait `nil`, que le
   # setter traduit par zéro. Corriger une faute de frappe dans un nom effaçait donc
-  # l'acompte, et `Public::InscriptionsController#payment_amount_cents`, qui retombe
+  # l'acompte, et `Public::RegistrationsController#payment_amount_cents`, qui retombe
   # sur le prix plein quand l'acompte n'est pas positif, débitait l'inscrit suivant du
   # montant TOTAL chez Stripe. Trois écrans séparent la cause de l'effet.
 

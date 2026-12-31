@@ -1,11 +1,11 @@
 # v2 : les SUJETS DEMANDÉS des carnets, ce que montre l'écran My Semisto
-# `MySemisto::CarnetRequestsController#index` : les demandes ouvertes des hubs
+# `MySemisto::NotebookRequestsController#index` : les demandes ouvertes des hubs
 # où le membre adhère (les plus votées d'abord), son vote sur chacune, et les
 # dernières demandes réalisées, avec le carnet qui y répond.
 #
 # Aucune règle n'est réécrite ici : ce que voit le membre est
-# `CarnetRequest.visible_to`, l'ordre est `by_votes`, les phrases sont les clés
-# `carnets.requests.*` de la v1. Retirer SA demande reste possible tant que
+# `NotebookRequest.visible_to`, l'ordre est `by_votes`, les phrases sont les clés
+# `notebooks.requests.*` de la v1. Retirer SA demande reste possible tant que
 # personne d'autre n'a voté (la règle du contrôleur v1, `retirable?`).
 class NotebookRequests
   def initialize(member_notebooks)
@@ -13,7 +13,7 @@ class NotebookRequests
     @member = member_notebooks.member
   end
 
-  def request(id) = CarnetRequest.visible_to(@member).find_by(id: id)
+  def request(id) = NotebookRequest.visible_to(@member).find_by(id: id)
 
   # Le membre peut retirer sa demande : la sienne, ouverte, et personne d'autre n'a voté.
   def retirable?(request)
@@ -21,10 +21,10 @@ class NotebookRequests
   end
 
   def as_json(*)
-    visible = CarnetRequest.visible_to(@member)
+    visible = NotebookRequest.visible_to(@member)
     open = visible.unresolved.by_votes.includes(:member, :rich_text_description).to_a
-    performed = visible.where(status: "fulfilled").order(resolved_at: :desc).includes(:carnet).limit(20).to_a
-    my_votes = CarnetRequestVote.where(member: @member, carnet_request_id: open.map(&:id)).pluck(:carnet_request_id).to_set
+    performed = visible.where(status: "fulfilled").order(resolved_at: :desc).includes(:notebook).limit(20).to_a
+    my_votes = NotebookRequestVote.where(member: @member, carnet_request_id: open.map(&:id)).pluck(:carnet_request_id).to_set
     {
       hubs: @notebooks.hubs_json,
       opened: open.map { opened(_1, my_votes.include?(_1.id)) },
@@ -50,7 +50,7 @@ class NotebookRequests
   end
 
   def performed(request)
-    notebook = request.carnet if request.carnet&.published?
-    { id: request.id, title: request.title, carnet: notebook && { id: notebook.id, title: notebook.title } }
+    notebook = request.notebook if request.notebook&.published?
+    { id: request.id, title: request.title, notebook: notebook && { id: notebook.id, title: notebook.title } }
   end
 end

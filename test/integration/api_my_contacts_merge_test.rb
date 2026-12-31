@@ -30,7 +30,7 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
     hub.contacts.create!(kind: "person", first_name: first_name, last_name: name, **attrs)
   end
 
-  def fusionner(keep, absorb)
+  def merge_records(keep, absorb)
     post "/api/v1/my/contacts/merge", params: { keep_id: keep, absorbed_ids: Array(absorb) }, as: :json, headers: ORIGIN
     JSON.parse(response.body) if response.body.present?
   end
@@ -43,7 +43,7 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     get "/api/v1/my/contacts/merge"
     assert_response :forbidden
-    fusionner(a.id, b.id)
+    merge_records(a.id, b.id)
     assert_response :forbidden
     assert Contact.exists?(b.id)
   end
@@ -80,7 +80,7 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
     a = person!("Alice", "Exemple", email: "alice@exemple.org")
     b = person!("Alice", "Exemple")
     sign_in(@other_one)
-    r = fusionner(a.id, b.id)
+    r = merge_records(a.id, b.id)
     assert_response :success
     assert_equal "1 fiche fusionnée dans « Alice EXEMPLE ».", r["message"]
     assert_not Contact.exists?(b.id)
@@ -120,9 +120,9 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/contacts/merge", params: { contact_id: elsewhere.id }
     assert_response :not_found
-    fusionner(a.id, elsewhere.id)
+    merge_records(a.id, elsewhere.id)
     assert_response :not_found
-    fusionner(elsewhere.id, a.id)
+    merge_records(elsewhere.id, a.id)
     assert_response :not_found
     assert Contact.exists?(a.id)
     assert Contact.exists?(elsewhere.id)
@@ -132,7 +132,7 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
     a = person!("Alice", "Exemple")
     b = person!("Alice", "Exemple")
     o = @hub.contacts.create!(kind: "organisation", organisation_name: "Coopérative Exemple")
-    r = fusionner(a.id, [ b.id, o.id ])
+    r = merge_records(a.id, [ b.id, o.id ])
     assert_response :unprocessable_content
     assert_equal "merge_refused", r.dig("error", "code")
     assert Contact.exists?(b.id), "la première fusion du groupe est annulée avec le reste"
@@ -141,7 +141,7 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
 
   test "rien à fusionner : 422, la fiche gardée seule ne s'absorbe pas" do
     a = person!("Alice", "Exemple")
-    r = fusionner(a.id, [ a.id ])
+    r = merge_records(a.id, [ a.id ])
     assert_response :unprocessable_content
     assert_equal "nothing_to_merge", r.dig("error", "code")
     assert_equal "Coche au moins une fiche à fusionner.", r.dig("error", "message")
@@ -175,7 +175,7 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
     thread = b.recording_for_spine
     comment = thread.comment!(creator: @other_one, body: "<p>Rencontrée au marché</p>", summon: false)
 
-    r = fusionner(kept.id, [ b.id, c.id ])
+    r = merge_records(kept.id, [ b.id, c.id ])
     assert_response :success
     assert_equal "2 fiches fusionnées dans « Alice EXEMPLE ».", r["message"]
     assert_equal kept.id, r.dig("kept", "id")

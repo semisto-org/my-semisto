@@ -32,7 +32,7 @@ class AdministratioHome
       fiscal_years_to_close,
       membership_fees(:overdue, :urgent),
       membership_fees(:pending, :association),
-      devenir_effectif
+      become_full_member
     ].compact.select { |l| l.count.positive? }
   end
 
@@ -42,9 +42,9 @@ class AdministratioHome
   # structure assujettie, la prochaine assemblée générale.
   def due_dates(today: Date.current)
     @due_dates ||= begin
-      vat = structures_assujetties.map do |st|
+      vat = vat_liable_structures.map do |st|
         q, due = next_vat(today, structure: st)
-        DueDate.new(:tva, due, q.label, st.name, [ :tva, { quarter: q.key, structure_id: st.id } ])
+        DueDate.new(:tva, due, q.label, st.name, [ :vat, { quarter: q.key, structure_id: st.id } ])
       end
       ag = GeneralAssembly.next_for(hub, on: today, structure: structure)
       list = vat
@@ -151,8 +151,8 @@ class AdministratioHome
               [ :members, { fee_status: status.to_s } ], nil)
   end
 
-  def devenir_effectif
-    scope = hub.effectif_requests.pending
+  def become_full_member
+    scope = hub.full_member_requests.pending
     scope = scope.joins(:member_enrollment).where(member_enrollments: { structure_id: structure.id }) if structure
     n = scope.count
     ag = GeneralAssembly.next_for(hub, structure: structure) if n.positive?
@@ -160,7 +160,7 @@ class AdministratioHome
     Row.new(:devenir_effectif, :association, n, nil, [ :members, {} ], hint)
   end
 
-  def structures_assujetties
+  def vat_liable_structures
     list = structure ? [ structure ] : hub.structures.ordered.to_a
     list.reject(&:franchise?)
   end

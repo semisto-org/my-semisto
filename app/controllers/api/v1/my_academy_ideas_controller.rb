@@ -14,7 +14,7 @@ module Api
         notes = Current.hub.idea_notes
         q = params[:q].to_s.strip
         categories = notes.categories_employees
-        tags = notes.tags_employes
+        tags = notes.used_tags
         category = categories.find { |c| c.casecmp?(params[:category].to_s) }
         tag = tags.find { |t| t == params[:tag].to_s }
 
@@ -42,7 +42,7 @@ module Api
 
       def form(idea)
         notes = Current.hub.idea_notes
-        page = AcademyIdeaResource::Page.new(idea: idea, categories: notes.categories_employees, tags: notes.tags_employes)
+        page = AcademyIdeaResource::Page.new(idea: idea, categories: notes.categories_employees, tags: notes.used_tags)
         AcademyIdeaResource.new(page).serialize
       end
     end

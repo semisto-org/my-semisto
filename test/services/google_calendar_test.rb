@@ -53,7 +53,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     entry = event!
     turn_on!
     without_configuration do
-      error = assert_raises(GoogleCalendar::NotConfigured) { GoogleCalendar.pousser!(entry) }
+      error = assert_raises(GoogleCalendar::NotConfigured) { GoogleCalendar.push_event!(entry) }
       assert_match(/GOOGLE_MEET_CLIENT_ID/, error.missing.first)
       assert_match(/pas configuré/, error.message)
     end
@@ -65,7 +65,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     entry = event!
     with_credentials do
       double = TransportDouble.new
-      assert_raises(GoogleCalendar::Disabled) { GoogleCalendar.pousser!(entry, client: client(double)) }
+      assert_raises(GoogleCalendar::Disabled) { GoogleCalendar.push_event!(entry, client: client(double)) }
       assert_empty double.appels, "bascule éteinte, aucune socket ne doit même être envisagée"
     end
     assert_nil entry.reload.google_event_id
@@ -96,7 +96,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     double = TransportDouble.new
     with_credentials do
-      GoogleCalendar.pousser!(entry, client: client(double))
+      GoogleCalendar.push_event!(entry, client: client(double))
       assert_equal "synced", entry.reload.google_sync_state
     end
 
@@ -128,7 +128,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     turn_on!
 
     double = TransportDouble.new
-    with_credentials { GoogleCalendar.pousser!(entry, client: client(double)) }
+    with_credentials { GoogleCalendar.push_event!(entry, client: client(double)) }
 
     writings = double.appels.reject { |a| a[:type] == :form }
     assert writings.any?, "il faut bien qu'un appel ait eu lieu pour que l'absence prouve quelque chose"
@@ -155,7 +155,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     double = TransportDouble.new
     in_tz("UTC") do
-      with_credentials { GoogleCalendar.pousser!(entry, client: client(double)) }
+      with_credentials { GoogleCalendar.push_event!(entry, client: client(double)) }
     end
 
     body = double.appels.second[:body]
@@ -172,7 +172,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     turn_on!
 
     double = TransportDouble.new
-    in_tz("UTC") { with_credentials { GoogleCalendar.pousser!(entry, client: client(double)) } }
+    in_tz("UTC") { with_credentials { GoogleCalendar.push_event!(entry, client: client(double)) } }
 
     body = double.appels.second[:body]
     assert_equal "2026-09-09", body.dig("start", "date")
@@ -189,8 +189,8 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     with_credentials do
       c = client(double)
-      GoogleCalendar.pousser!(entry, client: c)
-      GoogleCalendar.pousser!(entry.reload, client: c)
+      GoogleCalendar.push_event!(entry, client: c)
+      GoogleCalendar.push_event!(entry.reload, client: c)
     end
 
     assert_equal 1, double.appels.count { |a| a[:type] == :post }, "une seule création"
@@ -213,8 +213,8 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     with_credentials do
       c = client(double)
-      GoogleCalendar.pousser!(a_copy, client: c)
-      GoogleCalendar.pousser!(b_copy, client: c)
+      GoogleCalendar.push_event!(a_copy, client: c)
+      GoogleCalendar.push_event!(b_copy, client: c)
     end
 
     assert_equal 1, double.appels.count { |a| a[:type] == :post }, "une seule création, donc une seule invitation"
@@ -229,15 +229,15 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     with_memory_cache do
       with_credentials do
         c = client(double)
-        GoogleCalendar.pousser!(entry, client: c, skip_unchanged: true)
-        GoogleCalendar.pousser!(entry.reload, client: c, skip_unchanged: true)
+        GoogleCalendar.push_event!(entry, client: c, skip_unchanged: true)
+        GoogleCalendar.push_event!(entry.reload, client: c, skip_unchanged: true)
         assert_equal 0, double.appels.count { |a| a[:type] == :patch }, "rien n'a changé : aucune mise à jour envoyée aux invités"
 
         entry.update_columns(location: "Les 4 Sources, grange")
-        GoogleCalendar.pousser!(entry.reload, client: c, skip_unchanged: true)
+        GoogleCalendar.push_event!(entry.reload, client: c, skip_unchanged: true)
         assert_equal 1, double.appels.count { |a| a[:type] == :patch }, "le lieu a changé : la mise à jour part"
 
-        GoogleCalendar.pousser!(entry.reload, client: c)
+        GoogleCalendar.push_event!(entry.reload, client: c)
         assert_equal 2, double.appels.count { |a| a[:type] == :patch }, "le renvoi manuel force toujours"
       end
     end
@@ -258,7 +258,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     double = TransportDouble.new
     with_credentials do
       c = client(double)
-      GoogleCalendar.pousser!(entry, client: c)
+      GoogleCalendar.push_event!(entry, client: c)
       GoogleCalendar.annuler!(entry.reload, client: c)
     end
 
@@ -272,7 +272,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     double = TransportDouble.new
     with_credentials do
       c = client(double)
-      GoogleCalendar.pousser!(entry, client: c)
+      GoogleCalendar.push_event!(entry, client: c)
       GoogleCalendar.delete_item!(entry.reload, client: c)
     end
 
@@ -332,7 +332,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     turn_on!
     double = TransportDouble.new
-    with_credentials { GoogleCalendar.pousser!(entry.reload, client: client(double)) }
+    with_credentials { GoogleCalendar.push_event!(entry.reload, client: client(double)) }
 
     addresses = double.appels.second[:body]["attendees"].map { |a| a["email"] }
     assert_equal [ @organizer.email_address ], addresses
@@ -345,7 +345,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     series = event!(recurrence: "weekly", recurrence_role: "series")
     turn_on!
     double = TransportDouble.new
-    with_credentials { assert_nil GoogleCalendar.pousser!(series, client: client(double)) }
+    with_credentials { assert_nil GoogleCalendar.push_event!(series, client: client(double)) }
     assert_empty double.appels
     assert_nil series.reload.google_event_id
   end
@@ -360,7 +360,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
                                            code: "ACCESS_TOKEN_SCOPE_INSUFFICIENT")
     )
     with_credentials do
-      error = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.pousser!(entry, client: client(double)) }
+      error = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.push_event!(entry, client: client(double)) }
       assert_match(%r{https://www\.googleapis\.com/auth/calendar\.events}, error.message)
       assert_match(/remplace l'autorisation/, error.message)
       assert_match(/API Calendar est activée/, error.message)
@@ -376,7 +376,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
       error: GoogleCalendar::ApiError.new("400 Token has been expired or revoked.", code: "invalid_grant")
     )
     with_credentials do
-      error = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.pousser!(entry, client: client(double)) }
+      error = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.push_event!(entry, client: client(double)) }
       assert_match(/n'est plus valable/, error.message)
       assert_match(%r{Plans/GoogleMeet\.md}, error.message)
     end
@@ -394,7 +394,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
       )
     )
     with_credentials do
-      error = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.pousser!(entry, client: client(double)) }
+      error = assert_raises(GoogleCalendar::ApiError) { GoogleCalendar.push_event!(entry, client: client(double)) }
       assert_no_match(/#{Regexp.escape(CLIENT_SECRET)}/, error.message)
       assert_no_match(/#{Regexp.escape(REFRESH_TOKEN)}/, error.message)
       assert_match(/secret caviardé/, error.message)
@@ -409,8 +409,8 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     double = TransportDouble.new
     with_credentials do
       c = client(double)
-      GoogleCalendar.pousser!(entry, client: c)
-      GoogleCalendar.pousser!(other, client: c)
+      GoogleCalendar.push_event!(entry, client: c)
+      GoogleCalendar.push_event!(other, client: c)
     end
     assert_equal 1, double.appels.count { |a| a[:type] == :form }
     assert_equal GoogleMeet::Config.fingerprint, GoogleCalendar::Config.fingerprint

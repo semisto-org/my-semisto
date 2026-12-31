@@ -33,12 +33,12 @@ class ApiAsblTest < ActionDispatch::IntegrationTest
 
   test "assemblies et effectif_requests répondent" do
     GeneralAssembly.create!(hub: @hub, structure: @structure, held_on: Date.new(2026, 6, 15), title: "AG 2026")
-    EffectifRequest.create!(hub: @hub, member_enrollment: @enrollment, status: "pending", motivation: "Je veux m'engager")
+    FullMemberRequest.create!(hub: @hub, member_enrollment: @enrollment, status: "pending", motivation: "Je veux m'engager")
 
     get "/api/v1/asbl/assemblies", headers: @auth
     assert(JSON.parse(response.body)["assemblies"].any? { |a| a["title"] == "AG 2026" })
     get "/api/v1/asbl/full_member_requests?status=pending", headers: @auth
-    assert_equal 1, JSON.parse(response.body)["effectif_requests"].size
+    assert_equal 1, JSON.parse(response.body)["full_member_requests"].size
   end
 
   test "un membre non-admin reste dehors (403)" do

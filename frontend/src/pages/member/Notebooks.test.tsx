@@ -112,25 +112,25 @@ describe("Carnets de l'Espace Membre", () => {
     stub({ "/my/notebooks": { status: 200, body: { notebooks: structuredClone(NOTEBOOKS) } } });
     renderPage("/member/notebooks");
     await waitFocus("heading", { level: 1, name: "Carnets" });
-    const actions = within(screen.getByTestId("carnets-actions"));
+    const actions = within(screen.getByTestId("notebooks-actions"));
     expect(actions.queryByText("Gérer les carnets")).toBeNull();
     expect(actions.getByRole("link", { name: "Proposer un carnet" }).getAttribute("href")).toBe("/member/notebooks/propose");
     expect(actions.getByRole("link", { name: /Sujets demandés/ }).getAttribute("href")).toBe("/member/notebooks/requests");
     expect(actions.getByRole("link", { name: /Sujets demandés/ }).textContent).toBe("Sujets demandés2 ouverts");
-    expect(screen.getByTestId("carnets-count").textContent).toBe("2 carnets");
+    expect(screen.getByTestId("notebooks-count").textContent).toBe("2 carnets");
 
-    const [registry, pond] = screen.getAllByTestId("carnet-card");
+    const [registry, pond] = screen.getAllByTestId("notebook-card");
     expect(within(registry!).getByRole("link", { name: "La greffe pas à pas" }).getAttribute("href")).toBe("/member/notebooks/7");
     expect(
       within(registry!)
         .getByRole("link", { name: /^Lire\s*« La greffe pas à pas »$/ })
         .getAttribute("href"),
     ).toBe("/member/notebooks/7");
-    expect(within(registry!).getByTestId("carnet-cover-image").getAttribute("src")).toBe("/my/notebooks/7/cover");
-    expect(within(registry!).getByTestId("carnet-authors").textContent).toBe("Par Patrick Essai");
-    expect(within(registry!).getByTestId("carnet-description").textContent).toBe("Au printemps.");
-    expect(within(pond!).queryByTestId("carnet-cover-image")).toBeNull();
-    expect(within(pond!).queryByTestId("carnet-authors")).toBeNull();
+    expect(within(registry!).getByTestId("notebook-cover-image").getAttribute("src")).toBe("/my/notebooks/7/cover");
+    expect(within(registry!).getByTestId("notebook-authors").textContent).toBe("Par Patrick Essai");
+    expect(within(registry!).getByTestId("notebook-description").textContent).toBe("Au printemps.");
+    expect(within(pond!).queryByTestId("notebook-cover-image")).toBeNull();
+    expect(within(pond!).queryByTestId("notebook-authors")).toBeNull();
 
     const p = within(screen.getByTestId("my-proposal"));
     expect(p.getByTestId("my-proposal-note").textContent).toBe("Le mot du comité : « Ajoute des photos. »");
@@ -160,7 +160,7 @@ describe("Carnets de l'Espace Membre", () => {
     expect(await p.findByTestId("my-proposal-manuscript-sent")).toHaveTextContent("Document envoyé : le comité de relecture est prévenu.");
     expect(p.getByTestId("my-proposal-state")).toHaveTextContent("Version 2 envoyée le 25 octobre 2026");
     expect(calls.find((a) => a.method === "PATCH")?.url).toBe("/api/v1/my/notebooks/proposals/9/manuscript");
-    await waitFor(() => expect(screen.getByTestId("carnets-announce")).toHaveTextContent("Document envoyé"));
+    await waitFor(() => expect(screen.getByTestId("notebooks-announce")).toHaveTextContent("Document envoyé"));
   });
 
   it("retirer ma proposition : confirmée dans la page, elle part et le focus revient au titre", async () => {
@@ -182,7 +182,7 @@ describe("Carnets de l'Espace Membre", () => {
     await waitFor(() => expect(screen.queryByTestId("my-proposal")).toBeNull());
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Carnets" })).toHaveFocus());
     expect(calls.find((a) => a.method === "DELETE")?.url).toBe("/api/v1/my/notebooks/proposals/9");
-    await waitFor(() => expect(screen.getByTestId("carnets-announce")).toHaveTextContent("Proposition retirée."));
+    await waitFor(() => expect(screen.getByTestId("notebooks-announce")).toHaveTextContent("Proposition retirée."));
   });
 
   it("un titre d'un seul long mot passe à la ligne au lieu de déborder", async () => {
@@ -193,22 +193,22 @@ describe("Carnets de l'Espace Membre", () => {
     expect(link.className).toContain("min-w-0");
     expect(link.className).toContain("max-w-full");
     expect(link.firstElementChild?.className).toContain("[overflow-wrap:anywhere]");
-    expect(screen.getByTestId("carnet-title").className).toContain("[overflow-wrap:anywhere]");
+    expect(screen.getByTestId("notebook-title").className).toContain("[overflow-wrap:anywhere]");
   });
 
   it("aucun carnet en ligne : la liste le dit ; un admin voit « Gérer les carnets »", async () => {
     stub({ "/my/notebooks": { status: 200, body: { notebooks: { ...NOTEBOOKS, manage: true, workshop: 3, notebooks: [], proposals: [] } } } });
     renderPage("/member/notebooks");
-    expect((await screen.findByTestId("carnets-empty")).textContent).toContain("Aucun carnet n'est encore en ligne");
+    expect((await screen.findByTestId("notebooks-empty")).textContent).toContain("Aucun carnet n'est encore en ligne");
     expect(screen.getByRole("link", { name: "Gérer les carnets" }).getAttribute("href")).toBe("/hub/settings/notebooks");
-    expect(screen.getByTestId("carnets-workshop").textContent).toBe("Atelier des carnets3 en attente");
+    expect(screen.getByTestId("notebooks-workshop").textContent).toBe("Atelier des carnets3 en attente");
     expect(screen.queryByTestId("my-proposals")).toBeNull();
   });
 
   it("réservé aux membres de l'association", async () => {
     stub({ "/my/notebooks": { status: 403, body: { error: { code: "not_a_member" } } } });
     renderPage("/member/notebooks");
-    expect((await screen.findByTestId("carnets-reserve")).textContent).toContain("réservés aux membres de l'association");
+    expect((await screen.findByTestId("notebooks-reserve")).textContent).toContain("réservés aux membres de l'association");
   });
 
   it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {
@@ -260,18 +260,18 @@ describe("Carnets de l'Espace Membre", () => {
     renderPage("/member/notebooks/7");
     await waitFocus("heading", { level: 1, name: "La greffe pas à pas" });
     expect(screen.getByRole("link", { name: "Carnets" }).getAttribute("href")).toBe("/member/notebooks");
-    expect(screen.getByTestId("carnet-reader-status").textContent).toBe("Ouverture du carnet…");
+    expect(screen.getByTestId("notebook-reader-status").textContent).toBe("Ouverture du carnet…");
 
     fireEvent.click(screen.getByRole("button", { name: "Remercier Patrick" }));
-    const confirmation = within(screen.getByTestId("carnet-thank-confirm"));
+    const confirmation = within(screen.getByTestId("notebook-thank-confirm"));
     expect(confirmation.getByText("Envoyer 0,1 Semos à Patrick pour ce carnet ?")).toBeTruthy();
     expect(calls.some((a) => a.method === "POST")).toBe(false);
     fireEvent.click(confirmation.getByRole("button", { name: "Envoyer les Semos" }));
 
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("carnet-thanked")));
-    expect(screen.getByTestId("carnet-thanked").textContent).toBe("Tu as remercié Patrick (0,1 Semos). Merci !");
-    expect(screen.getByTestId("carnet-thank-status").textContent).toBe("Merci envoyé : les auteurs reçoivent tes Semos.");
-    expect(screen.getByTestId("carnet-thanks-count").textContent).toBe("1 merci reçu");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("notebook-thanked")));
+    expect(screen.getByTestId("notebook-thanked").textContent).toBe("Tu as remercié Patrick (0,1 Semos). Merci !");
+    expect(screen.getByTestId("notebook-thank-status").textContent).toBe("Merci envoyé : les auteurs reçoivent tes Semos.");
+    expect(screen.getByTestId("notebook-thanks-count").textContent).toBe("1 merci reçu");
     expect(calls.filter((a) => a.method === "POST").map((a) => a.url)).toEqual(["/api/v1/my/notebooks/7/thank"]);
   });
 
@@ -313,14 +313,14 @@ describe("Carnets de l'Espace Membre", () => {
     renderPage("/member/notebooks/7");
     fireEvent.click(await screen.findByRole("button", { name: "Remercier Patrick" }));
     fireEvent.click(screen.getByRole("button", { name: "Envoyer les Semos" }));
-    expect((await screen.findByTestId("carnet-thank-error")).textContent).toBe("Tu as déjà remercié les auteurs de ce carnet.");
+    expect((await screen.findByTestId("notebook-thank-error")).textContent).toBe("Tu as déjà remercié les auteurs de ce carnet.");
   });
 
   it("la liseuse de son propre carnet n'a pas de pied « Remercier »", async () => {
     stub({ "/my/notebooks/7": { status: 200, body: { notebook: reader({ state: "sans_auteur", account: null }) } } });
     renderPage("/member/notebooks/7");
     await waitFocus("heading", { level: 1, name: "La greffe pas à pas" });
-    expect(screen.queryByTestId("carnet-thanks")).toBeNull();
+    expect(screen.queryByTestId("notebook-thanks")).toBeNull();
   });
 
   it("un PDF qui ne s'ouvre pas : « Réessayer » reste monté et garde le focus, puis le focus va aux pages", async () => {
@@ -344,7 +344,7 @@ describe("Carnets de l'Espace Membre", () => {
     );
     stub({ "/my/notebooks/7": { status: 200, body: { notebook: reader({ state: "sans_auteur", account: null }) } } });
     renderPage("/member/notebooks/7");
-    const button = await screen.findByTestId("carnet-reader-retry");
+    const button = await screen.findByTestId("notebook-reader-retry");
     const first = screen.getByRole("alert");
     button.focus();
 
@@ -365,7 +365,7 @@ describe("Carnets de l'Espace Membre", () => {
     fireEvent.click(button);
     await waitFor(() => expect(button.getAttribute("aria-disabled")).toBe("true"));
     await act(async () => issue.relacher());
-    await waitFor(() => expect(screen.queryByTestId("carnet-reader-retry")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("notebook-reader-retry")).toBeNull());
     const group = screen.getByRole("group", { name: "Pages du carnet" });
     await waitFor(() => expect(document.activeElement).toBe(group));
     expect(group.getAttribute("tabindex")).toBe("0");
@@ -378,6 +378,6 @@ describe("Carnets de l'Espace Membre", () => {
     stub({ "/my/notebooks/99": { status: 404, body: { error: { code: "not_found" } } } });
     renderPage("/member/notebooks/99");
     await waitFocus("heading", { level: 1, name: "Carnet introuvable" });
-    expect(screen.getByTestId("carnet-introuvable").textContent).toContain("pas (ou plus) en ligne");
+    expect(screen.getByTestId("notebook-introuvable").textContent).toContain("pas (ou plus) en ligne");
   });
 });

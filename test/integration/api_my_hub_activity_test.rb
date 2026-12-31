@@ -46,7 +46,7 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["hub_activity"]
   end
 
-  def titres(body) = body["days"].flat_map { _1["projects"] }.flat_map { _1["rows"] }.filter_map { _1["title"] }
+  def titles_of(body) = body["days"].flat_map { _1["projects"] }.flat_map { _1["rows"] }.filter_map { _1["title"] }
 
   test "le fil traverse les projets, rangés par projet dans la journée, avec le silence" do
     a = project("Verger des Sources")
@@ -85,13 +85,13 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     poster(a, "Plan de plantation", il_y_a: 1.hour, actor: @other_one)
     poster(b, "Choix des essences", il_y_a: 2.hours, actor: @me)
 
-    assert_equal [ "Plan de plantation" ], titres(read(project_id: a.id))
+    assert_equal [ "Plan de plantation" ], titles_of(read(project_id: a.id))
     assert_equal [ a.id ], read(project_id: a.id)["filters"].values_at("project_id")
-    assert_equal [ "Choix des essences" ], titres(read(person_id: @me.id))
-    assert_equal [ "Choix des essences" ], titres(read(q: "essences"))
-    assert_equal [ "Plan de plantation" ], titres(read(q: "verger")), "le nom du projet se cherche aussi"
-    assert_equal [ "Choix des essences" ], titres(read(project_id: b.id, person_id: @me.id))
-    assert_empty titres(read(project_id: a.id, person_id: @me.id))
+    assert_equal [ "Choix des essences" ], titles_of(read(person_id: @me.id))
+    assert_equal [ "Choix des essences" ], titles_of(read(q: "essences"))
+    assert_equal [ "Plan de plantation" ], titles_of(read(q: "verger")), "le nom du projet se cherche aussi"
+    assert_equal [ "Choix des essences" ], titles_of(read(project_id: b.id, person_id: @me.id))
+    assert_empty titles_of(read(project_id: a.id, person_id: @me.id))
   end
 
   test "une personne d'un autre hub est ignorée, pas honorée" do
@@ -100,32 +100,32 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     foreign = User.create!(full_name: "Camille Etrangere", email_address: "camille.etrangere@exemple.org", password: "secret-123456")
     body = read(person_id: foreign.id)
     assert_nil body["filters"]["person_id"]
-    assert_equal [ "Ici" ], titres(body)
+    assert_equal [ "Ici" ], titles_of(body)
   end
 
   test "un projet sur invitation dont je ne suis pas ne se lit jamais, même filtré dessus" do
     closed = project("Standard fermé", members: [])
     poster(closed, "Secret de famille", il_y_a: 1.hour)
     poster(project("Ouvert", access: "all_access"), "Public", il_y_a: 2.hours)
-    assert_equal [ "Public" ], titres(read)
-    assert_empty titres(read(project_id: closed.id))
+    assert_equal [ "Public" ], titles_of(read)
+    assert_empty titles_of(read(project_id: closed.id))
     assert_not_includes response.body, "Secret de famille"
-    assert_empty titres(read(q: "Secret"))
+    assert_empty titles_of(read(q: "Secret"))
   end
 
   test "un projet d'un autre hub ne s'y lit pas" do
     elsewhere = hubs(:catalunya)
     p = project("Huerta", hub: elsewhere)
     poster(p, "Autre hub", il_y_a: 1.hour)
-    assert_not_includes titres(read), "Autre hub"
-    assert_not_includes titres(read(project_id: p.id)), "Autre hub"
+    assert_not_includes titles_of(read), "Autre hub"
+    assert_not_includes titles_of(read(project_id: p.id)), "Autre hub"
   end
 
   test "un élément à la corbeille ne remonte pas" do
     p = project("Verger")
     poster(p, "Visible", il_y_a: 1.hour)
     poster(p, "Jeté", il_y_a: 2.hours).update_columns(status: "trashed")
-    assert_equal [ "Visible" ], titres(read)
+    assert_equal [ "Visible" ], titles_of(read)
     assert_not_includes response.body, "Jeté"
   end
 
@@ -161,7 +161,7 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     body = JSON.parse(response.body)["hub_activity"]
     assert_nil body["filters"]["project_id"]
     assert_nil body["filters"]["person_id"]
-    assert_equal [ "Ici" ], titres(body)
+    assert_equal [ "Ici" ], titles_of(body)
   end
 
   test "chaque projet du jour dit s'il est étoilé par moi" do

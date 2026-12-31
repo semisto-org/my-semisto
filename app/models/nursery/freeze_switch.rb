@@ -15,7 +15,7 @@ module Nursery
 
     def self.active? = ACTIVE && !degele
 
-    def self.degeler! = self.degele = true
+    def self.unfreeze! = self.degele = true
     def self.refreeze! = self.degele = false
   end
 end

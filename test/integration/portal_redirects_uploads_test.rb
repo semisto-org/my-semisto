@@ -126,8 +126,8 @@ class PortalRedirectsUploadsTest < ActionDispatch::IntegrationTest
     activity
   end
 
-  def graphiste!
-    CarnetTeamMember.assign!(@hub, :designer, [ @member.id ])
+  def make_designer!
+    NotebookTeamMember.assign!(@hub, :designer, [ @member.id ])
   end
 
   test "la fiche d'une activité d'un formateur qui peut déposer renvoie vers l'écran (DepotDocuments) ; une activité d'un autre hub reste un 404" do
@@ -150,7 +150,7 @@ class PortalRedirectsUploadsTest < ActionDispatch::IntegrationTest
     get "/my/notebooks/workshop"
     assert_redirected_to "/my/notebooks", "hors équipe : la garde passe avant la redirection"
 
-    graphiste!
+    make_designer!
     get "/my/notebooks/workshop"
     assert_redirected_to "/app/member/notebooks/workshop"
     get "/my/notebooks/workshop", params: { ancienne: 1 }
@@ -160,7 +160,7 @@ class PortalRedirectsUploadsTest < ActionDispatch::IntegrationTest
 
   test "la prise d'identité renvoie aussi carnets, atelier, fiche déposante et marketplace filtrée vers l'app" do
     activity = draggable_activity
-    graphiste!
+    make_designer!
     sign_in_as @creator
     get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@member) }
     assert cookies[:my_semisto_impersonation].present?

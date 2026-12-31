@@ -83,7 +83,7 @@ class MeetingRecap
       return [] unless previous.minutes?
 
       text = previous.recap_summary.to_s.strip
-      text.present? ? decouper(text) : summary_fallback
+      text.present? ? split_text(text) : summary_fallback
     end
   end
 
@@ -166,7 +166,7 @@ class MeetingRecap
     clamp(blocks.first(SUMMARY_PARAGRAPHS))
   end
 
-  def decouper(text) = text.split(/\r?\n{2,}|\r?\n/).map(&:squish).reject(&:blank?)
+  def split_text(text) = text.split(/\r?\n{2,}|\r?\n/).map(&:squish).reject(&:blank?)
 
   # 900 caractères AU TOTAL, coupés sur une frontière de PHRASE — jamais au
   # milieu d'un mot. Quand la coupe tombe avant la première fin de phrase, on

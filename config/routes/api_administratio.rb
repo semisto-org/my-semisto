@@ -16,7 +16,7 @@ namespace :administratio do
   end
   # Administratif › Caisse (A7) : la caisse d'une structure, son solde et les
   # mouvements de l'exercice. La saisie passe par `transactions`.
-  resource :cash_register, only: %i[show], controller: "caisse", path: "cash"
+  resource :cash_register, only: %i[show], controller: "cash", path: "cash"
   # Administratif › Fournisseurs (A8) : le répertoire sans pagination, la fiche
   # du panneau (un contact, ou un nom tapé) et l'édition en ligne d'un champ.
   resources :suppliers, only: %i[index show] do
@@ -45,7 +45,7 @@ namespace :administratio do
   resources :transactions, only: %i[create update destroy] do
     member do
       post :reconcile_km
-      post :reconcile_inscription, action: :reconcile_registration
+      post :reconcile_registration, action: :reconcile_registration
       post :reconcile_registrations
       # A5 — une cellule du tableau des Mouvements (édition en ligne v1).
       patch :field
@@ -88,10 +88,10 @@ namespace :administratio do
   get "governance/registry", to: "governance#register", as: :governance_registre
   # TVA (priorité 5) — la déclaration du trimestre, son fichier Intervat, les
   # dépôts inscrits.
-  get "vat", to: "tva#show", as: :tva
-  get "vat/intervat", to: "tva#intervat", as: :tva_intervat
-  get "vat/listing", to: "tva#listing", as: :tva_listing
-  get "vat/listing/xml", to: "tva#listing_xml", as: :tva_listing_xml
+  get "vat", to: "vat#show", as: :vat
+  get "vat/intervat", to: "vat#intervat", as: :vat_intervat
+  get "vat/listing", to: "vat#listing", as: :vat_listing
+  get "vat/listing/xml", to: "vat#listing_xml", as: :vat_listing_xml
   resources :vat_declarations, only: %i[index create update destroy], path: "vat-declarations"
   resources :vat_adjustments, only: %i[index create destroy], path: "vat-adjustments" # 2026-10-22 — grilles 61/62
   # #372 — décision (admin du hub, sauf sa propre note) et paiement (admin) ;
@@ -125,7 +125,7 @@ namespace :administratio do
   resources :general_assemblies, only: %i[create update destroy] do
     delete "documents/:document_id", action: :purge_document, on: :member, as: :document
   end
-  resources :effectif_requests, only: [], path: "full-member-requests", controller: "full_member_requests" do
+  resources :full_member_requests, only: [], path: "full-member-requests", controller: "full_member_requests" do
     member do
       patch :accept
       patch :decline

@@ -46,7 +46,7 @@ class PlanPdf
     draw_patches(canvas)
     draw_markers(canvas)
     draw_scale_bar(canvas)
-    draw_cartouche(canvas)
+    draw_title_block(canvas)
 
     io = StringIO.new
     doc.write(io, validate: false)
@@ -167,7 +167,7 @@ class PlanPdf
     canvas.text("#{metres} m", at: [ x + length + 6, y - 3 ])
   end
 
-  def draw_cartouche(canvas)
+  def draw_title_block(canvas)
     x = MARGIN
     y = MARGIN
     canvas.stroke_color(0.6, 0.6, 0.6).line_width(0.8)

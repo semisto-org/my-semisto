@@ -39,7 +39,7 @@ class ApiMyAdministrationMembersBulkTest < ActionDispatch::IntegrationTest
   end
 
   def request(hub: @hub, motivation: nil)
-    EffectifRequest.create!(hub: hub, member_enrollment: membership("demande#{SecureRandom.hex(3)}@exemple.org", hub: hub),
+    FullMemberRequest.create!(hub: hub, member_enrollment: membership("demande#{SecureRandom.hex(3)}@exemple.org", hub: hub),
                             status: "pending", motivation: motivation)
   end
 
@@ -226,7 +226,7 @@ class ApiMyAdministrationMembersBulkTest < ActionDispatch::IntegrationTest
     end
     get from_contacts_administratio_members_path
     assert_redirected_to administratio_members_path
-    patch accept_administratio_effectif_request_path(d), params: { effective_on: "2026-06-15" }
+    patch accept_administratio_full_member_request_path(d), params: { effective_on: "2026-06-15" }
     assert d.reload.pending?
     assert_no_difference -> { MembershipFeeRate.count } do
       post administratio_membership_fee_rates_path, params: { membership_fee_rate: { membership_type: "adherent", valid_from: "2099-01-01", amount_euros: "30" } }
@@ -240,7 +240,7 @@ class ApiMyAdministrationMembersBulkTest < ActionDispatch::IntegrationTest
       post administratio_membership_fee_rates_path, params: { membership_fee_rate: { membership_type: "adherent", valid_from: "2099-01-01", amount_euros: "trente" } }
     end
     assert_response :unprocessable_entity
-    patch accept_administratio_effectif_request_path(d), params: { effective_on: "pas une date" }
+    patch accept_administratio_full_member_request_path(d), params: { effective_on: "pas une date" }
     assert d.reload.pending?
   end
 

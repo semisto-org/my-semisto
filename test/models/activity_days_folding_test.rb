@@ -148,7 +148,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     patch = Recording.compose!(bucket: @project, creator: @user, parent: plan,
                                recordable: Patch.new(name: "Verger", vertices: [ [ 0, 0 ], [ 1, 0 ], [ 1, 1 ] ]),
                                title: "Verger")
-    horodate(patch.record_event!(actor: @user, action: "created"), Time.current.middle_of_day - 30.minutes)
+    timestamped(patch.record_event!(actor: @user, action: "created"), Time.current.middle_of_day - 30.minutes)
     plan_object(patch, 0)
 
     block = digest(fold_ancestors: true)
@@ -272,7 +272,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   def plan_object(parent, rank, actor: @user)
     recording = Recording.compose!(bucket: @project, creator: @user, parent: parent,
                                    recordable: PlantMarker.new(x: 0.1, y: 0.1, number: rank + 1), title: nil)
-    horodate(recording.record_event!(actor: actor, action: "created"),
+    timestamped(recording.record_event!(actor: actor, action: "created"),
              Time.current.middle_of_day - (60 - rank).minutes)
   end
 
@@ -284,7 +284,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     3.times do |i|
       recording = Recording.compose!(bucket: project, creator: @user, parent: plan,
                                      recordable: PlantMarker.new(x: 0.2, y: 0.2, number: i + 1), title: nil)
-      horodate(recording.record_event!(actor: @user, action: "created"),
+      timestamped(recording.record_event!(actor: @user, action: "created"),
                Time.current.middle_of_day - (10 - i).minutes)
     end
     project
@@ -293,7 +293,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   def hill_snapshot(todoset, rank)
     snapshot = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                   recordable: HillChartSnapshot.new(positions: {}), title: nil)
-    horodate(snapshot.record_event!(actor: @user, action: "hill_charted"),
+    timestamped(snapshot.record_event!(actor: @user, action: "hill_charted"),
              Time.current.middle_of_day - (20 - rank).minutes)
   end
 
@@ -304,17 +304,17 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     recording = Recording.compose!(bucket: @project, creator: @user, parent: @board,
                                    recordable: Message.new, title: title)
     event = recording.record_event!(actor: @user, action: "created")
-    horodate(event, Time.current.middle_of_day - il_y_a)
+    timestamped(event, Time.current.middle_of_day - il_y_a)
     recording
   end
 
   def comment(recording, actor, il_y_a: nil, at_time: nil)
     event = recording.record_event!(actor: actor, action: "commented")
-    horodate(event, at_time || Time.current.middle_of_day - il_y_a)
+    timestamped(event, at_time || Time.current.middle_of_day - il_y_a)
     event
   end
 
-  def horodate(event, at_time)
+  def timestamped(event, at_time)
     Event.where(id: event.id).update_all(created_at: at_time)
     event.reload
   end

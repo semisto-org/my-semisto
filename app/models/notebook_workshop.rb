@@ -1,10 +1,10 @@
 # v2 : l'ATELIER DES CARNETS, ce que montre l'écran My Semisto
-# `MySemisto::CarnetWorkshopController#index` : les propositions en cours des
+# `MySemisto::NotebookWorkshopController#index` : les propositions en cours des
 # hubs où le membre est de l'équipe éditoriale (ou admin), rangées par qui doit
 # agir (relecteurs, graphiste, auteur), et les dix dernières issues.
 #
-# Aucune règle n'est réécrite ici : l'équipe est `CarnetTeamMember`, les gestes
-# sont ceux de `Carnet::Editorial`, et chaque geste se vérifie avec `peut?`, la
+# Aucune règle n'est réécrite ici : l'équipe est `NotebookTeamMember`, les gestes
+# sont ceux de `Notebook::Editorial`, et chaque geste se vérifie avec `peut?`, la
 # règle du contrôleur v1 (admin du hub, ou le rôle dans l'équipe du hub).
 # Chaque carte dit les gestes que le membre peut faire, pas plus.
 class NotebookWorkshop
@@ -16,19 +16,19 @@ class NotebookWorkshop
 
   def team? = team_hubs.any?
 
-  def carnet(id) = proposed.find_by(id: id)
+  def notebook(id) = proposed.find_by(id: id)
 
   # Le geste revient-il à ce membre pour ce carnet ? (`can?` de la v1)
   def can?(notebook, role)
-    hubs_admin.include?(notebook.hub_id) || CarnetTeamMember.role?(notebook.hub, @member, role)
+    hubs_admin.include?(notebook.hub_id) || NotebookTeamMember.role?(notebook.hub, @member, role)
   end
 
   def as_json(*)
-    in_progress = proposed.in_stage(Carnet::Editorial::STAGES - %w[published declined])
+    in_progress = proposed.in_stage(Notebook::Editorial::STAGES - %w[published declined])
                        .order(:stage_changed_at, :id)
                        .includes(:proposed_by, :hub, :rich_text_description).with_attached_manuscript.to_a
     issues = proposed.in_stage(%w[published declined]).order(stage_changed_at: :desc).limit(10).to_a
-    roles = CarnetTeamMember.where(member: @member, hub_id: in_progress.map(&:hub_id).uniq).pluck(:hub_id, :role)
+    roles = NotebookTeamMember.where(member: @member, hub_id: in_progress.map(&:hub_id).uniq).pluck(:hub_id, :role)
     {
       groups: {
         review: in_progress.select(&:awaiting_review?).map { card(_1, roles) },
@@ -53,7 +53,7 @@ class NotebookWorkshop
       # Les coordonnées de l'auteur, pour le joindre : ce que montre l'atelier v1 à l'équipe.
       author: author && { email: author.email.presence, phone: author.phone.presence },
       description_html: ActionController::Base.helpers.sanitize(notebook.description&.body&.to_html.to_s),
-      manuscrit: notebook.manuscript.attached? ? manuscrit(notebook) : nil,
+      manuscrit: notebook.manuscript.attached? ? manuscript_url(notebook) : nil,
       last_word: notebook.review_note.presence,
       gestures: gestures(notebook, roles),
       waiting: notebook.awaiting_author? ? I18n.t("carnets.workshop.waiting_author.#{notebook.stage}") : nil
@@ -62,10 +62,10 @@ class NotebookWorkshop
 
   private
 
-  def team_hubs = @team_hubs ||= CarnetTeamMember.workshop_hub_ids(@member)
-  def hubs_admin = @hubs_admin ||= CarnetTeamMember.admin_hub_ids(@member)
+  def team_hubs = @team_hubs ||= NotebookTeamMember.workshop_hub_ids(@member)
+  def hubs_admin = @hubs_admin ||= NotebookTeamMember.admin_hub_ids(@member)
 
-  def proposed = Carnet.where(hub_id: team_hubs).where.not(proposed_by_id: nil)
+  def proposed = Notebook.where(hub_id: team_hubs).where.not(proposed_by_id: nil)
 
   def has_role?(notebook, role, roles)
     return can?(notebook, role) unless roles
@@ -83,7 +83,7 @@ class NotebookWorkshop
     end
   end
 
-  def manuscrit(notebook)
+  def manuscript_url(notebook)
     FileDownload.payload(notebook.manuscript.blob).merge(version: I18n.t("carnets.workshop.version", n: notebook.manuscript_version))
   end
 end

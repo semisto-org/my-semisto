@@ -87,7 +87,7 @@ class AcademyTypeWorkflowResource
       actions: step.actions.map do |a|
         { id: a.id, kind: a.kind, kind_label: I18n.t("academio.workflow.kinds.#{a.kind}"), title: a.title,
           role: a.assignee_role.presence, due_in_days: a.due_offset_days, check: a.auto_check.presence,
-          recipients: a.recipients, subject: a.subject.to_s, message: RichHtml.assaini(a.body),
+          recipients: a.recipients, subject: a.subject.to_s, message: RichHtml.sanitized_html(a.body),
           # L'éditeur garde les fichiers joints : le message avec ses pièces
           # (`<action-text-attachment sgid>`, renvoyé tel quel par l'écriture) ;
           # autre chose qu'un fichier, et le message se modifie en v1.

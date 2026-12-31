@@ -31,14 +31,14 @@ class RegistrationFormV2Test < ApplicationSystemTestCase
     JS
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
-  def editeur = "/app/events/#{@event.id}/registration-form?hub=#{@hub.id}"
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def editor_of = "/app/events/#{@event.id}/registration-form?hub=#{@hub.id}"
 
   test "ouvrir l'éditeur, écrire, ajouter un choix, réordonner, enregistrer" do
     sign_in_as @me
     switched_to_hub!
     on_mobile(largeur: 390, hauteur: 800) do
-      visit editeur
+      visit editor_of
       title = find("[data-testid=form-builder-title]", wait: SERVER_WAIT)
       write_in_react(title, "Plantons ensemble")
       js_click("[data-testid=form-builder-add-short_text]")
@@ -70,9 +70,9 @@ class RegistrationFormV2Test < ApplicationSystemTestCase
     sign_in_as @me
     switched_to_hub!
     check = lambda do |width|
-      visit editeur
+      visit editor_of
       assert_selector "[data-testid=form-builder-field]", count: 1, wait: SERVER_WAIT
-      assert_not deborde?, "l'éditeur déborde à #{width} px"
+      assert_not overflows?, "l'éditeur déborde à #{width} px"
     end
     page.current_window.resize_to(1280, 900)
     check.call(1280)

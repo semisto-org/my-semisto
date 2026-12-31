@@ -24,17 +24,17 @@ class PublicMembershipTest < ActionDispatch::IntegrationTest
   end
 
   test "hub inconnu ou sans barème adhérent → 404 plat" do
-    get public_adhesion_path("nexistepas")
+    get public_membership_path("nexistepas")
     assert_response :not_found
     MembershipFeeRate.where(hub: @hub).delete_all
-    get public_adhesion_path(@hub.slug)
+    get public_membership_path(@hub.slug)
     assert_response :not_found
   end
 
   test "la page propose les trois niveaux tirés du barème" do
-    get public_adhesion_path(@hub.slug, niveau: "arbre")
+    get public_membership_path(@hub.slug, niveau: "arbre")
     assert_response :success
-    assert_select "[data-testid=adhesion-form]"
+    assert_select "[data-testid=membership-form]"
     assert_select "[data-testid=level-graine]", text: /20,00 €/
     assert_select "[data-testid=level-arbre]", text: /40,00 €/
     assert_select "[data-testid=level-foret]", text: /80,00 €/
@@ -46,7 +46,7 @@ class PublicMembershipTest < ActionDispatch::IntegrationTest
     captured = nil
     with_stripe_configured do
       stub_singleton(Stripe::Checkout::Session, :create, ->(params) { captured = params; fake }) do
-        post public_adhesion_path(@hub.slug), params: form(level: "foret", amount_cents: 1)
+        post public_membership_path(@hub.slug), params: form(level: "foret", amount_cents: 1)
       end
     end
     assert_redirected_to "https://checkout.stripe.com/c/pay/cs_adh_1"
@@ -57,16 +57,16 @@ class PublicMembershipTest < ActionDispatch::IntegrationTest
   end
 
   test "re-soumettre reprend la demande en attente au lieu d'en ouvrir une seconde" do
-    post public_adhesion_path(@hub.slug), params: form
+    post public_membership_path(@hub.slug), params: form
     assert_difference -> { MembershipApplication.count } => 0, -> { Payment.count } => 0 do
-      post public_adhesion_path(@hub.slug), params: form(level: "arbre", email: " Jeanne@Example.com ")
+      post public_membership_path(@hub.slug), params: form(level: "arbre", email: " Jeanne@Example.com ")
     end
     application = @hub.membership_applications.sole
     assert_equal [ "arbre", 4000, 4000 ], [ application.level, application.amount_cents, application.pending_payment.amount_cents ]
   end
 
   test "Stripe non configuré → la page de paiement de la demande (« bientôt »)" do
-    post public_adhesion_path(@hub.slug), params: form
+    post public_membership_path(@hub.slug), params: form
     payment = @hub.membership_applications.sole.pending_payment
     assert_redirected_to public_payment_path(payment.pay_token)
     follow_redirect!
@@ -76,14 +76,14 @@ class PublicMembershipTest < ActionDispatch::IntegrationTest
 
   test "consentement manquant → formulaire réaffiché, rien de créé" do
     assert_no_difference -> { MembershipApplication.count } do
-      post public_adhesion_path(@hub.slug), params: form(consent: "0")
+      post public_membership_path(@hub.slug), params: form(consent: "0")
     end
     assert_response :unprocessable_entity
     assert_select "[data-testid=adhesion-errors]"
   end
 
   test "après paiement, la page /pay montre l'échéance et le lien vers My Semisto" do
-    post public_adhesion_path(@hub.slug), params: form
+    post public_membership_path(@hub.slug), params: form
     payment = @hub.membership_applications.sole.pending_payment
     payment.mark_paid!(payment_intent_id: "pi_adh_1")
     get public_payment_path(payment.pay_token)

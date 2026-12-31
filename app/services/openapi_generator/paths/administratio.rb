@@ -385,7 +385,7 @@ class OpenapiGenerator
               "summary" => "Scored reconciliation proposals for this movement, as the Rapprochement screen shows them: exact-amount expenses/revenues, approved mileage claims, pending payments, registrations whose balance due covers the amount and whose person is named in the counterparty or memo (kind inscription), plus open pieces of a close amount linked by counterparty or reference. Each has level (sur | probable | faible), score, reasons, warnings, days_apart, amount_gap_cents, obvious (what Enter would reconcile) and the action to call"
             }
           },
-          "/administratio/transactions/{id}/reconcile_inscription" => {
+          "/administratio/transactions/{id}/reconcile_registration" => {
             "post" => {
               "summary" => "Cash in a pending payment of the hub (Academy registration or membership fee): creates the revenue, marks the payment paid, reconciles this movement. With participant_id instead (a registration with a balance due, proposal kind `inscription`), a payment of the movement's amount is created first (422 when the amount exceeds what is due)",
               "parameters" => [ param("payment_id", "integer", "Pending payment to cash in (or send participant_id)"),
@@ -956,7 +956,7 @@ class OpenapiGenerator
                            :administratio_records, :administratio_ledger, :administratio_mileage,
                            :administratio_members, :administratio_counter, :financio_and_adminland
 
-      # A7 — Administratif › Caisse (`Api::V1::Administratio::CaisseController`).
+      # A7 — Administratif › Caisse (`Api::V1::Administratio::CashController`).
       def self.administratio_cash_register
         {
           "/administratio/cash" => {
@@ -967,7 +967,7 @@ class OpenapiGenerator
                            "net_cents}, cap, capped, movements [transaction + direction, frozen (cash_piece | bank | null: date, account and " \
                            "amount stay as the piece or the bank statement), fiscal_locked (in a closed fiscal year), deletable]}. Cents only, " \
                            "summed in the database. Movements of the fiscal year, not paginated (up to " \
-                           "#{::Api::V1::Administratio::CaisseController::CAP}, `capped` says when there are more); totals cover all of them. " \
+                           "#{::Api::V1::Administratio::CashController::CAP}, `capped` says when there are more); totals cover all of them. " \
                            "Record a cash movement with POST /administratio/transactions and cash_account_id = cash.id; a movement dated in " \
                            "a closed fiscal year is refused with 422 fiscal_year_closed.",
               "parameters" => [

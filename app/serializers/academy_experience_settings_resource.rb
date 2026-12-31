@@ -62,7 +62,7 @@ module AcademyExperienceSettingsResource
 
     attribute :in_force do |p|
       a = p.in_force
-      a && { version: a.version, since: AcademyExperienceSettingsResource.day(a.created_at), body_html: RichHtml.assaini(a.body) } # durcissement : HTML passé au crible
+      a && { version: a.version, since: AcademyExperienceSettingsResource.day(a.created_at), body_html: RichHtml.sanitized_html(a.body) } # durcissement : HTML passé au crible
     end
 
     attribute :versions do |p|

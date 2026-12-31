@@ -60,7 +60,7 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
                         headers: { "Content-Type" => "application/json", "Origin" => ORIGIN, "X-Hub-Id" => hub.id.to_s })
   end
 
-  def titres(tasks) = tasks.map { _1["title"] }
+  def titles_of(tasks) = tasks.map { _1["title"] }
 
   test "membre : la liste, sa description rendue, sa fraction, ses groupes et ses accomplies" do
     spring = list("Printemps", description: "<div>Avant <strong>avril</strong>.</div>")
@@ -76,9 +76,9 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     l = body["list"]
     assert_equal [ spring.id, "Printemps", "active" ], l.values_at("id", "title", "status")
     assert_includes l["description_html"], "<strong>avril</strong>"
-    assert_equal [ "Tailler les pommiers" ], titres(l["tasks"])
-    assert_equal [ [ "Semis", [ "Semer les fèves" ] ] ], l["groups"].map { [ _1["title"], titres(_1["tasks"]) ] }
-    assert_equal [ "Pailler", "Arroser" ], titres(l["completed"])
+    assert_equal [ "Tailler les pommiers" ], titles_of(l["tasks"])
+    assert_equal [ [ "Semis", [ "Semer les fèves" ] ] ], l["groups"].map { [ _1["title"], titles_of(_1["tasks"]) ] }
+    assert_equal [ "Pailler", "Arroser" ], titles_of(l["completed"])
     assert_equal({ "done" => 2, "total" => 4 }, body["fraction"])
     assert_equal [], body["comments"]
     assert body["edit"]["description_editable"]

@@ -27,7 +27,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def brouillon(kind: "message", destination: @table, user: @me, title: "Compte rendu", **attrs)
+  def draft_invoice(kind: "message", destination: @table, user: @me, title: "Compte rendu", **attrs)
     Draft.compose!(user: user, hub: @hub, kind: kind, destination: destination, title: title, body: "<p>Le verger avance.</p>", **attrs)
   end
 
@@ -35,10 +35,10 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   def write(path, params) = post("/api/v1#{path}", params: params, headers: ORIGIN, as: :json)
 
   test "la liste : les miens, tous hubs, avec où les reprendre" do
-    message = brouillon
-    document = brouillon(kind: "document", destination: @vault, title: "Plan")
+    message = draft_invoice
+    document = draft_invoice(kind: "document", destination: @vault, title: "Plan")
     without_destination = @me.drafts.create!(hub: @hub, kind: "message", title: "Ancien", body: "x")
-    brouillon(user: @other_one, title: "Pas à moi")
+    draft_invoice(user: @other_one, title: "Pas à moi")
 
     get "/api/v1/my/drafts"
     assert_response :success
@@ -60,19 +60,19 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   end
 
   test "le composeur de message rouvre MON brouillon de CE tableau ; 404 sinon" do
-    mine = brouillon(notify: "none")
+    mine = draft_invoice(notify: "none")
     get "/api/v1/my/projects/#{@project.id}/messages/new", params: { board_id: @table.id, draft_id: mine.id }
     assert_response :success
     assert_equal [ mine.id, "Compte rendu", "none" ], body.dig("message_composer", "draft").values_at("id", "title", "notify_mode")
 
-    get "/api/v1/my/projects/#{@project.id}/messages/new", params: { board_id: @table.id, draft_id: brouillon(user: @other_one).id }
+    get "/api/v1/my/projects/#{@project.id}/messages/new", params: { board_id: @table.id, draft_id: draft_invoice(user: @other_one).id }
     assert_response :not_found
-    get "/api/v1/my/projects/#{@project.id}/messages/new", params: { board_id: @table.id, draft_id: brouillon(kind: "document", destination: @vault).id }
+    get "/api/v1/my/projects/#{@project.id}/messages/new", params: { board_id: @table.id, draft_id: draft_invoice(kind: "document", destination: @vault).id }
     assert_response :not_found
   end
 
   test "enregistrer met à jour le même brouillon ; programmer pose sa date" do
-    mine = brouillon
+    mine = draft_invoice
     assert_no_difference -> { Draft.count } do
       write("/my/projects/#{@project.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft",
                                                     title: "Compte rendu v2", body: "<p>Encore mieux.</p>", notify: "none")
@@ -90,7 +90,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   end
 
   test "publier un message repris : Draft#publish!, le brouillon disparaît" do
-    mine = brouillon
+    mine = draft_invoice
     write("/my/projects/#{@project.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "publish",
                                                   title: "Compte rendu final", body: "<p>Publié.</p>", notify: "none")
     assert_response :created
@@ -100,7 +100,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   end
 
   test "publier un document repris, dans son dossier" do
-    mine = brouillon(kind: "document", destination: @vault, title: "Plan")
+    mine = draft_invoice(kind: "document", destination: @vault, title: "Plan")
     get "/api/v1/my/projects/#{@project.id}/documents/new", params: { vault_id: @vault.id, draft_id: mine.id }
     assert_response :success
     assert_equal mine.id, body.dig("document_composer", "draft", "id")
@@ -114,7 +114,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   end
 
   test "reprendre le brouillon d'un autre : 404, rien ne bouge" do
-    own = brouillon(user: @other_one)
+    own = draft_invoice(user: @other_one)
     write("/my/projects/#{@project.id}/messages", board_id: @table.id, draft_id: own.id, commit_action: "publish", title: "X", body: "<p>x</p>")
     assert_response :not_found
     assert Draft.exists?(own.id)
@@ -122,7 +122,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
 
   # Paramètres forgés (#194, relecture sécurité) : jamais de 500.
   test "draft_id en liste ou en objet : 404, jamais 500 ; un id inconnu aussi" do
-    mine = brouillon
+    mine = draft_invoice
     [ [ mine.id ], [ mine.id, mine.id ], { "id" => mine.id } ].each do |forge|
       get "/api/v1/my/projects/#{@project.id}/messages/new", params: { board_id: @table.id, draft_id: forge }
       assert_response :not_found, "GET draft_id=#{forge.inspect}"
@@ -138,7 +138,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   end
 
   test "notify_user_ids forgés : seuls les identifiants scalaires comptent" do
-    mine = brouillon
+    mine = draft_invoice
     [ { "a" => 1 }, [ { "a" => 1 }, [ 2 ], @other_one.id.to_s ] ].each do |forge|
       write("/my/projects/#{@project.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft",
                                                     title: "T", body: "<p>x</p>", notify: "selected", notify_user_ids: forge)
@@ -148,7 +148,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   end
 
   test "catégorie forgée en objet : ignorée, pas de 500" do
-    mine = brouillon
+    mine = draft_invoice
     write("/my/projects/#{@project.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft",
                                                   title: "T", body: "<p>x</p>", category_id: { "id" => 1 })
     assert_response :success
@@ -156,7 +156,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   end
 
   test "titre, corps ou date qui ne sont pas du texte : 422 sur le champ, le brouillon ne bouge pas" do
-    mine = brouillon
+    mine = draft_invoice
     { title: [ "a" ], body: { "x" => "y" }, publish_at: [ "2030-01-01T09:00" ] }.each do |field, forge|
       valid = { title: "T", body: "<p>x</p>", publish_at: 3.days.from_now.strftime("%Y-%m-%dT%H:%M") }
       write("/my/projects/#{@project.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "schedule", **valid, field => forge)
@@ -181,17 +181,17 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   # Seule une image d'adresse relative (que l'éditeur dépouillerait) reste en v1.
   test "un brouillon avec une image d'adresse relative : lien v1, et le composeur v2 refuse de le rouvrir (404) ; filet, tableau et fichier se rouvrent" do
     blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
-    attached = brouillon(title: "Avec plan")
+    attached = draft_invoice(title: "Avec plan")
     attached.update!(body: %(<p>Voici :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
-    rule = brouillon(title: "Avec filet")
+    rule = draft_invoice(title: "Avec filet")
     ActionText::RichText.where(record: rule).update_all(body: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment><p>Après</p>))
-    highlighted = brouillon(title: "Avec tableau")
+    highlighted = draft_invoice(title: "Avec tableau")
     highlighted.update!(body: "<table><tbody><tr><td>x</td></tr></tbody></table>")
-    video = brouillon(title: "Avec image relative")
+    video = draft_invoice(title: "Avec image relative")
     ActionText::RichText.where(record: video).update_all(body: %(<p>Avant</p><img src="pomme.png">))
-    guard = brouillon(title: "Avec vidéo")
+    guard = draft_invoice(title: "Avec vidéo")
     ActionText::RichText.where(record: guard).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
-    simple = brouillon(title: "Simple")
+    simple = draft_invoice(title: "Simple")
 
     get "/api/v1/my/drafts"
     rows = body.dig("my_drafts", "drafts").index_by { _1["id"] }
@@ -213,7 +213,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
 
   test "le composeur rouvre un brouillon avec ses fichiers ; ils se gardent, s'ajoutent, se retirent, sans jamais attacher ceux d'un autre" do
     blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
-    mine = brouillon
+    mine = draft_invoice
     mine.update!(body: %(<p>Voici :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
 
     get "/api/v1/my/projects/#{@project.id}/messages/new", params: { board_id: @table.id, draft_id: mine.id }
@@ -287,7 +287,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   end
 
   test "un brouillon qui a déjà SA destination ne s'adopte pas ailleurs" do
-    mine = brouillon
+    mine = draft_invoice
     elsewhere = Current.set(user: @other_one, hub: @hub) do
       p = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @other_one, access: "invite_only")
       [ @other_one, @me ].each { |m| p.project_memberships.find_or_create_by!(user: m) }
@@ -309,11 +309,11 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
     assert_equal true, draft["editable_here"]
     assert_equal "plan.txt", Nokogiri::HTML5.fragment(draft["body"]).at_css("action-text-attachment")["filename"]
 
-    located = brouillon
+    located = draft_invoice
     get "/api/v1/drafts/#{located.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_equal({ "id" => @table.id, "title" => @table.title, "project_id" => @project.id, "project" => "Verger" }, body.dig("draft", "destination"))
 
-    d = brouillon(user: @other_one, title: "Pas à moi")
+    d = draft_invoice(user: @other_one, title: "Pas à moi")
     get "/api/v1/drafts/#{d.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :not_found
   end

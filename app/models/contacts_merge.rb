@@ -76,14 +76,14 @@ class ContactsMerge
 
   # POST /my/contacts/merge : la fiche gardée absorbe les fiches cochées.
   # Rend la fiche gardée relue.
-  def fusionner!(keep_id:, absorbed_ids:, actor:)
+  def merge_records!(keep_id:, absorbed_ids:, actor:)
     kept = @hub.contacts.find(keep_id)
     ids = Array(absorbed_ids).map(&:to_s).grep(/\A\d+\z/).map(&:to_i).uniq - [ kept.id ]
     raise NothingToCheck if ids.empty?
 
     absorbed = ids.map { |id| @hub.contacts.find(id) } # 404 dès qu'une fiche manque au hub
     names = absorbed.map(&:display_name)
-    Contact.transaction_rejouable { absorbed.each { |c| kept.reload.merge_into!(c.reload, actor: actor) } }
+    Contact.replayable_transaction { absorbed.each { |c| kept.reload.merge_into!(c.reload, actor: actor) } }
     [ kept.reload, names ]
   end
 

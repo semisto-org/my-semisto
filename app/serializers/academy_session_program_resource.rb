@@ -22,7 +22,7 @@ class AcademySessionProgramResource
 
     def item(item, facilitators)
       { id: item.id, day: item.day.iso8601, starts: item.starts, ends: item.ends, title: item.title,
-        details_html: RichHtml.assaini(item.details).presence, details_source: RichBodyWithAttachments.source_html(item.details),
+        details_html: RichHtml.sanitized_html(item.details).presence, details_source: RichBodyWithAttachments.source_html(item.details),
         facilitator_ids: item.facilitator_ids & facilitators.map(&:id), facilitators: facilitators.map(&:display_name) }
     end
 
@@ -50,7 +50,7 @@ class AcademySessionProgramResource
       entry = recording.recordable
       first = entry.starts_at.in_time_zone.to_date == date
       { id: recording.id, title: recording.title.to_s, url: "/app/academy/sessions/#{list.id}/classes/#{recording.id}",
-        day_program_html: (RichHtml.assaini(entry.day_program).presence if first) }
+        day_program_html: (RichHtml.sanitized_html(entry.day_program).presence if first) }
     end
 
     def candidates(activity, program)

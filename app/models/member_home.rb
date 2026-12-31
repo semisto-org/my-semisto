@@ -11,7 +11,7 @@
 #     participation, never a trainer or granted access), its carpooling door and
 #     its document count;
 #   · semos: activate my wallet, or its balance, what I earned this month and why;
-#   · notebooks: the two latest notebooks I can read (`Carnet.visible_to`),
+#   · notebooks: the two latest notebooks I can read (`Notebook.visible_to`),
 #     association members only, as the Carnets screen;
 #   · herbarium: my lived activities and their latest stamps;
 #   · mercis: the thank-yous of the week, faces from the directory only.
@@ -34,7 +34,7 @@ class MemberHome
   end
 
   # No member record (AI account, team account without membership): nothing to show.
-  def introuvable? = member.nil?
+  def missing_record? = member.nil?
 
   def impersonation? = @impersonation
 
@@ -58,7 +58,7 @@ class MemberHome
       semos: semos,
       notebooks: notebooks,
       herbarium: herbarium,
-      mercis: mercis
+      mercis: thanks_received
     }
   end
 
@@ -130,7 +130,7 @@ class MemberHome
   def notebooks
     return [] unless impersonation? || member.asbl_member?
 
-    Carnet.visible_to(member).recent_first.includes(:authors).with_attached_pdf.limit(NOTEBOOKS).map do |notebook|
+    Notebook.visible_to(member).recent_first.includes(:authors).with_attached_pdf.limit(NOTEBOOKS).map do |notebook|
       {
         id: notebook.id,
         title: notebook.title,
@@ -153,10 +153,10 @@ class MemberHome
   end
 
   # ── The thank-yous of the week ───────────────────────────────────────────
-  def mercis
+  def thanks_received
     home.thanks.map do |thanks|
       {
-        de: visage(thanks.from),
+        de: face_of(thanks.from),
         # As v1, only the recipient's first name: they may not be in the
         # directory, so neither their full name nor their photo goes out.
         a: thanks.to.id == member.id ? nil : { first_name: my_semisto_first_name(thanks.to) },
@@ -167,7 +167,7 @@ class MemberHome
   end
 
   # A face: name, first name, photo (the screen draws initials on the name's color).
-  def visage(m)
+  def face_of(m)
     {
       id: m.id,
       name: m.name,

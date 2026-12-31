@@ -28,7 +28,7 @@ class Administratio::VatRecordsController < Administratio::BaseController
   def inline_record = @record
   def inline_fields = FIELDS.fetch(@kind)
 
-  def inline_partial(record) = record.is_a?(Expense) ? "administratio/tva/rangee_depense" : "administratio/tva/rangee_recette"
+  def inline_partial(record) = record.is_a?(Expense) ? "administratio/vat/expense_row" : "administratio/vat/revenue_row"
   def inline_target(record) = helpers.dom_id(record, :tva)
 
   def row_locals(record)
@@ -41,9 +41,9 @@ class Administratio::VatRecordsController < Administratio::BaseController
   def inline_stream(_record)
     @vat = nil
     locals = { vat: vat_return, quarter: @quarter, structure: @structure }
-    [ turbo_stream.replace("tva-synthese", partial: "administratio/tva/synthese", locals: locals),
-      turbo_stream.replace("tva-grilles", partial: "administratio/tva/grilles", locals: locals),
-      turbo_stream.replace("tva-pieces-onglets", partial: "administratio/tva/pieces_onglets",
+    [ turbo_stream.replace("tva-synthese", partial: "administratio/vat/summary", locals: locals),
+      turbo_stream.replace("tva-grilles", partial: "administratio/vat/grids", locals: locals),
+      turbo_stream.replace("tva-pieces-onglets", partial: "administratio/vat/record_tabs",
                            locals: locals.merge(tab: params[:tab].presence || "depenses", to_fix: params[:to_fix] == "1")) ]
   end
 

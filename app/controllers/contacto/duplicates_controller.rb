@@ -18,7 +18,7 @@ module Contacto
       absorbed = current_hub.contacts.where(id: Array(params[:absorbed_ids])).where.not(id: kept.id).to_a
       return redirect_to(contacto_doublons_path, alert: t("contacto_doublons.rien_coche")) if absorbed.empty?
 
-      Contact.transaction_rejouable { absorbed.each { |c| kept.reload.merge_into!(c.reload, actor: Current.user) } }
+      Contact.replayable_transaction { absorbed.each { |c| kept.reload.merge_into!(c.reload, actor: Current.user) } }
       redirect_to contacto_doublons_path(anchor: "groupes"),
                   notice: t("contacto_doublons.fusionnes", count: absorbed.size, name: kept.display_name)
     rescue Contact::MergeError => e

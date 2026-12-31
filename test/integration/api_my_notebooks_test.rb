@@ -2,7 +2,7 @@ require "test_helper"
 
 # v2, les carnets de l'Espace Membre (GET /api/v1/my/notebooks, GET
 # /api/v1/my/notebooks/:id, POST …/:id/thank), jumeaux des écrans My Semisto
-# `MySemisto::CarnetsController` (dont `NotebooksTest` et `NotebooksThanksTest`
+# `MySemisto::NotebooksController` (dont `NotebooksTest` et `NotebooksThanksTest`
 # gardent les vues). Ce que ce banc gèle :
 # - la liste : les carnets en ligne des hubs où j'adhère, le plus récent
 #   d'abord, jamais un brouillon ni le carnet d'un autre hub ; mes propositions ;
@@ -36,8 +36,8 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
     body.values.first
   end
 
-  def carnet!(title, hub: @hub, authors: [ @patrick ], publish: true)
-    notebook = hub.carnets.new(created_by: users(:one))
+  def notebook!(title, hub: @hub, authors: [ @patrick ], publish: true)
+    notebook = hub.notebooks.new(created_by: users(:one))
     assert notebook.apply({ title: title, description: "<p>Pas à pas, au printemps.</p>" }, pdf: fixture_file_upload("document.pdf", "application/pdf"),
                         author_ids: authors.map(&:id), publish: publish)
     notebook
@@ -51,13 +51,13 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
   end
 
   test "la liste : les carnets en ligne de mes hubs, le plus récent d'abord ; mes propositions" do
-    registry = carnet!("La greffe pas à pas")
+    registry = notebook!("La greffe pas à pas")
     travel 1.day
-    ponds = carnet!("Creuser une mare", authors: [])
-    carnet!("Un brouillon", publish: false)
+    ponds = notebook!("Creuser une mare", authors: [])
+    notebook!("Un brouillon", publish: false)
     other_hub = Hub.create!(name: "Hub fictif", slug: "hub-fictif-#{SecureRandom.hex(2)}")
-    carnet!("D'un autre hub", hub: other_hub, authors: [])
-    proposal = @hub.carnets.create!(title: "Les champignons", proposed_by: @member, stage: "topic_approved", stage_changed_at: Time.current)
+    notebook!("D'un autre hub", hub: other_hub, authors: [])
+    proposal = @hub.notebooks.create!(title: "Les champignons", proposed_by: @member, stage: "topic_approved", stage_changed_at: Time.current)
 
     @user.memberships.update_all(role: "member")
     n = read
@@ -80,12 +80,12 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
     assert_equal 1, p["reached"]
     assert p["remove"], "un sujet validé se retire encore"
     assert_equal({ "button" => "Envoyer mon document", "help" => I18n.t("carnets.proposals.manuscript_hint"),
-                   "accept" => Carnet::Editorial::MANUSCRIPT_ACCEPT }, p["sending"])
+                   "accept" => Notebook::Editorial::MANUSCRIPT_ACCEPT }, p["sending"])
     assert_equal [ { "id" => @hub.id, "name" => @hub.name } ], n["hubs"].select { _1["id"] == @hub.id }
   end
 
   test "la liseuse compte une lecture ; un brouillon ou un autre hub répond 404" do
-    registry = carnet!("La greffe pas à pas")
+    registry = notebook!("La greffe pas à pas")
     assert_difference -> { registry.reads.count }, 1 do
       c = read("/api/v1/my/notebooks/#{registry.id}")
       assert_equal "La greffe pas à pas", c["title"]
@@ -95,10 +95,10 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
       assert_equal "Pour remercier Patrick en Semos, active d'abord ton portefeuille.", c.dig("thanks", "text")
     end
 
-    draft = carnet!("Un brouillon", publish: false)
+    draft = notebook!("Un brouillon", publish: false)
     get "/api/v1/my/notebooks/#{draft.id}"
     assert_response :not_found
-    elsewhere = carnet!("D'un autre hub", hub: Hub.create!(name: "Hub fictif", slug: "hub-fictif-#{SecureRandom.hex(2)}"), authors: [])
+    elsewhere = notebook!("D'un autre hub", hub: Hub.create!(name: "Hub fictif", slug: "hub-fictif-#{SecureRandom.hex(2)}"), authors: [])
     get "/api/v1/my/notebooks/#{elsewhere.id}"
     assert_response :not_found
     post "/api/v1/my/notebooks/#{elsewhere.id}/thank", headers: ORIGIN
@@ -107,7 +107,7 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
 
   test "remercier Patrick : 0,1 Semos part une fois, puis le pied dit merci ; la seconde fois 422" do
     semos!
-    registry = carnet!("La greffe pas à pas")
+    registry = notebook!("La greffe pas à pas")
     thanks = read("/api/v1/my/notebooks/#{registry.id}")["thanks"]
     assert_equal "ouvert", thanks["state"]
     assert_equal "Remercier Patrick", thanks["button"]
@@ -132,10 +132,10 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
 
   test "le merci est un geste de l'écran : un jeton Bearer reçoit 403 screen_only, rien ne part" do
     semos!
-    registry = carnet!("La greffe pas à pas")
+    registry = notebook!("La greffe pas à pas")
     token = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
     before = SemosAccount.wallet_of(@member).balance_cents
-    assert_no_difference -> { CarnetThank.count } do
+    assert_no_difference -> { NotebookThank.count } do
       post "/api/v1/my/notebooks/#{registry.id}/thank", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     end
     assert_response :forbidden
@@ -144,14 +144,14 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
   end
 
   test "l'auteur qui lit son propre carnet n'a rien à remercier, ni compteur à voir" do
-    registry = carnet!("La greffe pas à pas", authors: [ @member ])
-    CarnetThank.create!(carnet: registry, member: @patrick, amount_cents: 10)
+    registry = notebook!("La greffe pas à pas", authors: [ @member ])
+    NotebookThank.create!(notebook: registry, member: @patrick, amount_cents: 10)
     assert_equal({ "state" => "sans_auteur", "account" => nil }, read("/api/v1/my/notebooks/#{registry.id}")["thanks"])
   end
 
   test "en prise d'identité : la lecture ne compte pas, le merci est refusé, pas de « Gérer »" do
     semos!
-    registry = carnet!("La greffe pas à pas", authors: [ @patrick ])
+    registry = notebook!("La greffe pas à pas", authors: [ @patrick ])
     target = users(:two)
     @user.update!(superadmin: true)
     post switch_hub_path(@hub)
@@ -162,7 +162,7 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { registry.reads.count } do
       read("/api/v1/my/notebooks/#{registry.id}")
     end
-    assert_no_difference -> { CarnetThank.count } do
+    assert_no_difference -> { NotebookThank.count } do
       post "/api/v1/my/notebooks/#{registry.id}/thank", headers: ORIGIN
     end
     assert_response :forbidden

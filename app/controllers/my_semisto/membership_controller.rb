@@ -10,7 +10,7 @@ module MySemisto
 
       @member = current_member
       @enrollments = @member.member_enrollments
-        .includes(:hub, membership_fees: :payments, membership_type_changes: [], effectif_requests: [])
+        .includes(:hub, membership_fees: :payments, membership_type_changes: [], full_member_requests: [])
       # Lien de paiement de la cotisation à régler, par adhésion — pour payer
       # directement depuis l'interface (retour Michael : ne pas dépendre de l'email).
       @pay_urls = @enrollments.each_with_object({}) do |enrollment, urls|
@@ -36,9 +36,9 @@ module MySemisto
       end
 
       enrollment = current_member.member_enrollments.find(params[:enrollment_id])
-      _request, notice = EffectifRequest.submit!(enrollment, motivation: params[:motivation])
+      _request, notice = FullMemberRequest.submit!(enrollment, motivation: params[:motivation])
       redirect_to my_semisto_membership_path, notice: notice
-    rescue EffectifRequest::Refused => e
+    rescue FullMemberRequest::Refused => e
       redirect_to my_semisto_membership_path, alert: e.message
     end
   end

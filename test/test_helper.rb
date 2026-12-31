@@ -49,7 +49,7 @@ BasesOfTest.collect_if_needed
 # ce qu'elle vient de rendre) et bien avant la première assertion. Le 2026-09-15,
 # une suite a tourné trente minutes avant de mourir en `PG::DiskFull` ; le prix
 # n'était pas le disque plein, c'était de l'apprendre trop tard.
-BasesOfTest.alert_if_disque_full
+BasesOfTest.alert_if_disk_full
 
 # 2026-10-28 — VIES (le n° de TVA remplit la fiche) ne sort jamais sur le réseau
 # sous test : un formulaire de contact qui porte un numéro l'interroge au
@@ -195,7 +195,7 @@ module ActiveSupport
     #
     #   setup    { lift_plant_freeze! }
     #   teardown { refreeze_plants! }
-    def lift_plant_freeze! = Plant::FreezeSwitch.degeler!
+    def lift_plant_freeze! = Plant::FreezeSwitch.unfreeze!
     def refreeze_plants! = Plant::FreezeSwitch.refreeze!
 
     def restore_mask_types!

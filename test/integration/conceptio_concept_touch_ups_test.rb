@@ -42,7 +42,7 @@ class ConceptioConceptTouchUpsTest < ActionDispatch::IntegrationTest
     payloads
   end
 
-  def editeur = get(project_conception_editor_path(@design))
+  def editor_of = get(project_conception_editor_path(@design))
 
   def add_background!(name)
     @scene.recordable.add_background!(
@@ -135,7 +135,7 @@ class ConceptioConceptTouchUpsTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1481/1482 — les formulaires cachés du canvas sont interceptés par le contrôleur" do
-    editeur
+    editor_of
     %w[patch marker feature annotation].each do |kind|
       assert_select "form[data-canvas-create=#{kind}][data-action='submit->concept-canvas#submitCanvasForm'][data-turbo=false]",
                     1, "#{kind} : intercepté en JS, natif sans JS"
@@ -158,7 +158,7 @@ class ConceptioConceptTouchUpsTest < ActionDispatch::IntegrationTest
     assert_response :no_content
     assert_equal({ "layers" => "collapsed" }, @user.reload.view_preference("conceptio:layers:#{@design.id}")["ui"])
 
-    editeur
+    editor_of
     assert_select "[data-testid=waspa-layer-list][class=?]", ConceptioHelper::WASPA_LAYER_LIST_COLLAPSED
     assert_select "[data-testid=waspa-layers-toggle][aria-expanded=false][aria-controls=cn-waspa-layer-list]"
     assert_select "[data-testid=waspa-layers-toggle][aria-label=?]", I18n.t("conceptio.editor.layers_expand")
@@ -177,7 +177,7 @@ class ConceptioConceptTouchUpsTest < ActionDispatch::IntegrationTest
   # ── ISC-1484 / ISC-1485 — le rail palette ─────────────────────────────────
 
   test "ISC-1484 — « glisse sur le plan » a disparu, sa clé aussi" do
-    editeur
+    editor_of
     assert_not_includes response.body, "glisse sur le plan"
     assert_not I18n.exists?("conceptio.editor.palette_rail.hint", :fr)
   end
@@ -186,7 +186,7 @@ class ConceptioConceptTouchUpsTest < ActionDispatch::IntegrationTest
     cassis = compose(PaletteItem.new(name: "Ribes nigrum", common_name: "Cassissier", strata: "shrub", quantity: 1))
     compose(PlantMarker.new(x: 0.5, y: 0.5, number: 1, palette_item_id: cassis.recordable.id), parent: @scene)
 
-    editeur
+    editor_of
     latin = css_select("[data-testid=rail-latin-#{@noyer.recordable.id}]").first
     classes = latin["class"].split
     assert_includes classes, "text-loam-700"
@@ -201,14 +201,14 @@ class ConceptioConceptTouchUpsTest < ActionDispatch::IntegrationTest
   # ── ISC-1486 — le bouton Commentaires ─────────────────────────────────────
 
   test "ISC-1486 — le bouton Commentaires : une icône, un nom accessible, une pastille, aucun emoji" do
-    editeur
+    editor_of
     assert_select "[data-testid=annotations-button][aria-label=?][title=?]", "Commentaires", "Commentaires"
     assert_select "[data-testid=annotations-button] [data-testid=annotations-count]", false
     assert_not_includes css_select("[data-testid=annotations-button]").first.to_html, "💬"
 
     compose(Annotation.new(body: "Ici ?", x: 0.3, y: 0.3), parent: @scene)
     compose(Annotation.new(body: "Et là ?", x: 0.5, y: 0.3), parent: @scene)
-    editeur
+    editor_of
     assert_select "[data-testid=annotations-button][aria-label=?]", "Commentaires · 2"
     assert_select "[data-testid=annotations-button] [data-testid=annotations-count]", text: "2"
     assert_select "[data-testid=annotations-button] svg path", 2, "deux bulles (Lucide messages-square)"
@@ -219,7 +219,7 @@ class ConceptioConceptTouchUpsTest < ActionDispatch::IntegrationTest
 
   test "ISC-1487 — cinq pastilles d'icône, libellé plié, nom accessible, états visibles au repos" do
     compose(SketchLayer.new(name: "Relevé", strokes: []), parent: @scene)
-    editeur
+    editor_of
     { "band-pill-data-layers" => "conceptio.editor.data_layers.title", "band-pill-sketch" => "conceptio.editor.sketch.panel_title",
       "band-pill-survey" => "conceptio.editor.survey.title", "band-pill-view-settings" => "conceptio.editor.view_settings.title" }.each do |badge, key|
       assert_select "summary[data-testid=#{badge}][aria-label=?]", I18n.t(key)
@@ -241,7 +241,7 @@ class ConceptioConceptTouchUpsTest < ActionDispatch::IntegrationTest
   test "ISC-1488 — les fonds quittent le rail pour la tête de « Paramètres de la vue », un seul ajout" do
     a = add_background!("Drone automne")
     add_background!("Drone été")
-    editeur
+    editor_of
     assert_select "aside#cn-rail [data-testid=backgrounds]", false
     assert_select "[data-canvas-panel=view-settings] > [data-testid=backgrounds]", 1
     assert_select "[data-canvas-panel=view-settings] [data-testid=background-row-#{a.id}]"
@@ -262,7 +262,7 @@ class ConceptioConceptTouchUpsTest < ActionDispatch::IntegrationTest
   test "ISC-1488 — un lecteur choisit son fond dans le panneau, sans menu ni ajout" do
     a = add_background!("Drone automne")
     patch conception_role_path, params: { design_id: @design.id, role: "reader" }
-    editeur
+    editor_of
     assert_select "[data-canvas-panel=view-settings] [data-testid=background-choose-#{a.id}]"
     assert_select "[data-testid=background-menu-#{a.id}]", false
     assert_select "[data-testid=background-add]", false
@@ -272,7 +272,7 @@ class ConceptioConceptTouchUpsTest < ActionDispatch::IntegrationTest
 
   test "ISC-1489/1490 — la pose avance d'un mètre ; son panneau se déclare collant" do
     add_background!("Drone automne")
-    editeur
+    editor_of
     %w[pose-offset--1-0 pose-offset-1-0 pose-offset-0--1 pose-offset-0-1].each do |id|
       assert_select "[data-testid=#{id}]", 1
     end

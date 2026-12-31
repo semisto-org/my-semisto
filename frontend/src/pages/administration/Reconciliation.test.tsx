@@ -52,7 +52,7 @@ const TO_PROCESS = {
     }),
     transaction(3, {
       counterpart: "Camille Exemple", amount_cents: 18000, direction: "in", hint: { level: "piste", leads: 1 },
-      proposals: [proposal(51, { kind: "payment", title: "Inscription de Camille Exemple", amount_cents: 18000, action: { method: "POST", path: "/administratio/transactions/3/reconcile_inscription", params: { payment_id: 51 } } })],
+      proposals: [proposal(51, { kind: "payment", title: "Inscription de Camille Exemple", amount_cents: 18000, action: { method: "POST", path: "/administratio/transactions/3/reconcile_registration", params: { payment_id: 51 } } })],
     }),
   ],
 };
@@ -210,7 +210,7 @@ describe("Administratif, Rapprochement", () => {
     fireEvent.click(within(detail).getByRole("button", { name: displayName("Encaisser et rapprocher", "Inscription de Camille Exemple") }));
     await waitFor(() => expect(calls.filter((a) => a.method === "POST")).toHaveLength(2));
     const registration = calls.filter((a) => a.method === "POST")[1]!;
-    expect(registration.url).toContain("/administratio/transactions/3/reconcile_inscription");
+    expect(registration.url).toContain("/administratio/transactions/3/reconcile_registration");
     expect(JSON.parse(registration.body!)).toEqual({ payment_id: 51 });
   });
 

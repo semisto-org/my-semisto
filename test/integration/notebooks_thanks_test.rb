@@ -27,8 +27,8 @@ class NotebooksThanksTest < ActionDispatch::IntegrationTest
 
   def sign_in_portal(member = @reader) = get("/my/auth/verify", params: { token: MySemisto::Token.login_link(member) })
 
-  def carnet!(authors)
-    notebook = @hub.carnets.new(created_by: users(:one))
+  def notebook!(authors)
+    notebook = @hub.notebooks.new(created_by: users(:one))
     notebook.apply({ title: "La greffe" }, pdf: fixture_file_upload("document.pdf", "application/pdf"),
                  author_ids: authors.map(&:id), publish: true)
     notebook
@@ -45,10 +45,10 @@ class NotebooksThanksTest < ActionDispatch::IntegrationTest
   def balance(member) = SemosAccount.wallet_of(member).reload.balance_cents
 
   test "le lecteur remercie Patrick : 0,1 Semos part, Patrick est prévenu, une seule fois" do
-    notebook = carnet!([ @patrick ])
+    notebook = notebook!([ @patrick ])
     sign_in_portal
     get "/my/notebooks/#{notebook.id}"
-    assert_select "[data-testid=carnet-thank] button", text: /Remercier Patrick/
+    assert_select "[data-testid=notebook-thank] button", text: /Remercier Patrick/
     before_reader, before_patrick = balance(@reader), balance(@patrick)
 
     assert_enqueued_email_with MySemistoMailer, :semos_received, params: nil, args: ->(args) { args.first[:member] == @patrick } do
@@ -61,9 +61,9 @@ class NotebooksThanksTest < ActionDispatch::IntegrationTest
     assert_equal "Merci pour le carnet « La greffe »", entry.memo
 
     follow_redirect!
-    assert_select "[data-testid=carnet-thanked]", text: /Tu as remercié Patrick/
-    assert_select "[data-testid=carnet-thank]", 0
-    assert_select "[data-testid=carnet-thanks-count]", text: "1 merci reçu"
+    assert_select "[data-testid=notebook-thanked]", text: /Tu as remercié Patrick/
+    assert_select "[data-testid=notebook-thank]", 0
+    assert_select "[data-testid=notebook-thanks-count]", text: "1 merci reçu"
 
     assert_no_difference -> { SemosEntry.count } do
       post "/my/notebooks/#{notebook.id}/thank"
@@ -75,10 +75,10 @@ class NotebooksThanksTest < ActionDispatch::IntegrationTest
     margot = author!("Margot Lenoir")
     camille = author!("Camille Delvaux")
     youssef = author!("Youssef Benali", wallet: false)
-    notebook = carnet!([ @patrick, margot, camille, youssef ])
+    notebook = notebook!([ @patrick, margot, camille, youssef ])
     sign_in_portal
     get "/my/notebooks/#{notebook.id}"
-    assert_select "[data-testid=carnet-thank] button", text: "Remercier Patrick, Margot et Camille"
+    assert_select "[data-testid=notebook-thank] button", text: "Remercier Patrick, Margot et Camille"
 
     befores = [ @patrick, margot, camille ].map { balance(_1) }
     post "/my/notebooks/#{notebook.id}/thank"
@@ -87,30 +87,30 @@ class NotebooksThanksTest < ActionDispatch::IntegrationTest
   end
 
   test "l'auteur ne se remercie pas lui-même ; sans portefeuille, on l'invite à l'activer" do
-    own = carnet!([ @reader ])
+    own = notebook!([ @reader ])
     sign_in_portal
     get "/my/notebooks/#{own.id}"
-    assert_select "[data-testid=carnet-thanks]", 0
-    assert_no_difference -> { CarnetThank.count } do
+    assert_select "[data-testid=notebook-thanks]", 0
+    assert_no_difference -> { NotebookThank.count } do
       post "/my/notebooks/#{own.id}/thank"
     end
 
-    other = carnet!([ @reader, @patrick ])
-    CarnetThank.delete_all
+    other = notebook!([ @reader, @patrick ])
+    NotebookThank.delete_all
     sign_in_portal(author!("Sans Portefeuille", wallet: false))
     get "/my/notebooks/#{other.id}"
-    assert_select "[data-testid=carnet-thanks-no-wallet] a[href=?]", "/semos"
+    assert_select "[data-testid=notebook-thanks-no-wallet] a[href=?]", "/semos"
   end
 
   test "le partage : le reste va aux premiers auteurs" do
-    assert_equal [ 10 ], CarnetThank.split(10, 1)
-    assert_equal [ 5, 5 ], CarnetThank.split(10, 2)
-    assert_equal [ 4, 3, 3 ], CarnetThank.split(10, 3)
-    assert_equal [ 1 ] * 10 + [ 0 ], CarnetThank.split(10, 11)
+    assert_equal [ 10 ], NotebookThank.split(10, 1)
+    assert_equal [ 5, 5 ], NotebookThank.split(10, 2)
+    assert_equal [ 4, 3, 3 ], NotebookThank.split(10, 3)
+    assert_equal [ 1 ] * 10 + [ 0 ], NotebookThank.split(10, 11)
   end
 
   test "un admin qui regarde à la place d'un membre ne remercie pas en son nom" do
-    notebook = carnet!([ @patrick ])
+    notebook = notebook!([ @patrick ])
     admin = users(:one)
     InterfaceGrant.create!(user: admin, interface: "contacto", hub: @hub)
     contact = @hub.contacts.create!(kind: "person", first_name: "One", last_name: "Membre", email: "one-contact@example.com", member: @reader)
@@ -118,16 +118,16 @@ class NotebooksThanksTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     post impersonate_contacto_contact_path(contact)
     get "/my/auth/verify", params: { token: Rack::Utils.parse_query(URI(response.location).query)["token"] }
-    assert_no_difference -> { CarnetThank.count } do
+    assert_no_difference -> { NotebookThank.count } do
       post "/my/notebooks/#{notebook.id}/thank"
     end
   end
 
   test "l'API compte les mercis d'un carnet" do
-    notebook = carnet!([ @patrick ])
-    CarnetThank.thank!(notebook, @reader)
+    notebook = notebook!([ @patrick ])
+    NotebookThank.thank!(notebook, @reader)
     token = ApiToken.create!(user: users(:one), hub: @hub, name: "merci").raw_token
     get "/api/v1/hub_settings/notebooks/#{notebook.id}", headers: { "Authorization" => "Bearer #{token}" }
-    assert_equal 1, JSON.parse(response.body).dig("carnet", "thanks")
+    assert_equal 1, JSON.parse(response.body).dig("notebook", "thanks")
   end
 end

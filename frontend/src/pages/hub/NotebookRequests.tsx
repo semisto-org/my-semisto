@@ -84,21 +84,21 @@ function OpenRequest({
     if (act.isPending) return;
     refusal.set(null);
     announce("");
-    act.mutateAsync({ id: request.id, action, carnet_id: notebook_id }).then(
+    act.mutateAsync({ id: request.id, action, notebook_id }).then(
       () => {
         announce(said);
         leave();
       },
       (x) => {
         setConfirming(false);
-        refusal.set(`Rien n'a changé : ${reason(x, "réessaie.")}`, action === "fulfill" ? `${prefix}-carnet` : null);
+        refusal.set(`Rien n'a changé : ${reason(x, "réessaie.")}`, action === "fulfill" ? `${prefix}-notebook` : null);
       },
     );
   };
 
   const fulfill = (e: FormEvent) => {
     e.preventDefault();
-    if (!notebookId) return refusal.set("Choisis le carnet qui répond à la demande.", `${prefix}-carnet`);
+    if (!notebookId) return refusal.set("Choisis le carnet qui répond à la demande.", `${prefix}-notebook`);
     run("fulfill", "Demande marquée réalisée.", Number(notebookId));
   };
 
@@ -158,9 +158,9 @@ function OpenRequest({
                   options={options}
                   value={notebookId}
                   onChoose={setNotebookId}
-                  inputId={`${prefix}-carnet`}
-                  invalid={refusal.faulty(`${prefix}-carnet`)}
-                  describedBy={refusal.faulty(`${prefix}-carnet`) ? `${prefix}-error` : undefined}
+                  inputId={`${prefix}-notebook`}
+                  invalid={refusal.faulty(`${prefix}-notebook`)}
+                  describedBy={refusal.faulty(`${prefix}-notebook`) ? `${prefix}-error` : undefined}
                 />
               </div>
               <button type="submit" aria-disabled={act.isPending || undefined} className={`${buttonClass} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}>

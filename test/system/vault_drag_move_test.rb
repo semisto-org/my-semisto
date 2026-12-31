@@ -108,7 +108,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     visit vault_path(@vault, ancienne: 1)
     # #1350 — les deux captures sont DANS le bloc de reprise. Le geste s'arrête
     # avant le lâcher : il ne dépose rien, donc un rejeu ne déplace rien deux fois.
-    sur_le_noeud_vivant!("glissement arrêté au survol du dossier") do
+    on_live_node!("glissement arrêté au survol du dossier") do
       page.execute_script(DRAG_WITHOUT_RELEASE, find(row(@link)), find(row(@folder)))
     end
 

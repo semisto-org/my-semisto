@@ -52,12 +52,12 @@ class User < ApplicationRecord
   INVITATION_TOKEN_READABLE_FOR = 1.year
 
   def invitation_token
-    self.class.invitation_verifier.generate(
+    self.class.invitation_message_verifier.generate(
       { "id" => id, "salt" => password_salt&.last(10), "at" => Time.current.to_i },
       purpose: :invitation, expires_in: INVITATION_TOKEN_READABLE_FOR)
   end
 
-  def self.invitation_verifier = Rails.application.message_verifier("user/invitation")
+  def self.invitation_message_verifier = Rails.application.message_verifier("user/invitation")
 
   # Quatre issues, et chacune mérite son écran — c'est tout l'intérêt d'un jeton
   # qui survit à sa validité :
@@ -67,7 +67,7 @@ class User < ApplicationRecord
   #                      donc le compte existe : il n'y a qu'à se connecter ;
   #   [nil,  :unknown] — signature cassée ou compte disparu.
   def self.resolve_invitation_token(token)
-    payload = invitation_verifier.verified(token.to_s, purpose: :invitation)
+    payload = invitation_message_verifier.verified(token.to_s, purpose: :invitation)
     return [ nil, :unknown ] unless payload.is_a?(Hash)
 
     user = find_by(id: payload["id"])

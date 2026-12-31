@@ -21,7 +21,7 @@ class DigestJobTest < ActionDispatch::IntegrationTest
   # non lue : deux choses dont le résumé de la veille ne parle pas.
   test "the digest job enqueues a mail when there was activity yesterday" do
     @recipient.update!(daily_digest_enabled: true) # digest coupé par défaut (2026-07-23)
-    hier!
+    yesterday_activity!
 
     assert_enqueued_emails 1 do
       DigestJob.perform_now
@@ -31,7 +31,7 @@ class DigestJobTest < ActionDispatch::IntegrationTest
   test "the digest job goes out even when every notification has been read" do
     @recipient.update!(daily_digest_enabled: true)
     Notification.where(recipient: @recipient).update_all(read_at: Time.current)
-    hier!
+    yesterday_activity!
 
     assert_empty Notification.unread.where(recipient: @recipient)
     assert_enqueued_emails 1 do
@@ -50,7 +50,7 @@ class DigestJobTest < ActionDispatch::IntegrationTest
 
   private
 
-  def hier!
+  def yesterday_activity!
     eve = Time.zone.yesterday
     Event.update_all(created_at: Time.zone.local(eve.year, eve.month, eve.day, 12, 0))
   end

@@ -1,14 +1,14 @@
 module Api
   module V1
     # v2 : les carnets de l'Espace Membre (`MemberNotebooks`), ce que rendent les
-    # écrans My Semisto `MySemisto::CarnetsController#index`, `#show` et `#thank`.
+    # écrans My Semisto `MySemisto::NotebooksController#index`, `#show` et `#thank`.
     # Pour MA fiche membre, tous hubs (les carnets des hubs où j'adhère). Sans
     # fiche membre : 404 `no_member` ; pas membre de l'association : 403
     # `not_a_member`, sauf en prise d'identité, comme la v1. Un carnet hors de
     # portée (brouillon, autre hub) : 404. Un jeton doit porter `projecto`.
     #
     # Ouvrir la liseuse compte une lecture, comme la v1 (pas en prise
-    # d'identité). Le merci (0,1 Semos vers les auteurs, `CarnetThank`) est
+    # d'identité). Le merci (0,1 Semos vers les auteurs, `NotebookThank`) est
     # réservé à l'écran (403 `screen_only` pour un jeton Bearer), refusé en
     # prise d'identité (403 `impersonation_refused`), et quand il
     # n'est pas possible (déjà fait, aucun auteur joignable) : 422 `refused`.
@@ -35,9 +35,9 @@ module Api
         refuse_impersonation
         return if performed?
 
-        CarnetThank.thank!(@notebook, @notebooks.member)
+        NotebookThank.thank!(@notebook, @notebooks.member)
         render json: { notebook: @notebooks.reader(@notebook.reload), message: I18n.t("carnets.thanks.flash.sent") }
-      rescue CarnetThank::Refused, Semos::Ledger::Error => e
+      rescue NotebookThank::Refused, Semos::Ledger::Error => e
         render_error("refused", :unprocessable_entity, message: e.message)
       end
 
@@ -45,7 +45,7 @@ module Api
 
       def load_notebook
         return if performed?
-        @notebook = @notebooks.carnet(params[:id])
+        @notebook = @notebooks.notebook(params[:id])
         render_error("not_found", :not_found) unless @notebook
       end
     end

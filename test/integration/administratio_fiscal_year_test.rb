@@ -29,10 +29,10 @@ class AdministratioFiscalYearTest < ActionDispatch::IntegrationTest
 
     # La redirection de la page TVA emporte le choix retenu (l'année de la barre, ou `tous`).
     structure = Structure.default_for(@hub)
-    get administratio_tva_path(quarter: "#{@year}-T2")
+    get administratio_vat_path(quarter: "#{@year}-T2")
     assert_redirected_to "/app/administration/vat?fiscal_year=all&quarter=#{@year}-T2&structure_id=#{structure.id}"
     get administratio_reconciliation_path(exercice: @year)
-    get administratio_tva_path(quarter: "#{@year}-T2")
+    get administratio_vat_path(quarter: "#{@year}-T2")
     assert_redirected_to "/app/administration/vat?fiscal_year=#{@year}&quarter=#{@year}-T2&structure_id=#{structure.id}"
   end
 
@@ -49,8 +49,8 @@ class AdministratioFiscalYearTest < ActionDispatch::IntegrationTest
 
   test "un trimestre TVA demandé par lien emmène l'exercice avec lui" do
     structure = Structure.default_for(@hub)
-    get administratio_tva_path(exercice: @year)
-    get administratio_tva_path(quarter: "#{@year - 1}-T4")
+    get administratio_vat_path(exercice: @year)
+    get administratio_vat_path(quarter: "#{@year - 1}-T4")
     assert_redirected_to "/app/administration/vat?fiscal_year=#{@year - 1}&quarter=#{@year - 1}-T4&structure_id=#{structure.id}"
     get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@year - 1}"

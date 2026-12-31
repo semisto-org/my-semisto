@@ -68,10 +68,10 @@ function MembershipCard({ e, canRequest, several }: { e: Membership; canRequest:
   const cardTitle = useRef<HTMLHeadingElement>(null);
   const [renderTitle, setRenderTitle] = useState(0);
   useEffect(() => {
-    if (!renderTitle || e.effectif_request) return;
+    if (!renderTitle || e.full_member_request) return;
     setRenderTitle(0);
     cardTitle.current?.focus();
-  }, [renderTitle, e.effectif_request]);
+  }, [renderTitle, e.full_member_request]);
   return (
     <section className={cardClass} aria-labelledby={title} data-testid="membership-card">
       <div className="flex min-w-0 items-start gap-3">
@@ -123,10 +123,10 @@ function MembershipCard({ e, canRequest, several }: { e: Membership; canRequest:
         </a>
       )}
 
-      {e.effectif_request && (
+      {e.full_member_request && (
         <BecomeHeadcount
           e={e}
-          request={e.effectif_request}
+          request={e.full_member_request}
           canRequest={canRequest}
           announce={announce}
           toTitle={() => setRenderTitle((n) => n + 1)}

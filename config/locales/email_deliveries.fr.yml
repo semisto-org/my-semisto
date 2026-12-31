@@ -43,7 +43,7 @@ fr:
         session_reminder: "Academy : rappel avant la formation"
         balance_reminder: "Academy : rappel du solde"
         feedback_request: "Academy : demande d'avis"
-      carnets_mailer:
+      notebooks_mailer:
         editorial_team: "Carnets : à l'équipe éditoriale"
         editorial_author: "Carnets : à l'auteur·rice"
         proposal_published: "Carnets : carnet publié"
@@ -107,11 +107,11 @@ fr:
         academy_welcome: "Adhésion : bienvenue via l'Academy"
         renewal: "Adhésion : renouvellement"
         reminder: "Adhésion : rappel de cotisation"
-        nouvelle_du_mois: Nouvelles du mois
+        monthly_news: Nouvelles du mois
         conversion_value: "Adhésion offerte : ce qu'elle a rendu possible"
         conversion_invitation: "Adhésion offerte : invitation à cotiser"
-        effectif_request_confirmation: "Demande de membre effectif : confirmation"
-        effectif_request_admin_alert: "Demande de membre effectif : avis aux admins"
+        full_member_request_confirmation: "Demande de membre effectif : confirmation"
+        full_member_request_admin_alert: "Demande de membre effectif : avis aux admins"
         payment_confirmation: "Adhésion : confirmation de paiement"
       my_semisto_mailer:
         login_link: Lien de connexion My Semisto

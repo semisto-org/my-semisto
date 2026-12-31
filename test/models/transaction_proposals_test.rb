@@ -34,7 +34,7 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     assert_equal 307, proposal.gap_days
     assert_includes proposal.reasons, "« caragana » dans la communication"
     assert_includes proposal.alerts, "déjà encaissée le 18/11/2025"
-    assert_nil Transaction::ProposalsList.new(@hub, [ tx ]).evidente(tx)
+    assert_nil Transaction::ProposalsList.new(@hub, [ tx ]).obvious_match(tx)
   end
 
   test "la pièce récente à encaisser passe devant les anciennes du même montant" do
@@ -46,7 +46,7 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     assert_equal [ recent, old ], proposals.map(&:record)
     assert_equal :sur, proposals.first.level
     assert_equal 2, proposals.first.gap_days
-    assert_equal recent, Transaction::ProposalsList.new(@hub, [ tx ]).evidente(tx).record
+    assert_equal recent, Transaction::ProposalsList.new(@hub, [ tx ]).obvious_match(tx).record
   end
 
   test "la référence de la facture dans la communication rend la proposition sûre" do
@@ -99,7 +99,7 @@ class TransactionProposalsTest < ActiveSupport::TestCase
                             status: "processing", payment_type: "bank_transfer", invoice_date: Date.new(2026, 9, 20))
     end
     assert_equal [ :sur, :sur ], tx.proposals.map(&:level)
-    assert_nil Transaction::ProposalsList.new(@hub, [ tx ]).evidente(tx)
+    assert_nil Transaction::ProposalsList.new(@hub, [ tx ]).obvious_match(tx)
   end
 
   test "une pièce à régler d'un autre montant est proposée si la contrepartie la relie, jamais évidente" do
@@ -110,11 +110,11 @@ class TransactionProposalsTest < ActiveSupport::TestCase
                           status: "processing", payment_type: "bank_transfer", invoice_date: Date.new(2026, 9, 20))
     proposal = tx.proposals.sole
     assert_equal loxam, proposal.record
-    assert proposal.approchante?
+    assert proposal.close_match?
     assert_equal 1080, proposal.gap_cents
     assert_includes proposal.reasons, "montant proche"
     refute proposal.on_dark?
-    assert_nil Transaction::ProposalsList.new(@hub, [ tx ]).evidente(tx)
+    assert_nil Transaction::ProposalsList.new(@hub, [ tx ]).obvious_match(tx)
   end
 
   # 2026-10-22 — le paiement de la TVA T2 (356,17 €, « Recettes TVA 2026 ») n'a
@@ -130,7 +130,7 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 7, 25), proposal.date
     assert proposal.on_dark?, proposal.reasons.inspect
     assert_equal "VatDeclaration", proposal.document_type
-    assert_equal proposal, Transaction::ProposalsList.new(@hub, [ tx ]).evidente(tx)
+    assert_equal proposal, Transaction::ProposalsList.new(@hub, [ tx ]).obvious_match(tx)
 
     tx.reconcile_with!(declaration)
     assert_equal Date.new(2026, 7, 23), declaration.reload.paid_on
@@ -190,7 +190,7 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     assert_includes proposal.reasons, "même contrepartie"
     assert_includes proposal.reasons, "solde de l'inscription"
     assert_equal "inscription, 780,00 € dus", proposal.status
-    assert_equal lina, Transaction::ProposalsList.new(@hub, [ tx ]).evidente(tx).record
+    assert_equal lina, Transaction::ProposalsList.new(@hub, [ tx ]).obvious_match(tx).record
   end
 
   test "le payeur porte un autre nom : la communication suffit" do
@@ -217,7 +217,7 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     best, other = tx.proposals
     assert best.on_dark?
     refute other.on_dark?
-    assert_equal camille, Transaction::ProposalsList.new(@hub, [ tx ]).evidente(tx).record
+    assert_equal camille, Transaction::ProposalsList.new(@hub, [ tx ]).obvious_match(tx).record
   end
 
   test "sans le nom, ou pour plus que le solde, aucune inscription n'est proposée" do

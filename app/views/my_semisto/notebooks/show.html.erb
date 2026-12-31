@@ -1,0 +1,63 @@
+<% content_for :title, @notebook.title %>
+
+<div class="mx-auto max-w-4xl">
+  <%= link_to my_semisto_path("/notebooks"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600", data: { testid: "notebook-back" } do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("carnets.portal.back") %>
+  <% end %>
+
+  <section class="my-fade-up mt-4">
+    <h1 class="my-serif text-3xl text-[var(--my-forest)]" data-testid="notebook-reader-title"><%= @notebook.title %></h1>
+    <% if @notebook.authors.any? %>
+      <p class="mt-1 text-sm text-loam-600"><%= t("carnets.by", names: @notebook.author_names.to_sentence) %></p>
+    <% end %>
+    <% if @notebook.description.present? %>
+      <div class="prose prose-sm mt-3 max-w-none text-loam-700"><%= @notebook.description %></div>
+    <% end %>
+  </section>
+
+  <%# La liseuse : PDF.js dessine les pages en canvas (aucun bouton de
+      téléchargement ni d'impression, pas de texte sélectionnable). %>
+  <section class="my-fade-up mt-6 select-none" data-controller="notebook-reader" data-testid="notebook-reader"
+           data-notebook-reader-url-value="<%= my_semisto_path("/notebooks/#{@notebook.id}/read") %>"
+           data-notebook-reader-worker-value="<%= asset_path("pdfjs.worker.js") %>"
+           data-notebook-reader-error-value="<%= t("carnets.portal.reader_error") %>"
+           data-notebook-reader-page-label-value="<%= t("carnets.portal.page_label") %>">
+    <div class="sticky top-0 z-10 flex items-center justify-end gap-1 rounded-full bg-[var(--my-cream)] py-2">
+      <button type="button" data-action="notebook-reader#zoomOut" class="flex h-8 w-8 items-center justify-center rounded-full text-loam-600 transition hover:bg-loam-100" aria-label="<%= t("carnets.portal.zoom_out") %>" data-testid="notebook-zoom-out">−</button>
+      <span class="w-14 text-center text-xs font-medium text-loam-500" data-notebook-reader-target="zoom">100 %</span>
+      <button type="button" data-action="notebook-reader#zoomIn" class="flex h-8 w-8 items-center justify-center rounded-full text-loam-600 transition hover:bg-loam-100" aria-label="<%= t("carnets.portal.zoom_in") %>" data-testid="notebook-zoom-in">+</button>
+    </div>
+    <p class="py-10 text-center text-sm text-loam-400" data-notebook-reader-target="status" data-testid="notebook-reader-status"><%= t("carnets.portal.reader_loading") %></p>
+    <div class="notebook-pages flex flex-col items-center gap-4 overflow-x-auto pb-10" data-notebook-reader-target="pages" data-testid="notebook-pages"></div>
+  </section>
+
+  <%# « Remercier Patrick » : 0,1 Semos vers les auteurs, une fois par lecteur. %>
+  <% unless @thank_authors.nil? %>
+    <% names = ->(members) { members.map { NotebookThank.first_name(_1) }.to_sentence } %>
+    <section id="merci" class="my-card my-fade-up mb-10 flex flex-col items-center gap-2 p-6 text-center" data-testid="notebook-thanks">
+      <% if @thanked %>
+        <p class="text-sm font-medium text-feuille-700" data-testid="notebook-thanked">
+          <%= t("carnets.thanks.done", names: names.(@thank_others), amount: Semos.amount(@thanked.amount_cents)) %>
+        </p>
+      <% elsif !@wallet_active %>
+        <p class="text-sm text-loam-600" data-testid="notebook-thanks-no-wallet">
+          <%= t("carnets.thanks.no_wallet", names: names.(@thank_others)) %>
+          <%= link_to t("carnets.thanks.open_wallet"), my_semisto_path("/semos"), class: "font-medium text-brand-700 hover:underline" %>
+        </p>
+      <% elsif @thank_authors.empty? %>
+        <p class="text-sm text-loam-500" data-testid="notebook-thanks-unavailable"><%= t("carnets.thanks.unavailable") %></p>
+      <% else %>
+        <p class="text-sm text-loam-600"><%= t("carnets.thanks.prompt") %></p>
+        <%= button_to my_semisto_path("/notebooks/#{@notebook.id}/thank"), method: :post,
+              class: "inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700",
+              form: { data: { testid: "notebook-thank", turbo_confirm: t("carnets.thanks.confirm", names: names.(@thank_authors), amount: Semos.amount(NotebookThank::AMOUNT_CENTS)) } } do %>
+          <%= my_semisto_icon(:heart, size: 16) %><%= t("carnets.thanks.button", names: names.(@thank_authors)) %>
+        <% end %>
+        <p class="text-xs text-loam-400"><%= t("carnets.thanks.hint", amount: Semos.amount(NotebookThank::AMOUNT_CENTS)) %></p>
+      <% end %>
+      <% if @thanks_count.positive? %>
+        <p class="text-xs text-loam-400" data-testid="notebook-thanks-count"><%= t("carnets.thanks.count", count: @thanks_count) %></p>
+      <% end %>
+    </section>
+  <% end %>
+</div>

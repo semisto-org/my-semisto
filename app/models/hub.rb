@@ -143,9 +143,9 @@ class Hub < ApplicationRecord
   # 2026-12-15 : les commandes entreprises (après les bons, qui les citent).
   has_many :gift_voucher_orders, dependent: :destroy
   has_many :polls, dependent: :destroy # ISC-204 (Academio — sondages, 2026-10-22)
-  has_many :carnets, dependent: :destroy # ISC-204 (My Semisto — carnets PDF des membres, 2026-10-23)
-  has_many :carnet_requests, dependent: :destroy # ISC-204 (carnets, phase 2 : sujets demandés)
-  has_many :carnet_team_members, dependent: :delete_all # ISC-204 (carnets : relecteurs, graphiste)
+  has_many :notebooks, dependent: :destroy # ISC-204 (My Semisto — carnets PDF des membres, 2026-10-23)
+  has_many :notebook_requests, dependent: :destroy # ISC-204 (carnets, phase 2 : sujets demandés)
+  has_many :notebook_team_members, dependent: :delete_all # ISC-204 (carnets : relecteurs, graphiste)
   has_many :marketplace_listings, dependent: :restrict_with_error # ISC-204 (marketplace des membres)
   has_many :marketplace_moderators, dependent: :delete_all # ISC-204 (marketplace : modération)
   has_many :marketplace_rewards, dependent: :restrict_with_error # ISC-204 (0,1 Semos par annonce validée)
@@ -166,7 +166,7 @@ class Hub < ApplicationRecord
   has_many :board_mandates, dependent: :destroy # gouvernance (audit 2026-10-20, priorité 4) — mandats au CA
   has_many :vat_adjustments, dependent: :destroy # TVA (2026-10-22) — régularisations 61/62
   has_many :vat_declarations, dependent: :destroy # TVA (audit 2026-10-20, priorité 5) — déclarations déposées
-  has_many :effectif_requests, dependent: :destroy # Epic #355 (P6) — demandes devenir-effectif
+  has_many :full_member_requests, dependent: :destroy # Epic #355 (P6) — demandes devenir-effectif
   has_many :expenses, dependent: :destroy # Administratio (finances) — dépenses
   has_many :revenues, dependent: :destroy # Administratio (finances) — recettes
   has_many :sales_invoices, dependent: :destroy # factures de vente émises dans Administratif (2026-10-27)

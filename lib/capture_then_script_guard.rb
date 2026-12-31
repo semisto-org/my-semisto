@@ -3,7 +3,7 @@
 # ── #1350 — « CAPTURE PUIS SCRIPT » NE REVIENT PAS PAR LA PORTE DE DERRIÈRE ───
 #
 # #1344 a réparé le motif DANS les helpers partagés : `js_click`, `js_fill` et
-# `js_submit` passent par `sur_le_noeud_vivant!`, qui rejoue le geste entier —
+# `js_submit` passent par `on_live_node!`, qui rejoue le geste entier —
 # `find` compris — quand le nœud capturé meurt avant d'être utilisé. Mais le
 # motif était aussi RECOPIÉ À LA MAIN dans les bancs, et c'est ce que #1350 a
 # retiré. Cette garde est ce qui l'empêche de revenir.
@@ -23,7 +23,7 @@
 #   * un nœud capturé et consommé DANS LA MÊME EXPRESSION
 #     (`page.execute_script(JS, find("…"))`) — la fenêtre s'y réduit à la
 #     résolution de l'argument, et il n'y a aucune instruction entre les deux ;
-#   * une capture et un usage tous deux SOUS `sur_le_noeud_vivant!` — c'est
+#   * une capture et un usage tous deux SOUS `on_live_node!` — c'est
 #     précisément la reprise partagée, et le geste entier s'y rejoue.
 #
 # LA LECTURE SE FAIT SUR L'AST, pas sur une expression régulière. Le relevé
@@ -40,7 +40,7 @@ module CaptureThenScriptGuard
 
   # La reprise partagée : une capture et son usage tous deux à l'intérieur sont
   # couverts, puisque le bloc entier se rejoue.
-  RESUME_FROM = :sur_le_noeud_vivant!
+  RESUME_FROM = :on_live_node!
 
   # Exceptions EXPLICITES, chacune avec sa raison écrite en clair. Clé :
   # "chemin:ligne" de l'USAGE (la ligne de l'`execute_script`), valeur : pourquoi
@@ -51,7 +51,7 @@ module CaptureThenScriptGuard
   # Deux candidats ont été examinés et REFUSÉS, parce qu'une enveloppe plus large
   # les réglait mieux qu'une dispense :
   #   * `js_helpers_stale_node_test` (ISC-1418) éprouve la reprise elle-même —
-  #     mais son geste est DÉJÀ écrit sous `sur_le_noeud_vivant!`, donc la règle
+  #     mais son geste est DÉJÀ écrit sous `on_live_node!`, donc la règle
   #     l'accepte sans dispense ;
   #   * `link_affordance_test` mesure `document.activeElement === arguments[0]`,
   #     où l'identité du nœud EST l'oracle — la capture et les deux lectures ont
@@ -100,7 +100,7 @@ module CaptureThenScriptGuard
                find + `.value = …` + dispatch input/change  → js_fill(<libellé ou name du champ>)
                find + `arguments[0].form.requestSubmit(…)`  → js_submit(<sélecteur>)
           2. Sinon, envelopper le geste ENTIER — `find` COMPRIS — dans
-             `sur_le_noeud_vivant!("ce que fait le geste") do … end`, en déplaçant la
+             `on_live_node!("ce que fait le geste") do … end`, en déplaçant la
              capture À L'INTÉRIEUR du bloc. C'est la reprise PARTAGÉE ; ne pas écrire
              une boucle de reprise locale (#1344 en a justement retiré une).
           3. Le geste a-t-il un EFFET (clic, soumission, envoi) ? Alors UN SEUL par bloc :

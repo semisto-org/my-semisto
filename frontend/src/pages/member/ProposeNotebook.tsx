@@ -6,7 +6,7 @@ import { useFocusToArrival } from "../project/arrivalAnnouncement";
 import { ClosedNotebooks, card as cardClass, NotebookTitle } from "./notebooksShared";
 import { TopicForm } from "./TopicForm";
 
-// Proposer un carnet, d'après l'écran My Semisto (my_semisto/carnet_proposals/new) :
+// Proposer un carnet, d'après l'écran My Semisto (my_semisto/notebook_proposals/new) :
 // un SUJET, avant d'écrire. Le comité de relecture le valide ; le document
 // s'envoie ensuite depuis « Mes propositions ». Envoyé, on revient aux carnets
 // avec la phrase de la v1.
@@ -19,7 +19,7 @@ export function ProposeNotebook() {
   useFocusToArrival(query.data ? "formulaire" : initialFailure(query) ? "erreur" : null, title);
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-10" data-testid="carnet-proposer">
+    <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-10" data-testid="notebook-proposer">
       <NotebookTitle
         title="Proposer un carnet"
         h1={title}
@@ -29,7 +29,7 @@ export function ProposeNotebook() {
         <div className={cardClass}>
           <TopicForm
             hubs={query.data.hubs}
-            testId="carnet-proposal-form"
+            testId="notebook-proposal-form"
             inProgress={propose.isPending}
             labels={{
               topic: "Le sujet",

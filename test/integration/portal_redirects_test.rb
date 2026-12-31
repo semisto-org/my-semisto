@@ -109,9 +109,9 @@ class PortalRedirectsTest < ActionDispatch::IntegrationTest
     {
       "my_semisto/directory#member" => "/app/member/directory/12",
       "my_semisto/academy#show" => "/app/member/activities/12",
-      "my_semisto/nouvelles#show" => "/app/news/12",
+      "my_semisto/news#show" => "/app/news/12",
       "my_semisto/assemblies#show" => "/app/member/assemblies/12",
-      "my_semisto/carnets#show" => "/app/member/notebooks/12",
+      "my_semisto/notebooks#show" => "/app/member/notebooks/12",
       "my_semisto/mission_team#commitment" => "/app/member/missions/12/engagement",
       "my_semisto/missions#show" => "/app/member/missions/12",
       "my_semisto/missions#edit" => "/app/member/missions/12/edit",
@@ -261,8 +261,8 @@ class PortalRedirectsTest < ActionDispatch::IntegrationTest
 
   test "la liste des carnets renvoie vers l'écran même avec une proposition en brouillon, qui y dépose son manuscrit ; ?ancienne=1 garde la page v1" do
     enter_through_portal
-    Carnet.propose(member: @member, hub: @hub, attributes: { title: "Les haies fruitières", description: "<div>Planter une haie.</div>" })
-    assert Carnet.proposed_by_member(@member).drafts.exists?
+    Notebook.propose(member: @member, hub: @hub, attributes: { title: "Les haies fruitières", description: "<div>Planter une haie.</div>" })
+    assert Notebook.proposed_by_member(@member).drafts.exists?
     get "/my/notebooks"
     assert_redirected_to "/app/member/notebooks"
     get "/my/notebooks", params: { ancienne: 1 }

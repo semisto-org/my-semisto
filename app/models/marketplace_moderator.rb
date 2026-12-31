@@ -16,7 +16,7 @@ class MarketplaceModerator < ApplicationRecord
 
   # Remplace les modérateurs du hub par ces membres (du hub seulement).
   def self.assign!(hub, member_ids)
-    wanted = Carnet.author_candidates(hub).where(id: Array(member_ids).compact_blank).pluck(:id)
+    wanted = Notebook.author_candidates(hub).where(id: Array(member_ids).compact_blank).pluck(:id)
     transaction do
       where(hub: hub).where.not(member_id: wanted).delete_all
       wanted.each { |id| find_or_create_by!(hub: hub, member_id: id) }
@@ -26,7 +26,7 @@ class MarketplaceModerator < ApplicationRecord
   # Les hubs que ce membre modère : ceux où il est désigné, et ceux qu'il administre.
   def self.hub_ids_for(member)
     return [] unless member
-    (where(member: member).pluck(:hub_id) + CarnetTeamMember.admin_hub_ids(member)).uniq
+    (where(member: member).pluck(:hub_id) + NotebookTeamMember.admin_hub_ids(member)).uniq
   end
 
   def self.moderates?(member, hub) = member.present? && hub.present? && hub_ids_for(member).include?(hub.id)

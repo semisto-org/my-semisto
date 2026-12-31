@@ -19,16 +19,16 @@
         <%= f.text_row :last_name, label: t("ui.nom") %>
       </div>
     <% end %>
-    <div data-controller="numero-tva"
-         data-numero-tva-invalid-be-value="<%= t("ui.vat_number_invalid_be") %>"
-         data-numero-tva-invalid-check-value="<%= t("ui.vat_number_invalid_check") %>"
-         data-numero-tva-invalid-form-value="<%= t("ui.vat_number_invalid_form") %>"
-         data-numero-tva-ok-value="<%= t("ui.vat_number_ok") %>">
+    <div data-controller="vat-number"
+         data-vat-number-invalid-be-value="<%= t("ui.vat_number_invalid_be") %>"
+         data-vat-number-invalid-check-value="<%= t("ui.vat_number_invalid_check") %>"
+         data-vat-number-invalid-form-value="<%= t("ui.vat_number_invalid_form") %>"
+         data-vat-number-ok-value="<%= t("ui.vat_number_ok") %>">
       <%= f.text_row :vat_number, label: t("ui.vat_number"), hint: t("#{scope}.vat_hint"), placeholder: "BE0790.631.657",
             autocomplete: "off", spellcheck: false,
-            data: { numero_tva_target: "field", vat_lookup_target: "vat", testid: "buyer-modal-vat",
-                    action: "input->numero-tva#check blur->numero-tva#tidy input->vat-lookup#queue" } %>
-      <p class="-mt-1 text-xs" data-numero-tva-target="output" aria-live="polite"></p>
+            data: { vat_number_target: "field", vat_lookup_target: "vat", testid: "buyer-modal-vat",
+                    action: "input->vat-number#check blur->vat-number#tidy input->vat-lookup#queue" } %>
+      <p class="-mt-1 text-xs" data-vat-number-target="output" aria-live="polite"></p>
       <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-vat-lookup-target="status" data-testid="vat-lookup-status" aria-live="polite"></p>
     </div>
     <%= f.email_row :email, label: t("ui.email"), hint: t("#{scope}.email_hint") %>

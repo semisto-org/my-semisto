@@ -22,41 +22,41 @@ module AdministratioBarHelper
   # v2 : l'accueil est refait en React (`/app/administration`) ; la structure suit.
   def administratio_bar_home
     query = administratio_bar_params.to_query.presence
-    entree(:overview, [ "/app/administration", query ].compact.join("?"), "bar-chart", %w[overview home])
+    bar_entry(:overview, [ "/app/administration", query ].compact.join("?"), "bar-chart", %w[overview home])
   end
 
   def administratio_bar_groups
     p = administratio_bar_params
     [
       GroupItem.new(:argent, [
-        entree(:transactions,   administratio_transactions_path(p),   "layers",  %w[transactions]),
-        entree(:reconciliation, administratio_reconciliation_path(p), "link",    %w[reconciliation], administratio_badge(:reconcile)),
-        entree(:caisse,         administratio_cash_register_path(p),         "package", %w[caisse])
+        bar_entry(:transactions,   administratio_transactions_path(p),   "layers",  %w[transactions]),
+        bar_entry(:reconciliation, administratio_reconciliation_path(p), "link",    %w[reconciliation], administratio_badge(:reconcile)),
+        bar_entry(:caisse,         administratio_cash_register_path(p),         "package", %w[cash])
       ]),
       GroupItem.new(:pieces, [
-        entree(:expenses,       administratio_expenses_path(p),       "file-text", %w[expenses], administratio_badge(:to_pay)),
-        entree(:revenues,       administratio_revenues_path(p),       "arrow-right", %w[revenues]),
-        entree(:sales_invoices, administratio_sales_invoices_path,    "send", %w[sales_invoices]),
-        entree(:suppliers,      administratio_suppliers_path(p),   "user", %w[suppliers]),
-        entree(:peppol_invoices, administratio_peppol_invoices_path,  "inbox", %w[peppol_invoices], administratio_badge(:peppol_a_traiter)),
-        entree(:mileage_claims, administratio_mileage_claims_path(p), "map-pin", %w[mileage_claims], administratio_badge(:km_to_validate))
+        bar_entry(:expenses,       administratio_expenses_path(p),       "file-text", %w[expenses], administratio_badge(:to_pay)),
+        bar_entry(:revenues,       administratio_revenues_path(p),       "arrow-right", %w[revenues]),
+        bar_entry(:sales_invoices, administratio_sales_invoices_path,    "send", %w[sales_invoices]),
+        bar_entry(:suppliers,      administratio_suppliers_path(p),   "user", %w[suppliers]),
+        bar_entry(:peppol_invoices, administratio_peppol_invoices_path,  "inbox", %w[peppol_invoices], administratio_badge(:peppol_a_traiter)),
+        bar_entry(:mileage_claims, administratio_mileage_claims_path(p), "map-pin", %w[mileage_claims], administratio_badge(:km_to_validate))
       ]),
       GroupItem.new(:comptoir, [
-        entree(:products, administratio_products_path(p), "tag",           %w[products]),
-        entree(:sales,    administratio_sales_path(p),    "shopping-cart", %w[sales])
+        bar_entry(:products, administratio_products_path(p), "tag",           %w[products]),
+        bar_entry(:sales,    administratio_sales_path(p),    "shopping-cart", %w[sales])
       ]),
       GroupItem.new(:association, [
-        entree(:members,            administratio_members_path(p),            "users",   %w[members full_member_requests]),
-        entree(:general_assemblies, administratio_general_assemblies_path(p), "id-card", %w[general_assemblies]),
-        entree(:governance,         [ "/app/administration/governance", p.to_query.presence ].compact.join("?"), "building", %w[governance board_mandates]),
-        entree(:volunteers,         administratio_volunteers_path(p),         "sprout",  %w[volunteers])
+        bar_entry(:members,            administratio_members_path(p),            "users",   %w[members full_member_requests]),
+        bar_entry(:general_assemblies, administratio_general_assemblies_path(p), "id-card", %w[general_assemblies]),
+        bar_entry(:governance,         [ "/app/administration/governance", p.to_query.presence ].compact.join("?"), "building", %w[governance board_mandates]),
+        bar_entry(:volunteers,         administratio_volunteers_path(p),         "sprout",  %w[volunteers])
       ]),
       GroupItem.new(:rapports, [
-        entree(:deadlines, administratio_deadlines_path(p), "check-square", %w[deadlines]),
-        entree(:tva, administratio_tva_path(p), "percent", %w[tva]),
-        entree(:fiscal_years, administratio_fiscal_years_path(p), "calendar", %w[fiscal_years]),
-        entree(:budgets, administratio_budget_path(p), "target", %w[budgets budget_lines]),
-        entree(:subsidies, administratio_subsidies_path(p), "droplet", %w[subsidies])
+        bar_entry(:deadlines, administratio_deadlines_path(p), "check-square", %w[deadlines]),
+        bar_entry(:tva, administratio_vat_path(p), "percent", %w[vat]),
+        bar_entry(:fiscal_years, administratio_fiscal_years_path(p), "calendar", %w[fiscal_years]),
+        bar_entry(:budgets, administratio_budget_path(p), "target", %w[budgets budget_lines]),
+        bar_entry(:subsidies, administratio_subsidies_path(p), "droplet", %w[subsidies])
       ])
     ]
   end
@@ -64,13 +64,13 @@ module AdministratioBarHelper
   # Réglages : les structures et les barèmes de cotisation. Le test garde la
   # clé `structures` (l'onglet d'où vient l'écran).
   def administratio_bar_settings
-    entree(:structures, administratio_structures_path(administratio_bar_params), "settings",
+    bar_entry(:structures, administratio_structures_path(administratio_bar_params), "settings",
            %w[structures membership_fee_rates])
   end
 
   # 2026-10-22 — les catégories de dépenses et recettes, à côté des Réglages.
   def administratio_bar_categories
-    entree(:finance_categories, administratio_finance_categories_path(administratio_bar_params), "list",
+    bar_entry(:finance_categories, administratio_finance_categories_path(administratio_bar_params), "list",
            %w[finance_categories])
   end
 
@@ -96,7 +96,7 @@ module AdministratioBarHelper
 
   # La caisse et la TVA regardent toujours UNE structure : pas de « toutes ».
   def administratio_bar_structure_required?
-    %w[caisse tva fiscal_years governance budgets subsidies deadlines].include?(controller_name)
+    %w[cash vat fiscal_years governance budgets subsidies deadlines].include?(controller_name)
   end
 
   # Le même écran, une autre structure (la page repart de 1).
@@ -114,7 +114,7 @@ module AdministratioBarHelper
 
   private
 
-  def entree(key, path, icon, controllers, badge = nil)
+  def bar_entry(key, path, icon, controllers, badge = nil)
     Entry.new(key, path, icon, controllers, badge)
   end
 

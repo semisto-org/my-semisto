@@ -1,4 +1,5 @@
 [
+  ["/administratio/transactions/:id/reconcile_inscription", "/administratio/transactions/:id/reconcile_registration"],
   ["/agenda/filtres", "/agenda/filters"],
   ["/my/academy/annuaire/formateurs", "/my/academy/directory/trainers"],
   ["/my/academy/annuaire/lieux", "/my/academy/directory/venues"],

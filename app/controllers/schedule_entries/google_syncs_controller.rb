@@ -23,7 +23,7 @@ module ScheduleEntries
     def create
       return resend(alert: t("google_calendar.erreur_organisateur")) unless @entry.actionable_by?(Current.user)
 
-      GoogleCalendar.pousser!(@entry)
+      GoogleCalendar.push_event!(@entry)
       resend(notice: t("google_calendar.flash_pousse"))
     end
 

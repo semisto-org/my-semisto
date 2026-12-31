@@ -53,7 +53,7 @@ class GroupMembership < ApplicationRecord
   private
 
   def open_linked_projects
-    linked_projects.each { |project| ProjectMembership.deriver!(project: project, user: user) }
+    linked_projects.each { |project| ProjectMembership.derive!(project: project, user: user) }
   end
 
   # La ligne est déjà supprimée quand ce callback tourne : `remove_if_orphaned!`

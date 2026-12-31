@@ -19,7 +19,7 @@ class AcademyDirectoryResource
 
   class << self
     def participants(ctx, types:, type:, sessions:, session:, q:, activities:, summaries:)
-      envelopper(ctx) do
+      wrap_entry(ctx) do
         {
           filters: {
             q: q,
@@ -46,7 +46,7 @@ class AcademyDirectoryResource
     end
 
     def trainers(ctx, sessions:, types:)
-      envelopper(ctx) do
+      wrap_entry(ctx) do
         {
           actions: { add: "/app/academy/contacts/new?role=facilitator" },
           people: ctx.contacts.map do |contact|
@@ -66,7 +66,7 @@ class AcademyDirectoryResource
     end
 
     def network(ctx, q:, labels:, label:, elsewhere:)
-      envelopper(ctx) do
+      wrap_entry(ctx) do
         {
           actions: { add: "/app/academy/contacts/new" },
           filters: { q: q, tag_id: label&.id, labels: labels.map { |t| { id: t.id, name: t.name } } },
@@ -102,7 +102,7 @@ class AcademyDirectoryResource
 
     private
 
-    def envelopper(ctx)
+    def wrap_entry(ctx)
       {
         academy_directory: {
           tabs: AcademyActivitiesResource.tabs,

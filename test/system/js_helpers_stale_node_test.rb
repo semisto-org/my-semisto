@@ -183,7 +183,7 @@ class JsHelpersStaleNodeTest < ApplicationSystemTestCase
   test "quand la reprise s'épuise, le message nomme le sélecteur, les reprises et le seuil" do
     expire_next_captures!(10_000)
     error = assert_raises(Minitest::Assertion) do
-      sur_le_noeud_vivant!("js_click [data-testid=banc-bouton]", timeout: 0.5) do
+      on_live_node!("js_click [data-testid=banc-bouton]", timeout: 0.5) do
         page.execute_script("arguments[0].click()", find("[data-testid=banc-bouton]"))
       end
     end

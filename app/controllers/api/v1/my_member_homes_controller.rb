@@ -39,7 +39,7 @@ module Api
       def load_home
         return if performed?
         @home = accueil
-        render_error("no_member", :not_found) if @home.introuvable?
+        render_error("no_member", :not_found) if @home.missing_record?
       end
 
       def refuse_impersonation!

@@ -51,7 +51,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
     transcript = in_progress!(duration: 600, since: 10.hours.ago)
     transcript.slice_done!(0, segments: [], turns: [], embeddings: {}, seconds: 900)
 
-    assert_equal [ transcript ], Transcription::Watchdog.balayer!
+    assert_equal [ transcript ], Transcription::Watchdog.sweep!
 
     transcript.reload
     assert transcript.failed?, "l'état terminal est enfin posé"
@@ -64,7 +64,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   test "un transcript en cours depuis moins que son plafond n'est pas touché" do
     transcript = in_progress!(duration: 19_800, since: 6.hours.ago)
 
-    assert_empty Transcription::Watchdog.balayer!
+    assert_empty Transcription::Watchdog.sweep!
     assert transcript.reload.processing?, "6 h sur un plafond de 17 h : c'est long, pas mort"
   end
 
@@ -73,7 +73,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
     TranscriptionJob.perform_later(transcript.id)
 
     assert transcript.processing_overdue?, "l'horloge, seule, le condamnerait"
-    assert_empty Transcription::Watchdog.balayer!, "mais la file le porte encore"
+    assert_empty Transcription::Watchdog.sweep!, "mais la file le porte encore"
     assert transcript.reload.processing?
   end
 
@@ -83,7 +83,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
     kill_worker!(job)
 
     assert_not transcript.processing_overdue?, "deux minutes sur un plafond de 17 h"
-    assert_equal [ transcript ], Transcription::Watchdog.balayer!,
+    assert_equal [ transcript ], Transcription::Watchdog.sweep!,
       "la file a dit que ce job ne reviendrait pas : inutile d'attendre 17 h"
     assert_equal "worker_lost", transcript.reload.error_code
   end
@@ -110,7 +110,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
     key = Transcription::Watchdog.lock_key
     SolidQueue::Semaphore.create!(key: key, value: 0, expires_at: 12.hours.from_now)
 
-    Transcription::Watchdog.balayer!
+    Transcription::Watchdog.sweep!
 
     assert_nil SolidQueue::Semaphore.find_by(key: key),
       "plus personne pour la rendre : elle bloquerait douze heures de transcriptions"
@@ -122,7 +122,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
     enqueue!(transcript)
     key = Transcription::Watchdog.lock_key
 
-    Transcription::Watchdog.balayer!
+    Transcription::Watchdog.sweep!
 
     assert_equal 0, SolidQueue::Semaphore.find_by(key: key).value, "la serrure appartient au travail en cours"
   end

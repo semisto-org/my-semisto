@@ -51,7 +51,7 @@ class ParticipantCategoriesControllerTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@wallonie)
     patch participant_category_path(@cat), params: { participant_category: { deposit_euros: "350" } }
 
-    get public_inscription_path(@token)
+    get public_registration_path(@token)
     assert_response :success
     assert_select "[data-testid=category-radio][data-deposit-cents=?]", "35000"
   end

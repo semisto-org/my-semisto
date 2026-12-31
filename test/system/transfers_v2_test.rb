@@ -44,7 +44,7 @@ class TransfersV2Test < ApplicationSystemTestCase
     JS
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "de l'accueil du projet à la boîte, puis au lecteur ; la réponse part à l'expéditeur" do
     sign_in_as @me
@@ -77,11 +77,11 @@ class TransfersV2Test < ApplicationSystemTestCase
       on_mobile(largeur: width, hauteur: 900) do
         visit "/app/projects/#{@project.id}/inboxes/#{@inbox.id}"
         assert_selector "h1", text: "Transferts d'e-mails", wait: SERVER_WAIT
-        assert_not deborde?, "la boîte déborde à #{width} px"
+        assert_not overflows?, "la boîte déborde à #{width} px"
         screenshot_fullpage "transferts-boite-#{width}"
         visit "/app/projects/#{@project.id}/forwards/#{@forward.id}"
         assert_selector "h1", text: "Devis de la haie fruitière", wait: SERVER_WAIT
-        assert_not deborde?, "le lecteur déborde à #{width} px"
+        assert_not overflows?, "le lecteur déborde à #{width} px"
         screenshot_fullpage "transferts-lecteur-#{width}"
       end
     end

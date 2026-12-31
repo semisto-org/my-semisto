@@ -1,10 +1,10 @@
 # v2 : les carnets de l'Espace Membre, comme l'écran My Semisto
-# `MySemisto::CarnetsController` (index et liseuse) : les carnets en ligne des
+# `MySemisto::NotebooksController` (index et liseuse) : les carnets en ligne des
 # hubs où le membre adhère, ses propositions dans le circuit éditorial, et le
 # merci aux auteurs au bas de la liseuse.
 #
-# Aucune règle n'est réécrite ici : ce que voit le membre est `Carnet.visible_to`,
-# le merci est `CarnetThank`, les phrases sont les clés `carnets.*` de la v1.
+# Aucune règle n'est réécrite ici : ce que voit le membre est `Notebook.visible_to`,
+# le merci est `NotebookThank`, les phrases sont les clés `notebooks.*` de la v1.
 # Les octets du PDF et la couverture restent servis par le portail
 # (`/my/notebooks/:id/read` et `/cover`) : la liseuse les lit avec le cookie de
 # session, et une navigation directe vers le PDF ramène à la liseuse.
@@ -25,14 +25,14 @@ class MemberNotebooks
     @impersonation = impersonation
   end
 
-  def introuvable? = member.nil?
+  def missing_record? = member.nil?
 
   # Réservé aux membres de l'association (`require_asbl_member!`), sauf en prise d'identité.
-  def autorise? = @impersonation || member.asbl_member?
+  def allowed_member? = @impersonation || member.asbl_member?
 
   def impersonation? = @impersonation
 
-  def carnet(id) = Carnet.visible_to(member).find_by(id: id)
+  def notebook(id) = Notebook.visible_to(member).find_by(id: id)
 
   # Les hubs associatifs où le membre adhère : là où il peut proposer un
   # carnet ou demander un sujet (`set_hubs` des écrans v1).
@@ -41,17 +41,17 @@ class MemberNotebooks
   def hubs_json = hubs.map { { id: _1.id, name: _1.name } }
 
   # Une de MES propositions, dans le circuit éditorial.
-  def member_proposal(id) = Carnet.proposed_by_member(member).find_by(id: id)
+  def member_proposal(id) = Notebook.proposed_by_member(member).find_by(id: id)
 
   def as_json(*)
-    notebooks = Carnet.visible_to(member).recent_first.includes(:authors, :rich_text_description).with_attached_pdf.to_a
-    proposals = Carnet.proposed_by_member(member).drafts.limit(20).to_a
-    workshop = CarnetTeamMember.workshop_hub_ids(member)
+    notebooks = Notebook.visible_to(member).recent_first.includes(:authors, :rich_text_description).with_attached_pdf.to_a
+    proposals = Notebook.proposed_by_member(member).drafts.limit(20).to_a
+    workshop = NotebookTeamMember.workshop_hub_ids(member)
     {
       # « Gérer les carnets » : un admin d'un de ses hubs, hors prise d'identité.
       manage: !impersonation? && @user&.memberships&.where(role: "admin")&.exists? == true,
-      workshop: workshop.any? ? Carnet.where(hub_id: workshop).in_stage(Carnet::Editorial::REVIEW_STAGES + Carnet::Editorial::DESIGN_STAGES).count : nil,
-      open_requests: CarnetRequest.visible_to(member).unresolved.count,
+      workshop: workshop.any? ? Notebook.where(hub_id: workshop).in_stage(Notebook::Editorial::REVIEW_STAGES + Notebook::Editorial::DESIGN_STAGES).count : nil,
+      open_requests: NotebookRequest.visible_to(member).unresolved.count,
       hubs: hubs_json,
       notebooks: notebooks.map { card(_1) },
       proposals: proposals.map { proposal(_1) }
@@ -103,7 +103,7 @@ class MemberNotebooks
     {
       button: I18n.t(notebook.manuscript_version.zero? ? "carnets.proposals.send_manuscript" : "carnets.proposals.send_new_version"),
       help: I18n.t("carnets.proposals.manuscript_hint"),
-      accept: Carnet::Editorial::MANUSCRIPT_ACCEPT
+      accept: Notebook::Editorial::MANUSCRIPT_ACCEPT
     }
   end
 
@@ -118,16 +118,16 @@ class MemberNotebooks
     number = notebook.thanks.count
     account = number.positive? ? I18n.t("carnets.thanks.count", count: number) : nil
 
-    first_names = ->(members) { members.map { CarnetThank.first_name(_1) }.to_sentence }
+    first_names = ->(members) { members.map { NotebookThank.first_name(_1) }.to_sentence }
     done = notebook.thanks.find_by(member: member)
-    amount = Semos.amount(CarnetThank::AMOUNT_CENTS)
+    amount = Semos.amount(NotebookThank::AMOUNT_CENTS)
     base = { account: account }
     if done
       base.merge(state: "fait", text: I18n.t("carnets.thanks.done", names: first_names.(other), amount: Semos.amount(done.amount_cents)))
     elsif !SemosAccount.wallet_of(member)&.active?
       base.merge(state: "sans_portefeuille", text: I18n.t("carnets.thanks.no_wallet", names: first_names.(other)),
                  wallet_card: I18n.t("carnets.thanks.open_wallet"))
-    elsif (recipients = CarnetThank.recipients(notebook, member)).empty?
+    elsif (recipients = NotebookThank.recipients(notebook, member)).empty?
       base.merge(state: "indisponible", text: I18n.t("carnets.thanks.unavailable"))
     else
       names = first_names.(recipients)

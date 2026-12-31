@@ -17,7 +17,7 @@ class AcademioEmailsTest < ActionDispatch::IntegrationTest
   end
 
   def register(email: "new@example.com")
-    post public_inscription_path(@token), params: { participant: {
+    post public_registration_path(@token), params: { participant: {
       contact_name: "Nouvel Inscrit", email: email, phone: "0470 12 34 56", terms: "1", payment_type: "full"
     } }
   end
@@ -37,7 +37,7 @@ class AcademioEmailsTest < ActionDispatch::IntegrationTest
     session = Struct.new(:id, :url).new("cs_test_1", "https://checkout.stripe.com/c/pay/cs_test_1")
     original = Payment.instance_method(:start_checkout!)
     Payment.define_method(:start_checkout!) { |**| session }
-    post public_inscription_path(@token), params: { participant: {
+    post public_registration_path(@token), params: { participant: {
       contact_name: "Nouvel Inscrit", email: email, phone: "0470 12 34 56", terms: "1",
       payment_type: "full", payment_method: method, pricing: "cat-#{category.id}"
     } }

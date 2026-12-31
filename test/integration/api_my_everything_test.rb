@@ -46,7 +46,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["everything_screen"]
   end
 
-  def titres(e) = e["items"].map { |i| i["title"] }
+  def titles_of(e) = e["items"].map { |i| i["title"] }
 
   test "le lanceur : les quatre écrans de la v1, titres et sous-titres" do
     get "/api/v1/my/everything"
@@ -66,7 +66,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     card = element(@project, column, Card.new, "Réparer la serre", il_y_a: 1.hour)
 
     e = screen("tasks")
-    assert_equal [ "Réparer la serre", "Commander les greffons" ], titres(e)
+    assert_equal [ "Réparer la serre", "Commander les greffons" ], titles_of(e)
     task = e["items"].find { |i| i["id"] == done.id }
     assert_equal true, task["completed"]
     assert_equal "Préparer le verger", task["holder"]
@@ -158,7 +158,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     elsewhere = project("Ailleurs", hub: hubs(:catalunya))
     element(elsewhere, element(elsewhere, tool(elsewhere, "todoset"), Todolist.new, "L"), Todo.new, "Catalane")
 
-    assert_equal [ "Visible" ], titres(screen("tasks"))
+    assert_equal [ "Visible" ], titles_of(screen("tasks"))
     get everything_tasks_path(ancienne: 1)
     assert_match "Visible", response.body
     assert_no_match "Fermée", response.body
@@ -171,7 +171,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     element(@project, list, Todo.new, "La sienne", by: @other_one)
 
     e = screen("tasks", person_id: @other_one.id)
-    assert_equal [ "La sienne" ], titres(e)
+    assert_equal [ "La sienne" ], titles_of(e)
     assert_equal @other_one.id, e["person_id"]
     assert_includes e["people"].map { |p| p["id"] }, @other_one.id
 

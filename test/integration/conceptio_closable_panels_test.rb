@@ -67,11 +67,11 @@ class ConceptioClosablePanelsTest < ActionDispatch::IntegrationTest
   end
 
   test "tout panneau déclaré porte la croix partagée, avec son nom accessible" do
-    without_cross = panneaux.reject { |n| n.at_css("[data-panel-close]") }.map { |n| describe(n) }
+    without_cross = panels_of.reject { |n| n.at_css("[data-panel-close]") }.map { |n| describe(n) }
     assert_empty without_cross, "ces panneaux n'ont pas de croix de fermeture (#1193) :\n#{without_cross.join("\n")}"
 
     label = I18n.t("conceptio.editor.panels.close")
-    muted = panneaux.filter_map do |panel|
+    muted = panels_of.filter_map do |panel|
       cross = panel.at_css("[data-panel-close]")
       describe(panel) unless cross["aria-label"] == label && cross["title"] == label
     end
@@ -120,7 +120,7 @@ class ConceptioClosablePanelsTest < ActionDispatch::IntegrationTest
 
   # La preuve que la garde couvre bien le panneau qui a produit l'issue.
   test "le panneau de sélection est du lot" do
-    names = panneaux.map { |n| n["data-canvas-panel"] }
+    names = panels_of.map { |n| n["data-canvas-panel"] }
     assert_includes names, "selection"
     %w[data-layers sketch survey view-settings version-composer annotation-composer scale-panel].each do |name|
       assert_includes names, name, "le panneau « #{name} » de l'inventaire de #1193 n'est plus déclaré"
@@ -128,7 +128,7 @@ class ConceptioClosablePanelsTest < ActionDispatch::IntegrationTest
   end
 
   private
-    def panneaux
+    def panels_of
       @scene.css("[data-canvas-panel]")
     end
 

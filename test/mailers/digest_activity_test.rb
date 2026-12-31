@@ -18,7 +18,7 @@ class DigestActivityTest < ActionMailer::TestCase
 
   test "mes propres gestes ne sont pas lus : un objet que j'ai été seul à toucher disparaît" do
     publish("Mon brouillon", author: @me)
-    hier!
+    yesterday_activity!
 
     assert DailyDigest.new(user: @me).empty?, "rien que mes gestes : pas de mail"
   end
@@ -26,7 +26,7 @@ class DigestActivityTest < ActionMailer::TestCase
   test "chaque ligne dit qui a fait quoi, le geste le plus parlant nomme la ligne" do
     hedge = publish("Planter la haie", author: @julie)
     hedge.record_event!(actor: @julie, action: "completed")
-    hier!
+    yesterday_activity!
 
     body = DigestMailer.daily(@me).html_part.body.to_s
     assert_match(%r{<strong>#{Regexp.escape(@julie.display_name)}</strong>\s+a terminé\s+<a [^>]+>Planter la haie</a>}, body)
@@ -39,7 +39,7 @@ class DigestActivityTest < ActionMailer::TestCase
                          recordable: PaletteItem.new(strata: "shrub", name: name), title: name)
                .record_event!(actor: @julie, action: "created")
     end
-    hier!
+    yesterday_activity!
 
     digest = DailyDigest.new(user: @me)
     assert_equal 1, digest.touched_count, "trois espèces = une nouveauté"
@@ -53,12 +53,12 @@ class DigestActivityTest < ActionMailer::TestCase
     table = elsewhere.install_tool!(kind: "message_board", name: "Annonces", creator: @julie).root_recording
     Recording.compose!(bucket: elsewhere, creator: @julie, parent: table, recordable: Message.new, title: "Relevé du terrain")
              .record_event!(actor: @julie, action: "created")
-    hier!
+    yesterday_activity!
 
     assert DailyDigest.new(user: @me).empty?, "rien dans MES projets : pas de mail"
 
     publish("Programme d'automne", author: @julie)
-    hier!
+    yesterday_activity!
     body = DigestMailer.daily(@me).html_part.body.to_s
     assert_includes body, "Ailleurs dans le hub"
     assert_includes body, "Beauvechain</a> (1)"
@@ -68,7 +68,7 @@ class DigestActivityTest < ActionMailer::TestCase
 
   test "cinq lignes par projet, puis un lien vers son activité" do
     7.times { |i| publish("Sujet #{i}", author: @julie) }
-    hier!
+    yesterday_activity!
 
     entry = DailyDigest.new(user: @me).blocks.first[:projects].first
     assert_equal 5, entry[:lines].size
@@ -80,7 +80,7 @@ class DigestActivityTest < ActionMailer::TestCase
 
   test "la version texte suit le même ordre et la même grammaire" do
     publish("Planter la haie", author: @julie)
-    hier!
+    yesterday_activity!
 
     text = DigestMailer.daily(@me).text_part.body.to_s
     assert_includes text, "DANS TES PROJETS"
@@ -101,7 +101,7 @@ class DigestActivityTest < ActionMailer::TestCase
              .tap { |r| r.record_event!(actor: author, action: "created") }
   end
 
-  def hier!
+  def yesterday_activity!
     eve = Time.zone.yesterday
     Event.update_all(created_at: Time.zone.local(eve.year, eve.month, eve.day, 12, 0))
   end

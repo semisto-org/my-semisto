@@ -18,8 +18,8 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
     @day = Date.new(2026, 8, 1)
   end
 
-  def appelante(tx) = "/app/administration/vat?quarter=2026-T3&record=#{tx.id}"
-  def referer(tx) = { "Referer" => "http://www.example.com#{appelante(tx)}" }
+  def caller_page(tx) = "/app/administration/vat?quarter=2026-T3&record=#{tx.id}"
+  def referer(tx) = { "Referer" => "http://www.example.com#{caller_page(tx)}" }
 
   test "le volet propose la pièce de même TTC ; le geste la rapproche et revient à la page appelante" do
     expense = @hub.expenses.create!(name: "Terreau bio", supplier: "Delbard", amount_excl_vat_euros: "300", vat_rate: "21", status: "paid",
@@ -33,7 +33,7 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
     assert_match "Terreau bio", response.body
 
     post reconcile_administratio_transaction_path(tx), params: { document_type: "Expense", document_id: expense.id }, headers: referer(tx)
-    assert_redirected_to "http://www.example.com#{appelante(tx)}"
+    assert_redirected_to "http://www.example.com#{caller_page(tx)}"
     assert tx.reload.reconciled?
     assert_equal expense, tx.reconciled_document
   end
@@ -45,18 +45,18 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
     create = css_select("[data-testid=reconcile-create-document]").first
     assert_not_nil create
     assert_includes create["href"], "from_transaction=#{tx.id}"
-    assert_includes create["href"], CGI.escape(appelante(tx)), "le retour est la page appelante"
+    assert_includes create["href"], CGI.escape(caller_page(tx)), "le retour est la page appelante"
 
     # Le formulaire est celui du tiroir React (préremplissage : `api_my_administration_from_transaction_test.rb`).
     # Un retour qui n'est pas le Rapprochement n'est pas repris : l'écran revient à son propre Rapprochement.
-    get new_administratio_expense_path(from_transaction: tx.id, return_to: appelante(tx))
+    get new_administratio_expense_path(from_transaction: tx.id, return_to: caller_page(tx))
     assert_redirected_to "/app/administration/expenses?from=#{tx.id}&record=new"
 
-    post administratio_expenses_path, params: { reconcile_transaction_id: tx.id, return_to: appelante(tx), expense: {
+    post administratio_expenses_path, params: { reconcile_transaction_id: tx.id, return_to: caller_page(tx), expense: {
       name: "Visserie serre", amount_excl_vat_euros: "100", vat_rate: "21", status: "processing", payment_type: "bank_transfer",
       expense_type: "merchandise", billing_zone: "belgium", invoice_date: @day
     } }
-    assert_redirected_to appelante(tx)
+    assert_redirected_to caller_page(tx)
     assert tx.reload.reconciled?
     assert_equal [ "Visserie serre", 12_100 ], [ tx.reconciled_document.name, tx.reconciled_document.total_incl_vat_cents ]
   end

@@ -89,9 +89,9 @@ class Member < ApplicationRecord
   has_many :poll_invitations, dependent: :delete_all
   # 2026-10-23 — les carnets qu'il signe : sa signature part avec lui (RGPD),
   # le carnet reste.
-  has_many :carnet_authors, dependent: :delete_all
-  has_many :carnet_reads, dependent: :delete_all
-  has_many :carnet_thanks, dependent: :delete_all
+  has_many :notebook_authors, dependent: :delete_all
+  has_many :notebook_reads, dependent: :delete_all
+  has_many :notebook_thanks, dependent: :delete_all
   # 2026-10-28 — ses annonces de la marketplace des membres.
   has_many :marketplace_listings, dependent: :restrict_with_error
   # 2026-11-03 — les Food Forest Heroes : ses « Ça m'intéresse ».
@@ -112,10 +112,10 @@ class Member < ApplicationRecord
   has_many :marketplace_sales, class_name: "MarketplaceOrder", foreign_key: :seller_id, dependent: :restrict_with_error, inverse_of: :seller
   # Phase 2 : ses propositions et ses demandes restent (sans son nom), ses
   # votes partent avec lui.
-  has_many :proposed_carnets, class_name: "Carnet", foreign_key: :proposed_by_id, inverse_of: :proposed_by, dependent: :nullify
-  has_many :carnet_requests, dependent: :nullify
-  has_many :carnet_request_votes, dependent: :delete_all
-  has_many :carnet_team_members, dependent: :delete_all # ses rôles éditoriaux
+  has_many :proposed_notebooks, class_name: "Notebook", foreign_key: :proposed_by_id, inverse_of: :proposed_by, dependent: :nullify
+  has_many :notebook_requests, dependent: :nullify
+  has_many :notebook_request_votes, dependent: :delete_all
+  has_many :notebook_team_members, dependent: :delete_all # ses rôles éditoriaux
 
   # 2026-10-28 — la bio s'écrit dans un éditeur réduit à gras et italique
   # (Michael). On la garde dans sa colonne texte, en HTML restreint à ces seules

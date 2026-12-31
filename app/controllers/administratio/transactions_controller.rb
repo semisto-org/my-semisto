@@ -22,7 +22,7 @@ class Administratio::TransactionsController < Administratio::BaseController
   def reconcile_panel
     engine = Transaction::ProposalsList.new(current_hub, [ @transaction ])
     @proposals = engine.for_record(@transaction)
-    @obvious = engine.evidente(@transaction)
+    @obvious = engine.obvious_match(@transaction)
     render layout: false
   end
 

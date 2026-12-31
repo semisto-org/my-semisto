@@ -81,7 +81,7 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
     tours.each_with_object(Hash.new(0.0)) { |t, h| h[t["speaker"]] += (t["end"] - t["start"]) / total }
   end
 
-  def consolider(tours, embeddings, negligible_share: 0.01)
+  def consolidate(tours, embeddings, negligible_share: 0.01)
     Transcription::Consolidation.call(turns: tours, embeddings: embeddings, negligible_share: negligible_share)
   end
 
@@ -90,7 +90,7 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
     assert_equal 11, embeddings.size, "onze empreintes en entrée, comme dans le relevé"
     BREADCRUMBS.each { |m, (to, cos, _)| assert_in_delta cos, VoicePrint.cosine(embeddings[m], embeddings[to]), 1e-9 }
 
-    result = consolider(tours, embeddings)
+    result = consolidate(tours, embeddings)
 
     assert_equal %w[speaker_0 speaker_1 speaker_2], result["embeddings"].keys.sort_by { |l| l[/\d+/].to_i }
     assert_equal BREADCRUMBS.transform_values(&:first), result["folded"]
@@ -99,7 +99,7 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
 
   test "les parts de parole après repli sont celles du relevé : 46 / 31 / 22" do
     tours, embeddings, _ = statement
-    after = parts(consolider(tours, embeddings)["turns"])
+    after = parts(consolidate(tours, embeddings)["turns"])
 
     assert_in_delta 0.465, after["speaker_0"], 0.01
     assert_in_delta 0.31, after["speaker_1"], 0.01
@@ -110,7 +110,7 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
     tours, embeddings, fragments = statement
     assert_equal 101, fragments.size
 
-    result = consolider(tours, embeddings)
+    result = consolidate(tours, embeddings)
 
     assert_equal 101, result["attached"]
     assert_empty result["turns"].select { |t| t["speaker"].include?("_t") }, "plus aucune étiquette de tranche"
@@ -119,7 +119,7 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
 
   test "un fragment va au tour réel le plus PROCHE dans le temps — avant, après, ou le seul disponible" do
     tours, embeddings, fragments = statement
-    result = consolider(tours, embeddings)
+    result = consolidate(tours, embeddings)
     by_start = result["turns"].index_by { |t| t["start"] }
 
     # Avant le tout premier tour : un seul voisin, le tour 0 (speaker_0).
@@ -133,14 +133,14 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
   test "une voix sous la part nommée est une miette ; au-dessus, une vraie voix — et la part se surcharge" do
     tours, embeddings, _ = statement
     # À 30 %, speaker_2 (22 %) devient elle-même une miette : repliée sur la plus proche.
-    assert_equal 2, consolider(tours, embeddings, negligible_share: 0.30)["embeddings"].size
+    assert_equal 2, consolidate(tours, embeddings, negligible_share: 0.30)["embeddings"].size
     # À 0 %, rien n'est une miette : les onze voix restent.
-    assert_equal 11, consolider(tours, embeddings, negligible_share: 0.0)["embeddings"].size
+    assert_equal 11, consolidate(tours, embeddings, negligible_share: 0.0)["embeddings"].size
   end
 
   test "sans aucune empreinte, rien n'est replié ni rattaché — on rend tel quel" do
     tours = [ { "start" => 0.0, "end" => 0.5, "speaker" => "speaker_0_t0" } ]
-    result = consolider(tours, {})
+    result = consolidate(tours, {})
 
     assert_equal tours, result["turns"]
     assert_equal 0, result["attached"]
@@ -151,7 +151,7 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
     embeddings = 200.times.to_h { |i| [ "speaker_#{i}", [ Math.cos(i), Math.sin(i), 0.0, 0.0 ] ] }
     tours.first["end"] = 3.0
 
-    result = consolider(tours, embeddings)
+    result = consolidate(tours, embeddings)
     assert_equal 1, result["embeddings"].size
     assert_equal [ "speaker_0" ], result["turns"].map { |t| t["speaker"] }.uniq
   end

@@ -21,7 +21,7 @@ class MethodologyItem < ApplicationRecord
   # second enregistrement pour le même nœud est refusé par la spine. Écrit ici
   # (et non plus dans `Projects::MethodologyItemsController`) pour que l'API
   # coche par la même porte. Rend le recording du nœud.
-  def self.cocher!(design:, node_key:, creator:)
+  def self.tick!(design:, node_key:, creator:)
     recording = design.recordings.active.where(recordable_type: name)
                       .joins("JOIN methodology_items ON methodology_items.id = recordings.recordable_id")
                       .where(methodology_items: { node_key: node_key }).order(:id).first

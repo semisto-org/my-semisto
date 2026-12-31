@@ -528,7 +528,7 @@ module HomePage
     def notebooks
       return nil unless member && hubs_projecto.any? && (@impersonation || member.asbl_member?)
 
-      Carnet.visible_to(member).recent_first.includes(:authors).with_attached_pdf.limit(MemberHome::NOTEBOOKS).map { |notebook|
+      Notebook.visible_to(member).recent_first.includes(:authors).with_attached_pdf.limit(MemberHome::NOTEBOOKS).map { |notebook|
         {
           id: notebook.id,
           title: notebook.title,

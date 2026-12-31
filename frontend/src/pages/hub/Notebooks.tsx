@@ -343,7 +343,7 @@ function NewNotebook({ candidates, announce }: { candidates: MemberCandidate[]; 
               create.mutateAsync(fields).then((r) => {
                 setOpen(false);
                 announce(fields.published ? "Carnet en ligne : les membres le trouvent dans My Semisto." : "Carnet enregistré en brouillon. Les membres ne le voient pas encore.");
-                focusAfter(`notebook-${r.carnet.id}-title`);
+                focusAfter(`notebook-${r.notebook.id}-title`);
               })
             }
             cancel={() => {

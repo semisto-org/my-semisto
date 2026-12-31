@@ -36,7 +36,7 @@ class MeetingShareV2Test < ApplicationSystemTestCase
     assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "le lien public du compte rendu : l'obtenir, le lire sans compte, le désactiver et le réactiver" do
     day = 2.days.ago
@@ -66,7 +66,7 @@ class MeetingShareV2Test < ApplicationSystemTestCase
       on_mobile(largeur: width, hauteur: 900) do
         visit "/app/meetings/#{rec.id}"
         assert_selector "[data-testid=minutes-link-url]", wait: SERVER_WAIT
-        assert_not deborde?, "la page déborde à #{width} px"
+        assert_not overflows?, "la page déborde à #{width} px"
         screenshot_fullpage "reunion-lien-public-#{width}"
       end
     end
@@ -87,7 +87,7 @@ class MeetingShareV2Test < ApplicationSystemTestCase
             assert_selector "a[href='#{MEET}']", text: "Rejoindre", wait: SERVER_WAIT
             assert_selector "[data-testid=meeting-copy-join]", text: "Copier le lien"
             assert_selector "[data-testid=meet-presence-count]", text: "3 en ligne", wait: SERVER_WAIT
-            assert_not deborde?, "la page déborde à #{width} px"
+            assert_not overflows?, "la page déborde à #{width} px"
             screenshot_fullpage "reunion-en-ligne-#{width}"
           end
         end

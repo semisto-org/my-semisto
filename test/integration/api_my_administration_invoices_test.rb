@@ -33,7 +33,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     response.parsed_body
   end
 
-  def brouillon(title = "Formation taille fruitière", contact: @client, hub: @hub, structure: @asbl)
+  def draft_invoice(title = "Formation taille fruitière", contact: @client, hub: @hub, structure: @asbl)
     invoice = hub.sales_invoices.new(structure: structure, contact: contact, title: title)
     invoice.lines.build(description: "Journée de formation", quantity: 2, unit_price_cents: 15_000, vat_rate: "21")
     invoice.save!
@@ -41,13 +41,13 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   def issued(title = "Atelier greffe")
-    invoice = brouillon(title)
+    invoice = draft_invoice(title)
     invoice.issue!(@user)
     invoice
   end
 
   test "sans le grant administratio : 403 partout, rien d'écrit" do
-    invoice = brouillon
+    invoice = draft_invoice
     InterfaceGrant.where(user: @user, interface: "administratio").delete_all
     [ INVOICES, "#{INVOICES}/#{invoice.id}", "#{INVOICES}/form", TEMPLATES ].each do |url|
       get url
@@ -62,7 +62,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "le tableau : onglets comptés, totaux (une note de crédit se retranche), colonnes de la personne, recherche" do
-    brouillon("Plan de verger")
+    draft_invoice("Plan de verger")
     workshop = issued("Atelier greffe")
     note = workshop.build_credit_note(@user)
     note.save!
@@ -98,7 +98,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
   # (55 lignes), le total en pied (55 x 12,10 = 665,50) et les colonnes dans l'ordre du tableau.
   test "une facture rattachée à un pôle : le tableau et la fiche nomment le pôle (son libellé)" do
     pole = @hub.poles.create!(label: "Design Labs", canonical_key: "design", position: 0, enabled: true)
-    invoice = brouillon
+    invoice = draft_invoice
     invoice.update!(pole: pole)
     get INVOICES
     assert_response :success
@@ -123,7 +123,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "la fiche : lignes, client figé, gestes permis, valeurs du formulaire ; un brouillon dit ce qui bloque l'émission" do
-    invoice = brouillon
+    invoice = draft_invoice
     get "#{INVOICES}/#{invoice.id}"
     assert_response :success
     f = json["invoice"]
@@ -137,7 +137,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     assert_equal @client.id, f["purchaser"]["id"]
     assert f["purchaser"]["complete_address"]
 
-    without_client = brouillon("Sans client", contact: nil)
+    without_client = draft_invoice("Sans client", contact: nil)
     get "#{INVOICES}/#{without_client.id}"
     assert_includes json["invoice"]["issue_blocker_codes"], "no_client"
     assert_not json["invoice"]["actions"]["issue"]
@@ -147,15 +147,15 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     get "#{INVOICES}/#{invoice.id}"
     assert_equal invoice.ordered_lines.map(&:id), json["invoice"]["field_values"]["rows"].map { _1["id"] }
     without_address = @hub.contacts.create!(kind: "organisation", organisation_name: "Sans Adresse SRL", vat_number: "BE 0428.643.097")
-    get "#{INVOICES}/#{brouillon("Sans adresse", contact: without_address).id}"
+    get "#{INVOICES}/#{draft_invoice("Sans adresse", contact: without_address).id}"
     assert_includes json["invoice"]["issue_blocker_codes"], "no_address"
     particular = @hub.contacts.create!(kind: "person", first_name: "Florence", last_name: "Exemple", email: "florence@exemple.org")
-    get "#{INVOICES}/#{brouillon("Particulier", contact: particular).id}"
+    get "#{INVOICES}/#{draft_invoice("Particulier", contact: particular).id}"
     assert_not_includes json["invoice"]["issue_blocker_codes"], "no_address"
   end
 
   test "émettre prend le numéro de la suite de la structure et crée la recette ; une émise est figée (cellule, modification, suppression)" do
-    invoice = brouillon
+    invoice = draft_invoice
     write(:post, "#{INVOICES}/#{invoice.id}/issue")
     assert_response :success
     invoice.reload
@@ -181,7 +181,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "un brouillon sans client ne s'émet pas : refus nommé, aucun numéro pris" do
-    without_client = brouillon("Sans client", contact: nil)
+    without_client = draft_invoice("Sans client", contact: nil)
     write(:post, "#{INVOICES}/#{without_client.id}/issue")
     assert_response :unprocessable_content
     assert_equal "not_issuable", json.dig("error", "code")
@@ -219,7 +219,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "la cellule : l'objet et l'échéance d'un brouillon, rien d'autre ; une date illisible est refusée" do
-    invoice = brouillon
+    invoice = draft_invoice
     write(:patch, "#{INVOICES}/#{invoice.id}/field", field: "title", value: "Verger de Namur")
     assert_response :success
     assert_equal "Verger de Namur", json.dig("row", "title")
@@ -258,7 +258,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "not_duplicable", json.dig("error", "code")
 
-    write(:post, "#{INVOICES}/#{brouillon.id}/credit-note")
+    write(:post, "#{INVOICES}/#{draft_invoice.id}/credit-note")
     assert_response :unprocessable_content
     assert_equal "not_creditable", json.dig("error", "code")
 
@@ -268,7 +268,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "« Marquer comme envoyée » : la date, le retrait, jamais pour un brouillon ; l'envoi par My Semisto est refusé sans coordonnées" do
-    scrambled = brouillon
+    scrambled = draft_invoice
     write(:post, "#{INVOICES}/#{scrambled.id}/mark-sent")
     assert_response :unprocessable_content
     assert_equal "invoice_not_issued", json.dig("error", "code")
@@ -292,7 +292,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
 
   test "un particulier reçoit sa facture par courriel depuis My Semisto ; sans courriel, l'envoi est refusé en clair" do
     particular = @hub.contacts.create!(kind: "person", first_name: "Camille", last_name: "Exemple", email: "camille@exemple.org")
-    invoice = brouillon("Atelier particulier", contact: particular)
+    invoice = draft_invoice("Atelier particulier", contact: particular)
     invoice.issue!(@user)
     get "#{INVOICES}/#{invoice.id}"
     assert json["invoice"]["direct_email"]
@@ -303,7 +303,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     assert_equal "email", invoice.reload.delivery_channel
 
     without_address = @hub.contacts.create!(kind: "person", first_name: "Noa", last_name: "Exemple")
-    other = brouillon("Sans courriel", contact: without_address)
+    other = draft_invoice("Sans courriel", contact: without_address)
     other.issue!(@user)
     assert_no_difference -> { ActionMailer::Base.deliveries.size } do
       write(:post, "#{INVOICES}/#{other.id}/send")
@@ -323,7 +323,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "les gestes d'argent ne passent que par l'écran : un jeton (même administratio) lit mais n'écrit pas" do
-    invoice = brouillon
+    invoice = draft_invoice
     token = ApiToken.create!(user: @user, hub: @hub, name: "admin", scopes: %w[administratio])
     bearer = { "Authorization" => "Bearer #{token.raw_token}" }
     get INVOICES, headers: bearer
@@ -349,7 +349,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "pendant une prise d'identité : la lecture reste, tout geste d'argent est refusé (403 impersonation_refused)" do
-    invoice = brouillon
+    invoice = draft_invoice
     superadmin = users(:two)
     superadmin.update!(superadmin: true)
     @hub.memberships.find_or_create_by!(user: superadmin) { |m| m.role = "admin" }
@@ -378,7 +378,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     other_hub = hubs(:catalunya)
     other_structure = structures(:catalunya_default)
     other_client = other_hub.contacts.create!(kind: "organisation", organisation_name: "Voisin SRL")
-    foreign = brouillon("Chez le voisin", contact: other_client, hub: other_hub, structure: other_structure)
+    foreign = draft_invoice("Chez le voisin", contact: other_client, hub: other_hub, structure: other_structure)
 
     get INVOICES
     assert_not_includes json["administration_invoices"]["rows"].map { _1["id"] }, foreign.id
@@ -462,14 +462,14 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     keys = json.dig("error", "fields").keys
     assert keys.any? { |k| k.match?(/\Alines\.unit_price_(euros|cents)\z/) }, "champs : #{keys.inspect}"
 
-    invoice = brouillon
+    invoice = draft_invoice
     write(:patch, "#{INVOICES}/#{invoice.id}", lines: [ { kind: "item", description: "Y", quantity: "1", unit_price_euros: "douze", vat_rate: "21" } ])
     assert_response :unprocessable_content
     assert json.dig("error", "fields").keys.any? { |k| k.match?(/\Alines\.unit_price_(euros|cents)\z/) }
   end
 
   test "issue! sur une instance périmée : un seul numéro, une seule recette (un double POST /emettre ne crée pas de trou)" do
-    invoice = brouillon
+    invoice = draft_invoice
     expired = SalesInvoice.find(invoice.id)
     assert_difference -> { @hub.revenues.count }, 1 do
       invoice.issue!(@user)
@@ -481,7 +481,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
 
   test "deliver! deux fois depuis des instances qui ont vu le même état : un seul envoi" do
     particular = @hub.contacts.create!(kind: "person", first_name: "Camille", last_name: "Exemple", email: "camille@exemple.org")
-    invoice = brouillon("Atelier particulier", contact: particular)
+    invoice = draft_invoice("Atelier particulier", contact: particular)
     invoice.issue!(@user)
     first = SalesInvoice.find(invoice.id)
     second = SalesInvoice.find(invoice.id)

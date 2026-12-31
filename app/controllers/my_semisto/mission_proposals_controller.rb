@@ -59,7 +59,7 @@ module MySemisto
 
     def set_hub_ids
       @hub_ids = Mission.hub_ids_for(current_member)
-      @admin_hub_ids = CarnetTeamMember.admin_hub_ids(current_member) & @hub_ids
+      @admin_hub_ids = NotebookTeamMember.admin_hub_ids(current_member) & @hub_ids
       head(:not_found) if @hub_ids.empty?
     end
 

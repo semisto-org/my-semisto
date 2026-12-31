@@ -132,8 +132,8 @@ module Api
 
       # Définitif, et tout ou rien : la confirmation se demande à l'écran, avant
       # l'appel. Même garde que la v1 : la lentille Contacto du hub, rien de plus.
-      def fusionner
-        kept, names = merging.fusionner!(keep_id: params.require(:keep_id), absorbed_ids: params[:absorbed_ids], actor: Current.user)
+      def merge_records
+        kept, names = merging.merge_records!(keep_id: params.require(:keep_id), absorbed_ids: params[:absorbed_ids], actor: Current.user)
         render json: {
           message: I18n.t("contacto_doublons.fusionnes", count: names.size, name: kept.display_name),
           absorbed: names,

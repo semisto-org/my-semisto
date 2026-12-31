@@ -25,7 +25,7 @@ module Api
         ensure_writable!(activity)
         class_session = AcademySessionFeedbackResource.class_sessions(activity, openable_recordings).find(params.require(:class_session_id)).recordable
         back = SessionFeedback.new(schedule_entry: class_session, rating: Integer(params[:rating].to_s.strip, 10, exception: false), comment: params[:comment].to_s.strip,
-                                     would_recommend: recommandation(params[:would_recommend]))
+                                     would_recommend: recommendation_text(params[:would_recommend]))
         # Validé AVANT la composition, comme en v1 : une note hors barème se dit
         # ici, nommée, sans traverser l'autosave de `compose!`.
         return render_error("invalid", :unprocessable_content, field: "rating", messages: back.errors.full_messages) unless back.valid?
@@ -50,7 +50,7 @@ module Api
       def reading? = !list!.bucket.writable_by?(Current.user)
 
       # Non renseignée : nil (la case v1 envoie "" quand elle n'est pas cochée).
-      def recommandation(raw)
+      def recommendation_text(raw)
         return nil if raw.nil? || raw == ""
 
         ActiveModel::Type::Boolean.new.cast(raw)

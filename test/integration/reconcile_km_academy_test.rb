@@ -50,7 +50,7 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
     assert_match "Encaisser", response.body
 
     assert_difference "Revenue.count", 1 do
-      post reconcile_inscription_administratio_transaction_path(tx), params: { payment_id: payment.id }
+      post reconcile_registration_administratio_transaction_path(tx), params: { payment_id: payment.id }
     end
     assert payment.reload.paid?
     revenue = tx.reload.reconciled_document
@@ -76,7 +76,7 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
     tx = @cash_register.transactions.create!(date: Date.current, amount_cents: 17_000,
       counterpart: "ZOE E", source: "manual", status: "unmatched", currency: "EUR")
 
-    post reconcile_inscription_administratio_transaction_path(tx), params: { payment_id: payment.id }
+    post reconcile_registration_administratio_transaction_path(tx), params: { payment_id: payment.id }
 
     revenue = tx.reload.reconciled_document
     assert_equal [ "21", 14_050, 2_950, 17_000 ],
@@ -103,7 +103,7 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
     assert_match "inscription, 780,00 € dus", response.body
 
     assert_difference "Revenue.count", 1 do
-      post reconcile_inscription_administratio_transaction_path(tx), params: { participant_id: participant.id }
+      post reconcile_registration_administratio_transaction_path(tx), params: { participant_id: participant.id }
     end
     assert_equal "matched", tx.reload.status
     assert_equal 98_000, participant.paid_cents
@@ -123,7 +123,7 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
     tx = @cash_register.transactions.create!(date: Date.current, amount_cents: 5_000,
       counterpart: "PAU", source: "manual", status: "unmatched", currency: "EUR")
 
-    post reconcile_inscription_administratio_transaction_path(tx), params: { payment_id: payment.id }
+    post reconcile_registration_administratio_transaction_path(tx), params: { payment_id: payment.id }
     assert_response :not_found
     assert_not payment.reload.paid?
   end

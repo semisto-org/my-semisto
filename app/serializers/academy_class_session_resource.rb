@@ -91,6 +91,6 @@ class AcademyClassSessionResource
   end
 
   def self.rich_text(rich)
-    RichEditor.readable_back_with_attachments?(rich) ? RichBodyWithAttachments.source_html(rich) : RichHtml.assaini(rich)
+    RichEditor.readable_back_with_attachments?(rich) ? RichBodyWithAttachments.source_html(rich) : RichHtml.sanitized_html(rich)
   end
 end

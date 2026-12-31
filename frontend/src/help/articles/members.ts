@@ -121,7 +121,7 @@ export const MEMBER_ARTICLES: HelpArticle[] = [
     matches: [member("notebooks")],
     intro: "Des carnets écrits par des membres, pour les membres : une greffe, une plante, une façon de faire.",
     sections: [section("Lire et remercier", "Ouvre un carnet pour le lire en plein écran.", "Il t'a servi ? Remercie son auteur."), section("Participer", "Propose ton carnet, ou vote pour les sujets que tu aimerais lire.")],
-    tour: [step(['[data-testid="carnets-actions"]'], "Écrire ou demander", "Propose un carnet, ou un sujet."), step(['[data-testid="carnets-entete"]'], "La collection", "Les carnets publiés s'affichent dessous.")],
+    tour: [step(['[data-testid="notebooks-actions"]'], "Écrire ou demander", "Propose un carnet, ou un sujet."), step(['[data-testid="notebooks-entete"]'], "La collection", "Les carnets publiés s'affichent dessous.")],
   },
   {
     id: "notebook-propose",
@@ -129,7 +129,7 @@ export const MEMBER_ARTICLES: HelpArticle[] = [
     matches: [member("notebooks\\/propose")],
     intro: "Propose d'abord ton sujet, sans rien rédiger. On te répond par e-mail.",
     sections: [section("La suite", "Ton sujet est validé : tu écris, puis tu envoies ton document ici.", "Il est relu, mis en forme, puis publié à ton nom.")],
-    tour: [step(['[data-testid="carnet-proposal-form"]'], "Ton sujet", "L'idée, le public, et ce qu'on saura faire après l'avoir lu.")],
+    tour: [step(['[data-testid="notebook-proposal-form"]'], "Ton sujet", "L'idée, le public, et ce qu'on saura faire après l'avoir lu.")],
   },
   {
     id: "notebook-requests",
@@ -137,7 +137,7 @@ export const MEMBER_ARTICLES: HelpArticle[] = [
     matches: [member("notebooks\\/requests")],
     intro: "Les sujets sur lesquels des membres aimeraient lire un carnet. Les plus demandés montent.",
     sections: [section("Participer", "Vote pour ce qui t'intéresse, ou demande un nouveau sujet.", "Tu connais le sujet ? Propose ton carnet.")],
-    tour: [step(['[data-testid="carnet-request-new"]'], "Demander", "Un sujet, et ce que tu aimerais y trouver."), step(PAGE_TITLE, "Voter", "Ton vote aide l'équipe à savoir quoi chercher.")],
+    tour: [step(['[data-testid="notebook-request-new"]'], "Demander", "Un sujet, et ce que tu aimerais y trouver."), step(PAGE_TITLE, "Voter", "Ton vote aide l'équipe à savoir quoi chercher.")],
   },
   {
     id: "notebook-workshop",
@@ -153,7 +153,7 @@ export const MEMBER_ARTICLES: HelpArticle[] = [
     matches: [member("notebooks\\/\\d+")],
     intro: "Le carnet s'ouvre ici, page après page. Prends ton temps.",
     sections: [section("Pendant la lecture", "Agrandis ou réduis avec les boutons de zoom.", "Un merci fait toujours plaisir à la personne qui l'a écrit.")],
-    tour: [step(['[data-testid="carnet-zoom"]'], "Le zoom", "Pour lire confortablement."), step(['[data-testid="carnet-thanks"]', '[data-testid="carnet-thank"]'], "Dire merci", "La personne qui l'a écrit le reçoit."), step(['[data-testid="carnet-back"]'], "Revenir", "À toute la collection.")],
+    tour: [step(['[data-testid="notebook-zoom"]'], "Le zoom", "Pour lire confortablement."), step(['[data-testid="notebook-thanks"]', '[data-testid="notebook-thank"]'], "Dire merci", "La personne qui l'a écrit le reçoit."), step(['[data-testid="notebook-back"]'], "Revenir", "À toute la collection.")],
   },
   {
     id: "herbarium",

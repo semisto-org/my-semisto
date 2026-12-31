@@ -50,7 +50,7 @@ module MySemistoHelper
     { key: :directory, subpath: "/directory", color: "#2D6A4F", enabled: true, members_only: true },
     { key: :academy,   subpath: "/academy",   color: "#B01A19", enabled: true, members_only: true },
     # 2026-10-23 — les carnets (PDF écrits par des membres), couleur Semisto.
-    { key: :carnets,   subpath: "/notebooks",   color: "#5B5781", enabled: true, members_only: true },
+    { key: :notebooks,   subpath: "/notebooks",   color: "#5B5781", enabled: true, members_only: true },
     # 2026-10-28 — la marketplace des membres (échanges en Semos ou en dons).
     { key: :marketplace, subpath: "/marketplace", color: "#5B5781", enabled: true, members_only: true },
     # 2026-11-03 — les missions des Food Forest Heroes (bénévolat).
@@ -164,7 +164,7 @@ module MySemistoHelper
     semos:     "M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1 M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4",
     database:  "M3 6c0-1.7 4-3 9-3s9 1.3 9 3-4 3-9 3-9-1.3-9-3 M3 6v6c0 1.7 4 3 9 3s9-1.3 9-3V6 M3 12v6c0 1.7 4 3 9 3s9-1.3 9-3v-6",
     # « Mon jardin » (D8) — un arbre : c'est de SON terrain qu'il s'agit.
-    carnets:   "M12 7v14 M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
+    notebooks:   "M12 7v14 M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
     design:    "M12 22v-6 M12 16c-3.3 0-6-2.7-6-6a6 6 0 0 1 12 0c0 3.3-2.7 6-6 6 M9 10l3-3 3 3",
     # Espace formateur — un tableau de présentation.
     trainer:   "M2 3h20 M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3 M7 21l5-5 5 5",

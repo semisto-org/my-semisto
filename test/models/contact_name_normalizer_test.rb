@@ -91,8 +91,8 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   end
 
   test "règle 1 — une initiale isolée ne prouve rien (moins de deux lettres)" do
-    assert_not ContactNameNormalizer.all_in_capitales?("A.")
-    assert ContactNameNormalizer.all_in_capitales?("AB")
+    assert_not ContactNameNormalizer.all_in_capitals?("A.")
+    assert ContactNameNormalizer.all_in_capitals?("AB")
   end
 
   # ── ISC-1100, règle 2 — un seul champ est un prénom connu ────────────────

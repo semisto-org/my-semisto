@@ -85,7 +85,7 @@ class MyActivityTest < ApplicationSystemTestCase
   # #1350 — la capture vit sous la reprise partagée : la frise se re-rend à chaque
   # `input`, donc le champ trouvé à la ligne d'avant peut mourir à la ligne d'après.
   def fill_in_filter(term)
-    sur_le_noeud_vivant!("filtre de mon activité") do
+    on_live_node!("filtre de mon activité") do
       page.execute_script(
         "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input', {bubbles: true}))",
         find("[data-testid=my-activity-filter]"), term

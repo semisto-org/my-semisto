@@ -312,7 +312,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     assert_not find("[data-testid=tray-timesheet-beyond]", visible: :all).checked?
 
     # On la coche, puis on bascule au Semos : elle disparaît ET se décoche.
-    cocher!("[data-testid=tray-timesheet-beyond]")
+    tick!("[data-testid=tray-timesheet-beyond]")
     screenshot_responsive("1242-tiroir-hors-forfait")
 
     toggle!("[data-testid=tray-timesheet-volunteer]")
@@ -336,7 +336,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     choose_drawer_project! "Verger de Yvoir"
     js_fill "timesheet[hours]", "2"
     toggle!("[data-testid=tray-timesheet-billable]")
-    cocher!("[data-testid=tray-timesheet-beyond]")
+    tick!("[data-testid=tray-timesheet-beyond]")
     js_submit "[data-testid=tray-timesheet-submit]"
 
     assert_selector "[data-testid=tray-timesheet-saved]", wait: SERVER_WAIT
@@ -353,8 +353,8 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
   # #1350 — capture, script et relecture dans la MÊME reprise partagée : le tiroir
   # se re-rend à chaque `change`, donc le nœud peut mourir entre la capture et le
   # geste. Poser `checked = true` est idempotent — un rejeu ne coche rien deux fois.
-  def cocher!(selector)
-    sur_le_noeud_vivant!("cocher #{selector}") do
+  def tick!(selector)
+    on_live_node!("cocher #{selector}") do
       el = find(selector, visible: :all)
       page.execute_script(
         "arguments[0].checked = true; arguments[0].dispatchEvent(new Event('change', {bubbles: true}))", el
@@ -363,9 +363,9 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     end
   end
 
-  # #1350 — même enveloppe que `cocher!`, pour la même raison.
+  # #1350 — même enveloppe que `tick!`, pour la même raison.
   def toggle!(radio_selector)
-    sur_le_noeud_vivant!("basculer #{radio_selector}") do
+    on_live_node!("basculer #{radio_selector}") do
       el = find(radio_selector, visible: :all)
       page.execute_script(
         "arguments[0].checked = true; arguments[0].dispatchEvent(new Event('change', {bubbles: true}))", el

@@ -35,7 +35,7 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
                                 pole: @pole)
     contact = Contact.create!(hub: @hub, first_name: "Wendy", last_name: "Wilmotte")
     @worksite.project_holders.create!(contact: contact)
-    garnir!(@worksite)
+    fill_in_data!(@worksite)
 
     sign_in_as @user
     post switch_hub_path(@hub)
@@ -180,7 +180,7 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
   # Un chantier avec de VRAIS chiffres : trois espèces dont deux rattachées au
   # catalogue, douze plants composés, trente prévus, quatre heures et demie
   # pointées. Sans eux, « le tableau s'affiche » ne prouverait rien.
-  def garnir!(design)
+  def fill_in_data!(design)
     concept = design.install_tool!(kind: "plan", creator: @user).root_recording
     concept.recordable.update!(width_m: 40, height_m: 25)
 

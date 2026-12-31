@@ -29,8 +29,8 @@ module Api
       def load_directory
         return if performed?
         @directory = MemberDirectory.new(member_actor, impersonation: impersonating?)
-        return render_error("no_member", :not_found) if @directory.introuvable?
-        render_error("not_a_member", :forbidden) unless @directory.autorise?
+        return render_error("no_member", :not_found) if @directory.missing_record?
+        render_error("not_a_member", :forbidden) unless @directory.allowed_member?
       end
     end
   end

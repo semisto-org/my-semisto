@@ -12,7 +12,7 @@ class HubPage
   # opted in, never the viewer. `actor` is a User (team) or a Member (portal).
   def self.newcomer_members(actor, hub, impersonation: false, today: Date.current, limit: NEWCOMERS)
     directory = MemberDirectory.new(actor, impersonation: impersonation)
-    return [] if directory.introuvable? || !directory.autorise?
+    return [] if directory.missing_record? || !directory.allowed_member?
 
     joined = "COALESCE(member_enrollments.joined_on, member_enrollments.created_at::date)"
     MemberDirectory.scope

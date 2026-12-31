@@ -11,7 +11,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
     @project = Project.create!(hub: @hub, name: "Chapelle Musicale", kind: "circle", creator: @creator)
   end
 
-  def membre!(nom, email, avec_compte: true)
+  def make_member!(nom, email, avec_compte: true)
     membre = Member.create!(name: nom, email: email, locale: "fr")
     membre.promote_to_user!(password: "mot-de-passe-costaud") if avec_compte
     membre
@@ -30,7 +30,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   end
 
   test "à blanc par défaut : rien n'est écrit, mais le compte est rendu" do
-    louise = membre!("Louise Lefebvre", "l.lefebvre@exemple.org")
+    louise = make_member!("Louise Lefebvre", "l.lefebvre@exemple.org")
     ts = marked_hour!("9f1e2d3c-dd8e-413e-a34a-1138c8a0b97e")
 
     result = Legacy::TimesheetReattribution.new(
@@ -44,7 +44,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   end
 
   test "UUID opaque arbitré par email : ré-attribué, marqueur retiré, titre réparé" do
-    louise = membre!("Louise Lefebvre", "l.lefebvre@exemple.org")
+    louise = make_member!("Louise Lefebvre", "l.lefebvre@exemple.org")
     ts = marked_hour!("9f1e2d3c-dd8e-413e-a34a-1138c8a0b97e", suite: "Relevé terrain")
 
     Legacy::TimesheetReattribution.new(
@@ -58,8 +58,8 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   end
 
   test "forme « Nom / id » (structurel) : l'identifiant est retrouvé dans le segment" do
-    durieux = membre!("Julie Durieux", "j.durieux@exemple.org")
-    membre!("Julie Charles", "julie.charles@example.org", avec_compte: false) # rend « julie » ambigu
+    durieux = make_member!("Julie Durieux", "j.durieux@exemple.org")
+    make_member!("Julie Charles", "julie.charles@example.org", avec_compte: false) # rend « julie » ambigu
     ts = marked_hour!("Julie / julie")
 
     Legacy::TimesheetReattribution.new(
@@ -73,8 +73,8 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   # Une ré-attribution silencieuse vers la mauvaise personne serait pire que le
   # fallback visible qu'elle remplace.
   test "l'arbitrage explicite l'emporte sur un rapprochement de nom unique mais faux" do
-    girardin = membre!("Arnaud Girardin", "a.girardin@exemple.org")
-    leroux = membre!("Arnaud Leroux", "a_leroux@exemple.org")
+    girardin = make_member!("Arnaud Girardin", "a.girardin@exemple.org")
+    leroux = make_member!("Arnaud Leroux", "a_leroux@exemple.org")
     ts = marked_hour!("Arnaud / arnaud")
 
     Legacy::TimesheetReattribution.new(
@@ -98,7 +98,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   # Un membre résolu SANS compte Terranova ne peut pas recevoir d'heures : la
   # chaîne finit sur `member.user`. C'est pourquoi les comptes se créent AVANT.
   test "membre sans compte : non résolu, rien n'est écrit" do
-    membre!("Coralie Morelle", "morellecarine@exemple.org", avec_compte: false)
+    make_member!("Coralie Morelle", "morellecarine@exemple.org", avec_compte: false)
     ts = marked_hour!("morelle-coralie")
 
     result = Legacy::TimesheetReattribution.new(
@@ -110,7 +110,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   end
 
   test "idempotente : un second passage ne trouve plus rien à guérir" do
-    membre!("Salomé Moreels", "s.moreels@exemple.org")
+    make_member!("Salomé Moreels", "s.moreels@exemple.org")
     marked_hour!("7a6b5c4d-4998-4a7f-ad8e-8281b0001dbb")
     map = { "7a6b5c4d-4998-4a7f-ad8e-8281b0001dbb" => "s.moreels@exemple.org" }
 
@@ -134,7 +134,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   end
 
   test "une ligne jetée n'est pas guérie même quand son identifiant résout" do
-    membre!("Salomé Moreels", "s.moreels@exemple.org")
+    make_member!("Salomé Moreels", "s.moreels@exemple.org")
     ts = marked_hour!("7a6b5c4d-4998-4a7f-ad8e-8281b0001dbb")
     ts.recording.trash!
 
@@ -147,7 +147,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   end
 
   test "rapprochement par nom seul : un candidat unique guérit sans arbitrage" do
-    eric = membre!("Eric Renaux", "e.renaux@exemple.org")
+    eric = make_member!("Eric Renaux", "e.renaux@exemple.org")
     ts = marked_hour!("Eric Renaux / eric-renaux")
 
     Legacy::TimesheetReattribution.new(email_overrides: {}, dry_run: false).run

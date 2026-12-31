@@ -22,7 +22,7 @@ class ProjectFolders
   end
 
   # La rangée : `[{ id, hub_id, name, icon, color, projects_total }]`, dans l'ordre posé à la main.
-  def rangee
+  def row_for
     accounts = visible.where.not(folder_id: nil).group(:folder_id).count
     populated = hub.projects.active.where(is_template: false).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
     hub.folders.ordered.reject { |f| populated.include?(f.id) && !accounts.key?(f.id) }

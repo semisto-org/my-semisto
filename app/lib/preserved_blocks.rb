@@ -3,7 +3,7 @@
 # ActionText venu de la v1 peut porter. Ils traversent l'éditeur comme des blocs
 # ATOMIQUES gardés intacts, sur le modèle des pièces jointes (`RichBodyWithAttachments`) :
 #
-#   · à l'aller (`jetonner`), chaque bloc refusé de premier niveau, avec son contenu,
+#   · à l'aller (`tokenize_blocks`), chaque bloc refusé de premier niveau, avec son contenu,
 #     est remplacé par un jeton opaque `<bloc-garde cle="bloc:…" genre="video">`.
 #     L'éditeur ne reçoit donc JAMAIS un `<iframe>` ou un `<video>` : seulement de
 #     quoi afficher une étiquette ;
@@ -34,7 +34,7 @@ module PreservedBlocks
   def self.in_block?(node) = node.ancestors.any? { |a| a.element? && RichEditor::REFUSED.include?(a.name) }
 
   # Les blocs refusés de premier niveau d'un fragment (sans ceux qu'ils contiennent).
-  def self.exterieurs(fragment)
+  def self.outer_blocks(fragment)
     fragment.css(RichEditor::REFUSED.join(",")).reject { |n| in_block?(n) }
   end
 
@@ -44,17 +44,17 @@ module PreservedBlocks
   # C'est la seule liste de ce qui peut revenir.
   def self.inventory(rich_text)
     source = rich_text&.body&.to_html.to_s
-    return {} unless source.match?(motif)
+    return {} unless source.match?(block_pattern)
 
-    exterieurs(Nokogiri::HTML5.fragment(source)).each_with_object(Hash.new { |h, k| h[k] = [] }) do |node, blocks|
+    outer_blocks(Nokogiri::HTML5.fragment(source)).each_with_object(Hash.new { |h, k| h[k] = [] }) do |node, blocks|
       html = node.to_html
       blocks[key_of(html)] << html
     end.to_h
   end
 
   # Remplace chaque bloc refusé de premier niveau par son jeton (le fragment est modifié).
-  def self.jetonner(fragment)
-    exterieurs(fragment).each do |node|
+  def self.tokenize_blocks(fragment)
+    outer_blocks(fragment).each do |node|
       token = fragment.document.create_element(TAG, "cle" => key_of(node.to_html), "genre" => KINDS.fetch(node.name))
       node.replace(token)
     end
@@ -80,7 +80,7 @@ module PreservedBlocks
   # blocs d'un autre espace de noms (`<svg><iframe>`, `<math>`) sont vus par `css` comme
   # les autres.
   def self.remove_raw(fragment, reserve = {})
-    exterieurs(fragment).each do |node|
+    outer_blocks(fragment).each do |node|
       html = reserve[key_of(node.to_html)]&.shift
       html ? node.replace(Nokogiri::HTML5.fragment(html)) : node.remove
     end
@@ -98,5 +98,5 @@ module PreservedBlocks
     fragment
   end
 
-  def self.motif = /<(?:#{(RichEditor::REFUSED + [ TAG ]).join("|")})\b/i
+  def self.block_pattern = /<(?:#{(RichEditor::REFUSED + [ TAG ]).join("|")})\b/i
 end

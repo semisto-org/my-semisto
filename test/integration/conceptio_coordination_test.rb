@@ -41,7 +41,7 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
 
     @worksite = create_design("Beauvechain", phase: "detailed_design")
     @pending_request = create_design("Genappe", phase: "offer")
-    garnir!(@worksite)
+    fill_in_data!(@worksite)
     Recording.compose!(bucket: @pending_request, creator: @admin,
                        recordable: Quote.new(vat_rate: "21"), title: "Devis Genappe")
              .recordable.send!(on: Date.new(2026, 8, 10))
@@ -434,7 +434,7 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   # pointées. Sans eux, « la liste s'affiche » ne prouverait rien : c'est
   # justement le passage des chiffres par `visible_recordings` qui rendait
   # trente lignes à zéro.
-  def garnir!(design)
+  def fill_in_data!(design)
     concept = scene(design)
     concept.recordable.update!(width_m: 40, height_m: 25)
 

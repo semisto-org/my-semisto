@@ -262,7 +262,7 @@ class ApiParityMeetingsTest < ActionDispatch::IntegrationTest
 
   # ── « Tout reprendre » ─────────────────────────────────────────────────────
 
-  def editions_recurrentes!
+  def recurring_editions!
     type = @hub.meeting_types.create!(name: "Semisto Day")
     june = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
                               recordable: ScheduleEntry.new(starts_at: 90.days.ago, meeting_type: type),
@@ -272,7 +272,7 @@ class ApiParityMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   test "POST last_time/carry_all reprend toutes les actions ouvertes, idempotent" do
-    june = editions_recurrentes!
+    june = recurring_editions!
     open = 2.times.map { |i| june.meeting_actions.create!(body: "Ouverte #{i}", created_by: @organizer) }
     june.meeting_actions.create!(body: "Soldée", created_by: @organizer).settle!
 

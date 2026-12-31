@@ -276,11 +276,11 @@ class RecordingsController < ApplicationController
 
     hub = recording.bucket.hub
     allowed = if action_name == "restore"
-      Playbook.gestionnaire?(Current.user, hub)
+      Playbook.manager?(Current.user, hub)
     elsif recording.recordable_type == "PlaybookPage"
       recording.recordable.editable_by?(Current.user)
     else
-      Playbook.gestionnaire?(Current.user, hub)
+      Playbook.manager?(Current.user, hub)
     end
     head :forbidden unless allowed
   end

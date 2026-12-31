@@ -22,9 +22,9 @@ require "test_helper"
 class WordImportTest < ActiveSupport::TestCase
   include WordImportTestHelper
 
-  def convertir(body, **parts) = WordImport.new(build_docx(body, **parts))
+  def convert_names(body, **parts) = WordImport.new(build_docx(body, **parts))
 
-  def html(body, **parts) = convertir(body, **parts).to_html
+  def html(body, **parts) = convert_names(body, **parts).to_html
 
   # ── Blocs ──────────────────────────────────────────────────────────────────
 
@@ -149,7 +149,7 @@ class WordImportTest < ActiveSupport::TestCase
   test "les images sont ignorées, comptées, et le texte autour reste" do
     body = w_p(%(<w:r><w:drawing/></w:r>) + w_run("la légende")) +
             w_p(%(<w:r><w:pict/></w:r>) + w_run("une autre"))
-    document = convertir(body)
+    document = convert_names(body)
     assert_equal "<p>la légende</p><p>une autre</p>", document.to_html
     assert_equal [ { key: "images_ignored", count: 2 } ], document.warnings
   end
@@ -175,7 +175,7 @@ class WordImportTest < ActiveSupport::TestCase
     body = w_p(w_run("Réunion"), style: "Titre1") + w_p(w_run("gras", "b")) +
             w_p(w_run("un"), num: 1) + w_p(w_run("cité"), style: "Quote")
     output = html(body, numbering: w_numbering("1" => %w[bullet]))
-    assert_equal output, WordImport.sanitiser(output)
+    assert_equal output, WordImport.sanitize_html(output)
   end
 
   test "une injection dans le texte d'un run sort échappée, jamais en balise" do
@@ -219,23 +219,23 @@ class WordImportTest < ActiveSupport::TestCase
 
   # ── La porte des contrôleurs : lire! valide avant de lire ───────────────────
 
-  def televerse(path, type: WordImport::CONTENT_TYPE)
+  def upload_file(path, type: WordImport::CONTENT_TYPE)
     Rack::Test::UploadedFile.new(Rails.root.join(path), type)
   end
 
   test "lire! refuse l'absence de fichier, le mauvais type et le trop-lourd" do
     assert_raises(WordImport::MissingFile) { WordImport.read!(nil) }
     assert_raises(WordImport::MissingFile) { WordImport.read!("") }
-    assert_raises(WordImport::UnsupportedFile) { WordImport.read!(televerse("test/fixtures/files/notes-reunion.html", type: "text/html")) }
+    assert_raises(WordImport::UnsupportedFile) { WordImport.read!(upload_file("test/fixtures/files/notes-reunion.html", type: "text/html")) }
 
     stub_singleton(WordImport, :size, ->(_file) { WordImport::MAX_BYTES + 1 }) do
-      assert_raises(WordImport::TooLarge) { WordImport.read!(televerse("test/fixtures/files/notes-reunion.docx")) }
+      assert_raises(WordImport::TooLarge) { WordImport.read!(upload_file("test/fixtures/files/notes-reunion.docx")) }
     end
   end
 
   test "lire! accepte un .docx annoncé sans type précis, refuse un .doc" do
-    assert WordImport.read!(televerse("test/fixtures/files/notes-reunion.docx", type: "application/octet-stream"))
-    doc97 = televerse("test/fixtures/files/notes-reunion.docx", type: "application/msword")
+    assert WordImport.read!(upload_file("test/fixtures/files/notes-reunion.docx", type: "application/octet-stream"))
+    doc97 = upload_file("test/fixtures/files/notes-reunion.docx", type: "application/msword")
     assert_raises(WordImport::UnsupportedFile) { WordImport.read!(doc97) }
   end
 

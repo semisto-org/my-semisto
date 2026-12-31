@@ -3,7 +3,7 @@
 # un journal chronologique de pièces numérotées : la pièce reçoit son numéro en
 # ENTRANT dans les comptes (une dépense prévue, une recette brouillon n'en ont
 # pas encore), un numéro continu par structure et par année de sa date, que le
-# compteur `PieceSequence` ne redonne jamais.
+# compteur `RecordSequence` ne redonne jamais.
 #
 # Le numéro est l'ordre d'enregistrement : corriger la date d'une pièce ne la
 # renumérote pas. La changer de structure, si : chaque ASBL a sa propre suite —
@@ -52,6 +52,6 @@ module NumberedRecord
     return if numbered? || !in_register? || structure_id.nil?
     year = (record_date || Date.current).year
     self.piece_year = year
-    self.piece_number = PieceSequence.next_number!(structure_id: structure_id, kind: record_kind, year: year)
+    self.piece_number = RecordSequence.next_number!(structure_id: structure_id, kind: record_kind, year: year)
   end
 end

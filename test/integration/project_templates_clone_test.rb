@@ -20,7 +20,7 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
     @source.project_memberships.find_or_create_by!(user: @user)
   end
 
-  def garnir!
+  def fill_in_data!
     board = @source.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     Recording.compose!(bucket: @source, creator: @user, parent: board,
                        recordable: Message.new(body: "<div>Bienvenue au cursus.</div>"), title: "Mot d'accueil")
@@ -53,7 +53,7 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
 
   # ── Le geste : une COPIE ────────────────────────────────────────────────────
   test "« Enregistrer comme modèle » crée une copie, et l'original ne bouge pas" do
-    garnir!
+    fill_in_data!
 
     assert_difference -> { Project.where(is_template: true).count }, 1 do
       post save_as_template_project_path(@source)
@@ -90,7 +90,7 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
 
   # ── La fidélité du clone ────────────────────────────────────────────────────
   test "instancier un modèle rejoue messages, documents, cartes, événements et to-dos" do
-    garnir!
+    fill_in_data!
     @source.update!(is_template: true)
 
     post from_template_projects_path, params: { template_id: @source.id, name: "Cursus 2027" }
@@ -125,7 +125,7 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
   # ce qui doit avoir lieu ; recopier une journée qu'on vient d'annuler ferait
   # renaître, dans chaque projet instancié, une date que personne ne tiendra.
   test "un événement annulé du modèle n'est pas recopié dans le clone" do
-    garnir!
+    fill_in_data!
     agenda = @source.tools.find_by(kind: "schedule").root_recording
     cancelled = Recording.compose!(bucket: @source, creator: @user, parent: agenda,
                                 recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 20, 9, 0)),
@@ -143,7 +143,7 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
   # Parité Basecamp : un modèle propose du travail à faire, il ne prétend pas
   # qu'il est déjà terminé.
   test "les cartes du modèle atterrissent toutes dans Triage" do
-    garnir!
+    fill_in_data!
     @source.update!(is_template: true)
 
     post from_template_projects_path, params: { template_id: @source.id, name: "Cursus 2027" }
@@ -184,7 +184,7 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
 
   # ── Tout ou rien ────────────────────────────────────────────────────────────
   test "une instanciation qui échoue en cours de route ne laisse aucun projet" do
-    garnir!
+    fill_in_data!
     @source.update!(is_template: true)
 
     # Minitest 6 ne livre plus `minitest/mock` : le remplacement de méthode est

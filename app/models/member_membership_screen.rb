@@ -38,7 +38,7 @@ class MemberMembershipScreen
 
   def enrollments
     @enrollments ||= member.member_enrollments
-      .includes(:hub, membership_fees: :payments, membership_type_changes: [], effectif_requests: [])
+      .includes(:hub, membership_fees: :payments, membership_type_changes: [], full_member_requests: [])
       .to_a
   end
 
@@ -56,7 +56,7 @@ class MemberMembershipScreen
       effectif_since: headcount ? date(enrollment.effectif_since) : nil,
       fee: fee_text(enrollment, pending),
       pay: pay(pending),
-      effectif_request: headcount ? nil : effectif_request(enrollment)
+      full_member_request: headcount ? nil : full_member_request(enrollment)
     }
   end
 
@@ -88,8 +88,8 @@ class MemberMembershipScreen
 
   # Devenir effectif : la demande en attente (datée de la prochaine AG), ou rien
   # encore (le formulaire s'affiche).
-  def effectif_request(enrollment)
-    request = enrollment.effectif_requests.find(&:pending?)
+  def full_member_request(enrollment)
+    request = enrollment.full_member_requests.find(&:pending?)
     return { pending: nil } unless request
     next_assembly = GeneralAssembly.next_for(enrollment.hub, on: @today)
     text = if next_assembly

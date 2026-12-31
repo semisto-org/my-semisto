@@ -98,7 +98,7 @@ module RecordingThread
   def person(u) = u && { id: u.id, name: u.display_name }
 
   # Le rendu d'ActionText : pièces jointes comprises, et assaini. Les titres du
-  # texte riche descendent sous ceux de la page (`titres` : « h1 » => « h2 »),
+  # texte riche descendent sous ceux de la page (`titles_of` : « h1 » => « h2 »),
   # pour que le plan de la page reste juste au lecteur d'écran.
   def html(rich_text, titles = {})
     return nil if rich_text&.body.blank?

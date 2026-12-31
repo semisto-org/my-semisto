@@ -60,7 +60,7 @@ module Api
         recording = ApplicationRecord.transaction do
           Message.post!(board, creator: Current.user, title: params[:title], body: body,
                                category_id: category&.id, notify: "selected", notify_user_ids: audience) do |rec|
-            MessageAudience.appliquer!(rec, groups)
+            MessageAudience.apply_all!(rec, groups)
           end
         end
         render json: { message: { id: recording.id } }, status: :created
@@ -100,7 +100,7 @@ module Api
 
         won = []
         ApplicationRecord.transaction do
-          won = MessageAudience.appliquer!(message, groups) if groups
+          won = MessageAudience.apply_all!(message, groups) if groups
           message.recordable.revised!(actor: Current.user, attrs: attrs)
         end
         if won.any?
@@ -115,7 +115,7 @@ module Api
 
       # POST / DELETE /my/hub_messages/:id/pin : les admins du hub seulement.
       def pin
-        message = epinglable!
+        message = pinnable!
         return unless message
 
         message.recordable.pin!(actor: Current.user) unless message.recordable.pinned?
@@ -125,7 +125,7 @@ module Api
       end
 
       def unpin
-        message = epinglable!
+        message = pinnable!
         return unless message
 
         message.recordable.unpin! if message.recordable.pinned?
@@ -162,7 +162,7 @@ module Api
 
       def board = @board ||= library.ensure_message_board!(Current.user)
 
-      def epinglable!
+      def pinnable!
         unless CollectiveMessages.admin?(Current.user, current_hub)
           render_error("admins_only", :forbidden)
           return nil

@@ -21,22 +21,22 @@ class FacilitatorsAsContacts
 
   def call
     Project.where("jsonb_array_length(facilitator_ids) > 0").find_each do |project|
-      convertir(project, :facilitator_ids, project.hub)
+      convert_names(project, :facilitator_ids, project.hub)
     end
 
     TrainingType.where("jsonb_array_length(trainer_ids) > 0").find_each do |type|
-      convertir(type, :trainer_ids, type.hub)
+      convert_names(type, :trainer_ids, type.hub)
     end
 
     ScheduleEntry.where("jsonb_array_length(facilitator_ids) > 0").find_each do |entry|
       hub = entry.recording&.bucket&.hub
-      hub ? convertir(entry, :facilitator_ids, hub) : entry.update_columns(facilitator_ids: [])
+      hub ? convert_names(entry, :facilitator_ids, hub) : entry.update_columns(facilitator_ids: [])
     end
   end
 
   private
 
-  def convertir(record, field, hub)
+  def convert_names(record, field, hub)
     user_ids = Array(record[field]).map(&:to_i)
     users = User.where(id: user_ids).index_by(&:id)
     contact_ids = user_ids.filter_map { |id| users[id] && Contact.for_user!(hub, users[id]).id }.uniq

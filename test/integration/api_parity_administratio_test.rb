@@ -175,14 +175,14 @@ class ApiParityAdministratioTest < ActionDispatch::IntegrationTest
     assert_not pending_claim.reload.paid?
   end
 
-  test "reconcile_inscription cashes in a pending fee payment of the hub; another hub's payment is not found" do
+  test "reconcile_registration cashes in a pending fee payment of the hub; another hub's payment is not found" do
     fee = pending_fee(member_enrollments(:two_wallonie), @hub)
     payment = Payment.create!(payable: fee, amount_cents: 2_000, kind: "full", status: "pending")
     tx = @cash_register.transactions.create!(date: Date.current, amount_cents: 2_000,
                                       counterpart: "VIREMENT", source: "manual", status: "unmatched", currency: "EUR")
 
     assert_difference -> { @hub.revenues.count }, 1 do
-      post "/api/v1/administratio/transactions/#{tx.id}/reconcile_inscription", headers: @auth, as: :json,
+      post "/api/v1/administratio/transactions/#{tx.id}/reconcile_registration", headers: @auth, as: :json,
            params: { payment_id: payment.id }
     end
     assert_response :success
@@ -196,7 +196,7 @@ class ApiParityAdministratioTest < ActionDispatch::IntegrationTest
     foreign_payment = Payment.create!(payable: foreign_fee, amount_cents: 2_000, kind: "full", status: "pending")
     tx2 = @cash_register.transactions.create!(date: Date.current, amount_cents: 2_000,
                                        counterpart: "AILLEURS", source: "manual", status: "unmatched", currency: "EUR")
-    post "/api/v1/administratio/transactions/#{tx2.id}/reconcile_inscription", headers: @auth, as: :json,
+    post "/api/v1/administratio/transactions/#{tx2.id}/reconcile_registration", headers: @auth, as: :json,
          params: { payment_id: foreign_payment.id }
     assert_response :not_found
     assert_not foreign_payment.reload.paid?
@@ -595,7 +595,7 @@ class ApiParityAdministratioTest < ActionDispatch::IntegrationTest
 
   test "accept a pending effectif request at the GA date; a decided request is no longer found" do
     enrollment = member_enrollments(:two_wallonie)
-    request = EffectifRequest.create!(hub: @hub, member_enrollment: enrollment, status: "pending", motivation: "Je m'engage")
+    request = FullMemberRequest.create!(hub: @hub, member_enrollment: enrollment, status: "pending", motivation: "Je m'engage")
 
     patch "/api/v1/administratio/full-member-requests/#{request.id}/accept", headers: @auth, as: :json,
           params: { effective_on: "2026-06-15" }
@@ -610,7 +610,7 @@ class ApiParityAdministratioTest < ActionDispatch::IntegrationTest
   end
 
   test "decline a pending effectif request" do
-    request = EffectifRequest.create!(hub: @hub, member_enrollment: member_enrollments(:two_wallonie), status: "pending")
+    request = FullMemberRequest.create!(hub: @hub, member_enrollment: member_enrollments(:two_wallonie), status: "pending")
     patch "/api/v1/administratio/full-member-requests/#{request.id}/decline", headers: @auth
     assert_response :success
     assert_equal "declined", request.reload.status

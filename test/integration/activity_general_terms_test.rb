@@ -3,7 +3,7 @@ require "test_helper"
 # #1295 → #1299 — les conditions générales d'inscription à une activité Academy
 # sont un texte CONTRACTUEL rendu depuis `config/locales/fr.yml` →
 # `public.legal.terms.sections`, dans la modale du formulaire public
-# (`app/views/public/inscriptions/_legal_dialog.html.erb`).
+# (`app/views/public/registrations/_legal_dialog.html.erb`).
 #
 # Cinq clauses ont été reformulées à la demande d'un membre. Une reformulation
 # de texte ne casse aucun test : elle peut donc être à moitié appliquée, ou
@@ -74,7 +74,7 @@ class ActivityGeneralTermsTest < ActiveSupport::TestCase
   # modale : deux dates qui divergent, c'est une preuve de consentement qui ne
   # désigne plus le bon texte.
   test "la version des CGV persistée correspond à la date affichée dans la modale" do
-    version = Public::InscriptionsController::TERMS_VERSION
+    version = Public::RegistrationsController::TERMS_VERSION
     expected = I18n.l(Date.parse(version), format: :long, locale: :fr)
 
     assert_equal "Dernière mise à jour : #{expected}",

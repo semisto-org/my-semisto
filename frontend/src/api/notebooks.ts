@@ -124,7 +124,7 @@ export type OpenRequest = {
 export type Requests = {
   hubs: MemberHub[];
   opened: OpenRequest[];
-  done: { id: number; title: string; carnet: { id: number; title: string } | null }[];
+  done: { id: number; title: string; notebook: { id: number; title: string } | null }[];
 };
 
 export const requestKey = ["my-notebook-requests"];

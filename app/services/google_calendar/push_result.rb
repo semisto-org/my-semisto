@@ -41,8 +41,8 @@ module GoogleCalendar
     #     what was last sent, because `sendUpdates=all` would still mail every
     #     guest an "updated invitation" for nothing. The manual « Renvoyer »
     #     button never skips: it is there to force a resend.
-    def pousser!(skip_unchanged: false)
-      return nil unless poussable?
+    def push_event!(skip_unchanged: false)
+      return nil unless pushable?
 
       keep!
       @entry.with_lock do
@@ -72,7 +72,7 @@ module GoogleCalendar
     # ANNULER côté Google — l'événement reste dans l'agenda des invités, barré,
     # et Google les prévient. Sans jumeau Google, il n'y a rien à annuler.
     def annuler!
-      return nil unless poussable?
+      return nil unless pushable?
 
       keep!
       return nil if @entry.google_event_id.blank?
@@ -91,7 +91,7 @@ module GoogleCalendar
     # la prochaine poussée recrée un événement neuf plutôt que d'écrire dans un
     # identifiant que Google ne connaît plus.
     def delete_item!
-      return nil unless poussable?
+      return nil unless pushable?
 
       keep!
       identifier = @entry.google_event_id
@@ -109,7 +109,7 @@ module GoogleCalendar
     private
 
     # Poussable : une entrée composée, qui n'est pas la RÈGLE d'une série.
-    def poussable? = @entry.recording.present? && !@entry.series?
+    def pushable? = @entry.recording.present? && !@entry.series?
 
     def hub = @entry.recording&.bucket&.hub
 

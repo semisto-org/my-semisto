@@ -62,7 +62,7 @@ module SemistoDesigner
         when "MultiPolygon" then Array(geom["coordinates"]).map(&:first)
         else []
         end
-      rings.compact.map { |a| alleger(a) }
+      rings.compact.map { |a| lighten(a) }
     end
 
     def plants(layers)
@@ -89,8 +89,8 @@ module SemistoDesigner
       Array(page["features"]).filter_map do |f|
         geom = f["geometry"] || {}
         case geom["type"]
-        when "Polygon" then { "polygon" => true, "points" => alleger(geom["coordinates"].first) }
-        when "LineString" then { "polygon" => false, "points" => alleger(geom["coordinates"]) }
+        when "Polygon" then { "polygon" => true, "points" => lighten(geom["coordinates"].first) }
+        when "LineString" then { "polygon" => false, "points" => lighten(geom["coordinates"]) }
         end
       end
     end
@@ -111,7 +111,7 @@ module SemistoDesigner
       [ (pts.sum { |p| p[0].to_f } / pts.size).round(6), (pts.sum { |p| p[1].to_f } / pts.size).round(6) ]
     end
 
-    def alleger(points)
+    def lighten(points)
       points = Array(points).select { |p| p.is_a?(Array) && p.size >= 2 }
       no = (points.size / RING_LIMIT.to_f).ceil.clamp(1, Float::INFINITY)
       sample = points.each_slice(no).map(&:first)

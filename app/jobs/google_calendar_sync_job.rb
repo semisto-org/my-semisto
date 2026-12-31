@@ -44,7 +44,7 @@ class GoogleCalendarSyncJob < ApplicationJob
   #             un job qui relit un objet détruit n'a rien à supprimer.
   def perform(action, schedule_entry_id = nil, hub_id: nil, google_event_id: nil)
     case action.to_s
-    when "push" then with_entry(schedule_entry_id) { |entry| GoogleCalendar.pousser!(entry, skip_unchanged: true) }
+    when "push" then with_entry(schedule_entry_id) { |entry| GoogleCalendar.push_event!(entry, skip_unchanged: true) }
     when "cancel" then with_entry(schedule_entry_id) { |entry| GoogleCalendar.annuler!(entry) }
     when "delete" then delete_item(schedule_entry_id, hub_id, google_event_id)
     else raise ArgumentError, "geste de synchronisation inconnu : #{action.inspect}"
@@ -72,6 +72,6 @@ class GoogleCalendarSyncJob < ApplicationJob
     hub = Hub.find_by(id: hub_id)
     return if hub.nil?
 
-    GoogleCalendar.oublier!(hub, google_event_id)
+    GoogleCalendar.forget!(hub, google_event_id)
   end
 end

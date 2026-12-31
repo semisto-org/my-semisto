@@ -26,7 +26,7 @@ module Contacto
       # « Une autre fiche » choisie dans la liste l'emporte sur la suggestion cochée.
       winner = current_hub.contacts.find(params[:other_winner_id].presence || params[:winner_id])
 
-      Contact.transaction_rejouable { winner.reload.merge_into!(loser.reload, actor: Current.user) }
+      Contact.replayable_transaction { winner.reload.merge_into!(loser.reload, actor: Current.user) }
       redirect_to contacto_contact_path(winner), notice: t("flash.contacts.merged")
     rescue Contact::MergeError => e
       redirect_to contacto_contacts_path, alert: e.message

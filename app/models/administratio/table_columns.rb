@@ -24,7 +24,7 @@ class Administratio::TableColumns
     },
     # v2 (A14) : les pièces du trimestre de la page TVA, au même tableau. Chaque
     # champ qui pèse sur la déclaration, puis la compta, comme les rangées v1
-    # (`administratio/tva/_rangee_depense`, `_rangee_recette`) ; le repère de ce
+    # (`administratio/vat/_rangee_depense`, `_rangee_recette`) ; le repère de ce
     # qui manque et le libellé (qui ouvre la pièce) restent affichés.
     "tva_depenses" => {
       columns: %w[repere date name contrepartie vat_number vat_rate billing_zone supply_nature eu_vat_rate expense_type

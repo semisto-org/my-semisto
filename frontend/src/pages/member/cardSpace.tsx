@@ -69,7 +69,7 @@ function Cover({ src, title }: { src: string | null; title: string }) {
   const tile = "h-14 w-14 flex-none rounded-icone bg-tuile-pousse";
   if (!src || failed) {
     return (
-      <span aria-hidden="true" className={`${tile} flex items-center justify-center text-h3-carte font-black text-ton-succes`} data-testid="carnet-tuile">
+      <span aria-hidden="true" className={`${tile} flex items-center justify-center text-h3-carte font-black text-ton-succes`} data-testid="notebook-tuile">
         {title.trim().charAt(0).toUpperCase()}
       </span>
     );
@@ -90,14 +90,14 @@ function Cover({ src, title }: { src: string | null; title: string }) {
 
 export function NotebooksCard({ notebooks }: { notebooks: HomeNotebook[] }) {
   return (
-    <Card as="article" title="Nouveaux Carnets" level={3} className="flex flex-col gap-1" data-testid="accueil-carnets">
+    <Card as="article" title="Nouveaux Carnets" level={3} className="flex flex-col gap-1" data-testid="accueil-notebooks">
       <ul className="m-0 flex list-none flex-col p-0">
         {notebooks.map((notebook) => (
           <li key={notebook.id} className="border-t border-encre/10 first:border-t-0">
             <Link
               to={appPath(notebook.url)}
               className="flex min-h-11 items-center gap-3.5 py-3 text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune"
-              data-testid="accueil-carnet"
+              data-testid="accueil-notebook"
             >
               <Cover src={notebook.cover} title={notebook.title} />
               <span className="min-w-0">

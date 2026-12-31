@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : l'ATELIER DES CARNETS, comme l'écran My Semisto
-    # `MySemisto::CarnetWorkshopController` (`NotebookWorkshop`) : l'équipe
+    # `MySemisto::NotebookWorkshopController` (`NotebookWorkshop`) : l'équipe
     # éditoriale y fait avancer les propositions des membres. Hors de l'équipe
     # (relecteur, graphiste, ou admin d'un hub) : 403 `not_in_team`.
     #
@@ -35,7 +35,7 @@ module Api
         step = params[:step].to_s
         return render_error("unknown_step", :unprocessable_content) unless STEPS.key?(step)
 
-        notebook = @workshop.carnet(params[:id])
+        notebook = @workshop.notebook(params[:id])
         return render_error("not_found", :not_found) unless notebook
         unless @workshop.can?(notebook, STEPS[step])
           return render_error("not_your_role", :forbidden, message: I18n.t("carnets.workshop.flash.not_your_role"))
@@ -56,7 +56,7 @@ module Api
         end
         flash = step == "publish" ? "published" : step
         render json: { workshop: @workshop.as_json, message: I18n.t("carnets.workshop.flash.#{flash}") }
-      rescue Carnet::Editorial::StepRefused
+      rescue Notebook::Editorial::StepRefused
         render_error("wrong_stage", :conflict, message: I18n.t("carnets.workshop.flash.stale"))
       rescue ActiveRecord::RecordInvalid
         render_invalid(notebook)

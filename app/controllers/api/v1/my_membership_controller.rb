@@ -37,9 +37,9 @@ module Api
         enrollment = @member.member_enrollments.find_by(id: params[:enrollment_id])
         return render_error("not_found", :not_found) unless enrollment
 
-        _request, notice = EffectifRequest.submit!(enrollment, motivation: motivation)
+        _request, notice = FullMemberRequest.submit!(enrollment, motivation: motivation)
         render json: { member_membership: screen, notice: notice }
-      rescue EffectifRequest::Refused => e
+      rescue FullMemberRequest::Refused => e
         render_error(e.code, :unprocessable_content, message: e.message, **(e.field ? { fields: { e.field => [ e.message ] } } : {}))
       end
 

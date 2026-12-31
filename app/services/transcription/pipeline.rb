@@ -57,8 +57,8 @@ module Transcription
       @transcript.start_processing!
 
       Dir.mktmpdir("transcription") do |folder|
-        source = telecharger(folder)
-        wav = convertir(source, folder)
+        source = download_audio(folder)
+        wav = convert_names(source, folder)
         plan = @transcript.slice_plan.presence || schedule!(wav)
         plan.each do |chunk|
           next if @transcript.slice_done?(chunk["index"])
@@ -72,7 +72,7 @@ module Transcription
 
     private
 
-    def telecharger(folder)
+    def download_audio(folder)
       path = File.join(folder, "source#{File.extname(@transcript.audio.filename.to_s)}")
       File.binwrite(path, @transcript.audio.download)
       path
@@ -80,7 +80,7 @@ module Transcription
 
     # 16 kHz mono, 16 bits signés : la seule entrée que whisper.cpp et
     # sherpa-onnx acceptent tous les deux.
-    def convertir(source, folder)
+    def convert_names(source, folder)
       wav = File.join(folder, "audio.wav")
       run_code([ Chain.ffmpeg, "-y", "-i", source, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav ],
                code: :ffmpeg_failed)
@@ -145,9 +145,9 @@ module Transcription
     def process(chunk, wav, folder)
       top = now
       offset = chunk["start"].to_f
-      path = extraire(wav, chunk, folder)
+      path = extract_audio(wav, chunk, folder)
       segments = transcribe(path, folder, chunk["index"]).map { |s| shift_lines(s, offset) }
-      diarisation = diariser(path)
+      diarisation = diarize(path)
       tours = Array(diarisation["turns"]).map { |t| shift_lines(t, offset) }
       seconds = (now - top).round
       @slice_seconds += seconds
@@ -157,7 +157,7 @@ module Transcription
       File.delete(path) if path && File.exist?(path)
     end
 
-    def extraire(wav, chunk, folder)
+    def extract_audio(wav, chunk, folder)
       path = File.join(folder, "tranche-#{chunk['index']}.wav")
       run_code([ Chain.ffmpeg, "-y", "-i", wav, "-ss", chunk["start"].to_s,
                  "-t", (chunk["end"].to_f - chunk["start"].to_f).to_s, "-c:a", "pcm_s16le", path ],
@@ -191,7 +191,7 @@ module Transcription
     # Le script vit dans le dépôt, le venv et les modèles dans le volume : la
     # fusion peut être corrigée sans retoucher au montage. Il ne reçoit JAMAIS
     # qu'une tranche (#1111) — c'est ce qui tient le plafond mémoire.
-    def diariser(wav)
+    def diarize(wav)
       output = run_code([ Chain.python, Chain.diarize_script,
                           "--wav", wav,
                           "--segmentation", Chain.segmentation_model,

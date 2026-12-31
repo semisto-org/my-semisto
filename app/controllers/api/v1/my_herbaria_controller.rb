@@ -13,8 +13,8 @@ module Api
 
       def show
         herbarium = MemberHerbarium.new(member_actor, impersonation: impersonating?)
-        return render_error("no_member", :not_found) if herbarium.introuvable?
-        return render_error("not_a_member", :forbidden) unless herbarium.autorise?
+        return render_error("no_member", :not_found) if herbarium.missing_record?
+        return render_error("not_a_member", :forbidden) unless herbarium.allowed_member?
         render json: { herbarium: herbarium.as_json }
       end
     end

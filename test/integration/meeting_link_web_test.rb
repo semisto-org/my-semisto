@@ -128,7 +128,7 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
 
   test "Google refuse : le message est lisible, et le lieu ne bouge pas" do
     with_google_configured do
-      stub_singleton(GoogleMeet, :creer_espace!, -> { raise GoogleMeet::ApiError, "403 Domain-wide delegation not granted" }) do
+      stub_singleton(GoogleMeet, :create_space!, -> { raise GoogleMeet::ApiError, "403 Domain-wide delegation not granted" }) do
         sign_in @organizer
         assert_nothing_raised { post schedule_entry_meeting_link_path(@entry.recording) }
       end
@@ -211,6 +211,6 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
   end
 
   def with_google(url = MEET, &block)
-    stub_singleton(GoogleMeet, :creer_espace!, -> { url }, &block)
+    stub_singleton(GoogleMeet, :create_space!, -> { url }, &block)
   end
 end

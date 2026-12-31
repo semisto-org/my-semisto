@@ -195,7 +195,7 @@ module Api
         scope = scope.where(recordable_type: params[:type]) if params[:type].present?
         scope = scope.where(bucket_id: params[:project_id]) if params[:project_id].present?
         # Une page du Playbook non publiée ne se liste qu'aux admins du hub.
-        unless Playbook.gestionnaire?(Current.user, current_hub)
+        unless Playbook.manager?(Current.user, current_hub)
           scope = scope.where.not(recordable_type: "PlaybookPage",
                                   recordable_id: PlaybookPage.where.not(status: "published").select(:id))
         end
@@ -694,7 +694,7 @@ module Api
           return render_error("not_a_contact", :unprocessable_content)
         end
 
-        Contact.transaction_rejouable { recording.recordable.reload.merge_into!(other.recordable.reload, actor: Current.user) }
+        Contact.replayable_transaction { recording.recordable.reload.merge_into!(other.recordable.reload, actor: Current.user) }
         render json: RecordingResource.new(recording.reload).serialize
       rescue Contact::MergeError => e
         render_error("merge_refused", :unprocessable_content, message: e.message)
@@ -756,7 +756,7 @@ module Api
         # à tous les invités, donc réservée aux organisateurs.
         return render_error("organizers_only", :forbidden) unless recording.recordable.actionable_by?(Current.user)
 
-        GoogleCalendar.pousser!(recording.recordable)
+        GoogleCalendar.push_event!(recording.recordable)
         render json: RecordingResource.new(recording.reload).serialize
       rescue GoogleCalendar::Disabled
         # 409 et pas 422 : la demande est valide, c'est l'état du hub qui la
@@ -1140,18 +1140,18 @@ module Api
         hub = recording.bucket.hub
         reading = request.get? || %w[comments subscribe unsubscribe boost unboost bookmark unbookmark read].include?(action_name)
         allowed = if recording.recordable_type == "PlaybookPage"
-          if action_name == "restore" then Playbook.gestionnaire?(Current.user, hub)
+          if action_name == "restore" then Playbook.manager?(Current.user, hub)
           elsif reading then readable_playbook?(recording)
           else recording.recordable.editable_by?(Current.user)
           end
         else
-          reading || Playbook.gestionnaire?(Current.user, hub)
+          reading || Playbook.manager?(Current.user, hub)
         end
         render_error("forbidden", :forbidden, type: recording.recordable_type) unless allowed
       end
 
       def playbook_creation_allowed?(type, parent)
-        return Playbook.gestionnaire?(Current.user, current_hub) if type == "PlaybookChapter"
+        return Playbook.manager?(Current.user, current_hub) if type == "PlaybookChapter"
 
         parent&.recordable_type == "PlaybookChapter" && parent.recordable.editable_by?(Current.user)
       end

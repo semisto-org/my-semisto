@@ -65,7 +65,7 @@ class Administratio::ReconciliationController < Administratio::BaseController
   def file_to_process(scope)
     all = scope.recent.includes(:cash_account).to_a
     @engine = Transaction::ProposalsList.new(current_hub, all)
-    ready, remainder = all.partition { @engine.evidente(_1) }
+    ready, remainder = all.partition { @engine.obvious_match(_1) }
     @ready_count = ready.size
     file = ready + remainder
     @filtered_count = file.size
@@ -84,7 +84,7 @@ class Administratio::ReconciliationController < Administratio::BaseController
     @following = @file[index + 1]
     @previous = index.positive? ? @file[index - 1] : nil
     @proposals = @engine.for_record(@selected)
-    @obvious = @engine.evidente(@selected)
+    @obvious = @engine.obvious_match(@selected)
     @search_query = params[:chercher].to_s.strip.presence
     @results = Transaction::RecordSearch.new(current_hub, @selected, @search_query).results if @search_query
   end

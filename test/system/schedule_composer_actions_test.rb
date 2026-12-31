@@ -97,7 +97,7 @@ class ScheduleComposerActionsTest < ApplicationSystemTestCase
     # #1350 — la capture vit sous la reprise partagée : le composer se re-rend
     # (Turbo Frame), et poser `hidden = false` deux fois donne le même résultat
     # qu'une — rien ne peut partir en double.
-    sur_le_noeud_vivant!("section repliable #{testid}") do
+    on_live_node!("section repliable #{testid}") do
       page.execute_script("arguments[0].hidden = false", find("[data-testid='#{testid}']", visible: :all))
     end
     assert_selector reveal_css

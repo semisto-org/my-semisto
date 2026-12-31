@@ -53,7 +53,7 @@ const NOTEBOOKS: NotebooksSettings = {
   ...FRAME,
   candidates: CANDIDATES,
   open_requests: 2,
-  proposals: [nb(20, "Les haies", { proposed_label: "Proposé par Inès Lambert le 2 octobre 2026", stage_label: "Document à relire", workshop_url: "/app/member/notebooks/workshop#carnet-20", pdf: null })],
+  proposals: [nb(20, "Les haies", { proposed_label: "Proposé par Inès Lambert le 2 octobre 2026", stage_label: "Document à relire", workshop_url: "/app/member/notebooks/workshop#notebook-20", pdf: null })],
   notebooks: [
     nb(10, "Les mares"),
     nb(11, "La greffe", { published: true, state_label: "En ligne depuis le 1 octobre 2026", stats_label: "2 lecteurs · 3 ouvertures · dernière le 20 oct. 14:02" }),
@@ -117,7 +117,7 @@ describe("Hub settings: Carnets", () => {
   it("proposals with their stage and workshop, carnets with their state, authors, PDF and readers", async () => {
     const calls = stub("notebooks", "hub_settings_notebooks", structuredClone(NOTEBOOKS), {
       replies: {
-        "GET /api/v1/hub_settings/notebooks/11": [{ carnet: { readers: [{ member_id: 3, name: "Jeanne Dupont", opens: 2, last_read_at: "2026-10-20T14:02:00Z" }] } }, 200],
+        "GET /api/v1/hub_settings/notebooks/11": [{ notebook: { readers: [{ member_id: 3, name: "Jeanne Dupont", opens: 2, last_read_at: "2026-10-20T14:02:00Z" }] } }, 200],
       },
     });
     renderPage("/hub/settings/notebooks");
@@ -125,7 +125,7 @@ describe("Hub settings: Carnets", () => {
     expect(screen.getByRole("link", { name: "Sujets demandés (2)" })).toBeInTheDocument();
     const hedges = item("Les haies");
     expect(hedges).toHaveTextContent("Document à relire");
-    expect(within(hedges).getByRole("link", { name: "Ouvrir l'atelier pour Les haies" })).toHaveAttribute("href", "/app/member/notebooks/workshop#carnet-20");
+    expect(within(hedges).getByRole("link", { name: "Ouvrir l'atelier pour Les haies" })).toHaveAttribute("href", "/app/member/notebooks/workshop#notebook-20");
     const registry = item("La greffe");
     expect(registry).toHaveTextContent("En ligne depuis le 1 octobre 2026");
     expect(registry).toHaveTextContent("Par Jeanne Dupont et Éloi Martin");
@@ -209,10 +209,10 @@ describe("Hub settings: Carnets", () => {
 
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     await waitFocus("button", { name: "Modifier Les mares vivantes" });
-    const body = calls.find((c) => c.method === "PATCH")?.body as { carnet: Record<string, unknown> };
-    expect(body.carnet).toMatchObject({ title: "Les mares vivantes", author_ids: [3, 5] });
-    expect(body.carnet.description).toContain("Greffer.");
-    expect(body.carnet).not.toHaveProperty("pdf");
+    const body = calls.find((c) => c.method === "PATCH")?.body as { notebook: Record<string, unknown> };
+    expect(body.notebook).toMatchObject({ title: "Les mares vivantes", author_ids: [3, 5] });
+    expect(body.notebook.description).toContain("Greffer.");
+    expect(body.notebook).not.toHaveProperty("pdf");
     expect(announcement()).toHaveTextContent("Carnet enregistré.");
   });
 
@@ -233,7 +233,7 @@ describe("Hub settings: Carnets", () => {
 
   it("new carnet: the PDF is required, then sent by direct upload, and the new carnet takes the focus", async () => {
     const calls = stub("notebooks", "hub_settings_notebooks", structuredClone(NOTEBOOKS), {
-      replies: { "POST /api/v1/hub_settings/notebooks": [{ carnet: { id: 12 } }, 201, (s) => s.notebooks.unshift(nb(12, "Les champignons", { published: true, state_label: "En ligne depuis le 3 décembre 2026", stats_label: "Pas encore lu." }))] },
+      replies: { "POST /api/v1/hub_settings/notebooks": [{ notebook: { id: 12 } }, 201, (s) => s.notebooks.unshift(nb(12, "Les champignons", { published: true, state_label: "En ligne depuis le 3 décembre 2026", stats_label: "Pas encore lu." }))] },
     });
     renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
@@ -252,7 +252,7 @@ describe("Hub settings: Carnets", () => {
     fireEvent.change(file, { target: { files: [new File(["%PDF"], "champignons.pdf", { type: "application/pdf" })] } });
     fireEvent.click(within(form).getByRole("button", { name: "Mettre en ligne" }));
     await waitFocus("heading", { level: 3, name: "Les champignons" });
-    expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ carnet: { title: "Les champignons", author_ids: [], pdf: "signed-pdf", published: true } });
+    expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ notebook: { title: "Les champignons", author_ids: [], pdf: "signed-pdf", published: true } });
     expect(announcement()).toHaveTextContent("Carnet en ligne : les membres le trouvent dans My Semisto.");
   });
 
@@ -325,7 +325,7 @@ describe("Hub settings: Sujets demandés", () => {
     fireEvent.click(within(form).getByRole("option", { name: "Les champignons des forêts comestibles" }));
     fireEvent.click(within(form).getByRole("button", { name: "Marquer réalisée" }));
     await waitFocus("heading", { level: 3, name: "Les mares" });
-    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ carnet_id: 12 });
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ notebook_id: 12 });
     expect(announcement()).toHaveTextContent("Demande marquée réalisée.");
   });
 

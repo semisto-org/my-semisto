@@ -89,19 +89,19 @@ class TestDatabasesTest < ActiveSupport::TestCase
     assert_empty young.deleted, "une orpheline de quelques secondes a été supprimée"
     assert_equal 2, young.too_young
     [ base_live, worker_live, base_orphaned, file_orphaned ].each do |name|
-      assert base_existe?(name), "#{name} a disparu alors que rien n'était mûr"
+      assert database_exists?(name), "#{name} a disparu alors que rien n'était mûr"
     end
 
     # ── Côté MÛR : on avance l'horloge de la passe au-delà de la fenêtre ─────
     mature = past(roots: [ live ], now: Time.now + 8 * 86_400)
 
     assert_equal [ base_orphaned, file_orphaned ].sort, mature.deleted.sort
-    refute base_existe?(base_orphaned)
-    refute base_existe?(file_orphaned)
+    refute database_exists?(base_orphaned)
+    refute database_exists?(file_orphaned)
 
     # L'INVARIANT DUR : le répertoire vivant garde sa base ET celle de son worker.
-    assert base_existe?(base_live), "la base d'un répertoire de travail VIVANT a été supprimée"
-    assert base_existe?(worker_live), "la base de worker d'un répertoire VIVANT a été supprimée"
+    assert database_exists?(base_live), "la base d'un répertoire de travail VIVANT a été supprimée"
+    assert database_exists?(worker_live), "la base de worker d'un répertoire VIVANT a été supprimée"
 
     # ISC-1204 — la trace se relit.
     journal = File.read(BasesOfTest.journal_file)
@@ -124,7 +124,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
     report = past(roots: nil, now: Time.now + 30 * 86_400)
 
     assert_empty report.deleted
-    assert base_existe?(base), "la base d'un clone connu du registre a été supprimée"
+    assert database_exists?(base), "la base d'un clone connu du registre a été supprimée"
   end
 
   test "un worktree voisin d'un répertoire connu est protégé sans avoir rien lancé" do
@@ -144,7 +144,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
     report = past(roots: nil, now: Time.now + 30 * 86_400)
 
     assert_empty report.deleted
-    assert base_existe?(base), "la base d'un worktree voisin, jamais vu, a été supprimée"
+    assert database_exists?(base), "la base d'un worktree voisin, jamais vu, a été supprimée"
   end
 
   test "un répertoire du registre qui a disparu ne protège plus rien" do
@@ -158,7 +158,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
     report = past(roots: nil, now: Time.now + 30 * 86_400)
 
     assert_includes report.deleted, base
-    refute base_existe?(base)
+    refute database_exists?(base)
   end
 
   test "une base de worker vieille est épargnée si sa mère a servi récemment" do
@@ -211,7 +211,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
 
   test "ramasser_si_besoin avale une panne complète et rend la main" do
     active_collection!
-    stub_singleton(BasesOfTest, :configuration_serveur, -> { raise PG::ConnectionBad, "server closed" }) do
+    stub_singleton(BasesOfTest, :server_configuration, -> { raise PG::ConnectionBad, "server closed" }) do
       assert_nothing_raised { BasesOfTest.collect_if_needed(root: Rails.root.to_s) }
     end
     assert_includes File.read(BasesOfTest.journal_file), "passe abandonnée"
@@ -322,15 +322,15 @@ class TestDatabasesTest < ActiveSupport::TestCase
     # se pose donc pour de bon : un chemin que `df` ne sait pas lire, puis une
     # mesure qui ne rend rien.
     unreadable = "/ce/chemin/n/existe/pas"
-    assert_nil BasesOfTest.octets_libres(unreadable)
+    assert_nil BasesOfTest.free_bytes(unreadable)
     assert_nil BasesOfTest.space_alert(path: unreadable, threshold: 10 * 1024**3)
-    stub_singleton(BasesOfTest, :octets_libres, ->(*_args) { nil }) do
+    stub_singleton(BasesOfTest, :free_bytes, ->(*_args) { nil }) do
       assert_nil BasesOfTest.space_alert(threshold: 10 * 1024**3)
     end
   end
 
   test "octets_libres lit vraiment le système de fichiers" do
-    free = BasesOfTest.octets_libres(Dir.home)
+    free = BasesOfTest.free_bytes(Dir.home)
 
     assert_kind_of Integer, free
     assert_operator free, :>=, 0
@@ -349,15 +349,15 @@ class TestDatabasesTest < ActiveSupport::TestCase
     ENV["TN_ESPACE_SEUIL_GO"] = (10 * 1024 * 1024).to_s
     ENV["TN_ESPACE_CHEMIN"] = Dir.home
 
-    output, _err = capture_io { BasesOfTest.alert_if_disque_full }
+    output, _err = capture_io { BasesOfTest.alert_if_disk_full }
 
     assert_match(/\[espace\] ALERTE/, output)
     assert_match(/\[espace\] ALERTE/, File.read(BasesOfTest.journal_file))
   end
 
   test "le garde-fou ne lève jamais, même si la mesure explose" do
-    stub_singleton(BasesOfTest, :octets_libres, ->(*_args) { raise Errno::ENOENT, "df" }) do
-      assert_nothing_raised { assert_nil BasesOfTest.alert_if_disque_full }
+    stub_singleton(BasesOfTest, :free_bytes, ->(*_args) { raise Errno::ENOENT, "df" }) do
+      assert_nothing_raised { assert_nil BasesOfTest.alert_if_disk_full }
     end
     assert_includes File.read(BasesOfTest.journal_file), "garde-fou d'espace muet"
   end
@@ -432,21 +432,21 @@ class TestDatabasesTest < ActiveSupport::TestCase
     def drop_database(name)
       # `DROP … IF EXISTS` sur une base déjà partie fait crier un NOTICE au
       # serveur, qui atterrit dans la sortie du banc. On regarde d'abord.
-      return unless base_existe?(name)
+      return unless database_exists?(name)
 
       administrer { |c| c.run_code(%(DROP DATABASE IF EXISTS "#{name}")) }
     rescue StandardError
       nil
     end
 
-    def base_existe?(name)
+    def database_exists?(name)
       administrer do |c|
         c.rows("select 1 from pg_database where datname = #{c.escape(name)}").any?
       end
     end
 
     def administrer
-      connection = BasesOfTest::SignIn.open_action(BasesOfTest.configuration_serveur)
+      connection = BasesOfTest::SignIn.open_action(BasesOfTest.server_configuration)
       yield connection
     ensure
       connection&.close

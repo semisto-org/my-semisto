@@ -1,6 +1,6 @@
 # v2 (A7) : la Caisse d'Administratif, composée pour l'écran React
 # (`/app/administration/cash`), jumelle de l'écran v1
-# (`Administratio::CaisseController#show`, `administratio/caisse/show`).
+# (`Administratio::CashController#show`, `administratio/cash/show`).
 #
 # Une caisse PAR structure (#405), créée à la demande comme en v1. La carte de
 # solde porte sur TOUS les mouvements (le solde reste le solde), les

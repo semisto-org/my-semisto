@@ -149,7 +149,7 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
     @cat.update!(quota: 3) # exactement les 3 places prises
 
     assert_no_difference "Participant.count" do
-      post public_inscription_path(@list.ensure_registration_token!), params: { participant: {
+      post public_registration_path(@list.ensure_registration_token!), params: { participant: {
         contact_name: "Trop Tard", email: "troptard@example.com", phone: "0470 12 34 56",
         terms: "1", pricing: "cat-#{@cat.id}", payment_type: "deposit"
       } }

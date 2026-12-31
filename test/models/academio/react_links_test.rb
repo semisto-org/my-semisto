@@ -60,7 +60,7 @@ class Academio::ReactLinksTest < ActiveSupport::TestCase
 
   # Ce que l'API Academy construit encore avec une route Rails : des fichiers (CSV, blobs)
   # et des pages publiques (inscription, paiement), jamais une page v1.
-  ALLOWED = %w[rails_blob_path public_inscription_path public_payment_path participant_list_answers_path].freeze
+  ALLOWED = %w[rails_blob_path public_registration_path public_payment_path participant_list_answers_path].freeze
   V1 = /\b(?:academio_\w+|[a-z_]*project|participant_list(?:_\w+)?|schedule_entry|edit_schedule_entry|new_schedule_schedule_entry|administratio_\w+|contacto_\w+)_(?:path|url)\b/
 
   test "aucun sérialiseur ni contrôleur de l'API Academy ne construit un lien vers une page v1" do

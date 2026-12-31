@@ -24,18 +24,18 @@ class RegistrationIdempotenceSystemTest < ApplicationSystemTestCase
     js_fill "participant[phone]", "0470 12 34 56"
     find("input[name='participant[pricing]'][value='cat-#{@cat.id}']", visible: :all).click
     check "participant[terms]"
-    js_submit "[data-testid=inscription-form] button[type=submit], [data-testid=inscription-form] input[type=submit]"
+    js_submit "[data-testid=registration-form] button[type=submit], [data-testid=registration-form] input[type=submit]"
   end
 
   test "re-soumettre le formulaire renvoie sur le paiement de son inscription, sans doublon" do
-    visit public_inscription_path(@token)
+    visit public_registration_path(@token)
     fill_and_submit
     assert_selector "[data-testid=inscription-confirmation]"
     assert_equal 1, Participant.count
 
     # Elle revient au formulaire pour changer de moyen de paiement — le seul
     # geste que l'app lui offre pour ça.
-    visit public_inscription_path(@token)
+    visit public_registration_path(@token)
     fill_and_submit
 
     # Elle atterrit sur SA page de paiement, avec le message qui l'explique et
@@ -50,15 +50,15 @@ class RegistrationIdempotenceSystemTest < ApplicationSystemTestCase
   test "inscription sans montant dû : le formulaire explique qu'elle est déjà inscrite" do
     @cat.update!(price_cents: 0, deposit_cents: 0)
 
-    visit public_inscription_path(@token)
+    visit public_registration_path(@token)
     fill_and_submit
     assert_selector "[data-testid=inscription-confirmation]"
 
-    visit public_inscription_path(@token)
+    visit public_registration_path(@token)
     fill_and_submit
 
     assert_selector "[data-testid=flash]", text: I18n.t("public.inscription.already_registered")
-    assert_selector "[data-testid=inscription-form]"
+    assert_selector "[data-testid=registration-form]"
     assert_equal 1, Participant.count
     screenshot_fullpage("inscription-704-deja-inscrite")
   end

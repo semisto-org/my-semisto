@@ -20,7 +20,7 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
                                     street: "Rue des Saules 4", postal_code: "4000", city: "Liège", country: "BE")
   end
 
-  def brouillon(price = "100,00", hub: @hub, structure: @structure, contact: @client, **attrs)
+  def draft_invoice(price = "100,00", hub: @hub, structure: @structure, contact: @client, **attrs)
     invoice = hub.sales_invoices.new({ structure: structure, contact: contact, title: "Conception de votre forêt comestible" }.merge(attrs))
     invoice.lines.build(description: "Conception", quantity: 1, unit_price_euros: price, vat_rate: "21")
     invoice.save!
@@ -48,12 +48,12 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "le tableau : onglets, compteurs, totaux sur tout le filtre, les notes de crédit se retranchent" do
-    issued = brouillon("100,00").issue!(@user)
+    issued = draft_invoice("100,00").issue!(@user)
     note = issued.build_credit_note(@user)
     note.save!
     note.issue!(@user)
-    brouillon("50,00", title: "Taille fruitière")
-    brouillon("9,00", hub: @other_hub, structure: Structure.default_for(@other_hub), contact: nil, title: "Ailleurs")
+    draft_invoice("50,00", title: "Taille fruitière")
+    draft_invoice("9,00", hub: @other_hub, structure: Structure.default_for(@other_hub), contact: nil, title: "Ailleurs")
 
     get "/api/v1/administratio/sales_invoices", headers: @auth
     assert_response :success
@@ -74,9 +74,9 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "une ligne se dessine sans appel par ligne : client, structure, pôle, envoi, encaissement, cellules" do
-    issued = brouillon.issue!(@user)
+    issued = draft_invoice.issue!(@user)
     issued.revenue.update!(status: "received", received_at: Date.current)
-    draft = brouillon("20,00")
+    draft = draft_invoice("20,00")
 
     get "/api/v1/administratio/sales_invoices", headers: @auth
     row = rows[issued.id]
@@ -95,15 +95,15 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
       ActiveSupport::Notifications.unsubscribe(subscriber)
       n
     end
-    2.times { brouillon.issue!(@user) }
+    2.times { draft_invoice.issue!(@user) }
     before = count.call
-    6.times { brouillon.issue!(@user) }
-    brouillon
+    6.times { draft_invoice.issue!(@user) }
+    draft_invoice
     assert_equal before, count.call
   end
 
   test "le plafond se dit (capped), les totaux couvrent quand même tout le filtre" do
-    3.times { brouillon("10,00") }
+    3.times { draft_invoice("10,00") }
     Api::V1::Administratio::SalesInvoicesController.cap = 2
     get "/api/v1/administratio/sales_invoices", headers: @auth
     assert_equal [ 2, true, 2 ], [ body["cap"], body["capped"], body["sales_invoices"].size ]
@@ -113,7 +113,7 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "la fiche : la facture entière, ses liens, le PDF servi par Rails et les gestes permis" do
-    issued = brouillon.issue!(@user)
+    issued = draft_invoice.issue!(@user)
     get "/api/v1/administratio/sales_invoices/#{issued.id}", headers: @auth
     assert_response :success
     record = body["sales_invoice"]
@@ -126,16 +126,16 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
     assert_equal({ "update" => false, "destroy" => false, "issue" => false, "credit_note" => true, "duplicate" => true,
                    "mark_sent" => true, "unmark_sent" => false, "deliver" => true, "refresh_delivery" => false }, record["actions"])
 
-    draft = brouillon(contact: nil)
+    draft = draft_invoice(contact: nil)
     get "/api/v1/administratio/sales_invoices/#{draft.id}", headers: @auth
     assert_equal [ %w[no_client], false ], [ body.dig("sales_invoice", "issue_blocker_codes"), body.dig("sales_invoice", "actions", "issue") ]
 
-    get "/api/v1/administratio/sales_invoices/#{brouillon(hub: @other_hub, structure: Structure.default_for(@other_hub), contact: nil).id}", headers: @auth
+    get "/api/v1/administratio/sales_invoices/#{draft_invoice(hub: @other_hub, structure: Structure.default_for(@other_hub), contact: nil).id}", headers: @auth
     assert_response :not_found
   end
 
   test "émettre : bloquants nommés, puis le numéro ; rien ne part vers le client" do
-    draft = brouillon(contact: nil)
+    draft = draft_invoice(contact: nil)
     gesture(draft, "issue")
     assert_response :unprocessable_content
     assert_equal [ "not_issuable", %w[no_client] ], [ code, body.dig("error", "blockers") ]
@@ -150,7 +150,7 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
 
   test "le verrou d'exercice : une émission datée d'un exercice clôturé est refusée, aucun numéro n'est pris" do
     close_2025
-    draft = brouillon(issue_date: Date.new(2025, 12, 20))
+    draft = draft_invoice(issue_date: Date.new(2025, 12, 20))
     get "/api/v1/administratio/sales_invoices/#{draft.id}", headers: @auth
     assert_includes body.dig("sales_invoice", "issue_blocker_codes"), "fiscal_year_closed"
 
@@ -159,7 +159,7 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
     assert_equal "fiscal_year_closed", code
     assert_equal [ nil, "draft", 39 ], [ draft.reload.number, draft.status, @structure.reload.next_invoice_number ]
 
-    issued = brouillon(issue_date: Date.new(2025, 6, 1))
+    issued = draft_invoice(issue_date: Date.new(2025, 6, 1))
     issued.update_columns(status: "issued", number: 12, issued_at: Time.current)
     get "/api/v1/administratio/sales_invoices", headers: @auth
     assert rows[issued.id]["fiscal_locked"]
@@ -167,11 +167,11 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "marquer envoyée : codes nommés, la date, et la mention se retire" do
-    draft = brouillon
+    draft = draft_invoice
     gesture(draft, "mark_sent")
     assert_equal "invoice_not_issued", code
 
-    issued = brouillon.issue!(@user)
+    issued = draft_invoice.issue!(@user)
     gesture(issued, "mark_sent", sent_on: Date.current.iso8601)
     assert_response :success
     assert_equal "manual", body.dig("sales_invoice", "delivery_channel")
@@ -181,7 +181,7 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_nil issued.reload.sent_at
 
-    sent = brouillon.issue!(@user)
+    sent = draft_invoice.issue!(@user)
     sent.update!(sent_at: Time.current, delivery_channel: "email", delivery_status: "delivered", delivery_address: "florence@exemple.org")
     gesture(sent, "mark_sent")
     assert_equal [ "already_sent", "email" ], [ code, body.dig("error", "delivery_channel") ]
@@ -190,11 +190,11 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "la note de crédit : un brouillon qui reprend la facture ; refus nommés" do
-    draft = brouillon
+    draft = draft_invoice
     gesture(draft, "credit_note")
     assert_equal [ "not_creditable", "draft" ], [ code, body.dig("error", "reason") ]
 
-    issued = brouillon.issue!(@user)
+    issued = draft_invoice.issue!(@user)
     gesture(issued, "credit_note")
     assert_response :created
     note = body["sales_invoice"]
@@ -205,7 +205,7 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "la fiche dessine le panneau d'envoi v1 : qui, quand, e-mail direct ou Recommand, codes des bloquants" do
-    issued = brouillon.issue!(@user)
+    issued = draft_invoice.issue!(@user)
     get "/api/v1/administratio/sales_invoices/#{issued.id}", headers: @auth
     record = body["sales_invoice"]
     assert_equal [ true, [], nil, nil ], record.values_at("direct_email", "send_blocker_codes", "sent_by", "delivery_checked_at")
@@ -221,7 +221,7 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
     assert_equal true, record.dig("actions", "refresh_delivery")
 
     # Un particulier sans e-mail : rien ne part, le code le dit.
-    without_email = brouillon(contact: @hub.contacts.create!(kind: "person", first_name: "Sans", last_name: "Courriel",
+    without_email = draft_invoice(contact: @hub.contacts.create!(kind: "person", first_name: "Sans", last_name: "Courriel",
                                                           street: "Rue 1", postal_code: "4000", city: "Liège", country: "BE")).issue!(@user)
     get "/api/v1/administratio/sales_invoices/#{without_email.id}", headers: @auth
     assert_equal [ [ "no_email" ], false ], [ body.dig("sales_invoice", "send_blocker_codes"), body.dig("sales_invoice", "actions", "deliver") ]
@@ -229,13 +229,13 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
     # Une entreprise : Recommand, pas d'e-mail direct (sans configuration, le code le dit).
     company = @hub.contacts.create!(kind: "organisation", organisation_name: "Société Exemple", email: "compta@societe.exemple.org",
                                     vat_number: "BE0123456749", street: "Rue 2", postal_code: "5000", city: "Namur", country: "BE")
-    pro = brouillon(contact: company).issue!(@user)
+    pro = draft_invoice(contact: company).issue!(@user)
     get "/api/v1/administratio/sales_invoices/#{pro.id}", headers: @auth
     assert_equal false, body.dig("sales_invoice", "direct_email")
     assert_equal SalesInvoiceDelivery.new(pro).blocker_entries.map(&:first), body.dig("sales_invoice", "send_blocker_codes")
 
     # Un brouillon n'a pas de bloquant d'envoi à montrer, et ne s'envoie pas.
-    get "/api/v1/administratio/sales_invoices/#{brouillon.id}", headers: @auth
+    get "/api/v1/administratio/sales_invoices/#{draft_invoice.id}", headers: @auth
     assert_equal [ [], false ], [ body.dig("sales_invoice", "send_blocker_codes"), body.dig("sales_invoice", "actions", "deliver") ]
   end
 
@@ -247,7 +247,7 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "montant_illisible", code
 
-    draft = brouillon
+    draft = draft_invoice
     patch "/api/v1/administratio/sales_invoices/#{draft.id}", headers: @auth, as: :json,
                                                                params: { lines: [ { id: draft.lines.first.id, unit_price_euros: "douze" } ] }
     assert_equal "montant_illisible", code
@@ -258,8 +258,8 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal 123_456, draft.lines.first.reload.unit_price_cents
 
-    brouillon.issue!(@user, on: Date.new(2026, 11, 20))
-    before = brouillon(issue_date: Date.new(2026, 11, 2))
+    draft_invoice.issue!(@user, on: Date.new(2026, 11, 20))
+    before = draft_invoice(issue_date: Date.new(2026, 11, 2))
     get "/api/v1/administratio/sales_invoices/#{before.id}", headers: @auth
     assert_includes body.dig("sales_invoice", "issue_blocker_codes"), "date_anterieure"
     gesture(before, "issue")
@@ -268,11 +268,11 @@ class ApiAdministratioInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "émettre : date future refusée (date_future), et une recette refusée en route passe par render_invalid" do
-    future = brouillon(issue_date: Date.current + 1)
+    future = draft_invoice(issue_date: Date.current + 1)
     gesture(future, "issue")
     assert_equal [ "not_issuable", %w[date_future] ], [ code, body.dig("error", "blockers") ]
 
-    draft = brouillon
+    draft = draft_invoice
     revenue = Revenue.new
     revenue.errors.add(:base, :fiscal_year_closed, label: "2026", structure: @structure.name)
     origin = SalesInvoice.instance_method(:record_revenue!)

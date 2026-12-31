@@ -41,7 +41,7 @@ class MarketplaceListingPage
   end
 
   def administers?(listing) = admin_hub_ids.include?(listing.hub_id)
-  def admin_hub_ids = @admin_hub_ids ||= CarnetTeamMember.admin_hub_ids(member) & hub_ids
+  def admin_hub_ids = @admin_hub_ids ||= NotebookTeamMember.admin_hub_ids(member) & hub_ids
 
   def moderates?(listing) = moderated_hub_ids.include?(listing.hub_id)
 

@@ -1,4 +1,4 @@
-# v2 : le LISTING ANNUEL DES CLIENTS ASSUJETTIS (v1 `administratio/tva#listing`) pour
+# v2 : le LISTING ANNUEL DES CLIENTS ASSUJETTIS (v1 `administratio/vat#listing`) pour
 # l'écran React `/app/administration/vat/listing` : les clients à déclarer, ce qu'il
 # reste à compléter, les clients sous le seuil, et de quoi dire pourquoi le fichier
 # Intervat n'est pas prêt. Le calcul vit dans `ClientListing` ; le JSON des clients

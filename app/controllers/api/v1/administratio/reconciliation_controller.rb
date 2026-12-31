@@ -14,8 +14,8 @@ module Api
         PER_PAGE = 50
         VIEWS = %w[to_process ignored reconciled].freeze
         ACTIONS = { expense: "reconcile", revenue: "reconcile", vat_declaration: "reconcile",
-                   km: "reconcile_km", payment: "reconcile_inscription",
-                   inscription: "reconcile_inscription" }.freeze
+                   km: "reconcile_km", payment: "reconcile_registration",
+                   inscription: "reconcile_registration" }.freeze
 
         # GET /administratio/reconciliation
         def show
@@ -117,7 +117,7 @@ module Api
         def file(scope)
           all = scope.recent.includes(:cash_account).to_a
           engine = ::Transaction::ProposalsList.new(current_hub, all)
-          ready, remainder = all.partition { engine.evidente(_1) }
+          ready, remainder = all.partition { engine.obvious_match(_1) }
           file = ready + remainder
           pages = [ (file.size.to_f / PER_PAGE).ceil, 1 ].max
           page = params[:page].to_i.clamp(1, pages)
@@ -147,7 +147,7 @@ module Api
         # seulement des faibles, aucune.
         def to_process_row(tx, engine)
           proposals = engine.for_record(tx)
-          obvious = engine.evidente(tx)
+          obvious = engine.obvious_match(tx)
           tracks = proposals.reject(&:weak?).size
           level = if obvious&.on_dark? then "sur"
           elsif tracks.positive? then "piste"

@@ -586,7 +586,7 @@ class UserMerge
       if keep
         MembershipFee.where(member_enrollment_id: enrollment.id).update_all(member_enrollment_id: keep.id)
         MembershipTypeChange.where(member_enrollment_id: enrollment.id).update_all(member_enrollment_id: keep.id)
-        EffectifRequest.where(member_enrollment_id: enrollment.id).update_all(member_enrollment_id: keep.id)
+        FullMemberRequest.where(member_enrollment_id: enrollment.id).update_all(member_enrollment_id: keep.id)
         keep.update!(status: "active") if enrollment.status == "active" && keep.status != "active"
         enrollment.destroy!
       else

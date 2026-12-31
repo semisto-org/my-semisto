@@ -82,14 +82,14 @@ class ProjectMessages
     return [] unless table
 
     @categories ||= begin
-      amorcer_categories
+      seed_categories
       MessageCategory.where(bucket: project).ordered.to_a
     end
   end
 
   # Deux premières ouvertures simultanées peuvent amorcer ensemble : la seconde
   # bute sur l'unicité du nom, et le référentiel posé par la première suffit.
-  def amorcer_categories
+  def seed_categories
     MessageCategory.seed_defaults!(project)
   rescue ActiveRecord::RecordNotUnique => e
     Rails.logger.info("[messages_du_projet] amorce concurrente des catégories du projet #{project.id} : #{e.class}")

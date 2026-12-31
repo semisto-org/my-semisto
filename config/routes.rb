@@ -77,9 +77,9 @@ Rails.application.routes.draw do
     # adhésion (statut, cotisation, devenir effectif) + Assemblées Générales, avec
     # la fiche détaillée d'une AG (PV et documents) — accessible aux effectifs.
     # Refonte, étape 4b — une nouvelle du mois en entier (« Lire la suite »).
-    get    "news/:id",      to: "my_semisto/nouvelles#show", as: :nouvelle
+    get    "news/:id",      to: "my_semisto/news#show", as: :news_item
     get    "membership",  to: "my_semisto/membership#show", as: :membership
-    post   "membership/full-member-request", to: "my_semisto/membership#request_full_membership", as: :membership_effectif_request
+    post   "membership/full-member-request", to: "my_semisto/membership#request_full_membership", as: :membership_full_member_request
     # 2026-11-04 — la carte de membre animée, à l'image du membre.
     get    "card",        to: "my_semisto/member_card#show",   as: :member_card
     patch  "card",        to: "my_semisto/member_card#update"
@@ -89,32 +89,32 @@ Rails.application.routes.draw do
     # Semos (epic #826, phase 3) — le portefeuille du membre et la charte qu'il
     # accepte en l'activant (D32, P54).
     # 2026-10-23 — les carnets (PDF écrits par des membres), à télécharger.
-    get    "notebooks",        to: "my_semisto/carnets#index",  as: :carnets
+    get    "notebooks",        to: "my_semisto/notebooks#index",  as: :notebooks
     # La liseuse (lecture en ligne, sans téléchargement) et les octets qu'elle
     # dessine — servis à la liseuse seulement, jamais en page.
     # Phase 2 : les membres proposent leurs carnets et demandent des sujets,
     # pour lesquels les autres votent. Avant `carnets/:id`.
-    get    "notebooks/propose",           to: "my_semisto/carnet_proposals#new",     as: :new_carnet_proposal
-    post   "notebooks/proposals",         to: "my_semisto/carnet_proposals#create",  as: :carnet_proposals
-    delete "notebooks/proposals/:id",     to: "my_semisto/carnet_proposals#destroy", as: :carnet_proposal
-    patch  "notebooks/proposals/:id/manuscript", to: "my_semisto/carnet_proposals#manuscript", as: :carnet_proposal_manuscript
+    get    "notebooks/propose",           to: "my_semisto/notebook_proposals#new",     as: :new_notebook_proposal
+    post   "notebooks/proposals",         to: "my_semisto/notebook_proposals#create",  as: :notebook_proposals
+    delete "notebooks/proposals/:id",     to: "my_semisto/notebook_proposals#destroy", as: :notebook_proposal
+    patch  "notebooks/proposals/:id/manuscript", to: "my_semisto/notebook_proposals#manuscript", as: :notebook_proposal_manuscript
     # L'atelier de l'équipe éditoriale (relecteurs, graphiste).
-    get    "notebooks/workshop",                   to: "my_semisto/carnet_workshop#index",              as: :carnet_workshop
-    get    "notebooks/workshop/:id/manuscript",    to: "my_semisto/carnet_workshop#manuscript",         as: :carnet_workshop_manuscript
-    patch  "notebooks/workshop/:id/approve-topic",  to: "my_semisto/carnet_workshop#approve_topic",      as: :carnet_workshop_approve_topic
-    patch  "notebooks/workshop/:id/request-changes", to: "my_semisto/carnet_workshop#request_changes",    as: :carnet_workshop_request_changes
-    patch  "notebooks/workshop/:id/approve-manuscript", to: "my_semisto/carnet_workshop#approve_manuscript", as: :carnet_workshop_approve_manuscript
-    patch  "notebooks/workshop/:id/decline",       to: "my_semisto/carnet_workshop#decline",            as: :carnet_workshop_decline
-    patch  "notebooks/workshop/:id/publish",       to: "my_semisto/carnet_workshop#publish",            as: :carnet_workshop_publish
-    get    "notebooks/requests",          to: "my_semisto/carnet_requests#index",    as: :carnet_requests
-    post   "notebooks/requests",          to: "my_semisto/carnet_requests#create"
-    delete "notebooks/requests/:id",      to: "my_semisto/carnet_requests#destroy",  as: :carnet_request
-    post   "notebooks/requests/:id/vote", to: "my_semisto/carnet_requests#vote",     as: :carnet_request_vote
-    delete "notebooks/requests/:id/vote", to: "my_semisto/carnet_requests#unvote"
-    get    "notebooks/:id",       to: "my_semisto/carnets#show",     as: :carnet
-    get    "notebooks/:id/read",  to: "my_semisto/carnets#document", as: :carnet_document
-    get    "notebooks/:id/cover",   to: "my_semisto/carnets#cover", as: :carnet_cover
-    post   "notebooks/:id/thank", to: "my_semisto/carnets#thank",    as: :carnet_thank
+    get    "notebooks/workshop",                   to: "my_semisto/notebook_workshop#index",              as: :notebook_workshop
+    get    "notebooks/workshop/:id/manuscript",    to: "my_semisto/notebook_workshop#manuscript",         as: :notebook_workshop_manuscript
+    patch  "notebooks/workshop/:id/approve-topic",  to: "my_semisto/notebook_workshop#approve_topic",      as: :notebook_workshop_approve_topic
+    patch  "notebooks/workshop/:id/request-changes", to: "my_semisto/notebook_workshop#request_changes",    as: :notebook_workshop_request_changes
+    patch  "notebooks/workshop/:id/approve-manuscript", to: "my_semisto/notebook_workshop#approve_manuscript", as: :notebook_workshop_approve_manuscript
+    patch  "notebooks/workshop/:id/decline",       to: "my_semisto/notebook_workshop#decline",            as: :notebook_workshop_decline
+    patch  "notebooks/workshop/:id/publish",       to: "my_semisto/notebook_workshop#publish",            as: :notebook_workshop_publish
+    get    "notebooks/requests",          to: "my_semisto/notebook_requests#index",    as: :notebook_requests
+    post   "notebooks/requests",          to: "my_semisto/notebook_requests#create"
+    delete "notebooks/requests/:id",      to: "my_semisto/notebook_requests#destroy",  as: :notebook_request
+    post   "notebooks/requests/:id/vote", to: "my_semisto/notebook_requests#vote",     as: :notebook_request_vote
+    delete "notebooks/requests/:id/vote", to: "my_semisto/notebook_requests#unvote"
+    get    "notebooks/:id",       to: "my_semisto/notebooks#show",     as: :notebook
+    get    "notebooks/:id/read",  to: "my_semisto/notebooks#document", as: :notebook_document
+    get    "notebooks/:id/cover",   to: "my_semisto/notebooks#cover", as: :notebook_cover
+    post   "notebooks/:id/thank", to: "my_semisto/notebooks#thank",    as: :notebook_thank
     get    "semos",            to: "my_semisto/semos#show",     as: :semos
     get    "semos/charter",    to: "my_semisto/semos#charter",  as: :semos_charter
     post   "semos/activation", to: "my_semisto/semos#activate", as: :semos_activation
@@ -1497,7 +1497,7 @@ end
     end
     # 2026-10-23 — les CARNETS (PDF des membres) : les admins les déposent et les
     # mettent en ligne ; les membres les lisent dans My Semisto (« Carnets »).
-    resources :carnets, only: %i[index show new create edit update destroy], path: "notebooks" do
+    resources :notebooks, only: %i[index show new create edit update destroy], path: "notebooks" do
       member do
         patch :publish
         patch :unpublish
@@ -1508,9 +1508,9 @@ end
     # mensuel des récompenses.
     resource :marketplace, only: %i[show update], controller: "marketplace"
     # L'équipe éditoriale des carnets (relecteurs, graphiste).
-    resource :carnet_team, only: %i[show update], controller: "notebook_team", path: "notebook_team"
+    resource :notebook_team, only: %i[show update], controller: "notebook_team", path: "notebook_team"
     # Phase 2 — les sujets demandés par les membres (et leurs votes).
-    resources :carnet_requests, only: %i[index destroy], path: "notebook_requests" do
+    resources :notebook_requests, only: %i[index destroy], path: "notebook_requests" do
       member do
         patch :fulfill
         patch :close
@@ -1683,11 +1683,11 @@ end
   get  "events/:token/register/calendar", to: "public/event_registrations#calendar", as: :public_event_registration_calendar
   get  "event-registrations/:token/cancel",  to: "public/event_unregistrations#show", as: :public_event_unregistration
   post "event-registrations/:token/cancel",  to: "public/event_unregistrations#create"
-  get  "registration/:token",       to: "public/inscriptions#show", as: :public_inscription
-  post "registration/:token",       to: "public/inscriptions#create"
-  get  "registration/:token/thanks", to: "public/inscriptions#confirmation", as: :public_inscription_confirmation
+  get  "registration/:token",       to: "public/registrations#show", as: :public_registration
+  post "registration/:token",       to: "public/registrations#create"
+  get  "registration/:token/thanks", to: "public/registrations#confirmation", as: :public_registration_confirmation
   # Academy (2026-10-07) — contrôle d'un code promo depuis le formulaire (« Appliquer »).
-  get  "registration/:token/code",  to: "public/inscriptions#promo_code", as: :public_inscription_promo_code
+  get  "registration/:token/code",  to: "public/registrations#promo_code", as: :public_registration_promo_code
 
   # Semisto Experience (2026-10-07) — LE LIEN PERSONNEL d'un formateur invité.
   # Non authentifié, tokenisé par le formateur : il y voit les dates ouvertes,
@@ -1715,9 +1715,9 @@ end
   # Adhésion en autonomie (2026-10-14) — DEVENIR MEMBRE de l'ASBL d'un hub sans
   # intermédiaire : formulaire public → Stripe Checkout → adhésion au paiement.
   # Le hub est désigné par son slug ; sans barème adhérent en vigueur, 404 plat.
-  get  "join/:hub", to: "public/adhesions#show", as: :public_adhesion,
+  get  "join/:hub", to: "public/memberships#show", as: :public_membership,
        constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
-  post "join/:hub", to: "public/adhesions#create",
+  post "join/:hub", to: "public/memberships#create",
        constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
 
   # Academio — PAIEMENT EN LIGNE (Stripe). Non authentifié, tokenisé par le Payment
@@ -1816,19 +1816,19 @@ end
   namespace :administratio do
     root "home#index"
     resource  :overview, only: [ :show ], controller: "overview"    # vue d'ensemble (KPIs) — inc. 4
-    resource  :cash_register, only: [ :show ], controller: "caisse", path: "cash"        # la caisse : solde + mouvements
+    resource  :cash_register, only: [ :show ], controller: "cash", path: "cash"        # la caisse : solde + mouvements
     resource  :reconciliation, only: [ :show ], controller: "reconciliation" # rapprochement (inc. 5)
-    resource  :tva, only: [ :show ], controller: "tva", path: "vat" do
+    resource  :vat, only: [ :show ], controller: "vat", path: "vat" do
       get    :intervat                                       # priorité 5 — fichier XML pour Intervat
       get    :listing                                        # listing clients annuel (écran, .xml)
       post   :declaration, action: :declare                  # inscrire le dépôt (grilles figées)
       patch  :declaration, action: :update_declaration       # date de paiement, notes
       delete :declaration, action: :destroy_declaration      # retirer une inscription erronée
-      post   :regularisation, action: :create_adjustment, path: "adjustment"      # 2026-10-22 — régularisation 61/62
-      delete "adjustment/:adjustment_id", action: :destroy_adjustment, as: :destroy_regularisation
+      post   :adjustment, action: :create_adjustment, path: "adjustment"      # 2026-10-22 — régularisation 61/62
+      delete "adjustment/:adjustment_id", action: :destroy_adjustment, as: :destroy_adjustment
     end
     # 2026-10-21 — les pièces du trimestre se corrigent depuis la page TVA, un champ à la fois.
-    patch "vat/documents/:kind/:id/field", to: "vat_records#field", as: :tva_piece_champ # kind : expense | revenue
+    patch "vat/documents/:kind/:id/field", to: "vat_records#field", as: :vat_record_field # kind : expense | revenue
     # Audit comptable (priorité 2) — exercices par structure, clôture et réouverture.
     resources :fiscal_years, only: %i[index show], path: "fiscal-years" do
       member do
@@ -1881,7 +1881,7 @@ end
         post   :restore     # remettre dans la file
         get    :reconcile_panel # modale de rapprochement in-situ (page TVA)
         post   :reconcile_km          # payer + rapprocher une note de frais km
-        post   :reconcile_inscription, action: :reconcile_registration # encaisser + rapprocher un paiement Academy/cotisation
+        post   :reconcile_registration, action: :reconcile_registration # encaisser + rapprocher un paiement Academy/cotisation
       end
     end
     # #390 — typeahead contact + création à la volée depuis les formulaires finances.
@@ -1999,7 +1999,7 @@ end
     end
     # Epic #355 (P6) — demandes « devenir effectif » : décidées à l'AG, depuis
     # la liste Membres (accepter = change_type! daté / décliner).
-    resources :effectif_requests, only: [], path: "full-member-requests", controller: "full_member_requests" do
+    resources :full_member_requests, only: [], path: "full-member-requests", controller: "full_member_requests" do
       member do
         patch :accept
         patch :decline
@@ -2618,7 +2618,7 @@ end
         post "fees/:id/mark_paid", action: :mark_fee_paid
         get "rates", action: :rates
         get "assemblies", action: :assemblies
-        get "full_member_requests", action: :effectif_requests, as: :effectif_requests
+        get "full_member_requests", action: :full_member_requests, as: :full_member_requests
       end
       # 2026-10-18 — « en ordre de cotisation ? » pour Semisto Terranova (remise
       # membre). POST : l'adresse voyage dans le corps, jamais dans l'URL.
@@ -3328,7 +3328,7 @@ end
       post "my/contacts/suggestions/dismiss", to: "my_contact_suggestions#dismiss"
       get "my/contacts/duplicates", to: "my_contacts#duplicates"
       get "my/contacts/merge", to: "my_contacts#comparison"
-      post "my/contacts/merge", to: "my_contacts#fusionner"
+      post "my/contacts/merge", to: "my_contacts#merge_records"
       # v2 (C4) : l'onglet Accès de la fiche (admins du hub, personnes seulement).
       get "my/contact-lists", to: "my_contact_lists#index"
       post "my/contact-lists", to: "my_contact_lists#create"

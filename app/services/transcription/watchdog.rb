@@ -73,10 +73,10 @@ module Transcription
 
     # Le balayage. Rend les transcriptions RAMASSÉES, pour que l'appelant puisse
     # les journaliser.
-    def balayer!(now: Time.current)
+    def sweep!(now: Time.current)
       dead = templates.flat_map { |template| template.in_progress.to_a }
                      .select { |transcript| dead?(transcript, now: now) }
-      dead.each { |transcript| ramasser!(transcript) }
+      dead.each { |transcript| collect_garbage!(transcript) }
       release_orphaned_lock!
       dead
     end
@@ -93,7 +93,7 @@ module Transcription
     # « le serveur a été redémarré » sans rechargement, et le bouton
     # « Relancer » apparaît. Les tranches déjà acquises restent dans `work`
     # (ISC-1029) — relancer ne recalcule que ce qui manque.
-    def ramasser!(transcript)
+    def collect_garbage!(transcript)
       Rails.logger.warn(
         "[Transcription::Watchdog] transcript #{transcript.id} ramassé — " \
         "en cours depuis #{transcript.processing_elapsed_seconds} s, plafond #{transcript.processing_allowance.round} s"

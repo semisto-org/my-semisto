@@ -31,7 +31,7 @@ class EventRegistrationsV2Test < ApplicationSystemTestCase
     assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   def row(name) = find("[data-testid=check-in-row]", text: name)
 
@@ -71,7 +71,7 @@ class EventRegistrationsV2Test < ApplicationSystemTestCase
     check = lambda do |width|
       visit "/app/events/#{@event.id}/registrations?hub=#{@hub.id}"
       assert_selector "[data-testid=check-in-row]", count: 3, wait: SERVER_WAIT
-      assert_not deborde?, "la page déborde à #{width} px"
+      assert_not overflows?, "la page déborde à #{width} px"
     end
     page.current_window.resize_to(1280, 900)
     check.call(1280)

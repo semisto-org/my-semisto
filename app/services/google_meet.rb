@@ -29,7 +29,7 @@
 #     remonte rien — l'aller-retour est un chantier à part, non demandé ;
 #   • le LIEN MEET reste fabriqué ICI, et ne se redemande JAMAIS à Calendar.
 #     `conferenceData.createRequest` est interdit dans `GoogleCalendar` : le
-#     lien créé par `creer_espace!` vit dans le champ Lieu de l'événement et
+#     lien créé par `create_space!` vit dans le champ Lieu de l'événement et
 #     c'est CELUI-LÀ que la poussée recopie. Un seul lien, une seule vérité ;
 #   • ce module ne crée toujours aucun événement d'agenda. Créer l'événement est
 #     le travail de `GoogleCalendar`, gouverné par une bascule PAR HUB, ÉTEINTE
@@ -59,7 +59,7 @@ module GoogleMeet
     # que Google ait recopié dans son corps de réponse. Un point de passage
     # qu'on n'oublie pas est meilleur qu'une discipline qu'on doit tenir.
     def initialize(message = nil)
-      message.nil? ? super() : super(Config.caviarder(message))
+      message.nil? ? super() : super(Config.redact(message))
     end
   end
 
@@ -103,7 +103,7 @@ module GoogleMeet
 
   # Un espace Meet neuf, au nom du compte Workspace autorisé. Retourne l'URL de
   # visio (`https://meet.google.com/xxx-yyyy-zzz`).
-  def creer_espace! = Client.new.creer_espace!
+  def create_space! = Client.new.create_space!
 
   # 2026-10-28 (Michael) — le code de réunion d'une URL Google Meet (`abc-defg-hij`), ou nil
   # pour tout autre lien (Zoom, Jitsi, lien Meet mal formé…).
@@ -121,7 +121,7 @@ module GoogleMeet
     return nil if code.nil? || !Config.available?
 
     Rails.cache.fetch([ "google_meet/presents", code ], expires_in: PRESENCE_TTL) do
-      Client.new.participants_en_ligne(code)
+      Client.new.online_participants(code)
     rescue Error => e
       Rails.logger.warn("[google_meet] présents illisibles pour #{code} : #{e.message}")
       nil

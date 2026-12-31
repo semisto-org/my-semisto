@@ -150,7 +150,7 @@ class AdministrativeCalendar
       end
       { period: "T#{n}", vars: { quarter: q.label }, due_on: q.due_on, auto: (:done if declaration),
         done_on: declaration&.filed_on, detail: detail,
-        link: [ :administratio_tva_path, { quarter: q.key, structure_id: structure.id } ] }
+        link: [ :administratio_vat_path, { quarter: q.key, structure_id: structure.id } ] }
     end
   end
 
@@ -158,7 +158,7 @@ class AdministrativeCalendar
   def occurrences_client_listing
     listing = ClientListing.new(hub, year, structure: structure)
     [ { vars: { year: year }, due_on: listing.due_on,
-        link: [ :listing_administratio_tva_path, { year: year, structure_id: structure.id } ] } ]
+        link: [ :listing_administratio_vat_path, { year: year, structure_id: structure.id } ] } ]
   end
 
   # La taxe annuelle sur le patrimoine des ASBL (taxe compensatoire des droits de

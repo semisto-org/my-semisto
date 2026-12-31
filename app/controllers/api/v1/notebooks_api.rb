@@ -22,8 +22,8 @@ module Api
       def load_notebooks
         return if performed?
         @notebooks = MemberNotebooks.new(member_actor, impersonation: impersonating?)
-        return render_error("no_member", :not_found) if @notebooks.introuvable?
-        render_error("not_a_member", :forbidden) unless @notebooks.autorise?
+        return render_error("no_member", :not_found) if @notebooks.missing_record?
+        render_error("not_a_member", :forbidden) unless @notebooks.allowed_member?
       end
 
       def refuse_impersonation

@@ -338,9 +338,9 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
 
   test "les demandes « devenir effectif » en attente se lisent pour tout membre du hub, sans celles d'un autre hub" do
     membership = member("demande@exemple.org", name: "De Mande")
-    d = EffectifRequest.create!(hub: @hub, member_enrollment: membership, status: "pending", motivation: "Je m'engage")
+    d = FullMemberRequest.create!(hub: @hub, member_enrollment: membership, status: "pending", motivation: "Je m'engage")
     elsewhere = member("demande.ailleurs@exemple.org", name: "Ailleurs Demande", hub: hubs(:catalunya))
-    other = EffectifRequest.create!(hub: hubs(:catalunya), member_enrollment: elsewhere, status: "pending")
+    other = FullMemberRequest.create!(hub: hubs(:catalunya), member_enrollment: elsewhere, status: "pending")
     request_row = list["requests"].find { _1["id"] == d.id }
     assert_equal [ "De Mande", "Je m'engage", Date.current.iso8601 ], request_row.values_at("name", "motivation", "requested_on")
     assert_not_includes list["requests"].map { _1["id"] }, other.id

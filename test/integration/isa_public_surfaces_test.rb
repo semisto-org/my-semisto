@@ -42,7 +42,7 @@ class IsaPublicSurfacesTest < ActiveSupport::TestCase
   end
 
   test "chaque chemin de la liste close de ISC-41 est encore servi par le routeur" do
-    ghosts = @declared.reject { |path| served_paths.any? { |served| couvre?(path, served) } }
+    ghosts = @declared.reject { |path| served_paths.any? { |served| covers?(path, served) } }
 
     assert_empty ghosts, <<~MSG
       #{ghosts.size} entrée(s) de la liste close de ISC-41 ne correspondent à AUCUNE route servie.
@@ -56,7 +56,7 @@ class IsaPublicSurfacesTest < ActiveSupport::TestCase
     served = routes_by_controller.filter_map { |c, paths| paths if c.start_with?("public/") }.flatten.uniq
     assert_operator served.size, :>, 3, "le namespace public/ semble vide (#{served.size} routes)"
 
-    undeclared = served.reject { |the_served| @declared.any? { |path| couvre?(path, the_served) } }
+    undeclared = served.reject { |the_served| @declared.any? { |path| covers?(path, the_served) } }
 
     assert_empty undeclared, <<~MSG
       #{undeclared.size} route(s) du namespace public/ sont servies sans figurer dans la liste
@@ -70,7 +70,7 @@ class IsaPublicSurfacesTest < ActiveSupport::TestCase
     missing = unauthenticated_controllers.filter_map do |klass|
       next if OUTSIDE_LIST.key?(klass.name)
       paths = controller_paths(klass)
-      next if paths.any? { |served| @declared.any? { |path| couvre?(path, served) } }
+      next if paths.any? { |served| @declared.any? { |path| covers?(path, served) } }
       next if klass.name.start_with?("MySemisto::") && @isc41_row.include?(MEMBER_PORTAL_HOST)
       "#{klass.name} → #{paths.first(4).join(', ')}"
     end
@@ -89,7 +89,7 @@ class IsaPublicSurfacesTest < ActiveSupport::TestCase
   # Un chemin déclaré COUVRE une route servie s'il en est le préfixe :
   # `/registration/:token` couvre `/registration/:token/thanks`, et `/pay/:token`
   # couvre `/pay/:token/checkout` — c'est bien la même surface.
-  def couvre?(declare, served)
+  def covers?(declare, served)
     served == declare || served.start_with?("#{declare}/")
   end
 

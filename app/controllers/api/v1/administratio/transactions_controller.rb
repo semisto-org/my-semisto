@@ -9,8 +9,8 @@ module Api
         MAX_LIMIT = 200
         DEFAULT_LIMIT = 100
         ACTIONS = { expense: "reconcile", revenue: "reconcile", vat_declaration: "reconcile",
-                   km: "reconcile_km", payment: "reconcile_inscription",
-                   inscription: "reconcile_inscription" }.freeze
+                   km: "reconcile_km", payment: "reconcile_registration",
+                   inscription: "reconcile_registration" }.freeze
         # A5 — le tableau v1 des Mouvements. Ses onglets (`tab`) : le
         # rapprochement de chaque mouvement (`Administratio::TransactionsController::TABS`).
         TABS = ::Administratio::TransactionsController::TABS
@@ -206,7 +206,7 @@ module Api
           render json: TransactionResource.new(@transaction.reload).serialize
         end
 
-        # POST /administratio/transactions/:id/reconcile_inscription — encaisser un
+        # POST /administratio/transactions/:id/reconcile_registration — encaisser un
         # paiement en attente (inscription Academy / cotisation) du hub : recette
         # générée, paiement marqué payé, mouvement rapproché.
         # Ou une inscription avec un solde dû (`participant_id`) : le paiement du
@@ -249,10 +249,10 @@ module Api
         # Rapprochement propose pour ce mouvement, notées par le MÊME moteur
         # (`Transaction::ProposalsList`) : niveau, score, raisons, alertes, écart de
         # date et de montant, et le geste qui rapproche (reconcile, reconcile_km,
-        # reconcile_registration). `evidente` dit celle qu'Entrée rapprocherait.
+        # reconcile_registration). `obvious_match` dit celle qu'Entrée rapprocherait.
         def proposals
           engine = ::Transaction::ProposalsList.new(current_hub, [ @transaction ])
-          obvious = engine.evidente(@transaction)
+          obvious = engine.obvious_match(@transaction)
           render json: {
             transaction_id: @transaction.id,
             proposals: engine.for_record(@transaction).map { |p| proposal_json(p, obvious) }

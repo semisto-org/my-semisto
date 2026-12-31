@@ -32,7 +32,7 @@ class MessageAudience
   end
 
   # Pose l'audience. Renvoie les personnes qui viennent de la gagner.
-  def self.appliquer!(recording, groups)
+  def self.apply_all!(recording, groups)
     before = LibraryAccess.message_audience(recording).pluck(:id)
     ids = groups.map(&:id)
     MessageGroupGrant.where(recording_id: recording.id).where.not(group_id: ids).delete_all

@@ -41,12 +41,12 @@ class ProjectGroup < ApplicationRecord
   # Les personnes que ce lien apporte. Nova est ignorée par toute la mécanique
   # de groupe, comme elle l'est déjà par l'abonnement aux salons : elle est
   # membre de CHAQUE projet et ne lit aucune notification.
-  def apportes = group.users.reject(&:ai?)
+  def brought_projects = group.users.reject(&:ai?)
 
   # Ceux qui PARTIRAIENT si l'on déliait : leur accès est dérivé et aucun AUTRE
   # groupe lié ne les porte. Une membership directe ne bouge jamais.
   def humans_who_would_leave
-    apportes.select { |user|
+    brought_projects.select { |user|
       pm = ProjectMembership.find_by(project_id: project_id, user_id: user.id)
       next false if pm.nil? || pm.direct?
 
@@ -64,7 +64,7 @@ class ProjectGroup < ApplicationRecord
   private
 
   def materialize_access
-    apportes.each { |user| ProjectMembership.deriver!(project: project, user: user) }
+    brought_projects.each { |user| ProjectMembership.derive!(project: project, user: user) }
   end
 
   def remove_orphaned_access
@@ -72,7 +72,7 @@ class ProjectGroup < ApplicationRecord
     # relit la base et ne voit donc plus ce groupe parmi les porteurs.
     return if destroyed_by_association # cascade (projet purgé, groupe supprimé)
 
-    apportes.each { |user| ProjectMembership.remove_if_orphaned!(project: project, user: user) }
+    brought_projects.each { |user| ProjectMembership.remove_if_orphaned!(project: project, user: user) }
   end
 
   # Isolation stricte inter-hubs (ISC-204) : un groupe d'un autre hub n'entre

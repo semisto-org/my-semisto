@@ -1,7 +1,7 @@
 require "test_helper"
 
 # Listing clients annuel (audit comptable, priorité 5) — le n° de TVA d'un tiers,
-# rangé et contrôlé comme le fait aussi `numero_tva_controller.js`.
+# rangé et contrôlé comme le fait aussi `vat_number_controller.js`.
 class VatNumberTest < ActiveSupport::TestCase
   test "le numéro se range : préfixe, majuscules, sans espace ni point, zéro de tête" do
     assert_equal "BE0790631657", VatNumber.normalize("be 0790.631.657")

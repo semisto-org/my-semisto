@@ -490,7 +490,7 @@ class Contact < ApplicationRecord
   # seul une requête au milieu d'une transaction. La transaction est annulée,
   # Rails vide le cache de la connexion : rejouer UNE fois le geste entier suffit.
   # Le bloc doit recharger ce qu'il touche (il repart d'une base intacte).
-  def self.transaction_rejouable
+  def self.replayable_transaction
     already_replayed = false
     begin
       transaction { yield }

@@ -90,10 +90,10 @@ class MembershipMailerTest < ActionMailer::TestCase
   # le pire endroit où laisser survivre un nom mort.
   test "effectif_request_admin_alert : la demande attend dans « Administratif › Membres »" do
     admin = users(:one)
-    request = EffectifRequest.create!(hub: @hub, member_enrollment: @enrollment,
+    request = FullMemberRequest.create!(hub: @hub, member_enrollment: @enrollment,
       status: "pending", motivation: "Je veux m'engager")
 
-    mail = MembershipMailer.effectif_request_admin_alert(request, admin)
+    mail = MembershipMailer.full_member_request_admin_alert(request, admin)
     [ mail.html_part.decoded, mail.text_part.decoded ].each do |body|
       assert_match "Administratif › Membres", body
       assert_match "Voir la demande dans Administratif", body

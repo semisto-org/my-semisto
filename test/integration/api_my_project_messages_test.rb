@@ -121,7 +121,7 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  def brouillon(author, table, title, il_y_a: 0, publish_at: nil)
+  def draft_invoice(author, table, title, il_y_a: 0, publish_at: nil)
     d = Draft.create!(user: author, hub: table.bucket.hub, kind: "message", title: title,
                       body: "Texte de #{title}", message_board_recording: table, publish_at: publish_at)
     d.update_columns(updated_at: il_y_a.days.ago)
@@ -130,9 +130,9 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
 
   test "Continuer la rédaction : mes brouillons de ce tableau, le plus récent d'abord, jamais ceux d'un autre" do
     p = project("Verger")
-    former = brouillon(@me, @table, "Ancien jet", il_y_a: 3)
-    program = brouillon(@me, @table, "Programmé", publish_at: 2.days.from_now)
-    brouillon(@other_one, @table, "Celui de Julie")
+    former = draft_invoice(@me, @table, "Ancien jet", il_y_a: 3)
+    program = draft_invoice(@me, @table, "Programmé", publish_at: 2.days.from_now)
+    draft_invoice(@other_one, @table, "Celui de Julie")
     body = read(p)
     assert_equal [ program.id, former.id ], body["drafts"].map { _1["id"] }
     assert_not_includes response.body, "Celui de Julie"
@@ -249,8 +249,8 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
 
   test "Continuer la rédaction : la porte pose le hub du brouillon, jamais celui d'un autre" do
     project("Huerta", hub: hubs(:catalunya))
-    mine = brouillon(@me, @table, "Le mien")
-    own = brouillon(@other_one, @table, "Le sien")
+    mine = draft_invoice(@me, @table, "Le mien")
+    own = draft_invoice(@other_one, @table, "Le sien")
     get "/open/draft/#{mine.id}"
     assert_redirected_to "/drafts/#{mine.id}/edit"
     assert_equal hubs(:catalunya).id, session[:hub_id]

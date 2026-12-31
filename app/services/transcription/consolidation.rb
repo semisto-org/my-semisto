@@ -50,7 +50,7 @@ module Transcription
       sorted.each_with_index do |t, i|
         next if actual.include?(t["speaker"])
 
-        t["speaker"] = voisin(sorted, the_actual, i)
+        t["speaker"] = neighbour_of(sorted, the_actual, i)
         attached += 1
       end
 
@@ -75,7 +75,7 @@ module Transcription
     # Le tour réel le plus proche dans le temps : celui d'avant ou celui d'après,
     # au plus petit écart ; à égalité, celui d'avant (la parole continue plus
     # souvent qu'elle ne change). Un seul côté disponible : lui.
-    def voisin(sorted, actual, i)
+    def neighbour_of(sorted, actual, i)
       before = actual.select { |j| j < i }.last
       after = actual.find { |j| j > i }
       return sorted[after]["speaker"] if before.nil?

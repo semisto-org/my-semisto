@@ -168,7 +168,7 @@ class ContactNameNormalizer
   # « VAN DEN BERG » compte comme capitales (particules retirées, reste « BERG ») ;
   # « Van den Berg » non. Deux lettres au minimum — une initiale isolée (« A. »)
   # ne prouve rien.
-  def self.all_in_capitales?(word)
+  def self.all_in_capitals?(word)
     remainder = clean(word).to_s.split(" ").reject { |m| PARTICLES.include?(m.downcase) }.join
     letters = remainder.scan(/\p{L}/).select { |l| l.upcase != l.downcase }
     letters.size >= 2 && letters.all? { |l| uppercase?(l) }
@@ -183,16 +183,16 @@ class ContactNameNormalizer
   def self.civil_component(word)
     return word.downcase if PARTICLES.include?(word.downcase)
 
-    word.split(SEPARATORS).map { |part| part.match?(/\A[-–'’]\z/) ? part : capitaliser(part) }.join
+    word.split(SEPARATORS).map { |part| part.match?(/\A[-–'’]\z/) ? part : capitalize_name(part) }.join
   end
   private_class_method :civil_component
 
-  def self.capitaliser(word)
+  def self.capitalize_name(word)
     return word if word.empty?
 
     word[0].upcase + word[1..].downcase
   end
-  private_class_method :capitaliser
+  private_class_method :capitalize_name
 
   # ── L'ordre prénom / nom (ISC-1100) ───────────────────────────────────────
 
@@ -245,8 +245,8 @@ class ContactNameNormalizer
     # saisie en majuscules. Sans cette réserve, la règle 1 inversait une fiche
     # juste — vu au premier rapport de simulation. La casse reste un signal fort,
     # mais elle ne l'emporte pas sur un mot dont on connaît la nature.
-    cap_first_name = self.class.all_in_capitales?(first_name) && !first_is_first
-    cap_name    = self.class.all_in_capitales?(name) && !last_is_first
+    cap_first_name = self.class.all_in_capitals?(first_name) && !first_is_first
+    cap_name    = self.class.all_in_capitals?(name) && !last_is_first
     return [ :capitales, true ]  if cap_first_name && !cap_name
     return [ :capitales, false ] if cap_name && !cap_first_name
 

@@ -23,7 +23,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
   def body = response.parsed_body
   def screen = { "Origin" => "http://www.example.com" }
 
-  def fusionner(**extra)
+  def merge_records(**extra)
     post PATH, params: { survivor_id: @survivor.id, absorbed_id: @absorbed.id }.merge(extra), as: :json, headers: screen
   end
 
@@ -65,13 +65,13 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get PATH, params: { q: "camille" }
     assert_response :forbidden
-    fusionner
+    merge_records
     assert_response :forbidden
   end
 
   test "le récapitulatif (dry_run) nomme les deux comptes et ne touche à rien" do
     assert_no_difference -> { User.count } do
-      fusionner(dry_run: true)
+      merge_records(dry_run: true)
     end
     assert_response :success
     assert_equal @survivor.id, body.dig("survivor", "id")
@@ -90,7 +90,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
   test "un compte d'un autre hub exige un superadmin : 403 needs_superadmin avec son message, rien n'est fusionné" do
     Membership.create!(user: @absorbed, hub: @other_hub, role: "member")
     assert_no_difference -> { User.count } do
-      fusionner
+      merge_records
     end
     assert_response :forbidden
     assert_equal "needs_superadmin", body.dig("error", "code")
@@ -109,7 +109,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
   test "un admin fusionne deux comptes mono-hub" do
     absorbed_id = @absorbed.id
     assert_difference -> { User.count }, -1 do
-      fusionner
+      merge_records
     end
     assert_response :success
     assert_equal true, body["merged"]
@@ -125,7 +125,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
     assert_response :created
 
     assert_no_difference -> { User.count } do
-      fusionner
+      merge_records
     end
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")

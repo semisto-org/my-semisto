@@ -490,7 +490,7 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
       params: { pickup_site_id: site.id, customer_name: "Jean", customer_email: "jean@example.com" }).call.order
 
     sign_in_portal
-    Nursery::FreezeSwitch.degeler!
+    Nursery::FreezeSwitch.unfreeze!
     get "/my"
     assert_select "[data-testid=nursery-active-card]"
     Nursery::FreezeSwitch.refreeze!

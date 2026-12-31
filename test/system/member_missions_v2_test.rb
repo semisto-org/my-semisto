@@ -39,7 +39,7 @@ class MemberMissionsV2Test < ApplicationSystemTestCase
     JS
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "de la liste à la mission, lever la main avec un mot, puis la baisser" do
     sign_in_as @me
@@ -85,10 +85,10 @@ class MemberMissionsV2Test < ApplicationSystemTestCase
     check = lambda do |width|
       visit "/app/member/missions"
       assert_selector "[data-testid=mission-card]", minimum: 2, wait: SERVER_WAIT
-      assert_not deborde?, "la liste des missions déborde à #{width} px"
+      assert_not overflows?, "la liste des missions déborde à #{width} px"
       visit "/app/member/missions/#{@mission.id}"
       assert_selector "[data-testid=mission-interest]", wait: SERVER_WAIT
-      assert_not deborde?, "la mission déborde à #{width} px"
+      assert_not overflows?, "la mission déborde à #{width} px"
     end
     page.current_window.resize_to(1280, 900)
     check.call(1280)

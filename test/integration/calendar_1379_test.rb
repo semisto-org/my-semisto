@@ -179,7 +179,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
 
   # ── ISC-1477 (#1382, remplace ISC-1462) — le filtre par `Pole` ──────────────
 
-  def pastilles
+  def badges_of
     css_select("[data-testid=calendar-pole-pill]").to_h { |p| [ p["data-pole"], p ] }
   end
 
@@ -203,7 +203,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     order = css_select("[data-testid=calendar-toolbar-2] [data-testid=calendar-pole-pill]").map { |p| p.text.squish.sub(/\s*\d+\z/, "") }
     assert_equal [ "Design Lab", "Academy", "Transversal" ], order,
       "Design Lab (position 0) puis Academy (1) ; Pépinière-école n'a pas de projet, In Situ est désactivé ; Transversal en dernier"
-    p = pastilles
+    p = badges_of
     assert_equal "2", account(p[@pole_academy.id.to_s])
     assert_equal "1", account(p[@pole_design.id.to_s])
     assert_equal "2", account(p["none"]), "Semisto Day + le projet du pôle désactivé, rangé sous « Transversal »"
@@ -221,8 +221,8 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     as_boss { @hub.projects.where(pole_id: nil).update_all(pole_id: @pole_design.id) }
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
     assert_response :success
-    assert_nil pastilles["none"]
-    assert_equal [ @pole_design.id.to_s, @pole_academy.id.to_s ], pastilles.keys
+    assert_nil badges_of["none"]
+    assert_equal [ @pole_design.id.to_s, @pole_academy.id.to_s ], badges_of.keys
   end
 
   test "ISC-1477 poles[] filtre l'écran, none = Transversal, intersection avec project_ids, « toutes éteintes » = toutes" do
@@ -234,7 +234,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     assert bullet_of("Weekly Academy")
     assert_nil bullet_of("Design Morning"), "le pôle Design Lab est éteint"
     assert_nil bullet_of("Semisto Day"), "« Transversal » est éteint"
-    p = pastilles
+    p = badges_of
     assert_equal "true",  p[@pole_academy.id.to_s]["data-on"]
     assert_equal "false", p[@pole_design.id.to_s]["data-on"]
     assert_equal "false", p["none"]["data-on"]
@@ -287,8 +287,8 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     assert bullet_of("Weekly Academy")
     assert bullet_of("Design Morning")
     assert bullet_of("Semisto Day")
-    assert pastilles.values.all? { |x| x["data-on"] == "true" }
-    assert pastilles.values.none? { |x| x["href"].include?("kinds") }, "les pastilles ne propagent pas le paramètre mort"
+    assert badges_of.values.all? { |x| x["data-on"] == "true" }
+    assert badges_of.values.none? { |x| x["href"].include?("kinds") }, "les pastilles ne propagent pas le paramètre mort"
   end
 
   ALL = [ "Weekly Academy", "Design Morning", "Semisto Day" ].freeze

@@ -34,7 +34,7 @@ class PersonRecordV2Test < ApplicationSystemTestCase
     assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
-  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+  def overflows? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
   def focus_on_name? = page.evaluate_script("document.activeElement?.dataset?.testid === 'person-name' && document.activeElement.textContent.includes('Camille')")
 
   test "le nom ouvre la fiche ; Échap la ferme et rend le focus ; pas de débordement à 1280, 390 et 320 px" do
@@ -53,7 +53,7 @@ class PersonRecordV2Test < ApplicationSystemTestCase
           assert_button "Envoyer un message"
         end
         state = page.evaluate_script("(() => { const r = document.querySelector('[data-testid=person-card]').getBoundingClientRect(); return [r.left, r.right, document.documentElement.scrollWidth, document.documentElement.clientWidth].join(' ') })()")
-        assert_not deborde?, "la fiche ouverte fait déborder la page à #{width} px (#{state})"
+        assert_not overflows?, "la fiche ouverte fait déborder la page à #{width} px (#{state})"
         edge = page.evaluate_script("document.querySelector('[data-testid=person-card]').getBoundingClientRect().right")
         assert_operator edge, :<=, width, "la fiche sort de l'écran à #{width} px"
         screenshot_fullpage "fiche-personne-#{width}"
@@ -73,14 +73,14 @@ class PersonRecordV2Test < ApplicationSystemTestCase
       assert_selector "[data-testid=person-name]", count: 10, wait: SERVER_WAIT
       height = page.evaluate_script("document.querySelector('[data-testid=person-name]').getBoundingClientRect().height")
       assert_operator height, :>=, 44, "le nom n'est pas une cible de 44 px (#{height})"
-      sur_le_noeud_vivant!("amener la dernière personne au milieu de l'écran") do
+      on_live_node!("amener la dernière personne au milieu de l'écran") do
         page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", find("[data-testid=person-name]", text: "Zoé7"))
       end
       assert_operator page.evaluate_script("window.scrollY"), :>, 0, "la page n'a pas défilé"
       js_click("[data-testid=person-name]", text: "Zoé7")
       assert_selector "[data-testid=person-card]", text: @last.full_name, wait: SERVER_WAIT
       state = page.evaluate_script("(() => { const r = document.querySelector('[data-testid=person-card]').getBoundingClientRect(); return [r.left, r.right, document.documentElement.scrollWidth, document.documentElement.clientWidth].join(' ') })()")
-      assert_not deborde?, "la fiche ouverte fait déborder la page défilée à 320 px (#{state})"
+      assert_not overflows?, "la fiche ouverte fait déborder la page défilée à 320 px (#{state})"
       screenshot_fullpage "fiche-personne-320-defilee"
     end
   end

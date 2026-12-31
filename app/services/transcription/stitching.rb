@@ -43,7 +43,7 @@ module Transcription
         Hash(slice["embeddings"]).sort_by { |label, _| -durations[label] }.each do |label, vector|
           global, score = nearest(voice, vector)
           if global && score >= threshold
-            affiner(global, vector, durations[label])
+            refine(global, vector, durations[label])
           else
             global = { "label" => "speaker_#{voice.size}", "vector" => normalize(vector), "weight" => durations[label] }
             voice << global
@@ -74,7 +74,7 @@ module Transcription
     # Moyenne pondérée par la durée, renormalisée. Un poids nul (voix sans
     # tour, ce que le script ne produit pas) compte pour une seconde plutôt
     # que de faire disparaître son apport.
-    def affiner(global, vector, weight)
+    def refine(global, vector, weight)
       weight = weight.positive? ? weight : 1.0
       vector = normalize(vector)
       former = global["vector"]

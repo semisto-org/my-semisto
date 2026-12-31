@@ -17,20 +17,20 @@ module Api
         def accept
           effective_on = params[:effective_on].presence || Date.current.iso8601
           @request.accept!(effective_on: Date.iso8601(effective_on.to_s))
-          render json: { effectif_request: serialize(@request) }
+          render json: { full_member_request: serialize(@request) }
         rescue Date::Error
           render_error("invalid", :unprocessable_content, messages: [ "effective_on : date invalide (YYYY-MM-DD)" ])
         end
 
         def decline
           @request.decline!
-          render json: { effectif_request: serialize(@request) }
+          render json: { full_member_request: serialize(@request) }
         end
 
         private
 
         def set_request
-          @request = current_hub.effectif_requests.pending.find(params[:id])
+          @request = current_hub.full_member_requests.pending.find(params[:id])
         end
 
         def serialize(request)

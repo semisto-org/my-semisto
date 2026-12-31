@@ -9,16 +9,16 @@ module Api
         def show = render(json: team_json)
 
         def update
-          CarnetTeamMember.assign!(current_hub, "reviewer", params[:reviewer_ids]) if params.key?(:reviewer_ids)
-          CarnetTeamMember.assign!(current_hub, "designer", params[:designer_ids]) if params.key?(:designer_ids)
+          NotebookTeamMember.assign!(current_hub, "reviewer", params[:reviewer_ids]) if params.key?(:reviewer_ids)
+          NotebookTeamMember.assign!(current_hub, "designer", params[:designer_ids]) if params.key?(:designer_ids)
           render json: team_json
         end
 
         private
 
         def team_json
-          people = ->(role) { CarnetTeamMember.members_for(current_hub, role).map { { id: _1.id, name: _1.display_name } } }
-          { carnet_team: { reviewers: people.("reviewer"), designers: people.("designer") } }
+          people = ->(role) { NotebookTeamMember.members_for(current_hub, role).map { { id: _1.id, name: _1.display_name } } }
+          { notebook_team: { reviewers: people.("reviewer"), designers: people.("designer") } }
         end
       end
     end

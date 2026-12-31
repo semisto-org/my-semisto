@@ -80,8 +80,8 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     rec
   end
 
-  def carnet!(title, hub: @hub, publish: true)
-    notebook = hub.carnets.new(created_by: @user)
+  def notebook!(title, hub: @hub, publish: true)
+    notebook = hub.notebooks.new(created_by: @user)
     assert notebook.apply({ title: title, description: "<p>Pas à pas.</p>" }, pdf: fixture_file_upload("document.pdf", "application/pdf"),
                         author_ids: [ members(:two_member).id ], publish: publish)
     notebook
@@ -186,14 +186,14 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "New notebooks: two at most, the latest first, never a draft nor another hub's; none outside the association" do
-    carnet!("La greffe pas à pas")
+    notebook!("La greffe pas à pas")
     travel 1.day
-    ponds = carnet!("Creuser une mare")
+    ponds = notebook!("Creuser une mare")
     travel 1.day
-    hedge = carnet!("Une haie nourricière")
-    carnet!("Un brouillon", publish: false)
+    hedge = notebook!("Une haie nourricière")
+    notebook!("Un brouillon", publish: false)
     other = Hub.create!(name: "Hub fictif", slug: "hub-fictif-#{SecureRandom.hex(2)}")
-    carnet!("D'un autre hub", hub: other)
+    notebook!("D'un autre hub", hub: other)
 
     notebooks = read["notebooks"]
     assert_equal [ hedge.id, ponds.id ], notebooks.map { _1["id"] }

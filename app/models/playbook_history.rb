@@ -32,7 +32,7 @@ class PlaybookHistory
     unit = before.split.size > 4000 || after.split.size > 4000 ? /(?<=\n)/ : /(\s+)/
     a = before.split(unit).reject(&:empty?)
     b = after.split(unit).reject(&:empty?)
-    regrouper(lcs_ops(a, b))
+    group_entries(lcs_ops(a, b))
   end
 
   def self.lcs_ops(a, b)
@@ -59,7 +59,7 @@ class PlaybookHistory
     ops
   end
 
-  def self.regrouper(ops)
+  def self.group_entries(ops)
     ops.chunk_while { |x, y| x[0] == y[0] }.map { |group| Chunk.new(kind: group[0][0], text: group.map(&:last).join) }
   end
 

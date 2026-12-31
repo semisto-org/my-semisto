@@ -82,7 +82,7 @@ module MySemisto
 
     def set_mission
       hub_ids = Mission.hub_ids_for(current_member)
-      @admin_hub_ids = CarnetTeamMember.admin_hub_ids(current_member) & hub_ids
+      @admin_hub_ids = NotebookTeamMember.admin_hub_ids(current_member) & hub_ids
       @mission = Mission.where(hub_id: hub_ids).find_by(id: params[:id])
       head(:not_found) unless @mission && (@mission.publicly_visible? || admin_of_mission?)
     end

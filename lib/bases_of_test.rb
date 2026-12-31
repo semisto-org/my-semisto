@@ -266,7 +266,7 @@ module BasesOfTest
   # = kilo-octets disponibles. `nil` quand on n'a pas pu lire — et un espace
   # qu'on ne sait pas lire ne déclenche RIEN : une fausse alerte en première
   # ligne de chaque run vaudrait vite plus rien du tout.
-  def self.octets_libres(path = monitored_path)
+  def self.free_bytes(path = monitored_path)
     output = IO.popen([ "df", "-Pk", path.to_s ], err: File::NULL, &:read).to_s
     fields = output.lines.last.to_s.split
     return nil if fields.size < 4
@@ -277,7 +277,7 @@ module BasesOfTest
   end
 
   def self.space_alert(free: nil, threshold: nil, path: monitored_path)
-    free = octets_libres(path) if free.nil?
+    free = free_bytes(path) if free.nil?
     threshold ||= space_threshold_bytes
     return nil if free.nil? || free >= threshold
 
@@ -292,7 +292,7 @@ module BasesOfTest
   # Volontairement APRÈS la passe de ramassage : si la passe vient de rendre
   # 10 Go, l'alerte serait un mensonge. Reste en tête de run, donc bien avant la
   # première assertion.
-  def self.alert_if_disque_full
+  def self.alert_if_disk_full
     row = space_alert
     return nil if row.nil?
 
@@ -417,7 +417,7 @@ module BasesOfTest
 
   # La configuration du serveur, prise sur la base primaire de l'environnement
   # courant. On ne s'en sert que pour savoir OÙ se connecter.
-  def self.configuration_serveur
+  def self.server_configuration
     ActiveRecord::Base.configurations
       .configs_for(env_name: Rails.env, name: "primary", include_hidden: true)
       .configuration_hash
@@ -453,8 +453,8 @@ module BasesOfTest
       # c'est-à-dire avant 24 h.
       wt_ratio = collect_worktrees
 
-      connection = @connection ||= BasesOfTest::SignIn.open_action(BasesOfTest.configuration_serveur)
-      inventory = inventorier(connection)
+      connection = @connection ||= BasesOfTest::SignIn.open_action(BasesOfTest.server_configuration)
+      inventory = take_inventory(connection)
       protected = BasesOfTest.protected_ones(
         roots: @roots || BasesOfTest.live_roots(current_root: @root),
         current_base: @current_base
@@ -490,7 +490,7 @@ module BasesOfTest
     def collect_worktrees
       return @worktrees unless @worktrees == :auto
 
-      BasesOfTest::Worktrees.ramasser(upload: @root, now: @now)
+      BasesOfTest::Worktrees.collect_garbage(upload: @root, now: @now)
     rescue StandardError => e
       # ISC-1203, étendu : le ramassage des worktrees ne peut pas davantage
       # faire échouer une suite que celui des bases.
@@ -512,7 +512,7 @@ module BasesOfTest
     # 784 bases coûte 20 s (mesuré le 2026-09-12) là où le seul inventaire des
     # noms et des dates coûte 10 ms. La taille ne se paie que sur les bases
     # qu'on va vraiment supprimer.
-    def inventorier(connection)
+    def take_inventory(connection)
       sql = <<~SQL.squish
         select d.datname,
                extract(epoch from (pg_stat_file('base/' || d.oid::text, true)).modification)

@@ -34,7 +34,7 @@ class LinkV2Test < ActiveSupport::TestCase
   end
 
   # Un exemplaire en mémoire de chaque type de la table.
-  def exemplaires
+  def specimens_of
     todoset = recording("Todoset", id: 20)
     list = recording("Todolist", id: 21, parent: todoset, recordable: Todolist.new(loose: false))
     retro_table = recording("RetrospectiveBoard", id: 31)
@@ -103,12 +103,12 @@ class LinkV2Test < ActiveSupport::TestCase
   end
 
   test "chaque type de la table a son exemplaire dans ce banc" do
-    assert_equal LinkV2::PATHS.keys.sort, exemplaires.keys.sort
+    assert_equal LinkV2::PATHS.keys.sort, specimens_of.keys.sort
   end
 
   test "chaque type mène à une route qui existe dans l'app React" do
     routes = routes_react
-    exemplaires.each do |type, recording|
+    specimens_of.each do |type, recording|
       path = LinkV2.app_path(recording)
       assert path, "#{type} : pas de chemin React"
       without_query = path.split(/[?#]/).first
@@ -137,7 +137,7 @@ class LinkV2Test < ActiveSupport::TestCase
       "ParticipantList" => "/academy/sessions/90", "Participant" => "/academy/sessions/90",
       "ParticipantCategory" => "/academy/sessions/90", "TrainingPack" => "/academy/sessions/90"
     }
-    exemplaires.each { |type, recording| assert_equal expected.fetch(type), LinkV2.app_path(recording), type }
+    specimens_of.each { |type, recording| assert_equal expected.fetch(type), LinkV2.app_path(recording), type }
   end
 
   test "un type sans écran React garde sa v1 : nil" do
@@ -193,17 +193,17 @@ class LinkV2Test < ActiveSupport::TestCase
 
   test "une tâche d'un autre todoset que le lisible, ou sans todoset lisible : v1" do
     set_context(todoset_id: 99)
-    exemplaires.slice("Todo", "Todolist", "Todoset", "HillChartSnapshot").each { |type, r| assert_nil LinkV2.app_path(r), type }
+    specimens_of.slice("Todo", "Todolist", "Todoset", "HillChartSnapshot").each { |type, r| assert_nil LinkV2.app_path(r), type }
     set_context(todoset_id: nil)
-    exemplaires.slice("Todo", "Todolist", "Todoset", "HillChartSnapshot").each { |type, r| assert_nil LinkV2.app_path(r), type }
+    specimens_of.slice("Todo", "Todolist", "Todoset", "HillChartSnapshot").each { |type, r| assert_nil LinkV2.app_path(r), type }
   end
 
   test "un outil éteint : messages, documents, cartes, boîtes gardent leur v1" do
     set_context(roots: Set.new)
     %w[Message MessageBoard Document Upload CloudLink Vault CardTable CardColumn Card Inbox InboxForward].each do |type|
-      assert_nil LinkV2.app_path(exemplaires.fetch(type)), type
+      assert_nil LinkV2.app_path(specimens_of.fetch(type)), type
     end
-    assert LinkV2.app_path(exemplaires.fetch("ScheduleEntry")), "l'agenda n'est pas concerné"
+    assert LinkV2.app_path(specimens_of.fetch("ScheduleEntry")), "l'agenda n'est pas concerné"
   end
 
   test "un document sous un événement ou dans un dossier à la corbeille garde sa v1 (l'écran React répondrait 404)" do

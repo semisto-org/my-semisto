@@ -24,7 +24,7 @@ module GoogleDrive
   class Error < StandardError
     # Caviardé à la racine, comme Meet et Agenda : ce sont les mêmes secrets.
     def initialize(message = nil)
-      message.nil? ? super() : super(GoogleMeet::Config.caviarder(message))
+      message.nil? ? super() : super(GoogleMeet::Config.redact(message))
     end
   end
 

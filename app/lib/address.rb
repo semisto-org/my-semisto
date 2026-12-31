@@ -10,18 +10,18 @@
 module Address
   module_function
 
-  def canonique = ENV["CANONICAL_HOST"].presence || "app.semisto.org"
+  def canonical_form = ENV["CANONICAL_HOST"].presence || "app.semisto.org"
 
   # Les adresses où Terranova a vécu et vit : un lien vers l'une d'elles, écrit
   # dans un message avant ou après la bascule, est un lien interne.
   HOSTS = %w[app.semisto.org my.semisto.org].freeze
 
-  def hosts = ([ canonique ] + HOSTS).uniq
+  def hosts = ([ canonical_form ] + HOSTS).uniq
 
   # Le host du portail s'il est encore un site à part, sinon nil.
   def dedicated_portal
     host = ENV["MY_SEMISTO_HOST"].presence
-    host unless host.nil? || host == canonique
+    host unless host.nil? || host == canonical_form
   end
 
   def dedicated_portal?(host) = dedicated_portal.present? && host == dedicated_portal

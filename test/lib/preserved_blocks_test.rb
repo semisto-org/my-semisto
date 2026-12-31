@@ -18,17 +18,17 @@ class PreservedBlocksTest < ActiveSupport::TestCase
     RichBodyWithAttachments.resolve(html, user: nil, hub: nil, existing: RichBodyWithAttachments.sgids_of(rich_text))
   end
 
-  def jetons(html) = Nokogiri::HTML5.fragment(html).css(PreservedBlocks::TAG)
+  def block_tokens(html) = Nokogiri::HTML5.fragment(html).css(PreservedBlocks::TAG)
 
   # Les blocs refusés de premier niveau (un `summary` dans un `details` n'est pas un bloc de plus).
-  def refused_tags(html) = PreservedBlocks.exterieurs(Nokogiri::HTML5.fragment(html))
+  def refused_tags(html) = PreservedBlocks.outer_blocks(Nokogiri::HTML5.fragment(html))
 
   test "à l'aller, chaque bloc refusé de premier niveau devient un jeton opaque, jamais la balise" do
     html = source(rich("<p>Avant</p>#{VIDEO}<p>Milieu</p>#{FRAME}#{UNFOLDABLE}"))
 
     assert_empty refused_tags(html), "l'éditeur ne reçoit aucun iframe, video ou details"
-    assert_equal %w[video cadre depliable], jetons(html).map { _1["genre"] }
-    assert jetons(html).all? { _1["cle"].match?(/\Abloc:\h{64}\z/) }
+    assert_equal %w[video cadre depliable], block_tokens(html).map { _1["genre"] }
+    assert block_tokens(html).all? { _1["cle"].match?(/\Abloc:\h{64}\z/) }
     refute_includes html, "exemple.org", "le contenu du bloc ne sort pas non plus"
     refute_includes html, "Le détail"
     assert_includes html, "Avant"
@@ -37,7 +37,7 @@ class PreservedBlocksTest < ActiveSupport::TestCase
 
   test "un bloc dans un bloc ne fait qu'un jeton, avec son contenu" do
     html = source(rich("<details><summary>S</summary>#{VIDEO}</details>"))
-    assert_equal [ "depliable" ], jetons(html).map { _1["genre"] }
+    assert_equal [ "depliable" ], block_tokens(html).map { _1["genre"] }
   end
 
   test "au retour, le jeton reprend le nœud d'origine du corps stocké, à sa place" do
@@ -50,7 +50,7 @@ class PreservedBlocksTest < ActiveSupport::TestCase
     assert_equal VIDEO, refused_tags(result).first.to_html
     assert_equal FRAME, refused_tags(result).last.to_html
     assert_includes result, "Avant, revu"
-    assert_empty jetons(result), "aucun jeton ne reste dans le corps enregistré"
+    assert_empty block_tokens(result), "aucun jeton ne reste dans le corps enregistré"
   end
 
   test "la personne peut supprimer un bloc : il ne revient pas" do
@@ -65,7 +65,7 @@ class PreservedBlocksTest < ActiveSupport::TestCase
 
   test "la personne peut déplacer un bloc : l'ordre du client est suivi" do
     stocke = rich("<p>A</p>#{VIDEO}<p>B</p>#{FRAME}")
-    video, frame = jetons(source(stocke)).map(&:to_html)
+    video, frame = block_tokens(source(stocke)).map(&:to_html)
     resent = "<p>A</p>#{frame}<p>B</p>#{video}"
 
     result = retour(resent, stocke)
@@ -80,22 +80,22 @@ class PreservedBlocksTest < ActiveSupport::TestCase
     result = retour(no, stocke)
 
     assert_empty refused_tags(result)
-    assert_empty jetons(result)
+    assert_empty block_tokens(result)
   end
 
   test "un jeton d'un autre enregistrement est retiré" do
     other = rich("<p>Ailleurs</p>#{FRAME}")
     here = rich("<p>Ici</p>#{VIDEO}")
-    foreign_token = jetons(source(other)).first.to_html
+    foreign_token = block_tokens(source(other)).first.to_html
 
     result = retour("<p>Ici</p>#{foreign_token}", here)
 
     assert_empty refused_tags(result)
-    assert_empty jetons(result)
+    assert_empty block_tokens(result)
   end
 
   test "un jeton sur un enregistrement sans bloc (création) est retiré" do
-    token = jetons(source(rich(VIDEO))).first.to_html
+    token = block_tokens(source(rich(VIDEO))).first.to_html
 
     result = RichBodyWithAttachments.resolve("<p>Neuf</p>#{token}", user: nil, hub: nil)
 
@@ -123,7 +123,7 @@ class PreservedBlocksTest < ActiveSupport::TestCase
 
   test "un jeton collé deux fois ne duplique pas le bloc" do
     stocke = rich("<p>Avant</p>#{VIDEO}")
-    token = jetons(source(stocke)).first.to_html
+    token = block_tokens(source(stocke)).first.to_html
 
     result = retour("<p>Avant</p>#{token}#{token}", stocke)
 
@@ -133,7 +133,7 @@ class PreservedBlocksTest < ActiveSupport::TestCase
   test "deux blocs identiques se gardent tous les deux, chacun une fois" do
     stocke = rich("#{VIDEO}<p>x</p>#{VIDEO}")
     resent = source(stocke)
-    assert_equal 2, jetons(resent).size
+    assert_equal 2, block_tokens(resent).size
 
     assert_equal 2, refused_tags(retour(resent, stocke)).size
   end
@@ -149,7 +149,7 @@ class PreservedBlocksTest < ActiveSupport::TestCase
 
   test "un bloc brut ET le jeton du même bloc ne donnent qu'un exemplaire (même compteur)" do
     stocke = rich("<p>Avant</p>#{VIDEO}")
-    token = jetons(source(stocke)).first.to_html
+    token = block_tokens(source(stocke)).first.to_html
 
     assert_equal 1, refused_tags(retour("<p>Avant</p>#{VIDEO}#{token}", stocke)).size
     assert_equal 1, refused_tags(retour("<p>Avant</p>#{token}#{VIDEO}", stocke)).size
@@ -220,7 +220,7 @@ class PreservedBlocksTest < ActiveSupport::TestCase
 
   test "un jeton aux attributs en trop ne porte rien d'autre que le nœud stocké" do
     stocke = rich("<p>x</p>#{VIDEO}")
-    key = jetons(source(stocke)).first["cle"]
+    key = block_tokens(source(stocke)).first["cle"]
     pirate = %(<bloc-garde cle="#{key}" genre="video" onclick="x()"><script>alert(1)</script></bloc-garde>)
 
     result = retour(pirate, stocke)

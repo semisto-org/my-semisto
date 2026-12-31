@@ -61,15 +61,15 @@
   <% end %>
   <%# 2026-10-23 — les carnets des membres. La tuile dit combien de brouillons
       attendent d'être mis en ligne. %>
-  <% carnets_drafts = current_hub.carnets.drafts.count %>
-  <%= link_to "/app/hub/settings/notebooks", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-carnets-link" } do %>
+  <% notebooks_drafts = current_hub.notebooks.drafts.count %>
+  <%= link_to "/app/hub/settings/notebooks", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-notebooks-link" } do %>
     <div class="text-loam-700"><%= nav_icon("document", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500">
       <%= t("carnets.admin.tile") %>
       <%# Phase 2 — une proposition de membre attend un geste : elle prime. %>
-      <% carnets_proposals = current_hub.carnets.pending_proposals.count %>
-      <% if carnets_proposals.positive? %><span class="ml-1 text-xs font-semibold text-feuille-600">· <%= t("carnets.admin.tile_proposals", count: carnets_proposals) %></span>
-      <% elsif carnets_drafts.positive? %><span class="ml-1 text-xs font-semibold text-loam-400">· <%= t("carnets.admin.tile_drafts", count: carnets_drafts) %></span><% end %>
+      <% notebooks_proposals = current_hub.notebooks.pending_proposals.count %>
+      <% if notebooks_proposals.positive? %><span class="ml-1 text-xs font-semibold text-feuille-600">· <%= t("carnets.admin.tile_proposals", count: notebooks_proposals) %></span>
+      <% elsif notebooks_drafts.positive? %><span class="ml-1 text-xs font-semibold text-loam-400">· <%= t("carnets.admin.tile_drafts", count: notebooks_drafts) %></span><% end %>
     </div>
   <% end %>
   <%# ISC-918 (#1045) — l'interrupteur de l'écran d'accueil public. La tuile dit

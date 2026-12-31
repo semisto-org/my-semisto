@@ -13,7 +13,7 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     @me = users(:one)
     @other_one = users(:two)
-    @project = cercle!("Cercle des inscrits")
+    @project = new_circle!("Cercle des inscrits")
     @tool = @project.tools.find_by!(kind: "participant_list")
     @selected_list = @tool.root_recording
     @rate = rate!(@selected_list, "Plein tarif", 25_000, quota: 8)
@@ -21,7 +21,7 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def cercle!(name, hub: @hub, member: @me, access: "invite_only", kind: "circle")
+  def new_circle!(name, hub: @hub, member: @me, access: "invite_only", kind: "circle")
     project = Project.create!(hub: hub, name: name, kind: kind, creator: @me, access: access)
     project.project_memberships.create!(user: member)
     project.install_tool!(kind: "participant_list", name: "Participants", creator: @me)
@@ -95,7 +95,7 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     assert_equal [ { "id" => @rate.id, "label" => "Plein tarif" } ], f["rates"]
     assert_equal %w[registered confirmed waitlist cancelled], f["statuses"].map { |x| x["key"] }
 
-    open = cercle!("Cercle ouvert")
+    open = new_circle!("Cercle ouvert")
     register!("Lou", list: open.tools.find_by!(kind: "participant_list").root_recording)
     delete session_path
     sign_in_as @other_one
@@ -138,7 +138,7 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     get record_sheet(rec_session, session_list)
     assert_response :not_found
 
-    template = cercle!("Gabarit")
+    template = new_circle!("Gabarit")
     template.update_columns(is_template: true)
     get "/api/v1/my/participant_lists/#{template.tools.find_by!(kind: 'participant_list').root_recording.id}"
     assert_response :not_found
@@ -154,7 +154,7 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
   test "isolation : la liste ou la fiche d'un autre hub, d'une autre liste : 404 ; un projet fermé : lecture seule" do
     other_hub = hubs(:catalunya)
     Membership.find_or_create_by!(user: @me, hub: other_hub) { |m| m.role = "admin" }
-    elsewhere = Current.set(user: @me, hub: other_hub) { cercle!("Cercle catalan", hub: other_hub) }
+    elsewhere = Current.set(user: @me, hub: other_hub) { new_circle!("Cercle catalan", hub: other_hub) }
     list_elsewhere = elsewhere.tools.find_by!(kind: "participant_list").root_recording
     rec_elsewhere = register!("Zoé", list: list_elsewhere)
     get "/api/v1/my/participant_lists/#{list_elsewhere.id}"
@@ -163,14 +163,14 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     # Une inscription d'une AUTRE liste du même hub ne s'ouvre pas par celle-ci.
-    neighbour = cercle!("Cercle voisin")
+    neighbour = new_circle!("Cercle voisin")
     neighbour_list = neighbour.tools.find_by!(kind: "participant_list").root_recording
     rec_neighbour = register!("Vic", list: neighbour_list)
     get record_sheet(rec_neighbour, @selected_list)
     assert_response :not_found
 
     # Un projet sur invitation dont je ne suis pas membre : tout projet actif du hub s'ouvre en lecture seule (#1170), comme en v1.
-    closed = cercle!("Cercle fermé", member: @other_one)
+    closed = new_circle!("Cercle fermé", member: @other_one)
     closed_list = closed.tools.find_by!(kind: "participant_list").root_recording
     rec_closed = register!("Secret", list: closed_list)
     memberships(:one_wallonie).update_column(:role, "member")

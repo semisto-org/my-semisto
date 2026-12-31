@@ -41,7 +41,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     upload = build_repository
     wt = add_worktree(upload, "agent-fini", "claude/issue-1-fini")
 
-    report = ramasser(upload, cwds: [])
+    report = collect_garbage(upload, cwds: [])
 
     assert_equal [ wt ], report.deleted
     assert_empty report.failures
@@ -56,7 +56,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     wt = add_worktree(upload, "agent-inedit", "claude/issue-2-inedit")
     committer(wt, "inedit.txt", "trois mille lignes de B4\n", "Du travail que personne d'autre n'a")
 
-    report = ramasser(upload, cwds: [])
+    report = collect_garbage(upload, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt), "un worktree porteur de travail inédit a été supprimé"
@@ -82,7 +82,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     refute_empty git(upload, "log", "--format=%H", "HEAD", "--not", "--remotes", chdir: wt).last.strip,
       "le décor ne reproduit pas le piège : la branche n'apparaît pas « non poussée »"
 
-    report = ramasser(upload, cwds: [])
+    report = collect_garbage(upload, cwds: [])
 
     assert_equal [ wt ], report.deleted
     refute Dir.exist?(wt)
@@ -96,7 +96,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     committer(upload, "feature.txt", "le contenu livré\n", "La feature (#4) — squash")
     git!(upload, "push", "origin", "main")
 
-    report = ramasser(upload, cwds: [])
+    report = collect_garbage(upload, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt), "un contenu qui n'est PAS en amont a été jugé poussé"
@@ -111,7 +111,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     git!(wt, "-c", "user.email=banc@example.test", "-c", "user.name=Banc",
          "merge", "--no-ff", "-m", "Fusion de main", "main")
 
-    report = ramasser(upload, cwds: [])
+    report = collect_garbage(upload, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
@@ -123,7 +123,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     wt = add_worktree(upload, "agent-en-vol", "claude/issue-6-en-vol")
     lock(upload, wt, "claude agent agent-en-vol (pid #{Process.pid} start Wed Sep 16 05:01:26 2026)")
 
-    report = ramasser(upload, cwds: [])
+    report = collect_garbage(upload, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
@@ -134,7 +134,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     upload = build_repository
     wt = add_worktree(upload, "agent-occupe", "claude/issue-7-occupe")
 
-    report = ramasser(upload, cwds: [ File.join(wt, "app", "models") ])
+    report = collect_garbage(upload, cwds: [ File.join(wt, "app", "models") ])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
@@ -147,7 +147,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     deceased = dead_pid
     lock(upload, wt, "claude agent agent-defunt (pid #{deceased} start Tue Sep 15 02:47:21 2026)")
 
-    report = ramasser(upload, cwds: [])
+    report = collect_garbage(upload, cwds: [])
 
     assert_equal [ wt ], report.deleted, "un verrou devenu pierre tombale a protégé pour toujours"
     refute Dir.exist?(wt)
@@ -158,7 +158,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     wt = add_worktree(upload, "agent-humain", "claude/issue-9-humain")
     lock(upload, wt, "je reprends ça lundi, ne touche pas")
 
-    report = ramasser(upload, cwds: [])
+    report = collect_garbage(upload, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
@@ -171,7 +171,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     wt = add_worktree(upload, "agent-sale", "claude/issue-10-sale")
     File.write(File.join(wt, "brouillon.txt"), "pas encore commité\n")
 
-    report = ramasser(upload, cwds: [])
+    report = collect_garbage(upload, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
@@ -191,7 +191,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     git!(upload, "worktree", "add", "--quiet", "-b", "revue/manuelle", wt)
     wt = File.realpath(wt)
 
-    report = ramasser(upload, cwds: [])
+    report = collect_garbage(upload, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
@@ -202,7 +202,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     upload = build_repository
 
     assert_equal "répertoire de travail principal", reason(upload, upload)
-    assert_empty ramasser(upload, cwds: []).deleted
+    assert_empty collect_garbage(upload, cwds: []).deleted
   end
 
   test "la fenêtre d'âge protège un worktree actif il y a moins de douze heures" do
@@ -210,7 +210,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     wt = add_worktree(upload, "agent-de-cette-nuit", "claude/issue-11-cette-nuit")
 
     # L'horloge de la passe est celle de MAINTENANT : le worktree vient de naître.
-    report = W.ramasser(upload: upload, now: Time.now, hours: 12, cwds: [])
+    report = W.collect_garbage(upload: upload, now: Time.now, hours: 12, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
@@ -222,7 +222,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     upload = build_repository
     wt = add_worktree(upload, "agent-fini", "claude/issue-12-fini")
 
-    report = W.ramasser(upload: upload, now: Time.now + 48 * 3600, hours: 12, cwds: nil)
+    report = W.collect_garbage(upload: upload, now: Time.now + 48 * 3600, hours: 12, cwds: nil)
 
     assert_empty report.deleted
     assert_match(/sonde des processus indisponible/, report.stopped.to_s)
@@ -247,7 +247,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     upload = build_repository
     wt = add_worktree(upload, "agent-fini", "claude/issue-13-fini")
 
-    report = W.ramasser(upload: upload, now: Time.now + 48 * 3600, cwds: [])
+    report = W.collect_garbage(upload: upload, now: Time.now + 48 * 3600, cwds: [])
 
     assert_empty report.deleted
     assert Dir.exist?(wt)
@@ -256,7 +256,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
   test "un dépôt illisible ne lève pas et ne ramasse rien" do
     assert_nothing_raised do
-      report = W.ramasser(upload: "/chemin/qui/n/existe/pas", now: Time.now, cwds: [])
+      report = W.collect_garbage(upload: "/chemin/qui/n/existe/pas", now: Time.now, cwds: [])
       assert_empty report.deleted
       assert_equal 0, report.examines
     end
@@ -281,7 +281,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     File.write(File.join(sale, "brouillon.txt"), "travail en cours\n")
     committer(unseen, "inedit.txt", "jamais poussé\n", "Trois mille lignes de B4")
 
-    report = ramasser(upload, cwds: [ occupied ])
+    report = collect_garbage(upload, cwds: [ occupied ])
 
     assert_equal [ finished, deceased ].sort, report.deleted.sort,
       "le ramassage n'a pas libéré exactement les worktrees terminés"
@@ -334,7 +334,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     # Le défaut est l'abstention : `worktrees:` vaut `nil`, et seul
     # `collect_if_needed` demande `:auto`.
     report = nil
-    stub_singleton(BasesOfTest::Worktrees, :ramasser, ->(**_options) { flunk "la passe a touché aux worktrees sans qu'on le demande" }) do
+    stub_singleton(BasesOfTest::Worktrees, :collect_garbage, ->(**_options) { flunk "la passe a touché aux worktrees sans qu'on le demande" }) do
       report = BasesOfTest::PastView.new(
         root: Rails.root.to_s, now: Time.now,
         connexion: FakeConnection.new(bases: {}), reason: "terranova_2026_test_tn1236%", roots: []
@@ -347,7 +347,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
   test "une panne du ramassage des worktrees ne fait pas échouer la passe des bases" do
     connection = FakeConnection.new(bases: {})
 
-    stub_singleton(BasesOfTest::Worktrees, :ramasser, ->(**_options) { raise Errno::ENOENT, "git" }) do
+    stub_singleton(BasesOfTest::Worktrees, :collect_garbage, ->(**_options) { raise Errno::ENOENT, "git" }) do
       assert_nothing_raised do
         BasesOfTest::PastView.new(
           root: Rails.root.to_s, now: Time.now, connexion: connection,
@@ -373,12 +373,12 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
   end
 
   private
-    def ramasser(upload, cwds:, now: Time.now + 48 * 3600, hours: 12)
-      W.ramasser(upload: upload, now: now, hours: hours, cwds: cwds)
+    def collect_garbage(upload, cwds:, now: Time.now + 48 * 3600, hours: 12)
+      W.collect_garbage(upload: upload, now: now, hours: hours, cwds: cwds)
     end
 
     def reason(upload, path, cwds: [], now: Time.now + 48 * 3600)
-      verdict = W.juger(upload: upload, now: now, cwds: cwds, hours: 12)
+      verdict = W.assess(upload: upload, now: now, cwds: cwds, hours: 12)
         .find { |v| v.path == path }
       assert verdict, "aucun verdict pour #{path}"
       verdict.reason
